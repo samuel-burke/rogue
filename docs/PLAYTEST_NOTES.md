@@ -43,7 +43,7 @@ In it: the takeover that builds (CC4), the falls (CC11, first half), the opening
 
 - **Opening, launch, all five endings:** every shot seen at full picture quality, in a narrow window. The launch both as a rider and as a watcher. They give the camera and the light back.
 - **Falls:** POWER, WATER, AVIATION and SILOS seen. FOOD did not show the one time I looked, most likely because of how I skipped to it. Look again.
-- **Two-player consoles (CC5):** both ends of all six screens looked at, at the size the panel has on screen. All readable, nothing cut off. The two-player test passes all 73 checks: all six work with two players and with one.
+- **Two-player consoles (CC5):** both ends of all six screens looked at, at full size and at 0.62 of it, about what a phone gets. All readable, nothing cut off. The two-player test passes all 73 checks: all six work with two players and with one.
 - **CC6:** Manifest, Patch and Flood keep the normal strike damage.
 - **CC8:** done. Not heard yet, and the truck's engine is a new sound.
 
@@ -62,6 +62,7 @@ Found by reading the code, not in play:
 9. `IsolateTwo.luau:419` TOP HALF shows through the message on top of it.
 10. `ValvesTwo.luau:233` a line wraps in a narrow panel.
 11. `Crisis.luau` `PARTNER_TEXT` still asks for a partner when you play alone.
+12. Seen: in Ghost flights the tags of two planes that are close lie on top of each other.
 
 ### Changed in your files
 
