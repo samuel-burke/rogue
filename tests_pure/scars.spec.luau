@@ -8,7 +8,7 @@ local Pretend = require("./support/roblox")
 
 local function setup()
 	local world = Pretend.new(".")
-	world.stubs["src/server/Hazards"] = { force = function() end }
+	world.stubs["src/server/Hazards"] = { force = function() end, hurry = function() return 0 end }
 	world.stubs["src/server/Props"] = { place = function()
 		return false
 	end }

@@ -1,0 +1,215 @@
+--!strict
+-- How the sidearm behaves, in numbers. The client (client/Sidearm.luau) does all
+-- of it at once, on the frame of the press, and the server (server/Sidearm.luau)
+-- checks every shot against the same numbers before it counts.
+--
+-- What makes it feel right:
+--   it answers at once      no waiting for the server to see the flash
+--   it kicks, and settles   the view jumps up a little and comes back by itself
+--   steady beats spraying   the first shot goes where you point, a long burst
+--                           opens up
+--   you know that you hit   a mark, a sound that climbs, and the drone jerks
+--   thumbs are helped       aim is drawn to a target near the middle, most for
+--                           touch, least for a mouse
+--
+-- No `game` in here, so tests_pure/gunplay.spec.luau can check it all.
+
+export type Input = "Touch" | "Gamepad" | "Mouse"
+export type Recoil = { pitch: number, yaw: number, pitchSpeed: number, yawSpeed: number, bloom: number, count: number, idle: number }
+export type Clip = { left: number, readyAt: number, isReloading: boolean }
+export type Rate = { tokens: number, at: number }
+
+local Gunplay = {}
+
+Gunplay.GAP = 0.15 -- seconds between shots with the trigger held
+Gunplay.RANGE = 170
+Gunplay.CLIP = 16
+Gunplay.RELOAD_SECONDS = 1.1
+
+-- KICK --------------------------------------------------------------------------
+
+-- Degrees a second given to the view by one shot, and how it comes back: a
+-- spring just short of bouncing.
+local KICK_UP, KICK_SIDE = 26, 9
+local STIFF, DAMP = 190, 22
+local BLOOM_EACH, BLOOM_MOST, BLOOM_BACK = 0.32, 2, 5.5 -- degrees
+local STEADY = 0.32 -- a pause this long and the next shot counts as the first
+-- Which way each shot of a burst pulls. The same every time, so it can be learnt.
+local SIDES = { 0.2, 0.7, -0.4, -0.9, 0.5, 1, -0.6, -0.2, 0.8, -1 }
+
+function Gunplay.newRecoil(): Recoil
+	return { pitch = 0, yaw = 0, pitchSpeed = 0, yawSpeed = 0, bloom = 0, count = 0, idle = 1 }
+end
+
+-- Gives back how far off this shot may go, in degrees.
+function Gunplay.kick(r: Recoil, share: number?): number
+	if r.idle > STEADY then
+		r.count = 0
+	end
+	local spread = if r.count == 0 then 0 else r.bloom
+	r.count += 1
+	r.idle = 0
+	local much = share or 1
+	r.pitchSpeed += KICK_UP * much
+	r.yawSpeed += KICK_SIDE * SIDES[(r.count - 1) % #SIDES + 1] * much
+	r.bloom = math.min(BLOOM_MOST, r.bloom + BLOOM_EACH)
+	return spread
+end
+
+-- Moves it on. Gives back how much the view turns now, in degrees: up, and right.
+function Gunplay.settle(r: Recoil, dt: number): (number, number)
+	local fromPitch, fromYaw = r.pitch, r.yaw
+	-- Small steps, so a slow phone gets the same kick as a fast computer.
+	local left = math.min(dt, 0.1)
+	while left > 1e-6 do
+		local step = math.min(left, 1 / 120)
+		left -= step
+		r.pitchSpeed += (-STIFF * r.pitch - DAMP * r.pitchSpeed) * step
+		r.yawSpeed += (-STIFF * r.yaw - DAMP * r.yawSpeed) * step
+		r.pitch += r.pitchSpeed * step
+		r.yaw += r.yawSpeed * step
+	end
+	r.bloom = math.max(0, r.bloom - BLOOM_BACK * dt)
+	r.idle += dt
+	return r.pitch - fromPitch, r.yaw - fromYaw
+end
+
+-- A direction turned by up to `degrees`. `turn` and `far` are from 0 to 1.
+function Gunplay.spread(way: Vector3, degrees: number, turn: number, far: number): Vector3
+	if degrees <= 0 then
+		return way.Unit
+	end
+	local unit = way.Unit
+	local side = unit:Cross(if math.abs(unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis).Unit
+	local up = side:Cross(unit)
+	local much = math.tan(math.rad(degrees)) * math.sqrt(far)
+	local angle = turn * math.pi * 2
+	return (unit + (side * math.cos(angle) + up * math.sin(angle)) * much).Unit
+end
+
+-- AIM ---------------------------------------------------------------------------
+
+-- How far from the middle a target may be, in degrees, and still be hit.
+Gunplay.ASSIST = { Touch = 7, Gamepad = 5, Mouse = 1.6 } :: { [Input]: number }
+
+local function angle(a: Vector3, b: Vector3): number
+	return math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1)))
+end
+
+-- The one the player means, by number, or nil. Near the middle counts for most,
+-- and the one it was on before keeps a small lead, so it does not flutter
+-- between two. A big one close by fills more of the screen, so its size counts.
+function Gunplay.choose(eye: Vector3, look: Vector3, targets: { { at: Vector3, radius: number } }, input: Input, last: number?): number?
+	local best: number?, least = nil, math.huge
+	for index, target in targets do
+		local way = target.at - eye
+		local far = way.Magnitude
+		if far < 0.5 or far > Gunplay.RANGE then
+			continue
+		end
+		local size = math.deg(math.atan(target.radius / far))
+		local off = math.max(0, angle(way, look) - size)
+		if off > Gunplay.ASSIST[input] then
+			continue
+		end
+		local score = off + far * 0.01 - (if index == last then 1.2 else 0)
+		if score < least then
+			best, least = index, score
+		end
+	end
+	return best
+end
+
+-- THE CLIP -----------------------------------------------------------------------
+
+function Gunplay.newClip(): Clip
+	return { left = Gunplay.CLIP, readyAt = 0, isReloading = false }
+end
+
+-- Call before anything else each frame. True on the moment it is full again.
+function Gunplay.refill(clip: Clip, clock: number): boolean
+	if clip.isReloading and clock >= clip.readyAt then
+		clip.isReloading = false
+		clip.left = Gunplay.CLIP
+		return true
+	end
+	return false
+end
+
+-- True if it starts now.
+function Gunplay.reload(clip: Clip, clock: number): boolean
+	if clip.isReloading or clip.left >= Gunplay.CLIP then
+		return false
+	end
+	clip.isReloading = true
+	clip.readyAt = clock + Gunplay.RELOAD_SECONDS
+	return true
+end
+
+-- True if a shot goes off now. An empty one reloads by itself: no thumb has to
+-- go looking for a button in a fight.
+function Gunplay.shoot(clip: Clip, clock: number): boolean
+	if clip.isReloading or clock < clip.readyAt then
+		return false
+	end
+	clip.left -= 1
+	clip.readyAt = clock + Gunplay.GAP
+	if clip.left <= 0 then
+		Gunplay.reload(clip, clock)
+	end
+	return true
+end
+
+-- THE SERVER'S CHECKS --------------------------------------------------------------
+
+local BURST = 4 -- shots that may arrive together after a hiccup
+local SLACK = 4.5 -- studs a target may be off, for the assist and the lag
+local EYE_REACH = 22 -- the camera is behind and above the body, never further
+
+function Gunplay.newRate(clock: number): Rate
+	return { tokens = BURST, at = clock }
+end
+
+-- One shot from somebody. False if they come faster than the gun can fire.
+function Gunplay.allow(rate: Rate, clock: number): boolean
+	rate.tokens = math.min(BURST, rate.tokens + math.max(0, clock - rate.at) / Gunplay.GAP * 1.08)
+	rate.at = clock
+	if rate.tokens < 1 then
+		return false
+	end
+	rate.tokens -= 1
+	return true
+end
+
+function Gunplay.isNumber(v: Vector3): boolean
+	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 1e6
+end
+
+-- Whether a shot along `way` from `eye` can have hit something that is now at
+-- `at`, moving at `speed`. `lag` is how old the shot is, in seconds.
+function Gunplay.isHit(body: Vector3, eye: Vector3, way: Vector3, at: Vector3, radius: number, speed: number, lag: number): boolean
+	if not Gunplay.isNumber(eye) or not Gunplay.isNumber(way) or way.Magnitude < 0.5 then
+		return false
+	end
+	if (eye - body).Magnitude > EYE_REACH or (at - body).Magnitude > Gunplay.RANGE + 10 then
+		return false
+	end
+	local unit = way.Unit
+	local along = (at - eye):Dot(unit)
+	if along < 0 then
+		return false
+	end
+	local off = (eye + unit * along - at).Magnitude
+	-- The help a thumb gets is an angle, so it is worth more studs further out.
+	local help = along * math.tan(math.rad(Gunplay.ASSIST.Touch))
+	return off <= radius + SLACK + help + speed * math.clamp(lag, 0, 0.4)
+end
+
+-- WHAT A HIT SOUNDS LIKE --------------------------------------------------------------
+
+-- Each hit on the same one is a little higher. `health` is what it has left, 0 to 1.
+function Gunplay.pitch(health: number): number
+	return 1 + 0.35 * (1 - math.clamp(health, 0, 1))
+end
+
+return Gunplay

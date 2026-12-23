@@ -15,6 +15,9 @@ local function setup(count: number)
 		force = function(kind)
 			table.insert(forced, kind)
 		end,
+		hurry = function()
+			return 0
+		end,
 	}
 	world.stubs["src/server/Props"] = {
 		place = function()

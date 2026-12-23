@@ -40,6 +40,7 @@ local Ranks = require(script.Ranks)
 local Rocket = require(script.Rocket)
 local SatellitePuzzle = require(script.SatellitePuzzle)
 local Room = require(script.Room)
+local Sidearm = require(script.Sidearm)
 local Sortie = require(script.Sortie)
 local Story = require(script.Story)
 local Takeover = require(script.Takeover)
@@ -697,8 +698,8 @@ local HAZARDS = {
 -- What an assault is about. Each comes up once before any comes back.
 type Twist = { name: string, line: string, favourite: Hazards.Favourite?, first: number?, dark: boolean? }
 local TWISTS: { Twist } = {
-	{ name = "FIRESTORM", line = "It found the fuel lines.", favourite = "Fire" },
-	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = "Drones" },
+	{ name = "FIRESTORM", line = "It is overloading the power.", favourite = "Fire" },
+	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = { "Bomber", "Spy" } },
 	{ name = "SIEGE", line = "Something wants in.", favourite = "Siege" },
 	{ name = "MELTDOWN", line = "Do not hold it for long.", favourite = "Cell" },
 	{ name = "HIGH WATER", line = "Two wheels. Far apart. How sad.", favourite = "Flood" },
@@ -819,6 +820,7 @@ local function runAssault(level: number): boolean
 		atOnce = trouble.atOnce,
 		favourite = twist.favourite,
 		crew = crew,
+		isEasy = level <= 1,
 		onDamage = damage,
 	}, math.huge)
 	Sortie.start(length, damage)
@@ -1364,6 +1366,7 @@ end
 
 clearRound()
 share({ State = "Quiet", EonLine = "", Wins = 0, Losses = 0, LastGame = "", Broken = {}, Mood = 0 })
+Sidearm.start(round)
 Moves.start(round) -- body moves: after every remote is there
 round.Parent = ReplicatedStorage
 

@@ -24,6 +24,7 @@ end
 
 -- What a new one starts with, where the code relies on it.
 local DEFAULTS = {
+	Part = { AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
 	Frame = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0 },
 	TextLabel = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
 	TextButton = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
@@ -292,6 +293,12 @@ local function newWorld(root: string)
 	function METHODS:AddTag(tag)
 		raw(self).tags[tag] = true
 	end
+	function METHODS:RemoveTag(tag)
+		raw(self).tags[tag] = nil
+	end
+	function METHODS:HasTag(tag)
+		return raw(self).tags[tag] == true
+	end
 	-- A part's place. A model's is its first part's.
 	function METHODS:GetPivot()
 		if self.CFrame then
@@ -324,6 +331,12 @@ local function newWorld(root: string)
 		self.IsLoaded = true
 	end
 	function METHODS:SetControlPoints() end
+	-- What only shows, or only moves things, in the real one.
+	function METHODS:Emit() end
+	function METHODS:SetNetworkOwner() end
+	function METHODS:FireClient() end
+	function METHODS:FireAllClients() end
+	function METHODS:ScaleTo() end
 
 	-- SERVICES -----------------------------------------------------------------
 	local services = {}
@@ -429,6 +442,9 @@ local function newWorld(root: string)
 
 	local env = {
 		task = task_,
+		typeof = function(value)
+			return if type(value) == "table" and getmetatable(value) == meta then "Instance" else typeof(value)
+		end,
 		game = {
 			GetService = function(_, name)
 				return services[name] or error(`no pretend {name}`)
@@ -468,6 +484,9 @@ local function newWorld(root: string)
 			end,
 		}, { __index = os }),
 		Path2DControlPoint = { new = function() end },
+		RaycastParams = { new = function()
+			return {}
+		end },
 		TweenInfo = { new = function(...)
 			return { ... }
 		end },

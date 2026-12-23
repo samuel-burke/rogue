@@ -56,7 +56,8 @@ local OFF = Color3.fromRGB(16, 16, 17)
 -- As in HazardHud.luau.
 local HAZARDS: { [string]: Color3 } = {
 	Fire = Color3.fromRGB(255, 120, 40),
-	Drones = Color3.fromRGB(255, 70, 60),
+	Bomber = Color3.fromRGB(255, 70, 60),
+	Spy = Color3.fromRGB(190, 225, 255),
 	Siege = Color3.fromRGB(215, 222, 230),
 	Flood = Color3.fromRGB(70, 205, 215),
 	Cell = Color3.fromRGB(255, 190, 70),

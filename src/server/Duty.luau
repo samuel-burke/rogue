@@ -226,9 +226,11 @@ local function addHazards(jobs: { Job }, crew: number): boolean
 			local job = newJob(`Fire{item.id}`, "Hazard", "FIRE", at, 70)
 			job.need = if crew >= 6 then 2 else 1
 			table.insert(list, job)
-		elseif kind == "Drones" then
-			local job = newJob(`Drones{item.id}`, "Hazard", "DRONES", Vector3.new(at.X, 3, math.min(at.Z, 30)), 60)
-			job.need = if crew >= 4 then 2 else 1
+		elseif kind == "Bomber" or kind == "Spy" then
+			-- Out in front, where it can be seen. It never comes in.
+			local isBomb = kind == "Bomber"
+			local job = newJob(`{kind}{item.id}`, "Hazard", if isBomb then "BOMBER" else "SPY", OUTSIDE_DOOR, if isBomb then 76 else 58)
+			job.need = if isBomb and crew >= 4 then 2 else 1
 			table.insert(list, job)
 		end
 		for _, job in list do
