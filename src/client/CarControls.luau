@@ -470,7 +470,9 @@ function CarControls.start()
 			if boosting then
 				forward = approach(forward, BOOST_SPEED, BOOST_ACCELERATION * dt)
 			elseif go then
-				forward = approach(forward, TOP_SPEED, (if forward < 0 then BRAKING else ACCELERATION) * dt)
+				-- Drones hanging on slow it down (server/Sortie.luau). The boost still pulls.
+				local drag = math.clamp((model:GetAttribute("Drag") or 1) :: number, 0.5, 1)
+				forward = approach(forward, TOP_SPEED * drag, (if forward < 0 then BRAKING else ACCELERATION) * dt)
 			elseif brake then
 				forward = if forward > 2
 					then approach(forward, 0, BRAKING * dt)

@@ -38,7 +38,7 @@ export type Rules = {
 	onClear: ((kind: string) -> ())?,
 }
 type Flame = { part: Part, heat: number, fire: ParticleEmitter, smoke: ParticleEmitter, light: PointLight }
-type Drone = { model: Model, body: Part, align: AlignPosition, site: number, hits: number, nearFor: number }
+export type Drone = { model: Model, body: Part, align: AlignPosition, site: number, hits: number, nearFor: number }
 type Hazard = {
 	id: number,
 	kind: Kind,
@@ -420,8 +420,8 @@ local function freeSite(): number
 	return if #free > 0 then free[random:NextInteger(1, #free)] else 1
 end
 
-local function launchDrone(index: number)
-	local start = Vector3.new(random:NextNumber(-4, 4), 6 + index, GARAGE_Z + 14 + index * 4)
+-- Also flown by the ones that chase the car (Sortie.luau).
+local function makeDrone(start: Vector3, parent: Instance): Drone
 	local model = Instance.new("Model")
 	model.Name = "Drone"
 	local at = CFrame.new(start)
@@ -480,9 +480,15 @@ local function launchDrone(index: number)
 	level.MaxTorque = 1e6
 	level.Responsiveness = 9
 	level.Parent = body
-	model.Parent = folder
+	model.Parent = parent
 	body:SetNetworkOwner(nil)
-	table.insert(drones, { model = model, body = body, align = align, site = freeSite(), hits = 0, nearFor = 0 })
+	return { model = model, body = body, align = align, site = 1, hits = 0, nearFor = 0 }
+end
+
+local function launchDrone(index: number)
+	local drone = makeDrone(Vector3.new(random:NextNumber(-4, 4), 6 + index, GARAGE_Z + 14 + index * 4), folder)
+	drone.site = freeSite()
+	table.insert(drones, drone)
 end
 
 local function dropDrone(drone: Drone)
@@ -1021,6 +1027,9 @@ local function choose(): Kind?
 	end
 	return if #free > 0 then free[random:NextInteger(1, #free)] else nil
 end
+
+Hazards.makeDrone = makeDrone
+Hazards.dropDrone = dropDrone
 
 -- Does nothing unless a round is running.
 function Hazards.force(kind: Kind)
