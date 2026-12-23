@@ -182,6 +182,10 @@ local function run()
 	until ready == 2 or os.clock() > giveUp
 	local all = Players:GetPlayers()
 	check("two players in", #all == 2)
+	if #all < 2 then
+		say("the second player never got in: run it again")
+		return
+	end
 	for _, player in all do
 		ask:InvokeClient(player, "Problems") -- comes back once that client has loaded
 	end
