@@ -615,6 +615,7 @@ local function makeDrone(start: Vector3, parent: Instance): Drone
 end
 
 local function dropDrone(drone: Drone)
+	Sidearm.drop(drone.model)
 	-- Falls, smoking.
 	drone.align:Destroy()
 	for _, p in drone.model:GetDescendants() do
@@ -1188,6 +1189,13 @@ function Hazards.open()
 	if current then
 		begin(pickFavourite(current.favourite) or KINDS[random:NextInteger(1, #KINDS)])
 		nextAt = now() + current.gap
+	end
+end
+
+-- Not another one for this many seconds.
+function Hazards.rest(seconds: number)
+	if nextAt < math.huge then
+		nextAt = math.max(nextAt, now() + seconds)
 	end
 end
 

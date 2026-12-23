@@ -37,17 +37,17 @@ local VOICE_ID = VOICES[1]
 -- (shared/Mood.luau has the numbers). These are added on top, to tune by ear.
 -- Pitch is in semitones: about -4 to -6 in all is deep without going cartoonish.
 -- Speed is a share of normal: 0.88 down to 0.80 sounds patient and certain.
-local PITCH_BY_EAR = 0
-local SPEED_BY_EAR = 0
+local PITCH_BY_EAR = 3
+local SPEED_BY_EAR = -0.06
 local VOLUME = 2
 
 -- A second copy of the voice far below it, mixed in low, for weight.
 local SUB_PITCH = 0.7 -- times the voice's pitch
-local SUB_LEVEL = 0.3
+local SUB_LEVEL = 0.12
 -- Tone, in dB: more chest, a little less boxy middle, softer highs.
-local LOW_GAIN = 5
+local LOW_GAIN = 1.5
 local MID_GAIN = -1.5
-local HIGH_GAIN = -7
+local HIGH_GAIN = -3
 local MID_RANGE = NumberRange.new(350, 3200)
 local CHORUS_MIX = 0.18
 -- A big concrete room.

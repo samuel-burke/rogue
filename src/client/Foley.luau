@@ -88,8 +88,8 @@ local SOUNDS: { [string]: Entry } = {
 
 	-- SMASHING
 	-- Robot Debris Metal Parts Target Drone 2 (short), 2 (long)
-	DroneHit = { ids = { 9118201324 }, volume = 0.6, cut = 1 },
-	DroneSmash = { ids = { 9118201896 }, volume = 0.9, cut = 3.2, near = 14 },
+	DroneHit = { ids = { 9118201324 }, volume = 0.3, cut = 1 },
+	DroneSmash = { ids = { 9118201896 }, volume = 0.42, cut = 2.4, near = 10 },
 	-- Dumpster Impact 1: the garage shutter tears out
 	Smash = { ids = { 9114205783, 9114206542 }, volume = 1, cut = 3.5, near = 20, far = 200, hold = 0.9 },
 	-- Earthquake Explosion 3: the fuel cell goes

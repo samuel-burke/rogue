@@ -16,6 +16,9 @@
       },
       "TwoPlayerServer": {
         "$path": "tests_play/TwoPlayerServer.server.luau"
+      },
+      "CrewServer": {
+        "$path": "tests_play/CrewServer.server.luau"
       }
     },
     "StarterPlayer": {

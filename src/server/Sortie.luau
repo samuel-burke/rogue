@@ -5,8 +5,8 @@
 -- drones follow it home. Each case is a part of the rocket (RocketParts.luau),
 -- and the last flight is as good as what was brought (Sortie.flight).
 --
---   FUEL      drones cling to the car: slower, and the case leaks. Shoot
---             them off, or hop to shake one off
+--   FUEL      drones cling to the car: slower, and the case leaks. Shoot them,
+--             or hop to shake one off
 --   GUIDANCE  drones above drop charges where the car is about to be
 --   KEYS      drones pull up beside it and ram
 --
@@ -76,7 +76,6 @@ local LOAD_REACH = 11
 local HEAVY = 0.62 -- how fast its carrier moves
 local MISS_SECONDS = 6 -- what a missed jump costs
 local EMPTY_SECONDS = 5
-local SHOTS, SWARM_SHOTS = 2, 3 -- to bring one down
 local WAVE_SECONDS = 7
 local LEAK = 2.2 -- a second, for each drone hanging on
 local CHARGE_REACH, CHARGE_FUSE, CHARGE_COST = 10, 1.1, 20
@@ -291,15 +290,31 @@ local function kill(current: Run, chaser: Chaser)
 	if chaser.joint then
 		unlatch(chaser)
 	end
-	Sidearm.drop(chaser.drone.model)
-	chaser.drone.model:SetAttribute("Hits", 2)
-	Hazards.dropDrone(chaser.drone)
+	Hazards.dropDrone(chaser.drone) -- also takes it off the list to shoot at
 	-- Not solid until the car is out from under it.
 	local body = chaser.drone.body
 	body.CanCollide = false
 	task.delay(0.5, function()
 		body.CanCollide = true
 	end)
+end
+
+-- Shot (Sidearm.luau).
+local function hit(current: Run, chaser: Chaser, player: Player)
+	Credits.add(player, "Swat", 1)
+	local drone = chaser.drone
+	drone.hits += 1
+	local needed = if current.site.mode ~= "Swarm" or current.isAlone then 2 else 3
+	if drone.hits >= needed or Upgrades.has("Shock") then
+		drone.model:SetAttribute("Hits", 2)
+		kill(current, chaser)
+	else
+		drone.model:SetAttribute("Hits", drone.hits / needed)
+		drone.model:SetAttribute("Health", 1 - drone.hits / needed)
+		if chaser.joint then
+			unlatch(chaser)
+		end
+	end
 end
 
 local function launch(current: Run, target: BasePart)
@@ -326,22 +341,9 @@ local function launch(current: Run, target: BasePart)
 		aim = Vector3.zero,
 	}
 	table.insert(current.chasers, chaser)
-	local need = if current.isAlone or Upgrades.has("Shock") then 1 elseif mode == "Swarm" then SWARM_SHOTS else SHOTS
 	Sidearm.track(drone.model, drone.body, function(player: Player)
-		if run ~= current or not table.find(current.chasers, chaser) then
-			return
-		end
-		drone.hits += 1
-		Credits.add(player, "Swat", 1)
-		if drone.hits >= need then
-			kill(current, chaser)
-			return
-		end
-		drone.model:SetAttribute("Hits", 1)
-		drone.model:SetAttribute("Health", 1 - drone.hits / need)
-		-- Knocked off whatever it was holding.
-		if chaser.mood == "Latched" then
-			unlatch(chaser)
+		if run == current and table.find(current.chasers, chaser) then
+			hit(current, chaser, player)
 		end
 	end)
 end
@@ -841,6 +843,11 @@ local function isOutAlone(): boolean
 	local root = if #list == 1 then rootOf(list[1]) else nil
 	return root ~= nil and flat(root.Position, HOME) > HOME_REACH + 10
 end
+
+function Sortie.isOn(): boolean
+	return run ~= nil
+end
+Sortie.isOutAlone = isOutAlone
 
 -- How much of the damage to the base counts right now.
 function Sortie.ease(): number

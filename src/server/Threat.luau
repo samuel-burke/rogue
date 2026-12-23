@@ -45,6 +45,11 @@ function Threat.step(): number
 	return step
 end
 
+-- Chosen on the main menu (Lobby.luau).
+function Threat.set(index: number)
+	step = math.clamp(index, 1, #TIERS)
+end
+
 type Pad = { step: number, spot: Vector3, model: Model, votes: TextLabel, count: number }
 
 local function buildPad(parent: Instance, index: number, spot: Vector3): Pad

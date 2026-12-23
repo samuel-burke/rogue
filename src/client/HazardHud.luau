@@ -178,7 +178,10 @@ function HazardHud.start(room: Instance, round: Instance)
 		if child.Name == "Drone" then
 			local body = child:WaitForChild("Body", 5)
 			if body then
-				Pack.loop("CarWhine", emitter(body, 7), 0.12, 1.7 + math.random() * 0.3)
+				-- Low and close by only: there can be six of them.
+				local spot = emitter(body, 4)
+				spot.DistanceAttenuationBounds = NumberRange.new(4, 45)
+				Pack.loop("CarWhine", spot, 0.12, 1.1 + math.random() * 0.15)
 			end
 		end
 	end)
@@ -344,7 +347,9 @@ function HazardHud.start(room: Instance, round: Instance)
 				continue
 			end
 			seen[item.kind] = true
-			local spot = Vector3.new(item.x, item.y + 3.5, item.z)
+			-- A drone has its brackets round it (Sidearm.luau).
+			local isDrone = item.kind == "Bomber" or item.kind == "Spy"
+			local spot = Vector3.new(item.x, item.y + (if isDrone then 6 else 3.5), item.z)
 			if item.kind == "Fire" then
 				hearth.WorldPosition = Vector3.new(item.x, item.y + 1, item.z)
 			elseif item.kind == "Cell" and held then
@@ -412,6 +417,8 @@ function HazardHud.start(room: Instance, round: Instance)
 		elseif tool then
 			fill = (player:GetAttribute("Charge") or 1) :: number
 			text = if isTouch then "" else `HOLD {press}: SPRAY`
+		elseif player:GetAttribute("CanShoot") and not isTouch then
+			text = `HOLD {press}: SHOOT`
 		end
 		local warning = More.warning()
 		if warning and not held then

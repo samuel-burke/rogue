@@ -171,7 +171,7 @@ function SortieHud.start(round: Instance)
 		local car = Workspace:WaitForChild("Car") :: Model
 		local data: Data? = nil
 
-		-- THE STRIP: at the left, where nothing else is.
+		-- THE STRIP: at the side the list of strikes is not on.
 		local gui = layer("SortieHud", 6, Enum.ScreenInsets.DeviceSafeInsets)
 		gui.Enabled = false
 		local strip = Kit.frame(gui, 0, 0, 176, 50, Kit.INK, 0.25)
@@ -217,6 +217,7 @@ function SortieHud.start(round: Instance)
 		local function isBusy(): boolean
 			return player:GetAttribute("InPanel") == true or player:GetAttribute("InScene") == true
 		end
+
 		-- What flies has a sound, and so does hitting it.
 		swarm.ChildAdded:Connect(function(child: Instance)
 			local core = if child.Name == "Drone" then child:WaitForChild("Body", 5) else nil
@@ -226,9 +227,9 @@ function SortieHud.start(round: Instance)
 			local emitter = Instance.new("AudioEmitter")
 			emitter.AudioInteractionGroup = "Rogue"
 			emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
-			emitter.DistanceAttenuationBounds = NumberRange.new(9, 140)
+			emitter.DistanceAttenuationBounds = NumberRange.new(6, 70)
 			emitter.Parent = core
-			Pack.loop("CarWhine", emitter, 0.16, 1.7 + math.random() * 0.3)
+			Pack.loop("CarWhine", emitter, 0.16, 1.1 + math.random() * 0.15)
 			child:GetAttributeChangedSignal("Hits"):Connect(function()
 				local root = body()
 				if root and core:IsA("BasePart") and (core.Position - root.Position).Magnitude < 60 then
@@ -354,6 +355,9 @@ function SortieHud.start(round: Instance)
 			local view = camera.ViewportSize
 			local isSmall = view.Y < 500
 			stripScale.Scale = if isSmall then 0.8 else 1
+			-- On a phone the list of strikes has the left side.
+			strip.AnchorPoint = Vector2.new(if isSmall then 1 else 0, 0.5)
+			strip.Position = UDim2.new(if isSmall then 1 else 0, if isSmall then -10 else 10, 0.3, 0)
 			markerScale.Scale = if isSmall then 0.75 else 1
 
 			local left = math.max(0, math.ceil(current.endsAt - Workspace:GetServerTimeNow()))
@@ -387,6 +391,7 @@ function SortieHud.start(round: Instance)
 				local put = DutyHud.place(way, Vector2.new(154, 46) * markerScale.Scale, view)
 				marker.Position = UDim2.fromOffset(put.X, put.Y)
 			end
+
 		end)
 	end)
 end

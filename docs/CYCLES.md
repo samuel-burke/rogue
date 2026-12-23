@@ -14,7 +14,7 @@ Goal: a game friends ask each other to play again. Each cycle: critique, plan, b
 
 **Plan**
 
-- Trouble in the room: fires to spray, drones to swat, a door to lean on, a fuel cell to carry and pass on.
+- Trouble in the room: fires to spray, drones to shoot down, a door to lean on, a fuel cell to carry and pass on.
 - A twist for each assault, announced at the start.
 - Many more music tracks, with hits and risers on big moments.
 - Human crew in work clothes. The space suit is only for the rocket.
