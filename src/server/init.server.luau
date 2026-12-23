@@ -716,6 +716,7 @@ local function runAssault(level: number): boolean
 		atOnce = pace.first,
 		onFail = function(kind)
 			local isShock = kind == "Pressure" or kind == "Override" or kind == "Keys" or kind == "Disarm"
+				or kind == "Faces" or kind == "Shaft"
 			damage(if isShock then Config.ShockDamage else Config.StrikeDamage)
 		end,
 		onClear = function(_kind, player)

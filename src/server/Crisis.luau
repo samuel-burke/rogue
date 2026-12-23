@@ -10,6 +10,8 @@
 --            cooling is off, or the alarms cannot be seen
 --   Owned    JSON list of the systems EON holds
 --   NextTarget  the console it goes for next
+-- A two-person game that moves (Faces, Pump, Shaft) keeps its picture in "Duo"
+-- on the marker of its first console (see `shareDuo`), so the list stays still.
 --
 -- POWER, WATER and SILOS are systems. Each is fought in its own way, can be
 -- given up quickly at a price ("Dump"), and is EON's once lost, until the crew
@@ -25,6 +27,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Disarm = require(script.Parent.Disarm)
 local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
+local Ranks = require(script.Parent.Ranks)
 local Upgrades = require(script.Parent.Upgrades)
 local WaterRoom = require(script.Parent.WaterRoom)
 
@@ -36,6 +39,26 @@ local HOLD_LAPSE = 0.7 -- a key counts as let go after this long unheard
 local BLACKOUT_SECONDS = 14
 -- Nobody finishes a mini game faster than this.
 local QUICKEST = 2.5
+local OPEN_REST = 0.15 -- between two panels opened by one player
+local PUBLISH_REST = 0.1 -- panels opened and closed are told together
+-- The bomb with a face.
+local WRONG_PAD_SECONDS = 8
+local WRONG_PADS = 3 -- the last one sets it off
+local PAD_REST = 0.5
+-- The hand pump: a beam with a player at each end.
+local SWING_SECONDS = 0.35 -- pull before it has swung over and it jams
+local RETURN_SECONDS = 1.1 -- an end with nobody at it comes down by itself
+local LEAK_AFTER, LEAK_GAP = 1.6, 0.6
+local JAM_STROKES, JAM_SECONDS = 3, 2
+local PUMP_ALONE = 10 -- strokes, for a crew of one
+-- The rod: one steers it blind, the other sees the shaft and lets it down.
+local STEER_SPEED = 0.25 -- shaft widths a second. Faster, and a shout comes too late to stop it
+local STEER_LAPSE, FEED_LAPSE = 0.6, 0.45
+local FALL_SPEED = 0.7 -- bends a second
+local FALL_ALONE = 0.4
+local KNOCK_SECONDS, KNOCK_BACK, KNOCK_REST = 4, 0.8, 0.9
+-- From this many people on, most trouble takes two, and counts for two.
+local BIG_CREW, BIGGER_CREW = 5, 6
 
 type Kind = { title: string, seconds: number, hits: "Dark" | "Drones" | "Shock" }
 local KINDS: { [string]: Kind } = {
@@ -54,6 +77,9 @@ local KINDS: { [string]: Kind } = {
 	-- These need two people.
 	Keys = { title = "TWO KEYS", seconds = 36, hits = "Shock" },
 	Disarm = { title = "DEVICE FOUND", seconds = 70, hits = "Shock" },
+	Faces = { title = "BOMB", seconds = 36, hits = "Shock" },
+	Pump = { title = "HAND PUMP", seconds = 32, hits = "Dark" },
+	Shaft = { title = "ROD LOOSE", seconds = 36, hits = "Shock" },
 }
 local SOLO = { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt" }
 -- Which console is which system, and what giving it up quickly costs.
@@ -68,9 +94,39 @@ local HELD_DRAIN = 0.4 -- while EON holds the water
 local GHOST_GAP = 11 -- while EON holds the silos
 local GHOST_SECONDS = 14
 local STOLEN_POWER = 0.8 -- how long clocks last while EON holds the power
-local TEAM = { "Keys", "Disarm" }
+local TEAM = { "Keys", "Disarm", "Faces", "Pump", "Shaft" }
+-- What the prompt says at the second console.
+local PARTNER_TEXT: { [string]: string } = {
+	Disarm = "Read the page",
+	Faces = "Open the book",
+	Shaft = "Watch the shaft",
+}
 
 type Site = { name: string, part: BasePart, prompt: ProximityPrompt }
+type Pump = {
+	up: number, -- whose end is up: 1 at the first console, 2 at the second
+	at: number,
+	leakAt: number,
+	strokes: number,
+	need: number,
+	full: number,
+	jams: number,
+	jammedAt: number,
+}
+type Shaft = {
+	track: { number }, -- where the middle of the shaft is at each bend, 0 to 1
+	half: number,
+	x: number,
+	depth: number, -- in bends
+	steer: number,
+	steerAt: number,
+	feedAt: number,
+	stuckUntil: number,
+	steppedAt: number,
+	knocks: number,
+	side: number, -- of the last knock: -1 left, 1 right
+	isFalling: boolean,
+}
 type Live = {
 	id: number,
 	kind: string,
@@ -85,6 +141,9 @@ type Live = {
 	turnedAt: number, -- when both keys went in, or 0
 	holding: string, -- the consoles whose key is held now
 	puzzle: Disarm.Puzzle?,
+	faces: Disarm.Faces?,
+	pump: Pump?,
+	shaft: Shaft?,
 	cut: { number },
 	isRetake: boolean, -- no clock: EON has it, and the crew wants it back
 	isGhost: boolean, -- a false alarm made by EON
@@ -111,8 +170,11 @@ local rules: Rules? = nil
 local nextId = 0
 local nextAt = 0
 local bag: { string } = {}
+local teamBag: { string } = {}
 local lastTeam = false
 local lastSlip: { [Player]: number } = {}
+local lastOpen: { [Player]: number } = {}
+local isPublishDue = false
 local isHeldForTest = false
 local owned: { [string]: boolean } = {}
 local nextSite: Site? = nil
@@ -141,6 +203,70 @@ local function isAt(player: Player, site: Site): boolean
 	return root ~= nil
 		and root:IsA("BasePart")
 		and (root.Position - site.part.Position).Magnitude <= USE_DISTANCE
+end
+
+-- Someone has this strike's panel open and stands at this end of it.
+local function isManned(item: Live, site: Site?): boolean
+	if site then
+		for player in item.users do
+			if isAt(player, site) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function trim(value: number): number
+	return math.round(value * 1000) / 1000
+end
+
+-- The picture of a two-person game, for both of its panels.
+local function shareDuo(item: Live)
+	local faces, pump, shaft = item.faces, item.pump, item.shaft
+	local info: { [string]: any }
+	if faces then
+		info = {
+			page = faces.page,
+			face = faces.page[faces.order[faces.at]].face,
+			at = faces.at,
+			done = faces.done,
+			need = faces.need,
+			wrong = faces.wrong,
+			most = WRONG_PADS,
+		}
+	elseif pump then
+		info = {
+			up = pump.up,
+			at = trim(pump.at), -- only to tell one swing from the next
+			swing = SWING_SECONDS,
+			strokes = pump.strokes,
+			need = pump.need,
+			jams = pump.jams,
+			manned = { isManned(item, item.site), isManned(item, item.partner) },
+		}
+	elseif shaft then
+		info = {
+			track = shaft.track,
+			half = shaft.half,
+			x = trim(shaft.x),
+			depth = trim(shaft.depth),
+			knocks = shaft.knocks,
+			side = shaft.side,
+			falling = shaft.isFalling,
+			watched = isManned(item, item.partner),
+		}
+	else
+		return
+	end
+	info.id = item.id
+	item.site.part:SetAttribute("Duo", HttpService:JSONEncode(info))
+end
+
+local function clearDuos()
+	for _, site in sites do
+		site.part:SetAttribute("Duo", nil)
+	end
 end
 
 local function publish()
@@ -181,6 +307,18 @@ local function publish()
 	round:SetAttribute("Crises", HttpService:JSONEncode(list))
 end
 
+-- For what can wait a moment, so many at once are sent as one.
+local function publishSoon()
+	if isPublishDue then
+		return
+	end
+	isPublishDue = true
+	task.delay(PUBLISH_REST, function()
+		isPublishDue = false
+		publish()
+	end)
+end
+
 local function setPrompts()
 	local busy: { [Site]: Live } = {}
 	for _, item in live do
@@ -194,8 +332,9 @@ local function setPrompts()
 		site.prompt.Enabled = item ~= nil
 		if item then
 			site.prompt.ObjectText = site.name
-			site.prompt.ActionText = if item.kind == "Disarm" and site == item.partner
-				then "Read the page"
+			local second = PARTNER_TEXT[item.kind]
+			site.prompt.ActionText = if second and site == item.partner
+				then second
 				elseif item.isRetake then "Take it back"
 				else KINDS[item.kind].title
 		end
@@ -207,6 +346,7 @@ local function drop(item: Live)
 	if at then
 		table.remove(live, at)
 	end
+	item.site.part:SetAttribute("Duo", nil)
 	publish()
 	setPrompts()
 end
@@ -232,16 +372,25 @@ local function clear(item: Live, player: Player?)
 	if item.isGhost then
 		return
 	end
-	if rules then
-		rules.onClear(item.kind, player)
-		Ranks.cleared({
-			kind = item.kind,
-			player = player,
-			users = item.users,
-			left = if item.isRetake then math.huge else item.endsAt - now(),
-			isRetake = item.isRetake,
-		})
+	local current = rules
+	if not current then
+		return
 	end
+	if item.partner and next(item.users) then
+		-- It took both of them, so both are thanked.
+		for user in item.users do
+			current.onClear(item.kind, user)
+		end
+	else
+		current.onClear(item.kind, player)
+	end
+	Ranks.cleared({
+		kind = item.kind,
+		player = player,
+		users = item.users,
+		left = if item.isRetake then math.huge else item.endsAt - now(),
+		isRetake = item.isRetake,
+	})
 end
 
 local function fail(item: Live)
@@ -322,6 +471,9 @@ function addStrike(site: Site, kind: string, level: number, extra: number, isRet
 		turnedAt = 0,
 		holding = "",
 		puzzle = nil,
+		faces = nil,
+		pump = nil,
+		shaft = nil,
 		cut = {},
 		isRetake = isRetake,
 		isGhost = isGhost,
@@ -339,12 +491,71 @@ local function soloKind(): string
 	return table.remove(bag) :: string
 end
 
+local function teamKind(): string
+	if #teamBag == 0 then
+		teamBag = table.clone(TEAM)
+		random:Shuffle(teamBag)
+	end
+	return table.remove(teamBag) :: string
+end
+
+-- The other half of a two-person strike. The keys, the wires and their page are
+-- as far apart as it gets. The rest are anywhere out of reach of each other.
+local function partnerFor(site: Site, kind: string, free: { Site }): Site?
+	local far: Site?, best = nil, USE_DISTANCE * 2
+	for _, other in free do
+		local distance = (other.part.Position - site.part.Position).Magnitude
+		if other ~= site and distance > best then
+			far, best = other, distance
+			if kind ~= "Keys" and kind ~= "Disarm" then
+				break -- `free` is shuffled
+			end
+		end
+	end
+	return far
+end
+
+local function newPump(level: number): Pump
+	local full = 14 + level * 2
+	return { up = 1, at = os.clock(), leakAt = 0, strokes = 0, need = full, full = full, jams = 0, jammedAt = 0 }
+end
+
+local function newShaft(level: number): Shaft
+	local track = { 0.5, 0.5 }
+	local bend = 0.12 + level * 0.02
+	for index = 3, 8 do
+		local last = track[index - 1]
+		local side = if random:NextNumber() < 0.5 then -1 else 1
+		local put = last + side * bend * random:NextNumber(0.6, 1)
+		-- Back towards the middle before it runs out of room.
+		if put < 0.24 or put > 0.76 then
+			put = last - (put - last)
+		end
+		track[index] = trim(put)
+	end
+	return {
+		track = track,
+		half = 0.18 - level * 0.01,
+		x = 0.5,
+		depth = 0,
+		steer = 0,
+		steerAt = 0,
+		feedAt = 0,
+		stuckUntil = 0,
+		steppedAt = os.clock(),
+		knocks = 0,
+		side = 0,
+		isFalling = false,
+	}
+end
+
 -- The console EON goes for next. Players are shown it, so they can be there first.
 local function aim()
 	local free = freeSites()
 	local pick: Site? = free[1]
-	-- It wants the three systems more than the rest.
-	if random:NextNumber() < 0.55 then
+	-- It wants the three systems more than the rest. A big crew gets more of the
+	-- others, because those can take two people.
+	if random:NextNumber() < (if #ready() >= BIGGER_CREW then 0.3 else 0.55) then
 		for _, site in free do
 			if SYSTEMS[site.name] then
 				pick = site
@@ -356,7 +567,9 @@ local function aim()
 	round:SetAttribute("NextTarget", if pick then pick.name else "")
 end
 
-local function strike(level: number, wanted: string?, extra: number?): Live?
+-- `kept` is how many consoles must stay free for the strikes that follow, so a
+-- two-person one is only picked when there is room for both its halves.
+local function strike(level: number, wanted: string?, extra: number?, kept: number?): Live?
 	local free = freeSites()
 	local site = free[1]
 	if not site then
@@ -378,11 +591,15 @@ local function strike(level: number, wanted: string?, extra: number?): Live?
 	local kind = wanted
 	if not kind then
 		local system = SYSTEMS[site.name]
-		-- Every so often one that takes two, if there are two.
+		local crew = #ready()
+		local isBig = crew >= BIGGER_CREW
+		local hasRoom = crew >= 2 and #free - 2 >= (kept or 0)
+		-- Every so often one that takes two, if there are two. Mostly, if there
+		-- are many.
 		if system then
 			kind = system.kind
-		elseif #ready() >= 2 and not lastTeam and #free >= 2 and random:NextNumber() < 0.5 then
-			kind = TEAM[random:NextInteger(1, #TEAM)]
+		elseif hasRoom and (isBig or not lastTeam) and random:NextNumber() < (if isBig then 0.75 else 0.5) then
+			kind = teamKind()
 			lastTeam = true
 		else
 			kind = soloKind()
@@ -390,21 +607,25 @@ local function strike(level: number, wanted: string?, extra: number?): Live?
 		end
 	end
 	local chosen = kind :: string
-	local item = addStrike(site, chosen, level, extra or 0, false, false)
-	if chosen == "Keys" or chosen == "Disarm" then
-		-- The other half is as far away as it gets.
-		local far, best = nil, 0
-		for _, other in free do
-			local distance = (other.part.Position - site.part.Position).Magnitude
-			if other ~= site and distance > best then
-				far, best = other, distance
-			end
-		end
-		item.partner = far
-		if chosen == "Disarm" then
-			item.puzzle = Disarm.new(random, level)
+	local partner: Site? = nil
+	if table.find(TEAM, chosen) then
+		partner = partnerFor(site, chosen, free)
+		if not partner then
+			chosen = soloKind()
 		end
 	end
+	local item = addStrike(site, chosen, level, extra or 0, false, false)
+	item.partner = partner
+	if chosen == "Disarm" then
+		item.puzzle = Disarm.new(random, level)
+	elseif chosen == "Faces" then
+		item.faces = Disarm.newFaces(random, level)
+	elseif chosen == "Pump" then
+		item.pump = newPump(level)
+	elseif chosen == "Shaft" then
+		item.shaft = newShaft(level)
+	end
+	shareDuo(item)
 	publish()
 	setPrompts()
 	return item
@@ -419,6 +640,130 @@ local function find(id: unknown): Live?
 	return nil
 end
 
+-- THE TWO-PERSON GAMES THAT MOVE ----------------------------------------------
+
+local function pressPad(item: Live, faces: Disarm.Faces, pad: unknown, player: Player)
+	local clock = os.clock()
+	if type(pad) ~= "number" or clock - faces.pressedAt < PAD_REST then
+		return
+	end
+	faces.pressedAt = clock
+	local isRight = faces.page[faces.order[faces.at]].pad == pad
+	-- Right or wrong, a new face comes up, so trying every pad is no use.
+	faces.at = faces.at % #faces.order + 1
+	if isRight then
+		faces.done += 1
+		if faces.done >= faces.need then
+			clear(item, player)
+			return
+		end
+	else
+		faces.wrong += 1
+		if faces.wrong >= WRONG_PADS then
+			fail(item)
+			return
+		end
+		item.endsAt -= WRONG_PAD_SECONDS
+	end
+	shareDuo(item)
+	publish()
+end
+
+local function pullPump(item: Live, pump: Pump, side: number, player: Player)
+	-- Their end is already down.
+	if pump.up ~= side then
+		return
+	end
+	local clock = os.clock()
+	-- Still shaking from the last jam: hammering at it does nothing more.
+	if clock - pump.jammedAt < SWING_SECONDS then
+		return
+	end
+	local isJam = clock - pump.at < SWING_SECONDS
+	pump.at = clock
+	if isJam then
+		pump.jammedAt = clock
+		pump.jams += 1
+		pump.strokes = math.max(0, pump.strokes - JAM_STROKES)
+		item.endsAt -= JAM_SECONDS
+		publish()
+	else
+		pump.up = 3 - side
+		pump.strokes += 1
+		if pump.strokes >= pump.need then
+			clear(item, player)
+			return
+		end
+	end
+	shareDuo(item)
+end
+
+local function stepPump(item: Live, pump: Pump, isAlone: boolean)
+	pump.need = if isAlone then PUMP_ALONE else pump.full
+	if pump.strokes >= pump.need then
+		clear(item, nil)
+		return
+	end
+	local clock = os.clock()
+	local raised = if pump.up == 1 then item.site else item.partner
+	local lowered = if pump.up == 1 then item.partner else item.site
+	local rest = clock - pump.at
+	if rest >= RETURN_SECONDS and not isManned(item, raised) and isManned(item, lowered) then
+		-- One pair of hands. It works, at half the speed.
+		pump.up = 3 - pump.up
+		pump.at = clock
+	elseif rest >= LEAK_AFTER and clock >= pump.leakAt then
+		pump.leakAt = clock + LEAK_GAP
+		pump.strokes = math.max(0, pump.strokes - 1)
+	end
+	shareDuo(item)
+end
+
+-- The middle of the shaft at a depth.
+local function middleAt(track: { number }, depth: number): number
+	local index = math.clamp(math.floor(depth), 0, #track - 2)
+	local part = math.clamp(depth - index, 0, 1)
+	return track[index + 1] + (track[index + 2] - track[index + 1]) * part
+end
+
+local function stepShaft(item: Live, shaft: Shaft)
+	local clock = os.clock()
+	local dt = math.min(clock - shaft.steppedAt, 0.3)
+	shaft.steppedAt = clock
+	shaft.isFalling = false
+	if clock >= shaft.stuckUntil then
+		if clock - shaft.steerAt < STEER_LAPSE then
+			shaft.x = math.clamp(shaft.x + shaft.steer * STEER_SPEED * dt, 0, 1)
+		end
+		local speed = 0
+		if isManned(item, item.partner) then
+			speed = if clock - shaft.feedAt < FEED_LAPSE then FALL_SPEED else 0
+		elseif isManned(item, item.site) then
+			-- Nobody at the picture: it creeps down, and the one steering gets
+			-- a poor picture (client/MiniGames/Shaft.luau).
+			speed = FALL_ALONE
+		end
+		shaft.isFalling = speed > 0
+		shaft.depth += speed * dt
+		if shaft.depth >= #shaft.track - 1 then
+			clear(item, nil)
+			return
+		end
+		local off = shaft.x - middleAt(shaft.track, shaft.depth)
+		if math.abs(off) > shaft.half then
+			shaft.knocks += 1
+			shaft.side = if off < 0 then -1 else 1
+			shaft.depth = math.max(0, shaft.depth - KNOCK_BACK)
+			shaft.x = middleAt(shaft.track, shaft.depth)
+			shaft.stuckUntil = clock + KNOCK_REST
+			shaft.isFalling = false
+			item.endsAt -= KNOCK_SECONDS
+			publish()
+		end
+	end
+	shareDuo(item)
+end
+
 local function onRequest(player: Player, action: unknown, id: unknown, extra: unknown)
 	local item = find(id)
 	if not item or type(action) ~= "string" then
@@ -429,7 +774,7 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 	if action == "Close" then
 		if item.users[player] then
 			item.users[player] = nil
-			publish()
+			publishSoon()
 		end
 		return
 	elseif not atSite and not atPartner then
@@ -437,9 +782,11 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 	end
 
 	if action == "Open" then
-		if not item.users[player] then
-			item.users[player] = os.clock()
-			publish()
+		local clock = os.clock()
+		if not item.users[player] and clock - (lastOpen[player] or 0) >= OPEN_REST then
+			lastOpen[player] = clock
+			item.users[player] = clock
+			publishSoon()
 		end
 		return
 	end
@@ -459,7 +806,7 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 			clear(item, player)
 		end
 	elseif action == "Slip" then
-		if item.isRetake then
+		if item.isRetake or item.partner then
 			return
 		end
 		if os.clock() - (lastSlip[player] or 0) > 0.3 then
@@ -477,6 +824,18 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 		if site then
 			item.held[site.name] = os.clock()
 		end
+	elseif action == "Pad" and item.faces and atSite then
+		pressPad(item, item.faces, extra, player)
+	elseif action == "Pull" and item.pump then
+		pullPump(item, item.pump, if atSite then 1 else 2, player)
+	elseif action == "Steer" and item.shaft and atSite then
+		-- The last test is for a number that is not one.
+		if type(extra) == "number" and extra == extra then
+			item.shaft.steer = math.clamp(extra, -1, 1)
+			item.shaft.steerAt = os.clock()
+		end
+	elseif action == "Feed" and item.shaft and atPartner then
+		item.shaft.feedAt = if extra == true then os.clock() else 0
 	elseif action == "Cut" and item.puzzle and atSite then
 		local puzzle = item.puzzle
 		if type(extra) ~= "number" or not puzzle.device.wires[extra] or table.find(item.cut, extra) then
@@ -514,13 +873,17 @@ function Crisis.step()
 	-- Whoever holds the silos holds the alarms.
 	if owned.SILOS and clockNow >= ghostAt then
 		ghostAt = clockNow + GHOST_GAP
-		local site = freeSites()[1]
-		if site then
+		local free = freeSites()
+		local site = free[1]
+		-- Never in the way of a real one.
+		if site and #free > current.atOnce - Crisis.count() then
 			addStrike(site, soloKind(), current.level, 0, false, true)
 			publish()
 			setPrompts()
 		end
 	end
+	local crew = #ready()
+	local isAlone = crew <= 1
 	for _, item in table.clone(live) do
 		if item.kind == "Keys" and item.partner then
 			local a, b = item.held[item.site.name] or -10, item.held[item.partner.name] or -10
@@ -537,17 +900,42 @@ function Crisis.step()
 				continue
 			end
 			-- Someone left. Nobody can be in two places.
-			if #ready() < 2 then
+			if crew < 2 then
 				drop(item)
 				continue
 			end
+		elseif item.faces then
+			if isAlone and item.faces.need > 1 then
+				item.faces.need = 1
+				if item.faces.done >= 1 then
+					clear(item, nil)
+					continue
+				end
+				shareDuo(item)
+			end
+		elseif item.pump then
+			stepPump(item, item.pump, isAlone)
+		elseif item.shaft then
+			stepShaft(item, item.shaft)
+		end
+		-- Won a moment ago.
+		if not table.find(live, item) then
+			continue
 		end
 		if not item.isRetake and now() >= item.endsAt then
 			fail(item)
 		end
 	end
-	if not isHeldForTest and current.gap < math.huge and now() >= nextAt and Crisis.count() < current.atOnce then
-		strike(current.level)
+	-- In a big crew a strike for two counts as two, or there would be more to do
+	-- than there are hands.
+	local load = Crisis.count()
+	if crew >= BIG_CREW then
+		for _, item in live do
+			load += if item.partner then 1 else 0
+		end
+	end
+	if not isHeldForTest and current.gap < math.huge and now() >= nextAt and load < current.atOnce then
+		strike(current.level, nil, nil, current.atOnce - load - 1)
 		aim()
 		nextAt = now() + current.gap * (0.8 + 0.4 * random:NextNumber())
 	end
@@ -568,12 +956,20 @@ function Crisis.setPace(level: number, gap: number, atOnce: number)
 	end
 end
 
--- One strike for everybody, all at the same moment.
+-- One strike for everybody, all at the same moment, as far as there are consoles.
+-- In a big crew some of them pair up.
 function Crisis.surge(level: number, count: number, extra: number)
 	round:SetAttribute("NextTarget", "")
-	for index = 1, count do
+	local isBig = count >= BIG_CREW
+	local left = count
+	while left > 0 do
 		nextSite = nil
-		strike(level, if index == 1 then nil else soloKind(), extra)
+		local kind = if (isBig and left >= 2) or left == count then nil else soloKind()
+		local item = strike(level, kind, extra, if isBig then left - 2 else 0)
+		if not item then
+			break
+		end
+		left -= if isBig and item.partner then 2 else 1
 	end
 end
 
@@ -654,6 +1050,7 @@ function Crisis.stop()
 	rules = nil
 	table.clear(live)
 	table.clear(owned)
+	clearDuos()
 	nextSite = nil
 	for _, name in { "Blackout", "Heat", "Blind" } do
 		round:SetAttribute(name, 0)
@@ -765,6 +1162,7 @@ function Crisis.build(room: Model, newRound: Instance)
 	remote.OnServerEvent:Connect(onRequest)
 	Players.PlayerRemoving:Connect(function(player)
 		lastSlip[player] = nil
+		lastOpen[player] = nil
 		for _, item in live do
 			if item.users[player] then
 				item.users[player] = nil
@@ -787,6 +1185,7 @@ function Crisis.build(room: Model, newRound: Instance)
 			if kind == "Hold" then
 				isHeldForTest = true
 				table.clear(live)
+				clearDuos()
 				publish()
 				setPrompts()
 			elseif type(kind) == "string" and KINDS[kind] then

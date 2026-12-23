@@ -165,10 +165,10 @@ function Ranks.cleared(strike: Strike)
 	local isDump = dump ~= lastDump and dump ~= ""
 	lastDump = dump
 	local player = strike.player
-	if strike.kind == "Keys" or strike.kind == "Disarm" then
+	if strike.kind == "Keys" or strike.kind == "Disarm" or strike.kind == "Faces" or strike.kind == "Pump" or strike.kind == "Shaft" then
 		for user in strike.users do
 			note(user, "Team", 1)
-			award(user, if strike.kind == "Keys" then "TwoKeys" else "SteadyVoice")
+			award(user, if strike.kind == "Keys" or strike.kind == "Pump" then "TwoKeys" else "SteadyVoice")
 		end
 		if player then
 			note(player, "NotConsole", 1)

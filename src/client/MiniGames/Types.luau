@@ -23,4 +23,19 @@ export type Game = {
 	start: (area: Frame, level: number, seed: number, api: Api) -> () -> (),
 }
 
+-- The two-person games. Each has a panel at both consoles, and the server plays
+-- it: the panels only ask, and draw what comes back.
+export type DuoApi = {
+	send: (action: string, extra: any?) -> (),
+	shake: () -> (),
+	sound: (name: string) -> (),
+	isGamepad: boolean,
+}
+-- `draw` gets the server's picture each time it changes (Crisis.luau, shareDuo).
+export type DuoView = { draw: (state: any) -> (), stop: () -> () }
+export type Duo = {
+	-- `side` is 1 at the console that was struck, 2 at the other one.
+	start: (area: Frame, side: number, api: DuoApi) -> DuoView,
+}
+
 return nil
