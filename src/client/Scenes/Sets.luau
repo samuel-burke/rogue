@@ -227,7 +227,7 @@ function Sets.tintWall(stage: Types.Stage, color: Color3, isFromRight: boolean?)
 	end
 	assert(gui, "the map wall has no picture yet")
 
-	type Bit = { x: number, item: any, property: string, was: Color3 }
+	type Bit = { x: number, item: any, property: string, was: Color3, made: Color3? }
 	local bits: { Bit } = {}
 	local function add(x: number, item: Instance, property: string)
 		table.insert(bits, { x = x, item = item, property = property, was = (item :: any)[property] })
@@ -275,7 +275,11 @@ function Sets.tintWall(stage: Types.Stage, color: Color3, isFromRight: boolean?)
 	stage.own(function()
 		for index = 1, done do
 			local bit = bits[index]
-			bit.item[bit.property] = bit.was
+			-- The wall goes on by itself under the film. What it has drawn since is
+			-- newer than what we found, and it will not draw it again.
+			if bit.made and bit.item[bit.property] == bit.made then
+				bit.item[bit.property] = bit.was
+			end
 		end
 	end)
 	return {
@@ -284,10 +288,12 @@ function Sets.tintWall(stage: Types.Stage, color: Color3, isFromRight: boolean?)
 			while done < #bits and bits[done + 1].x <= x do
 				done += 1
 				local bit = bits[done]
+				bit.was = bit.item[bit.property]
 				local bright = math.max(bit.was.R, bit.was.G, bit.was.B)
 				-- The black behind it all stays black.
 				if bright > 0.06 then
 					bit.item[bit.property] = Color3.new():Lerp(color, bright ^ 0.7)
+					bit.made = bit.item[bit.property]
 				end
 			end
 			edge.Position = UDim2.fromOffset(if isFromRight then WALL_W - x else x, 0)
