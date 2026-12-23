@@ -548,7 +548,7 @@ local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { 
 		beam.Face = Enum.NormalId.Front
 		beam.Angle = 80
 		beam.Range = 60
-		beam.Brightness = 6
+		beam.Brightness = 3.5
 		beam.Color = WHITE
 		beam.Shadows = false
 		beam.Parent = headlight

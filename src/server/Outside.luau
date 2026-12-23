@@ -196,7 +196,7 @@ local function buildLamps(outside: Instance)
 	for _, spot in { Vector3.new(-13, 0, 44), Vector3.new(30, 0, 50), Vector3.new(219, 0, 61), Vector3.new(243, 0, 14) } do
 		streetLamp(outside, spot.X, spot.Z, true)
 	end
-	for _, spot in { Vector3.new(140, 0, 85), Vector3.new(-56, 0, 61), Vector3.new(-118, 0, 86) } do
+	for _, spot in { Vector3.new(140, 0, 85), Vector3.new(-46, 0, 61), Vector3.new(-118, 0, 86) } do
 		streetLamp(outside, spot.X, spot.Z, false)
 	end
 
