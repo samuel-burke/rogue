@@ -29,7 +29,7 @@ local HOT_AIR = Color3.fromRGB(176, 118, 78)
 local NIGHT_AIR = Color3.fromRGB(112, 128, 158)
 local AIR_STEPS = 12
 -- The cabin's walls are white, so it takes very little to light them.
-local CABIN_AIR = Color3.fromRGB(72, 67, 64)
+local CABIN_AIR = Color3.fromRGB(118, 112, 108)
 local CABIN_HOT = Color3.fromRGB(88, 52, 34)
 local CABIN_HIGH = Color3.fromRGB(50, 56, 70)
 local INDOORS = -0.1 -- how far the picture opens up. Outside it is 0.55
@@ -53,6 +53,7 @@ type Made = {
 	glows: { BasePart }, -- the warm discs in the engine bells
 	button: BasePart, -- the way out, a lit cube on the cabin wall
 	lampLight: Light, -- the cabin's own
+	yardLights: { Light }, -- on the outside of the ship. They come through its walls
 	flames: { { part: Part, long: number, clear: number } },
 	pad: CFrame, -- the top of the mount, under the engines. The base is at +Z
 	door: BasePart,
@@ -357,12 +358,26 @@ local function prepare(stage: Types.Stage)
 		}))
 	end
 
+	local yardLights: { Light } = {}
+	local site = Workspace:FindFirstChild("LaunchSite")
+	for _, item in if site then site:GetDescendants() else {} do
+		if item:IsA("Light") then
+			table.insert(yardLights, item)
+		end
+	end
+	for _, item in (ship.Parent :: Instance):GetDescendants() do
+		if item:IsA("Light") and item.Parent and item.Parent.Name == "RailPost" then
+			table.insert(yardLights, item)
+		end
+	end
+
 	made = {
 		ship = ship,
 		nozzle = boosterNozzle,
 		glows = glows,
 		button = piece("ExitButton"),
 		lampLight = flame(piece("CabinLamp")),
+		yardLights = yardLights,
 		flames = flames,
 		pad = padPart.CFrame * CFrame.new(0, 7, 0),
 		door = piece("ShipDoor"),
@@ -485,6 +500,9 @@ end
 -- Inside, with the door shut. The red alarm of a rough flight keeps its lamp.
 local function goInside(stage: Types.Stage, color: Color3): (Color3) -> ()
 	hide(stage, { made.button })
+	for _, light in made.yardLights do
+		stage.force(light, "Enabled", false)
+	end
 	if not stage.round:GetAttribute("FlightRough") then
 		stage.force(made.lampLight, "Brightness", 0.2)
 	end
@@ -729,7 +747,7 @@ local shots: { [number]: Types.Picture } = {
 			-- or it would be put back open afterwards.
 			stage.force(made.door, "Transparency", 0)
 			goInside(stage, CABIN_AIR)
-			burn(stage, made.cabin, 0.25)
+			burn(stage, made.cabin, 2.4)
 			buckleUp(stage)
 			return nil
 		end,
