@@ -795,6 +795,8 @@ local function runAssault(level: number): boolean
 		gap = pace.from,
 		atOnce = pace.first,
 		onFail = function(kind)
+			-- What bursts or goes off costs more. The desk games (Manifest, Patch,
+			-- Flood) cost the usual: a new player loses those most.
 			local isShock = kind == "Pressure" or kind == "Override" or kind == "OverrideTwo" or kind == "Keys" or kind == "Disarm"
 				or kind == "Faces" or kind == "Shaft"
 			damage(if isShock then Config.ShockDamage else Config.StrikeDamage)

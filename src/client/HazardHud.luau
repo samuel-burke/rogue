@@ -165,7 +165,8 @@ function HazardHud.start(room: Instance, round: Instance)
 	end
 	local bangTurn = 0
 	round:GetAttributeChangedSignal("Bang"):Connect(function()
-		if round:GetAttribute("Bang") == 0 then
+		-- A fuel cell sets it too. The door bangs only while someone is at it.
+		if round:GetAttribute("Bang") == 0 or not world:FindFirstChild("Shutter") then
 			return
 		end
 		bangTurn = bangTurn % #bangs + 1
@@ -178,9 +179,6 @@ function HazardHud.start(room: Instance, round: Instance)
 			local body = child:WaitForChild("Body", 5)
 			if body then
 				Pack.loop("CarWhine", emitter(body, 7), 0.55, 1.7 + math.random() * 0.3)
-				child:GetAttributeChangedSignal("Hits"):Connect(function()
-					Sounds.play("Thunk")
-				end)
 			end
 		end
 	end)
@@ -352,7 +350,7 @@ function HazardHud.start(room: Instance, round: Instance)
 			end
 		end
 		if isSpraying and not sprayLoop then
-			sprayLoop = Pack.loop("Wind", nil, 0.7, 2.2)
+			sprayLoop = Pack.loop("Spray", nil, 0.5, 1)
 		elseif not isSpraying and sprayLoop then
 			sprayLoop:Destroy()
 			sprayLoop = nil

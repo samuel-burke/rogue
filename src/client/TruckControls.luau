@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Regions = require(script.Parent.PackRegions)
+local SoundSwap = require(script.Parent.SoundSwap)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
 
 local SEATS = 8 -- the driver is seat 1, then the cab, then the benches
@@ -151,11 +152,15 @@ end
 ---------------------------------------------------------------- the engine
 
 type Sound = { player: AudioPlayer, volume: number }
-type Engine = { chug: Sound, hum: Sound, thunk: Sound, hiss: Sound }
+-- `real` is a recording of a truck. The other two stand in until it is here.
+type Engine = { real: Sound, chug: Sound, hum: Sound, hiss: Sound }
 
 local folder: Folder? = nil
 
-local function newSound(name: string, target: Instance, loops: boolean): Sound
+local REAL_ENGINE = 9112736299 -- a 1995 Peterbilt, 46 seconds: driving, speeding up, idle
+
+-- With an `id` it is that whole file, else a piece of our own.
+local function newSound(name: string, target: Instance, loops: boolean, id: number?): Sound
 	local home = folder
 	if not home then
 		home = Instance.new("Folder")
@@ -164,12 +169,15 @@ local function newSound(name: string, target: Instance, loops: boolean): Sound
 		folder = home
 	end
 	local p = Instance.new("AudioPlayer")
-	local region = Regions.sounds[name]
+	local asset = if id then SoundSwap.asset(id) else Regions.asset
 	p.Name = name
 	p.Volume = 0
-	p.PlaybackRegion = region
-	p.LoopRegion = region
-	p.TimePosition = region.Min
+	if not id then
+		local region = Regions.sounds[name]
+		p.PlaybackRegion = region
+		p.LoopRegion = region
+		p.TimePosition = region.Min
+	end
 	p.Looping = loops
 	p.Parent = home
 	local wire = Instance.new("Wire")
@@ -183,7 +191,7 @@ local function newSound(name: string, target: Instance, loops: boolean): Sound
 				return
 			end
 			p.Asset = ""
-			p.Asset = Regions.asset
+			p.Asset = asset
 			task.wait(LOAD_AGAIN)
 		end
 	end)
@@ -197,10 +205,10 @@ local function newEngine(root: BasePart): Engine
 	emitter.DistanceAttenuationBounds = NumberRange.new(14, 300)
 	emitter.Parent = root
 	return {
+		real = newSound("Truck", emitter, true, REAL_ENGINE),
 		-- The rocket's rumble has a beat in it. Slowed down it is a diesel.
 		chug = newSound("Rumble", emitter, true),
 		hum = newSound("Hum1", emitter, true),
-		thunk = newSound("Thunk", emitter, false),
 		hiss = newSound("Hiss", emitter, false),
 	}
 end
@@ -254,7 +262,7 @@ local function newLook(model: Model, root: BasePart): Look
 	local look: Look = { root = root, engine = engine, hinges = {}, wheels = {}, open = {}, steer = 0, pull = 0, quick = 0 }
 	looks[model] = look
 	model.Destroying:Once(function()
-		for _, sound in { engine.chug, engine.hum, engine.thunk, engine.hiss } do
+		for _, sound in { engine.real, engine.chug, engine.hum, engine.hiss } do
 			sound.player:Destroy()
 		end
 		looks[model] = nil
@@ -320,9 +328,6 @@ local function moveDoors(model: Model, look: Look, dt: number)
 		local step = dt / DOOR_SECONDS
 		now = if goal > now then math.min(now + step, 1) else math.max(now - step, 0)
 		look.open[name] = now
-		if now == 0 then
-			playOnce(look.engine.thunk, 0.5, if name == "Tailgate" then 0.9 else 1.25)
-		end
 		local hinge = hingeOf(model, look, name)
 		if hinge then
 			local eased = now * now * (3 - 2 * now)
@@ -417,8 +422,11 @@ local function show(dt: number)
 
 		local share = math.clamp(look.quick / TruckRide.TOP_SPEED, 0, 1)
 		local loud = if driven then 0.5 + 0.25 * share + 0.25 * look.pull else 0
-		setLoop(look.engine.chug, ENGINE_VOLUME * loud, 0.75 + 0.95 * share + 0.15 * look.pull, dt)
-		setLoop(look.engine.hum, HUM_VOLUME * loud, 0.7 + 1.1 * share + 0.1 * look.pull, dt)
+		local isReal = look.engine.real.player.IsReady
+		local standIn = if isReal then 0 else loud
+		setLoop(look.engine.real, if isReal then ENGINE_VOLUME * loud else 0, 0.9 + 0.3 * share + 0.05 * look.pull, dt)
+		setLoop(look.engine.chug, ENGINE_VOLUME * standIn, 0.75 + 0.95 * share + 0.15 * look.pull, dt)
+		setLoop(look.engine.hum, HUM_VOLUME * standIn, 0.7 + 1.1 * share + 0.1 * look.pull, dt)
 		-- Air brakes, as it comes to rest.
 		if speed < 1 and before >= 3 and look.quick < 3 then
 			playOnce(look.engine.hiss, 0.45, 0.85)

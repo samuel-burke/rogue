@@ -259,8 +259,7 @@ function MoreHazardsHud.start(room: Instance, folder: Instance)
 		end
 		if isBlowing and not windLoop then
 			local e = emitter(mouth, 26)
-			Pack.loop("Wind", e, 1, 1.25)
-			Pack.loop("Jet", e, 0.35, 0.8)
+			Pack.loop("Gale", e, 0.9, 1)
 			windLoop = e
 		elseif not isBlowing and windLoop then
 			windLoop:Destroy()
