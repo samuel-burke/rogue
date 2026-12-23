@@ -5,6 +5,15 @@ export type State = "Quiet" | "Order" | "Assault" | "Plant" | "Finale" | "Launch
 
 local RoundState = {}
 
+-- How far EON has come in this attack. Everyone can see it: the lights, the
+-- hum, the screens and the bar at the top all follow it.
+RoundState.Phases = table.freeze({ "PROBE", "PIVOT", "OVERRIDE", "LOCKOUT" })
+
+-- `done` is the share of the clock that has run, 0 to 1.
+function RoundState.phase(done: number): number
+	return if done < 0.28 then 1 elseif done < 0.6 then 2 elseif done < 0.88 then 3 else 4
+end
+
 -- Which state a running attack is in, given the seconds left on the clock.
 -- "Quiet" and "Order" come before an attack.
 -- "Assault", "Plant", "Finale", "Launch", "Satellite" and "Trap" have their own clocks, so the server sets those directly.

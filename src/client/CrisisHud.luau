@@ -4,6 +4,7 @@
 -- server (server/Crisis.luau) decides what is hit and what counts.
 
 local GuiService = game:GetService("GuiService")
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -17,11 +18,19 @@ local Sounds = require(script.Parent.Sounds)
 local Types = require(script.Parent.MiniGames.Types)
 
 local GAMES: { [string]: Types.Game } = {}
-for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt" } do
+for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt", "Breakers", "Valves", "Lockout" } do
 	GAMES[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
 
 local W, H = 548, 350
+local DUMP_H = 50
+local DUMP_SECONDS = 0.8
+-- Giving a system up is quick, and everyone pays for it.
+local DUMPS: { [string]: { text: string, price: string, color: Color3 } } = {
+	Breakers = { text = "SHED THE LOAD", price = "the lights go out", color = Color3.fromRGB(255, 160, 45) },
+	Valves = { text = "SHUT THE MAIN", price = "the base overheats", color = Color3.fromRGB(40, 205, 205) },
+	Lockout = { text = "CUT ALL LINKS", price = "no more alarms", color = Color3.fromRGB(200, 206, 214) },
+}
 local AREA_W, AREA_H = 520, 270
 local HURRY_SECONDS = 10
 local KEEP_OPEN_SECONDS = 0.7
@@ -53,6 +62,9 @@ type Item = {
 	device: Device?,
 	page: { string }?,
 	cut: { number }?,
+	retake: boolean?,
+	ghost: boolean?,
+	final: boolean?,
 }
 type Marker = { frame: Frame, title: TextLabel, time: TextLabel, arrow: TextLabel, stroke: UIStroke }
 type Panel = {
@@ -65,6 +77,7 @@ type Panel = {
 	bar: Frame,
 	time: TextLabel,
 	scale: UIScale,
+	height: number,
 	stop: (() -> ())?,
 	update: ((Item) -> ())?,
 	isOver: boolean,
@@ -259,7 +272,7 @@ local function startPage(panel: Panel, page: { string }, device: string)
 	end
 	local foot = Kit.text(paper, 22, 240, 476, 20, 15, ink)
 	foot.FontFace = face
-	foot.Text = "Start at 1 and stop at the first that fits. Count wires from the top."
+	foot.Text = "Stop at the first that fits. Count from the top."
 end
 
 -- EVERYTHING ELSE -------------------------------------------------------------
@@ -306,6 +319,10 @@ function CrisisHud.start(room: Instance, round: Instance)
 		rows[index] = { frame = f, title = title, time = time, fill = Kit.frame(f, 0, 29, 220, 3, Kit.AMBER) }
 	end
 
+	local blindNote = Kit.text(holder, 10, 42, 200, 24, 15, Kit.RED)
+	blindNote.Text = "NO TELEMETRY. USE YOUR EYES"
+	blindNote.Visible = false
+
 	-- Markers over the consoles. Off screen, they slide along the edge.
 	local over = layer("CrisisMarkers", 4, Enum.ScreenInsets.None)
 	local function markerFor(name: string): Marker
@@ -313,16 +330,16 @@ function CrisisHud.start(room: Instance, round: Instance)
 		if found then
 			return found
 		end
-		local f = Kit.frame(over, 0, 0, 132, 40, Kit.INK, 0.2)
+		local f = Kit.frame(over, 0, 0, 164, 40, Kit.INK, 0.2)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
 		f.Visible = false
 		corner(f, 5)
 		local stroke = Kit.stroke(f, Kit.AMBER, 0.2, 2)
-		local title = Kit.text(f, 8, 2, 90, 20, 14, Kit.WHITE)
+		local title = Kit.text(f, 8, 2, 122, 20, 14, Kit.WHITE)
 		title.TextWrapped = false
 		title.TextTruncate = Enum.TextTruncate.AtEnd
-		local arrow = Kit.text(f, 8, 20, 90, 16, 12, Kit.DIM)
-		local time = Kit.text(f, 92, 0, 34, 40, 23, Kit.AMBER)
+		local arrow = Kit.text(f, 8, 20, 118, 16, 12, Kit.DIM)
+		local time = Kit.text(f, 120, 0, 38, 40, 23, Kit.AMBER)
 		time.TextXAlignment = Enum.TextXAlignment.Right
 		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke }
 		markers[name] = new
@@ -444,13 +461,15 @@ function CrisisHud.start(room: Instance, round: Instance)
 
 	local function fit(p: Panel)
 		local size = p.gui.AbsoluteSize
-		p.scale.Scale = math.clamp(math.min((size.Y - 12) / H, (size.X - 24) / W), 0.5, 1.35)
+		p.scale.Scale = math.clamp(math.min((size.Y - 12) / p.height, (size.X - 24) / W), 0.5, 1.35)
 	end
 
 	local function open(item: Item, site: string)
 		close(true)
+		local dump = if item.retake or item.final or item.ghost then nil else DUMPS[item.kind]
+		local height = if dump then H + DUMP_H else H
 		local gui = layer("CrisisPanel", 50, Enum.ScreenInsets.DeviceSafeInsets)
-		local frame = Kit.frame(gui, 0, 0, W, H, Kit.BACK, 0.04)
+		local frame = Kit.frame(gui, 0, 0, W, height, Kit.BACK, 0.04)
 		frame.AnchorPoint = Vector2.new(0.5, 0.5)
 		frame.Position = UDim2.fromScale(0.5, 0.5)
 		frame.Active = true
@@ -459,7 +478,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		scale.Parent = frame
 		local bar = Kit.frame(frame, 0, 0, W, 36, Kit.AMBER)
 		local title = Kit.text(bar, 14, 0, 340, 36, 22, Kit.INK)
-		title.Text = `{item.title}  {site}`
+		title.Text = if item.retake then `TAKE BACK {site}` else `{item.title}  {site}`
 		Kit.fit(title)
 		local time = Kit.text(bar, 380, 0, 90, 36, 26, Kit.INK)
 		time.TextXAlignment = Enum.TextXAlignment.Right
@@ -488,6 +507,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			bar = bar,
 			time = time,
 			scale = scale,
+			height = height,
 			stop = nil,
 			update = nil,
 			isOver = false,
@@ -503,6 +523,52 @@ function CrisisHud.start(room: Instance, round: Instance)
 
 		local function send(action: string, extra: any?)
 			remote:FireServer(action, item.id, extra)
+		end
+		if item.ghost then
+			-- Nothing is wrong here. EON wanted the time.
+			Sounds.play("Bad")
+			goal.Text = "Nothing is wrong with this console."
+			finish(p, "FALSE ALARM", Kit.RED)
+			return
+		end
+		if dump then
+			local held = 0
+			local isDown = false
+			local button, stroke = Kit.button(frame, 14, H - 2, AREA_W, DUMP_H - 8, 19, function() end)
+			button.Text = `HOLD: {dump.text}  ({dump.price})`
+			button.TextColor3 = dump.color
+			button.ClipsDescendants = true
+			stroke.Color = dump.color
+			local fill = Kit.frame(button, 0, 0, 0, DUMP_H - 8, dump.color, 0.6)
+			fill.ZIndex = 2
+			button.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					isDown = true
+				end
+			end)
+			button.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1
+					or input.UserInputType == Enum.UserInputType.Touch
+					or input.UserInputType == Enum.UserInputType.MouseMovement
+				then
+					isDown = false
+				end
+			end)
+			task.spawn(function()
+				while panel == p and not p.isOver do
+					local dt = RunService.Heartbeat:Wait()
+					local isPad = UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonX)
+						or UserInputService:IsKeyDown(Enum.KeyCode.R)
+					held = if isDown or isPad then held + dt / DUMP_SECONDS else math.max(0, held - dt * 3)
+					fill.Size = UDim2.new(math.clamp(held, 0, 1), 0, 1, 0)
+					if held >= 1 then
+						send("Dump")
+						stopGame(p)
+						Sounds.play(if item.kind == "Breakers" then "Breaker" elseif item.kind == "Valves" then "Valve" else "Bolt")
+						finish(p, "GIVEN UP", dump.color)
+					end
+				end
+			end)
 		end
 		local game_ = GAMES[item.kind]
 		if game_ then
@@ -611,6 +677,32 @@ function CrisisHud.start(room: Instance, round: Instance)
 		end
 	end
 
+	-- Anything lying near a console under attack gives up its prompt, or E
+	-- would pick up a tablet while the base burns.
+	local quieted: { [ProximityPrompt]: boolean } = {}
+	local function quiet(touched: { [string]: any })
+		for prompt in quieted do
+			prompt.Enabled = true
+		end
+		table.clear(quieted)
+		if next(touched) == nil then
+			return
+		end
+		for _, prompt in CollectionService:GetTagged("SmallPrompt") do
+			local spot = prompt.Parent
+			if prompt:IsA("ProximityPrompt") and prompt.Enabled and spot and spot:IsA("BasePart") then
+				for site in touched do
+					local marker = consoles:FindFirstChild(site)
+					if marker and marker:IsA("BasePart") and (marker.Position - spot.Position).Magnitude < 14 then
+						quieted[prompt] = true
+						prompt.Enabled = false
+						break
+					end
+				end
+			end
+		end
+	end
+
 	-- Drawn when the list changes.
 	local function draw()
 		local ok, list = pcall(function()
@@ -626,7 +718,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end
 			isNew = isNew or not isKnown
 		end
-		if isNew then
+		if isNew and (#items == 0 or not items[#items].retake) then
 			Sounds.play("Alert")
 		elseif #items < #before then
 			-- "Struck" follows at once if this was a loss.
@@ -658,19 +750,23 @@ function CrisisHud.start(room: Instance, round: Instance)
 			local item = items[index]
 			row.frame.Visible = item ~= nil
 			if item then
-				row.title.Text = `{item.title}  {item.site}{if item.partner then " + " .. item.partner else ""}`
+				row.title.Text = if item.retake
+					then `EON HAS {item.site}`
+					elseif item.partner then `{item.title}  x2 PLAYERS`
+					else `{item.title}  {item.site}`
 				touched[item.site] = item
 				if item.partner then
 					touched[item.partner] = item
 				end
 			end
 		end
+		quiet(touched)
 		for name in beacons do
 			local item = touched[name]
 			local marker = markerFor(name)
 			marker.frame.Visible = item ~= nil
 			if item then
-				marker.title.Text = item.title
+				marker.title.Text = if item.retake then "TAKE IT BACK" elseif item.final then "SHUT IT OUT" else item.title
 				-- Who is on it already, so two people do not run to one place.
 				local others = 0
 				for _, id in item.users do
@@ -683,9 +779,11 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end
 			local face = faces[name]
 			if face then
-				face.title.TextColor3 = if item then Kit.RED else Kit.CYAN
-				face.note.Text = if item then item.title else "NORMAL"
-				face.note.TextColor3 = if item then Kit.WHITE else Kit.DIM
+				-- A console never lies. That is how to tell a false alarm.
+				local isReal = item ~= nil and not item.ghost
+				face.title.TextColor3 = if isReal then Kit.RED else Kit.CYAN
+				face.note.Text = if item and isReal then item.title else "NORMAL"
+				face.note.TextColor3 = if isReal then Kit.WHITE else Kit.DIM
 			end
 		end
 
@@ -739,19 +837,25 @@ function CrisisHud.start(room: Instance, round: Instance)
 		end
 		local view = camera.ViewportSize
 		local middle = view / 2
-		local reach = middle - Vector2.new(84, 64)
+		local reach = middle - Vector2.new(98, 74)
 		local lit: { [string]: boolean } = {}
 		local p = panel
+		-- The links are cut: no list and no markers until they are back.
+		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
+		blindNote.Visible = isBlind
 		for index, item in items do
 			local left = item.endsAt - time
 			local isHurry = left < HURRY_SECONDS
-			local color = if isHurry then Kit.RED else Kit.AMBER
+			local color = if isHurry or item.retake then Kit.RED else Kit.AMBER
 			local row = rows[index]
+			if row then
+				row.frame.Visible = not isBlind
+			end
 			if row and isTextDue then
-				row.time.Text = clock(left)
+				row.time.Text = if item.retake then "" else clock(left)
 				row.time.TextColor3 = color
 				row.fill.BackgroundColor3 = color
-				row.fill.Size = UDim2.fromOffset(220 * math.clamp(left / item.seconds, 0, 1), 3)
+				row.fill.Size = UDim2.fromOffset(if item.retake then 220 else 220 * math.clamp(left / item.seconds, 0, 1), 3)
 			end
 			for _, name in { item.site, item.partner or item.site } do
 				if lit[name] then
@@ -765,7 +869,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 				end
 				-- A slow swell, never a flash.
 				beacons[name].Brightness = if isReduced() then 1.6 else 1.6 + math.sin(time * 4) * 0.9
-				marker.frame.Visible = p == nil
+				marker.frame.Visible = p == nil and not isBlind
 				local at = camera:WorldToViewportPoint(spot.Position + Vector3.new(0, 3.2, 0))
 				local away = Vector2.new(at.X, at.Y) - middle
 				if at.Z < 0 then
@@ -780,13 +884,13 @@ function CrisisHud.start(room: Instance, round: Instance)
 				local put = middle + away / over_
 				marker.frame.Position = UDim2.fromOffset(put.X, put.Y)
 				if isTextDue then
-					marker.time.Text = clock(left)
+					marker.time.Text = if item.retake then "!" else clock(left)
 					marker.time.TextColor3 = color
 					marker.stroke.Color = color
 				end
 			end
 			if p and p.id == item.id and not p.isOver and isTextDue then
-				p.time.Text = clock(left)
+				p.time.Text = if item.retake then "" else clock(left)
 				p.bar.BackgroundColor3 = color
 			end
 		end

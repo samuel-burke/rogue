@@ -120,10 +120,115 @@ local function buildIdle(left: BasePart, log: BasePart, right: BasePart, info: C
 		gui.Enabled = false
 		table.insert(guis, gui)
 		local back = Kit.backing(gui, w, h)
+		back.ClipsDescendants = true
 		table.insert(frames, Kit.frame(back, 0, 0, w, 48, info.color))
 		local title = text(back, 14, 0, w - 28, 48, 34, Kit.INK)
 		title.Text = info.name
 		return back
+	end
+
+	-- The three systems have pictures of their own. No two share a shape.
+	local current = info.color
+	local function finish(also: ((color: Color3) -> ())?): Idle
+		return {
+			guis = guis,
+			paint = function(color: Color3)
+				if color == current then
+					return
+				end
+				current = color
+				if also then
+					also(color)
+				end
+				for _, f in frames do
+					f.BackgroundColor3 = color
+				end
+			end,
+		}
+	end
+	local function circle(parent: Instance, x: number, y: number, radius: number, color: Color3, clear: number): Frame
+		local f = Kit.frame(parent, x - radius, y - radius, radius * 2, radius * 2, color, clear)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+		return f
+	end
+	if info.name == "POWER" then
+		-- Upright bars, all straight lines.
+		local a = page(left, 100, 340, 320)
+		for column, high in { 190, 130, 220, 160 } do
+			table.insert(frames, Kit.frame(a, 34 + (column - 1) * 74, 300 - high, 46, high, info.color))
+		end
+		local b = page(log, 120, 612, 384)
+		for _, y in { 76, 326 } do
+			table.insert(frames, Kit.frame(b, 20, y, 572, 26, info.color))
+		end
+		for column = 0, 6 do
+			local isUp = column % 3 ~= 1
+			table.insert(frames, Kit.frame(b, 46 + column * 82, 102, 12, 224, info.color, 0.55))
+			Kit.frame(b, 30 + column * 82, 150, 44, 128, Color3.fromRGB(40, 28, 14))
+			table.insert(frames, Kit.frame(b, 34 + column * 82, if isUp then 154 else 216, 36, 58, info.color))
+		end
+		local c = page(right, 100, 340, 320)
+		for row = 0, 4 do
+			table.insert(frames, Kit.frame(c, 20, 70 + row * 48, 90 + (row * 67) % 200, 34, info.color, 0.1 + row * 0.1))
+		end
+		return finish()
+	elseif info.name == "WATER" then
+		-- Round gauges and a waterline, nothing straight.
+		local function gauge(parent: Instance, x: number, y: number, radius: number, turn: number)
+			Kit.stroke(circle(parent, x, y, radius, Kit.BACK, 0), info.color, 0.1, 10)
+			local needle = Kit.frame(parent, x, y, radius * 1.3, 8, Kit.WHITE)
+			needle.AnchorPoint = Vector2.new(0.5, 0.5)
+			needle.Rotation = turn
+			table.insert(frames, circle(parent, x, y, radius * 0.2, info.color, 0))
+		end
+		gauge(page(left, 100, 340, 320), 170, 184, 100, -40)
+		local b = page(log, 120, 612, 384)
+		local points = {}
+		for index = 0, 40 do
+			table.insert(points, index * 15.3)
+			table.insert(points, 190 + math.sin(index * 0.5) * 24)
+		end
+		table.insert(frames, Kit.frame(b, 0, 214, 612, 170, info.color, 0.45))
+		local wave = Kit.path(b, points, info.color, 12)
+		for index = 1, 9 do
+			circle(b, 40 + (index * 137) % 540, 250 + (index * 53) % 110, 8 + index % 4 * 5, Kit.WHITE, 0.6)
+		end
+		local c = page(right, 100, 340, 320)
+		gauge(c, 96, 130, 56, 30)
+		gauge(c, 244, 130, 56, -70)
+		gauge(c, 170, 252, 48, 10)
+		return finish(function(color)
+			wave.Color3 = color
+		end)
+	elseif info.name == "SILOS" then
+		-- Hatches seen from above, and a barred steel door.
+		local red, hazard = Color3.fromRGB(230, 40, 28), Color3.fromRGB(240, 190, 30)
+		local a = page(left, 100, 340, 320)
+		for index = 0, 5 do
+			local x, y = 66 + index % 3 * 104, 118 + index // 3 * 118
+			Kit.stroke(circle(a, x, y, 40, Kit.BACK, 0), info.color, 0, 8)
+			circle(a, x, y, 14, red, 0)
+		end
+		local b = page(log, 120, 612, 384)
+		table.insert(frames, Kit.frame(b, 30, 70, 262, 296, info.color, 0.25))
+		table.insert(frames, Kit.frame(b, 320, 70, 262, 296, info.color, 0.25))
+		for index = 0, 5 do
+			Kit.frame(b, 262, 72 + index * 50, 88, 24, if index % 2 == 0 then hazard else red)
+		end
+		for _, y in { 130, 280 } do
+			Kit.frame(b, 100, y, 412, 26, Color3.fromRGB(30, 32, 36))
+		end
+		local c = page(right, 100, 340, 320)
+		-- Straight stripes: turned ones would hang over the edge.
+		local band = Kit.layer(c, 340, 320)
+		for index = 0, 6 do
+			local stripe = Kit.frame(band, 10 + index * 50, 40, 24, 200, if index % 2 == 0 then hazard else Color3.fromRGB(30, 32, 36))
+			stripe.Position += UDim2.fromOffset(-8, 28)
+		end
+		Kit.centered(Kit.frame(c, 60, 130, 220, 100, red), 0, 0, 220, 100, 70, WHITE).Text = "SAFE"
+		return finish()
 	end
 
 	local graph = page(left, 100, 340, 320)
@@ -149,20 +254,9 @@ local function buildIdle(left: BasePart, log: BasePart, right: BasePart, info: C
 		end
 	end
 
-	local current = info.color
-	return {
-		guis = guis,
-		paint = function(color: Color3)
-			if color == current then
-				return
-			end
-			current = color
-			path.Color3 = color
-			for _, f in frames do
-				f.BackgroundColor3 = color
-			end
-		end,
-	}
+	return finish(function(color)
+		path.Color3 = color
+	end)
 end
 
 local function buildStation(model: Instance, info: Config.Station, number: number): StationScreens
@@ -306,6 +400,13 @@ function Screens.start(room: Instance, round: Instance)
 		blockButtons[index] = b
 	end
 
+	-- In an assault the table can hold EON for a moment.
+	local stallButton, stallLine = Kit.button(tableBack, 40, 110, 480, 120, 46, function()
+		(round:WaitForChild("RequestStall") :: RemoteEvent):FireServer()
+	end)
+	stallButton.BackgroundColor3 = Color3.fromRGB(10, 60, 80)
+	stallButton.Visible = false
+
 	-- Line directory: real line numbers for the antenna orders
 	local directoryGui = screen(room:WaitForChild("Directory") :: BasePart, 50)
 	local directoryBack = Kit.backing(directoryGui, 600, 350)
@@ -424,7 +525,7 @@ function Screens.start(room: Instance, round: Instance)
 			s.note.Text = if not content then "> All normal." else ""
 			s.noteBox.Visible = not content
 			s.wrong.Text = if content and hit ~= "CORE" and hit ~= "PLANT" and hit ~= "DRIVE" and hit ~= "BASE"
-				then `WRONG BLOCKS LEFT: {math.max(0, Config.MaxWrongBlocks - 1 - get("WrongBlocks"))}`
+				then `WRONG GUESSES LEFT: {math.max(0, Config.MaxWrongBlocks - 1 - get("WrongBlocks"))}`
 				else ""
 			s.wrongBox.Visible = s.wrong.Text ~= ""
 		end
@@ -438,7 +539,7 @@ function Screens.start(room: Instance, round: Instance)
 			local isBlocked = id ~= nil and table.find(blocked, id) ~= nil
 			b.Visible = id ~= nil
 			b:SetAttribute("Id", if attacking and not isBlocked then id else nil)
-			b.Text = if isBlocked then `{id}  BLOCKED` else `BLOCK  {id or ""}`
+			b.Text = if isBlocked then `{id}  NOT THIS ONE` else (id or "")
 			b.TextColor3 = if id == answer then GREEN elseif isBlocked then RED else WHITE
 			blockLines[index].Color = if id == answer then GREEN elseif isBlocked then RED else CYAN
 		end
@@ -507,8 +608,8 @@ function Screens.start(room: Instance, round: Instance)
 				then (if last == "Won" then "You shut EON down. It will try again." else "EON won. Try to take it back.")
 				else `Cases solved: {get("Wins")} of {Config.WinsNeeded}. Systems lost: {get("Losses")} of {Config.LossesAllowed}.`
 		elseif state == "Assault" then
-			wallTitle.Text = if get("LastWave") then "LAST WAVE" else "EON IS BREAKING IN"
-			wallNote.Text = `{get("Brief")} The base is at {get("Integrity")} percent.`
+			wallTitle.Text = if get("LastWave") then "LAST WAVE" else (({ "IT IS LOOKING FOR A WAY IN", "IT IS INSIDE", "IT IS TAKING CONTROL", "LAST CHANCE" })[(round:GetAttribute("Phase") or 1) :: number] or "EON IS BREAKING IN")
+			wallNote.Text = `THE BASE: {get("Integrity")}%`
 		elseif state == "Launch" then
 			wallTitle.Text = "EON LEFT A COPY IN ORBIT"
 			wallNote.Text = get("Brief")
@@ -560,7 +661,7 @@ function Screens.start(room: Instance, round: Instance)
 			wallTitle.Text = `{get("Station")} UNDER ATTACK`
 			isEon = get("WrongBlocks") == 0 and state ~= "Alert"
 			wallNote.Text = if get("WrongBlocks") > 0
-				then `Wrong block. You lost {Config.WrongBlockPenaltySeconds} seconds.`
+				then "Wrong. It used the time to take a system."
 				elseif isEon then get("EonLine")
 				else get("Brief")
 		end
@@ -657,7 +758,9 @@ function Screens.start(room: Instance, round: Instance)
 		-- players have to talk. Only one of the two sets is ever on.
 		for index, s in stations do
 			s.sign.Enabled = inBase
+			-- With nothing to read, a station keeps its own picture up.
 			local canRead = isNear(s.info.position, Config.StationReadDistance)
+				and (attacking or isFinale or isPlant or isSatellite)
 			local isPowered = true
 			if broken[s.info.name] then
 				-- Each broken station comes and goes at its own moment.
@@ -684,9 +787,24 @@ function Screens.start(room: Instance, round: Instance)
 		local atTable = isNear(Config.TablePosition, Config.TableUseDistance)
 		tableBar.title.Text = if not atTable
 			then "STEP UP TO THE TABLE"
-			elseif attacking then "BLOCK ONE"
-			else "NOTHING TO BLOCK"
+			elseif get("Located") ~= "" then `SHUT IT OUT AT {get("Located")}`
+			elseif attacking then "WHERE IS IT HIDING?"
+			else "ALL QUIET"
 		tableBar.time.Text = if atTable and attacking then left else ""
+		stallButton.Visible = state == "Assault"
+		if state == "Assault" then
+			local time = Workspace:GetServerTimeNow()
+			local held = ((round:GetAttribute("StallUntil") or 0) :: number) - time
+			local rest = ((round:GetAttribute("StallRest") or 0) :: number) - time
+			stallButton.Active = atTable and rest <= 0
+			stallButton.Text = if held > 0
+				then `HELD  {math.ceil(held)}`
+				elseif rest > 0 then `NEW ADDRESS IN {math.ceil(rest)}`
+				else `BLOCK {round:GetAttribute("StallAddress") or ""}`
+			stallButton.TextColor3 = if held > 0 then CYAN elseif rest > 0 then DIM else WHITE
+			stallLine.Color = if rest > 0 then DIM else CYAN
+			tableBar.title.Text = if held > 0 then "EON IS STUCK" else "BUY SOME TIME"
+		end
 		for _, b in blockButtons do
 			b.Active = atTable
 			b.TextTransparency = if atTable then 0 else 1

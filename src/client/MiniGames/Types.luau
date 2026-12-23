@@ -7,7 +7,8 @@ export type Api = {
 	win: () -> (),
 	-- Call on each mistake. It costs time and shakes the panel. The game goes on.
 	slip: () -> (),
-	-- A short sound: "Tap", "Good", "Bad" or "Tick".
+	-- A short sound: "Tap", "Good", "Bad", "Tick", or one of the systems' own
+	-- ("Breaker", "Valve", "Hiss", "Unplug", "Klaxon", "Bolt").
 	sound: (name: string) -> (),
 	isTouch: boolean,
 	isGamepad: boolean,

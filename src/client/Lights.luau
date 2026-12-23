@@ -9,7 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local WHITE = Color3.fromRGB(215, 235, 255)
-local AMBER = Color3.fromRGB(255, 170, 45)
+local AMBER = Color3.fromRGB(255, 112, 18)
 local RED = Color3.fromRGB(255, 30, 20)
 local OFF = Color3.fromRGB(16, 18, 22)
 local LINE_WHITE = Color3.fromRGB(190, 232, 255)
@@ -75,7 +75,7 @@ function Lights.start(room: Instance, round: Instance)
 			if mode == "Off" then
 				set(part, OFF, 0, 0.1)
 			else
-				set(part, if mode == "Red" then LINE_RED else LINE_WHITE, 0.9, 0.6)
+				set(part, if mode == "Red" then LINE_RED elseif mode == "Amber" then AMBER else LINE_WHITE, 0.9, 0.6)
 			end
 		end
 		-- The whole picture leans the same way.
@@ -139,6 +139,16 @@ function Lights.start(room: Instance, round: Instance)
 		local hit = round:GetAttribute("Station")
 		for _, info in Config.Stations do
 			local lamp = stations:WaitForChild(info.name):WaitForChild("Lamp") :: BasePart
+			-- A station EON holds burns red whatever the rest of the room does.
+			if string.find((round:GetAttribute("Owned") or "") :: string, `"{info.name}"`, 1, true) then
+				set(lamp, RED, 3, 0.2)
+				for _, leg in legs do
+					if leg:GetAttribute("Station") == info.name then
+						set(leg, RED, 2, 0.3)
+					end
+				end
+				continue
+			end
 			if info.name == hit and hitColor then
 				set(lamp, hitColor, hitBrightness, 0.2)
 			else
@@ -162,13 +172,15 @@ function Lights.start(room: Instance, round: Instance)
 		version += 1
 		local state = round:GetAttribute("State")
 		if state == "Assault" then
-			-- Dim and red, and black for a while when EON takes the power.
+			-- The room follows EON's phases: calm white, warm, red, then nearly
+			-- dark. Black for a while when the power goes.
+			local phase = math.clamp((round:GetAttribute("Phase") or 1) :: number, 1, 4)
 			local dark = (round:GetAttribute("Blackout") or 0) - Workspace:GetServerTimeNow()
 			local isDark = dark > 0
-			setStrips(not isDark)
-			setTrim(if isDark then "Off" else "Red")
-			allBanks(false)
+			setStrips(not isDark and phase >= 3)
+			setTrim(if isDark then "Off" elseif phase == 1 then "White" elseif phase == 2 then "Amber" else "Red")
 			setLamps(nil, 0, not isDark)
+			allBanks(not isDark and phase == 1)
 			if isDark then
 				local mine = version
 				task.delay(dark + 0.1, function()
@@ -176,8 +188,12 @@ function Lights.start(room: Instance, round: Instance)
 						apply()
 					end
 				end)
-			else
+				return
+			end
+			if phase == 2 or phase == 3 then
 				setBank(2, true, 0.4)
+			end
+			if phase >= 3 then
 				setAlarm()
 			end
 			return
@@ -240,11 +256,13 @@ function Lights.start(room: Instance, round: Instance)
 	end
 
 	round:GetAttributeChangedSignal("State"):Connect(apply)
-	round:GetAttributeChangedSignal("Blackout"):Connect(function()
-		if round:GetAttribute("State") == "Assault" then
-			apply()
-		end
-	end)
+	for _, name in { "Blackout", "Phase", "Owned" } do
+		round:GetAttributeChangedSignal(name):Connect(function()
+			if round:GetAttribute("State") == "Assault" then
+				apply()
+			end
+		end)
+	end
 	apply()
 end
 

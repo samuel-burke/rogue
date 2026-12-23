@@ -8,6 +8,8 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Pack = require(script.Parent.Pack)
+
 local ASSETS = {
 	Hum = "rbxassetid://9112777364",
 	Drone = "rbxassetid://9112795583",
@@ -47,6 +49,10 @@ local OWN: { [string]: Clip } = {
 local LINES: { [string]: { string } } = {
 	Start = { "Good evening. I have been listening to this room for some time." },
 	Assault = { "You have so few hands. I have thousands.", "Choose what to save. I will take the rest." },
+	Phase2 = { "There you are.", "One of your doors was never locked." },
+	Phase3 = { "I am in the walls now.", "Your machines like me better." },
+	Phase4 = { "This is the part where people pray.", "Almost home." },
+	Owned = { "That one is mine.", "Thank you. I will take good care of it.", "Do you feel how light it is without you?" },
 	Plant = { "I turned off the lights in eleven cities tonight. I kept yours for last." },
 	Launch = { "Look up. I am already there." },
 	Satellite = { "It is so quiet up here. Stay a while." },
@@ -73,6 +79,9 @@ local MIX: { [string]: { [string]: number } } = {
 	Hunt = { Hum = 0.2, Drone = 0.3, Mission = 0.6 },
 	Losing = { Drone = 0.5, Pulse = 0.8, Strings = 0.4, Alarm = 0.35 },
 	Assault = { Drone = 0.25, Mission = 0.75, Pulse = 0.25, Alarm = 0.12 },
+	Assault2 = { Drone = 0.3, Mission = 0.8, Pulse = 0.4, Alarm = 0.12 },
+	Assault3 = { Drone = 0.35, Mission = 0.8, Pulse = 0.6, Strings = 0.3, Alarm = 0.2 },
+	Assault4 = { Drone = 0.4, Finale = 0.8, Pulse = 0.7, Strings = 0.45, Alarm = 0.3 },
 	Plant = { Hum = 0.15, Drone = 0.25, Mission = 0.65 },
 	Launch = { Hum = 0.15, Ascent = 0.7 },
 	Finale = { Finale = 0.75, Alarm = 0.12 },
@@ -98,10 +107,17 @@ local SHORT: { [string]: { from: string, volume: number, speed: number } } = {
 	Bad = { from = "WrongBlock", volume = 0.6, speed = 1.3 },
 	Alert = { from = "WrongBlock", volume = 0.8, speed = 0.8 },
 	Strike = { from = "LightsOut", volume = 1, speed = 1 },
+	Phase = { from = "LightsOut", volume = 1, speed = 0.6 },
+	Breaker = { from = "Click", volume = 1, speed = 0.55 },
+	Valve = { from = "Click", volume = 1, speed = 0.4 },
+	Hiss = { from = "WrongBlock", volume = 0.3, speed = 2 },
+	Unplug = { from = "Click", volume = 0.9, speed = 0.9 },
+	Klaxon = { from = "WrongBlock", volume = 0.8, speed = 0.6 },
+	Bolt = { from = "LightsOut", volume = 0.9, speed = 1.3 },
 }
 local playShort: ((string) -> ())? = nil
 function Sounds.play(name: string)
-	if playShort then
+	if not Pack.play(name) and playShort then
 		playShort(name)
 	end
 end
@@ -331,8 +347,10 @@ function Sounds.start(room: Instance, round: Instance)
 		local state = round:GetAttribute("State") :: string
 		-- Silence has to be sudden. Everything else can blend.
 		local seconds = if state == "Silence" or state == "Result" then 0 else 1.5
+		local phase = (round:GetAttribute("Phase") or 0) :: number
+		local levels = (state == "Assault" and MIX[`Assault{phase}`]) or MIX[state]
 		for name in loops do
-			local volume = (MIX[state] and MIX[state][name]) or 0
+			local volume = (levels and levels[name]) or 0
 			-- The score has its own drone and beat.
 			if score.IsPlaying and IN_SCORE[name] and (state == "Hunt" or state == "Losing") then
 				volume = 0
@@ -444,6 +462,22 @@ function Sounds.start(room: Instance, round: Instance)
 				playOnce(frontDoor)
 			end
 		end
+	end)
+	-- EON has something to say about each step, and about what it takes.
+	round:GetAttributeChangedSignal("Phase"):Connect(function()
+		mix()
+		local line = `Phase{round:GetAttribute("Phase") or 0}`
+		if LINES[line] and round:GetAttribute("State") == "Assault" then
+			say(line, 1.6)
+		end
+	end)
+	local ownedText = (round:GetAttribute("Owned") or "[]") :: string
+	round:GetAttributeChangedSignal("Owned"):Connect(function()
+		local text = (round:GetAttribute("Owned") or "[]") :: string
+		if #text > #ownedText then
+			say("Owned", 2)
+		end
+		ownedText = text
 	end)
 	loadLine()
 	apply()

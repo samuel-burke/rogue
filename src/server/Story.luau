@@ -811,6 +811,7 @@ function Story.new(random: Random, id: string?): Story
 			local thing = buildPiece(model, piece, spot)
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.Style = Enum.ProximityPromptStyle.Custom
+			prompt:AddTag("SmallPrompt")
 			prompt.ActionText = if piece.kind == "Voice" then "Listen" else "Read"
 			prompt.ObjectText = ""
 			prompt.MaxActivationDistance = READ_DISTANCE

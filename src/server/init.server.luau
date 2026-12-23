@@ -15,6 +15,7 @@ local Car = require(script.Car)
 local Balance = require(script.Balance)
 local Case = require(script.Case)
 local Decor = require(script.Decor)
+local SystemsDecor = require(script.SystemsDecor)
 local Crew = require(script.Crew)
 local Crisis = require(script.Crisis)
 local Doors = require(script.Doors)
@@ -63,6 +64,11 @@ local function clearRound()
 		EndsAt = 0,
 		Station = "",
 		Integrity = 100,
+		Phase = 0,
+		StallUntil = 0,
+		StallRest = 0,
+		StallAddress = "",
+		Located = "",
 		Brief = "",
 		Screens = {},
 		Solution = "",
@@ -93,6 +99,7 @@ local function newRequest(name: string): RemoteEvent
 	return remote
 end
 local requestBlock = newRequest("RequestBlock")
+local requestStall = newRequest("RequestStall")
 local requestAntenna = newRequest("RequestAntenna")
 local requestCut = newRequest("RequestCut")
 local requestBreaker = newRequest("RequestBreaker")
@@ -117,6 +124,8 @@ local wrongBlocks = 0
 local blocked: { string } = {}
 local outcome: string? = nil
 local assaulting = false
+local stalledSeconds = 0 -- time won by blocking addresses, so phases do not jump
+local located: number? = nil -- the strike that shuts EON out of the open case
 local lastRequest: { [Player]: number } = {}
 
 -- This game's story, EON's clock, and the facts that decide the ending.
@@ -159,8 +168,42 @@ local function isTooSoon(player: Player): boolean
 	return false
 end
 
+-- The cheap way: block the address EON is coming from. It holds everything for
+-- a few seconds. Nothing is solved by it.
+local stalls = 0
+local function newAddress(): string
+	return `10.{random:NextInteger(2, 99)}.{random:NextInteger(2, 250)}.{random:NextInteger(2, 250)}`
+end
+local function resetStalls()
+	stalls = 0
+	share({ StallUntil = 0, StallRest = 0, StallAddress = newAddress() })
+end
+requestStall.OnServerEvent:Connect(function(player: Player)
+	local now = Workspace:GetServerTimeNow()
+	if isTooSoon(player) or outcome or not (assaulting or case) or now >= endsAt then
+		return
+	end
+	if now < (round:GetAttribute("StallRest") :: number) or not isNear(player, Config.TablePosition, Config.TableUseDistance) then
+		return
+	end
+	stalls += 1
+	local seconds = Config.StallSeconds[math.min(stalls, #Config.StallSeconds)]
+	endsAt += seconds
+	stalledSeconds += seconds
+	Crisis.stall(seconds)
+	share({
+		EndsAt = endsAt,
+		StallUntil = now + seconds,
+		StallRest = now + seconds + Config.StallRestSeconds,
+		StallAddress = newAddress(),
+	})
+end)
+
 requestBlock.OnServerEvent:Connect(function(player: Player, id: unknown)
 	local current = case
+	if located then
+		return
+	end
 	if isTooSoon(player) or not current or outcome or Workspace:GetServerTimeNow() >= endsAt then
 		return
 	end
@@ -174,7 +217,13 @@ requestBlock.OnServerEvent:Connect(function(player: Player, id: unknown)
 	table.insert(blocked, id)
 	share({ Blocked = blocked })
 	if id == current.answer then
-		outcome = "Win"
+		-- Found. Now somebody has to run to where it came in and shut it out.
+		local seconds = math.max(Config.ShutOutSeconds, endsAt - Workspace:GetServerTimeNow())
+		if seconds > endsAt - Workspace:GetServerTimeNow() then
+			endsAt = Workspace:GetServerTimeNow() + seconds
+		end
+		located = Crisis.order(current.station, math.clamp(1 + (round:GetAttribute("Wins") :: number), 1, 4), seconds)
+		share({ Located = current.station, EndsAt = endsAt })
 		return
 	end
 
@@ -185,6 +234,7 @@ requestBlock.OnServerEvent:Connect(function(player: Player, id: unknown)
 		outcome = "Lose"
 	else
 		endsAt -= Config.WrongBlockPenaltySeconds
+		Crisis.seize()
 		share({ EndsAt = endsAt })
 	end
 end)
@@ -309,6 +359,7 @@ end
 
 local room = Room.build()
 Decor.build(room)
+SystemsDecor.build(room)
 Outside.build()
 PowerPlant.build()
 LaunchSite.build()
@@ -480,9 +531,18 @@ end
 local integrity = 100
 local function damage(amount: number)
 	integrity = math.max(0, integrity - amount)
-	share({ Integrity = integrity })
-	if integrity <= 0 then
+	share({ Integrity = math.ceil(integrity) })
+	if integrity <= 0 and not outcome then
 		outcome = "Lose"
+	end
+end
+
+-- The phase only ever climbs.
+local function sharePhase(length: number)
+	local ran = length - (endsAt - Workspace:GetServerTimeNow()) + stalledSeconds
+	local phase = RoundState.phase(math.clamp(ran / length, 0, 1))
+	if phase > (round:GetAttribute("Phase") :: number) then
+		share({ Phase = phase })
 	end
 end
 
@@ -505,6 +565,8 @@ local function runAssault(level: number): boolean
 	wrongBlocks = 0
 	integrity = 100
 	assaulting = true
+	stalledSeconds = 0
+	resetStalls()
 	endsAt = Workspace:GetServerTimeNow() + length
 	share({
 		EndsAt = endsAt,
@@ -523,6 +585,10 @@ local function runAssault(level: number): boolean
 			damage(if isShock then Config.ShockDamage else Config.StrikeDamage)
 		end,
 		onClear = function() end,
+		onDrain = damage,
+		onAllTaken = function()
+			outcome = outcome or "Lose"
+		end,
 	}, Config.AssaultFirstSeconds)
 
 	local isLastWave = false
@@ -535,6 +601,7 @@ local function runAssault(level: number): boolean
 		end
 		local left = endsAt - Workspace:GetServerTimeNow()
 		if not isLastWave then
+			sharePhase(length)
 			local done = math.clamp(1 - left / length, 0, 1)
 			Crisis.setPace(
 				math.min(5, level + (if done > 0.6 then 1 else 0)),
@@ -547,7 +614,7 @@ local function runAssault(level: number): boolean
 				Crisis.setPace(level, math.huge, 0)
 				Crisis.surge(level, math.max(2, countReady()), if crew == 1 then 25 else 5)
 				endsAt = Crisis.lastEnd()
-				share({ EndsAt = endsAt, LastWave = true, Brief = "This is all it has left. Stop every one." })
+				share({ EndsAt = endsAt, LastWave = true, Phase = 4, Brief = "This is all it has left. Stop every one." })
 			end
 		end
 		Crisis.step()
@@ -560,7 +627,7 @@ local function runAssault(level: number): boolean
 	Crisis.stop()
 	Balance.record(outcome == "Win", integrity / 100 * 0.7, 0)
 	share({
-		Solution = if outcome == "Win" then `The base held at {integrity} percent.` else "Too much of the base went down at once.",
+		Solution = if outcome == "Win" then `The base held at {math.ceil(integrity)} percent.` else "Too much of the base went down at once.",
 		Outcome = outcome,
 		Blackout = 0,
 	})
@@ -584,10 +651,13 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 		Choices = new.choices,
 	})
 	case = new
+	located = nil
+	stalledSeconds = 0
+	resetStalls()
 	-- EON does not wait while the crew thinks.
-	if strikeLevel > 0 then
+	do
 		Crisis.start({
-			level = strikeLevel,
+			level = math.max(1, strikeLevel),
 			gap = if countReady() > 1 then Config.CaseStrikeGap else Config.CaseStrikeGapAlone,
 			atOnce = 1,
 			onFail = function()
@@ -613,6 +683,11 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 		end
 		share({ State = RoundState.fromSecondsLeft(secondsLeft) })
 		Crisis.step()
+		sharePhase(seconds)
+		if located and not Crisis.isLive(located) then
+			outcome = outcome or (if Crisis.wasCleared(located) then "Win" else "Lose")
+			break
+		end
 		task.wait(0.1)
 	end
 
@@ -986,6 +1061,7 @@ local attacksRun, wins, losses = 0, 0, 0
 local plantDone = false
 local assaultNext = true -- a game opens with everything going wrong
 local assaultsRun = 0
+local casesRun = 0
 local lastWin = false
 while true do
 	clearRound()
@@ -1031,12 +1107,14 @@ while true do
 		assaultNext = true
 		isWin = runPlant()
 	elseif isAssault then
-		assaultNext = false
+		-- One quiet puzzle to a game. The rest is hands on.
+		assaultNext = casesRun > 0
 		assaultsRun += 1
 		local skill = if Balance.getSkill() > 0.6 then 1 else 0
 		isWin = runAssault(math.clamp(assaultsRun * 2 - 1 + skill, 1, 4))
 	else
 		assaultNext = true
+		casesRun += 1
 		if #upcoming == 0 then
 			upcoming = table.clone(Case.Kinds)
 			random:Shuffle(upcoming)
@@ -1095,6 +1173,7 @@ while true do
 		plantDone = false
 		assaultNext = true
 		assaultsRun = 0
+		casesRun = 0
 		Balance.reset()
 		brokenStations = {}
 		shareBroken()

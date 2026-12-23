@@ -13,11 +13,11 @@ end
 export type Station = { name: string, position: Vector3, turn: number, color: Color3 }
 
 local STATIONS: { Station } = {
-	{ name = "POWER", position = Vector3.new(-16, 3, 7.5), turn = 0.16, color = Color3.fromRGB(255, 175, 70) },
-	{ name = "WATER", position = Vector3.new(-25, 3, -11), turn = 0.35, color = Color3.fromRGB(90, 165, 255) },
+	{ name = "POWER", position = Vector3.new(-16, 3, 7.5), turn = 0.16, color = Color3.fromRGB(255, 150, 40) },
+	{ name = "WATER", position = Vector3.new(-25, 3, -11), turn = 0.35, color = Color3.fromRGB(40, 205, 205) },
 	{ name = "FOOD", position = Vector3.new(16, 3, 7.5), turn = -0.16, color = Color3.fromRGB(110, 235, 150) },
 	{ name = "AVIATION", position = Vector3.new(25, 3, -11), turn = -0.35, color = Color3.fromRGB(190, 150, 255) },
-	{ name = "SILOS", position = Vector3.new(0, 3, -25), turn = 0, color = Color3.fromRGB(225, 240, 250) },
+	{ name = "SILOS", position = Vector3.new(0, 3, -25), turn = 0, color = Color3.fromRGB(205, 212, 222) },
 }
 
 return table.freeze({
@@ -25,12 +25,18 @@ return table.freeze({
 	OrderSeconds = wait(60, 12),
 	OrderResultSeconds = wait(7, 1),
 	-- EON hits the whole base at once. After this long comes one last wave.
-	AssaultSeconds = wait(100, 70),
+	AssaultSeconds = wait(150, 90),
 	AssaultFirstSeconds = 5,
 	-- What a lost strike costs, out of 100. A robot taking someone costs less.
 	StrikeDamage = 25,
 	ShockDamage = 34,
 	CaughtDamage = 10,
+	-- Blocking an address at the table only holds EON for a moment, and each
+	-- time in a round it gets around it sooner.
+	StallSeconds = { 20, 14, 9, 6 },
+	StallRestSeconds = 35,
+	-- Finding EON is half of it. Then it has to be shut out by hand.
+	ShutOutSeconds = 45,
 	-- Inside a case, one strike at a time, this far apart. Losing it costs time.
 	CaseStrikeGap = 50,
 	CaseStrikeGapAlone = 80,

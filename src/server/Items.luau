@@ -331,6 +331,7 @@ local function lay(item: Item, cframe: CFrame)
 		parts[index].CFrame = cframe * spec.at
 	end
 	local prompt = Instance.new("ProximityPrompt")
+	prompt:AddTag("SmallPrompt")
 	prompt.ActionText = "Pick up"
 	prompt.ObjectText = title(item)
 	prompt.MaxActivationDistance = PROMPT_DISTANCE

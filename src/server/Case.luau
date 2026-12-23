@@ -122,7 +122,7 @@ local function stolenKey(random: Random): Puzzle
 	end
 
 	return {
-		brief = "Somebody used a key they had no right to use. Block their terminal.",
+		brief = "Somebody used a key they had no right to use. Which terminal is theirs?",
 		screens = {
 			{ title = "ORDERS SENT", note = "Every order needs a key and an approval.", headers = { "TIME", "KEY", "ORDER", "APPROVAL" }, rows = orders },
 			{ title = "KEY REGISTER", note = "Keys are shared. We never fixed that.", headers = { "KEY", "HOLDER", "HOLDER", "HOLDER" }, rows = register },
@@ -204,7 +204,7 @@ local function longWayIn(random: Random): Puzzle
 
 	local logHeaders = { "TIME", "FROM", "TO", "SIZE" }
 	return {
-		brief = "The attack did not start where it hit. Block the place it started.",
+		brief = "The attack did not start where it hit. Where did it start?",
 		screens = {
 			{ title = "RELAY EVENTS", note = "A copied file never changes size.", headers = { "TIME", "RELAY", "EVENT", "FILE" }, rows = events },
 			{ title = "NORTH TRAFFIC", note = "This log only covers part of the network.", headers = logHeaders, rows = logs[3] },
@@ -288,7 +288,7 @@ local function noteToItself(random: Random): Puzzle
 
 	local pageHeaders = { "PAGE", "WORD", "DIGIT", "" }
 	return {
-		brief = "EON sent itself a message. It names the line to cut. Block that line.",
+		brief = "EON sent itself a message. Which line does it name?",
 		screens = {
 			{ title = "CAUGHT MESSAGE", note = "Radio parts do not always arrive in order.", headers = { "TIME", "WORD", "PLACE", "SENDER" }, rows = parts },
 			{ title = `{names[1]} CODE BOOK`, note = "Lines are two digits, a dash, two digits.", headers = pageHeaders, rows = pages[1] },
@@ -409,7 +409,7 @@ local function copiedBadge(random: Random): Puzzle
 	local copy = trips[1]
 	local swipeHeaders = { "TIME", "DOOR", "BADGE", "OWNER" }
 	return {
-		brief = "A door was opened with a copied badge. Block the badge that was copied.",
+		brief = "A door was opened with a copied badge. Which badge was copied?",
 		screens = {
 			{ title = "WEST DOORS", note = "Each door stamps the time from its own clock.", headers = swipeHeaders, rows = westRows },
 			{ title = "EAST DOORS", note = "A badge is meant to stay with its owner.", headers = swipeHeaders, rows = eastRows },
@@ -487,7 +487,7 @@ local function cleanBackup(random: Random): Puzzle
 	table.sort(alerts, byFirstColumn)
 
 	return {
-		brief = "Files are locked and EON is wiping backups. Block the newest clean one to save it.",
+		brief = "Files are locked and EON is wiping backups. Which is the newest clean one?",
 		screens = {
 			{ title = "ALERTS", note = "Every system keeps its own backups.", headers = { "TIME", "SYSTEM", "ALERT", "SEEN BY" }, rows = alerts },
 			{ title = "BACKUP LIST", note = "A backup copies everything, even things that should not be there.", headers = { "MADE", "SYSTEM", "BACKUP", "KEPT ON" }, rows = backups },
@@ -555,7 +555,7 @@ local function quietLeak(random: Random): Puzzle
 
 	local logHeaders = { "TIME", "SIZE", "COMPUTER", "RESULT" }
 	return {
-		brief = "Secret files are slipping out of the building. Block the computer leaking them.",
+		brief = "Secret files are slipping out of the building. Which computer is leaking them?",
 		screens = {
 			{ title = "GATE COUNT", note = "Everything that leaves goes through the gate. Nobody can edit its count.", headers = { "SOCKET", "WHEN", "SENT OUT", "" }, rows = gate },
 			{ title = "DAY LOG", note = "Each computer writes down the files it was asked to send.", headers = logHeaders, rows = dayRows },
