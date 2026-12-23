@@ -24,7 +24,7 @@ Nothing here has been played or heard yet. Write one line per item in `docs/PLAY
 7. **Doors, cars, prying, smashing.** Open a door with the card, pry one, unscrew a panel, get in and out of the car and the truck, smash a drone (Workspace `Hazard = Drones`), carry a crate. Each has one clear sound, from the right place, and none is annoying the tenth time.
 8. **Sound mix check** (below). A quick pass now, the full pass in CC7.
 9. **EON's voice**, only in a published place: deep, one line at a time, always easy to hear.
-10. **Not on this branch:** the two-player Ghost flights and Worm screens on `cloud/two-player-wip` are unchecked (CC5).
+10. **Not on this branch:** the six two-player games and the callout buttons on `cloud/two-player-wip` are unchecked (CC5).
 
 ### Sound mix check (must be done before release)
 
