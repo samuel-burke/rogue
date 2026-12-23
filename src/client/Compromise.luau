@@ -1,7 +1,8 @@
 --!strict
 -- What the stations' own screens do in trouble. A strike turns the middle
 -- screen into one big alarm. A system EON has taken loses all of its screens to
--- red static, and from there EON puts false alarms on its neighbours.
+-- red static, and from there EON puts false alarms on its neighbours. Its name
+-- runs through all of them as a system falls, and stays when a round is lost.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -10,12 +11,16 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Defeat = require(script.Parent.Defeat)
 local Kit = require(script.Parent.ScreenKit)
+local Moments = require(script.Parent.Moments)
 
 local HELL = Color3.fromRGB(205, 18, 12)
 local HOT = Color3.fromRGB(255, 120, 90)
 local BLACK = Color3.fromRGB(8, 2, 2)
 local STATIC_TICK = 0.16
+local SEEN_FROM = 80 -- studs outside the hall
+local HALL = Config.RoomSize / 2
 local JUNK = { "#", "%", "/", "0", "1", "X", "?", "=", "7", ":", "+", "E", "N" }
 local LIES = { "OVERLOAD 99%", "TANK EMPTY", "LAUNCH IN 0:09", "FIRE IN HALL 2", "DOORS OPEN", "AIR LOST", "CORE 4000 C" }
 local OWNED_LINES = {
@@ -34,7 +39,9 @@ type Station = {
 	alarmTime: TextLabel,
 	lie: SurfaceGui,
 	lieText: TextLabel,
+	lieFrom: number,
 	lieUntil: number,
+	spot: Vector3,
 	signText: TextLabel,
 	signGui: SurfaceGui,
 }
@@ -161,7 +168,9 @@ local function build(model: Instance, info: Config.Station): Station
 		alarmTime = alarmTime,
 		lie = lie,
 		lieText = lieText,
+		lieFrom = 0,
 		lieUntil = 0,
+		spot = log.Position,
 		signText = signText,
 		signGui = signGui,
 	}
@@ -179,6 +188,7 @@ function Compromise.start(room: Instance, round: Instance)
 	end
 
 	local owned: { [string]: boolean } = {}
+	local fallen: { [string]: boolean } = {} -- in a lost round, whoever it belonged to
 	local ownedCount = 0
 	local strikes: { [string]: any } = {}
 
@@ -206,7 +216,7 @@ function Compromise.start(room: Instance, round: Instance)
 			end
 		end
 		for _, s in stations do
-			local isTaken = owned[s.name] == true
+			local isTaken = owned[s.name] == true or fallen[s.name] == true
 			for _, c in s.taken do
 				c.gui.Enabled = isTaken
 			end
@@ -222,13 +232,23 @@ function Compromise.start(room: Instance, round: Instance)
 	local tickAt, lieAt = 0, 0
 	RunService.Heartbeat:Connect(function()
 		local clock = os.clock()
-		if clock < tickAt or (ownedCount == 0 and next(strikes) == nil) then
+		if clock < tickAt or (ownedCount == 0 and next(strikes) == nil and next(fallen) == nil) then
 			return
 		end
 		tickAt = clock + STATIC_TICK
+		-- Nobody out on the road or in orbit can read these.
+		local camera = Workspace.CurrentCamera
+		if camera then
+			local at = camera.CFrame.Position
+			local past = Vector3.new(math.max(math.abs(at.X) - HALL.X, 0), math.max(at.Y - HALL.Y * 2, 0), math.max(math.abs(at.Z) - HALL.Z, 0))
+			if past.Magnitude > SEEN_FROM then
+				return
+			end
+		end
 		local isReduced = GuiService.ReducedMotionEnabled
 		for _, s in stations do
-			if owned[s.name] and not isReduced then
+			local isTaken = owned[s.name] or fallen[s.name]
+			if isTaken and not isReduced then
 				for _, c in s.taken do
 					for _, bar in c.bars do
 						-- A few move each time, so it crawls and does not flash.
@@ -244,7 +264,7 @@ function Compromise.start(room: Instance, round: Instance)
 					end
 				end
 			end
-			if owned[s.name] and (s.signText.Text == "" or math.random() < 0.15) then
+			if isTaken and (s.signText.Text == "" or math.random() < 0.15) then
 				s.signText.Text = if math.random() < 0.6 then "EON" else junk(6)
 			end
 			local item = strikes[s.name]
@@ -253,7 +273,7 @@ function Compromise.start(room: Instance, round: Instance)
 				s.alarmTime.Text = tostring(left)
 				s.alarmTime.TextColor3 = if left <= 10 then Kit.RED else Kit.WHITE
 			end
-			s.lie.Enabled = clock < s.lieUntil
+			s.lie.Enabled = clock >= s.lieFrom and clock < s.lieUntil
 		end
 		-- The neighbours of a taken station start to lie.
 		if ownedCount > 0 and clock > lieAt then
@@ -261,7 +281,7 @@ function Compromise.start(room: Instance, round: Instance)
 			local s = stations[math.random(#stations)]
 			if not owned[s.name] and not strikes[s.name] then
 				s.lieText.Text = LIES[math.random(#LIES)]
-				s.lieUntil = clock + 1.8
+				s.lieFrom, s.lieUntil = clock, clock + 1.8
 			end
 		end
 	end)
@@ -278,6 +298,55 @@ function Compromise.start(room: Instance, round: Instance)
 	round:GetAttributeChangedSignal("Owned"):Connect(drawAll)
 	round:GetAttributeChangedSignal("Crises"):Connect(drawAll)
 	drawAll()
+
+	-- Its name goes from the station that fell to the furthest one. A station
+	-- with an alarm on keeps it: that clock matters more.
+	local function ripple(from: string)
+		local start: Station? = nil
+		for _, s in stations do
+			if s.name == from then
+				start = s
+			end
+		end
+		if not start then
+			return
+		end
+		local clock = os.clock()
+		for _, s in stations do
+			if not owned[s.name] and not strikes[s.name] then
+				s.lieText.Text = "EON"
+				s.lieFrom = clock + (s.spot - start.spot).Magnitude * 0.012
+				s.lieUntil = s.lieFrom + 0.9
+			end
+		end
+		lieAt = clock + 3
+	end
+
+	local losses = 0
+	Moments.start(round)
+	Moments.Happened:Connect(function(name: string, value: any)
+		if name == "Taken" then
+			ripple(value)
+		elseif name == "Lost" then
+			losses += 1
+			local mine = losses
+			for index, s in stations do
+				task.delay(Defeat.DARK_AT[1] + index * 0.35, function()
+					if mine == losses then
+						fallen[s.name] = true
+						draw()
+					end
+				end)
+			end
+		end
+	end)
+	round:GetAttributeChangedSignal("State"):Connect(function()
+		if round:GetAttribute("State") ~= "Result" then
+			losses += 1
+			table.clear(fallen)
+			drawAll()
+		end
+	end)
 end
 
 return Compromise
