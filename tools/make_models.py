@@ -5,9 +5,15 @@ and assets/rocket/rocket.glb. Studio's importer turns a GLB half way round
 about Y, so every part is turned back here. Positions: the car's are from the
 chassis centre, the rocket's are from the pad, both facing -Z.
 
+The car's shell and doors, the truck's parts and the eight staff come from
+assets/doors and assets/boxy2, under the keys RogueDoors and RogueStaff. A set is
+written only when every mesh in it has an id: the game wears the older one until
+the new one's file is there.
+
 Run from the project folder: python3 tools/make_models.py
 """
 import json
+import math
 
 IDS = json.load(open("assets/roblox_ids.json"))
 CAR_STATS = {  # colour, material, reflectance, transparency
@@ -67,8 +73,27 @@ def mesh_part(name, info, turn, look):
     return part
 
 
-def write(name, parts):
+def placed(name, info, center, look):
+    """For the sets where Studio gives the mesh and parts.json the place."""
+    size = [max(v, 0.001) for v in info["size"]]  # a flat disc comes back as 0
+    part = mesh_part(name, {**info, "size": size, "position": [0, 0, 0], "maps": []}, HALF, look)
+    part["Properties"]["CFrame"]["CFrame"]["position"] = center
+    part["Properties"]["Anchored"] = False
+    return part
+
+
+def whole(key, name, wanted):
+    """True if every wanted mesh has been uploaded."""
+    missing = sorted(n for n in wanted if n not in IDS.get(key, {}))
+    if key in IDS and missing:
+        print(f"{name} NOT written, no id for:", ", ".join(missing))
+    return not missing
+
+
+def write(name, parts, attributes=None):
     model = {"ClassName": "Folder", "Children": parts}
+    if attributes:
+        model["attributes"] = attributes  # Rojo wants this one in small letters
     json.dump(model, open(f"src/server/Models/{name}.model.json", "w"), indent=1)
 
 
@@ -101,6 +126,51 @@ if "RoguePeople" in IDS:
         people.append(part)
     write("People", people)
 
+# The eight staff. Each mesh carries who wears it and in what colour (Crew.luau).
+if "RogueStaff" in IDS:
+    data = json.load(open("assets/boxy2/parts.json"))
+    if whole("RogueStaff", "Staff", data["pieces"]):
+        staff = []
+        for n, info in sorted(data["pieces"].items()):
+            # Clothes are darkened as above. Crew.luau shades the skin itself.
+            dim = 0.66 if info["tone"] == "own" else 1
+            part = placed(n, IDS["RogueStaff"][n], info["center"],
+                          ([round(c * dim) for c in info["color"]], "SmoothPlastic", info["reflectance"], 0))
+            part["attributes"] = {"Tone": info["tone"]}
+            for person in data["people"]:
+                if n in person["meshes"]:
+                    colour = [round(round(c * dim) / 255, 4) for c in person["meshes"][n]]
+                    part["attributes"][f"Slot{person['slot']}"] = {"Color3": colour}
+            staff.append(part)
+        write("Staff", staff, {"Slots": len(data["people"])})
+
+# The car with its doors cut out, and the doors, from the chassis centre. The
+# truck's parts go with the other props.
+truck_parts = {}
+if "RogueDoors" in IDS:
+    doors = json.load(open("assets/doors/parts.json"))["props"]
+    car_parts = {n: p for n, p in doors.items() if n.startswith("Car")}
+    truck_parts = {n: p for n, p in doors.items() if n.startswith("Truck")}
+    if whole("RogueDoors", "CarShell", [n for p in car_parts.values() for n in p["meshes"]]):
+        shell = []
+        for prop in car_parts.values():
+            for n, info in prop["meshes"].items():
+                layer = n.split("_")[1]
+                # The same paint as the rest of the car.
+                look = CAR_STATS.get({"Seats": "InteriorSeats"}.get(layer, layer)) or (info["color"], info["material"], 0.12, 0)
+                part = placed(n, IDS["RogueDoors"][n], info["center"], look)
+                if "hinge" in prop:
+                    hinge = prop["hinge"]
+                    part["attributes"] = {
+                        "Hinge": {"Vector3": hinge["pivot"]},
+                        "Axis": {"Vector3": hinge["axis"]},
+                        "Angle": {"Float64": round(math.radians(hinge["degrees"]), 5)},
+                    }
+                shell.append(part)
+        write("CarShell", shell)
+    if not whole("RogueDoors", "The truck", [n for p in truck_parts.values() for n in p["meshes"]]):
+        truck_parts = {}
+
 # The base's hardware. Same idea: Studio gives the meshes, parts.json the rest.
 props = []
 for key, source in (("RogueProps", "assets/props/parts.json"), ("RogueWater", "assets/props2/water_parts.json"), ("RogueMachines", "assets/props2/machine_parts.json"), ("RogueYard", "assets/props3/parts.json")):
@@ -116,6 +186,10 @@ for key, source in (("RogueProps", "assets/props/parts.json"), ("RogueWater", "a
             part["Properties"]["CFrame"]["CFrame"]["position"] = info["center"]
             part["Properties"]["Anchored"] = False
             props.append(part)
+for prop in truck_parts.values():
+    for n, info in prop["meshes"].items():
+        props.append(placed(n, IDS["RogueDoors"][n], info["center"],
+                            (info["color"], info["material"], 0, info.get("transparency") or 0)))
 write("Props", props)
 
 # The baked surfaces (assets/materials), one MaterialVariant each.

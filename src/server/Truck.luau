@@ -65,9 +65,10 @@ local TAIL_OFF = Color3.fromRGB(92, 22, 18)
 ---------------------------------------------------------------- the model's parts
 
 -- Everything here is from the truck's own origin: the floor under its middle,
--- front -Z. The doors and wheels come from assets/doors. Without them the truck
--- keeps the ones that are part of its body.
-local BODY = "ArmyTruck"
+-- front -Z. The body, doors and wheels come from assets/doors. Without them the
+-- truck is the one from the yard, with doors and wheels that do not move.
+local HAS_OWN_BODY = Props.has("TruckBody")
+local BODY = if HAS_OWN_BODY then "TruckBody" else "ArmyTruck"
 local FITTINGS = { "TruckCab", "TruckBenches", "TruckBench" }
 type DoorInfo = { prop: string, pivot: Vector3, axis: Vector3, degrees: number, handle: Vector3 }
 local DOORS: { [string]: DoorInfo } = {
@@ -947,10 +948,12 @@ local function build(): Data
 	buildDoors(self, floor)
 	buildWheels(self, floor)
 
-	-- The canvas is shut at both ends. This one is open at the back, so the
-	-- crew can be seen and can see out.
+	-- The yard truck's canvas is shut at both ends. This one is open at the back,
+	-- so the crew can be seen and can see out. TruckBody's is open already.
 	local canvas = body and body:FindFirstChild("Canvas")
-	if canvas and canvas:IsA("BasePart") then
+	if canvas and canvas:IsA("BasePart") and HAS_OWN_BODY then
+		canvas.CastShadow = true
+	elseif canvas and canvas:IsA("BasePart") then
 		local color = canvas.Color
 		canvas:Destroy()
 		local line = { Vector2.new(3.5, 4.45), Vector2.new(3.4, 6.6), Vector2.new(2.6, 7.45), Vector2.new(0, 7.68) }

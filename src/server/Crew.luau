@@ -6,7 +6,12 @@
 --
 -- Call `Crew.start()` before any character loads. The extra parts live in a
 -- Model called "CrewGear" inside the character. They are meshes, one set for
--- each body part, welded over the plain R15 parts, which are hidden. The helmet light is
+-- each body part, welded over the plain R15 parts, which are hidden.
+--
+-- Models/Staff (assets/boxy2) is eight whole people. Each mesh has an attribute
+-- "Slot1" to "Slot8" for everyone who wears it, with its colour on them, and a
+-- "Tone": "skin", "hair" or "own". Without Staff the older People set is worn,
+-- which has one face and three heads of hair. The helmet light is
 -- a PointLight called "CrewLight"; client/View.luau turns it off at a distance.
 
 local Players = game:GetService("Players")
@@ -42,7 +47,7 @@ local ACCENTS = {
 	Color3.fromRGB(120, 125, 135), -- grey
 }
 
--- Everyone is somebody. Skin, hair and hair colour, by slot.
+-- Everyone is somebody. Skin, hair and hair colour, by slot. For People only.
 local FACES: { { skin: Color3, hair: string, tint: Color3 } } = {
 	{ skin = Color3.fromRGB(198, 148, 118), hair = "HairShort", tint = Color3.fromRGB(52, 36, 27) },
 	{ skin = Color3.fromRGB(122, 80, 56), hair = "HairCurly", tint = Color3.fromRGB(26, 21, 20) },
@@ -59,6 +64,9 @@ local SUIT_NAMES =
 local function shade(color: Color3): Color3
 	return color:Lerp(Color3.new(), 0.3)
 end
+
+-- What throws a shadow. The small things do not need one.
+local SHADOWS = { Suit = true, Jacket = true, JacketLong = true, Trousers = true }
 
 local Crew = {}
 
@@ -157,7 +165,8 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 	local gear = Instance.new("Model")
 	gear.Name = "CrewGear"
 	-- A mesh called "LowerLeg_Plate" goes on both lower legs.
-	local function wear(source: MeshPart, base: Instance?)
+	-- `own` is this person's colour for it, if the set has one.
+	local function wear(source: MeshPart, base: Instance?, own: Color3?)
 		if not base or not base:IsA("BasePart") then
 			return
 		end
@@ -165,15 +174,15 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 		mesh.Massless = true
 		mesh.CFrame = base.CFrame * source.CFrame
 		local layer = string.split(mesh.Name, "_")[2]
-		mesh.CastShadow = layer == "Suit"
-			or layer == "Jacket"
-			or layer == "Trousers"
+		mesh.CastShadow = SHADOWS[layer] == true
 			or mesh.Name == "Head_Plate"
-			or mesh.Name == "Head_Skin"
-		if layer == "Skin" then
-			mesh.Color = shade(face.skin)
-		elseif layer == "Trim" then
+			or string.find(mesh.Name, "^Head_Skin") ~= nil
+		if layer == "Trim" then
 			mesh.Color = shade(accent)
+		elseif own then
+			mesh.Color = if source:GetAttribute("Tone") == "skin" then shade(own) else own
+		elseif layer == "Skin" then
+			mesh.Color = shade(face.skin)
 		elseif layer == "Brow" or string.find(layer, "Hair") then
 			mesh.Color = face.tint
 		end
@@ -189,6 +198,10 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 			light.Shadows = false
 			light.Parent = mesh
 		end
+		-- Everyone else's colours are no use to the clients.
+		for name in mesh:GetAttributes() do
+			mesh:SetAttribute(name, nil)
+		end
 		local joint = Instance.new("Weld")
 		joint.Part0 = base
 		joint.Part1 = mesh
@@ -197,21 +210,30 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 		mesh.Parent = gear
 	end
 	local models = script.Parent.Models
-	local people = models:FindFirstChild("People")
+	local staff = models:FindFirstChild("Staff")
+	local people = staff or models:FindFirstChild("People")
 	-- Without the clothes, the suit has to do.
 	isSuit = isSuit or people == nil
 	local set = if isSuit then models.Crew else people
+	local count = staff and staff:GetAttribute("Slots")
+	local who = if set == staff and type(count) == "number" then `Slot{(slot - 1) % count + 1}` else nil
 	for _, source in set:GetChildren() do
 		local name, layer = table.unpack(string.split(source.Name, "_"))
-		if string.find(layer, "Hair") and layer ~= face.hair then
+		local own: Color3? = nil
+		if who then
+			own = source:GetAttribute(who) :: Color3?
+			if not own then
+				continue -- somebody else's
+			end
+		elseif string.find(layer, "Hair") and layer ~= face.hair then
 			continue
 		end
 		local base = character:FindFirstChild(name)
 		if base then
-			wear(source :: MeshPart, base)
+			wear(source :: MeshPart, base, own)
 		else
-			wear(source :: MeshPart, character:FindFirstChild("Left" .. name))
-			wear(source :: MeshPart, character:FindFirstChild("Right" .. name))
+			wear(source :: MeshPart, character:FindFirstChild("Left" .. name), own)
+			wear(source :: MeshPart, character:FindFirstChild("Right" .. name), own)
 		end
 	end
 	fitJoints(character, isSuit)
