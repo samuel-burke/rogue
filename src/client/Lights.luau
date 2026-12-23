@@ -60,15 +60,16 @@ local function set(part: BasePart, color: Color3, brightness: number, seconds: n
 	end
 end
 
--- Every light sinks to this share of itself and climbs back, in `seconds`.
-function Lights.beat(to: number, seconds: number)
+-- Every light sinks to this share of itself and climbs back, in `seconds`. With
+-- `hold` it stays down for that long first.
+function Lights.beat(to: number, seconds: number, hold: number?)
 	local down = TweenInfo.new(0.06)
 	for light, goal in goals do
 		if goal > 0 then
 			TweenService:Create(light, down, { Brightness = goal * to }):Play()
 		end
 	end
-	task.delay(0.08, function()
+	task.delay(0.08 + (hold or 0), function()
 		local up = TweenInfo.new(math.max(0.1, seconds - 0.1), Enum.EasingStyle.Sine)
 		for light, goal in goals do
 			TweenService:Create(light, up, { Brightness = goal }):Play()

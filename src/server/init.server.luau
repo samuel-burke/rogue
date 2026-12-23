@@ -29,6 +29,7 @@ local Hazards = require(script.Hazards)
 local Items = require(script.Items)
 local LaunchSite = require(script.LaunchSite)
 local Moves = require(script.Moves) -- body moves
+local Opening = require(script.Opening)
 local Order = require(script.Order)
 local Outage = require(script.Outage)
 local Outside = require(script.Outside)
@@ -118,6 +119,7 @@ local requestUnplug = newRequest("RequestUnplug")
 local requestSatellite = newRequest("RequestSatellite")
 local requestTrap = newRequest("RequestTrap")
 Story.setup(round)
+Opening.setup(round)
 
 -- What is happening now. The answers stay here until each part is over.
 local case: Case.Case? = nil
@@ -1229,7 +1231,8 @@ local function hasDrive(): boolean
 	return false
 end
 
--- A new storyline, the opening, and EON's clock from zero.
+-- A new storyline, the opening, and EON's clock at zero. The main loop starts
+-- it once the first quiet is over.
 local function startGame()
 	if takeover then
 		takeover:stop()
@@ -1259,7 +1262,6 @@ local function startGame()
 		end
 	end)
 	Story.play(round, newStory.opening)
-	clock:start()
 end
 
 -- Shows how it ended. Gives back true if that counts as a win.
@@ -1355,8 +1357,15 @@ while true do
 	if lastWin and attacksRun > 0 then
 		Upgrades.offer(room, Config.OfferSeconds)
 		task.wait(Config.QuietSeconds / 3)
+	elseif attacksRun == 0 and not Workspace:GetAttribute("SkipTo") then
+		-- A new game: command, one easy console, and then the first assault.
+		Opening.run(round, brokenStations)
 	else
 		task.wait(Config.QuietSeconds)
+	end
+	if attacksRun == 0 then
+		-- EON takes nothing while the crew is still finding its feet.
+		(takeover :: Takeover.Takeover):start()
 	end
 	Errands.rest()
 

@@ -22,6 +22,15 @@ local STATIONS: { Station } = {
 
 return table.freeze({
 	QuietSeconds = wait(12, 2),
+	-- The opening of a new game (server/Opening.luau) stands in for the first
+	-- quiet: command talks, then one easy console, then it all breaks. No part of
+	-- the talking lasts longer than the first number.
+	BriefingMostSeconds = wait(30, 1),
+	-- The easy console's clock. Running out costs nothing.
+	FirstJobSeconds = wait(60, 3),
+	-- The first real strike, counted from the easy one. Later if that one takes
+	-- longer. Not under AssaultFirstSeconds + 6, when an assault's strikes start.
+	FirstStrikeSeconds = wait(30, 11),
 	-- To pick a reward after a win.
 	OfferSeconds = wait(22, 8),
 	OrderSeconds = wait(60, 12),
