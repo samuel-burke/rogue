@@ -71,6 +71,7 @@ Set these attributes on Workspace:
 - `Hazard`: `Fire`, `Drones`, `Siege`, `Cell`, `Flood`, `Eye`, `Cable` or `Gale` starts it now, `Hold` stops new ones
 - `Errand`: 1 masts, 2 crate, 3 dish, 4 gate, starts it now
 - `Duty`: `Off` stops the duties and the voice of command
+- `Move`: the name of a body move (`src/shared/MoveData.luau`), for example `PullOut`: everyone does it for a few seconds
 - `Twist`: for example `SIEGE` or `HIGH WATER`, before an assault
 
 The car, rocket, crew, prop and material sources are in `assets/`.

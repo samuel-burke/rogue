@@ -216,6 +216,25 @@ moves.WorkLevers = {
 		{ 1.5, { RS = v(84), RE = v(24), W = v(-6, 8), RO = v(0.6, 0.7), LO = v(-0.6, -0.2), RI = ON, LI = ON } },
 	},
 }
+-- A breaker thrown up from below. The lever goes over with the first push.
+moves.ThrowUp = {
+	seconds = 0.6, faces = true, walks = true, cues = { { 0.1, "Throw" } },
+	keys = {
+		{ 0, { RS = v(50), RE = v(40), W = v(-12, 6), RI = ON, RO = v(0, -0.5, 0.2), RH = v(4), RK = v(-36), LH = v(34), LK = v(-44) } },
+		{ 0.12, { RS = v(124), RE = v(16), W = v(8, 10), N = v(8), RI = ON, RO = v(0, 0.6, 0.2), RH = v(-8), RK = v(-6), LH = v(12), LK = v(-12) }, "in" },
+		{ 0.25, { W = v(6, 8), RI = ON, RO = v(0, 0.6, 0.2) } },
+		{ 0.6, { RS = v(12), RE = v(16), W = OFF, N = OFF, RI = OFF, RH = OFF, RK = OFF, LH = OFF, LK = OFF } },
+	},
+}
+-- One end of the hand pump, down and up again.
+moves.Pump = {
+	seconds = 1.1, loop = NumberRange.new(0, 1.1), faces = true, level = 0.4,
+	keys = {
+		{ 0, { RS = v(90), RE = v(30), LS = v(90), LE = v(30), W = v(-4), N = OFF, RI = ON, LI = ON, RO = v(0.3, 0.6), LO = v(-0.3, 0.6), RH = v(-8), RK = v(-14), LH = v(20), LK = v(-22) } },
+		{ 0.45, { RS = v(50), RE = v(24), LS = v(50), LE = v(24), W = v(-28), N = v(16), RO = v(0.3, -0.7), LO = v(-0.3, -0.7), RH = v(0), RK = v(-46), LH = v(46), LK = v(-56) }, "in" },
+		{ 1.1, { RS = v(90), RE = v(30), LS = v(90), LE = v(30), W = v(-4), N = OFF, RI = ON, LI = ON, RO = v(0.3, 0.6), LO = v(-0.3, 0.6), RH = v(-8), RK = v(-14), LH = v(20), LK = v(-22) } },
+	},
+}
 -- All of the body's weight on a switch that wants to come back up.
 moves.HoldDown = {
 	seconds = 0.9, loop = NumberRange.new(0.25, 0.9), faces = true, cues = { { 0.2, "Lever" } },
@@ -444,6 +463,26 @@ moves.ClimbInL = {
 		{ 1.45, { RP = OFF, R = OFF, W = OFF, N = OFF, RS = v(66), RE = v(26), LS = v(60, 0, -10), LE = v(40), RH = v(86), RK = v(-50), LH = v(86), LK = v(-50) } },
 	},
 }
+-- Up into the truck's cab: a hand on the rail, a foot on the step, swing in.
+moves.ClimbUpL = {
+	seconds = 1.05, sits = true,
+	keys = {
+		{ 0, { RP = v(-2.4, -1.3, -0.2), R = v(0, -30), W = v(-6), N = v(14), RS = v(124, 0, 16), RE = v(40), LS = v(96, 0, -36), LE = v(30), RH = v(88), RK = v(-84), LH = v(4), LK = v(-10) } },
+		{ 0.35, { RP = v(-1.9, -0.1, -0.2), R = v(-8, -24), W = v(-10), N = v(8), RS = v(96, 0, 10), RE = v(66), LS = v(70, 0, -50), LE = v(50), RH = v(34), RK = v(-40), LH = v(-10), LK = v(-24) } },
+		{ 0.65, { RP = v(-0.5, 0.25, 0), R = v(4, 0), W = v(-14, 4), RS = v(70), RE = v(30), LS = v(70, 0, -60), LE = v(20), RH = v(90), RK = v(-60), LH = v(60), LK = v(-60) } },
+		{ 0.85, { RP = OFF, R = OFF, W = v(0, 10), N = v(0, 20), LS = v(96, 0, -50), LE = v(20), LH = v(88), LK = v(-58) } },
+		{ 1.05, { RP = OFF, R = OFF, W = OFF, N = OFF, RS = v(66), RE = v(26), LS = v(60, 0, -10), LE = v(40), RH = v(86), RK = v(-50), LH = v(86), LK = v(-50) } },
+	},
+}
+-- Down onto a bench, hands on the knees.
+moves.SitDown = {
+	seconds = 0.8, sits = true,
+	keys = {
+		{ 0, { RP = v(0, 0.9, -1), R = v(-4), W = v(-20), N = v(10), RS = v(20, 0, 24), RE = v(30), LS = v(20, 0, -24), LE = v(30), RH = v(10), RK = v(-14), LH = v(10), LK = v(-14) } },
+		{ 0.4, { RP = v(0, 0.1, -0.1), R = OFF, W = v(-24), RS = v(-20, 0, 20), LS = v(-20, 0, -20), RH = v(82), RK = v(-78), LH = v(82), LK = v(-78) } },
+		{ 0.8, { RP = OFF, R = OFF, W = v(-4), N = OFF, RS = v(40), RE = v(24), LS = v(40), LE = v(24), RH = v(88), RK = v(-84), LH = v(88), LK = v(-84) } },
+	},
+}
 -- Out of it: a hand on the sill, then up straight.
 moves.ClimbOut = {
 	seconds = 0.8, walks = true,
@@ -457,9 +496,9 @@ moves.ClimbOut = {
 moves.Drive = {
 	seconds = 1.4, loop = NumberRange.new(0, 1.4), walks = true, sits = true,
 	keys = {
-		{ 0, { RP = v(0, 0, -0.3), W = v(-6), N = v(4), RS = v(66), RE = v(26), LS = v(66), LE = v(26), RI = ON, LI = ON, RO = v(0.52, 0.05, 0.12), LO = v(-0.52, 0.05, 0.12) } },
+		{ 0, { RP = v(0, 0, -0.4), W = v(-6), N = v(4), RS = v(66), RE = v(26), LS = v(66), LE = v(26), RI = ON, LI = ON, RO = v(0.52, 0.05, 0.12), LO = v(-0.52, 0.05, 0.12) } },
 		{ 0.7, { W = v(-7), RO = v(0.52, 0.07, 0.12), LO = v(-0.52, 0.07, 0.12) } },
-		{ 1.4, { RP = v(0, 0, -0.3), W = v(-6), N = v(4), RS = v(66), RE = v(26), LS = v(66), LE = v(26), RI = ON, LI = ON, RO = v(0.52, 0.05, 0.12), LO = v(-0.52, 0.05, 0.12) } },
+		{ 1.4, { RP = v(0, 0, -0.4), W = v(-6), N = v(4), RS = v(66), RE = v(26), LS = v(66), LE = v(26), RI = ON, LI = ON, RO = v(0.52, 0.05, 0.12), LO = v(-0.52, 0.05, 0.12) } },
 	},
 }
 -- Back into the couch, both straps down from the shoulders, and the buckle.
@@ -503,8 +542,8 @@ moves.ShieldFace = {
 	seconds = 1.2, walks = true,
 	keys = {
 		{ 0, { RS = v(40), RE = v(50), LS = v(40), LE = v(50), W = OFF, N = OFF, RH = OFF, RK = OFF, LH = OFF, LK = OFF } },
-		{ 0.1, { RS = v(112, 0, -34), RE = v(100), LS = v(104, 0, 34), LE = v(100), W = v(-14, 26), N = v(-24, 10), RH = v(24), RK = v(-46), LH = v(36), LK = v(-50) }, "out" },
-		{ 0.7, { RS = v(110, 0, -32), RE = v(100), LS = v(102, 0, 32), LE = v(100), W = v(-16, 24), N = v(-20, 10), RH = v(24), RK = v(-46), LH = v(36), LK = v(-50) } },
+		{ 0.1, { RS = v(112, 0, -50), RE = v(100), LS = v(104, 0, 56), LE = v(100), W = v(-14, 26), N = v(-24, 10), RH = v(24), RK = v(-46), LH = v(36), LK = v(-50) }, "out" },
+		{ 0.7, { RS = v(110, 0, -48), RE = v(100), LS = v(102, 0, 54), LE = v(100), W = v(-16, 24), N = v(-20, 10), RH = v(24), RK = v(-46), LH = v(36), LK = v(-50) } },
 		{ 1.2, { RS = v(8), RE = v(16), LS = v(8), LE = v(16), W = OFF, N = OFF, RH = OFF, RK = OFF, LH = OFF, LK = OFF } },
 	},
 }
@@ -512,9 +551,9 @@ moves.ShieldFace = {
 moves.HotFace = {
 	seconds = 1.4, loop = NumberRange.new(0, 1.4), walks = true,
 	keys = {
-		{ 0, { LS = v(112, 0, 34), LE = v(98), N = v(-10, -14), W = v(6, -8) } },
-		{ 0.7, { LS = v(118, 0, 30), LE = v(94), W = v(8, -10) } },
-		{ 1.4, { LS = v(112, 0, 34), LE = v(98), N = v(-10, -14), W = v(6, -8) } },
+		{ 0, { LS = v(112, 0, 54), LE = v(98), N = v(-10, -14), W = v(6, -8) } },
+		{ 0.7, { LS = v(118, 0, 50), LE = v(94), W = v(8, -10) } },
+		{ 1.4, { LS = v(112, 0, 54), LE = v(98), N = v(-10, -14), W = v(6, -8) } },
 	},
 }
 moves.LeanWind = {
@@ -559,6 +598,7 @@ local function mirror(move: Move): Move
 	return copy
 end
 moves.ClimbInR = mirror(moves.ClimbInL)
+moves.ClimbUpR = mirror(moves.ClimbUpL)
 
 -- READING THEM ------------------------------------------------------------------
 
@@ -632,6 +672,8 @@ local BY_ACTION: { [string]: { hold: string?, done: string? } } = {
 	["Touch"] = { done = "TapCard" },
 	["Turn it"] = { hold = "TurnWheel" },
 	["Wind it shut"] = { hold = "TurnWheel" },
+	["Wind it"] = { hold = "TurnWheel" },
+	["Throw it"] = { hold = "Tug", done = "ThrowUp" },
 	["Hold it down"] = { hold = "HoldDown" },
 	["Fit it"] = { hold = "FitKit" },
 	["Put the drive in"] = { hold = "Tug", done = "PlugIn" },
@@ -654,7 +696,7 @@ function MoveData.ofPrompt(prompt: ProximityPrompt, player: Player): (string?, s
 	if known then
 		return known.hold, known.done
 	elseif action == "Take it" then
-		return nil, if object == "EXTINGUISHER" then "TakeDown" elseif player:GetAttribute("Burden") then nil else "Lift"
+		return nil, if object == "EXTINGUISHER" then "TakeDown" else "Lift"
 	elseif action == "Pull" then
 		if object == "Fuse box" then
 			return "Tug", "PullOut"
@@ -664,6 +706,8 @@ function MoveData.ofPrompt(prompt: ProximityPrompt, player: Player): (string?, s
 		return "TryDoor", nil
 	elseif action == "Turn" then
 		return if has(player, "Screwdriver") then "Screw" else "TryDoor", nil
+	elseif object == "Army truck" then
+		return nil, if action == "Climb in" then nil else "OpenLocker"
 	elseif object == "Lift" then
 		return nil, "Press"
 	end

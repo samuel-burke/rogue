@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Credits = require(script.Parent.Credits)
 local Kit = require(script.Parent.DecorKit)
+local Moves = require(script.Parent.Moves)
 local Props = require(script.Parent.Props)
 
 -- What Hazards.luau runs. It has a few fields of its own as well.
@@ -749,6 +750,9 @@ local function takeCable(cable: Cable, player: Player)
 end
 
 local function plugIn(cable: Cable)
+	if cable.carrier then
+		Moves.play(cable.carrier, "PlugIn", cable.socket.at)
+	end
 	dropCable(cable)
 	cable.isDone = true
 	cable.prompt.Enabled = false

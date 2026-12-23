@@ -6,6 +6,9 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local MoveData = require(ReplicatedStorage.Shared.MoveData)
 
 local WHITE = Color3.fromRGB(225, 240, 250)
 local DIM = Color3.fromRGB(130, 165, 190)
@@ -87,6 +90,19 @@ end
 local function standing(face: BasePart): Vector3
 	local front = face.Position + face.CFrame:VectorToWorldSpace(Vector3.new(0, 0, 2))
 	return Vector3.new(front.X, 3, front.Z)
+end
+
+-- They go with the hands on them (client/Moves.luau): the lever down with the
+-- pull, the plug out all at once.
+local LEVER_GOES = TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.12)
+local PLUG_GOES = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, MoveData.beat("PullOut") - 0.04)
+local BACK = TweenInfo.new(0.3)
+local goals: { [BasePart]: CFrame } = {}
+local function glide(part: BasePart, goal: CFrame, how: TweenInfo?)
+	if goals[part] ~= goal then
+		goals[part] = goal
+		TweenService:Create(part, how or BACK, { CFrame = goal }):Play()
+	end
 end
 
 type Device = {
@@ -182,9 +198,7 @@ function PlantScreens.start(round: Instance, plant: Instance)
 			d.button.Visible = info ~= nil and not place
 			d.lamp.Color = if place then GREEN elseif info then AMBER else DIM
 			local lever = levers[index]
-			lever.part.CFrame = if place
-				then lever.on * CFrame.Angles(math.rad(70), 0, 0)
-				else lever.on
+			glide(lever.part, if place then lever.on * CFrame.Angles(math.rad(70), 0, 0) else lever.on, if place then LEVER_GOES else nil)
 		end
 
 		local seals: { [string]: string } = {}
@@ -201,7 +215,7 @@ function PlantScreens.start(round: Instance, plant: Instance)
 			d.button.Visible = data ~= nil and unplugged == ""
 			d.lamp.Color = if isOut then GREEN else DIM
 			local plug = plugs[name]
-			plug.part.CFrame = if isOut then plug.inside * CFrame.new(0, 0.7, 0.8) else plug.inside
+			glide(plug.part, if isOut then plug.inside * CFrame.new(0, 0.7, 0.8) else plug.inside, if isOut then PLUG_GOES else nil)
 		end
 	end
 
