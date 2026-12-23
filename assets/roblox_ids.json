@@ -662,5 +662,250 @@
     "rbxassetid://121063873196116"
    ]
   }
+ },
+ "RogueCrew": {
+  "UpperTorso_Suit": {
+   "mesh": "rbxassetid://120482932378876",
+   "size": [
+    1.2708,
+    1.7873,
+    0.6741
+   ],
+   "maps": []
+  },
+  "UpperTorso_Glow": {
+   "mesh": "rbxassetid://131975179737152",
+   "size": [
+    1.0205,
+    0.5883,
+    0.9631
+   ],
+   "maps": []
+  },
+  "UpperArm_Suit": {
+   "mesh": "rbxassetid://121090626570000",
+   "size": [
+    0.4374,
+    1.2288,
+    0.456
+   ],
+   "maps": []
+  },
+  "RightUpperArm_Plate": {
+   "mesh": "rbxassetid://121784584235955",
+   "size": [
+    0.4329,
+    0.5655,
+    0.4317
+   ],
+   "maps": []
+  },
+  "RightUpperArm_Glow": {
+   "mesh": "rbxassetid://111777045674808",
+   "size": [
+    0.118,
+    0.1018,
+    0.3858
+   ],
+   "maps": []
+  },
+  "UpperLeg_Suit": {
+   "mesh": "rbxassetid://116409494138540",
+   "size": [
+    0.5444,
+    1.6717,
+    0.6001
+   ],
+   "maps": []
+  },
+  "Head_Dark": {
+   "mesh": "rbxassetid://83501673951299",
+   "size": [
+    0.9172,
+    0.5808,
+    0.6394
+   ],
+   "maps": []
+  },
+  "LowerLeg_Suit": {
+   "mesh": "rbxassetid://107338261118758",
+   "size": [
+    0.4111,
+    1.5112,
+    0.4545
+   ],
+   "maps": []
+  },
+  "RightHand_Dark": {
+   "mesh": "rbxassetid://120024614739851",
+   "size": [
+    0.2867,
+    0.6546,
+    0.3492
+   ],
+   "maps": []
+  },
+  "UpperLeg_Dark": {
+   "mesh": "rbxassetid://126220112731852",
+   "size": [
+    0.5855,
+    0.1097,
+    0.595
+   ],
+   "maps": []
+  },
+  "UpperTorso_Plate": {
+   "mesh": "rbxassetid://115327168999815",
+   "size": [
+    1.2218,
+    1.2892,
+    0.9441
+   ],
+   "maps": []
+  },
+  "LowerTorso_Suit": {
+   "mesh": "rbxassetid://123474205975757",
+   "size": [
+    1.129,
+    0.6649,
+    0.6368
+   ],
+   "maps": []
+  },
+  "UpperTorso_Dark": {
+   "mesh": "rbxassetid://90718388399075",
+   "size": [
+    1.23,
+    1.4721,
+    0.9426
+   ],
+   "maps": []
+  },
+  "Head_Glow": {
+   "mesh": "rbxassetid://105261164232089",
+   "size": [
+    0.2991,
+    0.0271,
+    0.0484
+   ],
+   "maps": []
+  },
+  "LowerArm_Plate": {
+   "mesh": "rbxassetid://82180149222079",
+   "size": [
+    0.3776,
+    0.751,
+    0.4247
+   ],
+   "maps": []
+  },
+  "Foot_Dark": {
+   "mesh": "rbxassetid://78697656846968",
+   "size": [
+    0.3652,
+    0.5548,
+    0.932
+   ],
+   "maps": []
+  },
+  "LeftHand_Dark": {
+   "mesh": "rbxassetid://117407037902027",
+   "size": [
+    0.2867,
+    0.6546,
+    0.3492
+   ],
+   "maps": []
+  },
+  "LowerArm_Suit": {
+   "mesh": "rbxassetid://92235446072843",
+   "size": [
+    0.3634,
+    1.3317,
+    0.3797
+   ],
+   "maps": []
+  },
+  "Head_Plate": {
+   "mesh": "rbxassetid://115014671441801",
+   "size": [
+    0.9059,
+    0.9306,
+    0.9447
+   ],
+   "maps": []
+  },
+  "Foot_Plate": {
+   "mesh": "rbxassetid://101843063924679",
+   "size": [
+    0.4157,
+    0.3196,
+    0.9425
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Plate": {
+   "mesh": "rbxassetid://70517553952837",
+   "size": [
+    0.4329,
+    0.5655,
+    0.4317
+   ],
+   "maps": []
+  },
+  "LowerLeg_Plate": {
+   "mesh": "rbxassetid://109347577159262",
+   "size": [
+    0.421,
+    1.1497,
+    0.5563
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Glow": {
+   "mesh": "rbxassetid://76272737720859",
+   "size": [
+    0.118,
+    0.1018,
+    0.3858
+   ],
+   "maps": []
+  },
+  "LowerTorso_Plate": {
+   "mesh": "rbxassetid://90495823118730",
+   "size": [
+    1.2438,
+    0.3009,
+    0.4978
+   ],
+   "maps": []
+  },
+  "LowerTorso_Dark": {
+   "mesh": "rbxassetid://97423188355283",
+   "size": [
+    1.1771,
+    0.2682,
+    0.7724
+   ],
+   "maps": []
+  },
+  "Head_Visor": {
+   "mesh": "rbxassetid://71984525755856",
+   "size": [
+    0.8994,
+    0.5337,
+    0.4516
+   ],
+   "maps": []
+  },
+  "LowerArm_Glow": {
+   "mesh": "rbxassetid://110865348609395",
+   "size": [
+    0.0249,
+    0.4879,
+    0.0781
+   ],
+   "maps": []
+  }
  }
 }

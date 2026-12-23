@@ -115,7 +115,7 @@ class Geo:
                 self.f.append((r[i], r[j], c) if up < 0 else (r[j], r[i], c))
     def plate(self, S, pts, t=.03, bev=.012, r=.04, sink=.02, gap=.12, h0=0, soft=1, crown=0):
         """Raise the outline pts [(s, v[, corner radius])] by t, with a rounded edge."""
-        gap = min(gap * 1.7, max(gap, .22))                                 # overall fineness
+        gap = min(gap * 1.25, max(gap, .2))                                 # overall fineness
         lp = rounded(pts, r, gap)
         ar = sum(a[0]*b[1] - b[0]*a[1] for a, b in zip(lp, lp[1:] + lp[:1]))
         if ar < 0: lp.reverse()
@@ -217,7 +217,7 @@ def rounded(pts, r, gap):
         if ang > 2.75: out.append(p); continue
         k = min(R[i] / math.tan(ang/2), da.length * .45, db.length * .45)
         q0, q1 = p + da.normalized()*k, p + db.normalized()*k
-        for t in ((0, .5, 1) if R[i] > .045 else (0, 1) if R[i] > .012 else (.5,)): out.append(q0*(1-t)**2 + p*2*t*(1-t) + q1*t*t)
+        for t in ((0, .2, .5, .8, 1) if R[i] > .11 else (0, .5, 1) if R[i] > .035 else (0, 1) if R[i] > .012 else (.5,)): out.append(q0*(1-t)**2 + p*2*t*(1-t) + q1*t*t)
     res = []
     for a, b in zip(out, out[1:] + out[:1]):
         m = max(1, math.ceil((b - a).length / gap - .15)); res += [a.lerp(b, i/m) for i in range(m)]
@@ -249,13 +249,13 @@ TORSO = Surf([
     (1.0, .815, .255, .215, .235, 2.0), (1.12, .93, .235, .215, .225, 2.0)], bot=.05, disp=torso_disp)
 T = TORSO; B = T.L                                                    # B = middle of the back
 g = piece("UpperTorso_Suit")
-g.body(T, [-.87, -.80, -.68, -.54, -.40, -.26, -.08, .12, .32, .48, .61, .74, .86, 1.0, 1.12], 24)
+g.body(T, [-.87, -.80, -.68, -.54, -.40, -.26, -.08, .12, .32, .48, .61, .74, .86, 1.0, 1.12], 28)
 for f in (lambda q: q, flip):                         # sewn seams
     g.strip(T, f([(.70, -.74), (.66, -.50), (.74, -.22), (.80, .02)]), .022, t=.014, bev=.008, gap=.26, r=.001)
     g.strip(T, f([(1.20, -.74), (1.10, -.56), (1.02, -.36), (.72, -.26)]), .022, t=.014, bev=.008, gap=.2, r=.001)
 p = piece("UpperTorso_Plate"); d = piece("UpperTorso_Dark"); gl = piece("UpperTorso_Glow")
 # breast plate in one piece, with a raised panel each side and a control unit in the middle
-p.plate(T, sym([(0, -.015, .02), (.16, .0, .03), (.40, .09, .05), (.575, .22, .06), (.625, .40, .06), (.50, .585, .06), (.30, .615, .05), (.17, .50, .06), (0, .47)]),
+p.plate(T, sym([(0, -.015, .02), (.16, .0, .03), (.40, .09, .05), (.575, .22, .06), (.625, .40, .06), (.50, .585, .06), (.30, .615, .05), (.19, .505, .13), (0, .475)]),
         t=.050, bev=.024, gap=.15)
 p.plate(T, sym([(0, -.215, .02), (.17, -.205, .03), (.40, -.10, .05), (.52, .07, .04), (.47, .085, .02), (.38, .025, .05), (.16, -.075, .03), (0, -.09)]), t=.036, bev=.018, gap=.15)
 d.plate(T, sym([(0, .10), (.075, .115, .02), (.095, .16, .02), (.095, .33, .02), (.07, .37, .02), (0, .37)]), t=.074, bev=.014, sink=-.03, gap=.2)
@@ -263,7 +263,7 @@ gl.plate(T, sym([(0, .285, .001), (.05, .285, .001), (.05, .31, .001), (0, .31)]
 for f in (lambda q: q, flip):
     p.plate(T, f([(.155, .115, .02), (.33, .165, .03), (.49, .27, .04), (.525, .385, .04), (.44, .47, .03), (.31, .44, .03), (.155, .38, .02)]),
             t=.018, bev=.012, h0=.048, sink=.01, gap=.18)
-    gl.strip(T, f([(.05, -.050), (.17, -.036), (.39, .058), (.50, .135)]), .024, t=.046, bev=.008, gap=.13, r=.01)
+    gl.strip(T, f([(.24, -.008), (.39, .058), (.50, .135)]), .024, t=.046, bev=.008, gap=.13, r=.01)
     # harness over the shoulders and round the ribs
     d.strip(T, f([(.35, .54), (.40, .67), (.55, .765), (.80, .785), (1.02, .72), (1.14, .58)]), .13, t=.052, bev=.016, gap=.2)
     d.strip(T, f([(.56, .10), (.78, .03), (1.0, .0), (1.22, .0)]), .085, t=.028, bev=.010, gap=.2)
@@ -304,10 +304,10 @@ def pelvis_disp(th, v):
     return .035 * bump(a - 2.55, .40) * bump(v + .13, .16) - .03 * bump(a - PI, .2) * bump(v + .15, .16)
 PELV = Surf([(-.42, -.36, .20, .15, .17, 2.0), (-.33, -.335, .33, .225, .25, 2.2), (-.22, -.25, .485, .285, .315, 2.4), (-.10, -.12, .568, .300, .335, 2.4),
              (.02, .0, .560, .297, .315, 2.35), (.16, .14, .520, .287, .285, 2.3), (.24, .22, .485, .270, .262, 2.3)], top=.05, bot=.03, disp=pelvis_disp)
-g = piece("LowerTorso_Suit"); g.body(PELV, [-.455, -.40, -.32, -.22, -.12, -.01, .10, .24, .31], 20)
+g = piece("LowerTorso_Suit"); g.body(PELV, [-.455, -.40, -.32, -.22, -.12, -.01, .10, .24, .31], 24)
 d = piece("LowerTorso_Dark"); PB = PELV.L
-d.band(PELV, .085, .205, t=.034, bev=.016, seg=20)
-d.plate(PELV, sym([(0, .070), (.085, .070, .02), (.105, .10, .02), (.105, .19, .02), (.085, .22, .02), (0, .22)]), t=.058, bev=.016, gap=.2)
+d.band(PELV, .085, .235, t=.052, bev=.020, seg=24)
+d.plate(PELV, sym([(0, .070), (.085, .070, .02), (.105, .10, .02), (.105, .19, .02), (.085, .22, .02), (0, .22)]), t=.074, bev=.018, gap=.2)
 for f in (lambda q: q, flip):
     d.plate(PELV, f([(.98, -.015, .03), (1.20, -.015, .03), (1.20, .20, .02), (.98, .20, .02)]), t=.115, bev=.03, gap=.2)          # pouches
     d.plate(PELV, f([(.97, .12, .02), (1.21, .12, .02), (1.21, .21, .02), (.97, .21, .02)]), t=.132, bev=.018, gap=.2)
@@ -326,7 +326,7 @@ E = H["UpperArm"] / 2; q = ARM_PIVOT
 UA = Surf([(-E, -E, .172, .178, .178, 2.0), (-.42, -.42, .174, .180, .182, 2.0), (-.15, -.15, .192, .205, .200, 2.05), (.08, .08, .212, .222, .220, 2.1), (q, q, .222, .228, .228, 2.0)],
           top=.228, bot=.175, disp=lambda th, v: ribs(v, -.70, -.40, 4, .015))
 g = piece("UpperArm_Suit")
-g.body(UA, [-E - .262, -E - .20] + rib_rows(-.70, -.40, 4) + [-.26, -.10, .08, q, q + .13, q + .25, q + .34], 14)
+g.body(UA, [-E - .262, -E - .20] + rib_rows(-.70, -.40, 4) + [-.26, -.10, .08, q, q + .13, q + .25, q + .34], 18)
 
 for c in (0, UA.L): g.strip(UA, [(c - .15, -.36), (c - .12, -.14), (c, -.05), (c + .12, -.14), (c + .15, -.36)], .020, t=.013, bev=.008, gap=.24, r=.001)
 
@@ -352,7 +352,7 @@ F = H["LowerArm"] / 2
 LA = Surf([(-F, -F, .112, .120, .120, 2.0), (-.36, -.36, .124, .132, .134, 2.05), (-.05, -.05, .155, .160, .170, 2.1), (.22, .22, .172, .176, .186, 2.05), (F, F, .164, .170, .170, 2.0)],
           top=.166, bot=.11, disp=lambda th, v: ribs(v, .32, .50, 3, .012))
 g = piece("LowerArm_Suit")
-g.body(LA, [-F - .15, -F - .07, -.42, -.22, 0, .20] + rib_rows(.32, .50, 3) + [F + .06, F + .15, F + .235], 14)
+g.body(LA, [-F - .15, -F - .07, -.42, -.22, 0, .20] + rib_rows(.32, .50, 3) + [F + .06, F + .15, F + .235], 16)
 p = piece("LowerArm_Plate"); gl = piece("LowerArm_Glow"); Lb = LA.L
 # bracer: a long outer shell and a shorter inner one, with a gap down each side
 p.plate(LA, sym([(Lb, -.43, .02), (Lb + .15, -.42, .04), (Lb + .20, -.30, .05), (Lb + .235, .06, .05), (Lb + .16, .20, .06), (Lb, .27)], Lb), t=.036, bev=.018, gap=.15)
@@ -370,7 +370,7 @@ PALM = Surf([(-.17, -.17, .058, .125, .125, 2.7), (-.08, -.08, .066, .140, .135,
 h.body(PALM, [-.21, -.17, -.08, .02, .12], 10)
 zs = [-.096, -.033, .031, .092]; ln = [.93, 1.0, .95, .80]
 for z, l in zip(zs, ln):
-    h.tube([(.010, -.165, z), (.004, -.165 - .115*l, z*1.02), (-.080, -.165 - .225*l, z*.98)], [.034, .032, .026], seg=5, cap=.5)
+    h.tube([(.010, -.165, z), (.004, -.165 - .115*l, z*1.02), (-.040, -.165 - .195*l, z), (-.100, -.165 - .215*l, z*.98)], [.035, .034, .031, .026], seg=6, cap=.5)
 h.tube([(-.010, .02, -.085), (-.030, -.075, -.150), (-.045, -.155, -.165), (-.060, -.215, -.150)], [.044, .037, .032, .027], seg=7, cap=.5, side=V((1, 0, 0)))
 h.plate(PALM, [(PALM.side - .10, -.10), (PALM.side + .10, -.10), (PALM.side + .075, .04), (PALM.side - .075, .04)], t=.018, bev=.012, gap=.2, r=.03)
 h.plate(PALM, [(PALM.side - .12, -.175), (PALM.side + .12, -.175), (PALM.side + .115, -.115), (PALM.side - .115, -.115)], t=.026, bev=.014, gap=.2, r=.02)
@@ -382,12 +382,11 @@ def thigh_disp(th, v): return ribs(v, -.75, -.42, 4, .016) + .014 * bump(th, .7)
 UL = Surf([(-K, -K, .186, .196, .192, 2.05), (-.40, -.40, .194, .206, .204, 2.05), (-.10, -.10, .228, .246, .238, 2.1), (.20, .20, .260, .272, .270, 2.1), (.42, .42, .276, .282, .286, 2.1), (K, K, .272, .278, .284, 2.0)],
           top=.26, bot=.19, disp=thigh_disp)
 g = piece("UpperLeg_Suit")
-g.body(UL, [-K - .285, -K - .22] + rib_rows(-.75, -.42, 4) + [-.30, -.12, .06, .24, .42, K, K + .15, K + .25, K + .36], 16)
+g.body(UL, [-K - .285, -K - .22] + rib_rows(-.75, -.42, 4) + [-.30, -.12, .06, .24, .42, K, K + .15, K + .28, K + .37], 18)
 Ls = UL.side
-g.plate(UL, sym([(0, -.36, .04), (.12, -.35, .04), (.22, -.18, .06), (.27, .05, .04), (0, .05)]), t=.020, bev=.016, soft=1.4, gap=.2)
-g.plate(UL, sym([(0, .185, .04), (.29, .185, .04), (.30, .36, .06), (.16, .50, .06), (0, .52)]), t=.020, bev=.016, soft=1.4, gap=.2)
+g.plate(UL, sym([(0, -.36, .04), (.12, -.35, .04), (.22, -.18, .06), (.27, .05, .04), (0, .05)]), t=.029, bev=.018, soft=1.3, gap=.17)
+g.plate(UL, sym([(0, .185, .04), (.29, .185, .04), (.30, .36, .06), (.16, .50, .06), (0, .52)]), t=.029, bev=.018, soft=1.3, gap=.17)
 for c in (Ls, -Ls): g.strip(UL, [(c, .04), (c + .04, -.12), (c - .02, -.40)], .022, t=.014, bev=.008, gap=.3, r=.001)
-g.strip(UL, [(UL.L - .24, .20), (UL.L - .12, -.02), (UL.L, -.10), (UL.L + .12, -.02), (UL.L + .24, .20)], .022, t=.014, bev=.008, gap=.2, r=.001)
 d = piece("UpperLeg_Dark")
 d.band(UL, .080, .155, t=.024, bev=.010, seg=16)
 for c in (Ls, -Ls): d.plate(UL, [(c - .07, .065), (c + .07, .065), (c + .07, .170), (c - .07, .170)], t=.040, bev=.014, r=.02, gap=.2)
@@ -397,15 +396,15 @@ def calf_disp(th, v): return ribs(v, .38, .57, 3, .013)
 LL = Surf([(-C, -C, .136, .140, .145, 2.0), (-.42, -.42, .140, .146, .152, 2.0), (-.15, -.15, .170, .168, .200, 2.05), (.14, .14, .204, .188, .252, 2.1), (.36, .36, .198, .190, .222, 2.05), (C, C, .182, .190, .188, 2.0)],
           top=.184, bot=.13, disp=calf_disp)
 g = piece("LowerLeg_Suit")
-g.body(LL, [-C - .18, -C - .08, -.46, -.26, -.06, .12, .28] + rib_rows(.38, .57, 3) + [C + .08, C + .18, C + .265], 16)
+g.body(LL, [-C - .18, -C - .08, -.46, -.26, -.06, .12, .28] + rib_rows(.38, .57, 3) + [C + .08, C + .18, C + .265], 18)
 p = piece("LowerLeg_Plate"); LB = LL.L
-p.plate(LL, sym([(0, -.50, .03), (.12, -.49, .04), (.17, -.36, .05), (.225, .06, .06), (.235, .24, .05), (.14, .335, .05), (0, .345)]), t=.044, bev=.022, gap=.16)
+p.plate(LL, sym([(0, -.415, .03), (.115, -.40, .05), (.175, -.29, .05), (.225, .06, .06), (.235, .24, .05), (.14, .335, .05), (0, .345)]), t=.044, bev=.022, gap=.16)
 S3 = Func(lambda s, v: LL.at(s, v, .042)[0])
-p.plate(S3, sym([(0, -.36, .03), (.055, -.34, .03), (.10, .10, .04), (.065, .22, .04), (0, .24)]), t=.020, bev=.014, sink=.01, gap=.14)
+p.plate(S3, sym([(0, -.31, .03), (.055, -.29, .03), (.10, .10, .04), (.065, .22, .04), (0, .24)]), t=.020, bev=.014, sink=.01, gap=.14)
 # knee cap
 KN = Func(lambda s, v: V((.215 * math.sin(s / .215), .555 + v, -(.075 + .165 * math.cos(s / .215) - .9 * v * v))))
 p.plate(KN, sym([(0, -.165, .04), (.095, -.15, .04), (.185, -.05, .05), (.185, .07, .05), (.10, .165, .05), (0, .175)]), t=.034, bev=.022, sink=.05, gap=.14)
-p.plate(KN, sym([(0, -.075, .03), (.06, -.065, .03), (.10, 0, .03), (.06, .085, .03), (0, .09)]), t=.052, bev=.014, sink=-.02, gap=.14)
+p.plate(KN, sym([(0, -.075, .03), (.06, -.065, .03), (.10, 0, .03), (.06, .085, .03), (0, .09)]), t=.045, bev=.014, sink=-.02, gap=.14)
 p.plate(LL, sym([(LB, -.28, .05), (LB + .10, -.24, .05), (LB + .19, -.02, .06), (LB + .17, .20, .06), (LB, .26)], LB), t=.028, bev=.018, gap=.15)
 
 # ============================================================ boots
@@ -415,12 +414,12 @@ def foot_w(P):                                       # waist of the sole, so the
     t = (-P.z + .26) / .89
     return V((P.x * (1 - .13 * bump(t - .36, .20)), P.y, P.z))
 raw0 = BOOT.raw; BOOT.raw = lambda s, v: foot_w(raw0(s, v))
-d = piece("Foot_Dark"); d.body(BOOT, [-.135, -.115, -.03, .03, .08, .14, .21, .30, .42, .44], 18)
+d = piece("Foot_Dark"); d.body(BOOT, [-.135, -.115, -.03, .03, .08, .14, .21, .30, .42, .44], 24)
 SOLE = Surf([(-.15, -.15, .186, .640, .272, 2.8), (-.06, -.06, .196, .652, .280, 2.8)]); raw1 = SOLE.raw; SOLE.raw = lambda s, v: foot_w(raw1(s, v))
-d.body(SOLE, [-.15, -.075, -.06], 18)
+d.body(SOLE, [-.15, -.075, -.06], 24)
 d.band(BOOT, .335, .405, t=.022, bev=.012, seg=16)
 p = piece("Foot_Plate")
-p.plate(BOOT, sym([(0, -.045), (.30, -.045, .03), (.40, -.02, .04), (.30, .045, .05), (0, .060)]), t=.022, bev=.014, gap=.13)       # toe cap
+p.plate(BOOT, sym([(0, -.045), (.30, -.045, .03), (.40, -.02, .04), (.30, .045, .05), (0, .060)]), t=.040, bev=.018, gap=.085)      # toe cap
 p.plate(BOOT, sym([(0, .115, .03), (.09, .12, .03), (.125, .20, .04), (.10, .30, .04), (0, .315)]), t=.026, bev=.016, gap=.12)       # instep
 BL = BOOT.L
 p.plate(BOOT, sym([(BL, -.045), (BL + .20, -.045, .03), (BL + .24, .02, .05), (BL + .12, .13, .05), (BL, .15)], BL), t=.022, bev=.014, gap=.12)  # heel
@@ -433,14 +432,15 @@ HM = Surf([(-.50, -.485, .285, .300, .290, 2.0), (-.42, -.42, .345, .395, .345, 
           top=.448, bot=0, disp=helm_disp)
 HT = HM.v1 + .448 * PI / 2
 g = piece("Head_Plate")
-g.body(HM, [-.50, -.42, -.34, -.24, -.10, .06] + [.06 + .448 * a for a in (.22, .44, .68, .92, 1.16, 1.38, 1.5)], 26)
+g.body(HM, [-.50, -.42, -.34, -.24, -.10, .06] + [.06 + .448 * a for a in (.22, .44, .68, .92, 1.16, 1.38, 1.5)], 32)
 HB = HM.L; Hs = HM.side
 HDROP, HSCALE = .05, .94                              # sits low on the neck ring, slightly smaller than drawn
 d = piece("Head_Dark"); vz = piece("Head_Visor"); gl = piece("Head_Glow")
 VIS = [(0, .335), (.32, .325, .20), (.58, .245, .16), (.705, .105, .12), (.690, -.03, .12), (.53, -.135, .16), (.26, -.215, .16), (0, -.235)]
+# the gasket outline is the visor's, grown outwards
 def grow(pts, k): return [(a * (1 + k / .70), .05 + (b - .05) * (1 + k / .29)) + tuple(r) for a, b, *r in pts]
 d.plate(HM, sym(grow(VIS, .036)), t=.020, bev=.014, gap=.2)
-vz.plate(HM, sym(VIS), t=.036, bev=.020, gap=.072, soft=1.6, sink=.0)
+vz.plate(HM, sym(VIS), t=.036, bev=.020, gap=.08, soft=1.6, sink=.0)
 # low spine running from the brow over the crown
 def crest(s, v):                                     # v: front to back over the crown
     a = v / .478; k = math.sqrt(1 - (s / .448) ** 2)
@@ -489,14 +489,16 @@ for name in sorted(PIECES):
     info[name] = dict(part=name.split("_")[0], triangles=tris, size=[round(b - a, 4) for a, b in zip(lo, hi)],
                       center=[round((a + b) / 2, 4) for a, b in zip(lo, hi)], material=HINT[kind][0], color=HINT[kind][1], reflectance=HINT[kind][2])
     print(f"{name:24s} tris {tris:5d}  open edges {op}  flipped {bad}  volume {vol:.4f}")
-print("TOTAL", len(info), "objects", total, "triangles")
+both = lambda n: n[:4] not in ("Left", "Righ") and any(k in n for k in ("Arm", "Leg", "Foot"))
+worn = total + sum(d["triangles"] for n, d in info.items() if both(n))
+print("TOTAL", len(info), "objects", total, "triangles;", worn, "worn, with both arms and legs")
 joints = dict(note="Offsets from each part's own centre, in studs, Roblox axes. Left side: negate x.",
     Root_or_Waist=dict(LowerTorso=[0, .2, 0], UpperTorso=[0, -.8, 0]), Neck=dict(UpperTorso=[0, .8, 0], Head=[0, -.6, 0]),
     RightShoulder=dict(UpperTorso=[SHOULDER_X, SHOULDER_Y, 0], RightUpperArm=[0, round(ARM_PIVOT, 4), 0]),
     RightElbow=dict(RightUpperArm=[0, -.5845, 0], RightLowerArm=[0, .526, 0]), RightWrist=dict(RightLowerArm=[0, -.526, 0], RightHand=[0, .15, 0]),
     RightHip=dict(LowerTorso=[HIP_X, -.2, 0], RightUpperLeg=[0, .6085, 0]), RightKnee=dict(RightUpperLeg=[0, -.6085, 0], RightLowerLeg=[0, .5965, 0]),
     RightAnkle=dict(RightLowerLeg=[0, -.5965, 0], RightFoot=[0, .15, 0]))
-json.dump(dict(totalTriangles=total, joints=joints, pieces=info), open(os.path.join(OUT, "parts.json"), "w"), indent=1)
+json.dump(dict(totalTriangles=total, wornTriangles=worn, joints=joints, pieces=info), open(os.path.join(OUT, "parts.json"), "w"), indent=1)
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "crew.glb"), export_format="GLB", use_selection=True, export_yup=True, export_apply=True)

@@ -3,7 +3,8 @@
 -- clothing, name tags or spawn bubble. Each player gets their own accent colour.
 --
 -- Call `Crew.start()` before any character loads. The extra parts live in a
--- Model called "CrewGear" inside the character (12 parts). The helmet light is
+-- Model called "CrewGear" inside the character. They are meshes, one set for
+-- each body part, welded over the plain R15 parts, which are hidden. The helmet light is
 -- a PointLight called "CrewLight"; client/View.luau turns it off at a distance.
 
 local Players = game:GetService("Players")
@@ -12,11 +13,14 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local WALK_SPEED = 13
 local JUMP_HEIGHT = 3
 
-local SUIT = Color3.fromRGB(34, 39, 47)
-local PANEL = Color3.fromRGB(50, 56, 66)
-local GLOVE = Color3.fromRGB(19, 21, 25)
-local BOOT = Color3.fromRGB(14, 15, 18)
-local VISOR = Color3.fromRGB(70, 145, 165)
+local VISOR_LIGHT = Color3.fromRGB(70, 145, 165)
+
+-- Where the suit bends, from each part's own centre. The right side; the left
+-- is the same with x the other way.
+local JOINTS: { [string]: { [string]: Vector3 } } = {
+	Shoulder = { UpperTorso = Vector3.new(0.78, 0.53, 0), UpperArm = Vector3.new(0, 0.2345, 0) },
+	Hip = { LowerTorso = Vector3.new(0.3, -0.2, 0), UpperLeg = Vector3.new(0, 0.6085, 0) },
+}
 
 local ACCENTS = {
 	Color3.fromRGB(70, 205, 225), -- cyan
@@ -76,128 +80,87 @@ local function strip(item: Instance)
 	end
 end
 
-local function paint(character: Model)
+-- The plain body is only for moving and bumping into things.
+local function hide(character: Model)
 	for _, child in character:GetChildren() do
-		if not child:IsA("BasePart") or child.Name == "HumanoidRootPart" then
+		if not child:IsA("BasePart") then
 			continue
 		end
-		local name = child.Name
-		if name == "Head" then
-			child.Transparency = 1
-			for _, decal in child:GetChildren() do
-				if decal:IsA("Decal") then
-					decal:Destroy()
-				end
+		child.Transparency = 1
+		child.CastShadow = false
+		for _, decal in child:GetChildren() do
+			if decal:IsA("Decal") then
+				decal:Destroy()
 			end
-		elseif string.find(name, "Hand") then
-			child.Color = GLOVE
-			child.Material = Enum.Material.SmoothPlastic
-		elseif string.find(name, "Foot") then
-			child.Color = BOOT
-			child.Material = Enum.Material.SmoothPlastic
-		else
-			child.Color = SUIT
-			child.Material = Enum.Material.SmoothPlastic
 		end
 	end
 end
 
-local function limb(character: Model, name: string, fallback: string?): BasePart?
-	local found = character:FindFirstChild(name)
-	if not found and fallback then
-		found = character:FindFirstChild(fallback)
+-- Narrower shoulders and hips than a block figure has.
+local function fitJoints(character: Model)
+	for joint, places in JOINTS do
+		for side, sign in { Left = -1, Right = 1 } do
+			for name, place in places do
+				local isLimb = place.X == 0
+				local part = character:FindFirstChild(if isLimb then side .. name else name)
+				local spot = part and part:FindFirstChild(`{side}{joint}RigAttachment`)
+				if spot and spot:IsA("Attachment") then
+					spot.Position = Vector3.new(place.X * sign, place.Y, place.Z)
+				end
+			end
+		end
 	end
-	return if found and found:IsA("BasePart") then found else nil
-end
-
-local function piece(
-	gear: Model,
-	base: BasePart,
-	name: string,
-	size: Vector3,
-	offset: CFrame,
-	color: Color3,
-	material: Enum.Material
-): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.Color = color
-	p.Material = material
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Massless = true
-	p.CanCollide = false
-	p.CanTouch = false
-	p.CanQuery = false
-	p.CastShadow = false
-	p.CFrame = base.CFrame * offset
-	local joint = Instance.new("Weld")
-	joint.Part0 = base
-	joint.Part1 = p
-	joint.C0 = offset
-	joint.Parent = p
-	p.Parent = gear
-	return p
-end
-
-local function rounded(p: Part)
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = p
+	-- Older rigs keep the same places in their motors.
+	for _, motor in character:GetDescendants() do
+		if motor:IsA("Motor6D") and motor.Part0 and motor.Part1 then
+			local a = motor.Part0:FindFirstChild(motor.Name .. "RigAttachment")
+			local b = motor.Part1:FindFirstChild(motor.Name .. "RigAttachment")
+			if a and b and a:IsA("Attachment") and b:IsA("Attachment") then
+				motor.C0, motor.C1 = a.CFrame, b.CFrame
+			end
+		end
+	end
 end
 
 local function buildGear(character: Model, accent: Color3)
-	local head = limb(character, "Head")
-	local torso = limb(character, "UpperTorso", "Torso")
-	if not head or not torso then
-		return
-	end
 	local gear = Instance.new("Model")
 	gear.Name = "CrewGear"
-	local plastic = Enum.Material.SmoothPlastic
-	local neon = Enum.Material.Neon
-
-	local shell = piece(gear, head, "Helmet", Vector3.new(1.34, 1.32, 1.4), CFrame.new(0, 0.06, 0.02), PANEL, plastic)
-	rounded(shell)
-	local visor = piece(gear, head, "Visor", Vector3.new(1.1, 0.6, 0.9), CFrame.new(0, 0.08, -0.32), VISOR, neon)
-	visor.Transparency = 0.25
-	rounded(visor)
-	local light = Instance.new("PointLight")
-	light.Name = "CrewLight"
-	light.Color = VISOR:Lerp(accent, 0.3)
-	light.Range = 8
-	light.Brightness = 0.6
-	light.Shadows = false
-	light.Parent = visor
-
-	local size = torso.Size
-	piece(gear, torso, "Collar", Vector3.new(1.15, 0.22, 1), CFrame.new(0, size.Y / 2 + 0.04, 0), GLOVE, plastic)
-	for _, side in { -1, 1 } do
-		local offset = CFrame.new(side * (size.X / 2 - 0.22), size.Y / 2 + 0.05, 0)
-		piece(gear, torso, "ShoulderLight", Vector3.new(0.42, 0.14, 0.55), offset, accent, neon)
-	end
-	local front = -size.Z / 2 - 0.03
-	piece(gear, torso, "ChestStripe", Vector3.new(0.7, 0.09, 0.07), CFrame.new(-0.3, 0.2, front), accent, neon)
-	local back = CFrame.new(0, 0, size.Z / 2 + 0.16)
-	piece(gear, torso, "Pack", Vector3.new(1.05, size.Y * 0.8, 0.34), back, PANEL, plastic)
-
-	local hips = limb(character, "LowerTorso")
-	if hips then
-		local belt = Vector3.new(hips.Size.X + 0.08, 0.2, hips.Size.Z + 0.08)
-		piece(gear, hips, "Belt", belt, CFrame.new(0, hips.Size.Y / 2 - 0.1, 0), BOOT, plastic)
-	end
-	for _, side in { "Left", "Right" } do
-		local shin = limb(character, side .. "LowerLeg")
-		if shin then
-			local cuff = Vector3.new(shin.Size.X + 0.09, 0.42, shin.Size.Z + 0.09)
-			piece(gear, shin, "BootCuff", cuff, CFrame.new(0, -shin.Size.Y / 2 + 0.21, 0), BOOT, plastic)
+	-- A mesh called "LowerLeg_Plate" goes on both lower legs.
+	local function wear(source: MeshPart, base: Instance?)
+		if not base or not base:IsA("BasePart") then
+			return
 		end
-		local forearm = limb(character, side .. "LowerArm")
-		if forearm then
-			local cuff = Vector3.new(forearm.Size.X + 0.07, 0.16, forearm.Size.Z + 0.07)
-			local offset = CFrame.new(0, -forearm.Size.Y / 2 + 0.12, 0)
-			piece(gear, forearm, "GloveCuff", cuff, offset, accent, plastic)
+		local mesh = source:Clone()
+		mesh.Massless = true
+		mesh.CFrame = base.CFrame * source.CFrame
+		mesh.CastShadow = string.find(mesh.Name, "Suit") ~= nil or mesh.Name == "Head_Plate"
+		if string.find(mesh.Name, "Glow") then
+			mesh.Color = accent
+		end
+		if mesh.Name == "Head_Visor" then
+			local light = Instance.new("PointLight")
+			light.Name = "CrewLight"
+			light.Color = VISOR_LIGHT:Lerp(accent, 0.3)
+			light.Range = 8
+			light.Brightness = 0.6
+			light.Shadows = false
+			light.Parent = mesh
+		end
+		local joint = Instance.new("Weld")
+		joint.Part0 = base
+		joint.Part1 = mesh
+		joint.C0 = source.CFrame
+		joint.Parent = mesh
+		mesh.Parent = gear
+	end
+	for _, source in script.Parent.Models.Crew:GetChildren() do
+		local name = string.split(source.Name, "_")[1]
+		local base = character:FindFirstChild(name)
+		if base then
+			wear(source :: MeshPart, base)
+		else
+			wear(source :: MeshPart, character:FindFirstChild("Left" .. name))
+			wear(source :: MeshPart, character:FindFirstChild("Right" .. name))
 		end
 	end
 	gear.Parent = character
@@ -228,7 +191,8 @@ local function dress(player: Player, character: Model)
 	if player.Character ~= character or character:FindFirstChild("CrewGear") then
 		return
 	end
-	paint(character)
+	hide(character)
+	fitJoints(character)
 	buildGear(character, ACCENTS[(takeSlot(player) - 1) % #ACCENTS + 1])
 end
 

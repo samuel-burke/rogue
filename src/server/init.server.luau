@@ -652,6 +652,9 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 	})
 	case = new
 	located = nil
+	if RunService:IsStudio() then
+		Workspace:SetAttribute("TestAnswer", new.answer) -- for the two-player test
+	end
 	stalledSeconds = 0
 	resetStalls()
 	-- EON does not wait while the crew thinks.

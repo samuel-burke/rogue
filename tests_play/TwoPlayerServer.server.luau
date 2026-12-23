@@ -41,6 +41,7 @@ local function waitFor(wanted: { string }, seconds: number): boolean
 	return false
 end
 local CASE = { "Alert", "Hunt", "Losing", "Silence" }
+local ROUND = { "Alert", "Hunt", "Losing", "Silence", "Assault" }
 
 local function solveCables(): { string }
 	local clues = {}
@@ -108,26 +109,129 @@ local function run()
 		return (player.Character :: Model):WaitForChild("Humanoid") :: Humanoid
 	end
 
-	for index = 1, 2 do
-		waitFor(CASE, 60)
-		task.wait(1)
-		if index == 1 then
-			check("different suits", one:GetAttribute("SuitName") ~= two:GetAttribute("SuitName"))
-			-- The car, together.
-			local car = Workspace:WaitForChild("Car") :: any
-			car.DriverSeat:Sit(human(one))
-			car.PassengerSeat:Sit(human(two))
-			task.wait(1.5)
-			check("driver and passenger", car:GetAttribute("DriverId") == one.UserId and car:GetAttribute("PassengerId") == two.UserId)
-			check("driver runs the car", not car.Chassis.Anchored and car.Chassis:GetNetworkOwner() == one)
-			ask:InvokeClient(one, "Exit")
-			ask:InvokeClient(two, "Exit")
-			task.wait(1)
-			check("both can get out", not human(one).SeatPart and not human(two).SeatPart)
-		end
-		Workspace:SetAttribute("SkipCase", "Win")
-		waitFor({ "Result" }, 10)
+	local consoles = Workspace:WaitForChild("CommandRoom"):WaitForChild("Consoles")
+	local function strikes(): { any }
+		return HttpService:JSONDecode(round:GetAttribute("Crises") :: string)
 	end
+	local function crisis(player: Player, action: string, id: number, extra: any?)
+		ask:InvokeClient(player, "Fire", "RequestCrisis", action, id, extra)
+	end
+	local function goTo(player: Player, site: string)
+		local marker = consoles:FindFirstChild(site) :: BasePart
+		ask:InvokeClient(player, "Move", nil, CFrame.new(marker.Position + Vector3.new(0, 0, 2)))
+		task.wait(0.6)
+	end
+	-- Starts one kind alone and gives it back.
+	local function strike(kind: string): any
+		Workspace:SetAttribute("Strike", "Hold")
+		task.wait(0.2)
+		Workspace:SetAttribute("Strike", kind)
+		task.wait(0.3)
+		return strikes()[1]
+	end
+	local function isUntil(name: string): boolean
+		return ((round:GetAttribute(name) or 0) :: number) > Workspace:GetServerTimeNow()
+	end
+
+	check("opens with an assault", waitFor({ "Assault" }, 60))
+	task.wait(1)
+	check("different suits", one:GetAttribute("SuitName") ~= two:GetAttribute("SuitName"))
+	check("phase starts at one", round:GetAttribute("Phase") == 1)
+	check("next target is shown", round:GetAttribute("NextTarget") ~= "")
+	-- Giving a system up is quick and costs something.
+	for kind, price in { Breakers = "Blackout", Valves = "Heat", Lockout = "Blind" } do
+		local item = strike(kind)
+		goTo(one, item.site)
+		crisis(one, "Open", item.id)
+		task.wait(0.4)
+		crisis(one, "Dump", item.id)
+		task.wait(0.4)
+		check(`{kind} given up`, #strikes() == 0 and isUntil(price))
+	end
+	-- Losing one hands it over, and it can be taken back.
+	local lost = strike("Breakers")
+	goTo(one, lost.site)
+	crisis(one, "Open", lost.id)
+	task.wait(0.3)
+	local tries = 0
+	while round:GetAttribute("Owned") == "[]" and tries < 80 do
+		tries += 1
+		crisis(one, "Slip", lost.id)
+		task.wait(0.35)
+	end
+	check("a lost system is held", round:GetAttribute("Owned") == '["POWER"]')
+	local back = nil
+	for _, item in strikes() do
+		back = if item.retake then item else back
+	end
+	check("it can be taken back", back ~= nil)
+	if back then
+		crisis(one, "Open", back.id)
+		task.wait(3)
+		crisis(one, "Win", back.id)
+		task.wait(0.5)
+		check("taken back", round:GetAttribute("Owned") == "[]")
+	end
+	-- Two keys, two people.
+	local keys = strike("Keys")
+	check("keys need two places", keys ~= nil and keys.partner ~= nil)
+	if keys and keys.partner then
+		goTo(one, keys.site)
+		goTo(two, keys.partner)
+		crisis(one, "Open", keys.id)
+		crisis(two, "Open", keys.id)
+		for _ = 1, 16 do
+			crisis(one, "Hold", keys.id)
+			crisis(two, "Hold", keys.id)
+			task.wait(0.25)
+		end
+		check("both keys stop it", #strikes() == 0)
+	end
+	-- The device and its page are in two places.
+	local bomb = strike("Disarm")
+	check("device and page", bomb ~= nil and bomb.partner ~= nil and bomb.device ~= nil and bomb.page ~= nil)
+	-- Buying time at the table.
+	Workspace:SetAttribute("Strike", "Hold")
+	ask:InvokeClient(two, "Move", nil, CFrame.new(0, 4, 3))
+	task.wait(0.6)
+	local ends = round:GetAttribute("EndsAt") :: number
+	ask:InvokeClient(two, "Fire", "RequestStall")
+	task.wait(0.5)
+	check("blocking buys time", (round:GetAttribute("EndsAt") :: number) > ends + 5 and isUntil("StallUntil"))
+	-- The car, together.
+	local car = Workspace:WaitForChild("Car") :: any
+	car.DriverSeat:Sit(human(one))
+	car.PassengerSeat:Sit(human(two))
+	task.wait(1.5)
+	check("driver and passenger", car:GetAttribute("DriverId") == one.UserId and car:GetAttribute("PassengerId") == two.UserId)
+	check("driver runs the car", not car.Chassis.Anchored and car.Chassis:GetNetworkOwner() == one)
+	ask:InvokeClient(one, "Exit")
+	ask:InvokeClient(two, "Exit")
+	task.wait(1)
+	check("both can get out", not human(one).SeatPart and not human(two).SeatPart)
+	Workspace:SetAttribute("SkipCase", "Win")
+	waitFor({ "Result" }, 10)
+
+	-- The puzzle: find it at the table, then shut it out where it came in.
+	check("then a puzzle", waitFor(CASE, 60))
+	Workspace:SetAttribute("Strike", "Hold")
+	task.wait(1)
+	ask:InvokeClient(two, "Move", nil, CFrame.new(0, 4, 3))
+	task.wait(0.8)
+	ask:InvokeClient(two, "Fire", "RequestBlock", Workspace:GetAttribute("TestAnswer"))
+	task.wait(0.6)
+	local where = round:GetAttribute("Located") :: string
+	check("right answer shows where", where ~= "" and state() ~= "Result")
+	for _, item in strikes() do
+		if item.final then
+			goTo(one, item.site)
+			crisis(one, "Open", item.id)
+			task.wait(3)
+			crisis(one, "Win", item.id)
+		end
+	end
+	check("shutting it out wins", waitFor({ "Result" }, 5) and round:GetAttribute("Outcome") == "Win")
+	check("phase clears", waitFor({ "Plant", "Quiet" }, 40) and round:GetAttribute("Phase") == 0)
 	check("plant comes after two wins", waitFor({ "Plant" }, 40))
 	local plant = HttpService:JSONDecode(round:GetAttribute("PlantData") :: string)
 	check("plant data", plant ~= nil)
@@ -148,10 +252,15 @@ local function run()
 		end
 	end
 	check("plant can be lost", waitFor({ "Result", "Quiet", "Order" }, 5))
-	waitFor(CASE, 60)
+	waitFor(ROUND, 60)
 	check("one loss", round:GetAttribute("Losses") == 1)
 	check("a station is dark", round:GetAttribute("Broken") ~= "[]")
-	Workspace:SetAttribute("SkipCase", "Win")
+	for _ = 1, 2 do
+		waitFor(ROUND, 60)
+		task.wait(1)
+		Workspace:SetAttribute("SkipCase", "Win")
+		waitFor({ "Result" }, 10)
+	end
 	check("finale", waitFor({ "Finale" }, 40))
 	task.wait(1)
 	ask:InvokeClient(two, "Move", nil, CFrame.new(64, 4, -14))
@@ -191,7 +300,7 @@ local function run()
 	end
 	say(`ending: {round:GetAttribute("LastGame")}`)
 	check("game ends", round:GetAttribute("LastGame") ~= "")
-	check("next game starts", waitFor(CASE, 60))
+	check("next game starts", waitFor(ROUND, 60))
 	for index, player in Players:GetPlayers() do
 		local problems = ask:InvokeClient(player, "Problems")
 		say(`client {index} errors: {HttpService:JSONEncode(problems)}`)

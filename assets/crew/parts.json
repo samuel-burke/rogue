@@ -1,5 +1,6 @@
 {
- "totalTriangles": 12418,
+ "totalTriangles": 14484,
+ "wornTriangles": 19724,
  "joints": {
   "note": "Offsets from each part's own centre, in studs, Roblox axes. Left side: negate x.",
   "Root_or_Waist": {
@@ -102,7 +103,7 @@
  "pieces": {
   "Foot_Dark": {
    "part": "Foot",
-   "triangles": 596,
+   "triangles": 752,
    "size": [
     0.3652,
     0.5548,
@@ -123,16 +124,16 @@
   },
   "Foot_Plate": {
    "part": "Foot",
-   "triangles": 188,
+   "triangles": 284,
    "size": [
-    0.3817,
+    0.4157,
     0.3196,
-    0.9288
+    0.9425
    ],
    "center": [
     0.0,
     0.1124,
-    -0.1796
+    -0.1865
    ],
    "material": "SmoothPlastic",
    "color": [
@@ -144,11 +145,11 @@
   },
   "Head_Dark": {
    "part": "Head",
-   "triangles": 236,
+   "triangles": 292,
    "size": [
     0.9172,
     0.5808,
-    0.6395
+    0.6394
    ],
    "center": [
     0.0,
@@ -186,15 +187,15 @@
   },
   "Head_Plate": {
    "part": "Head",
-   "triangles": 1056,
+   "triangles": 1280,
    "size": [
     0.9059,
-    0.9338,
+    0.9306,
     0.9447
    ],
    "center": [
     0.0,
-    -0.0719,
+    -0.0735,
     -0.0024
    ],
    "material": "SmoothPlastic",
@@ -207,16 +208,16 @@
   },
   "Head_Visor": {
    "part": "Head",
-   "triangles": 276,
+   "triangles": 428,
    "size": [
-    0.8986,
+    0.8994,
     0.5337,
-    0.4505
+    0.4516
    ],
    "center": [
     0.0,
     -0.047,
-    -0.2787
+    -0.2785
    ],
    "material": "Glass or SmoothPlastic",
    "color": [
@@ -228,15 +229,15 @@
   },
   "LeftHand_Dark": {
    "part": "LeftHand",
-   "triangles": 616,
+   "triangles": 704,
    "size": [
     0.2867,
-    0.6625,
+    0.6546,
     0.3492
    ],
    "center": [
     0.0,
-    -0.0781,
+    -0.0741,
     -0.0216
    ],
    "material": "SmoothPlastic",
@@ -270,7 +271,7 @@
   },
   "LeftUpperArm_Plate": {
    "part": "LeftUpperArm",
-   "triangles": 336,
+   "triangles": 376,
    "size": [
     0.4329,
     0.5655,
@@ -312,15 +313,15 @@
   },
   "LowerArm_Plate": {
    "part": "LowerArm",
-   "triangles": 468,
+   "triangles": 510,
    "size": [
     0.3776,
-    0.7474,
+    0.751,
     0.4247
    ],
    "center": [
     0.0,
-    -0.1102,
+    -0.1085,
     0.0107
    ],
    "material": "SmoothPlastic",
@@ -333,9 +334,9 @@
   },
   "LowerArm_Suit": {
    "part": "LowerArm",
-   "triangles": 448,
+   "triangles": 512,
    "size": [
-    0.355,
+    0.3634,
     1.3317,
     0.3797
    ],
@@ -354,16 +355,16 @@
   },
   "LowerLeg_Plate": {
    "part": "LowerLeg",
-   "triangles": 562,
+   "triangles": 624,
    "size": [
     0.421,
-    1.2343,
-    0.5586
+    1.1497,
+    0.5563
    ],
    "center": [
     0.0,
-    0.1165,
-    -0.0091
+    0.1587,
+    -0.0032
    ],
    "material": "SmoothPlastic",
    "color": [
@@ -375,9 +376,9 @@
   },
   "LowerLeg_Suit": {
    "part": "LowerLeg",
-   "triangles": 544,
+   "triangles": 612,
    "size": [
-    0.4168,
+    0.4111,
     1.5112,
     0.4545
    ],
@@ -396,16 +397,16 @@
   },
   "LowerTorso_Dark": {
    "part": "LowerTorso",
-   "triangles": 440,
+   "triangles": 472,
    "size": [
-    1.1458,
+    1.1771,
     0.2682,
-    0.7566
+    0.7724
    ],
    "center": [
     0.0,
     0.0959,
-    0.0269
+    0.019
    ],
    "material": "SmoothPlastic",
    "color": [
@@ -417,11 +418,11 @@
   },
   "LowerTorso_Plate": {
    "part": "LowerTorso",
-   "triangles": 184,
+   "triangles": 208,
    "size": [
-    1.2651,
+    1.2438,
     0.3009,
-    0.4977
+    0.4978
    ],
    "center": [
     0.0,
@@ -438,16 +439,16 @@
   },
   "LowerTorso_Suit": {
    "part": "LowerTorso",
-   "triangles": 360,
+   "triangles": 432,
    "size": [
     1.129,
     0.6649,
-    0.6358
+    0.6368
    ],
    "center": [
     0.0,
     -0.0592,
-    0.0184
+    0.019
    ],
    "material": "Fabric or SmoothPlastic",
    "color": [
@@ -459,15 +460,15 @@
   },
   "RightHand_Dark": {
    "part": "RightHand",
-   "triangles": 616,
+   "triangles": 704,
    "size": [
     0.2867,
-    0.6625,
+    0.6546,
     0.3492
    ],
    "center": [
     0.0,
-    -0.0781,
+    -0.0741,
     -0.0216
    ],
    "material": "SmoothPlastic",
@@ -501,7 +502,7 @@
   },
   "RightUpperArm_Plate": {
    "part": "RightUpperArm",
-   "triangles": 336,
+   "triangles": 376,
    "size": [
     0.4329,
     0.5655,
@@ -522,9 +523,9 @@
   },
   "UpperArm_Suit": {
    "part": "UpperArm",
-   "triangles": 576,
+   "triangles": 720,
    "size": [
-    0.4331,
+    0.4374,
     1.2288,
     0.456
    ],
@@ -564,16 +565,16 @@
   },
   "UpperLeg_Suit": {
    "part": "UpperLeg",
-   "triangles": 830,
+   "triangles": 982,
    "size": [
-    0.5521,
-    1.67,
-    0.5911
+    0.5444,
+    1.6717,
+    0.6001
    ],
    "center": [
     0.0,
-    0.033,
-    -0.0096
+    0.0338,
+    -0.0141
    ],
    "material": "Fabric or SmoothPlastic",
    "color": [
@@ -585,7 +586,7 @@
   },
   "UpperTorso_Dark": {
    "part": "UpperTorso",
-   "triangles": 1346,
+   "triangles": 1570,
    "size": [
     1.23,
     1.4721,
@@ -606,7 +607,7 @@
   },
   "UpperTorso_Glow": {
    "part": "UpperTorso",
-   "triangles": 196,
+   "triangles": 172,
    "size": [
     1.0205,
     0.5883,
@@ -627,7 +628,7 @@
   },
   "UpperTorso_Plate": {
    "part": "UpperTorso",
-   "triangles": 972,
+   "triangles": 1118,
    "size": [
     1.2218,
     1.2892,
@@ -648,16 +649,16 @@
   },
   "UpperTorso_Suit": {
    "part": "UpperTorso",
-   "triangles": 848,
+   "triangles": 968,
    "size": [
     1.2708,
     1.7873,
-    0.673
+    0.6741
    ],
    "center": [
     0.0,
     0.0403,
-    0.0008
+    0.0019
    ],
    "material": "Fabric or SmoothPlastic",
    "color": [

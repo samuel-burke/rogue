@@ -3,7 +3,7 @@
 -- clicks. Every client works it out from what it can already see, so everyone
 -- hears it. Music, alarms and EON are in Sounds.luau.
 --
--- Assets are from the Pro Sound Effects library on Roblox, or ship with Roblox.
+-- All of it is our own, from the pack that tools/render_effects.py makes.
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
@@ -12,23 +12,18 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
-local ASSETS = {
-	StepConcrete = "rbxasset://sounds/action_jump_land.mp3", -- Roblox's own landing thud
-	StepMetal = "rbxassetid://9120324899", -- "Underwater Impact 1001" (muted clunk, light ring), 0.4 s
-	StepGround = "rbxassetid://9114458042", -- "Fist Hit Sofa 3" (soft thud), 0.7 s
-	Whine = "rbxassetid://9118773142", -- "San Francisco Bart Train 1" (ride whine), 46 s
-	Jet = "rbxassetid://9119414082", -- "Spaceship Interior Rocket Engine Constant 2", 37.6 s
-	Rumble = "rbxassetid://9119414091", -- "Spaceship Interior Rocket Engine Constant 1", 36 s
-	Hiss = "rbxassetid://9116496074", -- "Medium Pressure Air Release 6", 5 s
-	Buzz = "rbxassetid://9113085623", -- "Alarm Buzzer 2", 1.6 s
-	Thunk = "rbxassetid://9125681618", -- "Metal Pole Grabs Big Single Smacking Thunks 18", 1.8 s
-	PickUp = "rbxassetid://9120880564", -- "Wood Grab Muted Thuds 19", 1 s
-	Drop = "rbxassetid://9116524438", -- "Metal Box Hits Bumps Second Has Clang 2", 1.5 s
-	Wind = "rbxassetid://9112777914", -- "Farmland Presence 2" (wind, insects), 36 s
-	Click = "rbxassetid://9117029280", -- "Moviola Toggle Switch Single Clicks Sharp 16", 1 s
-	Torch = "rbxassetid://9120100153", -- "Toggle Switch Metal Industrial Equipment 90", 0.5 s
+-- Which parts of our own pack each sound uses. Several means a different one
+-- each time.
+local PARTS: { [string]: { string } } = {
+	StepConcrete = { "StepConcrete1", "StepConcrete2", "StepConcrete3" },
+	StepMetal = { "StepMetal1", "StepMetal2", "StepMetal3" },
+	StepGround = { "StepGround1", "StepGround2" },
+	Whine = { "CarWhine" },
+	Click = { "Tap" },
 }
 -- The order they load in.
+local Regions = require(script.Parent.PackRegions)
+
 local ORDER = {
 	"Wind", "StepConcrete", "StepMetal", "StepGround", "Whine", "Jet", "Rumble",
 	"Hiss", "Buzz", "Thunk", "Click", "Torch", "PickUp", "Drop",
@@ -85,16 +80,26 @@ function WorldSounds.start(_room: Instance)
 	local users: { [string]: { AudioPlayer } } = {}
 	local released: { [string]: boolean } = {}
 
+	-- Points a player at its part of the pack, and at the start of it.
+	local function setPart(p: AudioPlayer, name: string)
+		local parts = PARTS[name] or { name }
+		local region = Regions.sounds[parts[math.random(#parts)]]
+		p.PlaybackRegion = region
+		p.LoopRegion = region
+		p.TimePosition = region.Min
+	end
+
 	local function newPlayer(name: string, target: Instance): AudioPlayer
 		local p = Instance.new("AudioPlayer")
 		p.Name = name
 		p.Volume = 0
 		p.Parent = folder
 		wire(p, target)
+		setPart(p, name)
 		users[name] = users[name] or {}
 		table.insert(users[name], p)
 		if released[name] then
-			p.Asset = (ASSETS :: { [string]: string })[name]
+			p.Asset = Regions.asset
 		end
 		return p
 	end
@@ -138,7 +143,7 @@ function WorldSounds.start(_room: Instance)
 		local turn = voice.turn
 		voice.part.Position = position
 		voice.player:Stop()
-		voice.player.TimePosition = 0
+		setPart(voice.player, voice.player.Name)
 		voice.player.Volume = volume
 		voice.player.PlaybackSpeed = speed
 		voice.player:Play()
@@ -157,7 +162,7 @@ function WorldSounds.start(_room: Instance)
 		return function()
 			if p.IsReady then
 				p:Stop()
-				p.TimePosition = 0
+				p.TimePosition = p.PlaybackRegion.Min
 				p.Volume = volume
 				p:Play()
 			end
@@ -179,6 +184,7 @@ function WorldSounds.start(_room: Instance)
 				item.player:Stop()
 			end
 		elseif item.player.IsReady and not item.player.IsPlaying then
+			item.player.TimePosition = item.player.PlaybackRegion.Min
 			item.player:Play()
 		end
 		item.player.Volume = item.volume
@@ -282,7 +288,7 @@ function WorldSounds.start(_room: Instance)
 		if surface == concrete and not concrete.voices[1].player.IsReady then
 			surface = ground
 		end
-		local pitch = if surface == concrete then 1.5 elseif surface == metal then 1.1 else 1
+		local pitch = 1
 		local loud = if speed > 15 then STEP_VOLUME * 1.3 else STEP_VOLUME
 		playAt(surface, hit.Position, loud, pitch * (0.92 + math.random() * 0.16), 0.25)
 	end
@@ -352,8 +358,8 @@ function WorldSounds.start(_room: Instance)
 			hopped = 0,
 		}
 		-- The two jets share a file, so start them apart.
-		state.boost.player.PlaybackSpeed = 1.9
-		state.lift.player.PlaybackSpeed = 2.5
+		state.boost.player.PlaybackSpeed = 1.1
+		state.lift.player.PlaybackSpeed = 1.35
 		cars[model] = state
 		model.Destroying:Once(function()
 			for _, item in { state.whine, state.boost, state.lift } do
@@ -411,7 +417,7 @@ function WorldSounds.start(_room: Instance)
 			local now = os.clock()
 			if driven and up > 35 and up - state.slow > 30 and now - state.hopped > 0.5 then
 				state.hopped = now
-				playAt(hiss, root.Position, JET_VOLUME, 2.2, 0.4)
+				playAt(hiss, root.Position, JET_VOLUME, 1.1, 0.6)
 			end
 			state.slow += (up - state.slow) * math.min(dt * 6, 1)
 			if root.Anchored then
@@ -450,7 +456,7 @@ function WorldSounds.start(_room: Instance)
 		local root = rocket:WaitForChild("ShipRoot") :: BasePart
 		ship = root
 		local inside = loop("Rumble", emitterOn(root, 15, 40))
-		inside.player.PlaybackSpeed = 0.6
+		inside.player.PlaybackSpeed = 0.8
 		cabin = inside
 		for _, part in rocket:GetChildren() do
 			if (part.Name == "TowerArmL" or part.Name == "TowerArmR") and part:IsA("BasePart") then
@@ -506,14 +512,14 @@ function WorldSounds.start(_room: Instance)
 			if reader and reader.Name == "CardReader" and reader:IsA("BasePart") then
 				item:GetPropertyChangedSignal("Text"):Connect(function()
 					if item.Text == "OPEN" then
-						playAt(hiss, reader.Position, 0.7, 1.1, 1.6)
+						playAt(hiss, reader.Position, 0.6, 1, 0.8)
 						playAt(thunk, reader.Position, 0.35, 1.3, 0.5)
 					end
 				end)
 			end
 		elseif item:IsA("BasePart") and item.Name == "CardReader" then
 			item:GetAttributeChangedSignal("Buzz"):Connect(function()
-				playAt(buzz, item.Position, 0.4, 1.3, 0.45)
+				playAt(buzz, item.Position, 0.5, 1, 0.5)
 			end)
 		elseif item:IsA("BasePart") and item.Name == "Handle" then
 			item:GetAttributeChangedSignal("Pried"):Connect(function()
@@ -596,7 +602,7 @@ function WorldSounds.start(_room: Instance)
 
 	-- Roblox refuses sounds that all load at once, so one file at a time.
 	local function load(name: string)
-		local asset = (ASSETS :: { [string]: string })[name]
+		local asset = Regions.asset
 		released[name] = true
 		for _ = 1, LOAD_TRIES do
 			for _, p in users[name] or {} do
