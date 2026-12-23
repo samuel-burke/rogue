@@ -19,7 +19,7 @@ local Sounds = require(script.Parent.Sounds)
 local Types = require(script.Parent.MiniGames.Types)
 
 local GAMES: { [string]: Types.Game } = {}
-for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt", "Breakers", "Valves", "Lockout" } do
+for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt", "Breakers", "Valves", "Lockout", "Manifest", "Radar", "Phish", "Logs", "Isolate", "Patch", "Certs", "Backup", "Flood", "Swipe" } do
 	GAMES[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
 -- The two-person games, which the server plays.
@@ -38,6 +38,8 @@ local DUMPS: { [string]: { text: string, price: string, color: Color3 } } = {
 	Breakers = { text = "SHED THE LOAD", price = "the lights go out", color = Color3.fromRGB(255, 160, 45) },
 	Valves = { text = "SHUT THE MAIN", price = "the base overheats", color = Color3.fromRGB(40, 205, 205) },
 	Lockout = { text = "CUT ALL LINKS", price = "no more alarms", color = Color3.fromRGB(200, 206, 214) },
+	Manifest = { text = "SHORT RATIONS", price = "mistakes cost triple", color = Color3.fromRGB(110, 235, 150) },
+	Radar = { text = "GROUND ALL FLIGHTS", price = "no next target", color = Color3.fromRGB(190, 150, 255) },
 }
 local AREA_W, AREA_H = 520, 270
 local HURRY_SECONDS = 10

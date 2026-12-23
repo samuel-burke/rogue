@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.ScreenKit)
 local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Sounds = require(script.Parent.Sounds)
@@ -28,6 +29,13 @@ local SYSTEMS = {
 	{ name = "WATER", color = Color3.fromRGB(40, 205, 205) },
 	{ name = "SILOS", color = Color3.fromRGB(210, 216, 224) },
 }
+if Config.FiveSystems then
+	table.insert(SYSTEMS, 3, { name = "FOOD", color = Color3.fromRGB(110, 235, 150) })
+	table.insert(SYSTEMS, 4, { name = "AVIATION", color = Color3.fromRGB(190, 150, 255) })
+end
+-- Five icons fit in the room of three when each is narrower.
+local ICON_STEP = if #SYSTEMS > 3 then 20 else 34
+local ICON_W = ICON_STEP - 6
 -- How far in from the edge the picture darkens, and how solid it gets.
 local EDGE = { 0, 0.07, 0.1, 0.14 }
 local EDGE_CLEAR = { 1, 0.8, 0.68, 0.55 }
@@ -81,13 +89,13 @@ function PhaseHud.start(round: Instance)
 	local clockLabel = Kit.text(box, 8, 26, 80, 24, 20, Kit.WHITE)
 	local nextLabel = Kit.text(box, 90, 26, 176, 24, 15, Kit.WHITE)
 	nextLabel.TextXAlignment = Enum.TextXAlignment.Center
-	-- The three systems: lit while they are ours, red and crossed when not.
+	-- The systems: lit while they are ours, red and crossed when not.
 	local icons: { [string]: { frame: Frame, cross: Frame, color: Color3 } } = {}
 	for index, system in SYSTEMS do
-		local f = Kit.frame(box, 266 + (index - 1) * 34, 28, 28, 18, system.color)
+		local f = Kit.frame(box, 266 + (index - 1) * ICON_STEP, 28, ICON_W, 18, system.color)
 		round_(f, 3)
-		Kit.centered(f, 0, 0, 28, 18, 14, Kit.INK).Text = string.sub(system.name, 1, 1)
-		local cross = Kit.frame(f, 14, 9, 32, 3, Kit.WHITE)
+		Kit.centered(f, 0, 0, ICON_W, 18, 14, Kit.INK).Text = string.sub(system.name, 1, 1)
+		local cross = Kit.frame(f, ICON_W / 2, 9, ICON_W + 4, 3, Kit.WHITE)
 		cross.AnchorPoint = Vector2.new(0.5, 0.5)
 		cross.Rotation = -28
 		cross.Visible = false
@@ -262,6 +270,7 @@ function PhaseHud.start(round: Instance)
 		clockLabel.TextColor3 = if held > 0 then Kit.CYAN else COLORS[shown]
 		local target = round:GetAttribute("NextTarget")
 		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
+			or ((round:GetAttribute("Grounded") or 0) :: number) > time
 		if held > 0 then
 			nextLabel.Text = `HELD  {math.ceil(held)}`
 			nextLabel.TextColor3 = Kit.CYAN
