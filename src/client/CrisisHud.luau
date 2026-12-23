@@ -21,8 +21,14 @@ local GAMES: { [string]: Types.Game } = {}
 for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt", "Breakers", "Valves", "Lockout" } do
 	GAMES[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
+-- The two-person games, which the server plays.
+local DUOS: { [string]: Types.Duo } = {}
+for _, name in { "Faces", "Pump", "Shaft" } do
+	DUOS[name] = require((script.Parent.MiniGames :: any)[name]) :: any
+end
 
 local W, H = 548, 350
+local BAR_H = 44
 local DUMP_H = 50
 local RED_LIGHT = Color3.fromRGB(255, 50, 35)
 local DUMP_SECONDS = 0.8
@@ -36,6 +42,11 @@ local AREA_W, AREA_H = 520, 270
 local HURRY_SECONDS = 10
 local KEEP_OPEN_SECONDS = 0.7
 local HOLD_BEAT = 0.2
+-- One row for every console there is. Past this many live, the rows get thinner.
+local ROWS = 10
+local CROWDED = 5
+-- On a phone the car's buttons start below the fourth.
+local PHONE_ROWS = 4
 
 local WIRES: { [string]: Color3 } = {
 	RED = Color3.fromRGB(235, 60, 50),
@@ -303,16 +314,16 @@ function CrisisHud.start(room: Instance, round: Instance)
 	holderScale.Parent = holder
 	local baseBox = Kit.frame(holder, 0, 0, 256, 34, Kit.INK, 0.25)
 	corner(baseBox, 4)
-	local baseLabel = Kit.text(baseBox, 10, 2, 200, 18, 15, Kit.WHITE)
-	local baseBack = Kit.frame(baseBox, 10, 22, 236, 6, Kit.ROW)
+	local baseLabel = Kit.text(baseBox, 10, 1, 236, 20, 17, Kit.WHITE)
+	local baseBack = Kit.frame(baseBox, 10, 24, 236, 6, Kit.ROW)
 	local baseFill = Kit.frame(baseBack, 0, 0, 236, 6, Kit.GREEN)
 	type Row = { frame: Frame, title: TextLabel, time: TextLabel, fill: Frame }
 	local rows: { Row } = {}
-	for index = 1, 5 do
+	for index = 1, ROWS do
 		local f = Kit.frame(holder, 0, 38 + (index - 1) * 36, 256, 32, Kit.INK, 0.25)
 		corner(f, 4)
 		f.Visible = false
-		local title = Kit.text(f, 10, 0, 200, 28, 15, Kit.WHITE)
+		local title = Kit.text(f, 10, 0, 200, 28, 17, Kit.WHITE)
 		title.TextWrapped = false
 		title.TextTruncate = Enum.TextTruncate.AtEnd
 		local time = Kit.text(f, 206, 0, 40, 28, 19, Kit.AMBER)
@@ -320,7 +331,40 @@ function CrisisHud.start(room: Instance, round: Instance)
 		rows[index] = { frame = f, title = title, time = time, fill = Kit.frame(f, 0, 29, 256, 3, Kit.AMBER) }
 	end
 
-	local blindNote = Kit.text(holder, 10, 42, 200, 24, 15, Kit.RED)
+	local function isPhone(): boolean
+		local camera = Workspace.CurrentCamera
+		return camera ~= nil and camera.ViewportSize.Y < 500
+	end
+	-- How many rows show a strike. When there are more, the last row counts them.
+	local listed = 0
+	local function layRows()
+		local most = if isPhone() then PHONE_ROWS else ROWS
+		listed = if #items > most then most - 1 else #items
+		local isThin = not isPhone() and #items > CROWDED
+		local pitch, tall = if isThin then 26 else 36, if isThin then 24 else 32
+		for index, row in rows do
+			row.frame.Position = UDim2.fromOffset(0, 38 + (index - 1) * pitch)
+			row.frame.Size = UDim2.fromOffset(256, tall)
+			row.title.Size = UDim2.fromOffset(200, tall - 3)
+			row.time.Size = UDim2.fromOffset(40, tall - 3)
+			row.fill.Position = UDim2.fromOffset(0, tall - 3)
+			local item = if index <= listed then items[index] else nil
+			local isCount = index == listed + 1 and #items > listed
+			row.frame.Visible = item ~= nil or isCount
+			row.fill.Visible = item ~= nil
+			if item then
+				row.title.Text = if item.retake
+					then `EON HAS {item.site}`
+					elseif item.partner then `{item.title}  {item.site} + {item.partner}`
+					else `{item.title}  {item.site}`
+			elseif isCount then
+				row.title.Text = `+{#items - listed} MORE`
+				row.time.Text = ""
+			end
+		end
+	end
+
+	local blindNote = Kit.text(holder, 10, 42, 246, 24, 17, Kit.RED)
 	blindNote.Text = "NO TELEMETRY. USE YOUR EYES"
 	blindNote.Visible = false
 
@@ -338,10 +382,10 @@ function CrisisHud.start(room: Instance, round: Instance)
 		f.Visible = false
 		corner(f, 5)
 		local stroke = Kit.stroke(f, Kit.AMBER, 0.2, 2)
-		local title = Kit.text(f, 8, 2, 122, 20, 14, Kit.WHITE)
+		local title = Kit.text(f, 8, 2, 122, 20, 16, Kit.WHITE)
 		title.TextWrapped = false
 		title.TextTruncate = Enum.TextTruncate.AtEnd
-		local arrow = Kit.text(f, 8, 20, 118, 16, 12, Kit.DIM)
+		local arrow = Kit.text(f, 8, 21, 118, 17, 15, Kit.DIM)
 		local time = Kit.text(f, 120, 0, 38, 40, 23, Kit.AMBER)
 		time.TextXAlignment = Enum.TextXAlignment.Right
 		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke, scale = markerScale }
@@ -479,13 +523,13 @@ function CrisisHud.start(room: Instance, round: Instance)
 		Kit.stroke(frame, Kit.CYAN, 0.3)
 		local scale = Instance.new("UIScale")
 		scale.Parent = frame
-		local bar = Kit.frame(frame, 0, 0, W, 36, Kit.AMBER)
-		local title = Kit.text(bar, 14, 0, 340, 36, 22, Kit.INK)
+		local bar = Kit.frame(frame, 0, 0, W, BAR_H, Kit.AMBER)
+		local title = Kit.text(bar, 14, 0, 340, BAR_H, 22, Kit.INK)
 		title.Text = if item.retake then `TAKE BACK {site}` else `{item.title}  {site}`
 		Kit.fit(title)
-		local time = Kit.text(bar, 380, 0, 90, 36, 26, Kit.INK)
+		local time = Kit.text(bar, 372, 0, 90, BAR_H, 26, Kit.INK)
 		time.TextXAlignment = Enum.TextXAlignment.Right
-		local leave = Kit.button(bar, W - 64, 3, 58, 30, 14, function()
+		local leave = Kit.button(bar, W - 76, 0, 76, BAR_H, 16, function()
 			close(true)
 		end)
 		leave.BackgroundColor3 = Kit.INK
@@ -496,7 +540,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			then "LEAVE"
 			elseif preferred == Enum.PreferredInput.Gamepad then "B  EXIT"
 			else "Q  EXIT"
-		local goal = Kit.centered(frame, 14, 40, AREA_W, 26, 18, Kit.WHITE)
+		local goal = Kit.centered(frame, 14, 45, AREA_W, 24, 18, Kit.WHITE)
 		local area = Kit.frame(frame, 14, 70, AREA_W, AREA_H, Kit.BACK, 1)
 		area.Name = "Area"
 
@@ -590,6 +634,39 @@ function CrisisHud.start(room: Instance, round: Instance)
 				isTouch = preferred == Enum.PreferredInput.Touch,
 				isGamepad = preferred == Enum.PreferredInput.Gamepad,
 			})
+		elseif DUOS[item.kind] and item.partner then
+			local isFirst = site == item.site
+			goal.Text = `{site}  +  {if isFirst then item.partner else item.site}`
+			local marker = consoles:FindFirstChild(item.site)
+			local view = DUOS[item.kind].start(area, if isFirst then 1 else 2, {
+				send = send,
+				shake = function()
+					shake(p)
+				end,
+				sound = Sounds.play,
+				isGamepad = preferred == Enum.PreferredInput.Gamepad,
+			})
+			local function read()
+				local text = if marker then marker:GetAttribute("Duo") else nil
+				if type(text) == "string" and text ~= "" then
+					local state = HttpService:JSONDecode(text)
+					if state.id == item.id then
+						view.draw(state)
+					end
+				end
+			end
+			local link = if marker then marker:GetAttributeChangedSignal("Duo"):Connect(read) else nil
+			-- Green once there are two of them on it.
+			p.update = function(latest: Item)
+				goal.TextColor3 = if #latest.users >= 2 then Kit.GREEN else Kit.WHITE
+			end
+			p.stop = function()
+				if link then
+					link:Disconnect()
+				end
+				view.stop()
+			end
+			read()
 		elseif item.kind == "Keys" then
 			p.stop = startKeys(p, send)
 		elseif item.device and item.page then
@@ -734,6 +811,17 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end)
 		end
 
+		-- The one that runs out first is on top. What EON already has comes last.
+		table.sort(items, function(a, b)
+			local isA, isB = a.retake == true, b.retake == true
+			if isA ~= isB then
+				return isB
+			elseif a.endsAt ~= b.endsAt then
+				return a.endsAt < b.endsAt
+			end
+			return a.id < b.id
+		end)
+
 		local isAssault = round:GetAttribute("State") == "Assault"
 		hud.Enabled = isAssault or #items > 0
 		baseBox.Visible = isAssault
@@ -744,18 +832,11 @@ function CrisisHud.start(room: Instance, round: Instance)
 		TweenService:Create(baseFill, TweenInfo.new(0.3), { Size = UDim2.fromOffset(2.36 * left, 6) }):Play()
 
 		local touched: { [string]: Item } = {}
-		for index, row in rows do
-			local item = items[index]
-			row.frame.Visible = item ~= nil
-			if item then
-				row.title.Text = if item.retake
-					then `EON HAS {item.site}`
-					elseif item.partner then `{item.title}  x2 PLAYERS`
-					else `{item.title}  {item.site}`
-				touched[item.site] = item
-				if item.partner then
-					touched[item.partner] = item
-				end
+		layRows()
+		for _, item in items do
+			touched[item.site] = item
+			if item.partner then
+				touched[item.partner] = item
 			end
 		end
 		quiet(touched)
@@ -808,7 +889,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 					if not isLost then
 						Sounds.play("Good")
 					end
-					finish(p, if isLost then "TOO LATE" else "STOPPED", if isLost then Kit.RED else Kit.GREEN)
+					local loss = if p.kind == "Faces" then "BOOM" else "TOO LATE"
+					finish(p, if isLost then loss else "STOPPED", if isLost then Kit.RED else Kit.GREEN)
 				end)
 			end
 		end
@@ -834,6 +916,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 
 	-- The clocks, the lights and the markers.
 	local textAt = 0
+	local wasPhone = isPhone()
 	RunService.RenderStepped:Connect(function()
 		if #items == 0 and not panel then
 			glowNext({})
@@ -848,12 +931,16 @@ function CrisisHud.start(room: Instance, round: Instance)
 		if isTextDue then
 			textAt = os.clock()
 			-- On a phone the right side belongs to the thumb buttons.
-			local isSmall = camera.ViewportSize.Y < 500
+			local isSmall = isPhone()
+			if isSmall ~= wasPhone then
+				wasPhone = isSmall
+				layRows()
+			end
 			holderScale.Scale = if isSmall then 0.72 else 1
 			holder.AnchorPoint = Vector2.new(if isSmall then 0 else 1, 0)
-			holder.Position = if isSmall then UDim2.fromOffset(6, 40) else UDim2.new(1, -10, 0, 6)
+			holder.Position = if isSmall then UDim2.fromOffset(6, 14) else UDim2.new(1, -10, 0, 6)
 			for _, marker in markers do
-				marker.scale.Scale = if isSmall then 0.7 else 1
+				marker.scale.Scale = if isSmall then 0.8 else 1
 			end
 		end
 		local view = camera.ViewportSize
@@ -864,14 +951,14 @@ function CrisisHud.start(room: Instance, round: Instance)
 		-- The links are cut: no list and no markers until they are back.
 		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
 		blindNote.Visible = isBlind
+		for index, row in rows do
+			row.frame.Visible = not isBlind and index <= math.min(#items, listed + 1)
+		end
 		for index, item in items do
 			local left = item.endsAt - time
 			local isHurry = left < HURRY_SECONDS
 			local color = if isHurry or item.retake then Kit.RED else Kit.AMBER
-			local row = rows[index]
-			if row then
-				row.frame.Visible = not isBlind
-			end
+			local row = if index <= listed then rows[index] else nil
 			if row and isTextDue then
 				row.time.Text = if item.retake then "" else clock(left)
 				row.time.TextColor3 = color
