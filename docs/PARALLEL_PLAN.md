@@ -156,9 +156,9 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 
 **CC14. Days between rounds: merge and look** (the building is done on the cloud side)
 - Samuel wants as much as possible done in the cloud (Dec 23, 6:05 PM), so this is no longer yours to build. Pictures, sky, words and the server part are on `cloud/two-player-wip`. "The days" in `docs/CUTSCENES.md` has how it is wired and how to play one film by hand.
-- **Merge** it with your break. Only `init.server.luau` should clash: `DayFilms.night()` goes right before the break, `DayFilms.morning()` after it. The table in "How it is wired" has all five calls. If your unfinished break is on a pushed branch, the cloud side does this merge instead.
+- **Merge** `origin/cloud/two-player-wip`. It has your `60341b9` in it, and the scenes are joined to your break, so nothing should clash.
 - **Look, in Studio**, with one and two players:
-  1. Win a day, lose a day. Night, break, morning, DAY 2, and nobody waits twice.
+  1. Win a day, lose a day. Night, the card with READY, morning, "DAY 2", and nobody waits twice. Your two-crew test too: its break comes a few seconds later now, after the night.
   2. Every picture once, by hand (27). Is the camera inside a wall, is anything too dark, does anything stay behind afterwards?
   3. Skip as one of two: only yours goes. Skip as both: the game moves on.
   4. The sky at 7, 12, 17 and 19 o'clock through the garage door and from the roof, and the frame rate while it moves.

@@ -5,6 +5,7 @@
 -- like has to be seen in Studio.
 
 local roblox = require("@lune/roblox")
+local Color3 = roblox.Color3
 local Theatre = require("./support/theatre")
 
 local function setup(players, isReduced)
@@ -91,6 +92,40 @@ return function(t)
 			end
 		end)
 	end
+
+	t.test("the crew in a scene wears what the players have on at that moment", function()
+		-- The clothes come in the pieces of whichever set the server put on them
+		-- (server/Crew.luau): new faces and new people need no change here.
+		local s = setup(2)
+		local character = s.world.players[2].Character
+		local function wear(name, color)
+			local piece = character.CrewGear.Head_Jacket:Clone()
+			piece.Name, piece.Color = name, color
+			piece.Weld.Part0 = character.Head
+			piece.Parent = character.CrewGear
+		end
+		local function seen(name)
+			local count = 0
+			local function look(at)
+				for _, item in at:GetChildren() do
+					if item.Name == name then
+						count += 1
+						t.eq(item.Color, Color3.new(1, 0, 0), "in its own color")
+					end
+					look(item)
+				end
+			end
+			look(s.world.services.Workspace)
+			return count
+		end
+		wear("Head_Skin7", Color3.new(1, 0, 0))
+		wear("Head_Lid", Color3.new(1, 0, 0))
+		s.show({ "Wall", "Held1" })
+		s.run(3.5)
+		t.eq(table.concat(s.problems, "\n"), "")
+		t.eq(seen("Head_Skin7"), 1, "on the copy in the scene")
+		t.eq(seen("Head_Lid"), 1)
+	end)
 
 	t.test("a press skips it within a second, and it does not come back", function()
 		for _, names in { NIGHTS[1], NIGHTS[5], { "Dawn4", "DeadWATER" }, { "Dawn6", "News4" } } do

@@ -55,6 +55,8 @@ local FACES: { { skin: Color3, hair: string, tint: Color3 } } = {
 	{ skin = Color3.fromRGB(92, 60, 44), hair = "HairShort", tint = Color3.fromRGB(20, 18, 18) },
 	{ skin = Color3.fromRGB(176, 126, 90), hair = "HairLong", tint = Color3.fromRGB(28, 22, 22) },
 	{ skin = Color3.fromRGB(226, 184, 160), hair = "HairShort", tint = Color3.fromRGB(150, 118, 76) },
+	{ skin = Color3.fromRGB(122, 80, 56), hair = "HairShort", tint = Color3.fromRGB(32, 26, 24) },
+	{ skin = Color3.fromRGB(222, 176, 148), hair = "HairCurly", tint = Color3.fromRGB(150, 118, 76) },
 }
 
 local SUIT_NAMES =
@@ -155,9 +157,10 @@ local function fitJoints(character: Model, isSuit: boolean)
 	end
 end
 
-local function buildGear(character: Model, slot: number, isSuit: boolean)
+-- `slot` is their colour, `look` who they are (chosen on the menu).
+local function buildGear(character: Model, slot: number, look: number, isSuit: boolean)
 	local accent = ACCENTS[(slot - 1) % #ACCENTS + 1]
-	local face = FACES[(slot - 1) % #FACES + 1]
+	local face = FACES[(look - 1) % #FACES + 1]
 	local worn = character:FindFirstChild("CrewGear")
 	if worn then
 		worn:Destroy()
@@ -216,7 +219,7 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 	isSuit = isSuit or people == nil
 	local set = if isSuit then models.Crew else people
 	local count = staff and staff:GetAttribute("Slots")
-	local who = if set == staff and type(count) == "number" then `Slot{(slot - 1) % count + 1}` else nil
+	local who = if set == staff and type(count) == "number" then `Slot{(look - 1) % count + 1}` else nil
 	for _, source in set:GetChildren() do
 		local name, layer = table.unpack(string.split(source.Name, "_"))
 		local own: Color3? = nil
@@ -268,14 +271,17 @@ local function dress(player: Player, character: Model)
 	end
 	hide(character)
 	local slot = takeSlot(player)
-	buildGear(character, slot, false)
+	local function look(): number
+		return (player:GetAttribute("Look") or slot) :: number
+	end
+	buildGear(character, slot, look(), false)
 	-- Suited for the rocket only.
 	humanoid:GetPropertyChangedSignal("SeatPart"):Connect(function()
 		local seat = humanoid.SeatPart
 		local isSuit = seat ~= nil and seat.Name == "CrewSeat"
 		if isSuit ~= (character:GetAttribute("Suited") == true) then
 			character:SetAttribute("Suited", isSuit)
-			buildGear(character, slot, isSuit)
+			buildGear(character, slot, look(), isSuit)
 		end
 	end)
 end
@@ -291,6 +297,41 @@ local function welcome(player: Player)
 	if character then
 		task.spawn(dress, player, character)
 	end
+end
+
+-- One of each of the eight, for the main menu to show (client/Menu.luau).
+function Crew.buildLooks(parent: Instance)
+	local folder = Instance.new("Folder")
+	folder.Name = "Looks"
+	folder.Parent = parent
+	task.spawn(function()
+		for look = 1, 8 do
+			local ok, body = pcall(function()
+				return Players:CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+			end)
+			if not ok then
+				warn("Looks:", body)
+				return
+			end
+			body.Name = tostring(look)
+			for _, item in body:GetChildren() do
+				strip(item)
+			end
+			hide(body)
+			local human = body:FindFirstChildOfClass("Humanoid")
+			if human then
+				human.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				human.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+			end
+			buildGear(body, look, look, false)
+			local root = body:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				root.Anchored = true
+			end
+			body.Parent = folder
+			task.wait()
+		end
+	end)
 end
 
 local started = false

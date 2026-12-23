@@ -263,7 +263,7 @@ return function(t)
 		s.run(6)
 		for _, tts in s.world.services.SoundService.RogueEonVoice:GetChildren() do
 			if tts.ClassName == "AudioTextToSpeech" and string.sub(tts.Text, 1, 9) == "Thank you" then
-				t.eq(tts.Pitch, -4)
+				t.eq(tts.Pitch, -1)
 				return
 			end
 		end

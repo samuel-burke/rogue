@@ -2,6 +2,7 @@
 -- The days as the server runs them (src/server/DayFilms.luau) and the sky that
 -- goes with them (src/client/DaySky.luau).
 
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Pretend = require("./support/roblox")
 
@@ -110,6 +111,50 @@ return function(t)
 		s.films.finish({ isWin = true, wins = 2, losses = 0, stage = 2, dead = {} })
 		s.wait("morning")
 		t.eq(s.film().shots[2].picture, "News2")
+	end)
+
+	t.test("the night, then the card with READY, then the morning, with nothing in between", function()
+		local s = setup(2)
+		local round, world = s.round, s.world
+		local Break = world.load("src/server/Break")
+		Break.start(round)
+		s.films.newGame()
+		s.films.finish({ isWin = true, wins = 1, losses = 0, stage = 0, dead = {} })
+		-- As the loop in init.server.luau has it.
+		local isOver = false
+		world.spawn(function()
+			s.films.night()
+			Break.run({ number = 1, isWin = true, wins = 1, losses = 0, need = 4, allowed = 3 }, 15)
+			s.films.morning()
+			isOver = true
+		end)
+		t.eq(s.film().kind, "Night")
+		t.eq(round:GetAttribute("Break"), "", "the card waits for the night")
+		world.run(9)
+		t.eq(s.film(), nil)
+		t.eq(world.services.HttpService:JSONDecode(round:GetAttribute("Break")).number, 1)
+		t.eq(round:GetAttribute("Day"), 1)
+		for _, player in world.players do
+			round.BreakReady.OnServerEvent:Fire(player)
+		end
+		world.run(1)
+		t.eq(round:GetAttribute("Break"), "")
+		t.eq(s.film().shots[1].title, "DAY 2")
+		t.eq(round:GetAttribute("Day"), 2)
+		for _, player in world.players do
+			s.remote.OnServerEvent:Fire(player, s.film().id)
+		end
+		world.run(0.5)
+		t.ok(isOver, "the next round as soon as both have skipped")
+
+		-- The loop itself cannot run here, so at least its order is held.
+		local loop = fs.readFile("src/server/init.server.luau")
+		local at = 1
+		for _, call in { "DayFilms.newGame()", "DayFilms.night()", "Break.run({", "DayFilms.morning()", "DayFilms.finish({", "DayFilms.stop()" } do
+			local found = string.find(loop, call, at, true)
+			t.ok(found ~= nil, `{call} is not where it was`)
+			at = found
+		end
 	end)
 
 	-- THE SKY ------------------------------------------------------------------------

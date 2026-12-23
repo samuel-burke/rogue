@@ -9,7 +9,7 @@ local Players = game:GetService("Players")
 local TITLES: { [string]: { title: string, worth: number, say: (n: number) -> string } } = {
 	Alarm = { title = "FAST HANDS", worth = 4, say = function(n) return `{n} alarms beaten` end },
 	Foam = { title = "FIRE CHIEF", worth = 12, say = function(n) return `{n} seconds of foam` end },
-	Swat = { title = "FLY SWATTER", worth = 5, say = function(n) return `{n} hits on drones` end },
+	Swat = { title = "SHARPSHOOTER", worth = 5, say = function(n) return `{n} hits on drones` end },
 	Brace = { title = "HUMAN DOORSTOP", worth = 6, say = function(n) return `took {n} blows at the door` end },
 	Cell = { title = "HOT HANDS", worth = 6, say = function(n) return `carried the cell {n} seconds` end },
 	Wheel = { title = "PLUMBER", worth = 8, say = function(n) return `{n} seconds on the wheels` end },

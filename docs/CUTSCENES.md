@@ -170,8 +170,8 @@ Samuel, Dec 23, 5:36 PM ET: "Yes, do days". Each round is a day, with a short sc
 | The opening | As now. It is the night before day 1, which starts just before sunrise |
 | The day | One round: an assault, the quiet case (with its antenna order first), or the trip to the plant. The plant counts as a day of its own already, since it adds a win or a loss |
 | Result | As now: IT HELD or IT GOT THROUGH, and who did what |
-| Night | `Days.night`, 6.5 to 8 s. Then the break, the reward and the Ready button |
-| Morning | `Days.morning`, 6.5 to 7 s, inside the quiet that is there now, not on top of it |
+| Night | `Days.night`, 6.5 to 8 s. Then the reward after a win, and the card with the score and READY |
+| Morning | `Days.morning`, 6.5 to 7 s, once everybody is ready. The day starts as soon as it ends or everybody has skipped it |
 | After the last day | No film. `Days.hasNext` is false, and the finale or an ending follows at once, still the same night. The satellite is part of that finale, so it never sits between two days |
 
 A game has 3 to 6 days: 4 wins or 3 losses end it, so day 6 is always the last.
@@ -188,17 +188,21 @@ A game has 3 to 6 days: 4 wins or 3 losses end it, so day 6 is always the last.
 | `Scenes/DaysOut.luau`, `Scenes/DaysIn.luau` | The pictures themselves, outside and inside. `DayKit.luau` has the skies, `Build.luau` the small helpers the endings use too |
 | `src/client/DaySky.luau` | The time of day while the crew plays |
 
-Five calls in `init.server.luau`, and that is all of it there:
+These calls in `init.server.luau`, in this order:
 
-| Call | Where | With the new break |
-|---|---|---|
-| `DayFilms.newGame()` | in `startGame` | stays |
-| `DayFilms.finish({...})` | right after the round is counted | stays |
-| `DayFilms.night()` | first thing after `State = "Quiet"` | right before the break starts (before the Ready button) |
-| `DayFilms.morning()` | in the quiet, both after a win and after a loss | after the break. Take the seconds it gives back off whatever quiet is left |
-| `DayFilms.stop()` | when the game is over | stays |
+| Call | Where |
+|---|---|
+| `DayFilms.setup(round)` | with the other setups |
+| `DayFilms.newGame()` | in `startGame` |
+| `DayFilms.night()` | first thing after `State = "Quiet"`, so before the card with READY on it |
+| `Break.run(...)` | the card: DAY 2 HELD, the score, DAY 3 IN 20, READY |
+| `DayFilms.morning()` | right after it. It turns `Day` to the next number and shows "DAY 3" |
+| `DayFilms.finish({...})` | right after a round is counted |
+| `DayFilms.stop()` | when the game is over |
 
-The two waits give back how long they took, and are nothing at all when there is no film, so they can always be called. Each `finish` has one `night` and one `morning`. `morning` is also what turns `Day` to the next number.
+The two waits are nothing at all when there is no film, so they can always be called. The morning took the place of the big "ROUND 3" that the break used to end with.
+
+The crew in the pictures are copies of what each player has on at that moment (`Figures.luau`), so a new set of people shows up by itself. Tried here with the eight from `assets/boxy2`.
 
 Round attributes: `Day` (from 1, 0 between games) and `DayFilm` (JSON of the film with an `id` and a `startsAt`, or `""`). Skipping goes through the `SkipScene` remote with that `id`.
 

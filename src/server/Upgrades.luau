@@ -19,7 +19,7 @@ local ALL: { Upgrade } = {
 	{ id = "Gloves", name = "HEAT GLOVES", line = "Hold a fuel cell twice as long", color = Color3.fromRGB(255, 195, 70) },
 	{ id = "Door", name = "DOOR JACKS", line = "The garage door takes half the force", color = Color3.fromRGB(205, 205, 215) },
 	{ id = "Clock", name = "SPARE PROCESSORS", line = "Every console gives you six more seconds", color = Color3.fromRGB(110, 210, 255) },
-	{ id = "Shock", name = "SHOCK BATON", line = "One hit takes down a drone", color = Color3.fromRGB(190, 130, 255) },
+	{ id = "Shock", name = "HEAVY ROUNDS", line = "One shot takes down a drone", color = Color3.fromRGB(190, 130, 255) },
 	{ id = "Medic", name = "REPAIR UNIT", line = "The base mends when nothing is wrong", color = Color3.fromRGB(100, 255, 170) },
 }
 local SPOTS = { Vector3.new(-9, 0, 15), Vector3.new(0, 0, 18), Vector3.new(9, 0, 15) }

@@ -46,10 +46,15 @@ Measured: the loudness of the older music tracks (the ones without "unmeasured" 
 
 ## Round 12 (Dec 23, evening ET): the day scenes are built
 
+**The break is joined up.** `setup/rojo-starter` at `60341b9` (menu, crews, break, sidearms) is merged in here, with the night before your card and the morning after it. This branch is ready to take.
+
 Samuel wants as much as possible done in the cloud, so CC14 was built here. On both cloud branches. **This one does change the game**: there are days, films between them, and daylight outside.
 
-- 27 pictures, the sky through the day, the server part and the word changes. The files, the five calls in `init.server.luau` and how to play one film by hand are under "The days" in `docs/CUTSCENES.md`.
+- 27 pictures, the sky through the day, the server part and the word changes. The files, the calls in `init.server.luau` and how to play one film by hand are under "The days" in `docs/CUTSCENES.md`.
 - **Yours is CC14** in `docs/PARALLEL_PLAN.md`: merge it with your break, then look at five things in Studio.
+- **Changed in your files:** `Break.luau` and `BreakHud.luau` say DAY where they said ROUND, and the big "ROUND 3" at the end is gone, because the morning opens with "DAY 3". `init.server.luau` has the calls. The two voice tests expect your new pitch, and a third number beside them (`takeover_sound.spec.luau`, stage 5) went from -6 to -3 for the same reason.
+- `EonVoice` and `Soundtrack` are as you left them, `STING_REST` and `HIGH_GAIN` too.
+- The scenes copy each player's own crew model, whichever set it is. Tried here with the eight new people from `assets/boxy2`: they stand, sit and sleep right, with their own faces. They show up once `Models/Staff` is in the place.
 - Nobody has seen any of it in the game. The framing was checked with rough box drawings only. Light and color are guesses, outside daylight most of all.
 - To switch parts off: `DaySky.ENABLED = false` for the sky. Without the call to `DayFilms.newGame()` there are no days and no films.
 - The other cloud branches are separate and not merged here: `cloud/items-faces`, `cloud/bigger-base`, `cloud/drones-fires`.
