@@ -17,8 +17,9 @@ ask.Parent = ReplicatedStorage
 
 local report: { string } = {}
 local began = os.clock()
--- Under ten minutes, whatever happens.
-local BUDGET = 560
+-- Under twelve minutes, whatever happens. The six games for two take about 90
+-- seconds of it, and the assault the last player waits for about 30.
+local BUDGET = 680
 local deadline = began + BUDGET
 local passes, fails = 0, 0
 local function say(text: string)
@@ -68,7 +69,7 @@ Hazards.open = function() end
 Hazards.force = function(_kind: string) end
 Workspace:SetAttribute("TakeoverSpeed", 0)
 -- A client can take most of a minute to load, with the fight already running.
-Workspace:SetAttribute("AssaultSeconds", 240)
+Workspace:SetAttribute("AssaultSeconds", 300)
 Workspace:SetAttribute("CaseMinPlayers", 2)
 
 local assaults = 0
@@ -297,6 +298,171 @@ local function run()
 			check("both keys stop it", #strikes() == 0)
 		end
 	end)
+	-- THE SIX GAMES FOR TWO. Each is opened by its prompts and beaten through the
+	-- real remote, by two players here and by one after the other has left.
+	local Crisis = require(game:GetService("ServerScriptService").Server.Crisis) :: any
+	local Cyber = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cyber")
+	local function rulesOf(name: string): any
+		return require(Cyber:WaitForChild(name) :: ModuleScript) :: any
+	end
+	-- The words that say who is who: the first console, the second, and alone.
+	local DUOS = {
+		{ kind = "RadarTwo", "SPOTTER", "GUNNER", "NO GUNNER: IT FIRES BY ITSELF" },
+		{ kind = "IsolateTwo", "TOP HALF", "BOTTOM HALF", "TOP HALF: SHOW THE OTHER" },
+		{ kind = "OverrideTwo", "CALL THE NUMBERS", "PRESS WHAT THEY CALL", "WATCH, THEN PRESS" },
+		{ kind = "DecryptTwo", "READ THESE TO YOUR PARTNER", "READ THESE TO YOUR PARTNER", "NOBODY IS THERE. YOUR LETTERS" },
+		{ kind = "BackupTwo", "YOU HAVE THE SCANNER", "YOU HAVE THE VAULT", "SCANNER AND VAULT" },
+		{ kind = "ValvesTwo", "YOUR PARTNER'S PRESSURE", "YOUR PARTNER'S PRESSURE", "THIS PIPE'S PRESSURE" },
+	}
+	type Fire = (side: number, action: string, extra: any) -> ()
+	-- Each gives back whether it went as it should. A lone player only does the
+	-- part of the slow ones that needs the other end to be empty.
+	local SOLVE: { [string]: (item: any, fire: Fire, isAlone: boolean, isDone: () -> boolean) -> boolean } = {
+		RadarTwo = function(item, fire, isAlone, isDone)
+			local Puzzle = rulesOf("RadarPuzzle")
+			local duo = item.duo
+			for index in duo.puzzle.flights do
+				if not Puzzle.isGhost(duo.puzzle, index) then
+					continue
+				end
+				fire(1, "Lock", index)
+				task.wait(0.2)
+				local giveUp = os.clock() + 8
+				while not duo.down[index] and os.clock() < giveUp do
+					-- Alone, it goes up by itself.
+					if not isAlone and #duo.shots == 0 then
+						fire(2, "Fire", index)
+					end
+					task.wait(0.3)
+				end
+			end
+			return isDone()
+		end,
+		IsolateTwo = function(item, fire, _, isDone)
+			local net = item.duo.net
+			for index, link in net.links do
+				if link.gap == net.gate and link.half > 0 then
+					fire(link.half, "Link", index)
+				end
+			end
+			return isDone()
+		end,
+		OverrideTwo = function(item, fire, _, isDone)
+			local Rules = rulesOf("OverrideDuo")
+			for turn = 1, Rules.ROUNDS do
+				for _, key in Rules.code(item.duo.seed, item.duo.level, turn) do
+					fire(3 - Rules.watcher(turn), "Key", key)
+				end
+			end
+			return isDone()
+		end,
+		DecryptTwo = function(item, fire, isAlone, isDone)
+			local Rules = rulesOf("DecryptDuo")
+			local duo = item.duo
+			local giveUp = os.clock() + 14
+			while not isDone() and os.clock() < giveUp do
+				local clock = Workspace:GetServerTimeNow()
+				for index, wheel in duo.wheels do
+					-- Early in a letter's time, so it is still good when it lands.
+					local part = Rules.turned(wheel, duo.began, clock) % 1
+					if wheel.stopped == 0 and part < 0.5 and Rules.inWindow(wheel, duo.began, clock) == wheel.target then
+						fire(Rules.sideOf(index), "Stop", index * 100 + wheel.target)
+						break
+					end
+				end
+				if isAlone and duo.wheels[3].stopped + duo.wheels[4].stopped > 0 then
+					return true
+				end
+				task.wait(0.05)
+			end
+			return isDone()
+		end,
+		BackupTwo = function(item, fire, isAlone, isDone)
+			for turn, server in item.duo.servers do
+				fire(1, "Sign", server.answer)
+				if not isAlone then
+					fire(2, "Sign", server.answer)
+				end
+				local giveUp = os.clock() + 3
+				while not isDone() and item.duo.round == turn and os.clock() < giveUp do
+					task.wait(0.05)
+				end
+			end
+			return isDone()
+		end,
+		ValvesTwo = function(item, fire, isAlone, isDone)
+			local duo = item.duo
+			local giveUp = os.clock() + 16
+			while not isDone() and os.clock() < giveUp do
+				local clock = Workspace:GetServerTimeNow()
+				for side, wheel in duo.wheels do
+					-- Hands off in a surge, and just before one.
+					local isSafe = wheel.mode == "Calm" or (wheel.mode == "Warn" and wheel.modeEnds - clock > 0.5)
+					if isSafe then
+						fire(side, if isAlone and side == 2 then "WindOther" else "Wind", 0.5)
+					end
+				end
+				if isAlone and duo.wheels[2].turned > 0.5 then
+					return true
+				end
+				task.wait(0.15)
+			end
+			return isDone()
+		end,
+	}
+	local function playDuo(info: any, crew: { Player })
+		local kind: string = info.kind
+		local isAlone = #crew == 1
+		local name = if isAlone then `{kind} alone` else kind
+		Workspace:SetAttribute("Strike", "Hold")
+		for _, player in crew do
+			ask:InvokeClient(player, "Closed")
+		end
+		local told = strike(kind)
+		local item = Crisis.peek()[1]
+		if not told or not told.partner or not item or item.kind ~= kind then
+			check(`{name} starts at two consoles`, false)
+			return
+		end
+		local places = { told.site, told.partner }
+		local opened: { boolean? } = {}
+		for side, player in crew do
+			task.spawn(function()
+				goTo(player, places[side])
+				opened[side] = ask:InvokeClient(player, "Open", places[side]) == true
+			end)
+		end
+		local giveUp = os.clock() + 6
+		while (opened[1] == nil or (not isAlone and opened[2] == nil)) and os.clock() < giveUp do
+			task.wait(0.05)
+		end
+		local isRight = true
+		for side, player in crew do
+			isRight = isRight and opened[side] == true and ask:InvokeClient(player, "Sees", info[if isAlone then 3 else side]) == true
+		end
+		check(`{name}: {if isAlone then "opens for one" else "both sides open, each with its own part"}`, isRight)
+		if kind == "RadarTwo" and not isAlone then
+			crisis(two, "Call", item.id, 1)
+			check("a callout shows on the partner's panel", ask:InvokeClient(one, "Sees", "FIRED") == true)
+		end
+		local function isDone(): boolean
+			return Crisis.wasCleared(item.id)
+		end
+		local isBeaten = SOLVE[kind](item, function(side, action, extra)
+			crisis(crew[side] or crew[1], action, item.id, extra)
+		end, isAlone, isDone)
+		if not isBeaten then
+			-- The last press may still be on its way.
+			task.wait(0.5)
+			isBeaten = isDone()
+		end
+		check(`{name}: {if isAlone then "one can do both ends" else "beaten together"}`, isBeaten)
+	end
+	section("duos", function()
+		for _, info in DUOS do
+			playDuo(info, { one, two })
+		end
+	end)
 	section("device", function()
 		-- The device and its page are in two places.
 		local bomb = strike("Disarm")
@@ -487,6 +653,13 @@ local function run()
 		Workspace:SetAttribute("SkipCase", "Win")
 		waitFor({ "Result" }, 10)
 		check("game goes on after someone leaves", waitFor({ "Quiet", "Order" }, 20))
+	end)
+	section("duos alone", function()
+		check("an assault for one", waitFor({ "Assault" }, 60))
+		task.wait(1)
+		for _, info in DUOS do
+			playDuo(info, { one })
+		end
 	end)
 end
 

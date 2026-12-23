@@ -272,8 +272,8 @@ end
 -- WHAT EVERYONE IS BUSY WITH -----------------------------------------------------
 
 local STANCES: { [string]: string } = {
-	Valves = "TurnDial", Pressure = "TurnDial", Shaft = "TurnDial",
-	Breakers = "WorkLevers", Override = "WorkLevers",
+	Valves = "TurnDial", ValvesTwo = "TurnDial", Pressure = "TurnDial", Shaft = "TurnDial",
+	Breakers = "WorkLevers", Override = "WorkLevers", OverrideTwo = "WorkLevers",
 	Splice = "WorkWires", Disarm = "WorkWires",
 	Lockout = "WorkPlugs", Keys = "HoldKey", Pump = "Pump",
 }
