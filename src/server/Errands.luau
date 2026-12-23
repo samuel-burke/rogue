@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Places = require(ReplicatedStorage.Shared.Places)
+local Hands = require(script.Parent.Hands)
 local Items = require(script.Parent.Items)
 local Props = require(script.Parent.Props)
 local Upgrades = require(script.Parent.Upgrades)
@@ -328,10 +329,15 @@ local function buildCrate()
 			if holder or not root or not torso or not torso:IsA("BasePart") or not isNear(player, body.Position) then
 				return
 			end
-			if player:GetAttribute("Tool") or player:GetAttribute("HeldSince") then
+			if player:GetAttribute("Burden") then
 				Items.tell(player, "Your hands are full.")
 				return
 			end
+			Hands.load(player, "CRATE", function()
+				if holder == player then
+					putDown()
+				end
+			end)
 			holder = player
 			errand.workers[player] = true
 			prompt.Enabled = false

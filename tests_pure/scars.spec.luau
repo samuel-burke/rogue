@@ -13,7 +13,7 @@ local function setup()
 	local config = table.clone(world.load("src/shared/Config"))
 	config.BiggerBase = false
 	world.stubs["src/shared/Config"] = config
-	world.stubs["src/server/Hazards"] = { force = function() end }
+	world.stubs["src/server/Hazards"] = { force = function() end, hurry = function() return 0 end }
 	world.stubs["src/server/Props"] = { place = function()
 		return false
 	end }

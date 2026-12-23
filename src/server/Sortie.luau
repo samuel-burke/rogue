@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 local Car = require(script.Parent.Car)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
+local Hands = require(script.Parent.Hands)
 local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
 local RocketParts = require(script.Parent.RocketParts)
@@ -222,6 +223,12 @@ local function setDown(current: Run, at: Vector3?)
 	current.case.CFrame = CFrame.new(spot.X, TOP + current.case.Size.Y / 2, spot.Z)
 end
 
+-- Out of the carrier's hands, where they are. Over a pit it goes back to its stand.
+local function drop(current: Run)
+	local at = current.case.Position
+	setDown(current, if at.Y > -1 and not Sites.isIn(current.site.pits, at) then at else nil)
+end
+
 local function hold(current: Run, target: BasePart, offset: CFrame)
 	current.case.CFrame = target.CFrame * offset
 	local joint = Instance.new("Weld")
@@ -259,6 +266,11 @@ local function lift(current: Run, player: Player)
 	letGo(current)
 	current.from = from
 	current.fromAt = os.clock()
+	Hands.load(player, "ROCKET PART", function()
+		if current.carrier == player then
+			drop(current)
+		end
+	end)
 	current.place = "Hand"
 	current.carrier = player
 	player:SetAttribute("Burden", HEAVY)
@@ -310,6 +322,7 @@ local function hit(current: Run, chaser: Chaser, player: Player)
 		kill(current, chaser)
 	else
 		drone.model:SetAttribute("Hits", drone.hits / needed)
+		drone.model:SetAttribute("Health", 1 - drone.hits / needed)
 		if chaser.joint then
 			unlatch(chaser)
 		end
@@ -570,6 +583,7 @@ local function finish(result: Result)
 		if result == "ABOARD" then
 			kill(current, chaser)
 		else
+			Sidearm.drop(chaser.drone.model)
 			chaser.drone.model:Destroy()
 		end
 	end
@@ -668,9 +682,8 @@ local function stepCase(current: Run)
 		return
 	end
 	local root = rootOf(player)
-	local at = current.case.Position
 	if not player or not root then
-		setDown(current, if at.Y > -1 and not Sites.isIn(current.site.pits, at) then at else nil)
+		drop(current)
 		return
 	end
 	if flat(root.Position, HOME) < HOME_REACH then

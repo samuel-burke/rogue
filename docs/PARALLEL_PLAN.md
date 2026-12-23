@@ -13,10 +13,12 @@ A file has one owner. The other side only makes the small, listed edits in the "
 
 | Area | Owner | Files |
 |---|---|---|
-| Main screen and HUD | Claude Code | `src/client/PhaseHud.luau`, `src/client/Hud.luau`, `src/client/HazardHud.luau`, `src/client/DutyHud.luau`, `src/client/ItemsHud.luau`, `src/client/RankHud.luau`, `src/client/CreditsHud.luau`, `src/client/MoreHazardsHud.luau` |
+| Main screen and HUD | Claude Code | `src/client/PhaseHud.luau`, `src/client/Hud.luau`, `src/client/DutyHud.luau`, `src/client/RankHud.luau`, `src/client/CreditsHud.luau`, `src/client/MoreHazardsHud.luau` |
 | Round flow, opening, story scenes | Claude Code | `src/server/init.server.luau`, `src/server/Story.luau`, `src/server/Takeover.luau`, `src/server/Errands.luau`, `src/server/Finale.luau`, `src/client/StoryScreens.luau`, `src/client/Defeat.luau` |
-| Truck, car, duties, crew faces, world | Claude Code | `Truck*`, `Car*`, `Duty*`, `Crew.luau`, `World.luau`, `Doors.luau`, decor files, `src/server/Models` |
+| Truck, car, duties, world | Claude Code | `Truck*`, `Car*`, `Duty*`, `World.luau`, `Doors.luau`, decor files, `src/server/Models` |
 | Lights | Claude Code | `src/client/Lights.luau`, `src/client/Cinema.luau` |
+| Items, hands, crew faces | Cloud (since Dec 23) | `src/server/Items.luau`, `src/server/Hands.luau`, `src/shared/ItemKinds.luau`, `src/client/ItemsHud.luau`, `src/server/Crew.luau`, `src/server/CrewFace.luau` |
+| Drones, shooting, hazards | Cloud (since Dec 23) | `src/server/Drones.luau`, `src/server/Sidearm.luau`, `src/client/Sidearm.luau`, `src/client/DroneFx.luau`, `src/shared/DroneRules.luau`, `src/shared/Gunplay.luau`, `src/shared/FireCauses.luau`, `src/server/Hazards.luau`, `src/client/HazardHud.luau`, `src/server/Sortie.luau`, `src/client/SortieHud.luau` |
 | Playtesting and Studio-only checks | Claude Code | `tests/` (Studio checks), `docs/PLAYTEST_NOTES.md` |
 | Mini games (solo and two-player) | Cloud | `src/client/MiniGames/*`, `src/shared/Cyber/*`, `tests_pure/*` |
 | Strikes and systems | Cloud | `src/server/Crisis.luau`, `src/server/Disarm.luau`, `src/client/SystemEffects.luau`, `src/client/Compromise.luau` |
@@ -85,6 +87,16 @@ Read-only for the side that does not own them.
 
 - Every room, doorway, stair, console and running time. Whoever moves a wall changes it there, runs `lune run tests_pure/run base`, and says so in the commit.
 - `Fronts` (new, JSON list of `Base.Area`, owner Cloud, `Crisis.luau`): the areas EON goes for now. `[]` outside a fight.
+
+### 3.25 Hands (`src/server/Hands.luau`, cloud)
+
+Anything a player can hold goes through it: `take` or `offer` for one hand, `load` for both, each with a function that lets go. Never weld something to a player without it, or it can get stuck. Clients read the player attributes `InHand` and `Load`.
+
+### 3.26 Drones, shots and fires (cloud)
+
+- `Sidearm.track(model, body, onHit)` makes anything something to shoot at, and `Sidearm.drop(model)` ends it. Set the model's `Health` (1 to 0) for the bar.
+- A fire needs a cause from `FireCauses.luau`. Never start one from a timer.
+- Player attributes: `Drawn` (the gun is out), `Spied` (a spy sees them), `CanShoot` (this client only). Round attributes: `Surge` and `Spied` (somebody is seen).
 
 ### 3.3 Sound cues (cloud owns, both call)
 

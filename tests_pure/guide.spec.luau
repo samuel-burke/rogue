@@ -378,18 +378,18 @@ return function(t)
 		end
 	end)
 
-	t.test("a drone is met outside in the bigger base, under it or on the roof", function()
-		local on = setupDuty(true)
-		for _, case in { { V(20, 14, 60), V(20, 3, 60), "YARD" }, { V(-10, 40, 5), V(-10, 30, 5), "ROOF" }, { V(60, 25, -14), V(0, 3, 44), "YARD" } } do
-			on.hazard("Drones", case[1])
-			local duty = on.duty()
-			t.ok(near(V(duty.x, duty.y, duty.z), case[2]), `{duty.x}, {duty.y}, {duty.z}`)
-			t.eq(duty.place, case[3])
+	t.test("a drone is met in front of the garage, and in Dead air under it", function()
+		for _, isBigger in { true, false } do
+			local s = setupDuty(isBigger)
+			s.hazard("Bomber", V(20, 24, 60))
+			t.eq(s.duty().title, "BOMBER")
+			t.ok(near(V(s.duty().x, 0, s.duty().z), V(0, 0, s.duty().z)) and s.duty().z > 34, "in front")
 		end
-		local off = setupDuty(false)
-		off.hazard("Drones", V(20, 14, 60))
-		local duty = off.duty()
-		t.ok(near(V(duty.x, duty.y, duty.z), V(20, 3, 30)))
+		local s = setupDuty(true)
+		s.round:SetAttribute("State", "Tower")
+		s.hazard("Bomber", V(60, 30, 130))
+		local duty = s.duty()
+		t.ok(near(V(duty.x, duty.y, duty.z), V(60, 3, 130)), `{duty.x}, {duty.y}, {duty.z}`)
 	end)
 
 	t.test("command tells a new player which floor", function()

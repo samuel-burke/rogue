@@ -1335,6 +1335,8 @@ function Crisis.step()
 			load += if item.partner then 1 else 0
 		end
 	end
+	-- A drone that sees what the crew is doing lets EON move sooner.
+	nextAt -= Hazards.hurry()
 	if not isHeldForTest and current.gap < math.huge and now() >= nextAt and load < current.atOnce then
 		local item = strike(current.level, nil, nil, current.atOnce - load - 1)
 		aim()

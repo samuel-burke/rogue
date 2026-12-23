@@ -15,15 +15,16 @@ local roblox = require("@lune/roblox")
 local EVENTS = {}
 for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
-	"Triggered", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped",
+	"Triggered", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
-	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died",
+	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed",
 } do
 	EVENTS[name] = true
 end
 
 -- What a new one starts with, where the code relies on it.
 local DEFAULTS = {
+	Part = { AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
 	Frame = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0 },
 	TextLabel = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
 	TextButton = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
@@ -216,8 +217,8 @@ local function newWorld(root: string)
 			or (class == "Light" and (own == "PointLight" or own == "SpotLight" or own == "SurfaceLight"))
 			or (class == "GuiObject" and (own == "Frame" or own == "TextLabel" or own == "TextButton"))
 	end
-	function METHODS:FindFirstChild(name)
-		for _, child in raw(self).children do
+	function METHODS:FindFirstChild(name, isDeep)
+		for _, child in if isDeep then self:GetDescendants() else raw(self).children do
 			if child.Name == name then
 				return child
 			end
@@ -232,8 +233,8 @@ local function newWorld(root: string)
 		end
 		return nil
 	end
-	function METHODS:FindFirstChildWhichIsA(class)
-		for _, child in raw(self).children do
+	function METHODS:FindFirstChildWhichIsA(class, isDeep)
+		for _, child in if isDeep then self:GetDescendants() else raw(self).children do
 			if child:IsA(class) then
 				return child
 			end
@@ -308,6 +309,12 @@ local function newWorld(root: string)
 	function METHODS:AddTag(tag)
 		raw(self).tags[tag] = true
 	end
+	function METHODS:RemoveTag(tag)
+		raw(self).tags[tag] = nil
+	end
+	function METHODS:HasTag(tag)
+		return raw(self).tags[tag] == true
+	end
 	-- A part's place. A model's is its first part's.
 	function METHODS:GetPivot()
 		if self.CFrame then
@@ -358,6 +365,19 @@ local function newWorld(root: string)
 		self.IsLoaded = true
 	end
 	function METHODS:SetControlPoints() end
+	-- What only shows, or only moves things, in the real one.
+	function METHODS:Emit() end
+	function METHODS:SetNetworkOwner() end
+	function METHODS:FireAllClients() end
+	function METHODS:ClearAllChildren()
+		for _, child in self:GetChildren() do
+			child:Destroy()
+		end
+	end
+	function METHODS:GetBoundingBox()
+		return self:GetPivot(), roblox.Vector3.new(1, 1, 1)
+	end
+	function METHODS:ScaleTo() end
 
 	-- SERVICES -----------------------------------------------------------------
 	local services = {}
@@ -377,6 +397,15 @@ local function newWorld(root: string)
 	method(services.RunService, "UnbindFromRenderStep", function() end)
 	method(services.Workspace, "GetServerTimeNow", function()
 		return world.clock
+	end)
+	-- There is a floor at zero and nothing else: a ray down lands on it.
+	local ground = new("Part", "Ground")
+	ground.Anchored = true
+	method(services.Workspace, "Raycast", function(_, from, way)
+		if way.Y >= 0 or from.Y < 0 or from.Y + way.Y > 0 then
+			return nil
+		end
+		return { Instance = ground, Position = from + way * (from.Y / -way.Y), Distance = way.Magnitude * (from.Y / -way.Y) }
 	end)
 	method(services.UserInputService, "IsKeyDown", function()
 		return false
@@ -505,6 +534,9 @@ local function newWorld(root: string)
 
 	local env = {
 		task = task_,
+		typeof = function(value)
+			return if type(value) == "table" and getmetatable(value) == meta then "Instance" else typeof(value)
+		end,
 		game = {
 			GetService = function(_, name)
 				return services[name] or error(`no pretend {name}`)

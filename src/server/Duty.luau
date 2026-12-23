@@ -262,9 +262,13 @@ local function addHazards(jobs: { Job }, crew: number): boolean
 			local job = newJob(`Fire{item.id}`, "Hazard", "FIRE", at, 70)
 			job.need = if crew >= 6 then 2 else 1
 			table.insert(list, job)
-		elseif kind == "Drones" then
-			local job = newJob(`Drones{item.id}`, "Hazard", "DRONES", underDrone(at), 60)
-			job.need = if crew >= 4 then 2 else 1
+		elseif kind == "Bomber" or kind == "Spy" then
+			-- Out in front, where it can be seen. It never comes in. In Dead air it is
+			-- after the tower.
+			local isBomb = kind == "Bomber"
+			local spot = if round:GetAttribute("State") == "Tower" then underDrone(at) else OUTSIDE_DOOR
+			local job = newJob(`{kind}{item.id}`, "Hazard", if isBomb then "BOMBER" else "SPY", spot, if isBomb then 76 else 58)
+			job.need = if isBomb and crew >= 4 then 2 else 1
 			table.insert(list, job)
 		end
 		for _, job in list do

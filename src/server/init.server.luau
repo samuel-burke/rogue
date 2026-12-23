@@ -22,6 +22,8 @@ local Basement = require(script.Basement)
 local CommsTower = require(script.CommsTower)
 local ControlRoom = require(script.ControlRoom)
 local DeadAir = require(script.DeadAir)
+local Drones = require(script.Drones)
+local DroneRules = require(ReplicatedStorage.Shared.DroneRules)
 local TowerRules = require(ReplicatedStorage.Shared.DeadAir).RULES
 local Credits = require(script.Credits)
 local Crew = require(script.Crew)
@@ -34,7 +36,6 @@ local Finale = require(script.Finale)
 local Break = require(script.Break)
 local Hazards = require(script.Hazards)
 local Lobby = require(script.Lobby)
-local Sidearm = require(script.Sidearm)
 local Items = require(script.Items)
 local LaunchSite = require(script.LaunchSite)
 local Moves = require(script.Moves) -- body moves
@@ -48,6 +49,7 @@ local Ranks = require(script.Ranks)
 local Rocket = require(script.Rocket)
 local SatellitePuzzle = require(script.SatellitePuzzle)
 local Room = require(script.Room)
+local Sidearm = require(script.Sidearm)
 local Sortie = require(script.Sortie)
 local Story = require(script.Story)
 local Takeover = require(script.Takeover)
@@ -718,8 +720,8 @@ local HAZARDS = {
 -- What an assault is about. Each comes up once before any comes back.
 type Twist = { name: string, line: string, favourite: Hazards.Favourite?, first: number?, dark: boolean? }
 local TWISTS: { Twist } = {
-	{ name = "FIRESTORM", line = "It found the fuel lines.", favourite = "Fire" },
-	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = "Drones" },
+	{ name = "FIRESTORM", line = "It is overloading the power.", favourite = "Fire" },
+	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = { "Bomber", "Spy" } },
 	{ name = "SIEGE", line = "Something wants in.", favourite = "Siege" },
 	{ name = "MELTDOWN", line = "Do not hold it for long.", favourite = "Cell" },
 	{ name = "HIGH WATER", line = "Two wheels. Far apart. How sad.", favourite = "Flood" },
@@ -853,6 +855,7 @@ local function runAssault(level: number): boolean
 		atOnce = math.max(1, if ease > 1 then trouble.atOnce - 1 else trouble.atOnce),
 		favourite = twist.favourite,
 		crew = crew,
+		isEasy = level <= 1,
 		onDamage = damage,
 	}, math.huge)
 	Sortie.start(length, damage)
@@ -1120,11 +1123,15 @@ local function runDeadAir()
 		onFail = function() end,
 		onClear = function() end,
 	}, math.huge)
+	-- The same for accidents. The two drones only come when the mission sends them.
+	Hazards.start({ gap = math.huge, atOnce = 0, crew = math.max(1, countReady()), onDamage = function() end }, math.huge)
+	Drones.goFor(DroneRules.TOWER, DeadAir.bombed)
 	DeadAir.start({
 		works = CommsTower.works(),
 		desk = ControlRoom.desk(),
-		-- `drone` is for the outside drones: a bomber that gets there calls
-		-- DeadAir.bombed().
+		drone = function(kind)
+			Hazards.force(kind)
+		end,
 		strike = function()
 			if Crisis.count() == 0 then
 				Crisis.order(EASY[random:NextInteger(1, #EASY)], 1, 45)
@@ -1138,9 +1145,12 @@ local function runDeadAir()
 	while DeadAir.result() == "" do
 		DeadAir.step()
 		Crisis.step()
+		Hazards.step()
 		task.wait(0.1)
 	end
 	Crisis.stop()
+	Hazards.stop()
+	Drones.goFor()
 	task.wait(Config.ResultSeconds / 2)
 	DeadAir.stop()
 	clearRound()

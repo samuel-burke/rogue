@@ -20,7 +20,9 @@ local function setup(count: number, isOn: boolean, seed: number?)
 	local config = table.clone(RealConfig)
 	config.BiggerBase = isOn
 	world.stubs["src/shared/Config"] = config
-	world.stubs["src/server/Hazards"] = { force = function() end }
+	world.stubs["src/server/Hazards"] = { force = function() end, hurry = function()
+		return 0
+	end }
 	world.stubs["src/server/Props"] = { place = function()
 		return false
 	end }
