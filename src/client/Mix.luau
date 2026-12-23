@@ -49,6 +49,10 @@ Mix.DUCK = {
 	Voice = { Music = -7, World = -5, Effect = -5, Impact = -3, Alarm = -5, Small = -8, Room = -10 },
 	Alarm = { Music = -4, World = -2, Effect = -3, Small = -5, Room = -9 },
 	Impact = { Music = -3, World = -2, Effect = -3, Small = -5, Room = -7 },
+	-- While a cutscene has the screen (SceneSounds.luau): the room is gone, and
+	-- the world too, unless the scene is about something in it.
+	Film = { Room = -40, Small = -20 },
+	Dark = { World = -20 },
 } :: { [string]: { [string]: number } }
 local ATTACK, RELEASE = 0.08, 0.9 -- seconds to drop, and to come back
 

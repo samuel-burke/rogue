@@ -87,8 +87,9 @@ Read-only for the side that does not own them.
 - Before a new one-shot sound of your own, ask `Mix.allow(name, bus, seconds)` and stay quiet if it says no. `Sounds.play` already asks. `Mix.hold("Voice", seconds)` makes everything else step back for recorded speech, such as a commander's line.
 - `Foley.at(name, position)` plays a thing being handled from where it is. Names are in the `SOUNDS` table of `src/client/Foley.luau` (`DoorOpen`, `DoorShut`, `CarDoor`, `Tailgate`, `Pry`, `PryBreak`, `Smash`, `Blast`, `Lift`, `CrateDown`, `Lever`, `ValveTurn`, `MotorDoor` and more). Use it for anything new you build.
 - Loops for `Pack.loop`: `Spray` (an extinguisher) and `Gale` (the server fan) are recordings.
-- Music is picked by `Soundtrack.luau` from the round state. Do not start music anywhere else.
-- Switches: `SoundSwap.ENABLED`, `Soundtrack.MOOD_MUSIC`, `Soundtrack.COUNTDOWN`, `EonVoice.ENABLED`, `Dread.ENABLED`.
+- Music is picked by `Soundtrack.luau` from the round state. Do not start music anywhere else. A cutscene's own music is in `SceneCues` and `Soundtrack` steps aside for it.
+- Cutscenes: `SceneCues.plan(name, lines)` for the times of each shot, `SceneSounds.shot(name, n)` and `SceneSounds.stop()` for the ones the camera starts. `EonVoice.speaker("Box")` makes EON sound small.
+- Switches: `SceneSounds.ENABLED`, `SoundSwap.ENABLED`, `Soundtrack.MOOD_MUSIC`, `Soundtrack.COUNTDOWN`, `EonVoice.ENABLED`, `Dread.ENABLED`.
 
 ## 4. Claude Code's queue
 
@@ -113,12 +114,17 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Files: `PhaseHud.luau`, and the base bar in `CrisisHud.luau`.
 - Done when: it reads at a glance on a phone-sized Studio view, all five systems fit, and nothing overlaps the mini game panel.
 
-**CC3. A slower opening** (can run alongside CC2)
+**CC3. The opening: the scene first, then the slower start** (can run alongside CC2)
+- Two steps in one session, because both change the start of the game. Do the scene first.
+- **Step 1, the scene "The night it woke"** (kept Dec 23). Pictures behind the words that are on black today. Shots, words and seconds are in `docs/CUTSCENES.md` and `src/shared/SceneCues.luau`. The sound is written and plays by itself.
+  - Make the player the later scenes will use: a new file, `src/client/Scenes.luau`, that takes `SceneCues.plan` and a list of camera shots and shows them with `StoryScreens`' words on top. Export `Cinema`'s shot player for it rather than writing a second one. Keep each scene's shots in their own file (`src/client/Scenes/Opening.luau` and so on), so CC9, CC10 and CC11 never touch the same file.
+  - Shots 8 and 9 are the yard and the hall that `Cinema` has now.
+- **Step 2, the slower start.**
 - Today a game plays the story scene, waits `QuietSeconds`, then opens with an assault whose first strike comes about 10 seconds in.
-- Samuel kept the slower opening on Dec 23. More on the opening scene comes with the cutscene storyboards, so keep the briefing easy to replace.
+- Samuel kept the slower opening on Dec 23. The commander's briefing starts as shot 9 ends.
 - Add a short briefing from the base commander (about 20 seconds of on-screen lines in `StoryScreens`; `EonVoice` is only for EON), then a calm first phase: one easy console strike at level 1 with its goal line and a "walk here, press E" hint, and the first real strike about 30 seconds in.
-- Files: `init.server.luau` (the first assault only), `Story.luau`, `StoryScreens.luau`, `Config.luau` (new keys like `FirstStrikeSeconds`).
-- Done when: a new player in Studio has done one easy console before anything hard happens, and later assaults are unchanged.
+- Files: `Cinema.luau`, `StoryScreens.luau`, new `Scenes.luau` and `Scenes/Opening.luau`, `Story.luau`, `init.server.luau` (the first assault only), `Config.luau` (new keys like `FirstStrikeSeconds`).
+- Done when: the opening plays with picture and sound together, any key skips all of it within a second, reduced motion shows cuts only, a new player in Studio has done one easy console before anything hard happens, and later assaults are unchanged.
 
 **CC4. A takeover that builds** (after CC3, same files)
 - Samuel kept this on Dec 23: each round should leave the base darker than the one before, not flip from clear to red and back.
@@ -144,7 +150,8 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Samuel wants the levels right out of the box. There is no volume screen for players, and there should not be one.
 - The starting levels are in `src/client/Mix.luau`. They are common practice, not something anyone has heard. Do the "Sound mix check" in `HANDOFF.md` with Samuel, who has the final say, and write the numbers that changed in `docs/PLAYTEST_NOTES.md`. For this task you may change the numbers in `Mix.LEVEL`, `Mix.DUCK` and `Mix.CAP`, and the `volume` and `loud` values in the sound files, but not the code around them.
 - Do a first pass in CC1 for anything far too loud or missing, and the full pass once the sound effects for doors, cars, prying and smashing are in.
-- Done when: every line of the check passes on headphones, laptop speakers and a phone, and the notes say so.
+- Samuel approved the 24 newest sounds on Dec 23 **for now**, without having heard them in the game (doors, cars, prying, smashing, the alarms, the thruster car, the cutscenes and the truck in CC8). Play each one for him in Studio, by its place in the game, and write his keep or swap in the notes. The list is on the review board under New sounds.
+- Done when: Samuel has heard those 24, every line of the check passes on headphones, laptop speakers and a phone, and the notes say so.
 
 **CC8. Sound hooks in your files** (small, any time after CC1)
 Our recordings now play for these, and an older sound in your file plays on top. Take the old one out:
@@ -153,10 +160,41 @@ Our recordings now play for these, and an older sound in your file plays on top.
 - `src/client/HazardHud.luau`, near line 368: `Pack.loop("Wind", nil, 0.7, 2.2)` becomes `Pack.loop("Spray", nil, 0.5, 1)`.
 - `src/client/MoreHazardsHud.luau`, near line 262: the two loops (`Wind` and `Jet`) become one: `Pack.loop("Gale", e, 0.9, 1)`.
 - `src/client/HazardHud.luau`, `Bang`: a fuel cell also sets `Bang`, so the garage door bangs when a cell blows. Play the bangs only while a `Shutter` is in the Hazards folder.
-- The truck's engine is our own rocket rumble slowed down. No clean diesel loop has been found yet.
+- `src/client/TruckControls.luau`, `newEngine`: the engine is our own rocket rumble slowed down. Use a real truck in place of both `chug` and `hum`: `9112736299` (1995 Peterbilt, 46 s loop: driving, speeding up, slowing to idle). Load it as its own asset (`SoundSwap.asset(id)`, whole file, looping), keep today's rumble as the fallback if it does not load, and narrow the speed range to about 0.9 to 1.25, since the recording already has the engine's note in it. Other takes: `9112736109`, `9112736261`.
+- Same file, line 424: the `hiss` when it stops becomes a real air brake, `9125348863` (3.5 s). `9125348906` is a longer take.
 - Done when: each plays once, from the right place.
 
-**Later: cutscenes.** Samuel asked for them on Dec 23 (opening, rocket launch, endings, mid-game moments). Eight storyboards are on the review board and written out shot by shot in `docs/CUTSCENES.md`. Build none yet: the ones he keeps become tasks here, with their sound cues.
+**CC9 to CC11: the other seven cutscenes.** Samuel kept all eight on Dec 23. The opening is step 1 of CC3. For each: read its table and "Building the pictures" in `docs/CUTSCENES.md`. The sound is written, so only build pictures. Any key skips, reduced motion means cuts only, nothing flashes more than twice a second.
+
+**CC9. The endings** (after CC3 step 1; can run alongside CC10 and CC11)
+- Shut down, Overrun, It let you win, then Trapped and Blackout.
+- Files: new `Scenes/Endings.luau`, and `Story.luau` for the two empty lines. Nothing else.
+- The city in Blackout is the city from the opening, so make it once, in CC3.
+- To see one: set the `Scene` attribute on the round by hand, or finish a game with Workspace `SkipTo = Finale`.
+- Done when: all five play to the end with picture and sound together, for a game with one player and with two.
+
+**CC10. The rocket launch** (after CC3 step 1; can run alongside CC9 and CC11)
+- The last way up: ten shots over the real countdown. Replaces the two launch shots and the liftoff shot in `Cinema`.
+- Files: new `Scenes/Launch.luau`, and only the launch part of `Cinema.luau`.
+- Nobody loses the time to board: riders who are not seated yet keep control until shot 3.
+- Done when: the roar starts with the fire and not before, the booster shot is on the real separation, and EON's line in orbit is said once.
+
+**CC11. The short ones on the wall** (falls: any time after CC1; stages: after CC4)
+- A system falls: five 3 second pictures on the big wall screen, with a small copy in the corner. The first time each system falls in a game. The camera stays with the player.
+- EON takes another piece: three 4 second pictures between rounds, at takeover stages 3, 4 and 5. After CC4, because both change what a new stage looks like.
+- Files: new `WallScenes.luau`, and `MapWall.luau` only to make room on the wall.
+- Done when: a fall never covers a mini game panel or a prompt, and nothing is on the wall when the next round starts.
+
+What can run at the same time, with a worktree each:
+
+| When | Side by side |
+|---|---|
+| Now | CC1 alone |
+| Then | CC2, CC3, and one of CC5 or CC8 or the falls half of CC11 |
+| After CC3 step 1 | CC9 and CC10 |
+| After all of CC3 | CC4 |
+| After CC4 | the stages half of CC11 |
+| Last, before release | CC7 |
 
 ## 5. Running Claude Code sessions side by side
 
@@ -182,7 +220,7 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 **C2. Worm for two** (Isolate duo). Written, rules tested, on `cloud/two-player-wip`. Screens unchecked, waiting for CC5.
 - The worm spreads one node every few seconds. Each console sees half the map and can only cut its own half's links, so the two call out which link to cut. Fallback: one player sees both halves at half speed.
 
-**C3. Sound and voice that build with the takeover.** Done in round 5, waiting for ears and Samuel's Keep or Swap.
+**C3. Sound and voice that build with the takeover.** Done in round 5, kept by Samuel, waiting for ears.
 - Calm and between-round music lists that darken with `Mood` (or `TakeoverStage / 6`), EON lines per stage and per system taken, a short "scar" sound when a system comes back weak, and `Scarred` set in `Crisis.luau` when a system is won back.
 
 **C4. More two-player games** (all kept by Samuel on Dec 23), on `cloud/two-player-wip`: Override, Code lock (Decrypt), Ransomware (Backup), Pressure (Valves). Written, rules tested. Screens unchecked, waiting for CC5.
@@ -191,7 +229,7 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 
 **C5b. A sound for everything.** Doors, car doors, prying, smashing, tools, the rocket. Done in round 7, waiting for ears. The hooks in your files are CC8.
 
-**C5c. Cutscene storyboards.** Eight are on the review board, waiting for Samuel's Keep or Swap. Written out in `docs/CUTSCENES.md`.
+**C5c. Cutscene storyboards.** Samuel kept all eight on Dec 23. The sound for every shot is written (`SceneCues.luau`, `SceneSounds.luau`) and waits for ears. The pictures are CC3 and CC9 to CC11.
 
 **C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
 

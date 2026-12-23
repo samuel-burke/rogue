@@ -44,6 +44,21 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
 
+## Round 8 (Dec 23, about 2 PM ET): sound for the cutscenes, a real truck, a new car
+
+Samuel kept all eight cutscenes. The pictures are tasks CC3 and CC9 to CC11 in the plan.
+
+- **New `src/shared/SceneCues.luau`:** every shot of every scene, with its seconds, the story line it goes with, and its sounds. The camera should read it too.
+- **New `src/client/SceneSounds.luau`:** plays it. The opening, five of the six endings, the first fall of each system and takeover stages 3 to 5 have sound now, before any picture. The rocket's film waits for the camera to start it.
+- **`Mix`, `Soundtrack`, `EonVoice`:** a film quiets the room and the game's music and gives both back. EON can talk out of the drive (small and thin), and is friendly again in It let you win.
+- **`WorldSounds`:** the thruster car has a library sound now (Pod Cruising Constant Whine 1). It is a sound designer's hovering craft, not a real car: the library has no electric car. Our own is still the fallback.
+- **The truck** has a real Peterbilt engine and air brake waiting in CC8, because `TruckControls` is Claude Code's.
+- **Not found, after a second search:** a person's steps on concrete (only robots, and uploads copied from other games, which we must not use) and a real drone. The nearest to a drone is an electric shaver (9114255768), left out for now. If nothing better turns up and Samuel wants it, add `CarWhine = { id = 9114255768, gain = 0.8 }` to `LOOPS` in `SoundSwap.luau`: only the drones use that name.
+- Samuel approved all the newest sounds except the shaver for now (1:53 PM ET). He can still swap any once he hears them: that is in CC7.
+- Checks: lune 153 passed, 0 failed; both rojo builds; selene 0 errors. Nothing has been heard.
+
+Listen for, in this order: the opening from the start (does the room really go quiet, is each power-down further away), a system falling for the first time in a loud assault (is it one sound too many), stage 3 in Quiet (four bolts coming closer), then the car at rest and at full speed.
+
 ## Round 7 (Dec 23, about 1:15 PM ET): a sound for everything you touch
 
 Samuel asked for sound effects on everything (doors, car doors, system doors, prying, smashing) without it getting cluttered.

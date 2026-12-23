@@ -234,6 +234,7 @@ local lastId: { [string]: number } = {}
 local leftAt: { [number]: number } = {}
 local request = 0
 local isDucked = false -- the case score, on the clock, has the floor
+local isYielding = false -- a cutscene has its own music
 
 local function wire(from: Instance, to: Instance)
 	local w = Instance.new("Wire")
@@ -352,6 +353,9 @@ end
 function Soundtrack.duck(value: boolean)
 	if isDucked ~= value and musicBus then
 		isDucked = value
+		if isYielding then
+			return
+		end
 		TweenService:Create(musicBus, TweenInfo.new(1), { Volume = if value then DUCKED else 1 }):Play()
 	end
 end
@@ -360,17 +364,27 @@ end
 local dips = 0
 -- The music stops dead for a moment, so that what comes next is heard.
 function Soundtrack.hush(seconds: number)
-	if isDucked or not musicBus then
+	if isDucked or isYielding or not musicBus then
 		return
 	end
 	dips += 1
 	local mine = dips
 	TweenService:Create(musicBus, TweenInfo.new(0.12), { Volume = HUSH }):Play()
 	task.delay(seconds, function()
-		if mine == dips and not isDucked then
+		if mine == dips and not isDucked and not isYielding then
 			TweenService:Create(musicBus, TweenInfo.new(0.35), { Volume = 1 }):Play()
 		end
 	end)
+end
+
+-- Steps aside while a cutscene plays its own music, and comes back after.
+function Soundtrack.yield(value: boolean)
+	if isYielding == value or not musicBus then
+		return
+	end
+	isYielding = value
+	local volume = if value then 0 elseif isDucked then DUCKED else 1
+	TweenService:Create(musicBus, TweenInfo.new(if value then 0.8 else 2), { Volume = volume }):Play()
 end
 
 local function keyOf(track: Track): string
