@@ -9,6 +9,17 @@ local PLACES = { "first", "second", "third", "fourth", "fifth" }
 
 export type Device = { wires: { string }, mark: string, number: number, lamp: string }
 export type Puzzle = { device: Device, page: { string }, answer: number }
+-- Each part is a number: how many eyes, and which hat, mouth and head.
+export type Face = { eyes: number, top: number, mouth: number, head: number }
+export type Faces = {
+	page: { { face: Face, pad: number } }, -- every face, and the pad it wants
+	order: { number }, -- the faces the bomb shows, one after another
+	at: number,
+	done: number,
+	need: number,
+	wrong: number,
+	pressedAt: number,
+}
 
 type Rule = { text: string, test: (Device) -> boolean }
 
@@ -121,6 +132,53 @@ function Disarm.new(random: Random, level: number): Puzzle
 		end
 	end
 	return puzzle :: Puzzle
+end
+
+-- The bomb with a face. The page at the other console is a gallery of faces,
+-- each with a pad to press. They differ by a part or two, so a quick word is
+-- not enough: one player has to describe, and the other has to look.
+function Disarm.newFaces(random: Random, level: number): Faces
+	local count = if level >= 3 then 8 else 6
+	local function change(face: Face)
+		local which = random:NextInteger(1, 4)
+		if which == 1 then
+			face.eyes = random:NextInteger(1, 4)
+		elseif which == 2 then
+			face.top = random:NextInteger(1, 4)
+		elseif which == 3 then
+			face.mouth = random:NextInteger(1, 4)
+		else
+			face.head = random:NextInteger(1, 3)
+		end
+	end
+	local pads: { number } = {}
+	local order: { number } = {}
+	for index = 1, count do
+		pads[index] = (index - 1) % 4 + 1
+		order[index] = index
+	end
+	random:Shuffle(pads)
+	random:Shuffle(order)
+	local page: { { face: Face, pad: number } } = {}
+	local taken: { [string]: boolean } = {}
+	local from: Face = {
+		eyes = random:NextInteger(1, 4),
+		top = random:NextInteger(1, 4),
+		mouth = random:NextInteger(1, 4),
+		head = random:NextInteger(1, 3),
+	}
+	while #page < count do
+		local face = table.clone(from)
+		change(face)
+		change(face)
+		local key = `{face.eyes}{face.top}{face.mouth}{face.head}`
+		if not taken[key] then
+			taken[key] = true
+			table.insert(page, { face = face, pad = pads[#page + 1] })
+			from = page[random:NextInteger(1, #page)].face
+		end
+	end
+	return { page = page, order = order, at = 1, done = 0, need = 3, wrong = 0, pressedAt = 0 }
 end
 
 return Disarm

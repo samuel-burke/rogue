@@ -1,0 +1,3959 @@
+{
+ "totalTriangles": 15904,
+ "wornTriangles": 5982,
+ "hair": "each person wears exactly the meshes in people[n].meshes",
+ "joints": {
+  "note": "Offsets from each part's own centre, in studs, Roblox axes. Left side: negate x.",
+  "Waist": {
+   "LowerTorso": [
+    0,
+    0.2,
+    0
+   ],
+   "UpperTorso": [
+    0,
+    -0.8,
+    0
+   ]
+  },
+  "Neck": {
+   "UpperTorso": [
+    0,
+    0.8,
+    0
+   ],
+   "Head": [
+    0,
+    -0.6,
+    0
+   ]
+  },
+  "RightShoulder": {
+   "UpperTorso": [
+    1,
+    0.563,
+    0
+   ],
+   "RightUpperArm": [
+    -0.5,
+    0.394,
+    0
+   ]
+  },
+  "RightElbow": {
+   "RightUpperArm": [
+    0,
+    -0.334,
+    0
+   ],
+   "RightLowerArm": [
+    0,
+    0.259,
+    0
+   ]
+  },
+  "RightWrist": {
+   "RightLowerArm": [
+    0,
+    -0.501,
+    0
+   ],
+   "RightHand": [
+    0,
+    0.125,
+    0
+   ]
+  },
+  "RightHip": {
+   "LowerTorso": [
+    0.5,
+    -0.2,
+    0
+   ],
+   "RightUpperLeg": [
+    0,
+    0.421,
+    0
+   ]
+  },
+  "RightKnee": {
+   "RightUpperLeg": [
+    0,
+    -0.401,
+    0
+   ],
+   "RightLowerLeg": [
+    0,
+    0.379,
+    0
+   ]
+  },
+  "RightAnkle": {
+   "RightLowerLeg": [
+    0,
+    -0.547,
+    0
+   ],
+   "RightFoot": [
+    0,
+    0.102,
+    0
+   ]
+  }
+ },
+ "people": [
+  {
+   "slot": 1,
+   "who": "man, 38",
+   "face": "stubble",
+   "hair": "short crop",
+   "gear": "chest rig",
+   "skin": [
+    198,
+    148,
+    118
+   ],
+   "hairColor": [
+    52,
+    36,
+    27
+   ],
+   "triangles": 5968,
+   "meshes": {
+    "Foot_Boots": [
+     156,
+     124,
+     86
+    ],
+    "Foot_Sole": [
+     88,
+     70,
+     52
+    ],
+    "Head_Brow1": [
+     52,
+     36,
+     27
+    ],
+    "Head_Eyes": [
+     206,
+     200,
+     190
+    ],
+    "Head_Gear": [
+     38,
+     38,
+     36
+    ],
+    "Head_HairCrop": [
+     52,
+     36,
+     27
+    ],
+    "Head_Iris": [
+     84,
+     60,
+     42
+    ],
+    "Head_Line1": [
+     54,
+     36,
+     29
+    ],
+    "Head_Pupil": [
+     14,
+     12,
+     12
+    ],
+    "Head_Shade1": [
+     174,
+     126,
+     100
+    ],
+    "Head_Skin1": [
+     198,
+     148,
+     118
+    ],
+    "Head_Stubble": [
+     154,
+     114,
+     91
+    ],
+    "LeftHand_Skin": [
+     198,
+     148,
+     118
+    ],
+    "LeftUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LeftUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "LeftUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerArm_JacketLong": [
+     84,
+     88,
+     62
+    ],
+    "LowerLeg_Boots": [
+     156,
+     124,
+     86
+    ],
+    "LowerLeg_Sole": [
+     88,
+     70,
+     52
+    ],
+    "LowerLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "LowerTorso_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "RightHand_Skin": [
+     198,
+     148,
+     118
+    ],
+    "RightUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "RightUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "RightUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "UpperTorso_Card": [
+     214,
+     210,
+     198
+    ],
+    "UpperTorso_Collar": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "UpperTorso_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Rig": [
+     58,
+     54,
+     46
+    ],
+    "UpperTorso_Shirt": [
+     62,
+     62,
+     60
+    ]
+   }
+  },
+  {
+   "slot": 2,
+   "who": "woman, 36",
+   "face": "scar",
+   "hair": "curly",
+   "gear": "scarf",
+   "skin": [
+    122,
+    80,
+    56
+   ],
+   "hairColor": [
+    26,
+    21,
+    20
+   ],
+   "triangles": 5842,
+   "meshes": {
+    "Foot_Boots": [
+     156,
+     124,
+     86
+    ],
+    "Foot_Sole": [
+     88,
+     70,
+     52
+    ],
+    "Head_Brow2": [
+     26,
+     21,
+     20
+    ],
+    "Head_Eyes": [
+     206,
+     200,
+     190
+    ],
+    "Head_Gear": [
+     38,
+     38,
+     36
+    ],
+    "Head_HairCurly": [
+     26,
+     21,
+     20
+    ],
+    "Head_Iris": [
+     48,
+     32,
+     24
+    ],
+    "Head_Line2": [
+     40,
+     24,
+     18
+    ],
+    "Head_Lips": [
+     128,
+     66,
+     53
+    ],
+    "Head_Pupil": [
+     14,
+     12,
+     12
+    ],
+    "Head_Scar": [
+     170,
+     129,
+     108
+    ],
+    "Head_Shade2": [
+     112,
+     70,
+     50
+    ],
+    "Head_Skin2": [
+     122,
+     80,
+     56
+    ],
+    "LeftHand_Skin": [
+     122,
+     80,
+     56
+    ],
+    "LeftUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LeftUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "LeftUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerArm_JacketLong": [
+     84,
+     88,
+     62
+    ],
+    "LowerLeg_Boots": [
+     156,
+     124,
+     86
+    ],
+    "LowerLeg_Sole": [
+     88,
+     70,
+     52
+    ],
+    "LowerLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "LowerTorso_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "RightHand_Skin": [
+     122,
+     80,
+     56
+    ],
+    "RightUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "RightUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "RightUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "UpperTorso_Card": [
+     214,
+     210,
+     198
+    ],
+    "UpperTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "UpperTorso_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Scarf": [
+     140,
+     58,
+     44
+    ],
+    "UpperTorso_Shirt": [
+     62,
+     62,
+     60
+    ]
+   }
+  },
+  {
+   "slot": 3,
+   "who": "woman, 33",
+   "face": "eyeliner",
+   "hair": "long tied",
+   "gear": "knee pads",
+   "skin": [
+    222,
+    176,
+    148
+   ],
+   "hairColor": [
+    122,
+    70,
+    38
+   ],
+   "triangles": 5884,
+   "meshes": {
+    "Foot_Boots": [
+     156,
+     124,
+     86
+    ],
+    "Foot_Sole": [
+     88,
+     70,
+     52
+    ],
+    "Head_Brow3": [
+     122,
+     70,
+     38
+    ],
+    "Head_Eyes": [
+     206,
+     200,
+     190
+    ],
+    "Head_Gear": [
+     38,
+     38,
+     36
+    ],
+    "Head_HairLong": [
+     122,
+     70,
+     38
+    ],
+    "Head_Iris": [
+     84,
+     98,
+     74
+    ],
+    "Head_Line3": [
+     58,
+     42,
+     35
+    ],
+    "Head_Lips": [
+     178,
+     114,
+     99
+    ],
+    "Head_Pupil": [
+     14,
+     12,
+     12
+    ],
+    "Head_Shade3": [
+     193,
+     148,
+     124
+    ],
+    "Head_Skin3": [
+     222,
+     176,
+     148
+    ],
+    "LeftHand_Skin": [
+     222,
+     176,
+     148
+    ],
+    "LeftUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LeftUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "LeftUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LowerArm_Skin": [
+     222,
+     176,
+     148
+    ],
+    "LowerLeg_Boots": [
+     156,
+     124,
+     86
+    ],
+    "LowerLeg_Pads": [
+     34,
+     34,
+     34
+    ],
+    "LowerLeg_Sole": [
+     88,
+     70,
+     52
+    ],
+    "LowerLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "LowerTorso_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "RightHand_Skin": [
+     222,
+     176,
+     148
+    ],
+    "RightUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "RightUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "RightUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "UpperTorso_Card": [
+     214,
+     210,
+     198
+    ],
+    "UpperTorso_Collar": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "UpperTorso_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Shirt": [
+     62,
+     62,
+     60
+    ]
+   }
+  },
+  {
+   "slot": 4,
+   "who": "man, 44",
+   "face": "short beard",
+   "hair": "watch cap",
+   "gear": "forearm tablet",
+   "skin": [
+    92,
+    60,
+    44
+   ],
+   "hairColor": [
+    20,
+    18,
+    18
+   ],
+   "triangles": 5842,
+   "meshes": {
+    "Foot_Boots": [
+     156,
+     124,
+     86
+    ],
+    "Foot_Sole": [
+     88,
+     70,
+     52
+    ],
+    "Head_BeardShort": [
+     20,
+     18,
+     18
+    ],
+    "Head_Brow4": [
+     20,
+     18,
+     18
+    ],
+    "Head_Eyes": [
+     206,
+     200,
+     190
+    ],
+    "Head_Gear": [
+     38,
+     38,
+     36
+    ],
+    "Head_HairLow": [
+     20,
+     18,
+     18
+    ],
+    "Head_Iris": [
+     44,
+     28,
+     20
+    ],
+    "Head_Line4": [
+     35,
+     21,
+     16
+    ],
+    "Head_Pupil": [
+     14,
+     12,
+     12
+    ],
+    "Head_Shade4": [
+     88,
+     54,
+     40
+    ],
+    "Head_Skin4": [
+     92,
+     60,
+     44
+    ],
+    "Head_WatchCap": [
+     150,
+     98,
+     40
+    ],
+    "LeftHand_Skin": [
+     92,
+     60,
+     44
+    ],
+    "LeftLowerArm_Screen": [
+     74,
+     122,
+     132
+    ],
+    "LeftLowerArm_Tablet": [
+     34,
+     36,
+     38
+    ],
+    "LeftUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LeftUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "LeftUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerArm_JacketLong": [
+     84,
+     88,
+     62
+    ],
+    "LowerLeg_Boots": [
+     156,
+     124,
+     86
+    ],
+    "LowerLeg_Sole": [
+     88,
+     70,
+     52
+    ],
+    "LowerLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "LowerTorso_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "RightHand_Skin": [
+     92,
+     60,
+     44
+    ],
+    "RightUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "RightUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "RightUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "UpperTorso_Card": [
+     214,
+     210,
+     198
+    ],
+    "UpperTorso_Collar": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "UpperTorso_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Shirt": [
+     62,
+     62,
+     60
+    ]
+   }
+  },
+  {
+   "slot": 5,
+   "who": "woman, 53",
+   "face": "glasses",
+   "hair": "tied back bun",
+   "gear": "shoulder pouch",
+   "skin": [
+    176,
+    126,
+    90
+   ],
+   "hairColor": [
+    58,
+    52,
+    50
+   ],
+   "triangles": 5982,
+   "meshes": {
+    "Foot_Boots": [
+     156,
+     124,
+     86
+    ],
+    "Foot_Sole": [
+     88,
+     70,
+     52
+    ],
+    "Head_Brow5": [
+     47,
+     42,
+     40
+    ],
+    "Head_Eyes": [
+     206,
+     200,
+     190
+    ],
+    "Head_Gear": [
+     38,
+     38,
+     36
+    ],
+    "Head_Glasses": [
+     30,
+     28,
+     28
+    ],
+    "Head_HairBun": [
+     58,
+     52,
+     50
+    ],
+    "Head_Iris": [
+     58,
+     40,
+     30
+    ],
+    "Head_Line5": [
+     50,
+     33,
+     24
+    ],
+    "Head_Lips": [
+     155,
+     89,
+     70
+    ],
+    "Head_Pupil": [
+     14,
+     12,
+     12
+    ],
+    "Head_Shade5": [
+     156,
+     108,
+     77
+    ],
+    "Head_Skin5": [
+     176,
+     126,
+     90
+    ],
+    "LeftHand_Skin": [
+     176,
+     126,
+     90
+    ],
+    "LeftUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LeftUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "LeftUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerArm_JacketLong": [
+     84,
+     88,
+     62
+    ],
+    "LowerLeg_Boots": [
+     156,
+     124,
+     86
+    ],
+    "LowerLeg_Sole": [
+     88,
+     70,
+     52
+    ],
+    "LowerLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "LowerTorso_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "RightHand_Skin": [
+     176,
+     126,
+     90
+    ],
+    "RightUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "RightUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "RightUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "UpperTorso_Card": [
+     214,
+     210,
+     198
+    ],
+    "UpperTorso_Collar": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "UpperTorso_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Satchel": [
+     118,
+     84,
+     52
+    ],
+    "UpperTorso_Shirt": [
+     62,
+     62,
+     60
+    ]
+   }
+  },
+  {
+   "slot": 6,
+   "who": "man, 60",
+   "face": "grey beard",
+   "hair": "grey buzz",
+   "gear": "high collar",
+   "skin": [
+    226,
+    184,
+    160
+   ],
+   "hairColor": [
+    134,
+    130,
+    124
+   ],
+   "triangles": 5786,
+   "meshes": {
+    "Foot_Boots": [
+     156,
+     124,
+     86
+    ],
+    "Foot_Sole": [
+     88,
+     70,
+     52
+    ],
+    "Head_BeardGrey": [
+     134,
+     130,
+     124
+    ],
+    "Head_Brow6": [
+     134,
+     130,
+     124
+    ],
+    "Head_Eyes": [
+     206,
+     200,
+     190
+    ],
+    "Head_Gear": [
+     38,
+     38,
+     36
+    ],
+    "Head_HairBuzz": [
+     134,
+     130,
+     124
+    ],
+    "Head_Iris": [
+     92,
+     108,
+     118
+    ],
+    "Head_Line6": [
+     59,
+     43,
+     37
+    ],
+    "Head_Pupil": [
+     14,
+     12,
+     12
+    ],
+    "Head_Shade6": [
+     196,
+     155,
+     134
+    ],
+    "Head_Skin6": [
+     226,
+     184,
+     160
+    ],
+    "LeftHand_Skin": [
+     226,
+     184,
+     160
+    ],
+    "LeftUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LeftUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "LeftUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerArm_JacketLong": [
+     84,
+     88,
+     62
+    ],
+    "LowerLeg_Boots": [
+     156,
+     124,
+     86
+    ],
+    "LowerLeg_Sole": [
+     88,
+     70,
+     52
+    ],
+    "LowerLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "LowerTorso_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "RightHand_Skin": [
+     226,
+     184,
+     160
+    ],
+    "RightUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "RightUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "RightUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "UpperTorso_Card": [
+     214,
+     210,
+     198
+    ],
+    "UpperTorso_CollarHigh": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Fleece": [
+     206,
+     192,
+     162
+    ],
+    "UpperTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "UpperTorso_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Shirt": [
+     62,
+     62,
+     60
+    ]
+   }
+  },
+  {
+   "slot": 7,
+   "who": "man, 49",
+   "face": "moustache",
+   "hair": "patrol cap",
+   "gear": "tool belt",
+   "skin": [
+    122,
+    80,
+    56
+   ],
+   "hairColor": [
+    32,
+    26,
+    24
+   ],
+   "triangles": 5854,
+   "meshes": {
+    "Foot_Boots": [
+     156,
+     124,
+     86
+    ],
+    "Foot_Sole": [
+     88,
+     70,
+     52
+    ],
+    "Head_Brow7": [
+     32,
+     26,
+     24
+    ],
+    "Head_Eyes": [
+     206,
+     200,
+     190
+    ],
+    "Head_Gear": [
+     38,
+     38,
+     36
+    ],
+    "Head_HairLow": [
+     32,
+     26,
+     24
+    ],
+    "Head_Iris": [
+     50,
+     34,
+     26
+    ],
+    "Head_Line7": [
+     40,
+     24,
+     18
+    ],
+    "Head_Moustache": [
+     32,
+     26,
+     24
+    ],
+    "Head_PatrolCap": [
+     142,
+     126,
+     98
+    ],
+    "Head_Pupil": [
+     14,
+     12,
+     12
+    ],
+    "Head_Shade7": [
+     112,
+     70,
+     50
+    ],
+    "Head_Skin7": [
+     122,
+     80,
+     56
+    ],
+    "LeftHand_Skin": [
+     122,
+     80,
+     56
+    ],
+    "LeftUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LeftUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "LeftUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LowerArm_Skin": [
+     122,
+     80,
+     56
+    ],
+    "LowerLeg_Boots": [
+     156,
+     124,
+     86
+    ],
+    "LowerLeg_Sole": [
+     88,
+     70,
+     52
+    ],
+    "LowerLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerTorso_GearTools": [
+     46,
+     42,
+     36
+    ],
+    "LowerTorso_Tools": [
+     150,
+     152,
+     150
+    ],
+    "LowerTorso_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "RightHand_Skin": [
+     122,
+     80,
+     56
+    ],
+    "RightUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "RightUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "RightUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "UpperTorso_Card": [
+     214,
+     210,
+     198
+    ],
+    "UpperTorso_Collar": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "UpperTorso_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Shirt": [
+     62,
+     62,
+     60
+    ]
+   }
+  },
+  {
+   "slot": 8,
+   "who": "man, 41",
+   "face": "clean shaven",
+   "hair": "side part",
+   "gear": "rolled sleeves",
+   "skin": [
+    222,
+    176,
+    148
+   ],
+   "hairColor": [
+    150,
+    118,
+    76
+   ],
+   "triangles": 5452,
+   "meshes": {
+    "Foot_Boots": [
+     156,
+     124,
+     86
+    ],
+    "Foot_Sole": [
+     88,
+     70,
+     52
+    ],
+    "Head_Brow8": [
+     150,
+     118,
+     76
+    ],
+    "Head_Eyes": [
+     206,
+     200,
+     190
+    ],
+    "Head_Gear": [
+     38,
+     38,
+     36
+    ],
+    "Head_HairSide": [
+     150,
+     118,
+     76
+    ],
+    "Head_Iris": [
+     96,
+     112,
+     116
+    ],
+    "Head_Line8": [
+     58,
+     42,
+     35
+    ],
+    "Head_Pupil": [
+     14,
+     12,
+     12
+    ],
+    "Head_Shade8": [
+     193,
+     148,
+     124
+    ],
+    "Head_Skin8": [
+     222,
+     176,
+     148
+    ],
+    "LeftHand_Skin": [
+     222,
+     176,
+     148
+    ],
+    "LeftUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LeftUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "LeftUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "LowerArm_Skin": [
+     222,
+     176,
+     148
+    ],
+    "LowerLeg_Boots": [
+     156,
+     124,
+     86
+    ],
+    "LowerLeg_Sole": [
+     88,
+     70,
+     52
+    ],
+    "LowerLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "LowerTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "LowerTorso_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "RightHand_Skin": [
+     222,
+     176,
+     148
+    ],
+    "RightUpperArm_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "RightUpperArm_Trim": [
+     176,
+     84,
+     48
+    ],
+    "RightUpperLeg_Trousers": [
+     142,
+     126,
+     98
+    ],
+    "UpperTorso_Card": [
+     214,
+     210,
+     198
+    ],
+    "UpperTorso_Collar": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Gear": [
+     38,
+     38,
+     36
+    ],
+    "UpperTorso_Jacket": [
+     84,
+     88,
+     62
+    ],
+    "UpperTorso_Shirt": [
+     62,
+     62,
+     60
+    ]
+   }
+  }
+ ],
+ "pieces": {
+  "Foot_Boots": {
+   "part": "Foot",
+   "triangles": 116,
+   "size": [
+    0.8952,
+    0.2689,
+    1.0983
+   ],
+   "center": [
+    -0.0,
+    0.0281,
+    -0.0838
+   ],
+   "material": "Fabric",
+   "color": [
+    156,
+    124,
+    86
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "Foot_Boots",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "Foot_Sole": {
+   "part": "Foot",
+   "triangles": 96,
+   "size": [
+    0.9139,
+    0.3157,
+    1.1145
+   ],
+   "center": [
+    0.001,
+    0.0094,
+    -0.0839
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    88,
+    70,
+    52
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "Foot_Sole",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "Head_BeardGrey": {
+   "part": "Head",
+   "triangles": 280,
+   "size": [
+    1.247,
+    0.7848,
+    0.5165
+   ],
+   "center": [
+    -0.007,
+    -0.304,
+    -0.4283
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    134,
+    130,
+    124
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "new",
+   "wornBy": [
+    6
+   ]
+  },
+  "Head_BeardShort": {
+   "part": "Head",
+   "triangles": 230,
+   "size": [
+    1.2114,
+    0.7039,
+    0.4844
+   ],
+   "center": [
+    0.0008,
+    -0.2634,
+    -0.4122
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    20,
+    18,
+    18
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "new",
+   "wornBy": [
+    4
+   ]
+  },
+  "Head_Brow1": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.6521,
+    0.0468,
+    0.0324
+   ],
+   "center": [
+    0.0,
+    0.1566,
+    -0.6008
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    52,
+    36,
+    27
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_Brow",
+   "wornBy": [
+    1
+   ]
+  },
+  "Head_Brow2": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.6521,
+    0.0466,
+    0.0308
+   ],
+   "center": [
+    0.0001,
+    0.1577,
+    -0.6008
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    26,
+    21,
+    20
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_Brow",
+   "wornBy": [
+    2
+   ]
+  },
+  "Head_Brow3": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.652,
+    0.0448,
+    0.03
+   ],
+   "center": [
+    0.0,
+    0.1611,
+    -0.6004
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    122,
+    70,
+    38
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_Brow",
+   "wornBy": [
+    3
+   ]
+  },
+  "Head_Brow4": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.6523,
+    0.0516,
+    0.0324
+   ],
+   "center": [
+    0.0,
+    0.1537,
+    -0.6008
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    20,
+    18,
+    18
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_Brow",
+   "wornBy": [
+    4
+   ]
+  },
+  "Head_Brow5": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.6526,
+    0.04,
+    0.0277
+   ],
+   "center": [
+    0.0,
+    0.166,
+    -0.5984
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    47,
+    42,
+    40
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_Brow",
+   "wornBy": [
+    5
+   ]
+  },
+  "Head_Brow6": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.6539,
+    0.0523,
+    0.0363
+   ],
+   "center": [
+    0.0,
+    0.1528,
+    -0.5996
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    134,
+    130,
+    124
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_Brow",
+   "wornBy": [
+    6
+   ]
+  },
+  "Head_Brow7": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.6532,
+    0.0526,
+    0.0339
+   ],
+   "center": [
+    0.0,
+    0.1532,
+    -0.6
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    32,
+    26,
+    24
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_Brow",
+   "wornBy": [
+    7
+   ]
+  },
+  "Head_Brow8": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.652,
+    0.048,
+    0.0324
+   ],
+   "center": [
+    0.0,
+    0.155,
+    -0.6008
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    150,
+    118,
+    76
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_Brow",
+   "wornBy": [
+    8
+   ]
+  },
+  "Head_Eyes": {
+   "part": "Head",
+   "triangles": 24,
+   "size": [
+    0.572,
+    0.063,
+    0.0149
+   ],
+   "center": [
+    0.0,
+    0.0595,
+    -0.5534
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    206,
+    200,
+    190
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "Head_Eyes",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "Head_Gear": {
+   "part": "Head",
+   "triangles": 276,
+   "size": [
+    1.4414,
+    1.0089,
+    0.882
+   ],
+   "center": [
+    -0.002,
+    0.1845,
+    -0.2539
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    38,
+    38,
+    36
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "Head_Gear",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "Head_Glasses": {
+   "part": "Head",
+   "triangles": 178,
+   "size": [
+    1.2457,
+    0.1608,
+    0.5568
+   ],
+   "center": [
+    0.0026,
+    0.051,
+    -0.3978
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    30,
+    28,
+    28
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "new",
+   "wornBy": [
+    5
+   ]
+  },
+  "Head_HairBun": {
+   "part": "Head",
+   "triangles": 480,
+   "size": [
+    1.2371,
+    0.8993,
+    1.5992
+   ],
+   "center": [
+    -0.0004,
+    0.1828,
+    0.1909
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    58,
+    52,
+    50
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    5
+   ]
+  },
+  "Head_HairBuzz": {
+   "part": "Head",
+   "triangles": 230,
+   "size": [
+    1.1796,
+    0.8411,
+    1.1466
+   ],
+   "center": [
+    0.0001,
+    0.182,
+    0.0015
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    134,
+    130,
+    124
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    6
+   ]
+  },
+  "Head_HairCrop": {
+   "part": "Head",
+   "triangles": 420,
+   "size": [
+    1.2355,
+    0.9528,
+    1.2287
+   ],
+   "center": [
+    -0.0014,
+    0.1972,
+    -0.0089
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    52,
+    36,
+    27
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    1
+   ]
+  },
+  "Head_HairCurly": {
+   "part": "Head",
+   "triangles": 640,
+   "size": [
+    1.6086,
+    1.1222,
+    1.5229
+   ],
+   "center": [
+    -0.0077,
+    0.2465,
+    0.0328
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    26,
+    21,
+    20
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    2
+   ]
+  },
+  "Head_HairLong": {
+   "part": "Head",
+   "triangles": 560,
+   "size": [
+    1.2451,
+    1.7516,
+    1.5302
+   ],
+   "center": [
+    -0.0002,
+    -0.237,
+    0.1602
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    122,
+    70,
+    38
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    3
+   ]
+  },
+  "Head_HairLow": {
+   "part": "Head",
+   "triangles": 150,
+   "size": [
+    1.1973,
+    0.6276,
+    0.9385
+   ],
+   "center": [
+    0.0009,
+    0.0162,
+    0.1114
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    20,
+    18,
+    18
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    4,
+    7
+   ]
+  },
+  "Head_HairSide": {
+   "part": "Head",
+   "triangles": 480,
+   "size": [
+    1.3087,
+    1.0448,
+    1.3233
+   ],
+   "center": [
+    0.0223,
+    0.1984,
+    -0.0128
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    150,
+    118,
+    76
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    8
+   ]
+  },
+  "Head_Iris": {
+   "part": "Head",
+   "triangles": 24,
+   "size": [
+    0.46,
+    0.06,
+    0.0118
+   ],
+   "center": [
+    0.0,
+    0.059,
+    -0.5553
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    84,
+    60,
+    42
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "Head_Iris",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "Head_Line1": {
+   "part": "Head",
+   "triangles": 64,
+   "size": [
+    0.5808,
+    0.3406,
+    0.0508
+   ],
+   "center": [
+    0.0,
+    -0.0887,
+    -0.5785
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    54,
+    36,
+    29
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Brow (lash line and mouth)",
+   "wornBy": [
+    1
+   ]
+  },
+  "Head_Line2": {
+   "part": "Head",
+   "triangles": 64,
+   "size": [
+    0.5809,
+    0.3423,
+    0.0501
+   ],
+   "center": [
+    0.0,
+    -0.0878,
+    -0.5789
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    40,
+    24,
+    18
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Brow (lash line and mouth)",
+   "wornBy": [
+    2
+   ]
+  },
+  "Head_Line3": {
+   "part": "Head",
+   "triangles": 64,
+   "size": [
+    0.6158,
+    0.3463,
+    0.0501
+   ],
+   "center": [
+    0.0,
+    -0.0858,
+    -0.5789
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    58,
+    42,
+    35
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Brow (lash line and mouth)",
+   "wornBy": [
+    3
+   ]
+  },
+  "Head_Line4": {
+   "part": "Head",
+   "triangles": 64,
+   "size": [
+    0.5807,
+    0.3388,
+    0.0508
+   ],
+   "center": [
+    0.0,
+    -0.0896,
+    -0.5785
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    35,
+    21,
+    16
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Brow (lash line and mouth)",
+   "wornBy": [
+    4
+   ]
+  },
+  "Head_Line5": {
+   "part": "Head",
+   "triangles": 64,
+   "size": [
+    0.5807,
+    0.3397,
+    0.0508
+   ],
+   "center": [
+    0.0,
+    -0.0891,
+    -0.5785
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    50,
+    33,
+    24
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Brow (lash line and mouth)",
+   "wornBy": [
+    5
+   ]
+  },
+  "Head_Line6": {
+   "part": "Head",
+   "triangles": 64,
+   "size": [
+    0.5806,
+    0.337,
+    0.0516
+   ],
+   "center": [
+    0.0,
+    -0.0905,
+    -0.5781
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    59,
+    43,
+    37
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Brow (lash line and mouth)",
+   "wornBy": [
+    6
+   ]
+  },
+  "Head_Line7": {
+   "part": "Head",
+   "triangles": 64,
+   "size": [
+    0.5807,
+    0.3388,
+    0.0508
+   ],
+   "center": [
+    0.0,
+    -0.0896,
+    -0.5785
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    40,
+    24,
+    18
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Brow (lash line and mouth)",
+   "wornBy": [
+    7
+   ]
+  },
+  "Head_Line8": {
+   "part": "Head",
+   "triangles": 64,
+   "size": [
+    0.5808,
+    0.3415,
+    0.0501
+   ],
+   "center": [
+    0.0,
+    -0.0883,
+    -0.5789
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    58,
+    42,
+    35
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Brow (lash line and mouth)",
+   "wornBy": [
+    8
+   ]
+  },
+  "Head_Lips": {
+   "part": "Head",
+   "triangles": 20,
+   "size": [
+    0.1963,
+    0.05,
+    0.0145
+   ],
+   "center": [
+    0.0,
+    -0.249,
+    -0.5919
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    128,
+    66,
+    53
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    2,
+    3,
+    5
+   ]
+  },
+  "Head_Moustache": {
+   "part": "Head",
+   "triangles": 108,
+   "size": [
+    0.3247,
+    0.1115,
+    0.0896
+   ],
+   "center": [
+    0.0002,
+    -0.2071,
+    -0.6115
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    32,
+    26,
+    24
+   ],
+   "reflectance": 0,
+   "tone": "hair",
+   "replaces": "new",
+   "wornBy": [
+    7
+   ]
+  },
+  "Head_PatrolCap": {
+   "part": "Head",
+   "triangles": 340,
+   "size": [
+    1.2846,
+    0.452,
+    1.5799
+   ],
+   "center": [
+    -0.0003,
+    0.454,
+    -0.167
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    7
+   ]
+  },
+  "Head_Pupil": {
+   "part": "Head",
+   "triangles": 16,
+   "size": [
+    0.421,
+    0.0347,
+    0.0039
+   ],
+   "center": [
+    0.0,
+    0.058,
+    -0.5549
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    14,
+    12,
+    12
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "Head_Pupil",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "Head_Scar": {
+   "part": "Head",
+   "triangles": 20,
+   "size": [
+    0.0888,
+    0.3414,
+    0.0405
+   ],
+   "center": [
+    0.2475,
+    0.0751,
+    -0.586
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    170,
+    129,
+    108
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    2
+   ]
+  },
+  "Head_Shade1": {
+   "part": "Head",
+   "triangles": 108,
+   "size": [
+    0.9615,
+    0.565,
+    0.0465
+   ],
+   "center": [
+    0.0,
+    -0.0315,
+    -0.5654
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    174,
+    126,
+    100
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    1
+   ]
+  },
+  "Head_Shade2": {
+   "part": "Head",
+   "triangles": 80,
+   "size": [
+    0.9615,
+    0.3129,
+    0.0465
+   ],
+   "center": [
+    0.0,
+    -0.1575,
+    -0.5654
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    112,
+    70,
+    50
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    2
+   ]
+  },
+  "Head_Shade3": {
+   "part": "Head",
+   "triangles": 80,
+   "size": [
+    0.9615,
+    0.3129,
+    0.0465
+   ],
+   "center": [
+    0.0,
+    -0.1575,
+    -0.5654
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    193,
+    148,
+    124
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    3
+   ]
+  },
+  "Head_Shade4": {
+   "part": "Head",
+   "triangles": 108,
+   "size": [
+    0.9615,
+    0.565,
+    0.0732
+   ],
+   "center": [
+    0.0,
+    -0.0315,
+    -0.5795
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    88,
+    54,
+    40
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    4
+   ]
+  },
+  "Head_Shade5": {
+   "part": "Head",
+   "triangles": 152,
+   "size": [
+    0.9615,
+    0.607,
+    0.0488
+   ],
+   "center": [
+    0.0,
+    -0.0105,
+    -0.5642
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    156,
+    108,
+    77
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    5
+   ]
+  },
+  "Head_Shade6": {
+   "part": "Head",
+   "triangles": 164,
+   "size": [
+    0.9615,
+    0.649,
+    0.0701
+   ],
+   "center": [
+    0.0,
+    0.0105,
+    -0.5756
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    155,
+    134
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    6
+   ]
+  },
+  "Head_Shade7": {
+   "part": "Head",
+   "triangles": 152,
+   "size": [
+    0.9615,
+    0.607,
+    0.0709
+   ],
+   "center": [
+    0.0,
+    -0.0105,
+    -0.5768
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    112,
+    70,
+    50
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    7
+   ]
+  },
+  "Head_Shade8": {
+   "part": "Head",
+   "triangles": 108,
+   "size": [
+    0.9615,
+    0.565,
+    0.0488
+   ],
+   "center": [
+    0.0,
+    -0.0315,
+    -0.5642
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    193,
+    148,
+    124
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    8
+   ]
+  },
+  "Head_Skin1": {
+   "part": "Head",
+   "triangles": 390,
+   "size": [
+    1.1458,
+    1.3612,
+    1.2184
+   ],
+   "center": [
+    -0.0014,
+    -0.0955,
+    -0.0504
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    198,
+    148,
+    118
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Skin",
+   "wornBy": [
+    1
+   ]
+  },
+  "Head_Skin2": {
+   "part": "Head",
+   "triangles": 390,
+   "size": [
+    1.145,
+    1.3623,
+    1.2169
+   ],
+   "center": [
+    -0.0008,
+    -0.0942,
+    -0.0534
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    122,
+    80,
+    56
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Skin",
+   "wornBy": [
+    2
+   ]
+  },
+  "Head_Skin3": {
+   "part": "Head",
+   "triangles": 390,
+   "size": [
+    1.1396,
+    1.3662,
+    1.2173
+   ],
+   "center": [
+    0.0013,
+    -0.0931,
+    -0.0498
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    222,
+    176,
+    148
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Skin",
+   "wornBy": [
+    3
+   ]
+  },
+  "Head_Skin4": {
+   "part": "Head",
+   "triangles": 390,
+   "size": [
+    1.1408,
+    1.3639,
+    1.2308
+   ],
+   "center": [
+    -0.0004,
+    -0.0937,
+    -0.0577
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    92,
+    60,
+    44
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Skin",
+   "wornBy": [
+    4
+   ]
+  },
+  "Head_Skin5": {
+   "part": "Head",
+   "triangles": 390,
+   "size": [
+    1.1425,
+    1.3633,
+    1.2146
+   ],
+   "center": [
+    0.0006,
+    -0.0947,
+    -0.0507
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    176,
+    126,
+    90
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Skin",
+   "wornBy": [
+    5
+   ]
+  },
+  "Head_Skin6": {
+   "part": "Head",
+   "triangles": 390,
+   "size": [
+    1.1484,
+    1.3606,
+    1.2263
+   ],
+   "center": [
+    -0.0011,
+    -0.0963,
+    -0.0559
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    226,
+    184,
+    160
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Skin",
+   "wornBy": [
+    6
+   ]
+  },
+  "Head_Skin7": {
+   "part": "Head",
+   "triangles": 390,
+   "size": [
+    1.1495,
+    1.3572,
+    1.2235
+   ],
+   "center": [
+    -0.0008,
+    -0.0961,
+    -0.0584
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    122,
+    80,
+    56
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Skin",
+   "wornBy": [
+    7
+   ]
+  },
+  "Head_Skin8": {
+   "part": "Head",
+   "triangles": 390,
+   "size": [
+    1.1407,
+    1.3639,
+    1.221
+   ],
+   "center": [
+    -0.0033,
+    -0.0926,
+    -0.0515
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    222,
+    176,
+    148
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "Head_Skin",
+   "wornBy": [
+    8
+   ]
+  },
+  "Head_Stubble": {
+   "part": "Head",
+   "triangles": 188,
+   "size": [
+    1.1947,
+    0.7034,
+    0.4422
+   ],
+   "center": [
+    0.0,
+    -0.2643,
+    -0.3915
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    154,
+    114,
+    91
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "new",
+   "wornBy": [
+    1
+   ]
+  },
+  "Head_WatchCap": {
+   "part": "Head",
+   "triangles": 360,
+   "size": [
+    1.3252,
+    0.6483,
+    1.2929
+   ],
+   "center": [
+    -0.0009,
+    0.4065,
+    -0.0007
+   ],
+   "material": "Fabric",
+   "color": [
+    150,
+    98,
+    40
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "Head_HairShort/HairLong/HairCurly",
+   "wornBy": [
+    4
+   ]
+  },
+  "LeftHand_Skin": {
+   "part": "LeftHand",
+   "triangles": 56,
+   "size": [
+    0.8367,
+    0.2889,
+    0.8332
+   ],
+   "center": [
+    -0.0004,
+    0.0003,
+    0.0027
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    198,
+    148,
+    118
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "LeftHand_Skin",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "LeftLowerArm_Screen": {
+   "part": "LeftLowerArm",
+   "triangles": 12,
+   "size": [
+    0.0084,
+    0.521,
+    0.4076
+   ],
+   "center": [
+    -0.5599,
+    -0.0599,
+    -0.0001
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    74,
+    122,
+    132
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "new",
+   "wornBy": [
+    4
+   ]
+  },
+  "LeftLowerArm_Tablet": {
+   "part": "LeftLowerArm",
+   "triangles": 170,
+   "size": [
+    1.0514,
+    0.6126,
+    0.9983
+   ],
+   "center": [
+    -0.0249,
+    -0.0599,
+    0.0034
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    34,
+    36,
+    38
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "new",
+   "wornBy": [
+    4
+   ]
+  },
+  "LeftUpperArm_Jacket": {
+   "part": "LeftUpperArm",
+   "triangles": 200,
+   "size": [
+    0.954,
+    1.3292,
+    0.9487
+   ],
+   "center": [
+    -0.0016,
+    -0.1155,
+    0.0054
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LeftUpperArm_Jacket",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "LeftUpperArm_Trim": {
+   "part": "LeftUpperArm",
+   "triangles": 48,
+   "size": [
+    0.9846,
+    0.1719,
+    0.9942
+   ],
+   "center": [
+    -0.004,
+    0.0451,
+    0.0018
+   ],
+   "material": "Fabric",
+   "color": [
+    176,
+    84,
+    48
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LeftUpperArm_Trim",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "LeftUpperLeg_Trousers": {
+   "part": "LeftUpperLeg",
+   "triangles": 236,
+   "size": [
+    1.034,
+    1.6457,
+    0.9552
+   ],
+   "center": [
+    -0.042,
+    -0.0186,
+    0.0008
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LeftUpperLeg_Trousers",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "LowerArm_Jacket": {
+   "part": "LowerArm",
+   "triangles": 190,
+   "size": [
+    0.9812,
+    0.9133,
+    0.9913
+   ],
+   "center": [
+    -0.0034,
+    0.2521,
+    0.0113
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LowerArm_Jacket",
+   "wornBy": [
+    3,
+    7,
+    8
+   ]
+  },
+  "LowerArm_JacketLong": {
+   "part": "LowerArm",
+   "triangles": 200,
+   "size": [
+    0.9572,
+    1.2005,
+    0.9654
+   ],
+   "center": [
+    -0.0007,
+    0.1011,
+    0.0015
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LowerArm_Jacket and LowerArm_Skin",
+   "wornBy": [
+    1,
+    2,
+    4,
+    5,
+    6
+   ]
+  },
+  "LowerArm_Skin": {
+   "part": "LowerArm",
+   "triangles": 36,
+   "size": [
+    0.7901,
+    0.5413,
+    0.7955
+   ],
+   "center": [
+    0.0029,
+    -0.2799,
+    -0.0
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    222,
+    176,
+    148
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "LowerArm_Skin",
+   "wornBy": [
+    3,
+    7,
+    8
+   ]
+  },
+  "LowerLeg_Boots": {
+   "part": "LowerLeg",
+   "triangles": 76,
+   "size": [
+    0.8317,
+    0.3746,
+    0.8465
+   ],
+   "center": [
+    0.0016,
+    -0.4315,
+    -0.0076
+   ],
+   "material": "Fabric",
+   "color": [
+    156,
+    124,
+    86
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LowerLeg_Boots",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "LowerLeg_Pads": {
+   "part": "LowerLeg",
+   "triangles": 180,
+   "size": [
+    1.0172,
+    0.5339,
+    1.0932
+   ],
+   "center": [
+    0.0006,
+    0.2483,
+    -0.0364
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    34,
+    34,
+    34
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "new",
+   "wornBy": [
+    3
+   ]
+  },
+  "LowerLeg_Sole": {
+   "part": "LowerLeg",
+   "triangles": 60,
+   "size": [
+    0.3543,
+    0.2068,
+    0.0434
+   ],
+   "center": [
+    -0.0015,
+    -0.4475,
+    -0.4204
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    88,
+    70,
+    52
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LowerLeg_Sole",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "LowerLeg_Trousers": {
+   "part": "LowerLeg",
+   "triangles": 206,
+   "size": [
+    0.9766,
+    1.1686,
+    1.0018
+   ],
+   "center": [
+    -0.0059,
+    0.2431,
+    -0.0006
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LowerLeg_Trousers",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "LowerTorso_Gear": {
+   "part": "LowerTorso",
+   "triangles": 330,
+   "size": [
+    1.9133,
+    0.5525,
+    1.1833
+   ],
+   "center": [
+    0.0016,
+    0.0666,
+    -0.0001
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    38,
+    38,
+    36
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LowerTorso_Gear",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8
+   ]
+  },
+  "LowerTorso_GearTools": {
+   "part": "LowerTorso",
+   "triangles": 400,
+   "size": [
+    1.9454,
+    0.344,
+    1.3434
+   ],
+   "center": [
+    0.001,
+    -0.0449,
+    0.023
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    46,
+    42,
+    36
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LowerTorso_Gear",
+   "wornBy": [
+    7
+   ]
+  },
+  "LowerTorso_Tools": {
+   "part": "LowerTorso",
+   "triangles": 170,
+   "size": [
+    0.4956,
+    0.6473,
+    0.0856
+   ],
+   "center": [
+    0.583,
+    -0.1303,
+    0.5435
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    150,
+    152,
+    150
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "new",
+   "wornBy": [
+    7
+   ]
+  },
+  "LowerTorso_Trousers": {
+   "part": "LowerTorso",
+   "triangles": 190,
+   "size": [
+    1.8639,
+    0.4408,
+    1.0061
+   ],
+   "center": [
+    -0.0103,
+    -0.0278,
+    0.0004
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "LowerTorso_Trousers",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "RightHand_Skin": {
+   "part": "RightHand",
+   "triangles": 56,
+   "size": [
+    0.8367,
+    0.2889,
+    0.8332
+   ],
+   "center": [
+    0.0004,
+    0.0003,
+    0.0027
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    198,
+    148,
+    118
+   ],
+   "reflectance": 0,
+   "tone": "skin",
+   "replaces": "RightHand_Skin",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "RightUpperArm_Jacket": {
+   "part": "RightUpperArm",
+   "triangles": 200,
+   "size": [
+    0.954,
+    1.3292,
+    0.9487
+   ],
+   "center": [
+    0.0016,
+    -0.1155,
+    0.0054
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "RightUpperArm_Jacket",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "RightUpperArm_Trim": {
+   "part": "RightUpperArm",
+   "triangles": 48,
+   "size": [
+    0.9846,
+    0.1719,
+    0.9942
+   ],
+   "center": [
+    0.004,
+    0.0451,
+    0.0018
+   ],
+   "material": "Fabric",
+   "color": [
+    176,
+    84,
+    48
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "RightUpperArm_Trim",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "RightUpperLeg_Trousers": {
+   "part": "RightUpperLeg",
+   "triangles": 236,
+   "size": [
+    1.034,
+    1.6457,
+    0.9552
+   ],
+   "center": [
+    0.042,
+    -0.0186,
+    0.0008
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "RightUpperLeg_Trousers",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "UpperTorso_Card": {
+   "part": "UpperTorso",
+   "triangles": 12,
+   "size": [
+    0.1841,
+    0.2601,
+    0.0182
+   ],
+   "center": [
+    -0.7003,
+    0.02,
+    -0.5132
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    214,
+    210,
+    198
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "UpperTorso_Card",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "UpperTorso_Collar": {
+   "part": "UpperTorso",
+   "triangles": 150,
+   "size": [
+    0.9661,
+    0.3151,
+    0.9692
+   ],
+   "center": [
+    -0.0035,
+    0.7857,
+    0.0015
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "collar of UpperTorso_Jacket",
+   "wornBy": [
+    1,
+    3,
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  "UpperTorso_CollarHigh": {
+   "part": "UpperTorso",
+   "triangles": 220,
+   "size": [
+    1.3329,
+    0.4724,
+    1.297
+   ],
+   "center": [
+    0.0008,
+    0.8588,
+    0.0124
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "collar of UpperTorso_Jacket",
+   "wornBy": [
+    6
+   ]
+  },
+  "UpperTorso_Fleece": {
+   "part": "UpperTorso",
+   "triangles": 230,
+   "size": [
+    1.3975,
+    0.3323,
+    1.3606
+   ],
+   "center": [
+    0.0005,
+    1.0063,
+    0.0156
+   ],
+   "material": "Fabric",
+   "color": [
+    206,
+    192,
+    162
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "new",
+   "wornBy": [
+    6
+   ]
+  },
+  "UpperTorso_Gear": {
+   "part": "UpperTorso",
+   "triangles": 20,
+   "size": [
+    0.0886,
+    0.1142,
+    0.0316
+   ],
+   "center": [
+    -0.7057,
+    0.159,
+    -0.5157
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    38,
+    38,
+    36
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "UpperTorso_Gear",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "UpperTorso_Jacket": {
+   "part": "UpperTorso",
+   "triangles": 600,
+   "size": [
+    1.9968,
+    1.6983,
+    1.0016
+   ],
+   "center": [
+    0.0055,
+    -0.0317,
+    -0.0211
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "UpperTorso_Jacket",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "UpperTorso_Rig": {
+   "part": "UpperTorso",
+   "triangles": 440,
+   "size": [
+    2.0285,
+    1.3335,
+    1.3354
+   ],
+   "center": [
+    0.0005,
+    0.1907,
+    0.007
+   ],
+   "material": "Fabric",
+   "color": [
+    58,
+    54,
+    46
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "new",
+   "wornBy": [
+    1
+   ]
+  },
+  "UpperTorso_Satchel": {
+   "part": "UpperTorso",
+   "triangles": 340,
+   "size": [
+    1.5689,
+    1.6653,
+    1.2675
+   ],
+   "center": [
+    -0.1031,
+    0.0084,
+    0.1188
+   ],
+   "material": "Fabric",
+   "color": [
+    118,
+    84,
+    52
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "new",
+   "wornBy": [
+    5
+   ]
+  },
+  "UpperTorso_Scarf": {
+   "part": "UpperTorso",
+   "triangles": 420,
+   "size": [
+    1.1807,
+    0.96,
+    1.1857
+   ],
+   "center": [
+    -0.0018,
+    0.5489,
+    0.0143
+   ],
+   "material": "Fabric",
+   "color": [
+    140,
+    58,
+    44
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "collar of UpperTorso_Jacket",
+   "wornBy": [
+    2
+   ]
+  },
+  "UpperTorso_Shirt": {
+   "part": "UpperTorso",
+   "triangles": 96,
+   "size": [
+    0.8827,
+    1.7517,
+    0.7834
+   ],
+   "center": [
+    0.0025,
+    -0.0592,
+    -0.0496
+   ],
+   "material": "Fabric",
+   "color": [
+    62,
+    62,
+    60
+   ],
+   "reflectance": 0,
+   "tone": "own",
+   "replaces": "UpperTorso_Shirt",
+   "wornBy": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  }
+ }
+}

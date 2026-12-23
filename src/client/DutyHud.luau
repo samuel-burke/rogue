@@ -1,0 +1,513 @@
+--!strict
+-- This player's duty (server/Duty.luau): one very small chip that says what and
+-- where, and the building's own hints at the way. There is no trail. The lamps
+-- by the right doorway swell twice with a clank from that side, once when the
+-- duty is new and once at each doorway after that. Somebody who has stood
+-- still or gone the wrong way for a while gets that again, and a few faint marks
+-- on the floor for a second. Then nothing.
+--
+-- Also the voice of command: a line of text, warm where EON's are red.
+--
+-- DutyHud.size(mark) is for the alarms' floating markers (HazardHud.luau and
+-- CrisisHud.luau): 1 for this player's own, less for somebody else's.
+
+local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Kit = require(script.Parent.ScreenKit)
+local Places = require(ReplicatedStorage.Shared.Places)
+local Regions = require(script.Parent.PackRegions)
+
+type Duty = {
+	kind: string,
+	title: string,
+	place: string,
+	mark: string,
+	x: number,
+	y: number,
+	z: number,
+	near: number,
+	urgency: number,
+}
+type Lamp = { part: BasePart, light: PointLight }
+
+local TICK = 0.25
+local TALL = 24
+local LOST_SECONDS = 8
+local REST_SECONDS = 20 -- between two hints
+local MOST_HINTS = 3 -- for one duty
+local CLOSER = 4 -- studs that count as getting somewhere
+local MARKS = 5
+local LINE_SECONDS = 4.5
+local QUIETER = 0.75
+
+local JOB = Color3.fromRGB(130, 225, 150)
+local WARM = Color3.fromRGB(255, 226, 178)
+local OFF = Color3.fromRGB(16, 16, 17)
+-- As in HazardHud.luau.
+local HAZARDS: { [string]: Color3 } = {
+	Fire = Color3.fromRGB(255, 120, 40),
+	Drones = Color3.fromRGB(255, 70, 60),
+	Siege = Color3.fromRGB(215, 222, 230),
+	Flood = Color3.fromRGB(70, 205, 215),
+	Cell = Color3.fromRGB(255, 190, 70),
+}
+
+-- Two small lamps on each side of a doorway: where, and which way they look.
+type Spots = { toward: Vector3, at: { Vector3 } }
+local LAMPS: { [Places.Gate]: { hall: Spots, far: Spots } } = {
+	Garage = {
+		hall = { toward = -Vector3.zAxis, at = { Vector3.new(-6.75, 8.4, 32.2), Vector3.new(6.75, 8.4, 32.2) } },
+		far = { toward = Vector3.zAxis, at = { Vector3.new(-6.8, 5.6, 34.6), Vector3.new(6.8, 5.6, 34.6) } },
+	},
+	Water = {
+		hall = { toward = -Vector3.xAxis, at = { Vector3.new(41, 7.4, 1.4), Vector3.new(41, 7.4, 8.1) } },
+		far = { toward = Vector3.xAxis, at = { Vector3.new(43, 7.4, 1.4), Vector3.new(43, 7.4, 8.1) } },
+	},
+	Server = {
+		hall = { toward = -Vector3.xAxis, at = { Vector3.new(40.6, 8.2, -19.6), Vector3.new(40.6, 8.2, -8.4) } },
+		far = { toward = Vector3.xAxis, at = { Vector3.new(42.65, 7.5, -18.8), Vector3.new(42.65, 7.5, -9.2) } },
+	},
+	-- Set in the floor at the foot of the ladder, and at its top.
+	Ladder = {
+		hall = { toward = Vector3.yAxis, at = { Vector3.new(37.4, 0.08, 18), Vector3.new(37.4, 0.08, 22.4) } },
+		far = { toward = Vector3.yAxis, at = { Vector3.new(30.8, 27.08, 17.4), Vector3.new(30.8, 27.08, 22.6) } },
+	},
+}
+
+local player = Players.LocalPlayer
+local current: Duty? = nil
+
+local DutyHud = {}
+
+function DutyHud.size(mark: string): number
+	local duty = current
+	return if duty and duty.mark ~= mark then QUIETER else 1
+end
+
+local function corner(target: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = target
+end
+
+local function layer(name: string, order: number): ScreenGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	gui.DisplayOrder = order
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Enabled = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return gui
+end
+
+local function colorOf(duty: Duty): Color3
+	if duty.kind == "Hazard" then
+		return HAZARDS[duty.mark] or Kit.AMBER
+	elseif duty.kind == "Alarm" then
+		return if duty.urgency >= 3 then Kit.RED else Kit.AMBER
+	elseif duty.kind == "Mission" then
+		return Kit.CYAN
+	end
+	return JOB
+end
+
+local function rootPart(): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and not humanoid.SeatPart and root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function isBusy(): boolean
+	return player:GetAttribute("InPanel") == true or player:GetAttribute("InScene") == true
+end
+
+local function isOn(name: string): boolean
+	local gui = player:WaitForChild("PlayerGui"):FindFirstChild(name)
+	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
+end
+
+local function plain(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = Enum.Material.Neon
+	p.Parent = parent
+	return p
+end
+
+-- THE BUILDING ---------------------------------------------------------------------
+
+local folder: Folder
+local lamps: { [string]: { Lamp } } = {}
+local marks: { Part } = {}
+local clank: AudioPlayer? = nil
+local clankSpot: Attachment
+
+local function buildCues()
+	folder = Instance.new("Folder")
+	folder.Name = "DutyCues"
+	for gate, sides in LAMPS do
+		for side, spots in { hall = sides.hall, far = sides.far } do
+			local pair: { Lamp } = {}
+			for _, at in spots.at do
+				local up = if spots.toward.Y > 0.9 then Vector3.xAxis else Vector3.yAxis
+				-- Black glass until it is wanted.
+				local p = plain(folder, "WayLamp", Vector3.new(0.34, 0.8, 0.14), CFrame.lookAlong(at, spots.toward, up), OFF)
+				local light = Instance.new("PointLight")
+				light.Range = 11
+				light.Brightness = 0
+				light.Shadows = false
+				light.Parent = p
+				table.insert(pair, { part = p, light = light })
+			end
+			lamps[gate .. side] = pair
+		end
+	end
+	for index = 1, MARKS do
+		local p = plain(folder, "WayMark", Vector3.new(0.05, 0.8, 0.8), CFrame.new(0, -20, 0), Kit.WHITE)
+		p.Shape = Enum.PartType.Cylinder
+		p.Transparency = 1
+		marks[index] = p
+	end
+	folder.Parent = Workspace
+
+	clankSpot = Instance.new("Attachment")
+	clankSpot.Name = "WayClank"
+	clankSpot.Parent = Workspace.Terrain
+	if Regions.asset == "" then
+		return
+	end
+	local emitter = Instance.new("AudioEmitter")
+	emitter.AudioInteractionGroup = "Rogue"
+	emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
+	emitter.DistanceAttenuationBounds = NumberRange.new(14, 120)
+	emitter.Parent = clankSpot
+	local sounds = Instance.new("AudioPlayer")
+	sounds.Name = "WayClank"
+	sounds.Volume = 0.5
+	sounds.PlaybackSpeed = 0.85
+	sounds.PlaybackRegion = Regions.sounds.Breaker
+	sounds.Asset = Regions.asset
+	sounds.Parent = SoundService
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = sounds
+	wire.TargetInstance = emitter
+	wire.Parent = emitter
+	clank = sounds
+end
+
+local function sound(at: Vector3)
+	local p = clank
+	if p and p.IsReady then
+		clankSpot.WorldPosition = at
+		p:Stop()
+		p.TimePosition = Regions.sounds.Breaker.Min
+		p:Play()
+	end
+end
+
+-- The lamps by a doorway swell twice, or once and slower with reduced motion.
+local function swell(step: Places.Step, color: Color3)
+	local pair = lamps[step.gate .. (if step.isLeaving then "hall" else "far")]
+	if not pair then
+		return
+	end
+	local isReduced = GuiService.ReducedMotionEnabled
+	local info = TweenInfo.new(if isReduced then 1.1 else 0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, if isReduced then 0 else 1, true)
+	for _, lamp in pair do
+		lamp.part.Color = OFF
+		lamp.light.Brightness = 0
+		lamp.light.Color = color
+		TweenService:Create(lamp.part, info, { Color = color }):Play()
+		TweenService:Create(lamp.light, info, { Brightness = 1.6 }):Play()
+	end
+	sound(step.near + Vector3.new(0, 4, 0))
+end
+
+-- A few marks on the floor ahead, faint, for a second. Never past a wall.
+local function shimmer(root: BasePart, goal: Vector3, color: Color3)
+	local way = (goal - root.Position) * Vector3.new(1, 0, 1)
+	if way.Magnitude < 6 then
+		return
+	end
+	local ignore: { Instance } = { folder }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignore, other.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	local hit = Workspace:Raycast(root.Position, way, params)
+	local reach = (if hit then hit.Distance else way.Magnitude) - 2
+	local isReduced = GuiService.ReducedMotionEnabled
+	for index, mark in marks do
+		local along = 1 + index * 3.5
+		if along > reach then
+			break
+		end
+		local floor = Workspace:Raycast(root.Position + way.Unit * along, Vector3.new(0, -8, 0), params)
+		if floor then
+			mark.CFrame = CFrame.new(floor.Position + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			mark.Color = color
+			mark.Transparency = 1
+			local info = TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, true, if isReduced then 0 else index * 0.07)
+			TweenService:Create(mark, info, { Transparency = 0.72 }):Play()
+		end
+	end
+end
+
+-- THE VOICE OF COMMAND ---------------------------------------------------------------
+
+local function startVoice(round: Instance)
+	local remote = round:WaitForChild("CommandVoice") :: RemoteEvent
+	local gui = layer("CommandVoice", 41)
+	-- The message line's own place (StoryScreens.luau). They take turns.
+	local line = Kit.centered(gui, 0, 0, 340, 50, 19, WARM)
+	line.AnchorPoint = Vector2.new(0.5, 0)
+	line.Position = UDim2.new(0.5, 0, 0, 78)
+	line.Size = UDim2.new(0.86, 0, 0, 50)
+	line.FontFace = Kit.MEDIUM
+	line.TextYAlignment = Enum.TextYAlignment.Top
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(340, 50)
+	limit.Parent = line
+	local edge = Instance.new("UIStroke")
+	edge.Color = Kit.INK
+	edge.Thickness = 1.5
+	edge.Parent = line
+	local version = 0
+	remote.OnClientEvent:Connect(function(text: unknown)
+		if type(text) ~= "string" then
+			return
+		end
+		version += 1
+		local mine = version
+		local giveUp = os.clock() + 6
+		while isBusy() or isOn("StoryMessage") do
+			task.wait(0.25)
+			-- By now the moment has passed.
+			if mine ~= version or os.clock() > giveUp then
+				return
+			end
+		end
+		line.Text = `“{text}”`
+		line.TextTransparency = 1
+		edge.Transparency = 1
+		gui.Enabled = true
+		TweenService:Create(line, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
+		TweenService:Create(edge, TweenInfo.new(0.4), { Transparency = 0.35 }):Play()
+		task.wait(LINE_SECONDS)
+		if mine ~= version then
+			return
+		end
+		TweenService:Create(line, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+		TweenService:Create(edge, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+		task.wait(0.65)
+		if mine == version then
+			gui.Enabled = false
+		end
+	end)
+end
+
+-- THE CHIP -----------------------------------------------------------------------------
+
+local started = false
+function DutyHud.start(round: Instance)
+	if started then
+		return
+	end
+	started = true
+	buildCues()
+	task.spawn(startVoice, round)
+
+	local gui = layer("DutyHud", 6)
+	local chip = Kit.frame(gui, 0, 6, 100, TALL, Kit.INK, 0.3)
+	corner(chip, 5)
+	-- A square for an alarm, a dot for a hazard, a diamond for a job outside,
+	-- a ring for the mission.
+	local icon = Kit.frame(chip, 8, 7, 10, 10, Kit.WHITE)
+	local round_ = Instance.new("UICorner")
+	round_.Parent = icon
+	local ring = Kit.stroke(icon, Kit.WHITE, 0, 2)
+	local label = Kit.text(chip, 26, 0, 200, TALL, 14, Kit.WHITE)
+	label.TextWrapped = false
+
+	-- The order the player is under, and how they are getting on with it.
+	local goal = Vector3.zero
+	local lastKey = ""
+	local lastZone = ""
+	local closest = math.huge
+	local movedAt = 0
+	local hintAt = 0
+	local hints = 0
+
+	local function dress(duty: Duty)
+		local color = colorOf(duty)
+		local isRing = duty.kind == "Mission"
+		icon.BackgroundColor3 = color
+		icon.BackgroundTransparency = if isRing then 1 else 0
+		icon.Rotation = if duty.kind == "Job" or duty.kind == "Fetch" then 45 else 0
+		round_.CornerRadius = UDim.new(0, if isRing or duty.kind == "Hazard" then 5 else 1)
+		ring.Color = color
+		ring.Enabled = isRing
+	end
+
+	-- On the row of the phase bar: to its right on a phone, to its left on
+	-- anything bigger, where the alarm list has the right. With no room there it
+	-- goes under the bar, and gives way to messages.
+	local function put(wide: number): boolean
+		chip.Size = UDim2.fromOffset(wide, TALL)
+		local all = gui.AbsoluteSize.X
+		local phase = player:WaitForChild("PlayerGui"):FindFirstChild("PhaseHud")
+		local bar = if phase and phase:IsA("ScreenGui") and phase.Enabled then phase:FindFirstChildOfClass("Frame") else nil
+		if not bar then
+			chip.Position = UDim2.fromOffset((all - wide) / 2, 6)
+			return true
+		end
+		local left = bar.AbsolutePosition.X - gui.AbsolutePosition.X
+		local right = left + bar.AbsoluteSize.X
+		local camera = Workspace.CurrentCamera
+		local isSmall = camera ~= nil and camera.ViewportSize.Y < 500
+		if isSmall and all - right >= wide + 12 then
+			chip.Position = UDim2.fromOffset(right + 8, 6)
+			return true
+		elseif not isSmall and left >= wide + 120 then
+			chip.Position = UDim2.fromOffset(left - 8 - wide, 6)
+			return true
+		end
+		chip.Position = UDim2.fromOffset((all - wide) / 2, bar.AbsolutePosition.Y - gui.AbsolutePosition.Y + bar.AbsoluteSize.Y + 6)
+		return not isOn("StoryMessage") and not isOn("CommandVoice")
+	end
+
+	-- `isLost` adds the marks on the floor.
+	local function hint(root: BasePart, duty: Duty, isLost: boolean)
+		local color = colorOf(duty)
+		local step = Places.route(root.Position, goal)[1]
+		if step then
+			swell(step, color)
+		elseif duty.kind ~= "Alarm" and duty.kind ~= "Hazard" then
+			-- An alarm makes its own noise.
+			sound(goal)
+		end
+		if isLost then
+			shimmer(root, if step then step.near else goal, color)
+		end
+		hintAt = os.clock()
+	end
+
+	local function read()
+		local text = player:GetAttribute("Duty")
+		local duty: Duty? = nil
+		if type(text) == "string" and text ~= "" then
+			local ok, result = pcall(function()
+				return HttpService:JSONDecode(text)
+			end)
+			if ok and type(result) == "table" then
+				duty = result :: any
+			end
+		end
+		current = duty
+		if not duty then
+			lastKey = ""
+			return
+		end
+		goal = Vector3.new(duty.x, duty.y, duty.z)
+		dress(duty)
+		-- The same job with its place moved a little is not a new one.
+		local key = `{duty.kind}{duty.title}{duty.place}`
+		if key ~= lastKey then
+			lastKey = key
+			lastZone = ""
+			closest = math.huge
+			movedAt = os.clock()
+			hintAt = 0
+			hints = 0
+			if not GuiService.ReducedMotionEnabled then
+				chip.BackgroundTransparency = 1
+				label.TextTransparency = 1
+				TweenService:Create(chip, TweenInfo.new(0.35), { BackgroundTransparency = 0.3 }):Play()
+				TweenService:Create(label, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
+			end
+		end
+	end
+	player:GetAttributeChangedSignal("Duty"):Connect(read)
+	read()
+
+	local function update()
+		local duty = current
+		if not duty or isBusy() or round:GetAttribute("State") == "Result" then
+			gui.Enabled = false
+			-- Time spent with the hands full is not time lost.
+			movedAt = os.clock()
+			return
+		end
+		local character = player.Character
+		local body = character and character:FindFirstChild("HumanoidRootPart")
+		local from = if body and body:IsA("BasePart") then body.Position else goal
+		local away = Places.distance(from, goal)
+		-- Something wide, like the plant, is reached from any height.
+		local flat = ((goal - from) * Vector3.new(1, 0, 1)).Magnitude
+		local isThere = if duty.near >= 25 then flat <= duty.near else away <= duty.near
+		-- Inside the hall a name is enough.
+		label.Text = if duty.place ~= "HALL" and not isThere then `{duty.title}  {math.round(away / 5) * 5}` else duty.title
+		gui.Enabled = put(26 + math.ceil(label.TextBounds.X) + 9)
+
+		local root = rootPart()
+		local clock = os.clock()
+		if not root or isThere or player:GetAttribute("InCar") then
+			movedAt = clock
+			closest = away
+			return
+		end
+		-- Closer than ever is on the way. Anything else is not.
+		if away < closest - CLOSER then
+			closest = away
+			movedAt = clock
+		end
+		local zone = Places.zone(from)
+		if zone ~= lastZone then
+			lastZone = zone
+			closest = away
+			movedAt = clock
+			-- Not for somebody going back and forth in a doorway.
+			if clock - hintAt > 4 then
+				hint(root, duty, false)
+			end
+		elseif clock - movedAt > LOST_SECONDS and hints < MOST_HINTS and clock - hintAt > REST_SECONDS then
+			hints += 1
+			movedAt = clock
+			closest = away
+			hint(root, duty, true)
+		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			update()
+		end
+	end)
+end
+
+return DutyHud

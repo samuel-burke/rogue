@@ -68,6 +68,7 @@ local FOR_STATE: { [string]: string } = {
 	Plant = "Rise2",
 	Trap = "Think",
 	Finale = "Climax",
+	Launch = "Climax",
 	Satellite = "Climax",
 }
 local LEVEL: { [string]: number } = { Calm = 0.055, Think = 0.075, Rise1 = 0.085, Rise2 = 0.1, Rise3 = 0.115, Rise4 = 0.13, Climax = 0.13 }

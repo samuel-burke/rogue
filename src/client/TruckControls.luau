@@ -1,0 +1,624 @@
+--!strict
+-- Driving the army truck (server/Truck.luau), and what everyone sees and hears
+-- of it: doors, wheels, dust and engine. The driver's client runs the physics
+-- (shared/TruckRide.luau). Anyone else aboard only gets the "Get out" control.
+
+local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Regions = require(script.Parent.PackRegions)
+local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
+
+local SEATS = 8 -- the driver is seat 1, then the cab, then the benches
+local GO, BACK, BRAKE = 1, 2, 4
+local BOARD_SPEED = 6
+
+local CAMERA_DISTANCE = 27 -- it is a long truck
+local CAMERA_AFTER = 1.2 -- View.luau has settled on the car's distance by then
+
+local DOORS = { "DoorL", "DoorR", "Tailgate" }
+local DOOR_SECONDS = 0.45
+local WHEELS = { "WheelFL", "WheelFR", "WheelML", "WheelMR", "WheelRL", "WheelRR" }
+local MAX_STEER = math.rad(28)
+local MAX_SPIN = 0.24 -- radians a frame; more and the tread seems to turn back
+local SEE_FAR = 350
+
+local ENGINE_VOLUME = 0.55
+local HUM_VOLUME = 0.3
+local LOAD_AFTER = 13 -- WorldSounds.luau has asked for its files by then
+local LOAD_AGAIN = 10
+local GROUP = "Rogue" -- the listener on the camera is made by Sounds
+
+local PANEL = Color3.fromRGB(12, 14, 18)
+local TEXT = Color3.fromRGB(215, 235, 255)
+
+local HELP = { keyboard = "WASD drive", gamepad = "RT/LT drive" }
+local HELP_SECONDS = 10
+
+local player = Players.LocalPlayer
+
+local TruckControls = {}
+
+---------------------------------------------------------------- controls
+
+type Gui = {
+	screen: ScreenGui,
+	help: TextLabel,
+	touch: Frame,
+	exit: TextButton,
+	buttons: { [string]: TextButton },
+}
+
+local function makeButton(parent: Instance, text: string, position: UDim2, size: UDim2): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = text
+	button.Text = text
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Position = position
+	button.Size = size
+	button.BackgroundColor3 = PANEL
+	button.BackgroundTransparency = 0.35
+	button.TextColor3 = TEXT
+	button.TextSize = 14
+	button.Font = Enum.Font.GothamBold
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = button
+	button.Parent = parent
+	return button
+end
+
+-- The same places as the car's (CarControls.luau).
+local function makeGui(): Gui
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "TruckGui"
+	screen.ResetOnSpawn = false
+	screen.Enabled = false
+
+	local help = Instance.new("TextLabel")
+	help.AnchorPoint = Vector2.new(0.5, 1)
+	help.Position = UDim2.new(0.5, 0, 1, -58)
+	help.Size = UDim2.fromOffset(140, 26)
+	help.BackgroundColor3 = PANEL
+	help.BackgroundTransparency = 0.4
+	help.TextColor3 = TEXT
+	help.TextSize = 14
+	help.Font = Enum.Font.Gotham
+	help.Parent = screen
+
+	local touch = Instance.new("Frame")
+	touch.BackgroundTransparency = 1
+	touch.Size = UDim2.fromScale(1, 1)
+	touch.Parent = screen
+
+	local square = UDim2.fromOffset(62, 62)
+	local buttons: { [string]: TextButton } = {
+		Left = makeButton(touch, "<", UDim2.new(0, 50, 1, -55), square),
+		Right = makeButton(touch, ">", UDim2.new(0, 122, 1, -55), square),
+		Gas = makeButton(touch, "Go", UDim2.new(1, -50, 1, -55), square),
+		Brake = makeButton(touch, "Brake", UDim2.new(1, -122, 1, -55), square),
+	}
+	local exit = makeButton(screen, "GET OUT", UDim2.new(0.5, 0, 1, -30), UDim2.fromOffset(110, 44))
+	buttons.Exit = exit
+
+	screen.Parent = player:WaitForChild("PlayerGui")
+	return { screen = screen, help = help, touch = touch, exit = exit, buttons = buttons }
+end
+
+local function makeContext(name: string): InputContext
+	local context = Instance.new("InputContext")
+	context.Name = name
+	context.Priority = 2000
+	context.Sink = true
+	context.Enabled = false
+	context.Parent = ReplicatedStorage
+	return context
+end
+
+local function makeAction(context: InputContext, gui: Gui, name: string, keys: { Enum.KeyCode }): InputAction
+	local action = Instance.new("InputAction")
+	action.Name = name
+	action.Type = Enum.InputActionType.Bool
+	for _, key in keys do
+		local binding = Instance.new("InputBinding")
+		binding.KeyCode = key
+		binding.Parent = action
+	end
+	local touch = Instance.new("InputBinding")
+	touch.UIButton = gui.buttons[name]
+	touch.Parent = action
+	action.Parent = context
+	return action
+end
+
+local function makeStick(context: InputContext): InputAction
+	local stick = Instance.new("InputAction")
+	stick.Name = "Stick"
+	stick.Type = Enum.InputActionType.Direction2D
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = Enum.KeyCode.Thumbstick1
+	binding.Parent = stick
+	stick.Parent = context
+	return stick
+end
+
+---------------------------------------------------------------- the engine
+
+type Sound = { player: AudioPlayer, volume: number }
+type Engine = { chug: Sound, hum: Sound, thunk: Sound, hiss: Sound }
+
+local folder: Folder? = nil
+
+local function newSound(name: string, target: Instance, loops: boolean): Sound
+	local home = folder
+	if not home then
+		home = Instance.new("Folder")
+		home.Name = "RogueTruckSounds"
+		home.Parent = SoundService
+		folder = home
+	end
+	local p = Instance.new("AudioPlayer")
+	local region = Regions.sounds[name]
+	p.Name = name
+	p.Volume = 0
+	p.PlaybackRegion = region
+	p.LoopRegion = region
+	p.TimePosition = region.Min
+	p.Looping = loops
+	p.Parent = home
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = p
+	wire.TargetInstance = target
+	wire.Parent = target
+	-- Roblox refuses sounds that all load at once.
+	task.delay(LOAD_AFTER + math.random(), function()
+		for _ = 1, 4 do
+			if not p.Parent or p.IsReady then
+				return
+			end
+			p.Asset = ""
+			p.Asset = Regions.asset
+			task.wait(LOAD_AGAIN)
+		end
+	end)
+	return { player = p, volume = 0 }
+end
+
+local function newEngine(root: BasePart): Engine
+	local emitter = Instance.new("AudioEmitter")
+	emitter.AudioInteractionGroup = GROUP
+	emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
+	emitter.DistanceAttenuationBounds = NumberRange.new(14, 300)
+	emitter.Parent = root
+	return {
+		-- The rocket's rumble has a beat in it. Slowed down it is a diesel.
+		chug = newSound("Rumble", emitter, true),
+		hum = newSound("Hum1", emitter, true),
+		thunk = newSound("Thunk", emitter, false),
+		hiss = newSound("Hiss", emitter, false),
+	}
+end
+
+local function setLoop(sound: Sound, goal: number, speed: number, dt: number)
+	local p = sound.player
+	sound.volume += (goal - sound.volume) * math.min(dt * 5, 1)
+	if goal == 0 and sound.volume < 0.01 then
+		sound.volume = 0
+		if p.IsPlaying then
+			p:Stop()
+		end
+	elseif p.IsReady and not p.IsPlaying then
+		p.TimePosition = p.PlaybackRegion.Min
+		p:Play()
+	end
+	p.Volume = sound.volume
+	p.PlaybackSpeed = speed
+end
+
+local function playOnce(sound: Sound, volume: number, speed: number)
+	local p = sound.player
+	if p.IsReady then
+		p:Stop()
+		p.TimePosition = p.PlaybackRegion.Min
+		p.Volume = volume
+		p.PlaybackSpeed = speed
+		p:Play()
+	end
+end
+
+---------------------------------------------------------------- how it looks
+
+type Hinge = { joint: Weld, rest: CFrame, axis: Vector3, angle: number }
+type Wheel = { joint: Weld, rest: CFrame, radius: number, steers: boolean, spin: number }
+type Look = {
+	root: BasePart,
+	engine: Engine,
+	hinges: { [string]: Hinge },
+	wheels: { [string]: Wheel },
+	open: { [string]: number }, -- how far, 0 to 1
+	steer: number,
+	pull: number,
+	quick: number, -- speed, lagging behind
+}
+
+local looks: { [Model]: Look } = {}
+
+local function newLook(model: Model, root: BasePart): Look
+	local engine = newEngine(root)
+	local look: Look = { root = root, engine = engine, hinges = {}, wheels = {}, open = {}, steer = 0, pull = 0, quick = 0 }
+	looks[model] = look
+	model.Destroying:Once(function()
+		for _, sound in { engine.chug, engine.hum, engine.thunk, engine.hiss } do
+			sound.player:Destroy()
+		end
+		looks[model] = nil
+	end)
+	return look
+end
+
+-- The joint that a door or a wheel turns on, once it has arrived. Each is read
+-- only once: after that the joint is no longer at rest.
+local function jointOf(model: Model, name: string): (BasePart?, Weld?)
+	local part = model:FindFirstChild(name)
+	local joint = part and part:FindFirstChild("Joint")
+	if part and part:IsA("BasePart") and joint and joint:IsA("Weld") then
+		return part, joint
+	end
+	return nil, nil
+end
+
+local function hingeOf(model: Model, look: Look, name: string): Hinge?
+	local known = look.hinges[name]
+	if known then
+		return known
+	end
+	local part, joint = jointOf(model, name)
+	local axis = part and part:GetAttribute("Axis")
+	local angle = part and part:GetAttribute("Angle")
+	if joint and typeof(axis) == "Vector3" and type(angle) == "number" then
+		local hinge: Hinge = { joint = joint, rest = joint.C0, axis = axis, angle = angle }
+		look.hinges[name] = hinge
+		return hinge
+	end
+	return nil
+end
+
+local function wheelOf(model: Model, look: Look, name: string): Wheel?
+	local known = look.wheels[name]
+	if known then
+		return known
+	end
+	local part, joint = jointOf(model, name)
+	local radius = part and part:GetAttribute("Radius")
+	if part and joint and type(radius) == "number" then
+		local wheel: Wheel = {
+			joint = joint,
+			rest = joint.C0,
+			radius = radius,
+			steers = part:GetAttribute("Steers") == true,
+			spin = 0,
+		}
+		look.wheels[name] = wheel
+		return wheel
+	end
+	return nil
+end
+
+local function moveDoors(model: Model, look: Look, dt: number)
+	for _, name in DOORS do
+		local goal = if model:GetAttribute(name) == true then 1 else 0
+		local now = look.open[name] or 0
+		if now == goal then
+			continue
+		end
+		local step = dt / DOOR_SECONDS
+		now = if goal > now then math.min(now + step, 1) else math.max(now - step, 0)
+		look.open[name] = now
+		if now == 0 then
+			playOnce(look.engine.thunk, 0.5, if name == "Tailgate" then 0.9 else 1.25)
+		end
+		local hinge = hingeOf(model, look, name)
+		if hinge then
+			local eased = now * now * (3 - 2 * now)
+			hinge.joint.C0 = hinge.rest * CFrame.fromAxisAngle(hinge.axis, hinge.angle * eased)
+		end
+	end
+end
+
+local function turnWheels(model: Model, look: Look, forward: number, yawRate: number, dt: number)
+	local goal = 0
+	if math.abs(forward) > 1.5 then
+		-- The angle that would drive this curve. Also right in reverse.
+		goal = math.clamp(math.atan(TruckRide.WHEELBASE * yawRate / forward), -MAX_STEER, MAX_STEER)
+	end
+	local steer = look.steer + (goal - look.steer) * (1 - math.exp(-8 * dt))
+	if math.abs(steer - goal) < 0.001 then
+		steer = goal
+	end
+	local steered = steer ~= look.steer
+	look.steer = steer
+	for _, name in WHEELS do
+		local wheel = wheelOf(model, look, name)
+		if not wheel then
+			continue
+		end
+		local turned = math.clamp(forward / wheel.radius * dt, -MAX_SPIN, MAX_SPIN)
+		if turned == 0 and not (steered and wheel.steers) then
+			continue
+		end
+		-- Negative about X rolls the top of the wheel forward.
+		wheel.spin = (wheel.spin - turned) % (math.pi * 2)
+		wheel.joint.C0 = wheel.rest
+			* CFrame.Angles(0, if wheel.steers then steer else 0, 0)
+			* CFrame.Angles(wheel.spin, 0, 0)
+	end
+end
+
+local function puff(model: Model, forward: number, pull: number, driven: boolean)
+	for _, part in model:GetChildren() do
+		if part.Name ~= "Dust" and part.Name ~= "Exhaust" then
+			continue
+		end
+		local emitter = part:FindFirstChildOfClass("ParticleEmitter")
+		if not emitter then
+			continue
+		end
+		local rate = 0
+		if part.Name == "Dust" then
+			rate = if math.abs(forward) > 8 then math.abs(forward) * 0.45 else 0
+		elseif driven then
+			rate = 5 + math.clamp(pull, 0, 1) * 22
+		end
+		emitter.Enabled = rate > 0
+		if rate > 0 and math.abs(emitter.Rate - rate) > 1 then
+			emitter.Rate = rate
+		end
+	end
+end
+
+local function show(dt: number)
+	local camera = Workspace.CurrentCamera
+	for _, model in CollectionService:GetTagged("ArmyTruck") do
+		if not model:IsA("Model") or not model:IsDescendantOf(Workspace) then
+			continue
+		end
+		local root = model.PrimaryPart
+		if not root then
+			continue
+		end
+		local look = looks[model] or newLook(model, root)
+		local forward, yawRate = 0, 0
+		if not root.Anchored then
+			forward = root.AssemblyLinearVelocity:Dot(root.CFrame.LookVector)
+			yawRate = root.AssemblyAngularVelocity.Y
+		end
+		if math.abs(forward) < 0.3 then
+			forward = 0
+		end
+		local driven = (model:GetAttribute("Seat1") or 0) ~= 0
+		local speed = math.abs(forward)
+		-- How hard it is pulling: the speed it is gaining.
+		local gain = (speed - look.quick) * 3 / 20
+		look.pull += (math.clamp(gain, 0, 1) - look.pull) * math.min(dt * 6, 1)
+		local before = look.quick
+		look.quick += (speed - look.quick) * math.min(dt * 3, 1)
+
+		moveDoors(model, look, dt)
+		if camera and (camera.CFrame.Position - root.Position).Magnitude < SEE_FAR then
+			turnWheels(model, look, forward, yawRate, dt)
+			puff(model, forward, look.pull, driven)
+		end
+
+		local share = math.clamp(look.quick / TruckRide.TOP_SPEED, 0, 1)
+		local loud = if driven then 0.5 + 0.25 * share + 0.25 * look.pull else 0
+		setLoop(look.engine.chug, ENGINE_VOLUME * loud, 0.75 + 0.95 * share + 0.15 * look.pull, dt)
+		setLoop(look.engine.hum, HUM_VOLUME * loud, 0.7 + 1.1 * share + 0.1 * look.pull, dt)
+		-- Air brakes, as it comes to rest.
+		if speed < 1 and before >= 3 and look.quick < 3 then
+			playOnce(look.engine.hiss, 0.45, 0.85)
+		end
+	end
+end
+
+---------------------------------------------------------------- start
+
+local started = false
+
+function TruckControls.start()
+	if started then
+		return
+	end
+	started = true
+
+	local K = Enum.KeyCode
+	local gui = makeGui()
+	local driving = makeContext("TruckDriving")
+	local riding = makeContext("TruckRiding")
+	local gas = makeAction(driving, gui, "Gas", { K.W, K.Up, K.ButtonR2 })
+	local brake = makeAction(driving, gui, "Brake", { K.S, K.Down, K.ButtonL2 })
+	local left = makeAction(driving, gui, "Left", { K.A, K.Left })
+	local right = makeAction(driving, gui, "Right", { K.D, K.Right })
+	local stick = makeStick(driving)
+	local driverExit = makeAction(driving, gui, "Exit", { K.G, K.ButtonB })
+	local riderExit = makeAction(riding, gui, "Exit", { K.G, K.ButtonB })
+
+	local truck: Model? = nil
+	local isDriver = false
+	local enteredAt = 0
+	local jumpBlocked: Humanoid? = nil
+	local motion = TruckRide.newMotion()
+	local pedal = 0
+
+	local function send(message: string, value: number?)
+		local remote = truck and truck:FindFirstChild("Remote")
+		if remote and remote:IsA("RemoteEvent") then
+			remote:FireServer(message, value)
+		end
+	end
+
+	local function allowJump()
+		if jumpBlocked then
+			jumpBlocked:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+			jumpBlocked = nil
+		end
+	end
+
+	local function leave()
+		allowJump()
+		truck = nil
+		isDriver = false
+		driving.Enabled = false
+		riding.Enabled = false
+		gui.screen.Enabled = false
+		player:SetAttribute("InCar", nil)
+		GuiService.TouchControlsEnabled = true
+	end
+
+	local function enter(model: Model, driver: boolean)
+		truck = model
+		isDriver = driver
+		enteredAt = os.clock()
+		motion = TruckRide.newMotion()
+		pedal = 0
+		driving.Enabled = driver
+		riding.Enabled = not driver
+		gui.screen.Enabled = true
+		player:SetAttribute("InCar", true) -- what is carried steps aside (ItemsHud.luau)
+		if driver then
+			GuiService.TouchControlsEnabled = false
+		end
+	end
+
+	for _, action in { driverExit, riderExit } do
+		action.Pressed:Connect(function()
+			send("Exit")
+		end)
+	end
+
+	-- Which seat the server says we are in, and which doors have room.
+	local function watchSeat()
+		local found: Model? = nil
+		local driver = false
+		for _, model in CollectionService:GetTagged("ArmyTruck") do
+			if not model:IsA("Model") then
+				continue
+			end
+			local mine = 0
+			local room: { [string]: boolean } = { DoorL = false, DoorR = false, Tailgate = false }
+			for index = 1, SEATS do
+				local id = model:GetAttribute(`Seat{index}`)
+				if id == player.UserId then
+					mine = index
+				elseif id == 0 then
+					room[if index == 1 then "DoorL" elseif index == 2 then "DoorR" else "Tailgate"] = true
+				end
+			end
+			if mine > 0 then
+				found, driver = model, mine == 1
+			end
+			local root = model.PrimaryPart
+			local slow = root ~= nil and (root.Anchored or root.AssemblyLinearVelocity.Magnitude < BOARD_SPEED)
+			for name, isFree in room do
+				local handle = model:FindFirstChild(name .. "Handle")
+				local prompt = handle and handle:FindFirstChildOfClass("ProximityPrompt")
+				if prompt then
+					prompt.Enabled = isFree and slow and mine == 0
+				end
+			end
+		end
+		if found ~= truck or driver ~= isDriver then
+			local wasIn = truck ~= nil
+			leave()
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if found then
+				enter(found, driver)
+			elseif wasIn and humanoid and humanoid.Health > 0 then
+				humanoid.Sit = false
+				humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+			end
+		end
+	end
+
+	local function updateGui(dt: number)
+		local model = truck
+		local root = model and model.PrimaryPart
+		if not root then
+			return
+		end
+		local parked = root.AssemblyLinearVelocity.Magnitude < 3
+		local preferred = UserInputService.PreferredInput
+		local touch = preferred == Enum.PreferredInput.Touch
+		local since = os.clock() - enteredAt
+		gui.touch.Visible = touch and isDriver
+		gui.help.Visible = isDriver and not touch and since < HELP_SECONDS
+		gui.help.Text = if preferred == Enum.PreferredInput.Gamepad then HELP.gamepad else HELP.keyboard
+		-- Faint until the truck has stopped.
+		gui.exit.TextTransparency = if parked then 0 else 0.6
+		gui.exit.BackgroundTransparency = if parked then 0.35 else 0.75
+		gui.exit.Text = if touch
+			then "GET OUT"
+			elseif preferred == Enum.PreferredInput.Gamepad then "B  GET OUT"
+			else "G  GET OUT"
+
+		-- The others may jump out only when parked.
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid and (isDriver or not parked) then
+			jumpBlocked = humanoid
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		else
+			allowJump()
+		end
+
+		-- Further back than for the car. Never below the minimum on the way.
+		local distance = player.CameraMaxZoomDistance
+		if since > CAMERA_AFTER and humanoid and humanoid.SeatPart and distance < CAMERA_DISTANCE then
+			distance = math.min(distance + math.max(CAMERA_DISTANCE - distance, 1) * math.min(dt * 5, 1), CAMERA_DISTANCE)
+			player.CameraMaxZoomDistance = distance
+			player.CameraMinZoomDistance = distance
+		end
+	end
+
+	local function drive(dt: number)
+		local model = truck
+		local root = model and model.PrimaryPart
+		if not model or not root or not isDriver then
+			return
+		end
+		if root.Anchored then
+			motion = TruckRide.newMotion()
+			return
+		end
+		local steer = (if right:GetState() == true then 1 else 0) - (if left:GetState() == true then 1 else 0)
+		local tilt = stick:GetState()
+		if steer == 0 and typeof(tilt) == "Vector2" and math.abs(tilt.X) > 0.15 then
+			steer = math.clamp(tilt.X, -1, 1)
+		end
+		local go, back = gas:GetState() == true, brake:GetState() == true
+		local input = { go = go, back = back, stop = false, steer = steer }
+		local braking = TruckRide.step(root, TruckRide.rayParams(model), motion, input, dt)
+
+		-- For the brake lights, and so the server can tell when it is stuck.
+		local bits = (if go then GO else 0) + (if back then BACK else 0) + (if braking then BRAKE else 0)
+		if bits ~= pedal then
+			pedal = bits
+			send("Pedal", bits)
+		end
+	end
+
+	RunService.PreSimulation:Connect(drive)
+	RunService.RenderStepped:Connect(function(dt: number)
+		watchSeat()
+		updateGui(dt)
+		show(dt)
+	end)
+end
+
+return TruckControls
