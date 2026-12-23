@@ -41,6 +41,10 @@ require(script.Foley).start(room)
 require(script.SortieHud).start(round)
 require(script.Moves).start(room, round)
 require(script.CarDoors).start()
+if require(ReplicatedStorage.Shared.Config).BiggerBase then
+	require(script.PoleSlide).start()
+	require(script.DeadAirHud).start(round)
+end
 require(script.Briefing).start(room, round)
 require(script.WallScenes).start(round)
 require(script.Scenes).start(room, round)

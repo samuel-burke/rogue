@@ -159,9 +159,9 @@ local function setupDuty(isBigger: boolean)
 	local room = world.new("Model", "CommandRoom")
 	world.new("Folder", "Consoles").Parent = room
 	world.load("src/server/Duty").start(room, round)
-	round.CommandVoice.FireClient = function(_, _, text)
+	round.CommandVoice.OnClientEvent:Connect(function(text)
 		table.insert(s.said, text)
-	end
+	end)
 	function s.stand(at)
 		me.Character.HumanoidRootPart.Position = at
 	end

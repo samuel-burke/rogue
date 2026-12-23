@@ -62,7 +62,7 @@ local function clock(seconds: number): string
 end
 
 local function isAttacking(state: string): boolean
-	return state ~= "Quiet" and state ~= "Order" and state ~= "Assault" and state ~= "Plant" and state ~= "Launch" and state ~= "Finale" and state ~= "Satellite" and state ~= "Trap" and state ~= "Result"
+	return state ~= "Quiet" and state ~= "Order" and state ~= "Assault" and state ~= "Plant" and state ~= "Launch" and state ~= "Finale" and state ~= "Satellite" and state ~= "Trap" and state ~= "Tower" and state ~= "Result"
 end
 
 type Level = { value: TextLabel, fill: Frame }

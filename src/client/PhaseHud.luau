@@ -562,7 +562,8 @@ function PhaseHud.start(round: Instance)
 			nextLabel.Text = "NEXT  ???"
 			nextLabel.TextColor3 = Kit.DIM
 		elseif type(target) == "string" and target ~= "" then
-			nextLabel.Text = `NEXT  {target}`
+			local later = round:GetAttribute("LaterTarget")
+			nextLabel.Text = if type(later) == "string" and later ~= "" then `NEXT  {target}, {later}` else `NEXT  {target}`
 			nextLabel.TextColor3 = Kit.WHITE
 		else
 			nextLabel.Text = ""

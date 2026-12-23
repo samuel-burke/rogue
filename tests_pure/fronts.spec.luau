@@ -307,6 +307,35 @@ local function assault(t, s, dice, count: number, length: number, seen)
 end
 
 return function(t)
+	t.test("after Dead air is won, two targets are shown and they come true", function()
+		local total = 0
+		for seed = 1, 12 do
+			local s = setup(2, true, seed)
+			s.start(6, 2, 6)
+			t.eq(s.round:GetAttribute("LaterTarget"), "")
+			s.Crisis.foresee()
+			local right, seen = 0, 0
+			for _ = 1, 6 do
+				local wanted = s.round:GetAttribute("LaterTarget")
+				-- None, when only one console is free.
+				t.ok(wanted == "" or wanted ~= s.round:GetAttribute("NextTarget"))
+				local before = s.round:GetAttribute("NextTarget")
+				for _ = 1, 400 do
+					s.run(0.25)
+					if s.round:GetAttribute("NextTarget") ~= before then
+						break
+					end
+				end
+				seen += 1
+				right += if s.round:GetAttribute("NextTarget") == wanted then 1 else 0
+			end
+			total += right
+			s.Crisis.stop()
+			t.eq(s.round:GetAttribute("LaterTarget"), "")
+		end
+		t.ok(total >= 40, `{total} of 72 came true`)
+	end)
+
 	t.test("each console stands where Base says, and can be worked from where people stand", function()
 		local s = setup(1, true)
 		s.start()

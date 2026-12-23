@@ -319,6 +319,17 @@ local function newWorld(root: string)
 		end
 		return roblox.CFrame.new(0, 0, 0)
 	end
+	function METHODS:PivotTo(goal)
+		local change = goal * self:GetPivot():Inverse()
+		if self.CFrame then
+			self.CFrame = change * self.CFrame
+		end
+		for _, child in self:GetDescendants() do
+			if child.CFrame then
+				child.CFrame = change * child.CFrame
+			end
+		end
+	end
 	function METHODS:FireServer(...)
 		self.OnServerEvent:Fire(world.localPlayer, ...)
 	end

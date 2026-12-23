@@ -12,6 +12,7 @@
 --            more, and nobody is told where EON goes next
 --   Owned    JSON list of the systems EON holds
 --   NextTarget  the console it goes for next
+--   LaterTarget the one after that, for a crew that won Dead air (`foresee`)
 --   Fronts   JSON list of the areas it goes for now (shared/Base.luau). Empty
 --            outside a fight, and always while Config.BiggerBase is off
 --   Scarred  JSON list of the systems that are weak: won back, or still held
@@ -267,6 +268,8 @@ local isPublishDue = false
 local isHeldForTest = false
 local owned: { [string]: boolean } = {}
 local nextSite: Site? = nil
+local laterSite: Site? = nil -- the one after, once the crew has earned a look at it
+local isForeseen = false
 local ghostAt = 0
 local flightAt = 0
 local wasGrounded = false
@@ -839,11 +842,30 @@ end
 local function showTarget()
 	local isGrounded = ((round:GetAttribute("Grounded") or 0) :: number) > now()
 	round:SetAttribute("NextTarget", if nextSite and not isGrounded then nextSite.name else "")
+	round:SetAttribute("LaterTarget", if laterSite and not isGrounded then laterSite.name else "")
 end
 
 -- The console EON goes for next. Players are shown it, so they can be there first.
 local function aim()
 	local free = openSites(false)
+	if isForeseen then
+		-- What was shown as the one after is next now, if it still can be.
+		local kept = laterSite
+		laterSite = nil
+		if kept and table.find(free, kept) then
+			nextSite = kept
+		else
+			nextSite = free[1]
+		end
+		for _, site in free do
+			if site ~= nextSite then
+				laterSite = site
+				break
+			end
+		end
+		showTarget()
+		return
+	end
 	local pick: Site? = free[1]
 	-- It wants the systems more than the rest. A big crew gets more of the
 	-- others, because those can take two people.
@@ -1346,6 +1368,7 @@ end
 -- In a big crew some of them pair up.
 function Crisis.surge(level: number, count: number, extra: number)
 	round:SetAttribute("NextTarget", "")
+	round:SetAttribute("LaterTarget", "")
 	local isBig = count >= BIG_CREW
 	local left = count
 	while left > 0 do
@@ -1357,6 +1380,13 @@ function Crisis.surge(level: number, count: number, extra: number)
 		end
 		left -= if isBig and item.partner then 2 else 1
 	end
+end
+
+-- The crew won Dead air: through the next assault it sees two targets ahead. Call
+-- it after `start`. It ends with `stop`.
+function Crisis.foresee()
+	isForeseen = true
+	aim()
 end
 
 -- Holds everything for a while: every clock, and the next strike.
@@ -1442,12 +1472,13 @@ function Crisis.stop()
 	shareScars()
 	table.clear(owned)
 	clearDuos()
-	nextSite = nil
+	nextSite, laterSite, isForeseen = nil, nil, false
 	for _, name in { "Blackout", "Heat", "Blind", "Ration", "Grounded" } do
 		round:SetAttribute(name, 0)
 	end
 	wasGrounded = false
 	round:SetAttribute("NextTarget", "")
+	round:SetAttribute("LaterTarget", "")
 	fronts = {}
 	shareFronts()
 	shareOwned()
@@ -1615,6 +1646,7 @@ function Crisis.build(room: Model, newRound: Instance)
 	round:SetAttribute("Grounded", 0)
 	round:SetAttribute("Dumped", "")
 	round:SetAttribute("NextTarget", "")
+	round:SetAttribute("LaterTarget", "")
 	shareFronts()
 	shareScars()
 	-- Only a new game makes the base whole again.

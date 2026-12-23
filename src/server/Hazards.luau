@@ -967,7 +967,7 @@ local function startFlood(item: Hazard)
 		end
 		if isFull then
 			-- It goes out through the door, and takes people with it.
-			shove(Vector3.new(50, 3, 5), 20, 60)
+			shove(WaterRoom.DOORWAY, 20, 60)
 			if rules then
 				rules.onDamage(FLOOD_DAMAGE, "Flood")
 			end

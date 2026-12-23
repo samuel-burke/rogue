@@ -4,7 +4,10 @@
 -- pump and what joins them come from SystemsDecor.luau, the flood from
 -- Hazards.luau, and the models from assets/props2.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Base = require(ReplicatedStorage.Shared.Base)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.DecorKit)
 local Props = require(script.Parent.Props)
 
@@ -12,6 +15,9 @@ local X0, X1 = 42.5, 68
 local Z0, Z1 = -3, 23
 local HEIGHT = 18
 local MIDDLE = Vector3.new((X0 + X1) / 2, 0, (Z0 + Z1) / 2)
+
+-- All of it is built beside the hall, and then moved to where it belongs.
+local SHIFT = if Config.BiggerBase then Base.WATER_SHIFT else Vector3.zero
 
 local CONCRETE = Color3.fromRGB(122, 128, 126)
 local FLOOR = Color3.fromRGB(94, 100, 100)
@@ -28,9 +34,12 @@ WaterRoom.DOOR_HEIGHT = 9
 -- How deep it gets before it bursts out.
 WaterRoom.FULL = 5.5
 -- The machinery looks back at the doorway (+Z is where the player stands).
-WaterRoom.MACHINE = CFrame.new(61, 0, 9) * CFrame.Angles(0, math.rad(-90), 0)
+WaterRoom.MACHINE = CFrame.new(61, 0, 9) * CFrame.Angles(0, math.rad(-90), 0) + SHIFT
 -- A wall console looks along its -Z.
 WaterRoom.CONSOLE = WaterRoom.MACHINE * CFrame.new(0, 0, -0.6) * CFrame.Angles(0, math.pi, 0)
+
+-- Just inside the door, where a flood goes out.
+WaterRoom.DOORWAY = Vector3.new(50, 3, 5) + SHIFT
 
 type Wheel = { at: Vector3, prompt: ProximityPrompt, turn: (share: number) -> () }
 type Works = {
@@ -43,7 +52,8 @@ type Works = {
 local made: Works? = nil
 
 function WaterRoom.contains(at: Vector3): boolean
-	return at.X > X0 and at.X < X1 and at.Z > Z0 and at.Z < Z1 and at.Y < HEIGHT
+	local own = at - SHIFT
+	return own.X > X0 and own.X < X1 and own.Z > Z0 and own.Z < Z1 and own.Y > -2 and own.Y < HEIGHT
 end
 
 function WaterRoom.works(): Works
@@ -98,10 +108,10 @@ local function buildWheel(parent: Instance, at: CFrame): Wheel
 	end)
 	model.Parent = parent
 	return {
-		at = middle.Position,
+		at = middle.Position + SHIFT,
 		prompt = prompt,
 		turn = function(share: number)
-			wheel:PivotTo(middle * CFrame.Angles(0, 0, -share * math.pi * 5))
+			wheel:PivotTo(middle * CFrame.Angles(0, 0, -share * math.pi * 5) + SHIFT)
 		end,
 	}
 end
@@ -232,11 +242,11 @@ function WaterRoom.build(room: Model)
 		local d = math.clamp(depth, 0.05, WaterRoom.FULL)
 		flood.Transparency = 0.25
 		flood.Size = Vector3.new(flood.Size.X, d, flood.Size.Z)
-		flood.Position = Vector3.new(flood.Position.X, d / 2, flood.Position.Z)
+		flood.Position = Vector3.new(flood.Position.X, SHIFT.Y + d / 2, flood.Position.Z)
 	end
 	made = {
 		wheels = wheels,
-		burstAt = burstAt,
+		burstAt = burstAt + SHIFT,
 		setBurst = function(isOn: boolean)
 			jet.Enabled = isOn
 			mist.Enabled = isOn
@@ -246,11 +256,14 @@ function WaterRoom.build(room: Model)
 		drain = function()
 			TweenService:Create(flood, TweenInfo.new(3), {
 				Size = Vector3.new(flood.Size.X, 0.05, flood.Size.Z),
-				Position = Vector3.new(flood.Position.X, 0.02, flood.Position.Z),
+				Position = Vector3.new(flood.Position.X, SHIFT.Y + 0.02, flood.Position.Z),
 				Transparency = 1,
 			}):Play()
 		end,
 	}
+	if SHIFT ~= Vector3.zero then
+		model:PivotTo(model:GetPivot() + SHIFT)
+	end
 	model.Parent = room
 end
 

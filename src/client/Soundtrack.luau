@@ -112,6 +112,7 @@ local FOR_STATE: { [string]: string } = {
 	Alert = "Think",
 	Hunt = "Think",
 	Plant = "Rise2",
+	Tower = "Rise2",
 	Trap = "Think",
 	Finale = "Climax",
 	Launch = "Climax",

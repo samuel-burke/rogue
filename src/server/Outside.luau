@@ -3,7 +3,9 @@
 -- the launch site, and what was left behind on them. The drive area stays flat
 -- and open. The land and city past the barriers are in World.luau.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local Config = require(ReplicatedStorage.Shared.Config)
 local Props = require(script.Parent.Props)
 local World = require(script.Parent.World)
 
@@ -360,13 +362,17 @@ local function buildYard(yard: Instance)
 	container(yard, -58, -4, math.pi, OLIVE)
 	container(yard, 68, -44, math.pi / 2, STEEL)
 
-	-- Pipes and cable runs behind the building.
+	-- Pipes and cable runs behind the building. In the bigger base the back
+	-- stairs stand behind its left half (Basement.luau).
+	local west = if Config.BiggerBase then -17 else -42
 	for _, info in { { -36.4, 1.6, RUST }, { -38.2, 3, STEEL } } do
-		local pipe = box(yard, "Pipe", 0, info[2] :: number, info[1] :: number, 84, 1.1, 1.1, info[3] :: Color3)
+		local pipe = box(yard, "Pipe", (west + 42) / 2, info[2] :: number, info[1] :: number, 42 - west, 1.1, 1.1, info[3] :: Color3)
 		pipe.Shape = Enum.PartType.Cylinder
 	end
 	for _, x in { -36, -12, 12, 36 } do
-		box(yard, "PipeBracket", x, 1.5, -37.3, 0.6, 3, 2.8, DARK)
+		if x > west then
+			box(yard, "PipeBracket", x, 1.5, -37.3, 0.6, 3, 2.8, DARK)
+		end
 	end
 	box(yard, "CableTray", 20, 0.3, -38.5, 1.6, 0.6, 7.6, DARK)
 	local run = box(yard, "Pipe", 63, 2, -26, 40, 1.4, 1.4, RUST)

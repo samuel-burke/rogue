@@ -7,6 +7,7 @@
 -- stands, -Z is behind the monitors, and the desk is 11.6 wide and 4 deep.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.DecorKit)
 local Props = require(script.Parent.Props)
@@ -108,6 +109,10 @@ local function buildPower(model: Model, base: CFrame)
 	Props.place("PowerTransformer", model, base * CFrame.new(-10.9, 0, -1.2) * ROUND, AMBER)
 	unseen(solid(kit.piece("TransformerBody", Vector3.new(5, 7, 4.4), CFrame.new(-10.9, 3.5, -1.2), CASING)))
 
+	if Config.BiggerBase then
+		-- No desk down there for the cables to end at, so a junction box.
+		metal(solid(kit.piece("CableBox", Vector3.new(1.4, 3, 2.6), CFrame.new(-5.1, 1.5, -0.85), CASING)))
+	end
 	-- Cables sag from the transformer to the end of the desk.
 	for index = 0, 2 do
 		local z = -1.6 + index * 0.75
@@ -248,7 +253,12 @@ function SystemsDecor.build(room: Model)
 		model.Name = info.name
 		-- The water works have a room of their own.
 		local base = CFrame.new(info.position.X, 0, info.position.Z) * CFrame.Angles(0, info.turn, 0)
-		build(model, if info.name == "WATER" then WaterRoom.MACHINE else base)
+		if info.name == "WATER" then
+			base = WaterRoom.MACHINE
+		elseif info.name == "POWER" and Config.BiggerBase then
+			base = Base.POWER_MACHINE
+		end
+		build(model, base)
 		model.Parent = folder
 	end
 	folder.Parent = room
