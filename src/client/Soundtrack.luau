@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Mood = require(ReplicatedStorage.Shared.Mood)
 local Defeat = require(script.Parent.Defeat)
+local Mix = require(script.Parent.Mix)
 local Moments = require(script.Parent.Moments)
 local Pack = require(script.Parent.Pack)
 local SoundSwap = require(script.Parent.SoundSwap)
@@ -94,7 +95,7 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 1837823897, loud = 0.17 }, -- You Were Born for This (A) (Aaron Sapp, Film Score), 2:18: unmeasured, tune
 		{ id = 9044581775, loud = 0.17 }, -- Attack Formation (A) (Epic Score), 3:51: unmeasured, tune
 		{ id = 9042040174, loud = 0.17 }, -- Gates Of Freedom (Kosinus), 2:59: unmeasured, tune
-		{ id = 1839459610, loud = 0.17 }, -- Grand Overture (Kosinus, Film Score), 1:22: unmeasured, tune
+		{ id = 9044582534, loud = 0.17 }, -- Salvation Is In the Fight (B) (Epic Score), 2:41, no choir: unmeasured, tune
 	},
 	-- Systems falling, EON taking over, the team losing. Played by mood().
 	-- All unmeasured, tune: 0.17 is the Rise4 and Climax median.
@@ -201,6 +202,8 @@ local FADE = 2.2
 local LOAD_SECONDS = 9
 local LOAD_GAP = 0.6
 local CHANGE_SECONDS = 46 -- then the next track, which can take a while to load
+local REST_SECONDS = 9 -- the quiet after a round, before the music comes back
+local REST_FADE = 4
 local RESUME_ROOM = 60 -- a track picks up where it left off if this much is left
 local RISE_SECONDS = 9.3 -- how long the riser climbs
 local RISER_SECONDS = 4.6 -- how much of it a single strike gets
@@ -210,13 +213,14 @@ local HUSH = 0.04
 local HUSH_GAP = 12 -- the music only stops for a landing this often, not for every one
 local DUCKED = 0.35 -- under the case score: still heard on a phone, where the score's bass is not
 local NEAR_END = 12 -- the next track is asked for this long before a short one ends
+local STING_WAIT = 0.15 -- time for an alarm about the same thing to start
 local HEART = 0.8 -- the loudest the heartbeat ever gets in Sounds.luau
 
 local changed = Instance.new("BindableEvent")
 Soundtrack.Changed = changed.Event
 
 local folder: Folder
-local output: AudioDeviceOutput
+local output: AudioFader
 local musicBus: AudioFader
 local stingPlayers: { [string]: AudioPlayer } = {}
 local stingRuns: { [string]: number } = {}
@@ -248,9 +252,11 @@ local function make(id: number, target: Instance): AudioPlayer
 	return p
 end
 
--- True while a track of this score is playing, so older loops can step back.
+-- True while this score is playing, or resting on purpose, so older loops can
+-- step back.
+local isResting = false
 function Soundtrack.isOn(): boolean
-	return current ~= nil
+	return current ~= nil or isResting
 end
 
 local function fadeOut(old: Playing, seconds: number)
@@ -265,6 +271,7 @@ local function play(list: string)
 	request += 1
 	local mine = request
 	wantedList = list
+	isResting = false
 	if list == "" then
 		if current then
 			fadeOut(current, 0.25)
@@ -323,6 +330,25 @@ local function play(list: string)
 	end)
 end
 
+-- A breath with no music at all, only the room, and then this list. Loud
+-- moments only feel loud next to quiet ones.
+local function rest(list: string)
+	request += 1
+	local mine = request
+	wantedList = list
+	isResting = true
+	if current then
+		fadeOut(current, REST_FADE)
+		current = nil
+	end
+	changed:Fire()
+	task.delay(REST_SECONDS, function()
+		if mine == request then
+			play(list)
+		end
+	end)
+end
+
 function Soundtrack.duck(value: boolean)
 	if isDucked ~= value and musicBus then
 		isDucked = value
@@ -330,22 +356,8 @@ function Soundtrack.duck(value: boolean)
 	end
 end
 
--- Lets EON be heard.
+-- Making room for EON and the alarms is the master mix's job (Mix.luau).
 local dips = 0
-function Soundtrack.dip(seconds: number)
-	if isDucked or not musicBus then
-		return
-	end
-	dips += 1
-	local mine = dips
-	TweenService:Create(musicBus, TweenInfo.new(0.4), { Volume = 0.45 }):Play()
-	task.delay(seconds, function()
-		if mine == dips and not isDucked then
-			TweenService:Create(musicBus, TweenInfo.new(1.2), { Volume = 1 }):Play()
-		end
-	end)
-end
-
 -- The music stops dead for a moment, so that what comes next is heard.
 function Soundtrack.hush(seconds: number)
 	if isDucked or not musicBus then
@@ -422,8 +434,7 @@ function Soundtrack.start(round: Instance)
 	folder = Instance.new("Folder")
 	folder.Name = "RogueSoundtrack"
 	folder.Parent = SoundService
-	output = Instance.new("AudioDeviceOutput")
-	output.Parent = folder
+	output = Mix.bus("Music")
 	musicBus = Instance.new("AudioFader")
 	musicBus.Parent = folder
 	wire(musicBus, output)
@@ -468,8 +479,11 @@ function Soundtrack.start(round: Instance)
 		return ""
 	end
 
+	local stateBefore = ""
 	local function follow()
 		local state = round:GetAttribute("State") :: string
+		local isAfterRound = state == "Quiet" and stateBefore == "Result"
+		stateBefore = state
 		local list = FOR_STATE[state] or ""
 		if Soundtrack.MOOD_MUSIC and BY_TIER[list] then
 			list = BY_TIER[list][tier]
@@ -493,8 +507,15 @@ function Soundtrack.start(round: Instance)
 				list = "Rise4"
 			end
 		end
-		if list ~= wantedList then
-			play(list)
+		if isAfterRound then
+			rest(list)
+		elseif list ~= wantedList then
+			-- Darker music can wait for the end of the breath.
+			if isResting and state == "Quiet" then
+				rest(list)
+			else
+				play(list)
+			end
 		end
 	end
 	for _, name in { "Mood", "TakeoverStage" } do
@@ -581,6 +602,8 @@ function Soundtrack.start(round: Instance)
 			Soundtrack.sting("Low")
 		elseif name == "LastWave" then
 			Soundtrack.sting("Big")
+			-- The one alarm of the night that goes on.
+			Pack.play("Siren")
 		elseif name == "Last" then
 			-- An assault has its riser, and the case score is written to the clock.
 			local state = round:GetAttribute("State")
@@ -615,7 +638,7 @@ function Soundtrack.start(round: Instance)
 				wire(found, heart)
 			end
 		end
-		local goal = if isLow and pulse then math.clamp(HEART / math.max(pulse.Volume, 0.05) - 1, 0, 2.2) else 0
+		local goal = if isLow and pulse then math.clamp(HEART / math.max(pulse.Volume, 0.05) - 1, 0, 8) else 0
 		if math.abs(goal - heart.Volume) > 0.005 then
 			heart.Volume += (goal - heart.Volume) * 0.2
 		end
@@ -670,7 +693,13 @@ function Soundtrack.start(round: Instance)
 				if not known[key] then
 					known[key] = true
 					if not item.retake then
-						Soundtrack.sting(kind)
+						-- One or the other: the strike alarm (CrisisHud, HazardHud) or
+						-- the hit, never both on top of each other.
+						task.delay(STING_WAIT, function()
+							if not Mix.isHeld("Alarm") then
+								Soundtrack.sting(kind)
+							end
+						end)
 					end
 				end
 			end

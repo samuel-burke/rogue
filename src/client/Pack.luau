@@ -10,17 +10,18 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Mix = require(script.Parent.Mix)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 
-local GROUP = "Rogue"
+local GROUP = "RogueRoom" -- the consoles' beds are background (Mix.luau)
 local VOICES = 6 -- short sounds that can overlap
 local LOAD_GAP = 0.5
 local FIRST_LOAD = 1.5
 local SPOTS = { POWER = "PowerHum", WATER = "WaterFlow", SILOS = "SiloBed" }
 local BED_VOLUME = 0.35
 local HUM_VOLUME = { 0.1, 0.14, 0.19, 0.24 }
-local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk", Scar = "Buzz" }
+local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk", Scar = "Buzz", Siren = "Klaxon" }
 local OWNED_NOISE, SCAR_NOISE = 0.4, 0.13 -- the crackle of a console EON has, and of one it had
 local SCAR_AFTER = 1.3 -- seconds after the sound of a system coming back
 local LEVEL: { [string]: number } = { Tap = 0.5, Tick = 0.35, Open = 0.6, Phase = 1.2, Taken = 1.2, Strike = 1.1, Launch = 0.5, Splash = 0.7, Count = 0.4 }
@@ -32,7 +33,6 @@ local Pack = {}
 local voices: { AudioPlayer } = {}
 local turn = 0
 local folder: Folder
-local output: AudioDeviceOutput
 local gains: { [AudioPlayer]: number } = {} -- library loops are not all as loud
 local remix: (() -> ())? = nil
 
@@ -110,6 +110,10 @@ function Pack.play(name: string): boolean
 	if not region or #voices == 0 then
 		return false
 	end
+	-- Handled, but left out: too much is sounding already (Mix.luau).
+	if not Mix.allow(name, "Effect", (region.Max - region.Min)) then
+		return true
+	end
 	-- The next one that is free, or the one that has played longest.
 	for _ = 1, #voices do
 		turn = turn % #voices + 1
@@ -149,7 +153,7 @@ function Pack.loop(name: string, target: AudioEmitter?, volume: number, speed: n
 		p.Asset = Regions.asset
 	end
 	p.Parent = target or folder
-	wire(p, target or output)
+	wire(p, target or Mix.bus("World"))
 	task.spawn(function()
 		if swap and not SoundSwap.waitReady(p, SWAP_WAIT) and p.Parent then
 			-- The library loop did not come, so our own.
@@ -176,10 +180,8 @@ function Pack.start(room: Instance, round: Instance)
 	folder = Instance.new("Folder")
 	folder.Name = "RoguePack"
 	folder.Parent = SoundService
-	output = Instance.new("AudioDeviceOutput")
-	output.Parent = folder
 	for index = 1, VOICES do
-		voices[index] = player(output, nil, false)
+		voices[index] = player(Mix.bus("Effect"), nil, false)
 	end
 
 	local function fade(p: AudioPlayer, volume: number, seconds: number)
@@ -222,7 +224,7 @@ function Pack.start(room: Instance, round: Instance)
 	end
 	local hums: { AudioPlayer } = {}
 	for index = 1, 4 do
-		hums[index] = player(output, "Hum" .. index, true)
+		hums[index] = player(Mix.bus("Room"), "Hum" .. index, true)
 	end
 
 	local owned: { [string]: boolean } = {}
@@ -306,7 +308,7 @@ function Pack.start(room: Instance, round: Instance)
 	task.delay(FIRST_LOAD + loads * LOAD_GAP + 2, mix)
 	mix()
 	-- The library's short sounds load after all of ours (SoundSwap.luau).
-	SoundSwap.start(folder, output, FIRST_LOAD + (loads + 1) * LOAD_GAP)
+	SoundSwap.start(folder, FIRST_LOAD + (loads + 1) * LOAD_GAP)
 end
 
 return Pack

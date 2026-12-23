@@ -22,6 +22,7 @@ local PARTS: { [string]: { string } } = {
 	Click = { "Tap" },
 }
 -- The order they load in.
+local Mix = require(script.Parent.Mix)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 
@@ -44,7 +45,7 @@ local LOAD_GAP = 0.4
 local LOAD_WAIT = 10
 local LOAD_TRIES = 3
 
-local GROUP = "Rogue" -- the listener on the camera is made by Sounds
+local GROUP = "Rogue" -- the listener on the camera is made by Mix
 
 type Voice = { player: AudioPlayer, part: Part, turn: number }
 type Pool = { voices: { Voice }, next: number }
@@ -74,8 +75,6 @@ function WorldSounds.start(_room: Instance)
 	local spots = Instance.new("Folder")
 	spots.Name = "RogueSoundSpots"
 	spots.Parent = Workspace
-	local output = Instance.new("AudioDeviceOutput")
-	output.Parent = folder
 
 	---------------------------------------------------------------- players
 
@@ -160,9 +159,9 @@ function WorldSounds.start(_room: Instance)
 
 	-- A sound with no place, for this player only.
 	local function flat(name: string, volume: number): () -> ()
-		local p = newPlayer(name, output)
+		local p = newPlayer(name, Mix.bus("Small"))
 		return function()
-			if p.IsReady then
+			if p.IsReady and Mix.allow(name, "Small", 0.2) then
 				p:Stop()
 				p.TimePosition = p.PlaybackRegion.Min
 				p.Volume = volume
@@ -202,7 +201,7 @@ function WorldSounds.start(_room: Instance)
 	local drop = pool("Drop", 2, 8, 80)
 	local click = flat("Click", 0.25)
 	local torch = flat("Torch", 0.3)
-	local wind = loop("Wind", output)
+	local wind = loop("Wind", Mix.bus("Room"))
 
 	---------------------------------------------------------------- where
 
