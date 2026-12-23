@@ -206,8 +206,8 @@ local function newWorld(root: string)
 	function METHODS:IsA(class)
 		local own = raw(self).props.ClassName
 		return own == class
-			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "Model")
-			or (class == "BasePart" and (own == "Part" or own == "MeshPart"))
+			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "WedgePart" or own == "TrussPart" or own == "Model")
+			or (class == "BasePart" and (own == "Part" or own == "MeshPart" or own == "WedgePart" or own == "TrussPart"))
 			or (class == "Light" and (own == "PointLight" or own == "SpotLight" or own == "SurfaceLight"))
 			or (class == "GuiObject" and (own == "Frame" or own == "TextLabel" or own == "TextButton"))
 	end
@@ -261,6 +261,17 @@ local function newWorld(root: string)
 			at = raw(at).parent
 		end
 		return false
+	end
+	-- With what is in it, and its attributes, but not its place or its links.
+	function METHODS:Clone()
+		local own = raw(self)
+		local copy = new(own.props.ClassName)
+		raw(copy).props = table.clone(own.props)
+		raw(copy).attrs = table.clone(own.attrs)
+		for _, child in own.children do
+			child:Clone().Parent = copy
+		end
+		return copy
 	end
 	function METHODS:Destroy()
 		for _, child in table.clone(raw(self).children) do
@@ -410,6 +421,8 @@ local function newWorld(root: string)
 	-- A stand-in for each script, by its place in src, so script.Parent.X works.
 	local loaded = {}
 	world.stubs = {}
+	-- Instances that stand where a script or a model file would, by path.
+	world.files = {}
 	local scriptMeta = {}
 	local function scriptAt(path)
 		return setmetatable({ _path = path }, scriptMeta)
@@ -420,10 +433,43 @@ local function newWorld(root: string)
 			return scriptAt((string.gsub(path, "/[^/]+$", "")))
 		elseif key == "WaitForChild" or key == "FindFirstChild" then
 			return function(_, name)
-				return scriptAt(`{path}/{name}`)
+				return world.files[`{path}/{name}`] or scriptAt(`{path}/{name}`)
 			end
 		end
-		return scriptAt(`{path}/{key}`)
+		return world.files[`{path}/{key}`] or scriptAt(`{path}/{key}`)
+	end
+	-- Reads one of src/server/Models: the real meshes, with their sizes and places.
+	function world.useModels(name)
+		local function make(item)
+			local inst = new(item.ClassName, item.Name)
+			for key, value in item.Properties or {} do
+				if key == "CFrame" then
+					local at, turn = value.CFrame.position, value.CFrame.orientation
+					inst.CFrame = roblox.CFrame.new(
+						at[1], at[2], at[3],
+						turn[1][1], turn[1][2], turn[1][3],
+						turn[2][1], turn[2][2], turn[2][3],
+						turn[3][1], turn[3][2], turn[3][3]
+					)
+				elseif key == "Size" then
+					inst.Size = roblox.Vector3.new(value[1], value[2], value[3])
+				elseif key == "Color" then
+					inst.Color = roblox.Color3.new(value[1], value[2], value[3])
+				elseif key == "Material" then
+					inst.Material = roblox.Enum.Material[value]
+				elseif type(value) ~= "table" then
+					inst[key] = value
+				end
+			end
+			for _, child in item.Children or {} do
+				make(child).Parent = inst
+			end
+			return inst
+		end
+		local path = `src/server/Models/{name}`
+		local folder = make(serde.decode("json", fs.readFile(`{root}/{path}.model.json`)))
+		folder.Name = name
+		world.files[path] = folder
 	end
 	raw(services.ReplicatedStorage).props.Shared = scriptAt("src/shared")
 
