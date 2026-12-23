@@ -66,7 +66,7 @@ type Item = {
 	ghost: boolean?,
 	final: boolean?,
 }
-type Marker = { frame: Frame, title: TextLabel, time: TextLabel, arrow: TextLabel, stroke: UIStroke }
+type Marker = { frame: Frame, title: TextLabel, time: TextLabel, arrow: TextLabel, stroke: UIStroke, scale: UIScale }
 type Panel = {
 	id: number,
 	kind: string,
@@ -332,6 +332,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 		end
 		local f = Kit.frame(over, 0, 0, 164, 40, Kit.INK, 0.2)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		local markerScale = Instance.new("UIScale")
+		markerScale.Parent = f
 		f.Visible = false
 		corner(f, 5)
 		local stroke = Kit.stroke(f, Kit.AMBER, 0.2, 2)
@@ -341,7 +343,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		local arrow = Kit.text(f, 8, 20, 118, 16, 12, Kit.DIM)
 		local time = Kit.text(f, 120, 0, 38, 40, 23, Kit.AMBER)
 		time.TextXAlignment = Enum.TextXAlignment.Right
-		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke }
+		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke, scale = markerScale }
 		markers[name] = new
 		return new
 	end
@@ -833,7 +835,14 @@ function CrisisHud.start(room: Instance, round: Instance)
 		local isTextDue = os.clock() - textAt > 0.1
 		if isTextDue then
 			textAt = os.clock()
-			holderScale.Scale = if camera.ViewportSize.Y < 500 then 0.72 else 1
+			-- On a phone the right side belongs to the thumb buttons.
+			local isSmall = camera.ViewportSize.Y < 500
+			holderScale.Scale = if isSmall then 0.72 else 1
+			holder.AnchorPoint = Vector2.new(if isSmall then 0 else 1, 0)
+			holder.Position = if isSmall then UDim2.fromOffset(6, 40) else UDim2.new(1, -10, 0, 6)
+			for _, marker in markers do
+				marker.scale.Scale = if isSmall then 0.7 else 1
+			end
 		end
 		local view = camera.ViewportSize
 		local middle = view / 2

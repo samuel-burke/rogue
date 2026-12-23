@@ -29,8 +29,8 @@ local SYSTEMS = {
 	{ name = "SILOS", color = Color3.fromRGB(210, 216, 224) },
 }
 -- How far in from the edge the picture darkens, and how solid it gets.
-local EDGE = { 0, 0.1, 0.17, 0.24 }
-local EDGE_CLEAR = { 1, 0.78, 0.6, 0.42 }
+local EDGE = { 0, 0.07, 0.1, 0.14 }
+local EDGE_CLEAR = { 1, 0.8, 0.68, 0.55 }
 local TEAR_GAP = { 0, 11, 6, 3.2 } -- seconds between breaks in the picture
 
 local player = Players.LocalPlayer
@@ -162,7 +162,7 @@ function PhaseHud.start(round: Instance)
 		local reach = EDGE[phase] or 0
 		local isHot = ((round:GetAttribute("Heat") or 0) :: number) > Workspace:GetServerTimeNow()
 		if isHot then
-			reach = math.max(reach, 0.26)
+			reach = math.max(reach, 0.16)
 		end
 		local info = TweenInfo.new(1.2)
 		local sizes = {

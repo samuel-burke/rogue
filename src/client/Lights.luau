@@ -173,12 +173,12 @@ function Lights.start(room: Instance, round: Instance)
 		local state = round:GetAttribute("State")
 		if state == "Assault" then
 			-- The room follows EON's phases: calm white, warm, red, then nearly
-			-- dark. Black for a while when the power goes.
+			-- dark. When the power goes, only the red emergency strips stay on.
 			local phase = math.clamp((round:GetAttribute("Phase") or 1) :: number, 1, 4)
 			local dark = (round:GetAttribute("Blackout") or 0) - Workspace:GetServerTimeNow()
 			local isDark = dark > 0
-			setStrips(not isDark and phase >= 3)
-			setTrim(if isDark then "Off" elseif phase == 1 then "White" elseif phase == 2 then "Amber" else "Red")
+			setStrips(isDark or phase >= 3)
+			setTrim(if isDark then "Red" elseif phase == 1 then "White" elseif phase == 2 then "Amber" else "Red")
 			setLamps(nil, 0, not isDark)
 			allBanks(not isDark and phase == 1)
 			if isDark then
@@ -190,7 +190,7 @@ function Lights.start(room: Instance, round: Instance)
 				end)
 				return
 			end
-			if phase == 2 or phase == 3 then
+			if phase >= 2 then
 				setBank(2, true, 0.4)
 			end
 			if phase >= 3 then
