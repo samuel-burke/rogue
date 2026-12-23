@@ -232,9 +232,9 @@ function Takeover.new(round: Instance, random: Random, speed: number?): Takeover
 		end
 		local losses = round:GetAttribute("Losses")
 		local lost = if type(losses) == "number" then losses else 0
-		table.insert(lies, `The base has lost {lost + 1} {if lost == 0 then "case" else "cases"} tonight.`)
+		table.insert(lies, `The base has lost {lost + 1} {if lost == 0 then "day" else "days"} so far.`)
 		if lost > 0 then
-			table.insert(truths, `The base has lost {lost} {if lost == 1 then "case" else "cases"} tonight.`)
+			table.insert(truths, `The base has lost {lost} {if lost == 1 then "day" else "days"} so far.`)
 		end
 		table.insert(lies, "The big dish on the base roof has fallen.")
 		local isFalse = #truths == 0 or random:NextNumber() < 0.7

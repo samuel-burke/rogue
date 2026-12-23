@@ -15,6 +15,7 @@ local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Car = require(script.Car)
 local Balance = require(script.Balance)
 local Case = require(script.Case)
+local DayFilms = require(script.DayFilms)
 local Decor = require(script.Decor)
 local SystemsDecor = require(script.SystemsDecor)
 local WaterRoom = require(script.WaterRoom)
@@ -135,6 +136,7 @@ local requestUnplug = newRequest("RequestUnplug")
 local requestSatellite = newRequest("RequestSatellite")
 local requestTrap = newRequest("RequestTrap")
 Story.setup(round)
+DayFilms.setup(round)
 Opening.setup(round)
 if Config.BiggerBase then
 	DeadAir.setup(round)
@@ -1380,6 +1382,7 @@ local function startGame()
 	driveUse = "Unused"
 	driveAt = nil
 	driveHolder = nil
+	DayFilms.newGame()
 	local newStory = Story.new(random)
 	story = newStory
 	lore = newStory.put(room, round)
@@ -1476,6 +1479,7 @@ local lastWin = false
 while true do
 	clearRound()
 	share({ State = "Quiet" })
+	DayFilms.night() -- how the day ended, before the card with READY on it
 	local spareLine = EON_LINES[random:NextInteger(1, #EON_LINES)]
 	if attacksRun == 0 then
 		share({ EonLine = spareLine, EonLive = false })
@@ -1514,6 +1518,8 @@ while true do
 				Upgrades.offer(room, Config.OfferSeconds)
 			end
 			else nil)
+		-- "DAY 3". Everybody was ready, so it may end as soon as they skip it.
+		DayFilms.morning()
 	elseif not Workspace:GetAttribute("SkipTo") then
 		-- A new game: command, one easy console, and then the first assault.
 		Opening.run(round, brokenStations)
@@ -1596,6 +1602,7 @@ while true do
 
 	local lastGame = nil
 	local clock = takeover :: Takeover.Takeover
+	DayFilms.finish({ isWin = isWin, wins = wins, losses = losses, stage = clock:getStage(), dead = brokenStations })
 	if losses >= Config.LossesAllowed then
 		clock:stop()
 		clearRound()
@@ -1623,6 +1630,7 @@ while true do
 		lastGame = if showEnding(coreCut, copyDestroyed) then "Won" else "Lost"
 	end
 	if lastGame then
+		DayFilms.stop()
 		attacksRun, wins, losses = 0, 0, 0
 		plantDone = false
 		towerDone, strikeSooner, isTwoAhead = false, 0, false

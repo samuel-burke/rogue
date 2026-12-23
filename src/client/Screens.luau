@@ -569,7 +569,7 @@ function Screens.start(room: Instance, round: Instance)
 			labels[2].Text = if line then line.number else ""
 			labels[3].Text = if line then line.status else ""
 		end
-		directoryNote.Text = if isOrder then "Tonight's lines." else "No lines open."
+		directoryNote.Text = if isOrder then "Today's lines." else "No lines open."
 
 		local open = isOrder and result == ""
 		panelBar.bar.BackgroundColor3 = if open then AMBER else DIM

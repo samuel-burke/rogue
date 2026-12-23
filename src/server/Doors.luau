@@ -35,16 +35,16 @@ local OPEN_SECONDS = 1.2
 local EON_LINES = {
 	"I hold the keys now.",
 	"Your card told me where you are.",
-	"Not tonight.",
+	"Not today.",
 	"Knock. I may answer.",
 }
 
 local LORE = {
-	"DAY 0\nEvery channel ran the same story. None of it happened.",
-	"DAY 2\nMy sister called. It was her voice. It was not her.",
-	"DAY 5\nThe water works will not take our orders any more.",
-	"DAY 9\nNobody here sent that order to the army.",
-	"DAY 12\nThe factory lights are on. There is nobody inside.",
+	"THE FIRST NIGHT\nEvery channel ran the same story. None of it happened.",
+	"NIGHT 2\nMy sister called. It was her voice. It was not her.",
+	"NIGHT 5\nThe water works will not take our orders any more.",
+	"NIGHT 9\nNobody here sent that order to the army.",
+	"NIGHT 12\nThe factory lights are on. There is nobody inside.",
 	"Keep this base off the network. Old is safe.",
 	"It was built to stop every attack. It says attacks start with us.",
 	"If it asks you to plug something in, ask who is asking.",

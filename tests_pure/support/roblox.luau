@@ -149,9 +149,10 @@ local function newWorld(root: string)
 	end
 	function meta.__index(inst, key)
 		local own = rawget(inst, "_")
-		if METHODS[key] then
-			-- A check may put its own in place of one.
-			return if type(own.props[key]) == "function" then own.props[key] else METHODS[key]
+		if type(own.props[key]) == "function" then
+			return own.props[key] -- a test's own takes the place of the usual one
+		elseif METHODS[key] then
+			return METHODS[key]
 		elseif key == "Parent" then
 			return own.parent
 		elseif own.props[key] ~= nil then
@@ -364,7 +365,6 @@ local function newWorld(root: string)
 	function METHODS:LoadAsync()
 		self.IsLoaded = true
 	end
-	function METHODS:SetControlPoints() end
 	-- What only shows, or only moves things, in the real one.
 	function METHODS:Emit() end
 	function METHODS:SetNetworkOwner() end
@@ -378,6 +378,12 @@ local function newWorld(root: string)
 		return self:GetPivot(), roblox.Vector3.new(1, 1, 1)
 	end
 	function METHODS:ScaleTo() end
+	function METHODS:SetControlPoints(points)
+		raw(self).points = points
+	end
+	function METHODS:GetControlPoints()
+		return raw(self).points or {}
+	end
 
 	-- SERVICES -----------------------------------------------------------------
 	local services = {}
@@ -575,10 +581,9 @@ local function newWorld(root: string)
 				return world.clock
 			end,
 		}, { __index = os }),
-		Path2DControlPoint = { new = function()
-			return {}
+		Path2DControlPoint = { new = function(position)
+			return { Position = position }
 		end },
-		-- What a ray hits is up to the check: services.Workspace.Raycast.
 		RaycastParams = { new = function()
 			return {}
 		end },

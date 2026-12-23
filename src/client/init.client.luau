@@ -62,5 +62,6 @@ end
 require(script.Briefing).start(room, round)
 require(script.WallScenes).start(round)
 require(script.Scenes).start(room, round)
+require(script.DaySky).start(round)
 require(script.DroneFx).start(room, round)
 require(script.Sidearm).start(round)

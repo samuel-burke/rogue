@@ -15,6 +15,10 @@ local CONSOLES = {
 
 local function setup(count, favourite)
 	local world = Pretend.new(".")
+	-- The hall as it was, whatever the switch says. The bigger base has its own checks.
+	local config = table.clone(world.load("src/shared/Config"))
+	config.BiggerBase = false
+	world.stubs["src/shared/Config"] = config
 	local function no() end
 	local shots = {}
 	world.stubs["src/server/Sidearm"] = {

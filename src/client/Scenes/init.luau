@@ -18,6 +18,10 @@
 -- That one also shows the words in SceneCues and plays the sound. Called late,
 -- it starts at the shot that is on. Scenes.stop() ends it early.
 --
+-- A NIGHT OR A MORNING between two days comes from the round's `DayFilm`, which
+-- is shared/Days.luau's film as JSON, with a `startsAt` (server/DayFilms.luau). The pictures are in
+-- DaysIn.luau and DaysOut.luau, by name. "" ends the one that is on.
+--
 -- A PICTURE
 --      { camera = { from = CFrame, to = CFrame, view = 50 },
 --        start = function(stage, seconds)
@@ -34,11 +38,13 @@
 -- black as they always did. Nobody may see a picture they cannot leave.
 
 local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local DayFilms = require(ReplicatedStorage.Shared.Days)
 local SceneCues = require(ReplicatedStorage.Shared.SceneCues)
 local ScenePlan = require(ReplicatedStorage.Shared.ScenePlan)
 local Cinema = require(script.Parent.Cinema)
@@ -61,7 +67,7 @@ local player = Players.LocalPlayer
 local Scenes = {}
 
 local started = false
-local shown = 0 -- counts the films started by hand, downward
+local shown = 0 -- counts the films with no story behind them, downward
 
 local function find(name: string): Types.Film?
 	local file = script:FindFirstChild(FILES[name] or "None")
@@ -76,6 +82,18 @@ local function find(name: string): Types.Film?
 		return nil
 	end
 	return (films :: any)[name]
+end
+
+-- The film of a night or a morning. Its shots are the server's own list.
+local function findDay(day: DayFilms.Film): Types.Film?
+	local ok, made = pcall(function(): any
+		return (require :: any)(script:FindFirstChild("Days")).film(day)
+	end)
+	if not ok then
+		warn(`Scenes: Days did not load: {made}`)
+		return nil
+	end
+	return made
 end
 
 -- STAGES ---------------------------------------------------------------------------
@@ -142,12 +160,15 @@ end
 -- THE PLAYER -----------------------------------------------------------------------
 
 local function play(scene: StoryScreens.Scene, room: Instance, round: Instance)
-	local name = scene.film or SceneCues.nameOf(scene.kind, scene.lines)
-	local film = if name then find(name) else nil
+	local day = scene.day
+	local name = if day then day.kind else scene.film or SceneCues.nameOf(scene.kind, scene.lines)
+	local film = if day then findDay(day) elseif name then find(name) else nil
 	if not name or not film then
 		return
 	end
-	local steps = ScenePlan.of(name, if scene.film then {} else scene.lines)
+	local steps = if day then ScenePlan.day(day) else ScenePlan.of(name, if scene.film then {} else scene.lines)
+	-- The story's own sound follows the server. These have to be told.
+	local isOwn = day ~= nil or scene.film ~= nil
 	local state = round:GetAttribute("State")
 	local isDead = false
 	local function isLive(): boolean
@@ -197,7 +218,9 @@ local function play(scene: StoryScreens.Scene, room: Instance, round: Instance)
 		while isLive() and now() < step.at do
 			RunService.RenderStepped:Wait()
 		end
-		if scene.film then
+		if day then
+			SceneSounds.day(day.shots, step.shot)
+		elseif scene.film then
 			SceneSounds.shot(name, step.shot)
 		end
 		local picture = film.shots[step.shot]
@@ -258,7 +281,7 @@ local function play(scene: StoryScreens.Scene, room: Instance, round: Instance)
 	release()
 	clearFilm()
 	StoryScreens.setPicture(false)
-	if scene.film then
+	if isOwn then
 		SceneSounds.stop()
 		return
 	end
@@ -293,6 +316,50 @@ function Scenes.stop()
 	StoryScreens.close(shown)
 end
 
+-- A night or a morning. Called late, it starts at the shot that is on.
+function Scenes.day(film: DayFilms.Film, startsAt: number, id: string?)
+	shown -= 1
+	local lines = {}
+	for _, shot in film.shots do
+		table.insert(lines, { text = shot.eon or shot.words or "", seconds = shot.seconds, voice = if shot.eon then "Eon" else nil, title = shot.title })
+	end
+	StoryScreens.play({ number = shown, kind = "Day", lines = lines, startsAt = startsAt, day = film, id = id })
+end
+
+local function followDays(round: Instance)
+	local now = 0 -- the number of the one the server asked for last
+	local function apply()
+		local shared = round:GetAttribute("DayFilm")
+		if type(shared) ~= "string" or shared == "" then
+			if now < 0 then
+				StoryScreens.close(now)
+			end
+			return
+		end
+		local ok, film = pcall(function()
+			return HttpService:JSONDecode(shared)
+		end)
+		if not ok or type(film) ~= "table" or type(film.shots) ~= "table" or type(film.startsAt) ~= "number" then
+			return
+		end
+		-- Somebody who joins as it ends has missed it.
+		if film.startsAt + DayFilms.length(film) - Workspace:GetServerTimeNow() > 1 then
+			Scenes.day(film, film.startsAt, film.id)
+			now = shown
+		end
+	end
+	round:GetAttributeChangedSignal("DayFilm"):Connect(apply)
+	-- Somebody who joins during one.
+	task.spawn(function()
+		while not StoryScreens.isReady() do
+			task.wait(0.2)
+		end
+		if now == 0 then
+			apply()
+		end
+	end)
+end
+
 function Scenes.start(room: Instance, round: Instance)
 	if started then
 		return
@@ -301,6 +368,7 @@ function Scenes.start(room: Instance, round: Instance)
 	StoryScreens.onScene(function(scene)
 		play(scene, room, round)
 	end)
+	followDays(round)
 end
 
 return Scenes
