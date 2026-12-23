@@ -36,6 +36,7 @@ local Ranks = require(script.Ranks)
 local Rocket = require(script.Rocket)
 local SatellitePuzzle = require(script.SatellitePuzzle)
 local Room = require(script.Room)
+local Sortie = require(script.Sortie)
 local Story = require(script.Story)
 local Takeover = require(script.Takeover)
 local Truck = require(script.Truck)
@@ -425,7 +426,8 @@ requestSatellite.OnServerEvent:Connect(function(player: Player, step: unknown, f
 		locked = nil
 		wrongBlocks += 1
 		share({ SatelliteLock = "", WrongBlocks = wrongBlocks })
-		if wrongBlocks >= Config.SatelliteMaxMistakes then
+		local _, mistakes = Sortie.flight(0, Config.SatelliteMaxMistakes)
+		if wrongBlocks >= mistakes then
 			outcome = "Lose"
 		else
 			endsAt -= Config.SatellitePenaltySeconds
@@ -458,6 +460,7 @@ end)
 -- Parked outside the garage, facing the road to the plant.
 local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0))
 Truck.start()
+Sortie.build(round, car, rocket.model)
 local stationNames: { string } = {}
 for _, info in Config.Stations do
 	table.insert(stationNames, info.name)
@@ -543,7 +546,7 @@ end
 local integrity = 100
 local function damage(amount: number)
 	if amount > 0 then
-		amount *= Ranks.threat().damage
+		amount *= Ranks.threat().damage * Sortie.ease()
 	end
 	if amount > 0 and Upgrades.has("Armor") then
 		amount *= 0.8
@@ -746,6 +749,7 @@ local function runAssault(level: number): boolean
 		crew = crew,
 		onDamage = damage,
 	}, math.huge)
+	Sortie.start(length, damage)
 	local openAt = Workspace:GetServerTimeNow() + Config.AssaultFirstSeconds
 	local darkAt = openAt
 
@@ -766,6 +770,7 @@ local function runAssault(level: number): boolean
 				pace.from + (pace.to - pace.from) * done,
 				if done > 0.4 then pace.last else pace.first
 			)
+			Sortie.step(left)
 			if left <= 0 then
 				-- One each, all at the same moment.
 				isLastWave = true
@@ -799,6 +804,7 @@ local function runAssault(level: number): boolean
 	assaulting = false
 	Crisis.stop()
 	Hazards.stop()
+	Sortie.stop(outcome == "Win")
 	Balance.record(outcome == "Win", integrity / 100 * 0.7, 0)
 	share({
 		Solution = if outcome == "Win" then `The base held at {math.ceil(integrity)} percent.` else "Too much of the base went down at once.",
@@ -1023,7 +1029,7 @@ local function runSatellite(): boolean
 	outcome = nil
 	wrongBlocks = 0
 	locked = nil
-	endsAt = Workspace:GetServerTimeNow() + Config.SatelliteSeconds
+	endsAt = Workspace:GetServerTimeNow() + Sortie.flight(Config.SatelliteSeconds, 0)
 	share({
 		EndsAt = endsAt,
 		Station = "CORE",
@@ -1060,6 +1066,9 @@ end
 -- Gives back true if the players win.
 local function runLaunch(isForced: boolean): boolean
 	local isMission = isForced or countReady() >= Config.SatelliteMinPlayers
+	-- With too few parts aboard, it shakes all the way.
+	local _, _, isRough = Sortie.flight(0, 0)
+	share({ FlightRough = isRough })
 	endsAt = Workspace:GetServerTimeNow() + Config.LaunchSeconds
 	share({
 		EndsAt = endsAt,
@@ -1258,6 +1267,7 @@ local function resetGame()
 	car:reset()
 	Truck.reset()
 	rocket:reset()
+	Sortie.reset()
 	for _, player in Players:GetPlayers() do
 		task.spawn(function()
 			player:LoadCharacterAsync()

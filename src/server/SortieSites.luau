@@ -9,8 +9,8 @@
 --             washed out road, 64 studs
 --   KEYS      the plant. Its bridge is up until the run, then it is blown: 56
 --
--- A ramp is raised only while the car is on its side, so it is never in the way
--- of a landing.
+-- A ramp comes up only for a run, and only on the side the car is on, so it is
+-- never in the way of a landing or of the truck.
 
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -382,7 +382,11 @@ function Sites.build(): (Folder, { Site })
 	-- The sign to the west stood where the trench is now.
 	local outside = Workspace:FindFirstChild("Outside")
 	for _, item in if outside then outside:GetChildren() else {} do
-		if (item.Name == "SignPost" or item.Name == "RoadSign") and item:IsA("BasePart") and math.abs(item.Position.X + 92) < 1 then
+		-- And the old checkpoint stood where the new road blocks go.
+		local isOld = item.Name == "Roadblock" or item.Name == "RoadblockStripe" or item.Name == "RoadblockLamp" or item.Name == "Cone"
+		if isOld and item:IsA("BasePart") and item.Position.X < -70 then
+			item:Destroy()
+		elseif (item.Name == "SignPost" or item.Name == "RoadSign") and item:IsA("BasePart") and math.abs(item.Position.X + 92) < 1 then
 			item.CFrame += Vector3.new(40, 0, 4)
 		end
 	end
@@ -396,10 +400,8 @@ function Sites.build(): (Folder, { Site })
 				end
 			end
 		end
+		Sites.setRamp(site.nearRamp, false)
 		Sites.setRamp(site.farRamp, false)
-		if site.bridge then
-			Sites.setRamp(site.nearRamp, false)
-		end
 	end
 	folder.Parent = Workspace
 	return folder, sites
