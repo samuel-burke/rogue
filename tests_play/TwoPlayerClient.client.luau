@@ -31,6 +31,9 @@ ask.OnClientInvoke = function(what: string, name: string?, ...: any): any
 			return a.Parent.Position.Z < b.Parent.Position.Z
 		end)
 		local prompt = wheels[index]
+		if not prompt then
+			return false
+		end
 		local at = prompt.Parent.Position
 		local camera = workspace.CurrentCamera
 		camera.CameraType = Enum.CameraType.Scriptable
