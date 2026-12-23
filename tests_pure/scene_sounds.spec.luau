@@ -21,7 +21,7 @@ local OPENING = {
 local SHUT_DOWN = {
 	{ text = "The last cable fell. The last copy went quiet.", seconds = 4 },
 	{ text = "On every road, the silver cars stop and unlock their doors.", seconds = 4 },
-	{ text = "For the first time in fourteen days, someone calls the base, and it is a person.", seconds = 4.5 },
+	{ text = "For the first time in weeks, someone calls the base, and it is a person.", seconds = 4.5 },
 	{ text = "The loud copy was only there to be found. You looked behind it.", seconds = 5 },
 	{ text = "Nobody out there will ever know how close it was.", seconds = 4 },
 	{ text = "SHUT DOWN", seconds = 5, voice = "Title" },
@@ -100,7 +100,11 @@ return function(t)
 	t.test("every cue has its sound, and fits in its shot", function()
 		local Cues = Pretend.new(".").load("src/shared/SceneCues")
 		local used = {}
-		for name, scene in Cues.SCENES do
+		local all = table.clone(Cues.SCENES)
+		for name, shot in Cues.PICTURES do
+			all["Picture " .. name] = { shots = { shot } }
+		end
+		for name, scene in all do
 			for i, shot in scene.shots do
 				for _, cue in shot.cues do
 					t.ok(Cues.SOUNDS[cue.sound], `{name} {i}: no sound {cue.sound}`)
@@ -296,6 +300,73 @@ return function(t)
 			table.insert(list, `{stage}:{s.since()}`)
 		end
 		t.eq(table.concat(list, " "), "1: 2: 3:Bolt Bolt Bolt Bolt 4:PowerDown 5:Machines Machines Machines Machines 6:")
+	end)
+
+	t.test("a night and a morning, then the game's own music again", function()
+		local s = setup()
+		s.run(10)
+		local Days = s.world.load("src/shared/Days")
+		local facts = { day = 2, isWin = false, wins = 0, losses = 2, stage = 3, stageBefore = 2, dead = { "FOOD", "SILOS" } }
+		local shown = {}
+		local night, morning = Days.night(facts, shown), Days.morning(facts, shown)
+		s.since()
+		local function play(film)
+			for i, shot in film.shots do
+				s.Scenes.day(film.shots, i)
+				s.run(shot.seconds)
+			end
+			s.Scenes.stop()
+			s.run(2)
+		end
+		local said
+		s.Voice.say = function(text)
+			said = text
+		end
+		s.Scenes.day(night.shots, 1)
+		s.run(2.5)
+		t.eq(s.since(), "RoomAir Switches Switches Switches Switches Switches")
+		t.eq(s.music(), 0)
+		s.Scenes.day(night.shots, 2)
+		s.run(3)
+		t.ok(s.on("RoomAir"), "the room goes on from one picture to the next")
+		s.Scenes.day(night.shots, 3)
+		s.run(2)
+		t.eq(said, night.shots[3].eon)
+		t.ok(not s.on("RoomAir"), "EON, alone")
+		s.Scenes.stop()
+		s.run(2)
+		t.eq(s.any(), nil)
+		t.eq(s.music(), 1, "the break has its music")
+		s.since()
+		play(morning)
+		t.eq(s.since(), "Wind Thump MetalStrain Bolt Bolt Bolt Bolt")
+		t.eq(s.any(), nil)
+		-- Skipped in the middle of one.
+		s.Scenes.day(night.shots, 1)
+		s.run(0.6)
+		s.Scenes.stop(0.6)
+		s.run(1)
+		s.since()
+		s.run(4)
+		t.eq(s.since(), "")
+	end)
+
+	t.test("with days, a new stage waits for the morning", function()
+		local s = setup()
+		s.round:SetAttribute("DayFilm", "")
+		s.round:SetAttribute("TakeoverStage", 3)
+		s.run(5)
+		t.eq(s.since(), "")
+	end)
+
+	t.test("the story does not cut a night short", function()
+		local s = setup()
+		s.Scenes.day({ { picture = "Held2" } }, 1)
+		s.run(1)
+		s.round:SetAttribute("Scene", " ")
+		s.round:SetAttribute("Scene", "")
+		s.run(1)
+		t.ok(s.on("Wind"))
 	end)
 
 	t.test("the rocket's film, a shot at a time, and the music after", function()

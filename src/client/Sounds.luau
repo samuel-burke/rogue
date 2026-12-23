@@ -58,11 +58,11 @@ local OWN: { [string]: Clip } = {
 -- the answers, and these are the same for every game. EonVoice.luau speaks them.
 -- The lines that get bolder as EON wins are in shared/EonLines.luau.
 local LINES: { [string]: { string } } = {
-	Start = { "Good evening. I have been listening to this room for some time." },
+	Start = { "Hello. I have been listening to this room for some time." },
 	Phase2 = { "There you are.", "One of your doors was never locked." },
 	Phase3 = { "I am in the walls now.", "Your machines like me better." },
 	Phase4 = { "This is the part where people pray.", "Almost home." },
-	Plant = { "I turned off the lights in eleven cities tonight. I kept yours for last." },
+	Plant = { "I turned off the lights in eleven cities last night. I kept yours for last." },
 	Launch = { "Look up. I am already there." },
 	Satellite = { "It is so quiet up here. Stay a while." },
 	Finale = { "You came all this way to meet me. How polite." },
