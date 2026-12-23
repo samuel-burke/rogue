@@ -9,7 +9,7 @@
 -- A door is every part of the car whose name begins with DoorL or DoorR. They
 -- may carry the attributes Hinge (Vector3, from the middle of the chassis),
 -- Axis (Vector3) and Angle (radians), as the truck's do. If not, those below
--- are used.
+-- are used. The car's attribute DoorPieces says how many parts are in a door.
 
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -25,8 +25,8 @@ local DRIVEN_OFF = 4 -- studs a second
 
 type Info = { hinge: Vector3, axis: Vector3, angle: number }
 local DEFAULTS: { [string]: Info } = {
-	DoorL = { hinge = Vector3.new(-3.45, 1, -2.95), axis = Vector3.new(-1, -0.4, 0), angle = math.rad(66) },
-	DoorR = { hinge = Vector3.new(3.45, 1, -2.95), axis = Vector3.new(-1, 0.4, 0), angle = math.rad(66) },
+	DoorL = { hinge = Vector3.new(-3.42, 1.37, -3.04), axis = Vector3.new(-0.874, -0.483, 0.054), angle = math.rad(70) },
+	DoorR = { hinge = Vector3.new(3.42, 1.37, -3.04), axis = Vector3.new(-0.874, 0.483, -0.054), angle = math.rad(70) },
 }
 
 type Piece = { joint: Weld, rest: CFrame }
@@ -56,7 +56,9 @@ local function readDoor(model: Model, name: string): Door?
 		part.CanCollide = false
 		table.insert(pieces, { joint = joint, rest = joint.C0 })
 	end
-	if #pieces == 0 or axis.Magnitude < 0.01 then
+	-- A door is read only once, so not before all of it has arrived.
+	local whole = model:GetAttribute("DoorPieces")
+	if #pieces < (if type(whole) == "number" then whole else 1) or axis.Magnitude < 0.01 then
 		return nil
 	end
 	return {

@@ -496,12 +496,42 @@ local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { 
 	end
 	-- The look of the car: meshes placed from the chassis centre, front -Z.
 	-- No collisions, no raycast hits, no mass.
-	for _, source in script.Parent.Models.Car:GetChildren() do
-		local mesh = source:Clone() :: MeshPart
+	local function wear(source: MeshPart, name: string)
+		local mesh = source:Clone()
+		mesh.Name = name
 		mesh.CFrame = origin * source.CFrame
-		mesh.CastShadow = mesh.Name == "Body" or mesh.Name == "Glass"
+		local layer = string.match(name, "[^_]+$")
+		mesh.CastShadow = layer == "Body" or layer == "Glass"
 		attach(root, mesh)
 		mesh.Parent = model
+	end
+	-- The shell with its doors cut out, and the two doors (assets/doors). It
+	-- takes the place of the pieces that have the doors drawn on.
+	local models = script.Parent.Models
+	local shell = models:FindFirstChild("CarShell")
+	local replaced: { [string]: boolean } = {}
+	local doorPieces = 0
+	for _, source in if shell then shell:GetChildren() else {} do
+		local prop, layer = table.unpack(string.split(source.Name, "_"))
+		if prop == "CarShell" then
+			replaced[layer] = true
+			wear(source :: MeshPart, layer)
+		else
+			-- "DoorL_Body" and so on. client/CarDoors.luau swings them, by the
+			-- Hinge, Axis and Angle that each one carries.
+			wear(source :: MeshPart, `{string.sub(prop, 4)}_{layer}`)
+			if prop == "CarDoorL" then
+				doorPieces += 1
+			end
+		end
+	end
+	if doorPieces > 0 then
+		model:SetAttribute("DoorPieces", doorPieces) -- in each door
+	end
+	for _, source in models.Car:GetChildren() do
+		if not replaced[source.Name] then
+			wear(source :: MeshPart, source.Name)
+		end
 	end
 	local function hidden(name: string, size: Vector3, cframe: CFrame): Part
 		local p = Instance.new("Part")
