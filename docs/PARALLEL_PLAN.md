@@ -295,11 +295,11 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 
 **C8. EON spreads out.** Done, same branch: `Crisis.luau` puts the consoles where Base says, goes for a few areas at a time by crew size (`Fronts`), keeps to two things in a room, and adds the run to each clock.
 
-**C9. Dead air.** Done, same branch: `shared/DeadAir.luau` (rules, and the `Tower` attribute at its top), `server/DeadAir.luau`, `client/DeadAirHud.luau`, `runDeadAir` in `init.server.luau`. Still open: the drones that fly at the tower (the `drone` callback in `runDeadAir`; a bomber that gets there calls `DeadAir.bombed()`).
+**C9. Dead air.** Done, same branch: `shared/DeadAir.luau` (rules, and the `Tower` attribute at its top), `server/DeadAir.luau`, `client/DeadAirHud.luau`, `runDeadAir` in `init.server.luau`. The bomber goes for the tower through `Drones.goFor`.
 
 **C10. The rooms and the ways.** Done, same branch: `server/Basement.luau`, `server/Cut.luau`, `server/ControlRoom.luau`, `server/CommsTower.luau`, `client/PoleSlide.luau`, the arrows in `DutyHud.luau`, the live rooms on `MapWall.luau`, new shots in `Cinema.luau`. `tests_pure/basement.spec.luau` builds the base and walks a body through it.
 
-**C11. What is left**: fires at `Base.Burns` (with the drones and fires branch), sounds for the new rooms, the final look.
+**C11. What is left**: sounds for the new rooms, the final look.
 
 **C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
 

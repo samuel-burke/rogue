@@ -46,11 +46,13 @@ Measured: the loudness of the older music tracks (the ones without "unmeasured" 
 
 ## Round 12 (Dec 23, about 6:40 PM ET): the bigger base, all of it
 
-On `cloud/bigger-base`, with your `60341b9` merged in. Samuel said "Build it" to a base on three levels, and wants the cloud to write as much as possible. **Nothing in the game changes while `Config.BiggerBase` is off.**
+On `cloud/bigger-base`, with your `91d0087` merged in. Samuel said "Build it" to a base on three levels, and wants the cloud to write as much as possible. **Nothing in the game changes while `Config.BiggerBase` is off.**
 
 - The basement with two stairs and the pole, the systems and the flood down there, the control room, the comms tower, EON's live areas, arrows, new shots, and Dead air after the first win.
 - Your part is **CC15** in `docs/PARALLEL_PLAN.md`: merge, walk it, fix what looks wrong, show Samuel. The traps are in `docs/BIGGER_BASE.md`.
-- 422 tests pass. Two fail, and also fail on `60341b9` without this branch: EON's voice pitch in `scene_sounds.spec` and `takeover_sound.spec` still expect the old, deeper voice.
+- `cloud/drones-fires` (days, items, drones, shooting, fires) is merged in, so this is one version to walk and play. A fire starts at the thing that failed in the room it stands in, and in Dead air the bomber goes for the tower.
+- 533 tests pass, with the switch off and on.
+- **Not part of version 9.**
 - Not an OK to publish.
 ## Drones, shooting and fires (Dec 23, about 6:45 PM ET), branch `cloud/drones-fires`
 
