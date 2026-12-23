@@ -220,8 +220,8 @@ local function buildRoof(room: Model)
 	dish.Shape = Enum.PartType.Cylinder
 
 	for _, x in { -30, panel.X, 30 } do
-		part(roof, "RoofLampPost", Vector3.new(0.7, 2.6, 0.7), CFrame.new(x, top + 1.3, panel.Z + 12), DARK)
-		local lamp = part(roof, "RoofLamp", Vector3.new(0.8, 0.25, 0.8), CFrame.new(x, top + 2.2, panel.Z + 12), AMBER)
+		Props.place("Bollard", roof, CFrame.new(x, top, panel.Z + 12), AMBER)
+		local lamp = part(roof, "RoofLamp", Vector3.new(0.4, 0.2, 0.4), CFrame.new(x, top + 3.1, panel.Z + 12), AMBER)
 		lamp.Material = Enum.Material.Neon
 		-- Shadows keep the roof light from shining through the ceiling.
 		pointLight(lamp, 36, 1.2, AMBER).Shadows = true
@@ -263,7 +263,8 @@ local function buildServerRoom(room: Model)
 	pointLight(core, 30, 2, RED)
 	Props.place("ServerCore", server, CFrame.new(77, 0, z) * CFrame.Angles(0, math.rad(90), 0), RED)
 	local facing = CFrame.Angles(0, math.rad(-90), 0)
-	part(server, "CoreScreen", Vector3.new(9, 6, 0.4), CFrame.new(Config.CorePanelPosition + Vector3.new(4, 5.6, 0)) * facing, BLACK)
+	part(server, "CoreScreen", Vector3.new(9, 6, 0.4), CFrame.new(Config.CorePanelPosition + Vector3.new(2.5, 2.6, 0)) * facing, BLACK)
+	Props.place("ScreenFrame", server, CFrame.new(Config.CorePanelPosition + Vector3.new(2.5, -3, 0)) * CFrame.Angles(0, math.rad(90), 0), RED)
 
 	local door = part(server, "Door", Vector3.new(1.4, DOOR_HEIGHT, DOOR_Z.Max - DOOR_Z.Min), CFrame.new(x0, DOOR_HEIGHT / 2, z), BLACK)
 	door:SetAttribute("Height", DOOR_HEIGHT)

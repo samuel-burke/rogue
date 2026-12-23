@@ -13,7 +13,7 @@ local Props = require(script.Parent.Props)
 local WaterRoom = require(script.Parent.WaterRoom)
 
 local DARK, BLACK, METAL = Kit.DARK, Kit.BLACK, Kit.METAL
-local PALE, CABLE = Kit.PALE, Kit.CABLE
+local CABLE = Kit.CABLE
 local solid, neon, metal = Kit.solid, Kit.neon, Kit.metal
 
 local AMBER = Color3.fromRGB(255, 160, 50)
@@ -215,12 +215,7 @@ local function buildSilos(model: Model, base: CFrame)
 		end
 		-- Not solid: this is the way in to the floor behind the desk.
 		for _, x in { 7.2, 11 } do
-			local foot = Vector3.new(side * x, 0, -5)
-			kit.disc("Missile", 1.6, 6.4, foot, PALE)
-			kit.disc("Missile", 1.2, 0.9, foot + Vector3.new(0, 6.4, 0), PALE)
-			kit.disc("Missile", 0.8, 0.8, foot + Vector3.new(0, 7.3, 0), WHEEL_RED)
-			local tip = kit.piece("MissileTip", Vector3.one * 0.6, CFrame.new(foot + Vector3.new(0, 8.15, 0)), WHEEL_RED)
-			tip.Shape = Enum.PartType.Ball
+			Props.place("Missile", model, base * CFrame.new(side * x, 0, -5) * ROUND)
 		end
 	end
 
