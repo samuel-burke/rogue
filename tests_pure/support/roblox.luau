@@ -17,7 +17,7 @@ for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
 	"Triggered", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
-	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded",
+	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died",
 } do
 	EVENTS[name] = true
 end
@@ -322,6 +322,13 @@ local function newWorld(root: string)
 	function METHODS:FireServer(...)
 		self.OnServerEvent:Fire(world.localPlayer, ...)
 	end
+	-- To one player. Everyone's screens are the one pretend client here, so what was
+	-- sent to whom is also kept in `world.toClients`.
+	world.toClients = {}
+	function METHODS:FireClient(player, ...)
+		table.insert(world.toClients, { player = player, args = { ... } })
+		self.OnClientEvent:Fire(...)
+	end
 	function METHODS:Fire(...)
 		self.Event:Fire(...)
 	end
@@ -343,7 +350,7 @@ local function newWorld(root: string)
 	-- SERVICES -----------------------------------------------------------------
 	local services = {}
 	world.services = services
-	for _, name in { "Players", "ReplicatedStorage", "RunService", "Workspace", "GuiService", "UserInputService", "SoundService", "ServerScriptService", "CollectionService" } do
+	for _, name in { "Players", "ReplicatedStorage", "RunService", "Workspace", "GuiService", "UserInputService", "SoundService", "ServerScriptService", "CollectionService", "ProximityPromptService" } do
 		services[name] = new(name, name)
 	end
 	local function method(service, name, fn)
@@ -360,6 +367,9 @@ local function newWorld(root: string)
 	end)
 	method(services.UserInputService, "IsGamepadButtonDown", function()
 		return false
+	end)
+	method(services.UserInputService, "GetFocusedTextBox", function()
+		return nil
 	end)
 	-- Things with a tag, and a signal for new ones (world.tag).
 	local tagSignals = {}
