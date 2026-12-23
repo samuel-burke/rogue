@@ -63,7 +63,15 @@ local function withHazards()
 	world.stubs["src/server/Credits"] = { add = function() end }
 	world.stubs["src/server/Moves"] = { hit = function() end, play = function() end }
 	world.stubs["src/server/WaterRoom"] = {}
-	world.stubs["src/server/MoreHazards"] = { build = function() end }
+	world.stubs["src/server/MoreHazards"] = {
+		build = function() end,
+		begin = function()
+			return false
+		end,
+		clash = function()
+			return false
+		end,
+	}
 	world.stubs["src/server/Props"] = {
 		has = function()
 			return false
@@ -71,6 +79,7 @@ local function withHazards()
 		place = function()
 			return false
 		end,
+		fit = function() end,
 	}
 	world.stubs["src/server/Upgrades"] = {
 		has = function()
@@ -294,6 +303,32 @@ return function(t)
 			cans += if child.Name == "Extinguisher" then 1 else 0
 		end
 		t.eq(cans, 1, "one model")
+	end)
+
+	t.test("a fuel cell can be put down, but the same hands have to wait", function()
+		local s = withHazards()
+		s.takeCan()
+		s.Hazards.start({ gap = 1e6, atOnce = 0, crew = 1, onDamage = function() end }, 1e6)
+		s.Hazards.force("Cell")
+		local prompt
+		for _, thing in s.room.Hazards:GetDescendants() do
+			prompt = if thing.ObjectText == "FUEL CELL" then thing else prompt
+		end
+		prompt.Triggered:Fire(s.player)
+		t.eq(s.get("Load"), "FUEL CELL")
+		t.eq(s.get("Tool"), nil)
+		t.eq(s.get("Can"), 1, "the extinguisher is kept")
+		t.ok(s.get("HeldSince"))
+		s.ask("Away")
+		t.eq(s.get("Load"), nil)
+		t.eq(s.get("Burden"), nil)
+		t.eq(s.get("HeldSince"), nil)
+		t.eq(s.get("BurntUntil"), nil, "not burnt")
+		prompt.Triggered:Fire(s.player)
+		t.eq(s.get("Load"), nil, "too soon")
+		s.world.run(3.1)
+		prompt.Triggered:Fire(s.player)
+		t.eq(s.get("Load"), "FUEL CELL")
 	end)
 
 	-- THE BUTTONS (client/ItemsHud) ----------------------------------------------
