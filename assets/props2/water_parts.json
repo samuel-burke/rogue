@@ -1,0 +1,1539 @@
+{
+ "convention": "Same as assets/props/parts.json. Studs, Roblox axes: +X right, +Y up, the front faces -Z. Origin on the floor under the middle, or for wall props the middle of the back at the prop's own foot, unless 'note' says otherwise. A mesh goes at propCFrame * CFrame.new(center). Each GLB holds every mesh about its own prop's origin, so the props overlap there. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]]. 'place' says where a prop goes in terms of the current game code. 'moving' lists the pieces that move: turn or slide those meshes about 'pivot' along 'axis', both from the prop's origin.",
+ "totalTriangles": 25320,
+ "props": {
+  "PumpUnit": {
+   "file": "props2_water.glb",
+   "triangles": 6012,
+   "size": [
+    8.96,
+    6.0,
+    5.1
+   ],
+   "low": [
+    -4.5,
+    0.0,
+    -2.55
+   ],
+   "high": [
+    4.46,
+    6.0,
+    2.55
+   ],
+   "note": "Motor on the viewer's left. The discharge flange faces up at the top, the suction flange faces the right. The Shaft group is the fan behind the left grille and the coupling under the guard.",
+   "joints": {
+    "discharge": {
+     "at": [
+      -1.9,
+      6,
+      -0.95
+     ],
+     "out": [
+      0,
+      1,
+      0
+     ],
+     "bore": 1.3
+    },
+    "suction": {
+     "at": [
+      -4.5,
+      2.6,
+      0
+     ],
+     "out": [
+      -1,
+      0,
+      0
+     ],
+     "bore": 1.5
+    }
+   },
+   "moving": {
+    "Shaft": {
+     "meshes": [
+      "PumpUnit_ShaftMetal",
+      "PumpUnit_ShaftAccent"
+     ],
+     "pivot": [
+      0,
+      2.6,
+      0
+     ],
+     "axis": [
+      -1,
+      0,
+      0
+     ],
+     "motion": "spins about X; try 600 degrees a second"
+    }
+   },
+   "meshes": {
+    "PumpUnit_Dark": {
+     "triangles": 1940,
+     "size": [
+      8.52,
+      5.25,
+      4.6
+     ],
+     "center": [
+      0.16,
+      2.625,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "PumpUnit_Metal": {
+     "triangles": 1748,
+     "size": [
+      8.96,
+      6.0,
+      5.1
+     ],
+     "center": [
+      -0.02,
+      3.0,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "PumpUnit_Body": {
+     "triangles": 1112,
+     "size": [
+      8.07,
+      5.0,
+      4.08
+     ],
+     "center": [
+      -0.185,
+      3.2,
+      -0.14
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "PumpUnit_ShaftMetal": {
+     "triangles": 586,
+     "size": [
+      5.02,
+      2.3847,
+      2.325
+     ],
+     "center": [
+      1.83,
+      2.6,
+      -0.0275
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "PumpUnit_ShaftAccent": {
+     "triangles": 32,
+     "size": [
+      4.18,
+      0.2773,
+      1.264
+     ],
+     "center": [
+      2.17,
+      2.5814,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "PumpUnit_Rubber": {
+     "triangles": 120,
+     "size": [
+      0.58,
+      4.036,
+      1.2527
+     ],
+     "center": [
+      2.6,
+      2.5689,
+      1.3764
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "PumpUnit_Accent": {
+     "triangles": 464,
+     "size": [
+      4.5,
+      4.6283,
+      3.2771
+     ],
+     "center": [
+      -1.58,
+      2.8641,
+      -0.6415
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "PumpUnit_Glow": {
+     "triangles": 10,
+     "size": [
+      0.8,
+      0.08,
+      0.012
+     ],
+     "center": [
+      0.1,
+      2.4,
+      -2.216
+     ],
+     "material": "Neon",
+     "color": [
+      60,
+      205,
+      200
+     ]
+    }
+   }
+  },
+  "WaterTank": {
+   "file": "props2_water.glb",
+   "triangles": 5984,
+   "size": [
+    9.712,
+    16.0,
+    9.0
+   ],
+   "low": [
+    -4.908,
+    0.0,
+    -4.5
+   ],
+   "high": [
+    4.804,
+    16.0,
+    4.5
+   ],
+   "note": "Glass is the sight tube. Water stands on 'water_foot': set its height as a share of 9.8 and keep the foot still. Ladder on the right, hatch on the left, flanges low at the back and on top.",
+   "water_foot": [
+    0,
+    3.3,
+    -3.1
+   ],
+   "water_height": 9.8,
+   "joints": {
+    "top": {
+     "at": [
+      0,
+      16,
+      0
+     ],
+     "out": [
+      0,
+      1,
+      0
+     ],
+     "bore": 1.3
+    },
+    "back": {
+     "at": [
+      0,
+      1.7,
+      4.5
+     ],
+     "out": [
+      0,
+      0,
+      1
+     ],
+     "bore": 1.3
+    }
+   },
+   "moving": {
+    "Water": {
+     "meshes": [
+      "WaterTank_Water"
+     ],
+     "pivot": [
+      0,
+      3.3,
+      -3.1
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motion": "scale Size.Y from the foot, 0 to 9.8"
+    }
+   },
+   "meshes": {
+    "WaterTank_Metal": {
+     "triangles": 3960,
+     "size": [
+      9.712,
+      16.0,
+      9.0
+     ],
+     "center": [
+      -0.052,
+      8.0,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "WaterTank_Dark": {
+     "triangles": 920,
+     "size": [
+      8.8408,
+      15.82,
+      8.5416
+     ],
+     "center": [
+      0.1496,
+      8.05,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "WaterTank_Body": {
+     "triangles": 776,
+     "size": [
+      8.66,
+      14.15,
+      8.5
+     ],
+     "center": [
+      0.23,
+      8.425,
+      -0.15
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "WaterTank_Water": {
+     "triangles": 80,
+     "size": [
+      1.84,
+      9.8,
+      1.84
+     ],
+     "center": [
+      0.0,
+      8.2,
+      -3.1
+     ],
+     "material": "Glass",
+     "color": [
+      28,
+      120,
+      124
+     ],
+     "transparency": 0.15
+    },
+    "WaterTank_Glass": {
+     "triangles": 48,
+     "size": [
+      2.0,
+      9.84,
+      2.0
+     ],
+     "center": [
+      0.0,
+      8.2,
+      -3.1
+     ],
+     "material": "Glass",
+     "color": [
+      150,
+      190,
+      190
+     ],
+     "transparency": 0.75
+    },
+    "WaterTank_Accent": {
+     "triangles": 180,
+     "size": [
+      0.14,
+      8.55,
+      0.012
+     ],
+     "center": [
+      -1.59,
+      7.995,
+      -4.406
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "WaterTank_Glow": {
+     "triangles": 20,
+     "size": [
+      4.0641,
+      8.74,
+      1.1596
+     ],
+     "center": [
+      -1.0321,
+      9.07,
+      -3.8402
+     ],
+     "material": "Neon",
+     "color": [
+      60,
+      205,
+      200
+     ]
+    }
+   }
+  },
+  "ValveWheel": {
+   "file": "props2_water.glb",
+   "triangles": 1856,
+   "size": [
+    2.98,
+    3.01,
+    1.76
+   ],
+   "low": [
+    -1.49,
+    -1.52,
+    -1.76
+   ],
+   "high": [
+    1.49,
+    1.49,
+    0.0
+   ],
+   "note": "Origin: middle of the back of the flange, on the pipe or wall. The hub is 1.5 in front of it.",
+   "moving": {
+    "Wheel": {
+     "meshes": [
+      "ValveWheel_Wheel"
+     ],
+     "pivot": [
+      0,
+      0,
+      -1.5
+     ],
+     "axis": [
+      0,
+      0,
+      -1
+     ],
+     "motion": "turns about Z"
+    }
+   },
+   "meshes": {
+    "ValveWheel_Metal": {
+     "triangles": 422,
+     "size": [
+      1.9,
+      1.9,
+      1.76
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.88
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "ValveWheel_Body": {
+     "triangles": 108,
+     "size": [
+      1.2212,
+      1.24,
+      0.48
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.38
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "ValveWheel_Dark": {
+     "triangles": 244,
+     "size": [
+      1.0724,
+      1.1,
+      0.63
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.915
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "ValveWheel_Wheel": {
+     "triangles": 1082,
+     "size": [
+      2.98,
+      3.01,
+      0.32
+     ],
+     "center": [
+      0.0,
+      -0.015,
+      -1.5
+     ],
+     "material": "Metal",
+     "color": [
+      146,
+      38,
+      28
+     ]
+    }
+   }
+  },
+  "PipeStraight": {
+   "file": "props2_water.glb",
+   "triangles": 1372,
+   "size": [
+    8.0,
+    2.265,
+    2.3
+   ],
+   "low": [
+    -4.0,
+    -1.133,
+    -1.15
+   ],
+   "high": [
+    4.0,
+    1.133,
+    1.15
+   ],
+   "note": "Pipe origin is the middle of the bore, not the floor: runs along X, joints at x = -4 and 4. Bore 1.3, outside 1.6, flanges 2.3.",
+   "meshes": {
+    "PipeStraight_Body": {
+     "triangles": 36,
+     "size": [
+      7.6,
+      1.5757,
+      1.6
+     ],
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "PipeStraight_Metal": {
+     "triangles": 760,
+     "size": [
+      8.0,
+      2.2651,
+      2.3
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "PipeStraight_Dark": {
+     "triangles": 360,
+     "size": [
+      8.0,
+      1.6545,
+      1.68
+     ],
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "PipeStraight_Accent": {
+     "triangles": 216,
+     "size": [
+      0.69,
+      1.6052,
+      1.63
+     ],
+     "center": [
+      0.005,
+      0.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  },
+  "PipeElbow": {
+   "file": "props2_water.glb",
+   "triangles": 1264,
+   "size": [
+    3.133,
+    3.133,
+    2.3
+   ],
+   "low": [
+    -2.0,
+    -1.133,
+    -1.15
+   ],
+   "high": [
+    1.133,
+    2.0,
+    1.15
+   ],
+   "note": "Pipe origin is the middle of the bore, not the floor: it is where the two lines cross. Joints at 2 studs along the viewer's right (-X) and up (+Y), as seen from the front.",
+   "meshes": {
+    "PipeElbow_Body": {
+     "triangles": 360,
+     "size": [
+      2.62,
+      2.617,
+      1.5939
+     ],
+     "center": [
+      -0.51,
+      0.5115,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "PipeElbow_Metal": {
+     "triangles": 760,
+     "size": [
+      3.1325,
+      3.1325,
+      2.3
+     ],
+     "center": [
+      -0.4337,
+      0.4337,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "PipeElbow_Dark": {
+     "triangles": 144,
+     "size": [
+      2.7878,
+      2.7878,
+      1.6
+     ],
+     "center": [
+      -0.6061,
+      0.6061,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    }
+   }
+  },
+  "PipeTee": {
+   "file": "props2_water.glb",
+   "triangles": 1456,
+   "size": [
+    4.0,
+    3.133,
+    2.3
+   ],
+   "low": [
+    -2.0,
+    -1.133,
+    -1.15
+   ],
+   "high": [
+    2.0,
+    2.0,
+    1.15
+   ],
+   "note": "Pipe origin is the middle of the bore, not the floor: joints 2 studs along -X, +X and +Y.",
+   "meshes": {
+    "PipeTee_Body": {
+     "triangles": 100,
+     "size": [
+      3.6,
+      2.5878,
+      1.6
+     ],
+     "center": [
+      0.0,
+      0.5061,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "PipeTee_Metal": {
+     "triangles": 1140,
+     "size": [
+      4.0,
+      3.1325,
+      2.3
+     ],
+     "center": [
+      0.0,
+      0.4337,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "PipeTee_Dark": {
+     "triangles": 216,
+     "size": [
+      4.0,
+      2.7878,
+      1.6
+     ],
+     "center": [
+      0.0,
+      0.6061,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    }
+   }
+  },
+  "GaugePanel": {
+   "file": "props2_water.glb",
+   "triangles": 2324,
+   "size": [
+    6.6,
+    3.552,
+    0.62
+   ],
+   "low": [
+    -3.3,
+    0.0,
+    -0.62
+   ],
+   "high": [
+    3.3,
+    3.552,
+    0.0
+   ],
+   "note": "6.6 wide, 3 high; origin at the middle of its back at its own foot. Dial faces are flat discs 1.5 across, 0.02 in front of the plate: 'dials' gives their middles, set screens there. Needles stand at 12 o'clock.",
+   "dials": [
+    [
+     2.1,
+     1.55,
+     -0.42
+    ],
+    [
+     0,
+     1.55,
+     -0.42
+    ],
+    [
+     -2.1,
+     1.55,
+     -0.42
+    ]
+   ],
+   "dial_size": 1.5,
+   "moving": {
+    "NeedleA": {
+     "meshes": [
+      "GaugePanel_NeedleA"
+     ],
+     "pivot": [
+      2.1,
+      1.55,
+      -0.5
+     ],
+     "axis": [
+      0,
+      0,
+      -1
+     ],
+     "motion": "swings about Z, 130 degrees each way"
+    },
+    "NeedleB": {
+     "meshes": [
+      "GaugePanel_NeedleB"
+     ],
+     "pivot": [
+      0,
+      1.55,
+      -0.5
+     ],
+     "axis": [
+      0,
+      0,
+      -1
+     ],
+     "motion": "swings about Z, 130 degrees each way"
+    },
+    "NeedleC": {
+     "meshes": [
+      "GaugePanel_NeedleC"
+     ],
+     "pivot": [
+      -2.1,
+      1.55,
+      -0.5
+     ],
+     "axis": [
+      0,
+      0,
+      -1
+     ],
+     "motion": "swings about Z, 130 degrees each way"
+    }
+   },
+   "meshes": {
+    "GaugePanel_Dark": {
+     "triangles": 218,
+     "size": [
+      6.3,
+      2.7,
+      0.42
+     ],
+     "center": [
+      0.0,
+      1.5,
+      -0.21
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "GaugePanel_Body": {
+     "triangles": 62,
+     "size": [
+      6.6,
+      3.0,
+      0.16
+     ],
+     "center": [
+      0.0,
+      1.5,
+      -0.3
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "GaugePanel_Metal": {
+     "triangles": 1510,
+     "size": [
+      6.3,
+      3.393,
+      0.62
+     ],
+     "center": [
+      0.0,
+      1.8559,
+      -0.31
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "GaugePanel_Accent": {
+     "triangles": 330,
+     "size": [
+      5.594,
+      1.1802,
+      0.008
+     ],
+     "center": [
+      0.0,
+      1.6699,
+      -0.424
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "GaugePanel_NeedleA": {
+     "triangles": 58,
+     "size": [
+      0.2,
+      0.8,
+      0.05
+     ],
+     "center": [
+      2.1,
+      1.77,
+      -0.525
+     ],
+     "material": "Metal",
+     "color": [
+      146,
+      38,
+      28
+     ]
+    },
+    "GaugePanel_Glow": {
+     "triangles": 30,
+     "size": [
+      4.5,
+      0.06,
+      0.012
+     ],
+     "center": [
+      0.25,
+      0.31,
+      -0.406
+     ],
+     "material": "Neon",
+     "color": [
+      60,
+      205,
+      200
+     ]
+    },
+    "GaugePanel_NeedleB": {
+     "triangles": 58,
+     "size": [
+      0.2,
+      0.8,
+      0.05
+     ],
+     "center": [
+      0.0,
+      1.77,
+      -0.525
+     ],
+     "material": "Metal",
+     "color": [
+      146,
+      38,
+      28
+     ]
+    },
+    "GaugePanel_NeedleC": {
+     "triangles": 58,
+     "size": [
+      0.2,
+      0.8,
+      0.05
+     ],
+     "center": [
+      -2.1,
+      1.77,
+      -0.525
+     ],
+     "material": "Metal",
+     "color": [
+      146,
+      38,
+      28
+     ]
+    }
+   }
+  },
+  "Catwalk": {
+   "file": "props2_water.glb",
+   "triangles": 1412,
+   "size": [
+    8.0,
+    4.3,
+    4.0
+   ],
+   "low": [
+    -4.0,
+    0.0,
+    -2.0
+   ],
+   "high": [
+    4.0,
+    4.3,
+    2.0
+   ],
+   "note": "8 long (X), 4 wide, deck top at y = 4: butt sections end to end. The Legs group is separate, so a section can be hung or its legs left out.",
+   "meshes": {
+    "Catwalk_Body": {
+     "triangles": 232,
+     "size": [
+      8.0,
+      0.9,
+      4.0
+     ],
+     "center": [
+      0.0,
+      3.85,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "Catwalk_Metal": {
+     "triangles": 388,
+     "size": [
+      8.0,
+      0.452,
+      3.86
+     ],
+     "center": [
+      0.0,
+      3.774,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Catwalk_Dark": {
+     "triangles": 220,
+     "size": [
+      8.0,
+      0.552,
+      3.6
+     ],
+     "center": [
+      0.0,
+      3.716,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Catwalk_Accent": {
+     "triangles": 20,
+     "size": [
+      8.0,
+      0.012,
+      3.56
+     ],
+     "center": [
+      0.0,
+      4.006,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "Catwalk_LegsMetal": {
+     "triangles": 376,
+     "size": [
+      7.02,
+      3.4303,
+      3.66
+     ],
+     "center": [
+      0.0,
+      1.7851,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Catwalk_LegsDark": {
+     "triangles": 176,
+     "size": [
+      7.1,
+      0.1,
+      4.0
+     ],
+     "center": [
+      0.0,
+      0.05,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    }
+   }
+  },
+  "Railing": {
+   "file": "props2_water.glb",
+   "triangles": 464,
+   "size": [
+    8.0,
+    3.519,
+    0.34
+   ],
+   "low": [
+    -4.0,
+    0.0,
+    -0.17
+   ],
+   "high": [
+    4.0,
+    3.519,
+    0.17
+   ],
+   "note": "8 long (X), 3.5 high, standing on its own feet: on the Catwalk put it at z = 1.9 and y = 4.",
+   "meshes": {
+    "Railing_Metal": {
+     "triangles": 248,
+     "size": [
+      8.0,
+      3.42,
+      0.2693
+     ],
+     "center": [
+      0.0,
+      1.71,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Railing_Dark": {
+     "triangles": 180,
+     "size": [
+      8.0,
+      0.53,
+      0.34
+     ],
+     "center": [
+      0.0,
+      0.265,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Railing_Accent": {
+     "triangles": 36,
+     "size": [
+      8.0,
+      0.1975,
+      0.1975
+     ],
+     "center": [
+      0.0,
+      3.42,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  },
+  "FloorGrate": {
+   "file": "props2_water.glb",
+   "triangles": 502,
+   "size": [
+    4.0,
+    0.2,
+    4.0
+   ],
+   "low": [
+    -2.0,
+    0.0,
+    -2.0
+   ],
+   "high": [
+    2.0,
+    0.2,
+    2.0
+   ],
+   "note": "4 by 4, 0.18 high: lay it on the floor or over a black pit. Tiles in both directions.",
+   "meshes": {
+    "FloorGrate_Dark": {
+     "triangles": 198,
+     "size": [
+      4.0,
+      0.18,
+      4.0
+     ],
+     "center": [
+      0.0,
+      0.09,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "FloorGrate_Metal": {
+     "triangles": 304,
+     "size": [
+      3.92,
+      0.17,
+      3.4878
+     ],
+     "center": [
+      0.0,
+      0.115,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "Sluice": {
+   "file": "props2_water.glb",
+   "triangles": 2674,
+   "size": [
+    8.2,
+    7.0,
+    2.67
+   ],
+   "low": [
+    -4.1,
+    0.0,
+    -1.82
+   ],
+   "high": [
+    4.1,
+    7.0,
+    0.85
+   ],
+   "note": "Water comes from behind (+Z). Clear opening 6.4 wide by 5.6 high. The gate shows shut.",
+   "moving": {
+    "Gate": {
+     "meshes": [
+      "Sluice_GateDark",
+      "Sluice_GateBody",
+      "Sluice_GateMetal",
+      "Sluice_GateRubber"
+     ],
+     "pivot": [
+      0,
+      0.25,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motion": "slides up 0 to 5.2 along Y; its two screws rise with it"
+    }
+   },
+   "meshes": {
+    "Sluice_Body": {
+     "triangles": 352,
+     "size": [
+      8.0,
+      7.0,
+      1.32
+     ],
+     "center": [
+      0.0,
+      3.5,
+      -1.08
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "Sluice_Dark": {
+     "triangles": 380,
+     "size": [
+      8.2,
+      7.0,
+      2.67
+     ],
+     "center": [
+      0.0,
+      3.5,
+      -0.485
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Sluice_Metal": {
+     "triangles": 1050,
+     "size": [
+      7.96,
+      7.0,
+      1.83
+     ],
+     "center": [
+      0.0,
+      3.5,
+      -0.365
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Sluice_Accent": {
+     "triangles": 80,
+     "size": [
+      7.5,
+      4.55,
+      0.012
+     ],
+     "center": [
+      0.0,
+      3.425,
+      -0.826
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "Sluice_Glow": {
+     "triangles": 20,
+     "size": [
+      5.2,
+      0.06,
+      0.015
+     ],
+     "center": [
+      0.0,
+      6.15,
+      -0.8975
+     ],
+     "material": "Neon",
+     "color": [
+      60,
+      205,
+      200
+     ]
+    },
+    "Sluice_GateDark": {
+     "triangles": 44,
+     "size": [
+      6.9,
+      5.6,
+      0.16
+     ],
+     "center": [
+      0.0,
+      3.1,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Sluice_GateBody": {
+     "triangles": 280,
+     "size": [
+      6.04,
+      5.3798,
+      0.26
+     ],
+     "center": [
+      0.0,
+      3.0485,
+      -0.19
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "Sluice_GateMetal": {
+     "triangles": 424,
+     "size": [
+      6.26,
+      6.65,
+      0.39
+     ],
+     "center": [
+      0.0,
+      3.675,
+      -0.145
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Sluice_GateRubber": {
+     "triangles": 44,
+     "size": [
+      6.6,
+      0.1,
+      0.24
+     ],
+     "center": [
+      0.0,
+      0.29,
+      -0.02
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  }
+ }
+}

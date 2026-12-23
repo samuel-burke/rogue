@@ -1,0 +1,736 @@
+{
+ "totalTriangles": 15096,
+ "wornTriangles": 13936,
+ "hair": "wear exactly one Head_Hair* mesh",
+ "joints": {
+  "note": "Offsets from each part's own centre, in studs, Roblox axes. Left side: negate x.",
+  "Waist": {
+   "LowerTorso": [
+    0,
+    0.2,
+    0
+   ],
+   "UpperTorso": [
+    0,
+    -0.8,
+    0
+   ]
+  },
+  "Neck": {
+   "UpperTorso": [
+    0,
+    0.8,
+    0
+   ],
+   "Head": [
+    0,
+    -0.6,
+    0
+   ]
+  },
+  "RightShoulder": {
+   "UpperTorso": [
+    1,
+    0.563,
+    0
+   ],
+   "RightUpperArm": [
+    -0.5,
+    0.394,
+    0
+   ]
+  },
+  "RightElbow": {
+   "RightUpperArm": [
+    0,
+    -0.334,
+    0
+   ],
+   "RightLowerArm": [
+    0,
+    0.259,
+    0
+   ]
+  },
+  "RightWrist": {
+   "RightLowerArm": [
+    0,
+    -0.501,
+    0
+   ],
+   "RightHand": [
+    0,
+    0.125,
+    0
+   ]
+  },
+  "RightHip": {
+   "LowerTorso": [
+    0.5,
+    -0.2,
+    0
+   ],
+   "RightUpperLeg": [
+    0,
+    0.421,
+    0
+   ]
+  },
+  "RightKnee": {
+   "RightUpperLeg": [
+    0,
+    -0.401,
+    0
+   ],
+   "RightLowerLeg": [
+    0,
+    0.379,
+    0
+   ]
+  },
+  "RightAnkle": {
+   "RightLowerLeg": [
+    0,
+    -0.547,
+    0
+   ],
+   "RightFoot": [
+    0,
+    0.102,
+    0
+   ]
+  }
+ },
+ "pieces": {
+  "Foot_Boots": {
+   "part": "Foot",
+   "triangles": 300,
+   "size": [
+    0.8992,
+    0.275,
+    1.0991
+   ],
+   "center": [
+    0.0,
+    0.0295,
+    -0.0856
+   ],
+   "material": "Fabric",
+   "color": [
+    156,
+    124,
+    86
+   ],
+   "reflectance": 0
+  },
+  "Foot_Sole": {
+   "part": "Foot",
+   "triangles": 290,
+   "size": [
+    0.916,
+    0.3177,
+    1.1195
+   ],
+   "center": [
+    -0.0,
+    0.0095,
+    -0.0856
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    88,
+    70,
+    52
+   ],
+   "reflectance": 0
+  },
+  "Head_Brow": {
+   "part": "Head",
+   "triangles": 360,
+   "size": [
+    0.7222,
+    0.5525,
+    0.0612
+   ],
+   "center": [
+    -0.0006,
+    0.0045,
+    -0.5716
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    48,
+    34,
+    26
+   ],
+   "reflectance": 0
+  },
+  "Head_Eyes": {
+   "part": "Head",
+   "triangles": 140,
+   "size": [
+    0.654,
+    0.284,
+    0.038
+   ],
+   "center": [
+    0.0,
+    0.005,
+    -0.581
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    232,
+    228,
+    222
+   ],
+   "reflectance": 0
+  },
+  "Head_Gear": {
+   "part": "Head",
+   "triangles": 660,
+   "size": [
+    1.4459,
+    1.0163,
+    0.8836
+   ],
+   "center": [
+    0.0,
+    0.1873,
+    -0.2532
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    38,
+    38,
+    36
+   ],
+   "reflectance": 0
+  },
+  "Head_HairCurly": {
+   "part": "Head",
+   "triangles": 1600,
+   "size": [
+    1.4555,
+    1.0205,
+    1.4506
+   ],
+   "center": [
+    -0.0043,
+    0.2521,
+    0.0097
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    52,
+    36,
+    27
+   ],
+   "reflectance": 0
+  },
+  "Head_HairLong": {
+   "part": "Head",
+   "triangles": 1600,
+   "size": [
+    1.3008,
+    1.3741,
+    1.6451
+   ],
+   "center": [
+    0.0018,
+    0.0003,
+    0.1823
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    52,
+    36,
+    27
+   ],
+   "reflectance": 0
+  },
+  "Head_HairShort": {
+   "part": "Head",
+   "triangles": 1600,
+   "size": [
+    1.3569,
+    1.1082,
+    1.3599
+   ],
+   "center": [
+    -0.0055,
+    0.1946,
+    -0.0238
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    52,
+    36,
+    27
+   ],
+   "reflectance": 0
+  },
+  "Head_Iris": {
+   "part": "Head",
+   "triangles": 120,
+   "size": [
+    0.566,
+    0.208,
+    0.017
+   ],
+   "center": [
+    0.0,
+    -0.001,
+    -0.587
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    84,
+    60,
+    42
+   ],
+   "reflectance": 0
+  },
+  "Head_Pupil": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.5,
+    0.128,
+    0.007
+   ],
+   "center": [
+    0.0,
+    -0.001,
+    -0.595
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    14,
+    12,
+    12
+   ],
+   "reflectance": 0
+  },
+  "Head_Skin": {
+   "part": "Head",
+   "triangles": 420,
+   "size": [
+    1.1541,
+    1.37,
+    1.1221
+   ],
+   "center": [
+    -0.0007,
+    -0.0931,
+    -0.0005
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    198,
+    148,
+    118
+   ],
+   "reflectance": 0
+  },
+  "LeftHand_Skin": {
+   "part": "LeftHand",
+   "triangles": 120,
+   "size": [
+    0.8453,
+    0.2949,
+    0.8417
+   ],
+   "center": [
+    0.0001,
+    -0.001,
+    0.0003
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    198,
+    148,
+    118
+   ],
+   "reflectance": 0
+  },
+  "LeftUpperArm_Jacket": {
+   "part": "LeftUpperArm",
+   "triangles": 480,
+   "size": [
+    0.9575,
+    1.3304,
+    0.9581
+   ],
+   "center": [
+    0.0001,
+    -0.1151,
+    -0.0004
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0
+  },
+  "LeftUpperArm_Trim": {
+   "part": "LeftUpperArm",
+   "triangles": 100,
+   "size": [
+    0.9924,
+    0.1733,
+    0.9996
+   ],
+   "center": [
+    0.0005,
+    0.0449,
+    0.0002
+   ],
+   "material": "Fabric",
+   "color": [
+    176,
+    84,
+    48
+   ],
+   "reflectance": 0
+  },
+  "LeftUpperLeg_Trousers": {
+   "part": "LeftUpperLeg",
+   "triangles": 590,
+   "size": [
+    1.0418,
+    1.6639,
+    0.9582
+   ],
+   "center": [
+    -0.0387,
+    -0.0205,
+    -0.0016
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0
+  },
+  "LowerArm_Jacket": {
+   "part": "LowerArm",
+   "triangles": 480,
+   "size": [
+    1.0129,
+    0.9147,
+    1.0236
+   ],
+   "center": [
+    -0.0007,
+    0.2528,
+    0.0022
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0
+  },
+  "LowerArm_Skin": {
+   "part": "LowerArm",
+   "triangles": 100,
+   "size": [
+    0.8015,
+    0.5563,
+    0.8027
+   ],
+   "center": [
+    -0.0008,
+    -0.2797,
+    -0.0008
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    198,
+    148,
+    118
+   ],
+   "reflectance": 0
+  },
+  "LowerLeg_Boots": {
+   "part": "LowerLeg",
+   "triangles": 220,
+   "size": [
+    0.8384,
+    0.3813,
+    0.8579
+   ],
+   "center": [
+    0.0002,
+    -0.4335,
+    -0.011
+   ],
+   "material": "Fabric",
+   "color": [
+    156,
+    124,
+    86
+   ],
+   "reflectance": 0
+  },
+  "LowerLeg_Sole": {
+   "part": "LowerLeg",
+   "triangles": 130,
+   "size": [
+    0.3577,
+    0.2103,
+    0.0436
+   ],
+   "center": [
+    -0.0001,
+    -0.4489,
+    -0.4207
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    88,
+    70,
+    52
+   ],
+   "reflectance": 0
+  },
+  "LowerLeg_Trousers": {
+   "part": "LowerLeg",
+   "triangles": 520,
+   "size": [
+    0.9969,
+    1.1769,
+    1.0008
+   ],
+   "center": [
+    -0.0022,
+    0.2442,
+    -0.0001
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0
+  },
+  "LowerTorso_Gear": {
+   "part": "LowerTorso",
+   "triangles": 780,
+   "size": [
+    1.9177,
+    0.5558,
+    1.1934
+   ],
+   "center": [
+    0.0007,
+    0.0689,
+    0.0012
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    38,
+    38,
+    36
+   ],
+   "reflectance": 0
+  },
+  "LowerTorso_Trousers": {
+   "part": "LowerTorso",
+   "triangles": 520,
+   "size": [
+    1.8923,
+    0.4586,
+    1.0054
+   ],
+   "center": [
+    -0.0008,
+    -0.0331,
+    -0.0
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0
+  },
+  "RightHand_Skin": {
+   "part": "RightHand",
+   "triangles": 120,
+   "size": [
+    0.8453,
+    0.2949,
+    0.8417
+   ],
+   "center": [
+    -0.0001,
+    -0.001,
+    0.0003
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    198,
+    148,
+    118
+   ],
+   "reflectance": 0
+  },
+  "RightUpperArm_Jacket": {
+   "part": "RightUpperArm",
+   "triangles": 480,
+   "size": [
+    0.9575,
+    1.3304,
+    0.9581
+   ],
+   "center": [
+    -0.0001,
+    -0.1151,
+    -0.0004
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0
+  },
+  "RightUpperArm_Trim": {
+   "part": "RightUpperArm",
+   "triangles": 100,
+   "size": [
+    0.9924,
+    0.1733,
+    0.9996
+   ],
+   "center": [
+    -0.0005,
+    0.0449,
+    0.0002
+   ],
+   "material": "Fabric",
+   "color": [
+    176,
+    84,
+    48
+   ],
+   "reflectance": 0
+  },
+  "RightUpperLeg_Trousers": {
+   "part": "RightUpperLeg",
+   "triangles": 590,
+   "size": [
+    1.0418,
+    1.6639,
+    0.9582
+   ],
+   "center": [
+    0.0387,
+    -0.0205,
+    -0.0016
+   ],
+   "material": "Fabric",
+   "color": [
+    142,
+    126,
+    98
+   ],
+   "reflectance": 0
+  },
+  "UpperTorso_Card": {
+   "part": "UpperTorso",
+   "triangles": 44,
+   "size": [
+    0.1886,
+    0.265,
+    0.0215
+   ],
+   "center": [
+    -0.7002,
+    0.0199,
+    -0.513
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    214,
+    210,
+    198
+   ],
+   "reflectance": 0
+  },
+  "UpperTorso_Gear": {
+   "part": "UpperTorso",
+   "triangles": 60,
+   "size": [
+    0.0906,
+    0.1146,
+    0.0345
+   ],
+   "center": [
+    -0.7061,
+    0.1593,
+    -0.5153
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    38,
+    38,
+    36
+   ],
+   "reflectance": 0
+  },
+  "UpperTorso_Jacket": {
+   "part": "UpperTorso",
+   "triangles": 2240,
+   "size": [
+    2.0035,
+    1.8333,
+    1.0102
+   ],
+   "center": [
+    0.0059,
+    0.0317,
+    -0.0188
+   ],
+   "material": "Fabric",
+   "color": [
+    84,
+    88,
+    62
+   ],
+   "reflectance": 0
+  },
+  "UpperTorso_Shirt": {
+   "part": "UpperTorso",
+   "triangles": 300,
+   "size": [
+    0.8962,
+    1.7573,
+    0.7935
+   ],
+   "center": [
+    -0.0021,
+    -0.0561,
+    -0.0527
+   ],
+   "material": "Fabric",
+   "color": [
+    62,
+    62,
+    60
+   ],
+   "reflectance": 0
+  }
+ }
+}

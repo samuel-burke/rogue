@@ -108,8 +108,9 @@ local function hide(character: Model)
 	end
 end
 
--- Narrower shoulders and hips than a block figure has.
-local function fitJoints(character: Model)
+-- The space suit has narrower shoulders and hips than a block figure. The base
+-- clothes are cut for the block figure, so its own joints go back for those.
+local function fitJoints(character: Model, isSuit: boolean)
 	for joint, places in JOINTS do
 		for side, sign in { Left = -1, Right = 1 } do
 			for name, place in places do
@@ -117,7 +118,12 @@ local function fitJoints(character: Model)
 				local part = character:FindFirstChild(if isLimb then side .. name else name)
 				local spot = part and part:FindFirstChild(`{side}{joint}RigAttachment`)
 				if spot and spot:IsA("Attachment") then
-					spot.Position = Vector3.new(place.X * sign, place.Y, place.Z)
+					local own = spot:GetAttribute("Own")
+					if typeof(own) ~= "Vector3" then
+						own = spot.Position
+						spot:SetAttribute("Own", own)
+					end
+					spot.Position = if isSuit then Vector3.new(place.X * sign, place.Y, place.Z) else own :: Vector3
 				end
 			end
 		end
@@ -184,7 +190,10 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 		mesh.Parent = gear
 	end
 	local models = script.Parent.Models
-	local set = if isSuit then models.Crew else models:FindFirstChild("People") or models.Crew
+	local people = models:FindFirstChild("People")
+	-- Without the clothes, the suit has to do.
+	isSuit = isSuit or people == nil
+	local set = if isSuit then models.Crew else people
 	for _, source in set:GetChildren() do
 		local name, layer = table.unpack(string.split(source.Name, "_"))
 		if string.find(layer, "Hair") and layer ~= face.hair then
@@ -198,6 +207,7 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 			wear(source :: MeshPart, character:FindFirstChild("Right" .. name))
 		end
 	end
+	fitJoints(character, isSuit)
 	gear.Parent = character
 end
 
@@ -227,7 +237,6 @@ local function dress(player: Player, character: Model)
 		return
 	end
 	hide(character)
-	fitJoints(character)
 	local slot = takeSlot(player)
 	buildGear(character, slot, false)
 	-- Suited for the rocket only.

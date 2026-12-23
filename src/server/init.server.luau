@@ -17,6 +17,7 @@ local Case = require(script.Case)
 local Decor = require(script.Decor)
 local SystemsDecor = require(script.SystemsDecor)
 local WaterRoom = require(script.WaterRoom)
+local Credits = require(script.Credits)
 local Crew = require(script.Crew)
 local Crisis = require(script.Crisis)
 local Doors = require(script.Doors)
@@ -576,6 +577,7 @@ kitPrompt.Triggered:Connect(function(player: Player)
 	if not assaulting or outcome or integrity >= 100 then
 		Items.tell(player, "Nothing to mend yet. Keep it.")
 	elseif Items.use(player, "RepairKit") then
+		Credits.add(player, "Kit", 1)
 		integrity = math.min(100, integrity + KIT_MENDS)
 		share({ Integrity = math.ceil(integrity) })
 		Items.tell(player, `The base is back to {math.ceil(integrity)}%.`)
@@ -635,6 +637,25 @@ end
 
 -- EON hits many places at once. Hold out, then beat one last wave together.
 -- Gives back true if the players win.
+-- The crew in a row at the edge of the platform, backs to the wall screen, for
+-- the picture at the end of a win (Cinema.luau).
+local LINE_Z, LINE_GAP = 7, 3.4
+local function lineUp()
+	local here = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local human = character and character:FindFirstChildOfClass("Humanoid")
+		if character and human and human.Health > 0 then
+			human.Sit = false
+			table.insert(here, character)
+		end
+	end
+	for index, character in here do
+		local at = Vector3.new((index - (#here + 1) / 2) * LINE_GAP, 4, LINE_Z)
+		character:PivotTo(CFrame.lookAt(at, at + Vector3.zAxis))
+	end
+end
+
 local function runAssault(level: number): boolean
 	local crew = math.clamp(countReady(), 1, #ASSAULT)
 	local pace = ASSAULT[crew]
@@ -643,6 +664,7 @@ local function runAssault(level: number): boolean
 	wrongBlocks = 0
 	integrity = 100
 	assaulting = true
+	Credits.reset()
 	stalledSeconds = 0
 	resetStalls()
 	endsAt = Workspace:GetServerTimeNow() + length
@@ -664,7 +686,11 @@ local function runAssault(level: number): boolean
 			local isShock = kind == "Pressure" or kind == "Override" or kind == "Keys" or kind == "Disarm"
 			damage(if isShock then Config.ShockDamage else Config.StrikeDamage)
 		end,
-		onClear = function() end,
+		onClear = function(_kind, player)
+			if player then
+				Credits.add(player, "Alarm", 1)
+			end
+		end,
 		onDrain = damage,
 		onAllTaken = function()
 			outcome = outcome or "Lose"
@@ -673,7 +699,8 @@ local function runAssault(level: number): boolean
 	-- The room goes first: the twist should be seen before any screen.
 	local trouble = HAZARDS[crew]
 	Hazards.start({
-		gap = trouble.gap,
+		-- The first one is for finding your feet.
+		gap = trouble.gap * (if level <= 1 then 1.35 else 1),
 		atOnce = trouble.atOnce,
 		favourite = twist.favourite,
 		crew = crew,
@@ -738,8 +765,13 @@ local function runAssault(level: number): boolean
 		Outcome = outcome,
 		Blackout = 0,
 	})
+	if outcome == "Win" then
+		lineUp()
+	end
+	round:SetAttribute("Credits", Credits.share())
 	share({ State = "Result" })
 	task.wait(Config.ResultSeconds)
+	round:SetAttribute("Credits", "[]")
 	return outcome == "Win"
 end
 
@@ -759,6 +791,7 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 	})
 	case = new
 	located = nil
+	Credits.reset()
 	if RunService:IsStudio() then
 		Workspace:SetAttribute("TestAnswer", new.answer) -- for the two-player test
 	end
@@ -774,7 +807,11 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 				endsAt -= Config.CaseStrikePenaltySeconds
 				share({ EndsAt = endsAt })
 			end,
-			onClear = function() end,
+			onClear = function(_kind, player)
+				if player then
+					Credits.add(player, "Alarm", 1)
+				end
+			end,
 		}, 40)
 	end
 	-- In a quiet case, drones eat the clock instead of the base.
@@ -822,9 +859,14 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 	elseif spare < 0.15 then
 		tell("SlowSolve")
 	end
+	if outcome == "Win" then
+		lineUp()
+	end
+	round:SetAttribute("Credits", Credits.share())
 	share({ Answer = new.answer, Solution = new.solution, Outcome = outcome })
 	share({ State = "Result" })
 	task.wait(Config.ResultSeconds)
+	round:SetAttribute("Credits", "[]")
 	return outcome == "Win"
 end
 

@@ -67,6 +67,23 @@ local function look(from: Vector3, to: Vector3): CFrame
 	return CFrame.lookAt(from, to)
 end
 
+-- Where the server stands the crew after a win (LINE_Z in init.server.luau).
+local LINE_Z = 7
+local CHEERS = { "cheer", "dance", "dance2", "dance3", "wave", "laugh" }
+
+local function celebrate()
+	local character = Players.LocalPlayer.Character
+	local animate = character and character:FindFirstChild("Animate")
+	local emote = animate and animate:FindFirstChild("PlayEmote")
+	if emote and emote:IsA("BindableFunction") then
+		task.delay(0.5, function()
+			pcall(function()
+				emote:Invoke(CHEERS[math.random(#CHEERS)])
+			end)
+		end)
+	end
+end
+
 local started = false
 function Cinema.start(_room: Instance, round: Instance)
 	if started then
@@ -266,10 +283,12 @@ function Cinema.start(_room: Instance, round: Instance)
 			end
 			local at = root.Position + Vector3.new(0, 1.5, 0)
 			local ahead = root.CFrame.LookVector
-			local side = root.CFrame.RightVector
 			if round:GetAttribute("Outcome") == "Win" then
+				-- The server has lined the crew up in front of the wall.
+				celebrate()
+				local middle = Vector3.new(0, 4.6, LINE_Z)
 				play({
-					{ from = look(at + ahead * 7 + side * 5 - Vector3.new(0, 1, 0), at), to = look(at + ahead * 8 - side * 5 + Vector3.new(0, 1.5, 0), at), seconds = 3.6, view = 45 },
+					{ from = look(middle + Vector3.new(9, -1.6, 9), middle), to = look(middle + Vector3.new(-3, 0.4, 13), middle + Vector3.new(0, 0.6, 0)), seconds = 4.6, view = 48 },
 				}, "IT HELD", (round:GetAttribute("Solution") or "") :: string, Kit.GREEN)
 			else
 				play({

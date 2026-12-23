@@ -228,7 +228,7 @@ local function buildServerRoom(room: Model)
 
 	local server = Instance.new("Model")
 	server.Name = "ServerRoom"
-	concrete(part(server, "Floor", Vector3.new(length, 1, width), CFrame.new(middle, -0.5, z), DARK))
+	concrete(part(server, "Floor", Vector3.new(length, 1, width), CFrame.new(middle, -0.5, z), DARK)).MaterialVariant = "BunkerFloor"
 	concrete(part(server, "Ceiling", Vector3.new(length, 1, width), CFrame.new(middle, height + 0.5, z), DARK))
 	concrete(part(server, "EndWall", Vector3.new(1, height, width), CFrame.new(x1, height / 2, z), DARK))
 	for side = -1, 1, 2 do

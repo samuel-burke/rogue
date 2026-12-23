@@ -201,7 +201,7 @@ local function dressFloor(parent: Instance)
 	if floor and floor:IsA("BasePart") then
 		floor.Color = FLOOR
 		floor.Material = Enum.Material.Concrete
-		floor.Reflectance = 0.03
+		floor.MaterialVariant = "BunkerFloor"
 		-- Slab joints, and scuffs from boots and trolleys.
 		local gui = Kit.face(floor, Enum.NormalId.Top, 10, 1)
 		local width, depth = floor.Size.X * 10, floor.Size.Z * 10

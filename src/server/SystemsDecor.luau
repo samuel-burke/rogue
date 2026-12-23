@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.DecorKit)
+local Props = require(script.Parent.Props)
 local WaterRoom = require(script.Parent.WaterRoom)
 
 local TRIM, DARK, BLACK, METAL = Kit.TRIM, Kit.DARK, Kit.BLACK, Kit.METAL
@@ -20,8 +21,6 @@ local COPPER = Color3.fromRGB(196, 112, 56)
 local CERAMIC = Color3.fromRGB(132, 78, 50)
 local CASING = Color3.fromRGB(112, 104, 92)
 local TEAL = Color3.fromRGB(20, 165, 160)
-local PIPE = Color3.fromRGB(44, 128, 134)
-local GLASS = Color3.fromRGB(170, 225, 225)
 local WHEEL_RED = Color3.fromRGB(205, 40, 30)
 local STEEL = Color3.fromRGB(150, 158, 168)
 local LAMP_OFF = Color3.fromRGB(72, 24, 22)
@@ -119,78 +118,67 @@ local function buildPower(model: Model, base: CFrame)
 	end
 end
 
--- A tank, a pipe arching over the desk, and a big red wheel at its end.
+-- The tank with its sight tube, the pump, and the pipe between them with the
+-- main's hand wheel. In the water room, where the console stands at the origin.
+-- The client works "Water", "HandWheel", "Needle", "Flange" and the lid.
 local function buildWater(model: Model, base: CFrame)
 	local kit = kitFor(model, base)
-	local tank = Vector3.new(-9, 0, -3)
-	local bottom, inner = 1, 10
+	-- The models face -Z, the player is at +Z.
+	local round = CFrame.Angles(0, math.pi, 0)
+	local tank, pump = Vector3.new(-7.1, 0, -2.4), Vector3.new(8.8, 0, -3.8)
+	local function unseen(p: Part): Part
+		p.Transparency = 1
+		p.CastShadow = false
+		return p
+	end
 
-	metal(solid(kit.disc("TankFoot", 5.4, bottom, tank, DARK)))
-	local glass = solid(kit.disc("TankGlass", 4.7, inner, tank + Vector3.new(0, bottom, 0), GLASS))
-	glass.Transparency = 0.78
-	glass.CastShadow = false
-	metal(kit.disc("TankLid", 5.4, 0.8, tank + Vector3.new(0, bottom + inner, 0), DARK))
-	-- The client changes how high this stands, up to "Inner" studs.
-	local water = neon(kit.disc("Water", 4.3, inner / 2, tank + Vector3.new(0, bottom, 0), TEAL))
+	local tankProp = Props.place("WaterTank", model, base * CFrame.new(tank) * round, TEAL)
+	local old = tankProp and tankProp:FindFirstChild("Water")
+	if old then
+		old:Destroy()
+	end
+	unseen(solid(kit.disc("TankBody", 8.6, 16, tank, DARK)))
+	unseen(kit.disc("TankLid", 4, 0.4, tank + Vector3.new(0, 15.6, 0), DARK))
+	local inner = 9.8
+	local water = neon(kit.disc("Water", 1.8, inner / 2, tank + Vector3.new(0, 3.3, 3.1), TEAL))
 	water.Name = "Water"
 	water:SetAttribute("Inner", inner)
-	systemLight(water, 24, 1.2, TEAL)
-	for index = 0, 3 do
-		local turn = CFrame.Angles(0, math.rad(45 + index * 90), 0)
-		metal(kit.piece("TankStrap", Vector3.new(0.35, inner, 0.25), CFrame.new(tank + Vector3.new(0, bottom + inner / 2, 0)) * turn * CFrame.new(0, 0, 2.4), METAL))
+	systemLight(water, 20, 1, TEAL)
+
+	Props.place("PumpUnit", model, base * CFrame.new(pump) * round, TEAL)
+	unseen(solid(kit.piece("PumpBody", Vector3.new(8.4, 5, 4.4), CFrame.new(pump + Vector3.new(0, 2.5, 0)), DARK)))
+
+	-- Up from the pump, over the console and into the tank.
+	local over = pump + Vector3.new(1.9, 0, 0.95)
+	local corner = Vector3.new(over.X, 11.5, over.Z)
+	WaterRoom.pipe(model, base * Vector3.new(over.X, 6, over.Z), base * (corner - Vector3.new(0, 2, 0)))
+	Props.place("PipeElbow", model, base * CFrame.new(corner) * CFrame.Angles(math.pi, 0, 0))
+	WaterRoom.pipe(model, base * (corner - Vector3.new(2, 0, 0)), base * Vector3.new(-3, corner.Y, corner.Z))
+	-- Joints, where the spray gets out under pressure.
+	for _, at in { corner, Vector3.new(4.4, 11.5, corner.Z), Vector3.new(over.X, 6.1, over.Z) } do
+		unseen(kit.piece("Flange", Vector3.one, CFrame.new(at), METAL)).Name = "Flange"
 	end
 
-	kit.pipe("MainPipe", {
-		Vector3.new(-9, 11.5, -3),
-		Vector3.new(-8.7, 12.7, -3),
-		Vector3.new(-7.6, 13.2, -2.9),
-		Vector3.new(-6.2, 12.7, -2.8),
-		Vector3.new(-4.6, 10.9, -2.7),
-		Vector3.new(-3.4, 10.3, -2.6),
-		Vector3.new(6.8, 10.3, -2.1),
-		Vector3.new(8, 9.8, -2),
-		Vector3.new(8.6, 8.6, -2),
-		Vector3.new(8.6, 0.3, -2),
-	}, 1.3, PIPE)
-	kit.pipe("SidePipe", {
-		Vector3.new(-6.9, 9.1, -3.6),
-		Vector3.new(6.2, 9.1, -3.2),
-		Vector3.new(7.1, 8.2, -3.2),
-		Vector3.new(7.1, 0.3, -3.2),
-	}, 0.8, PIPE)
-	-- Collars, where the spray gets out under pressure.
-	for _, along in { { Vector3.new(-3.1, 10.3, -2.6), Vector3.new(-2.7, 10.3, -2.58) }, { Vector3.new(5.6, 10.3, -2.16), Vector3.new(6, 10.3, -2.14) }, { Vector3.new(8.6, 7.4, -2), Vector3.new(8.6, 7.8, -2) } } do
-		metal(kit.rod("Flange", along[1], along[2], 1.9, METAL)).Name = "Flange"
+	local gauges = Props.place("GaugePanel", model, base * CFrame.new(5.6, 7, -6.95) * round, TEAL)
+	for _, mesh in if gauges then gauges:GetChildren() else {} do
+		if mesh:IsA("BasePart") and string.find(mesh.Name, "Needle") then
+			mesh.Name = "Needle"
+			-- It turns about the middle of the dial, a little under its own.
+			mesh.PivotOffset = CFrame.new(0, -0.22, 0)
+		end
 	end
 
-	-- Round gauges on the pipe, clear of the sign below.
-	for _, x in { -1, 3.4 } do
-		metal(kit.rod("GaugeRim", Vector3.new(x, 10.3, -2.4), Vector3.new(x, 10.3, -1.4), 2.5, METAL))
-		kit.rod("GaugeFace", Vector3.new(x, 10.3, -1.5), Vector3.new(x, 10.3, -1.35), 2.1, PALE)
-		local needle = kit.piece("Needle", Vector3.new(0.18, 1.1, 0.08), CFrame.new(x, 10.65, -1.28), WHEEL_RED)
-		needle.Name = "Needle"
-		-- It turns about the middle of the dial.
-		needle.PivotOffset = CFrame.new(0, -0.35, 0)
-	end
-
-	-- The wheel faces the player and turns about its hub.
-	local hubAt = CFrame.new(8.6, 4, -0.4)
-	metal(kit.rod("Valve", Vector3.new(8.6, 4, -2.9), Vector3.new(8.6, 4, -1.2), 2, PIPE))
-	metal(kit.rod("ValveStem", Vector3.new(8.6, 4, -1.2), Vector3.new(8.6, 4, -0.4), 0.5, METAL))
+	-- The wheel turns about its hub.
 	local wheel = Instance.new("Model")
 	wheel.Name = "HandWheel"
-	local hub = Kit.part(wheel, "Hub", Vector3.new(0.8, 0.8, 0.5), base * hubAt, WHEEL_RED)
-	local radius, count = 2, 8
-	for index = 1, count do
-		local turn = CFrame.Angles(0, 0, index / count * math.pi * 2)
-		local length = 2 * radius * math.tan(math.pi / count) + 0.15
-		Kit.part(wheel, "WheelRim", Vector3.new(length, 0.4, 0.4), base * hubAt * turn * CFrame.new(0, radius, 0), WHEEL_RED)
+	local valve = Props.place("ValveWheel", model, base * CFrame.new(over.X, 7.8, over.Z + 0.8) * round)
+	local rim = valve and valve:FindFirstChild("Wheel")
+	if rim and rim:IsA("BasePart") then
+		rim.Parent = wheel
+		wheel.PrimaryPart = rim
+	else
+		wheel.PrimaryPart = Kit.part(wheel, "Hub", Vector3.new(3, 0.4, 0.4), base * CFrame.new(over.X, 7.8, over.Z + 2), WHEEL_RED)
 	end
-	for index = 0, 2 do
-		local turn = CFrame.Angles(0, 0, index / 3 * math.pi)
-		Kit.part(wheel, "WheelSpoke", Vector3.new(radius * 2, 0.3, 0.25), base * hubAt * turn, WHEEL_RED)
-	end
-	wheel.PrimaryPart = hub
 	wheel.Parent = model
 end
 

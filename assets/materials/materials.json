@@ -1,0 +1,125 @@
+{
+  "normalFormat": "OpenGL",
+  "size": 1024,
+  "materials": [
+    {
+      "name": "BunkerConcrete",
+      "baseMaterial": "Concrete",
+      "studsPerTile": 12,
+      "averageColor": [
+        186,
+        184,
+        182
+      ],
+      "averageRoughness": 0.806,
+      "maps": {
+        "color": "BunkerConcrete/color.png",
+        "normal": "BunkerConcrete/normal.png",
+        "roughness": "BunkerConcrete/roughness.png",
+        "metalness": "BunkerConcrete/metalness.png"
+      }
+    },
+    {
+      "name": "BunkerFloor",
+      "baseMaterial": "Concrete",
+      "studsPerTile": 16,
+      "averageColor": [
+        183,
+        181,
+        180
+      ],
+      "averageRoughness": 0.352,
+      "maps": {
+        "color": "BunkerFloor/color.png",
+        "normal": "BunkerFloor/normal.png",
+        "roughness": "BunkerFloor/roughness.png",
+        "metalness": "BunkerFloor/metalness.png"
+      }
+    },
+    {
+      "name": "ArmorPaint",
+      "baseMaterial": "Metal",
+      "studsPerTile": 8,
+      "averageColor": [
+        204,
+        203,
+        201
+      ],
+      "averageRoughness": 0.43,
+      "maps": {
+        "color": "ArmorPaint/color.png",
+        "normal": "ArmorPaint/normal.png",
+        "roughness": "ArmorPaint/roughness.png",
+        "metalness": "ArmorPaint/metalness.png"
+      }
+    },
+    {
+      "name": "BareSteel",
+      "baseMaterial": "Metal",
+      "studsPerTile": 6,
+      "averageColor": [
+        198,
+        200,
+        202
+      ],
+      "averageRoughness": 0.393,
+      "maps": {
+        "color": "BareSteel/color.png",
+        "normal": "BareSteel/normal.png",
+        "roughness": "BareSteel/roughness.png",
+        "metalness": "BareSteel/metalness.png"
+      }
+    },
+    {
+      "name": "BlackRubber",
+      "baseMaterial": "Rubber",
+      "studsPerTile": 4,
+      "averageColor": [
+        200,
+        200,
+        199
+      ],
+      "averageRoughness": 0.701,
+      "maps": {
+        "color": "BlackRubber/color.png",
+        "normal": "BlackRubber/normal.png",
+        "roughness": "BlackRubber/roughness.png",
+        "metalness": "BlackRubber/metalness.png"
+      }
+    },
+    {
+      "name": "WetConcrete",
+      "baseMaterial": "Concrete",
+      "studsPerTile": 12,
+      "averageColor": [
+        170,
+        170,
+        170
+      ],
+      "averageRoughness": 0.448,
+      "maps": {
+        "color": "WetConcrete/color.png",
+        "normal": "WetConcrete/normal.png",
+        "roughness": "WetConcrete/roughness.png",
+        "metalness": "WetConcrete/metalness.png"
+      }
+    },
+    {
+      "name": "TreadPlate",
+      "baseMaterial": "DiamondPlate",
+      "studsPerTile": 4,
+      "averageColor": [
+        199,
+        200,
+        200
+      ],
+      "averageRoughness": 0.475,
+      "maps": {
+        "color": "TreadPlate/color.png",
+        "normal": "TreadPlate/normal.png",
+        "roughness": "TreadPlate/roughness.png",
+        "metalness": "TreadPlate/metalness.png"
+      }
+    }
+  ]
+}

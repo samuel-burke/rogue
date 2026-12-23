@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Credits = require(script.Parent.Credits)
 local Props = require(script.Parent.Props)
 local Upgrades = require(script.Parent.Upgrades)
 local WaterRoom = require(script.Parent.WaterRoom)
@@ -609,6 +610,7 @@ local function swat(player: Player)
 	end
 	if best then
 		hitDrone(best, root.Position)
+		Credits.add(player, "Swat", 1)
 	end
 end
 
@@ -679,6 +681,7 @@ local function startSiege(item: Hazard)
 				local root = rootOf(player)
 				if root and math.abs(root.Position.X) < 7 and root.Position.Z < GARAGE_Z and root.Position.Z > GARAGE_Z - BRACE_DEPTH then
 					braced += 1
+					Credits.add(player, "Brace", 1)
 				end
 			end
 			strength -= BANG_DAMAGE[math.min(braced + 1, #BANG_DAMAGE)] * (if Upgrades.has("Door") then 0.5 else 1)
@@ -820,6 +823,7 @@ local function startCell(item: Hazard)
 		if player then
 			local root = rootOf(player)
 			heldFor += dt
+			Credits.add(player, "Cell", dt)
 			if not root or heldFor > holdSeconds then
 				local rest = if root
 					then root.Position + root.CFrame.LookVector * 3
@@ -876,6 +880,10 @@ local function startFlood(item: Hazard)
 	local links: { RBXScriptConnection } = {}
 	local isFull = false
 	local depth = 0.05
+	-- One pair of hands has to run between the wheels, so they hold longer.
+	local isAlone = #Players:GetPlayers() < 2
+	local unwind = if isAlone then UNWIND_SECONDS * 3 else UNWIND_SECONDS
+	local enough = if isAlone then 0.85 else 0.93
 	works.setBurst(true)
 	shove(works.burstAt, 12, 45)
 	for index, wheel in works.wheels do
@@ -896,6 +904,7 @@ local function startFlood(item: Hazard)
 				local root = if player.Parent then rootOf(player) else nil
 				if root and (root.Position - wheel.at).Magnitude < 11 then
 					hands += 1
+					Credits.add(player, "Wheel", dt)
 				else
 					turning[index][player] = nil
 				end
@@ -904,7 +913,7 @@ local function startFlood(item: Hazard)
 			if hands > 0 then
 				turned[index] = math.min(1, before + dt / TURN_SECONDS * (if hands > 1 then 1.5 else 1))
 			else
-				turned[index] = math.max(0, before - dt / UNWIND_SECONDS)
+				turned[index] = math.max(0, before - dt / unwind)
 			end
 			wheel.turn(turned[index])
 		end
@@ -918,7 +927,7 @@ local function startFlood(item: Hazard)
 			local isIn = root ~= nil and WaterRoom.contains(root.Position)
 			player:SetAttribute("Wade", if isIn and depth > 1 then math.max(0.55, 1 - depth * 0.09) else nil)
 		end
-		if turned[1] > 0.93 and turned[2] > 0.93 then
+		if turned[1] > enough and turned[2] > enough then
 			return true
 		end
 		isFull = now() >= item.endsAt
@@ -1055,6 +1064,9 @@ function Hazards.step()
 	end
 	for player, tool in tools do
 		if tool.spraying then
+			if #flames + #drones > 0 then
+				Credits.add(player, "Foam", dt)
+			end
 			tool.charge -= dt * (if Upgrades.has("Foam") then 0.5 else 1)
 			player:SetAttribute("Charge", math.max(0, tool.charge / CHARGE_SECONDS))
 			if tool.charge <= 0 then

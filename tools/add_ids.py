@@ -1,0 +1,20 @@
+"""Adds mesh ids read from Studio to assets/roblox_ids.json.
+
+python3 tools/add_ids.py KEY parts.json < lines of "Name|meshId|x,y,z"
+Says which meshes are missing or a different size from parts.json.
+"""
+import json, sys
+
+key, parts = sys.argv[1:3]
+out = {}
+for line in sys.stdin:
+    bits = line.strip().split("|")
+    if len(bits) == 3:
+        out[bits[0]] = {"mesh": "rbxassetid://" + bits[1], "size": [float(v) for v in bits[2].split(",")], "maps": []}
+data = json.load(open(parts))
+want = data["pieces"] if "pieces" in data else {n: i for p in data["props"].values() for n, i in p["meshes"].items()}
+print(len(out), "meshes. Not in parts.json:", [n for n in out if n not in want], "Missing:", [n for n in want if n not in out])
+print("Other size:", [n for n in out if n in want and max(abs(a - b) for a, b in zip(want[n]["size"], out[n]["size"])) > 0.03])
+ids = json.load(open("assets/roblox_ids.json"))
+ids[key] = out
+json.dump(ids, open("assets/roblox_ids.json", "w"), indent=1)

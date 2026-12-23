@@ -6,3 +6,10 @@ sourcemap.json
 assets/*/renders/
 *.blend
 *.blend1
+
+# Big bakes and previews. The scripts beside them make them again.
+assets/materials/*/*.png
+assets/materials/renders/
+assets/boxy/renders/
+assets/boxy/*.blend
+assets/props2/renders/

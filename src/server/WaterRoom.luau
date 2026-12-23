@@ -1,14 +1,16 @@
 --!strict
--- The water works: a room off the right wall with the tank, the pumps' console,
--- two settling pools and the two wheels that shut a burst main. The tank and
--- its pipes come from SystemsDecor.luau, and the flood from Hazards.luau.
+-- The water works: a room off the right wall with the pumps' console, a pool
+-- under a floodgate, and the two wheels that shut a burst main. The tank, the
+-- pump and what joins them come from SystemsDecor.luau, the flood from
+-- Hazards.luau, and the models from assets/props2.
 
 local TweenService = game:GetService("TweenService")
 local Kit = require(script.Parent.DecorKit)
+local Props = require(script.Parent.Props)
 
 local X0, X1 = 42.5, 68
-local Z0, Z1 = -3, 21
-local HEIGHT = 14
+local Z0, Z1 = -3, 23
+local HEIGHT = 18
 local MIDDLE = Vector3.new((X0 + X1) / 2, 0, (Z0 + Z1) / 2)
 
 local CONCRETE = Color3.fromRGB(122, 128, 126)
@@ -51,28 +53,30 @@ end
 local function slab(parent: Instance, name: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: Color3): Part
 	local p = Kit.solid(Kit.part(parent, name, Vector3.new(x1 - x0, y1 - y0, z1 - z0), CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), color))
 	p.Material = Enum.Material.Concrete
+	p.MaterialVariant = "WetConcrete"
 	return p
 end
 
--- A hand wheel on a side wall. `at` looks out of the wall (-Z).
+-- A shut-off wheel on a main. `at` is on the pipe's face and looks out (-Z).
 local function buildWheel(parent: Instance, at: CFrame): Wheel
 	local model = Instance.new("Model")
 	model.Name = "FloodWheel"
-	Kit.metal(Kit.rod(model, "Flange", (at * CFrame.new(0, 0, 1)).Position, (at * CFrame.new(0, 0, 0.5)).Position, 2.4, Kit.TRIM))
-	Kit.metal(Kit.rod(model, "Stem", (at * CFrame.new(0, 0, 0.6)).Position, (at * CFrame.new(0, 0, -0.2)).Position, 0.5, Kit.METAL))
+	local middle = at * CFrame.new(0, 0, -1.5)
+	local hub = Kit.part(model, "Hub", Vector3.new(0.5, 0.5, 0.5), middle, WHEEL_RED)
 	local wheel = Instance.new("Model")
 	wheel.Name = "Turns"
-	local hub = Kit.part(wheel, "Hub", Vector3.new(0.7, 0.7, 0.45), at, WHEEL_RED)
-	local count, radius = 14, 1.6
-	for index = 1, count do
-		local length = 2 * radius * math.tan(math.pi / count) + 0.08
-		Kit.part(wheel, "Rim", Vector3.new(length, 0.28, 0.28), at * CFrame.Angles(0, 0, index / count * math.pi * 2) * CFrame.new(0, radius, 0), WHEEL_RED)
-	end
-	for index = 0, 2 do
-		Kit.part(wheel, "Spoke", Vector3.new(radius * 2, 0.24, 0.2), at * CFrame.Angles(0, 0, index / 3 * math.pi), WHEEL_RED)
-	end
-	wheel.PrimaryPart = hub
 	wheel.Parent = model
+	local prop = Props.place("ValveWheel", model, at)
+	local rim = prop and prop:FindFirstChild("Wheel")
+	if rim then
+		hub.Transparency = 1
+		rim.Parent = wheel
+	else
+		for index = 0, 2 do
+			Kit.part(wheel, "Spoke", Vector3.new(3, 0.3, 0.25), middle * CFrame.Angles(0, 0, index / 3 * math.pi), WHEEL_RED)
+		end
+	end
+	wheel.WorldPivot = middle
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 150, 90)
 	light.Range = 9
@@ -94,12 +98,35 @@ local function buildWheel(parent: Instance, at: CFrame): Wheel
 	end)
 	model.Parent = parent
 	return {
-		at = at.Position,
+		at = middle.Position,
 		prompt = prompt,
 		turn = function(share: number)
-			wheel:PivotTo(at * CFrame.Angles(0, 0, -share * math.pi * 5))
+			wheel:PivotTo(middle * CFrame.Angles(0, 0, -share * math.pi * 5))
 		end,
 	}
+end
+
+-- Pipe from one point to another, in lengths of the modelled pipe.
+function WaterRoom.pipe(parent: Instance, from: Vector3, to: Vector3)
+	local along = to - from
+	local count = math.max(1, math.round(along.Magnitude / 8))
+	local length = along.Magnitude / count
+	-- A length lies along its own X.
+	local up = if math.abs(along.Unit.Y) > 0.9 then Vector3.zAxis else Vector3.yAxis
+	local turn = CFrame.lookAlong(Vector3.zero, along, up) * CFrame.Angles(0, math.rad(90), 0)
+	for index = 1, count do
+		local middle = from + along.Unit * length * (index - 0.5)
+		local prop = Props.place("PipeStraight", parent, CFrame.new(middle) * turn)
+		if not prop then
+			Kit.metal(Kit.rod(parent, "Main", from, to, 1.6, PIPE))
+			return
+		end
+		for _, mesh in prop:GetChildren() do
+			if mesh:IsA("BasePart") then
+				mesh.Size *= Vector3.new(length / 8, 1, 1)
+			end
+		end
+	end
 end
 
 function WaterRoom.build(room: Model)
@@ -120,48 +147,62 @@ function WaterRoom.build(room: Model)
 	Kit.metal(Kit.box(model, "Lintel", 42, WaterRoom.DOOR_HEIGHT - 0.3, (door.Min + door.Max) / 2, 1.9, 0.6, door.Max - door.Min, Kit.TRIM))
 	Kit.neon(Kit.box(model, "LintelLight", 41.02, WaterRoom.DOOR_HEIGHT - 0.3, (door.Min + door.Max) / 2, 0.08, 0.14, 5, Color3.fromRGB(40, 160, 165)))
 
-	-- Beams, and two long lamps between them.
+	-- Beams, and two long lamps hung between them.
 	for _, x in { 48, 56.5, 65 } do
-		Kit.metal(Kit.box(model, "Beam", x, HEIGHT - 0.5, MIDDLE.Z, 0.9, 1, Z1 - Z0, Kit.DARK))
+		Kit.metal(Kit.box(model, "Beam", x, HEIGHT - 0.6, MIDDLE.Z, 0.9, 1.2, Z1 - Z0, Kit.DARK))
 	end
-	for _, x in { 52.2, 60 } do
-		local lamp = Kit.neon(Kit.box(model, "Lamp", x, HEIGHT - 0.25, MIDDLE.Z, 0.7, 0.2, 14, LAMP))
+	for _, x in { 52.2, 60.6 } do
+		Kit.metal(Kit.box(model, "LampTray", x, HEIGHT - 2.3, MIDDLE.Z, 1.4, 0.3, 16.4, Kit.DARK))
+		for _, z in { MIDDLE.Z - 7, MIDDLE.Z + 7 } do
+			Kit.metal(Kit.box(model, "LampRod", x, HEIGHT - 1.2, z, 0.12, 2.2, 0.12, Kit.METAL))
+		end
+		local lamp = Kit.neon(Kit.box(model, "Lamp", x, HEIGHT - 2.5, MIDDLE.Z, 0.7, 0.14, 16, LAMP))
 		local light = Instance.new("SurfaceLight")
 		light.Face = Enum.NormalId.Bottom
 		light.Angle = 130
-		light.Range = 24
-		light.Brightness = 0.75
+		light.Range = 28
+		light.Brightness = 0.85
 		light.Color = LAMP
 		light.Shadows = x > 55
 		light.Parent = lamp
 	end
 
-	-- Two settling pools either side of the way to the console, lit from below.
-	for _, z in { { -1.4, 1.2 }, { 14.6, 18 } } do
-		for _, edge in { { 47, 57, z[1] - 0.5, z[1] }, { 47, 57, z[2], z[2] + 0.5 }, { 46.5, 47, z[1] - 0.5, z[2] + 0.5 }, { 57, 57.5, z[1] - 0.5, z[2] + 0.5 } } do
-			slab(model, "PoolEdge", edge[1], edge[2], 0, 1.5, edge[3], edge[4], CONCRETE)
-		end
-		local pool = Kit.box(model, "Pool", 52, 0.6, (z[1] + z[2]) / 2, 10, 1.2, z[2] - z[1], WATER)
-		pool.Transparency = 0.2
-		pool.Reflectance = 0.15
-		Kit.light(pool, 12, 0.8, Color3.fromRGB(70, 200, 205))
+	-- The pool under the floodgate, lit from below.
+	local px0, px1, pz0, pz1 = 45.4, 54, 12.6, 19.4
+	for _, edge in { { px0, px1 + 0.5, pz0 - 0.5, pz0 }, { px0, px1 + 0.5, pz1, pz1 + 0.5 }, { px1, px1 + 0.5, pz0, pz1 } } do
+		slab(model, "PoolEdge", edge[1], edge[2], 0, 1.4, edge[3], edge[4], CONCRETE)
+	end
+	local pool = Kit.box(model, "Pool", (X0 + px1) / 2, 0.55, (pz0 + pz1) / 2, px1 - X0, 1.1, pz1 - pz0, WATER)
+	pool.Transparency = 0.15
+	pool.Reflectance = 0.15
+	Kit.light(pool, 13, 0.9, Color3.fromRGB(70, 200, 205))
+	Props.place("Sluice", model, CFrame.new(X0 + 0.95, 0, (pz0 + pz1) / 2) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(60, 205, 200))
+	Props.place("Railing", model, CFrame.new(50.2, 1.4, pz0 - 0.25))
+	Props.place("Railing", model, CFrame.new(px1 + 0.25, 1.4, 16) * CFrame.Angles(0, math.rad(90), 0))
+	for index = 0, 2 do
+		Props.place("FloorGrate", model, CFrame.new(45.2 + index * 4, 0.02, 4.75))
 	end
 
-	-- Mains along both side walls, which is what the wheels shut.
-	for _, z in { Z0 + 0.7, Z1 - 0.7 } do
-		Kit.metal(Kit.rod(model, "Main", Vector3.new(X0 + 0.5, 8.6, z), Vector3.new(X1, 8.6, z), 1.1, PIPE))
-		Kit.metal(Kit.rod(model, "Drop", Vector3.new(60.2, 8.6, z), Vector3.new(60.2, 0, z), 1.1, PIPE))
-		for _, x in { 47, 54, 65 } do
-			Kit.metal(Kit.box(model, "Clamp", x, 8.6, z, 0.4, 1.5, 1.4, Kit.TRIM))
-		end
+	-- A main along each side wall. The wheels are on them.
+	local mains = {
+		{ z = Z0 + 1.3, corner = 55, wheel = 50.5, face = 1 },
+		{ z = Z1 - 1.3, corner = 60, wheel = 57, face = -1 },
+	}
+	local wheels: { Wheel } = {}
+	for _, main in mains do
+		WaterRoom.pipe(model, Vector3.new(X0, 4.2, main.z), Vector3.new(main.corner - 2, 4.2, main.z))
+		Props.place("PipeElbow", model, CFrame.new(main.corner, 4.2, main.z))
+		WaterRoom.pipe(model, Vector3.new(main.corner, 6.2, main.z), Vector3.new(main.corner, HEIGHT, main.z))
+		local on = Vector3.new(main.wheel, 4.2, main.z + main.face * 0.8)
+		table.insert(wheels, buildWheel(model, CFrame.lookAt(on, on + Vector3.new(0, 0, main.face))))
 	end
 
 	-- The flood itself, unseen until it comes.
 	local flood = Kit.box(model, "Flood", (X0 + X1) / 2 + 0.2, 0.05, MIDDLE.Z, X1 - X0 - 0.4, 0.1, Z1 - Z0, Color3.fromRGB(26, 62, 66))
 	flood.Reflectance = 0.12
 	flood.Transparency = 1
-	local burstAt = Vector3.new(63, 10.3, 11)
-	local burst = Kit.part(model, "Burst", Vector3.new(1, 1, 1), CFrame.lookAt(burstAt, Vector3.new(50, 1, 7)), PIPE)
+	local burstAt = Vector3.new(63.2, 11, 14.5)
+	local burst = Kit.part(model, "Burst", Vector3.new(1, 1, 1), CFrame.lookAt(burstAt, Vector3.new(50, 2, 7)), PIPE)
 	burst.Transparency = 1
 	local jet = Instance.new("ParticleEmitter")
 	jet.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -186,11 +227,6 @@ function WaterRoom.build(room: Model)
 	mist.Acceleration = Vector3.zero
 	mist.Rate = 14
 	mist.Parent = burst
-
-	local wheels = {
-		buildWheel(model, CFrame.lookAt(Vector3.new(60.2, 4.2, Z0 + 1.6), Vector3.new(60.2, 4.2, 10))),
-		buildWheel(model, CFrame.lookAt(Vector3.new(60.2, 4.2, Z1 - 1.6), Vector3.new(60.2, 4.2, 10))),
-	}
 
 	local function setDepth(depth: number)
 		local d = math.clamp(depth, 0.05, WaterRoom.FULL)

@@ -88,7 +88,7 @@ write("Rocket", [
 # The staff in base clothes. Studio gives each mesh its own centre, so the place
 # on the body comes from parts.json.
 if "RoguePeople" in IDS:
-    pieces = json.load(open("assets/people/parts.json"))["pieces"]
+    pieces = json.load(open("assets/boxy/parts.json"))["pieces"]
     people = []
     for n, i in sorted(IDS["RoguePeople"].items()):
         info = pieces[n]
@@ -100,14 +100,26 @@ if "RoguePeople" in IDS:
     write("People", people)
 
 # The base's hardware. Same idea: Studio gives the meshes, parts.json the rest.
-if "RogueProps" in IDS:
-    props = []
-    for prop in json.load(open("assets/props/parts.json"))["props"].values():
+props = []
+for key, source in (("RogueProps", "assets/props/parts.json"), ("RogueWater", "assets/props2/water_parts.json"), ("RogueMachines", "assets/props2/parts.json")):
+    if key not in IDS:
+        continue
+    for prop in json.load(open(source))["props"].values():
         for n, info in prop["meshes"].items():
-            i = IDS["RogueProps"][n]
+            i = IDS[key].get(n)
+            if not i:
+                continue
             part = mesh_part(n, {**i, "position": [0, 0, 0], "maps": []}, HALF,
-                             (info["color"], info["material"].split(" or ")[0], 0, info.get("transparency", 0)))
+                             (info["color"], info["material"].split(" or ")[0], 0, info.get("transparency") or 0))
             part["Properties"]["CFrame"]["CFrame"]["position"] = info["center"]
             part["Properties"]["Anchored"] = False
             props.append(part)
-    write("Props", props)
+write("Props", props)
+
+# The baked surfaces (assets/materials), one MaterialVariant each.
+for name, surface in IDS["Surfaces"].items():
+    look = {"BaseMaterial": surface["baseMaterial"], "StudsPerTile": surface["studsPerTile"]}
+    for prop, image in zip(("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap"), surface["maps"]):
+        if image:
+            look[prop] = image
+    json.dump({"ClassName": "MaterialVariant", "Properties": look}, open(f"src/materials/{name}.model.json", "w"), indent=1)

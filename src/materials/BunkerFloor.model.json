@@ -1,0 +1,10 @@
+{
+ "ClassName": "MaterialVariant",
+ "Properties": {
+  "BaseMaterial": "Concrete",
+  "StudsPerTile": 16,
+  "ColorMap": "rbxassetid://114058154047051",
+  "NormalMap": "rbxassetid://139266409134549",
+  "RoughnessMap": "rbxassetid://76786155688983"
+ }
+}

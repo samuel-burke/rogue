@@ -53,7 +53,10 @@ To build a place file: `mkdir -p build && rojo build -o build/rogue.rbxl`
 - **Takeover** (`Takeover.luau`): EON takes news, messages, locks, power, machines, then everything.
 - **Balance** (`Balance.luau`): gives each team more or less time. It never changes the clues.
 - **EON's lines** (`EonMind.luau`): written live by Roblox's language model. It only talks, and the wall marks the line as AI-generated. If the model fails, a written line is used.
-- **Items, doors, robots** (`Items.luau`, `Doors.luau`, `Robots.luau`): new hiding spots and a new robot sense each game.
+- **Items and locked stores** (`Items.luau`, `Doors.luau`): new hiding spots each game. Three tools open the stores, each store holds a repair kit, and one hides the drive for the best ending.
+- **Hazards** (`Hazards.luau`): fire, drones, a siege at the garage door, a fuel cell and a flood in the water room (`WaterRoom.luau`).
+- **Twists** (in `init.server.luau`): each assault is about one kind of trouble, with its own opening scene.
+- **Rewards** (`Upgrades.luau`): after a win the crew picks one of three upgrades.
 
 ## Testing shortcuts (Studio only)
 
@@ -63,9 +66,10 @@ Set these attributes on Workspace:
 - `SkipCase`: `Win` or `Lose`, during a case or an assault
 - `Strike`: the name of a mini game starts it now, `Hold` clears them and stops new ones. `StrikeLevel` is 1 to 5
 - `TakeoverSpeed`: for example 8
-- `RobotSense` (`Sound`, `Light`, `Signal`), then `RobotCount` (0 to 3)
+- `Hazard`: `Fire`, `Drones`, `Siege`, `Cell` or `Flood` starts it now, `Hold` stops new ones
+- `Twist`: for example `SIEGE` or `HIGH WATER`, before an assault
 
-The car, rocket and crew suit models are in `assets/`.
+The car, rocket, crew, prop and material sources are in `assets/`.
 
 ## Published game
 

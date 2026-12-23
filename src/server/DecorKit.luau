@@ -17,7 +17,7 @@ Kit.PAINT = Color3.fromRGB(160, 124, 44)
 Kit.GLOW = Color3.fromRGB(140, 128, 108)
 Kit.RED_GLOW = Color3.fromRGB(150, 32, 24)
 Kit.CABLE = Color3.fromRGB(205, 115, 25)
-Kit.HAZARD = Color3.fromRGB(215, 160, 30)
+Kit.HAZARD = Color3.fromRGB(150, 108, 24)
 
 -- Walk-through and shadowless unless made solid.
 function Kit.part(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3): Part

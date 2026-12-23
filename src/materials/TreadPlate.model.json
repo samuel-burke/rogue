@@ -1,0 +1,11 @@
+{
+ "ClassName": "MaterialVariant",
+ "Properties": {
+  "BaseMaterial": "DiamondPlate",
+  "StudsPerTile": 4,
+  "ColorMap": "rbxassetid://95656098889681",
+  "NormalMap": "rbxassetid://118088585449110",
+  "RoughnessMap": "rbxassetid://135697714856669",
+  "MetalnessMap": "rbxassetid://80112241069153"
+ }
+}

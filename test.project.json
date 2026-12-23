@@ -99,6 +99,14 @@
         "FastTest": true
       }
     },
+    "MaterialService": {
+      "$path": "src/materials",
+      "$properties": {
+        "ConcreteName": "BunkerConcrete",
+        "MetalName": "BareSteel",
+        "DiamondPlateName": "TreadPlate"
+      }
+    },
     "Lighting": {
       "$properties": {
         "Ambient": [

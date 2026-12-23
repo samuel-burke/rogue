@@ -38,6 +38,9 @@ local function copy(name: string, parent: Instance, at: CFrame, glow: Color3?, e
 		mesh.Name = string.split(source.Name, "_")[2]
 		mesh.CFrame = at * source.CFrame
 		mesh.CastShadow = mesh.Name == "Body" or mesh.Name == "Dark"
+		if mesh.Name == "Body" and mesh.Material == Enum.Material.Metal then
+			mesh.MaterialVariant = "ArmorPaint"
+		end
 		if glow and mesh.Name == "Glow" then
 			mesh.Color = glow
 		end

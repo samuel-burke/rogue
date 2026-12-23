@@ -416,6 +416,10 @@ function HazardHud.start(room: Instance, round: Instance)
 					break
 				end
 			end
+			-- And clear of the alarm list in the top corner.
+			if not isSmall and put.X > view.X - 360 and put.Y < 250 and #items > 0 then
+				put = Vector2.new(put.X, 250 + #taken * 8)
+			end
 			table.insert(taken, put)
 			marker.frame.Position = UDim2.fromOffset(put.X, put.Y)
 			marker.title.Text = if item.endsAt > 0

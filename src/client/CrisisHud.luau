@@ -296,28 +296,28 @@ function CrisisHud.start(room: Instance, round: Instance)
 	-- The list, with what is left of the base above it.
 	local hud = layer("CrisisList", 5, Enum.ScreenInsets.CoreUISafeInsets)
 	hud.Enabled = false
-	local holder = Kit.frame(hud, 0, 0, 220, 260, Kit.BACK, 1)
+	local holder = Kit.frame(hud, 0, 0, 256, 260, Kit.BACK, 1)
 	holder.AnchorPoint = Vector2.new(1, 0)
 	holder.Position = UDim2.new(1, -10, 0, 6)
 	local holderScale = Instance.new("UIScale")
 	holderScale.Parent = holder
-	local baseBox = Kit.frame(holder, 0, 0, 220, 34, Kit.INK, 0.25)
+	local baseBox = Kit.frame(holder, 0, 0, 256, 34, Kit.INK, 0.25)
 	corner(baseBox, 4)
 	local baseLabel = Kit.text(baseBox, 10, 2, 200, 18, 15, Kit.WHITE)
-	local baseBack = Kit.frame(baseBox, 10, 22, 200, 6, Kit.ROW)
-	local baseFill = Kit.frame(baseBack, 0, 0, 200, 6, Kit.GREEN)
+	local baseBack = Kit.frame(baseBox, 10, 22, 236, 6, Kit.ROW)
+	local baseFill = Kit.frame(baseBack, 0, 0, 236, 6, Kit.GREEN)
 	type Row = { frame: Frame, title: TextLabel, time: TextLabel, fill: Frame }
 	local rows: { Row } = {}
 	for index = 1, 5 do
-		local f = Kit.frame(holder, 0, 38 + (index - 1) * 36, 220, 32, Kit.INK, 0.25)
+		local f = Kit.frame(holder, 0, 38 + (index - 1) * 36, 256, 32, Kit.INK, 0.25)
 		corner(f, 4)
 		f.Visible = false
-		local title = Kit.text(f, 10, 0, 160, 28, 15, Kit.WHITE)
+		local title = Kit.text(f, 10, 0, 200, 28, 15, Kit.WHITE)
 		title.TextWrapped = false
 		title.TextTruncate = Enum.TextTruncate.AtEnd
-		local time = Kit.text(f, 170, 0, 40, 28, 19, Kit.AMBER)
+		local time = Kit.text(f, 206, 0, 40, 28, 19, Kit.AMBER)
 		time.TextXAlignment = Enum.TextXAlignment.Right
-		rows[index] = { frame = f, title = title, time = time, fill = Kit.frame(f, 0, 29, 220, 3, Kit.AMBER) }
+		rows[index] = { frame = f, title = title, time = time, fill = Kit.frame(f, 0, 29, 256, 3, Kit.AMBER) }
 	end
 
 	local blindNote = Kit.text(holder, 10, 42, 200, 24, 15, Kit.RED)
@@ -741,7 +741,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		baseLabel.Text = `THE BASE  {left}%`
 		local color = if left > 50 then Kit.GREEN elseif left > 25 then Kit.AMBER else Kit.RED
 		baseFill.BackgroundColor3 = color
-		TweenService:Create(baseFill, TweenInfo.new(0.3), { Size = UDim2.fromOffset(2 * left, 6) }):Play()
+		TweenService:Create(baseFill, TweenInfo.new(0.3), { Size = UDim2.fromOffset(2.36 * left, 6) }):Play()
 
 		local touched: { [string]: Item } = {}
 		for index, row in rows do
@@ -876,7 +876,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 				row.time.Text = if item.retake then "" else clock(left)
 				row.time.TextColor3 = color
 				row.fill.BackgroundColor3 = color
-				row.fill.Size = UDim2.fromOffset(if item.retake then 220 else 220 * math.clamp(left / item.seconds, 0, 1), 3)
+				row.fill.Size = UDim2.fromOffset(if item.retake then 256 else 256 * math.clamp(left / item.seconds, 0, 1), 3)
 			end
 			for _, name in { item.site, item.partner or item.site } do
 				if lit[name] then
