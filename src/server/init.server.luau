@@ -601,6 +601,10 @@ local ASSAULT = {
 	{ from = 15, to = 10, first = 1, last = 2 },
 	{ from = 11, to = 7.5, first = 2, last = 3 },
 	{ from = 9, to = 6, first = 2, last = 4 },
+	{ from = 8, to = 5.2, first = 3, last = 5 },
+	{ from = 7.2, to = 4.6, first = 3, last = 6 },
+	{ from = 6.6, to = 4.1, first = 4, last = 6 },
+	{ from = 6, to = 3.7, first = 4, last = 7 },
 }
 
 -- Trouble in the room, by crew size.
@@ -609,6 +613,10 @@ local HAZARDS = {
 	{ gap = 17, atOnce = 2 },
 	{ gap = 13, atOnce = 2 },
 	{ gap = 10, atOnce = 3 },
+	{ gap = 9, atOnce = 3 },
+	{ gap = 8, atOnce = 3 },
+	{ gap = 7.5, atOnce = 4 },
+	{ gap = 7, atOnce = 4 },
 }
 -- What an assault is about. Each comes up once before any comes back.
 type Twist = { name: string, line: string, favourite: Hazards.Kind?, first: number?, dark: boolean? }
@@ -655,7 +663,11 @@ local function lineUp()
 		end
 	end
 	for index, character in here do
-		local at = Vector3.new((index - (#here + 1) / 2) * LINE_GAP, 4, LINE_Z)
+		-- A big crew stands in two rows, the back one in the gaps.
+		local perRow = if #here > 5 then math.ceil(#here / 2) else #here
+		local row = (index - 1) // perRow
+		local inRow = if row == 0 then perRow else #here - perRow
+		local at = Vector3.new(((index - 1) % perRow - (inRow - 1) / 2) * LINE_GAP, 4, LINE_Z - row * 3.2)
 		character:PivotTo(CFrame.lookAt(at, at + Vector3.zAxis))
 	end
 end

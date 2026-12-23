@@ -374,7 +374,8 @@ local function buildShip(model: Model, pad: CFrame): (Stage, { Seat }, { BasePar
 	exitPrompt.Enabled = false
 
 	local seats: { Seat } = {}
-	for _, x in { -2, 2 } do
+	-- Eight, in two rows.
+	for _, x in { -1.5, 1.5, -4.5, 4.5 } do
 		for _, z in { -2, 2 } do
 			local seat = Instance.new("Seat")
 			setUp(seat, "CrewSeat", Vector3.new(2, 0.5, 2), at(x, 0.75, z), DARK)

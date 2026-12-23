@@ -10,7 +10,7 @@ local START = 0.35
 local skill = START
 
 -- Fewer people have fewer eyes and more walking to do.
-local TEAM = { 1.4, 1.15, 1, 0.92 }
+local TEAM = { 1.4, 1.15, 1, 0.92, 0.88, 0.85, 0.82, 0.8 }
 
 function Balance.reset()
 	skill = START

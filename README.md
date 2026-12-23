@@ -1,6 +1,6 @@
 # Rogue
 
-A co-op Roblox game for 2 to 4 players. Run a command base and stop a rogue AI.
+A co-op Roblox game for 2 to 8 players. Run a command base and stop a rogue AI.
 
 ## Folders
 
