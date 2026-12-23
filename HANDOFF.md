@@ -9,7 +9,52 @@ Samuel asked for work the Mac was not doing, so this branch leaves the truck, th
 ## Start here
 
 - **Working in parallel:** `docs/PARALLEL_PLAN.md` has who owns which files, the branches, the shared contracts and both work queues. `docs/CLAUDE_CODE_START.md` has the prompt to paste into the first Claude Code session.
-- **Review board:** Samuel's private page with pictures, sounds and Keep or Swap: https://claude.ai/artifact/C8J7KwiEP5Hooi9ShkvH4B (its source is in the channel's files under rogue-review-board).
+- **Review board:** Samuel's private page with pictures, sounds and Keep or Swap: https://claude.ai/artifact/C8J7KwiEP5Hooi9ShkvH4B (the page itself is the source).
+
+## Playtest this first (in this order)
+
+Nothing here has been played or heard yet. Write one line per item in `docs/PLAYTEST_NOTES.md`: works, broken, or a number to change. Do 1 to 6 for CC1. The longer lists further down are for when something looks wrong.
+
+1. **It starts.** Open the place, play solo. No red errors in the output. Wait 40 seconds for the library sounds to load.
+2. **One assault.** Set Workspace `SkipTo = Assault`. The music starts, a new strike gives one low brass blast, and strikes close together do not blast again. Beat one strike, let one run out.
+3. **Nothing piles up.** In the same assault, is there ever a moment that is only noise? Set Workspace `Moment = LastWave`: one long air raid siren that fades out by itself while the music carries on.
+4. **The takeover builds.** In Quiet, set `TakeoverStage` on `ReplicatedStorage.Round` from 1 to 6. Each step is darker. The building groans about once every one to two minutes, only in Quiet, and never over an alarm or EON.
+5. **Weak systems.** Lose a system, win it back: an amber note, a faint crackle, less time there. Still weak two rounds later. Whole again in a new game.
+6. **The mini games**, one minute each: `Strike` = `Radar`, `Swipe`, `Logs`, `Patch`, `Flood`, `Isolate`, `Backup`, `Manifest`. They read on a phone-sized view and the time feels fair.
+7. **Sound mix check** (below). A quick pass now, the full pass in CC7.
+8. **EON's voice**, only in a published place: deep, one line at a time, always easy to hear.
+9. **Not on this branch:** the two-player Ghost flights and Worm screens on `cloud/two-player-wip` are unchecked (CC5).
+
+### Sound mix check (must be done before release)
+
+Set the volume so EON's voice is comfortable, then do not touch it again. Listen on headphones, then laptop speakers, then a phone. All bus numbers are in `Mix.LEVEL` in `src/client/Mix.luau`, in dB: 3 is a small step, 6 a big one.
+
+| Play this | Listen for | If not, change |
+|---|---|---|
+| A quiet base for two minutes | You notice the room, not a hum. Nothing nags | `Room` down, or `BED_GAIN` in `Dread.luau` |
+| EON speaks during an assault | Every word is clear. The music steps back and returns smoothly | `Mix.DUCK.Voice.Music`, then `Voice` |
+| A new strike in loud music | You hear it at once and do not flinch | `Alarm`, or `Alert` volume in `SoundSwap.luau` |
+| A strike lands, a system falls | The two biggest hits in the game, deep and not harsh | `Impact` |
+| Tap through a mini game | Small, dry clicks well under everything | `Small` |
+| Walk, drive, open doors | Close things are clear, far things are far | `World` |
+| Between rounds, then an assault | A real step up in loudness and energy | `LEVEL` in `Soundtrack.luau` |
+| Any two tracks in one list | The same loudness. Tracks marked "unmeasured" are guesses | that track's `loud` (higher makes it quieter) |
+| **The busiest moment:** `Moment = LastWave`, two strikes running, a system falling, and EON speaking | You can still pick out EON and the newest alarm. Nothing crackles or distorts | `Mix.CAP`, `Mix.TOTAL`, then the limiter's `Threshold` |
+
+Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
+
+## Round 6 (Dec 23, about 1 PM ET): one master mix, and Samuel's swaps
+
+- **Samuel's picks:** he kept everything on the board except Grand Overture, both submarine klaxons, five spare tracks, a hired voice actor and text only.
+- **Swapped in:** Salvation Is In the Fight (B) for Grand Overture. A low brass blast for a new strike. An old hand-cranked siren for a hazard. The Air Raid Siren he kept plays once, on the last wave. The countdown keeps the thump, and relay clicks are only small taps inside mini games.
+- **New `src/client/Mix.luau`:** every sound now goes through one of eight buses into one master with a limiter. All levels are in one table. EON is on top, then alarms and big hits, then effects and the world, then music, then taps and room sounds.
+- **Less noise, by rule:** when EON talks or an alarm sounds, the rest drops and comes back slowly. At most 8 sounds at once, with a limit per bus, and the same sound never stacks on itself. Small sounds are left out before big ones.
+- **Background turned down:** groans are rare (70 to 130 s apart), only in Quiet and Order, and fade out if EON or an alarm starts. The drone halves in a fight. The wall alarm sounds for 5 s when things get worse, not through the whole assault.
+- **Alarm or hit, not both:** a new strike gets the brass blast, or the short music hit when the last blast was under 7 s ago.
+- **A breath after each round:** 9 seconds with no music when Quiet starts, so the next build has something to grow from.
+- Practices we follow, so please keep to them: music follows the action and rests between rounds; one clear thing on top at a time; several takes and small pitch changes so nothing repeats exactly; cross-fades, never cuts, except where the silence is the point; background sounds never compete with speech or alarms.
+- One assumption to check: the camera's `AudioListener`s are wired into `AudioFader`s. If world sounds are silent in Studio, look at `Mix.listen`.
+- Checks: lune 135 passed, 0 failed; both rojo builds; selene 0 errors.
 
 ## Round 5 (Dec 23, afternoon ET): the takeover you can hear
 
@@ -17,7 +62,7 @@ Samuel said the game flips from clear to red and back to clear, when he wants a 
 
 - **One number:** `src/shared/Mood.luau` turns `Mood` (or `TakeoverStage / 6` until CC4 sets it) into everything below. It has three tiers (0, 0.3, 0.6) and some slack, so a small win never drops it back a tier. Only a new game clears it.
 - **Quiet between rounds:** the music goes Calm, then `Uneasy`, then `Dread` (new lists in `Soundtrack.luau`). With no `Mood` set that is stages 0 to 1, 2 to 3 and 4 to 6. Case music turns to Dread in the last tier too.
-- **Under everything:** new `src/client/Dread.luau`. A low machine drone rises from nothing and stays through assaults and wins, and the building groans more often as it grows. It is silent in `Silence` and after a loss. `Dread.ENABLED = false` turns it off.
+- **Under everything:** new `src/client/Dread.luau`. A low machine drone rises from nothing and stays through assaults and wins, and the building groans now and then (rarer since round 6). It is silent in `Silence` and after a loss. `Dread.ENABLED = false` turns it off.
 - **Each new stage:** the music drops out for a second, a string sting hits, and EON says the stage line that is on the screen.
 - **Assaults:** late in the takeover Doom comes in with 1 system lost instead of 2, and below up to 60% base instead of 40%. Hero after a comeback gets shorter, 35 s down to 20 s. A win still gets Hero.
 - **EON's voice:** gets lower (4 to 6 semitones down), slower, rougher, drier and louder over the suit radio. Numbers are in `Mood.voice`; `PITCH_BY_EAR` and `SPEED_BY_EAR` in `EonVoice.luau` shift the whole range.
@@ -166,7 +211,7 @@ For each of `Phish`, `Logs`, `Isolate`, `Patch`, `Manifest`, `Radar`, `Certs`, `
 2. Screen buttons: a soft metal toggle, never a beep.
 3. `SkipTo = Assault`: tense music from the start, clearly louder than before, and it never goes silent between tracks.
 4. `Strike = Breakers`:
-   - Opening: a submarine klaxon.
+   - Opening: a low brass blast.
    - Taps: metal toggles.
    - A wrong move: a siren blat or buzzer.
    - Winning: a big metal switch, then a power-up sweetener.
@@ -195,8 +240,9 @@ All of these were looked up on the Roblox Creator Store (create.roblox.com/store
 | Tick | 9118138693, 9118138684 | Relay Clicks 15, 14 | mini games (and the countdown if COUNTDOWN = "Tick") |
 | Good | 9119727134 | Switch Impact On Flip Up Large Metal 2 | right move, game won |
 | Bad | 9119159511, 9113085665 | Siren Blat 2, Alarm Buzzer 3 | wrong move |
-| Alert | 9119662934 | Submarine Alarm Klaxon 6 | new alarm |
-| Klaxon | 9119662649, 9118805665 | Submarine Alarm Klaxon 3, Sci Fi Alarm Buzzy Whining Klaxon 2 | new hazard, Lockout |
+| Alert | 1837831782 | BRAAAMS-Resonant Boom (Aaron Frensley, Film Score), first 2.2 s | new strike |
+| Klaxon | 9113073742 | Air Raid Siren Old Fashioned 1, first 4 s | new hazard, Lockout |
+| Siren | 9113073796 | Air Raid Siren Old Fashioned 2, 14 s | the last wave |
 | Strike | 9125484526, 9125484367, 9125404340 | Deep Hits Big Reverberant Booms Rumbling Tail 1 and 2, Boom Impact Deep Distant Thumping Hits | strike lands, hazard announce |
 | Count | 9125404340 | Boom Impact Deep Distant Thumping Hits (same file) | each of the last 5 seconds of a timed phase |
 | Strike layer | 9116546593, 9116546326, 9116547037 | Metal Crash 4, 2, 7 | under the boom |
@@ -213,7 +259,7 @@ All of these were looked up on the Roblox Creator Store (create.roblox.com/store
 | WrongBlock | 9113086633 | Alarm Buzzer 4 | wrong block in a case |
 | LightsOut, Low sting | 9117872810 | Power Down 2 | case alert, integrity under 25% |
 | Music Rise1 | 9044580204, 1837824826, 9042039434 | Attack Formation (END) (Epic Score), Ultimate Travesty (A) (Epic Score), Blindsided (Kosinus) | assault phase 1 |
-| Music Hero | 1837823897, 9044581775, 9042040174, 1839459610 | You Were Born for This (A) (Aaron Sapp), Attack Formation (A) (Epic Score), Gates Of Freedom (Kosinus), Grand Overture (Kosinus) | the team winning, after a win |
+| Music Hero | 1837823897, 9044581775, 9042040174, 9044582534 | You Were Born for This (A) (Aaron Sapp), Attack Formation (A) (Epic Score), Gates Of Freedom (Kosinus), Salvation Is In the Fight (B) (Epic Score) | the team winning, after a win |
 | Music Doom | 9044584201, 9044714920, 1841554557, 9042040296 | Evil Overlord (A) (Epic Score), Massive Destruction (Kosinus), Dark Empire (KPM Main), Largely Outnumbered (Kosinus) | EON winning |
 | Music Rise3 | 9044846256 | Escape Recursion (a edit 1) (KPM Trailers) | assault phase 3 |
 | Sting Fear | 1835330595 | Bad Puncture Building Stabs (Aardvark), first 5 s | strike landed, defeat |
@@ -223,7 +269,7 @@ All of these were looked up on the Roblox Creator Store (create.roblox.com/store
 | Music Dread | 9043585865, 9043585698 | The Monster in You (b), Guilty (b) (same album) | quiet between rounds and cases, late in the takeover |
 | Sting Stage | 9043590051 | The Monster in You (sting) (same album) | a new takeover stage |
 | Takeover drone | 9118069484 | Reactor Start Low Pitch Throbbing Drone 4 | under everything, louder each stage |
-| Building groans | 9116553418 | Metal Creaks Interior Warehouse 1 | now and then, more often late |
+| Building groans | 9116553418 | Metal Creaks Interior Warehouse 1 | rarely, only when it is calm |
 | Scar | 9117070077 | Neon Zaps Broken Intermittent Lights 2 (first 2.2 s) | a system comes back weak |
 
 The Laura Rossi album was opened page by page on Dec 23: uploaded by @APMOfficial, and its page says it was recorded at Abbey Road Studios.
