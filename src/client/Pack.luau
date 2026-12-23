@@ -20,7 +20,8 @@ local FIRST_LOAD = 1.5
 local SPOTS = { POWER = "PowerHum", WATER = "WaterFlow", SILOS = "SiloBed" }
 local BED_VOLUME = 0.35
 local HUM_VOLUME = { 0.1, 0.14, 0.19, 0.24 }
-local LEVEL: { [string]: number } = { Tap = 0.5, Tick = 0.35, Open = 0.6, Phase = 1.2, Taken = 1.2, Strike = 1.1 }
+local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk" }
+local LEVEL: { [string]: number } = { Tap = 0.5, Tick = 0.35, Open = 0.6, Phase = 1.2, Taken = 1.2, Strike = 1.1, Launch = 0.5, Splash = 0.7, Count = 0.4 }
 local SWAP_WAIT = 12 -- seconds a library loop gets to load before our own plays
 -- What turns each console's bed off: its price paid (server/Crisis.luau).
 local OFF: { [string]: string } = { POWER = "Blackout", WATER = "Heat", SILOS = "Blind", FOOD = "Ration", AVIATION = "Grounded" }
@@ -102,7 +103,8 @@ function Pack.play(name: string): boolean
 	if SoundSwap.play(name) then
 		return true
 	end
-	local region = Regions.sounds[name]
+	-- Sounds the pack has no part for borrow one until the library file loads.
+	local region = Regions.sounds[name] or Regions.sounds[STAND_IN[name] or ""]
 	if not region or #voices == 0 then
 		return false
 	end

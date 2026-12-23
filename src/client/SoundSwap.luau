@@ -35,6 +35,10 @@ local SHORT: { [string]: Entry } = {
 	-- Distant Thumping Hits, one 3.3 s hit with a long decay, faded at 1.1 s so
 	-- the next second's hit starts clean. Same file as a Strike take.
 	Count = { ids = { 9125404340 }, volume = 0.4, cut = 1.1 },
+	-- Ghost flights: the interceptor leaving the rail (Whoosh Fast Rumbling Pass
+	-- By 10, cut short) and the track going up (Explosions 8, Explosions 2).
+	Launch = { ids = { 9120707659 }, volume = 0.35, voices = 2, cut = 1.6 },
+	Splash = { ids = { 9114362396, 9114362625 }, volume = 0.45, voices = 2 },
 	-- Switch Impact On Flip Up Large Metal 2
 	Good = { ids = { 9119727134 }, volume = 0.45, voices = 2 },
 	-- Siren Blat 2, Alarm Buzzer 3
@@ -63,7 +67,7 @@ local SHORT: { [string]: Entry } = {
 	Stall = { ids = { 9113432516 }, volume = 0.5 },
 }
 -- The order they load in: what is heard most comes first.
-local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall" }
+local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall", "Launch", "Splash" }
 
 -- Loops, by their name in the pack (Pack.loop and the beds). `gain` is times
 -- the volume the pack would use.

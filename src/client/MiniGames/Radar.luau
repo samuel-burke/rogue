@@ -23,6 +23,15 @@ local SWEEP_SECONDS = { 3.0, 2.8, 2.6, 2.3, 2.0 }
 local ECHO_SECONDS = { 2.6, 2.3, 1.9, 1.5, 1.2 }
 local TRAIL = { 0.35, 0.6, 0.75, 0.88 }
 local DROP_SECONDS = 0.6
+-- The interceptor: seconds from the launcher to the target, how far along a
+-- shot at a real plane is called off, and how long the bursts last.
+local MISSILE_SECONDS = 0.55
+local ABORT_AT = 0.6
+local BURST_SECONDS = 0.5
+local PUFF_SECONDS = 0.35
+local ABORT_NOTE_SECONDS = 1.1
+local TRAIL_DOTS = 4
+local FLAME = Color3.fromRGB(255, 170, 70)
 
 type Blip = {
 	flight: Puzzle.Flight,
@@ -35,10 +44,26 @@ type Blip = {
 	movedAt: number,
 	glow: number,
 	dropped: boolean,
+	targeted: boolean, -- a missile is on its way to it
 	dropAge: number,
 	flash: number,
 	flashColor: Color3,
 }
+
+type Missile = {
+	blip: Blip,
+	index: number,
+	isGhost: boolean,
+	age: number,
+	side: number, -- which way its path bends
+	body: Frame,
+	trail: { Frame },
+	past: { { number } }, -- its last few spots, for the trail
+	done: boolean,
+}
+
+-- A ring that grows and fades: the burst of a hit, or the puff of a recall.
+type Burst = { ring: Frame, fill: Frame, age: number, seconds: number, from: number, to: number }
 
 local function round(target: Instance, radius: number)
 	local c = Instance.new("UICorner")
@@ -166,32 +191,174 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		blip.label.TextXAlignment = if flip then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 	end
 
+	-- The launcher, in the middle of the scope.
+	local launcher = Kit.frame(root, CX - 5, CY - 5, 10, 10, FLAME, 0.1)
+	launcher.Rotation = 45
+	launcher.ZIndex = 5
+	Kit.stroke(launcher, Kit.WHITE, 0.3)
+
+	local missiles: { Missile } = {}
+	local bursts: { Burst } = {}
+	local notes: { { label: TextLabel, age: number } } = {}
+
+	local function burst(x: number, y: number, color: Color3, from: number, to: number, seconds: number)
+		local circle = Kit.frame(root, x, y, from, from, color, 1)
+		circle.AnchorPoint = Vector2.new(0.5, 0.5)
+		circle.ZIndex = 9
+		round(circle, 999)
+		Kit.stroke(circle, color, 0, 2)
+		local fill = Kit.frame(root, x, y, from, from, color, 0.2)
+		fill.AnchorPoint = Vector2.new(0.5, 0.5)
+		fill.ZIndex = 9
+		round(fill, 999)
+		table.insert(bursts, { ring = circle, fill = fill, age = 0, seconds = seconds, from = from, to = to })
+	end
+
+	-- Where a tag's diamond is on the screen right now.
+	local function markAt(blip: Blip): (number, number)
+		return toScreen(Puzzle.at(blip.flight, blip.sweep))
+	end
+
+	local function hit(blip: Blip, index: number)
+		blip.dropped = true
+		dropped[index] = true
+		blip.strike.Visible = true
+		blip.flash = 1
+		blip.flashColor = FLAME
+		local x, y = markAt(blip)
+		burst(x, y, FLAME, 6, 40, BURST_SECONDS)
+		sound("Splash")
+		if Puzzle.left(puzzle, dropped) == 0 then
+			won = true
+		end
+		drawCount()
+		sound("Good")
+		if won and not stopped then
+			api.win()
+		end
+	end
+
+	local function recall(missile: Missile, x: number, y: number)
+		local blip = missile.blip
+		blip.targeted = false
+		-- A real plane, and now nobody is watching it.
+		blip.flash = 1
+		blip.flashColor = Kit.AMBER
+		burst(x, y, Kit.DIM, 4, 16, PUFF_SECONDS)
+		local tx, ty = markAt(blip)
+		local note = Kit.centered(root, tx - 50, ty + 12, 100, 16, 11, Kit.AMBER)
+		note.Text = "ABORT: CIVILIAN"
+		note.ZIndex = 9
+		table.insert(notes, { label = note, age = 0 })
+		sound("Bad")
+		if not stopped then
+			api.slip()
+		end
+	end
+
 	local function drop(blip: Blip, index: number)
-		if stopped or won or blip.dropped then
+		if stopped or won or blip.dropped or blip.targeted then
 			return
 		end
-		sound("Tap")
-		if Puzzle.isGhost(puzzle, index) then
-			blip.dropped = true
-			dropped[index] = true
-			blip.strike.Visible = true
-			blip.flash = 1
-			blip.flashColor = Kit.RED
-			if Puzzle.left(puzzle, dropped) == 0 then
-				won = true
+		blip.targeted = true
+		sound("Launch")
+		local body = Kit.frame(root, CX, CY, 5, 5, Kit.WHITE)
+		body.AnchorPoint = Vector2.new(0.5, 0.5)
+		body.ZIndex = 8
+		round(body, 3)
+		local trail = {}
+		for dot = 1, TRAIL_DOTS do
+			local f = Kit.frame(root, CX, CY, 4, 4, FLAME, 0.2 + dot * 0.18)
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			f.ZIndex = 7
+			round(f, 2)
+			trail[dot] = f
+		end
+		table.insert(missiles, {
+			blip = blip,
+			index = index,
+			isGhost = Puzzle.isGhost(puzzle, index),
+			age = 0,
+			side = if #missiles % 2 == 0 then 1 else -1,
+			body = body,
+			trail = trail,
+			past = {},
+			done = false,
+		})
+	end
+
+	local function fly(dt: number)
+		for _, missile in missiles do
+			if missile.done then
+				continue
 			end
-			drawCount()
-			sound("Good")
-			if won and not stopped then
-				api.win()
+			missile.age += dt
+			local progress = math.clamp(missile.age / MISSILE_SECONDS, 0, 1)
+			-- Slow off the rail, then fast. It homes on where the tag is now.
+			local eased = progress ^ 1.4
+			local tx, ty = markAt(missile.blip)
+			local dx, dy = tx - CX, ty - CY
+			local length = math.max(math.sqrt(dx * dx + dy * dy), 1)
+			local bend = math.sin(math.pi * eased) * math.min(18, length * 0.25) * missile.side
+			local x = CX + dx * eased - dy / length * bend
+			local y = CY + dy * eased + dx / length * bend
+			missile.body.Position = UDim2.fromOffset(x, y)
+			table.insert(missile.past, 1, { x, y })
+			if #missile.past > TRAIL_DOTS * 2 then
+				table.remove(missile.past)
 			end
-		else
-			-- A real plane, and now nobody is watching it.
-			blip.flash = 1
-			blip.flashColor = Kit.AMBER
-			sound("Bad")
-			if not stopped then
-				api.slip()
+			for dot, f in missile.trail do
+				local spot = missile.past[dot * 2] or missile.past[#missile.past]
+				f.Position = UDim2.fromOffset(spot[1], spot[2])
+			end
+			local isOver = false
+			if not missile.isGhost and progress >= ABORT_AT then
+				recall(missile, x, y)
+				isOver = true
+			elseif progress >= 1 then
+				if not missile.blip.dropped then
+					hit(missile.blip, missile.index)
+				end
+				isOver = true
+			end
+			if isOver then
+				missile.done = true
+				missile.body:Destroy()
+				for _, f in missile.trail do
+					f:Destroy()
+				end
+			end
+		end
+		for index = #missiles, 1, -1 do
+			if missiles[index].done then
+				table.remove(missiles, index)
+			end
+		end
+		for index = #bursts, 1, -1 do
+			local b = bursts[index]
+			b.age += dt
+			local t = math.clamp(b.age / b.seconds, 0, 1)
+			local size = b.from + (b.to - b.from) * (1 - (1 - t) ^ 2)
+			b.ring.Size = UDim2.fromOffset(size, size)
+			b.fill.Size = UDim2.fromOffset(size * 0.7, size * 0.7)
+			local stroke = b.ring:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Transparency = t
+			end
+			b.fill.BackgroundTransparency = 0.2 + 0.8 * math.min(1, t * 1.6)
+			if t >= 1 then
+				b.ring:Destroy()
+				b.fill:Destroy()
+				table.remove(bursts, index)
+			end
+		end
+		for index = #notes, 1, -1 do
+			local note = notes[index]
+			note.age += dt
+			note.label.TextTransparency = math.clamp((note.age - ABORT_NOTE_SECONDS * 0.6) / (ABORT_NOTE_SECONDS * 0.4), 0, 1)
+			if note.age >= ABORT_NOTE_SECONDS then
+				note.label:Destroy()
+				table.remove(notes, index)
 			end
 		end
 	end
@@ -239,6 +406,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			movedAt = -1,
 			glow = 0,
 			dropped = false,
+			targeted = false,
 			dropAge = 0,
 			flash = 0,
 			flashColor = Kit.AMBER,
@@ -315,6 +483,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			end
 			draw(blip, dt)
 		end
+		fly(dt)
 	end))
 
 	drawCount()
@@ -340,7 +509,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Radar: Types.Game = {
-	goal = "Drop the flights radar cannot see",
+	goal = "Shoot down the flights radar cannot see",
 	start = start,
 }
 

@@ -536,7 +536,7 @@ function Soundtrack.start(round: Instance)
 			end
 		elseif name == "Second" then
 			if COUNTDOWN == "Thump" then
-				-- Quiet until the library file loads, never a click in its place.
+				-- The pack's own thunk until the library file loads, never a click.
 				Pack.play("Count")
 			elseif COUNTDOWN == "Tick" then
 				Pack.play("Tick")
