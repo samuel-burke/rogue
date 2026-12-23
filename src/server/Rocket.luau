@@ -717,11 +717,11 @@ local function moveStanding(frame: CFrame, low: Vector3, high: Vector3, destinat
 end
 
 local function groundSpot(self: Rocket): CFrame
-	return self._pad * CFrame.new(-22, 4 - MOUNT_HEIGHT, -14)
+	return self._pad * CFrame.new(-22, 4 - MOUNT_HEIGHT, 14)
 end
 
 local function catchGroundSpot(self: Rocket): CFrame
-	return self._landing * CFrame.new(-22, 4, -10)
+	return self._landing * CFrame.new(-22, 4, 12)
 end
 
 local function setLift(self: Rocket, enabled: boolean)
@@ -795,7 +795,7 @@ function Rocket.new(parent: Instance, pad: CFrame, landing: CFrame?): Rocket
 	local catchWalk = buildWalkway(model, ground, HANG)
 
 	-- The launch lift: its button is on the corner of the tower nearest the road.
-	local up = liftButton(model, pad * CFrame.new(-15, 1.6 - MOUNT_HEIGHT, -10), "LiftUpPrompt", "Ride up to the ship")
+	local up = liftButton(model, pad * CFrame.new(-15, 1.6 - MOUNT_HEIGHT, 10), "LiftUpPrompt", "Ride up to the ship")
 	local down = liftButton(model, pad * CFrame.new(-21, CABIN + 1.5, 2.4), "LiftDownPrompt", "Ride down")
 	local catchDown = liftButton(model, ground * CFrame.new(-14, HANG + 1.5, 2.4), "LiftDownPrompt", "Ride down")
 	catchDown.Enabled = false

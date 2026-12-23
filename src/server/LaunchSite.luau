@@ -18,13 +18,14 @@ local RED = Color3.fromRGB(190, 45, 35)
 local LaunchSite = {}
 
 -- Top of the launch mount. The bottom of the rocket's engines sits here.
-LaunchSite.Pad = CFrame.new(0, 8, 340)
--- Foot of the tower. Rocket.luau expects it 25 studs west of the pad.
-LaunchSite.Tower = CFrame.new(-25, GROUND_TOP, 340)
+-- Turned so the steel side of the ship, not the black one, faces the base.
+LaunchSite.Pad = CFrame.new(0, 8, 340) * CFrame.Angles(0, math.pi, 0)
+-- Foot of the tower. Rocket.luau expects it 25 studs to the pad's left.
+LaunchSite.Tower = CFrame.new(25, GROUND_TOP, 340) * CFrame.Angles(0, math.pi, 0)
 -- Ground under the spot where the upper ship is caught.
-LaunchSite.Landing = CFrame.new(90, GROUND_TOP, 370)
--- Foot of the catch tower. Rocket.luau expects it 25 studs west of Landing.
-LaunchSite.CatchTower = CFrame.new(65, GROUND_TOP, 370)
+LaunchSite.Landing = CFrame.new(90, GROUND_TOP, 370) * CFrame.Angles(0, math.pi, 0)
+-- Foot of the catch tower. Rocket.luau expects it 25 studs to its left.
+LaunchSite.CatchTower = CFrame.new(115, GROUND_TOP, 370) * CFrame.Angles(0, math.pi, 0)
 -- Facing into the site, away from the base.
 LaunchSite.CarStart = CFrame.new(0, 0, 130) * CFrame.Angles(0, math.pi, 0)
 
@@ -165,7 +166,7 @@ local function buildTower(site: Model, foot: CFrame, lamps: { number })
 	block.Transparency = 1
 
 	for _, level in lamps do
-		local lamp = part(site, "TowerLamp", Vector3.new(0.6, 0.6, 1.6), foot * CFrame.new(8, level, -6), LAMP)
+		local lamp = part(site, "TowerLamp", Vector3.new(0.6, 0.6, 1.6), foot * CFrame.new(8, level, 6), LAMP)
 		glow(lamp, 40, 1.2, LAMP)
 	end
 	local beacon = part(site, "TowerBeacon", Vector3.new(1.4, 1.4, 1.4), foot * CFrame.new(0, 243, 0), RED)
@@ -175,7 +176,7 @@ end
 -- Lights the rocket from the ground up, so it stands out from far away.
 local function buildFloodlights(site: Model)
 	local target = LaunchSite.Pad.Position + Vector3.new(0, 70, 0)
-	for _, offset in { Vector3.new(26, 0, -30), Vector3.new(-14, 0, -34), Vector3.new(24, 0, 30) } do
+	for _, offset in { Vector3.new(-26, 0, -30), Vector3.new(14, 0, -34), Vector3.new(-24, 0, 30) } do
 		local foot = Vector3.new(LaunchSite.Pad.X, 1, LaunchSite.Pad.Z) + offset
 		local lamp = part(site, "Floodlight", Vector3.new(4, 2.4, 1), CFrame.lookAt(foot, target), LAMP)
 		lamp.Material = Enum.Material.Neon
@@ -183,17 +184,17 @@ local function buildFloodlights(site: Model)
 		light.Face = Enum.NormalId.Front
 		light.Angle = 60
 		light.Range = 60
-		light.Brightness = 5
+		light.Brightness = 3
 		light.Color = LAMP
 		light.Shadows = false
 		light.Parent = lamp
 	end
 	-- The ship is far above the reach of those, so it has its own.
 	for _, info in {
-		{ Vector3.new(34, 132, -34), 135 },
-		{ Vector3.new(34, 172, -30), 172 },
-		{ Vector3.new(-34, 150, -36), 150 },
-		{ Vector3.new(30, 150, 36), 150 },
+		{ Vector3.new(-34, 132, -34), 135 },
+		{ Vector3.new(-34, 172, -30), 172 },
+		{ Vector3.new(34, 150, -36), 150 },
+		{ Vector3.new(-30, 150, 36), 150 },
 	} do
 		local at = LaunchSite.Pad.Position + info[1] :: Vector3
 		local aim = LaunchSite.Pad.Position + Vector3.new(0, info[2] :: number, 0)
@@ -205,7 +206,7 @@ local function buildFloodlights(site: Model)
 		light.Face = Enum.NormalId.Front
 		light.Angle = 80
 		light.Range = 60
-		light.Brightness = 8
+		light.Brightness = 3
 		light.Color = LAMP
 		light.Shadows = false
 		light.Parent = holder
