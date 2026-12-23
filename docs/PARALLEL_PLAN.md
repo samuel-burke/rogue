@@ -1,0 +1,163 @@
+# Parallel plan: cloud Claude and Claude Code
+
+Two builders work on Rogue at the same time:
+
+- **Cloud Claude** (Samuel's roblox channel in Claude Duet). It cannot run Roblox Studio. It builds self-contained modules with tests and preview pictures.
+- **Claude Code** on Samuel's Mac. It has Studio, so it owns everything that has to be seen or played to be right, and it does every playtest.
+
+Both work in the same GitHub repo (`samuel-burke/rogue`) on separate branches and merge small pieces often.
+
+## 1. Who owns what
+
+A file has one owner. The other side only makes the small, listed edits in the "shared" column, and says so in the commit message.
+
+| Area | Owner | Files |
+|---|---|---|
+| Main screen and HUD | Claude Code | `src/client/PhaseHud.luau`, `src/client/Hud.luau`, `src/client/HazardHud.luau`, `src/client/DutyHud.luau`, `src/client/ItemsHud.luau`, `src/client/RankHud.luau`, `src/client/CreditsHud.luau`, `src/client/MoreHazardsHud.luau` |
+| Round flow, opening, story scenes | Claude Code | `src/server/init.server.luau`, `src/server/Story.luau`, `src/server/Takeover.luau`, `src/server/Errands.luau`, `src/server/Finale.luau`, `src/client/StoryScreens.luau`, `src/client/Defeat.luau` |
+| Truck, car, duties, crew faces, world | Claude Code | `Truck*`, `Car*`, `Duty*`, `Crew.luau`, `World.luau`, `Doors.luau`, decor files, `src/server/Models` |
+| Lights | Claude Code | `src/client/Lights.luau`, `src/client/Cinema.luau` |
+| Playtesting and Studio-only checks | Claude Code | `tests/` (Studio checks), `docs/PLAYTEST_NOTES.md` |
+| Mini games (solo and two-player) | Cloud | `src/client/MiniGames/*`, `src/shared/Cyber/*`, `tests_pure/*` |
+| Strikes and systems | Cloud | `src/server/Crisis.luau`, `src/server/Disarm.luau`, `src/client/SystemEffects.luau`, `src/client/Compromise.luau` |
+| Sound, music, EON's voice | Cloud | `src/client/Pack.luau`, `src/client/PackRegions.luau`, `src/client/SoundSwap.luau`, `src/client/Soundtrack.luau`, `src/client/Sounds.luau`, `src/client/WorldSounds.luau`, `src/client/EonVoice.luau` |
+| Config switches | Shared | `src/shared/Config.luau`: each side only adds its own keys, never changes the other's |
+| Mini game panel host | Shared | `src/client/CrisisHud.luau`: Claude Code owns it. Cloud only adds names to the `GAMES` and `DUOS` lists near line 22 and lines in the `DUMPS` table |
+| Client start-up | Shared | `src/client/init.client.luau`: each side only appends `require(...).start(...)` lines |
+| Two-player test server | Shared | `tests_play/TwoPlayerServer.server.luau`: each side adds its own checks at the end |
+| Docs | Shared | `HANDOFF.md` (cloud writes what it built), `docs/PLAYTEST_NOTES.md` (Claude Code writes what broke), this file (either side, small edits) |
+
+## 2. Branches and merge rhythm
+
+- `setup/rojo-starter`: the integration branch for now, where the game is played. Only Claude Code pushes here, after a playtest.
+- `cloud/cyber-systems`: cloud Claude's branch. Cloud pushes here only, never to `setup/rojo-starter` or `main`, never force-pushes.
+- `mac/<task>`: Claude Code's working branches, one per queue task, each in its own git worktree (see section 5).
+- `main`: Samuel decides when it moves.
+
+Rhythm, at least once a day while both are working:
+1. Cloud finishes a piece, runs its checks, pushes `cloud/cyber-systems` and adds a dated entry at the top of `HANDOFF.md` ("Round N: what changed, playtest steps").
+2. Claude Code runs `git fetch`, merges `origin/cloud/cyber-systems` into `setup/rojo-starter`, plays the new entry's steps in Studio, and writes results in `docs/PLAYTEST_NOTES.md` (what works, what broke, numbers to tune).
+3. Cloud merges `origin/setup/rojo-starter` into `cloud/cyber-systems` before its next piece, reads `docs/PLAYTEST_NOTES.md` and fixes what broke first.
+
+Keep each merge small: one feature per HANDOFF entry. If a merge conflicts in a shared file, keep both sides' lines; the edits there are append-only by design.
+
+## 3. Shared contracts
+
+Both sides build against these. Change one only by editing this section first, in its own commit, and telling the other side in `HANDOFF.md`.
+
+### 3.1 Mini games (cloud builds, CrisisHud hosts)
+
+- A solo game is a module in `src/client/MiniGames/<Kind>.luau` returning `Types.Game`: `{ goal: string, start(area, level, seed, api) -> stop }`. `area` is a 520 x 270 Frame. `api` has `win()`, `slip()`, `sound(name)`, `isTouch`, `isGamepad` (`src/client/MiniGames/Types.luau`).
+- A two-player game returns `Types.Duo`: `start(area, side, api) -> { draw(state), stop() }`. Side 1 is the struck console, side 2 the partner. The server plays it: the panel calls `api.send(action, extra)` and draws whatever the server shares on the struck console's `Duo` attribute (JSON, `Crisis.luau` `shareDuo`).
+- Every two-player game keeps a fallback for one player (like Shaft's glimpses), so a one-player server never gets stuck.
+- The server registers each kind in `Crisis.luau`: `KINDS[kind] = { title, seconds, hits }` with hits `"Drones"`, `"Dark"` or `"Shock"`; solo kinds in `SOLO`, two-player kinds in `TEAM`, system games in `SYSTEMS`.
+- The panel host registers the client module by adding its name to `GAMES` or `DUOS` in `CrisisHud.luau`.
+- Results reach the round through `Rules.onClear(kind, player)` and `Rules.onFail(kind)`, passed to `Crisis.start` by `init.server.luau`. Claude Code owns what those do (damage, credits, ranks).
+
+### 3.2 Systems and the takeover (round attributes on `ReplicatedStorage.Round`)
+
+Read-only for the side that does not own them.
+
+| Attribute | Type | Owner | Meaning |
+|---|---|---|---|
+| `State` | string | Claude Code | `Quiet`, `Order`, `Assault`, `Plant`, `Finale`, `Result` and the rest |
+| `Phase` | number 1 to 4 | Claude Code | the assault's step: PROBE, PIVOT, OVERRIDE, LOCKOUT |
+| `EndsAt` | server time | Claude Code | when the current timed state ends |
+| `Integrity` | number 0 to 100 | Claude Code | the base's health |
+| `Wins`, `Losses` | number | Claude Code | out of `Config.WinsNeeded` and `Config.LossesAllowed` |
+| `TakeoverStage` | number 0 to 6 | Claude Code (Takeover.luau) | news, messages, locks, power, machines, everything |
+| `Takeover` | number 0 to 1 | Claude Code | progress toward the next stage |
+| `Owned` | JSON list of system names | Cloud (Crisis.luau) | systems EON holds now |
+| `Struck` | JSON `{ kind, hits, site, at }` | Cloud | a strike that ran out |
+| `Dumped` | JSON `{ site, at }` | Cloud | a system the crew gave up on purpose |
+| `Blackout`, `Heat`, `Blind`, `Ration`, `Grounded` | server time | Cloud | each system's price runs until then |
+| `NextTarget` | string | Cloud | the console EON wants next, or "" |
+| `Crises` | JSON list | Cloud | the live strikes, for the panel list |
+| `Scarred` (new) | JSON `{ [system]: until }` | Cloud | a system won back but still weak: slower panels, flicker. Claude Code may show it on the HUD and in the lights |
+| `Mood` (new) | number 0 to 1 | Claude Code | how dark the base should feel, from `TakeoverStage`, `Losses` and `Integrity`. Lights, music and EON's voice all read it |
+
+`Mood` is the one number behind "a takeover that builds". Claude Code computes it in round flow and sets it on the round folder. Cloud's sound reads it; Claude Code's lights read it. Until it exists, cloud code falls back to `TakeoverStage / 6`.
+
+### 3.3 Sound cues (cloud owns, both call)
+
+- `Sounds.play(name)` for short sounds. Names: `Tap`, `Tick`, `Count`, `Good`, `Bad`, `Open`, `Clear`, `Alert`, `Klaxon`, `Strike`, `Phase`, `Taken`, `Freed`, `Stall`, `Launch`, `Splash`, plus the systems' own (`Breaker`, `Valve`, `Hiss`, `Unplug`, `Bolt`, `Thunk`).
+- `Soundtrack.sting(name)` for music hits: `Small`, `Hazard`, `Big`, `Fear`, `Rise`, `Build`, `Taken`, `Freed`, `Low`.
+- `EonVoice.say(text, { key, delay, within })` speaks one line in EON's voice. It only works in a published place.
+- Switches: `SoundSwap.ENABLED`, `Soundtrack.MOOD_MUSIC`, `Soundtrack.COUNTDOWN`, `EonVoice.ENABLED`.
+
+## 4. Claude Code's queue
+
+Do them in order unless marked as able to run alongside. Each task starts from the latest `setup/rojo-starter` with `origin/cloud/cyber-systems` merged in (task CC1).
+
+**CC1. Merge and first playtest** (must go first, alone)
+- Finish the local work in progress and commit it.
+- `git fetch origin && git merge origin/cloud/cyber-systems`. If `CrisisHud.luau` conflicts, keep your version and re-add the cloud lines listed in `HANDOFF.md`.
+- Run `lune run tests_pure/run` (all pass) and `rojo build`.
+- Play the `HANDOFF.md` playtest list in Studio. Write what works and what broke in a new `docs/PLAYTEST_NOTES.md`, one line each, with numbers to tune.
+- Done when: the merge is pushed to `setup/rojo-starter` and the notes file exists.
+
+**CC2. Main screen numbers** (can run alongside CC3)
+- Build the main screen items Samuel kept on the review board: a HOLD ON clock, the base % beside it, systems by name with "EON HOLDS N. LOSE 3 AND IT IS OVER", "WON N OF 4", and an EON takeover meter from `TakeoverStage`.
+- Files: `PhaseHud.luau`, and the base bar in `CrisisHud.luau`.
+- Done when: it reads at a glance on a phone-sized Studio view, all five systems fit, and nothing overlaps the mini game panel.
+
+**CC3. A slower opening** (can run alongside CC2)
+- Today a game plays the story scene, waits `QuietSeconds`, then opens with an assault whose first strike comes about 10 seconds in.
+- Add a short briefing from the base commander (about 20 seconds of on-screen lines in `StoryScreens`; `EonVoice` is only for EON), then a calm first phase: one easy console strike at level 1 with its goal line and a "walk here, press E" hint, and the first real strike about 30 seconds in.
+- Files: `init.server.luau` (the first assault only), `Story.luau`, `StoryScreens.luau`, `Config.luau` (new keys like `FirstStrikeSeconds`).
+- Done when: a new player in Studio has done one easy console before anything hard happens, and later assaults are unchanged.
+
+**CC4. A takeover that builds** (after CC3, same files)
+- Set the `Mood` attribute (contract 3.2) from `TakeoverStage`, `Losses` and `Integrity`.
+- Lights: dim and redden one step per stage instead of snapping back to clear after a round (`Lights.luau`).
+- The base only heals part way between rounds (for example back to 80% of the gap), in round flow.
+- When Crisis sets `Scarred`, show it (a cracked system chip on the HUD, flicker at that console).
+- Done when: three rounds in a row look and sound clearly darker each time, and a win still gives a moment of light.
+
+**CC5. Two-player consoles** (after cloud's C1 and C2 are merged)
+- Playtest Radar and Worm with two players in `test.project.json`, and with one player to check the fallback.
+- Fix any prompt, marker or panel host problems in `CrisisHud.luau` (for example the second console's prompt text and the "NEEDS TWO" marker).
+- Done when: both work with two players and with one, and the notes file says so.
+
+**CC6. Damage list for the newer games**
+- `init.server.luau`'s `onFail` keeps its own list of shock kinds, so Manifest, Patch and Flood do normal strike damage. Decide per kind (see `KINDS` hits in `Crisis.luau`) and update the list.
+
+## 5. Running Claude Code sessions side by side
+
+Each task gets its own worktree so two sessions never share files on disk:
+
+```
+cd ~/rogue
+git fetch origin
+git worktree add ../rogue-cc2 -b mac/main-screen origin/setup/rojo-starter
+git worktree add ../rogue-cc3 -b mac/slow-opening origin/setup/rojo-starter
+```
+
+Open one Claude Code session in each folder. Merge each branch back into `setup/rojo-starter` when its task is done and played, then remove the worktree with `git worktree remove ../rogue-cc2`. CC2 and CC3 touch different files and can run together. CC4 and CC3 both touch `init.server.luau`, so CC4 waits for CC3.
+
+## 6. Cloud's queue
+
+Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for each.
+
+**C1. Ghost flights for two** (Radar duo)
+- One console sees the radar with echoes (the spotter) and calls targets. The other has the missile launcher with plain tags and no echoes (the gunner). The spotter's tap only marks; the gunner fires.
+- Server state through `shareDuo`; the solo Radar with missiles stays as the one-player fallback. AVIATION is a system console, so the duo only starts when a second player and a free console exist.
+
+**C2. Worm for two** (Isolate duo)
+- The worm spreads one node every few seconds. Each console sees half the map and can only cut its own half's links, so the two call out which link to cut. Fallback: one player sees both halves at half speed.
+
+**C3. Sound and voice that build with the takeover**
+- Calm and between-round music lists that darken with `Mood` (or `TakeoverStage / 6`), EON lines per stage and per system taken, a short "scar" sound when a system comes back weak, and `Scarred` set in `Crisis.luau` when a system is won back.
+
+**C4. More two-player games**, as Samuel keeps them on the board: Override, Code lock (Decrypt), Ransomware (Backup), Valves.
+
+**C5. Callout strip for players without voice**: a small client module the clue console shows, with quick callouts (1 to 9, letters, left, right, more, less, stop, yes, no) that flash on the partner's panel through the duo state.
+
+**C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
+
+## 7. Checks each side runs before pushing
+
+- `lune run tests_pure/run`: all pass.
+- `rojo build default.project.json -o /tmp/rogue.rbxl` and `rojo build test.project.json -o /tmp/test.rbxl`: both build.
+- selene with plain Luau rules on changed files: 0 errors.
+- Claude Code only: the playtest steps of the task, in Studio, with one and two players.

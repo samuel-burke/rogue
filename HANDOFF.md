@@ -6,6 +6,26 @@ Nothing here has been run in Roblox Studio. Everything below still needs a playt
 
 Samuel asked for work the Mac was not doing, so this branch leaves the truck, the duty system, HazardHud, CrisisHud's logic, the crew faces and the round and loss flow alone.
 
+## Start here
+
+- **Working in parallel:** `docs/PARALLEL_PLAN.md` has who owns which files, the branches, the shared contracts and both work queues. `docs/CLAUDE_CODE_START.md` has the prompt to paste into the first Claude Code session.
+- **Review board:** Samuel's private page with pictures, sounds and Keep or Swap: https://claude.ai/artifact/C8J7KwiEP5Hooi9ShkvH4B (its source is in the channel's files under rogue-review-board).
+
+## Round 4 (Dec 23, about 11 AM ET)
+
+- **Ghost flights:** picking a tag fires an interceptor from the middle of the scope. A ghost goes up in a burst; a real plane gets ABORT: CIVILIAN halfway and costs time. New library sounds: Launch and Splash (`SoundSwap.luau`), with the pack's Hiss and Bolt standing in until they load.
+- **SPOOFED (new, kind `Swipe`):** one card at a time, an email or a connection with 2 or 3 big facts. Swipe left to block, right to trust, or tap BLOCK / TRUST, or LB / RB on a gamepad. It replaces Phishing and Fake certificate in `SOLO` (their files stay, unused). Registered in `Crisis.luau` KINDS and SOLO and in CrisisHud's GAMES list (one more name).
+- **Stolen login, simpler:** 3 to 5 accounts, each a row of big icons on a day clock. Tap the account and LOCK. Tips at levels 1 and 2.
+- **Zero day, simpler:** 1 or 2 warning cards and 3 to 6 big tiles. Tap every tile a card hits. From level 3, outside tiles under attack go first, and one look-alike tile is safe. Goal line: "Patch every tile the cards warn about".
+- **Countdown:** the last 5 seconds play a deep thump each second, not a click (`Soundtrack.COUNTDOWN`).
+- Checks: lune 108 passed, 0 failed; both rojo builds; selene 0 errors on changed files.
+
+Playtest these:
+1. `Strike = Radar` at AVIATION: tap a ghost, see the missile fly and the burst; tap a real plane, see ABORT and lose time. Several missiles can be in the air at once.
+2. `Strike = Swipe`: drag cards both ways on touch, use the buttons, and LB / RB on a gamepad. Check that a rotated card clips at the panel's edge.
+3. `Strike = Logs` and `Strike = Patch` at levels 1, 3 and 5: the icons read on a phone, and the time feels fair.
+4. `tests/cyber_check.luau` still covers Phish and Certs; add Swipe when convenient.
+
 ## What changed
 
 ### 1. Nine new cyber defense mini games
