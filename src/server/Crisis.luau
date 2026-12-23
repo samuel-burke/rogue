@@ -85,6 +85,8 @@ local KINDS: { [string]: Kind } = {
 	Isolate = { title = "WORM", seconds = 40, hits = "Drones" },
 	Patch = { title = "ZERO DAY", seconds = 38, hits = "Shock" },
 	Certs = { title = "FAKE CERTIFICATE", seconds = 38, hits = "Drones" },
+	-- Phishing and certificates in one quick swipe game. They are no longer picked.
+	Swipe = { title = "SPOOFED", seconds = 36, hits = "Drones" },
 	Backup = { title = "RANSOMWARE", seconds = 40, hits = "Dark" },
 	Flood = { title = "DDOS", seconds = 38, hits = "Shock" },
 	-- These need two people.
@@ -96,7 +98,7 @@ local KINDS: { [string]: Kind } = {
 }
 local SOLO = {
 	"Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt",
-	"Phish", "Logs", "Isolate", "Patch", "Certs", "Backup", "Flood",
+	"Swipe", "Logs", "Isolate", "Patch", "Backup", "Flood",
 }
 -- Which console is which system, and what giving it up quickly costs.
 local SYSTEMS: { [string]: { kind: string, price: string, seconds: number } } = {

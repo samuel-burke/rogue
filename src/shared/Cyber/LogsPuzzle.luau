@@ -1,12 +1,12 @@
 --!strict
--- The puzzle behind STOLEN LOGIN. A day of sign-in logs, the way a security
--- desk reads them. One account has been taken, and it shows one of three
--- patterns:
---   Travel: two good sign-ins from places too far apart for the time between.
---   Burst: four or more failures in a row, then a success.
---   Device: a device the account has never used, at night, then admin
---     rights a few minutes later. Each part alone is innocent.
--- The other accounts carry decoys: half of a pattern, or a harmless look-alike.
+-- The puzzle behind STOLEN LOGIN. Each account's day is one short row of
+-- icons on a shared clock, from 06:00 to 06:00 the next morning. One account
+-- has been taken, and it shows one of three patterns:
+--   Travel: a sign-in at the base, then minutes later one from far away.
+--   Burst: a run of wrong passwords, then one that gets in.
+--   Device: a device the account has never used, at night, then admin rights.
+-- Events minutes apart sit side by side in one group, so the picture shows the
+-- pattern. The other accounts show half of a pattern at most.
 --
 -- Plain Luau only, so the tests can run it outside Roblox.
 
@@ -29,46 +29,79 @@ end
 
 type Rng = typeof(newRng(1))
 
-export type Result = "OK" | "FAIL" | "ADMIN+"
+export type Kind = "Ok" | "Fail" | "Admin"
 export type Pattern = "Travel" | "Burst" | "Device"
 
-export type Row = {
+export type Event = {
 	-- Minutes after midnight, 0 to 1439.
 	time: number,
-	account: string,
-	place: string,
-	device: string,
-	result: Result,
-	-- The first time this account has used this device. Filled in at the end.
-	new: boolean,
+	-- Where it sits on the row, 0 to SLOTS - 1. Each slot is two hours of the
+	-- day, and a group takes one slot per event.
+	slot: number,
+	kind: Kind,
+	far: boolean, -- signed in from far away
+	new: boolean, -- on a device this account has never used
 }
 
+export type Account = { name: string, events: { Event } }
+
+-- Events side by side on the row, minutes apart. Indexes into the events.
+export type Group = { first: number, last: number, minutes: number }
+
 export type Puzzle = {
-	-- Oldest first. The log runs from 06:00 to 05:59 the next morning.
-	rows: { Row },
-	accounts: { string },
+	accounts: { Account }, -- sorted by name
 	stolen: string,
 	pattern: Pattern,
+	-- What to look for, shown at the gentle levels only.
+	hint: string?,
+	level: number,
 }
 
 local Logs = {}
 
-Logs.ACCOUNTS = { 4, 5, 5, 6, 7 } -- by level
-Logs.FAR_MINUTES = 360 -- a far place is six hours from the base, and from each other
-Logs.NIGHT_END = 300 -- 00:00 to 04:59 is night
-Logs.BURST = 4 -- failures in a row that count as an attack
-Logs.BURST_GAP = 10 -- minutes between those failures, and to the success after
-Logs.ADMIN_GAP = 30 -- minutes from the new device to the admin change
+Logs.ACCOUNTS = { 3, 4, 4, 5, 5 } -- by level
+Logs.SLOTS = 12
+Logs.SLOT_MINUTES = 120
+Logs.NIGHT_SLOT = 9 -- slots from here on are 00:00 to 05:59
 Logs.LOG_START = 360 -- 06:00
+Logs.FAR_MINUTES = 360 -- far away is six hours of travel from the base
+Logs.BURST = 3 -- wrong passwords in a row that count as an attack
+Logs.BURST_GAP = 10 -- minutes between those, and to the sign-in after
+Logs.ADMIN_GAP = 30 -- minutes from the new device to the admin change
+Logs.GROUP_MINUTES = 60 -- the longest a group can span
+Logs.HINT_UNTIL = 2 -- the hint shows up to this level
+
+Logs.HINTS = {
+	Travel = "LOOK FOR: A FAR PIN MINUTES AFTER A TICK",
+	Burst = "LOOK FOR: 3 OR MORE RED X, THEN A TICK",
+	Device = "LOOK FOR: A NEW DEVICE AT NIGHT, THEN A CROWN",
+} :: { [Pattern]: string }
+
+type Shape = {
+	patterns: { Pattern },
+	close: number, -- accounts that show half of the real pattern
+	other: number, -- accounts that show half of another pattern
+	extra: number, -- more everyday sign-ins on the plain accounts
+}
+local LEVELS: { Shape } = {
+	{ patterns = { "Travel", "Burst" }, close = 1, other = 0, extra = 0 },
+	{ patterns = { "Travel", "Burst", "Device" }, close = 1, other = 1, extra = 0 },
+	{ patterns = { "Travel", "Burst", "Device" }, close = 2, other = 1, extra = 0 },
+	{ patterns = { "Travel", "Burst", "Device" }, close = 2, other = 2, extra = 0 },
+	{ patterns = { "Travel", "Burst", "Device" }, close = 2, other = 2, extra = 1 },
+}
+
+-- The half patterns that look most like each real one. The gentle levels use
+-- only the first.
+Logs.CLOSE = {
+	Travel = { "Trip", "Away" },
+	Burst = { "Typo", "Sprayed" },
+	Device = { "NightNew", "NightAdmin", "DayNew" },
+} :: { [Pattern]: { string } }
 
 local NAMES = { "avance", "bkort", "cdune", "dmarr", "eholt", "fwren", "gpike", "hstarn", "ilund", "jtorv", "kmose", "lpratt" }
-local NEAR = { "BASE", "DEPOT 4", "RIDGE", "N YARD" }
-local FAR = { "ISLE 7", "FAR COAST", "S REACH" }
-local KINDS = { "PC", "TAB", "LAP" }
 
-local function pick<T>(rng: Rng, list: { T }): T
-	return list[rng.int(1, #list)]
-end
+local DAY_LAST = Logs.NIGHT_SLOT - 1
 
 local function shuffle<T>(rng: Rng, list: { T })
 	for index = #list, 2, -1 do
@@ -82,17 +115,8 @@ function Logs.order(time: number): number
 	return (time - Logs.LOG_START) % 1440
 end
 
--- A time from a place in the log.
-local function at(order: number): number
-	return (math.floor(order) + Logs.LOG_START) % 1440
-end
-
-function Logs.isFar(place: string): boolean
-	return table.find(FAR, place) ~= nil
-end
-
 function Logs.isNight(time: number): boolean
-	return time < Logs.NIGHT_END
+	return time < Logs.LOG_START
 end
 
 -- "09:05"
@@ -100,257 +124,259 @@ function Logs.clock(time: number): string
 	return string.format("%02d:%02d", time // 60, time % 60)
 end
 
--- Minutes in the log for each part of the day.
-local DAY_FROM, DAY_TO = 60, 900 -- 07:00 to 21:00
-local NIGHT_FROM, NIGHT_TO = 1080, 1370 -- 00:00 to 04:50
+-- The clock time a slot starts at.
+function Logs.slotTime(slot: number): number
+	return (Logs.LOG_START + slot * Logs.SLOT_MINUTES) % 1440
+end
 
-local devicesUsed: { [string]: boolean } = {}
+-- One account's row while it is built.
+type Lane = { used: { [number]: boolean }, events: { Event } }
 
-local function newDevice(rng: Rng): string
-	for _ = 1, 100 do
-		local name = `{pick(rng, KINDS)}-{rng.int(10, 99)}`
-		if not devicesUsed[name] then
-			devicesUsed[name] = true
-			return name
+-- A part of a group: what happens, and how many minutes after the part before.
+type Part = { kind: Kind, far: boolean?, new: boolean?, gap: { number }? }
+
+-- A start slot where `length` events fit inside low to high, with a free slot
+-- on each side so groups never touch. Nil if there is no room.
+local function reserve(rng: Rng, lane: Lane, length: number, low: number, high: number): number?
+	local options: { number } = {}
+	for start = low, high - length + 1 do
+		local free = true
+		for slot = start - 1, start + length do
+			if lane.used[slot] then
+				free = false
+				break
+			end
+		end
+		if free then
+			table.insert(options, start)
 		end
 	end
-	return "PC-00"
+	if #options == 0 then
+		return nil
+	end
+	return options[rng.int(1, #options)]
 end
 
-type Person = { name: string, home: string, device: string }
-
-local function row(rows: { Row }, person: Person, order: number, place: string?, device: string?, result: Result?)
-	table.insert(rows, {
-		time = at(order),
-		account = person.name,
-		place = place or person.home,
-		device = device or person.device,
-		result = result or "OK",
-		new = false,
-	})
+-- Puts a group on the row, one slot per part. True if it fitted.
+local function group(rng: Rng, lane: Lane, parts: { Part }, low: number, high: number): boolean
+	local start = reserve(rng, lane, #parts, low, high)
+	if not start then
+		return false
+	end
+	local order = Logs.order(Logs.slotTime(start)) + rng.int(5, 55)
+	for index, part in parts do
+		if index > 1 then
+			local gap = part.gap or { 1, 3 }
+			order += rng.int(gap[1], gap[2])
+		end
+		lane.used[start + index - 1] = true
+		table.insert(lane.events, {
+			time = (order + Logs.LOG_START) % 1440,
+			slot = start + index - 1,
+			kind = part.kind,
+			far = part.far == true,
+			new = part.new == true,
+		})
+	end
+	return true
 end
 
--- Ordinary sign-ins in the day, at home on the usual device. Spread out so
--- they never look like a burst.
-local function everyday(rng: Rng, rows: { Row }, person: Person, count: number, from: number, to: number)
-	local span = (to - from) / count
-	for index = 1, count do
-		local low = from + (index - 1) * span
-		row(rows, person, rng.int(math.floor(low), math.floor(low + span * 0.7)))
+local TICK: Part = { kind = "Ok" }
+
+-- Everyday sign-ins at the base, each on its own.
+local function ticks(rng: Rng, lane: Lane, count: number, low: number, high: number)
+	for _ = 1, count do
+		group(rng, lane, { TICK }, low, high)
 	end
 end
 
-local DECOYS: { { string } } = {
-	{ "Trip", "Typo" },
-	{ "Trip", "Typo", "Laptop", "Promoted" },
-	{ "Trip", "Typo", "Laptop", "Promoted", "Sprayed" },
-	{ "Trip", "Typo", "Laptop", "Promoted", "Sprayed", "Nightshift", "NightLaptop" },
-	{ "Trip", "Typo", "Laptop", "Promoted", "Sprayed", "Nightshift", "NightLaptop", "NightAdmin" },
-}
+local function fails(count: number, last: Part?): { Part }
+	local parts: { Part } = {}
+	for _ = 1, count do
+		table.insert(parts, { kind = "Fail" })
+	end
+	if last then
+		table.insert(parts, last)
+	end
+	return parts
+end
 
--- The decoys that look most like each pattern, so one of them always shows up
--- beside it from level 3.
-local CLOSE: { [string]: { string } } = {
-	Travel = { "Trip" },
-	Burst = { "Sprayed", "Typo" },
-	Device = { "NightLaptop", "NightAdmin", "Promoted" },
-}
-
-local function decoy(rng: Rng, rows: { Row }, person: Person, kind: string)
-	if kind == "Trip" then
-		-- Goes far away and signs in again, with plenty of time to get there.
-		-- Leaves after the morning sign-ins, so none of them is too close.
-		local leave = rng.int(DAY_FROM + 150, DAY_FROM + 300)
-		row(rows, person, leave)
-		row(rows, person, leave + rng.int(Logs.FAR_MINUTES + 60, Logs.FAR_MINUTES + 240), pick(rng, FAR))
-	elseif kind == "Typo" then
-		-- One or two slips, then in.
-		local start = rng.int(DAY_FROM + 100, DAY_TO - 60)
-		local misses = rng.int(1, 2)
-		for index = 1, misses do
-			row(rows, person, start + index - 1, nil, nil, "FAIL")
-		end
-		row(rows, person, start + misses + rng.int(0, 1))
-	elseif kind == "Sprayed" then
+-- Builds one account's day. `story` is a pattern, a half pattern or "Plain".
+-- The group that matters goes on first, so it always finds room. At the gentle
+-- levels a typo is a single slip, so it is easy to tell from a run.
+local function tell(rng: Rng, lane: Lane, story: string, extra: number, gentle: boolean)
+	local night, last = Logs.NIGHT_SLOT, Logs.SLOTS - 1
+	if story == "Travel" then
+		-- In at the base, then from far away minutes later.
+		group(rng, lane, { TICK, { kind = "Ok", far = true, gap = { 5, 40 } } }, 1, DAY_LAST)
+		ticks(rng, lane, 1, 0, DAY_LAST)
+	elseif story == "Burst" then
+		local misses = rng.int(Logs.BURST, Logs.BURST + 1)
+		group(rng, lane, fails(misses, { kind = "Ok", gap = { 1, 4 } }), 0, DAY_LAST)
+		ticks(rng, lane, 1, 0, DAY_LAST)
+	elseif story == "Device" then
+		group(rng, lane, { { kind = "Ok", new = true }, { kind = "Admin", gap = { 3, 25 } } }, night, last)
+		ticks(rng, lane, rng.int(1, 2), 0, DAY_LAST)
+	elseif story == "Trip" then
+		-- Leaves in the morning and signs in far away that evening: time enough.
+		ticks(rng, lane, 1, 0, 1)
+		group(rng, lane, { { kind = "Ok", far = true } }, 5, DAY_LAST)
+	elseif story == "Away" then
+		-- Already far away, and signs in twice there.
+		ticks(rng, lane, 1, 0, 1)
+		group(rng, lane, { { kind = "Ok", far = true }, { kind = "Ok", far = true, gap = { 5, 40 } } }, 5, DAY_LAST)
+	elseif story == "Typo" then
+		-- One or two slips, then in. Not enough to be an attack.
+		local misses = if gentle then 1 else rng.int(1, Logs.BURST - 1)
+		group(rng, lane, fails(misses, { kind = "Ok", gap = { 1, 3 } }), 0, DAY_LAST)
+		ticks(rng, lane, 1, 0, DAY_LAST)
+	elseif story == "Sprayed" then
 		-- Someone tried hard and never got in. The account is still safe.
-		local start = rng.int(DAY_TO + 30, NIGHT_TO - 30)
-		local misses = rng.int(Logs.BURST, Logs.BURST + 1)
-		for index = 1, misses do
-			row(rows, person, start + (index - 1) * rng.int(1, 2), pick(rng, NEAR), "??", "FAIL")
+		if rng.next() < 0.5 then
+			group(rng, lane, fails(Logs.BURST), night, last)
+		else
+			group(rng, lane, fails(Logs.BURST + rng.int(0, 1)), 0, DAY_LAST)
 		end
-	elseif kind == "Laptop" then
-		-- A new laptop in the day. No admin change.
-		row(rows, person, rng.int(DAY_FROM + 300, DAY_TO), nil, newDevice(rng))
-	elseif kind == "Promoted" then
-		-- Given admin in the day, on the usual device.
-		local when = rng.int(DAY_FROM + 200, DAY_TO)
-		row(rows, person, when)
-		row(rows, person, when + rng.int(2, 10), nil, nil, "ADMIN+")
-	elseif kind == "Nightshift" then
-		-- Works nights. Signs in at odd hours on the usual device.
-		everyday(rng, rows, person, 2, NIGHT_FROM, NIGHT_TO)
-	elseif kind == "NightLaptop" then
-		-- A new device at night, but no admin change after it.
-		row(rows, person, rng.int(NIGHT_FROM, NIGHT_TO), nil, newDevice(rng))
-	elseif kind == "NightAdmin" then
-		-- Admin at night, on the usual device.
-		local when = rng.int(NIGHT_FROM, NIGHT_TO - 20)
-		row(rows, person, when)
-		row(rows, person, when + rng.int(2, 10), nil, nil, "ADMIN+")
-	end
-end
-
-local function steal(rng: Rng, rows: { Row }, person: Person, pattern: Pattern)
-	if pattern == "Travel" then
-		-- Signed in at home, then somewhere far away minutes later.
-		local first = rng.int(DAY_FROM + 200, NIGHT_TO - 120)
-		row(rows, person, first)
-		local device = if rng.next() < 0.5 then person.device else newDevice(rng)
-		row(rows, person, first + rng.int(15, 90), pick(rng, FAR), device)
-	elseif pattern == "Burst" then
-		local start = rng.int(DAY_TO, NIGHT_TO - 30)
-		local place = pick(rng, NEAR)
-		local device = newDevice(rng)
-		local misses = rng.int(Logs.BURST, Logs.BURST + 1)
-		local now = start
-		for _ = 1, misses do
-			row(rows, person, now, place, device, "FAIL")
-			now += rng.int(0, 2)
-		end
-		row(rows, person, now + rng.int(1, 3), place, device, "OK")
+		ticks(rng, lane, 1, 0, DAY_LAST)
+	elseif story == "NightNew" then
+		-- A new device at night, and nothing after it.
+		group(rng, lane, { { kind = "Ok", new = true } }, night, last)
+		ticks(rng, lane, rng.int(1, 2), 0, DAY_LAST)
+	elseif story == "NightAdmin" then
+		-- Admin at night, on a device it always uses.
+		group(rng, lane, { TICK, { kind = "Admin", gap = { 3, 25 } } }, night, last)
+		ticks(rng, lane, 1, 0, DAY_LAST)
+	elseif story == "DayNew" then
+		-- A new laptop and admin rights in the day: a promotion.
+		group(rng, lane, { { kind = "Ok", new = true }, { kind = "Admin", gap = { 3, 25 } } }, 1, DAY_LAST)
+		ticks(rng, lane, 1, 0, DAY_LAST)
+	elseif story == "NightOwl" then
+		-- Works late. One sign-in at night on the usual device.
+		group(rng, lane, { TICK }, night, last)
+		ticks(rng, lane, 1, 0, DAY_LAST)
 	else
-		local when = rng.int(NIGHT_FROM, NIGHT_TO - 40)
-		local device = newDevice(rng)
-		row(rows, person, when, nil, device)
-		row(rows, person, when + rng.int(2, Logs.ADMIN_GAP - 5), nil, device, "ADMIN+")
-	end
-end
-
--- Marks the first use of each device by each account, after the account's
--- first sign-in.
-local function markNew(rows: { Row })
-	local seen: { [string]: { [string]: boolean } } = {}
-	for _, each in rows do
-		local mine = seen[each.account]
-		if not mine then
-			mine = {}
-			seen[each.account] = mine
-			mine[each.device] = true
-		elseif not mine[each.device] and each.device ~= "??" then
-			each.new = true
-			mine[each.device] = true
-		end
+		ticks(rng, lane, 2 + extra, 0, DAY_LAST)
 	end
 end
 
 function Logs.generate(seed: number, level: number): Puzzle
 	local rng = newRng(seed)
 	local tier = math.clamp(math.floor(level), 1, 5)
-	table.clear(devicesUsed)
-	devicesUsed["??"] = true
+	local shape = LEVELS[tier]
 
 	local names = table.clone(NAMES)
 	shuffle(rng, names)
 	local count = Logs.ACCOUNTS[tier]
-	local people: { Person } = {}
+	local pattern = shape.patterns[rng.int(1, #shape.patterns)]
+
+	-- The stories: the real one, then the half patterns, then plain days.
+	local stories: { string } = { pattern }
+	local close = table.clone(Logs.CLOSE[pattern])
+	if tier <= Logs.HINT_UNTIL then
+		close = { close[1] }
+	end
+	shuffle(rng, close)
+	for index = 1, shape.close do
+		table.insert(stories, close[(index - 1) % #close + 1])
+	end
+	local others: { string } = { "NightOwl" }
+	for other, kinds in Logs.CLOSE do
+		if other ~= pattern then
+			for _, kind in kinds do
+				table.insert(others, kind)
+			end
+		end
+	end
+	table.sort(others)
+	shuffle(rng, others)
+	for index = 1, shape.other do
+		table.insert(stories, others[index])
+	end
+	while #stories < count do
+		table.insert(stories, "Plain")
+	end
+	shuffle(rng, stories)
+
+	local accounts: { Account } = {}
+	local stolen = ""
 	for index = 1, count do
-		table.insert(people, { name = names[index], home = pick(rng, NEAR), device = newDevice(rng) })
-	end
-
-	local patterns: { Pattern } = if tier <= 1 then { "Travel", "Burst" } else { "Travel", "Burst", "Device" }
-	local pattern = pick(rng, patterns)
-	local stolenIndex = rng.int(1, count)
-
-	-- Decoys for the others. From level 3 one always looks like the real tell.
-	local kinds = table.clone(DECOYS[tier])
-	shuffle(rng, kinds)
-	if tier >= 3 then
-		local close = pick(rng, CLOSE[pattern])
-		local index = table.find(kinds, close)
-		if index then
-			table.remove(kinds, index)
-		end
-		table.insert(kinds, 1, close)
-	end
-	local decoys = math.min(count - 1, tier)
-
-	local rows: { Row } = {}
-	local given = 0
-	for index, person in people do
-		-- Every account signs in a few times first, so its device is known.
-		everyday(rng, rows, person, rng.int(2, if tier >= 5 then 3 else 2), 0, DAY_FROM + 120)
-		if index == stolenIndex then
-			steal(rng, rows, person, pattern)
-		elseif given < decoys then
-			given += 1
-			decoy(rng, rows, person, kinds[(given - 1) % #kinds + 1])
-		else
-			everyday(rng, rows, person, 1, DAY_FROM + 200, DAY_TO)
+		local lane: Lane = { used = {}, events = {} }
+		tell(rng, lane, stories[index], shape.extra, tier <= Logs.HINT_UNTIL)
+		table.sort(lane.events, function(a: Event, b: Event): boolean
+			return a.slot < b.slot
+		end)
+		table.insert(accounts, { name = names[index], events = lane.events })
+		if stories[index] == pattern then
+			stolen = names[index]
 		end
 	end
-
-	table.sort(rows, function(a: Row, b: Row): boolean
-		local x, y = Logs.order(a.time), Logs.order(b.time)
-		if x ~= y then
-			return x < y
-		end
-		if a.account ~= b.account then
-			return a.account < b.account
-		end
-		-- A failure before the success that ends it.
-		return a.result == "FAIL" and b.result ~= "FAIL"
+	table.sort(accounts, function(a: Account, b: Account): boolean
+		return a.name < b.name
 	end)
-	markNew(rows)
 
-	local accounts: { string } = {}
-	for _, person in people do
-		table.insert(accounts, person.name)
-	end
-	table.sort(accounts)
-	return { rows = rows, accounts = accounts, stolen = people[stolenIndex].name, pattern = pattern }
+	return {
+		accounts = accounts,
+		stolen = stolen,
+		pattern = pattern,
+		hint = if tier <= Logs.HINT_UNTIL then Logs.HINTS[pattern] else nil,
+		level = tier,
+	}
 end
 
--- The rows of one account, oldest first.
-function Logs.rowsOf(puzzle: Puzzle, account: string): { Row }
-	local mine: { Row } = {}
-	for _, each in puzzle.rows do
-		if each.account == account then
-			table.insert(mine, each)
+function Logs.find(puzzle: Puzzle, name: string): Account?
+	for _, account in puzzle.accounts do
+		if account.name == name then
+			return account
 		end
 	end
-	return mine
+	return nil
 end
 
-local function gap(a: Row, b: Row): number
+local function gap(a: Event, b: Event): number
 	return math.abs(Logs.order(b.time) - Logs.order(a.time))
 end
 
--- Which pattern this account shows, worked out from the rows alone. Nil if none.
-function Logs.patternOf(puzzle: Puzzle, account: string): Pattern?
-	local mine = Logs.rowsOf(puzzle, account)
+-- The events drawn side by side: neighbouring slots, minutes apart.
+function Logs.groups(account: Account): { Group }
+	local list: { Group } = {}
+	local events = account.events
+	for index, each in events do
+		local current = list[#list]
+		if current and events[index - 1].slot + 1 == each.slot and gap(events[current.first], each) <= Logs.GROUP_MINUTES then
+			current.last = index
+			current.minutes = gap(events[current.first], each)
+		else
+			table.insert(list, { first = index, last = index, minutes = 0 })
+		end
+	end
+	return list
+end
 
-	-- Travel: two good sign-ins, one of them far, too close together.
-	for i = 1, #mine do
-		for j = i + 1, #mine do
-			local a, b = mine[i], mine[j]
-			if a.result ~= "FAIL" and b.result ~= "FAIL" and a.place ~= b.place then
-				if (Logs.isFar(a.place) or Logs.isFar(b.place)) and gap(a, b) < Logs.FAR_MINUTES then
-					return "Travel"
-				end
+-- Which pattern this account shows, worked out from its events alone. Nil if
+-- none.
+function Logs.patternOf(account: Account): Pattern?
+	local events = account.events
+
+	-- Travel: two good sign-ins, one far and one not, too close together.
+	for i = 1, #events do
+		for j = i + 1, #events do
+			local a, b = events[i], events[j]
+			if a.kind == "Ok" and b.kind == "Ok" and a.far ~= b.far and gap(a, b) < Logs.FAR_MINUTES then
+				return "Travel"
 			end
 		end
 	end
 
-	-- Burst: failures in a row, close together, then a success soon after.
+	-- Burst: wrong passwords in a row, close together, then a sign-in soon after.
 	local run = 0
-	for index, each in mine do
-		if each.result == "FAIL" then
-			if run > 0 and gap(mine[index - 1], each) > Logs.BURST_GAP then
+	for index, each in events do
+		if each.kind == "Fail" then
+			if run > 0 and gap(events[index - 1], each) > Logs.BURST_GAP then
 				run = 0
 			end
 			run += 1
 		else
-			if run >= Logs.BURST and gap(mine[index - 1], each) <= Logs.BURST_GAP then
+			if each.kind == "Ok" and run >= Logs.BURST and gap(events[index - 1], each) <= Logs.BURST_GAP then
 				return "Burst"
 			end
 			run = 0
@@ -358,14 +384,14 @@ function Logs.patternOf(puzzle: Puzzle, account: string): Pattern?
 	end
 
 	-- Device: a new device at night, then admin soon after.
-	for index, each in mine do
+	for index, each in events do
 		if each.new and Logs.isNight(each.time) then
-			for later = index + 1, #mine do
-				local after = mine[later]
+			for later = index + 1, #events do
+				local after = events[later]
 				if gap(each, after) > Logs.ADMIN_GAP then
 					break
 				end
-				if after.result == "ADMIN+" then
+				if after.kind == "Admin" then
 					return "Device"
 				end
 			end
@@ -374,20 +400,67 @@ function Logs.patternOf(puzzle: Puzzle, account: string): Pattern?
 	return nil
 end
 
+-- A few words on why an account with no pattern is safe, for a wrong lock.
+function Logs.reason(account: Account): string
+	local far, misses, run, longest = 0, 0, 0, 0
+	local newNight, newDay, admin, lateOk = false, false, false, false
+	for _, each in account.events do
+		if each.kind == "Fail" then
+			misses += 1
+			run += 1
+			longest = math.max(longest, run)
+		else
+			run = 0
+		end
+		if each.kind == "Ok" then
+			if each.far then
+				far += 1
+			end
+			if each.new and Logs.isNight(each.time) then
+				newNight = true
+			elseif each.new then
+				newDay = true
+			elseif Logs.isNight(each.time) then
+				lateOk = true
+			end
+		elseif each.kind == "Admin" then
+			admin = true
+		end
+	end
+	if far >= 2 then
+		return "BOTH PINS FAR: ALREADY AWAY"
+	elseif far == 1 then
+		return "FAR PIN HOURS LATER: A TRIP"
+	elseif misses > 0 and longest < Logs.BURST then
+		return "JUST A TYPO, THEN IN"
+	elseif misses > 0 then
+		return "THE X RUN NEVER GOT IN"
+	elseif newNight then
+		return "NEW DEVICE, BUT NO CROWN"
+	elseif newDay then
+		return "A NEW LAPTOP IN THE DAY"
+	elseif admin then
+		return "CROWN ON A KNOWN DEVICE"
+	elseif lateOk then
+		return "JUST WORKING LATE"
+	end
+	return "NOTHING ODD HERE"
+end
+
 -- Every account that shows a pattern. A fair puzzle has exactly one.
 function Logs.suspects(puzzle: Puzzle): { string }
 	local found: { string } = {}
 	for _, account in puzzle.accounts do
-		if Logs.patternOf(puzzle, account) then
-			table.insert(found, account)
+		if Logs.patternOf(account) then
+			table.insert(found, account.name)
 		end
 	end
 	return found
 end
 
 -- True when locking this account is right.
-function Logs.judge(puzzle: Puzzle, account: string): boolean
-	return account == puzzle.stolen
+function Logs.judge(puzzle: Puzzle, name: string): boolean
+	return name == puzzle.stolen
 end
 
 return Logs

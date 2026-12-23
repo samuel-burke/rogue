@@ -19,7 +19,7 @@ local Sounds = require(script.Parent.Sounds)
 local Types = require(script.Parent.MiniGames.Types)
 
 local GAMES: { [string]: Types.Game } = {}
-for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt", "Breakers", "Valves", "Lockout", "Manifest", "Radar", "Phish", "Logs", "Isolate", "Patch", "Certs", "Backup", "Flood" } do
+for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt", "Breakers", "Valves", "Lockout", "Manifest", "Radar", "Phish", "Logs", "Isolate", "Patch", "Certs", "Backup", "Flood", "Swipe" } do
 	GAMES[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
 -- The two-person games, which the server plays.

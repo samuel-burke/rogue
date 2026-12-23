@@ -1,7 +1,9 @@
 --!strict
--- ZERO DAY. The base's services on the left, the advisories on the right. Patch
--- only the services an advisory really hits, and the ones that face outside
--- and are exploited now go first. A patch on a safe service takes it down.
+-- ZERO DAY. One or two warning cards at the top, like "WEBMAIL older than 4.2",
+-- and the base's services as big tiles below, each with a name and a version.
+-- Tap every tile a card hits. From level 3 the tiles say inside or outside, the
+-- ones outside and under attack go first, and one tile only looks like a hit.
+-- A patch on a safe tile takes it down for a moment.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,12 +13,14 @@ local Kit = require(script.Parent.Parent.ScreenKit)
 local Types = require(script.Parent.Types)
 local PatchPuzzle = require(ReplicatedStorage.Shared.Cyber.PatchPuzzle)
 
-type Row = {
+type Tile = {
 	button: TextButton,
 	stroke: UIStroke,
 	name: TextLabel,
-	tag: TextLabel,
+	version: TextLabel,
+	tag: Frame,
 	tagStroke: UIStroke,
+	tagText: TextLabel,
 	outside: boolean,
 	down: number, -- seconds it stays down after a wrong patch
 	hint: number, -- glows to show it should have gone first
@@ -25,14 +29,14 @@ type Row = {
 }
 
 local W, H = 520, 270
-local LEFT_X, LEFT_W = 8, 254
-local RIGHT_X, RIGHT_W = 272, 240
-local HEAD_Y, HEAD_H = 2, 24
-local LIST_Y = 30
-local BOARD_BOTTOM = 236
-local TAG_W = 72
+local CARD_H = 62
+local GAP = 8
+local RULE_Y, RULE_H = 68, 22
+local TILES_Y = 96
+local TAG_W, TAG_H = 84, 18
 local DOWN_SECONDS = 1.2
 local HINT_SECONDS = 1.4
+local STATUS_SECONDS = 2.6
 local OUTSIDE = Color3.fromRGB(255, 180, 70)
 local PATCHED_BACK = Color3.fromRGB(10, 52, 34)
 local DOWN_BACK = Color3.fromRGB(80, 14, 12)
@@ -57,43 +61,93 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local stopped, won = false, false
 	local patched: PatchPuzzle.Set = {}
 	local total = PatchPuzzle.total(puzzle)
+	local dots: { Frame } = {}
 
-	-- Headings.
-	local servicesHead = Kit.text(root, LEFT_X + 2, HEAD_Y, 120, HEAD_H, 14, Kit.DIM)
-	servicesHead.Text = "SERVICES"
-	local countText = Kit.text(root, LEFT_X + 100, HEAD_Y, LEFT_W - 102, HEAD_H, 14, Kit.WHITE)
+	-- The warning cards.
+	local cards = #puzzle.cards
+	local cardW = if cards == 1 then 330 else (W - GAP * (cards - 1)) / cards
+	local cardX = if cards == 1 then (W - cardW) / 2 else 0
+	for index, card in puzzle.cards do
+		local x = cardX + (index - 1) * (cardW + GAP)
+		local color = if card.attack then Kit.RED else Kit.AMBER
+		local box = Kit.frame(root, x, 0, cardW, CARD_H, Kit.INK)
+		round(box, 6)
+		Kit.stroke(box, color, 0.2, 2)
+		local dot = Kit.frame(box, 10, 8, 8, 8, color)
+		round(dot, 4)
+		if card.attack then
+			table.insert(dots, dot)
+		end
+		local state = Kit.text(box, 22, 4, cardW - 130, 16, 12, color)
+		state.Text = if card.attack then "UNDER ATTACK" else "BUG FOUND"
+		local product = Kit.text(box, 10, 22, cardW - 124, 34, 24, Kit.WHITE)
+		product.Text = card.product
+		Kit.fit(product)
+		local older = Kit.centered(box, cardW - 106, 4, 98, 14, 12, Kit.DIM)
+		older.Text = "OLDER THAN"
+		local fixed = Kit.centered(box, cardW - 106, 17, 98, 42, 38, color)
+		fixed.Text = card.fixed
+	end
+
+	-- The rule line and the count.
+	local baseRule = if puzzle.ordered then "OUTSIDE + UNDER ATTACK GOES FIRST" else "TAP EVERY TILE A CARD HITS"
+	local rule = Kit.text(root, 4, RULE_Y, W - 128, RULE_H, 14, Kit.DIM)
+	rule.Text = baseRule
+	Kit.fit(rule)
+	local countText = Kit.text(root, W - 124, RULE_Y, 122, RULE_H, 14, Kit.WHITE)
 	countText.TextXAlignment = Enum.TextXAlignment.Right
-	local boardHead = Kit.text(root, RIGHT_X + 2, HEAD_Y, RIGHT_W, HEAD_H, 14, Kit.DIM)
-	boardHead.Text = "ADVISORIES"
+	local statusLeft = 0
 
-	-- The services.
+	-- The tiles: one row up to four, then rows of three.
 	local count = #puzzle.services
-	local pitch = math.min(44, (H - 4 - LIST_Y) / count)
-	local rows: { Row } = {}
+	local cols = if count <= 4 then count else 3
+	local lines = math.ceil(count / cols)
+	local tileW = (W - GAP * (cols - 1)) / cols
+	local tileH = math.min(150, (H - TILES_Y - GAP * (lines - 1)) / lines)
+	local big = math.clamp(math.floor(tileH * 0.36), 30, 50)
+	local tiles: { Tile } = {}
 	for index, service in puzzle.services do
+		local line = (index - 1) // cols
+		local column = (index - 1) % cols
+		local inLine = math.min(cols, count - line * cols)
+		local offset = (W - (inLine * tileW + (inLine - 1) * GAP)) / 2
+		local x = offset + column * (tileW + GAP)
+		local y = TILES_Y + line * (tileH + GAP)
+
 		local button = Instance.new("TextButton")
-		button.Position = UDim2.fromOffset(LEFT_X, LIST_Y + (index - 1) * pitch)
-		button.Size = UDim2.fromOffset(LEFT_W, pitch - 4)
+		button.Name = `{service.name} {service.version}`
+		button.Position = UDim2.fromOffset(x, y)
+		button.Size = UDim2.fromOffset(tileW, tileH)
 		button.BackgroundColor3 = Kit.ROW
 		button.BorderSizePixel = 0
 		button.AutoButtonColor = false
 		button.Text = ""
 		button.Parent = root
-		round(button, 4)
-		local name = Kit.text(button, 10, 0, LEFT_W - TAG_W - 18, pitch - 4, 16, Kit.WHITE)
-		name.Text = `{service.product} {service.version}`
+		round(button, 6)
+
+		local name = Kit.centered(button, 8, 6, tileW - 16, 22, 18, Kit.WHITE)
+		name.Text = service.name
 		Kit.fit(name)
-		local tagPlate = Kit.frame(button, LEFT_W - TAG_W - 5, 4, TAG_W, pitch - 12, Kit.INK)
-		round(tagPlate, 3)
-		local tagStroke = Kit.stroke(tagPlate, if service.outside then OUTSIDE else Kit.DIM, 0.2)
-		local tag = Kit.centered(tagPlate, 0, 0, TAG_W, pitch - 12, 12, if service.outside then OUTSIDE else Kit.DIM)
-		tag.Text = if service.outside then "OUTSIDE" else "INSIDE"
-		rows[index] = {
+		local versionTop = 28
+		local versionH = tileH - versionTop - (if puzzle.ordered then TAG_H + 8 else 8)
+		local version = Kit.centered(button, 4, versionTop, tileW - 8, versionH, big, Kit.WHITE)
+		version.Text = service.version
+
+		local tag = Kit.frame(button, (tileW - TAG_W) / 2, tileH - TAG_H - 6, TAG_W, TAG_H, Kit.INK)
+		round(tag, 4)
+		local tagStroke = Kit.stroke(tag, if service.outside then OUTSIDE else Kit.DIM, 0.2)
+		local tagText = Kit.centered(tag, 0, 0, TAG_W, TAG_H, 12, if service.outside then OUTSIDE else Kit.DIM)
+		tagText.Text = if service.outside then "OUTSIDE" else "INSIDE"
+		tag.Visible = puzzle.ordered
+
+		tiles[index] = {
 			button = button,
-			stroke = Kit.stroke(button, Kit.CYAN, 0.7),
+			stroke = Kit.stroke(button, Kit.CYAN, 0.6),
 			name = name,
+			version = version,
 			tag = tag,
 			tagStroke = tagStroke,
+			tagText = tagText,
 			outside = service.outside,
 			down = 0,
 			hint = 0,
@@ -101,42 +155,6 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			flashColor = Kit.WHITE,
 		}
 	end
-
-	-- The advisory board. A withdrawn one is struck through.
-	local cards = #puzzle.advisories
-	local cardPitch = math.min(60, (BOARD_BOTTOM - LIST_Y) / cards)
-	for index, advisory in puzzle.advisories do
-		local y = LIST_Y + (index - 1) * cardPitch
-		local card = Kit.frame(root, RIGHT_X, y, RIGHT_W, cardPitch - 4, Kit.INK)
-		round(card, 4)
-		local stateText, stateColor = "NO ATTACKS SEEN", Kit.DIM
-		if advisory.withdrawn then
-			stateText = "WITHDRAWN"
-		elseif advisory.exploited then
-			stateText, stateColor = "EXPLOITED NOW", Kit.RED
-		end
-		Kit.stroke(card, if advisory.exploited and not advisory.withdrawn then Kit.RED else Kit.DIM, 0.5)
-		local id = Kit.text(card, 8, 2, 80, 18, 13, Kit.DIM)
-		id.Text = advisory.id
-		local state = Kit.text(card, 84, 2, RIGHT_W - 92, 18, 13, stateColor)
-		state.TextXAlignment = Enum.TextXAlignment.Right
-		state.Text = stateText
-		local body = Kit.text(card, 8, 20, RIGHT_W - 16, cardPitch - 26, 15, Kit.WHITE)
-		body.RichText = true
-		local text = PatchPuzzle.describe(advisory)
-		if advisory.withdrawn then
-			body.Text = `<s>{text}</s>`
-			body.TextTransparency = 0.45
-		else
-			body.Text = text
-		end
-		Kit.fit(body)
-	end
-
-	-- Why the last press went wrong.
-	local status = Kit.text(root, RIGHT_X + 2, BOARD_BOTTOM + 2, RIGHT_W - 2, H - BOARD_BOTTOM - 4, 13, Kit.AMBER)
-	Kit.fit(status)
-	local statusLeft = 0
 
 	local function sound(name: string)
 		if not stopped then
@@ -151,20 +169,35 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	end
 
 	local function say(text: string, color: Color3)
-		status.Text = text
-		status.TextColor3 = color
-		statusLeft = 3
+		rule.Text = text
+		rule.TextColor3 = color
+		statusLeft = STATUS_SECONDS
 	end
 
-	-- After a patch the gamepad moves on to the next open row.
+	local function setTag(tile: Tile, text: string, color: Color3)
+		tile.tag.Visible = true
+		tile.tagText.Text = text
+		tile.tagText.TextColor3 = color
+		tile.tagStroke.Color = color
+	end
+
+	local function restTag(tile: Tile)
+		if puzzle.ordered then
+			setTag(tile, if tile.outside then "OUTSIDE" else "INSIDE", if tile.outside then OUTSIDE else Kit.DIM)
+		else
+			tile.tag.Visible = false
+		end
+	end
+
+	-- After a patch the gamepad moves on to the next open tile.
 	local function focusNext(from: number)
 		if not api.isGamepad or stopped or won then
 			return
 		end
-		for offset = 1, count do
-			local index = (from - 1 + offset) % count + 1
+		for step = 1, count do
+			local index = (from - 1 + step) % count + 1
 			if not patched[index] then
-				GuiService.SelectedObject = rows[index].button
+				GuiService.SelectedObject = tiles[index].button
 				return
 			end
 		end
@@ -174,26 +207,28 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		if stopped or won then
 			return
 		end
-		local row = rows[index]
-		if row.down > 0 then
+		local tile = tiles[index]
+		if tile.down > 0 then
 			return
 		end
 		local why = PatchPuzzle.why(puzzle, patched, index)
+		local card = PatchPuzzle.cardFor(puzzle, index)
 		local result = PatchPuzzle.press(puzzle, patched, index)
 		if result == "Already" then
 			return
 		elseif result == "Patched" then
-			row.flash = 1
-			row.flashColor = Kit.GREEN
-			row.button.Selectable = false
-			row.tag.Text = "PATCHED"
-			row.tag.TextColor3 = Kit.GREEN
-			row.tagStroke.Color = Kit.GREEN
+			tile.flash = 1
+			tile.flashColor = Kit.GREEN
+			tile.button.Selectable = false
+			if card then
+				-- It now runs the fixed version.
+				tile.version.Text = card.fixed
+			end
+			setTag(tile, "PATCHED", Kit.GREEN)
 			if PatchPuzzle.done(puzzle, patched) then
 				won = true
-				say("Every hit service is patched", Kit.GREEN)
-			else
-				statusLeft = math.min(statusLeft, 0.4)
+				say("EVERY HIT TILE IS PATCHED", Kit.GREEN)
+				statusLeft = math.huge
 			end
 			drawCount()
 			focusNext(index)
@@ -205,14 +240,15 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 		if result == "NotAffected" then
 			-- It was safe, and now it is down for a moment.
-			row.down = DOWN_SECONDS
-			row.flash = 1
-			row.flashColor = Kit.RED
-			say(`Not hit. {why}`, Kit.RED)
+			tile.down = DOWN_SECONDS
+			tile.flash = 1
+			tile.flashColor = Kit.RED
+			setTag(tile, "DOWN", Kit.RED)
+			say(why, Kit.RED)
 		else
-			row.flash = 1
-			row.flashColor = Kit.AMBER
-			for other, each in rows do
+			tile.flash = 1
+			tile.flashColor = Kit.AMBER
+			for other, each in tiles do
 				if not patched[other] and PatchPuzzle.urgent(puzzle, other) then
 					each.hint = HINT_SECONDS
 				end
@@ -225,8 +261,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 	end
 
-	for index, row in rows do
-		table.insert(connections, row.button.Activated:Connect(function()
+	for index, tile in tiles do
+		table.insert(connections, tile.button.Activated:Connect(function()
 			press(index)
 		end))
 	end
@@ -234,41 +270,45 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local clock = 0
 
 	local function paint(dt: number)
-		for index, row in rows do
-			row.flash = math.max(0, row.flash - dt * 2.5)
-			local wasDown = row.down > 0
-			row.down = math.max(0, row.down - dt)
-			row.hint = math.max(0, row.hint - dt)
-			local back, edge, edgeClear = Kit.ROW, Kit.CYAN, 0.7
+		for index, tile in tiles do
+			tile.flash = math.max(0, tile.flash - dt * 2.5)
+			local wasDown = tile.down > 0
+			tile.down = math.max(0, tile.down - dt)
+			tile.hint = math.max(0, tile.hint - dt)
+			local back, edge, edgeClear = Kit.ROW, Kit.CYAN, 0.6
 			if patched[index] then
-				back, edge, edgeClear = PATCHED_BACK, Kit.GREEN, 0.3
-				row.name.TextColor3 = Kit.GREEN
-			elseif row.down > 0 then
+				back, edge, edgeClear = PATCHED_BACK, Kit.GREEN, 0.2
+				tile.version.TextColor3 = Kit.GREEN
+				tile.name.TextColor3 = Kit.GREEN
+			elseif tile.down > 0 then
 				back, edge, edgeClear = DOWN_BACK, Kit.RED, 0
-				row.tag.Text = "DOWN"
-				row.tag.TextColor3 = Kit.RED
-				row.tagStroke.Color = Kit.RED
-				row.name.TextColor3 = Kit.DIM
+				tile.version.TextColor3 = Kit.DIM
 			else
 				if wasDown then
-					row.tag.Text = if row.outside then "OUTSIDE" else "INSIDE"
-					row.tag.TextColor3 = if row.outside then OUTSIDE else Kit.DIM
-					row.tagStroke.Color = if row.outside then OUTSIDE else Kit.DIM
-					row.name.TextColor3 = Kit.WHITE
+					restTag(tile)
+					tile.version.TextColor3 = Kit.WHITE
 				end
-				if row.hint > 0 then
+				if tile.hint > 0 then
 					local pulse = 0.5 + 0.5 * math.sin(clock * 14)
 					edge, edgeClear = Kit.AMBER, 0.6 * (1 - pulse)
 				end
 			end
-			row.button.BackgroundColor3 = back:Lerp(row.flashColor, row.flash * 0.35)
-			row.stroke.Color = edge:Lerp(row.flashColor, row.flash)
-			row.stroke.Transparency = edgeClear * (1 - row.flash)
-			row.stroke.Thickness = if row.hint > 0 or row.flash > 0.3 then 2 else 1
+			tile.button.BackgroundColor3 = back:Lerp(tile.flashColor, tile.flash * 0.35)
+			tile.stroke.Color = edge:Lerp(tile.flashColor, tile.flash)
+			tile.stroke.Transparency = edgeClear * (1 - tile.flash)
+			tile.stroke.Thickness = if tile.hint > 0 or tile.flash > 0.3 then 3 else 1
+		end
+		-- The under attack dots blink.
+		local blink = if won then 0.6 else 0.5 - 0.5 * math.cos(clock * 6)
+		for _, dot in dots do
+			dot.BackgroundTransparency = blink * 0.8
 		end
 		if statusLeft > 0 then
 			statusLeft -= dt
-			status.TextTransparency = math.clamp(1 - statusLeft * 2, 0, 1)
+			if statusLeft <= 0 then
+				rule.Text = baseRule
+				rule.TextColor3 = Kit.DIM
+			end
 		end
 	end
 
@@ -279,9 +319,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	end))
 
 	drawCount()
-	status.TextTransparency = 1
 	if api.isGamepad then
-		GuiService.SelectedObject = rows[1].button
+		GuiService.SelectedObject = tiles[1].button
 	end
 
 	-- The last picture stays up; whoever owns the area clears it.
@@ -295,12 +334,11 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 		table.clear(connections)
 		if won then
-			for _, row in rows do
-				row.flash = 0
-				row.hint = 0
+			for _, tile in tiles do
+				tile.flash = 0
+				tile.hint = 0
 			end
 			paint(0)
-			status.TextTransparency = 0
 		end
 		local selected = GuiService.SelectedObject
 		if selected and selected:IsDescendantOf(root) then
@@ -310,7 +348,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Patch: Types.Game = {
-	goal = "Patch what is hit. Outside and exploited first",
+	goal = "Patch every tile the cards warn about",
 	start = start,
 }
 

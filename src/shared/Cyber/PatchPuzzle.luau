@@ -1,8 +1,10 @@
 --!strict
 -- The zero day puzzle, with nothing from Roblox in it so it runs outside Studio.
--- A list of the base's services and a board of advisories. Patch only what an
--- advisory really names, and the ones that face outside and are being
--- exploited now go first. Real patch triage works the same way.
+-- A few of the base's services as big tiles, each with a name and a version,
+-- and one or two warning cards like "WEBMAIL older than 4.2". Patch every tile
+-- a card hits. From level 3 the ones that face outside and are under attack go
+-- first, and one tile is a look-alike: a name that is close but not the same,
+-- or a version that is already fixed. Real patch triage works the same way.
 
 local function newRng(seed: number)
 	local state = math.floor(seed) % 2147483647
@@ -23,58 +25,51 @@ end
 
 type Rng = typeof(newRng(1))
 
+export type Lookalike = "Name" | "Fixed"
 export type Service = {
-	product: string,
+	name: string,
 	version: string,
 	outside: boolean, -- reachable from outside the base
+	-- Set on the decoy: why it only looks like a hit.
+	lookalike: Lookalike?,
 }
-export type Advisory = {
-	id: string,
+export type Card = {
 	product: string,
-	-- With `below`, every version under `high` is hit. Without, `low` to
-	-- `high`, both ends included.
-	below: boolean,
-	low: string,
-	high: string,
-	exploited: boolean, -- attacks seen now
-	withdrawn: boolean, -- taken back: it hits nothing
+	fixed: string, -- every version older than this is hit
+	attack: boolean, -- attacks seen now
 }
-export type Puzzle = { services: { Service }, advisories: { Advisory }, level: number }
+export type Puzzle = { services: { Service }, cards: { Card }, level: number, ordered: boolean }
 export type Result = "Patched" | "NotAffected" | "OutsideFirst" | "Already"
 export type Set = { [number]: boolean }
 
 local Patch = {}
 
-Patch.PRODUCTS = {
-	"GATEKEEPER",
-	"PUMPLINK",
-	"SILOVIEW",
-	"GRIDWARD",
-	"RADARCAST",
-	"MAILKEEP",
-	"BADGEPASS",
-	"COMMSHUB",
-	"VAULTDB",
-	"FUELMIND",
-	"SKYWATCH",
-	"DOORMAN",
+-- Names in pairs that look alike, so one can be the decoy for the other.
+Patch.PAIRS = {
+	{ "WEBMAIL", "WEBCHAT" },
+	{ "DOORLOCK", "DOORBELL" },
+	{ "CAMVIEW", "CAMLINK" },
+	{ "RADIONET", "RADIOLOG" },
+	{ "FUELPUMP", "FUELTANK" },
+	{ "MAPSERVE", "MAPSTORE" },
+	{ "BADGEPASS", "BADGECAM" },
+	{ "PAYROLL", "PAYDESK" },
 }
 
 type Shape = {
 	services: number,
-	live: number, -- advisories that stand
-	withdrawn: number,
-	affected: number, -- services a live advisory hits
-	urgent: number, -- of those, outside and exploited now
-	lookalikes: number, -- a named product on a safe version
-	ranges: boolean, -- "2.0 to 2.7" as well as "below 3.1"
+	cards: number,
+	affected: number, -- tiles a card hits
+	urgent: number, -- of those, outside and under attack
+	lookalikes: number,
+	ordered: boolean, -- tiles show inside or outside, and order counts
 }
 Patch.LEVELS = {
-	{ services = 4, live = 2, withdrawn = 0, affected = 2, urgent = 1, lookalikes = 0, ranges = false },
-	{ services = 5, live = 2, withdrawn = 0, affected = 2, urgent = 1, lookalikes = 1, ranges = false },
-	{ services = 6, live = 2, withdrawn = 0, affected = 3, urgent = 1, lookalikes = 2, ranges = true },
-	{ services = 7, live = 2, withdrawn = 1, affected = 3, urgent = 2, lookalikes = 2, ranges = true },
-	{ services = 8, live = 3, withdrawn = 1, affected = 4, urgent = 2, lookalikes = 2, ranges = true },
+	{ services = 3, cards = 1, affected = 1, urgent = 0, lookalikes = 0, ordered = false },
+	{ services = 4, cards = 2, affected = 2, urgent = 0, lookalikes = 0, ordered = false },
+	{ services = 5, cards = 2, affected = 2, urgent = 1, lookalikes = 1, ordered = true },
+	{ services = 5, cards = 2, affected = 3, urgent = 1, lookalikes = 1, ordered = true },
+	{ services = 6, cards = 2, affected = 3, urgent = 2, lookalikes = 1, ordered = true },
 } :: { Shape }
 
 -- "3.10" is { 3, 10 }. Anything that is not a digit splits the parts.
@@ -101,48 +96,39 @@ function Patch.compare(a: string, b: string): number
 	return 0
 end
 
--- Does this advisory's text cover this service? A withdrawn one still matches
--- here; `hits` is the one that counts it out.
-function Patch.matches(advisory: Advisory, service: Service): boolean
-	if advisory.product ~= service.product then
-		return false
-	end
-	if advisory.below then
-		return Patch.compare(service.version, advisory.high) < 0
-	end
-	return Patch.compare(service.version, advisory.low) >= 0 and Patch.compare(service.version, advisory.high) <= 0
+-- Does this card hit this service? Same name, and an older version.
+function Patch.hits(card: Card, service: Service): boolean
+	return card.product == service.name and Patch.compare(service.version, card.fixed) < 0
 end
 
-function Patch.hits(advisory: Advisory, service: Service): boolean
-	return not advisory.withdrawn and Patch.matches(advisory, service)
+-- How a card reads.
+function Patch.describe(card: Card): string
+	return `{card.product} older than {card.fixed}`
 end
 
--- How the board shows an advisory's range.
-function Patch.describe(advisory: Advisory): string
-	if advisory.below then
-		return `{advisory.product} below {advisory.high}`
+-- The card that hits this service, if any.
+function Patch.cardFor(puzzle: Puzzle, index: number): Card?
+	local service = puzzle.services[index]
+	for _, card in puzzle.cards do
+		if Patch.hits(card, service) then
+			return card
+		end
 	end
-	return `{advisory.product} {advisory.low} to {advisory.high}`
+	return nil
 end
 
 function Patch.affected(puzzle: Puzzle, index: number): boolean
-	local service = puzzle.services[index]
-	for _, advisory in puzzle.advisories do
-		if Patch.hits(advisory, service) then
-			return true
-		end
-	end
-	return false
+	return Patch.cardFor(puzzle, index) ~= nil
 end
 
--- Hit by an advisory with attacks seen now, and reachable from outside.
+-- Hit by a card under attack, and reachable from outside.
 function Patch.urgent(puzzle: Puzzle, index: number): boolean
 	local service = puzzle.services[index]
 	if not service.outside then
 		return false
 	end
-	for _, advisory in puzzle.advisories do
-		if advisory.exploited and Patch.hits(advisory, service) then
+	for _, card in puzzle.cards do
+		if card.attack and Patch.hits(card, service) then
 			return true
 		end
 	end
@@ -177,7 +163,7 @@ function Patch.done(puzzle: Puzzle, patched: Set): boolean
 	return Patch.remaining(puzzle, patched) == 0
 end
 
--- What pressing a service would do, without doing it.
+-- What tapping a tile would do, without doing it.
 function Patch.check(puzzle: Puzzle, patched: Set, index: number): Result
 	if patched[index] then
 		return "Already"
@@ -189,7 +175,7 @@ function Patch.check(puzzle: Puzzle, patched: Set, index: number): Result
 	return "Patched"
 end
 
--- Presses a service. Marks it in `patched` when the patch goes on.
+-- Taps a tile. Marks it in `patched` when the patch goes on.
 function Patch.press(puzzle: Puzzle, patched: Set, index: number): Result
 	local result = Patch.check(puzzle, patched, index)
 	if result == "Patched" then
@@ -198,27 +184,21 @@ function Patch.press(puzzle: Puzzle, patched: Set, index: number): Result
 	return result
 end
 
--- One short line on why a press went wrong, for the screen.
+-- One short line on why a tap went wrong, for the screen.
 function Patch.why(puzzle: Puzzle, patched: Set, index: number): string
 	local service = puzzle.services[index]
 	local result = Patch.check(puzzle, patched, index)
 	if result == "OutsideFirst" then
-		return "Patch outside and exploited first"
+		return "OUTSIDE AND UNDER ATTACK GOES FIRST"
 	elseif result ~= "NotAffected" then
 		return ""
 	end
-	for _, advisory in puzzle.advisories do
-		if advisory.product == service.product then
-			if advisory.withdrawn and Patch.matches(advisory, service) then
-				return `{advisory.id} was withdrawn`
-			elseif advisory.below then
-				return `{service.version} is not below {advisory.high}`
-			else
-				return `{service.version} is not in {advisory.low} to {advisory.high}`
-			end
+	for _, card in puzzle.cards do
+		if card.product == service.name then
+			return `{service.version} IS NOT OLDER THAN {card.fixed}: SAFE`
 		end
 	end
-	return `No advisory names {service.product}`
+	return `NO CARD NAMES {service.name}`
 end
 
 local function shuffle(rng: Rng, list: { any })
@@ -232,186 +212,132 @@ local function version(major: number, minor: number): string
 	return `{major}.{minor}`
 end
 
-type Plan = {
-	advisory: Advisory,
-	major: number,
-	low: number, -- first minor hit
-	high: number, -- last minor hit
-	used: { [string]: boolean },
-}
-
--- A new advisory on `product`. "below M.F" hits M.0 to M.(F-1).
-local function makeAdvisory(rng: Rng, product: string, id: string, range: boolean): Plan
-	local major = rng.int(1, 6)
-	if range then
-		local low = rng.int(0, 3)
-		local high = low + rng.int(3, 6)
-		return {
-			advisory = {
-				id = id,
-				product = product,
-				below = false,
-				low = version(major, low),
-				high = version(major, high),
-				exploited = false,
-				withdrawn = false,
-			},
-			major = major,
-			low = low,
-			high = high,
-			used = {},
-		}
-	end
-	local fixed = rng.int(2, 9)
-	return {
-		advisory = {
-			id = id,
-			product = product,
-			below = true,
-			low = version(major, 0),
-			high = version(major, fixed),
-			exploited = false,
-			withdrawn = false,
-		},
-		major = major,
-		low = 0,
-		high = fixed - 1,
-		used = {},
-	}
-end
-
--- A version the advisory hits, not used yet on this product.
-local function hitVersion(rng: Rng, plan: Plan): string
-	for _ = 1, 20 do
-		local text = version(plan.major, rng.int(plan.low, plan.high))
-		if not plan.used[text] then
-			plan.used[text] = true
-			return text
-		end
-	end
-	for minor = plan.low, plan.high do
-		local text = version(plan.major, minor)
-		if not plan.used[text] then
-			plan.used[text] = true
-			return text
-		end
-	end
-	return version(plan.major, plan.low)
-end
-
--- A safe version that looks close. The two-digit ones are the trap: 3.10
--- reads like 3.1, but it is newer than 3.9.
-local function safeVersion(rng: Rng, plan: Plan): string
-	local options: { string } = {
-		version(plan.major, plan.high + 1),
-		version(plan.major, rng.int(10, 12)),
-		version(plan.major + 1, rng.int(0, 2)),
-	}
-	if not plan.advisory.below and plan.low > 0 then
-		table.insert(options, version(plan.major, plan.low - 1))
-	end
-	if not plan.advisory.below and plan.major > 1 then
-		table.insert(options, version(plan.major - 1, 9))
-	end
-	-- Mostly the trap.
-	local first = if rng.next() < 0.5 then 2 else rng.int(1, #options)
-	for offset = 0, #options - 1 do
-		local text = options[(first - 1 + offset) % #options + 1]
-		if not plan.used[text] then
-			plan.used[text] = true
-			return text
-		end
-	end
-	return options[2]
-end
-
 -- The same level and seed always make the same board.
 function Patch.generate(level: number, seed: number): Puzzle
 	local tier = math.clamp(math.floor(level), 1, 5)
 	local shape = Patch.LEVELS[tier]
 	local rng = newRng(seed + tier * 6151)
 
-	local products = table.clone(Patch.PRODUCTS)
-	shuffle(rng, products)
-	local nextProduct = 0
-	local function takeProduct(): string
-		nextProduct += 1
-		return products[nextProduct]
-	end
-	local ids: { [string]: boolean } = {}
-	local function takeId(): string
-		while true do
-			local id = string.format("EA-%04d", rng.int(101, 989))
-			if not ids[id] then
-				ids[id] = true
-				return id
-			end
-		end
-	end
+	local pool = table.clone(Patch.PAIRS)
+	shuffle(rng, pool)
 
-	local live: { Plan } = {}
-	for index = 1, shape.live do
-		-- From level 3 the second advisory always gives a range.
-		local range = shape.ranges and (index == 2 or rng.next() < 0.4)
-		table.insert(live, makeAdvisory(rng, takeProduct(), takeId(), range))
+	-- Each card takes one name of a pair. Its twin waits for the decoy.
+	local cards: { Card } = {}
+	local twins: { string } = {}
+	for index = 1, shape.cards do
+		local pair = pool[index]
+		local side = rng.int(1, 2)
+		table.insert(cards, {
+			product = pair[side],
+			fixed = version(rng.int(2, 8), rng.int(2, 8)),
+			-- The first card is under attack. At the top level the second can
+			-- be too, and then it only hits tiles inside.
+			attack = index == 1 or (tier >= 5 and rng.next() < 0.5),
+		})
+		table.insert(twins, pair[3 - side])
 	end
 
 	local services: { Service } = {}
-
-	-- Which live advisory each hit service belongs to. Every advisory hits at
-	-- least one; the rest are spread at random.
-	local owners: { number } = {}
-	for index = 1, shape.affected do
-		owners[index] = if index <= #live then index else rng.int(1, #live)
+	local used: { [string]: boolean } = {}
+	-- Adds a tile, picking a version from `make` that no other tile of that name
+	-- has.
+	local function add(name: string, make: () -> string, outside: boolean, lookalike: Lookalike?)
+		local text = make()
+		for _ = 1, 50 do
+			if not used[`{name} {text}`] then
+				break
+			end
+			text = make()
+		end
+		used[`{name} {text}`] = true
+		table.insert(services, { name = name, version = text, outside = outside, lookalike = lookalike })
 	end
-	shuffle(rng, owners)
-	-- The first `urgent` of them face outside and their advisory is exploited.
-	for index = 1, shape.urgent do
-		live[owners[index]].advisory.exploited = true
+
+	-- A version the card hits. Mostly the same major, so the compare is the
+	-- small number after the dot.
+	local function hitVersion(card: Card): string
+		local parts = Patch.parse(card.fixed)
+		if rng.next() < 0.25 then
+			return version(parts[1] - 1, rng.int(0, 9))
+		end
+		return version(parts[1], rng.int(0, parts[2] - 1))
+	end
+	-- A version the card does not hit, close to the line: often the fix itself.
+	local function safeVersion(card: Card): string
+		local parts = Patch.parse(card.fixed)
+		local roll = rng.next()
+		if roll < 0.45 then
+			return card.fixed
+		elseif roll < 0.8 then
+			return version(parts[1], rng.int(parts[2] + 1, 9))
+		end
+		return version(parts[1] + 1, rng.int(0, 2))
+	end
+
+	-- Which card each hit belongs to. The first `urgent` face outside and
+	-- belong to the card under attack. Every card hits at least one.
+	local owners: { number } = {}
+	local covered: { [number]: boolean } = {}
+	for _ = 1, shape.urgent do
+		table.insert(owners, 1)
+		covered[1] = true
+	end
+	for index = 1, #cards do
+		if not covered[index] and #owners < shape.affected then
+			table.insert(owners, index)
+			covered[index] = true
+		end
+	end
+	while #owners < shape.affected do
+		table.insert(owners, rng.int(1, #cards))
 	end
 	for index, owner in owners do
-		local plan = live[owner]
-		local outside: boolean
-		if index <= shape.urgent then
-			outside = true
-		elseif plan.advisory.exploited then
-			-- Hit by an exploited advisory but inside: it can wait.
-			outside = false
-		else
-			outside = rng.next() < 0.5
+		local card = cards[owner]
+		local outside = false
+		if shape.ordered then
+			if index <= shape.urgent then
+				outside = true
+			elseif not card.attack then
+				outside = rng.next() < 0.5
+			end
 		end
-		table.insert(services, { product = plan.advisory.product, version = hitVersion(rng, plan), outside = outside })
+		add(card.product, function()
+			return hitVersion(card)
+		end, outside)
 	end
 
 	for _ = 1, shape.lookalikes do
-		local plan = live[rng.int(1, #live)]
-		table.insert(services, { product = plan.advisory.product, version = safeVersion(rng, plan), outside = rng.next() < 0.5 })
+		local which = rng.int(1, #cards)
+		local card = cards[which]
+		local outside = shape.ordered and rng.next() < 0.7
+		if rng.next() < 0.5 then
+			-- A close name on a version that would be hit if the name matched.
+			add(twins[which], function()
+				return hitVersion(card)
+			end, outside, "Name")
+		else
+			add(card.product, function()
+				return safeVersion(card)
+			end, outside, "Fixed")
+		end
 	end
 
-	local board: { Advisory } = {}
-	for _, plan in live do
-		table.insert(board, plan.advisory)
+	-- The rest are other services the cards never name.
+	local others: { string } = {}
+	for index = shape.cards + 1, #pool do
+		table.insert(others, pool[index][rng.int(1, 2)])
 	end
-	for _ = 1, shape.withdrawn do
-		-- It reads like any other, and its service sits right in its range.
-		local plan = makeAdvisory(rng, takeProduct(), takeId(), shape.ranges and rng.next() < 0.5)
-		plan.advisory.withdrawn = true
-		plan.advisory.exploited = rng.next() < 0.5
-		table.insert(board, plan.advisory)
-		table.insert(services, { product = plan.advisory.product, version = hitVersion(rng, plan), outside = rng.next() < 0.5 })
+	local function anyVersion(): string
+		return version(rng.int(1, 9), rng.int(0, 9))
 	end
-
+	local taken = 0
 	while #services < shape.services do
-		table.insert(services, {
-			product = takeProduct(),
-			version = version(rng.int(1, 9), rng.int(0, 12)),
-			outside = rng.next() < 0.5,
-		})
+		taken += 1
+		add(others[taken], anyVersion, shape.ordered and rng.next() < 0.5)
 	end
 
 	shuffle(rng, services)
-	shuffle(rng, board)
-	return { services = services, advisories = board, level = tier }
+	return { services = services, cards = cards, level = tier, ordered = shape.ordered }
 end
 
 return Patch

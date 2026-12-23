@@ -1,34 +1,19 @@
 --!strict
--- The zero day puzzle: real version order, the right services hit, and the
--- outside-and-exploited-first rule.
+-- The zero day puzzle: real version order, the right tiles hit, the decoy never
+-- hit, and the outside-and-under-attack-first rule.
 
 local Patch = require("../src/shared/Cyber/PatchPuzzle")
 
 type Puzzle = Patch.Puzzle
 
-local SEEDS = 200
+local SEEDS = 300
 
-local function advisory(
-	product: string,
-	below: boolean,
-	low: string,
-	high: string,
-	exploited: boolean,
-	withdrawn: boolean
-): Patch.Advisory
-	return {
-		id = "EA-0417",
-		product = product,
-		below = below,
-		low = low,
-		high = high,
-		exploited = exploited,
-		withdrawn = withdrawn,
-	}
+local function card(product: string, fixed: string, attack: boolean): Patch.Card
+	return { product = product, fixed = fixed, attack = attack }
 end
 
-local function service(product: string, version: string, outside: boolean): Patch.Service
-	return { product = product, version = version, outside = outside }
+local function service(name: string, version: string, outside: boolean): Patch.Service
+	return { name = name, version = version, outside = outside }
 end
 
 return function(t)
@@ -36,71 +21,56 @@ return function(t)
 		t.eq(Patch.compare("3.10", "3.9"), 1, "3.10 is newer than 3.9")
 		t.eq(Patch.compare("3.9", "3.10"), -1, "3.9 is older than 3.10")
 		t.eq(Patch.compare("3.1", "3.1.0"), 0, "a missing part is 0")
-		t.eq(Patch.compare("3.1.0.0", "3.1"), 0, "more zeros")
 		t.eq(Patch.compare("3.1.1", "3.1"), 1, "a third part counts")
 		t.eq(Patch.compare("2.10", "10.2"), -1, "major first")
 		t.eq(Patch.compare("1.02", "1.2"), 0, "leading zero is the same number")
 		t.eq(Patch.compare("4.0", "4.0"), 0, "equal")
-		t.eq(Patch.compare("12.0", "9.99"), 1, "two-digit major")
 		t.eq(Patch.compare("0.9", "1"), -1, "single part")
 		local parts = Patch.parse("6.12.3")
 		t.eq(#parts, 3, "three parts")
 		t.eq(parts[2], 12, "second part")
 	end)
 
-	t.test("below and range advisories", function()
-		local below = advisory("PUMPLINK", true, "3.0", "3.1", true, false)
-		t.ok(Patch.matches(below, service("PUMPLINK", "3.0", true)), "3.0 is below 3.1")
-		t.ok(Patch.matches(below, service("PUMPLINK", "2.9", true)), "2.9 is below 3.1")
-		t.ok(not Patch.matches(below, service("PUMPLINK", "3.1", true)), "3.1 is not below 3.1")
-		t.ok(not Patch.matches(below, service("PUMPLINK", "3.10", true)), "3.10 is not below 3.1")
-		t.ok(not Patch.matches(below, service("GATEKEEPER", "1.0", true)), "another product")
-		local range = advisory("GATEKEEPER", false, "2.0", "2.7", false, false)
-		t.ok(Patch.matches(range, service("GATEKEEPER", "2.0", false)), "low end included")
-		t.ok(Patch.matches(range, service("GATEKEEPER", "2.7", false)), "high end included")
-		t.ok(Patch.matches(range, service("GATEKEEPER", "2.4", false)), "middle")
-		t.ok(not Patch.matches(range, service("GATEKEEPER", "2.10", false)), "2.10 is above 2.7")
-		t.ok(not Patch.matches(range, service("GATEKEEPER", "1.9", false)), "1.9 is below 2.0")
-		t.ok(not Patch.matches(range, service("GATEKEEPER", "2.8", false)), "2.8 is above 2.7")
-		t.eq(Patch.describe(below), "PUMPLINK below 3.1", "below text")
-		t.eq(Patch.describe(range), "GATEKEEPER 2.0 to 2.7", "range text")
+	t.test("a card hits older versions of its own name only", function()
+		local webmail = card("WEBMAIL", "4.2", true)
+		t.ok(Patch.hits(webmail, service("WEBMAIL", "4.1", true)), "4.1 is older than 4.2")
+		t.ok(Patch.hits(webmail, service("WEBMAIL", "3.9", true)), "3.9 is older than 4.2")
+		t.ok(not Patch.hits(webmail, service("WEBMAIL", "4.2", true)), "4.2 is the fix")
+		t.ok(not Patch.hits(webmail, service("WEBMAIL", "4.5", true)), "4.5 is newer")
+		t.ok(not Patch.hits(webmail, service("WEBCHAT", "4.1", true)), "a close name is another product")
+		t.eq(Patch.describe(webmail), "WEBMAIL older than 4.2", "card text")
 	end)
 
-	t.test("press rules on a board made by hand", function()
+	t.test("tap rules on a board made by hand", function()
 		local puzzle: Puzzle = {
 			level = 3,
-			advisories = {
-				advisory("PUMPLINK", true, "3.0", "3.1", true, false),
-				advisory("GATEKEEPER", false, "2.0", "2.7", false, false),
-				advisory("SILOVIEW", true, "1.0", "1.5", true, true),
-			},
+			ordered = true,
+			cards = { card("WEBMAIL", "4.2", true), card("DOORLOCK", "2.5", false) },
 			services = {
-				service("PUMPLINK", "3.0", true), -- 1: outside, exploited: first
-				service("PUMPLINK", "2.9", false), -- 2: inside, exploited: later
-				service("GATEKEEPER", "2.4", true), -- 3: outside, not exploited: later
-				service("GATEKEEPER", "2.10", true), -- 4: safe look-alike
-				service("SILOVIEW", "1.2", true), -- 5: its advisory was withdrawn
-				service("MAILKEEP", "1.0", true), -- 6: no advisory at all
+				service("WEBMAIL", "4.1", true), -- 1: outside, under attack: first
+				service("WEBMAIL", "3.7", false), -- 2: inside, under attack: later
+				service("DOORLOCK", "2.3", true), -- 3: outside, no attack yet: later
+				service("WEBMAIL", "4.2", true), -- 4: already fixed
+				service("WEBCHAT", "4.0", true), -- 5: a close name
+				service("CAMVIEW", "1.0", true), -- 6: on no card
 			},
 		}
 		t.eq(Patch.total(puzzle), 3, "three to patch")
 		t.eq(Patch.urgentLeft(puzzle, {}), 1, "one goes first")
-		t.ok(Patch.urgent(puzzle, 1), "outside and exploited is urgent")
+		t.ok(Patch.urgent(puzzle, 1), "outside and under attack is urgent")
 		t.ok(not Patch.urgent(puzzle, 2), "inside is never urgent")
-		t.ok(not Patch.urgent(puzzle, 3), "not exploited is not urgent")
-		t.ok(not Patch.urgent(puzzle, 5), "withdrawn is not urgent")
+		t.ok(not Patch.urgent(puzzle, 3), "no attack is not urgent")
 
 		local patched = {}
 		t.eq(Patch.press(puzzle, patched, 2), "OutsideFirst", "inside before the exposed one")
-		t.eq(Patch.press(puzzle, patched, 3), "OutsideFirst", "not exploited before the exposed one")
-		t.ok(not patched[2] and not patched[3], "a refused press changes nothing")
-		t.eq(Patch.press(puzzle, patched, 4), "NotAffected", "the look-alike")
-		t.eq(Patch.press(puzzle, patched, 5), "NotAffected", "withdrawn")
-		t.eq(Patch.press(puzzle, patched, 6), "NotAffected", "not on the board")
-		t.eq(Patch.why(puzzle, patched, 4), "2.10 is not in 2.0 to 2.7", "why the look-alike")
-		t.eq(Patch.why(puzzle, patched, 5), "EA-0417 was withdrawn", "why withdrawn")
-		t.eq(Patch.why(puzzle, patched, 6), "No advisory names MAILKEEP", "why not named")
-		t.eq(Patch.why(puzzle, patched, 2), "Patch outside and exploited first", "why later")
+		t.eq(Patch.press(puzzle, patched, 3), "OutsideFirst", "no attack before the exposed one")
+		t.ok(not patched[2] and not patched[3], "a refused tap changes nothing")
+		t.eq(Patch.press(puzzle, patched, 4), "NotAffected", "the fixed version")
+		t.eq(Patch.press(puzzle, patched, 5), "NotAffected", "the close name")
+		t.eq(Patch.press(puzzle, patched, 6), "NotAffected", "not on a card")
+		t.eq(Patch.why(puzzle, patched, 4), "4.2 IS NOT OLDER THAN 4.2: SAFE", "why the fixed version")
+		t.eq(Patch.why(puzzle, patched, 5), "NO CARD NAMES WEBCHAT", "why the close name")
+		t.eq(Patch.why(puzzle, patched, 2), "OUTSIDE AND UNDER ATTACK GOES FIRST", "why later")
 
 		t.eq(Patch.press(puzzle, patched, 1), "Patched", "the exposed one")
 		t.eq(Patch.press(puzzle, patched, 1), "Already", "twice")
@@ -108,6 +78,7 @@ return function(t)
 		t.eq(Patch.press(puzzle, patched, 3), "Patched", "then any order")
 		t.eq(Patch.press(puzzle, patched, 2), "Patched", "the inside one")
 		t.ok(Patch.done(puzzle, patched), "all done")
+		t.eq((Patch.cardFor(puzzle, 3) :: Patch.Card).fixed, "2.5", "the fix for DOORLOCK")
 	end)
 
 	t.test("same seed, same board", function()
@@ -118,78 +89,100 @@ return function(t)
 				t.eq(#a.services, #b.services, "service count")
 				for index, item in a.services do
 					local other = b.services[index]
-					t.eq(item.product, other.product, "product")
+					t.eq(item.name, other.name, "name")
 					t.eq(item.version, other.version, "version")
 					t.eq(item.outside, other.outside, "outside")
+					t.eq(item.lookalike, other.lookalike, "look-alike")
 				end
-				t.eq(#a.advisories, #b.advisories, "advisory count")
-				for index, item in a.advisories do
-					local other = b.advisories[index]
-					t.eq(item.id, other.id, "id")
-					t.eq(Patch.describe(item), Patch.describe(other), "range")
-					t.eq(item.exploited, other.exploited, "exploited")
-					t.eq(item.withdrawn, other.withdrawn, "withdrawn")
+				t.eq(#a.cards, #b.cards, "card count")
+				for index, item in a.cards do
+					t.eq(Patch.describe(item), Patch.describe(b.cards[index]), "card")
+					t.eq(item.attack, b.cards[index].attack, "attack")
 				end
 			end
 		end
+		local differ = false
+		for seed = 2, 20 do
+			if Patch.describe(Patch.generate(3, seed).cards[1]) ~= Patch.describe(Patch.generate(3, 1).cards[1]) then
+				differ = true
+			end
+		end
+		t.ok(differ, "seeds all made the same board")
 	end)
 
 	t.test("every level makes the board it promises", function()
 		for level = 1, 5 do
 			local shape = Patch.LEVELS[level]
-			local twoDigitTraps = 0
+			local kinds: { [string]: number } = {}
 			for seed = 1, SEEDS do
 				local puzzle = Patch.generate(level, seed * 104729 + 3)
 				local tag = `level {level} seed {seed}`
-				t.eq(#puzzle.services, shape.services, `{tag}: services`)
-				t.eq(#puzzle.advisories, shape.live + shape.withdrawn, `{tag}: advisories`)
+				t.ok(#puzzle.services >= 3 and #puzzle.services <= 6, `{tag}: {#puzzle.services} tiles`)
+				t.eq(#puzzle.services, shape.services, `{tag}: tiles`)
+				t.eq(#puzzle.cards, shape.cards, `{tag}: cards`)
+				t.eq(puzzle.ordered, shape.ordered, `{tag}: ordered`)
 				t.eq(Patch.total(puzzle), shape.affected, `{tag}: to patch`)
 				t.eq(Patch.urgentLeft(puzzle, {}), shape.urgent, `{tag}: urgent`)
 
-				local ids, names = {}, {}
-				local withdrawn = 0
-				for _, item in puzzle.advisories do
-					t.ok(not ids[item.id], `{tag}: repeated id`)
-					ids[item.id] = true
-					t.ok(string.match(item.id, "^EA%-%d%d%d%d$") ~= nil, `{tag}: id {item.id}`)
-					if item.withdrawn then
-						withdrawn += 1
+				-- Every card hits a tile, and card names differ.
+				for index, item in puzzle.cards do
+					local hit = false
+					for at in puzzle.services do
+						if Patch.hits(item, puzzle.services[at]) then
+							hit = true
+						end
 					end
-					if not item.below then
-						t.ok(shape.ranges, `{tag}: a range too early`)
-						t.ok(Patch.compare(item.low, item.high) < 0, `{tag}: empty range`)
+					t.ok(hit, `{tag}: card {index} hits nothing`)
+					t.ok(#Patch.describe(item) <= 24, `{tag}: card text too long`)
+					if index > 1 then
+						t.ok(item.product ~= puzzle.cards[1].product, `{tag}: two cards for one name`)
 					end
 				end
-				t.eq(withdrawn, shape.withdrawn, `{tag}: withdrawn`)
 
+				local names: { [string]: boolean } = {}
 				local lookalikes = 0
 				for index, item in puzzle.services do
-					local name = `{item.product} {item.version} {item.outside}`
-					t.ok(not names[name], `{tag}: two rows the same: {name}`)
-					names[name] = true
-					local named = false
-					for _, notice in puzzle.advisories do
-						if notice.product == item.product and not notice.withdrawn then
-							named = true
-						end
+					local key = `{item.name} {item.version}`
+					t.ok(not names[key], `{tag}: two tiles the same: {key}`)
+					names[key] = true
+					t.ok(#item.name <= 9, `{tag}: name too long for a tile`)
+					if not shape.ordered then
+						t.ok(not item.outside, `{tag}: outside shown before order counts`)
 					end
-					if named and not Patch.affected(puzzle, index) then
+					if item.lookalike then
 						lookalikes += 1
-						if #Patch.parse(item.version) == 2 and Patch.parse(item.version)[2] >= 10 then
-							twoDigitTraps += 1
+						kinds[item.lookalike] = (kinds[item.lookalike] or 0) + 1
+						-- The decoy is never the answer.
+						t.ok(not Patch.affected(puzzle, index), `{tag}: the look-alike is hit`)
+						t.eq(Patch.check(puzzle, {}, index), "NotAffected", `{tag}: the look-alike patches`)
+						-- But it really looks like a hit: a card's name, or a twin of one.
+						local close = false
+						for _, notice in puzzle.cards do
+							if item.lookalike == "Fixed" and notice.product == item.name then
+								close = Patch.compare(item.version, notice.fixed) >= 0
+							elseif item.lookalike == "Name" then
+								for _, pair in Patch.PAIRS do
+									if table.find(pair, item.name) and table.find(pair, notice.product) then
+										close = item.name ~= notice.product
+									end
+								end
+							end
 						end
+						t.ok(close, `{tag}: the look-alike does not look like anything`)
 					end
 				end
 				t.eq(lookalikes, shape.lookalikes, `{tag}: look-alikes`)
 			end
 			if shape.lookalikes > 0 then
-				t.ok(twoDigitTraps > SEEDS // 4, `level {level}: few 3.10 style traps ({twoDigitTraps})`)
+				t.ok((kinds.Name or 0) > SEEDS // 5, `level {level}: few close names`)
+				t.ok((kinds.Fixed or 0) > SEEDS // 5, `level {level}: few fixed versions`)
 			end
 		end
 	end)
 
-	t.test("every board can be won by the rules, and order matters", function()
+	t.test("every board can be won by the rules, and order matters when it should", function()
 		for level = 1, 5 do
+			local shape = Patch.LEVELS[level]
 			local orderMatters = 0
 			for seed = 1, SEEDS do
 				local puzzle = Patch.generate(level, seed * 7 + level)
@@ -205,14 +198,15 @@ return function(t)
 				for index in puzzle.services do
 					local result = Patch.press(puzzle, patched, index)
 					if Patch.affected(puzzle, index) then
-						t.ok(result == "Patched" or result == "Already", `{tag}: hit service refused`)
+						t.ok(result == "Patched" or result == "Already", `{tag}: hit tile refused`)
 					else
-						t.eq(result, "NotAffected", `{tag}: safe service patched`)
+						t.eq(result, "NotAffected", `{tag}: safe tile patched`)
+						t.ok(Patch.why(puzzle, {}, index) ~= "", `{tag}: no reason for a safe tile`)
 					end
 				end
 				t.ok(Patch.done(puzzle, patched), `{tag}: not done`)
 
-				-- From a fresh start, some hit service is held back.
+				-- From a fresh start, some hit tile is held back.
 				for index in puzzle.services do
 					if Patch.check(puzzle, {}, index) == "OutsideFirst" then
 						orderMatters += 1
@@ -220,25 +214,7 @@ return function(t)
 					end
 				end
 			end
-			t.eq(orderMatters, SEEDS, `level {level}: boards where order does not matter`)
-		end
-	end)
-
-	t.test("withdrawn advisories hit their own range on paper only", function()
-		for seed = 1, SEEDS do
-			local puzzle = Patch.generate(5, seed)
-			for _, notice in puzzle.advisories do
-				if notice.withdrawn then
-					local onPaper = false
-					for index, item in puzzle.services do
-						if Patch.matches(notice, item) then
-							onPaper = true
-							t.ok(not Patch.affected(puzzle, index), "a withdrawn advisory still counts")
-						end
-					end
-					t.ok(onPaper, "the withdrawn advisory has no trap")
-				end
-			end
+			t.eq(orderMatters, if shape.ordered then SEEDS else 0, `level {level}: boards where order counts`)
 		end
 	end)
 

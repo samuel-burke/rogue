@@ -1,7 +1,9 @@
 --!strict
--- STOLEN LOGIN. A day of sign-in logs, the way a security desk reads them.
--- Pick an account to light up its rows, find the one EON has taken, LOCK it.
--- Amber is a far place, red a failure, cyan the parts of a night takeover.
+-- STOLEN LOGIN. Each account's day is one row of icons on a shared clock: a
+-- green tick for a sign-in, a red X for a wrong password, an orange pin for a
+-- sign-in from far away, NEW for a device never used before, a crown for admin
+-- rights. Icons minutes apart sit together in one capsule. Find the account
+-- EON has taken, tap its row, then LOCK.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,44 +14,95 @@ local Types = require(script.Parent.Types)
 local Puzzle = require(ReplicatedStorage.Shared.Cyber.LogsPuzzle)
 
 local W, H = 520, 270
-local TABLE_W = 392
-local TOP = 26
-local HEAD_H = 18
-local ROW_H = 22
-local SIDE_X = 400
+local BAR_H = 22
+local AXIS_Y, AXIS_H = 25, 15
+local ROWS_Y = 42
+local ROWS_W = 432
+local NAME_W = 84
+local AXIS_X = 90
+local SLOT_W = 28
+local SIDE_X = 440
 local SIDE_W = W - SIDE_X
-local NAME_H, NAME_GAP = 24, 3
-local LOCK_H = 46
-local REVEAL_SECONDS = 0.035 -- between rows as the log streams in
-local NOTE_SECONDS = 1.6
+local ROW_GAP = 4
+local LABEL_H = 12
+local REVEAL_SECONDS = 0.9 -- the scan sweeps across the rows
+local NOTE_SECONDS = 2.2
 
--- Where each column starts, and how wide it is.
-local COLUMNS = {
-	time = { 4, 46 },
-	account = { 52, 66 },
-	place = { 120, 92 },
-	device = { 214, 50 },
-	new = { 264, 40 },
-	result = { 306, 70 },
-}
+local PIN = Color3.fromRGB(255, 140, 40)
+local GOLD = Color3.fromRGB(255, 214, 70)
+local NIGHT = Color3.fromRGB(26, 34, 84)
+local MOON = Color3.fromRGB(235, 232, 200)
+local PICKED_BACK = Color3.fromRGB(20, 62, 82)
+local WON_BACK = Color3.fromRGB(10, 52, 34)
 
-type Line = {
-	button: TextButton,
-	cells: { TextLabel },
-	account: string,
-	striped: boolean,
-}
-
-type Name = {
+type Row = {
 	button: TextButton,
 	stroke: UIStroke,
+	name: TextLabel,
+	veil: Frame,
+	veilText: TextLabel,
+	account: string,
 	cleared: boolean,
 }
+
+-- Something the scan reveals once it passes x.
+type Shown = { item: GuiObject, x: number }
 
 local function corner(parent: Instance, radius: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius)
 	c.Parent = parent
+end
+
+-- A circle centred on cx, cy.
+local function disc(parent: Instance, cx: number, cy: number, size: number, color: Color3): Frame
+	local f = Kit.frame(parent, cx - size / 2, cy - size / 2, size, size, color)
+	corner(f, size / 2)
+	return f
+end
+
+-- A rounded bar centred on cx, cy, turned by angle degrees.
+local function bar(parent: Instance, cx: number, cy: number, length: number, thick: number, angle: number, color: Color3): Frame
+	local f = Kit.frame(parent, cx - length / 2, cy - thick / 2, length, thick, color)
+	f.Rotation = angle
+	corner(f, thick / 2)
+	return f
+end
+
+-- One event as a picture, in a size by size box.
+local function icon(parent: Instance, x: number, y: number, size: number, event: Puzzle.Event): Frame
+	local box = Kit.frame(parent, x, y, size, size, Kit.BACK, 1)
+	box.ZIndex = 4
+	local s, c = size, size / 2
+	if event.kind == "Fail" then
+		disc(box, c, c, s, Kit.RED)
+		bar(box, c, c, s * 0.52, s * 0.14, 45, Kit.INK)
+		bar(box, c, c, s * 0.52, s * 0.14, -45, Kit.INK)
+	elseif event.kind == "Admin" then
+		-- A crown: three points over a band.
+		disc(box, c, c, s, GOLD)
+		Kit.frame(box, c - s * 0.26, s * 0.5, s * 0.52, s * 0.2, Kit.INK)
+		for _, offset in { -0.19, 0, 0.19 } do
+			local spike = Kit.frame(box, c + s * offset - s * 0.09, s * 0.36, s * 0.18, s * 0.18, Kit.INK)
+			spike.Rotation = 45
+		end
+	elseif event.far then
+		-- A map pin: a round head over a point.
+		local point = Kit.frame(box, c - s * 0.22, s * 0.42, s * 0.44, s * 0.44, PIN)
+		point.Rotation = 45
+		disc(box, c, s * 0.38, s * 0.66, PIN)
+		disc(box, c, s * 0.38, s * 0.26, Kit.INK)
+	elseif event.new then
+		disc(box, c, c, s, Kit.CYAN)
+		local text = Kit.centered(box, 0, 0, s, s, math.floor(s * 0.42), Kit.INK)
+		text.Text = "NEW"
+		Kit.fit(text)
+	else
+		disc(box, c, c, s, Kit.GREEN)
+		bar(box, s * 0.38, s * 0.57, s * 0.27, s * 0.13, 45, Kit.INK)
+		bar(box, s * 0.59, s * 0.49, s * 0.44, s * 0.13, -52, Kit.INK)
+	end
+	return box
 end
 
 local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
@@ -63,121 +116,157 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local puzzle = Puzzle.generate(seed, level)
 	local connections: { RBXScriptConnection } = {}
 	local stopped, won = false, false
+	local shown: { Shown } = {}
 
-	-- The three tells, in the colours the table uses for them.
-	local chips = {
-		{ text = "AMBER PLACES: 6 H AWAY", color = Kit.AMBER },
-		{ text = "4+ FAILS, THEN OK", color = Kit.RED },
-		{ text = "NEW + NIGHT + ADMIN", color = Kit.CYAN },
-	}
-	local chipW = (W - 2 * 6) / 3
-	for index, chip in chips do
-		local box = Kit.frame(root, (index - 1) * (chipW + 6), 0, chipW, 22, Kit.INK)
+	-- The hint at the gentle levels. Notes cover it for a moment.
+	local hint = puzzle.hint
+	if hint then
+		local box = Kit.frame(root, 0, 0, W, BAR_H, Kit.INK)
 		corner(box, 4)
-		Kit.stroke(box, chip.color, 0.4)
-		local text = Kit.centered(box, 4, 0, chipW - 8, 22, 13, chip.color)
-		text.Text = chip.text
+		Kit.stroke(box, Kit.CYAN, 0.5)
+		local text = Kit.centered(box, 6, 0, W - 12, BAR_H, 15, Kit.CYAN)
+		text.Text = hint
 		Kit.fit(text)
 	end
-
-	-- A note over the chips after each lock.
-	local note = Kit.frame(root, 0, 0, W, 22, Kit.INK)
-	note.ZIndex = 4
+	local note = Kit.frame(root, 0, 0, W, BAR_H, Kit.INK)
+	note.ZIndex = 8
 	note.Visible = false
 	corner(note, 4)
 	local noteStroke = Kit.stroke(note, Kit.AMBER, 0, 2)
-	local noteText = Kit.centered(note, 0, 0, W, 22, 15, Kit.AMBER)
-	noteText.ZIndex = 5
+	local noteText = Kit.centered(note, 6, 0, W - 12, BAR_H, 15, Kit.AMBER)
+	noteText.ZIndex = 9
+	Kit.fit(noteText)
 
-	local head = Kit.frame(root, 0, TOP, TABLE_W, HEAD_H, Kit.INK)
-	local function heading(column: { number }, text: string)
-		local l = Kit.text(head, column[1], 0, column[2] + 30, HEAD_H, 12, Kit.DIM)
-		l.Text = text
+	-- The shared clock over the rows.
+	local function axisLabel(slot: number, text: string)
+		local label = Kit.centered(root, AXIS_X + slot * SLOT_W - 24, AXIS_Y, 48, AXIS_H, 12, Kit.DIM)
+		label.Text = text
 	end
-	heading(COLUMNS.time, "TIME")
-	heading(COLUMNS.account, "ACCOUNT")
-	heading(COLUMNS.place, "PLACE")
-	heading(COLUMNS.device, "DEVICE")
-	heading(COLUMNS.result, "RESULT")
+	local head = Kit.text(root, 10, AXIS_Y, NAME_W - 10, AXIS_H, 12, Kit.DIM)
+	head.Text = "ACCOUNT"
+	axisLabel(0.7, "6 AM")
+	axisLabel(3, "NOON")
+	axisLabel(6, "6 PM")
+	local nightW = (Puzzle.SLOTS - Puzzle.NIGHT_SLOT) * SLOT_W
+	local nightTag = Kit.frame(root, AXIS_X + Puzzle.NIGHT_SLOT * SLOT_W, AXIS_Y, nightW, AXIS_H, NIGHT)
+	corner(nightTag, 4)
+	disc(nightTag, 14, AXIS_H / 2, 10, MOON)
+	disc(nightTag, 17, AXIS_H / 2 - 2, 9, NIGHT)
+	local nightText = Kit.text(nightTag, 24, 0, nightW - 26, AXIS_H, 12, MOON)
+	nightText.Text = "NIGHT"
 
-	local list = Instance.new("ScrollingFrame")
-	list.Position = UDim2.fromOffset(0, TOP + HEAD_H)
-	list.Size = UDim2.fromOffset(TABLE_W, H - TOP - HEAD_H)
-	list.BackgroundColor3 = Kit.BACK
-	list.BackgroundTransparency = 0.3
-	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 6
-	list.ScrollBarImageColor3 = Kit.CYAN
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.CanvasSize = UDim2.fromOffset(0, #puzzle.rows * ROW_H)
-	list.Selectable = false
-	list.Parent = root
-	local listStroke = Kit.stroke(list, Kit.CYAN, 0.7)
+	-- The rows.
+	local count = #puzzle.accounts
+	local rowH = math.min(72, math.floor((H - ROWS_Y + ROW_GAP) / count) - ROW_GAP)
+	local size = math.min(26, rowH - LABEL_H - 6)
+	local cy = math.floor((rowH - LABEL_H) / 2)
+	local rows: { Row } = {}
+	local selected: number? = nil
 
-	local selected: string? = nil
-	local scrollTo: number? = nil
-
-	local function cell(parent: Instance, column: { number }, text: string, color: Color3, size: number?): TextLabel
-		local l = Kit.text(parent, column[1], 0, column[2], ROW_H, size or 14, color)
-		l.TextWrapped = false
-		l.Text = text
-		return l
-	end
-
-	local lines: { Line } = {}
-	for index, each in puzzle.rows do
-		local button = Instance.new("TextButton")
-		button.Position = UDim2.fromOffset(0, (index - 1) * ROW_H)
-		button.Size = UDim2.fromOffset(TABLE_W - 8, ROW_H)
-		button.BackgroundColor3 = Kit.ROW
-		button.BackgroundTransparency = if index % 2 == 0 then 0.55 else 0.85
-		button.BorderSizePixel = 0
-		button.AutoButtonColor = false
-		button.Selectable = false
-		button.Text = ""
-		button.Visible = false
-		button.Parent = list
-
-		local result = each.result
-		local cells = {
-			cell(button, COLUMNS.time, Puzzle.clock(each.time), if Puzzle.isNight(each.time) then Kit.CYAN else Kit.WHITE),
-			cell(button, COLUMNS.account, each.account, Kit.WHITE),
-			cell(button, COLUMNS.place, each.place, if Puzzle.isFar(each.place) then Kit.AMBER else Kit.WHITE),
-			cell(button, COLUMNS.device, each.device, Kit.WHITE),
-			cell(button, COLUMNS.new, if each.new then "NEW" else "", Kit.CYAN, 12),
-			cell(
-				button,
-				COLUMNS.result,
-				result,
-				if result == "FAIL" then Kit.RED elseif result == "ADMIN+" then Kit.CYAN else Kit.GREEN
-			),
-		}
-		table.insert(lines, { button = button, cells = cells, account = each.account, striped = index % 2 == 0 })
-	end
-
-	local names: { [string]: Name } = {}
-	local order: { TextButton } = {}
 	for index, account in puzzle.accounts do
-		local button, stroke = Kit.button(root, SIDE_X, TOP + (index - 1) * (NAME_H + NAME_GAP), SIDE_W, NAME_H, 15, function() end)
-		button.Text = account
+		local y = ROWS_Y + (index - 1) * (rowH + ROW_GAP)
+		local button, stroke = Kit.button(root, 0, y, ROWS_W, rowH, 16, function() end)
+		button.Name = account.name
 		button.AutoButtonColor = false
-		corner(button, 4)
-		names[account] = { button = button, stroke = stroke, cleared = false }
-		table.insert(order, button)
+		corner(button, 5)
+
+		local name = Kit.text(button, 10, 0, NAME_W - 14, rowH, 16, Kit.WHITE)
+		name.Text = account.name
+		name.ZIndex = 2
+		Kit.fit(name)
+
+		local band = Kit.frame(button, AXIS_X + Puzzle.NIGHT_SLOT * SLOT_W, 3, nightW, rowH - 6, NIGHT, 0.15)
+		corner(band, 4)
+		for _, slot in { 3, 6 } do
+			local line = Kit.frame(button, AXIS_X + slot * SLOT_W, 4, 1, rowH - 8, Kit.DIM, 0.8)
+			line.ZIndex = 2
+		end
+		local axis = Kit.frame(button, AXIS_X + 4, cy, Puzzle.SLOTS * SLOT_W - 8, 1, Kit.DIM, 0.65)
+		axis.ZIndex = 2
+
+		local events = account.events
+		for _, group in Puzzle.groups(account) do
+			local first, last = events[group.first], events[group.last]
+			local left = AXIS_X + first.slot * SLOT_W + (SLOT_W - size) / 2
+			if group.last > group.first then
+				-- Minutes apart: one capsule, with how long it took under it.
+				local width = (last.slot - first.slot) * SLOT_W + size + 6
+				local capsule = Kit.frame(button, left - 3, cy - size / 2 - 3, width, size + 6, Kit.INK)
+				capsule.ZIndex = 3
+				corner(capsule, (size + 6) / 2)
+				Kit.stroke(capsule, Kit.WHITE, 0.55)
+				local labelY = cy + size / 2 + 3
+				local label = Kit.centered(button, left - 3, labelY, width, rowH - labelY, 12, Kit.WHITE)
+				label.Text = `{math.max(1, group.minutes)} MIN`
+				label.ZIndex = 3
+				Kit.fit(label)
+				table.insert(shown, { item = capsule, x = left })
+				table.insert(shown, { item = label, x = left })
+			end
+			for at = group.first, group.last do
+				local event = events[at]
+				local x = AXIS_X + event.slot * SLOT_W + (SLOT_W - size) / 2
+				table.insert(shown, { item = icon(button, x, cy - size / 2, size, event), x = x })
+			end
+		end
+
+		-- Covers a row found safe, and says why it was.
+		local veil = Kit.frame(button, NAME_W, 0, ROWS_W - NAME_W, rowH, Kit.BACK, 0.2)
+		veil.ZIndex = 6
+		veil.Visible = false
+		corner(veil, 5)
+		local veilText = Kit.centered(veil, 8, 0, ROWS_W - NAME_W - 16, rowH, 16, Kit.GREEN)
+		veilText.ZIndex = 7
+		Kit.fit(veilText)
+
+		rows[index] = {
+			button = button,
+			stroke = stroke,
+			name = name,
+			veil = veil,
+			veilText = veilText,
+			account = account.name,
+			cleared = false,
+		}
 	end
-	local lockY = H - LOCK_H
-	local lock, lockStroke = Kit.button(root, SIDE_X, lockY, SIDE_W, LOCK_H, 22, function() end)
-	lock.Text = "LOCK"
+	for _, each in shown do
+		each.item.Visible = false
+	end
+
+	-- The picked account and the LOCK button.
+	local pickedHead = Kit.centered(root, SIDE_X, ROWS_Y, SIDE_W, 14, 12, Kit.DIM)
+	pickedHead.Text = "PICKED"
+	local pickedName = Kit.centered(root, SIDE_X, ROWS_Y + 14, SIDE_W, 22, 17, Kit.WHITE)
+	Kit.fit(pickedName)
+	local lockY = ROWS_Y + 42
+	local lockH = H - lockY
+	local lock, lockStroke = Kit.button(root, SIDE_X, lockY, SIDE_W, lockH, 22, function() end)
+	lock.Name = "Lock"
+	lock.Text = ""
 	lock.AutoButtonColor = false
 	lockStroke.Color = Kit.RED
-	corner(lock, 5)
-	for index, button in order do
+	corner(lock, 6)
+	-- A padlock over the word.
+	local shackle = Kit.frame(lock, SIDE_W / 2 - 10, lockH / 2 - 44, 20, 26, Kit.BACK, 1)
+	corner(shackle, 10)
+	local shackleStroke = Kit.stroke(shackle, Kit.WHITE, 0, 4)
+	local body = Kit.frame(lock, SIDE_W / 2 - 17, lockH / 2 - 26, 34, 26, Kit.WHITE)
+	corner(body, 4)
+	local keyhole = Kit.frame(body, 15, 8, 4, 10, Kit.INK)
+	corner(keyhole, 2)
+	local lockText = Kit.centered(lock, 0, lockH / 2 + 8, SIDE_W, 30, 24, Kit.WHITE)
+	lockText.Text = "LOCK"
+
+	for index, row in rows do
+		row.button.NextSelectionRight = lock
 		if index > 1 then
-			button.NextSelectionUp = order[index - 1]
+			row.button.NextSelectionUp = rows[index - 1].button
 		end
-		button.NextSelectionDown = if index < #order then order[index + 1] else lock
+		if index < #rows then
+			row.button.NextSelectionDown = rows[index + 1].button
+		end
 	end
-	lock.NextSelectionUp = order[#order]
+	lock.NextSelectionLeft = rows[1].button
 
 	local function sound(name: string)
 		if not stopped then
@@ -186,62 +275,53 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	end
 
 	local function paint()
-		for _, line in lines do
-			local mine = selected == nil or line.account == selected
-			local fade = if mine then 0 else 0.6
-			if won and line.account == puzzle.stolen then
-				line.button.BackgroundColor3 = Kit.GREEN
-				line.button.BackgroundTransparency = 0.7
-			elseif selected ~= nil and line.account == selected then
-				line.button.BackgroundColor3 = Kit.CYAN
-				line.button.BackgroundTransparency = 0.78
+		for index, row in rows do
+			local picked = index == selected
+			if won and row.account == puzzle.stolen then
+				row.button.BackgroundColor3 = WON_BACK
+				row.stroke.Color = Kit.GREEN
+				row.stroke.Transparency = 0
+				row.stroke.Thickness = 2
+			elseif row.cleared then
+				row.button.BackgroundColor3 = Kit.ROW
+				row.name.TextColor3 = Kit.DIM
+				row.stroke.Color = Kit.DIM
+				row.stroke.Transparency = 0.7
+				row.stroke.Thickness = 1
 			else
-				line.button.BackgroundColor3 = Kit.ROW
-				line.button.BackgroundTransparency = if line.striped then 0.55 else 0.85
-			end
-			for _, label in line.cells do
-				label.TextTransparency = fade
+				row.button.BackgroundColor3 = if picked then PICKED_BACK else Kit.ROW
+				row.stroke.Color = Kit.CYAN
+				row.stroke.Transparency = if picked then 0 else 0.6
+				row.stroke.Thickness = if picked then 2 else 1
 			end
 		end
-		for account, name in names do
-			local picked = account == selected
-			if won and account == puzzle.stolen then
-				name.button.BackgroundColor3 = Kit.GREEN
-				name.button.TextColor3 = Kit.INK
-				name.stroke.Color = Kit.GREEN
-			elseif name.cleared then
-				name.button.BackgroundColor3 = Kit.ROW
-				name.button.TextColor3 = Kit.DIM
-				name.stroke.Color = Kit.DIM
-				name.stroke.Transparency = 0.7
-			else
-				name.button.BackgroundColor3 = if picked then Kit.CYAN else Kit.ROW
-				name.button.TextColor3 = if picked then Kit.INK else Kit.WHITE
-				name.stroke.Color = Kit.CYAN
-				name.stroke.Transparency = if picked then 0 else 0.45
-			end
+		local current = if selected then rows[selected].account else nil
+		if won then
+			pickedHead.Text = "LOCKED"
+			pickedName.Text = puzzle.stolen
+			pickedName.TextColor3 = Kit.GREEN
+		else
+			pickedName.Text = current or "TAP A ROW"
+			pickedName.TextColor3 = if current then Kit.CYAN else Kit.DIM
 		end
-		lock.TextTransparency = if selected and not won then 0 else 0.5
+		local tint = if won then Kit.GREEN elseif current then Kit.WHITE else Kit.DIM
+		lockText.Text = if won then "DONE" else "LOCK"
+		lockText.TextColor3 = tint
+		shackleStroke.Color = tint
+		body.BackgroundColor3 = tint
 	end
 
-	local function pick(account: string)
+	local function pick(index: number)
 		if stopped or won then
 			return
 		end
-		local name = names[account]
-		if not name or name.cleared then
+		local row = rows[index]
+		if row.cleared then
+			sound("Tap")
 			return
 		end
-		selected = if selected == account then nil else account
-		if selected then
-			-- Bring the account's first row into view.
-			for index, line in lines do
-				if line.account == selected then
-					scrollTo = math.max(0, (index - 2) * ROW_H)
-					break
-				end
-			end
-		end
+		selected = if selected == index then nil else index
+		lock.NextSelectionLeft = row.button
 		paint()
 		sound("Tap")
 	end
@@ -262,16 +342,18 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		if stopped or won then
 			return
 		end
-		local account = selected
-		if not account then
+		local index = selected
+		if not index then
+			say("TAP AN ACCOUNT'S ROW FIRST", Kit.CYAN)
 			sound("Tap")
 			return
 		end
+		local row = rows[index]
 		flash = 1
-		if Puzzle.judge(puzzle, account) then
+		if Puzzle.judge(puzzle, row.account) then
 			won = true
 			flashColor = Kit.GREEN
-			say(`{account} LOCKED. EON IS OUT`, Kit.GREEN)
+			say(`{row.account} LOCKED. EON IS OUT`, Kit.GREEN)
 			noteLeft = math.huge
 			paint()
 			sound("Good")
@@ -279,11 +361,14 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				api.win()
 			end
 		else
-			-- A wrong lock clears that account and costs time.
+			-- A wrong lock marks that account safe, says why, and costs time.
 			flashColor = Kit.RED
-			names[account].cleared = true
+			row.cleared = true
+			row.veil.Visible = true
 			selected = nil
-			say(`{account} WAS CLEAN. KEEP LOOKING`, Kit.AMBER)
+			local account = Puzzle.find(puzzle, row.account)
+			row.veilText.Text = if account then `SAFE: {Puzzle.reason(account)}` else "SAFE"
+			say(`{row.account} WAS SAFE. KEEP LOOKING`, Kit.AMBER)
 			paint()
 			sound("Bad")
 			if not stopped then
@@ -292,43 +377,32 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 	end
 
-	for _, line in lines do
-		local account = line.account
-		table.insert(connections, line.button.Activated:Connect(function()
-			pick(account)
-		end))
-	end
-	for account, name in names do
-		table.insert(connections, name.button.Activated:Connect(function()
-			pick(account)
+	for index, row in rows do
+		table.insert(connections, row.button.Activated:Connect(function()
+			pick(index)
 		end))
 	end
 	table.insert(connections, lock.Activated:Connect(lockIt))
 
-	local revealed = 0
-	local revealIn = 0.15
+	-- A scan line sweeps the day in, left to right.
+	local rowsH = count * (rowH + ROW_GAP) - ROW_GAP
+	local scan = Kit.frame(root, AXIS_X, ROWS_Y, 2, rowsH, Kit.CYAN, 0.2)
+	scan.ZIndex = 8
+	local sweep = 0
+	local axisEnd = AXIS_X + Puzzle.SLOTS * SLOT_W
 	table.insert(connections, RunService.RenderStepped:Connect(function(delta: number)
 		local dt = math.min(delta, 0.1)
-		-- The log streams in from the top.
-		if revealed < #lines then
-			revealIn -= dt
-			while revealIn <= 0 and revealed < #lines do
-				revealed += 1
-				lines[revealed].button.Visible = true
-				revealIn += REVEAL_SECONDS
+		if scan.Visible then
+			sweep += dt
+			local x = AXIS_X + (axisEnd - AXIS_X) * math.min(1, sweep / REVEAL_SECONDS)
+			scan.Position = UDim2.fromOffset(x, ROWS_Y)
+			for _, each in shown do
+				if not each.item.Visible and each.x <= x then
+					each.item.Visible = true
+				end
 			end
-		end
-		local target = scrollTo
-		if target then
-			local most = math.max(0, #lines * ROW_H - list.AbsoluteWindowSize.Y)
-			local goal = math.min(target, most)
-			local now = list.CanvasPosition.Y
-			local step = (goal - now) * (1 - math.exp(-14 * dt))
-			if math.abs(goal - now) < 1 then
-				list.CanvasPosition = Vector2.new(0, goal)
-				scrollTo = nil
-			else
-				list.CanvasPosition = Vector2.new(0, now + step)
+			if sweep >= REVEAL_SECONDS then
+				scan.Visible = false
 			end
 		end
 		if noteLeft > 0 then
@@ -338,16 +412,13 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			end
 		end
 		flash = math.max(0, flash - dt * 2.5)
-		local rest = if won then Kit.GREEN else Kit.CYAN
-		listStroke.Color = rest:Lerp(flashColor, flash)
-		listStroke.Transparency = 0.7 * (1 - flash)
-		listStroke.Thickness = 1 + 2 * flash
 		lockStroke.Color = (if won then Kit.GREEN else Kit.RED):Lerp(flashColor, flash)
+		lockStroke.Thickness = 1 + 2 * flash
 	end))
 
 	paint()
 	if api.isGamepad then
-		GuiService.SelectedObject = order[1]
+		GuiService.SelectedObject = rows[1].button
 	end
 
 	-- The last picture stays up; whoever owns the area clears it.
@@ -360,9 +431,10 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			connection:Disconnect()
 		end
 		table.clear(connections)
-		for _, line in lines do
-			line.button.Visible = true
+		for _, each in shown do
+			each.item.Visible = true
 		end
+		scan.Visible = false
 		local current = GuiService.SelectedObject
 		if current and current:IsDescendantOf(root) then
 			GuiService.SelectedObject = nil
