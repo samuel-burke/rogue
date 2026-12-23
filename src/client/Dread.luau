@@ -13,6 +13,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Mood = require(ReplicatedStorage.Shared.Mood)
+local Mix = require(script.Parent.Mix)
 local SoundSwap = require(script.Parent.SoundSwap)
 
 local Dread = {}
@@ -27,11 +28,15 @@ local BED = 9118069484
 local GROANS = 9116553418
 local GROAN_STARTS = { 0, 8, 16, 24, 32 }
 local GROAN_SECONDS = 6
-local GROAN_VOLUME = 0.35 -- at its loudest. Tune by ear
+local GROAN_VOLUME = 0.3 -- at its loudest. Tune by ear
+local GROAN_CUT = 0.35 -- seconds to get out of the way of EON or an alarm
+-- The building only speaks when little else does.
+local CALM: { [string]: boolean } = { Quiet = true, Order = true }
+local FIGHT_SHARE = 0.5 -- how much of the drone is left under an assault's music
 local BED_GAIN = 1 -- times the volume from Mood.bed. Tune by ear
 local RISE_SECONDS, FALL_SECONDS = 6, 10 -- it comes up faster than it goes
 local LOAD_AFTER = 22 -- after the sounds that are needed first
-local TICK = 0.5
+local TICK = 0.2
 
 local started = false
 
@@ -44,8 +49,7 @@ function Dread.start(round: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "RogueDread"
 	folder.Parent = SoundService
-	local output = Instance.new("AudioDeviceOutput")
-	output.Parent = folder
+	local output = Mix.bus("Room")
 	local function player(name: string, id: number, looping: boolean, after: number): AudioPlayer
 		local p = Instance.new("AudioPlayer")
 		p.Name = name
@@ -104,6 +108,17 @@ function Dread.start(round: Instance)
 		end)
 	end
 
+	local function hushGroan()
+		groanTurn = groanTurn % #GROAN_STARTS + 1
+		local mine = groanTurn
+		TweenService:Create(groan, TweenInfo.new(GROAN_CUT), { Volume = 0 }):Play()
+		task.delay(GROAN_CUT, function()
+			if groanTurn == mine then
+				groan:Stop()
+			end
+		end)
+	end
+
 	local tickAt = 0
 	RunService.Heartbeat:Connect(function()
 		local clock = os.clock()
@@ -117,7 +132,8 @@ function Dread.start(round: Instance)
 			return
 		end
 		local mood = moodNow()
-		local volume = Mood.bed(mood) * BED_GAIN
+		local state = round:GetAttribute("State") :: string
+		local volume = Mood.bed(mood) * BED_GAIN * (if CALM[state] or state == "Result" then 1 else FIGHT_SHARE)
 		if bed.IsReady and volume > 0 and not bed.IsPlaying then
 			bed:Play()
 		end
@@ -125,7 +141,10 @@ function Dread.start(round: Instance)
 			set(volume, if volume > goal then RISE_SECONDS else FALL_SECONDS)
 		end
 		local every = Mood.groanEvery(mood)
-		if every and clock >= groanAt and groan.IsReady then
+		local canGroan = CALM[state] and not Mix.isBusy()
+		if groan.IsPlaying and not canGroan then
+			hushGroan()
+		elseif every and canGroan and clock >= groanAt and groan.IsReady and Mix.allow("Groan", "Room", GROAN_SECONDS) then
 			groanAt = clock + every * (0.7 + 0.6 * math.random())
 			speak(GROAN_VOLUME * (0.4 + 0.6 * mood))
 		end

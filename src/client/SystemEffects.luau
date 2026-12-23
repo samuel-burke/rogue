@@ -8,7 +8,7 @@
 --   Grounded   AVIATION given up: nobody is told where EON goes next
 --   Owned      FOOD held: each lost strike hurts the base more.
 --              AVIATION held: drones come again and again.
---   Scarred    won back but weak: strikes there have less time
+--   Scarred    won back but weak until a new game: strikes there have less time
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -93,21 +93,15 @@ function SystemEffects.start(round: Instance)
 		return if owned.AVIATION then "EON HOLDS AVIATION: MORE DRONES" else nil
 	end)
 
-	note(Kit.AMBER, function(time)
+	note(Kit.AMBER, function()
 		if round:GetAttribute("State") ~= "Assault" then
 			return nil
 		end
 		local ok, scars = pcall(function()
 			return HttpService:JSONDecode((round:GetAttribute("Scarred") or "[]") :: string)
 		end)
-		local weak: { string } = {}
-		for name, untilTime in if ok and type(scars) == "table" then scars else {} do
-			if type(name) == "string" and type(untilTime) == "number" and untilTime > time then
-				table.insert(weak, name)
-			end
-		end
-		table.sort(weak)
-		return if #weak > 0 then `STILL WEAK, LESS TIME THERE: {table.concat(weak, ", ")}` else nil
+		local isAny = ok and type(scars) == "table" and #scars > 0
+		return if isAny then `WEAKENED, LESS TIME THERE: {table.concat(scars, ", ")}` else nil
 	end)
 
 	local owned: { [string]: boolean } = {}

@@ -23,7 +23,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Mood = require(ReplicatedStorage.Shared.Mood)
-local Soundtrack = require(script.Parent.Soundtrack)
+local Mix = require(script.Parent.Mix)
 
 local EonVoice = {}
 -- Set to false for no voice at all: EON's lines stay on the screens only.
@@ -55,7 +55,7 @@ local ROOM_DECAY = 2.6
 local ROOM_HIGH_CUT = 6000
 local DRIFT_SECONDS = 4 -- how slowly the voice moves closer
 
-local GROUP = "Rogue" -- the listener's group (Sounds.luau)
+local GROUP = "RogueVoice" -- the listener for the voice bus (Mix.luau)
 local MAX_LETTERS = 300 -- Roblox's limit for one request
 local STALE = 3 -- seconds a line may wait for another to finish
 local LOAD_GAP = 1.1 -- Roblox makes about one spoken line a second
@@ -195,6 +195,7 @@ function EonVoice.stop(key: string)
 			tts:Pause()
 		end)
 		speaking = nil
+		Mix.hold("Voice", 0)
 	end
 end
 
@@ -297,8 +298,8 @@ local function speakNext(clock: number)
 				local guess = #line.text * 0.07 / (voice.speed + SPEED_BY_EAR) + 0.6
 				local length = math.max(tts.TimeLength, guess)
 				speaking = { key = line.key, tts = tts, began = clock, ends = clock + length + 1 }
-				-- The gentlest of the music's dips, for as long as the line.
-				Soundtrack.dip(length + 0.4)
+				-- Everything else makes room, for as long as the line (Mix.luau).
+				Mix.hold("Voice", length + 0.2)
 			end
 			return
 		else
@@ -321,8 +322,6 @@ function EonVoice.start(room: Instance, round: Instance)
 	made.Name = "RogueEonVoice"
 	made.Parent = SoundService
 	folder = made
-	local output = Instance.new("AudioDeviceOutput")
-	output.Parent = made
 
 	-- Every line goes in here, and a deep copy of it joins on the way.
 	local bus = Instance.new("AudioFader")
@@ -364,7 +363,7 @@ function EonVoice.start(room: Instance, round: Instance)
 	reverb.Parent = made
 	wire(chorus, reverb)
 
-	-- The ceiling speaker, heard by the listener on the camera (Sounds.luau).
+	-- The ceiling speaker, heard by the listener on the camera (Mix.luau).
 	local spot = room:FindFirstChild("Speaker")
 	if spot then
 		local speaker = Instance.new("AudioEmitter")
@@ -380,7 +379,7 @@ function EonVoice.start(room: Instance, round: Instance)
 	radio.Volume = if spot then voice.radio else 1
 	radio.Parent = made
 	wire(reverb, radio)
-	wire(radio, output)
+	wire(radio, Mix.bus("Voice"))
 
 	-- Closer, rougher and lower as the takeover grows.
 	local function follow()

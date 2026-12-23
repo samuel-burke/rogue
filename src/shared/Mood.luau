@@ -52,9 +52,10 @@ function Mood.bed(mood: number): number
 	return if mood <= 0 then 0 else mix(0.06, 0.3, mood)
 end
 
--- Seconds between the groans of the building, or nil for none yet.
+-- Seconds between the groans of the building, or nil for none yet. Rare on
+-- purpose: heard often, they are noise.
 function Mood.groanEvery(mood: number): number?
-	return if mood < Mood.TIER_AT[2] then nil else mix(60, 20, mood)
+	return if mood < Mood.TIER_AT[2] then nil else mix(130, 70, mood)
 end
 
 -- During an assault: when the music says EON is winning, and how long a system

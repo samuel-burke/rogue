@@ -176,7 +176,7 @@ return function(t)
 		s.run(3)
 		s.ask(s.crew[1], "Win", back.id)
 		t.eq(s.round:GetAttribute("Owned"), "[]")
-		t.ok(s.read("Scarred").AVIATION > s.world.clock + 100, "scarred")
+		t.eq(s.read("Scarred")[1], "AVIATION", "scarred")
 		t.ok(item.id ~= back.id)
 	end)
 
@@ -273,16 +273,16 @@ return function(t)
 		local held = s.read("Owned")[1]
 		s.Crisis.stop()
 		t.eq(s.round:GetAttribute("Owned"), "[]")
-		local untilTime = s.read("Scarred")[held]
-		t.ok(math.abs(untilTime - s.world.clock - 225) < 1, `for {untilTime - s.world.clock} s at half way`)
-		-- The next round of the same game keeps it.
+		t.eq(s.read("Scarred")[1], held)
+		-- The next round of the same game keeps it, however long that takes.
 		s.start()
-		t.ok(s.read("Scarred")[held], "forgotten")
+		s.run(300)
+		t.eq(s.read("Scarred")[1], held, "forgotten")
+		s.Crisis.stop()
+		s.start()
 		if held == "POWER" then
 			t.ok(math.abs(s.Crisis.force("Breakers", 3).seconds - plain * 0.85) < 0.01, "same time")
 		end
-		s.run(230)
-		t.eq(next(s.read("Scarred")), nil, "never heals")
 	end)
 
 	t.test("a new game starts whole", function()

@@ -1,6 +1,6 @@
 --!nocheck
 -- Scars, on the real strike server in a pretend Roblox (support/roblox.luau): a
--- system won back is weak, a round that ends does not wipe it, a new game does.
+-- system won back stays weak for the rest of the game, and only a new one resets it.
 
 local serde = require("@lune/serde")
 local roblox = require("@lune/roblox")
@@ -36,7 +36,7 @@ local function setup()
 		end
 	end
 	function s.scars()
-		return serde.decode("json", round:GetAttribute("Scarred"))
+		return round:GetAttribute("Scarred")
 	end
 	-- The first player walks up and beats it.
 	function s.win(item)
@@ -50,23 +50,33 @@ local function setup()
 end
 
 return function(t)
-	t.test("a system won back is weak: less time, and it heals", function()
+	t.test("a system won back is weak, and does not heal", function()
 		local s = setup()
 		local plain = s.Crisis.force("Breakers", 3)
 		local whole = plain.seconds
 		s.run(plain.seconds + 1)
 		t.eq(s.round:GetAttribute("Owned"), '["POWER"]')
-		t.eq(next(s.scars()), nil, "not while EON has it")
+		t.eq(s.scars(), "[]", "not while EON has it")
 		s.win(s.Crisis.peek()[1])
 		t.eq(s.round:GetAttribute("Owned"), "[]")
-		t.ok(math.abs(s.scars().POWER - s.world.clock - 150) < 1, "how long")
+		t.eq(s.scars(), '["POWER"]')
 		local weak = s.Crisis.force("Breakers", 3)
 		t.ok(math.abs(weak.seconds - whole * 0.85) < 0.01, `{weak.seconds} of {whole}`)
 		s.win(weak)
-		t.ok(s.scars().POWER ~= nil, "beating a strike does not heal it")
-		s.run(150)
-		t.eq(next(s.scars()), nil, "healed")
-		t.ok(math.abs(s.Crisis.force("Breakers", 3).seconds - whole) < 0.01, "whole again")
+		s.run(900)
+		t.eq(s.scars(), '["POWER"]', "a quarter of an hour later")
+		t.ok(math.abs(s.Crisis.force("Breakers", 3).seconds - whole * 0.85) < 0.01, "still weak")
+	end)
+
+	t.test("losing it twice does not make it weaker still", function()
+		local s = setup()
+		local whole = s.Crisis.force("Breakers", 3).seconds
+		for _ = 1, 2 do
+			s.run(whole + 1)
+			s.win(s.Crisis.peek()[1])
+			local item = s.Crisis.force("Breakers", 3)
+			t.ok(math.abs(item.seconds - whole * 0.85) < 0.01, `{item.seconds} of {whole}`)
+		end
 	end)
 
 	t.test("other consoles keep their usual time", function()
@@ -80,32 +90,30 @@ return function(t)
 		t.eq(s.Crisis.force("Valves", 3).seconds, whole)
 	end)
 
-	t.test("what EON holds when a round ends is given back scarred, longer late on", function()
+	t.test("what EON holds when a round ends stays weak through the next rounds", function()
 		local s = setup()
-		s.round:SetAttribute("TakeoverStage", 3)
 		s.Crisis.seize()
 		local held = serde.decode("json", s.round:GetAttribute("Owned"))[1]
 		s.Crisis.stop()
 		t.eq(s.round:GetAttribute("Owned"), "[]")
-		t.ok(math.abs(s.scars()[held] - s.world.clock - 225) < 1, "half way through the takeover")
-		s.start()
-		t.ok(s.scars()[held] ~= nil, "forgotten by the next round")
-		s.round:SetAttribute("Mood", 1)
-		s.Crisis.stop()
-		s.start()
-		s.Crisis.seize()
-		held = serde.decode("json", s.round:GetAttribute("Owned"))[1]
-		s.Crisis.stop()
-		t.ok(math.abs(s.scars()[held] - s.world.clock - 300) < 1, "Mood is used when it is set")
+		for wins = 2, 4 do
+			t.eq(s.scars(), `["{held}"]`)
+			s.round:SetAttribute("Wins", wins)
+			s.start()
+			s.run(150)
+			s.Crisis.stop()
+		end
+		t.eq(s.scars(), `["{held}"]`)
 	end)
 
 	t.test("a new game starts whole", function()
 		local s = setup()
 		s.Crisis.seize()
 		s.Crisis.stop()
-		t.ok(next(s.scars()) ~= nil)
+		t.ok(s.scars() ~= "[]")
 		s.round:SetAttribute("Wins", 0)
+		t.eq(s.scars(), "[]", "at once, not at the first assault")
 		s.start()
-		t.eq(next(s.scars()), nil)
+		t.eq(s.scars(), "[]")
 	end)
 end

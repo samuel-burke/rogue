@@ -17,7 +17,7 @@ for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
 	"Triggered", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
-	"Destroying", "Completed",
+	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded",
 } do
 	EVENTS[name] = true
 end
@@ -206,6 +206,7 @@ local function newWorld(root: string)
 	function METHODS:IsA(class)
 		local own = raw(self).props.ClassName
 		return own == class
+			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "Model")
 			or (class == "BasePart" and (own == "Part" or own == "MeshPart"))
 			or (class == "GuiObject" and (own == "Frame" or own == "TextLabel" or own == "TextButton"))
 	end
@@ -282,6 +283,18 @@ local function newWorld(root: string)
 	function METHODS:AddTag(tag)
 		raw(self).tags[tag] = true
 	end
+	-- A part's place. A model's is its first part's.
+	function METHODS:GetPivot()
+		if self.CFrame then
+			return self.CFrame
+		end
+		for _, child in self:GetDescendants() do
+			if child.CFrame then
+				return child.CFrame
+			end
+		end
+		return roblox.CFrame.new(0, 0, 0)
+	end
 	function METHODS:FireServer(...)
 		self.OnServerEvent:Fire(world.localPlayer, ...)
 	end
@@ -324,6 +337,21 @@ local function newWorld(root: string)
 	method(services.UserInputService, "IsGamepadButtonDown", function()
 		return false
 	end)
+	-- Things with a tag, and a signal for new ones (world.tag).
+	local tagSignals = {}
+	method(services.CollectionService, "GetInstanceAddedSignal", function(_, tag)
+		tagSignals[tag] = tagSignals[tag] or newSignal(world)
+		return tagSignals[tag]
+	end)
+	method(services.CollectionService, "GetTagged", function()
+		return {}
+	end)
+	function world.tag(inst, tag)
+		inst:AddTag(tag)
+		if tagSignals[tag] then
+			tagSignals[tag]:Fire(inst)
+		end
+	end
 	services.GuiService.ReducedMotionEnabled = false
 	world.players = {}
 	method(services.Players, "GetPlayers", function()

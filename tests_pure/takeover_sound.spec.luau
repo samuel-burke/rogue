@@ -9,7 +9,7 @@ local QUIET = {
 	Calm = { 1838759899, 1843866957, 1843867314, 1843821319, 1846325632 },
 	Uneasy = { 9043585893, 9043586295 },
 	Dread = { 9043585865, 9043585698 },
-	Hero = { 1837823897, 9044581775, 9042040174, 1839459610 },
+	Hero = { 1837823897, 9044581775, 9042040174, 9044582534 },
 	Doom = { 9044584201, 9044714920, 1841554557, 9042040296 },
 }
 
@@ -81,7 +81,9 @@ local function setup()
 		s.winBed = s.bed()
 		s.set({ Outcome = "" })
 		round:SetAttribute("State", "Quiet")
-		s.run(12)
+		s.run(2)
+		s.breath = s.list()
+		s.run(18)
 	end
 	s.run(40)
 	return s
@@ -99,6 +101,7 @@ return function(t)
 			table.insert(lists, s.list())
 			t.eq(s.win, "Hero", `a win at stage {stage} still lifts`)
 			t.ok(s.winBed > 0, "the drone stays under a win")
+			t.eq(s.breath, "", "a breath with no music after the round")
 			t.ok(s.bed() > bed, `drone at stage {stage}: {s.bed()}`)
 			t.ok(s.radio.Volume > radio, "EON comes closer")
 			bed, radio = s.bed(), s.radio.Volume
@@ -163,7 +166,7 @@ return function(t)
 		t.eq(s.list(), "Doom", "one system late on")
 	end)
 
-	t.test("a scarred console keeps crackling, then stops", function()
+	t.test("a weak console keeps crackling until a new game", function()
 		local s = setup()
 		-- The crackle is the second player at each console.
 		local function crackle(): number
@@ -181,14 +184,15 @@ return function(t)
 		s.round:SetAttribute("Owned", '["WATER"]')
 		s.run(5)
 		local held = crackle()
-		s.round:SetAttribute("Scarred", `\{"WATER":{s.world.clock + 60}}`)
+		s.round:SetAttribute("Scarred", '["WATER"]')
 		s.round:SetAttribute("Owned", "[]")
 		s.run(5)
 		t.ok(crackle() > 0 and crackle() < held, `weak: {crackle()} of {held}`)
-		s.run(60)
+		s.run(400)
+		t.ok(crackle() > 0, "it does not heal")
 		s.round:SetAttribute("Scarred", "[]")
 		s.run(1)
-		t.eq(crackle(), 0, "healed")
+		t.eq(crackle(), 0, "a new game")
 	end)
 
 	t.test("a loss still cuts to silence", function()
@@ -203,5 +207,70 @@ return function(t)
 		s.round:SetAttribute("State", "Quiet")
 		s.run(5)
 		t.ok(s.bed() > 0, "and it is back after")
+	end)
+
+	t.test("the building only groans when it is calm, and never over EON", function()
+		local s = setup()
+		local groan = s.world.services.SoundService.RogueDread.Groan
+		local Mix = s.world.load("src/client/Mix")
+		s.round:SetAttribute("TakeoverStage", 5)
+		-- Counts groans over some minutes, and the most that sound over a voice.
+		local function listen(minutes)
+			local count, over, was = 0, 0, false
+			for _ = 1, minutes * 600 do
+				s.run(0.1)
+				local isOn = groan.IsPlaying and groan.Volume > 0
+				if isOn and not was then
+					count += 1
+				end
+				over = if isOn and Mix.isBusy() then over + 0.1 else 0
+				t.ok(over < 0.7, "a groan over EON or an alarm")
+				was = isOn
+			end
+			return count
+		end
+		local quiet = listen(10)
+		t.ok(quiet >= 5 and quiet <= 12, `rare: {quiet} in ten minutes`)
+		s.set({ State = "Assault", Phase = 2, EndsAt = s.world.clock + 9000 })
+		s.run(3)
+		t.eq(listen(5), 0, "none in a fight")
+		s.round:SetAttribute("State", "Quiet")
+		-- EON starts talking in the middle of one.
+		for _ = 1, 3000 do
+			s.run(0.1)
+			if groan.IsPlaying and groan.Volume > 0 then
+				break
+			end
+		end
+		t.ok(groan.IsPlaying, "one came")
+		s.world.load("src/client/EonVoice").say("Almost home.")
+		s.run(3)
+		t.ok(not groan.IsPlaying or groan.Volume == 0 or not Mix.isBusy(), "it gets out of the way")
+	end)
+
+	t.test("the wall alarm is a burst, not a loop through the whole fight", function()
+		local s = setup()
+		local alarm = s.world.services.SoundService.RogueSounds.Alarm
+		s.set({ State = "Assault", Phase = 1, EndsAt = s.world.clock + 900 })
+		s.run(1)
+		t.ok(alarm.Volume > 0, "it starts")
+		s.run(8)
+		t.eq(alarm.Volume, 0, "and stops")
+		s.round:SetAttribute("Phase", 3)
+		s.run(1)
+		t.ok(alarm.Volume > 0, "worse: again")
+		s.run(8)
+		t.eq(alarm.Volume, 0)
+	end)
+
+	t.test("everything goes through the master mix", function()
+		local s = setup()
+		local outputs = 0
+		for _, item in s.world.services.SoundService:GetDescendants() do
+			if item.ClassName == "AudioDeviceOutput" then
+				outputs += 1
+			end
+		end
+		t.eq(outputs, 1, "one way out")
 	end)
 end

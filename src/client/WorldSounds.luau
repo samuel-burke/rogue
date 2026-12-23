@@ -3,7 +3,9 @@
 -- clicks. Every client works it out from what it can already see, so everyone
 -- hears it. Music, alarms and EON are in Sounds.luau.
 --
--- All of it is our own, from the pack that tools/render_effects.py makes.
+-- Recordings from Roblox's library (RECORDED) where there is a good one. The
+-- rest, and anything that does not load, is our own, from the pack that
+-- tools/render_effects.py makes. Doors, prying and smashing are in Foley.luau.
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
@@ -22,13 +24,26 @@ local PARTS: { [string]: { string } } = {
 	Click = { "Tap" },
 }
 -- The order they load in.
+local Foley = require(script.Parent.Foley)
+local Mix = require(script.Parent.Mix)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 
 local ORDER = {
 	"Wind", "StepConcrete", "StepMetal", "StepGround", "Whine", "Jet", "Rumble",
-	"Hiss", "Buzz", "Thunk", "Click", "Torch", "PickUp", "Drop",
+	"Hiss", "Thunk", "Click", "Torch", "PickUp", "Drop",
 }
+
+-- Library recordings in place of ours. `gain` is times our volume, `cut` stops
+-- a short one. A new take each time.
+local RECORDED: { [string]: { ids: { number }, gain: number, cut: number? } } = {
+	Wind = { ids = { 9114057128 }, gain = 1 }, -- Desert Wind Whistley Light Gusts 2
+	Jet = { ids = { 9119414082 }, gain = 0.8 }, -- Spaceship Interior Rocket Engine Constant 2: a muffled roar
+	Rumble = { ids = { 9119413402 }, gain = 0.8 }, -- Spaceship Interior Rocket Engine Constant 2: a thunderous one
+	StepMetal = { ids = { 9116669528 }, gain = 0.6, cut = 0.3 }, -- Metal Impact 9: a step on a metal plate
+	StepGround = { ids = { 9118688017, 9118686201, 9118687051 }, gain = 0.6, cut = 0.35 }, -- Rocks Dirt Impacts In Ground 46, 23, 34
+}
+local STEP_FAR = 60 -- other people's steps are left out beyond this
 
 local STEP_VOLUME = 0.35
 local CAR_VOLUME = 0.5
@@ -44,7 +59,7 @@ local LOAD_GAP = 0.4
 local LOAD_WAIT = 10
 local LOAD_TRIES = 3
 
-local GROUP = "Rogue" -- the listener on the camera is made by Sounds
+local GROUP = "Rogue" -- the listener on the camera is made by Mix
 
 type Voice = { player: AudioPlayer, part: Part, turn: number }
 type Pool = { voices: { Voice }, next: number }
@@ -74,16 +89,19 @@ function WorldSounds.start(_room: Instance)
 	local spots = Instance.new("Folder")
 	spots.Name = "RogueSoundSpots"
 	spots.Parent = Workspace
-	local output = Instance.new("AudioDeviceOutput")
-	output.Parent = folder
 
 	---------------------------------------------------------------- players
 
 	local users: { [string]: { AudioPlayer } } = {}
 	local released: { [string]: boolean } = {}
+	local isRecorded: { [AudioPlayer]: boolean } = {}
 
 	-- Points a player at its part of the pack, and at the start of it.
 	local function setPart(p: AudioPlayer, name: string)
+		if isRecorded[p] then
+			p.TimePosition = 0
+			return
+		end
 		local parts = PARTS[name] or { name }
 		local region = Regions.sounds[parts[math.random(#parts)]]
 		p.PlaybackRegion = region
@@ -91,6 +109,21 @@ function WorldSounds.start(_room: Instance)
 		p.TimePosition = region.Min
 	end
 
+	local WHOLE = NumberRange.new(0, 60000)
+	local takes = 0
+	local function useRecording(p: AudioPlayer, name: string)
+		local recording = RECORDED[name]
+		takes += 1
+		isRecorded[p] = true
+		p.PlaybackRegion = WHOLE
+		p.LoopRegion = WHOLE
+		p.Asset = SoundSwap.asset(recording.ids[takes % #recording.ids + 1])
+	end
+	local function gainOf(p: AudioPlayer): number
+		return if isRecorded[p] then RECORDED[p.Name].gain else 1
+	end
+
+	local isFallback: { [string]: boolean } = {} -- the recording did not load
 	local function newPlayer(name: string, target: Instance): AudioPlayer
 		local p = Instance.new("AudioPlayer")
 		p.Name = name
@@ -101,7 +134,11 @@ function WorldSounds.start(_room: Instance)
 		users[name] = users[name] or {}
 		table.insert(users[name], p)
 		if released[name] then
-			p.Asset = Regions.asset
+			if RECORDED[name] and SoundSwap.ENABLED and not isFallback[name] then
+				useRecording(p, name)
+			else
+				p.Asset = Regions.asset
+			end
 		end
 		return p
 	end
@@ -146,7 +183,7 @@ function WorldSounds.start(_room: Instance)
 		voice.part.Position = position
 		voice.player:Stop()
 		setPart(voice.player, voice.player.Name)
-		voice.player.Volume = volume
+		voice.player.Volume = volume * gainOf(voice.player)
 		voice.player.PlaybackSpeed = speed
 		voice.player:Play()
 		if cut then
@@ -160,9 +197,9 @@ function WorldSounds.start(_room: Instance)
 
 	-- A sound with no place, for this player only.
 	local function flat(name: string, volume: number): () -> ()
-		local p = newPlayer(name, output)
+		local p = newPlayer(name, Mix.bus("Small"))
 		return function()
-			if p.IsReady then
+			if p.IsReady and Mix.allow(name, "Small", 0.2) then
 				p:Stop()
 				p.TimePosition = p.PlaybackRegion.Min
 				p.Volume = volume
@@ -186,23 +223,22 @@ function WorldSounds.start(_room: Instance)
 				item.player:Stop()
 			end
 		elseif item.player.IsReady and not item.player.IsPlaying then
-			item.player.TimePosition = item.player.PlaybackRegion.Min
+			item.player.TimePosition = if isRecorded[item.player] then math.random() * 10 else item.player.PlaybackRegion.Min
 			item.player:Play()
 		end
-		item.player.Volume = item.volume
+		item.player.Volume = item.volume * gainOf(item.player)
 	end
 
 	local concrete = pool("StepConcrete", 4, 8, 90)
 	local metal = pool("StepMetal", 4, 8, 90)
 	local ground = pool("StepGround", 4, 8, 90)
 	local hiss = pool("Hiss", 3, 10, 120)
-	local buzz = pool("Buzz", 2, 8, 80)
 	local thunk = pool("Thunk", 4, 14, 250)
 	local pickUp = pool("PickUp", 2, 8, 60)
 	local drop = pool("Drop", 2, 8, 80)
 	local click = flat("Click", 0.25)
 	local torch = flat("Torch", 0.3)
-	local wind = loop("Wind", output)
+	local wind = loop("Wind", Mix.bus("Room"))
 
 	---------------------------------------------------------------- where
 
@@ -291,6 +327,10 @@ function WorldSounds.start(_room: Instance)
 			surface = ground
 		end
 		local pitch = 1
+		local camera = Workspace.CurrentCamera
+		if camera and (camera.CFrame.Position - hit.Position).Magnitude > STEP_FAR then
+			return
+		end
 		local loud = if speed > 15 then STEP_VOLUME * 1.3 else STEP_VOLUME
 		playAt(surface, hit.Position, loud, pitch * (0.92 + math.random() * 0.16), 0.25)
 	end
@@ -369,6 +409,7 @@ function WorldSounds.start(_room: Instance)
 				if index then
 					table.remove(users[item.player.Name], index)
 				end
+				isRecorded[item.player] = nil
 				item.player:Destroy()
 			end
 			cars[model] = nil
@@ -426,7 +467,10 @@ function WorldSounds.start(_room: Instance)
 				state.fall = 0
 			elseif up > -6 then
 				if state.fall < -25 then
-					playAt(thunk, root.Position, math.clamp(-state.fall / 50, 0.5, 1.2), 0.65)
+					local hard = math.clamp(-state.fall / 50, 0.5, 1.2)
+					if not Foley.at("CarLand", root.Position, hard) then
+						playAt(thunk, root.Position, hard, 0.65)
+					end
 				end
 				state.fall = 0
 			else
@@ -497,46 +541,15 @@ function WorldSounds.start(_room: Instance)
 			else
 				if arm.moving >= 5 and os.clock() - clunked > 0.5 then
 					clunked = os.clock()
-					playAt(thunk, arm.part.Position, 2, 0.45)
+					if not Foley.at("Smash", arm.part.Position, 0.7) then
+						playAt(thunk, arm.part.Position, 2, 0.45)
+					end
 				end
 				arm.moving = 0
 			end
 			arm.last = now
 		end
 	end
-
-	---------------------------------------------------------------- doors
-
-	local function watchDoorPart(item: Instance)
-		if item:IsA("TextLabel") then
-			local gui = item.Parent
-			local reader = gui and gui.Parent
-			if reader and reader.Name == "CardReader" and reader:IsA("BasePart") then
-				item:GetPropertyChangedSignal("Text"):Connect(function()
-					if item.Text == "OPEN" then
-						playAt(hiss, reader.Position, 0.6, 1, 0.8)
-						playAt(thunk, reader.Position, 0.35, 1.3, 0.5)
-					end
-				end)
-			end
-		elseif item:IsA("BasePart") and item.Name == "CardReader" then
-			item:GetAttributeChangedSignal("Buzz"):Connect(function()
-				playAt(buzz, item.Position, 0.5, 1, 0.5)
-			end)
-		elseif item:IsA("BasePart") and item.Name == "Handle" then
-			item:GetAttributeChangedSignal("Pried"):Connect(function()
-				playAt(thunk, item.Position, 0.8, 0.9 + math.random() * 0.2, 0.8)
-			end)
-		end
-	end
-
-	task.spawn(function()
-		local doors = Workspace:WaitForChild("Doors")
-		doors.DescendantAdded:Connect(watchDoorPart)
-		for _, item in doors:GetDescendants() do
-			watchDoorPart(item)
-		end
-	end)
 
 	---------------------------------------------------------------- people
 
@@ -561,9 +574,14 @@ function WorldSounds.start(_room: Instance)
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if count ~= before and root and root:IsA("BasePart") then
 				if count > before then
-					playAt(pickUp, root.Position, 0.5, 1.1, 0.6)
+					if not Foley.at("Lift", root.Position, 0.7) then
+						playAt(pickUp, root.Position, 0.5, 1.1, 0.6)
+					end
 				else
-					playAt(drop, root.Position - Vector3.new(0, 2.5, 0), 0.3, 1.3, 0.6)
+					local at = root.Position - Vector3.new(0, 2.5, 0)
+					if not Foley.at("ToolDown", at, 0.8) then
+						playAt(drop, at, 0.3, 1.3, 0.6)
+					end
 				end
 			end
 		end)
@@ -581,7 +599,11 @@ function WorldSounds.start(_room: Instance)
 		local lamp = camera and camera:WaitForChild("Flashlight", 30)
 		local beam = lamp and lamp:FindFirstChildOfClass("SpotLight")
 		if beam then
-			beam:GetPropertyChangedSignal("Enabled"):Connect(torch)
+			beam:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if not SoundSwap.play("Torch") then
+					torch()
+				end
+			end)
 		end
 	end)
 
@@ -609,6 +631,22 @@ function WorldSounds.start(_room: Instance)
 	local function load(name: string)
 		local asset = Regions.asset
 		released[name] = true
+		if RECORDED[name] and SoundSwap.ENABLED then
+			for _, p in users[name] or {} do
+				useRecording(p, name)
+			end
+			task.wait(LOAD_WAIT)
+			local first = users[name] and users[name][1]
+			if not first or first.IsReady then
+				return
+			end
+			-- The library file did not come, so our own.
+			isFallback[name] = true
+			for _, p in users[name] do
+				isRecorded[p] = nil
+				setPart(p, name)
+			end
+		end
 		for _ = 1, LOAD_TRIES do
 			for _, p in users[name] or {} do
 				if not p.IsReady then
