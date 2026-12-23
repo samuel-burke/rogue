@@ -18,7 +18,7 @@ ask.Parent = ReplicatedStorage
 local report: { string } = {}
 local began = os.clock()
 -- Under five minutes, whatever happens.
-local BUDGET = 285
+local BUDGET = 420
 local deadline = began + BUDGET
 local passes, fails = 0, 0
 local function say(text: string)

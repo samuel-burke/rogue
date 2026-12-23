@@ -652,7 +652,12 @@ local function lineUp()
 	-- Moving someone in a seat moves the car with them.
 	if #car:getSeated() > 0 then
 		car:reset()
-		task.wait(0.2)
+		-- Letting go of a seat takes a moment, more on a slow server.
+		local giveUp = os.clock() + 1.5
+		repeat
+			task.wait(0.1)
+		until #car:getSeated() == 0 or os.clock() > giveUp
+		task.wait(0.15)
 	end
 	local here = {}
 	for _, player in Players:GetPlayers() do
