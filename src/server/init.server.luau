@@ -718,12 +718,18 @@ local function lineUp()
 	end
 end
 
+-- The two-player test needs longer fights and the puzzle for two.
+local function tuned(name: string, usual: number): number
+	local set = if RunService:IsStudio() then Workspace:GetAttribute(name) else nil
+	return if type(set) == "number" then set else usual
+end
+
 local function runAssault(level: number): boolean
 	local crew = math.clamp(countReady(), 1, #ASSAULT)
 	local threat = Ranks.threat()
 	local own = ASSAULT[crew]
 	local pace = { from = own.from * threat.gap, to = own.to * threat.gap, first = own.first, last = own.last + threat.extra }
-	local length = Config.AssaultSeconds
+	local length = tuned("AssaultSeconds", Config.AssaultSeconds)
 	outcome = nil
 	wrongBlocks = 0
 	-- The base goes into a fight without what it has not got back.
@@ -1373,7 +1379,7 @@ while true do
 	local isPlantNext = skip == "Plant" or (not plantDone and wins == Config.PlantAfterWins and canRunPlant())
 
 	-- The case is a talking puzzle, so it needs people to talk to.
-	assaultNext = assaultNext or countReady() < Config.CaseMinPlayers
+	assaultNext = assaultNext or countReady() < tuned("CaseMinPlayers", Config.CaseMinPlayers)
 	local isAssault = skip == "Assault" or (assaultNext and not isPlantNext and not skip)
 
 	local extraSeconds = 0
@@ -1391,7 +1397,7 @@ while true do
 		isWin = runPlant()
 	elseif isAssault then
 		-- One quiet puzzle to a game. The rest is hands on.
-		assaultNext = casesRun > 0 or countReady() < Config.CaseMinPlayers
+		assaultNext = casesRun > 0 or countReady() < tuned("CaseMinPlayers", Config.CaseMinPlayers)
 		assaultsRun += 1
 		local skill = if Balance.getSkill() > 0.6 then 1 else 0
 		isWin = runAssault(math.clamp(assaultsRun * 2 - 1 + skill, 1, 4))
