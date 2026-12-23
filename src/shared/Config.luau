@@ -40,8 +40,8 @@ return table.freeze({
 	-- What a lost strike costs, out of 100.
 	StrikeDamage = 25,
 	ShockDamage = 34,
-	-- Blocking an address at the table only holds EON for a moment, and each
-	-- time in a round it gets around it sooner.
+	-- The button at the table only freezes EON for a moment, and each time in a
+	-- round it breaks out sooner.
 	StallSeconds = { 20, 14, 9, 6 },
 	StallRestSeconds = 35,
 	-- Finding EON is half of it. Then it has to be shut out by hand.

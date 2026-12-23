@@ -820,11 +820,11 @@ function Screens.start(room: Instance, round: Instance)
 			stallButton.Active = atTable and rest <= 0
 			stallButton.Text = if held > 0
 				then `HELD  {math.ceil(held)}`
-				elseif rest > 0 then `NEW ADDRESS IN {math.ceil(rest)}`
-				else `BLOCK {round:GetAttribute("StallAddress") or ""}`
+				elseif rest > 0 then `READY IN {math.ceil(rest)}`
+				else `FREEZE EON  {round:GetAttribute("StallNext") or 0}s`
 			stallButton.TextColor3 = if held > 0 then CYAN elseif rest > 0 then DIM else WHITE
 			stallLine.Color = if rest > 0 then DIM else CYAN
-			tableBar.title.Text = if held > 0 then "EON IS STUCK" else "BUY SOME TIME"
+			tableBar.title.Text = if held > 0 then "EON IS FROZEN" else "BUY SOME TIME"
 		end
 		for _, b in blockButtons do
 			b.Active = atTable

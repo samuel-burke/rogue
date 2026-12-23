@@ -47,7 +47,7 @@ local KEY_ACCENT = Color3.fromRGB(176, 120, 48)
 local KEY_WORD = Color3.fromRGB(226, 230, 232)
 local function readableKeys(parent: Instance, base: CFrame)
 	local tilt = math.atan(0.14 / 1.08)
-	local plate = part(parent, "KeyPlate", Vector3.new(3.24, 0.05, 1.1), base * CFrame.new(0, 3.175, 0.86) * CFrame.Angles(tilt, 0, 0), Color3.fromRGB(20, 22, 24))
+	local plate = part(parent, "KeyPlate", Vector3.new(1.1, 0.05, 3.24), base * CFrame.new(0, 3.175, 0.86) * CFrame.Angles(tilt, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), Color3.fromRGB(20, 22, 24))
 	local gui = Kit.face(plate, Enum.NormalId.Top, 100, 0.8)
 	gui.MaxDistance = 40
 	local unit, left, tall = 23.2, 6, 20.6

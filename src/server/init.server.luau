@@ -77,7 +77,7 @@ local function clearRound()
 		Phase = 0,
 		StallUntil = 0,
 		StallRest = 0,
-		StallAddress = "",
+		StallNext = 0,
 		Located = "",
 		Twist = "",
 		Brief = "",
@@ -135,7 +135,7 @@ local wrongBlocks = 0
 local blocked: { string } = {}
 local outcome: string? = nil
 local assaulting = false
-local stalledSeconds = 0 -- time won by blocking addresses, so phases do not jump
+local stalledSeconds = 0 -- time won at the table, so phases do not jump
 local located: number? = nil -- the strike that shuts EON out of the open case
 local lastRequest: { [Player]: number } = {}
 
@@ -179,15 +179,12 @@ local function isTooSoon(player: Player): boolean
 	return false
 end
 
--- The cheap way: block the address EON is coming from. It holds everything for
--- a few seconds. Nothing is solved by it.
+-- The cheap way: one big button at the table freezes EON for a few seconds,
+-- fewer each time. Nothing is solved by it.
 local stalls = 0
-local function newAddress(): string
-	return `10.{random:NextInteger(2, 99)}.{random:NextInteger(2, 250)}.{random:NextInteger(2, 250)}`
-end
 local function resetStalls()
 	stalls = 0
-	share({ StallUntil = 0, StallRest = 0, StallAddress = newAddress() })
+	share({ StallUntil = 0, StallRest = 0, StallNext = Config.StallSeconds[1] })
 end
 requestStall.OnServerEvent:Connect(function(player: Player)
 	local now = Workspace:GetServerTimeNow()
@@ -206,7 +203,7 @@ requestStall.OnServerEvent:Connect(function(player: Player)
 		EndsAt = endsAt,
 		StallUntil = now + seconds,
 		StallRest = now + seconds + Config.StallRestSeconds,
-		StallAddress = newAddress(),
+		StallNext = Config.StallSeconds[math.min(stalls + 1, #Config.StallSeconds)],
 	})
 end)
 

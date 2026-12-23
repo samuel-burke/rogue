@@ -319,7 +319,7 @@ local function exit(self: Car, player: Player)
 			continue
 		end
 		local spot = exitSpot(self, if seat == self._driverSeat then -1 else 1)
-		openDoor(self.model, seat :: BasePart)
+		openDoor(self.model, seat)
 		self._exiting[player] = true
 		release(rider)
 		self._riders[seat] = nil
@@ -640,7 +640,7 @@ function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid.Health > 0 and not humanoid.SeatPart and not (seat :: any).Occupant then
-				openDoor(model, seat :: BasePart)
+				openDoor(model, seat);
 				-- Bring them to the seat first, or the car can jump to them.
 				(character :: Model):PivotTo(seat.CFrame * CFrame.new(0, 2, 0))
 				task.wait(0.1)
