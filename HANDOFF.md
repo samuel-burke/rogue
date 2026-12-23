@@ -148,7 +148,7 @@ All of these were looked up on the Roblox Creator Store (create.roblox.com/store
 | Slot | Id | Store name | Plays |
 |---|---|---|---|
 | Tap | 9120094547, 9120093264, 9120102194 | Toggle Switch Metal Industrial Equipment 14, 12, 10 | console and mini game taps, screen buttons |
-| Tick | 9118138693, 9118138684 | Relay Clicks 15, 14 | mini games, the 5 to 1 countdown |
+| Tick | 9118138693, 9118138684 | Relay Clicks 15, 14 | mini games (and the countdown if COUNTDOWN = "Tick") |
 | Good | 9119727134 | Switch Impact On Flip Up Large Metal 2 | right move, game won |
 | Bad | 9119159511, 9113085665 | Siren Blat 2, Alarm Buzzer 3 | wrong move |
 | Alert | 9119662934 | Submarine Alarm Klaxon 6 | new alarm |
