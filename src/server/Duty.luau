@@ -326,6 +326,18 @@ local function addSortie(jobs: { Job }, crew: number)
 	job.near = 25
 	job.urgency = 2
 	job.canRide = true
+	-- Once they are away it is theirs, and the rest stay.
+	if type(sortie.riders) == "table" and #sortie.riders > 0 then
+		local users: { [Player]: number } = {}
+		for _, id in sortie.riders do
+			local rider = Players:GetPlayerByUserId(id)
+			if rider then
+				users[rider] = 1
+			end
+		end
+		job.users = users
+		job.need = #sortie.riders
+	end
 	job.spot = function(player: Player, where: Vector3): Vector3
 		local _, isSeated = rootOf(player)
 		return if car and not isSeated then car else where

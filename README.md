@@ -17,6 +17,7 @@ A game is a run of rounds. Win four and the server room opens. Lose three and EO
 - **Assault** (most rounds): EON strikes consoles all over the base at once. Run to one and beat it by hand before its clock runs out. Hold until the last wave, then stop that together.
 - **Case** (one a game): clues are split over the five stations. Find EON at the table, then run to where it came in and shut it out.
 - **Plant** (after two wins, two or more players): part of the team drives out while the rest hold the other half of the clues.
+- **Sortie** (once in the first assault, up to twice in later ones): somebody drives out over a trench to fetch a rocket part while the rest hold. Fuel, guidance and keys each change the rocket. All three give the last flight an extra mistake; fewer than two make it short and rough.
 - **Finale**: cut the core's cables in order, reach the rocket, and finish it in orbit.
 
 ### The four phases
@@ -72,6 +73,8 @@ Set these attributes on Workspace:
 - `Errand`: 1 masts, 2 crate, 3 dish, 4 gate, starts it now
 - `Duty`: `Off` stops the duties and the voice of command
 - `Twist`: for example `SIEGE` or `HIGH WATER`, before an assault
+- `Sortie`: 1, 2 or 3 starts that drive now (fuel, guidance, keys)
+- `RocketParts`: 0 to 3 puts that many parts aboard the rocket
 
 The car, rocket, crew, prop and material sources are in `assets/`.
 

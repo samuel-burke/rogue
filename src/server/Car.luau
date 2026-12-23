@@ -673,6 +673,14 @@ function Car.getSeated(self: Car): { Player }
 	return seated
 end
 
+-- Sets it down somewhere else on the ground, stopped, with everyone still
+-- aboard. For a missed jump (Sortie.luau). Does not fire Recovered.
+function Car.placeAt(self: Car, at: CFrame)
+	park(self, (at * CFrame.new(0, RIDE_HEIGHT, 0)).Position, yawOf(at))
+	resetWindow(self)
+	self._holdUntil = os.clock() + 0.4
+end
+
 -- Puts it straight back at the start, for a new round. Anyone aboard is
 -- unseated and set down beside it. Does not fire Recovered.
 function Car.reset(self: Car)
