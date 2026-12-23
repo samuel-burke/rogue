@@ -685,6 +685,16 @@ function Errands.list(): { Open }
 	return list
 end
 
+-- Too far out for the next assault. In the bigger base the basement is not: that
+-- is where the crew belongs.
+local function isAway(at: Vector3): boolean
+	local zone = Places.zone(at)
+	if Config.BiggerBase then
+		return zone == "OUTSIDE" or zone == "ROOF"
+	end
+	return zone ~= "HALL"
+end
+
 -- The quiet lasts a little longer while somebody is out there on one.
 function Errands.rest()
 	if Workspace:GetAttribute("FastTest") == true then
@@ -698,7 +708,7 @@ function Errands.rest()
 		end
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)
-			isOut = isOut or (root ~= nil and Places.zone(root.Position) ~= "HALL")
+			isOut = isOut or (root ~= nil and isAway(root.Position))
 		end
 		if not isOut then
 			break

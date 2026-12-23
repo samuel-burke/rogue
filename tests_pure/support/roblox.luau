@@ -165,6 +165,9 @@ local function newWorld(root: string)
 		if key == "AbsoluteSize" then
 			local size = own.props.Size
 			return roblox.Vector2.new(if size then size.X.Offset else 0, if size then size.Y.Offset else 0)
+		elseif key == "TextBounds" then
+			-- About right for the game's font.
+			return roblox.Vector2.new(#(own.props.Text or "") * (own.props.TextSize or 14) * 0.55, own.props.TextSize or 14)
 		elseif key == "AbsolutePosition" then
 			return roblox.Vector2.new(0, 0)
 		elseif key == "Position" and own.props.CFrame then
@@ -467,7 +470,13 @@ local function newWorld(root: string)
 				return world.clock
 			end,
 		}, { __index = os }),
-		Path2DControlPoint = { new = function() end },
+		Path2DControlPoint = { new = function()
+			return {}
+		end },
+		-- What a ray hits is up to the check: services.Workspace.Raycast.
+		RaycastParams = { new = function()
+			return {}
+		end },
 		TweenInfo = { new = function(...)
 			return { ... }
 		end },

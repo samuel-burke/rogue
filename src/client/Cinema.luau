@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Defeat = require(script.Parent.Defeat)
 local Kit = require(script.Parent.ScreenKit)
@@ -209,6 +210,57 @@ end
 local function look(from: Vector3, to: Vector3): CFrame
 	return CFrame.lookAt(from, to)
 end
+
+-- Each twist is introduced by where it will come from.
+local OPENINGS: { [string]: { Shot } } = {
+	POLTERGEIST = {
+		{ from = look(Vector3.new(-10, 8, 20), Vector3.new(-41, 12, 5)), to = look(Vector3.new(-26, 10, 12), Vector3.new(-41, 12, 5)), seconds = 2.1 },
+		{ from = look(Vector3.new(0, 5, 24), Vector3.new(17, 4, 33)), to = look(Vector3.new(8, 5, 22), Vector3.new(17, 4, 33)), seconds = 1.9, view = 52 },
+	},
+	FIRESTORM = {
+		{ from = look(Vector3.new(-34, 20, 26), Vector3.new(0, 4, -8)), to = look(Vector3.new(-16, 12, 24), Vector3.new(4, 4, -20)), seconds = 2.2 },
+		{ from = look(Vector3.new(30, 3, 22), Vector3.new(14, 4, -4)), to = look(Vector3.new(24, 4, 12), Vector3.new(0, 5, -20)), seconds = 1.9, view = 48 },
+	},
+	["THE SWARM"] = {
+		{ from = look(Vector3.new(3, 15, 78), DOOR), to = look(Vector3.new(1, 8, 48), DOOR), seconds = 2.2 },
+		{ from = look(Vector3.new(0, 7, 40), Vector3.new(0, 7, 0)), to = look(Vector3.new(0, 8, 16), Vector3.new(0, 9, -26)), seconds = 1.9, view = 78 },
+	},
+	SIEGE = {
+		{ from = look(Vector3.new(-15, 2.5, 60), DOOR), to = look(Vector3.new(-5, 3, 46), DOOR), seconds = 2.1, view = 50 },
+		{ from = look(Vector3.new(0, 4, 8), DOOR), to = look(Vector3.new(0, 5, 20), DOOR), seconds = 2, view = 55 },
+	},
+	MELTDOWN = {
+		{ from = look(Vector3.new(24, 14, 16), Vector3.new(36, 2, 4)), to = look(Vector3.new(25, 7, 12), Vector3.new(37, 3, 4)), seconds = 2.1 },
+		-- The way out with it.
+		{ from = look(Vector3.new(-5, 4, 14), Vector3.new(0, 4, 34)), to = look(Vector3.new(-1, 4.5, 24), Vector3.new(0, 4, 44)), seconds = 2, view = 52 },
+	},
+	["HIGH WATER"] = {
+		{ from = look(Vector3.new(26, 6, 14), Vector3.new(44, 5, 5)), to = look(Vector3.new(38, 5, 6), Vector3.new(60, 5, 6)), seconds = 2 },
+		{ from = look(Vector3.new(46.5, 6.5, 15), Vector3.new(64, 6, 4)), to = look(Vector3.new(52, 7.5, 16), Vector3.new(64, 5, 2)), seconds = 2.1, view = 58 },
+	},
+	["LIGHTS OUT"] = {
+		{ from = look(Vector3.new(0, 22.5, 20), Vector3.new(0, 0, 4)), to = look(Vector3.new(0, 21, 10), Vector3.new(0, 0, -6)), seconds = 2.1 },
+		{ from = look(Vector3.new(-20, 6, 26), Vector3.new(0, 11, -33)), to = look(Vector3.new(-6, 7, 14), Vector3.new(0, 12, -33)), seconds = 2, view = 50 },
+	},
+}
+if Config.BiggerBase then
+	-- What burns first: the transformer, then the freezers' compressor.
+	OPENINGS.FIRESTORM = {
+		{ from = look(Vector3.new(39, -5, 26), Vector3.new(22, -14, 5)), to = look(Vector3.new(34, -12, 19), Vector3.new(20.5, -16, 5)), seconds = 2.2 },
+		{ from = look(Vector3.new(-11, -14.5, -8), Vector3.new(-22, -16, -28)), to = look(Vector3.new(-16.5, -16, -15), Vector3.new(-22, -16.5, -28)), seconds = 1.9, view = 48 },
+	}
+	-- Across the cooling hall to the water room's doorway, and then in it.
+	OPENINGS["HIGH WATER"] = {
+		{ from = look(Vector3.new(-3, -13, -8), Vector3.new(14, -15, -23)), to = look(Vector3.new(8, -15, -21.5), Vector3.new(14, -15.2, -23)), seconds = 2 },
+		{
+			from = look(Vector3.new(46.5, 6.5, 15), Vector3.new(64, 6, 4)) + Base.WATER_SHIFT,
+			to = look(Vector3.new(52, 7.5, 16), Vector3.new(64, 5, 2)) + Base.WATER_SHIFT,
+			seconds = 2.1,
+			view = 58,
+		},
+	}
+end
+Cinema.OPENINGS = OPENINGS
 
 -- Where the server stands the crew after a win (LINE_Z in init.server.luau).
 local LINE_Z = 7
@@ -479,39 +531,6 @@ function Cinema.start(room: Instance, round: Instance)
 			skip = true
 		end
 	end)
-
-	-- Each twist is introduced by where it will come from.
-	local OPENINGS: { [string]: { Shot } } = {
-		POLTERGEIST = {
-			{ from = look(Vector3.new(-10, 8, 20), Vector3.new(-41, 12, 5)), to = look(Vector3.new(-26, 10, 12), Vector3.new(-41, 12, 5)), seconds = 2.1 },
-			{ from = look(Vector3.new(0, 5, 24), Vector3.new(17, 4, 33)), to = look(Vector3.new(8, 5, 22), Vector3.new(17, 4, 33)), seconds = 1.9, view = 52 },
-		},
-		FIRESTORM = {
-			{ from = look(Vector3.new(-34, 20, 26), Vector3.new(0, 4, -8)), to = look(Vector3.new(-16, 12, 24), Vector3.new(4, 4, -20)), seconds = 2.2 },
-			{ from = look(Vector3.new(30, 3, 22), Vector3.new(14, 4, -4)), to = look(Vector3.new(24, 4, 12), Vector3.new(0, 5, -20)), seconds = 1.9, view = 48 },
-		},
-		["THE SWARM"] = {
-			{ from = look(Vector3.new(3, 15, 78), DOOR), to = look(Vector3.new(1, 8, 48), DOOR), seconds = 2.2 },
-			{ from = look(Vector3.new(0, 7, 40), Vector3.new(0, 7, 0)), to = look(Vector3.new(0, 8, 16), Vector3.new(0, 9, -26)), seconds = 1.9, view = 78 },
-		},
-		SIEGE = {
-			{ from = look(Vector3.new(-15, 2.5, 60), DOOR), to = look(Vector3.new(-5, 3, 46), DOOR), seconds = 2.1, view = 50 },
-			{ from = look(Vector3.new(0, 4, 8), DOOR), to = look(Vector3.new(0, 5, 20), DOOR), seconds = 2, view = 55 },
-		},
-		MELTDOWN = {
-			{ from = look(Vector3.new(24, 14, 16), Vector3.new(36, 2, 4)), to = look(Vector3.new(25, 7, 12), Vector3.new(37, 3, 4)), seconds = 2.1 },
-			-- The way out with it.
-			{ from = look(Vector3.new(-5, 4, 14), Vector3.new(0, 4, 34)), to = look(Vector3.new(-1, 4.5, 24), Vector3.new(0, 4, 44)), seconds = 2, view = 52 },
-		},
-		["HIGH WATER"] = {
-			{ from = look(Vector3.new(26, 6, 14), Vector3.new(44, 5, 5)), to = look(Vector3.new(38, 5, 6), Vector3.new(60, 5, 6)), seconds = 2 },
-			{ from = look(Vector3.new(46.5, 6.5, 15), Vector3.new(64, 6, 4)), to = look(Vector3.new(52, 7.5, 16), Vector3.new(64, 5, 2)), seconds = 2.1, view = 58 },
-		},
-		["LIGHTS OUT"] = {
-			{ from = look(Vector3.new(0, 22.5, 20), Vector3.new(0, 0, 4)), to = look(Vector3.new(0, 21, 10), Vector3.new(0, 0, -6)), seconds = 2.1 },
-			{ from = look(Vector3.new(-20, 6, 26), Vector3.new(0, 11, -33)), to = look(Vector3.new(-6, 7, 14), Vector3.new(0, 12, -33)), seconds = 2, view = 50 },
-		},
-	}
 
 	-- Long answers are on the wall and the table. A scene gets the first of it.
 	local function summary(): string
