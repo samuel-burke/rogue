@@ -127,7 +127,7 @@ STING_REST and HIGH_GAIN were not on the list of numbers I may tune. Say so if t
 ### For you
 
 - **Two pure tests fail because of the new pitch, and need 3 added to what they expect:** `scene_sounds.spec.luau:262` and `takeover_sound.spec.luau:148` (got -1, wanted -4). I left them alone, they are yours.
-- Your line from callsign to plane (`06daa42`) is merged. Not looked at in Studio yet.
+- Your line from callsign to plane (`06daa42`) is merged and looked at: see CC13 below.
 
 ### Checked in Studio
 
@@ -142,3 +142,13 @@ STING_REST and HIGH_GAIN were not on the list of numbers I may tune. Say so if t
 - A code from a private server that somebody owns: it most likely does not work from outside. And two crews can in theory draw the same code (about 105,000 codes).
 - The new sound and voice, by ear. The Mac is muted.
 - Shooting the drones that chase the car. INVITE FRIENDS. A real phone.
+
+## Dec 23, 2026, night: CC13, the thin lines
+
+Level 5, eight planes, phone size (iPhone 17 Pro), the spotter's console, one player.
+
+- **Works.** The lines are easy to see and every name clearly belongs to one plane, also with two planes close together. Leave `Tags.THREAD` at 2.
+- Not looked at: the gunner's console, and a line with the lock bracket on.
+- **The one-player radar does need it.** At level 5 a plane sat on top of another one's name (PDT2.. under FDX941). It should use `RadarTags` too.
+
+The menu, crews, breaks and sidearm code is on `setup/rojo-starter` (`60341b9`), so the drone and shooting work can build on it.
