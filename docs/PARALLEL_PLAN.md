@@ -130,11 +130,11 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Done when: three rounds in a row look and sound clearly darker each time, and a win still gives a moment of light.
 
 **CC5. Two-player consoles** (any time after CC1)
-- Samuel kept two-player consoles that need talking, and the callout buttons for players without voice. More of them (Override, Code lock, Ransomware, Valves) and the callout buttons will land on the same branch, so check what is there when you start.
-- They are on `cloud/two-player-wip`, not on `cloud/cyber-systems`. Merge that branch into a worktree first, not into `setup/rojo-starter`. Nobody has seen the two screens yet, so start by looking at both sides of each at phone size.
-- Playtest Radar and Worm with two players in `test.project.json`, and with one player to check the fallback.
+- Samuel kept two-player consoles that need talking, and the callout buttons for players without voice. All six games (Ghost flights, Worm, Override, Code lock, Ransomware, Pressure) and the buttons are on that branch, with a table and a checklist in its `HANDOFF.md`.
+- They are on `cloud/two-player-wip`, not on `cloud/cyber-systems`. Merge that branch into a worktree first, not into `setup/rojo-starter`. Nobody has seen any of the six screens or the buttons yet, so start by looking at both sides of each at phone size.
+- Playtest all six with two players in `test.project.json`, and with one player to check the fallback.
 - Fix any prompt, marker or panel host problems in `CrisisHud.luau` (for example the second console's prompt text and the "NEEDS TWO" marker).
-- Done when: both work with two players and with one, and the notes file says so.
+- Done when: all six work with two players and with one, and the notes file says so.
 
 **CC6. Damage list for the newer games**
 - `init.server.luau`'s `onFail` keeps its own list of shock kinds, so Manifest, Patch and Flood do normal strike damage. Decide per kind (see `KINDS` hits in `Crisis.luau`) and update the list.
@@ -156,7 +156,7 @@ Our recordings now play for these, and an older sound in your file plays on top.
 - The truck's engine is our own rocket rumble slowed down. No clean diesel loop has been found yet.
 - Done when: each plays once, from the right place.
 
-**Later: cutscenes.** Samuel asked for them on Dec 23 (opening, rocket launch, endings, mid-game moments). Storyboards go on the review board first. The ones he keeps become tasks here, with their sound cues.
+**Later: cutscenes.** Samuel asked for them on Dec 23 (opening, rocket launch, endings, mid-game moments). Eight storyboards are on the review board and written out shot by shot in `docs/CUTSCENES.md`. Build none yet: the ones he keeps become tasks here, with their sound cues.
 
 ## 5. Running Claude Code sessions side by side
 
@@ -185,13 +185,13 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 **C3. Sound and voice that build with the takeover.** Done in round 5, waiting for ears and Samuel's Keep or Swap.
 - Calm and between-round music lists that darken with `Mood` (or `TakeoverStage / 6`), EON lines per stage and per system taken, a short "scar" sound when a system comes back weak, and `Scarred` set in `Crisis.luau` when a system is won back.
 
-**C4. More two-player games** (all kept by Samuel on Dec 23), on `cloud/two-player-wip`: Override, Code lock (Decrypt), Ransomware (Backup), Valves.
+**C4. More two-player games** (all kept by Samuel on Dec 23), on `cloud/two-player-wip`: Override, Code lock (Decrypt), Ransomware (Backup), Pressure (Valves). Written, rules tested. Screens unchecked, waiting for CC5.
 
-**C5. Callout strip for players without voice**: a small client module the clue console shows, with quick callouts (1 to 9, letters, left, right, more, less, stop, yes, no) that flash on the partner's panel through the duo state.
+**C5. Callout buttons for players without voice**, on `cloud/two-player-wip`: a few short words beside the panel of every game for two, shown big on the partner's panel. Written and tested. Unchecked on a real screen, waiting for CC5.
 
 **C5b. A sound for everything.** Doors, car doors, prying, smashing, tools, the rocket. Done in round 7, waiting for ears. The hooks in your files are CC8.
 
-**C5c. Cutscene storyboards** on the review board, for Samuel's Keep or Swap.
+**C5c. Cutscene storyboards.** Eight are on the review board, waiting for Samuel's Keep or Swap. Written out in `docs/CUTSCENES.md`.
 
 **C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
 
