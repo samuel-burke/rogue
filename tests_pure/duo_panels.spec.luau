@@ -159,8 +159,26 @@ return function(t)
 					t.eq(label.Text, flight.callsign)
 					t.ok(label.TextSize >= 18, "small words")
 					t.ok(button.Size.Y.Offset >= 30, `{index}: {button.Size.Y.Offset} px to press`)
+					local thread = s.find("Thread" .. flight.callsign)
+					t.ok(thread.Size.X.Offset >= 7, "no line to its plane")
+					t.ok(thread.BackgroundTransparency < 0.5, "a line nobody can see")
+					-- It moves with its plane: near the mark in the button.
+					local mark
+					for _, inst in button:GetChildren() do
+						mark = if inst:IsA("Frame") then inst else mark
+					end
+					local dx = button.Position.X.Offset + mark.Position.X.Offset - thread.Position.X.Offset
+					local dy = button.Position.Y.Offset + mark.Position.Y.Offset - thread.Position.Y.Offset
+					t.ok(math.sqrt(dx * dx + dy * dy) < 20, "the line was left behind")
 				end
 			end
+			-- Shot down, the line goes with the name.
+			local gone = s.game.puzzle.flights[2].callsign
+			s.game.down[2] = true
+			s.draw()
+			s.run(1)
+			t.eq(s.find(gone).Visible, false)
+			t.eq(s.find("Thread" .. gone).Visible, false, "a line to nothing")
 			local first = s.game.puzzle.flights[1].callsign
 			s.find(first).Activated:Fire()
 			t.eq(s.sent[1].extra, 1)

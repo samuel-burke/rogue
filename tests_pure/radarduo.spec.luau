@@ -194,6 +194,52 @@ return function(t)
 		end
 	end)
 
+	t.test("a thin line joins each callsign to its own plane, on every side", function()
+		for side = 1, #Tags.SIDES do
+			local tag = { x = 200, y = 100, text = "DAL432", side = side }
+			local box = Tags.box(tag, side)
+			local x1, y1, x2, y2 = Tags.thread(tag, side)
+			local from, to = math.sqrt((x1 - 200) ^ 2 + (y1 - 100) ^ 2), math.sqrt((x2 - 200) ^ 2 + (y2 - 100) ^ 2)
+			t.ok(from >= 5 and from <= 9, `side {side}: starts {from} from the plane`)
+			t.ok(to > from + 6, `side {side}: too short to see`)
+			-- It ends right at the words.
+			local offX = math.max(box.x - x2, 0, x2 - box.x - box.w)
+			local offY = math.max(box.y - y2, 0, y2 - box.y - box.h)
+			t.ok(offX <= 1 and offY <= 1, `side {side}: ends {offX}, {offY} from the words`)
+			-- And does not run through them.
+			local inX = math.min(x2 - box.x, box.x + box.w - x2)
+			local inY = math.min(y2 - box.y, box.y + box.h - y2)
+			t.ok(inX <= 0 or inY <= 5, `side {side}: into the words`)
+		end
+	end)
+
+	t.test("no line runs through another plane, at any level", function()
+		for level = 1, 5 do
+			for seed = 1, 25 do
+				local puzzle = Radar.generate(seed * 7919, level)
+				local sides = {}
+				for turns = 0, 12, 0.2 do
+					local tags = {}
+					for index, flight in puzzle.flights do
+						local x, y = Radar.at(flight, Radar.sweepAt(flight, turns))
+						tags[index] = { x = 260 + x * 128, y = 135 + y * 128, text = flight.callsign, side = sides[index] or 0 }
+					end
+					sides = Tags.layout(tags, { x = 126, y = 0, w = 268, h = 270 })
+					for index, tag in tags do
+						local x1, y1, x2, y2 = Tags.thread(tag, sides[index])
+						for other, each in tags do
+							for part = 0, 1, 0.25 do
+								local x, y = x1 + (x2 - x1) * part, y1 + (y2 - y1) * part
+								local isClear = other == index or math.abs(x - each.x) + math.abs(y - each.y) > 7
+								t.ok(isClear, `level {level} seed {seed}: through {each.text}`)
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
 	t.test("a callsign stays where it is while nothing is in its way", function()
 		local edge = { x = 126, y = 0, w = 268, h = 270 }
 		local one = { x = 240, y = 100, text = "DAL432", side = 2 }
