@@ -22,16 +22,16 @@ Samuel said the game flips from clear to red and back to clear, when he wants a 
 - **Assaults:** late in the takeover Doom comes in with 1 system lost instead of 2, and below up to 60% base instead of 40%. Hero after a comeback gets shorter, 35 s down to 20 s. A win still gets Hero.
 - **EON's voice:** gets lower (4 to 6 semitones down), slower, rougher, drier and louder over the suit radio. Numbers are in `Mood.voice`; `PITCH_BY_EAR` and `SPEED_BY_EAR` in `EonVoice.luau` shift the whole range.
 - **EON's lines:** `src/shared/EonLines.luau`. New lines for each system taken, a system won back, an assault starting and the quiet between rounds, in three tiers from polite to openly cruel.
-- **Scars (a rule change):** a system won back, or still held when a round ends, is weak for 150 s, up to 300 s at the end of the takeover. Its strikes have 85% of the usual time. `Crisis.luau` sets `Scarred`. The console keeps a faint crackle, a short electrical flicker plays when it comes back, and an amber note says STILL WEAK, LESS TIME THERE. Samuel chose to keep the lost time (Dec 23), so tune `SCAR_CLOCK` in the playtest but do not remove it.
+- **Weak systems (a rule change):** a system won back, or still held when a round ends, stays weak for the rest of the game. Its strikes have 85% of the usual time. It never heals and never gets worse; only a new game (`Wins` and `Losses` both back to 0) resets it. `Crisis.luau` sets `Scarred`, a JSON list of names. The console keeps a faint crackle, a short electrical flicker plays when it comes back, and an amber note says WEAKENED, LESS TIME THERE. Samuel chose both the lost time and no healing (Dec 23), so tune `SCAR_CLOCK` in the playtest but do not remove either.
 - **Tests:** `tests_pure/support/roblox.luau` is a small pretend Roblox, so the real sound modules and the real `Crisis.luau` can run under Lune. `takeover_sound.spec.luau` plays six rounds through them.
-- Checks: lune 126 passed, 0 failed; both rojo builds; selene 0 errors. **Nothing has been heard.** The new tracks' `loud` values and all new volumes are guesses.
+- Checks: lune 127 passed, 0 failed; both rojo builds; selene 0 errors. **Nothing has been heard.** The new tracks' `loud` values and all new volumes are guesses.
 
 Playtest these (Studio, then a published place for the voice):
 1. Set `TakeoverStage` on `ReplicatedStorage.Round` to 1, 2, 3, 4, 5, 6 in turn, during Quiet. Each step: a second of silence, the sting, then darker. Uneasy starts at 2 and Dread at 4. A track change should cross-fade and never cut.
 2. At stage 6, is the drone felt and not annoying after five minutes? Tune `BED_GAIN` and `GROAN_VOLUME` in `Dread.luau`.
 3. At stage 5, win a round: Hero should still feel like relief over the drone. Then lose one: total silence at the black screen.
 4. In a published place, hear EON at stage 1 and stage 6 back to back. If 6 sounds like a cartoon, raise `PITCH_BY_EAR` to 1.
-5. Lose a system, win it back: power-up, flicker, faint crackle, the amber note, and less time on the next strike there.
+5. Lose a system, win it back: power-up, flicker, faint crackle, the amber note, and less time on the next strike there. It is still weak two rounds later, and whole again in a new game.
 
 **Two-player Ghost flights and Worm are not on this branch.** They are on `cloud/two-player-wip`, which also has everything here. Their rules are tested, but **both screens are unchecked: nobody has looked at how they are laid out.** Claude Code should look at them in Studio (CC5) before that branch is merged. Its duo modules load a neighbour with `require("./Name")`, so check that this works in your Studio version.
 

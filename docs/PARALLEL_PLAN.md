@@ -73,7 +73,7 @@ Read-only for the side that does not own them.
 | `Blackout`, `Heat`, `Blind`, `Ration`, `Grounded` | server time | Cloud | each system's price runs until then |
 | `NextTarget` | string | Cloud | the console EON wants next, or "" |
 | `Crises` | JSON list | Cloud | the live strikes, for the panel list |
-| `Scarred` | JSON `{ [system]: until }`, `[]` when empty | Cloud (set since round 5) | a system won back but still weak until that server time: its strikes have 85% of the time and its console crackles. Claude Code may show it on the HUD and in the lights |
+| `Scarred` | JSON list of system names, like `Owned` (changed Dec 23: it was a map with an "until" time) | Cloud (Crisis.luau) | systems that are weak until a new game: won back, or still held when a round ended. Their strikes have 85% of the time and their consoles crackle. No timer to show. Claude Code may show it on the HUD and in the lights |
 | `Mood` (new) | number 0 to 1 | Claude Code | how dark the base should feel, from `TakeoverStage`, `Losses` and `Integrity`. Lights, music and EON's voice all read it |
 
 `Mood` is the one number behind "a takeover that builds". Claude Code computes it in round flow and sets it on the round folder. Cloud's sound reads it; Claude Code's lights read it. Until it exists, cloud code falls back to `TakeoverStage / 6`.
@@ -111,7 +111,7 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - The sound already follows `TakeoverStage / 6` and switches to `Mood` the moment you set it. Tiers change at 0.3 and 0.6 (`src/shared/Mood.luau`), so spread `Mood` across 0 to 1 over a whole game.
 - Set the `Mood` attribute (contract 3.2) from `TakeoverStage`, `Losses` and `Integrity`.
 - Lights: dim and redden one step per stage instead of snapping back to clear after a round (`Lights.luau`).
-- The base only heals part way between rounds (for example back to 80% of the gap), in round flow.
+- The base only heals part way between rounds (for example back to 80% of the gap), in round flow. Systems themselves never heal (`Scarred`), by Samuel's choice.
 - Crisis sets `Scarred` now: show it (a cracked system chip on the HUD, flicker at that console).
 - Done when: three rounds in a row look and sound clearly darker each time, and a win still gives a moment of light.
 

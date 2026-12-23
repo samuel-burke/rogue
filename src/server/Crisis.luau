@@ -12,8 +12,8 @@
 --            more, and nobody is told where EON goes next
 --   Owned    JSON list of the systems EON holds
 --   NextTarget  the console it goes for next
---   Scarred  JSON { [system]: until }: won back, or still held when a round
---            ended, so weak for a while. Its strikes have less time.
+--   Scarred  JSON list of the systems that are weak: won back, or still held
+--            when a round ended. Weak until a new game. Its strikes have less time.
 -- A two-person game that moves (Faces, Pump, Shaft) keeps its picture in "Duo"
 -- on the marker of its first console (see `shareDuo`), so the list stays still.
 --
@@ -29,7 +29,6 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Mood = require(ReplicatedStorage.Shared.Mood)
 local Disarm = require(script.Parent.Disarm)
 local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
@@ -127,9 +126,8 @@ local STOLEN_POWER = 0.8 -- how long clocks last while EON holds the power
 local SPOILED_FOOD = 8 -- more off the base for each lost strike, while EON holds the food
 local FLIGHT_GAP = 24 -- a swarm this often, while EON holds the skies
 local RATION_SLIP = 3 -- on short rations a mistake costs this many times more
--- A system the crew had to win back is weak for a while: its strikes have this
--- share of the usual time. It lasts longer the further the takeover has got.
-local SCAR_SECONDS = 150
+-- A system the crew had to win back never quite recovers: until a new game its
+-- strikes have this share of the usual time.
 local SCAR_CLOCK = 0.85
 local TEAM = { "Keys", "Disarm", "Faces", "Pump", "Shaft" }
 -- What the prompt says at the second console.
@@ -220,7 +218,7 @@ local flightAt = 0
 local wasGrounded = false
 local clearedId = 0
 local drained = 0
-local scars: { [string]: number } = {}
+local scars: { [string]: boolean } = {}
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -401,12 +399,12 @@ local function shareOwned()
 end
 
 local function shareScars()
-	round:SetAttribute("Scarred", HttpService:JSONEncode(scars))
-end
-
-local function scar(name: string)
-	local mood = Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage"))
-	scars[name] = now() + SCAR_SECONDS * (1 + mood)
+	local list = {}
+	for name in scars do
+		table.insert(list, name)
+	end
+	table.sort(list)
+	round:SetAttribute("Scarred", HttpService:JSONEncode(list))
 end
 
 local addStrike: (site: Site, kind: string, level: number, extra: number, isRetake: boolean, isGhost: boolean) -> Live
@@ -418,7 +416,7 @@ local function clear(item: Live, player: Player?)
 		owned[item.site.name] = nil
 		-- It comes back, but not as it was. Told first, so that whoever hears
 		-- it is free also knows it is weak.
-		scar(item.site.name)
+		scars[item.site.name] = true
 		shareScars()
 		shareOwned()
 	end
@@ -962,13 +960,6 @@ function Crisis.step()
 		wasGrounded = isGrounded
 		showTarget()
 	end
-	-- Healed.
-	for name, untilTime in table.clone(scars) do
-		if clockNow >= untilTime then
-			scars[name] = nil
-			shareScars()
-		end
-	end
 	local crew = #ready()
 	local isAlone = crew <= 1
 	for _, item in table.clone(live) do
@@ -1031,11 +1022,6 @@ end
 -- EON starts hitting the base. The first strike comes after `first` seconds.
 function Crisis.start(new: Rules, first: number)
 	rules = new
-	-- A new game starts with a whole base.
-	if round:GetAttribute("Wins") == 0 and round:GetAttribute("Losses") == 0 then
-		table.clear(scars)
-		shareScars()
-	end
 	nextAt = now() + first
 	drained = now()
 	aim()
@@ -1143,7 +1129,7 @@ function Crisis.stop()
 	table.clear(live)
 	-- What EON still held is given back broken, not as good as new.
 	for name in owned do
-		scar(name)
+		scars[name] = true
 	end
 	shareScars()
 	table.clear(owned)
@@ -1276,6 +1262,15 @@ function Crisis.build(room: Model, newRound: Instance)
 	round:SetAttribute("Dumped", "")
 	round:SetAttribute("NextTarget", "")
 	shareScars()
+	-- Only a new game makes the base whole again.
+	for _, name in { "Wins", "Losses" } do
+		round:GetAttributeChangedSignal(name):Connect(function()
+			if round:GetAttribute("Wins") == 0 and round:GetAttribute("Losses") == 0 then
+				table.clear(scars)
+				shareScars()
+			end
+		end)
+	end
 	shareOwned()
 	round:SetAttribute("Struck", "")
 	-- In Studio, setting Strike on Workspace to a kind starts that one now, and

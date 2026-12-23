@@ -226,11 +226,8 @@ function Pack.start(room: Instance, round: Instance)
 	end
 
 	local owned: { [string]: boolean } = {}
-	-- Won back but still weak (Scarred, server/Crisis.luau): until when.
-	local scars: { [string]: number } = {}
-	local function isWeak(site: string): boolean
-		return (scars[site] or 0) > Workspace:GetServerTimeNow()
-	end
+	-- Won back but weak until a new game (Scarred, server/Crisis.luau).
+	local scars: { [string]: boolean } = {}
 	local function mix()
 		local state = round:GetAttribute("State")
 		local isSilent = state == "Silence" or state == "Result"
@@ -245,21 +242,19 @@ function Pack.start(room: Instance, round: Instance)
 			local isOff = ((round:GetAttribute(off) or 0) :: number) > now
 			local isOwned = owned[site] == true
 			fade(bed.bed, if isSilent or isOff or isOwned then 0 else BED_VOLUME, 0.6)
-			-- It never goes quite clean again while it is weak.
-			local noise = if isOwned then OWNED_NOISE elseif isWeak(site) then SCAR_NOISE else 0
+			-- It never goes quite clean again.
+			local noise = if isOwned then OWNED_NOISE elseif scars[site] then SCAR_NOISE else 0
 			fade(bed.noise, if isSilent then 0 else noise, 0.3)
 		end
 	end
 
 	local function readScars()
-		local ok, map = pcall(function()
+		local ok, list = pcall(function()
 			return HttpService:JSONDecode((round:GetAttribute("Scarred") or "[]") :: string)
 		end)
 		scars = {}
-		for site, untilTime in if ok and type(map) == "table" then map else {} do
-			if type(site) == "string" and type(untilTime) == "number" then
-				scars[site] = untilTime
-			end
+		for _, site in if ok and type(list) == "table" then list else {} do
+			scars[site] = true
 		end
 	end
 	round:GetAttributeChangedSignal("Scarred"):Connect(function()
