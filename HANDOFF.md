@@ -46,9 +46,11 @@ Measured: the loudness of the older music tracks (the ones without "unmeasured" 
 
 ## Drones, shooting and fires (Dec 23, about 6:45 PM ET), branch `cloud/drones-fires`
 
-Samuel: drones only outside, a bomber that rams things and blows up and a spy that makes EON faster while it watches you. Shooting must feel good. A fire only starts when something failed that you can see. On top of your `91d0087`, with `cloud/items-faces` (`972a9ec`) merged in, so **merging this one brings both**. Your menu, crews, break and gun model are kept. No OK to publish.
+Samuel: drones only outside, a bomber that rams things and blows up and a spy that makes EON faster while it watches you. Shooting must feel good. A fire only starts when something failed that you can see. Your menu, crews, break and gun model are kept. No OK to publish.
 
-**Tested outside Studio only.** 390 tests pass and both places build. Two fail, and they fail on your branch too: `scene_sounds` and `takeover_sound` still expect EON's old voice pitch. The two-player branch is fixing those. Nobody has seen, heard or felt any of this.
+**Inside this branch:** `setup/rojo-starter` at `91d0087`, `cloud/items-faces` at `972a9ec`, and `cloud/two-player-wip` at `607520b` (days joined to the break, round 12). So **merging this one brings all three**. Not inside: `cloud/bigger-base`, which clashes with this one in `Cinema`, `Duty`, two test files and the docs. That join comes later.
+
+**Tested outside Studio only.** All 412 tests pass and both places build. Nobody has seen, heard or felt any of this.
 
 **What is new**
 
@@ -71,6 +73,7 @@ Samuel: drones only outside, a bomber that rams things and blows up and a spy th
 8. Take the extinguisher, put out smoke before it burns, PUT AWAY, then FIRE at a drone.
 9. Two players: you see the other one's gun, tracers and drones, and both can hit the same drone.
 10. Listen: the bomber's blast, and that nothing is too loud. I left your drone levels, drums and EON's voice alone.
+11. With the days in: can you see the drones, the red line and the tracers in daylight and at dusk as well as at night? No FIRE button and no EON SEES YOU sign during a film.
 
 ## Items, hands and faces (Dec 23, about 6:20 PM ET), branch `cloud/items-faces`
 
@@ -104,13 +107,27 @@ Samuel: items must be able to be equipped and put away, the extinguisher must no
 7. Faces: look at two or more players close up and from 20 studs, in the hall's light and in red light. They should read as stern. The lids and brows should not flicker, and nothing should float off the skin when the head turns.
 8. Pad: up, down, left and right on the D-pad.
 
+## Round 12 (Dec 23, evening ET): the day scenes are built
+
+**The break is joined up.** `setup/rojo-starter` at `60341b9` (menu, crews, break, sidearms) is merged in here, with the night before your card and the morning after it. This branch is ready to take.
+
+Samuel wants as much as possible done in the cloud, so CC14 was built here. On both cloud branches. **This one does change the game**: there are days, films between them, and daylight outside.
+
+- 27 pictures, the sky through the day, the server part and the word changes. The files, the calls in `init.server.luau` and how to play one film by hand are under "The days" in `docs/CUTSCENES.md`.
+- **Yours is CC14** in `docs/PARALLEL_PLAN.md`: merge it with your break, then look at five things in Studio.
+- **Changed in your files:** `Break.luau` and `BreakHud.luau` say DAY where they said ROUND, and the big "ROUND 3" at the end is gone, because the morning opens with "DAY 3". `init.server.luau` has the calls. The two voice tests expect your new pitch, and a third number beside them (`takeover_sound.spec.luau`, stage 5) went from -6 to -3 for the same reason.
+- `EonVoice` and `Soundtrack` are as you left them, `STING_REST` and `HIGH_GAIN` too.
+- The scenes copy each player's own crew model, whichever set it is. Tried here with the eight new people from `assets/boxy2`: they stand, sit and sleep right, with their own faces. They show up once `Models/Staff` is in the place.
+- Nobody has seen any of it in the game. The framing was checked with rough box drawings only. Light and color are guesses, outside daylight most of all.
+- To switch parts off: `DaySky.ENABLED = false` for the sky. Without the call to `DayFilms.newGame()` there are no days and no films.
+- The other cloud branches are separate and not merged here: `cloud/items-faces`, `cloud/bigger-base`, `cloud/drones-fires`. Tried with `cloud/items-faces` (972a9ec) in a copy: only this file and `tests_pure/support/roblox.luau` clash. Keep both sides of each: from this branch `SetControlPoints`, `GetControlPoints` and `Path2DControlPoint`, from the other one everything else. Then all tests pass.
+
 ## Round 11 (Dec 23, about 6 PM ET): rounds become days
 
-Samuel said "Yes, do days". On both cloud branches, on top of `29514d7`. **Nothing in the game changes until you call it**, apart from three lines EON says.
+Samuel said "Yes, do days". On both cloud branches, on top of `29514d7`. Only the picking, the words and the sound; round 12 built the rest.
 
 - New: `src/shared/Days.luau` picks the night and the morning after each round, with the words. `SceneCues.PICTURES` and `SceneSounds.day` are their sound. No new recordings, so nothing more to load.
 - Tested for every order of won and lost days, with the takeover slow and fast: no picture comes twice in a game, every film is 5 to 8 seconds, and the words have time to be read.
-- **Your part is CC14** in `docs/PARALLEL_PLAN.md`. The hook-up, the pictures, the sky and a table of words to change in your files are under "The days" in `docs/CUTSCENES.md`.
 - Merging the line in SHUT DOWN: `SceneCues` finds that shot by "For the first time", so the new wording works with no other change.
 - Listen for: the thump on the title. It should feel like a page turning, not like another hit on the base. If it is too much, lower its `share` in the five Dawn pictures.
 
