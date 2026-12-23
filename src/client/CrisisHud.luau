@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
 local Sounds = require(script.Parent.Sounds)
 local Types = require(script.Parent.MiniGames.Types)
@@ -939,8 +940,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 			holderScale.Scale = if isSmall then 0.72 else 1
 			holder.AnchorPoint = Vector2.new(if isSmall then 0 else 1, 0)
 			holder.Position = if isSmall then UDim2.fromOffset(6, 14) else UDim2.new(1, -10, 0, 6)
-			for _, marker in markers do
-				marker.scale.Scale = if isSmall then 0.8 else 1
+			for name, marker in markers do
+				marker.scale.Scale = (if isSmall then 0.8 else 1) * DutyHud.size(name)
 			end
 		end
 		local view = camera.ViewportSize

@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
+local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
 local More = require(script.Parent.MoreHazardsHud)
 local Pack = require(script.Parent.Pack)
@@ -402,7 +403,7 @@ function HazardHud.start(room: Instance, round: Instance)
 			spot = moreSpot or spot
 			marker.frame.Visible = not isBusy and not isBlind
 			-- On a phone the note still comes out at 12 pixels or more.
-			marker.scale.Scale = if isSmall then 0.85 else 1
+			marker.scale.Scale = (if isSmall then 0.85 else 1) * DutyHud.size(item.kind)
 			marker.note.TextSize = if isSmall then 15 else 13
 			local at = camera:WorldToViewportPoint(spot)
 			local away = Vector2.new(at.X, at.Y) - middle
