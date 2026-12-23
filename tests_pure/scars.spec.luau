@@ -8,6 +8,11 @@ local Pretend = require("./support/roblox")
 
 local function setup()
 	local world = Pretend.new(".")
+	-- In the bigger base a clock also has the run in it (fronts.spec.luau), and
+	-- here only the scar is measured.
+	local config = table.clone(world.load("src/shared/Config"))
+	config.BiggerBase = false
+	world.stubs["src/shared/Config"] = config
 	world.stubs["src/server/Hazards"] = { force = function() end }
 	world.stubs["src/server/Props"] = { place = function()
 		return false
