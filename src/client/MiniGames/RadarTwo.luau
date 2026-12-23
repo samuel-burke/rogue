@@ -30,6 +30,7 @@ local EDGE: Tags.Box = { x = CX - R - 6, y = 0, w = R * 2 + 12, h = H }
 local ECHO_TURNS = 0.6 -- how much of a turn an echo takes to fade
 local TRAIL = { 0.35, 0.6, 0.75, 0.88 }
 local TRAIL_DOTS = 4
+local THREAD_CLEAR = 0.25 -- a little fainter than the name it leads to
 local BURST_SECONDS = 0.5
 local NOTE_SECONDS = 1.4
 local FLAME = Color3.fromRGB(255, 170, 70)
@@ -46,6 +47,7 @@ type Blip = {
 	button: TextButton,
 	mark: Frame,
 	label: TextLabel,
+	thread: Frame, -- the thin line from the mark to its callsign
 	echo: Frame,
 	isEcho: boolean,
 	glow: number,
@@ -240,6 +242,10 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			blip.mark.Position = UDim2.fromOffset(tag.x - left, tag.y - top)
 			blip.label.Position = UDim2.fromOffset(box.x - left, box.y - top)
 			blip.label.Size = UDim2.fromOffset(box.w, box.h)
+			local x1, y1, x2, y2 = Tags.thread(tag, side_)
+			blip.thread.Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2)
+			blip.thread.Size = UDim2.fromOffset(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2), Tags.THREAD)
+			blip.thread.Rotation = math.deg(math.atan2(y2 - y1, x2 - x1))
 			local across = Tags.SIDES[side_].across
 			blip.label.TextXAlignment = if across > 0
 				then Enum.TextXAlignment.Left
@@ -313,11 +319,17 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			label.Text = flight.callsign
 			-- Dark round the letters, so they read over the sweep and the echoes.
 			label.TextStrokeTransparency = 0.4
+			-- Under the bracket and the letters, over the sweep.
+			local thread = Kit.frame(root, 0, 0, 0, Tags.THREAD, Kit.WHITE)
+			thread.Name = "Thread" .. flight.callsign
+			thread.AnchorPoint = Vector2.new(0.5, 0.5)
+			thread.ZIndex = 5
 			local blip: Blip = {
 				flight = flight,
 				button = button,
 				mark = mark,
 				label = label,
+				thread = thread,
 				echo = echo,
 				isEcho = Puzzle.echo(flight, 0) ~= nil,
 				glow = 0,
@@ -471,9 +483,12 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			blip.mark.BackgroundColor3 = ink
 			blip.label.TextTransparency = blip.gone
 			blip.mark.BackgroundTransparency = blip.gone
+			blip.thread.BackgroundColor3 = ink
+			blip.thread.BackgroundTransparency = THREAD_CLEAR + (1 - THREAD_CLEAR) * blip.gone
 			if blip.gone >= 1 and blip.button.Visible then
 				local isSelected = GuiService.SelectedObject == blip.button
 				blip.button.Visible = false
+				blip.thread.Visible = false
 				if isSelected then
 					for other, each in blips do
 						if not isDown(other) then

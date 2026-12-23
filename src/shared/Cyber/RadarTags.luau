@@ -23,6 +23,9 @@ RadarTags.LOCK = 22 -- the bracket round a locked mark, without its line
 RadarTags.LOCK_LINE = 3
 -- From the middle of the mark to the words: past the bracket and its line.
 RadarTags.GAP = RadarTags.LOCK / 2 + RadarTags.LOCK_LINE + 2
+RadarTags.THREAD = 2 -- how thick the line from a plane to its name is
+local THREAD_FROM = 7 -- it starts this far from the middle of the mark, at its corner
+local AIR = 5 -- from the edge of the box of the words to the letters, above and below
 local LETTER = 10.6 -- how wide a letter of the words can be
 local MARK = 8 -- how far a neighbour's mark reaches
 
@@ -57,11 +60,35 @@ function RadarTags.box(tag: Tag, side: number): Box
 	return { x = x, y = tag.y + place.down - RadarTags.HEIGHT / 2, w = w, h = RadarTags.HEIGHT }
 end
 
+-- The thin line that joins a mark to its words: where it starts and where it
+-- ends. It goes the short way, to the nearest part of the letters.
+function RadarTags.thread(tag: Tag, side: number): (number, number, number, number)
+	local box = RadarTags.box(tag, side)
+	local across = SIDES[side].across
+	local toX = if across > 0 then box.x - 1 elseif across < 0 then box.x + box.w + 1 else tag.x
+	local toY = math.clamp(tag.y, box.y + AIR, box.y + box.h - AIR)
+	if across == 0 then
+		-- Over or under: up to the letters, not into them.
+		toY = if box.y > tag.y then box.y + AIR - 2 else box.y + box.h - AIR + 2
+	end
+	local dx, dy = toX - tag.x, toY - tag.y
+	local part = THREAD_FROM / math.max(math.sqrt(dx * dx + dy * dy), THREAD_FROM)
+	return tag.x + dx * part, tag.y + dy * part, toX, toY
+end
+
 -- How much two boxes share, in square pixels.
 function RadarTags.shared(a: Box, b: Box): number
 	local w = math.min(a.x + a.w, b.x + b.w) - math.max(a.x, b.x)
 	local h = math.min(a.y + a.h, b.y + b.h) - math.max(a.y, b.y)
 	return if w > 0 and h > 0 then w * h else 0
+end
+
+-- True if the line to the words would run into a neighbour's mark.
+local function isCrossing(tag: Tag, side: number, other: Tag): boolean
+	local x1, y1, x2, y2 = RadarTags.thread(tag, side)
+	local dx, dy = x2 - x1, y2 - y1
+	local along = math.clamp(((other.x - x1) * dx + (other.y - y1) * dy) / math.max(dx * dx + dy * dy, 1), 0, 1)
+	return math.sqrt((x1 + dx * along - other.x) ^ 2 + (y1 + dy * along - other.y) ^ 2) < MARK
 end
 
 local function markBox(tag: Tag): Box
@@ -86,6 +113,7 @@ function RadarTags.layout(tags: { Tag }, edge: Box): { number }
 			if other ~= index then
 				total += RadarTags.shared(box, RadarTags.box(each, sides[other])) * 3
 				total += RadarTags.shared(box, markBox(each)) * 4
+				total += if isCrossing(tag, side, each) then 600 else 0
 			end
 		end
 		return total

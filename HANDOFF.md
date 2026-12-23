@@ -44,6 +44,15 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
 
+## Round 10 (Dec 23, about 5:20 PM ET): a thin line from each name to its plane
+
+Your note under CC12 said that at level 5 it is sometimes hard to see which plane a name belongs to in Ghost flights. Samuel said "Add the thin lines". On both cloud branches, on top of your `29514d7`.
+
+- Each callsign has a thin line to its own plane, on both consoles. It turns red and fades with the name when the plane is shot down. Where it goes is `RadarTags.thread`, how it looks is in `RadarTwo.luau` (`THREAD_CLEAR`, and `Tags.THREAD` for how thick).
+- Measured outside Studio at level 5: for about 3 names in 10 another plane is as close as the right one, so the lines were worth adding. No line runs through another plane in 25 games a level.
+- **Recheck in Studio (CC13):** phone size at level 5, both consoles. Can you see the line at all at 0.62 size (it is 2 px at full size)? Can you tell at a glance whose name it is when two planes are close? Does it look right with the bracket on? If it is too faint, set `Tags.THREAD` to 3 before anything else.
+- **The one-player radar is not changed.** Its names sit right beside their planes, so whose name it is is clearer there. But it still has the old small words in a fixed place: by the numbers, names touch in about two moments out of three at level 5, and one in seven at level 1. That is an estimate from letter widths, so look at it once in Studio (`Strike = Radar`, `StrikeLevel = 5`). It could use the same `RadarTags` if Samuel wants it.
+
 ## Round 9 (Dec 23, about 5 PM ET): the 12 two-player faults
 
 Samuel asked for all 12 on the list in `docs/PLAYTEST_NOTES.md` ("yours (two-player games)"). Each was real when checked against `cc972fa`. They are fixed on `cloud/two-player-wip`, and `cloud/cyber-systems` is at the same commit, so **merge either one**. Version 8 does not have them: they go in the next update.

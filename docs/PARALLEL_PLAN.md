@@ -142,10 +142,15 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Fix any prompt, marker or panel host problems in `CrisisHud.luau` (for example the second console's prompt text and the "NEEDS TWO" marker).
 - Done when: all six work with two players and with one, and the notes file says so.
 
-**CC12. Merge the two-player fixes and look at them** (small, next after version 8 is out)
+**CC12. Merge the two-player fixes and look at them** (done, see the playtest notes)
 - Merge `origin/cloud/two-player-wip` into `setup/rojo-starter`. `origin/cloud/cyber-systems` is the same commit. It has everything up to `b086169`.
 - Go through the last column of the table in round 9 of `HANDOFF.md`, with two players and with one, at phone size. All 12 pass outside Studio, but only Studio shows how the screens look.
 - Done when: the notes file says fixed or not for each of the 12, and the next update has them.
+
+**CC13. Look at the thin lines in Ghost flights** (small, any time)
+- Merge `origin/cloud/two-player-wip` (the same commit as `origin/cloud/cyber-systems`). It has your `29514d7` in it.
+- Level 5, both consoles, at phone size. What to look for is in round 10 of `HANDOFF.md`. Look at the one-player radar at level 5 too, but do not change it.
+- Done when: the notes file says whether the lines can be seen and help.
 
 **CC6. Damage list for the newer games**
 - `init.server.luau`'s `onFail` keeps its own list of shock kinds, so Manifest, Patch and Flood do normal strike damage. Decide per kind (see `KINDS` hits in `Crisis.luau`) and update the list.
@@ -232,7 +237,7 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 
 **C5. Callout buttons for players without voice**, on `cloud/two-player-wip`: a few short words beside the panel of every game for two, shown big on the partner's panel. Written and tested. Unchecked on a real screen, waiting for CC5.
 
-**C5a. The 12 two-player faults** from the playtest notes. All fixed and tested outside Studio on Dec 23 (round 9 in `HANDOFF.md`). Waiting for CC12.
+**C5a. The 12 two-player faults** from the playtest notes. All fixed and tested outside Studio on Dec 23 (round 9 in `HANDOFF.md`), and checked in Studio by CC12. The thin lines in Ghost flights came after that (round 10), waiting for CC13.
 
 **C5b. A sound for everything.** Doors, car doors, prying, smashing, tools, the rocket. Done in round 7, waiting for ears. The hooks in your files are CC8.
 
