@@ -604,8 +604,11 @@ function Screens.start(room: Instance, round: Instance)
 
 	local function drawWall(state: string, accent: Color3)
 		local isAlarm = isAttacking(state) or state == "Plant" or state == "Finale" or state == "Satellite" or state == "Trap"
+		-- It never says all clear again once the base has not healed.
+		local base = (round:GetAttribute("Integrity") or 100) :: number
+		local isWorn = base < 100 or brokenCount > 0
 		wall:setStatus(
-			if state == "Quiet" then GREEN elseif isAlarm then RED else accent,
+			if state == "Quiet" then (if isWorn then AMBER else GREEN) elseif isAlarm then RED else accent,
 			isAlarm
 		)
 		local isEon = false
@@ -613,7 +616,7 @@ function Screens.start(room: Instance, round: Instance)
 		if state == "Quiet" then
 			wallTitle.Text = "STATUS"
 			drawCrew()
-			wallClock.Text = "ALL CLEAR"
+			wallClock.Text = if isWorn then `BASE AT {base}%` else "ALL CLEAR"
 			local last = get("LastGame")
 			wallNote.Text = if last ~= "" and get("Wins") + get("Losses") == 0
 				then (if last == "Won" then "You shut EON down. It will try again." else "EON won. Try to take it back.")
