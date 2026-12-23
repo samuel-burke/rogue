@@ -152,3 +152,20 @@ Level 5, eight planes, phone size (iPhone 17 Pro), the spotter's console, one pl
 - **The one-player radar does need it.** At level 5 a plane sat on top of another one's name (PDT2.. under FDX941). It should use `RadarTags` too.
 
 The menu, crews, breaks and sidearm code is on `setup/rojo-starter` (`60341b9`), so the drone and shooting work can build on it.
+
+## Dec 23, 2026, night: items, hands and faces (`cloud/items-faces`), merged
+
+Played in Studio at phone size, but with keys: the test tool cannot tap more than once a run. Two-player test 78 of 78.
+
+**Works**
+
+- Put away, take out and DROP with a repair kit. The four thumb buttons (PUT AWAY, DROP, LIGHT, RUN) are clear of each other and of the jump button.
+- Extinguisher: it goes away with Z, comes out with 4, and X puts it back on the wall. It can be taken again after. After dying with it out, the hand is empty again on respawn.
+- Fuel cell: picked up, put down with Z, lies on the floor near the player.
+- Faces: all eight looks read as stern, in the hall's light. Nothing floats off the skin seen from the front.
+
+**Not looked at:** the PUT AWAY button by real touch, SPRAY with the button, the extinguisher on the back, several things on the belt, prying with the crowbar on the belt, the crate, the cable, the rocket part, getting in the car with something out, the pad, and faces with a turning head.
+
+**Tests:** `support/roblox.luau` now has its own `FireClient`, which hid the recorder in `lobby.spec`. The spec is fixed. Still 2 red, both yours: the voice pitch in `scene_sounds.spec` and `takeover_sound.spec`.
+
+`Models/Staff` (the eight new people) is not in yet: uploading waits for Samuel's OK in this session.
