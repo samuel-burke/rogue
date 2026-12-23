@@ -7,13 +7,26 @@ local Workspace = game:GetService("Workspace")
 local round = ReplicatedStorage:WaitForChild("Round")
 local room = Workspace:WaitForChild("CommandRoom")
 
+-- The main menu first (server/Lobby.luau). On a menu server it never ends, so
+-- nothing below is ever started there but the lights and the music.
+local menu = require(script.Menu)
+menu.start(room, round)
+local wasInMenu = menu.isOpen()
+if wasInMenu then
+	require(script.Lights).start(room, round)
+	require(script.Soundtrack).start(round)
+	menu.wait()
+end
+
 require(script.Hud).start()
 require(script.View).start()
 require(script.CarControls).start()
 require(script.CarWheels).start()
 require(script.TruckControls).start()
 require(script.ItemsHud).start()
-require(script.Lights).start(room, round)
+if not wasInMenu then
+	require(script.Lights).start(room, round)
+end
 require(script.PlantScreens).start(round, Workspace:WaitForChild("PowerPlant"))
 require(script.RocketSeat).start()
 require(script.SatelliteScreens).start(round)
@@ -31,6 +44,8 @@ require(script.Cinema).start(room, round)
 require(script.Countdown).start(round)
 require(script.Machines).start(room, round)
 require(script.HazardHud).start(room, round)
+require(script.Sidearm).start(round)
+require(script.BreakHud).start(round)
 require(script.CreditsHud).start(round)
 require(script.RankHud).start(room, round)
 require(script.SystemEffects).start(round)

@@ -75,7 +75,7 @@ function View.start()
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "ViewGui"
 	screen.ResetOnSpawn = false
-	screen.ScreenInsets = Enum.ScreenInsets.None -- so the dot is at the true centre
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- the camera's own middle, also with a notch
 	screen.DisplayOrder = 1
 
 	local dot = Instance.new("Frame")

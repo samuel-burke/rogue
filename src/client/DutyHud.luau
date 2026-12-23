@@ -119,6 +119,9 @@ local function isOn(name: string): boolean
 	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
 end
 
+-- What the camera draws starts inside a phone's notch, and the markers' screen
+-- does not: this far apart. Nothing on a screen without one.
+local shift = Vector2.zero
 local function readKeep(view: Vector2)
 	local origin = PhaseHud.origin()
 	local from, to = Vector2.zero, view
@@ -128,6 +131,7 @@ local function readKeep(view: Vector2)
 	end
 	local bar = PhaseHud.rect()
 	keep.left, keep.right = from.X + 10, to.X - 10
+	shift = from
 	keep.top = math.max(48, if bar then bar.Max.Y + 6 else 0)
 	if chipGui and chipGui.Enabled and chipBox then
 		keep.top = math.max(keep.top, chipBox.AbsolutePosition.Y - origin.Y + chipBox.AbsoluteSize.Y + 6)
@@ -148,7 +152,7 @@ function DutyHud.place(away: Vector2, size: Vector2, view: Vector2): Vector2
 		keepAt = os.clock()
 		readKeep(view)
 	end
-	local middle, half = view / 2, size / 2
+	local middle, half = shift + view / 2, size / 2
 	local side = if away.X < 0 then middle.X - keep.left else keep.right - middle.X
 	local rise = if away.Y < 0 then middle.Y - keep.top else keep.bottom - middle.Y
 	local past = math.max(

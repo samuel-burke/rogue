@@ -13,7 +13,6 @@ local Cinema = require(script.Parent.Cinema)
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
 local More = require(script.Parent.MoreHazardsHud)
-local Moves = require(script.Parent.Moves)
 local Pack = require(script.Parent.Pack)
 local Sounds = require(script.Parent.Sounds)
 
@@ -22,7 +21,7 @@ type Marker = { frame: Frame, title: TextLabel, note: TextLabel, bar: Frame, str
 
 local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
 	Fire = { title = "FIRE", note = "SPRAY IT", color = Color3.fromRGB(255, 120, 40) },
-	Drones = { title = "DRONES", note = "SWAT THEM", color = Color3.fromRGB(255, 70, 60) },
+	Drones = { title = "DRONES", note = "SHOOT THEM DOWN", color = Color3.fromRGB(255, 70, 60) },
 	Siege = { title = "THE DOOR", note = "LEAN ON IT", color = Color3.fromRGB(215, 222, 230) },
 	Flood = { title = "FLOOD", note = "TURN BOTH WHEELS", color = Color3.fromRGB(70, 205, 215) },
 	Eye = { title = "THE EYE", note = "CUT ITS POWER", color = Color3.fromRGB(255, 178, 70) },
@@ -31,7 +30,6 @@ local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
 	Cell = { title = "FUEL CELL", note = "GET IT OUTSIDE", color = Color3.fromRGB(255, 190, 70) },
 }
 local OUTSIDE = Vector3.new(0, 4, 43)
-local SWAT_REACH = 12
 local BANGS = { "rbxassetid://9113432336", "rbxassetid://9113431774", "rbxassetid://9113431334" }
 local CRACKLE = "rbxassetid://9112747580"
 local ROAR = "rbxassetid://9119414082"
@@ -178,7 +176,10 @@ function HazardHud.start(room: Instance, round: Instance)
 		if child.Name == "Drone" then
 			local body = child:WaitForChild("Body", 5)
 			if body then
-				Pack.loop("CarWhine", emitter(body, 7), 0.55, 1.7 + math.random() * 0.3)
+				-- Low and close by only: there can be six of them.
+				local spot = emitter(body, 4)
+				spot.DistanceAttenuationBounds = NumberRange.new(4, 45)
+				Pack.loop("CarWhine", spot, 0.12, 1.1 + math.random() * 0.15)
 			end
 		end
 	end)
@@ -194,41 +195,6 @@ function HazardHud.start(room: Instance, round: Instance)
 		end
 		return nil, nil
 	end
-	local function nearDrone(): BasePart?
-		local root = rootPart()
-		if not root then
-			return nil
-		end
-		local best, nearest = nil, SWAT_REACH
-		for _, child in world:GetChildren() do
-			local body = if child.Name == "Drone" and child:GetAttribute("Hits") ~= 2 then child:FindFirstChild("Body") else nil
-			if body and body:IsA("BasePart") then
-				local distance = (body.Position - root.Position).Magnitude
-				if distance < nearest then
-					best, nearest = body, distance
-				end
-			end
-		end
-		return best
-	end
-	local swungAt = 0
-	local function swing()
-		local root, humanoid = rootPart()
-		local target = nearDrone()
-		if not root or not humanoid or not target or os.clock() - swungAt < 0.32 then
-			return
-		end
-		swungAt = os.clock()
-		Moves.play("Swat", target.Position)
-		-- A short leap at it.
-		local way = (target.Position - root.Position) * Vector3.new(1, 0, 1)
-		if way.Magnitude > 1 then
-			root.CFrame = CFrame.lookAt(root.Position, root.Position + way)
-			root.AssemblyLinearVelocity = way.Unit * 26 + Vector3.new(0, 16, 0)
-		end
-		Cinema.kick(-4)
-		action:FireServer("Swat")
-	end
 	local function setDown(value: boolean)
 		if player:GetAttribute("InPanel") or player:GetAttribute("InScene") then
 			value = false
@@ -239,8 +205,6 @@ function HazardHud.start(room: Instance, round: Instance)
 		isDown = value
 		if player:GetAttribute("Tool") == "Extinguisher" then
 			action:FireServer("Spray", value)
-		elseif value then
-			swing()
 		end
 	end
 	local function isAct(input: InputObject): boolean
@@ -307,7 +271,9 @@ function HazardHud.start(room: Instance, round: Instance)
 			burning = burning or item.kind == "Fire"
 			if not known[item.id] then
 				known[item.id] = true
-				Sounds.play("Klaxon")
+				if item.kind ~= "Drones" then
+					Sounds.play("Klaxon")
+				end
 				More.announce(item.kind)
 			end
 		end
@@ -376,7 +342,8 @@ function HazardHud.start(room: Instance, round: Instance)
 				continue
 			end
 			seen[item.kind] = true
-			local spot = Vector3.new(item.x, item.y + 3.5, item.z)
+			-- A drone has its own bar over it (Sidearm.luau).
+			local spot = Vector3.new(item.x, item.y + (if item.kind == "Drones" then 6 else 3.5), item.z)
 			if item.kind == "Fire" then
 				hearth.WorldPosition = Vector3.new(item.x, item.y + 1, item.z)
 			elseif item.kind == "Cell" and held then
@@ -441,8 +408,8 @@ function HazardHud.start(room: Instance, round: Instance)
 		elseif tool then
 			fill = (player:GetAttribute("Charge") or 1) :: number
 			text = if isTouch then "" else `HOLD {press}: SPRAY`
-		elseif #items > 0 and nearDrone() then
-			text = if isTouch then "" else `{press}: SWAT IT`
+		elseif player:GetAttribute("Armed") and seen.Drones and not isTouch then
+			text = `HOLD {press}: SHOOT`
 		end
 		local warning = More.warning()
 		if warning and not held then
@@ -456,9 +423,8 @@ function HazardHud.start(room: Instance, round: Instance)
 			gaugeFill.Size = UDim2.fromScale(fill, 1)
 			gaugeFill.BackgroundColor3 = color
 		end
-		local canSwat = seen.Drones == true
-		button.Visible = isTouch and not isBusy and held == nil and (tool ~= nil or canSwat)
-		button.Text = if tool then "SPRAY" else "SWAT"
+		button.Visible = isTouch and not isBusy and held == nil and tool ~= nil
+		button.Text = "SPRAY"
 		-- Clear of Roblox's jump button, which is larger on a tablet.
 		button.Position = if math.min(view.X, view.Y) > 500 then UDim2.new(1, -230, 1, -150) else UDim2.new(1, -138, 1, -120)
 		if isBusy and isDown then

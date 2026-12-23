@@ -22,6 +22,8 @@ local STATIONS: { Station } = {
 
 return table.freeze({
 	QuietSeconds = wait(12, 2),
+	-- Between two rounds, unless everybody is ready sooner.
+	BreakSeconds = wait(30, 3),
 	-- The opening of a new game (server/Opening.luau) stands in for the first
 	-- quiet: command talks, then one easy console, then it all breaks. No part of
 	-- the talking lasts longer than the first number.
