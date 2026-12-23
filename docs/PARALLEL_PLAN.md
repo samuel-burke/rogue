@@ -31,6 +31,7 @@ A file has one owner. The other side only makes the small, listed edits in the "
 
 - `setup/rojo-starter`: the integration branch for now, where the game is played. Only Claude Code pushes here, after a playtest.
 - `cloud/cyber-systems`: cloud Claude's branch. `cloud/two-player-wip`: the same plus the two-player games, until CC5 has checked them. Cloud pushes to these only, never to `setup/rojo-starter` or `main`, never force-pushes.
+- `cloud/bigger-base`: a second cloud session's branch, started from `cloud/two-player-wip`, for the basement, the control room and the tower mission (`docs/BIGGER_BASE.md`). Safe to merge at any time while `Config.BiggerBase` is off.
 - `mac/<task>`: Claude Code's working branches, one per queue task, each in its own git worktree (see section 5).
 - `main`: Samuel decides when it moves.
 
@@ -79,6 +80,11 @@ Read-only for the side that does not own them.
 | `Mood` (new) | number 0 to 1 | Claude Code | how dark the base should feel, from `TakeoverStage`, `Losses` and `Integrity`. Lights, music and EON's voice all read it |
 
 `Mood` is the one number behind "a takeover that builds". Claude Code computes it in round flow and sets it on the round folder. Cloud's sound reads it; Claude Code's lights read it. Until it exists, cloud code falls back to `TakeoverStage / 6`.
+
+### 3.2a The base's rooms (`src/shared/Base.luau`)
+
+- Every room, doorway, stair, console and running time. Whoever moves a wall changes it there, runs `lune run tests_pure/run base`, and says so in the commit.
+- `Fronts` (new, JSON list of `Base.Area`, owner Cloud, `Crisis.luau`): the areas EON goes for now. `[]` outside a fight.
 
 ### 3.3 Sound cues (cloud owns, both call)
 
@@ -163,6 +169,41 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Nothing heals overnight (`Scarred` stays until a new game).
 - The three "EON takes another piece" scenes from CC11 become part of a morning, so build them once, as News3 to News5.
 - Done when: a whole game reads as days, no picture comes twice, and a crew that skips everything loses no more than a second or two.
+
+**CC15. Dig the basement, plain grey** (approved by Samuel on Dec 23, "Build it". After the work you have now)
+- Read `docs/BIGGER_BASE.md`. All sizes come from `src/shared/Base.luau` on `cloud/bigger-base`. Merge that branch first: with `Config.BiggerBase` off it changes nothing.
+- Build the four rooms, the back stairs and the pole as plain grey boxes with a few lamps, in a new file such as `src/server/Basement.luau`, from `Base.Rooms`, `Base.Doors` and `Base.Flights`. The main stairs wait for CC16, because the water room is still there.
+- Cut the ground in `Outside.luau`, open the back wall in `Room.luau` and `Decor.luau`, and move the pipes behind the hall's left half.
+- Time these in Studio and write them in the notes: the slide down the pole, the climb up the ladder, and a run from the command table to each room.
+- Done when: Samuel can walk down one way and up the other in a grey basement, nobody falls out of it or through it, and he has been told so he can try it.
+
+**CC16. Move the systems down** (after CC15)
+- The water room moves by `Base.WATER_SHIFT`, all of it, with `WaterRoom.MACHINE` and `CONSOLE`. The flood bursts into the cooling hall now (`shove(Vector3.new(50, 3, 5) ...)` in `Hazards.luau`). Its old shell becomes the main stairs.
+- The power machinery (`SystemsDecor.buildPower`) stands at `Base.POWER_MACHINE`.
+- `Crisis.luau` puts the consoles where `Base.Consoles` says once the switch is on. You only need the walls behind them.
+- Turn `Config.BiggerBase` on here.
+- Done when: every one of the ten consoles can be reached and worked, a flood fills and drains, and the two-player test passes with `Base.standAt`.
+
+**CC17. The control room on the roof** (can run alongside CC16)
+- A closed glass room around the ladder's opening, with a door to the roof. Drones can see in and not get in. AVIATION is a low desk under the south window, RELAY a cabinet on the north wall. The pole starts here.
+- One roof lamp and one edge of the walkway are in the way.
+- Done when: the comms tower's place (about x 80, z 135) can be seen from the desk.
+
+**CC18. Trouble, arrows and light** (after CC16)
+- Fires start at `Base.Burns[site]` when that console's strike is lost, and nowhere else. `Hazards.luau`'s `FLAME_SPOTS` go. The spread stays inside the room it started in.
+- Accidents only in areas that are in the round's `Fronts` list, and never a third thing in a room (`Base.mostIn`).
+- `Places` already knows the levels. `DutyHud` needs lamps for the new doorways: `Main`, `MainFoot`, `Back`, `BackFoot`, `Power`, `Water`, `Food`, `RoofDoor`, `Pole`. A doorway with no lamps is skipped, not an error. `Duty.luau`'s `ZONE_NAMES` needs the new rooms: CONTROL ROOM, POWER HOUSE, COOLING HALL, FOOD STORE, STAIRS.
+- New shots in `Cinema` for FIRESTORM (both) and HIGH WATER (the first one; the second moves by `Base.WATER_SHIFT`).
+- `Opening.luau`: SILOS first in `JOBS`.
+- Show the live areas on the wall map or the HUD, so the crew knows where EON is.
+- Done when: a lone player and a pair can each win an assault, and nobody was ever lost for more than a few seconds. **Then stop and let Samuel play it.**
+
+**CC19. The comms tower, plain grey** (after Samuel has played CC18)
+- At about x 80, z 135, with a side road from the south road at z 122 to 134. A breaker at its foot, two wheels (one turns the dish, one tilts it), a metal plate with a name on it, and a key switch. The names of the parts will be in C9's notes.
+
+**CC20. Dead air in a game** (after CC19 and C9)
+- A round state between days, once, after the first win. The plant trip stays at two wins. Then the final look of all the new rooms.
+- Done when: played with one player and with two, won and lost.
 
 **CC6. Damage list for the newer games**
 - `init.server.luau`'s `onFail` keeps its own list of shock kinds, so Manifest, Patch and Flood do normal strike damage. Decide per kind (see `KINDS` hits in `Crisis.luau`) and update the list.
@@ -256,6 +297,12 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 **C5c. Cutscene storyboards.** Samuel kept all eight on Dec 23. The sound for every shot is written (`SceneCues.luau`, `SceneSounds.luau`) and waits for ears. The pictures are CC3 and CC9 to CC11.
 
 **C5d. The days.** Which film, its words and its sound: `src/shared/Days.luau`, `SceneCues.PICTURES`, `SceneSounds.day`. Tested, not heard or seen. Samuel kept the storyboards as drawn on Dec 23. The rest is CC14.
+
+**C7. The base in one list.** Done: `src/shared/Base.luau`, `Places.luau` with levels, `Config.BiggerBase`, on `cloud/bigger-base`.
+
+**C8. EON spreads out**, on `cloud/bigger-base`: `Crisis.luau` puts the consoles where Base says, goes for a few areas at a time by crew size (`Fronts`), keeps to two things in a room, and adds the run to each clock. Only with `Config.BiggerBase` on.
+
+**C9. Dead air**, on `cloud/bigger-base`: the tower mission's rules for one player, two and more, both screens, and the server side.
 
 **C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
 

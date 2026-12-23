@@ -44,6 +44,14 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
 
+## Round 12 (Dec 23, about 6:10 PM ET): the bigger base, first piece
+
+On `cloud/bigger-base`, from `31dd5fc`. Samuel said "Build it" to a base on three levels. **Nothing in the game changes while `Config.BiggerBase` is off.**
+
+- New: `src/shared/Base.luau`, the one list of rooms, doorways, stairs, consoles, things that can burn and running times. `Places.luau` knows the levels when the switch is on.
+- Your part starts at **CC15** in `docs/PARALLEL_PLAN.md`: the grey basement. The why and the traps are in `docs/BIGGER_BASE.md`.
+- Not an OK to publish.
+
 ## Round 11 (Dec 23, about 6 PM ET): rounds become days
 
 Samuel said "Yes, do days". On both cloud branches, on top of `29514d7`. **Nothing in the game changes until you call it**, apart from three lines EON says.
