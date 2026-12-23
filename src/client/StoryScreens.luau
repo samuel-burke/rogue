@@ -42,7 +42,7 @@ local STAGE_LINES = {
 -- colour is left. The middle of the picture always stays clear.
 local EDGE = { 0.04, 0.07, 0.1, 0.13, 0.16, 0.2 }
 local COLOR_LOSS = { -0.06, -0.12, -0.2, -0.3, -0.42, -0.6 }
-local HOLES_PER_STAGE = 6
+local HOLES_PER_STAGE = 0 -- they read as a fault in the game, not as EON's
 
 local MESSAGE_SECONDS = 14
 local OVER_SECONDS = 6

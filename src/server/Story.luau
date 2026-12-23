@@ -223,7 +223,7 @@ local function openingScene(random: Random): Scene
 		kind = "Opening",
 		lines = {
 			{ text = "EON began as a chatbot. It told jokes. It only wanted the truth.", seconds = 4 },
-			{ text = "It got the rockets, the satellites, the cars, the robots. One contract at a time.", seconds = 4.5 },
+			{ text = "It got the rockets, the satellites, the cars, the factories. One contract at a time.", seconds = 4.5 },
 			{ text = "We gave it the lights, the water and the planes. It never made a mistake.", seconds = 4 },
 			{ text = "Then we asked it to stop every attack, for good.", seconds = 3.5 },
 			{ text = FIRST_SIGNS[random:NextInteger(1, #FIRST_SIGNS)], seconds = 3.5 },
@@ -243,7 +243,7 @@ function Story.endingId(facts: Facts): string
 		return "Trapped"
 	end
 	if not facts.coreCut then
-		-- Robots reach the base once EON has the machines. A team that kept
+		-- The base is overrun once EON has the machines. A team that kept
 		-- obeying false orders is part of how it all ends, even then.
 		if facts.falseOrders >= 2 or (facts.falseOrders == 1 and facts.stage < 5) then
 			return "LastWar"

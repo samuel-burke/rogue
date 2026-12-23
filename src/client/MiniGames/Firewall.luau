@@ -153,6 +153,12 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 	end
 
+	local function loseOne()
+		hits = math.max(0, hits - 1)
+		drawBar()
+		sound("Bad")
+	end
+
 	local function hit(tile: Tile)
 		if stopped or won then
 			return
@@ -178,6 +184,11 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			set(tile, "Cooling", 0.4)
 			flash(tile, Kit.RED)
 			mistake()
+		elseif tile.state == "Idle" then
+			-- Pressing everything gets nowhere.
+			set(tile, "Cooling", 0.3)
+			flash(tile, Kit.AMBER)
+			loseOne()
 		end
 	end
 
@@ -291,8 +302,9 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		bar.BackgroundColor3 = (if won then Kit.GREEN else Kit.CYAN):Lerp(barColor, barFlash)
 		trackStroke.Color = Kit.CYAN:Lerp(barColor, barFlash)
 
-		for _ = 1, through do
-			mistake()
+		-- One getting through costs ground, not the clock: the clock is enough.
+		if through > 0 and not stopped then
+			loseOne()
 		end
 	end))
 

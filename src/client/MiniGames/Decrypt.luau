@@ -351,7 +351,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Decrypt: Types.Game = {
-	goal = "Stop each wheel on the letter above it",
+	goal = "Stop each wheel on its letter. Remember them: they hide",
 	start = start,
 }
 

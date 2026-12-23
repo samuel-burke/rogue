@@ -21,18 +21,19 @@ local Crisis = require(script.Crisis)
 local Doors = require(script.Doors)
 local EonMind = require(script.EonMind)
 local Finale = require(script.Finale)
+local Hazards = require(script.Hazards)
 local Items = require(script.Items)
 local LaunchSite = require(script.LaunchSite)
 local Order = require(script.Order)
 local Outside = require(script.Outside)
 local PlantPuzzle = require(script.PlantPuzzle)
 local PowerPlant = require(script.PowerPlant)
-local Robots = require(script.Robots)
 local Rocket = require(script.Rocket)
 local SatellitePuzzle = require(script.SatellitePuzzle)
 local Room = require(script.Room)
 local Story = require(script.Story)
 local Takeover = require(script.Takeover)
+local Upgrades = require(script.Upgrades)
 
 local REQUEST_COOLDOWN = 0.5
 
@@ -69,6 +70,7 @@ local function clearRound()
 		StallRest = 0,
 		StallAddress = "",
 		Located = "",
+		Twist = "",
 		Brief = "",
 		Screens = {},
 		Solution = "",
@@ -366,17 +368,16 @@ LaunchSite.build()
 local rocket = Rocket.new(Workspace, LaunchSite.Pad, LaunchSite.Landing)
 Items.build()
 Doors.build(room)
-Robots.build()
 -- Items first: Doors.reset tucks two of them away inside.
 local function hideThings()
 	Items.reset(random)
 	Doors.reset(random)
-	Robots.reset(random)
 end
 hideThings()
-Doors.Noise:Connect(Robots.hear)
 
 Crisis.build(room, round)
+Hazards.build(room, round)
+Upgrades.start(round)
 
 requestSatellite.OnServerEvent:Connect(function(player: Player, step: unknown, first: unknown, second: unknown)
 	local current = satellite
@@ -530,8 +531,13 @@ end
 -- What is left of the base, 0 to 100, while EON is hitting all of it.
 local integrity = 100
 local function damage(amount: number)
-	integrity = math.max(0, integrity - amount)
-	share({ Integrity = math.ceil(integrity) })
+	if amount > 0 and Upgrades.has("Armor") then
+		amount *= 0.8
+	end
+	integrity = math.clamp(integrity - amount, 0, 100)
+	if round:GetAttribute("Integrity") ~= math.ceil(integrity) then
+		share({ Integrity = math.ceil(integrity) })
+	end
 	if integrity <= 0 and not outcome then
 		outcome = "Lose"
 	end
@@ -547,13 +553,45 @@ local function sharePhase(length: number)
 end
 
 -- How fast EON strikes, by crew size: seconds between strikes at the start and
--- at the end, and how many can be live at once.
+-- at the end, and how many can be live at once. The room itself is the other
+-- half of the trouble (HAZARDS below).
 local ASSAULT = {
-	{ from = 13, to = 9, first = 1, last = 2 },
-	{ from = 9, to = 6, first = 2, last = 3 },
-	{ from = 7, to = 4.5, first = 3, last = 4 },
-	{ from = 6, to = 3.5, first = 3, last = 5 },
+	{ from = 24, to = 17, first = 1, last = 1 },
+	{ from = 15, to = 10, first = 1, last = 2 },
+	{ from = 11, to = 7.5, first = 2, last = 3 },
+	{ from = 9, to = 6, first = 2, last = 4 },
 }
+
+-- Trouble in the room, by crew size.
+local HAZARDS = {
+	{ gap = 24, atOnce = 1 },
+	{ gap = 17, atOnce = 2 },
+	{ gap = 13, atOnce = 2 },
+	{ gap = 10, atOnce = 3 },
+}
+-- What an assault is about. Each comes up once before any comes back.
+type Twist = { name: string, line: string, favourite: Hazards.Kind?, first: number?, dark: boolean? }
+local TWISTS: { Twist } = {
+	{ name = "FIRESTORM", line = "It found the fuel lines.", favourite = "Fire" },
+	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = "Drones" },
+	{ name = "SIEGE", line = "Something wants in.", favourite = "Siege" },
+	{ name = "MELTDOWN", line = "Do not hold it for long.", favourite = "Cell" },
+	{ name = "LIGHTS OUT", line = "It can see in the dark. Can you?", dark = true },
+}
+local twistBag: { Twist } = {}
+local function nextTwist(): Twist
+	local wanted = if RunService:IsStudio() then Workspace:GetAttribute("Twist") else nil
+	for _, twist in TWISTS do
+		if twist.name == wanted then
+			return twist
+		end
+	end
+	if #twistBag == 0 then
+		twistBag = table.clone(TWISTS)
+		random:Shuffle(twistBag)
+	end
+	return table.remove(twistBag) :: Twist
+end
 
 -- EON hits many places at once. Hold out, then beat one last wave together.
 -- Gives back true if the players win.
@@ -568,7 +606,9 @@ local function runAssault(level: number): boolean
 	stalledSeconds = 0
 	resetStalls()
 	endsAt = Workspace:GetServerTimeNow() + length
+	local twist = nextTwist()
 	share({
+		Twist = { name = twist.name, line = twist.line },
 		EndsAt = endsAt,
 		Station = "BASE",
 		Integrity = integrity,
@@ -589,7 +629,18 @@ local function runAssault(level: number): boolean
 		onAllTaken = function()
 			outcome = outcome or "Lose"
 		end,
-	}, Config.AssaultFirstSeconds)
+	}, Config.AssaultFirstSeconds + 6)
+	-- The room goes first: the twist should be seen before any screen.
+	local trouble = HAZARDS[crew]
+	Hazards.start({
+		gap = trouble.gap,
+		atOnce = trouble.atOnce,
+		favourite = twist.favourite,
+		crew = crew,
+		onDamage = damage,
+	}, math.huge)
+	local openAt = Workspace:GetServerTimeNow() + Config.AssaultFirstSeconds
+	local darkAt = openAt
 
 	local isLastWave = false
 	while not outcome do
@@ -612,12 +663,27 @@ local function runAssault(level: number): boolean
 				-- One each, all at the same moment.
 				isLastWave = true
 				Crisis.setPace(level, math.huge, 0)
+				Hazards.hold()
 				Crisis.surge(level, math.max(2, countReady()), if crew == 1 then 25 else 5)
 				endsAt = Crisis.lastEnd()
 				share({ EndsAt = endsAt, LastWave = true, Phase = 4, Brief = "This is all it has left. Stop every one." })
 			end
 		end
 		Crisis.step()
+		local clockNow = Workspace:GetServerTimeNow()
+		if openAt and clockNow >= openAt then
+			openAt = nil :: any
+			Hazards.open()
+		end
+		if Upgrades.has("Medic") and Hazards.count() == 0 and Crisis.count() == 0 and integrity > 0 then
+			damage(-0.06)
+		end
+		-- Mostly dark, with a moment of light now and then.
+		if twist.dark and clockNow >= darkAt and not isLastWave then
+			darkAt = clockNow + 26
+			share({ Blackout = clockNow + 18 })
+		end
+		Hazards.step()
 		if isLastWave and not outcome and Crisis.count() == 0 then
 			outcome = "Win"
 		end
@@ -625,6 +691,7 @@ local function runAssault(level: number): boolean
 	end
 	assaulting = false
 	Crisis.stop()
+	Hazards.stop()
 	Balance.record(outcome == "Win", integrity / 100 * 0.7, 0)
 	share({
 		Solution = if outcome == "Win" then `The base held at {math.ceil(integrity)} percent.` else "Too much of the base went down at once.",
@@ -670,6 +737,16 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 			onClear = function() end,
 		}, 40)
 	end
+	-- In a quiet case, drones eat the clock instead of the base.
+	Hazards.start({
+		gap = math.huge,
+		atOnce = 1,
+		crew = countReady(),
+		onDamage = function(amount)
+			endsAt -= amount / 2
+			share({ EndsAt = endsAt })
+		end,
+	}, math.huge)
 
 	while not outcome do
 		local secondsLeft = endsAt - Workspace:GetServerTimeNow()
@@ -686,6 +763,7 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 		end
 		share({ State = RoundState.fromSecondsLeft(secondsLeft) })
 		Crisis.step()
+		Hazards.step()
 		sharePhase(seconds)
 		if located and not Crisis.isLive(located) then
 			outcome = outcome or (if Crisis.wasCleared(located) then "Win" else "Lose")
@@ -696,6 +774,7 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 
 	case = nil
 	Crisis.stop()
+	Hazards.stop()
 	local spare = math.clamp((endsAt - Workspace:GetServerTimeNow()) / seconds, 0, 1)
 	Balance.record(outcome == "Win", spare, wrongBlocks)
 	if outcome == "Win" and spare > 0.5 then
@@ -982,13 +1061,8 @@ local function startGame()
 		end
 	end)
 	clock.Moment:Connect(function(kind: string, data: { [string]: any })
-		if kind == "Robots" then
-			Robots.wake(data.count)
-		end
-	end)
-	clock.MomentEnded:Connect(function(kind: string)
-		if kind == "Robots" then
-			Robots.sleep()
+		if kind == "Drones" then
+			Hazards.force("Drones")
 		end
 	end)
 	Story.play(round, newStory.opening)
@@ -1029,17 +1103,6 @@ local function takeSkip(): string?
 	return skip :: string?
 end
 
-Robots.Caught:Connect(function(player: Player, position: Vector3)
-	Items.dropEverything(player, position)
-	if assaulting and not outcome then
-		damage(Config.CaughtDamage)
-	end
-	-- EON gains ground: time comes off whatever clock is running.
-	if not outcome and (case or plant or finale or satellite or trap) then
-		endsAt -= Config.CaughtPenaltySeconds
-		share({ EndsAt = endsAt })
-	end
-end)
 
 -- Brings everyone back to the start, so nobody is shut in the server room.
 local function resetGame()
@@ -1089,7 +1152,13 @@ while true do
 	if attacksRun == 0 then
 		startGame()
 	end
-	task.wait(Config.QuietSeconds)
+	-- A win earns something, and a breath.
+	if lastWin and attacksRun > 0 then
+		Upgrades.offer(room, Config.OfferSeconds)
+		task.wait(Config.QuietSeconds / 3)
+	else
+		task.wait(Config.QuietSeconds)
+	end
 
 	local skip = takeSkip()
 	local isPlantNext = skip == "Plant" or (not plantDone and wins == Config.PlantAfterWins and canRunPlant())
@@ -1178,6 +1247,8 @@ while true do
 		assaultsRun = 0
 		casesRun = 0
 		Balance.reset()
+		Upgrades.reset()
+		lastWin = false
 		brokenStations = {}
 		shareBroken()
 		share({ Wins = 0, Losses = 0, LastGame = lastGame })

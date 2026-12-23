@@ -23,7 +23,9 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Disarm = require(script.Parent.Disarm)
-local Robots = require(script.Parent.Robots)
+local Hazards = require(script.Parent.Hazards)
+local Props = require(script.Parent.Props)
+local Upgrades = require(script.Parent.Upgrades)
 
 local USE_DISTANCE = 13
 local SLIP_SECONDS = 2
@@ -34,20 +36,20 @@ local BLACKOUT_SECONDS = 14
 -- Nobody finishes a mini game faster than this.
 local QUICKEST = 2.5
 
-type Kind = { title: string, seconds: number, hits: "Dark" | "Robots" | "Shock" }
+type Kind = { title: string, seconds: number, hits: "Dark" | "Drones" | "Shock" }
 local KINDS: { [string]: Kind } = {
 	Splice = { title = "WIRES CUT", seconds = 34, hits = "Dark" },
 	Pressure = { title = "COOLANT SURGE", seconds = 40, hits = "Shock" },
-	Firewall = { title = "BREACH", seconds = 36, hits = "Robots" },
+	Firewall = { title = "BREACH", seconds = 36, hits = "Drones" },
 	Router = { title = "POWER LOSS", seconds = 40, hits = "Dark" },
-	Signal = { title = "SIGNAL HIJACK", seconds = 38, hits = "Robots" },
+	Signal = { title = "SIGNAL HIJACK", seconds = 38, hits = "Drones" },
 	Override = { title = "OVERRIDE", seconds = 42, hits = "Shock" },
 	Reboot = { title = "SYSTEM CRASH", seconds = 32, hits = "Dark" },
-	Decrypt = { title = "CODE LOCK", seconds = 38, hits = "Robots" },
+	Decrypt = { title = "CODE LOCK", seconds = 38, hits = "Drones" },
 	-- The three systems, each with a way of its own.
 	Breakers = { title = "OVERLOAD", seconds = 38, hits = "Dark" },
 	Valves = { title = "PRESSURE", seconds = 38, hits = "Shock" },
-	Lockout = { title = "REMOTE LAUNCH", seconds = 40, hits = "Robots" },
+	Lockout = { title = "REMOTE LAUNCH", seconds = 40, hits = "Drones" },
 	-- These need two people.
 	Keys = { title = "TWO KEYS", seconds = 36, hits = "Shock" },
 	Disarm = { title = "DEVICE FOUND", seconds = 70, hits = "Shock" },
@@ -110,7 +112,6 @@ local nextAt = 0
 local bag: { string } = {}
 local lastTeam = false
 local lastSlip: { [Player]: number } = {}
-local robotsOut = false
 local isHeldForTest = false
 local owned: { [string]: boolean } = {}
 local nextSite: Site? = nil
@@ -138,7 +139,6 @@ local function isAt(player: Player, site: Site): boolean
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	return root ~= nil
 		and root:IsA("BasePart")
-		and player:GetAttribute("RobotHeld") == nil
 		and (root.Position - site.part.Position).Magnitude <= USE_DISTANCE
 end
 
@@ -251,9 +251,9 @@ local function fail(item: Live)
 	local hits = KINDS[item.kind].hits
 	if hits == "Dark" then
 		round:SetAttribute("Blackout", now() + BLACKOUT_SECONDS)
-	elseif hits == "Robots" and not robotsOut then
-		robotsOut = true
-		Robots.wake(1)
+	elseif hits == "Drones" then
+		-- EON opened a way in for something that flies.
+		Hazards.force("Drones")
 	end
 	round:SetAttribute("Struck", HttpService:JSONEncode({ kind = item.kind, hits = hits, site = item.site.name, at = now() }))
 	local current = rules
@@ -289,6 +289,9 @@ function addStrike(site: Site, kind: string, level: number, extra: number, isRet
 	-- One person has everything to run to.
 	if #ready() <= 1 then
 		seconds += 8
+	end
+	if Upgrades.has("Clock") then
+		seconds += 6
 	end
 	if owned.POWER then
 		seconds *= STOLEN_POWER
@@ -649,10 +652,6 @@ function Crisis.stop()
 	end
 	round:SetAttribute("NextTarget", "")
 	shareOwned()
-	if robotsOut then
-		robotsOut = false
-		Robots.sleep()
-	end
 	publish()
 	setPrompts()
 end
@@ -694,6 +693,11 @@ local function wallConsole(parent: Instance, name: string, base: CFrame): CFrame
 	model.Name = name
 	part(model, "Cabinet", Vector3.new(5.4, 7.6, 0.8), base * CFrame.new(0, 3.8, 0.4), STEEL)
 	part(model, "Face", Vector3.new(4.8, 3, 0.2), base * CFrame.new(0, 5.6, -0.05), BLACK)
+	if Props.place("WallConsole", model, base * CFrame.new(0, 0, 0.8)) then
+		(model :: any).Cabinet.Transparency = 1
+		model.Parent = parent
+		return base * CFrame.new(0, 5.6, -0.2)
+	end
 	part(model, "Shelf", Vector3.new(5, 0.35, 1.5), base * CFrame.new(0, 3.5, -0.6) * CFrame.Angles(math.rad(12), 0, 0), DARK)
 	for _, x in { -2.45, 2.45 } do
 		part(model, "Pipe", Vector3.new(0.35, 5, 0.35), base * CFrame.new(x, 10, 0.4), DARK)

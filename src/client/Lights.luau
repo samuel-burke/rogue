@@ -8,13 +8,14 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-local WHITE = Color3.fromRGB(215, 235, 255)
+-- Calm is neutral and a little warm, like strip lights in a bunker.
+local WHITE = Color3.fromRGB(255, 244, 226)
 local AMBER = Color3.fromRGB(255, 112, 18)
 local RED = Color3.fromRGB(255, 30, 20)
 local OFF = Color3.fromRGB(16, 18, 22)
-local LINE_WHITE = Color3.fromRGB(190, 232, 255)
+local LINE_WHITE = Color3.fromRGB(255, 234, 202)
 local LINE_RED = Color3.fromRGB(255, 70, 52)
-local COOL = Color3.fromRGB(237, 247, 255)
+local CALM = Color3.fromRGB(255, 252, 246)
 local WARM = Color3.fromRGB(255, 232, 226)
 local TRIM = {
 	DecorPlatformEdge = true,
@@ -42,7 +43,7 @@ function Lights.start(room: Instance, round: Instance)
 	local ceiling = room:WaitForChild("CeilingLights")
 	local strips = room:WaitForChild("FloorStrips")
 	local stations = room:WaitForChild("Stations")
-	-- Light lines on the walls, the map and the platform. Ice white in calm,
+	-- Strip lights in the ribs, the beams and the platform. Soft white in calm,
 	-- red in an attack, and out when the power goes.
 	local trim: { BasePart } = {}
 	for _, part in room:WaitForChild("Decor"):GetDescendants() do
@@ -80,7 +81,7 @@ function Lights.start(room: Instance, round: Instance)
 		end
 		-- The whole picture leans the same way.
 		TweenService:Create(grade, TweenInfo.new(0.8), {
-			TintColor = if mode == "White" then COOL else WARM,
+			TintColor = if mode == "White" then CALM else WARM,
 			Contrast = if mode == "White" then 0.12 else 0.2,
 			Brightness = if mode == "Off" then -0.04 else 0,
 		}):Play()

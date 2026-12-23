@@ -4,16 +4,17 @@
 
 local Kit = {}
 
--- Mid greys and blue-greys only: anything near black disappears, above all
+-- Gunmetal and bare concrete. Nothing near black: that disappears, above all
 -- under the red of an attack.
-Kit.TRIM = Color3.fromRGB(100, 115, 136)
-Kit.DARK = Color3.fromRGB(74, 85, 104)
-Kit.BLACK = Color3.fromRGB(48, 55, 70)
-Kit.METAL = Color3.fromRGB(134, 150, 170)
-Kit.PALE = Color3.fromRGB(165, 180, 198)
+Kit.TRIM = Color3.fromRGB(106, 109, 107)
+Kit.DARK = Color3.fromRGB(80, 83, 82)
+Kit.BLACK = Color3.fromRGB(52, 54, 54)
+Kit.METAL = Color3.fromRGB(146, 148, 146)
+Kit.PALE = Color3.fromRGB(186, 185, 177)
+Kit.PAINT = Color3.fromRGB(160, 124, 44)
 -- Neon gives off no light in the world. These are kept dim so the client's
 -- blackouts still read as dark.
-Kit.GLOW = Color3.fromRGB(48, 98, 128)
+Kit.GLOW = Color3.fromRGB(140, 128, 108)
 Kit.RED_GLOW = Color3.fromRGB(150, 32, 24)
 Kit.CABLE = Color3.fromRGB(205, 115, 25)
 Kit.HAZARD = Color3.fromRGB(215, 160, 30)
@@ -109,13 +110,27 @@ function Kit.face(target: BasePart, face: Enum.NormalId, pixelsPerStud: number, 
 	return gui
 end
 
-function Kit.rect(parent: Instance, x: number, y: number, w: number, h: number, color: Color3)
+function Kit.rect(parent: Instance, x: number, y: number, w: number, h: number, color: Color3): Frame
 	local f = Instance.new("Frame")
 	f.Position = UDim2.fromOffset(x, y)
 	f.Size = UDim2.fromOffset(w, h)
 	f.BackgroundColor3 = color
 	f.BorderSizePixel = 0
 	f.Parent = parent
+	return f
+end
+
+-- One line of painted lettering. Places are shares of the whole face.
+function Kit.lettering(parent: Instance, text: string, y: number, height: number, color: Color3)
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Position = UDim2.fromScale(0.06, y)
+	label.Size = UDim2.fromScale(0.88, height)
+	label.Font = Enum.Font.Oswald
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.Text = text
+	label.Parent = parent
 end
 
 return Kit

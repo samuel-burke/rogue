@@ -23,6 +23,7 @@ local Pack = {}
 local voices: { AudioPlayer } = {}
 local turn = 0
 local folder: Folder
+local output: AudioDeviceOutput
 
 local function wire(from: Instance, to: Instance)
 	local w = Instance.new("Wire")
@@ -75,6 +76,34 @@ function Pack.play(name: string): boolean
 	return true
 end
 
+-- A looping sound of the pack on something in the world, or flat if nil. It
+-- goes when its emitter does, or when destroyed.
+function Pack.loop(name: string, target: AudioEmitter?, volume: number, speed: number): AudioPlayer?
+	local region = Regions.sounds[name]
+	if not region or not folder then
+		return nil
+	end
+	local p = Instance.new("AudioPlayer")
+	p.Looping = true
+	p.Volume = volume
+	p.PlaybackSpeed = speed
+	p.PlaybackRegion = region
+	p.LoopRegion = region
+	p.Asset = Regions.asset
+	p.Parent = target or folder
+	wire(p, target or output)
+	task.spawn(function()
+		while p.Parent and not p.IsReady do
+			task.wait(0.05)
+		end
+		if p.Parent then
+			p.TimePosition = region.Min
+			p:Play()
+		end
+	end)
+	return p
+end
+
 function Pack.start(room: Instance, round: Instance)
 	if Regions.asset == "" then
 		return
@@ -82,7 +111,7 @@ function Pack.start(room: Instance, round: Instance)
 	folder = Instance.new("Folder")
 	folder.Name = "RoguePack"
 	folder.Parent = SoundService
-	local output = Instance.new("AudioDeviceOutput")
+	output = Instance.new("AudioDeviceOutput")
 	output.Parent = folder
 	for index = 1, VOICES do
 		voices[index] = player(output, nil, false)

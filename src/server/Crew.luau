@@ -1,6 +1,8 @@
 --!strict
--- Gives every character the same crew suit and helmet. No avatar accessories,
--- clothing, name tags or spawn bubble. Each player gets their own accent colour.
+-- Dresses every character as one of the base's staff: jacket, cargo trousers,
+-- boots and a headset, with their own face, hair and arm band. In the rocket's
+-- seats they wear the space suit instead. No avatar accessories, clothing, name
+-- tags or spawn bubble.
 --
 -- Call `Crew.start()` before any character loads. The extra parts live in a
 -- Model called "CrewGear" inside the character. They are meshes, one set for
@@ -36,6 +38,16 @@ local ACCENTS = {
 	Color3.fromRGB(160, 105, 65), -- brown
 	Color3.fromRGB(135, 35, 65), -- maroon
 	Color3.fromRGB(120, 125, 135), -- grey
+}
+
+-- Everyone is somebody. Skin, hair and hair colour, by slot.
+local FACES: { { skin: Color3, hair: string, tint: Color3 } } = {
+	{ skin = Color3.fromRGB(198, 148, 118), hair = "HairShort", tint = Color3.fromRGB(52, 36, 27) },
+	{ skin = Color3.fromRGB(122, 80, 56), hair = "HairCurly", tint = Color3.fromRGB(26, 21, 20) },
+	{ skin = Color3.fromRGB(222, 176, 148), hair = "HairLong", tint = Color3.fromRGB(122, 70, 38) },
+	{ skin = Color3.fromRGB(92, 60, 44), hair = "HairShort", tint = Color3.fromRGB(20, 18, 18) },
+	{ skin = Color3.fromRGB(176, 126, 90), hair = "HairLong", tint = Color3.fromRGB(28, 22, 22) },
+	{ skin = Color3.fromRGB(226, 184, 160), hair = "HairShort", tint = Color3.fromRGB(150, 118, 76) },
 }
 
 local SUIT_NAMES =
@@ -122,7 +134,13 @@ local function fitJoints(character: Model)
 	end
 end
 
-local function buildGear(character: Model, accent: Color3)
+local function buildGear(character: Model, slot: number, isSuit: boolean)
+	local accent = ACCENTS[(slot - 1) % #ACCENTS + 1]
+	local face = FACES[(slot - 1) % #FACES + 1]
+	local worn = character:FindFirstChild("CrewGear")
+	if worn then
+		worn:Destroy()
+	end
 	local gear = Instance.new("Model")
 	gear.Name = "CrewGear"
 	-- A mesh called "LowerLeg_Plate" goes on both lower legs.
@@ -133,7 +151,19 @@ local function buildGear(character: Model, accent: Color3)
 		local mesh = source:Clone()
 		mesh.Massless = true
 		mesh.CFrame = base.CFrame * source.CFrame
-		mesh.CastShadow = string.find(mesh.Name, "Suit") ~= nil or mesh.Name == "Head_Plate"
+		local layer = string.split(mesh.Name, "_")[2]
+		mesh.CastShadow = layer == "Suit"
+			or layer == "Jacket"
+			or layer == "Trousers"
+			or mesh.Name == "Head_Plate"
+			or mesh.Name == "Head_Skin"
+		if layer == "Skin" then
+			mesh.Color = face.skin
+		elseif layer == "Trim" then
+			mesh.Color = accent
+		elseif layer == "Brow" or string.find(layer, "Hair") then
+			mesh.Color = face.tint
+		end
 		if string.find(mesh.Name, "Glow") then
 			mesh.Color = accent
 		end
@@ -153,8 +183,13 @@ local function buildGear(character: Model, accent: Color3)
 		joint.Parent = mesh
 		mesh.Parent = gear
 	end
-	for _, source in script.Parent.Models.Crew:GetChildren() do
-		local name = string.split(source.Name, "_")[1]
+	local models = script.Parent.Models
+	local set = if isSuit then models.Crew else models:FindFirstChild("People") or models.Crew
+	for _, source in set:GetChildren() do
+		local name, layer = table.unpack(string.split(source.Name, "_"))
+		if string.find(layer, "Hair") and layer ~= face.hair then
+			continue
+		end
 		local base = character:FindFirstChild(name)
 		if base then
 			wear(source :: MeshPart, base)
@@ -193,7 +228,17 @@ local function dress(player: Player, character: Model)
 	end
 	hide(character)
 	fitJoints(character)
-	buildGear(character, ACCENTS[(takeSlot(player) - 1) % #ACCENTS + 1])
+	local slot = takeSlot(player)
+	buildGear(character, slot, false)
+	-- Suited for the rocket only.
+	humanoid:GetPropertyChangedSignal("SeatPart"):Connect(function()
+		local seat = humanoid.SeatPart
+		local isSuit = seat ~= nil and seat.Name == "CrewSeat"
+		if isSuit ~= (character:GetAttribute("Suited") == true) then
+			character:SetAttribute("Suited", isSuit)
+			buildGear(character, slot, isSuit)
+		end
+	end)
 end
 
 local function welcome(player: Player)

@@ -907,5 +907,835 @@
    ],
    "maps": []
   }
+ },
+ "RogueProps": {
+  "CeilingLight_Glow": {
+   "mesh": "rbxassetid://89146452855897",
+   "size": [
+    8.92,
+    0.16,
+    4.84
+   ],
+   "maps": []
+  },
+  "CeilingLight_Metal": {
+   "mesh": "rbxassetid://95496600011046",
+   "size": [
+    9.84,
+    0.88,
+    5.44
+   ],
+   "maps": []
+  },
+  "WallPanel_Accent": {
+   "mesh": "rbxassetid://85320287828531",
+   "size": [
+    8.6,
+    0.6,
+    0.012
+   ],
+   "maps": []
+  },
+  "WallPanel_Metal": {
+   "mesh": "rbxassetid://130737430904567",
+   "size": [
+    10.0,
+    14.0,
+    0.66
+   ],
+   "maps": []
+  },
+  "WallPanel_Dark": {
+   "mesh": "rbxassetid://95169827339285",
+   "size": [
+    10.0,
+    14.0,
+    0.622
+   ],
+   "maps": []
+  },
+  "CableTray_Rubber": {
+   "mesh": "rbxassetid://123269258991971",
+   "size": [
+    1.8451,
+    0.4516,
+    6.0062
+   ],
+   "maps": []
+  },
+  "WallPanel_Rubber": {
+   "mesh": "rbxassetid://103198480549043",
+   "size": [
+    9.6,
+    0.1663,
+    0.1663
+   ],
+   "maps": []
+  },
+  "WallLight_Metal": {
+   "mesh": "rbxassetid://80204184081136",
+   "size": [
+    0.73,
+    2.259,
+    0.5042
+   ],
+   "maps": []
+  },
+  "WallLight_Glow": {
+   "mesh": "rbxassetid://100684660220433",
+   "size": [
+    0.48,
+    1.56,
+    0.16
+   ],
+   "maps": []
+  },
+  "WallLight_Dark": {
+   "mesh": "rbxassetid://78872227308014",
+   "size": [
+    1.0,
+    2.4,
+    0.12
+   ],
+   "maps": []
+  },
+  "ServerRack_Metal": {
+   "mesh": "rbxassetid://86064778025186",
+   "size": [
+    3.4421,
+    10.2166,
+    0.2766
+   ],
+   "maps": []
+  },
+  "ServerRack_Glow": {
+   "mesh": "rbxassetid://94322706614050",
+   "size": [
+    2.965,
+    10.23,
+    0.032
+   ],
+   "maps": []
+  },
+  "ServerRack_Body": {
+   "mesh": "rbxassetid://83872839888958",
+   "size": [
+    3.99,
+    11.77,
+    3.0
+   ],
+   "maps": []
+  },
+  "WeaponLocker_Glow": {
+   "mesh": "rbxassetid://131355751435079",
+   "size": [
+    0.36,
+    0.06,
+    0.012
+   ],
+   "maps": []
+  },
+  "CeilingLight_Body": {
+   "mesh": "rbxassetid://134800750449400",
+   "size": [
+    10.0,
+    0.76,
+    6.0
+   ],
+   "maps": []
+  },
+  "WeaponLocker_Metal": {
+   "mesh": "rbxassetid://100640877547025",
+   "size": [
+    4.98,
+    6.46,
+    1.84
+   ],
+   "maps": []
+  },
+  "WeaponLocker_Body": {
+   "mesh": "rbxassetid://105400773833919",
+   "size": [
+    4.96,
+    6.9,
+    1.82
+   ],
+   "maps": []
+  },
+  "WeaponLocker_Dark": {
+   "mesh": "rbxassetid://83194363025135",
+   "size": [
+    5.0,
+    7.1,
+    1.78
+   ],
+   "maps": []
+  },
+  "SupplyCrateLarge_Body": {
+   "mesh": "rbxassetid://106243316161771",
+   "size": [
+    3.94,
+    1.98,
+    2.34
+   ],
+   "maps": []
+  },
+  "CableTray_Metal": {
+   "mesh": "rbxassetid://79168934171763",
+   "size": [
+    2.42,
+    0.45,
+    6.0
+   ],
+   "maps": []
+  },
+  "Chair_Body": {
+   "mesh": "rbxassetid://131697001826131",
+   "size": [
+    1.04,
+    1.3677,
+    0.2621
+   ],
+   "maps": []
+  },
+  "Chair_Dark": {
+   "mesh": "rbxassetid://86804165109323",
+   "size": [
+    1.8,
+    2.496,
+    2.2748
+   ],
+   "maps": []
+  },
+  "WallPanel_Body": {
+   "mesh": "rbxassetid://112187580013864",
+   "size": [
+    9.44,
+    11.9,
+    0.34
+   ],
+   "maps": []
+  },
+  "BlastShutter_Accent": {
+   "mesh": "rbxassetid://78383039539847",
+   "size": [
+    10.75,
+    5.185,
+    0.092
+   ],
+   "maps": []
+  },
+  "BlastShutter_Metal": {
+   "mesh": "rbxassetid://85291543562849",
+   "size": [
+    11.84,
+    9.88,
+    0.78
+   ],
+   "maps": []
+  },
+  "SupplyCrateLarge_Metal": {
+   "mesh": "rbxassetid://88730717685356",
+   "size": [
+    4.1939,
+    1.0468,
+    2.42
+   ],
+   "maps": []
+  },
+  "FuelCell_Accent": {
+   "mesh": "rbxassetid://133053306699474",
+   "size": [
+    1.0484,
+    2.22,
+    1.501
+   ],
+   "maps": []
+  },
+  "FuelCell_Glow": {
+   "mesh": "rbxassetid://84499231775191",
+   "size": [
+    0.68,
+    1.4,
+    0.68
+   ],
+   "maps": []
+  },
+  "CableTray_Dark": {
+   "mesh": "rbxassetid://130818920392637",
+   "size": [
+    2.38,
+    1.44,
+    5.6
+   ],
+   "maps": []
+  },
+  "WallLight_Rubber": {
+   "mesh": "rbxassetid://117486941221671",
+   "size": [
+    0.1,
+    0.3436,
+    0.2083
+   ],
+   "maps": []
+  },
+  "SupplyCrateLarge_Dark": {
+   "mesh": "rbxassetid://129115953251545",
+   "size": [
+    4.05,
+    2.055,
+    2.405
+   ],
+   "maps": []
+  },
+  "Chair_Metal": {
+   "mesh": "rbxassetid://107680402315747",
+   "size": [
+    2.14,
+    2.4561,
+    2.0299
+   ],
+   "maps": []
+  },
+  "FuelCell_Body": {
+   "mesh": "rbxassetid://76308174191180",
+   "size": [
+    1.4886,
+    2.2,
+    1.485
+   ],
+   "maps": []
+  },
+  "SupplyCrateSmall_Metal": {
+   "mesh": "rbxassetid://103433899044439",
+   "size": [
+    2.1939,
+    0.7588,
+    2.42
+   ],
+   "maps": []
+  },
+  "FuelCell_Rubber": {
+   "mesh": "rbxassetid://103714777883058",
+   "size": [
+    2.0893,
+    2.4,
+    1.3503
+   ],
+   "maps": []
+  },
+  "ExtinguisherBracket_Glow": {
+   "mesh": "rbxassetid://129864102567355",
+   "size": [
+    0.6,
+    0.06,
+    0.02
+   ],
+   "maps": []
+  },
+  "SupplyCrateSmall_Accent": {
+   "mesh": "rbxassetid://108965018689232",
+   "size": [
+    0.136,
+    0.1972,
+    0.05
+   ],
+   "maps": []
+  },
+  "FuelCell_Metal": {
+   "mesh": "rbxassetid://106650030343415",
+   "size": [
+    2.0489,
+    1.9606,
+    1.5089
+   ],
+   "maps": []
+  },
+  "ExtinguisherBracket_Accent": {
+   "mesh": "rbxassetid://98598411753114",
+   "size": [
+    1.6,
+    1.22,
+    0.012
+   ],
+   "maps": []
+  },
+  "ExtinguisherBracket_Dark": {
+   "mesh": "rbxassetid://84510862987442",
+   "size": [
+    1.0,
+    2.69,
+    0.99
+   ],
+   "maps": []
+  },
+  "StationConsole_Glow": {
+   "mesh": "rbxassetid://90574524032325",
+   "size": [
+    11.0,
+    2.082,
+    1.525
+   ],
+   "maps": []
+  },
+  "ExtinguisherBracket_Metal": {
+   "mesh": "rbxassetid://95467642724148",
+   "size": [
+    1.72,
+    3.1566,
+    0.7125
+   ],
+   "maps": []
+  },
+  "Drone_Glow": {
+   "mesh": "rbxassetid://74056483129075",
+   "size": [
+    0.6103,
+    0.527,
+    1.854
+   ],
+   "maps": []
+  },
+  "Extinguisher_Dark": {
+   "mesh": "rbxassetid://129693340321388",
+   "size": [
+    0.87,
+    1.7114,
+    0.94
+   ],
+   "maps": []
+  },
+  "BlastShutter_Rubber": {
+   "mesh": "rbxassetid://71659859973945",
+   "size": [
+    11.0,
+    0.13,
+    0.5232
+   ],
+   "maps": []
+  },
+  "Extinguisher_Metal": {
+   "mesh": "rbxassetid://102310249347305",
+   "size": [
+    0.9173,
+    2.0481,
+    0.724
+   ],
+   "maps": []
+  },
+  "WallLight_Body": {
+   "mesh": "rbxassetid://75263672329703",
+   "size": [
+    0.88,
+    2.08,
+    0.3
+   ],
+   "maps": []
+  },
+  "Extinguisher_Rubber": {
+   "mesh": "rbxassetid://139711314633348",
+   "size": [
+    0.9078,
+    2.1716,
+    0.76
+   ],
+   "maps": []
+  },
+  "ExtinguisherBracket_Body": {
+   "mesh": "rbxassetid://100349267332641",
+   "size": [
+    1.9,
+    3.35,
+    0.07
+   ],
+   "maps": []
+  },
+  "BlastShutter_Dark": {
+   "mesh": "rbxassetid://92350025078996",
+   "size": [
+    11.96,
+    10.0,
+    0.77
+   ],
+   "maps": []
+  },
+  "ExtinguisherBracket_Rubber": {
+   "mesh": "rbxassetid://135229183592636",
+   "size": [
+    0.8384,
+    1.535,
+    0.86
+   ],
+   "maps": []
+  },
+  "CommandTable_Dark": {
+   "mesh": "rbxassetid://119146910303871",
+   "size": [
+    9.72,
+    8.2845,
+    9.72
+   ],
+   "maps": []
+  },
+  "Drone_Rubber": {
+   "mesh": "rbxassetid://78563097447245",
+   "size": [
+    0.9163,
+    0.12,
+    1.3466
+   ],
+   "maps": []
+  },
+  "Drone_Blades": {
+   "mesh": "rbxassetid://70919404473091",
+   "size": [
+    2.8401,
+    0.0363,
+    2.7412
+   ],
+   "maps": []
+  },
+  "ServerRack_Rubber": {
+   "mesh": "rbxassetid://126468770822859",
+   "size": [
+    3.6,
+    12.0,
+    2.6
+   ],
+   "maps": []
+  },
+  "SupplyCrateSmall_Body": {
+   "mesh": "rbxassetid://118117455884030",
+   "size": [
+    1.94,
+    1.08,
+    2.34
+   ],
+   "maps": []
+  },
+  "BlastShutter_Glow": {
+   "mesh": "rbxassetid://115520720531807",
+   "size": [
+    1.36,
+    0.44,
+    0.012
+   ],
+   "maps": []
+  },
+  "Drone_Accent": {
+   "mesh": "rbxassetid://133216178233360",
+   "size": [
+    2.8712,
+    0.07,
+    2.8112
+   ],
+   "maps": []
+  },
+  "CommandTable_Glow": {
+   "mesh": "rbxassetid://108841286013832",
+   "size": [
+    7.1,
+    0.034,
+    7.1
+   ],
+   "maps": []
+  },
+  "Drone_Rotor": {
+   "mesh": "rbxassetid://77462883312767",
+   "size": [
+    2.856,
+    0.005,
+    2.796
+   ],
+   "maps": []
+  },
+  "WallConsole_Accent": {
+   "mesh": "rbxassetid://89641728308623",
+   "size": [
+    3.5081,
+    3.248,
+    0.9196
+   ],
+   "maps": []
+  },
+  "WeaponLocker_Accent": {
+   "mesh": "rbxassetid://134038171406389",
+   "size": [
+    3.32,
+    0.9818,
+    0.17
+   ],
+   "maps": []
+  },
+  "StationConsole_Rubber": {
+   "mesh": "rbxassetid://88329532127384",
+   "size": [
+    10.78,
+    4.4199,
+    3.8305
+   ],
+   "maps": []
+  },
+  "StationConsole_Dark": {
+   "mesh": "rbxassetid://104820988547249",
+   "size": [
+    12.1454,
+    7.91,
+    3.9
+   ],
+   "maps": []
+  },
+  "Drone_Body": {
+   "mesh": "rbxassetid://77831355575913",
+   "size": [
+    3.0231,
+    0.8767,
+    2.9631
+   ],
+   "maps": []
+  },
+  "SupplyCrateLarge_Rubber": {
+   "mesh": "rbxassetid://105569760755002",
+   "size": [
+    4.04,
+    0.1,
+    2.44
+   ],
+   "maps": []
+  },
+  "WallConsole_Rubber": {
+   "mesh": "rbxassetid://118608140668335",
+   "size": [
+    5.1,
+    9.6409,
+    2.16
+   ],
+   "maps": []
+  },
+  "BlastShutter_Body": {
+   "mesh": "rbxassetid://103961871838004",
+   "size": [
+    11.0,
+    9.19,
+    0.51
+   ],
+   "maps": []
+  },
+  "WallConsole_Body": {
+   "mesh": "rbxassetid://100029167210933",
+   "size": [
+    5.4,
+    7.32,
+    2.2
+   ],
+   "maps": []
+  },
+  "SupplyCrateSmall_Rubber": {
+   "mesh": "rbxassetid://107498405456386",
+   "size": [
+    2.04,
+    0.1,
+    2.44
+   ],
+   "maps": []
+  },
+  "CommandTable_Accent": {
+   "mesh": "rbxassetid://107373966806074",
+   "size": [
+    8.88,
+    0.045,
+    8.88
+   ],
+   "maps": []
+  },
+  "CommandTable_Metal": {
+   "mesh": "rbxassetid://122734292187270",
+   "size": [
+    9.1848,
+    7.2092,
+    9.1848
+   ],
+   "maps": []
+  },
+  "WeaponLocker_Rubber": {
+   "mesh": "rbxassetid://129191265090731",
+   "size": [
+    4.7,
+    4.035,
+    1.76
+   ],
+   "maps": []
+  },
+  "CommandTable_Rubber": {
+   "mesh": "rbxassetid://124377886560176",
+   "size": [
+    10.0,
+    5.7824,
+    10.0
+   ],
+   "maps": []
+  },
+  "Extinguisher_Body": {
+   "mesh": "rbxassetid://126955431486339",
+   "size": [
+    0.69,
+    1.48,
+    0.69
+   ],
+   "maps": []
+  },
+  "CommandTable_Body": {
+   "mesh": "rbxassetid://111754281562234",
+   "size": [
+    9.9,
+    8.0826,
+    9.9
+   ],
+   "maps": []
+  },
+  "SupplyCrateSmall_Dark": {
+   "mesh": "rbxassetid://130702495592834",
+   "size": [
+    2.05,
+    1.1,
+    2.405
+   ],
+   "maps": []
+  },
+  "SupplyCrateLarge_Accent": {
+   "mesh": "rbxassetid://111387302038169",
+   "size": [
+    2.848,
+    1.056,
+    0.07
+   ],
+   "maps": []
+  },
+  "StationConsole_Metal": {
+   "mesh": "rbxassetid://137812312297614",
+   "size": [
+    12.2615,
+    7.8846,
+    3.97
+   ],
+   "maps": []
+  },
+  "Drone_Metal": {
+   "mesh": "rbxassetid://95493536482062",
+   "size": [
+    3.0483,
+    1.1145,
+    2.9883
+   ],
+   "maps": []
+  },
+  "WallConsole_Metal": {
+   "mesh": "rbxassetid://72332250678197",
+   "size": [
+    5.6345,
+    12.0583,
+    2.065
+   ],
+   "maps": []
+  },
+  "Drone_Dark": {
+   "mesh": "rbxassetid://110112898481360",
+   "size": [
+    2.99,
+    1.0091,
+    2.93
+   ],
+   "maps": []
+  },
+  "CableTray_Accent": {
+   "mesh": "rbxassetid://101662643883465",
+   "size": [
+    0.1723,
+    0.155,
+    6.0011
+   ],
+   "maps": []
+  },
+  "Chair_Rubber": {
+   "mesh": "rbxassetid://79075175364558",
+   "size": [
+    2.34,
+    3.9362,
+    2.1495
+   ],
+   "maps": []
+  },
+  "WallConsole_Dark": {
+   "mesh": "rbxassetid://92089699251899",
+   "size": [
+    5.46,
+    12.4853,
+    2.08
+   ],
+   "maps": []
+  },
+  "WallConsole_Glow": {
+   "mesh": "rbxassetid://73956856876611",
+   "size": [
+    1.83,
+    3.715,
+    0.5438
+   ],
+   "maps": []
+  },
+  "StationConsole_Body": {
+   "mesh": "rbxassetid://122263825141548",
+   "size": [
+    12.0907,
+    7.76,
+    3.96
+   ],
+   "maps": []
+  },
+  "CeilingLight_Dark": {
+   "mesh": "rbxassetid://135117159103189",
+   "size": [
+    9.44,
+    0.6,
+    5.44
+   ],
+   "maps": []
+  },
+  "ServerRack_Dark": {
+   "mesh": "rbxassetid://84038549577994",
+   "size": [
+    4.062,
+    11.66,
+    3.03
+   ],
+   "maps": []
+  },
+  "Extinguisher_Accent": {
+   "mesh": "rbxassetid://121802108947994",
+   "size": [
+    0.708,
+    1.4338,
+    0.723
+   ],
+   "maps": []
+  },
+  "StationConsole_Accent": {
+   "mesh": "rbxassetid://103746307042414",
+   "size": [
+    10.3,
+    2.2115,
+    1.525
+   ],
+   "maps": []
+  },
+  "FuelCell_Dark": {
+   "mesh": "rbxassetid://103728673150325",
+   "size": [
+    1.58,
+    2.28,
+    1.4
+   ],
+   "maps": []
+  }
  }
 }

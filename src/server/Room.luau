@@ -6,11 +6,14 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 
-local WALL = Color3.fromRGB(58, 68, 80)
-local DARK = Color3.fromRGB(34, 40, 48)
-local DESK = Color3.fromRGB(62, 71, 82)
+local WALL = Color3.fromRGB(152, 150, 143)
+local DARK = Color3.fromRGB(70, 72, 71)
+local DESK = Color3.fromRGB(88, 91, 89)
 local BLACK = Color3.fromRGB(12, 14, 18)
-local WHITE = Color3.fromRGB(215, 235, 255)
+-- Neutral, a little warm. Lights.luau uses the same.
+local WHITE = Color3.fromRGB(255, 244, 226)
+local DISH = Color3.fromRGB(204, 204, 198)
+local LADDER = Color3.fromRGB(196, 158, 64)
 local AMBER = Color3.fromRGB(255, 175, 70)
 
 -- The opening in the ceiling above the ladder.
@@ -37,6 +40,11 @@ local function part(parent: Instance, name: string, size: Vector3, cframe: CFram
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
+	return p
+end
+
+local function concrete(p: Part): Part
+	p.Material = Enum.Material.Concrete
 	return p
 end
 
@@ -67,24 +75,24 @@ local function buildShell(room: Model)
 	local size = Config.RoomSize
 	local halfX, height, halfZ = size.X / 2, size.Y, size.Z / 2
 
-	part(room, "BackWall", Vector3.new(size.X, height, 1), CFrame.new(0, height / 2, -halfZ), WALL)
+	concrete(part(room, "BackWall", Vector3.new(size.X, height, 1), CFrame.new(0, height / 2, -halfZ), WALL))
 	-- Front wall, with an open garage door behind spawn.
 	for side = -1, 1, 2 do
 		local width = halfX - GARAGE_WIDTH / 2
-		part(room, "FrontWall", Vector3.new(width, height, 1), CFrame.new(side * (halfX - width / 2), height / 2, halfZ), WALL)
+		concrete(part(room, "FrontWall", Vector3.new(width, height, 1), CFrame.new(side * (halfX - width / 2), height / 2, halfZ), WALL))
 	end
-	part(room, "FrontWall", Vector3.new(GARAGE_WIDTH, height - GARAGE_HEIGHT, 1), CFrame.new(0, (height + GARAGE_HEIGHT) / 2, halfZ), WALL)
-	part(room, "LeftWall", Vector3.new(1, height, size.Z), CFrame.new(-halfX, height / 2, 0), WALL)
+	concrete(part(room, "FrontWall", Vector3.new(GARAGE_WIDTH, height - GARAGE_HEIGHT, 1), CFrame.new(0, (height + GARAGE_HEIGHT) / 2, halfZ), WALL))
+	concrete(part(room, "LeftWall", Vector3.new(1, height, size.Z), CFrame.new(-halfX, height / 2, 0), WALL))
 
 	-- Right wall, with a doorway to the server room.
 	local doorZ0, doorZ1 = DOOR_Z.Min, DOOR_Z.Max
-	part(room, "RightWall", Vector3.new(1, height, doorZ0 + halfZ), CFrame.new(halfX, height / 2, (doorZ0 - halfZ) / 2), WALL)
-	part(room, "RightWall", Vector3.new(1, height, halfZ - doorZ1), CFrame.new(halfX, height / 2, (doorZ1 + halfZ) / 2), WALL)
-	part(room, "RightWall", Vector3.new(1, height - DOOR_HEIGHT, doorZ1 - doorZ0), CFrame.new(halfX, (height + DOOR_HEIGHT) / 2, (doorZ0 + doorZ1) / 2), WALL)
+	concrete(part(room, "RightWall", Vector3.new(1, height, doorZ0 + halfZ), CFrame.new(halfX, height / 2, (doorZ0 - halfZ) / 2), WALL))
+	concrete(part(room, "RightWall", Vector3.new(1, height, halfZ - doorZ1), CFrame.new(halfX, height / 2, (doorZ1 + halfZ) / 2), WALL))
+	concrete(part(room, "RightWall", Vector3.new(1, height - DOOR_HEIGHT, doorZ1 - doorZ0), CFrame.new(halfX, (height + DOOR_HEIGHT) / 2, (doorZ0 + doorZ1) / 2), WALL))
 
 	-- Ceiling in four pieces, around the ladder opening.
 	local function ceiling(x0: number, x1: number, z0: number, z1: number)
-		part(room, "Ceiling", Vector3.new(x1 - x0, 1, z1 - z0), CFrame.new((x0 + x1) / 2, height + 0.5, (z0 + z1) / 2), DARK)
+		concrete(part(room, "Ceiling", Vector3.new(x1 - x0, 1, z1 - z0), CFrame.new((x0 + x1) / 2, height + 0.5, (z0 + z1) / 2), DARK))
 	end
 	ceiling(-halfX, HOLE_X.Min, -halfZ, halfZ)
 	ceiling(HOLE_X.Max, halfX, -halfZ, halfZ)
@@ -133,9 +141,9 @@ end
 
 local function buildTable(room: Model)
 	local center = Vector3.new(Config.TablePosition.X, 0, Config.TablePosition.Z)
-	disc(room, "Platform", 12, 0.7, center, DARK)
-	disc(room, "TableBase", 3.5, 2.4, center + Vector3.new(0, 0.7, 0), DARK)
-	disc(room, "TableTop", 5, 0.5, center + Vector3.new(0, 3.1, 0), DESK)
+	disc(room, "Platform", 12, 0.7, center, DARK).Material = Enum.Material.DiamondPlate
+	disc(room, "TableBase", 3.5, 2.4, center + Vector3.new(0, 0.7, 0), DARK).Material = Enum.Material.Metal
+	disc(room, "TableTop", 5, 0.5, center + Vector3.new(0, 3.1, 0), DESK).Material = Enum.Material.Metal
 	part(room, "ScreenPost", Vector3.new(0.6, 2.4, 0.6), CFrame.new(center + Vector3.new(0, 4.8, -0.2)), DARK)
 	part(
 		room,
@@ -171,10 +179,10 @@ local function buildRoof(room: Model)
 	local roof = Instance.new("Model")
 	roof.Name = "Roof"
 	for _, z in { -halfZ, halfZ } do
-		part(roof, "Edge", Vector3.new(size.X, 4, 1), CFrame.new(0, top + 2, z), WALL)
+		concrete(part(roof, "Edge", Vector3.new(size.X, 4, 1), CFrame.new(0, top + 2, z), WALL))
 	end
 	for _, x in { -halfX, halfX } do
-		part(roof, "Edge", Vector3.new(1, 4, size.Z), CFrame.new(x, top + 2, 0), WALL)
+		concrete(part(roof, "Edge", Vector3.new(1, 4, size.Z), CFrame.new(x, top + 2, 0), WALL))
 	end
 
 	-- The ladder stands at the edge of the opening, so climbing over the top
@@ -184,7 +192,7 @@ local function buildRoof(room: Model)
 	ladder.Anchored = true
 	ladder.Size = Vector3.new(2, top, 2)
 	ladder.CFrame = CFrame.new(Config.LadderPosition + Vector3.new(0, top / 2, 0))
-	ladder.Color = AMBER
+	ladder.Color = LADDER
 	ladder.Parent = roof
 	part(roof, "LadderSign", Vector3.new(5, 1.4, 0.3), CFrame.new(Config.LadderPosition + Vector3.new(-4, 9, 0)), BLACK)
 
@@ -194,7 +202,7 @@ local function buildRoof(room: Model)
 
 	local mast = Vector3.new(panel.X - 14, top, panel.Z - 8)
 	part(roof, "Mast", Vector3.new(1.4, 12, 1.4), CFrame.new(mast + Vector3.new(0, 6, 0)), DESK)
-	local dish = part(roof, "Dish", Vector3.new(1, 11, 11), CFrame.new(mast + Vector3.new(0, 13, 0)) * CFrame.Angles(0, 0, math.rad(35)), WHITE)
+	local dish = part(roof, "Dish", Vector3.new(1, 11, 11), CFrame.new(mast + Vector3.new(0, 13, 0)) * CFrame.Angles(0, 0, math.rad(35)), DISH)
 	dish.Shape = Enum.PartType.Cylinder
 
 	for _, x in { -30, panel.X, 30 } do
@@ -215,11 +223,11 @@ local function buildServerRoom(room: Model)
 
 	local server = Instance.new("Model")
 	server.Name = "ServerRoom"
-	part(server, "Floor", Vector3.new(length, 1, width), CFrame.new(middle, -0.5, z), DARK)
-	part(server, "Ceiling", Vector3.new(length, 1, width), CFrame.new(middle, height + 0.5, z), DARK)
-	part(server, "EndWall", Vector3.new(1, height, width), CFrame.new(x1, height / 2, z), DARK)
+	concrete(part(server, "Floor", Vector3.new(length, 1, width), CFrame.new(middle, -0.5, z), DARK))
+	concrete(part(server, "Ceiling", Vector3.new(length, 1, width), CFrame.new(middle, height + 0.5, z), DARK))
+	concrete(part(server, "EndWall", Vector3.new(1, height, width), CFrame.new(x1, height / 2, z), DARK))
 	for side = -1, 1, 2 do
-		part(server, "SideWall", Vector3.new(length, height, 1), CFrame.new(middle, height / 2, z + side * width / 2), DARK)
+		concrete(part(server, "SideWall", Vector3.new(length, height, 1), CFrame.new(middle, height / 2, z + side * width / 2), DARK))
 		local strip = part(server, "Strip", Vector3.new(length, 0.2, 0.3), CFrame.new(middle, 0.1, z + side * 5), RED)
 		strip.Material = Enum.Material.Neon
 		for index = 0, 5 do

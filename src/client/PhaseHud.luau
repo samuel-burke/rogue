@@ -31,6 +31,7 @@ local SYSTEMS = {
 -- How far in from the edge the picture darkens, and how solid it gets.
 local EDGE = { 0, 0.07, 0.1, 0.14 }
 local EDGE_CLEAR = { 1, 0.8, 0.68, 0.55 }
+local HIT_SECONDS = 0.8 -- into the phase sound
 local TEAR_GAP = { 0, 11, 6, 3.2 } -- seconds between breaks in the picture
 
 local player = Players.LocalPlayer
@@ -137,16 +138,21 @@ function PhaseHud.start(round: Instance)
 		cards += 1
 		local mine = cards
 		local color = COLORS[phase]
-		cardTitle.Text = RoundState.Phases[phase]
-		cardTitle.TextColor3 = color
-		cardLine.BackgroundColor3 = color
-		cardNote.Text = CARDS[phase]
-		cardGui.Enabled = true
-		card.Size = UDim2.new(1, 0, 0, 0)
-		card.ClipsDescendants = true
-		TweenService:Create(card, TweenInfo.new(0.18), { Size = UDim2.new(1, 0, 0, 104) }):Play()
 		Sounds.play("Phase")
-		task.delay(2.2, function()
+		-- The sound rises first. The card lands on its hit.
+		task.delay(HIT_SECONDS, function()
+			if mine ~= cards then
+				return
+			end
+			cardTitle.Text = RoundState.Phases[phase]
+			cardTitle.TextColor3 = color
+			cardLine.BackgroundColor3 = color
+			cardNote.Text = CARDS[phase]
+			card.Size = UDim2.new(1, 0, 0, 0)
+			card.ClipsDescendants = true
+			cardGui.Enabled = true
+			TweenService:Create(card, TweenInfo.new(0.12), { Size = UDim2.new(1, 0, 0, 104) }):Play()
+			task.wait(2)
 			if mine ~= cards then
 				return
 			end
@@ -200,7 +206,8 @@ function PhaseHud.start(round: Instance)
 			icon.cross.Visible = isLost
 		end
 		setEdges(math.max(phase, 1))
-		if phase > shown then
+		-- The first step has the opening scene to itself (Cinema.luau).
+		if phase > shown and phase > 1 then
 			announce(phase)
 		end
 		shown = phase

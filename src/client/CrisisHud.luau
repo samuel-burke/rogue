@@ -24,6 +24,7 @@ end
 
 local W, H = 548, 350
 local DUMP_H = 50
+local RED_LIGHT = Color3.fromRGB(255, 50, 35)
 local DUMP_SECONDS = 0.8
 -- Giving a system up is quick, and everyone pays for it.
 local DUMPS: { [string]: { text: string, price: string, color: Color3 } } = {
@@ -355,7 +356,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			continue
 		end
 		local light = Instance.new("PointLight")
-		light.Color = Color3.fromRGB(255, 50, 35)
+		light.Color = RED_LIGHT
 		light.Range = 18
 		light.Brightness = 0
 		light.Shadows = false
@@ -623,14 +624,9 @@ function CrisisHud.start(room: Instance, round: Instance)
 			close(true)
 		end
 	end)
-	-- A robot or a respawn takes a player away from the console.
+	-- A respawn takes a player away from the console.
 	player.CharacterRemoving:Connect(function()
 		close(true)
-	end)
-	player:GetAttributeChangedSignal("RobotHeld"):Connect(function()
-		if player:GetAttribute("RobotHeld") ~= nil then
-			close(true)
-		end
 	end)
 
 	-- Sparks and smoke where a strike got through, and a jolt for everyone near.
@@ -818,13 +814,29 @@ function CrisisHud.start(room: Instance, round: Instance)
 		end
 	end
 
+	-- The console EON wants next glows a faint amber, for whoever is looking.
+	local function glowNext(lit: { [string]: boolean })
+		local isOn = round:GetAttribute("State") == "Assault"
+			and ((round:GetAttribute("Blind") or 0) :: number) < now()
+		local wanted = if isOn then round:GetAttribute("NextTarget") else nil
+		for name, light in beacons do
+			if lit[name] then
+				continue
+			end
+			if name == wanted then
+				light.Color = Kit.AMBER
+				light.Brightness = if isReduced() then 0.7 else 0.7 + math.sin(now() * 2) * 0.4
+			elseif light.Brightness ~= 0 then
+				light.Brightness = 0
+			end
+		end
+	end
+
 	-- The clocks, the lights and the markers.
 	local textAt = 0
 	RunService.RenderStepped:Connect(function()
 		if #items == 0 and not panel then
-			for _, light in beacons do
-				light.Brightness = 0
-			end
+			glowNext({})
 			return
 		end
 		local camera = Workspace.CurrentCamera
@@ -877,6 +889,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 					continue
 				end
 				-- A slow swell, never a flash.
+				beacons[name].Color = RED_LIGHT
 				beacons[name].Brightness = if isReduced() then 1.6 else 1.6 + math.sin(time * 4) * 0.9
 				marker.frame.Visible = p == nil and not isBlind
 				local at = camera:WorldToViewportPoint(spot.Position + Vector3.new(0, 3.2, 0))
@@ -903,11 +916,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 				p.bar.BackgroundColor3 = color
 			end
 		end
-		for name, light in beacons do
-			if not lit[name] then
-				light.Brightness = 0
-			end
-		end
+		glowNext(lit)
 	end)
 
 	local isWaiting = false

@@ -119,7 +119,7 @@
         "PrioritizeLightingQuality": true,
         "EnvironmentSpecularScale": 1,
         "EnvironmentDiffuseScale": 0.3,
-        "ExposureCompensation": 0.4
+        "ExposureCompensation": 0.15
       },
       "Haze": {
         "$className": "Atmosphere",

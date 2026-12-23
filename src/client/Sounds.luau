@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Pack = require(script.Parent.Pack)
+local Soundtrack = require(script.Parent.Soundtrack)
 
 local ASSETS = {
 	Hum = "rbxassetid://9112777364",
@@ -320,10 +321,13 @@ function Sounds.start(room: Instance, round: Instance)
 			if mine == remarks and remark.IsLoaded and os.clock() < ready + 4 then
 				remark.TimePosition = 0
 				remark:Play()
+				Soundtrack.dip(4)
 			end
 		end)
 	end
 
+	-- The licensed score plays instead of these, whenever it has loaded.
+	local OLD_MUSIC = { Watch = true, Mission = true, Finale = true, Strings = true }
 	local fades: { [string]: Tween } = {}
 	local function fade(name: string, volume: number, seconds: number)
 		local p = loops[name]
@@ -349,8 +353,14 @@ function Sounds.start(room: Instance, round: Instance)
 		local seconds = if state == "Silence" or state == "Result" then 0 else 1.5
 		local phase = (round:GetAttribute("Phase") or 0) :: number
 		local levels = (state == "Assault" and MIX[`Assault{phase}`]) or MIX[state]
+		Soundtrack.duck(score.IsPlaying)
 		for name in loops do
 			local volume = (levels and levels[name]) or 0
+			if OLD_MUSIC[name] and Soundtrack.isOn() then
+				volume = 0
+			elseif name == "Drone" and Soundtrack.isOn() then
+				volume *= 0.5
+			end
 			-- The score has its own drone and beat.
 			if score.IsPlaying and IN_SCORE[name] and (state == "Hunt" or state == "Losing") then
 				volume = 0
@@ -479,6 +489,7 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 		ownedText = text
 	end)
+	Soundtrack.Changed:Connect(mix)
 	loadLine()
 	apply()
 	say("Start", 12)

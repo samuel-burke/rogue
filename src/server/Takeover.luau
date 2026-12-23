@@ -55,12 +55,11 @@ local MOMENTS: { [string]: MomentInfo } = {
 	FakeMessage = { stage = 2, seconds = 20, minPlayers = 2, states = { Order = true, Alert = true, Hunt = true, Plant = true } },
 	LockRefused = { stage = 3, seconds = 35, slows = true, states = { Alert = true, Plant = true } },
 	StationDark = { stage = 4, seconds = 15, slows = true, states = { Alert = true } },
-	-- Long, because they walk in from far away.
-	Robots = { stage = 5, seconds = 100, slows = true, states = { Alert = true, Plant = true } },
+	Drones = { stage = 5, seconds = 60, slows = true, states = { Alert = true } },
 }
 type Made = { data: { [string]: any }, begin: (() -> ())?, finish: (() -> ())? }
 
-local KINDS = { "FalseReport", "FakeMessage", "LockRefused", "StationDark", "Robots" }
+local KINDS = { "FalseReport", "FakeMessage", "LockRefused", "StationDark", "Drones" }
 
 -- What each thing I am told about does to EON's confidence. A team doing well
 -- sees more of it. A team in trouble is left alone for longer.
@@ -329,7 +328,7 @@ function Takeover.new(round: Instance, random: Random, speed: number?): Takeover
 		}
 	end
 
-	function make.Robots(info: MomentInfo): Made?
+	function make.Drones(info: MomentInfo): Made?
 		return { data = { count = math.clamp(#present() - 1, 1, 3), seconds = info.seconds } }
 	end
 
@@ -368,7 +367,7 @@ function Takeover.new(round: Instance, random: Random, speed: number?): Takeover
 			-- It keeps using what works on this team.
 			result += math.min(fooled, 2) * 0.5
 		end
-		if alone and aloneAge < 60 and (kind == "FakeMessage" or kind == "Robots") then
+		if alone and aloneAge < 60 and (kind == "FakeMessage" or kind == "Drones") then
 			result += 1
 		end
 		if camped and campedAge < 90 and kind == "StationDark" then

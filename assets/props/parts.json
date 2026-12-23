@@ -1,0 +1,2154 @@
+{
+ "convention": "Studs, Roblox axes: +X right, +Y up, the front faces -Z. Each prop's origin is on the floor under its middle; for wall props it is the middle of the back, at floor height. A mesh goes at propCFrame * CFrame.new(center). props.glb holds every mesh about its own prop's origin, so the props overlap there. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]] as tools/make_models.py does. 'place' says where the prop goes in terms of the current game code.",
+ "totalTriangles": 53583,
+ "props": {
+  "StationConsole": {
+   "triangles": 7940,
+   "size": [
+    12.261,
+    8.21,
+    4.03
+   ],
+   "low": [
+    -6.131,
+    0.0,
+    -2.0
+   ],
+   "high": [
+    6.131,
+    8.21,
+    2.03
+   ],
+   "place": "station base * CFrame.Angles(0, pi, 0)",
+   "note": "Glow is the front edge strip, side pips and indicator lights: colour it with the station's colour. Hide the old Lamp part, keep its light.",
+   "meshes": {
+    "StationConsole_Dark": {
+     "triangles": 2046,
+     "size": [
+      12.1454,
+      7.91,
+      3.9
+     ],
+     "center": [
+      0.0,
+      4.255,
+      0.05
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "StationConsole_Metal": {
+     "triangles": 2688,
+     "size": [
+      12.2615,
+      7.8846,
+      3.97
+     ],
+     "center": [
+      0.0,
+      4.0423,
+      -0.015
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "StationConsole_Rubber": {
+     "triangles": 1196,
+     "size": [
+      10.78,
+      4.4199,
+      3.8305
+     ],
+     "center": [
+      0.0,
+      2.21,
+      0.1152
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "StationConsole_Body": {
+     "triangles": 1618,
+     "size": [
+      12.0907,
+      7.76,
+      3.96
+     ],
+     "center": [
+      0.0,
+      4.3,
+      -0.01
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    },
+    "StationConsole_Accent": {
+     "triangles": 202,
+     "size": [
+      10.3,
+      2.2115,
+      1.525
+     ],
+     "center": [
+      0.0,
+      2.1065,
+      -1.0225
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "StationConsole_Glow": {
+     "triangles": 190,
+     "size": [
+      11.0,
+      2.082,
+      1.525
+     ],
+     "center": [
+      0.0,
+      1.991,
+      -1.1925
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ]
+    }
+   }
+  },
+  "WallConsole": {
+   "triangles": 4609,
+   "size": [
+    5.635,
+    12.635,
+    2.2
+   ],
+   "low": [
+    -2.817,
+    0.0,
+    -2.2
+   ],
+   "high": [
+    2.817,
+    12.635,
+    0.0
+   ],
+   "place": "wallConsole base * CFrame.new(0, 0, 0.8)",
+   "note": "The pipes run up into the wall at 12.4 high. Replaces Cabinet, Shelf, Pipe and Vent; Face stays.",
+   "meshes": {
+    "WallConsole_Dark": {
+     "triangles": 1118,
+     "size": [
+      5.46,
+      12.4853,
+      2.08
+     ],
+     "center": [
+      0.0,
+      6.3927,
+      -1.04
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "WallConsole_Rubber": {
+     "triangles": 356,
+     "size": [
+      5.1,
+      9.6409,
+      2.16
+     ],
+     "center": [
+      0.0,
+      4.8205,
+      -1.09
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "WallConsole_Body": {
+     "triangles": 864,
+     "size": [
+      5.4,
+      7.32,
+      2.2
+     ],
+     "center": [
+      0.0,
+      3.96,
+      -1.1
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    },
+    "WallConsole_Metal": {
+     "triangles": 1919,
+     "size": [
+      5.6345,
+      12.0583,
+      2.065
+     ],
+     "center": [
+      0.0,
+      6.4758,
+      -1.0325
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "WallConsole_Glow": {
+     "triangles": 60,
+     "size": [
+      1.83,
+      3.715,
+      0.5438
+     ],
+     "center": [
+      0.215,
+      5.6275,
+      -1.2519
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ]
+    },
+    "WallConsole_Accent": {
+     "triangles": 292,
+     "size": [
+      3.5081,
+      3.248,
+      0.9196
+     ],
+     "center": [
+      0.1741,
+      2.4144,
+      -1.2798
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  },
+  "CommandTable": {
+   "triangles": 5964,
+   "size": [
+    10.0,
+    8.386,
+    10.0
+   ],
+   "low": [
+    -5.0,
+    0.0,
+    -5.0
+   ],
+   "high": [
+    5.0,
+    8.386,
+    5.0
+   ],
+   "place": "CFrame.new(TablePosition + (0, 0.7, 0)) * CFrame.Angles(0, pi, 0): it stands on the Platform disc",
+   "note": "Glow is the projector rings: keep the holo light on it.",
+   "meshes": {
+    "CommandTable_Rubber": {
+     "triangles": 696,
+     "size": [
+      10.0,
+      5.7824,
+      10.0
+     ],
+     "center": [
+      0.0,
+      2.8912,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "CommandTable_Dark": {
+     "triangles": 1466,
+     "size": [
+      9.72,
+      8.2845,
+      9.72
+     ],
+     "center": [
+      0.0,
+      4.2422,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "CommandTable_Body": {
+     "triangles": 1906,
+     "size": [
+      9.9,
+      8.0826,
+      9.9
+     ],
+     "center": [
+      0.0,
+      4.3449,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    },
+    "CommandTable_Metal": {
+     "triangles": 1608,
+     "size": [
+      9.1848,
+      7.2092,
+      9.1848
+     ],
+     "center": [
+      0.0,
+      3.9046,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "CommandTable_Accent": {
+     "triangles": 40,
+     "size": [
+      8.88,
+      0.045,
+      8.88
+     ],
+     "center": [
+      0.0,
+      2.9425,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "CommandTable_Glow": {
+     "triangles": 248,
+     "size": [
+      7.1,
+      0.034,
+      7.1
+     ],
+     "center": [
+      0.0,
+      2.855,
+      0.0
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ]
+    }
+   }
+  },
+  "Drone": {
+   "triangles": 6802,
+   "size": [
+    3.048,
+    1.444,
+    2.988
+   ],
+   "low": [
+    -1.524,
+    0.0,
+    -1.494
+   ],
+   "high": [
+    1.524,
+    1.444,
+    1.494
+   ],
+   "views": [
+    "front",
+    "back",
+    "low"
+   ],
+   "body_centre": [
+    0,
+    0.82,
+    0
+   ],
+   "note": "Drone_Rotor is the four spinning blurs: 0.6 clear. Drone_Blades is the same rotors standing still: show it only when the drone is down. Put the body part's centre at body_centre.",
+   "meshes": {
+    "Drone_Dark": {
+     "triangles": 3296,
+     "size": [
+      2.99,
+      1.0091,
+      2.93
+     ],
+     "center": [
+      0.0,
+      0.9396,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Drone_Body": {
+     "triangles": 1060,
+     "size": [
+      3.0231,
+      0.8767,
+      2.9631
+     ],
+     "center": [
+      0.0,
+      0.8983,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      66,
+      70,
+      60
+     ]
+    },
+    "Drone_Metal": {
+     "triangles": 1504,
+     "size": [
+      3.0483,
+      1.1145,
+      2.9883
+     ],
+     "center": [
+      0.0,
+      0.6521,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Drone_Glow": {
+     "triangles": 142,
+     "size": [
+      0.6103,
+      0.527,
+      1.854
+     ],
+     "center": [
+      0.0,
+      0.9115,
+      -0.157
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      40,
+      25
+     ]
+    },
+    "Drone_Accent": {
+     "triangles": 40,
+     "size": [
+      2.8712,
+      0.07,
+      2.8112
+     ],
+     "center": [
+      0.0,
+      0.84,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "Drone_Blades": {
+     "triangles": 200,
+     "size": [
+      2.8401,
+      0.0363,
+      2.7412
+     ],
+     "center": [
+      0.0,
+      0.91,
+      -0.0173
+     ],
+     "material": "Metal",
+     "color": [
+      60,
+      62,
+      66
+     ]
+    },
+    "Drone_Rotor": {
+     "triangles": 384,
+     "size": [
+      2.856,
+      0.005,
+      2.796
+     ],
+     "center": [
+      0.0,
+      0.9425,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      120,
+      124,
+      130
+     ],
+     "transparency": 0.6
+    },
+    "Drone_Rubber": {
+     "triangles": 176,
+     "size": [
+      0.9163,
+      0.12,
+      1.3466
+     ],
+     "center": [
+      0.0,
+      0.06,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  "Extinguisher": {
+   "triangles": 2908,
+   "size": [
+    0.985,
+    2.172,
+    0.96
+   ],
+   "low": [
+    -0.457,
+    0.0,
+    -0.58
+   ],
+   "high": [
+    0.528,
+    2.172,
+    0.38
+   ],
+   "can_centre": [
+    0,
+    0.95,
+    0
+   ],
+   "note": "Hold it by can_centre. The horn points forward (-Z) at y 1.9.",
+   "meshes": {
+    "Extinguisher_Rubber": {
+     "triangles": 458,
+     "size": [
+      0.9078,
+      2.1716,
+      0.76
+     ],
+     "center": [
+      0.0739,
+      1.0858,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "Extinguisher_Body": {
+     "triangles": 192,
+     "size": [
+      0.69,
+      1.48,
+      0.69
+     ],
+     "center": [
+      0.0,
+      0.94,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      112,
+      32,
+      26
+     ]
+    },
+    "Extinguisher_Metal": {
+     "triangles": 972,
+     "size": [
+      0.9173,
+      2.0481,
+      0.724
+     ],
+     "center": [
+      0.0014,
+      1.1318,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Extinguisher_Accent": {
+     "triangles": 398,
+     "size": [
+      0.708,
+      1.4338,
+      0.723
+     ],
+     "center": [
+      0.0,
+      1.2969,
+      -0.0075
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      176,
+      160,
+      122
+     ]
+    },
+    "Extinguisher_Dark": {
+     "triangles": 888,
+     "size": [
+      0.87,
+      1.7114,
+      0.94
+     ],
+     "center": [
+      0.0,
+      1.1757,
+      -0.11
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    }
+   }
+  },
+  "ExtinguisherBracket": {
+   "triangles": 1358,
+   "size": [
+    1.9,
+    3.35,
+    1.05
+   ],
+   "low": [
+    -0.95,
+    2.1,
+    -1.05
+   ],
+   "high": [
+    0.95,
+    5.45,
+    0.0
+   ],
+   "seat": [
+    0,
+    2.75,
+    -0.58
+   ],
+   "place": "stand CFrame * CFrame.new(0, -3.6, 0.65)",
+   "views": [
+    "front",
+    "side"
+   ],
+   "note": "seat is where the Extinguisher's origin stands. Replaces Plate and Bracket.",
+   "meshes": {
+    "ExtinguisherBracket_Body": {
+     "triangles": 62,
+     "size": [
+      1.9,
+      3.35,
+      0.07
+     ],
+     "center": [
+      0.0,
+      3.775,
+      -0.035
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    },
+    "ExtinguisherBracket_Metal": {
+     "triangles": 500,
+     "size": [
+      1.72,
+      3.1566,
+      0.7125
+     ],
+     "center": [
+      0.0,
+      3.775,
+      -0.4162
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "ExtinguisherBracket_Dark": {
+     "triangles": 536,
+     "size": [
+      1.0,
+      2.69,
+      0.99
+     ],
+     "center": [
+      0.0,
+      3.915,
+      -0.555
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "ExtinguisherBracket_Accent": {
+     "triangles": 60,
+     "size": [
+      1.6,
+      1.22,
+      0.012
+     ],
+     "center": [
+      0.0,
+      3.91,
+      -0.076
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      176,
+      160,
+      122
+     ]
+    },
+    "ExtinguisherBracket_Rubber": {
+     "triangles": 190,
+     "size": [
+      0.8384,
+      1.535,
+      0.86
+     ],
+     "center": [
+      0.0,
+      3.4875,
+      -0.58
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "ExtinguisherBracket_Glow": {
+     "triangles": 10,
+     "size": [
+      0.6,
+      0.06,
+      0.02
+     ],
+     "center": [
+      0.0,
+      5.18,
+      -0.08
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ]
+    }
+   }
+  },
+  "FuelCell": {
+   "triangles": 4718,
+   "size": [
+    2.089,
+    2.41,
+    1.509
+   ],
+   "low": [
+    -1.045,
+    0.0,
+    -0.754
+   ],
+   "high": [
+    1.045,
+    2.41,
+    0.754
+   ],
+   "core_centre": [
+    0,
+    1.2,
+    0
+   ],
+   "note": "Glow is the core column and the two cap slots: drive its colour as now. Handles at left and right (X).",
+   "meshes": {
+    "FuelCell_Rubber": {
+     "triangles": 416,
+     "size": [
+      2.0893,
+      2.4,
+      1.3503
+     ],
+     "center": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "FuelCell_Dark": {
+     "triangles": 1560,
+     "size": [
+      1.58,
+      2.28,
+      1.4
+     ],
+     "center": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "FuelCell_Body": {
+     "triangles": 816,
+     "size": [
+      1.4886,
+      2.2,
+      1.485
+     ],
+     "center": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    },
+    "FuelCell_Metal": {
+     "triangles": 1804,
+     "size": [
+      2.0489,
+      1.9606,
+      1.5089
+     ],
+     "center": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "FuelCell_Glow": {
+     "triangles": 40,
+     "size": [
+      0.68,
+      1.4,
+      0.68
+     ],
+     "center": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      130,
+      40
+     ]
+    },
+    "FuelCell_Accent": {
+     "triangles": 82,
+     "size": [
+      1.0484,
+      2.22,
+      1.501
+     ],
+     "center": [
+      -0.0,
+      1.3,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      166,
+      140,
+      88
+     ]
+    }
+   }
+  },
+  "BlastShutter": {
+   "triangles": 5394,
+   "size": [
+    11.96,
+    10.0,
+    0.81
+   ],
+   "low": [
+    -5.98,
+    0.0,
+    -0.45
+   ],
+   "high": [
+    5.98,
+    10.0,
+    0.36
+   ],
+   "place": "shut * CFrame.new(0, -5, 0)",
+   "note": "Same 12 by 10 as the Shutter part, about 0.8 deep. Keep the old part unseen for collisions, or a Box collision on the Body mesh.",
+   "meshes": {
+    "BlastShutter_Dark": {
+     "triangles": 2012,
+     "size": [
+      11.96,
+      10.0,
+      0.77
+     ],
+     "center": [
+      0.0,
+      5.0,
+      -0.065
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "BlastShutter_Body": {
+     "triangles": 834,
+     "size": [
+      11.0,
+      9.19,
+      0.51
+     ],
+     "center": [
+      0.0,
+      5.115,
+      -0.045
+     ],
+     "material": "DiamondPlate or Metal",
+     "color": [
+      84,
+      88,
+      82
+     ]
+    },
+    "BlastShutter_Metal": {
+     "triangles": 2286,
+     "size": [
+      11.84,
+      9.88,
+      0.78
+     ],
+     "center": [
+      0.0,
+      5.06,
+      -0.03
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "BlastShutter_Accent": {
+     "triangles": 200,
+     "size": [
+      10.75,
+      5.185,
+      0.092
+     ],
+     "center": [
+      -0.005,
+      2.8075,
+      -0.346
+     ],
+     "material": "Metal",
+     "color": [
+      150,
+      112,
+      40
+     ]
+    },
+    "BlastShutter_Glow": {
+     "triangles": 20,
+     "size": [
+      1.36,
+      0.44,
+      0.012
+     ],
+     "center": [
+      0.0,
+      5.11,
+      -0.356
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ]
+    },
+    "BlastShutter_Rubber": {
+     "triangles": 42,
+     "size": [
+      11.0,
+      0.13,
+      0.5232
+     ],
+     "center": [
+      0.0,
+      0.065,
+      -0.03
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  "Chair": {
+   "triangles": 2124,
+   "size": [
+    2.34,
+    3.941,
+    2.277
+   ],
+   "low": [
+    -1.17,
+    0.005,
+    -0.94
+   ],
+   "high": [
+    1.17,
+    3.946,
+    1.337
+   ],
+   "place": "chair frame in Decor.luau",
+   "note": "Turn it as the chair is now: its front is -Z.",
+   "meshes": {
+    "Chair_Metal": {
+     "triangles": 780,
+     "size": [
+      2.14,
+      2.4561,
+      2.0299
+     ],
+     "center": [
+      0.0,
+      1.388,
+      0.1574
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Chair_Rubber": {
+     "triangles": 1104,
+     "size": [
+      2.34,
+      3.9362,
+      2.1495
+     ],
+     "center": [
+      0.0,
+      1.973,
+      0.1347
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "Chair_Dark": {
+     "triangles": 190,
+     "size": [
+      1.8,
+      2.496,
+      2.2748
+     ],
+     "center": [
+      -0.0,
+      2.698,
+      0.1974
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Chair_Body": {
+     "triangles": 50,
+     "size": [
+      1.04,
+      1.3677,
+      0.2621
+     ],
+     "center": [
+      0.0,
+      2.932,
+      1.2062
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    }
+   }
+  },
+  "SupplyCrateLarge": {
+   "triangles": 1412,
+   "size": [
+    4.194,
+    2.12,
+    2.485
+   ],
+   "low": [
+    -2.097,
+    0.0,
+    -1.255
+   ],
+   "high": [
+    2.097,
+    2.12,
+    1.23
+   ],
+   "meshes": {
+    "SupplyCrateLarge_Dark": {
+     "triangles": 478,
+     "size": [
+      4.05,
+      2.055,
+      2.405
+     ],
+     "center": [
+      0.0,
+      1.0875,
+      -0.0025
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "SupplyCrateLarge_Body": {
+     "triangles": 502,
+     "size": [
+      3.94,
+      1.98,
+      2.34
+     ],
+     "center": [
+      0.0,
+      1.09,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      70,
+      74,
+      58
+     ]
+    },
+    "SupplyCrateLarge_Metal": {
+     "triangles": 312,
+     "size": [
+      4.1939,
+      1.0468,
+      2.42
+     ],
+     "center": [
+      0.0,
+      1.5966,
+      0.02
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "SupplyCrateLarge_Rubber": {
+     "triangles": 40,
+     "size": [
+      4.04,
+      0.1,
+      2.44
+     ],
+     "center": [
+      0.0,
+      0.05,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "SupplyCrateLarge_Accent": {
+     "triangles": 80,
+     "size": [
+      2.848,
+      1.056,
+      0.07
+     ],
+     "center": [
+      0.156,
+      0.948,
+      -1.22
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  },
+  "SupplyCrateSmall": {
+   "triangles": 976,
+   "size": [
+    2.194,
+    1.22,
+    2.485
+   ],
+   "low": [
+    -1.097,
+    0.0,
+    -1.255
+   ],
+   "high": [
+    1.097,
+    1.22,
+    1.23
+   ],
+   "meshes": {
+    "SupplyCrateSmall_Dark": {
+     "triangles": 372,
+     "size": [
+      2.05,
+      1.1,
+      2.405
+     ],
+     "center": [
+      0.0,
+      0.61,
+      -0.0025
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "SupplyCrateSmall_Body": {
+     "triangles": 262,
+     "size": [
+      1.94,
+      1.08,
+      2.34
+     ],
+     "center": [
+      0.0,
+      0.64,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      128,
+      114,
+      86
+     ]
+    },
+    "SupplyCrateSmall_Metal": {
+     "triangles": 272,
+     "size": [
+      2.1939,
+      0.7588,
+      2.42
+     ],
+     "center": [
+      0.0,
+      0.8406,
+      0.02
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "SupplyCrateSmall_Rubber": {
+     "triangles": 40,
+     "size": [
+      2.04,
+      0.1,
+      2.44
+     ],
+     "center": [
+      0.0,
+      0.05,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "SupplyCrateSmall_Accent": {
+     "triangles": 30,
+     "size": [
+      0.136,
+      0.1972,
+      0.05
+     ],
+     "center": [
+      0.0,
+      0.7654,
+      -1.23
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  },
+  "WeaponLocker": {
+   "triangles": 2048,
+   "size": [
+    5.0,
+    7.36,
+    1.92
+   ],
+   "low": [
+    -2.5,
+    0.0,
+    -1.92
+   ],
+   "high": [
+    2.5,
+    7.36,
+    0.0
+   ],
+   "note": "Closed double doors. Place its back on the wall.",
+   "meshes": {
+    "WeaponLocker_Dark": {
+     "triangles": 350,
+     "size": [
+      5.0,
+      7.1,
+      1.78
+     ],
+     "center": [
+      0.0,
+      3.65,
+      -0.89
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "WeaponLocker_Rubber": {
+     "triangles": 98,
+     "size": [
+      4.7,
+      4.035,
+      1.76
+     ],
+     "center": [
+      0.0,
+      2.0175,
+      -0.93
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "WeaponLocker_Body": {
+     "triangles": 726,
+     "size": [
+      4.96,
+      6.9,
+      1.82
+     ],
+     "center": [
+      0.0,
+      3.91,
+      -0.91
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    },
+    "WeaponLocker_Metal": {
+     "triangles": 742,
+     "size": [
+      4.98,
+      6.46,
+      1.84
+     ],
+     "center": [
+      0.0,
+      3.37,
+      -0.92
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "WeaponLocker_Accent": {
+     "triangles": 122,
+     "size": [
+      3.32,
+      0.9818,
+      0.17
+     ],
+     "center": [
+      0.0,
+      3.0909,
+      -1.835
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "WeaponLocker_Glow": {
+     "triangles": 10,
+     "size": [
+      0.36,
+      0.06,
+      0.012
+     ],
+     "center": [
+      0.0,
+      4.18,
+      -1.786
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ]
+    }
+   }
+  },
+  "ServerRack": {
+   "triangles": 3364,
+   "size": [
+    4.062,
+    12.0,
+    3.157
+   ],
+   "low": [
+    -2.031,
+    0.0,
+    -1.657
+   ],
+   "high": [
+    2.031,
+    12.0,
+    1.5
+   ],
+   "note": "Same 4 by 12 by 3 as a Rack part. Glow is the row lights: it replaces the RackLight strips.",
+   "meshes": {
+    "ServerRack_Dark": {
+     "triangles": 780,
+     "size": [
+      4.062,
+      11.66,
+      3.03
+     ],
+     "center": [
+      0.0,
+      6.03,
+      -0.015
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "ServerRack_Body": {
+     "triangles": 814,
+     "size": [
+      3.99,
+      11.77,
+      3.0
+     ],
+     "center": [
+      0.0,
+      6.085,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      68,
+      72,
+      76
+     ]
+    },
+    "ServerRack_Rubber": {
+     "triangles": 152,
+     "size": [
+      3.6,
+      12.0,
+      2.6
+     ],
+     "center": [
+      0.0,
+      6.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "ServerRack_Glow": {
+     "triangles": 370,
+     "size": [
+      2.965,
+      10.23,
+      0.032
+     ],
+     "center": [
+      -0.0025,
+      6.095,
+      -1.396
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      60,
+      40
+     ]
+    },
+    "ServerRack_Metal": {
+     "triangles": 1248,
+     "size": [
+      3.4421,
+      10.2166,
+      0.2766
+     ],
+     "center": [
+      0.1787,
+      6.2617,
+      -1.5183
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "WallLight": {
+   "triangles": 542,
+   "size": [
+    1.0,
+    2.794,
+    0.578
+   ],
+   "low": [
+    -0.5,
+    0.0,
+    -0.578
+   ],
+   "high": [
+    0.5,
+    2.794,
+    0.0
+   ],
+   "place": "any wall, about 7 to 9 up: the origin is at the middle of its own foot",
+   "note": "Bulkhead light, 1 wide and 2.4 high.",
+   "meshes": {
+    "WallLight_Dark": {
+     "triangles": 60,
+     "size": [
+      1.0,
+      2.4,
+      0.12
+     ],
+     "center": [
+      0.0,
+      1.2,
+      -0.06
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "WallLight_Body": {
+     "triangles": 84,
+     "size": [
+      0.88,
+      2.08,
+      0.3
+     ],
+     "center": [
+      0.0,
+      1.2,
+      -0.27
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    },
+    "WallLight_Glow": {
+     "triangles": 30,
+     "size": [
+      0.48,
+      1.56,
+      0.16
+     ],
+     "center": [
+      0.0,
+      1.2,
+      -0.2
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      214,
+      160
+     ]
+    },
+    "WallLight_Metal": {
+     "triangles": 320,
+     "size": [
+      0.73,
+      2.259,
+      0.5042
+     ],
+     "center": [
+      0.0,
+      1.3705,
+      -0.3255
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "WallLight_Rubber": {
+     "triangles": 48,
+     "size": [
+      0.1,
+      0.3436,
+      0.2083
+     ],
+     "center": [
+      0.0,
+      2.6218,
+      -0.1041
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  "CableTray": {
+   "triangles": 1382,
+   "size": [
+    2.42,
+    1.44,
+    6.006
+   ],
+   "low": [
+    -1.21,
+    0.0,
+    -3.003
+   ],
+   "high": [
+    1.21,
+    1.44,
+    3.003
+   ],
+   "views": [
+    "front"
+   ],
+   "place": "run along Z, 6 long, origin at the bottom of the tray",
+   "note": "Lay end to end every 6 studs. Hangers go up 1.2 from the tray.",
+   "meshes": {
+    "CableTray_Metal": {
+     "triangles": 544,
+     "size": [
+      2.42,
+      0.45,
+      6.0
+     ],
+     "center": [
+      0.0,
+      0.225,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "CableTray_Dark": {
+     "triangles": 436,
+     "size": [
+      2.38,
+      1.44,
+      5.6
+     ],
+     "center": [
+      0.0,
+      0.72,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "CableTray_Rubber": {
+     "triangles": 360,
+     "size": [
+      1.8451,
+      0.4516,
+      6.0062
+     ],
+     "center": [
+      -0.0196,
+      0.3163,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "CableTray_Accent": {
+     "triangles": 42,
+     "size": [
+      0.1723,
+      0.155,
+      6.0011
+     ],
+     "center": [
+      -0.4093,
+      0.168,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  },
+  "WallPanel": {
+   "triangles": 1152,
+   "size": [
+    10.0,
+    14.0,
+    0.66
+   ],
+   "low": [
+    -5.0,
+    0.0,
+    -0.66
+   ],
+   "high": [
+    5.0,
+    14.0,
+    0.0
+   ],
+   "note": "10 wide and 14 high: stands side by side at 10 stud steps, joints line up.",
+   "meshes": {
+    "WallPanel_Dark": {
+     "triangles": 208,
+     "size": [
+      10.0,
+      14.0,
+      0.622
+     ],
+     "center": [
+      0.0,
+      7.0,
+      -0.311
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "WallPanel_Body": {
+     "triangles": 352,
+     "size": [
+      9.44,
+      11.9,
+      0.34
+     ],
+     "center": [
+      0.0,
+      6.45,
+      -0.41
+     ],
+     "material": "Metal",
+     "color": [
+      72,
+      77,
+      80
+     ]
+    },
+    "WallPanel_Metal": {
+     "triangles": 500,
+     "size": [
+      10.0,
+      14.0,
+      0.66
+     ],
+     "center": [
+      0.0,
+      7.0,
+      -0.33
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "WallPanel_Rubber": {
+     "triangles": 32,
+     "size": [
+      9.6,
+      0.1663,
+      0.1663
+     ],
+     "center": [
+      0.0,
+      12.92,
+      -0.42
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "WallPanel_Accent": {
+     "triangles": 60,
+     "size": [
+      8.6,
+      0.6,
+      0.012
+     ],
+     "center": [
+      0.0,
+      2.8,
+      -0.406
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  },
+  "CeilingLight": {
+   "triangles": 890,
+   "size": [
+    10.0,
+    0.88,
+    6.0
+   ],
+   "low": [
+    -5.0,
+    0.02,
+    -3.0
+   ],
+   "high": [
+    5.0,
+    0.9,
+    3.0
+   ],
+   "views": [
+    "under"
+   ],
+   "place": "CFrame.new(x, RoomSize.Y - 0.9, z): 0.9 deep, its top against the ceiling",
+   "note": "Frame for the 10 by 6 Panel; the origin is at its lowest point. Glow is the lens: keep the old Panel unseen as the light source, or put its SurfaceLight on Glow.",
+   "meshes": {
+    "CeilingLight_Body": {
+     "triangles": 224,
+     "size": [
+      10.0,
+      0.76,
+      6.0
+     ],
+     "center": [
+      0.0,
+      0.42,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      72,
+      77,
+      80
+     ]
+    },
+    "CeilingLight_Metal": {
+     "triangles": 324,
+     "size": [
+      9.84,
+      0.88,
+      5.44
+     ],
+     "center": [
+      0.0,
+      0.46,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "CeilingLight_Dark": {
+     "triangles": 312,
+     "size": [
+      9.44,
+      0.6,
+      5.44
+     ],
+     "center": [
+      0.0,
+      0.6,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "CeilingLight_Glow": {
+     "triangles": 30,
+     "size": [
+      8.92,
+      0.16,
+      4.84
+     ],
+     "center": [
+      0.0,
+      0.52,
+      0.0
+     ],
+     "material": "Neon",
+     "color": [
+      215,
+      235,
+      255
+     ]
+    }
+   }
+  }
+ }
+}

@@ -22,15 +22,16 @@ local STATIONS: { Station } = {
 
 return table.freeze({
 	QuietSeconds = wait(12, 2),
+	-- To pick a reward after a win.
+	OfferSeconds = wait(22, 8),
 	OrderSeconds = wait(60, 12),
 	OrderResultSeconds = wait(7, 1),
 	-- EON hits the whole base at once. After this long comes one last wave.
 	AssaultSeconds = wait(150, 90),
 	AssaultFirstSeconds = 5,
-	-- What a lost strike costs, out of 100. A robot taking someone costs less.
+	-- What a lost strike costs, out of 100.
 	StrikeDamage = 25,
 	ShockDamage = 34,
-	CaughtDamage = 10,
 	-- Blocking an address at the table only holds EON for a moment, and each
 	-- time in a round it gets around it sooner.
 	StallSeconds = { 20, 14, 9, 6 },
@@ -77,8 +78,6 @@ return table.freeze({
 	PlantMaxMistakes = 2,
 	WrongBlockPenaltySeconds = 45,
 	MaxWrongBlocks = 2,
-	-- What it costs when a robot takes someone.
-	CaughtPenaltySeconds = 20,
 
 	-- The next attack is this much longer after a good call on the roof, and
 	-- this much shorter after falling for a trick.

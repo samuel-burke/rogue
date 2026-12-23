@@ -84,3 +84,30 @@ write("Rocket", [
     mesh_part(n, i, QUARTER if n in TURNED else HALF, PLAIN)
     for n, i in sorted(IDS["RogueRocket"].items())
 ])
+
+# The staff in base clothes. Studio gives each mesh its own centre, so the place
+# on the body comes from parts.json.
+if "RoguePeople" in IDS:
+    pieces = json.load(open("assets/people/parts.json"))["pieces"]
+    people = []
+    for n, i in sorted(IDS["RoguePeople"].items()):
+        info = pieces[n]
+        part = mesh_part(n, {**i, "position": [0, 0, 0], "maps": []}, HALF,
+                         (info["color"], info["material"], 0, 0))
+        part["Properties"]["CFrame"]["CFrame"]["position"] = info["center"]
+        part["Properties"]["Anchored"] = False
+        people.append(part)
+    write("People", people)
+
+# The base's hardware. Same idea: Studio gives the meshes, parts.json the rest.
+if "RogueProps" in IDS:
+    props = []
+    for prop in json.load(open("assets/props/parts.json"))["props"].values():
+        for n, info in prop["meshes"].items():
+            i = IDS["RogueProps"][n]
+            part = mesh_part(n, {**i, "position": [0, 0, 0], "maps": []}, HALF,
+                             (info["color"], info["material"].split(" or ")[0], 0, info.get("transparency", 0)))
+            part["Properties"]["CFrame"]["CFrame"]["position"] = info["center"]
+            part["Properties"]["Anchored"] = False
+            props.append(part)
+    write("Props", props)
