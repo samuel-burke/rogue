@@ -1,12 +1,17 @@
 --!strict
--- Lights follow the round state, as in the lights and sound plan.
+-- Lights follow the round state, as in the lights and sound plan. A system
+-- falling or coming back pulls every light down or up once, and a lost round
+-- takes the hall one bank at a time (Defeat.luau has the times).
 
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Defeat = require(script.Parent.Defeat)
+local Moments = require(script.Parent.Moments)
 
 -- Calm is neutral and a little warm, like strip lights in a bunker.
 local WHITE = Color3.fromRGB(255, 244, 226)
@@ -25,7 +30,20 @@ local TRIM = {
 	DecorSlat = true,
 }
 
+-- What one moment does to every light: how far it goes, how long it stays there
+-- and how long the way back takes.
+local PULSES: { [string]: { to: number, hold: number, back: number } } = {
+	Taken = { to = 0.2, hold = 0.25, back = 0.9 },
+	Freed = { to = 1.5, hold = 0.1, back = 1.3 },
+	Low = { to = 0.15, hold = 0.45, back = 1.4 },
+	LastWave = { to = 0.1, hold = 0.5, back = 1.5 },
+}
+local PULSE_REST = 1
+
 local Lights = {}
+
+-- Where each light should be once nothing is happening to it.
+local goals: { [Light]: number } = {}
 
 local function set(part: BasePart, color: Color3, brightness: number, seconds: number)
 	local info = TweenInfo.new(seconds)
@@ -34,6 +52,7 @@ local function set(part: BasePart, color: Color3, brightness: number, seconds: n
 	local light = part:FindFirstChildWhichIsA("Light")
 	if light then
 		light.Color = color
+		goals[light] = brightness
 		TweenService:Create(light, info, { Brightness = brightness }):Play()
 	end
 end
@@ -103,6 +122,7 @@ function Lights.start(room: Instance, round: Instance)
 				local light = panel:FindFirstChildWhichIsA("Light")
 				if light then
 					light.Color = RED
+					goals[light] = 0.9
 					TweenService:Create(light, TweenInfo.new(0.6), { Brightness = 0.9 }):Play()
 				end
 			end
@@ -169,6 +189,32 @@ function Lights.start(room: Instance, round: Instance)
 		end
 	end
 
+	-- The breakers go from the back of the hall to the wall, and only once EON
+	-- has had its moment do the floor strips come on to see by.
+	local function lose()
+		local mine = version
+		setStrips(false)
+		allBanks(true)
+		setLamps(nil, 0, true)
+		for index, seconds in Defeat.DARK_AT do
+			task.delay(seconds, function()
+				if version ~= mine then
+					return
+				end
+				setBank(index, false, 0.08)
+				if index == #Defeat.DARK_AT then
+					setTrim("Off")
+					setLamps(OFF, 0, false)
+				end
+			end)
+		end
+		task.delay(Defeat.BACK_AT, function()
+			if version == mine then
+				setStrips(true)
+			end
+		end)
+	end
+
 	local function apply()
 		version += 1
 		local state = round:GetAttribute("State")
@@ -198,11 +244,14 @@ function Lights.start(room: Instance, round: Instance)
 				setAlarm()
 			end
 			return
+		elseif state == "Result" and round:GetAttribute("Outcome") ~= "Win" then
+			lose()
+			return
 		end
 		setStrips(state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap")
 		if state == "Hunt" or state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap" then
 			setTrim("Red")
-		elseif state == "Silence" or (state == "Result" and round:GetAttribute("Outcome") ~= "Win") then
+		elseif state == "Silence" then
 			setTrim("Off")
 		else
 			setTrim("White")
@@ -246,13 +295,8 @@ function Lights.start(room: Instance, round: Instance)
 			allBanks(false)
 			setLamps(RED, 2, false)
 		elseif state == "Result" then
-			if round:GetAttribute("Outcome") == "Win" then
-				setLamps(nil, 0, true)
-				sweepBanks(true, 0.6)
-			else
-				allBanks(false)
-				setLamps(OFF, 0, false)
-			end
+			setLamps(nil, 0, true)
+			sweepBanks(true, 0.6)
 		end
 	end
 
@@ -265,6 +309,67 @@ function Lights.start(room: Instance, round: Instance)
 		end)
 	end
 	apply()
+
+	-- One dip or one swell for the whole room, then back to where it was.
+	local pulseAt = -PULSE_REST
+	local function pulse(to: number, hold: number, back: number)
+		if GuiService.ReducedMotionEnabled or os.clock() - pulseAt < PULSE_REST then
+			return
+		end
+		pulseAt = os.clock()
+		local mine = pulseAt
+		local info = TweenInfo.new(0.12)
+		for light, goal in goals do
+			if goal > 0 then
+				TweenService:Create(light, info, { Brightness = goal * to }):Play()
+			end
+		end
+		task.delay(0.12 + hold, function()
+			if mine ~= pulseAt then
+				return
+			end
+			local slow = TweenInfo.new(back, Enum.EasingStyle.Sine)
+			for light, goal in goals do
+				TweenService:Create(light, slow, { Brightness = goal }):Play()
+			end
+		end)
+	end
+	-- The lamps on the roof cast shadows, which cost a lot on a phone. They are
+	-- lit only for a camera that could see them.
+	local roofLights: { Light } = {}
+	for _, item in room:WaitForChild("Roof"):GetChildren() do
+		local light = if item.Name == "RoofLamp" then item:FindFirstChildWhichIsA("Light") else nil
+		if light then
+			table.insert(roofLights, light)
+		end
+	end
+	local half = Config.RoomSize / 2
+	task.spawn(function()
+		while true do
+			local camera = Workspace.CurrentCamera
+			if camera then
+				local at = camera.CFrame.Position
+				local isInHall = math.abs(at.X) < half.X and math.abs(at.Z) < half.Z and at.Y < half.Y * 2
+				-- The server room and the water room, off the right wall.
+				local isInSide = at.X >= half.X and at.X < 84 and math.abs(at.Z) < 24 and at.Y < 18
+				for _, light in roofLights do
+					light.Enabled = not (isInHall or isInSide)
+				end
+			end
+			task.wait(0.25)
+		end
+	end)
+
+	Moments.start(round)
+	Moments.Happened:Connect(function(name: string)
+		local how = PULSES[name]
+		if how then
+			if name == "Low" then
+				task.wait(1) -- with the camera (Cinema.luau)
+			end
+			pulse(how.to, how.hold, how.back)
+		end
+	end)
 end
 
 return Lights
