@@ -20,11 +20,11 @@ Each is a client panel in `src/client/MiniGames/` plus a pure puzzle module in `
 | Logs | STOLEN LOGIN | Sign-in log hunt: impossible travel, failed burst then success, new device at night then admin | solo strike |
 | Isolate | WORM | Network segmentation: cut links so the worm cannot reach the critical node, within the min-cut budget | solo strike |
 | Patch | ZERO DAY | Vulnerability management: patch only what the advisories hit, exposed and exploited first, real version compare | solo strike |
-| Certs | FAKE CERTIFICATE | TLS certificate checks: wrong name, expired, self-signed, unknown issuer, weak key | solo strike, drones |
-| Backup | RANSOMWARE | Backup recovery: restore the newest backup from before the scramble began, skip infected or broken ones | solo strike, blackout |
-| Flood | DDOS | Rate limiting: block the bot sources, keep real users, hold the load under the line | solo strike, shock |
+| Certs | FAKE CERTIFICATE | TLS certificate checks: wrong host, bad dates, untrusted issuer, pinned fingerprint | solo strike, drones |
+| Backup | RANSOMWARE | Backup recovery: high entropy marks encrypted snapshots; restore the newest clean one that passes its checksum | solo strike, blackout |
+| Flood | DDOS | Traffic filtering: block in-step bot bursts, keep ragged real users, hold the load under the line | solo strike, shock |
 
-All support mouse, touch and gamepad, and scale over levels 1 to 5. From level 3, Certs, Backup and Flood each have an EON trick (a certificate that changes, a backup that turns bad, a bot that changes its address). Names, domains and advisories are made up.
+All support mouse, touch and gamepad, and scale over levels 1 to 5. From level 3, Certs, Backup and Flood each have an EON trick (a fake certificate where only the pinned fingerprint is wrong, a VERIFIED CLEAN stamp on the first infected backup, and a flood that moves to new address blocks once cut while one real source is as loud as a bot). Names, domains and advisories are made up.
 
 ### 2. FOOD and AVIATION are systems now
 
