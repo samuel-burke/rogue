@@ -61,8 +61,6 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	gui.Adornee = adornee
 	gui.AlwaysOnTop = true
 	gui.Active = true -- so it can be clicked
-	gui.Size = UDim2.fromOffset(220, 52)
-	gui.SizeOffset = Vector2.new(prompt.UIOffset.X / 220, prompt.UIOffset.Y / 52)
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
 
@@ -98,9 +96,18 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	local action = label(button, 52, 8, 158, 20, 16)
 	local object = label(button, 52, 28, 158, 16, 12)
 	object.TextColor3 = CYAN
+	object.TextWrapped = true
+	object.TextYAlignment = Enum.TextYAlignment.Top
+	-- "NAME: what it is for" reads as the name with its use under it, in full.
+	-- The key says the rest, so "Pick up" can go.
 	local function words()
-		action.Text = prompt.ActionText
-		object.Text = prompt.ObjectText
+		local name, use = string.match(prompt.ObjectText, "^(.-): (.+)$")
+		action.Text = name or prompt.ActionText
+		object.Text = use or prompt.ObjectText
+		local tall = if use then 68 else 52
+		object.Size = UDim2.fromOffset(158, if use then 32 else 16)
+		gui.Size = UDim2.fromOffset(220, tall)
+		gui.SizeOffset = Vector2.new(prompt.UIOffset.X / 220, prompt.UIOffset.Y / tall)
 	end
 	words()
 

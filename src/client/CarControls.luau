@@ -43,9 +43,10 @@ local TEXT = Color3.fromRGB(215, 235, 255)
 local AMBER = Color3.fromRGB(255, 175, 70)
 
 local HELP = {
-	keyboard = "W/S drive  A/D steer  Space hop  R boost  F hover (hold)\nArrows Up/Down pitch  Q/E roll  G get out",
-	gamepad = "RT/LT drive  Stick steer and pitch  A hop  X boost  Y hover (hold)\nLB/RB roll  B get out",
+	keyboard = "WASD drive   SPACE hop   R boost   F hover\nUP/DOWN pitch   Q/E roll",
+	gamepad = "RT/LT drive   A hop   X boost   Y hover\nSTICK pitch   LB/RB roll",
 }
+local HELP_SECONDS = 10 -- then the road is all there is to look at
 
 local player = Players.LocalPlayer
 
@@ -73,7 +74,7 @@ local function makeButton(parent: Instance, text: string, position: UDim2, size:
 	button.BackgroundColor3 = PANEL
 	button.BackgroundTransparency = 0.35
 	button.TextColor3 = TEXT
-	button.TextSize = 16
+	button.TextSize = 14
 	button.Font = Enum.Font.GothamBold
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
@@ -89,9 +90,10 @@ local function makeGui(): Gui
 	screen.Enabled = false
 
 	local panel = Instance.new("Frame")
-	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, 70)
-	panel.Size = UDim2.fromOffset(240, 34)
+	-- The gas and the way out share one row at the bottom, between the thumbs.
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.new(0.5, -59, 1, -30)
+	panel.Size = UDim2.fromOffset(170, 34)
 	panel.BackgroundColor3 = PANEL
 	panel.BackgroundTransparency = 0.3
 	panel.Parent = screen
@@ -120,8 +122,8 @@ local function makeGui(): Gui
 
 	local help = Instance.new("TextLabel")
 	help.AnchorPoint = Vector2.new(0.5, 1)
-	help.Position = UDim2.new(0.5, 0, 1, -8)
-	help.Size = UDim2.fromOffset(560, 40)
+	help.Position = UDim2.new(0.5, 0, 1, -58)
+	help.Size = UDim2.fromOffset(360, 36)
 	help.BackgroundColor3 = PANEL
 	help.BackgroundTransparency = 0.4
 	help.TextColor3 = TEXT
@@ -145,8 +147,8 @@ local function makeGui(): Gui
 	add("Right", ">", UDim2.new(0, 122, 1, -55))
 	add("RollLeft", "Roll L", UDim2.new(0, 50, 1, -127))
 	add("RollRight", "Roll R", UDim2.new(0, 122, 1, -127))
-	add("PitchDown", "Nose dn", UDim2.new(0, 194, 1, -127))
-	add("PitchUp", "Nose up", UDim2.new(0, 194, 1, -55))
+	add("PitchDown", "Dive", UDim2.new(0, 194, 1, -127))
+	add("PitchUp", "Climb", UDim2.new(0, 194, 1, -55))
 	-- Right thumb: pedals and thrusters.
 	add("Gas", "Go", UDim2.new(1, -50, 1, -55))
 	add("Brake", "Brake", UDim2.new(1, -122, 1, -55))
@@ -154,7 +156,7 @@ local function makeGui(): Gui
 	add("Hop", "Hop", UDim2.new(1, -122, 1, -127))
 	add("Hover", "Hover", UDim2.new(1, -194, 1, -55))
 
-	local exit = makeButton(screen, "Get out", UDim2.new(0.5, 0, 0, 126), UDim2.fromOffset(110, 36))
+	local exit = makeButton(screen, "GET OUT", UDim2.new(0.5, 89, 1, -30), UDim2.fromOffset(110, 44))
 	buttons.Exit = exit
 
 	screen.Parent = player:WaitForChild("PlayerGui")
@@ -282,6 +284,7 @@ function CarControls.start()
 	local isDriver = false
 	local jumpBlocked: Humanoid? = nil
 	local gas = GAS_FULL
+	local helpUntil = 0
 	local leftAt = 0 -- when we last stopped driving
 	local hopWanted = false
 	local hopTime = 0
@@ -311,6 +314,7 @@ function CarControls.start()
 		driving.Enabled = false
 		riding.Enabled = false
 		gui.screen.Enabled = false
+		player:SetAttribute("InCar", nil)
 		GuiService.TouchControlsEnabled = true
 	end
 
@@ -328,7 +332,11 @@ function CarControls.start()
 		riding.Enabled = not driver
 		gui.screen.Enabled = true
 		gui.panel.Visible = driver
-		gui.help.Visible = driver
+		gui.help.Visible = false
+		helpUntil = os.clock() + HELP_SECONDS
+		-- A passenger has no gas to watch, so the button takes the middle.
+		gui.exit.Position = UDim2.new(0.5, if driver then 89 else 0, 1, -30)
+		player:SetAttribute("InCar", true) -- what is carried steps aside (ItemsHud.luau)
 		if driver then
 			GuiService.TouchControlsEnabled = false
 		end
@@ -393,13 +401,15 @@ function CarControls.start()
 		local preferred = UserInputService.PreferredInput
 		local touch = preferred == Enum.PreferredInput.Touch
 		gui.touch.Visible = touch and isDriver
-		gui.help.Visible = isDriver and not touch
+		gui.help.Visible = isDriver and not touch and os.clock() < helpUntil
 		gui.help.Text = if preferred == Enum.PreferredInput.Gamepad then HELP.gamepad else HELP.keyboard
-		gui.exit.Text = if not parked
-			then "Stop to get out"
-			elseif touch then "Get out"
-			elseif preferred == Enum.PreferredInput.Gamepad then "Get out (B)"
-			else "Get out (G)"
+		-- Faint until the car has stopped.
+		gui.exit.TextTransparency = if parked then 0 else 0.6
+		gui.exit.BackgroundTransparency = if parked then 0.35 else 0.75
+		gui.exit.Text = if touch
+			then "GET OUT"
+			elseif preferred == Enum.PreferredInput.Gamepad then "B  GET OUT"
+			else "G  GET OUT"
 		gui.fill.Size = UDim2.fromScale(gas / GAS_FULL, 1)
 
 		-- A passenger may jump out only when parked.

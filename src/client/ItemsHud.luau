@@ -8,9 +8,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local View = require(script.Parent.View)
+
 local CYAN = Color3.fromRGB(110, 225, 255)
 local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
+
+local WIDE, GAP = 190, 8
+local TALL, SHORT = 56, 28 -- with what it is for, and without
+local USE_SECONDS = 6 -- how long a new thing says what it is for
 
 local player = Players.LocalPlayer
 
@@ -61,37 +67,33 @@ function ItemsHud.start()
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = 2
 
-	-- One card for each thing: its name, and under it what it is for.
+	-- One card for each thing: its name, and for a moment what it is for.
 	type Chip = { frame: Frame, name: TextLabel, use: TextLabel }
 	local chips: { Chip } = {}
 	for index = 1, 2 do
 		local frame = Instance.new("Frame")
 		frame.AnchorPoint = Vector2.new(0.5, 1)
-		frame.Size = UDim2.fromOffset(212, 42)
+		frame.Size = UDim2.fromOffset(WIDE, SHORT)
 		frame.Visible = false
 		dress(frame, UDim.new(0, 5))
 		frame.Parent = screen
-		local name = words(frame, UDim2.new(0.5, 0, 0, 22), UDim2.new(1, -12, 0, 18), 14)
+		local name = words(frame, UDim2.new(0.5, 0, 0, 23), UDim2.new(1, -12, 0, 18), 14)
 		name.TextColor3 = CYAN
 		name.Font = Enum.Font.GothamBold
-		local use = words(frame, UDim2.new(0.5, 0, 1, -4), UDim2.new(1, -12, 0, 16), 12)
-		use.TextScaled = true
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 12
-		limit.Parent = use
+		local use = words(frame, UDim2.new(0.5, 0, 1, -3), UDim2.new(1, -12, 0, 28), 12)
+		use.TextWrapped = true
 		chips[index] = { frame = frame, name = name, use = use }
 	end
-	local hint = words(screen, UDim2.new(0.5, 0, 1, -54), UDim2.fromOffset(240, 16), 12)
+	local hint = words(screen, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(240, 16), 12)
 	hint.TextColor3 = CYAN
-	local notice = words(screen, UDim2.new(0.5, 0, 1, -120), UDim2.fromOffset(360, 20), 15)
+	local notice = words(screen, UDim2.new(0.5, 0, 1, -94), UDim2.fromOffset(360, 18), 15)
 	notice.Visible = false
 
-	-- Sits below the light button, clear of the jump button and the car's controls.
+	-- Sits beside the light button, clear of the jump button (View.luau).
 	local button = Instance.new("TextButton")
 	button.Name = "DROP"
 	button.Text = "DROP"
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
-	button.Position = UDim2.new(1, -200, 1, -188)
 	button.Size = UDim2.fromOffset(58, 58)
 	button.TextColor3 = WHITE
 	button.TextSize = 13
@@ -100,6 +102,7 @@ function ItemsHud.start()
 	dress(button, UDim.new(1, 0))
 	button.Parent = screen
 	screen.Parent = playerGui
+	View.placeThumb(screen, button, "DROP")
 
 	local context = Instance.new("InputContext")
 	context.Name = "Items"
@@ -165,7 +168,7 @@ function ItemsHud.start()
 		pointer.Adornee = best
 		pointer.Enabled = best ~= nil and nearest > 6
 		if best then
-			tag.Text = `{thing.title}\n{math.round(nearest)} studs`
+			tag.Text = `{thing.title}  {math.round(nearest)}`
 		end
 	end
 
@@ -182,28 +185,46 @@ function ItemsHud.start()
 		end
 	end
 
+	local usesUntil = 0
+
+	-- Puts the cards along the bottom, or away when something else has the screen.
+	local function lay()
+		local preferred = UserInputService.PreferredInput
+		local isTouch = preferred == Enum.PreferredInput.Touch
+		local isUp = not (player:GetAttribute("InPanel") or player:GetAttribute("InScene") or player:GetAttribute("InCar"))
+		local isNew = os.clock() < usesUntil
+		local base = if isTouch then 8 else 36 -- the drop key goes below
+		for index, chip in chips do
+			local thing = names[index]
+			chip.frame.Visible = isUp and thing ~= nil
+			if thing then
+				chip.name.Text = thing.title
+				chip.use.Text = thing.use
+			end
+			chip.use.Visible = isNew
+			chip.frame.Size = UDim2.fromOffset(WIDE, if isNew then TALL else SHORT)
+			chip.frame.Position = UDim2.new(0.5, if #names < 2 then 0 else (index - 1.5) * (WIDE + GAP), 1, -base)
+		end
+		button.Visible = isUp and isTouch and count > 0
+		hint.Visible = isUp and not isTouch and count > 0
+		hint.Text = if preferred == Enum.PreferredInput.Gamepad then "D-PAD DOWN  DROP" else "X  DROP"
+		notice.Position = UDim2.new(0.5, 0, 1, -base - TALL - 2)
+	end
+
 	local function refresh()
+		local before = count
 		names = {}
 		local shared = player:GetAttribute("Carrying")
 		if type(shared) == "string" then
 			names = HttpService:JSONDecode(shared)
 		end
 		count = #names
-		for index, chip in chips do
-			local thing = names[index]
-			chip.frame.Visible = thing ~= nil
-			if thing then
-				chip.name.Text = thing.title
-				chip.use.Text = thing.use
-			end
-			chip.frame.Position = UDim2.new(0.5, if #names < 2 then 0 else (index - 1.5) * 220, 1, -72)
+		if count > before then
+			usesUntil = os.clock() + USE_SECONDS
+			task.delay(USE_SECONDS + 0.1, lay)
 		end
-		local preferred = UserInputService.PreferredInput
-		local isTouch = preferred == Enum.PreferredInput.Touch
-		button.Visible = isTouch and count > 0
-		hint.Visible = not isTouch and count > 0
 		offerKit()
-		hint.Text = if preferred == Enum.PreferredInput.Gamepad then "D-PAD DOWN: DROP" else "X: DROP"
+		lay()
 	end
 
 	task.spawn(function()
@@ -216,7 +237,10 @@ function ItemsHud.start()
 	end)
 	CollectionService:GetInstanceAddedSignal("KitPrompt"):Connect(offerKit)
 	player:GetAttributeChangedSignal("Carrying"):Connect(refresh)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(lay)
+	for _, name in { "InPanel", "InScene", "InCar" } do
+		player:GetAttributeChangedSignal(name):Connect(lay)
+	end
 	refresh()
 
 	local shown = 0

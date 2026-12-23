@@ -21,7 +21,7 @@ local COLORS = {
 	Color3.fromRGB(255, 125, 45),
 	Color3.fromRGB(255, 45, 32),
 }
-local CARDS = { "IT IS LOOKING FOR A WAY IN", "IT FOUND ONE", "IT IS TAKING CONTROL", "LAST CHANCE" }
+local CARDS = { "IT IS LOOKING", "IT IS IN", "IT IS TAKING OVER", "LAST CHANCE" }
 local HEAT = Color3.fromRGB(255, 110, 20)
 local SYSTEMS = {
 	{ name = "POWER", color = Color3.fromRGB(255, 160, 45) },
@@ -75,6 +75,7 @@ function PhaseHud.start(round: Instance)
 		round_(f, 3)
 		local label = Kit.centered(f, 0, 0, 87, 18, 13, Kit.DIM)
 		label.Text = name
+		label.Visible = false -- only the step it is on has its name up
 		steps[index] = { frame = f, label = label }
 	end
 	local clockLabel = Kit.text(box, 8, 26, 80, 24, 20, Kit.WHITE)
@@ -120,9 +121,8 @@ function PhaseHud.start(round: Instance)
 	-- The card that announces a step.
 	local cardGui = layer("PhaseCard", 45, Enum.ScreenInsets.DeviceSafeInsets)
 	local card = Kit.frame(cardGui, 0, 0, 10, 104, Kit.INK, 0.2)
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.fromScale(0.5, 0.27)
-	card.Size = UDim2.new(1, 0, 0, 104)
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Position = UDim2.new(0.5, 0, 0, 146) -- under a message (StoryScreens.luau)
 	local cardLine = Kit.frame(card, 0, 0, 10, 3, COLORS[1])
 	cardLine.Size = UDim2.new(1, 0, 0, 3)
 	local cardTitle = Kit.text(card, 0, 8, 10, 58, 56, COLORS[1])
@@ -131,6 +131,20 @@ function PhaseHud.start(round: Instance)
 	local cardNote = Kit.text(card, 0, 66, 10, 26, 21, Kit.WHITE)
 	cardNote.Size = UDim2.new(1, 0, 0, 26)
 	cardNote.TextXAlignment = Enum.TextXAlignment.Center
+
+	-- Between the alarm list and the thumb buttons. Returns its full size.
+	local function fitCard(): UDim2
+		local camera = Workspace.CurrentCamera
+		local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+		local isSmall = view.Y < 500
+		cardTitle.Position = UDim2.fromOffset(0, if isSmall then 5 else 8)
+		cardTitle.Size = UDim2.new(1, 0, 0, if isSmall then 42 else 58)
+		cardTitle.TextSize = if isSmall then 42 else 56
+		cardNote.Position = UDim2.fromOffset(0, if isSmall then 46 else 68)
+		cardNote.Size = UDim2.new(1, 0, 0, if isSmall then 20 else 26)
+		cardNote.TextSize = if isSmall then 17 else 21
+		return UDim2.fromOffset(math.clamp(view.X - 552, 300, 640), if isSmall then 72 else 104)
+	end
 
 	local shown = 0
 	local cards = 0
@@ -148,15 +162,17 @@ function PhaseHud.start(round: Instance)
 			cardTitle.TextColor3 = color
 			cardLine.BackgroundColor3 = color
 			cardNote.Text = CARDS[phase]
-			card.Size = UDim2.new(1, 0, 0, 0)
+			local full = fitCard()
+			local flat = UDim2.fromOffset(full.X.Offset, 0)
+			card.Size = flat
 			card.ClipsDescendants = true
 			cardGui.Enabled = true
-			TweenService:Create(card, TweenInfo.new(0.12), { Size = UDim2.new(1, 0, 0, 104) }):Play()
+			TweenService:Create(card, TweenInfo.new(0.12), { Size = full }):Play()
 			task.wait(2)
 			if mine ~= cards then
 				return
 			end
-			TweenService:Create(card, TweenInfo.new(0.2), { Size = UDim2.new(1, 0, 0, 0) }):Play()
+			TweenService:Create(card, TweenInfo.new(0.2), { Size = flat }):Play()
 			task.wait(0.22)
 			if mine == cards then
 				cardGui.Enabled = false
@@ -187,15 +203,27 @@ function PhaseHud.start(round: Instance)
 		end
 	end
 
+	-- The bar steps aside for a scene, for the result, and on a phone for a
+	-- mini game, which has a clock of its own.
+	local function isBarUp(phase: number): boolean
+		local camera = Workspace.CurrentCamera
+		local isSmall = camera ~= nil and camera.ViewportSize.Y < 500
+		return phase > 0
+			and round:GetAttribute("State") ~= "Result"
+			and not player:GetAttribute("InScene")
+			and not (isSmall and player:GetAttribute("InPanel"))
+	end
+
 	local function draw()
 		local phase = (round:GetAttribute("Phase") or 0) :: number
-		gui.Enabled = phase > 0
+		gui.Enabled = isBarUp(phase)
 		over.Enabled = phase > 0
 		for index, step in steps do
 			local isOn = index <= phase
 			step.frame.BackgroundColor3 = if isOn then COLORS[phase] else Kit.ROW
 			step.frame.BackgroundTransparency = if index < phase then 0.55 else 0
-			step.label.TextColor3 = if index == phase then Kit.INK elseif isOn then Kit.WHITE else Kit.DIM
+			step.label.Visible = index == phase
+			step.label.TextColor3 = Kit.INK
 		end
 		local ok, owned = pcall(function()
 			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
@@ -220,23 +248,28 @@ function PhaseHud.start(round: Instance)
 		end
 		tickAt = os.clock() + 0.1
 		local camera = Workspace.CurrentCamera
-		scale.Scale = if camera and camera.ViewportSize.Y < 500 then 0.82 else 1
+		gui.Enabled = isBarUp(shown)
+		-- Full size even on a phone, or the letters get too small. A big screen
+		-- gets a bigger bar, a narrow one does not.
+		if camera then
+			local view = camera.ViewportSize
+			scale.Scale = math.clamp(math.min(view.Y / 900, view.X / 1100), 1, 1.2)
+		end
 		local time = Workspace:GetServerTimeNow()
 		local left = math.max(0, (round:GetAttribute("EndsAt") :: number) - time)
 		local held = ((round:GetAttribute("StallUntil") or 0) :: number) - time
-		local isOver = round:GetAttribute("State") == "Result"
-		clockLabel.Text = if isOver then "" else string.format("%d:%02d", left // 60, left % 60)
+		clockLabel.Text = string.format("%d:%02d", left // 60, left % 60)
 		clockLabel.TextColor3 = if held > 0 then Kit.CYAN else COLORS[shown]
 		local target = round:GetAttribute("NextTarget")
 		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
 		if held > 0 then
-			nextLabel.Text = `EON HELD  {math.ceil(held)}`
+			nextLabel.Text = `HELD  {math.ceil(held)}`
 			nextLabel.TextColor3 = Kit.CYAN
 		elseif isBlind then
-			nextLabel.Text = "NEXT:  ? ? ?"
+			nextLabel.Text = "NEXT  ???"
 			nextLabel.TextColor3 = Kit.DIM
 		elseif type(target) == "string" and target ~= "" then
-			nextLabel.Text = `NEXT:  {target}`
+			nextLabel.Text = `NEXT  {target}`
 			nextLabel.TextColor3 = Kit.WHITE
 		else
 			nextLabel.Text = ""

@@ -40,6 +40,26 @@ local player = Players.LocalPlayer
 
 local View = {}
 
+-- Where the thumb buttons go, from the bottom right corner: in a block just
+-- above Roblox's jump button, which is bigger on a tablet.
+local THUMB: { [string]: { small: Vector2, large: Vector2 } } = {
+	RUN = { small = Vector2.new(-60, -132), large = Vector2.new(-80, -249) },
+	LIGHT = { small = Vector2.new(-60, -200), large = Vector2.new(-148, -249) },
+	DROP = { small = Vector2.new(-128, -200), large = Vector2.new(-216, -249) },
+}
+
+-- Keeps a thumb button in its place whatever size the screen is.
+function View.placeThumb(gui: ScreenGui, button: GuiObject, name: string)
+	local spot = THUMB[name]
+	local function place()
+		local size = gui.AbsoluteSize
+		local at = if math.min(size.X, size.Y) <= 500 then spot.small else spot.large
+		button.Position = UDim2.new(1, at.X, 1, at.Y)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+end
+
 local started = false
 
 function View.start()
@@ -77,12 +97,11 @@ function View.start()
 	buttonScreen.ResetOnSpawn = false
 	buttonScreen.DisplayOrder = 1
 
-	local function touchButton(text: string, x: number, y: number): TextButton
+	local function touchButton(text: string): TextButton
 		local button = Instance.new("TextButton")
 		button.Name = text
 		button.Text = text
 		button.AnchorPoint = Vector2.new(0.5, 0.5)
-		button.Position = UDim2.new(1, x, 1, y)
 		button.Size = UDim2.fromOffset(58, 58)
 		button.BackgroundColor3 = INK
 		button.BackgroundTransparency = 0.4
@@ -100,10 +119,11 @@ function View.start()
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		stroke.Parent = button
 		button.Parent = buttonScreen
+		View.placeThumb(buttonScreen, button, text)
 		return button
 	end
-	local runButton = touchButton("RUN", -56, -250)
-	local lightButton = touchButton("LIGHT", -126, -250)
+	local runButton = touchButton("RUN")
+	local lightButton = touchButton("LIGHT")
 	screen.Parent = playerGui
 	buttonScreen.Parent = playerGui
 
@@ -520,10 +540,11 @@ function View.start()
 		local alive = humanoid.Health > 0
 		-- A mini game is open and wants the pointer (CrisisHud.luau).
 		local inPanel = player:GetAttribute("InPanel") == true
-		runButton.Visible = touch and not seated and alive and not inPanel
+		local canPress = touch and not seated and alive and not inPanel and player:GetAttribute("InScene") ~= true
+		runButton.Visible = canPress
 		runButton.BackgroundColor3 = if runOn then CYAN else INK
 		runButton.TextColor3 = if runOn then INK else WHITE
-		lightButton.Visible = touch and not seated and alive and not inPanel
+		lightButton.Visible = canPress
 		local aiming = alive and not inPanel and (firstPerson or (preferred == Enum.PreferredInput.Gamepad and not seated))
 		dot.Visible = aiming
 		if UserInputService.MouseIconEnabled == firstPerson then
