@@ -234,6 +234,13 @@ local function clear(item: Live, player: Player?)
 	end
 	if rules then
 		rules.onClear(item.kind, player)
+		Ranks.cleared({
+			kind = item.kind,
+			player = player,
+			users = item.users,
+			left = if item.isRetake then math.huge else item.endsAt - now(),
+			isRetake = item.isRetake,
+		})
 	end
 end
 

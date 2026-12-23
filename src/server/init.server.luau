@@ -30,6 +30,7 @@ local Order = require(script.Order)
 local Outside = require(script.Outside)
 local PlantPuzzle = require(script.PlantPuzzle)
 local PowerPlant = require(script.PowerPlant)
+local Ranks = require(script.Ranks)
 local Rocket = require(script.Rocket)
 local SatellitePuzzle = require(script.SatellitePuzzle)
 local Room = require(script.Room)
@@ -381,6 +382,7 @@ hideThings()
 Crisis.build(room, round)
 Hazards.build(room, round)
 Upgrades.start(round)
+Ranks.start(round, room)
 
 requestSatellite.OnServerEvent:Connect(function(player: Player, step: unknown, first: unknown, second: unknown)
 	local current = satellite
@@ -534,6 +536,9 @@ end
 -- What is left of the base, 0 to 100, while EON is hitting all of it.
 local integrity = 100
 local function damage(amount: number)
+	if amount > 0 then
+		amount *= Ranks.threat().damage
+	end
 	if amount > 0 and Upgrades.has("Armor") then
 		amount *= 0.8
 	end
@@ -631,7 +636,10 @@ local TWISTS: { Twist } = {
 }
 local twistBag: { Twist } = {}
 local function nextTwist(): Twist
-	local wanted = if RunService:IsStudio() then Workspace:GetAttribute("Twist") else nil
+	-- The first assault of a game is the day's own, the same for everyone.
+	local isFirst = round:GetAttribute("Wins") == 0 and round:GetAttribute("Losses") == 0
+	local wanted = (if RunService:IsStudio() then Workspace:GetAttribute("Twist") else nil)
+		or (if isFirst then Ranks.daily().twist else nil)
 	for _, twist in TWISTS do
 		if twist.name == wanted then
 			return twist
@@ -670,17 +678,19 @@ local function lineUp()
 	end
 	for index, character in here do
 		-- A big crew stands in two rows, the back one in the gaps.
-		local perRow = if #here > 5 then math.ceil(#here / 2) else #here
-		local row = (index - 1) // perRow
-		local inRow = if row == 0 then perRow else #here - perRow
-		local at = Vector3.new(((index - 1) % perRow - (inRow - 1) / 2) * LINE_GAP, 4, LINE_Z - row * 3.2)
+		local row = (index - 1) // 4
+		local inRow = math.min(#here - row * 4, 4)
+		local x = ((index - 1) % 4 - (inRow - 1) / 2) * LINE_GAP + (if row > 0 and inRow % 2 == 0 then LINE_GAP / 2 else 0)
+		local at = Vector3.new(x, 4, LINE_Z + (if #here > 4 then 3.5 else 0) - row * 3.5)
 		character:PivotTo(CFrame.lookAt(at, at + Vector3.zAxis))
 	end
 end
 
 local function runAssault(level: number): boolean
 	local crew = math.clamp(countReady(), 1, #ASSAULT)
-	local pace = ASSAULT[crew]
+	local threat = Ranks.threat()
+	local own = ASSAULT[crew]
+	local pace = { from = own.from * threat.gap, to = own.to * threat.gap, first = own.first, last = own.last + threat.extra }
 	local length = Config.AssaultSeconds
 	outcome = nil
 	wrongBlocks = 0
@@ -722,7 +732,7 @@ local function runAssault(level: number): boolean
 	local trouble = HAZARDS[crew]
 	Hazards.start({
 		-- The first one is for finding your feet.
-		gap = trouble.gap * (if level <= 1 then 1.35 else 1),
+		gap = trouble.gap * threat.gap * (if level <= 1 then 1.35 else 1),
 		atOnce = trouble.atOnce,
 		favourite = twist.favourite,
 		crew = crew,
@@ -1218,6 +1228,7 @@ local function showEnding(coreCut: boolean, copyDestroyed: boolean): boolean
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute("EndingsFound", Story.unlock(player.UserId, ending.id))
 	end
+	Ranks.ending(ending.id, ending.isWin)
 	Story.play(round, ending)
 	return ending.isWin
 end
@@ -1277,6 +1288,7 @@ while true do
 		task.wait(0.5)
 	end
 	if attacksRun == 0 then
+		Ranks.chooseThreat(room, Config.OfferSeconds)
 		startGame()
 	end
 	-- A win earns something, and a breath.
@@ -1318,7 +1330,7 @@ while true do
 			upcoming = table.clone(Case.Kinds)
 			random:Shuffle(upcoming)
 		end
-		local seconds = math.max(Config.ShortestAttackSeconds, Balance.seconds(Config.AttackSeconds, countReady()))
+		local seconds = Ranks.threat().seconds * math.max(Config.ShortestAttackSeconds, Balance.seconds(Config.AttackSeconds, countReady()))
 		isWin = runAttack(table.remove(upcoming) :: string, seconds + extraSeconds, assaultsRun)
 	end
 	tell(if isWin then "WonCase" else "LostCase")

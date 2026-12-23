@@ -66,7 +66,7 @@ Set these attributes on Workspace:
 - `SkipCase`: `Win` or `Lose`, during a case or an assault
 - `Strike`: the name of a mini game starts it now, `Hold` clears them and stops new ones. `StrikeLevel` is 1 to 5
 - `TakeoverSpeed`: for example 8
-- `Hazard`: `Fire`, `Drones`, `Siege`, `Cell` or `Flood` starts it now, `Hold` stops new ones
+- `Hazard`: `Fire`, `Drones`, `Siege`, `Cell`, `Flood`, `Eye`, `Cable` or `Gale` starts it now, `Hold` stops new ones
 - `Twist`: for example `SIEGE` or `HIGH WATER`, before an assault
 
 The car, rocket, crew, prop and material sources are in `assets/`.

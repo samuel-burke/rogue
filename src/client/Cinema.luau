@@ -363,6 +363,10 @@ function Cinema.start(room: Instance, round: Instance)
 
 	-- Each twist is introduced by where it will come from.
 	local OPENINGS: { [string]: { Shot } } = {
+		POLTERGEIST = {
+			{ from = look(Vector3.new(-10, 8, 20), Vector3.new(-41, 12, 5)), to = look(Vector3.new(-26, 10, 12), Vector3.new(-41, 12, 5)), seconds = 2.1 },
+			{ from = look(Vector3.new(0, 5, 24), Vector3.new(17, 4, 33)), to = look(Vector3.new(8, 5, 22), Vector3.new(17, 4, 33)), seconds = 1.9, view = 52 },
+		},
 		FIRESTORM = {
 			{ from = look(Vector3.new(-34, 20, 26), Vector3.new(0, 4, -8)), to = look(Vector3.new(-16, 12, 24), Vector3.new(4, 4, -20)), seconds = 2.2 },
 			{ from = look(Vector3.new(30, 3, 22), Vector3.new(14, 4, -4)), to = look(Vector3.new(24, 4, 12), Vector3.new(0, 5, -20)), seconds = 1.9, view = 48 },

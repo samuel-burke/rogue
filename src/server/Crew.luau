@@ -12,6 +12,8 @@
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local Ranks = require(script.Parent.Ranks)
+
 local WALK_SPEED = 13
 local JUMP_HEIGHT = 3
 
@@ -213,6 +215,7 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 		end
 	end
 	fitJoints(character, isSuit)
+	Ranks.dress(character, gear, isSuit)
 	gear.Parent = character
 end
 
