@@ -698,7 +698,7 @@ local shots: { [number]: Types.Picture } = {
 		start = function(stage)
 			air(stage, Color3.fromRGB(140, 140, 146))
 			hide(stage, { made.button })
-			burn(stage, made.cabin, 1.2)
+			burn(stage, made.cabin, 0.8)
 			burn(stage, made.floor, 1)
 			burn(stage, made.hatch, 2.4)
 			local isShut = false
@@ -729,7 +729,7 @@ local shots: { [number]: Types.Picture } = {
 			-- or it would be put back open afterwards.
 			stage.force(made.door, "Transparency", 0)
 			goInside(stage, CABIN_AIR)
-			burn(stage, made.cabin, 1)
+			burn(stage, made.cabin, 0.25)
 			buckleUp(stage)
 			return nil
 		end,
