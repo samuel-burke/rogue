@@ -1,6 +1,7 @@
 --!strict
 -- What the camera does by itself: shakes, kicks, colour hits, and the short
--- scenes: the way in, the start of an assault, the end of a round, the rocket.
+-- scenes: the start of an assault, the end of a round, the rocket. The long
+-- ones, the opening and the endings, are in Scenes and use the same player.
 -- A scene never outlasts the quiet before the first trouble, any press skips
 -- it, and nobody sees one who is far from the base or in a seat. With reduced
 -- motion there are no shakes, no flashes and no scenes, only a slow change of
@@ -10,6 +11,7 @@ local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -19,7 +21,7 @@ local Defeat = require(script.Parent.Defeat)
 local Kit = require(script.Parent.ScreenKit)
 local Moments = require(script.Parent.Moments)
 
-type Shot = {
+export type Shot = {
 	from: CFrame,
 	to: CFrame,
 	seconds: number,
@@ -49,6 +51,7 @@ local DOOR = Vector3.new(0, 5, 34)
 
 local player = Players.LocalPlayer
 local Cinema = {}
+Cinema.BAR = BAR
 
 local trauma = 0
 local kick = 0
@@ -121,6 +124,67 @@ end
 
 function Cinema.isPlaying(): boolean
 	return isPlaying
+end
+
+-- Any key, button or tap. It skips every scene.
+function Cinema.isPress(input: InputObject): boolean
+	local kind = input.UserInputType
+	return kind == Enum.UserInputType.Keyboard
+		or kind == Enum.UserInputType.MouseButton1
+		or kind == Enum.UserInputType.Touch
+		or kind == Enum.UserInputType.Gamepad1
+end
+
+-- Runs the camera through one shot, for as long as `isLive` says so. `began` is
+-- the os.clock() it started at, so a late start picks it up part way. `each` is
+-- called every frame with the seconds into the shot. With reduced motion the
+-- camera stands still where the shot would have ended.
+function Cinema.shoot(shot: Shot, began: number, isLive: () -> boolean, each: ((number) -> ())?)
+	local isStill = GuiService.ReducedMotionEnabled
+	local view = shot.view or 60
+	while isLive() do
+		local camera = Workspace.CurrentCamera
+		if not camera then
+			RunService.RenderStepped:Wait()
+			continue
+		end
+		local seconds = math.clamp(os.clock() - began, 0, shot.seconds)
+		if each then
+			each(seconds)
+		end
+		local done = if isStill then 1 else seconds / shot.seconds
+		-- Slow in, slow out, never quite still.
+		local eased = done * done * (3 - 2 * done)
+		local at = shot.from:Lerp(shot.to, eased)
+		if shot.follow then
+			at = CFrame.lookAt(at.Position, shot.follow.Position - Vector3.new(0, shot.under or 0, 0))
+		end
+		if shot.rumble and not isStill then
+			trauma = math.max(trauma, shot.rumble)
+		end
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = if isStill then at else at * jolt()
+		camera.Focus = camera.CFrame * CFrame.new(0, 0, -10)
+		camera.FieldOfView = view + ((shot.viewTo or view) - view) * eased
+		if seconds >= shot.seconds then
+			break
+		end
+		RunService.RenderStepped:Wait()
+	end
+end
+
+-- Takes the camera, the controls and the rest of the screen for a long scene.
+-- Gives back what returns them all, or nil before Cinema.start.
+local takeAll: (() -> () -> ())? = nil
+function Cinema.hold(): (() -> ())?
+	return if takeAll then takeAll() else nil
+end
+
+-- Every one of us steps into line and faces the big wall. Gives back how much
+-- further back a second row stands.
+local lineUp: (() -> number)? = nil
+function Cinema.lineUp(): number
+	return if lineUp then lineUp() else 0
 end
 
 local function look(from: Vector3, to: Vector3): CFrame
@@ -296,28 +360,8 @@ function Cinema.start(room: Instance, round: Instance)
 		end)
 		setControls(false)
 		setList(false)
-		camera.CameraType = Enum.CameraType.Scriptable
 		for _, shot in scene.shots do
-			local began = os.clock()
-			local view = shot.view or 60
-			while isLive() do
-				local done = math.min(1, (os.clock() - began) / shot.seconds)
-				-- Slow in, slow out, never quite still.
-				local eased = done * done * (3 - 2 * done)
-				local at = shot.from:Lerp(shot.to, eased)
-				if shot.follow then
-					at = CFrame.lookAt(at.Position, shot.follow.Position - Vector3.new(0, shot.under or 0, 0))
-				end
-				if shot.rumble then
-					trauma = math.max(trauma, shot.rumble)
-				end
-				camera.CFrame = at * jolt()
-				camera.FieldOfView = view + ((shot.viewTo or view) - view) * eased
-				if done >= 1 then
-					break
-				end
-				RunService.RenderStepped:Wait()
-			end
+			Cinema.shoot(shot, os.clock(), isLive)
 			if not isLive() then
 				break
 			end
@@ -351,12 +395,68 @@ function Cinema.start(room: Instance, round: Instance)
 		isPlaying = false
 	end
 
+	-- Every other screen waits outside PlayerGui, so its own code can go on
+	-- turning it on and off and nothing comes back that should not.
+	local shelf = Instance.new("Folder")
+	shelf.Name = "ScreensAside"
+	shelf.Parent = player
+	local KEPT = { StoryScene = true, Cinema = true, CinemaBlack = true, TouchGui = true }
+	local function setScreens(isShown: boolean)
+		local from: Instance = if isShown then shelf else player.PlayerGui
+		local to: Instance = if isShown then player.PlayerGui else shelf
+		for _, item in from:GetChildren() do
+			if item:IsA("ScreenGui") and not KEPT[item.Name] and (isShown or not item.ResetOnSpawn) then
+				pcall(function()
+					item.Parent = to
+				end)
+			end
+		end
+	end
+
+	takeAll = function(): () -> ()
+		while isPlaying do
+			skip = true -- a short scene gives way
+			RunService.RenderStepped:Wait()
+		end
+		isPlaying = true
+		scenes += 1
+		local mine = scenes
+		local before = Workspace.CurrentCamera
+		local view = if before then before.FieldOfView else 70
+		title.Text, line.Text = "", ""
+		note.Visible = false -- the words on top have their own (StoryScreens.luau)
+		bars(true, 0)
+		gui.Enabled = true
+		setControls(false)
+		setScreens(false)
+		ProximityPromptService.Enabled = false
+		local isHeld = true
+		return function()
+			if not isHeld then
+				return
+			end
+			isHeld = false
+			local camera = Workspace.CurrentCamera
+			if camera then
+				camera.CameraType = Enum.CameraType.Custom
+				camera.FieldOfView = view
+			end
+			ProximityPromptService.Enabled = not player:GetAttribute("InPanel")
+			setScreens(true)
+			setControls(true)
+			bars(false, 0.3)
+			isPlaying = false
+			task.delay(0.35, function()
+				note.Visible = true
+				if scenes == mine then
+					gui.Enabled = false
+				end
+			end)
+		end
+	end
+
 	UserInputService.InputBegan:Connect(function(input)
-		if isPlaying and os.clock() > skipFrom and (input.UserInputType == Enum.UserInputType.Keyboard
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.Gamepad1)
-		then
+		if isPlaying and os.clock() > skipFrom and Cinema.isPress(input) then
 			skip = true
 		end
 	end)
@@ -435,6 +535,12 @@ function Cinema.start(room: Instance, round: Instance)
 		local at = Vector3.new(x, 4, LINE_Z + row * ROW_GAP)
 		player.Character:PivotTo(CFrame.lookAt(at, at - Vector3.zAxis))
 		root.AssemblyLinearVelocity = Vector3.zero
+	end
+
+	lineUp = function(): number
+		local here = crew()
+		faceWall(here)
+		return if #here > ROW then ROW_GAP else 0
 	end
 
 	-- As far out from `subject` as nothing solid is in the way.
@@ -571,32 +677,6 @@ function Cinema.start(room: Instance, round: Instance)
 				reach = WIDE_REACH,
 			})
 		end)
-	end)
-
-	-- The way in: once the opening words are over, the yard, then the hall.
-	-- Nobody who skipped the words has to sit through this either.
-	local openingEnds = 0
-	round:GetAttributeChangedSignal("Scene"):Connect(function()
-		local ok, scene = pcall(function()
-			return HttpService:JSONDecode(round:GetAttribute("Scene") :: string)
-		end)
-		if ok and type(scene) == "table" then
-			openingEnds = 0
-			if scene.kind == "Opening" then
-				openingEnds = scene.startsAt
-				for _, words in scene.lines do
-					openingEnds += words.seconds
-				end
-			end
-		elseif openingEnds > 0 and Workspace:GetServerTimeNow() > openingEnds - 0.5 then
-			openingEnds = 0
-			play({
-				shots = {
-					{ from = look(Vector3.new(26, 20, 92), Vector3.new(0, 6, 34)), to = look(Vector3.new(14, 12, 70), Vector3.new(0, 5, 34)), seconds = 2.4, view = 58 },
-					{ from = look(Vector3.new(0, 7, 31), Vector3.new(0, 9, -33)), to = look(Vector3.new(0, 8.5, 20), Vector3.new(0, 11, -33)), seconds = 2.2, view = 72 },
-				},
-			})
-		end
 	end)
 
 	-- Hits, from what the server says happened.

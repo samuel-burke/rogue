@@ -42,4 +42,8 @@ require(script.SortieHud).start(round)
 require(script.Moves).start(room, round)
 require(script.CarDoors).start()
 require(script.Briefing).start(room, round)
+<<<<<<< HEAD
 require(script.WallScenes).start(round)
+=======
+require(script.Scenes).start(room, round)
+>>>>>>> mac/opening-scene

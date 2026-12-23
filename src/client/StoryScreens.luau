@@ -6,15 +6,21 @@
 -- Everything is drawn once, when something changes. Nothing runs each frame,
 -- and nothing flashes: the only dip in the light is one slow one per stage,
 -- and Roblox's reduced motion setting takes that away too.
+--
+-- The opening and the endings are words on black, unless Scenes has pictures
+-- for them. Then the black goes clear and the words move down to the bar.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local ScenePlan = require(ReplicatedStorage.Shared.ScenePlan)
+local Cinema = require(script.Parent.Cinema)
 local Kit = require(script.Parent.ScreenKit)
 local PhaseHud = require(script.Parent.PhaseHud)
 
@@ -50,7 +56,8 @@ local OVER_SECONDS = 6
 local WALK_AWAY = 8
 
 type Line = { text: string, seconds: number, voice: string? }
-type Scene = { number: number, kind: string, lines: { Line }, startsAt: number }
+-- `film` is for a scene the camera starts by itself, with no story behind it.
+export type Scene = { number: number, kind: string, lines: { Line }, startsAt: number, film: string? }
 type Piece = { kind: string, title: string, text: string }
 
 local player = Players.LocalPlayer
@@ -122,57 +129,128 @@ local function keyHint(word: string): string
 	return `Q  {word}`
 end
 
+-- The same for a scene, which any press skips.
+local function skipHint(): string
+	local preferred = UserInputService.PreferredInput
+	if preferred == Enum.PreferredInput.Touch then
+		return "TAP TO SKIP"
+	elseif preferred == Enum.PreferredInput.Gamepad then
+		return "ANY BUTTON TO SKIP"
+	end
+	return "ANY KEY TO SKIP"
+end
+
 local function isDismiss(input: InputObject): boolean
 	return input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB
 end
 
 -- SCENES: the opening and the endings --------------------------------------
 
+-- Presses this early are left over from before the scene.
+local SKIP_AFTER = 0.8
+-- Somebody who joins during those last shots waits this long for the picture.
+local PICTURE_WAIT = 1
+-- How long the picture takes to go under the black, for whoever ends it.
+StoryScreens.DIP = 0.2
+
+local current: Scene? = nil
+local listener: ((Scene) -> ())? = nil
+local playScene: ((Scene) -> ())? = nil
+local closeScene: ((number) -> ())? = nil
+local setPicture: ((boolean) -> ())? = nil
+
+-- `run` is told of every scene as it starts, and of the one that is on now.
+function StoryScreens.onScene(run: (Scene) -> ())
+	listener = run
+	if current then
+		task.spawn(run, current)
+	end
+end
+
+-- True while this player has not skipped it and it is not over.
+function StoryScreens.isOn(number: number): boolean
+	return current ~= nil and current.number == number
+end
+
+-- A scene that does not come from the story. Its number must be below zero, so
+-- the server is not told when it is skipped.
+function StoryScreens.play(scene: Scene)
+	if playScene then
+		playScene(scene)
+	end
+end
+
+-- Ends the scene here. With a picture behind it the black comes in, and stays
+-- until setPicture(false).
+function StoryScreens.close(number: number)
+	if closeScene and StoryScreens.isOn(number) then
+		closeScene(0.6)
+	end
+end
+
+-- Clears the black, so what the camera sees is behind the words. Off again, it
+-- is black while the scene goes on, and gone when it is over.
+function StoryScreens.setPicture(isOn: boolean)
+	if setPicture then
+		setPicture(isOn)
+	end
+end
+
 local function startScenes(round: Instance): () -> boolean
 	local skipRemote = round:WaitForChild("SkipScene") :: RemoteEvent
 	local gui = layer("StoryScene", 100)
 	local back = box(gui, UDim2.new(), UDim2.fromScale(1, 1), BLACK)
 	back.Active = true
-	local label = words(back, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.84, 0.6), Kit.MEDIUM, WHITE)
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	-- Darkens the foot of a picture, so the words can be read on anything.
+	local shade = box(gui, UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.4), BLACK)
+	shade.AnchorPoint = Vector2.new(0, 1)
+	shade.Visible = false
+	local shadeFade = Instance.new("UIGradient")
+	shadeFade.Rotation = 90 -- top to bottom
+	shadeFade.Transparency = NumberSequence.new(1, 0.15)
+	shadeFade.Parent = shade
+	-- Over the black, not in it: it has to stay when the black goes clear.
+	local label = words(gui, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.84, 0.6), Kit.MEDIUM, WHITE)
 	label.LineHeight = 1.2
 	-- Long lines are hard to read on a wide screen.
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(760, 1000)
 	limit.Parent = label
-	local caption = words(back, UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.84, 0.1), Kit.MEDIUM, Kit.DIM)
+	local caption = words(gui, UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.84, 0.1), Kit.MEDIUM, Kit.DIM)
 	caption.AnchorPoint = Vector2.new(0.5, 0)
 
 	local skip = Instance.new("TextButton")
 	skip.Name = "Skip"
-	skip.AnchorPoint = Vector2.new(0.5, 1)
-	skip.Position = UDim2.new(0.5, 0, 1, -22)
 	-- Big enough for a thumb.
-	skip.Size = UDim2.fromOffset(120, 46)
+	skip.Size = UDim2.fromOffset(190, 46)
 	skip.BackgroundTransparency = 1
 	skip.FontFace = Kit.BOLD
 	skip.TextSize = 17
 	skip.TextColor3 = Kit.DIM
-	skip.Parent = back
+	skip.Parent = gui
 
 	-- Goes up with every scene and every end of one.
 	local version = 0
-	local current: Scene? = nil
+	local isPictured = false
+	local skipFrom = 0
 
-	local function close(seconds: number)
-		if not current then
-			return
-		end
-		current = nil
-		version += 1
+	local function arrange()
+		local bar = 1 - Cinema.BAR
+		shade.Visible = isPictured
+		label.AnchorPoint = Vector2.new(0.5, if isPictured then 1 else 0.5)
+		label.Position = if isPictured then UDim2.new(0.5, 0, bar, -14) else UDim2.fromScale(0.5, 0.5)
+		label.TextYAlignment = if isPictured then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center
+		caption.Position = if isPictured then UDim2.new(0.5, 0, bar, 4) else UDim2.fromScale(0.5, 0.64)
+		skip.AnchorPoint = if isPictured then Vector2.new(1, 0.5) else Vector2.new(0.5, 1)
+		skip.Position = if isPictured then UDim2.fromScale(0.97, 1 - Cinema.BAR / 2) else UDim2.new(0.5, 0, 1, -22)
+		skip.TextXAlignment = if isPictured then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center
+	end
+	arrange()
+
+	-- Takes the black away, and the screen with it.
+	local function clear(seconds: number)
 		local mine = version
-		skip.Visible = false
-		if isReduced() then
-			seconds = math.min(seconds, 0.3)
-		end
 		fade(back, seconds, { BackgroundTransparency = 1 })
-		fade(label, seconds * 0.5, { TextTransparency = 1 })
-		fade(caption, seconds * 0.5, { TextTransparency = 1 })
 		task.delay(seconds + 0.05, function()
 			if version == mine then
 				gui.Enabled = false
@@ -180,12 +258,48 @@ local function startScenes(round: Instance): () -> boolean
 		end)
 	end
 
+	local function close(seconds: number)
+		if not current then
+			return
+		end
+		current = nil
+		version += 1
+		skip.Visible = false
+		if isReduced() then
+			seconds = math.min(seconds, 0.3)
+		end
+		if isPictured then
+			seconds = StoryScreens.DIP
+			fade(back, seconds, { BackgroundTransparency = 0 })
+		else
+			clear(seconds)
+		end
+		fade(label, seconds * 0.5, { TextTransparency = 1 })
+		fade(caption, seconds * 0.5, { TextTransparency = 1 })
+	end
+	closeScene = close
+
+	setPicture = function(isOn: boolean)
+		if isOn == isPictured then
+			return
+		end
+		isPictured = isOn
+		arrange()
+		if isOn then
+			fade(back, if isReduced() then 0 else 0.4, { BackgroundTransparency = 1 })
+		elseif current then
+			fade(back, StoryScreens.DIP, { BackgroundTransparency = 0 })
+		else
+			clear(if isReduced() then 0.2 else 0.5)
+		end
+	end
+
 	local function show(line: Line)
 		local isTitle = line.voice == "Title"
 		label.Text = line.text
 		label.FontFace = if isTitle then Kit.BOLD else Kit.MEDIUM
 		label.TextColor3 = if line.voice == "Eon" then EON_RED else WHITE
-		label.TextSize = if isTitle then textSize(0.11, 34, 84) else textSize(0.056, 21, 40)
+		label.TextSize = if isTitle then textSize(0.11, 34, 84) else textSize(if isPictured then 0.05 else 0.056, 21, 40)
 		label.TextTransparency = 1
 		fade(label, 0.6, { TextTransparency = 0 })
 
@@ -203,12 +317,25 @@ local function startScenes(round: Instance): () -> boolean
 		version += 1
 		local mine = version
 		current = scene
+		skipFrom = os.clock() + SKIP_AFTER
+		fade(back, 0, { BackgroundTransparency = 0 }) -- ends a fade that is still running
 		back.BackgroundTransparency = 0
 		label.Text = ""
 		caption.Text = ""
-		skip.Text = keyHint("SKIP")
+		skip.Text = skipHint()
 		skip.Visible = true
 		gui.Enabled = true
+		if listener then
+			task.spawn(listener, scene)
+		end
+		-- True once it is that late, false if the scene is over before then.
+		local function waitUntil(at: number): boolean
+			while version == mine and Workspace:GetServerTimeNow() < at do
+				task.wait(0.05)
+			end
+			return version == mine
+		end
+		local coming = os.clock() + PICTURE_WAIT
 		task.spawn(function()
 			local ends = scene.startsAt
 			for _, line in scene.lines do
@@ -216,38 +343,40 @@ local function startScenes(round: Instance): () -> boolean
 				-- Somebody who joins late starts at the line that is on.
 				if ends - Workspace:GetServerTimeNow() > 0.8 then
 					show(line)
-					while Workspace:GetServerTimeNow() < ends - 0.4 do
-						task.wait(0.1)
-						if version ~= mine then
-							return
-						end
+					if not waitUntil(ends - 0.4) then
+						return
 					end
 					fade(label, 0.35, { TextTransparency = 1 })
 					fade(caption, 0.35, { TextTransparency = 1 })
-					while Workspace:GetServerTimeNow() < ends do
-						task.wait(0.05)
-						if version ~= mine then
-							return
-						end
+					if not waitUntil(ends) then
+						return
 					end
 				end
+			end
+			-- Pictures can go on after the last words. Black does not wait for them.
+			local over = scene.startsAt + ScenePlan.length(scene.kind, scene.lines)
+			while version == mine and (isPictured or os.clock() < coming) and Workspace:GetServerTimeNow() < over do
+				task.wait(0.05)
 			end
 			if version == mine then
 				close(1.2)
 			end
 		end)
 	end
+	playScene = play
 
 	local function skipIt()
 		local scene = current
 		if scene then
-			skipRemote:FireServer(scene.number)
+			if scene.number >= 0 then
+				skipRemote:FireServer(scene.number)
+			end
 			close(0.6)
 		end
 	end
 	skip.Activated:Connect(skipIt)
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if current and not processed and isDismiss(input) then
+	UserInputService.InputBegan:Connect(function(input)
+		if current and os.clock() > skipFrom and Cinema.isPress(input) and not UserInputService:GetFocusedTextBox() then
 			skipIt()
 		end
 	end)
@@ -256,7 +385,7 @@ local function startScenes(round: Instance): () -> boolean
 		local shared = round:GetAttribute("Scene")
 		if type(shared) == "string" and shared ~= "" then
 			play(HttpService:JSONDecode(shared))
-		else
+		elseif current and current.number >= 0 then
 			close(1.2)
 		end
 	end
