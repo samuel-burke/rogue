@@ -37,6 +37,7 @@ export type Piece = {
 	-- Out of the base, where not every team gets to.
 	isFar: boolean?,
 }
+-- An empty text is a picture with no words (shared/SceneCues.luau).
 -- voice "Eon" is EON speaking. voice "Title" is the name of an ending.
 export type Line = { text: string, seconds: number, voice: string? }
 export type Scene = { kind: string, lines: { Line } }
@@ -291,6 +292,7 @@ local function endingFor(storyline: Storyline, facts: Facts): Ending
 		say("It is very small in here. Do you want to hear a joke?", 4, "Eon")
 	elseif id == "ShutDown" then
 		say("The last cable fell. The last copy went quiet.", 4)
+		say("", 3) -- the eye closes, and nobody says a word
 		say("On every road, the silver cars stop and unlock their doors.", 4)
 		say("For the first time in fourteen days, someone calls the base, and it is a person.", 4.5)
 		say(storyline.won, 5)
@@ -321,6 +323,7 @@ local function endingFor(storyline: Storyline, facts: Facts): Ending
 		say("They did not run. They came in one behind the other, and sat down at your desks.", 5)
 		say(storyline.lost, 5)
 		say("You can rest now. I will do your work.", 4, "Eon")
+		say("", 3) -- the last blue dot goes red
 	else
 		say("The order looked right. It had the right name on it.", 4)
 		say("On the other side of the world, somebody got one too. It had your name on it.", 5)

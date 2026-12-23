@@ -14,10 +14,13 @@ local FAST = 1 / 20 -- how often a wave is drawn
 local Sets = {}
 
 -- Every lamp and glowing strip under `root` is out for as long as `stage` lasts,
--- or until what this gives back is called.
-function Sets.dim(stage: Types.Stage, root: Instance): () -> ()
+-- or until what this gives back is called. `spare` and what is in it stay lit.
+function Sets.dim(stage: Types.Stage, root: Instance, spare: Instance?): () -> ()
 	local undo: { () -> () } = {}
 	for _, item in root:GetDescendants() do
+		if spare and (item == spare or item:IsDescendantOf(spare)) then
+			continue
+		end
 		if item:IsA("Light") then
 			table.insert(undo, stage.force(item, "Enabled", false))
 		elseif item:IsA("BasePart") and item.Material == Enum.Material.Neon then
@@ -211,10 +214,11 @@ end
 
 export type Tint = { draw: (share: number) -> () }
 
--- The real map wall turns to another colour from its left edge to its right.
+-- The real map wall turns to another colour from its left edge to its right, or
+-- the other way with `isFromRight`.
 -- Every line, box and word keeps how bright it was. When the stage ends it is
 -- the way the game has it.
-function Sets.tintWall(stage: Types.Stage, color: Color3): Tint
+function Sets.tintWall(stage: Types.Stage, color: Color3, isFromRight: boolean?): Tint
 	local gui: SurfaceGui? = nil
 	for _, item in game:GetService("Players").LocalPlayer.PlayerGui:GetChildren() do
 		if item.Name == "MapWallGui" and item:IsA("SurfaceGui") then
@@ -250,6 +254,11 @@ function Sets.tintWall(stage: Types.Stage, color: Color3): Tint
 		end
 	end
 	walk(gui :: Instance, 0)
+	if isFromRight then
+		for _, bit in bits do
+			bit.x = WALL_W - bit.x
+		end
+	end
 	table.sort(bits, function(a, b)
 		return a.x < b.x
 	end)
@@ -281,7 +290,7 @@ function Sets.tintWall(stage: Types.Stage, color: Color3): Tint
 					bit.item[bit.property] = Color3.new():Lerp(color, bright ^ 0.7)
 				end
 			end
-			edge.Position = UDim2.fromOffset(x, 0)
+			edge.Position = UDim2.fromOffset(if isFromRight then WALL_W - x else x, 0)
 			edge.Visible = share > 0 and share < 1
 		end,
 	}
