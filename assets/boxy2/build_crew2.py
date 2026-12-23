@@ -262,8 +262,9 @@ mix = lambda a, b, t: [int(round(p + (q - p)*t)) for p, q in zip(a, b)]
 BASE = ["Foot_Boots", "Foot_Sole", "LowerLeg_Boots", "LowerLeg_Sole", "LowerLeg_Trousers", "LeftUpperLeg_Trousers", "RightUpperLeg_Trousers", "LowerTorso_Trousers", "UpperTorso_Jacket", "UpperTorso_Shirt", "UpperTorso_Card", "UpperTorso_Gear",
         "LeftUpperArm_Jacket", "RightUpperArm_Jacket", "LeftUpperArm_Trim", "RightUpperArm_Trim", "LeftHand_Skin", "RightHand_Skin", "Head_Gear", "Head_Eyes", "Head_Iris", "Head_Pupil"]
 BELT, ROLL, LONG, COLLAR = ["LowerTorso_Gear"], ["LowerArm_Jacket", "LowerArm_Skin"], ["LowerArm_JacketLong"], ["UpperTorso_Collar"]
+# Head_Stubble is worn by nobody: it folds over the corner of the mouth and twists it.
 WHO = [
- ("man, 38",   "short crop",    "chest rig",       [198, 148, 118], [52, 36, 27],    [84, 60, 42],  ["Head_Stubble", "Head_HairCrop", "UpperTorso_Rig"] + BELT + LONG + COLLAR),
+ ("man, 38",   "short crop",    "chest rig",       [198, 148, 118], [52, 36, 27],    [84, 60, 42],  ["Head_HairCrop", "UpperTorso_Rig"] + BELT + LONG + COLLAR),
  ("woman, 36", "curly",         "scarf",           [122, 80, 56],   [26, 21, 20],    [48, 32, 24],  ["Head_Lips", "Head_Scar", "Head_HairCurly", "UpperTorso_Scarf"] + BELT + LONG),
  ("woman, 33", "long tied",     "knee pads",       [222, 176, 148], [122, 70, 38],   [84, 98, 74],  ["Head_Lips", "Head_HairLong", "LowerLeg_Pads"] + BELT + ROLL + COLLAR),
  ("man, 44",   "watch cap",     "forearm tablet",  [92, 60, 44],    [20, 18, 18],    [44, 28, 20],  ["Head_BeardShort", "Head_HairLow", "Head_WatchCap", "LeftLowerArm_Tablet", "LeftLowerArm_Screen"] + BELT + LONG + COLLAR),

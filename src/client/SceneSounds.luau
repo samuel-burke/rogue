@@ -10,6 +10,9 @@
 --   SceneSounds.shot("Launch", 1)   and so on, as each shot begins
 --   SceneSounds.stop()              when it ends or is skipped
 --
+-- So are the ones between two days (shared/Days.luau), from the list of shots:
+--   SceneSounds.day(film.shots, 1)   and so on, then SceneSounds.stop()
+--
 -- A film quiets the room and the game's own music while it runs. The short ones
 -- on the wall take their turn with everything else (Mix.luau).
 
@@ -46,6 +49,8 @@ local score: { voice: Voice, volume: number }? = nil
 
 local started = false
 local film: SceneCues.Scene? = nil -- the one that has the screen
+local dayShots: any = nil -- the night or morning that has it, if one does
+local DAY_FILM: SceneCues.Scene = { isFilm = true, shots = {} } -- stands for any of them
 local run = 0 -- goes up with every scene and every end of one
 local shotRun = 0
 
@@ -176,6 +181,7 @@ function SceneSounds.stop(seconds: number?)
 		return
 	end
 	film = nil
+	dayShots = nil
 	run += 1
 	shotRun += 1
 	local out = seconds or END_FADE
@@ -197,25 +203,7 @@ function SceneSounds.stop(seconds: number?)
 	Soundtrack.yield(false)
 end
 
--- Plays what goes with one shot. Call it as the shot begins. What the last shot
--- had left to play is dropped, and its loops go on until one is told to stop.
-function SceneSounds.shot(name: string, index: number)
-	local scene = SceneCues.SCENES[name]
-	local shot = scene and scene.shots[index]
-	if not shot or not started then
-		return
-	end
-	if scene.isFilm then
-		if film ~= scene then
-			SceneSounds.stop(0.2)
-			film = scene
-			run += 1
-			holdRoom(run, scene)
-		end
-		shotRun += 1
-	elseif film or not Mix.allow(name, "Effect", shot.seconds) then
-		return -- a film is on, or there is too much going on already
-	end
+local function playShot(scene: SceneCues.Scene, shot: SceneCues.Shot)
 	local mine = shotRun
 	if shot.stop then
 		endLoops(shot.stop)
@@ -227,7 +215,7 @@ function SceneSounds.shot(name: string, index: number)
 		EonVoice.speaker(shot.speaker or "Room")
 	end
 	if shot.eon then
-		EonVoice.say(shot.eon, { key = "Scene", delay = EON_AFTER, once = 120 })
+		EonVoice.say(shot.eon, { key = "Scene", delay = shot.eonAfter or EON_AFTER, once = 120 })
 	end
 	for _, cue in shot.cues do
 		task.delay(cue.at, function()
@@ -236,6 +224,48 @@ function SceneSounds.shot(name: string, index: number)
 			end
 		end)
 	end
+end
+
+local function takeScreen(scene: SceneCues.Scene)
+	SceneSounds.stop(0.2)
+	film = scene
+	run += 1
+	holdRoom(run, scene)
+end
+
+-- The same for a night or a morning. `shots` is the film's own list, the same
+-- table each time, so a new one is known for what it is.
+function SceneSounds.day(shots: { { picture: string } }, index: number)
+	local each = shots[index]
+	local shot = each and SceneCues.PICTURES[each.picture]
+	if not shot or not started then
+		return
+	end
+	if film ~= DAY_FILM or dayShots ~= shots then
+		takeScreen(DAY_FILM)
+		dayShots = shots
+	end
+	shotRun += 1
+	playShot(DAY_FILM, shot)
+end
+
+-- Plays what goes with one shot. Call it as the shot begins. What the last shot
+-- had left to play is dropped, and its loops go on until one is told to stop.
+function SceneSounds.shot(name: string, index: number)
+	local scene = SceneCues.SCENES[name]
+	local shot = scene and scene.shots[index]
+	if not shot or not started then
+		return
+	end
+	if scene.isFilm then
+		if film ~= scene then
+			takeScreen(scene)
+		end
+		shotRun += 1
+	elseif film or not Mix.allow(name, "Effect", shot.seconds) then
+		return -- a film is on, or there is too much going on already
+	end
+	playShot(scene, shot)
 end
 
 -- LOADING ------------------------------------------------------------------------
@@ -316,8 +346,9 @@ local function followStory(round: Instance)
 		local mine = turn
 		local shared = round:GetAttribute("Scene")
 		if type(shared) ~= "string" or shared == "" then
-			-- The opening has two shots after its words. Any other scene is over.
-			if film and film ~= SceneCues.SCENES.Opening then
+			-- The opening has two shots after its words, and a night or a morning is
+			-- not the story's to end. Any other scene is over.
+			if film and film ~= SceneCues.SCENES.Opening and film ~= DAY_FILM then
 				SceneSounds.stop()
 			end
 			return
@@ -398,7 +429,8 @@ local function followTakeover(round: Instance)
 		local stage = (round:GetAttribute("TakeoverStage") or 0) :: number
 		if stage == 0 then
 			table.clear(fallen) -- a new game
-		elseif stage > reached and not isBusy() then
+		elseif stage > reached and not isBusy() and round:GetAttribute("DayFilm") == nil then
+			-- Once rounds are days, the next morning shows it instead.
 			SceneSounds.shot(`Stage{stage}`, 1)
 		end
 		reached = stage

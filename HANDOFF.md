@@ -44,6 +44,48 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
 
+## Items, hands and faces (Dec 23, about 6:20 PM ET), branch `cloud/items-faces`
+
+Samuel: items must be able to be equipped and put away, the extinguisher must not stay stuck in the hand, and the faces must look serious. On top of `31dd5fc`. **Tested outside Studio only** (the tests pass, both places build). Nobody has seen it in the game.
+
+**What is new**
+
+- `src/server/Hands.luau` is the one place that knows what a player holds. One light thing is out at a time, and a heavy load empties the hand first. Everything that is given must say how it is let go of, so nothing can get stuck.
+- **Items:** Z, up on a pad, or the new PUT AWAY button puts away what is in the hand, and takes the last one out again. Tapping a slot, or its number, does the same for that slot. DROP only drops what is in the hand. Things work from the belt as before, and the crowbar and screwdriver come out by themselves for their job.
+- **Extinguisher:** put away, it hangs on the back and keeps its charge. It has a fourth slot while you have it. DROP puts it back on the wall. The client never sent `PutBack`, which was the bug.
+- **The same bug elsewhere:** the crate, the live cable, the fuel cell and the rocket part had no way to be put down. Now the same button says PUT DOWN. After a fuel cell the same player waits 3 seconds to take it again, or it could be juggled alone.
+- **Faces:** the smile and the big eyes are drawn into the People meshes. `src/server/CrewFace.luau` leaves those out and puts a serious face on, from plain blocks, with nothing to upload. If `Models/Staff` is there, its eight people have faces of their own and `CrewFace` is not used. I took the stubble off person 1 there, because it twisted the mouth.
+
+**For your sidearm** (`Sidearm.luau`, not on GitHub when this was written)
+
+- Take it out with `Hands.offer(player, "Sidearm", stow)`, where `stow` takes the model off. It returns false if something else is in the hand or the player has just put their hands empty. Then PUT AWAY works for it with no more code. Use `Hands.take` where it must come out, such as when a new threat starts.
+- Call `Hands.free(player, "Sidearm")` if you take it away yourself.
+- Read the player attributes `InHand` and `Load` instead of guessing from `Carrying`. Entries in `Carrying` now also have `hand`, true for the one that is out, and the first entry is no longer always the one in the hand.
+- `Tool` still means the extinguisher is in the hand. `Can` is its charge for as long as the player has it.
+
+**Small edits in other files:** `Hazards` (extinguisher and fuel cell), `MoreHazards` (cable), `Errands` (crate), `Sortie` (rocket part), `Doors` (two lines), both `Moves` files, one spot in `View.THUMB`.
+
+**Play this in Studio**, at phone size with touch, then with keys:
+
+1. Pick up a crowbar: it is in the hand. PUT AWAY: on the belt. TAKE OUT: back. Pick up two more: they go on the belt, and nothing overlaps on the body.
+2. The PUT AWAY and DROP buttons are clear of RUN, LIGHT, SPRAY and the jump button.
+3. Take an extinguisher: the crowbar goes to the belt. Spray, put it away, look at it on the back, take it out: the charge is as it was. DROP: gone.
+4. Pry a store with the crowbar on the belt: it comes out and goes back after.
+5. Pick up the crate, a dead cable, a fuel cell and the rocket part, one at a time, and put each down half way. They land on the floor and can be picked up again. Put the rocket part down beside a trench too.
+6. Get in the car with something in the hand: it goes to the belt. Die with the extinguisher out: the hand is empty after.
+7. Faces: look at two or more players close up and from 20 studs, in the hall's light and in red light. They should read as stern. The lids and brows should not flicker, and nothing should float off the skin when the head turns.
+8. Pad: up, down, left and right on the D-pad.
+
+## Round 11 (Dec 23, about 6 PM ET): rounds become days
+
+Samuel said "Yes, do days". On both cloud branches, on top of `29514d7`. **Nothing in the game changes until you call it**, apart from three lines EON says.
+
+- New: `src/shared/Days.luau` picks the night and the morning after each round, with the words. `SceneCues.PICTURES` and `SceneSounds.day` are their sound. No new recordings, so nothing more to load.
+- Tested for every order of won and lost days, with the takeover slow and fast: no picture comes twice in a game, every film is 5 to 8 seconds, and the words have time to be read.
+- **Your part is CC14** in `docs/PARALLEL_PLAN.md`. The hook-up, the pictures, the sky and a table of words to change in your files are under "The days" in `docs/CUTSCENES.md`.
+- Merging the line in SHUT DOWN: `SceneCues` finds that shot by "For the first time", so the new wording works with no other change.
+- Listen for: the thump on the title. It should feel like a page turning, not like another hit on the base. If it is too much, lower its `share` in the five Dawn pictures.
+
 ## Round 10 (Dec 23, about 5:20 PM ET): a thin line from each name to its plane
 
 Your note under CC12 said that at level 5 it is sometimes hard to see which plane a name belongs to in Ghost flights. Samuel said "Add the thin lines". On both cloud branches, on top of your `29514d7`.

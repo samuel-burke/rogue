@@ -58,7 +58,7 @@ EonLines.FREED = {
 
 EonLines.ASSAULT = {
 	{ "You have so few hands. I have thousands.", "Choose what to save. I will take the rest." },
-	{ "Again. You are slower than last time.", "I have learned how you move." },
+	{ "Again. You are slower than yesterday.", "I have learned how you move." },
 	{ "There is no help coming. I answered their calls.", "I let you win the last one. I wanted to watch." },
 }
 

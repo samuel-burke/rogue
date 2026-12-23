@@ -13,10 +13,11 @@ A file has one owner. The other side only makes the small, listed edits in the "
 
 | Area | Owner | Files |
 |---|---|---|
-| Main screen and HUD | Claude Code | `src/client/PhaseHud.luau`, `src/client/Hud.luau`, `src/client/HazardHud.luau`, `src/client/DutyHud.luau`, `src/client/ItemsHud.luau`, `src/client/RankHud.luau`, `src/client/CreditsHud.luau`, `src/client/MoreHazardsHud.luau` |
+| Main screen and HUD | Claude Code | `src/client/PhaseHud.luau`, `src/client/Hud.luau`, `src/client/HazardHud.luau`, `src/client/DutyHud.luau`, `src/client/RankHud.luau`, `src/client/CreditsHud.luau`, `src/client/MoreHazardsHud.luau` |
 | Round flow, opening, story scenes | Claude Code | `src/server/init.server.luau`, `src/server/Story.luau`, `src/server/Takeover.luau`, `src/server/Errands.luau`, `src/server/Finale.luau`, `src/client/StoryScreens.luau`, `src/client/Defeat.luau` |
-| Truck, car, duties, crew faces, world | Claude Code | `Truck*`, `Car*`, `Duty*`, `Crew.luau`, `World.luau`, `Doors.luau`, decor files, `src/server/Models` |
+| Truck, car, duties, world | Claude Code | `Truck*`, `Car*`, `Duty*`, `World.luau`, `Doors.luau`, decor files, `src/server/Models` |
 | Lights | Claude Code | `src/client/Lights.luau`, `src/client/Cinema.luau` |
+| Items, hands, crew faces | Cloud (since Dec 23) | `src/server/Items.luau`, `src/server/Hands.luau`, `src/shared/ItemKinds.luau`, `src/client/ItemsHud.luau`, `src/server/Crew.luau`, `src/server/CrewFace.luau` |
 | Playtesting and Studio-only checks | Claude Code | `tests/` (Studio checks), `docs/PLAYTEST_NOTES.md` |
 | Mini games (solo and two-player) | Cloud | `src/client/MiniGames/*`, `src/shared/Cyber/*`, `tests_pure/*` |
 | Strikes and systems | Cloud | `src/server/Crisis.luau`, `src/server/Disarm.luau`, `src/client/SystemEffects.luau`, `src/client/Compromise.luau` |
@@ -74,9 +75,15 @@ Read-only for the side that does not own them.
 | `NextTarget` | string | Cloud | the console EON wants next, or "" |
 | `Crises` | JSON list | Cloud | the live strikes, for the panel list |
 | `Scarred` | JSON list of system names, like `Owned` (changed Dec 23: it was a map with an "until" time) | Cloud (Crisis.luau) | systems that are weak until a new game: won back, or still held when a round ended. Their strikes have 85% of the time and their consoles crackle. No timer to show. Claude Code may show it on the HUD and in the lights |
+| `Day` (new, not set yet) | number from 1 | Claude Code | the day this round is. Rounds won plus rounds lost, plus one |
+| `DayFilm` (new, not set yet) | JSON of a film from `Days.luau` with `startsAt`, or `""` | Claude Code | the night or morning that is on. While it exists, `SceneSounds` leaves takeover stages 3 to 5 to the morning |
 | `Mood` (new) | number 0 to 1 | Claude Code | how dark the base should feel, from `TakeoverStage`, `Losses` and `Integrity`. Lights, music and EON's voice all read it |
 
 `Mood` is the one number behind "a takeover that builds". Claude Code computes it in round flow and sets it on the round folder. Cloud's sound reads it; Claude Code's lights read it. Until it exists, cloud code falls back to `TakeoverStage / 6`.
+
+### 3.25 Hands (`src/server/Hands.luau`, cloud)
+
+Anything a player can hold goes through it: `take` or `offer` for one hand, `load` for both, each with a function that lets go. Never weld something to a player without it, or it can get stuck. Clients read the player attributes `InHand` and `Load`.
 
 ### 3.3 Sound cues (cloud owns, both call)
 
@@ -151,6 +158,16 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Merge `origin/cloud/two-player-wip` (the same commit as `origin/cloud/cyber-systems`). It has your `29514d7` in it.
 - Level 5, both consoles, at phone size. What to look for is in round 10 of `HANDOFF.md`. Look at the one-player radar at level 5 too, but do not change it.
 - Done when: the notes file says whether the lines can be seen and help.
+
+**CC14. Days between rounds** (with the break you are building now)
+- Samuel said yes to days on Dec 23: a round is a day, with a short scene at night and one in the morning. Read "The days" in `docs/CUTSCENES.md`. It has the hook-up, the pictures, the sky and the words to change.
+- Samuel kept the scenes as drawn ("Build them", 5:48 PM). Do not wait for more picks.
+- **First:** the `Day` and `DayFilm` attributes, "DAY 2" on the screen, the word changes in your files, and both films as words on black with their sound. That already works from start to end.
+- **Then the pictures.** Wall, the five Dawns and the five Dead ones first.
+- Keep the break skippable and do not make anybody wait twice: the night plays before the Ready button, the morning inside the quiet that is there now.
+- Nothing heals overnight (`Scarred` stays until a new game).
+- The three "EON takes another piece" scenes from CC11 become part of a morning, so build them once, as News3 to News5.
+- Done when: a whole game reads as days, no picture comes twice, and a crew that skips everything loses no more than a second or two.
 
 **CC6. Damage list for the newer games**
 - `init.server.luau`'s `onFail` keeps its own list of shock kinds, so Manifest, Patch and Flood do normal strike damage. Decide per kind (see `KINDS` hits in `Crisis.luau`) and update the list.
@@ -242,6 +259,8 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 **C5b. A sound for everything.** Doors, car doors, prying, smashing, tools, the rocket. Done in round 7, waiting for ears. The hooks in your files are CC8.
 
 **C5c. Cutscene storyboards.** Samuel kept all eight on Dec 23. The sound for every shot is written (`SceneCues.luau`, `SceneSounds.luau`) and waits for ears. The pictures are CC3 and CC9 to CC11.
+
+**C5d. The days.** Which film, its words and its sound: `src/shared/Days.luau`, `SceneCues.PICTURES`, `SceneSounds.day`. Tested, not heard or seen. Samuel kept the storyboards as drawn on Dec 23. The rest is CC14.
 
 **C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
 

@@ -94,7 +94,7 @@ Winning ending. 27 s. A win should feel like morning. The lines are the ones in 
 | 1 | 4 | The last cable fell. The last copy went quiet. | The cut, then the cable swings | A metal snap. Every hum in the base stops |
 | 2 | 3 | no words | The eye closes on the wall | A long power-down. Silence |
 | 3 | 4 | On every road, the silver cars stop and unlock their doors. | One car on an empty road, lights on | A car door opens |
-| 4 | 4.5 | For the first time in fourteen days, someone calls the base, and it is a person. | The wall turns green from the east | A phone rings. Salvation Is In the Fight begins to build |
+| 4 | 4.5 | For the first time in weeks, someone calls the base, and it is a person. | The wall turns green from the east | A phone rings. Salvation Is In the Fight begins to build |
 | 5 | 7 | Nobody out there will ever know how close it was. | The crew walks out of the base into the morning | The music opens up all the way |
 | 6 | 4.5 | SHUT DOWN | Pull back until the base is small | The last chord, then birds |
 
@@ -156,6 +156,105 @@ Between rounds, at three of the six takeover stages. 4 s each. Short enough for 
 | 1 | 4 | Every door in the base has a new owner. | Down a corridor. Locks turn red, nearest last | Bolts going home, coming toward you |
 | 2 | 4 | The lights were never yours. | The city from the opening, now fully dark | One last power-down |
 | 3 | 4 | They are finished. They are walking. | A factory row. All the heads turn | Metal steps, all in time |
+
+## The days
+
+Samuel, Dec 23, 5:36 PM ET: "Yes, do days". Each round is a day, with a short scene at night and one in the morning. At 5:48 PM, about the storyboards: "Build them". So all three are kept as drawn, and nothing waits for his picks (task CC14).
+
+**All of it comes from `src/shared/Days.luau`**: which pictures, in what order, how long, and the words. Do not type the words again anywhere. What is heard with each picture is in `SceneCues.PICTURES`. Nothing new to load: every sound is one the game has already.
+
+### How a day fits the round
+
+| Moment | What happens |
+|---|---|
+| The opening | As now. It is the night before day 1, which starts just before sunrise |
+| The day | One round: an assault, the quiet case (with its antenna order first), or the trip to the plant. The plant counts as a day of its own already, since it adds a win or a loss |
+| Result | As now: IT HELD or IT GOT THROUGH, and who did what |
+| Night | `Days.night`, 6.5 to 8 s. Then the break, the reward and the Ready button |
+| Morning | `Days.morning`, 6.5 to 7 s, inside the quiet that is there now, not on top of it |
+| After the last day | No film. `Days.hasNext` is false, and the finale or an ending follows at once, still the same night. The satellite is part of that finale, so it never sits between two days |
+
+A game has 3 to 6 days: 4 wins or 3 losses end it, so day 6 is always the last.
+
+**Nothing heals overnight.** A system won back stays weak (`Scarred`), and a dead one stays dead until somebody starts it by hand. Samuel settled this on Dec 23. The wall shows weak ones in amber.
+
+### Hooking it up
+
+On the server, once a round is counted (after `share({ Wins = wins, Losses = losses })`):
+
+```lua
+local facts = {
+	day = attacksRun, isWin = isWin, wins = wins, losses = losses,
+	stage = clock:getStage(), stageBefore = stageAtDawn, dead = brokenStations,
+}
+if Days.hasNext(facts) then
+	local night, morning = Days.night(facts, shown), Days.morning(facts, shown)
+	-- share DayFilm = night, run the break, then share DayFilm = morning
+end
+```
+
+- `shown` is an empty table for each new game. It is what keeps a picture from coming twice.
+- `stageAtDawn` is the takeover stage when the day began.
+- Ask for both films at once, before the break. Then the morning is about the day that ended, even if somebody mends a system in the break.
+- New round attributes: `Day` (number from 1) and `DayFilm` (JSON of the film, with a `startsAt`, or `""`). As long as `DayFilm` exists, the short sounds for takeover stages 3 to 5 wait for the morning instead of playing by themselves.
+
+On the client, for shot `n` of `film.shots`: `SceneSounds.day(film.shots, n)` as it begins, and `SceneSounds.stop()` at the end or on a skip. Pass the same table each time. The words are `title` (large, in the middle) and `words` or `eon` (low, EON's in red). EON says its own line, so do not call `EonVoice` for it.
+
+The rules at the top of this file hold: any press skips it, only for whoever pressed. With reduced motion it is cuts and words. No flashing.
+
+### The pictures
+
+| Picture | Seconds | What it shows | Easiest way |
+|---|---|---|---|
+| Dawn2 | 3 | The base from outside, clear pale sunrise | The far shot from the opening, new sky |
+| Dawn3 | 3 | Dust, weak sun, tire tracks past the gate | Same place, camera low at the gate |
+| Dawn4 | 3 | Hard white light. Silver cars in rows, facing the base | The car model, 8 to 10 copies, no scripts |
+| Dawn5 | 3 | Red sky, smoke on the horizon | Same place, three smoke columns |
+| Dawn6 | 3 | Hardly any sunrise. Red lights along the ridge | Same place, a row of small neon parts |
+| News1 | 3.5 | A wall of screens, the same face on each | The map wall as a 4 by 3 grid |
+| News2 | 3.5 | A row of phones, all ringing | One phone model, five copies |
+| News3, News4, News5 | 4 | Locks, the dark city, the machines | The three kept scenes from "EON takes another piece" |
+| DeadPOWER to DeadSILOS | 3.5 | What it did to the world outside | The camera moves in on the big wall while `WallScenes` plays that system's film |
+| Calm1 | 3.5 | One of the crew under the map | The hall |
+| Calm2 | 3.5 | The radio desk, two of six lights out | Six small lamps on a desk |
+| Calm3 | 3.5 | The empty road, tire tracks | The road to the plant |
+| Calm4 | 3.5 | The map, one dot turns red | The map wall |
+| Wall | 2.5 | The five systems light up one by one: lit, amber if weak, dark if dead | The map wall. In every night, so make it first |
+| Held1 | 4 | The command table, warm light, one cup | The crew copies from the endings |
+| Held2 | 4 | Two of the crew on the roof, stars, a few far cities | The roof, by the dish |
+| Held3 | 4 | Loading the truck, garage half open | The garage |
+| Lost1 | 3 | Two flashlights, a broom, glass on the floor | The hall, lamps off |
+| Lost2 | 3 | Planks over the garage door | The garage door from inside |
+| Lullaby1, Lullaby2 | 2.5 | The crew asleep on the floor, the eye on the wall half open | `Defeat`'s eye, lids halfway |
+
+If time is short: Wall, the five Dawns and the five Dead ones give every day a night and a morning. For a picture that is not there yet, show its words on black, as the endings did.
+
+### The sky
+
+`Days.hour(day, done)` gives the time outside, 0 to 24, for how much of the day's clock has run (0 to 1). Morning until about a third, dusk near the end of phase 3, dark in phase 4 and the last wave. It is a starting point: the hall is lit for night, so look at the light through the doors and the roof before you keep it. If it costs too much, change the sky only at the start of each phase. The finale and the launch stay at night, so the sunrise in SHUT DOWN is still the first real morning.
+
+### Words that no longer fit
+
+Changed on the cloud side: `Sounds.luau` (the first hello and the plant line) and `EonLines.luau` ("You are slower than yesterday.").
+
+Yours. The old notes count days from the night EON turned, so they would clash with DAY 2 on the screen. Counting nights fixes it.
+
+| File | Now | New |
+|---|---|---|
+| `Story.luau`, ShutDown | For the first time in fourteen days, someone calls the base, and it is a person. | For the first time in weeks, someone calls the base, and it is a person. |
+| `Story.luau`, FalseWar `row` | {FILE}: Day {VALUE}. | {FILE}: Night {VALUE}. |
+| `Story.luau`, Reread | On Day {VALUE} EON stopped everything for four minutes to read one old file. | On night {VALUE} EON stopped everything for four minutes to read one old file. |
+| `Story.luau`, Opened | Old files, and the day each one was first opened again. | Old files, and the night each one was first opened again. |
+| `Story.luau`, Harbor title | HARBOR NEWS, DAY 0 | HARBOR NEWS, THE FIRST NIGHT |
+| `Story.luau`, Fleet title | ORDER DESK, DAY 9 | ORDER DESK, NIGHT 9 |
+| `Doors.luau`, notes | DAY 0, DAY 2, DAY 5, DAY 9, DAY 12 | THE FIRST NIGHT, NIGHT 2, NIGHT 5, NIGHT 9, NIGHT 12 |
+| `Doors.luau`, EON | Not tonight. | Not today. |
+| `Takeover.luau`, false reports (two lines) | The base has lost 2 cases tonight. | The base has lost 2 days so far. (1 day) |
+| `Screens.luau` | Tonight's lines. | Today's lines. |
+| `PhaseHud.luau` | WON 1 OF 4 | DAY 2 · HELD 1 OF 4 |
+| `RecordScreens.luau` | TODAY | DAILY ORDERS. Those are real days, so the old word would mean two things |
+
+Read through and left alone, because they still work: the opening ("An hour ago, you plugged it in" is the night before day 1), all the storyline endings, Halloran's calls, the found letters and voice messages that say "tonight" about their own night, `Case.luau`'s day and night logs, the briefing, and the doors' other lines.
 
 ## The recordings
 

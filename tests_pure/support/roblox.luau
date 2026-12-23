@@ -17,7 +17,7 @@ for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
 	"Triggered", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
-	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded",
+	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed",
 } do
 	EVENTS[name] = true
 end
@@ -307,6 +307,9 @@ local function newWorld(root: string)
 	function METHODS:FireServer(...)
 		self.OnServerEvent:Fire(world.localPlayer, ...)
 	end
+	function METHODS:FireClient(_, ...)
+		self.OnClientEvent:Fire(...)
+	end
 	function METHODS:Fire(...)
 		self.Event:Fire(...)
 	end
@@ -324,6 +327,15 @@ local function newWorld(root: string)
 		self.IsLoaded = true
 	end
 	function METHODS:SetControlPoints() end
+	function METHODS:ClearAllChildren()
+		for _, child in self:GetChildren() do
+			child:Destroy()
+		end
+	end
+	function METHODS:GetBoundingBox()
+		return self:GetPivot(), roblox.Vector3.new(1, 1, 1)
+	end
+	function METHODS:ScaleTo() end
 
 	-- SERVICES -----------------------------------------------------------------
 	local services = {}
@@ -339,6 +351,15 @@ local function newWorld(root: string)
 	end)
 	method(services.Workspace, "GetServerTimeNow", function()
 		return world.clock
+	end)
+	-- There is a floor at zero and nothing else: a ray down lands on it.
+	local ground = new("Part", "Ground")
+	ground.Anchored = true
+	method(services.Workspace, "Raycast", function(_, from, way)
+		if way.Y >= 0 or from.Y < 0 or from.Y + way.Y > 0 then
+			return nil
+		end
+		return { Instance = ground, Position = from + way * (from.Y / -way.Y), Distance = way.Magnitude * (from.Y / -way.Y) }
 	end)
 	method(services.UserInputService, "IsKeyDown", function()
 		return false
@@ -468,6 +489,9 @@ local function newWorld(root: string)
 			end,
 		}, { __index = os }),
 		Path2DControlPoint = { new = function() end },
+		RaycastParams = { new = function()
+			return {}
+		end },
 		TweenInfo = { new = function(...)
 			return { ... }
 		end },

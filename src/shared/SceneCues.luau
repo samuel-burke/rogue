@@ -91,6 +91,7 @@ export type Shot = {
 	-- Words that are new, not in Story.luau.
 	words: string?,
 	eon: string?, -- EON says this, and the story does not already
+	eonAfter: number?, -- seconds into the shot. SceneSounds has the usual wait
 	cues: { Cue },
 	stop: { string }?, -- loops that end as this shot begins
 	-- "Off": the scene's music fades. "Back": the game's own music returns.
@@ -306,6 +307,88 @@ local SCENES: { [string]: Scene } = {
 	Stage5 = { isFilm = false, shots = { { seconds = 4, words = "They are finished. They are walking.", cues = steps(4, 0.5, 0.4, 0.9) } } },
 }
 SceneCues.SCENES = SCENES
+
+-- THE DAYS: the pictures between two rounds. Which ones a night or a morning is
+-- made of, and the words over them, comes from shared/Days.luau. Each stands on
+-- its own, so it stops the loops it does not want. No new recordings in here.
+local WIND: { Cue } = { { at = 0, sound = "Wind" } }
+local function with(first: { Cue }, ...: Cue): { Cue }
+	local all = table.clone(first)
+	for _, cue in { ... } do
+		table.insert(all, cue)
+	end
+	return all
+end
+-- The five systems on the wall, one after another.
+local function tally(): { Cue }
+	local cues: { Cue } = { { at = 0, sound = "RoomAir", share = 0.7 } }
+	for i = 1, 5 do
+		table.insert(cues, { at = 0.2 + i * 0.3, sound = "Switches", share = 0.35 })
+	end
+	return cues
+end
+local PICTURES: { [string]: Shot } = {
+	-- The base from outside, with the day's name over it.
+	Dawn2 = { seconds = 3, cues = with(WIND, { at = 0.3, sound = "Thump", share = 0.5 }) },
+	Dawn3 = { seconds = 3, cues = with(WIND, { at = 0.3, sound = "Thump", share = 0.5 }, { at = 1.2, sound = "MetalStrain", share = 0.35 }) },
+	Dawn4 = { seconds = 3, cues = with(WIND, { at = 0.3, sound = "Thump", share = 0.6 }, { at = 1.5, sound = "CarDoor", share = 0.3 }) },
+	Dawn5 = { seconds = 3, cues = with(WIND, { at = 0.3, sound = "Thump", share = 0.7 }, { at = 0.8, sound = "Siren", share = 0.8 }) },
+	Dawn6 = {
+		seconds = 3,
+		cues = { { at = 0, sound = "RoomAir", speed = 0.6, share = 1.2 }, { at = 0.3, sound = "Thump", share = 0.8 }, { at = 1.6, sound = "Thump", share = 0.5 } },
+	},
+
+	-- A new stage of the takeover. 3 to 5 are the kept ones, in the morning.
+	News1 = {
+		seconds = 3.5,
+		stop = { "Wind" },
+		cues = {
+			{ at = 0, sound = "RoomAir" },
+			{ at = 0.4, sound = "Switches", share = 0.8 },
+			{ at = 1, sound = "Switches", share = 0.8 },
+			{ at = 1.6, sound = "Switches" },
+			{ at = 1.9, sound = "Thump", share = 0.4 },
+		},
+	},
+	News2 = { seconds = 3.5, stop = { "Wind" }, cues = { { at = 0, sound = "RoomAir" }, { at = 0.2, sound = "Phone", share = 0.8 } } },
+	News3 = { seconds = 4, stop = { "Wind" }, cues = SCENES.Stage3.shots[1].cues },
+	News4 = { seconds = 4, cues = SCENES.Stage4.shots[1].cues },
+	News5 = { seconds = 4, stop = { "Wind" }, cues = SCENES.Stage5.shots[1].cues },
+
+	-- What a dead system did to the world outside.
+	DeadPOWER = { seconds = 3.5, cues = { { at = 0.6, sound = "PowerDown", speed = 0.9, share = 0.8 } } },
+	DeadWATER = { seconds = 3.5, cues = SCENES.FallWATER.shots[1].cues },
+	DeadFOOD = { seconds = 3.5, stop = { "Wind" }, cues = SCENES.FallFOOD.shots[1].cues },
+	DeadAVIATION = { seconds = 3.5, cues = SCENES.FallAVIATION.shots[1].cues },
+	DeadSILOS = { seconds = 3.5, cues = SCENES.FallSILOS.shots[1].cues },
+
+	-- A morning when nothing fell.
+	Calm1 = { seconds = 3.5, stop = { "Wind" }, cues = { { at = 0, sound = "RoomAir" }, { at = 1.2, sound = "Thump", share = 0.3 } } },
+	Calm2 = { seconds = 3.5, stop = { "Wind" }, cues = { { at = 0, sound = "RoomAir" }, { at = 1, sound = "Switches", share = 0.6 }, { at = 1.9, sound = "Switches", share = 0.6 } } },
+	Calm3 = { seconds = 3.5, cues = { { at = 1.4, sound = "CarDoor", share = 0.35 } } },
+	Calm4 = { seconds = 3.5, stop = { "Wind" }, cues = { { at = 0, sound = "RoomAir" }, { at = 2, sound = "Switch", share = 0.35 } } },
+
+	-- The end of a day.
+	Wall = { seconds = 2.5, cues = tally() },
+	Held1 = { seconds = 4, cues = { { at = 0.2, sound = "Secret", share = 0.35 }, { at = 0.6, sound = "Laughter", share = 0.8 } } },
+	Held2 = { seconds = 4, stop = { "RoomAir" }, cues = with(WIND, { at = 0.2, sound = "Secret", share = 0.4 }) },
+	Held3 = {
+		seconds = 4,
+		cues = {
+			{ at = 0.2, sound = "Uneasy", share = 0.4 },
+			{ at = 0.5, sound = "Motor", share = 0.4 },
+			{ at = 1.6, sound = "Boots", share = 0.6 },
+			{ at = 2.2, sound = "Boots", share = 0.5 },
+			{ at = 2.8, sound = "CarDoor", share = 0.4 },
+		},
+	},
+	Lost1 = { seconds = 3, cues = { { at = 0.3, sound = "MetalStrain", share = 0.5 }, { at = 1.4, sound = "Boots", share = 0.4 }, { at = 2, sound = "Boots", share = 0.3 } } },
+	Lost2 = { seconds = 3, cues = { { at = 0.3, sound = "Bolt", share = 0.6 }, { at = 1.8, sound = "DoorHit", share = 0.25 } } },
+	-- EON, from the wall, to a crew that is trying to sleep.
+	Lullaby1 = { seconds = 2.5, eon = "Go to sleep. I will watch the door.", eonAfter = 0.3, cues = {} },
+	Lullaby2 = { seconds = 2.5, eon = "You did your best. I measured it.", eonAfter = 0.3, stop = { "RoomAir" }, cues = {} },
+}
+SceneCues.PICTURES = PICTURES
 
 export type Line = { text: string, seconds: number, voice: string? }
 export type Step = { shot: number, at: number, seconds: number }

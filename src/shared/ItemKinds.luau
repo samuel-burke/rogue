@@ -76,4 +76,18 @@ local KINDS: { [string]: { title: string, use: string, pieces: { Piece } } } = {
 	},
 }
 
-return table.freeze({ Kinds = KINDS, Slots = 3 })
+-- Not found or kept like the rest: it comes off the wall (server/Hazards.luau).
+-- Here only for its picture beside the three slots.
+local EXTINGUISHER: { title: string, use: string, pieces: { Piece } } = {
+	title = "EXTINGUISHER",
+	use = "Puts out fires. There is always one on the wall.",
+	pieces = {
+		piece(1.7, 0.75, 0.75, CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(170, 30, 24), nil, ROUND),
+		piece(0.25, 0.35, 0.35, CFrame.new(0, 1.8, 0) * CFrame.Angles(0, 0, math.rad(90)), STEEL, METAL, ROUND),
+		piece(0.7, 0.14, 0.16, CFrame.new(0.1, 1.97, 0), DARK),
+		piece(0.14, 1.1, 0.14, CFrame.new(0.45, 1.3, 0), DARK),
+		piece(0.5, 0.4, 0.78, CFrame.new(0, 0.95, 0), PALE),
+	},
+}
+
+return table.freeze({ Kinds = KINDS, Slots = 3, Extinguisher = EXTINGUISHER })

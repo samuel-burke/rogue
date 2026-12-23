@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Credits = require(script.Parent.Credits)
+local Hands = require(script.Parent.Hands)
 local Kit = require(script.Parent.DecorKit)
 local Moves = require(script.Parent.Moves)
 local Props = require(script.Parent.Props)
@@ -33,7 +34,6 @@ export type Hooks = {
 	round: Instance,
 	push: (player: Player, from: Vector3, strength: number) -> (),
 	rootOf: (player: Player) -> BasePart?,
-	putAway: (player: Player) -> (),
 	damage: (amount: number, kind: string) -> (), -- nothing once the round is over
 	isOn: () -> boolean, -- a round is still running
 }
@@ -731,7 +731,12 @@ local function takeCable(cable: Cable, player: Player)
 	then
 		return
 	end
-	hooks.putAway(player) -- it takes both hands
+	-- It takes both hands.
+	Hands.load(player, "CABLE", function()
+		if cable.carrier == player then
+			dropCable(cable)
+		end
+	end)
 	cable.carrier = player
 	cable.align.Enabled = false
 	cable.level.Enabled = false

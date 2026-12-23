@@ -46,6 +46,7 @@ local THUMB: { [string]: { small: Vector2, large: Vector2 } } = {
 	RUN = { small = Vector2.new(-60, -132), large = Vector2.new(-80, -249) },
 	LIGHT = { small = Vector2.new(-60, -200), large = Vector2.new(-148, -249) },
 	DROP = { small = Vector2.new(-128, -200), large = Vector2.new(-216, -249) },
+	AWAY = { small = Vector2.new(-196, -200), large = Vector2.new(-284, -249) },
 }
 
 -- Keeps a thumb button in its place whatever size the screen is.

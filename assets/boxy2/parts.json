@@ -105,7 +105,7 @@
   {
    "slot": 1,
    "who": "man, 38",
-   "face": "stubble",
+   "face": "plain",
    "hair": "short crop",
    "gear": "chest rig",
    "skin": [
@@ -118,7 +118,7 @@
     36,
     27
    ],
-   "triangles": 5968,
+   "triangles": 5780,
    "meshes": {
     "Foot_Boots": [
      156,
@@ -174,11 +174,6 @@
      198,
      148,
      118
-    ],
-    "Head_Stubble": [
-     154,
-     114,
-     91
     ],
     "LeftHand_Skin": [
      198,
@@ -2988,9 +2983,7 @@
    "reflectance": 0,
    "tone": "skin",
    "replaces": "new",
-   "wornBy": [
-    1
-   ]
+   "wornBy": []
   },
   "Head_WatchCap": {
    "part": "Head",
