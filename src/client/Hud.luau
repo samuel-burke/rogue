@@ -1,0 +1,213 @@
+--!strict
+-- Hides the default Roblox panels and draws our own interaction prompts.
+-- Text chat and the Roblox menu stay: players must be able to talk and report.
+
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local CYAN = Color3.fromRGB(110, 225, 255)
+local WHITE = Color3.fromRGB(235, 245, 255)
+local INK = Color3.fromRGB(10, 13, 18)
+
+local HIDDEN = {
+	Enum.CoreGuiType.PlayerList,
+	Enum.CoreGuiType.Health,
+	Enum.CoreGuiType.Backpack,
+	Enum.CoreGuiType.EmotesMenu,
+}
+
+local player = Players.LocalPlayer
+
+local Hud = {}
+
+type Entry = { gui: BillboardGui, connections: { RBXScriptConnection } }
+
+local function label(parent: Instance, x: number, y: number, w: number, h: number, size: number): TextLabel
+	local result = Instance.new("TextLabel")
+	result.BackgroundTransparency = 1
+	result.Position = UDim2.fromOffset(x, y)
+	result.Size = UDim2.fromOffset(w, h)
+	result.TextSize = size
+	result.TextColor3 = WHITE
+	result.TextXAlignment = Enum.TextXAlignment.Left
+	result.TextTruncate = Enum.TextTruncate.AtEnd
+	result.Font = Enum.Font.GothamMedium
+	result.Parent = parent
+	return result
+end
+
+local function keyText(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType): string
+	if inputType == Enum.ProximityPromptInputType.Touch then
+		return "TAP"
+	elseif inputType == Enum.ProximityPromptInputType.Gamepad then
+		return (string.gsub(prompt.GamepadKeyCode.Name, "Button", ""))
+	end
+	local text = UserInputService:GetStringForKeyCode(prompt.KeyboardKeyCode)
+	return if text ~= "" then text else prompt.KeyboardKeyCode.Name
+end
+
+local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType, parent: Instance): Entry?
+	local adornee = prompt.Parent
+	if not adornee or not (adornee:IsA("BasePart") or adornee:IsA("Attachment") or adornee:IsA("Model")) then
+		return nil
+	end
+
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Prompt"
+	gui.Adornee = adornee
+	gui.AlwaysOnTop = true
+	gui.Active = true -- so it can be clicked
+	gui.Size = UDim2.fromOffset(220, 52)
+	gui.SizeOffset = Vector2.new(prompt.UIOffset.X / 220, prompt.UIOffset.Y / 52)
+	gui.LightInfluence = 0
+	gui.ResetOnSpawn = false
+
+	local button = Instance.new("TextButton")
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.Selectable = false
+	button.Size = UDim2.fromScale(1, 1)
+	button.BackgroundColor3 = INK
+	button.BackgroundTransparency = 0.3
+	button.BorderSizePixel = 0
+	button.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 4)
+	corner.Parent = button
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = CYAN
+	stroke.Thickness = 1
+	stroke.Transparency = 0.35
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = button
+
+	local key = label(button, 10, 10, 32, 32, 14)
+	key.Text = keyText(prompt, inputType)
+	key.TextXAlignment = Enum.TextXAlignment.Center
+	key.TextColor3 = CYAN
+	local keyStroke = Instance.new("UIStroke")
+	keyStroke.Color = CYAN
+	keyStroke.Thickness = 1
+	keyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	keyStroke.Parent = key
+
+	local action = label(button, 52, 8, 158, 20, 16)
+	local object = label(button, 52, 28, 158, 16, 12)
+	object.TextColor3 = CYAN
+	local function words()
+		action.Text = prompt.ActionText
+		object.Text = prompt.ObjectText
+	end
+	words()
+
+	-- Fills along the bottom while a prompt is held.
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = Vector2.new(0, 1)
+	bar.Position = UDim2.fromScale(0, 1)
+	bar.Size = UDim2.new(0, 0, 0, 2)
+	bar.BackgroundColor3 = CYAN
+	bar.BorderSizePixel = 0
+	bar.Parent = button
+
+	local holding = false
+	button.InputBegan:Connect(function(input)
+		local press = input.UserInputType == Enum.UserInputType.Touch
+			or (input.UserInputType == Enum.UserInputType.MouseButton1 and prompt.ClickablePrompt)
+		if press and input.UserInputState ~= Enum.UserInputState.Change then
+			holding = true
+			prompt:InputHoldBegin()
+		end
+	end)
+	button.InputEnded:Connect(function(input)
+		local press = input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		if press and holding then
+			holding = false
+			prompt:InputHoldEnd()
+		end
+	end)
+
+	local connections = {
+		prompt:GetPropertyChangedSignal("ActionText"):Connect(words),
+		prompt:GetPropertyChangedSignal("ObjectText"):Connect(words),
+		prompt.PromptButtonHoldBegan:Connect(function()
+			if prompt.HoldDuration > 0 then
+				local info = TweenInfo.new(prompt.HoldDuration, Enum.EasingStyle.Linear)
+				TweenService:Create(bar, info, { Size = UDim2.new(1, 0, 0, 2) }):Play()
+			end
+		end),
+		prompt.PromptButtonHoldEnded:Connect(function()
+			TweenService:Create(bar, TweenInfo.new(0.1), { Size = UDim2.new(0, 0, 0, 2) }):Play()
+		end),
+	}
+
+	gui.Parent = parent
+	return { gui = gui, connections = connections }
+end
+
+local started = false
+
+function Hud.start()
+	if started then
+		return
+	end
+	started = true
+
+	-- The core panels may not be ready on the first try.
+	task.spawn(function()
+		for _ = 1, 20 do
+			local ok = pcall(function()
+				for _, kind in HIDDEN do
+					StarterGui:SetCoreGuiEnabled(kind, false)
+				end
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, true)
+			end)
+			if ok then
+				break
+			end
+			task.wait(0.5)
+		end
+	end)
+
+	local playerGui = player:WaitForChild("PlayerGui")
+	local entries: { [ProximityPrompt]: Entry } = {}
+
+	local function remove(prompt: ProximityPrompt)
+		local entry = entries[prompt]
+		if entry then
+			entries[prompt] = nil
+			for _, connection in entry.connections do
+				connection:Disconnect()
+			end
+			entry.gui:Destroy()
+		end
+	end
+
+	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
+		if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
+			return
+		end
+		remove(prompt)
+		local entry = build(prompt, inputType, playerGui)
+		if entry then
+			entries[prompt] = entry
+		end
+	end)
+	ProximityPromptService.PromptHidden:Connect(remove)
+
+	local function restyle(item: Instance)
+		if item:IsA("ProximityPrompt") then
+			item.Style = Enum.ProximityPromptStyle.Custom
+		end
+	end
+	Workspace.DescendantAdded:Connect(restyle)
+	for _, item in Workspace:GetDescendants() do
+		restyle(item)
+	end
+end
+
+return Hud

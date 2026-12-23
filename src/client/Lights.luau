@@ -1,0 +1,224 @@
+--!strict
+-- Lights follow the round state, as in the lights and sound plan.
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local WHITE = Color3.fromRGB(215, 235, 255)
+local AMBER = Color3.fromRGB(255, 170, 45)
+local RED = Color3.fromRGB(255, 30, 20)
+local OFF = Color3.fromRGB(16, 18, 22)
+local LINE_WHITE = Color3.fromRGB(190, 232, 255)
+local LINE_RED = Color3.fromRGB(255, 70, 52)
+local COOL = Color3.fromRGB(237, 247, 255)
+local WARM = Color3.fromRGB(255, 232, 226)
+local TRIM = {
+	DecorPlatformEdge = true,
+	DecorPlatformInlay = true,
+	DecorRibLine = true,
+	DecorMapTrim = true,
+	DecorSlat = true,
+}
+
+local Lights = {}
+
+local function set(part: BasePart, color: Color3, brightness: number, seconds: number)
+	local info = TweenInfo.new(seconds)
+	TweenService:Create(part, info, { Color = color }):Play()
+	part.Material = if brightness > 0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	local light = part:FindFirstChildWhichIsA("Light")
+	if light then
+		light.Color = color
+		TweenService:Create(light, info, { Brightness = brightness }):Play()
+	end
+end
+
+function Lights.start(room: Instance, round: Instance)
+	local grade = Lighting:WaitForChild("Grade")
+	local ceiling = room:WaitForChild("CeilingLights")
+	local strips = room:WaitForChild("FloorStrips")
+	local stations = room:WaitForChild("Stations")
+	-- Light lines on the walls, the map and the platform. Ice white in calm,
+	-- red in an attack, and out when the power goes.
+	local trim: { BasePart } = {}
+	for _, part in room:WaitForChild("Decor"):GetDescendants() do
+		if part:IsA("BasePart") and TRIM[part.Name] then
+			table.insert(trim, part)
+			-- Only the wall lines light the room, and without shadows.
+			if part.Name == "DecorRibLine" then
+				local light = Instance.new("PointLight")
+				light.Range = 16
+				light.Brightness = 0
+				light.Shadows = false
+				light.Parent = part
+			end
+		end
+	end
+	-- Desk legs glow with the lamp of their station.
+	local legs: { BasePart } = {}
+	for _, part in room:WaitForChild("Decor"):GetDescendants() do
+		if part:IsA("BasePart") and part.Name == "DecorDeskLeg" then
+			table.insert(legs, part)
+		end
+	end
+	local trimMode = ""
+	local function setTrim(mode: string)
+		if mode == trimMode then
+			return
+		end
+		trimMode = mode
+		for _, part in trim do
+			if mode == "Off" then
+				set(part, OFF, 0, 0.1)
+			else
+				set(part, if mode == "Red" then LINE_RED else LINE_WHITE, 0.9, 0.6)
+			end
+		end
+		-- The whole picture leans the same way.
+		TweenService:Create(grade, TweenInfo.new(0.8), {
+			TintColor = if mode == "White" then COOL else WARM,
+			Contrast = if mode == "White" then 0.12 else 0.2,
+			Brightness = if mode == "Off" then -0.04 else 0,
+		}):Play()
+	end
+
+	-- Goes up on every change, so a slow sequence stops when the state moves on.
+	local version = 0
+
+	local function setBank(index: number, on: boolean, seconds: number)
+		for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
+			set(panel :: BasePart, if on then WHITE else OFF, if on then 1.1 else 0, seconds)
+		end
+	end
+
+	-- Red light from the ceiling while the panels themselves stay dark.
+	local function setAlarm()
+		for _, index in { 1, 3 } do
+			for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
+				local light = panel:FindFirstChildWhichIsA("Light")
+				if light then
+					light.Color = RED
+					TweenService:Create(light, TweenInfo.new(0.6), { Brightness = 0.9 }):Play()
+				end
+			end
+		end
+	end
+
+	local function setStrips(on: boolean)
+		for _, strip in strips:GetChildren() do
+			set(strip :: BasePart, if on then RED else OFF, if on then 2 else 0, 0.5)
+		end
+	end
+
+	-- One bank at a time. Stops early if the state changes.
+	local function sweepBanks(on: boolean, gap: number)
+		local mine = version
+		task.spawn(function()
+			for index = 1, 3 do
+				if version ~= mine then
+					return
+				end
+				setBank(index, on, 0.2)
+				task.wait(gap)
+			end
+		end)
+	end
+
+	local function allBanks(on: boolean)
+		for index = 1, 3 do
+			setBank(index, on, 0.2)
+		end
+	end
+
+	-- Every station glows in its own color, unless it is the one under attack.
+	local function setLamps(hitColor: Color3?, hitBrightness: number, othersOn: boolean)
+		local hit = round:GetAttribute("Station")
+		for _, info in Config.Stations do
+			local lamp = stations:WaitForChild(info.name):WaitForChild("Lamp") :: BasePart
+			if info.name == hit and hitColor then
+				set(lamp, hitColor, hitBrightness, 0.2)
+			else
+				set(lamp, if othersOn then info.color else OFF, if othersOn then 1 else 0, 0.3)
+			end
+			local isHit = info.name == hit and hitColor ~= nil
+			for _, leg in legs do
+				if leg:GetAttribute("Station") == info.name then
+					set(
+						leg,
+						if isHit then hitColor :: Color3 elseif othersOn then info.color else OFF,
+						if isHit then hitBrightness elseif othersOn then 1 else 0,
+						0.3
+					)
+				end
+			end
+		end
+	end
+
+	local function apply()
+		version += 1
+		local state = round:GetAttribute("State")
+		setStrips(state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap")
+		if state == "Hunt" or state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap" then
+			setTrim("Red")
+		elseif state == "Silence" or (state == "Result" and round:GetAttribute("Outcome") ~= "Win") then
+			setTrim("Off")
+		else
+			setTrim("White")
+		end
+		if state == "Quiet" or state == "Order" or state == "Launch" then
+			allBanks(true)
+			setLamps(nil, 0, true)
+		elseif state == "Alert" then
+			allBanks(true)
+			local mine = version
+			task.spawn(function()
+				for _ = 1, 3 do
+					if version ~= mine then
+						return
+					end
+					setLamps(OFF, 0, true)
+					task.wait(0.3)
+					if version ~= mine then
+						return
+					end
+					setLamps(AMBER, 2, true)
+					task.wait(0.4)
+				end
+			end)
+		elseif state == "Hunt" then
+			setLamps(AMBER, 2, true)
+			sweepBanks(false, 5)
+		elseif state == "Losing" then
+			allBanks(false)
+			setAlarm()
+			setLamps(RED, 2, true)
+		elseif state == "Plant" then
+			allBanks(false)
+			setBank(2, true, 0.2)
+			setLamps(nil, 0, true)
+		elseif state == "Finale" or state == "Satellite" or state == "Trap" then
+			allBanks(false)
+			setAlarm()
+			setLamps(nil, 0, true)
+		elseif state == "Silence" then
+			allBanks(false)
+			setLamps(RED, 2, false)
+		elseif state == "Result" then
+			if round:GetAttribute("Outcome") == "Win" then
+				setLamps(nil, 0, true)
+				sweepBanks(true, 0.6)
+			else
+				allBanks(false)
+				setLamps(OFF, 0, false)
+			end
+		end
+	end
+
+	round:GetAttributeChangedSignal("State"):Connect(apply)
+	apply()
+end
+
+return Lights

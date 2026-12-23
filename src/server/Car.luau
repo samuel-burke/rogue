@@ -1,0 +1,706 @@
+--!strict
+-- The thruster car. The server builds it and owns the rules. The driver's
+-- client runs the physics (see client/CarControls.luau), so the server checks
+-- where it goes and how fast.
+--
+-- The whole car is one welded assembly. Parked, its root is anchored. Driven,
+-- the root is unanchored and owned by the driver. If the driver leaves while it
+-- is moving or in the air, the server takes it and sets it down gently.
+--
+-- `start` is a point on the ground. The car faces its LookVector.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+export type Limits = { min: Vector3, max: Vector3 }
+-- "fell", "flipped" or "limits"
+export type Reason = string
+
+-- The base drive area, the plant and the launch site, with some margin.
+local DEFAULT_LIMITS: Limits = {
+	min = Vector3.new(-235, -15, -75),
+	max = Vector3.new(395, 120, 445),
+}
+
+local RIDE_HEIGHT = 1.6 -- root centre above the ground. CarControls reads it.
+local SPEED_WINDOW = 0.5
+local WINDOW_DISTANCE = 260 -- honest top speed covers about 95 in a window
+local FLIPPED_SECONDS = 3
+local PARKED_SPEED = 6
+local RESEAT_SECONDS = 0.2
+local AUTOLAND_FALL = 16
+local AUTOLAND_BRAKE = 60
+
+local BOOST, LIFT = 1, 2 -- thrust bits sent by the driver
+
+local DARK = Color3.fromRGB(22, 24, 28)
+local WHITE = Color3.fromRGB(215, 235, 255)
+
+type Rider = {
+	player: Player,
+	humanoid: Humanoid,
+	seat: BasePart,
+	jumpPower: number,
+	jumpHeight: number,
+	locked: boolean,
+	nextReseat: number,
+}
+
+type Data = {
+	model: Model,
+	-- Fires (reason: Reason, riders: { Player }) after an automatic reset.
+	Recovered: RBXScriptSignal,
+	_recovered: BindableEvent,
+	_root: Part,
+	_driverSeat: VehicleSeat,
+	_passengerSeat: Seat,
+	_start: CFrame,
+	_limits: Limits,
+	_riders: { [BasePart]: Rider },
+	_driver: Player?,
+	_position: AlignPosition,
+	_orientation: AlignOrientation,
+	_landing: { position: Vector3, yaw: number, velocity: Vector3 }?,
+	_downJets: { ParticleEmitter },
+	_rearJets: { ParticleEmitter },
+	_windowStart: Vector3,
+	_windowTime: number,
+	_flipped: number,
+	_holdUntil: number, -- ownership goes back to the driver after this
+	_exiting: { [Player]: boolean },
+}
+
+local Car = {}
+Car.__index = Car
+
+export type Car = typeof(setmetatable({} :: Data, Car))
+
+local function setUp(p: BasePart, name: string, size: Vector3, cframe: CFrame, color: Color3)
+	p.Name = name
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Anchored = true
+end
+
+local function attach(root: BasePart, p: BasePart)
+	p.Massless = true
+	p.CanCollide = false
+	p.CanTouch = false
+	local joint = Instance.new("Weld")
+	joint.Part0 = root
+	joint.Part1 = p
+	joint.C0 = root.CFrame:ToObjectSpace(p.CFrame)
+	joint.Parent = p
+	p.Anchored = false
+end
+
+local function yawOf(cframe: CFrame): number
+	local look = cframe.LookVector
+	-- Nose straight up or down: use the roof to find the heading.
+	if math.abs(look.Y) > 0.99 then
+		look = cframe.UpVector * -math.sign(look.Y)
+	end
+	return math.atan2(-look.X, -look.Z)
+end
+
+local function livingPlayer(humanoid: Humanoid?): Player?
+	if not humanoid or humanoid.Health <= 0 or not humanoid.Parent then
+		return nil
+	end
+	return Players:GetPlayerFromCharacter(humanoid.Parent :: Model)
+end
+
+local function rayParams(model: Model): RaycastParams
+	local ignore: { Instance } = { model }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	return params
+end
+
+local function groundBelow(self: Car, position: Vector3): number?
+	local hit = Workspace:Raycast(position + Vector3.new(0, 1, 0), Vector3.new(0, -300, 0), rayParams(self.model))
+	return if hit then hit.Position.Y else nil
+end
+
+local function isParked(self: Car): boolean
+	local root = self._root
+	if root.Anchored then
+		return true
+	end
+	if root.AssemblyLinearVelocity.Magnitude > PARKED_SPEED or root.CFrame.UpVector.Y < 0.9 then
+		return false
+	end
+	local ground = groundBelow(self, root.Position)
+	return ground ~= nil and root.Position.Y - ground < RIDE_HEIGHT + 1.5
+end
+
+local function setThrust(self: Car, bits: number)
+	for _, emitter in self._rearJets do
+		emitter.Enabled = bit32.band(bits, BOOST) ~= 0
+	end
+	for _, emitter in self._downJets do
+		emitter.Enabled = bit32.band(bits, LIFT) ~= 0
+	end
+end
+
+local function publishSeats(self: Car)
+	local driver = self._riders[self._driverSeat]
+	local passenger = self._riders[self._passengerSeat]
+	self.model:SetAttribute("DriverId", if driver then driver.player.UserId else 0)
+	self.model:SetAttribute("PassengerId", if passenger then passenger.player.UserId else 0)
+end
+
+local function park(self: Car, position: Vector3, yaw: number)
+	self._landing = nil
+	self._position.Enabled = false
+	self._orientation.Enabled = false
+	self._root.Anchored = true
+	self._root.CFrame = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	self._root.AssemblyLinearVelocity = Vector3.zero
+	self._root.AssemblyAngularVelocity = Vector3.zero
+	setThrust(self, 0)
+end
+
+-- Gives the unanchored car to the driver. A new seat weld can hand an assembly
+-- to whoever sat down, so this is checked every frame.
+local function keepOwner(self: Car, owner: Player?)
+	local root = self._root
+	if not root.Anchored and root:CanSetNetworkOwnership() and root:GetNetworkOwner() ~= owner then
+		root:SetNetworkOwner(owner)
+	end
+end
+
+local function resetWindow(self: Car)
+	self._windowStart = self._root.Position
+	self._windowTime = os.clock()
+	self._flipped = 0
+end
+
+local function toStart(self: Car)
+	local position = (self._start * CFrame.new(0, RIDE_HEIGHT, 0)).Position
+	park(self, position, yawOf(self._start))
+	resetWindow(self)
+	-- If someone is still driving, stay anchored for a moment so that old
+	-- physics from their client is thrown away.
+	self._holdUntil = os.clock() + 0.4
+end
+
+local function recover(self: Car, reason: Reason)
+	local riders = self:getSeated()
+	toStart(self)
+	self._recovered:Fire(reason, riders)
+end
+
+local function release(rider: Rider)
+	if rider.locked then
+		rider.locked = false
+		rider.humanoid.JumpPower = rider.jumpPower
+		rider.humanoid.JumpHeight = rider.jumpHeight
+	end
+end
+
+local function setLocked(rider: Rider, locked: boolean)
+	if locked == rider.locked then
+		return
+	end
+	if not locked then
+		release(rider)
+		return
+	end
+	rider.locked = true
+	rider.jumpPower = rider.humanoid.JumpPower
+	rider.jumpHeight = rider.humanoid.JumpHeight
+	rider.humanoid.JumpPower = 0
+	rider.humanoid.JumpHeight = 0
+end
+
+-- Keeps track of who sits where. The driver can only leave through "Exit"; a
+-- passenger is also held whenever the car is not parked.
+local function updateRiders(self: Car, parked: boolean)
+	local now = os.clock()
+	local changed = false
+	for _, seat in { self._driverSeat :: BasePart, self._passengerSeat :: BasePart } do
+		local occupant = (seat :: any).Occupant :: Humanoid?
+		local rider = self._riders[seat]
+		if rider then
+			local humanoid = rider.humanoid
+			local alive = rider.player.Parent == Players
+				and rider.player.Character == humanoid.Parent
+				and humanoid.Health > 0
+			if not alive or (occupant ~= humanoid and not rider.locked) then
+				release(rider)
+				self._riders[seat] = nil
+				changed = true
+			elseif occupant ~= humanoid and now >= rider.nextReseat then
+				rider.nextReseat = now + RESEAT_SECONDS
+				local stale = seat:FindFirstChild("SeatWeld")
+				if stale then
+					stale:Destroy()
+				end
+				local character = humanoid.Parent :: Model
+				character:PivotTo(seat.CFrame * CFrame.new(0, 2, 0));
+				(seat :: any):Sit(humanoid)
+			end
+		end
+		rider = self._riders[seat]
+		if not rider then
+			local player = livingPlayer(occupant)
+			if player and occupant and not self._exiting[player] then
+				rider = {
+					player = player,
+					humanoid = occupant,
+					seat = seat,
+					jumpPower = 0,
+					jumpHeight = 0,
+					locked = false,
+					nextReseat = 0,
+				}
+				self._riders[seat] = rider
+				changed = true
+			end
+		end
+		if rider then
+			setLocked(rider, seat == self._driverSeat or not parked)
+		end
+	end
+	if changed then
+		publishSeats(self)
+	end
+end
+
+-- Where to put someone who gets out: beside their seat, or the other side if a
+-- wall is there.
+local function exitSpot(self: Car, side: number): CFrame
+	local root = self._root
+	local flat = CFrame.new(root.Position) * CFrame.Angles(0, yawOf(root.CFrame), 0)
+	local params = rayParams(self.model)
+	for _, direction in { side, -side } do
+		if not Workspace:Raycast(flat.Position + Vector3.new(0, 2, 0), flat.RightVector * direction * 7, params) then
+			return flat * CFrame.new(direction * 6, 2.5, 0)
+		end
+	end
+	return flat * CFrame.new(0, 6, 0)
+end
+
+local function exit(self: Car, player: Player)
+	if not isParked(self) then
+		return
+	end
+	for seat, rider in self._riders do
+		if rider.player ~= player then
+			continue
+		end
+		local spot = exitSpot(self, if seat == self._driverSeat then -1 else 1)
+		self._exiting[player] = true
+		release(rider)
+		self._riders[seat] = nil
+		publishSeats(self)
+		local joint = seat:FindFirstChild("SeatWeld")
+		if joint then
+			joint:Destroy()
+		end
+		rider.humanoid.Sit = false
+		task.delay(0.1, function()
+			local character = player.Character
+			if character and rider.humanoid.Parent == character and rider.humanoid.Health > 0 then
+				character:PivotTo(spot)
+			end
+			self._exiting[player] = nil
+		end)
+		return
+	end
+end
+
+local function beginLanding(self: Car)
+	local root = self._root
+	local yaw = yawOf(root.CFrame)
+	local velocity = root.AssemblyLinearVelocity
+	self._landing = {
+		position = root.Position,
+		yaw = yaw,
+		velocity = Vector3.new(velocity.X, 0, velocity.Z),
+	}
+	self._position.Position = root.Position
+	self._orientation.CFrame = CFrame.Angles(0, yaw, 0)
+	self._position.Enabled = true
+	self._orientation.Enabled = true
+	setThrust(self, LIFT)
+end
+
+local function stepLanding(self: Car, dt: number)
+	local landing = self._landing
+	if not landing then
+		return
+	end
+	keepOwner(self, nil)
+	local ground = groundBelow(self, landing.position)
+	if not ground then
+		recover(self, "fell")
+		return
+	end
+	local speed = landing.velocity.Magnitude
+	if speed > 0 then
+		local step = landing.velocity * dt
+		local ahead = landing.velocity.Unit * (speed * dt + 7)
+		if Workspace:Raycast(landing.position, ahead, rayParams(self.model)) then
+			landing.velocity = Vector3.zero
+		else
+			landing.position += step
+			landing.velocity = landing.velocity.Unit * math.max(speed - AUTOLAND_BRAKE * dt, 0)
+		end
+	end
+	local goal = ground + RIDE_HEIGHT
+	local y = landing.position.Y
+	y = if y > goal then math.max(y - AUTOLAND_FALL * dt, goal) else goal
+	landing.position = Vector3.new(landing.position.X, y, landing.position.Z)
+	self._position.Position = landing.position
+
+	local there = (self._root.Position - landing.position).Magnitude < 0.5
+	if y == goal and landing.velocity.Magnitude < 1 and there then
+		park(self, landing.position, landing.yaw)
+	end
+end
+
+-- Position and speed checks while a client owns the car.
+local function check(self: Car, dt: number)
+	local root = self._root
+	local position = root.Position
+	local limits = self._limits
+
+	if position.Y < limits.min.Y then
+		recover(self, "fell")
+		return
+	end
+	if
+		position.X < limits.min.X
+		or position.X > limits.max.X
+		or position.Z < limits.min.Z
+		or position.Z > limits.max.Z
+		or position.Y > limits.max.Y
+	then
+		recover(self, "limits")
+		return
+	end
+	-- Not a number: a broken or cheating client.
+	if position ~= position then
+		recover(self, "limits")
+		return
+	end
+	if os.clock() - self._windowTime >= SPEED_WINDOW then
+		if (position - self._windowStart).Magnitude > WINDOW_DISTANCE then
+			recover(self, "limits")
+			return
+		end
+		self._windowStart = position
+		self._windowTime = os.clock()
+	end
+	if root.CFrame.UpVector.Y < 0.2 and root.AssemblyLinearVelocity.Magnitude < 8 then
+		self._flipped += dt
+		if self._flipped >= FLIPPED_SECONDS then
+			recover(self, "flipped")
+		end
+	else
+		self._flipped = 0
+	end
+end
+
+local function step(self: Car, dt: number)
+	local parked = isParked(self)
+	updateRiders(self, parked)
+
+	local rider = self._riders[self._driverSeat]
+	local driver = if rider then rider.player else nil
+	local root = self._root
+
+	if driver ~= self._driver then
+		self._driver = driver
+		setThrust(self, 0)
+		if driver then
+			self._landing = nil
+			self._position.Enabled = false
+			self._orientation.Enabled = false
+			resetWindow(self)
+		elseif not root.Anchored then
+			if parked then
+				local ground = groundBelow(self, root.Position) :: number
+				park(self, Vector3.new(root.Position.X, ground + RIDE_HEIGHT, root.Position.Z), yawOf(root.CFrame))
+			else
+				keepOwner(self, nil)
+				beginLanding(self)
+			end
+		end
+	end
+
+	if driver then
+		if os.clock() < self._holdUntil then
+			return
+		end
+		if root.Anchored then
+			root.Anchored = false
+			resetWindow(self)
+		end
+		keepOwner(self, driver)
+		check(self, dt)
+	else
+		stepLanding(self, dt)
+	end
+end
+
+local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { ParticleEmitter }, { ParticleEmitter })
+	local function at(x: number, y: number, z: number): CFrame
+		return origin * CFrame.new(x, y, z)
+	end
+
+	-- The only part that collides. No friction: the driver's code does the grip.
+	local root = Instance.new("Part")
+	setUp(root, "Chassis", Vector3.new(6.6, 0.8, 13), origin, DARK)
+	root.RootPriority = 127
+	root.CustomPhysicalProperties = PhysicalProperties.new(1, 0, 0, 100, 100)
+	root.Transparency = 1
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local function add(p: BasePart, name: string, size: Vector3, cframe: CFrame, color: Color3)
+		setUp(p, name, size, cframe, color)
+		attach(root, p)
+		p.Parent = model
+	end
+	-- The look of the car: meshes placed from the chassis centre, front -Z.
+	-- No collisions, no raycast hits, no mass.
+	for _, source in script.Parent.Models.Car:GetChildren() do
+		local mesh = source:Clone() :: MeshPart
+		mesh.CFrame = origin * source.CFrame
+		mesh.CastShadow = mesh.Name == "Body" or mesh.Name == "Glass"
+		attach(root, mesh)
+		mesh.Parent = model
+	end
+	local function hidden(name: string, size: Vector3, cframe: CFrame): Part
+		local p = Instance.new("Part")
+		add(p, name, size, cframe, DARK)
+		p.CanQuery = false
+		p.Transparency = 1
+		p.CastShadow = false
+		return p
+	end
+
+	for _, side in { -1, 1 } do
+		local headlight = hidden("Headlight", Vector3.new(1, 0.1, 0.1), at(side * 2.4, 0.4, -7.9))
+		local beam = Instance.new("SpotLight")
+		beam.Face = Enum.NormalId.Front
+		beam.Angle = 70
+		beam.Range = 60
+		beam.Brightness = 2
+		beam.Color = WHITE
+		beam.Shadows = false
+		beam.Parent = headlight
+	end
+
+	-- Gas jets, each firing along its holder's X axis from a nozzle in the mesh.
+	local function jet(cframe: CFrame): ParticleEmitter
+		local nozzle = hidden("Thruster", Vector3.new(0.2, 0.5, 0.5), cframe)
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.EmissionDirection = Enum.NormalId.Right
+		emitter.Color = ColorSequence.new(WHITE, Color3.fromRGB(130, 170, 220))
+		emitter.LightEmission = 0.6
+		emitter.Size = NumberSequence.new(0.6, 2.2)
+		emitter.Transparency = NumberSequence.new(0.2, 1)
+		emitter.Lifetime = NumberRange.new(0.12, 0.25)
+		emitter.Speed = NumberRange.new(25, 35)
+		emitter.SpreadAngle = Vector2.new(8, 8)
+		emitter.Rate = 90
+		emitter.LockedToPart = true
+		emitter.Enabled = false
+		emitter.Parent = nozzle
+		return emitter
+	end
+	local rearward = CFrame.Angles(0, -math.pi / 2, 0) -- X to +Z
+	local downward = CFrame.Angles(0, 0, -math.pi / 2) -- X to -Y
+	local rear: { ParticleEmitter } = {}
+	local down: { ParticleEmitter } = {}
+	for _, x in { -1.6, 1.6 } do
+		table.insert(rear, jet(at(x, 0.06, 7.2) * rearward))
+		for _, z in { -2.4, 2.4 } do
+			table.insert(down, jet(at(x * 1.4, -1.45, z) * downward))
+		end
+	end
+
+	local function seat(p: BasePart, name: string, x: number, action: string)
+		add(p, name, Vector3.new(1.9, 0.4, 2), at(x, -1.15, 1), DARK)
+		p.Transparency = 1
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = action
+		prompt.ObjectText = "Thruster car"
+		prompt.MaxActivationDistance = 9
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = p
+	end
+	local driverSeat = Instance.new("VehicleSeat")
+	driverSeat.HeadsUpDisplay = false
+	seat(driverSeat, "DriverSeat", -1.35, "Drive")
+	local passengerSeat = Instance.new("Seat")
+	seat(passengerSeat, "PassengerSeat", 1.35, "Ride")
+
+	return root, driverSeat, passengerSeat, down, rear
+end
+
+-- `limits` is the box the car may be in. Going below min.Y counts as falling.
+function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
+	local bounds = limits or DEFAULT_LIMITS
+	local model = Instance.new("Model")
+	model.Name = "Car"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+
+	local origin = CFrame.new((start * CFrame.new(0, RIDE_HEIGHT, 0)).Position) * CFrame.Angles(0, yawOf(start), 0)
+	local root, driverSeat, passengerSeat, downJets, rearJets = build(model, origin)
+
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = root
+	local position = Instance.new("AlignPosition")
+	position.Mode = Enum.PositionAlignmentMode.OneAttachment
+	position.Attachment0 = attachment
+	position.RigidityEnabled = true
+	position.Enabled = false
+	position.Parent = root
+	local orientation = Instance.new("AlignOrientation")
+	orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	orientation.Attachment0 = attachment
+	orientation.RigidityEnabled = true
+	orientation.Enabled = false
+	orientation.Parent = root
+
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "Remote"
+	remote.Parent = model
+
+	model:SetAttribute("DriverId", 0)
+	model:SetAttribute("PassengerId", 0)
+	model:SetAttribute("RideHeight", RIDE_HEIGHT)
+	model:SetAttribute("LimitMin", bounds.min)
+	model:SetAttribute("LimitMax", bounds.max)
+
+	local recovered = Instance.new("BindableEvent")
+
+	local data: Data = {
+		model = model,
+		Recovered = recovered.Event,
+		_recovered = recovered,
+		_root = root,
+		_driverSeat = driverSeat,
+		_passengerSeat = passengerSeat,
+		_start = start,
+		_limits = bounds,
+		_riders = {},
+		_driver = nil,
+		_position = position,
+		_orientation = orientation,
+		_landing = nil,
+		_downJets = downJets,
+		_rearJets = rearJets,
+		_windowStart = root.Position,
+		_windowTime = os.clock(),
+		_flipped = 0,
+		_holdUntil = 0,
+		_exiting = {},
+	}
+	local self = setmetatable(data, Car)
+
+	for _, seat in { driverSeat :: BasePart, passengerSeat :: BasePart } do
+		local prompt = seat:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
+		prompt.Triggered:Connect(function(player: Player)
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid.Health > 0 and not humanoid.SeatPart and not (seat :: any).Occupant then
+				(seat :: any):Sit(humanoid)
+			end
+		end)
+	end
+
+	remote.OnServerEvent:Connect(function(player: Player, message: unknown, value: unknown)
+		if message == "Exit" then
+			exit(self, player)
+		elseif message == "Thrust" and player == self._driver and type(value) == "number" then
+			if value == value and value >= 0 and value <= BOOST + LIFT then
+				setThrust(self, math.floor(value))
+			end
+		end
+	end)
+
+	model.Parent = parent
+	CollectionService:AddTag(model, "ThrusterCar")
+
+	local heartbeat = RunService.Heartbeat:Connect(function(dt: number)
+		step(self, dt)
+	end)
+	model.Destroying:Connect(function()
+		heartbeat:Disconnect()
+		for _, rider in self._riders do
+			release(rider)
+		end
+	end)
+
+	return self
+end
+
+-- Living players in the car now, the driver first.
+function Car.getSeated(self: Car): { Player }
+	local seated: { Player } = {}
+	for _, seat in { self._driverSeat :: BasePart, self._passengerSeat :: BasePart } do
+		local player = livingPlayer((seat :: any).Occupant)
+		if player then
+			table.insert(seated, player)
+		end
+	end
+	return seated
+end
+
+-- Puts it straight back at the start, for a new round. Anyone aboard is
+-- unseated and set down beside it. Does not fire Recovered.
+function Car.reset(self: Car)
+	local aboard: { Model } = {}
+	for _, seat in { self._driverSeat :: BasePart, self._passengerSeat :: BasePart } do
+		local occupant = (seat :: any).Occupant :: Humanoid?
+		local rider = self._riders[seat]
+		if rider then
+			release(rider)
+			self._riders[seat] = nil
+		end
+		local joint = seat:FindFirstChild("SeatWeld")
+		if joint then
+			joint:Destroy()
+		end
+		if occupant and occupant.Parent then
+			occupant.Sit = false
+			table.insert(aboard, occupant.Parent :: Model)
+			-- The seat can still name them for a moment. Do not take them back.
+			local player = Players:GetPlayerFromCharacter(occupant.Parent :: Model)
+			if player then
+				self._exiting[player] = true
+				task.delay(0.5, function()
+					self._exiting[player] = nil
+				end)
+			end
+		end
+	end
+	publishSeats(self)
+	self._driver = nil
+	toStart(self)
+	for index, character in aboard do
+		character:PivotTo(exitSpot(self, if index == 1 then -1 else 1))
+	end
+end
+
+return Car

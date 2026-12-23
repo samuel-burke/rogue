@@ -1,0 +1,666 @@
+{
+ "RogueCar": {
+  "WheelRR_Disc": {
+   "mesh": "rbxassetid://72072321480268",
+   "size": [
+    0.05,
+    2.08,
+    2.08
+   ],
+   "position": [
+    -3.69,
+    -0.25,
+    -4.6
+   ],
+   "maps": []
+  },
+  "WheelRR_Rim": {
+   "mesh": "rbxassetid://132655021065753",
+   "size": [
+    0.81,
+    2.2,
+    2.2
+   ],
+   "position": [
+    -3.5,
+    -0.25,
+    -4.6
+   ],
+   "maps": []
+  },
+  "WheelRL": {
+   "mesh": "rbxassetid://140718531276209",
+   "size": [
+    1.06,
+    2.7,
+    2.7
+   ],
+   "position": [
+    3.4,
+    -0.25,
+    -4.6
+   ],
+   "maps": []
+  },
+  "WheelFR": {
+   "mesh": "rbxassetid://70526291790637",
+   "size": [
+    0.86,
+    2.54,
+    2.54
+   ],
+   "position": [
+    -3.38,
+    -0.33,
+    5.1
+   ],
+   "maps": []
+  },
+  "WheelFR_Rim": {
+   "mesh": "rbxassetid://138160494253067",
+   "size": [
+    0.65,
+    2.07,
+    2.07
+   ],
+   "position": [
+    -3.46,
+    -0.33,
+    5.1
+   ],
+   "maps": []
+  },
+  "LightsRear": {
+   "mesh": "rbxassetid://71210407712165",
+   "size": [
+    7.58,
+    0.88,
+    0.63
+   ],
+   "position": [
+    -0.0,
+    1.09,
+    -6.93
+   ],
+   "maps": []
+  },
+  "WheelFL_Disc": {
+   "mesh": "rbxassetid://104520323795377",
+   "size": [
+    0.04,
+    1.96,
+    1.96
+   ],
+   "position": [
+    3.62,
+    -0.33,
+    5.1
+   ],
+   "maps": []
+  },
+  "WheelFR_Disc": {
+   "mesh": "rbxassetid://115719592149116",
+   "size": [
+    0.04,
+    1.96,
+    1.96
+   ],
+   "position": [
+    -3.62,
+    -0.33,
+    5.1
+   ],
+   "maps": []
+  },
+  "WheelFL_Rim": {
+   "mesh": "rbxassetid://82452807250210",
+   "size": [
+    0.65,
+    2.07,
+    2.07
+   ],
+   "position": [
+    3.46,
+    -0.33,
+    5.1
+   ],
+   "maps": []
+  },
+  "WheelRR": {
+   "mesh": "rbxassetid://75023826646618",
+   "size": [
+    1.06,
+    2.7,
+    2.7
+   ],
+   "position": [
+    -3.4,
+    -0.25,
+    -4.6
+   ],
+   "maps": []
+  },
+  "WheelRL_Rim": {
+   "mesh": "rbxassetid://106844312966732",
+   "size": [
+    0.81,
+    2.2,
+    2.2
+   ],
+   "position": [
+    3.5,
+    -0.25,
+    -4.6
+   ],
+   "maps": []
+  },
+  "Nozzles": {
+   "mesh": "rbxassetid://134587835196075",
+   "size": [
+    5.04,
+    1.77,
+    9.85
+   ],
+   "position": [
+    0.0,
+    -0.58,
+    -2.25
+   ],
+   "maps": []
+  },
+  "WheelFL": {
+   "mesh": "rbxassetid://135696388208999",
+   "size": [
+    0.86,
+    2.54,
+    2.54
+   ],
+   "position": [
+    3.38,
+    -0.33,
+    5.1
+   ],
+   "maps": []
+  },
+  "LightsFront": {
+   "mesh": "rbxassetid://92360021075801",
+   "size": [
+    5.73,
+    0.73,
+    0.96
+   ],
+   "position": [
+    0.0,
+    0.37,
+    7.44
+   ],
+   "maps": []
+  },
+  "Glass": {
+   "mesh": "rbxassetid://114783233302642",
+   "size": [
+    6.96,
+    1.79,
+    11.62
+   ],
+   "position": [
+    0.0,
+    1.96,
+    -0.29
+   ],
+   "maps": []
+  },
+  "Interior": {
+   "mesh": "rbxassetid://86686090063706",
+   "size": [
+    6.84,
+    3.84,
+    11.58
+   ],
+   "position": [
+    0.0,
+    0.76,
+    -0.34
+   ],
+   "maps": []
+  },
+  "Body": {
+   "mesh": "rbxassetid://82685985277758",
+   "size": [
+    7.94,
+    3.48,
+    15.23
+   ],
+   "position": [
+    -0.0,
+    0.96,
+    0.3
+   ],
+   "maps": []
+  },
+  "WheelRL_Disc": {
+   "mesh": "rbxassetid://124813380772586",
+   "size": [
+    0.05,
+    2.08,
+    2.08
+   ],
+   "position": [
+    3.69,
+    -0.25,
+    -4.6
+   ],
+   "maps": []
+  },
+  "InteriorSeats": {
+   "mesh": "rbxassetid://117261109448887",
+   "size": [
+    4.6,
+    3.4,
+    3.08
+   ],
+   "position": [
+    -0.0,
+    0.54,
+    -0.64
+   ],
+   "maps": []
+  },
+  "Trim": {
+   "mesh": "rbxassetid://96892324172483",
+   "size": [
+    7.91,
+    4.19,
+    15.29
+   ],
+   "position": [
+    -0.0,
+    0.7,
+    0.37
+   ],
+   "maps": []
+  }
+ },
+ "RogueRocket": {
+  "TowerCarriage": {
+   "mesh": "rbxassetid://74939620848135",
+   "size": [
+    5.25,
+    11.1,
+    18.8
+   ],
+   "position": [
+    18.98,
+    166.2,
+    -0.0
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "GridFinR": {
+   "mesh": "rbxassetid://94172367894954",
+   "size": [
+    8.6,
+    3.1,
+    7.7
+   ],
+   "position": [
+    -10.9,
+    101.7,
+    0.0
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "GridFinL": {
+   "mesh": "rbxassetid://79565342385299",
+   "size": [
+    8.6,
+    3.1,
+    7.7
+   ],
+   "position": [
+    10.9,
+    101.7,
+    -0.0
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "GridFinF": {
+   "mesh": "rbxassetid://99157013685300",
+   "size": [
+    7.7,
+    3.1,
+    8.6
+   ],
+   "position": [
+    0.0,
+    101.7,
+    10.9
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "BoosterEngines": {
+   "mesh": "rbxassetid://76612302287389",
+   "size": [
+    14.29,
+    5.55,
+    14.38
+   ],
+   "position": [
+    0.0,
+    2.78,
+    0.0
+   ],
+   "maps": [
+    "rbxassetid://103403014896628",
+    "rbxassetid://134937162478314",
+    "rbxassetid://136381021885820",
+    "rbxassetid://95334007969679"
+   ]
+  },
+  "BoosterSteel": {
+   "mesh": "rbxassetid://84795348340114",
+   "size": [
+    14.58,
+    102.6,
+    15.33
+   ],
+   "position": [
+    0.0,
+    55.9,
+    -0.38
+   ],
+   "maps": [
+    "rbxassetid://74798827295759",
+    "rbxassetid://126894905384229",
+    "rbxassetid://130051267782204",
+    "rbxassetid://121063873196116"
+   ]
+  },
+  "FlapFR": {
+   "mesh": "rbxassetid://71184025721006",
+   "size": [
+    7.69,
+    10.6,
+    3.08
+   ],
+   "position": [
+    -7.92,
+    181.2,
+    -2.79
+   ],
+   "maps": [
+    "rbxassetid://137585627517693",
+    "rbxassetid://104747957795958",
+    "rbxassetid://75886336838197",
+    "rbxassetid://140619829541283"
+   ]
+  },
+  "StagingRing": {
+   "mesh": "rbxassetid://113956098326027",
+   "size": [
+    14.48,
+    6.88,
+    14.68
+   ],
+   "position": [
+    0.0,
+    109.04,
+    0.0
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "CatchPins": {
+   "mesh": "rbxassetid://76049487305202",
+   "size": [
+    2.0,
+    1.5,
+    17.0
+   ],
+   "position": [
+    0.0,
+    171.5,
+    0.0
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "ShipCabin": {
+   "mesh": "rbxassetid://128554092493598",
+   "size": [
+    13.58,
+    12.0,
+    13.1
+   ],
+   "position": [
+    0.24,
+    164.5,
+    0.0
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "TowerArmR": {
+   "mesh": "rbxassetid://103435900220072",
+   "size": [
+    28.15,
+    12.17,
+    5.5
+   ],
+   "position": [
+    4.82,
+    166.39,
+    -10.45
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "TowerFrame": {
+   "mesh": "rbxassetid://112424857849525",
+   "size": [
+    19.2,
+    242.0,
+    15.8
+   ],
+   "position": [
+    23.4,
+    113.0,
+    -0.0
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "ShipEngines": {
+   "mesh": "rbxassetid://139847781748835",
+   "size": [
+    11.43,
+    7.05,
+    10.43
+   ],
+   "position": [
+    0.0,
+    116.28,
+    1.14
+   ],
+   "maps": [
+    "rbxassetid://103403014896628",
+    "rbxassetid://134937162478314",
+    "rbxassetid://136381021885820",
+    "rbxassetid://95334007969679"
+   ]
+  },
+  "FlapAR": {
+   "mesh": "rbxassetid://136563477244686",
+   "size": [
+    6.69,
+    20.3,
+    1.21
+   ],
+   "position": [
+    -10.22,
+    123.05,
+    -0.96
+   ],
+   "maps": [
+    "rbxassetid://137585627517693",
+    "rbxassetid://104747957795958",
+    "rbxassetid://75886336838197",
+    "rbxassetid://140619829541283"
+   ]
+  },
+  "FlapFL": {
+   "mesh": "rbxassetid://101143610277486",
+   "size": [
+    7.69,
+    10.6,
+    3.08
+   ],
+   "position": [
+    7.92,
+    181.2,
+    -2.79
+   ],
+   "maps": [
+    "rbxassetid://137585627517693",
+    "rbxassetid://104747957795958",
+    "rbxassetid://75886336838197",
+    "rbxassetid://140619829541283"
+   ]
+  },
+  "ShipDoor": {
+   "mesh": "rbxassetid://94993454820969",
+   "size": [
+    2.32,
+    11.9,
+    9.91
+   ],
+   "position": [
+    5.89,
+    164.5,
+    -0.0
+   ],
+   "maps": [
+    "rbxassetid://94608365492992",
+    "rbxassetid://95317703695358",
+    "rbxassetid://81893303368362",
+    "rbxassetid://130004527319910"
+   ]
+  },
+  "FlapAL": {
+   "mesh": "rbxassetid://84690352827218",
+   "size": [
+    6.69,
+    20.3,
+    1.21
+   ],
+   "position": [
+    10.22,
+    123.05,
+    -0.96
+   ],
+   "maps": [
+    "rbxassetid://137585627517693",
+    "rbxassetid://104747957795958",
+    "rbxassetid://75886336838197",
+    "rbxassetid://140619829541283"
+   ]
+  },
+  "ShipTiles": {
+   "mesh": "rbxassetid://138339974559297",
+   "size": [
+    15.46,
+    81.08,
+    13.51
+   ],
+   "position": [
+    0.0,
+    153.04,
+    0.32
+   ],
+   "maps": [
+    "rbxassetid://79096812318008",
+    "rbxassetid://124605888664967",
+    "rbxassetid://76259420177897",
+    "rbxassetid://133727228965559"
+   ]
+  },
+  "TowerArmL": {
+   "mesh": "rbxassetid://92375713629649",
+   "size": [
+    28.15,
+    12.17,
+    5.5
+   ],
+   "position": [
+    4.82,
+    166.39,
+    10.45
+   ],
+   "maps": [
+    "rbxassetid://70867417630708",
+    "rbxassetid://80067596412192",
+    "rbxassetid://74343480641452",
+    "rbxassetid://132084450287536"
+   ]
+  },
+  "ShipSteel": {
+   "mesh": "rbxassetid://122705418352387",
+   "size": [
+    14.1,
+    77.4,
+    14.27
+   ],
+   "position": [
+    0.0,
+    151.2,
+    -0.08
+   ],
+   "maps": [
+    "rbxassetid://74798827295759",
+    "rbxassetid://126894905384229",
+    "rbxassetid://130051267782204",
+    "rbxassetid://121063873196116"
+   ]
+  }
+ }
+}

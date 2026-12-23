@@ -1,0 +1,157 @@
+{
+  "name": "RogueTest",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      },
+      "Tests": {
+        "$path": "tests"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "Floor": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            84,
+            1,
+            68
+          ],
+          "Color": [
+            0.2,
+            0.235,
+            0.275
+          ],
+          "Material": "SmoothPlastic",
+          "CFrame": [
+            0,
+            -0.5,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "Reflectance": 0.14
+        }
+      },
+      "Spawn": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            12,
+            1,
+            4
+          ],
+          "CFrame": [
+            0,
+            0.5,
+            29,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "Duration": 0,
+          "Transparency": 1,
+          "CanCollide": false
+        }
+      },
+      "$properties": {
+        "StreamingEnabled": false
+      },
+      "$attributes": {
+        "FastTest": true
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Ambient": [
+          0.149,
+          0.18,
+          0.235
+        ],
+        "OutdoorAmbient": [
+          0.439,
+          0.518,
+          0.659
+        ],
+        "Brightness": 4,
+        "ClockTime": 2.2,
+        "GlobalShadows": true,
+        "Technology": "Future",
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
+        "EnvironmentSpecularScale": 1,
+        "EnvironmentDiffuseScale": 0.3,
+        "ExposureCompensation": 0.4
+      },
+      "Haze": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.32,
+          "Offset": 0,
+          "Color": [
+            0.376,
+            0.486,
+            0.667
+          ],
+          "Decay": [
+            0.157,
+            0.22,
+            0.329
+          ],
+          "Glare": 0,
+          "Haze": 2.2
+        }
+      },
+      "Glow": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.4,
+          "Size": 22,
+          "Threshold": 2
+        }
+      },
+      "Grade": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0,
+          "Contrast": 0.12,
+          "Saturation": -0.05,
+          "TintColor": [
+            0.93,
+            0.97,
+            1
+          ]
+        }
+      }
+    }
+  }
+}

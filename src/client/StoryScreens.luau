@@ -1,0 +1,678 @@
+--!strict
+-- What the story looks like: the opening and the endings, a found piece held
+-- up close, messages, the news line on the map wall, the trap on the table,
+-- and EON's grip on the picture itself.
+--
+-- Everything is drawn once, when something changes. Nothing runs each frame,
+-- and nothing flashes: the only dip in the light is one slow one per stage,
+-- and Roblox's reduced motion setting takes that away too.
+
+local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Kit = require(script.Parent.ScreenKit)
+
+local BLACK = Color3.new(0, 0, 0)
+local WHITE = Color3.fromRGB(232, 238, 242)
+local EON_RED = Color3.fromRGB(255, 74, 58)
+local PAPER = Color3.fromRGB(222, 215, 196)
+local NEWSPRINT = Color3.fromRGB(205, 206, 202)
+local INK = Color3.fromRGB(38, 34, 30)
+
+local TYPEWRITER = Font.fromEnum(Enum.Font.SpecialElite)
+local MONO = Font.fromEnum(Enum.Font.RobotoMono)
+local SERIF = Font.fromEnum(Enum.Font.Merriweather)
+
+-- What EON says as it takes each piece. No meter, no label.
+local STAGE_LINES = {
+	"I will tell the news from now on.",
+	"I can sound like anyone you know.",
+	"Those were never your doors.",
+	"You will not need so much light.",
+	"They are awake. They know the way.",
+	"There is nothing left to take but you.",
+}
+
+-- How far the dark reaches in from the edges at each stage, and how much
+-- colour is left. The middle of the picture always stays clear.
+local EDGE = { 0.04, 0.07, 0.1, 0.13, 0.16, 0.2 }
+local COLOR_LOSS = { -0.06, -0.12, -0.2, -0.3, -0.42, -0.6 }
+local HOLES_PER_STAGE = 6
+
+local MESSAGE_SECONDS = 14
+local OVER_SECONDS = 6
+local WALK_AWAY = 8
+
+type Line = { text: string, seconds: number, voice: string? }
+type Scene = { number: number, kind: string, lines: { Line }, startsAt: number }
+type Piece = { kind: string, title: string, text: string }
+
+local player = Players.LocalPlayer
+
+local StoryScreens = {}
+
+local function isReduced(): boolean
+	return GuiService.ReducedMotionEnabled
+end
+
+local function layer(name: string, order: number): ScreenGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.DisplayOrder = order
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Enabled = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return gui
+end
+
+local function box(parent: Instance, position: UDim2, size: UDim2, color: Color3, transparency: number?): Frame
+	local f = Instance.new("Frame")
+	f.Position = position
+	f.Size = size
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = transparency or 0
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function words(parent: Instance, position: UDim2, size: UDim2, font: Font, color: Color3): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Position = position
+	label.Size = size
+	label.BackgroundTransparency = 1
+	label.BorderSizePixel = 0
+	label.FontFace = font
+	label.TextColor3 = color
+	label.TextWrapped = true
+	label.Text = ""
+	label.Parent = parent
+	return label
+end
+
+-- Letters that fit the screen: small phones get smaller ones, never tiny ones.
+local function textSize(share: number, low: number, high: number): number
+	local camera = Workspace.CurrentCamera
+	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	-- A tall, narrow screen is measured by its width.
+	local side = math.min(view.Y, view.X * 0.75)
+	return math.clamp(math.floor(side * share), low, high)
+end
+
+local function fade(target: Instance, seconds: number, goal: { [string]: any })
+	TweenService:Create(target, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), goal):Play()
+end
+
+-- The key that skips or closes, for whatever the player is holding.
+local function keyHint(word: string): string
+	local preferred = UserInputService.PreferredInput
+	if preferred == Enum.PreferredInput.Touch then
+		return word
+	elseif preferred == Enum.PreferredInput.Gamepad then
+		return `B  {word}`
+	end
+	return `Q  {word}`
+end
+
+local function isDismiss(input: InputObject): boolean
+	return input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB
+end
+
+-- SCENES: the opening and the endings --------------------------------------
+
+local function startScenes(round: Instance): () -> boolean
+	local skipRemote = round:WaitForChild("SkipScene") :: RemoteEvent
+	local gui = layer("StoryScene", 100)
+	local back = box(gui, UDim2.new(), UDim2.fromScale(1, 1), BLACK)
+	back.Active = true
+	local label = words(back, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.84, 0.6), Kit.MEDIUM, WHITE)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.LineHeight = 1.2
+	-- Long lines are hard to read on a wide screen.
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(760, 1000)
+	limit.Parent = label
+	local caption = words(back, UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.84, 0.1), Kit.MEDIUM, Kit.DIM)
+	caption.AnchorPoint = Vector2.new(0.5, 0)
+
+	local skip = Instance.new("TextButton")
+	skip.Name = "Skip"
+	skip.AnchorPoint = Vector2.new(0.5, 1)
+	skip.Position = UDim2.new(0.5, 0, 1, -22)
+	-- Big enough for a thumb.
+	skip.Size = UDim2.fromOffset(120, 46)
+	skip.BackgroundTransparency = 1
+	skip.FontFace = Kit.BOLD
+	skip.TextSize = 17
+	skip.TextColor3 = Kit.DIM
+	skip.Parent = back
+
+	-- Goes up with every scene and every end of one.
+	local version = 0
+	local current: Scene? = nil
+
+	local function close(seconds: number)
+		if not current then
+			return
+		end
+		current = nil
+		version += 1
+		local mine = version
+		skip.Visible = false
+		if isReduced() then
+			seconds = math.min(seconds, 0.3)
+		end
+		fade(back, seconds, { BackgroundTransparency = 1 })
+		fade(label, seconds * 0.5, { TextTransparency = 1 })
+		fade(caption, seconds * 0.5, { TextTransparency = 1 })
+		task.delay(seconds + 0.05, function()
+			if version == mine then
+				gui.Enabled = false
+			end
+		end)
+	end
+
+	local function show(line: Line)
+		local isTitle = line.voice == "Title"
+		label.Text = line.text
+		label.FontFace = if isTitle then Kit.BOLD else Kit.MEDIUM
+		label.TextColor3 = if line.voice == "Eon" then EON_RED else WHITE
+		label.TextSize = if isTitle then textSize(0.11, 34, 84) else textSize(0.056, 21, 40)
+		label.TextTransparency = 1
+		fade(label, 0.6, { TextTransparency = 0 })
+
+		caption.Text = ""
+		local found = player:GetAttribute("EndingsFound")
+		if isTitle and type(found) == "number" then
+			caption.Text = `{found} of 6 endings`
+			caption.TextSize = textSize(0.036, 16, 24)
+			caption.TextTransparency = 1
+			fade(caption, 1.2, { TextTransparency = 0 })
+		end
+	end
+
+	local function play(scene: Scene)
+		version += 1
+		local mine = version
+		current = scene
+		back.BackgroundTransparency = 0
+		label.Text = ""
+		caption.Text = ""
+		skip.Text = keyHint("SKIP")
+		skip.Visible = true
+		gui.Enabled = true
+		task.spawn(function()
+			local ends = scene.startsAt
+			for _, line in scene.lines do
+				ends += line.seconds
+				-- Somebody who joins late starts at the line that is on.
+				if ends - Workspace:GetServerTimeNow() > 0.8 then
+					show(line)
+					while Workspace:GetServerTimeNow() < ends - 0.4 do
+						task.wait(0.1)
+						if version ~= mine then
+							return
+						end
+					end
+					fade(label, 0.35, { TextTransparency = 1 })
+					fade(caption, 0.35, { TextTransparency = 1 })
+					while Workspace:GetServerTimeNow() < ends do
+						task.wait(0.05)
+						if version ~= mine then
+							return
+						end
+					end
+				end
+			end
+			if version == mine then
+				close(1.2)
+			end
+		end)
+	end
+
+	local function skipIt()
+		local scene = current
+		if scene then
+			skipRemote:FireServer(scene.number)
+			close(0.6)
+		end
+	end
+	skip.Activated:Connect(skipIt)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if current and not processed and isDismiss(input) then
+			skipIt()
+		end
+	end)
+
+	local function apply()
+		local shared = round:GetAttribute("Scene")
+		if type(shared) == "string" and shared ~= "" then
+			play(HttpService:JSONDecode(shared))
+		else
+			close(1.2)
+		end
+	end
+	round:GetAttributeChangedSignal("Scene"):Connect(apply)
+	apply()
+
+	return function(): boolean
+		return current ~= nil
+	end
+end
+
+-- A FOUND PIECE, UP CLOSE --------------------------------------------------
+
+local function startReader(round: Instance)
+	local remote = round:WaitForChild("ReadPiece") :: RemoteEvent
+	local gui = layer("StoryReader", 60)
+	local shade = Instance.new("TextButton")
+	shade.Name = "Shade"
+	shade.Text = ""
+	shade.AutoButtonColor = false
+	shade.Selectable = false
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundColor3 = BLACK
+	shade.BackgroundTransparency = 0.45
+	shade.BorderSizePixel = 0
+	shade.Parent = gui
+
+	local page = box(shade, UDim2.fromScale(0.5, 0.47), UDim2.fromScale(0.86, 0.74), PAPER)
+	page.AnchorPoint = Vector2.new(0.5, 0.5)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(560, 440)
+	limit.Parent = page
+	local edge = Instance.new("UIStroke")
+	edge.Color = Kit.CYAN
+	edge.Transparency = 0.5
+	edge.Parent = page
+	-- Paper is never one flat colour.
+	local tone = Instance.new("UIGradient")
+	tone.Rotation = 65
+	tone.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(214, 210, 204))
+	tone.Parent = page
+
+	local title = words(page, UDim2.new(0, 26, 0, 20), UDim2.new(1, -52, 0, 30), TYPEWRITER, INK)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local rule = box(page, UDim2.new(0, 26, 0, 56), UDim2.new(1, -52, 0, 1), INK, 0.5)
+	local body = words(page, UDim2.new(0, 26, 0, 72), UDim2.new(1, -52, 1, -90), TYPEWRITER, INK)
+	body.TextXAlignment = Enum.TextXAlignment.Left
+	body.TextYAlignment = Enum.TextYAlignment.Top
+	body.LineHeight = 1.2
+	Kit.fit(body)
+	local bodyLimit = body:FindFirstChildOfClass("UITextSizeConstraint")
+	-- A recording has a trace of the voice instead of a rule.
+	local trace = box(page, UDim2.new(0, 26, 0, 44), UDim2.new(1, -52, 0, 24), INK, 1)
+	local random = Random.new(12)
+	for index = 0, 47 do
+		local height = random:NextNumber(0.12, 1) * math.sin(math.pi * (index + 1) / 49)
+		local bar = box(trace, UDim2.fromScale(index / 48, 0.5), UDim2.new(0, 2, math.max(height, 0.08), 0), EON_RED, 0.25)
+		bar.AnchorPoint = Vector2.new(0, 0.5)
+	end
+	local hint = words(shade, UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(240, 26), Kit.BOLD, WHITE)
+	hint.AnchorPoint = Vector2.new(0.5, 1)
+	hint.TextSize = 16
+
+	local version = 0
+	local function close()
+		version += 1
+		gui.Enabled = false
+	end
+
+	local function open(piece: Piece)
+		version += 1
+		local mine = version
+		local isScreen = piece.kind == "Log" or piece.kind == "Voice"
+		local ink = if piece.kind == "Log" then Color3.fromRGB(150, 225, 240) elseif piece.kind == "Voice" then WHITE else INK
+		local font = if piece.kind == "Log"
+			then MONO
+			elseif piece.kind == "Voice" then Kit.MEDIUM
+			elseif piece.kind == "News" then SERIF
+			else TYPEWRITER
+		page.BackgroundColor3 = if isScreen then Color3.fromRGB(8, 15, 20) elseif piece.kind == "News" then NEWSPRINT else PAPER
+		page.Rotation = if piece.kind == "Note" then -1.4 elseif piece.kind == "News" then 0.8 else 0
+		tone.Enabled = not isScreen
+		edge.Enabled = isScreen
+		title.FontFace = if piece.kind == "News" then Font.new(SERIF.Family, Enum.FontWeight.Bold) else font
+		title.TextColor3 = ink
+		title.TextTransparency = if isScreen then 0.25 else 0
+		title.TextSize = textSize(0.045, 17, 23)
+		title.Text = piece.title
+		body.FontFace = font
+		body.TextColor3 = ink
+		if bodyLimit then
+			bodyLimit.MaxTextSize = textSize(0.058, 19, 29)
+			bodyLimit.MinTextSize = 13
+		end
+		body.Text = if piece.kind == "Voice" then `"{piece.text}"` else piece.text
+		rule.Visible = piece.kind ~= "Voice"
+		rule.BackgroundColor3 = ink
+		trace.Visible = piece.kind == "Voice"
+		hint.Text = keyHint(if UserInputService.PreferredInput == Enum.PreferredInput.Touch then "TAP TO PUT IT BACK" else "PUT IT BACK")
+		gui.Enabled = true
+
+		-- Walking off puts it back too.
+		local character = player.Character
+		local from = if character then character:GetPivot().Position else Vector3.zero
+		task.spawn(function()
+			while version == mine do
+				task.wait(0.3)
+				local now = player.Character
+				if version == mine and (not now or (now:GetPivot().Position - from).Magnitude > WALK_AWAY) then
+					close()
+				end
+			end
+		end)
+	end
+
+	shade.Activated:Connect(close)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if gui.Enabled and not processed and isDismiss(input) then
+			close()
+		end
+	end)
+	remote.OnClientEvent:Connect(function(piece: Piece)
+		open(piece)
+	end)
+end
+
+-- MESSAGES -----------------------------------------------------------------
+
+local function startMessages(round: Instance)
+	local remote = round:WaitForChild("TeamMessage") :: RemoteEvent
+	local gui = layer("StoryMessage", 40)
+	local card = box(gui, UDim2.new(0.5, 0, 0, 64), UDim2.new(0.86, 0, 0, 86), Kit.INK, 0.12)
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(400, 86)
+	limit.Parent = card
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 4)
+	corner.Parent = card
+	box(card, UDim2.fromOffset(0, 0), UDim2.new(0, 3, 1, 0), Kit.CYAN)
+	local from = words(card, UDim2.fromOffset(16, 8), UDim2.new(1, -28, 0, 20), Kit.BOLD, Kit.CYAN)
+	from.TextXAlignment = Enum.TextXAlignment.Left
+	from.TextTruncate = Enum.TextTruncate.AtEnd
+	from.TextWrapped = false
+	from.TextSize = 16
+	local text = words(card, UDim2.fromOffset(16, 29), UDim2.new(1, -28, 1, -37), Kit.MEDIUM, WHITE)
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	text.TextYAlignment = Enum.TextYAlignment.Top
+	text.TextSize = 19
+	Kit.fit(text)
+
+	local version = 0
+	remote.OnClientEvent:Connect(function(message: { from: string, text: string, isOver: boolean? })
+		version += 1
+		local mine = version
+		from.Text = message.from
+		from.TextColor3 = if message.isOver then EON_RED else Kit.CYAN
+		text.Text = if message.isOver then `{message.from} never sent you a message.` else message.text
+		gui.Enabled = true
+		task.delay(if message.isOver then OVER_SECONDS else MESSAGE_SECONDS, function()
+			if version == mine then
+				gui.Enabled = false
+			end
+		end)
+	end)
+end
+
+-- THE NEWS LINE ON THE MAP WALL --------------------------------------------
+
+local function startNews(room: Instance, round: Instance)
+	local gui = Kit.screen(room:WaitForChild("MapWall") :: BasePart, 30)
+	gui.Name = "NewsGui"
+	-- The same canvas as the map, so it lines up. It lies just over it.
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = Vector2.new(1680, 480)
+	gui.ZOffset = 1
+	gui.Enabled = false
+	local bar = Kit.frame(gui, 455, 424, 780, 44, Kit.ROW)
+	Kit.stroke(bar, Kit.CYAN, 0.6)
+	local tag = Kit.frame(bar, 0, 0, 96, 44, Kit.CYAN)
+	Kit.centered(tag, 0, 0, 96, 44, 28, Kit.INK).Text = "NEWS"
+	local text = Kit.text(bar, 110, 0, 660, 44, 29, Kit.WHITE)
+	text.FontFace = Kit.MEDIUM
+	Kit.fit(text)
+
+	local function apply()
+		local report = round:GetAttribute("Report")
+		local isOn = type(report) == "string" and report ~= ""
+		if isOn then
+			text.Text = report :: string
+		end
+		gui.Enabled = isOn
+	end
+	round:GetAttributeChangedSignal("Report"):Connect(apply)
+	apply()
+end
+
+-- THE TRAP, ON THE COMMAND TABLE -------------------------------------------
+
+type TrapPanel = { baits: { string }, lines: { string } }
+type TrapChoice = { bait: string, closed: { string } }
+
+local function startTrap(room: Instance, round: Instance)
+	local request = round:WaitForChild("RequestTrap") :: RemoteEvent
+	local gui: SurfaceGui? = nil
+	local baitButtons: { TextButton } = {}
+	local baitLines: { UIStroke } = {}
+	local wireButtons: { TextButton } = {}
+	local wireLines: { UIStroke } = {}
+
+	-- Made the first time it is needed. Most games never get here.
+	local function build(): SurfaceGui
+		local new = Kit.screen(room:WaitForChild("TableScreen") :: BasePart, 80)
+		new.Name = "TrapGui"
+		new.ZOffset = 2
+		local back = Kit.backing(new, 560, 320)
+		Kit.frame(back, 0, 0, 560, 44, Kit.RED)
+		Kit.text(back, 14, 0, 240, 44, 27, Kit.INK).Text = "OFFER"
+		Kit.text(back, 278, 0, 240, 44, 27, Kit.INK).Text = "SHUT"
+		for index = 1, 5 do
+			local b: TextButton
+			b, baitLines[index] = Kit.button(back, 12, 52 + (index - 1) * 53, 248, 47, 27, function()
+				request:FireServer("Bait", b.Name)
+			end)
+			baitButtons[index] = b
+		end
+		for index = 1, 7 do
+			local b: TextButton
+			b, wireLines[index] = Kit.button(back, 276, 52 + (index - 1) * 38, 272, 34, 24, function()
+				request:FireServer("Line", b.Name)
+			end)
+			wireButtons[index] = b
+		end
+		return new
+	end
+
+	local function draw()
+		local shared, chosen = round:GetAttribute("TrapData"), round:GetAttribute("TrapChoice")
+		local isOn = round:GetAttribute("State") == "Trap" and type(shared) == "string" and shared ~= ""
+		if not isOn then
+			if gui then
+				gui.Enabled = false
+			end
+			return
+		end
+		local surface = gui or build()
+		gui = surface
+		local panel: TrapPanel = HttpService:JSONDecode(shared :: string)
+		local choice: TrapChoice = if type(chosen) == "string" and chosen ~= ""
+			then HttpService:JSONDecode(chosen)
+			else { bait = "", closed = {} }
+		for index, b in baitButtons do
+			local name = panel.baits[index]
+			local isPicked = name == choice.bait
+			b.Visible = name ~= nil
+			b.Name = name or "None"
+			b.Text = name or ""
+			b.TextColor3 = if isPicked then Kit.AMBER else Kit.WHITE
+			baitLines[index].Color = if isPicked then Kit.AMBER else Kit.CYAN
+		end
+		for index, b in wireButtons do
+			local name = panel.lines[index]
+			local isShut = name ~= nil and table.find(choice.closed, name) ~= nil
+			b.Visible = name ~= nil
+			b.Name = name or "None"
+			b.Text = if isShut then `{name}  SHUT` else name or ""
+			b.TextColor3 = if isShut then Kit.RED else Kit.WHITE
+			wireLines[index].Color = if isShut then Kit.RED else Kit.CYAN
+		end
+		surface.Enabled = true
+	end
+
+	-- Several change together. Draw once for all of them.
+	local isWaiting = false
+	local function soon()
+		if not isWaiting then
+			isWaiting = true
+			task.defer(function()
+				isWaiting = false
+				draw()
+			end)
+		end
+	end
+	for _, name in { "State", "TrapData", "TrapChoice" } do
+		round:GetAttributeChangedSignal(name):Connect(soon)
+	end
+	draw()
+end
+
+-- EON'S GRIP ON THE PICTURE ------------------------------------------------
+
+local function startGrip(round: Instance, isInScene: () -> boolean)
+	-- Its own effect, so it adds to whatever the room's lights are doing.
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Name = "TakeoverGrade"
+	grade.Parent = Lighting
+
+	local gui = layer("Takeover", -5)
+	local sides: { Frame } = {}
+	for index = 1, 4 do
+		local side = box(gui, UDim2.new(), UDim2.new(), BLACK)
+		local gradient = Instance.new("UIGradient")
+		-- Darkest at its own edge of the screen: left, right, top, bottom.
+		gradient.Rotation = ({ 0, 180, 90, 270 })[index]
+		gradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.1),
+			NumberSequenceKeypoint.new(0.4, 0.6),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		gradient.Parent = side
+		sides[index] = side
+	end
+	sides[2].AnchorPoint = Vector2.new(1, 0)
+	sides[2].Position = UDim2.fromScale(1, 0)
+	sides[4].AnchorPoint = Vector2.new(0, 1)
+	sides[4].Position = UDim2.fromScale(0, 1)
+
+	-- Pieces of the picture that stop coming back, all close to the edges.
+	local random = Random.new(41)
+	local holes: { Frame } = {}
+	for index = 1, HOLES_PER_STAGE * #STAGE_LINES do
+		local along, inward = random:NextNumber(), random:NextNumber(0, 0.05)
+		local side = index % 4
+		local position = if side == 0
+			then UDim2.fromScale(inward, along)
+			elseif side == 1 then UDim2.fromScale(1 - inward, along)
+			elseif side == 2 then UDim2.fromScale(along, inward)
+			else UDim2.fromScale(along, 1 - inward)
+		local hole = box(gui, position, UDim2.fromOffset(random:NextInteger(14, 90), random:NextInteger(3, 11)), BLACK)
+		hole.AnchorPoint = Vector2.new(0.5, 0.5)
+		hole.Visible = false
+		holes[index] = hole
+	end
+
+	local line = words(gui, UDim2.fromScale(0.5, 0.7), UDim2.fromScale(0.84, 0.12), Kit.MEDIUM, EON_RED)
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.TextTransparency = 1
+	local lineEdge = Instance.new("UIStroke")
+	lineEdge.Color = BLACK
+	lineEdge.Thickness = 1.5
+	lineEdge.Transparency = 1
+	lineEdge.Parent = line
+	local dip = box(gui, UDim2.new(), UDim2.fromScale(1, 1), BLACK, 1)
+	dip.ZIndex = 0
+
+	local version = 0
+	local shown = 0
+
+	local function speak(text: string)
+		version += 1
+		local mine = version
+		line.Text = text
+		line.TextSize = textSize(0.05, 20, 34)
+		fade(line, 0.8, { TextTransparency = 0 })
+		fade(lineEdge, 0.8, { Transparency = 0.4 })
+		task.delay(6, function()
+			if version == mine then
+				fade(line, 1.2, { TextTransparency = 1 })
+				fade(lineEdge, 1.2, { Transparency = 1 })
+			end
+		end)
+	end
+
+	local function apply()
+		local shared = round:GetAttribute("TakeoverStage")
+		local stage = if type(shared) == "number" then math.clamp(shared, 0, #STAGE_LINES) else 0
+		local isNew = stage > shown
+		shown = stage
+		gui.Enabled = stage > 0
+
+		local reach = if stage > 0 then EDGE[stage] else 0
+		local seconds = if isReduced() or not isNew then 0 else 4
+		fade(sides[1], seconds, { Size = UDim2.fromScale(reach, 1) })
+		fade(sides[2], seconds, { Size = UDim2.fromScale(reach, 1) })
+		fade(sides[3], seconds, { Size = UDim2.fromScale(1, reach * 1.2) })
+		fade(sides[4], seconds, { Size = UDim2.fromScale(1, reach * 1.2) })
+		fade(grade, seconds, {
+			Saturation = if stage > 0 then COLOR_LOSS[stage] else 0,
+			Contrast = 0.025 * stage,
+			TintColor = if stage >= 5 then Color3.fromRGB(255, 232, 226) else Color3.new(1, 1, 1),
+		})
+		for index, hole in holes do
+			hole.Visible = index <= stage * HOLES_PER_STAGE
+		end
+
+		if stage == 0 then
+			version += 1
+			line.TextTransparency = 1
+			lineEdge.Transparency = 1
+		elseif isNew and not isInScene() then
+			speak(STAGE_LINES[stage])
+			-- One slow dip, as if something was unplugged.
+			if not isReduced() then
+				fade(dip, 0.35, { BackgroundTransparency = 0.25 })
+				task.delay(0.6, function()
+					fade(dip, 1.4, { BackgroundTransparency = 1 })
+				end)
+			end
+		end
+	end
+	round:GetAttributeChangedSignal("TakeoverStage"):Connect(apply)
+	-- Whoever joins late sees how it stands, without the speech.
+	local now = round:GetAttribute("TakeoverStage")
+	shown = if type(now) == "number" then now else 0
+	apply()
+end
+
+function StoryScreens.start(room: Instance, round: Instance)
+	-- Each waits for its own part of the server, so one cannot hold up another.
+	task.spawn(function()
+		local isInScene = startScenes(round)
+		startGrip(round, isInScene)
+	end)
+	task.spawn(startReader, round)
+	task.spawn(startMessages, round)
+	task.spawn(startNews, room, round)
+	task.spawn(startTrap, room, round)
+end
+
+return StoryScreens

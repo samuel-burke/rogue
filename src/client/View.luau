@@ -1,0 +1,526 @@
+--!strict
+-- How the player sees and moves: first person on foot, third person in the car
+-- or rocket, running, a little head motion, the centre dot and the flashlight.
+--
+-- Cost each frame: at most one raycast, and no new instances.
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local WALK_SPEED = 11
+local RUN_SPEED = 18
+local START_SPEED = 6 -- speed on the first step, before building up
+local SPEED_UP = 30 -- studs a second, each second
+local JUMP_HEIGHT = 3
+
+local FIELD_OF_VIEW = 70
+local RUN_FIELD_OF_VIEW = 75
+local FIRST_PERSON = 0.5
+local CAR_DISTANCE = 17
+local STAND_DELAY = 0.3 -- the server may re-seat someone, so wait before leaving
+
+local REACH = 20 -- how far the centre dot looks
+local HELMET_LIGHT_RANGE = 60
+local HELMET_CHECK_SECONDS = 0.3
+
+local CYAN = Color3.fromRGB(110, 225, 255)
+local WHITE = Color3.fromRGB(235, 245, 255)
+local INK = Color3.fromRGB(10, 13, 18)
+
+local player = Players.LocalPlayer
+
+local View = {}
+
+local started = false
+
+function View.start()
+	if started then
+		return
+	end
+	started = true
+
+	local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
+
+	-- Screen pieces
+
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "ViewGui"
+	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.None -- so the dot is at the true centre
+	screen.DisplayOrder = 1
+
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.5, 0.5)
+	dot.Size = UDim2.fromOffset(4, 4)
+	dot.BorderSizePixel = 0
+	dot.BackgroundColor3 = WHITE
+	dot.BackgroundTransparency = 0.5
+	local dotCorner = Instance.new("UICorner")
+	dotCorner.CornerRadius = UDim.new(1, 0)
+	dotCorner.Parent = dot
+	dot.Parent = screen
+
+	local function touchButton(text: string, x: number, y: number): TextButton
+		local button = Instance.new("TextButton")
+		button.Name = text
+		button.Text = text
+		button.AnchorPoint = Vector2.new(0.5, 0.5)
+		button.Position = UDim2.new(1, x, 1, y)
+		button.Size = UDim2.fromOffset(58, 58)
+		button.BackgroundColor3 = INK
+		button.BackgroundTransparency = 0.4
+		button.TextColor3 = WHITE
+		button.TextSize = 13
+		button.Font = Enum.Font.GothamMedium
+		button.Visible = false
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = button
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = CYAN
+		stroke.Thickness = 1
+		stroke.Transparency = 0.3
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = button
+		button.Parent = screen
+		return button
+	end
+	local runButton = touchButton("RUN", -56, -250)
+	local lightButton = touchButton("LIGHT", -126, -250)
+	screen.Parent = playerGui
+
+	-- The box drawn around a button picked with a gamepad.
+	local selection = Instance.new("Frame")
+	selection.BackgroundTransparency = 1
+	selection.Size = UDim2.fromScale(1, 1)
+	local selectionStroke = Instance.new("UIStroke")
+	selectionStroke.Color = CYAN
+	selectionStroke.Thickness = 2
+	selectionStroke.Parent = selection
+	playerGui.SelectionImageObject = selection
+	GuiService.AutoSelectGuiEnabled = false
+
+	-- Flashlight: one local part that follows the camera. Only this player sees it.
+
+	local lamp = Instance.new("Part")
+	lamp.Name = "Flashlight"
+	lamp.Size = Vector3.new(0.2, 0.2, 0.2)
+	lamp.Transparency = 1
+	lamp.Anchored = true
+	lamp.CanCollide = false
+	lamp.CanTouch = false
+	lamp.CanQuery = false
+	lamp.CastShadow = false
+	local beam = Instance.new("SpotLight")
+	beam.Face = Enum.NormalId.Front
+	beam.Angle = 55
+	beam.Range = 60
+	beam.Brightness = 2.5
+	beam.Color = Color3.fromRGB(230, 240, 255)
+	beam.Shadows = true
+	beam.Enabled = false
+	beam.Parent = lamp
+
+	-- Input
+
+	local context = Instance.new("InputContext")
+	context.Name = "OnFoot"
+	context.Priority = 1000 -- below the car, so its keys win while driving
+	context.Sink = false
+	context.Parent = ReplicatedStorage
+
+	local function action(name: string, keys: { Enum.KeyCode }, button: TextButton?): InputAction
+		local result = Instance.new("InputAction")
+		result.Name = name
+		result.Type = Enum.InputActionType.Bool
+		for _, key in keys do
+			local binding = Instance.new("InputBinding")
+			binding.KeyCode = key
+			binding.Parent = result
+		end
+		if button then
+			local binding = Instance.new("InputBinding")
+			binding.UIButton = button
+			binding.Parent = result
+		end
+		result.Parent = context
+		return result
+	end
+	local runHold = action("Run", { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
+	local runToggle = action("RunToggle", { Enum.KeyCode.ButtonL3 }, runButton)
+	local flashlight = action("Flashlight", { Enum.KeyCode.F, Enum.KeyCode.ButtonY }, lightButton)
+
+	local runOn = false
+	runToggle.Pressed:Connect(function()
+		runOn = not runOn
+	end)
+	flashlight.Pressed:Connect(function()
+		beam.Enabled = not beam.Enabled
+	end)
+
+	-- Buttons on in-world screens, grouped by the part they are drawn on.
+
+	local buttonsOn: { [BasePart]: { GuiButton } } = {}
+	local partOf: { [GuiButton]: BasePart } = {}
+
+	local function addButton(item: Instance)
+		if not item:IsA("GuiButton") or partOf[item] then
+			return
+		end
+		local surface = item:FindFirstAncestorOfClass("SurfaceGui") :: SurfaceGui?
+		local adornee = surface and surface.Adornee
+		if adornee and adornee:IsA("BasePart") then
+			local list = buttonsOn[adornee] or {}
+			table.insert(list, item)
+			buttonsOn[adornee] = list
+			partOf[item] = adornee
+		end
+	end
+	playerGui.DescendantAdded:Connect(addButton)
+	playerGui.DescendantRemoving:Connect(function(item)
+		if not item:IsA("GuiButton") then
+			return
+		end
+		local part = partOf[item]
+		if part then
+			partOf[item] = nil
+			local list = buttonsOn[part]
+			local index = list and table.find(list, item)
+			if list and index then
+				table.remove(list, index)
+			end
+		end
+	end)
+	for _, item in playerGui:GetDescendants() do
+		addButton(item)
+	end
+
+	local prompts: { [ProximityPrompt]: boolean } = {}
+	ProximityPromptService.PromptShown:Connect(function(prompt)
+		prompts[prompt] = true
+	end)
+	ProximityPromptService.PromptHidden:Connect(function(prompt)
+		prompts[prompt] = nil
+	end)
+
+	-- The character
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+	local character: Model? = nil
+	local gearParts: { BasePart } = {}
+
+	local function watchCharacter(new: Model)
+		character = new
+		table.clear(gearParts)
+		rayParams.FilterDescendantsInstances = { new }
+		runOn = false
+		local function collect(item: Instance)
+			local gear = new:FindFirstChild("CrewGear")
+			if gear and item:IsA("BasePart") and item:IsDescendantOf(gear) then
+				table.insert(gearParts, item)
+			end
+		end
+		new.DescendantAdded:Connect(collect)
+		local gear = new:FindFirstChild("CrewGear")
+		if gear then
+			for _, item in gear:GetDescendants() do
+				collect(item)
+			end
+		end
+	end
+	player.CharacterAdded:Connect(watchCharacter)
+	if player.Character then
+		watchCharacter(player.Character)
+	end
+
+	-- Camera state
+
+	local seated = false
+	local inRocket = false
+	local standingFor = 0
+	local distance = FIRST_PERSON
+	local speed = START_SPEED
+	local phase = 0
+	local weight = 0
+	local elapsed = 0
+	local lightCheck = 0
+	local selected: GuiButton? = nil
+	local selectAfter = 0
+
+	local function setZoom(value: number)
+		-- Keep minimum <= maximum at every step.
+		if value > player.CameraMaxZoomDistance then
+			player.CameraMaxZoomDistance = value
+			player.CameraMinZoomDistance = value
+		else
+			player.CameraMinZoomDistance = value
+			player.CameraMaxZoomDistance = value
+		end
+	end
+
+	local function setSeated(value: boolean, rocket: boolean)
+		seated = value
+		inRocket = rocket
+		-- The crew stay in first person aboard the ship, to read the console.
+		if value and not rocket and player.CameraMode == Enum.CameraMode.LockFirstPerson then
+			setZoom(distance)
+			player.CameraMode = Enum.CameraMode.Classic
+		end
+	end
+
+	player.CameraMode = Enum.CameraMode.LockFirstPerson
+
+	local function shown(button: GuiButton): boolean
+		local current: Instance? = button
+		while current and current:IsA("GuiObject") do
+			if not current.Visible then
+				return false
+			end
+			current = current.Parent
+		end
+		return current ~= nil and current:IsA("SurfaceGui") and current.Enabled
+	end
+
+	-- The screen button under the centre dot.
+	local function lookedAt(camera: Camera): GuiButton?
+		local from = camera.CFrame
+		local hit = Workspace:Raycast(from.Position, from.LookVector * REACH, rayParams)
+		if not hit then
+			return nil
+		end
+		local part = hit.Instance :: BasePart
+		local list = buttonsOn[part]
+		if not list then
+			return nil
+		end
+		local at = part.CFrame:PointToObjectSpace(hit.Position)
+		local normal = part.CFrame:VectorToObjectSpace(hit.Normal)
+		local size = part.Size
+		for _, button in list do
+			local surface = button:FindFirstAncestorOfClass("SurfaceGui") :: SurfaceGui?
+			if not surface or not button.Active or not shown(button) then
+				continue
+			end
+			local across: number
+			if surface.Face == Enum.NormalId.Back and normal.Z > 0.7 then
+				across = at.X + size.X / 2
+			elseif surface.Face == Enum.NormalId.Front and normal.Z < -0.7 then
+				across = size.X / 2 - at.X
+			else
+				continue
+			end
+			local x = across * surface.PixelsPerStud
+			local y = (size.Y / 2 - at.Y) * surface.PixelsPerStud
+			local corner, span = button.AbsolutePosition, button.AbsoluteSize
+			if x >= corner.X and x <= corner.X + span.X and y >= corner.Y and y <= corner.Y + span.Y then
+				return button
+			end
+		end
+		return nil
+	end
+
+	local function promptAtCentre(camera: Camera): boolean
+		local centre = camera.ViewportSize / 2
+		for prompt in prompts do
+			local parent = prompt.Parent
+			local position: Vector3? = nil
+			if parent and parent:IsA("BasePart") then
+				position = parent.Position
+			elseif parent and parent:IsA("Attachment") then
+				position = parent.WorldPosition
+			end
+			if position then
+				local point, visible = camera:WorldToViewportPoint(position)
+				if visible and (Vector2.new(point.X, point.Y) - centre).Magnitude < 90 then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local function deselect()
+		if selected then
+			if GuiService.SelectedObject == selected then
+				GuiService.SelectedObject = nil
+			end
+			selected = nil
+		end
+	end
+
+	-- Moving the left stick must walk, not move between buttons.
+	UserInputService.InputChanged:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 and input.Position.Magnitude > 0.3 then
+			selectAfter = os.clock() + 0.4
+			deselect()
+		end
+	end)
+
+	local function cullHelmetLights(camera: Camera)
+		for _, other in Players:GetPlayers() do
+			local model = other.Character
+			local gear = model and model:FindFirstChild("CrewGear")
+			local light = gear and gear:FindFirstChild("CrewLight", true)
+			if model and light and light:IsA("PointLight") then
+				light.Enabled = other ~= player
+					and (model:GetPivot().Position - camera.CFrame.Position).Magnitude <= HELMET_LIGHT_RANGE
+			end
+		end
+	end
+
+	local function update(dt: number)
+		local camera = Workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		dt = math.min(dt, 1 / 15)
+		elapsed += dt
+		lightCheck -= dt
+		if lightCheck <= 0 then
+			lightCheck = HELMET_CHECK_SECONDS
+			cullHelmetLights(camera)
+		end
+		if lamp.Parent ~= camera then
+			lamp.Parent = camera
+		end
+
+		local body = character
+		local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+		local root = body and body:FindFirstChild("HumanoidRootPart")
+		if not humanoid or not root or not root:IsA("BasePart") then
+			return
+		end
+		local reduced = GuiService.ReducedMotionEnabled
+
+		local seat = humanoid.SeatPart
+		if seat then
+			standingFor = 0
+			local rocket = seat.Name == "CrewSeat"
+			if not seated or rocket ~= inRocket then
+				setSeated(true, rocket)
+			end
+		elseif seated then
+			standingFor += dt
+			if standingFor >= STAND_DELAY or humanoid.Health <= 0 then
+				setSeated(false, false)
+			end
+		end
+
+		-- Ease between first and third person.
+		if player.CameraMode == Enum.CameraMode.Classic then
+			local goal = if seated and not inRocket then CAR_DISTANCE else FIRST_PERSON
+			local step = if reduced then 1 else 1 - math.exp(-6 * dt)
+			distance += (goal - distance) * step
+			if math.abs(goal - distance) < 0.05 then
+				distance = goal
+			end
+			if player.CameraMinZoomDistance ~= distance or player.CameraMaxZoomDistance ~= distance then
+				setZoom(distance)
+			end
+			if (not seated or inRocket) and distance < 0.8 then
+				distance = FIRST_PERSON
+				setZoom(distance)
+				player.CameraMode = Enum.CameraMode.LockFirstPerson
+			end
+		end
+		local firstPerson = player.CameraMode == Enum.CameraMode.LockFirstPerson
+
+		-- Walking and running
+		local moving = humanoid.MoveDirection.Magnitude > 0.1
+		if not moving then
+			runOn = false
+		end
+		local running = moving and not seated and (runOn or runHold:GetState() == true)
+		if moving and not seated then
+			local goal = if running then RUN_SPEED else WALK_SPEED
+			speed = if speed < goal then math.min(speed + SPEED_UP * dt, goal) else math.max(speed - SPEED_UP * dt, goal)
+		else
+			speed = START_SPEED
+		end
+		if not seated then
+			if math.abs(humanoid.WalkSpeed - speed) > 0.05 then
+				humanoid.WalkSpeed = speed
+			end
+			if humanoid.UseJumpPower then
+				humanoid.UseJumpPower = false
+				humanoid.JumpHeight = JUMP_HEIGHT
+			end
+		end
+
+		-- Head sway and footsteps
+		local velocity = root.AssemblyLinearVelocity
+		local flat = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+		local walking = not seated and flat > 1 and humanoid.FloorMaterial ~= Enum.Material.Air
+		weight += ((if walking then 1 else 0) - weight) * (1 - math.exp(-7 * dt))
+		if walking then
+			phase = (phase + dt * flat * 0.55) % (math.pi * 2)
+		end
+		local offset = Vector3.zero
+		if seated then
+			offset = Vector3.new(0, 1.5, 0)
+		elseif not reduced then
+			local breathe = math.sin(elapsed * 1.4) * 0.012
+			local drift = math.sin(elapsed * 0.7) * 0.012
+			offset = Vector3.new(drift + math.sin(phase) * 0.035 * weight, breathe + math.sin(phase * 2) * 0.055 * weight, 0)
+		end
+		humanoid.CameraOffset = offset
+
+		local wide = running and flat > WALK_SPEED and not reduced
+		local view = if wide then RUN_FIELD_OF_VIEW else FIELD_OF_VIEW
+		camera.FieldOfView += (view - camera.FieldOfView) * (1 - math.exp(-5 * dt))
+
+		-- Own helmet must not block the view.
+		local hidden = if distance < 2 then 1 else 0
+		for _, p in gearParts do
+			p.LocalTransparencyModifier = hidden
+		end
+
+		if beam.Enabled then
+			local at = camera.CFrame
+			-- In third person, shine from the head, not from behind.
+			local head = body and body:FindFirstChild("Head")
+			local origin = if firstPerson or not head or not head:IsA("BasePart") then at.Position else head.Position
+			lamp.CFrame = at.Rotation + origin + at.LookVector * 0.5
+		end
+
+		-- Centre dot
+		local preferred = UserInputService.PreferredInput
+		local touch = preferred == Enum.PreferredInput.Touch
+		local alive = humanoid.Health > 0
+		runButton.Visible = touch and not seated and alive
+		lightButton.Visible = touch and not seated and alive
+		dot.Visible = firstPerson and alive
+		if UserInputService.MouseIconEnabled == firstPerson then
+			UserInputService.MouseIconEnabled = not firstPerson
+		end
+
+		local button = if firstPerson and alive then lookedAt(camera) else nil
+		local active = button ~= nil or (firstPerson and promptAtCentre(camera))
+		dot.BackgroundTransparency = if active then 0 else 0.5
+		dot.BackgroundColor3 = if active then CYAN else WHITE
+		dot.Size = if active then UDim2.fromOffset(8, 8) else UDim2.fromOffset(4, 4)
+
+		-- A gamepad has no pointer: pick the button under the dot so A presses it.
+		if preferred == Enum.PreferredInput.Gamepad and button and os.clock() >= selectAfter then
+			if GuiService.SelectedObject ~= button then
+				selected = button
+				GuiService.SelectedObject = button
+			end
+		else
+			deselect()
+		end
+	end
+
+	RunService:BindToRenderStep("CrewView", Enum.RenderPriority.Camera.Value - 1, update)
+end
+
+return View

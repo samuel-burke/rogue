@@ -1,0 +1,976 @@
+--!strict
+-- The server decides everything: the attack, the orders, the timer, and who
+-- wins. It shares the round as attributes, so late joiners get it too.
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RoundState = require(ReplicatedStorage.Shared.RoundState)
+local Car = require(script.Car)
+local Balance = require(script.Balance)
+local Case = require(script.Case)
+local Decor = require(script.Decor)
+local Crew = require(script.Crew)
+local Doors = require(script.Doors)
+local EonMind = require(script.EonMind)
+local Finale = require(script.Finale)
+local Items = require(script.Items)
+local LaunchSite = require(script.LaunchSite)
+local Order = require(script.Order)
+local Outside = require(script.Outside)
+local PlantPuzzle = require(script.PlantPuzzle)
+local PowerPlant = require(script.PowerPlant)
+local Robots = require(script.Robots)
+local Rocket = require(script.Rocket)
+local SatellitePuzzle = require(script.SatellitePuzzle)
+local Room = require(script.Room)
+local Story = require(script.Story)
+local Takeover = require(script.Takeover)
+
+local REQUEST_COOLDOWN = 0.5
+
+-- What the AI says when the hunt starts.
+local EON_LINES = {
+	"You blocked the front door. I was already inside.",
+	"You are reading my work. Do you like it?",
+	"Take your time. I have plenty of yours.",
+	"One of those is mine. Are you sure which?",
+	"Your lights are only on because I allow it.",
+}
+
+-- Before anything waits, so the first player gets a suit too.
+Crew.start()
+
+local random = Random.new()
+
+local round = Instance.new("Folder")
+round.Name = "Round"
+
+local function share(values: { [string]: any })
+	for name, value in values do
+		round:SetAttribute(name, if type(value) == "table" then HttpService:JSONEncode(value) else value)
+	end
+end
+
+local function clearRound()
+	share({
+		EndsAt = 0,
+		Station = "",
+		Brief = "",
+		Screens = {},
+		Solution = "",
+		Choices = {},
+		Blocked = {},
+		WrongBlocks = 0,
+		Outcome = "",
+		Answer = "",
+		Cut = {},
+		PlantData = "",
+		PlantPulled = {},
+		PlantUnplugged = "",
+		SatelliteData = "",
+		SatelliteLock = "",
+		TrapData = "",
+		TrapChoice = "",
+		OrderTarget = "",
+		OrderLine = "",
+		OrderResult = "",
+		Directory = {},
+	})
+end
+
+local function newRequest(name: string): RemoteEvent
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = name
+	remote.Parent = round
+	return remote
+end
+local requestBlock = newRequest("RequestBlock")
+local requestAntenna = newRequest("RequestAntenna")
+local requestCut = newRequest("RequestCut")
+local requestBreaker = newRequest("RequestBreaker")
+local requestUnplug = newRequest("RequestUnplug")
+local requestSatellite = newRequest("RequestSatellite")
+local requestTrap = newRequest("RequestTrap")
+Story.setup(round)
+
+-- What is happening now. The answers stay here until each part is over.
+local case: Case.Case? = nil
+local order: Order.Order? = nil
+local finale: Finale.Finale? = nil
+local cut: { string } = {}
+local plant: PlantPuzzle.Puzzle? = nil
+local pulled: { number } = {}
+local unplugged = ""
+local satellite: SatellitePuzzle.Puzzle? = nil
+local locked: { contact: number, action: string }? = nil
+local orderResult: string? = nil
+local endsAt = 0
+local wrongBlocks = 0
+local blocked: { string } = {}
+local outcome: string? = nil
+local lastRequest: { [Player]: number } = {}
+
+-- This game's story, EON's clock, and the facts that decide the ending.
+local story: Story.Story? = nil
+local takeover: Takeover.Takeover? = nil
+local lore: Model? = nil
+local trap: Story.Trap? = nil
+local trapBait = ""
+local trapClosed: { string } = {}
+local falseOrders = 0
+local driveUse = "Unused"
+local driveAt: string? = nil
+local driveHolder: string? = nil
+
+-- Tells EON what the team did, and moves its clock if that counts.
+local function tell(kind: string, player: Player?)
+	local clock = takeover
+	if clock then
+		clock:note(kind, player)
+		clock:add((Takeover.Amounts :: { [string]: number })[kind] or 0)
+	end
+end
+
+local function isNear(player: Player, point: Vector3, distance: number): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+	return (root.Position - point).Magnitude <= distance
+end
+
+local function isTooSoon(player: Player): boolean
+	local now = os.clock()
+	if now - (lastRequest[player] or 0) < REQUEST_COOLDOWN then
+		return true
+	end
+	lastRequest[player] = now
+	return false
+end
+
+requestBlock.OnServerEvent:Connect(function(player: Player, id: unknown)
+	local current = case
+	if isTooSoon(player) or not current or outcome or Workspace:GetServerTimeNow() >= endsAt then
+		return
+	end
+	if type(id) ~= "string" or not table.find(current.choices, id) or table.find(blocked, id) then
+		return
+	end
+	if not isNear(player, Config.TablePosition, Config.TableUseDistance) then
+		return
+	end
+
+	table.insert(blocked, id)
+	share({ Blocked = blocked })
+	if id == current.answer then
+		outcome = "Win"
+		return
+	end
+
+	wrongBlocks += 1
+	share({ WrongBlocks = wrongBlocks })
+	tell("WrongBlock", player)
+	if wrongBlocks >= Config.MaxWrongBlocks then
+		outcome = "Lose"
+	else
+		endsAt -= Config.WrongBlockPenaltySeconds
+		share({ EndsAt = endsAt })
+	end
+end)
+
+requestAntenna.OnServerEvent:Connect(function(player: Player, action: unknown)
+	local current = order
+	if isTooSoon(player) or not current or orderResult or (action ~= "Plug" and action ~= "Cut") then
+		return
+	end
+	if not isNear(player, Config.RoofPanelPosition, Config.RoofPanelUseDistance) then
+		return
+	end
+	if action == "Plug" then
+		orderResult = if current.isTrick then "Fooled" else "Connected"
+	else
+		orderResult = if current.isTrick then "Caught" else "CutFriend"
+	end
+end)
+
+requestCut.OnServerEvent:Connect(function(player: Player, color: unknown)
+	local current = finale
+	if isTooSoon(player) or not current or outcome or Workspace:GetServerTimeNow() >= endsAt then
+		return
+	end
+	if type(color) ~= "string" or not table.find(Finale.Colors, color) or table.find(cut, color) then
+		return
+	end
+	if not isNear(player, Config.CorePanelPosition, Config.CorePanelUseDistance) then
+		return
+	end
+
+	if color == current.order[#cut + 1] then
+		table.insert(cut, color)
+		if #cut == #current.order then
+			outcome = "Win"
+		end
+	else
+		-- One mistake joins every cable again, so trying them all is hopeless.
+		cut = {}
+		wrongBlocks += 1
+		if wrongBlocks >= Config.MaxWrongCuts then
+			outcome = "Lose"
+		end
+		endsAt -= Config.WrongCutPenaltySeconds
+		share({ EndsAt = endsAt, WrongBlocks = wrongBlocks })
+	end
+	share({ Cut = cut })
+end)
+
+local function plantMistake()
+	wrongBlocks += 1
+	share({ WrongBlocks = wrongBlocks })
+	tell("WrongBlock")
+	if wrongBlocks >= Config.PlantMaxMistakes then
+		outcome = "Lose"
+	else
+		endsAt -= Config.PlantPenaltySeconds
+		share({ EndsAt = endsAt })
+	end
+end
+
+local function checkPlantDone()
+	if #pulled == 4 and unplugged ~= "" then
+		outcome = "Win"
+	end
+end
+
+requestBreaker.OnServerEvent:Connect(function(player: Player, index: unknown)
+	local current = plant
+	if isTooSoon(player) or not current or outcome or Workspace:GetServerTimeNow() >= endsAt then
+		return
+	end
+	if type(index) ~= "number" or not PowerPlant.BreakerPositions[index] or table.find(pulled, index) then
+		return
+	end
+	if not isNear(player, PowerPlant.BreakerPositions[index], PowerPlant.UseDistance) then
+		return
+	end
+	if index == current.answer.order[#pulled + 1] then
+		table.insert(pulled, index)
+		checkPlantDone()
+	else
+		pulled = {}
+		plantMistake()
+	end
+	share({ PlantPulled = pulled })
+end)
+
+requestUnplug.OnServerEvent:Connect(function(player: Player, box: unknown)
+	local current = plant
+	if isTooSoon(player) or not current or outcome or Workspace:GetServerTimeNow() >= endsAt then
+		return
+	end
+	if type(box) ~= "string" or not PowerPlant.BoxPositions[box] or unplugged ~= "" then
+		return
+	end
+	if not isNear(player, PowerPlant.BoxPositions[box], PowerPlant.UseDistance) then
+		return
+	end
+	if box == current.answer.box then
+		unplugged = box
+		share({ PlantUnplugged = unplugged })
+		checkPlantDone()
+	else
+		plantMistake()
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	lastRequest[player] = nil
+end)
+
+-- Joining is not enough: a player may still be loading or watching an ad.
+local function isAnyoneReady(): boolean
+	for _, player in Players:GetPlayers() do
+		if player.Presence == Enum.PlayerPresence.Connected and player.Character then
+			return true
+		end
+	end
+	return false
+end
+
+local room = Room.build()
+Decor.build(room)
+Outside.build()
+PowerPlant.build()
+LaunchSite.build()
+local rocket = Rocket.new(Workspace, LaunchSite.Pad, LaunchSite.Landing)
+Items.build()
+Doors.build(room)
+Robots.build()
+-- Items first: Doors.reset tucks two of them away inside.
+local function hideThings()
+	Items.reset(random)
+	Doors.reset(random)
+	Robots.reset(random)
+end
+hideThings()
+Doors.Noise:Connect(Robots.hear)
+
+requestSatellite.OnServerEvent:Connect(function(player: Player, step: unknown, first: unknown, second: unknown)
+	local current = satellite
+	if isTooSoon(player) or not current or outcome or Workspace:GetServerTimeNow() >= endsAt then
+		return
+	end
+	if not isNear(player, rocket:getConsolePosition(), Config.ConsoleUseDistance) then
+		return
+	end
+
+	local held = locked
+	if step == "Lock" then
+		if held or type(first) ~= "number" or not current.ship.contacts[first] then
+			return
+		end
+		if second ~= "PUSH" and second ~= "OFF" and second ~= "BLIND" then
+			return
+		end
+		local new = { contact = first, action = second :: string }
+		locked = new
+		share({ SatelliteLock = new })
+	elseif step == "Unlock" then
+		locked = nil
+		share({ SatelliteLock = "" })
+	elseif step == "Key" and held then
+		if type(first) ~= "string" or not table.find(current.ship.keys, first) then
+			return
+		end
+		local answer = current.answer
+		if held.contact == answer.contact and held.action == answer.action and first == answer.key then
+			outcome = "Win"
+			return
+		end
+		-- Never says which part was wrong.
+		locked = nil
+		wrongBlocks += 1
+		share({ SatelliteLock = "", WrongBlocks = wrongBlocks })
+		if wrongBlocks >= Config.SatelliteMaxMistakes then
+			outcome = "Lose"
+		else
+			endsAt -= Config.SatellitePenaltySeconds
+			share({ EndsAt = endsAt })
+		end
+	end
+end)
+
+requestTrap.OnServerEvent:Connect(function(player: Player, step: unknown, name: unknown)
+	local current = trap
+	if isTooSoon(player) or not current or outcome or type(name) ~= "string" then
+		return
+	end
+	if not isNear(player, Config.TablePosition, Config.TableUseDistance) then
+		return
+	end
+	if step == "Bait" and table.find(current.panel.baits, name) then
+		trapBait = name
+	elseif step == "Line" and table.find(current.panel.lines, name) then
+		local at = table.find(trapClosed, name)
+		if at then
+			table.remove(trapClosed, at)
+		else
+			table.insert(trapClosed, name)
+		end
+	end
+	share({ TrapChoice = { bait = trapBait, closed = trapClosed } })
+end)
+
+-- Parked outside the garage, facing the road to the plant.
+local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0))
+local stationNames: { string } = {}
+for _, info in Config.Stations do
+	table.insert(stationNames, info.name)
+end
+local door = room:FindFirstChild("Door", true) :: BasePart
+local closedDoor = door.CFrame
+local dish = room:FindFirstChild("Dish", true) :: BasePart
+
+-- Stations EON has damaged. A lost case breaks one until the game ends.
+-- Falling for a trick jams one until the next case is over.
+local brokenStations: { string } = {}
+local jammed: string? = nil
+local function shareBroken()
+	local all = table.clone(brokenStations)
+	if jammed then
+		table.insert(all, jammed)
+	end
+	share({ Broken = all })
+end
+local function workingStation(): string
+	local working = {}
+	for _, name in stationNames do
+		if not table.find(brokenStations, name) then
+			table.insert(working, name)
+		end
+	end
+	return working[random:NextInteger(1, #working)]
+end
+
+-- Runs one antenna order. Gives back the seconds to add to the next attack.
+local function runOrder(): number
+	local new = Order.new(random, Config.TrickChance)
+	orderResult = nil
+	endsAt = Workspace:GetServerTimeNow() + Config.OrderSeconds
+	share({
+		EndsAt = endsAt,
+		OrderTarget = new.target,
+		OrderLine = new.line,
+		Directory = new.directory,
+		State = "Order",
+	})
+	order = new
+	while not orderResult and Workspace:GetServerTimeNow() < endsAt do
+		task.wait(0.1)
+	end
+	order = nil
+
+	local result = orderResult or "Missed"
+	share({ OrderResult = result })
+	if result == "Connected" or result == "Fooled" then
+		local turned = dish.CFrame * CFrame.Angles(math.rad(120), 0, 0)
+		TweenService:Create(dish, TweenInfo.new(4, Enum.EasingStyle.Sine), { CFrame = turned }):Play()
+	end
+	task.wait(Config.OrderResultSeconds)
+
+	if result == "Fooled" then
+		jammed = workingStation()
+		shareBroken()
+		falseOrders += 1
+		tell("TrickFooled")
+	elseif result == "Caught" then
+		tell("TrickCaught")
+	end
+	if result == "Connected" or result == "Caught" then
+		return Config.AntennaSeconds
+	elseif result == "Missed" then
+		return 0
+	end
+	return -Config.AntennaSeconds
+end
+
+-- Gives back true if the players win.
+local function runAttack(kind: string, seconds: number): boolean
+	local new = Case.new(random, kind, stationNames)
+	outcome = nil
+	wrongBlocks = 0
+	blocked = {}
+	endsAt = Workspace:GetServerTimeNow() + seconds
+	share({
+		EndsAt = endsAt,
+		Station = new.station,
+		Brief = new.brief,
+		Screens = new.screens,
+		Choices = new.choices,
+	})
+	case = new
+
+	while not outcome do
+		local secondsLeft = endsAt - Workspace:GetServerTimeNow()
+		if secondsLeft <= 0 then
+			outcome = "Lose"
+			break
+		end
+		-- In Studio, setting SkipCase to "Win" or "Lose" ends the case at once.
+		local skipCase = if RunService:IsStudio() then Workspace:GetAttribute("SkipCase") else nil
+		if skipCase then
+			Workspace:SetAttribute("SkipCase", nil)
+			outcome = skipCase
+			break
+		end
+		share({ State = RoundState.fromSecondsLeft(secondsLeft) })
+		task.wait(0.1)
+	end
+
+	case = nil
+	local spare = math.clamp((endsAt - Workspace:GetServerTimeNow()) / seconds, 0, 1)
+	Balance.record(outcome == "Win", spare, wrongBlocks)
+	if outcome == "Win" and spare > 0.5 then
+		tell("FastSolve")
+	elseif spare < 0.15 then
+		tell("SlowSolve")
+	end
+	share({ Answer = new.answer, Solution = new.solution, Outcome = outcome })
+	share({ State = "Result" })
+	task.wait(Config.ResultSeconds)
+	return outcome == "Win"
+end
+
+local function moveDoor(isOpen: boolean)
+	local lift = if isOpen then door.Size.Y - 0.5 else 0
+	TweenService:Create(door, TweenInfo.new(3), { CFrame = closedDoor + Vector3.new(0, lift, 0) }):Play()
+end
+
+local function countReady(): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if player.Presence == Enum.PlayerPresence.Connected and player.Character then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- One player cannot be in both places.
+local function canRunPlant(): boolean
+	return countReady() >= Config.PlantMinPlayers
+end
+
+-- Part of the team drives out. The rest hold the other half of the clues.
+-- Gives back true if the players win.
+local function runPlant(): boolean
+	local new = PlantPuzzle.new(random)
+	outcome = nil
+	wrongBlocks = 0
+	pulled = {}
+	unplugged = ""
+	endsAt = Workspace:GetServerTimeNow() + Config.PlantSeconds
+	share({
+		EndsAt = endsAt,
+		Station = "PLANT",
+		Brief = new.brief,
+		Screens = new.screens,
+		PlantData = new.plant,
+		State = "Plant",
+	})
+	plant = new
+
+	while not outcome and Workspace:GetServerTimeNow() < endsAt do
+		task.wait(0.1)
+	end
+	plant = nil
+	outcome = outcome or "Lose"
+	share({ Solution = new.solution, Outcome = outcome })
+	share({ State = "Result" })
+	task.wait(Config.ResultSeconds)
+
+	-- Bring the crew home for the next part.
+	car:reset()
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character and character:GetPivot().Position.X > 150 then
+			task.spawn(function()
+				player:LoadCharacterAsync()
+			end)
+		end
+	end
+	return outcome == "Win"
+end
+
+-- The end of the game. Gives back true if the players shut the core down.
+local function runFinale(): boolean
+	local new = Finale.new(random)
+	local screens = {}
+	for index, name in stationNames do
+		screens[name] = {
+			title = "CORE NOTES",
+			note = new.clues[index],
+			headers = { "", "", "", "" },
+			rows = {},
+		}
+	end
+	outcome = nil
+	wrongBlocks = 0
+	cut = {}
+	endsAt = Workspace:GetServerTimeNow() + Config.FinaleSeconds
+	share({
+		EndsAt = endsAt,
+		Station = "CORE",
+		Brief = "Cut the five core cables in the right order.",
+		Screens = screens,
+		State = "Finale",
+	})
+	finale = new
+	moveDoor(true)
+	while not outcome and Workspace:GetServerTimeNow() < endsAt do
+		task.wait(0.1)
+	end
+	finale = nil
+	outcome = outcome or "Lose"
+	share({ Solution = `The order was {table.concat(new.order, ", ")}.`, Outcome = outcome })
+	share({ State = "Result" })
+	task.wait(Config.ResultSeconds)
+	return outcome == "Win"
+end
+
+local function waitForPhase(phase: string, seconds: number)
+	local giveUp = os.clock() + seconds
+	while rocket:getPhase() ~= phase and os.clock() < giveUp do
+		task.wait(0.25)
+	end
+end
+
+-- The mystery in orbit. The crew reads the console, the base reads the books.
+local function runSatellite(): boolean
+	local new = SatellitePuzzle.new(random)
+	outcome = nil
+	wrongBlocks = 0
+	locked = nil
+	endsAt = Workspace:GetServerTimeNow() + Config.SatelliteSeconds
+	share({
+		EndsAt = endsAt,
+		Station = "CORE",
+		Brief = new.brief,
+		Screens = new.screens,
+		SatelliteData = new.ship,
+		WrongBlocks = 0,
+		State = "Satellite",
+	})
+	satellite = new
+	while not outcome and Workspace:GetServerTimeNow() < endsAt do
+		task.wait(0.1)
+	end
+	satellite = nil
+	outcome = outcome or "Lose"
+	share({ Solution = new.solution, Outcome = outcome, SatelliteData = "", SatelliteLock = "" })
+	share({ State = "Result" })
+	return outcome == "Win"
+end
+
+-- The last act: EON left a copy in orbit, and part of the team flies up to
+-- it. Alone, there is nobody to read the books, so it is just the flight.
+-- Gives back true if the players win.
+local function runLaunch(isForced: boolean): boolean
+	local isMission = isForced or countReady() >= Config.SatelliteMinPlayers
+	endsAt = Workspace:GetServerTimeNow() + Config.LaunchSeconds
+	share({
+		EndsAt = endsAt,
+		Brief = if isMission
+			then "Some of you must be aboard when the rocket leaves. Someone has to stay."
+			else "There is a rocket at the launch site, and it will not wait.",
+		State = "Launch",
+	})
+	task.wait(Config.LaunchSeconds - 10)
+	if not rocket:launch(10, isMission) then
+		return true
+	end
+	if not isMission then
+		waitForPhase("ShipLanded", 90)
+		task.wait(10)
+		return true
+	end
+
+	task.wait(10)
+	local isManned = #rocket:getSeated() > 0
+	local isWin = false
+	if isManned then
+		share({ EndsAt = Workspace:GetServerTimeNow() + Config.ClimbSeconds, Brief = "The crew is on the way up." })
+		waitForPhase("Orbit", 60)
+		isWin = runSatellite()
+	else
+		share({ Solution = "The rocket left with nobody aboard.", Outcome = "Lose", Station = "CORE" })
+		share({ State = "Result" })
+	end
+	task.wait(Config.ResultSeconds)
+	rocket:comeHome()
+	if isManned then
+		waitForPhase("ShipLanded", 60)
+		task.wait(12)
+	end
+	return isWin
+end
+
+-- The best ending. Somebody has the drive, and EON is in one of the stations.
+-- It can be tried once. Sets driveUse, driveAt and driveHolder.
+local function runTrap(isForced: boolean)
+	local current = story
+	if not current then
+		return
+	end
+	local new = current.trap
+	if isForced then
+		Items.place("BlankDrive", CFrame.new(0, 0.7, -9))
+		print("Trap:", new.solution)
+	end
+	outcome = nil
+	wrongBlocks = 0
+	trapBait = ""
+	trapClosed = {}
+	endsAt = Workspace:GetServerTimeNow() + Config.TrapSeconds
+	share({
+		EndsAt = endsAt,
+		Station = "DRIVE",
+		Brief = new.brief,
+		Screens = new.screens,
+		TrapData = new.panel,
+		TrapChoice = { bait = "", closed = {} },
+		State = "Trap",
+	})
+	trap = new
+
+	local prompts: { ProximityPrompt } = {}
+	local stations = room:FindFirstChild("Stations") :: Instance
+	for _, name in stationNames do
+		local screen = (stations:FindFirstChild(name) :: Instance):FindFirstChild("LeftScreen")
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Style = Enum.ProximityPromptStyle.Custom
+		prompt.ActionText = "Put the drive in"
+		prompt.ObjectText = name
+		prompt.HoldDuration = 1.5
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = screen
+		prompt.Triggered:Connect(function(player: Player)
+			if trap ~= new or outcome or not Items.use(player, "BlankDrive") then
+				return
+			end
+			driveAt = name
+			driveHolder = player.DisplayName
+			if Story.Trap.check(new, name, trapBait, trapClosed) then
+				driveUse = "Trapped"
+				outcome = "Win"
+			else
+				driveUse = "Wrong"
+				outcome = "Lose"
+			end
+		end)
+		table.insert(prompts, prompt)
+	end
+
+	while not outcome and Workspace:GetServerTimeNow() < endsAt do
+		task.wait(0.1)
+	end
+	trap = nil
+	for _, prompt in prompts do
+		prompt:Destroy()
+	end
+	outcome = outcome or "Lose"
+	if driveUse == "Wrong" then
+		tell("DriveWasted")
+		table.insert(brokenStations, workingStation())
+		shareBroken()
+	end
+	share({ Solution = new.solution, Outcome = outcome, TrapData = "", TrapChoice = "" })
+	share({ State = "Result" })
+	task.wait(if driveUse == "Trapped" then 5 else Config.ResultSeconds)
+end
+
+local function hasDrive(): boolean
+	for _, player in Players:GetPlayers() do
+		if Items.has(player, "BlankDrive") then
+			return true
+		end
+	end
+	return false
+end
+
+-- A new storyline, the opening, and EON's clock from zero.
+local function startGame()
+	if takeover then
+		takeover:stop()
+	end
+	if lore then
+		lore:Destroy()
+	end
+	falseOrders = 0
+	driveUse = "Unused"
+	driveAt = nil
+	driveHolder = nil
+	local newStory = Story.new(random)
+	story = newStory
+	lore = newStory.put(room, round)
+	-- Made before the opening, so the last game's grip is gone.
+	local clock = Takeover.new(round, random, Balance.takeoverSpeed(countReady()))
+	takeover = clock
+	-- What EON takes stays taken, so key cards never work again.
+	clock.StageTaken:Connect(function(stage: number)
+		if stage >= 3 then
+			Doors.setDenied(true)
+		end
+	end)
+	clock.Moment:Connect(function(kind: string, data: { [string]: any })
+		if kind == "Robots" then
+			Robots.wake(data.count)
+		end
+	end)
+	clock.MomentEnded:Connect(function(kind: string)
+		if kind == "Robots" then
+			Robots.sleep()
+		end
+	end)
+	Story.play(round, newStory.opening)
+	clock:start()
+end
+
+-- Shows how it ended. Gives back true if that counts as a win.
+local function showEnding(coreCut: boolean, copyDestroyed: boolean): boolean
+	local current, clock = story, takeover
+	if not current or not clock then
+		return false
+	end
+	local ending = current.ending({
+		drive = driveUse,
+		driveAt = driveAt,
+		holder = driveHolder,
+		coreCut = coreCut,
+		copyDestroyed = copyDestroyed,
+		stage = clock:getStage(),
+		wins = round:GetAttribute("Wins") :: number,
+		losses = round:GetAttribute("Losses") :: number,
+		falseOrders = falseOrders,
+		loreFound = current.found(),
+		knowsTruth = current.knowsTruth(),
+	})
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("EndingsFound", Story.unlock(player.UserId, ending.id))
+	end
+	Story.play(round, ending)
+	return ending.isWin
+end
+
+-- In Studio, setting SkipTo on Workspace to "Plant", "Trap", "Finale" or "Launch"
+-- jumps there after the quiet part, so each can be tested on its own.
+local function takeSkip(): string?
+	local skip = if RunService:IsStudio() then Workspace:GetAttribute("SkipTo") else nil
+	Workspace:SetAttribute("SkipTo", nil)
+	return skip :: string?
+end
+
+Robots.Caught:Connect(function(player: Player, position: Vector3)
+	Items.dropEverything(player, position)
+	-- EON gains ground: time comes off whatever clock is running.
+	if not outcome and (case or plant or finale or satellite or trap) then
+		endsAt -= Config.CaughtPenaltySeconds
+		share({ EndsAt = endsAt })
+	end
+end)
+
+-- Brings everyone back to the start, so nobody is shut in the server room.
+local function resetGame()
+	hideThings()
+	car:reset()
+	rocket:reset()
+	for _, player in Players:GetPlayers() do
+		task.spawn(function()
+			player:LoadCharacterAsync()
+		end)
+	end
+	moveDoor(false)
+end
+
+clearRound()
+share({ State = "Quiet", EonLine = "", Wins = 0, Losses = 0, LastGame = "", Broken = {} })
+round.Parent = ReplicatedStorage
+
+-- Goes through every kind of case once in a random order before any repeats.
+local upcoming: { string } = {}
+local attacksRun, wins, losses = 0, 0, 0
+local plantDone = false
+local lastWin = false
+while true do
+	clearRound()
+	share({ State = "Quiet" })
+	local spareLine = EON_LINES[random:NextInteger(1, #EON_LINES)]
+	if attacksRun == 0 then
+		share({ EonLine = spareLine, EonLive = false })
+	else
+		local facts = {
+			if lastWin then "They just stopped one of your attacks." else "They just lost something to you.",
+			if #brokenStations > 0 then "Part of their base is already dark." else "Their base is still whole.",
+		}
+		-- Shared once, when it is ready. Every new line costs a spoken one.
+		task.spawn(function()
+			local line, isLive = EonMind.line(random, facts, spareLine)
+			share({ EonLine = line, EonLive = isLive })
+		end)
+	end
+	while not isAnyoneReady() do
+		task.wait(0.5)
+	end
+	if attacksRun == 0 then
+		startGame()
+	end
+	task.wait(Config.QuietSeconds)
+
+	local skip = takeSkip()
+	local isPlantNext = skip == "Plant" or (not plantDone and wins == Config.PlantAfterWins and canRunPlant())
+
+	-- The first case comes alone, so new players learn one thing at a time.
+	local extraSeconds = 0
+	if attacksRun > 0 and not isPlantNext and not skip then
+		extraSeconds = runOrder()
+	end
+
+	local isWin
+	if skip == "Trap" or skip == "Finale" or skip == "Launch" then
+		wins = Config.WinsNeeded - 1
+		isWin = true
+	elseif isPlantNext then
+		plantDone = true
+		isWin = runPlant()
+	else
+		if #upcoming == 0 then
+			upcoming = table.clone(Case.Kinds)
+			random:Shuffle(upcoming)
+		end
+		local seconds = math.max(Config.ShortestAttackSeconds, Balance.seconds(Config.AttackSeconds, countReady()))
+		isWin = runAttack(table.remove(upcoming) :: string, seconds + extraSeconds)
+	end
+	tell(if isWin then "WonCase" else "LostCase")
+	if isWin then
+		wins += 1
+	else
+		losses += 1
+		-- The plant is no station, so losing it takes a random one down.
+		local hit = round:GetAttribute("Station") :: string
+		if not table.find(stationNames, hit) or table.find(brokenStations, hit) then
+			hit = workingStation()
+		end
+		table.insert(brokenStations, hit)
+	end
+	jammed = nil
+	shareBroken()
+	attacksRun += 1
+	lastWin = isWin
+	share({ Wins = wins, Losses = losses })
+
+	local lastGame = nil
+	local clock = takeover :: Takeover.Takeover
+	if losses >= Config.LossesAllowed then
+		clock:stop()
+		clearRound()
+		lastGame = if showEnding(false, false) then "Won" else "Lost"
+	elseif wins >= Config.WinsNeeded or clock:getStage() >= 6 then
+		-- Won enough, or EON has everything and this is the last chance.
+		local isLastChance = clock:getStage() >= 6
+		clock:stop()
+		if skip == "Trap" or (not skip and hasDrive()) then
+			clearRound()
+			runTrap(skip == "Trap")
+		end
+		local coreCut = driveUse == "Trapped"
+		local copyDestroyed = coreCut
+		if not coreCut then
+			clearRound()
+			coreCut = skip == "Launch" or runFinale()
+			-- With everything in EON's hands, the rocket stays where it is.
+			if coreCut and not isLastChance then
+				clearRound()
+				copyDestroyed = runLaunch(skip == "Launch")
+			end
+		end
+		clearRound()
+		lastGame = if showEnding(coreCut, copyDestroyed) then "Won" else "Lost"
+	end
+	if lastGame then
+		attacksRun, wins, losses = 0, 0, 0
+		plantDone = false
+		Balance.reset()
+		brokenStations = {}
+		shareBroken()
+		share({ Wins = 0, Losses = 0, LastGame = lastGame })
+		resetGame()
+	end
+end

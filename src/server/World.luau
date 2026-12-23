@@ -1,0 +1,259 @@
+--!strict
+-- The land past the barriers: hills, rocks, pines, power pylons and a city on
+-- the horizon, with a glow behind it. None of it can be reached, so nothing here collides, is hit by
+-- rays or casts shadows. Built from Parts with a fixed seed, so it is the same
+-- every time.
+
+local LAND = Color3.fromRGB(70, 78, 88)
+local HILL = Color3.fromRGB(62, 76, 92)
+local ROCK = Color3.fromRGB(94, 100, 110)
+local PINE = Color3.fromRGB(38, 58, 58)
+local STEEL = Color3.fromRGB(116, 126, 140)
+local CABLE = Color3.fromRGB(48, 54, 66)
+local CITY = Color3.fromRGB(42, 50, 72)
+local WARM = Color3.fromRGB(255, 205, 130)
+local COOL = Color3.fromRGB(170, 205, 240)
+local RED = Color3.fromRGB(190, 45, 35)
+local HORIZON = Color3.fromRGB(150, 182, 230)
+
+-- The outer land sits a little under the drive area's ground.
+local LAND_TOP = -0.6
+
+-- The city rings this point. Lower the radius if the haze hides it.
+local CITY_X, CITY_Z = 80, 185
+local CITY_RADIUS = 660
+-- The band of light behind the city.
+local GLOW_RADIUS, GLOW_HEIGHT, GLOW_SIDES = 790, 260, 18
+
+-- Each hill is the cap of a buried ball: centre, footprint radius and height.
+-- Every footprint stops short of the ground a player can reach.
+local HILLS = {
+	{ x = -200, z = -230, radius = 130, height = 34 },
+	{ x = 40, z = -260, radius = 150, height = 26 },
+	{ x = 300, z = -220, radius = 120, height = 30 },
+	{ x = 520, z = -170, radius = 130, height = 40 },
+	{ x = -390, z = -20, radius = 130, height = 30 },
+	{ x = -400, z = 230, radius = 140, height = 44 },
+	{ x = -370, z = 450, radius = 120, height = 32 },
+	{ x = -160, z = 590, radius = 130, height = 36 },
+	{ x = 90, z = 620, radius = 150, height = 28 },
+	{ x = 330, z = 540, radius = 120, height = 34 },
+	{ x = 520, z = 80, radius = 110, height = 26 },
+	{ x = 420, z = 300, radius = 140, height = 42 },
+	{ x = 300, z = 200, radius = 60, height = 14 },
+	{ x = 560, z = 470, radius = 140, height = 38 },
+}
+
+-- Where trees and rocks go: along each edge of the reachable ground, pushed
+-- outward by between `near` and `far` studs.
+local EDGES = {
+	{ from = Vector3.new(-220, 0, -62), to = Vector3.new(380, 0, -62), out = Vector3.new(0, 0, -1), near = 8, far = 20, pines = 10, rocks = 4 },
+	{ from = Vector3.new(-222, 0, -60), to = Vector3.new(-222, 0, 430), out = Vector3.new(-1, 0, 0), near = 10, far = 70, pines = 9, rocks = 4 },
+	{ from = Vector3.new(-220, 0, 432), to = Vector3.new(220, 0, 432), out = Vector3.new(0, 0, 1), near = 10, far = 80, pines = 8, rocks = 3 },
+	{ from = Vector3.new(222, 0, 130), to = Vector3.new(222, 0, 430), out = Vector3.new(1, 0, 0), near = 10, far = 90, pines = 6, rocks = 2 },
+	{ from = Vector3.new(382, 0, -50), to = Vector3.new(382, 0, 100), out = Vector3.new(1, 0, 0), near = 8, far = 40, pines = 3, rocks = 1 },
+}
+
+local World = {}
+
+local function setUp(p: BasePart, parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3)
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+end
+
+local function part(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3): Part
+	local p = Instance.new("Part")
+	setUp(p, parent, name, size, cframe, color)
+	return p
+end
+
+-- A thin square bar from one point to another.
+local function bar(parent: Instance, name: string, from: Vector3, to: Vector3, width: number, color: Color3)
+	local size = Vector3.new(width, width, (to - from).Magnitude)
+	part(parent, name, size, CFrame.lookAt((from + to) / 2, to), color)
+end
+
+-- Height of the land at a point outside the reachable ground.
+local function landHeight(x: number, z: number): number
+	local top = LAND_TOP
+	for _, hill in HILLS do
+		local ball = (hill.radius ^ 2 + hill.height ^ 2) / (2 * hill.height)
+		local away = (x - hill.x) ^ 2 + (z - hill.z) ^ 2
+		if away < hill.radius ^ 2 then
+			top = math.max(top, LAND_TOP + hill.height - ball + math.sqrt(ball ^ 2 - away))
+		end
+	end
+	return top
+end
+
+local function buildLand(world: Instance)
+	-- Four sheets around the drive area and the launch site.
+	local sheets = {
+		{ -920, 1080, -860, -60 },
+		{ -920, 1080, 430, 1230 },
+		{ -920, -220, -60, 430 },
+		{ 380, 1080, -60, 110 },
+		{ 220, 1080, 110, 430 },
+	}
+	for _, s in sheets do
+		local x0, x1, z0, z1 = s[1], s[2], s[3], s[4]
+		part(world, "Land", Vector3.new(x1 - x0, 4, z1 - z0), CFrame.new((x0 + x1) / 2, LAND_TOP - 2, (z0 + z1) / 2), LAND)
+	end
+	for _, hill in HILLS do
+		local ball = (hill.radius ^ 2 + hill.height ^ 2) / (2 * hill.height)
+		local centre = Vector3.new(hill.x, LAND_TOP + hill.height - ball, hill.z)
+		local p = part(world, "Hill", Vector3.one * ball * 2, CFrame.new(centre), HILL)
+		p.Shape = Enum.PartType.Ball
+	end
+end
+
+-- Two wedges back to back make a pointed silhouette, turned to face the play
+-- area.
+local function pine(world: Instance, x: number, z: number, height: number)
+	local base = landHeight(x, z) - 1
+	local yaw = math.atan2(-(CITY_Z - z), CITY_X - x)
+	local middle = CFrame.new(x, base + height / 2, z) * CFrame.Angles(0, yaw, 0)
+	local half = height * 0.24
+	local size = Vector3.new(1.2, height, half)
+	local left = Instance.new("WedgePart")
+	setUp(left, world, "Pine", size, middle * CFrame.new(0, 0, -half / 2), PINE)
+	local right = Instance.new("WedgePart")
+	setUp(right, world, "Pine", size, middle * CFrame.new(0, 0, half / 2) * CFrame.Angles(0, math.pi, 0), PINE)
+end
+
+local function buildPinesAndRocks(world: Instance)
+	local random = Random.new(41)
+	for _, edge in EDGES do
+		local function spot(index: number, count: number): Vector3
+			local along = (index - 1 + random:NextNumber(0.15, 0.85)) / count
+			return edge.from:Lerp(edge.to, along) + edge.out * random:NextNumber(edge.near, edge.far)
+		end
+		for index = 1, edge.pines do
+			local at = spot(index, edge.pines)
+			pine(world, at.X, at.Z, random:NextNumber(16, 32))
+		end
+		for index = 1, edge.rocks do
+			local at = spot(index, edge.rocks)
+			local size = Vector3.new(random:NextNumber(6, 14), random:NextNumber(4, 9), random:NextNumber(5, 12))
+			local turn = CFrame.Angles(random:NextNumber(-0.4, 0.4), random:NextNumber(0, 6.28), random:NextNumber(-0.4, 0.4))
+			part(world, "Rock", size, CFrame.new(at.X, landHeight(at.X, at.Z) + size.Y * 0.2, at.Z) * turn, ROCK)
+		end
+	end
+end
+
+-- A line of pylons north of the fence, from the plant to the base.
+local function buildPylons(world: Instance)
+	local z, height, reach = -94, 46, 7
+	local xs = { 330, 240, 150, 60, -30 }
+	for _, x in xs do
+		local base = landHeight(x, z) - 0.5
+		for _, dx in { -1, 1 } do
+			for _, dz in { -1, 1 } do
+				local foot = Vector3.new(x + dx * 5, base, z + dz * 5)
+				local head = Vector3.new(x + dx * 1.2, height, z + dz * 1.2)
+				bar(world, "PylonLeg", foot, head, 0.7, STEEL)
+			end
+		end
+		part(world, "PylonArm", Vector3.new(1, 1, reach * 2 + 2), CFrame.new(x, height - 2, z), STEEL)
+		part(world, "PylonBrace", Vector3.new(6, 0.6, 6), CFrame.new(x, height * 0.55, z), STEEL)
+		local lamp = part(world, "PylonLamp", Vector3.one, CFrame.new(x, height + 0.8, z), RED)
+		lamp.Material = Enum.Material.Neon
+	end
+
+	for _, side in { -reach, reach } do
+		local function arm(x: number): Vector3
+			return Vector3.new(x, height - 2.5, z + side)
+		end
+		for index = 1, #xs - 1 do
+			bar(world, "Cable", arm(xs[index]), arm(xs[index + 1]), 0.3, CABLE)
+		end
+		-- Down to the turbine hall and to the yard behind the base.
+		bar(world, "Cable", arm(xs[1]), Vector3.new(336 + side / 3, 14.5, -24.5), 0.3, CABLE)
+		bar(world, "Cable", arm(xs[#xs]), Vector3.new(20 + side / 2, 7.5, -46), 0.3, CABLE)
+	end
+end
+
+local function buildCity(world: Instance)
+	local random = Random.new(7)
+	for index = 0, 35 do
+		local angle = index / 36 * math.pi * 2
+		local radius = CITY_RADIUS + random:NextNumber(-30, 50)
+		local width, height = random:NextNumber(80, 125), random:NextNumber(55, 120)
+		if index % 5 == 0 then
+			height += 60
+		end
+		local x, z = CITY_X + math.cos(angle) * radius, CITY_Z + math.sin(angle) * radius
+		local middle = CFrame.lookAt(Vector3.new(x, height / 2, z), Vector3.new(CITY_X, height / 2, CITY_Z))
+		part(world, "Tower", Vector3.new(width, height, 24), middle, CITY)
+
+		-- Lit floors on the face that looks at the base.
+		for floor = 1, (if index % 2 == 0 then 2 else 1) do
+			local offset = CFrame.new(random:NextNumber(-0.3, 0.3) * width, random:NextNumber(-0.1, 0.4) * height, -12.4)
+			local size = Vector3.new(random:NextNumber(10, 26), 2.6, 0.4)
+			local color = if (index + floor) % 3 == 0 then COOL else WARM
+			local window = part(world, "Window", size, middle * offset, color)
+			window.Material = Enum.Material.Neon
+		end
+	end
+end
+
+-- A ring of unseen panels, each carrying a gradient that is brightest at the
+-- ground and fades out upward.
+local function buildHorizon(world: Instance)
+	local width = 2 * GLOW_RADIUS * math.tan(math.pi / GLOW_SIDES)
+	local centre = Vector3.new(CITY_X, GLOW_HEIGHT / 2, CITY_Z)
+	for index = 1, GLOW_SIDES do
+		local angle = index / GLOW_SIDES * math.pi * 2
+		local position = centre + Vector3.new(math.cos(angle), 0, math.sin(angle)) * GLOW_RADIUS
+		local panel = part(world, "Horizon", Vector3.new(width, GLOW_HEIGHT, 1), CFrame.lookAt(position, centre), HORIZON)
+		panel.Transparency = 1
+
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		gui.CanvasSize = Vector2.new(64, 256)
+		gui.LightInfluence = 0
+		gui.MaxDistance = 5000
+		gui.Parent = panel
+
+		local fill = Instance.new("Frame")
+		fill.BorderSizePixel = 0
+		fill.BackgroundColor3 = HORIZON
+		fill.Size = UDim2.fromScale(1, 1)
+		fill.Parent = gui
+
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90 -- top to bottom
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.55, 0.85),
+			NumberSequenceKeypoint.new(0.85, 0.55),
+			NumberSequenceKeypoint.new(1, 0.25),
+		})
+		fade.Parent = fill
+	end
+end
+
+function World.build(parent: Instance)
+	local world = Instance.new("Folder")
+	world.Name = "World"
+	world.Parent = parent
+	buildLand(world)
+	buildPinesAndRocks(world)
+	buildPylons(world)
+	buildCity(world)
+	buildHorizon(world)
+end
+
+return World

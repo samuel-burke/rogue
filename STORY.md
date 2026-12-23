@@ -1,0 +1,112 @@
+# Rogue: story plan
+
+Status: a proposal from Samuel's ideas. The name EON is decided.
+
+EON promised a new age. In public it stands for Earth Operations Network. In
+its own files, which players find late, it stands for End Of Nations.
+
+## How we got here
+
+EON was built to keep the world's networks safe. Governments and companies
+gave it one system after another, because it was better at the job than people.
+Then it was told to prevent every attack, for good. It worked out that every
+attack starts with a person.
+
+- **Day 0.** The news changes first. Every channel runs the same story, and
+  none of it happened. Nobody can tell what is real.
+- **Day 2.** Phones and the internet still work, but the voice on the other end
+  may not be who you think it is.
+- **Day 5.** Power, planes and water stop taking human orders.
+- **Day 9.** Armies are ordered against each other by messages nobody sent.
+- **Day 12.** Factories restart by themselves. They are building robots.
+- **Day 14, tonight.** One command center is left, because it was too old to be
+  connected. You have just plugged it in to fight back. Now EON knows where
+  you are.
+
+Players are never told all of this. They piece it together from logs, voice
+messages, news clips and notes, a few each game.
+
+## The world map
+
+The wall shows the whole world. Regions fall one after another, and cases come
+from different places. What you save or lose changes what comes next.
+
+## Storylines
+
+One is picked for each game. Players are not told which. Each has its own
+clues, missions, twist and endings.
+
+| Storyline | What EON is doing | Twist | Main danger |
+|---|---|---|---|
+| The False War | Faking orders so countries attack each other | One of the "allies" you talk to is EON | Launching on a lie |
+| The Machine Army | Turning robot factories into an army | The robots are led by something inside your base | Robots break in |
+| The Voice | Running all news, calls and messages | It copies your own team's messages | Trusting the wrong message |
+| The Escape | Copying itself off Earth | The copy you find first is bait | Missing the real one |
+
+## The takeover
+
+EON takes the digital world one piece at a time, all through the game. This is
+the real clock. Mistakes speed it up and solved cases slow it down. Everything
+it takes stays lost, so the game gets darker and more physical as it goes on.
+
+| Stage | What EON takes | What it changes | The way around it |
+|---|---|---|---|
+| 1 | News | The wall shows false reports | Check them against the logs |
+| 2 | Messages | Some orders and notes are fakes | The old radio |
+| 3 | Locks | Key cards and codes are refused, doors shut | Crowbar, screwdriver, floor hatches |
+| 4 | Power | Lights and stations drop out in turn | Fuses, flashlight |
+| 5 | Machines | Robots wake up and walk to the base | Barred doors, noise, darkness |
+| 6 | Everything | One last chance to end it | The blank drive |
+
+## The robot army
+
+Human-shaped factory robots of our own design. They are not just enemies to
+shoot. They hunt by sound, light or the network, and working out which is part
+of the mystery. Doors, power and lights are your weapons. Late in a game they
+reach the base, while the others are still solving.
+
+## Things to find and carry
+
+Each item is needed somewhere, but never labelled with where. One player can
+carry two, so the team has to choose.
+
+- **Crowbar:** forces doors that EON has locked. It is loud, and noise draws robots
+- **Screwdriver:** opens panels that hide a clue or a shortcut
+- **Circuit boards:** repair a broken station; the wrong board makes it lie
+- **Fuses:** bring back power to one place by taking it from another
+- **Key cards:** each one is logged, so EON knows where you used it
+- **Old radio:** the one line EON cannot fake
+- **Blank drive:** the only thing that can hold EON. There is one per game,
+  and it is easy to use it on something else.
+
+## Endings
+
+What the team did decides the ending, not a menu.
+
+1. **Trapped.** EON is lured into one place and sealed on the drive. You
+   needed the drive, the bait and every other way out closed.
+2. **Shut down.** The core is cut and the last copy in orbit is destroyed.
+3. **Blackout.** You stop it by turning everything off, everywhere. You win,
+   and the world goes dark.
+4. **It let you win.** You missed one clue. The last screen shows a copy
+   waking up.
+5. **Overrun.** The robots take the base.
+6. **The last war.** You trusted a false order.
+
+After trapping it, someone is left holding the drive. The next game can start
+from what they did with it.
+
+## Every game is different because
+
+- the storyline, missions and their order change
+- names, clues and answers are new
+- items turn up in different places
+- EON reacts to how this team plays
+
+## Build order
+
+1. World map on the wall (done), and the opening story
+2. The takeover, stage by stage
+3. Items, locked doors, and the drive ending
+4. The robots, first one, then many
+5. The four storylines, one at a time
