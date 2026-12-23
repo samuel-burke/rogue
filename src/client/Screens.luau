@@ -22,6 +22,17 @@ local screen, text, centered = Kit.screen, Kit.text, Kit.centered
 local TICK = 0.1
 local WAVE_TICK = 1 / 12
 
+-- What draw() reads. The rest changes many times a second in an attack, and
+-- refresh() looks at it on every tick anyway.
+local DRAWN: { [string]: boolean } = {}
+for _, name in {
+	"State", "Station", "Brief", "Screens", "Answer", "Broken", "WrongBlocks", "Choices", "Blocked",
+	"Directory", "OrderResult", "OrderTarget", "OrderLine", "Cut", "Outcome", "Solution", "EonLine",
+	"EonLive", "LastGame", "Wins", "Losses", "LastWave", "Phase", "Integrity",
+} do
+	DRAWN[name] = true
+end
+
 local LOG_ROWS = 7
 local CHOICES = 6
 local DIRECTORY_ROWS = 4
@@ -827,8 +838,8 @@ function Screens.start(room: Instance, round: Instance)
 
 	-- A new round changes many values at once. Draw once for all of them.
 	local isWaiting = false
-	round.AttributeChanged:Connect(function()
-		if not isWaiting then
+	round.AttributeChanged:Connect(function(name: string)
+		if DRAWN[name] and not isWaiting then
 			isWaiting = true
 			task.defer(function()
 				isWaiting = false

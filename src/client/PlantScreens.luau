@@ -18,6 +18,8 @@ local ROW = Color3.fromRGB(28, 36, 46)
 -- Keep USE_DISTANCE no larger than PowerPlant.UseDistance.
 local READ_DISTANCE = 13
 local USE_DISTANCE = 8
+-- Seconds between checks of who is close enough.
+local TICK = 0.1
 local BOXES = { "A", "B", "C", "D" }
 
 type PlantData = {
@@ -205,7 +207,7 @@ function PlantScreens.start(round: Instance, plant: Instance)
 
 	-- A new round changes many values at once. Draw once for all of them.
 	local isWaiting = false
-	round.AttributeChanged:Connect(function()
+	local function drawSoon()
 		if not isWaiting then
 			isWaiting = true
 			task.defer(function()
@@ -213,11 +215,20 @@ function PlantScreens.start(round: Instance, plant: Instance)
 				draw()
 			end)
 		end
-	end)
+	end
+	for _, name in { "PlantData", "PlantPulled", "PlantUnplugged" } do
+		round:GetAttributeChangedSignal(name):Connect(drawSoon)
+	end
 	draw()
 
 	-- Step away from a sign and it goes dark, so the crew has to call it out.
-	RunService.Heartbeat:Connect(function()
+	local sinceTick = TICK
+	RunService.Heartbeat:Connect(function(delta)
+		sinceTick += delta
+		if sinceTick < TICK then
+			return
+		end
+		sinceTick = 0
 		for _, list in { breakers :: any, boxes :: any } do
 			for _, d in list :: { [any]: Device } do
 				d.gui.Enabled = isNear(d.screenPart.Position, READ_DISTANCE)
