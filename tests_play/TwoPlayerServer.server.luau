@@ -152,7 +152,10 @@ local function run()
 		crisis(one, "Open", item.id)
 		task.wait(0.4)
 		crisis(one, "Dump", item.id)
-		task.wait(0.4)
+		local giveUpBy = os.clock() + 3
+		while os.clock() < giveUpBy and not (#strikes() == 0 and isUntil(price)) do
+			task.wait(0.1)
+		end
 		check(`{kind} given up`, #strikes() == 0 and isUntil(price))
 	end
 	-- Losing one hands it over, and it can be taken back.
@@ -353,7 +356,10 @@ local function run()
 		say(`client {index} errors: {HttpService:JSONEncode(problems)}`)
 	end
 	ask:InvokeClient(two, "Leave")
-	task.wait(4)
+	local leaveBy = os.clock() + 20
+	while os.clock() < leaveBy and #Players:GetPlayers() > 1 do
+		task.wait(0.5)
+	end
 	check("one left", #Players:GetPlayers() == 1)
 	Workspace:SetAttribute("SkipCase", "Win")
 	waitFor({ "Result" }, 10)

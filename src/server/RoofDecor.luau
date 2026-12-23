@@ -5,10 +5,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.DecorKit)
+local Props = require(script.Parent.Props)
 
-local TRIM, DARK, BLACK, METAL, PALE = Kit.TRIM, Kit.DARK, Kit.BLACK, Kit.METAL, Kit.PALE
+local TRIM, DARK, BLACK = Kit.TRIM, Kit.DARK, Kit.BLACK
 local RED_GLOW, CABLE = Kit.RED_GLOW, Kit.CABLE
-local box, rod, disc, solid, neon, metal = Kit.box, Kit.rod, Kit.disc, Kit.solid, Kit.neon, Kit.metal
+local box, rod, disc, solid, neon = Kit.box, Kit.rod, Kit.disc, Kit.solid, Kit.neon
 
 local BEACON = Color3.fromRGB(255, 70, 55)
 local DECK = Color3.fromRGB(128, 138, 154)
@@ -18,65 +19,40 @@ local CITY = Color3.fromRGB(46, 56, 78)
 
 local RoofDecor = {}
 
--- The shell, struts and feed go wherever the dish goes, so they stay on it
--- when the server turns it.
+-- The server turns the Dish part, which nobody sees, and the model goes with it.
 local function dressDish(parent: Instance, room: Model, top: number)
 	local panel = Config.RoofPanelPosition
 	local mast = Vector3.new(panel.X - 14, top, panel.Z - 8)
-	solid(disc(parent, "DishBase", 8.4, 1.2, mast, TRIM))
-	metal(solid(disc(parent, "DishColumn", 3, 8.8, mast + Vector3.new(0, 1.2, 0), METAL)))
-	box(parent, "DishYoke", mast.X, top + 10.8, mast.Z, 2.4, 2.2, 2.4, DARK)
+	local quarter = CFrame.Angles(0, -math.pi / 2, 0)
+	Props.place("DishMount", parent, CFrame.new(mast) * quarter)
+	local base = solid(disc(parent, "DishBase", 7.6, 3, mast, TRIM))
+	base.Transparency = 1
+	base.CastShadow = false
 
 	local roof = room:FindFirstChild("Roof")
-	local dish = roof and roof:FindFirstChild("Dish") :: BasePart?
-	if not dish then
-		return
-	end
-
-	-- The dish is a cylinder, so its own X axis points out of its face.
-	local shell = Kit.part(parent, "DishShell", Vector3.new(0.5, 16, 16), dish.CFrame * CFrame.new(-0.45, 0, 0), PALE)
-	shell.Shape = Enum.PartType.Cylinder
-
-	local tip = dish.CFrame:PointToWorldSpace(Vector3.new(6.5, 0, 0))
-	local followers: { BasePart } = { shell }
-	for index = 0, 2 do
-		local angle = index / 3 * math.pi * 2 + 0.5
-		local rim = dish.CFrame:PointToWorldSpace(Vector3.new(-0.2, math.cos(angle) * 6.8, math.sin(angle) * 6.8))
-		table.insert(followers, metal(rod(parent, "DishStrut", rim, tip, 0.25, METAL)))
-	end
-	local feed = neon(box(parent, "DishFeed", tip.X, tip.Y, tip.Z, 0.9, 0.9, 0.9, BEACON))
-	Kit.light(feed, 16, 1.4, BEACON)
-	table.insert(followers, feed)
-
-	local offsets = {}
-	for index, follower in followers do
-		offsets[index] = dish.CFrame:ToObjectSpace(follower.CFrame)
-	end
-	dish:GetPropertyChangedSignal("CFrame"):Connect(function()
-		for index, follower in followers do
-			follower.CFrame = dish.CFrame * offsets[index]
+	for _, name in { "Mast", "Dish" } do
+		local old = roof and roof:FindFirstChild(name)
+		if old and old:IsA("BasePart") then
+			old.Transparency = 1
+			old.CastShadow = false
+			if name == "Dish" then
+				local head = Props.fit("DishHead", old, quarter, BEACON)
+				local feed = head and head:FindFirstChild("Glow")
+				if feed then
+					Kit.light(feed :: BasePart, 16, 1.4, BEACON)
+				end
+			end
 		end
-	end)
+	end
 end
 
 local function dressTowers(parent: Instance, top: number)
 	for _, spot in { Vector2.new(-38.5, -30), Vector2.new(24, -30) } do
-		local x, z = spot.X, spot.Y
-		for dx = -1, 1, 2 do
-			for dz = -1, 1, 2 do
-				metal(box(parent, "MastLeg", x + dx, top + 10, z + dz, 0.22, 20, 0.22, METAL))
-			end
+		local mast = Props.place("AntennaMast", parent, CFrame.new(spot.X, top, spot.Y) * CFrame.Angles(0, math.pi, 0), BEACON)
+		local beacon = mast and mast:FindFirstChild("Glow")
+		if beacon then
+			Kit.light(beacon :: BasePart, 14, 1.5, BEACON)
 		end
-		for level = 1, 4 do
-			box(parent, "MastBrace", x, top + level * 4.5, z, 2.2, 0.18, 2.2, DARK)
-			-- Zigzag braces on the face towards the roof.
-			local side = if level % 2 == 0 then 1 else -1
-			local low = Vector3.new(x - side, top + (level - 1) * 4.5, z + 1)
-			local high = Vector3.new(x + side, top + level * 4.5, z + 1)
-			metal(rod(parent, "MastDiagonal", low, high, 0.14, METAL))
-		end
-		local beacon = neon(box(parent, "Beacon", x, top + 20.4, z, 0.9, 0.9, 0.9, BEACON))
-		Kit.light(beacon, 14, 1.5, BEACON)
 	end
 end
 

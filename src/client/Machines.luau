@@ -489,6 +489,27 @@ local function silos(model: Instance): Update
 	end
 end
 
+-- Meshes that turn about their middle: the pump's shaft and the core's ring.
+local function spinner(prop: Instance, names: { string }, axis: Vector3): (turn: number) -> ()
+	local parts: { BasePart }, rests: { CFrame } = {}, {}
+	for _, name in names do
+		local mesh = prop:WaitForChild(name, 10)
+		if mesh and mesh:IsA("BasePart") then
+			table.insert(parts, mesh)
+			table.insert(rests, mesh.CFrame)
+		end
+	end
+	local middle = if rests[1] then rests[1].Position else Vector3.zero
+	local places: { CFrame } = table.create(#parts)
+	return function(turn: number)
+		local about = CFrame.new(middle) * CFrame.fromAxisAngle(axis, turn) * CFrame.new(-middle)
+		for index, rest in rests do
+			places[index] = about * rest
+		end
+		Workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
 local BUILDERS: { { name: string, price: string, build: (Instance) -> Update } } = {
 	{ name = "POWER", price = "Blackout", build = power },
 	{ name = "WATER", price = "Heat", build = water },
@@ -550,6 +571,18 @@ function Machines.start(room: Instance, round: Instance)
 			table.insert(machines, { name = info.name, price = info.price, update = info.build(folder:WaitForChild(info.name)) })
 		end
 
+		local pumpProp = folder:WaitForChild("WATER"):WaitForChild("PumpUnitProp", 10)
+		local coreProp = room:WaitForChild("ServerRoom"):WaitForChild("ServerCoreProp", 10)
+		local spinShaft, spinRing
+		if pumpProp then
+			local shaft = pumpProp:WaitForChild("ShaftMetal", 10) :: BasePart?
+			spinShaft = spinner(pumpProp, { "ShaftMetal", "ShaftAccent" }, if shaft then shaft.CFrame.RightVector else Vector3.xAxis)
+		end
+		if coreProp then
+			spinRing = spinner(coreProp, { "Ring", "RingDark" }, Vector3.yAxis)
+		end
+		local shaftSpeed, shaftTurn, ringTurn = 0, 0, 0
+
 		round:GetAttributeChangedSignal("Owned"):Connect(readOwned)
 		round:GetAttributeChangedSignal("Crises"):Connect(readStrikes)
 		readOwned()
@@ -570,7 +603,21 @@ function Machines.start(room: Instance, round: Instance)
 			local now, clock = Workspace:GetServerTimeNow(), os.clock()
 			local isReduced = GuiService.ReducedMotionEnabled
 			for _, machine in machines do
-				machine.update(modeOf(machine, now), clock, step, isReduced)
+				local mode = modeOf(machine, now)
+				machine.update(mode, clock, step, isReduced)
+				if machine.name == "WATER" and spinShaft then
+					-- It runs down when the water is cut, and races under attack.
+					local goal = if mode == "Cut" then 0 elseif mode == "Calm" then 5 else 9
+					shaftSpeed = ease(shaftSpeed, goal, 1.2, step)
+					if shaftSpeed > 0.05 then
+						shaftTurn = (shaftTurn + shaftSpeed * step) % (math.pi * 2)
+						spinShaft(shaftTurn)
+					end
+				end
+			end
+			if spinRing then
+				ringTurn = (ringTurn + (if next(owned) then 2.4 else 0.7) * step) % (math.pi * 2)
+				spinRing(ringTurn)
 			end
 		end)
 	end)

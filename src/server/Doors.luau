@@ -424,8 +424,15 @@ local function darkenMast(x: number, z: number): () -> Undo?
 				local lens = item:FindFirstChildOfClass("SpotLight")
 				if lens then
 					lens.Enabled = false
+					local lamps = item:FindFirstChild("Glow", true) :: BasePart?
+					if lamps then
+						lamps.Material = Enum.Material.SmoothPlastic
+					end
 					return function()
 						lens.Enabled = true
+						if lamps then
+							lamps.Material = Enum.Material.Neon
+						end
 					end
 				end
 			end
@@ -586,26 +593,21 @@ local function buildLocker(model: Instance, room: Model)
 	})
 end
 
--- The yard's guard hut is a solid block. It is swapped for four walls.
+-- The guard booth is a model with nothing to bump into, so its walls are here,
+-- unseen.
 local function buildGuardHut(model: Instance)
-	local outside = Workspace:FindFirstChild("Outside")
-	local yard = outside and outside:FindFirstChild("Yard")
-	if yard then
-		for _, name in { "GuardHut", "HutDoor" } do
-			local old = yard:FindFirstChild(name)
-			if old then
-				old:Destroy()
-			end
-		end
+	local function wall(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number)
+		local p = solid(model, "HutWall", x0, x1, y0, y1, z0, z1, ROOFING)
+		p.Transparency = 1
+		p.CastShadow = false
 	end
-	local concrete = Color3.fromRGB(102, 108, 114)
-	solid(model, "HutWall", 91.5, 100.5, -0.1, 9, 26, 26.5, concrete)
-	solid(model, "HutWall", 91.5, 100.5, -0.1, 9, 35.5, 36, concrete)
-	solid(model, "HutWall", 100, 100.5, -0.1, 9, 26.5, 35.5, concrete)
-	solid(model, "HutWall", 91.5, 92, -0.1, 9, 26.5, 29, concrete)
-	solid(model, "HutWall", 91.5, 92, -0.1, 9, 33, 35.5, concrete)
-	solid(model, "HutWall", 91.5, 92, 6.9, 9, 29, 33, concrete)
-	solid(model, "HutDesk", 98, 100, 2.8, 3, 26.5, 31.5, ROOFING)
+	wall(91.5, 100.5, -0.1, 9, 26, 26.5)
+	wall(91.5, 100.5, -0.1, 9, 35.5, 36)
+	wall(100, 100.5, -0.1, 9, 26.5, 35.5)
+	wall(91.5, 92, -0.1, 9, 26.5, 29)
+	wall(91.5, 92, -0.1, 9, 33, 35.5)
+	wall(91.5, 92, 6.9, 9, 29, 33)
+	wall(98, 100, 2.8, 3, 26.5, 31.5)
 	install(model, {
 		name = "GuardHut",
 		what = "Door",

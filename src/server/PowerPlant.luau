@@ -4,12 +4,13 @@
 -- is at y = 0.
 
 local Workspace = game:GetService("Workspace")
+local Props = require(script.Parent.Props)
 
-local WALL = Color3.fromRGB(48, 52, 58)
-local FLOOR = Color3.fromRGB(30, 32, 36)
-local METAL = Color3.fromRGB(74, 80, 86)
+local WALL = Color3.fromRGB(92, 96, 98)
+local FLOOR = Color3.fromRGB(92, 95, 98)
+local METAL = Color3.fromRGB(104, 110, 116)
 local BLACK = Color3.fromRGB(12, 14, 18)
-local RUST = Color3.fromRGB(96, 58, 40)
+local RUST = Color3.fromRGB(104, 74, 58)
 local AMBER = Color3.fromRGB(255, 150, 50)
 local RED = Color3.fromRGB(255, 45, 30)
 local COLD = Color3.fromRGB(120, 165, 210)
@@ -53,7 +54,8 @@ local function part(parent: Instance, name: string, size: Vector3, cframe: CFram
 	p.Size = size
 	p.CFrame = cframe
 	p.Color = color
-	p.Material = Enum.Material.Metal
+	-- Bare metal goes black under so few lamps.
+	p.Material = if color == WALL or color == FLOOR then Enum.Material.Concrete else Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
@@ -156,14 +158,25 @@ local function buildHall(plant: Model)
 	-- Red lamps high on the walls, and a little cold light from above.
 	for _, x in { 298, 316, 334 } do
 		for side = -1, 1, 2 do
-			local lamp = glow(part(plant, "WallLamp", Vector3.new(2, 0.6, 0.4), CFrame.new(x, 11.5, side * (HALL_Z - 0.2)), RED))
-			pointLight(lamp, 22, 0.8, RED)
+			local at = CFrame.new(x, 8.6, side * HALL_Z) * CFrame.Angles(0, if side < 0 then math.pi else 0, 0)
+			local lamp = Props.place("WallLight", plant, at, RED)
+			local lens = lamp and lamp:FindFirstChild("Glow")
+			if lens then
+				pointLight(lens, 20, 0.7, RED)
+			end
 		end
 	end
 	local high = part(plant, "SkyLamp", Vector3.new(1, 1, 1), CFrame.new(316, 20, 0), COLD)
 	high.Transparency = 1
 	high.CanCollide = false
-	pointLight(high, 48, 0.6, COLD)
+	pointLight(high, 60, 1.1, COLD)
+	-- White work lamps over the breakers, so the handles can be seen.
+	for _, z in { -10, 10 } do
+		local work = part(plant, "WorkLamp", Vector3.new(0.6, 0.3, 8), CFrame.new(HALL_X1 - 5, 13, z), Color3.fromRGB(230, 238, 245))
+		work.CanCollide = false
+		glow(work)
+		pointLight(work, 24, 1, Color3.fromRGB(230, 238, 245))
+	end
 
 	-- Cooling stacks behind the hall.
 	for _, z in { -16, 16 } do
@@ -174,15 +187,46 @@ local function buildHall(plant: Model)
 	end
 end
 
+-- What a player bumps into. The model stands in the same place.
+local function unseen(p: Part): Part
+	p.Transparency = 1
+	p.CastShadow = false
+	return p
+end
+
+-- Hands some of a prop's meshes to one unseen part, which the client moves.
+local function mover(parent: Instance, name: string, at: CFrame, prop: Model?, layers: { string })
+	local holder = unseen(part(parent, name, Vector3.one * 0.4, at, BLACK))
+	holder.CanCollide = false
+	for _, layer in layers do
+		local mesh = prop and prop:FindFirstChild(layer)
+		if mesh and mesh:IsA("BasePart") then
+			Props.tie(mesh, holder)
+		end
+	end
+end
+
+-- The prop's lamp, for the client to colour.
+local function lampOf(parent: Instance, prop: Model?, color: Color3, brightness: number)
+	local lamp = prop and prop:FindFirstChild("Glow")
+	if lamp and lamp:IsA("BasePart") then
+		lamp.Name = "Lamp"
+		lamp.Color = color
+		lamp.Parent = parent
+		pointLight(lamp, 12, brightness, color)
+	end
+end
+
+local ROUND = CFrame.new(0, 0, -1) * CFrame.Angles(0, math.pi, 0)
+
 local function buildBreaker(parent: Instance, index: number, z: number)
 	local breaker = model(parent, "Breaker" .. index)
 	local base = CFrame.new(HALL_X1 - 1, 0, z) * CFrame.Angles(0, math.rad(-90), 0)
-	part(breaker, "Cabinet", Vector3.new(6.4, 9, 2), base * CFrame.new(0, 4.5, 0), METAL)
+	unseen(part(breaker, "Cabinet", Vector3.new(6.4, 9, 2), base * CFrame.new(0, 4.5, 0), METAL))
 	part(breaker, "Screen", Vector3.new(5, 4.2, 0.3), base * CFrame.new(0, 6.5, 1.15), BLACK)
-	part(breaker, "Slot", Vector3.new(1.4, 2.8, 0.2), base * CFrame.new(0, 2.6, 1.1), BLACK)
-	part(breaker, "Lever", Vector3.new(0.6, 2.2, 0.6), base * CFrame.new(0, 3, 1.5) * CFrame.Angles(math.rad(35), 0, 0), RED)
-	local lamp = glow(part(breaker, "Lamp", Vector3.new(1.2, 0.6, 0.6), base * CFrame.new(0, 9.3, 0.6), AMBER))
-	pointLight(lamp, 12, 1.2, AMBER)
+	local prop = Props.place("BreakerUnit", breaker, base * ROUND)
+	mover(breaker, "Lever", base * CFrame.new(0, 2.6, 1.05), prop, { "Handle", "HandleMetal" })
+	lampOf(breaker, prop, AMBER, 1.2)
 end
 
 local function buildBox(parent: Instance, name: string, x: number, side: number)
@@ -190,13 +234,11 @@ local function buildBox(parent: Instance, name: string, x: number, side: number)
 	-- Faces in from its side wall.
 	local turn = if side < 0 then 0 else math.pi
 	local base = CFrame.new(x, 0, side * (HALL_Z - 1)) * CFrame.Angles(0, turn, 0)
-	part(box, "Case", Vector3.new(5.6, 4.6, 2), base * CFrame.new(0, 5.6, 0), METAL)
+	unseen(part(box, "Case", Vector3.new(5.6, 4.6, 2), base * CFrame.new(0, 5.6, 0), METAL))
 	part(box, "Screen", Vector3.new(4.6, 3.6, 0.3), base * CFrame.new(0, 5.6, 1.15), BLACK)
-	part(box, "Socket", Vector3.new(1.6, 1.2, 1), base * CFrame.new(0, 0.6, -0.2), BLACK)
-	part(box, "Cable", Vector3.new(0.4, 2.2, 0.4), base * CFrame.new(0, 2.3, 0.2), BLACK)
-	part(box, "Plug", Vector3.new(1, 0.8, 0.8), base * CFrame.new(0, 1.4, 0.2), AMBER)
-	local lamp = glow(part(box, "Lamp", Vector3.new(1, 0.5, 0.5), base * CFrame.new(0, 8.2, 0.4), COLD))
-	pointLight(lamp, 12, 1, COLD)
+	local prop = Props.place("JunctionUnit", box, base * ROUND)
+	mover(box, "Plug", base * CFrame.new(0, 1.2, 0.2), prop, { "Plug", "PlugDark", "PlugMetal", "PlugRubber" })
+	lampOf(box, prop, COLD, 1)
 end
 
 -- A hand-read gauge on a post, facing whoever walks in.

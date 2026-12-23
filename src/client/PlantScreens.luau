@@ -181,7 +181,7 @@ function PlantScreens.start(round: Instance, plant: Instance)
 			d.lamp.Color = if place then GREEN elseif info then AMBER else DIM
 			local lever = levers[index]
 			lever.part.CFrame = if place
-				then lever.on * CFrame.Angles(math.rad(-70), 0, 0) + Vector3.new(0, -0.8, 0)
+				then lever.on * CFrame.Angles(math.rad(70), 0, 0)
 				else lever.on
 		end
 
@@ -199,7 +199,7 @@ function PlantScreens.start(round: Instance, plant: Instance)
 			d.button.Visible = data ~= nil and unplugged == ""
 			d.lamp.Color = if isOut then GREEN else DIM
 			local plug = plugs[name]
-			plug.part.CFrame = if isOut then plug.inside * CFrame.new(0, -0.6, 1.6) else plug.inside
+			plug.part.CFrame = if isOut then plug.inside * CFrame.new(0, 0.7, 0.8) else plug.inside
 		end
 	end
 

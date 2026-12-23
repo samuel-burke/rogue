@@ -251,27 +251,6 @@ local function dressServerRoom(parent: Instance)
 	end
 	for side = -1, 1, 2 do
 		metal(rod(parent, "ServerPipe", Vector3.new(x0 + 1, 12.7, z + side * 5.5), Vector3.new(83, 12.7, z + side * 5.5), 0.7, TRIM))
-		-- More blinking-light rows on the six racks each side.
-		for index = 0, 5 do
-			local x = x0 + 5 + index * 4.4
-			local face = z + side * 6.45
-			neon(box(parent, "Led", x - 0.8, 3.05 + (index % 3) * 2.1, face, 0.9, 0.18, 0.1, RED_GLOW))
-			neon(box(parent, "Led", x + 0.7, 7.25 + (index % 2) * 2.1, face, 0.5, 0.18, 0.1, Color3.fromRGB(90, 160, 125)))
-		end
-	end
-
-	-- The housing around the core, all behind its screen.
-	local core = Vector3.new(77, 0, z)
-	for _, y in { 0.75, 3.2, 10.8 } do
-		local radius = if y < 1 then 4.4 else 3.5
-		local cframe = CFrame.new(core + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		local collar = part(parent, "CoreCollar", Vector3.new(0.5, radius * 2, radius * 2), cframe, DARK)
-		collar.Shape = Enum.PartType.Cylinder
-	end
-	for index = 1, 8 do
-		local angle = (index - 0.5) / 8 * math.pi * 2
-		local cframe = CFrame.new(core + Vector3.new(0, 7, 0)) * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, 3.15)
-		part(parent, "CorePillar", Vector3.new(0.6, 13, 0.6), cframe, BLACK)
 	end
 end
 

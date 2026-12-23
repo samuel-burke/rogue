@@ -5,6 +5,7 @@
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Props = require(script.Parent.Props)
 local WaterRoom = require(script.Parent.WaterRoom)
 
 local WALL = Color3.fromRGB(152, 150, 143)
@@ -120,6 +121,14 @@ local function buildShell(room: Model)
 			-- Shadows cost the most, so only the middle row casts them.
 			light.Shadows = x == 0
 			light.Parent = panel
+			-- The frame around it, kept out of the bank: Lights.luau takes everything
+			-- in there for a lamp. Its own lens would hide the panel, which changes
+			-- colour with the attack.
+			local frame = Props.place("CeilingLight", room, CFrame.new(x, height - 0.9, z))
+			local lens = frame and frame:FindFirstChild("Glow")
+			if lens then
+				lens:Destroy()
+			end
 		end
 	end
 
@@ -211,7 +220,8 @@ local function buildRoof(room: Model)
 	dish.Shape = Enum.PartType.Cylinder
 
 	for _, x in { -30, panel.X, 30 } do
-		local lamp = part(roof, "RoofLamp", Vector3.new(1, 1, 1), CFrame.new(x, top + 0.5, panel.Z + 12), AMBER)
+		part(roof, "RoofLampPost", Vector3.new(0.7, 2.6, 0.7), CFrame.new(x, top + 1.3, panel.Z + 12), DARK)
+		local lamp = part(roof, "RoofLamp", Vector3.new(0.8, 0.25, 0.8), CFrame.new(x, top + 2.2, panel.Z + 12), AMBER)
 		lamp.Material = Enum.Material.Neon
 		-- Shadows keep the roof light from shining through the ceiling.
 		pointLight(lamp, 36, 1.2, AMBER).Shadows = true
@@ -237,11 +247,10 @@ local function buildServerRoom(room: Model)
 		strip.Material = Enum.Material.Neon
 		for index = 0, 5 do
 			local x = x0 + 5 + index * 4.4
-			part(server, "Rack", Vector3.new(4, 12, 3), CFrame.new(x, 6, z + side * 8), BLACK)
-			for row = 0, 4 do
-				local light = part(server, "RackLight", Vector3.new(2.6, 0.15, 0.1), CFrame.new(x, 2 + row * 2.1, z + side * 6.45), RED)
-				light.Material = Enum.Material.Neon
-			end
+			local rack = part(server, "Rack", Vector3.new(4, 12, 3), CFrame.new(x, 6, z + side * 8), BLACK)
+			rack.Transparency = 1
+			rack.CastShadow = false
+			Props.place("ServerRack", server, CFrame.new(x, 0, z + side * 8) * CFrame.Angles(0, if side < 0 then math.pi else 0, 0), RED)
 		end
 	end
 	for _, x in { x0 + 10, x0 + 26 } do
@@ -249,13 +258,18 @@ local function buildServerRoom(room: Model)
 	end
 
 	local core = disc(server, "Core", 2.5, 12, Vector3.new(77, 0.5, z), Color3.fromRGB(255, 225, 215))
-	core.Material = Enum.Material.Neon
+	core.Transparency = 1
+	core.CastShadow = false
 	pointLight(core, 30, 2, RED)
+	Props.place("ServerCore", server, CFrame.new(77, 0, z) * CFrame.Angles(0, math.rad(90), 0), RED)
 	local facing = CFrame.Angles(0, math.rad(-90), 0)
 	part(server, "CoreScreen", Vector3.new(9, 6, 0.4), CFrame.new(Config.CorePanelPosition + Vector3.new(4, 5.6, 0)) * facing, BLACK)
 
 	local door = part(server, "Door", Vector3.new(1.4, DOOR_HEIGHT, DOOR_Z.Max - DOOR_Z.Min), CFrame.new(x0, DOOR_HEIGHT / 2, z), BLACK)
 	door:SetAttribute("Height", DOOR_HEIGHT)
+	door.Transparency = 1
+	door.CastShadow = false
+	Props.fit("ServerDoor", door, CFrame.new(0, -DOOR_HEIGHT / 2, 0) * CFrame.Angles(0, math.rad(90), 0), RED)
 	part(server, "DoorSign", Vector3.new(8, 1.4, 0.3), CFrame.new(x0 - 0.8, DOOR_HEIGHT + 1.2, z) * facing, BLACK)
 	server.Parent = room
 end

@@ -57,14 +57,19 @@ function Props.place(name: string, parent: Instance, at: CFrame, glow: Color3?):
 	end)
 end
 
+-- Ties one placed mesh to a part, so it goes wherever the part goes.
+function Props.tie(mesh: BasePart, target: BasePart)
+	mesh.Anchored = false
+	mesh.Massless = true
+	local joint = Instance.new("WeldConstraint")
+	joint.Part0 = target
+	joint.Part1 = mesh
+	joint.Parent = mesh
+end
+
 function Props.fit(name: string, target: BasePart, offset: CFrame, glow: Color3?): Model?
 	return copy(name, target, target.CFrame * offset, glow, function(mesh)
-		mesh.Anchored = false
-		mesh.Massless = true
-		local joint = Instance.new("WeldConstraint")
-		joint.Part0 = target
-		joint.Part1 = mesh
-		joint.Parent = mesh
+		Props.tie(mesh, target)
 	end)
 end
 

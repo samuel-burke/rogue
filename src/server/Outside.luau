@@ -4,6 +4,7 @@
 -- and open. The land and city past the barriers are in World.luau.
 
 local Workspace = game:GetService("Workspace")
+local Props = require(script.Parent.Props)
 local World = require(script.Parent.World)
 
 local GROUND = Color3.fromRGB(150, 160, 160)
@@ -237,49 +238,82 @@ local function buildApron(outside: Instance)
 	flat(outside, "Drain", -8, 8, 35, 36, 0.05, DARK)
 end
 
--- A see-through panel with a top rail, along x or along z.
-local function fence(yard: Instance, x0: number, x1: number, z0: number, z1: number)
-	local x, z = (x0 + x1) / 2, (z0 + z1) / 2
-	local sx, sz = math.max(x1 - x0, 0.3), math.max(z1 - z0, 0.3)
-	local panel = solid(box(yard, "Fence", x, 3.5, z, sx, 7, sz, STEEL))
-	panel.Material = Enum.Material.DiamondPlate
-	panel.Transparency = 0.65
-	box(yard, "FenceRail", x, 7.2, z, sx + 0.2, 0.3, sz + 0.2, STEEL)
+local function unseen(p: Part): Part
+	p.Transparency = 1
+	p.CastShadow = false
+	return p
+end
+
+-- Rods and razor wire along a line, facing out, with one unseen wall to bump
+-- into. `turn` is which way out is.
+local function fence(yard: Instance, from: Vector3, to: Vector3, turn: number)
+	local length = (to - from).Magnitude
+	local facing = CFrame.Angles(0, turn, 0)
+	local middle = (from + to) / 2
+	unseen(solid(part(yard, "Fence", Vector3.new(length, 9, 0.4), CFrame.new(middle + Vector3.new(0, 4.5, 0)) * facing, STEEL)))
+	local count = math.ceil(length / 8)
+	for index = 1, count do
+		local at = from:Lerp(to, (index - 0.5) / count)
+		local prop = Props.place("FenceSection", yard, CFrame.new(at) * facing)
+		for _, mesh in if prop then prop:GetChildren() else {} do
+			(mesh :: BasePart).CastShadow = false
+		end
+	end
+end
+
+local function roadBlock(yard: Instance, x: number, z: number, degrees: number)
+	local at = CFrame.new(x, TOP, z) * CFrame.Angles(0, math.rad(degrees), 0)
+	Props.place("Barrier", yard, at)
+	unseen(solid(part(yard, "RoadBlock", Vector3.new(7.9, 3.6, 2), at * CFrame.new(0, 1.8, 0), CONCRETE)))
 end
 
 local function buildFence(yard: Instance)
-	-- The south side is left open.
-	fence(yard, -72, 104, -54, -54)
-	fence(yard, -72, -72, -54, 38)
-	fence(yard, 104, 104, -54, 38)
-	for x = -72, 104, 22 do
-		box(yard, "FencePost", x, 4, -54, 0.7, 8, 0.7, DARK)
-	end
-	for _, x in { -72, 104 } do
-		for _, z in { -32, -10, 12, 38 } do
-			box(yard, "FencePost", x, 4, z, 0.7, 8, 0.7, DARK)
-		end
-	end
+	-- The south side is left open. Each length has its posts at one end, so the
+	-- open end of the west side needs one more.
+	fence(yard, Vector3.new(-72, 0, -54), Vector3.new(104, 0, -54), 0)
+	fence(yard, Vector3.new(-72, 0, -54), Vector3.new(-72, 0, 38), math.pi / 2)
+	fence(yard, Vector3.new(104, 0, -54), Vector3.new(104, 0, 38), -math.pi / 2)
+	Props.place("FencePost", yard, CFrame.new(-72, 0, 38) * CFrame.Angles(0, math.pi / 2, 0))
 
 	-- The gate over the road to the plant, set well back from both edges.
 	for _, z in { 38, 108 } do
-		solid(box(yard, "GatePost", 104, 9, z, 1.4, 18, 1.4, STEEL))
+		solid(box(yard, "GatePost", 104, 9, z, 1.4, 18, 1.4, STEEL)).Material = Enum.Material.Metal
 	end
 	box(yard, "GateBeam", 104, 18, 73.25, 1, 1.4, 71, DARK)
 	neon(box(yard, "GateStrip", 103.4, 17.6, 73.25, 0.2, 0.2, 18, AMBER))
-	-- The barrier arm, stuck upright.
-	part(yard, "GateArm", Vector3.new(0.4, 12, 0.6), CFrame.new(102.6, 8, 38) * CFrame.Angles(math.rad(6), 0, 0), PALE)
+	-- The barrier arm, stuck up.
+	local gateAt = CFrame.new(102.6, 0, 40) * CFrame.Angles(0, math.pi / 2, 0)
+	local gate = Props.place("GateArm", yard, gateAt, AMBER)
+	local hinge = gateAt * CFrame.new(0, 3.4, -0.75)
+	local raised = hinge * CFrame.Angles(0, 0, math.rad(-78)) * hinge:Inverse()
+	for _, name in { "Arm", "ArmDark", "ArmAccent", "ArmRubber" } do
+		local mesh = gate and gate:FindFirstChild(name)
+		if mesh and mesh:IsA("BasePart") then
+			mesh.CFrame = raised * mesh.CFrame
+		end
+	end
+	for _, z in { 47, 55.2, 91, 99.2 } do
+		roadBlock(yard, 101, z, 90)
+	end
+	roadBlock(yard, -21, 47, 24)
+	roadBlock(yard, 21, 47, -24)
 
-	solid(box(yard, "GuardHut", 96, 4.5, 31, 9, 9, 10, CONCRETE))
-	box(yard, "HutRoof", 96, 9.3, 31, 10.4, 0.6, 11.4, DARK)
-	local window = neon(box(yard, "HutWindow", 96, 5.6, 36.1, 6, 2.6, 0.2, Color3.fromRGB(150, 120, 70)))
-	pointLight(window, 16, 0.8, AMBER)
-	box(yard, "HutDoor", 91.4, 3.5, 31, 0.2, 7, 3.6, DARK)
+	-- Doors.luau puts in the walls, the desk and the door.
+	local booth = Props.place("GuardBooth", yard, CFrame.new(96, 0, 31) * CFrame.Angles(0, math.pi, 0), AMBER)
+	local window = booth and booth:FindFirstChild("Window")
+	if window and window:IsA("BasePart") then
+		window.Name = "HutWindow"
+		window.Color = Color3.fromRGB(150, 120, 70)
+		window.Parent = yard
+		pointLight(window, 16, 0.8, AMBER)
+	end
 end
 
-local function floodMast(yard: Instance, x: number, z: number)
-	solid(box(yard, "FloodMast", x, 13, z, 0.9, 26, 0.9, STEEL))
-	local head = box(yard, "FloodHead", x, 26.4, z, 4, 0.8, 2, DARK)
+local function floodMast(yard: Instance, x: number, z: number, turn: number)
+	unseen(solid(box(yard, "FloodMast", x, 13, z, 1.2, 26, 1.2, STEEL)))
+	-- Doors.luau puts the light in here out, and the lamps with it.
+	local head = unseen(box(yard, "FloodHead", x, 25.4, z, 4, 0.8, 2, DARK))
+	Props.place("FloodlightMast", head, CFrame.new(x, 0, z) * CFrame.Angles(0, turn, 0), LAMP)
 	local lens = Instance.new("SpotLight")
 	lens.Face = Enum.NormalId.Bottom
 	lens.Angle = 80
@@ -303,9 +337,9 @@ local function truck(yard: Instance, x: number, z: number, nose: number, color: 
 end
 
 local function buildYard(yard: Instance)
-	floodMast(yard, -68, -50)
-	floodMast(yard, 100, -50)
-	floodMast(yard, -68, 36)
+	floodMast(yard, -68, -50, math.pi)
+	floodMast(yard, 100, -50, math.pi)
+	floodMast(yard, -68, 36, 0)
 	truck(yard, -58, 25, 1, OLIVE)
 	truck(yard, 95, -28, -1, CONCRETE)
 
@@ -334,6 +368,37 @@ local function buildYard(yard: Instance)
 		solid(box(yard, "Transformer", x, 3, -46, 5, 6, 4, STEEL))
 	end
 	box(yard, "Insulators", 20, 6.6, -46, 12, 0.4, 0.4, PALE)
+end
+
+-- The outside of the base, either side of the garage: armour plates along the
+-- foot of the wall, and lamps that show the way in.
+local function dressBase(outside: Instance)
+	local face = 34.5
+	local out = CFrame.Angles(0, math.pi, 0)
+	for side = -1, 1, 2 do
+		for index = 0, 2 do
+			Props.place("WallPanel", outside, CFrame.new(side * (13 + index * 10), 0, face) * out)
+		end
+		local lamp = Props.place("WallLight", outside, CFrame.new(side * 7.2, 7.6, face) * out)
+		local lens = lamp and lamp:FindFirstChild("Glow")
+		if lens then
+			pointLight(lens, 24, 1.4, Color3.fromRGB(255, 214, 160))
+		end
+	end
+	-- Stores left by the west wall, clear of the car and the way in.
+	for _, info in {
+		{ "SupplyCrateLarge", -33, 0, 38.4, 4 },
+		{ "SupplyCrateLarge", -28.4, 0, 38.2, -7 },
+		{ "SupplyCrateSmall", -33.4, 2.12, 38.4, 12 },
+		{ "SupplyCrateLarge", 34, 0, 38.6, 9 },
+	} :: { { any } } do
+		local at = CFrame.new(info[2], TOP + info[3], info[4]) * out * CFrame.Angles(0, math.rad(info[5]), 0)
+		Props.place(info[1], outside, at)
+		if info[3] == 0 then
+			local size = Vector3.new(4.1, 2.1, 2.4)
+			unseen(solid(part(outside, "Crate", size, at * CFrame.new(0, size.Y / 2, 0), OLIVE)))
+		end
+	end
 end
 
 -- A checkpoint on the west road, shoved onto the shoulder and left there.
@@ -369,6 +434,7 @@ function Outside.build(): Model
 	yard.Parent = outside
 	buildFence(yard)
 	buildYard(yard)
+	dressBase(outside)
 	buildRoadblock(outside)
 
 	barrier(outside, WEST - 2, WEST, NORTH, SOUTH)

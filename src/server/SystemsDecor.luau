@@ -12,13 +12,12 @@ local Kit = require(script.Parent.DecorKit)
 local Props = require(script.Parent.Props)
 local WaterRoom = require(script.Parent.WaterRoom)
 
-local TRIM, DARK, BLACK, METAL = Kit.TRIM, Kit.DARK, Kit.BLACK, Kit.METAL
-local PALE, CABLE, HAZARD = Kit.PALE, Kit.CABLE, Kit.HAZARD
+local DARK, BLACK, METAL = Kit.DARK, Kit.BLACK, Kit.METAL
+local PALE, CABLE = Kit.PALE, Kit.CABLE
 local solid, neon, metal = Kit.solid, Kit.neon, Kit.metal
 
 local AMBER = Color3.fromRGB(255, 160, 50)
 local COPPER = Color3.fromRGB(196, 112, 56)
-local CERAMIC = Color3.fromRGB(132, 78, 50)
 local CASING = Color3.fromRGB(112, 104, 92)
 local TEAL = Color3.fromRGB(20, 165, 160)
 local WHEEL_RED = Color3.fromRGB(205, 40, 30)
@@ -68,53 +67,53 @@ local function systemLight(parent: Instance, range: number, brightness: number, 
 	light.Parent = parent
 end
 
+local function unseen(p: Part): Part
+	p.Transparency = 1
+	p.CastShadow = false
+	return p
+end
+
+-- One mesh of a placed prop, by its layer's name.
+local function layer(prop: Model?, name: string): BasePart?
+	return prop and prop:FindFirstChild(name) :: BasePart?
+end
+
+-- The models face -Z, the player is at +Z.
+local ROUND = CFrame.Angles(0, math.pi, 0)
+
 -- Insulator columns joined by copper bars, and a finned transformer.
 local function buildPower(model: Model, base: CFrame)
 	local kit = kitFor(model, base)
-	local columns = { -6.5, -2, 2.5 }
 	local back = -4.2
 
-	for index, x in columns do
-		metal(solid(kit.disc("ColumnFoot", 2.4, 1.2, Vector3.new(x, 0, back), DARK)))
-		local core = neon(solid(kit.disc("Core", 1.2, 11.2, Vector3.new(x, 1.2, back), AMBER)))
-		core.Name = "Core"
-		core.CastShadow = false
-		core:SetAttribute("Index", index)
-		if index == 2 then
-			systemLight(core, 26, 1.2, AMBER)
+	for index, x in { -6.5, -2, 2.5 } do
+		local column = Props.place("PowerColumn", model, base * CFrame.new(x, 0, back) * ROUND)
+		unseen(solid(kit.disc("ColumnBody", 2.2, 12.8, Vector3.new(x, 0, back), DARK)))
+		local core = layer(column, "Core")
+		if core then
+			core:SetAttribute("Index", index)
+			if index == 2 then
+				systemLight(core, 26, 1.2, AMBER)
+			end
 		end
-		for _, y in { 3.4, 5.8, 7.7, 9.6, 11.4 } do
-			kit.disc("Insulator", 2.4, 0.4, Vector3.new(x, y, back), CERAMIC)
-		end
-		metal(kit.disc("ColumnCap", 1.6, 0.8, Vector3.new(x, 12.4, back), COPPER))
 	end
 
-	-- Two bars along the tops, and one down to the transformer.
-	local function bus(from: Vector3, to: Vector3, diameter: number)
-		metal(kit.rod("Bus", from, to, diameter, COPPER)).Name = "Bus"
+	-- A pair of bars along the tops, and one down to the transformer.
+	local bars = layer(Props.place("PowerBus", model, base * CFrame.new(-2, 12.8, back)), "Copper")
+	if bars then
+		bars.Name = "Bus"
 	end
-	bus(Vector3.new(-7.5, 12.8, back - 0.5), Vector3.new(3.5, 12.8, back - 0.5), 0.5)
-	bus(Vector3.new(-7.5, 12.8, back + 0.5), Vector3.new(3.5, 12.8, back + 0.5), 0.5)
-	bus(Vector3.new(-6.5, 12.8, back), Vector3.new(-9.8, 9.2, -1.2), 0.5)
+	metal(kit.rod("Bus", Vector3.new(-6.5, 12.8, back), Vector3.new(-9.9, 8.8, -1.2), 0.4, COPPER)).Name = "Bus"
 
-	metal(solid(kit.piece("TransformerFoot", Vector3.new(5, 0.5, 4.2), CFrame.new(-10.9, 0.25, -1.2), BLACK)))
-	metal(solid(kit.piece("Transformer", Vector3.new(4.6, 6.2, 3.8), CFrame.new(-10.9, 3.6, -1.2), CASING)))
-	metal(kit.piece("TransformerLid", Vector3.new(5, 0.4, 4.2), CFrame.new(-10.9, 6.9, -1.2), COPPER))
-	for index = 0, 5 do
-		local x = -12.9 + index * 0.8
-		metal(kit.piece("Fin", Vector3.new(0.26, 5, 0.9), CFrame.new(x, 3.5, 1.1), CASING))
-	end
-	for _, x in { -12, -9.8 } do
-		kit.disc("Bushing", 0.9, 1.7, Vector3.new(x, 7.1, -1.2), CERAMIC)
-		metal(kit.disc("BushingCap", 0.6, 0.4, Vector3.new(x, 8.8, -1.2), COPPER))
-	end
+	Props.place("PowerTransformer", model, base * CFrame.new(-10.9, 0, -1.2) * ROUND, AMBER)
+	unseen(solid(kit.piece("TransformerBody", Vector3.new(5, 7, 4.4), CFrame.new(-10.9, 3.5, -1.2), CASING)))
 
 	-- Cables sag from the transformer to the end of the desk.
 	for index = 0, 2 do
 		local z = -1.6 + index * 0.75
 		local low = Vector3.new(-7.2, 0.9 + index * 0.25, z)
-		kit.rod("PowerCable", Vector3.new(-8.8, 2.8, z), low, 0.5, if index == 1 then CABLE else BLACK)
-		kit.rod("PowerCable", low, Vector3.new(-5.7, 2.3, z), 0.5, if index == 1 then CABLE else BLACK)
+		kit.rod("PowerCable", Vector3.new(-8.8, 2.8, z), low, 0.26, if index == 1 then CABLE else BLACK)
+		kit.rod("PowerCable", low, Vector3.new(-5.7, 2.3, z), 0.26, if index == 1 then CABLE else BLACK)
 	end
 end
 
@@ -123,15 +122,8 @@ end
 -- The client works "Water", "HandWheel", "Needle", "Flange" and the lid.
 local function buildWater(model: Model, base: CFrame)
 	local kit = kitFor(model, base)
-	-- The models face -Z, the player is at +Z.
-	local round = CFrame.Angles(0, math.pi, 0)
+	local round = ROUND
 	local tank, pump = Vector3.new(-7.1, 0, -2.4), Vector3.new(8.8, 0, -3.8)
-	local function unseen(p: Part): Part
-		p.Transparency = 1
-		p.CastShadow = false
-		return p
-	end
-
 	local tankProp = Props.place("WaterTank", model, base * CFrame.new(tank) * round, TEAL)
 	local old = tankProp and tankProp:FindFirstChild("Water")
 	if old then
@@ -182,83 +174,45 @@ local function buildWater(model: Model, base: CFrame)
 	wheel.Parent = model
 end
 
--- Yellow and black blocks painted on the face towards the player.
-local function hazard(target: BasePart)
-	local gui = Kit.face(target, Enum.NormalId.Back, 20, 1)
-	local width, height = target.Size.X * 20, target.Size.Y * 20
-	local isUpright = height > width
-	local length = if isUpright then height else width
-	for at = 0, length - 1, 28 do
-		local run = math.min(14, length - at)
-		if isUpright then
-			Kit.rect(gui, 0, at, width, run, BLACK)
-		else
-			Kit.rect(gui, at, 0, run, height, BLACK)
-		end
-	end
-end
-
 -- Half of a blast door. It is one model, so the client can slide it along its
 -- own X axis. The slab is the part it turns about.
-local function buildJaw(model: Model, base: CFrame, side: number)
+local function buildJaw(model: Model, base: CFrame, side: number): Model
 	local jaw = Instance.new("Model")
 	jaw.Name = "Jaw"
 	jaw:SetAttribute("Side", side)
 	-- The outer end comes forward, as the side monitors do.
 	local at = base * CFrame.new(side * 10.4, 2.8, -1.95) * CFrame.Angles(0, -side * 0.35, 0)
 
-	local function piece(name: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: Color3): Part
-		return Kit.part(jaw, name, Vector3.new(sx, sy, sz), at * CFrame.new(side * x, y, z), color)
+	-- Unseen: the thing to bump into, and what the jaw turns about.
+	local slab = unseen(solid(Kit.part(jaw, "Slab", Vector3.new(4.7, 5, 1.6), at, STEEL)))
+	local name = if side < 0 then "BlastJawLeft" else "BlastJawRight"
+	local prop = Props.place(name, jaw, at * CFrame.new(0, -2.8, 0) * ROUND)
+	for _, letter in { "A", "B", "C" } do
+		local lamp = layer(prop, "Warn" .. letter)
+		if lamp then
+			lamp.Name = "WarnLamp"
+			lamp.Color = LAMP_OFF
+		end
 	end
-
-	local slab = metal(solid(piece("Slab", 0, 0, 0, 4.7, 5, 1.6, STEEL)))
-	-- The top slopes down towards the desk.
-	local slope = Instance.new("WedgePart")
-	slope.Name = "DecorSlope"
-	slope.Anchored = true
-	slope.CanTouch = false
-	slope.Size = Vector3.new(1.6, 2.6, 4.7)
-	slope.CFrame = at * CFrame.new(0, 3.8, 0) * CFrame.Angles(0, side * math.pi / 2, 0)
-	slope.Color = STEEL
-	slope.Material = Enum.Material.Metal
-	slope.Parent = jaw
-
-	hazard(piece("JawStripe", 0, -1.8, 0.85, 4.7, 1, 0.12, HAZARD))
-	hazard(piece("JawStripe", -1.95, 0.6, 0.85, 0.8, 3.8, 0.12, HAZARD))
-	local edge = Kit.part(
-		jaw,
-		"JawStripe",
-		Vector3.new(5.3, 0.7, 0.12),
-		at * CFrame.new(0, 3.5, 0.89) * CFrame.Angles(0, 0, side * math.atan(2.6 / 4.7)),
-		HAZARD
-	)
-	hazard(edge)
-	-- Teeth on the inner edge. The two sides are set to mesh.
-	for index = 0, 1 do
-		local y = (if side < 0 then -1.7 else -0.4) + index * 2.6
-		metal(piece("Tooth", -2.6, y, 0, 0.7, 1.2, 1.3, TRIM))
-	end
-
-	for index = 0, 2 do
-		local lamp = piece("WarnLamp", -0.5 + index * 1.1, 0.6, 0.86, 0.7, 0.7, 0.25, LAMP_OFF)
-		lamp.Name = "WarnLamp"
-	end
-	metal(piece("BeaconFoot", 1.9, 5, 0, 1.1, 0.7, 1.1, BLACK))
-	local beacon = piece("Beacon", 1.9, 5.8, 0, 0.5, 0.9, 1, LAMP_OFF)
-	beacon.Name = "Beacon"
 
 	jaw.PrimaryPart = slab
 	jaw.Parent = model
+	return jaw
 end
 
 -- Two blast door jaws beside the desk, with missiles showing behind them.
 local function buildSilos(model: Model, base: CFrame)
 	local kit = kitFor(model, base)
 	for side = -1, 1, 2 do
-		buildJaw(model, base, side)
+		local jaw = buildJaw(model, base, side)
 		-- The ram that pushes the jaw. It slides into the slab.
-		metal(solid(kit.piece("RamPost", Vector3.new(1.2, 4, 1.6), CFrame.new(side * 15.7, 2, -0.03), DARK)))
-		metal(kit.rod("Ram", Vector3.new(side * 15.4, 2.8, -0.12), Vector3.new(side * 9.6, 2.8, -2.24), 0.6, PALE))
+		local towards = CFrame.Angles(0, math.atan2(2.12, -side * 5.8), 0)
+		local ram = Props.place("JawRam", model, base * CFrame.new(side * 15.7, 0, -0.03) * towards)
+		unseen(solid(kit.piece("RamPost", Vector3.new(1.6, 3.8, 1.8), CFrame.new(side * 15.7, 1.9, -0.03), DARK)))
+		local rod = layer(ram, "RodMetal")
+		if rod then
+			rod.Parent = jaw
+		end
 		-- Not solid: this is the way in to the floor behind the desk.
 		for _, x in { 7.2, 11 } do
 			local foot = Vector3.new(side * x, 0, -5)
