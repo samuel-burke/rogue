@@ -218,7 +218,12 @@ local function run()
 	end)
 	section("giving up", function()
 		-- Giving a system up is quick and costs something.
-		for kind, price in { Breakers = "Blackout", Valves = "Heat", Lockout = "Blind" } do
+		local prices: { [string]: string } = { Breakers = "Blackout", Valves = "Heat", Lockout = "Blind" }
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).FiveSystems then
+			prices.Manifest = "Ration"
+			prices.Radar = "Grounded"
+		end
+		for kind, price in prices do
 			local item = strike(kind)
 			if not item then
 				check(`{kind} given up`, false)
@@ -233,6 +238,9 @@ local function run()
 				task.wait(0.1)
 			end
 			check(`{kind} given up`, #strikes() == 0 and isUntil(price))
+			if kind == "Radar" then
+				check("grounded hides the next target", round:GetAttribute("NextTarget") == "")
+			end
 		end
 	end)
 	section("lost system", function()

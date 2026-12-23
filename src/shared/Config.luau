@@ -29,6 +29,14 @@ return table.freeze({
 	-- EON hits the whole base at once. After this long comes one last wave.
 	AssaultSeconds = wait(150, 90),
 	AssaultFirstSeconds = 5,
+	-- FOOD and AVIATION fight back like POWER, WATER and SILOS: a game of their
+	-- own, a quick way to give them up, and trouble while EON holds them
+	-- (server/Crisis.luau). Turn off to go back to three systems.
+	FiveSystems = true,
+	-- The assault is lost once EON holds this many systems, any of them. With
+	-- three systems that was all of them. With five it stays at three, so two
+	-- more systems mean more to defend, not a softer loss rule.
+	SystemsToLose = 3,
 	-- What a lost strike costs, out of 100.
 	StrikeDamage = 25,
 	ShockDamage = 34,

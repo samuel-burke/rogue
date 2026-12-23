@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Pack = require(script.Parent.Pack)
+local SoundSwap = require(script.Parent.SoundSwap)
 local Soundtrack = require(script.Parent.Soundtrack)
 
 local ASSETS = {
@@ -182,6 +183,12 @@ function Sounds.start(room: Instance, round: Instance)
 		-- Roblox refuses sounds that all load at once, so space them out.
 		loading += 1
 		task.delay(loading * 0.4, function()
+			-- A library sound in place of ours, the whole file (SoundSwap.luau).
+			local swap = SoundSwap.clip(name)
+			if swap and try(SoundSwap.asset(swap)) then
+				isOwn[name] = true
+				return
+			end
 			local own = OWN[name]
 			for _ = 1, 2 do
 				if not own then

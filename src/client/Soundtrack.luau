@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Defeat = require(script.Parent.Defeat)
 local Moments = require(script.Parent.Moments)
 local Pack = require(script.Parent.Pack)
+local SoundSwap = require(script.Parent.SoundSwap)
 
 type Track = { id: number, loud: number, from: number?, part: NumberRange? }
 
@@ -34,10 +35,13 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 9045232427, loud = 0.19 },
 		{ id = 1843943906, loud = 0.05 },
 	},
+	-- Its own tense tracks, not Think's, so the first phase is no longer calm.
+	-- The three new ones are unmeasured, tune: 0.09 was the list's median.
 	Rise1 = {
-		{ id = 1839847752, loud = 0.09 },
-		{ id = 1835899617, loud = 0.11 },
 		{ id = 1846265894, loud = 0.08 },
+		{ id = 1835346150, loud = 0.09 }, -- Cruel Foe Clock (Aardvark), 31 s
+		{ id = 1835348766, loud = 0.09 }, -- Black and Blue Alarm (Aardvark), 35 s
+		{ id = 1839998091, loud = 0.09 }, -- Kitchen Clock and Drone (Juice Music), 74 s
 	},
 	Rise2 = {
 		{ id = 107651138576223, loud = 0.095 },
@@ -48,6 +52,7 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 9046674561, loud = 0.13 },
 		{ id = 139561832987558, loud = 0.19 },
 		{ id = 1843034048, loud = 0.2 },
+		{ id = 9044846256, loud = 0.19 }, -- Escape Recursion (a edit 1) (KPM Trailers), 37 s: unmeasured, tune
 	},
 	Rise4 = {
 		{ id = 1839260841, loud = 0.24 },
@@ -71,7 +76,9 @@ local FOR_STATE: { [string]: string } = {
 	Launch = "Climax",
 	Satellite = "Climax",
 }
-local LEVEL: { [string]: number } = { Calm = 0.055, Think = 0.075, Rise1 = 0.085, Rise2 = 0.1, Rise3 = 0.115, Rise4 = 0.13, Climax = 0.13 }
+-- About 1.6 times what it was (Calm 0.055 up to Climax 0.13): the music was
+-- buried 10 to 17 dB under the effects.
+local LEVEL: { [string]: number } = { Calm = 0.088, Think = 0.12, Rise1 = 0.136, Rise2 = 0.16, Rise3 = 0.184, Rise4 = 0.208, Climax = 0.208 }
 
 -- Our own effects file: the parts are the ones in Sounds.luau.
 local EFFECTS = 134570844653697
@@ -79,15 +86,36 @@ local EFFECTS = 134570844653697
 -- Hits. Each moment has a few, so none wears out.
 local STINGS: { [string]: { Track } } = {
 	Small = { { id = 1846902656, loud = 0.1 }, { id = 1846887425, loud = 0.115 }, { id = 9038132992, loud = 0.06 } },
-	Hazard = { { id = 1837950656, loud = 0.2 }, { id = 9038130412, loud = 0.175 }, { id = 1843035158, loud = 0.14 } },
-	Big = { { id = 1842491883, loud = 0.165 }, { id = 1838970295, loud = 0.23 }, { id = 1841227589, loud = 0.26 } },
-	Fear = { { id = 1846441945, loud = 0.14 }, { id = 1841227385, loud = 0.21 }, { id = 1838970112, loud = 0.15 } },
+	-- The last of Hazard, Big and Fear are unmeasured, tune: each list's median.
+	Hazard = {
+		{ id = 1837950656, loud = 0.2 },
+		{ id = 9038130412, loud = 0.175 },
+		{ id = 1843035158, loud = 0.14 },
+		{ id = 9039981895, loud = 0.175 }, -- Hellish (Bruton), 6 s
+	},
+	Big = {
+		{ id = 1842491883, loud = 0.165 },
+		{ id = 1838970295, loud = 0.23 },
+		{ id = 1841227589, loud = 0.26 },
+		{ id = 1839571500, loud = 0.23, part = NumberRange.new(0, 4) }, -- Sudden Impact (Kosinus): its opening hit
+	},
+	Fear = {
+		{ id = 1846441945, loud = 0.14 },
+		{ id = 1841227385, loud = 0.21 },
+		{ id = 1838970112, loud = 0.15 },
+		{ id = 1835330595, loud = 0.15, part = NumberRange.new(0, 5) }, -- Bad Puncture Building Stabs (Aardvark): its first stabs
+	},
 	Rise = { { id = 9039937502, loud = 0.15 } },
 	Build = { { id = 1837834390, loud = 0.16 }, { id = 1837834257, loud = 0.17 } },
 	Taken = { { id = 1841227589, loud = 0.26 }, { id = 1842491883, loud = 0.165 } },
 	Freed = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(23.6, 26.6) } }, -- the start of the win
 	Low = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(32.7, 36.7) } }, -- the power going down
 }
+-- Power Down 2 from the library in place of ours (SoundSwap.luau). Unmeasured, tune.
+local lowSwap = SoundSwap.clip("Low")
+if lowSwap then
+	STINGS.Low = { { id = lowSwap, loud = 0.2 } }
+end
 local STING_LEVEL: { [string]: number } = { Small = 0.09, Hazard = 0.15, Big = 0.18, Fear = 0.15, Rise = 0.16, Build = 0.13, Taken = 0.18, Freed = 0.09, Low = 0.13 }
 local STING_REST: { [string]: number } = { Small = 7, Hazard = 3, Big = 2, Fear = 4, Rise = 20, Build = 8, Taken = 2, Freed = 3, Low = 10 }
 local LOUDEST = 3
@@ -101,6 +129,9 @@ local RISER_SECONDS = 4.6 -- how much of it a single strike gets
 local RISER_GAP = 16
 local RISER_SHARE = 0.6
 local HUSH = 0.04
+local HUSH_GAP = 12 -- the music only stops for a landing this often, not for every one
+local DUCKED = 0.35 -- under the case score: still heard on a phone, where the score's bass is not
+local NEAR_END = 12 -- the next track is asked for this long before a short one ends
 local HEART = 0.8 -- the loudest the heartbeat ever gets in Sounds.luau
 
 local Soundtrack = {}
@@ -115,7 +146,7 @@ local stingRuns: { [string]: number } = {}
 local stingAt: { [string]: number } = {}
 local stingTurn: { [string]: number } = {}
 
-type Playing = { p: AudioPlayer, list: string, track: Track, began: number }
+type Playing = { p: AudioPlayer, list: string, track: Track, began: number, asked: boolean? }
 local current: Playing? = nil
 local wantedList = ""
 local lastId: { [string]: number } = {}
@@ -196,6 +227,9 @@ local function play(list: string)
 		local old = current
 		local resume = leftAt[track.id]
 		p.TimePosition = if resume and p.TimeLength - resume > RESUME_ROOM then resume else track.from or 0
+		-- Some tracks are shorter than CHANGE_SECONDS. If the next one is slow
+		-- to load, this one goes round again instead of leaving silence.
+		p.Looping = true
 		p:Play()
 		local volume = math.min(LOUDEST, LEVEL[list] / track.loud)
 		TweenService:Create(p, TweenInfo.new(if old then FADE else 0.8), { Volume = volume }):Play()
@@ -215,7 +249,7 @@ end
 function Soundtrack.duck(value: boolean)
 	if isDucked ~= value and musicBus then
 		isDucked = value
-		TweenService:Create(musicBus, TweenInfo.new(1), { Volume = if value then 0 else 1 }):Play()
+		TweenService:Create(musicBus, TweenInfo.new(1), { Volume = if value then DUCKED else 1 }):Play()
 	end
 end
 
@@ -429,6 +463,7 @@ function Soundtrack.start(round: Instance)
 	-- The last seconds before a strike lands: a climb, then nothing, then the
 	-- hit. If somebody stops it in time the climb just falls away.
 	local riserOn, isHushed = false, false
+	local hushAt = -HUSH_GAP
 	local riserAt = -RISER_GAP
 	local riserEnds = 0
 	local function climb(clock: number)
@@ -450,7 +485,10 @@ function Soundtrack.start(round: Instance)
 		if left and left < 0.45 then
 			if not isHushed then
 				isHushed = true
-				Soundtrack.hush(0.8)
+				if clock - hushAt > HUSH_GAP then
+					hushAt = clock
+					Soundtrack.hush(0.8)
+				end
 			end
 		elseif isHushed then
 			isHushed = false
@@ -492,9 +530,19 @@ function Soundtrack.start(round: Instance)
 		beat()
 		climb(clock)
 		local playing = current
-		if playing and not isDucked and playing.list == wantedList and clock - playing.began > CHANGE_SECONDS then
-			playing.began = clock -- asked for once
-			play(wantedList)
+		if playing and not isDucked and playing.list == wantedList then
+			-- A short track asks for the next a little before its end, so they
+			-- cross over instead of going round.
+			local p = playing.p
+			local isNearEnd = not playing.asked
+				and p.TimeLength > 0
+				and p.TimeLength - p.TimePosition < NEAR_END
+				and clock - playing.began > 5
+			if clock - playing.began > CHANGE_SECONDS or isNearEnd then
+				playing.began = clock -- asked for once
+				playing.asked = true
+				play(wantedList)
+			end
 		end
 		if round:GetAttribute("State") ~= "Assault" then
 			return

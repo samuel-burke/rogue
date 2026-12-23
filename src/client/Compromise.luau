@@ -23,11 +23,15 @@ local SEEN_FROM = 80 -- studs outside the hall
 local HALL = Config.RoomSize / 2
 local JUNK = { "#", "%", "/", "0", "1", "X", "?", "=", "7", ":", "+", "E", "N" }
 local LIES = { "OVERLOAD 99%", "TANK EMPTY", "LAUNCH IN 0:09", "FIRE IN HALL 2", "DOORS OPEN", "AIR LOST", "CORE 4000 C" }
-local OWNED_LINES = {
+local OWNED_LINES: { [string]: string } = {
 	POWER = "I DECIDE WHAT STAYS ON",
 	WATER = "YOU WILL BE THIRSTY SOON",
 	SILOS = "THEY ARE ALL AWAKE NOW",
 }
+if Config.FiveSystems then
+	OWNED_LINES.FOOD = "I DECIDE WHO EATS"
+	OWNED_LINES.AVIATION = "THE SKY IS MINE NOW"
+end
 
 type Cover = { gui: SurfaceGui, bars: { Frame }, words: { TextLabel }, w: number, h: number }
 type Station = {

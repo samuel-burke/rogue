@@ -1,0 +1,166 @@
+# Handoff: cloud/cyber-systems
+
+Built on Dec 23, 2026 by a cloud Claude session while the Mac session was out of usage.
+Branched from `origin/setup/rojo-starter` at `991eacf` ("Work in progress: new crew models and store art script").
+Nothing here has been run in Roblox Studio. Everything below still needs a playtest.
+
+Samuel asked for work the Mac was not doing, so this branch leaves the truck, the duty system, HazardHud, CrisisHud's logic, the crew faces and the round and loss flow alone.
+
+## What changed
+
+### 1. Six new cyber defense mini games
+
+Each is a client panel in `src/client/MiniGames/` plus a pure puzzle module in `src/shared/Cyber/` (no `game` in it, so it can be tested outside Studio).
+
+| Kind | Title | Real technique | Where |
+|---|---|---|---|
+| Manifest | TAMPERED FOOD | Supply chain integrity: check shipment fingerprints against the signed depot ledger, quarantine the ones that do not match | FOOD system game |
+| Radar | GHOST FLIGHTS | ADS-B spoofing: drop the flights that primary radar cannot see, or that jump impossibly | AVIATION system game |
+| Phish | PHISHING | Email header checks: look-alike domains, SPF/DKIM fail, hidden link, odd reply-to | solo strike |
+| Logs | STOLEN LOGIN | Sign-in log hunt: impossible travel, failed burst then success, new device at night then admin | solo strike |
+| Isolate | WORM | Network segmentation: cut links so the worm cannot reach the critical node, within the min-cut budget | solo strike |
+| Patch | ZERO DAY | Vulnerability management: patch only what the advisories hit, exposed and exploited first, real version compare | solo strike |
+
+All support mouse, touch and gamepad, and scale over levels 1 to 5. Names, domains and advisories are made up.
+
+### 2. FOOD and AVIATION are systems now
+
+Behind `Config.FiveSystems = true` (set it to false for exactly the old three-system game).
+
+- **FOOD:** give it up with SHORT RATIONS (for 20 s every mini game mistake costs 3x time). While EON holds it, each lost strike takes 8 more off the base.
+- **AVIATION:** give it up with GROUND ALL FLIGHTS (for 20 s the next target is hidden: no amber glow, NEXT ???, no duty call-outs). While EON holds it, drones come every 24 s.
+- **Loss rule:** `Config.SystemsToLose = 3`. The assault is lost when EON holds any three systems, the same count as before.
+- New client module `src/client/SystemEffects.luau` shows the short notes for these at the bottom of the screen.
+- PhaseHud shows five system icons when the switch is on.
+
+### 3. Sound and music
+
+Samuel said there is no real background soundtrack and the alerts sound like a fast-food ordering system. The cause was found and fixed in code:
+
+- The own synth UI sounds were bright tuned beeps (Good was a two-note "order ready" ding, Clear a C-major jingle, Alert a pager beep, Strike a cutlery crash). They are now swapped for Roblox library sounds (switches, relays, klaxons, deep booms, power-downs). All of it is in `src/client/SoundSwap.luau`, with `SoundSwap.ENABLED` to turn it off. If a library sound has not loaded yet, the old pack sound plays, so nothing goes silent.
+- Music was very quiet (about -25 to -18 dBFS). The levels are now 1.6x louder.
+- Assault phase 1 used the same tracks as the calm case music. It now has its own tense tracks.
+- Tracks now loop and cross-fade about 12 s before they end, so there is no silence between tracks.
+- The music was hushed before every strike. It is now hushed at most once every 12 s.
+- In a case's last minute the music was ducked to 0. It now ducks to 0.35 under the Score.
+
+## Files
+
+New:
+- `src/client/MiniGames/Manifest.luau`, `Radar.luau`, `Phish.luau`, `Logs.luau`, `Isolate.luau`, `Patch.luau`
+- `src/shared/Cyber/ManifestPuzzle.luau`, `RadarPuzzle.luau`, `PhishPuzzle.luau`, `LogsPuzzle.luau`, `IsolatePuzzle.luau`, `PatchPuzzle.luau`
+- `src/client/SystemEffects.luau`, `src/client/SoundSwap.luau`
+- `tests/cyber_check.luau` (Studio check), `tests_pure/` (Lune tests and runner)
+- `HANDOFF.md`
+
+Changed:
+- `src/server/Crisis.luau`: new KINDS, SOLO, FOOD and AVIATION systems, Ration and Grounded, `showTarget()`, loss at `LOSE_AT`
+- `src/shared/Config.luau`: `FiveSystems`, `SystemsToLose`
+- `src/client/CrisisHud.luau`: **3 lines only** (see below)
+- `src/client/init.client.luau`: one line at the end, `require(script.SystemEffects).start(round)`
+- `src/client/PhaseHud.luau`, `src/client/Compromise.luau`: five system icons and screens
+- `src/client/Pack.luau`, `Sounds.luau`, `Soundtrack.luau`, `WorldSounds.luau`: sound swap hooks and music fixes
+- `tests_play/TwoPlayerServer.server.luau`: the giving-up check covers Manifest and Radar, plus "grounded hides the next target"
+
+## Merging with the Mac's work
+
+The Mac was mid-merge of the truck and duty branches, touching `init.server.luau`, `HazardHud.luau`, `CrisisHud.luau`, `Duty.luau`, `DutyHud.luau` and `README.md`. This branch does not touch any of them except `CrisisHud.luau`, where only these lines changed:
+
+1. Line 22, the GAMES list now ends with `"Manifest", "Radar", "Phish", "Logs", "Isolate", "Patch"`.
+2. Two lines added to DUMPS after the Lockout line:
+   - `Manifest = { text = "SHORT RATIONS", price = "mistakes cost triple", color = Color3.fromRGB(110, 235, 150) },`
+   - `Radar = { text = "GROUND ALL FLIGHTS", price = "no next target", color = Color3.fromRGB(190, 150, 255) },`
+
+Suggested order:
+1. Finish the truck and duty merge on the Mac and commit it.
+2. `git fetch origin && git merge origin/cloud/cyber-systems`.
+3. If CrisisHud conflicts, keep the Mac's version and re-add the three lines above.
+4. Run the checks and the playtest below.
+
+README was left alone because of the merge. After merging, add FOOD and AVIATION to its systems table, add the six new kinds to the `Strike` list, and add `SoundSwap.ENABLED` / `Config.FiveSystems` to the testing shortcuts.
+
+## Checks that were run here
+
+- `rojo build default.project.json` and `rojo build test.project.json`: both build.
+- `lune run tests_pure/run`: 62 passed, 0 failed. These check that each puzzle is the same for the same seed, solvable and fair at every level over hundreds of seeds, plus the min-cut maths against brute force and version compare edge cases. To run them: `cargo install lune --locked` (or `rokit add lune`), then `lune run tests_pure/run` from the repo folder.
+- selene (plain Luau rules, config kept outside the repo): 0 errors on every new or changed file.
+- **Not run:** luau-analyze strict type checking, anything in Studio.
+
+## Playtest list
+
+### Mini games
+For each of `Phish`, `Logs`, `Isolate`, `Patch`, `Manifest`, `Radar`, set Workspace `Strike` to the name and check:
+1. The panel opens with its game and goal line.
+2. It reads on a phone layout (520 x 270 area) and with a gamepad.
+3. Winning gives STOPPED. A wrong move slips and costs time. Letting it run out does its hit: Phish, Isolate and Radar bring drones, Logs a blackout, Patch and Manifest a shock.
+4. Try `StrikeLevel` 1 and 5 and judge the time: a calm player should take about 15 to 25 s at level 3. Radar may be on the quick side.
+
+### FOOD and AVIATION
+1. `Strike = Manifest` at FOOD: hold SHORT RATIONS. A 20 s countdown note shows, and mistakes in other games cost 6 s instead of 2.
+2. `Strike = Radar` at AVIATION: dump it. You should see NEXT ???, no amber console, no duty call-outs, and a "FLIGHTS GROUNDED" countdown. The target returns after 20 s.
+3. Let Manifest run out: the F icon gets a red cross, the FOOD screens show static, and each later lost strike costs about 8 more.
+4. Let Radar run out: drones come about every 24 s while EON holds AVIATION.
+5. Lose any 3 of 5 systems in one assault: the round is lost. With 2 it carries on.
+6. Set `Config.FiveSystems = false`: three icons, no dump at FOOD or AVIATION, the old game.
+7. Two-player test (test.project.json): "giving up" passes for all five, plus "grounded hides the next target".
+8. In Studio: `require(game.ServerScriptService.Tests.cyber_check)()` returns 6 lines with no errors.
+
+### Sound (listen with phone-sized speakers too)
+1. Wait about 30 s after start for the library sounds to load (players named `Swap<id>` under SoundService.RoguePack).
+2. Screen buttons: a soft metal toggle, never a beep.
+3. `SkipTo = Assault`: tense music from the start, clearly louder than before, and it never goes silent between tracks.
+4. `Strike = Breakers`:
+   - Opening: a submarine klaxon.
+   - Taps: metal toggles.
+   - A wrong move: a siren blat or buzzer.
+   - Winning: a big metal switch, then a power-up sweetener.
+5. Let a strike run out: a deep reverberant boom with a quiet metal crash. This is the health hit Samuel disliked.
+6. A system taken: a power-down with a sub boom, then the owned console crackles. Won back: a servo powering up.
+7. Phases 3 and 4: eerie low drones instead of shrill whines.
+8. Case last minute: the music stays audible under the Score.
+9. Set `SoundSwap.ENABLED = false`: the old sounds come back. The music changes stay.
+10. Swap any sound that misses: every id and its volume is in `SoundSwap.luau` and `Soundtrack.luau`, with the store name beside it.
+
+## Audio assets used
+
+All of these were looked up on the Roblox Creator Store (create.roblox.com/store/audio) on Dec 23, 2026. The sound effects are uploaded by @ProSoundEffects ("Courtesy of Pro Sound Effects"), one of Roblox's licensed audio partners, free to use in any experience. The music sits in the same Roblox library id range as the APM tracks the game already plays, listed under library labels. I did not open every music page to confirm the uploader, so check the creator line in Studio's Toolbox before publishing.
+
+| Slot | Id | Store name | Plays |
+|---|---|---|---|
+| Tap | 9120094547, 9120093264, 9120102194 | Toggle Switch Metal Industrial Equipment 14, 12, 10 | console and mini game taps, screen buttons |
+| Tick | 9118138693, 9118138684 | Relay Clicks 15, 14 | mini games, the 5 to 1 countdown |
+| Good | 9119727134 | Switch Impact On Flip Up Large Metal 2 | right move, game won |
+| Bad | 9119159511, 9113085665 | Siren Blat 2, Alarm Buzzer 3 | wrong move |
+| Alert | 9119662934 | Submarine Alarm Klaxon 6 | new alarm |
+| Klaxon | 9119662649, 9118805665 | Submarine Alarm Klaxon 3, Sci Fi Alarm Buzzy Whining Klaxon 2 | new hazard, Lockout |
+| Strike | 9125484526, 9125484367, 9125404340 | Deep Hits Big Reverberant Booms Rumbling Tail 1 and 2, Boom Impact Deep Distant Thumping Hits | strike lands, hazard announce |
+| Strike layer | 9116546593, 9116546326, 9116547037 | Metal Crash 4, 2, 7 | under the boom |
+| Phase | 9125484743, 9125484709 | Deep Hits Big Reverberant Booms (other takes) | phase cards, defeat |
+| Taken | 9117873165 + 9119661511 | Power Down 6 + Sub Boom Slapback Element 1 | a system falls |
+| Freed | 9114583503, 9117882503 | Giant Servo Motor Powering Up 2, Power Up Accelerating Motors 1 | a system won back |
+| Clear | 9117888197 | Power Up Sweeteners 12 | alarm or hazard cleared |
+| Stall | 9113432516 | Bicycle Tire Impact Metal Dumpster 13 | an address blocked at the table |
+| Static loop | 9117070077 | Neon Zaps Broken Intermittent Lights 2 | owned console, live cable |
+| Hum3 loop | 9114353539 | Evil Drone Eerie 2 | assault phase 3 |
+| Hum4 loop | 9114353374 | Evil Drone Deep Unsettling Rumbly Keening 3 | assault phase 4 |
+| FOOD bed | 9114036693 | Deep Synthetic Drone 3 | FOOD console |
+| AVIATION bed | 9114036717 | Deep Synthetic Drone 2 | AVIATION console |
+| WrongBlock | 9113086633 | Alarm Buzzer 4 | wrong block in a case |
+| LightsOut, Low sting | 9117872810 | Power Down 2 | case alert, integrity under 25% |
+| Music Rise1 | 1835346150, 1835348766, 1839998091 | Cruel Foe Clock (Aardvark), Black and Blue Alarm (Aardvark), Kitchen Clock and Drone (Juice Music) | assault phase 1 |
+| Music Rise3 | 9044846256 | Escape Recursion (a edit 1) (KPM Trailers) | assault phase 3 |
+| Sting Fear | 1835330595 | Bad Puncture Building Stabs (Aardvark), first 5 s | strike landed, defeat |
+| Sting Big | 1839571500 | Sudden Impact (Kosinus), first 4 s | assault start, phases |
+| Sting Hazard | 9039981895 | Hellish (Bruton TV Series) | new hazard |
+
+Other verified ids that are not used yet but may be handy: 9113073796 and 9113073742 (Air Raid Siren Old Fashioned 2 and 1, 30 s), 9125709757 (Neutral Zone Alarm High Low Choral Tones, 14 s), 9120985853 (Zaps Sharp Attack 1), 9125446911 (Computer Room Power Up And Down Whirring Buzz, 19 s), 1835354876 (Time To Die Clock, Aardvark), 1837115697 (Brooding Sky, Bibliotheque).
+
+## Not verified
+
+- Nothing has been heard. Every volume and every `loud` value for the new tracks is a first guess, marked "tune by ear" or "unmeasured" in the code.
+- The Klaxon 3 cut at 2.6 s and the sting parts were placed blind, so a sting may click at its end.
+- About 37 extra audio loads finish around 30 s after start. Roblox may throttle some. The old sounds play until they are ready.
+- Mini game layout, fonts (Radar and Manifest use RobotoMono), RichText strike-through in Patch, the radar sweep rotation, and gamepad selection order.
+- Strict types: the code was read for strict-mode errors but luau-analyze was not available.
+- Balance: half of the 10 consoles are now systems and EON prefers systems 55% of the time, so expect more Manifest and Radar strikes and systems lost more often. Tune in `Crisis.luau` (`aim`) if it feels too hard.
+- `init.server.luau`'s onFail has its own list of shock kinds, so Manifest and Patch do normal strike damage. Change that there after the Mac merge if they should hit harder.

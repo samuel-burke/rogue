@@ -8,14 +8,17 @@
 --   Struck   what the last failure did: { kind, site, at }
 --   Blackout, Heat, Blind   server times until which the lights are out, the
 --            cooling is off, or the alarms cannot be seen
+--   Ration, Grounded   the same for FOOD and AVIATION given up: mistakes cost
+--            more, and nobody is told where EON goes next
 --   Owned    JSON list of the systems EON holds
 --   NextTarget  the console it goes for next
 -- A two-person game that moves (Faces, Pump, Shaft) keeps its picture in "Duo"
 -- on the marker of its first console (see `shareDuo`), so the list stays still.
 --
--- POWER, WATER and SILOS are systems. Each is fought in its own way, can be
--- given up quickly at a price ("Dump"), and is EON's once lost, until the crew
--- takes it back. What EON holds, it uses.
+-- POWER, WATER and SILOS are systems, and FOOD and AVIATION too when
+-- Config.FiveSystems is on. Each is fought in its own way, can be given up
+-- quickly at a price ("Dump"), and is EON's once lost, until the crew takes it
+-- back. What EON holds, it uses.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -74,6 +77,13 @@ local KINDS: { [string]: Kind } = {
 	Breakers = { title = "OVERLOAD", seconds = 38, hits = "Dark" },
 	Valves = { title = "PRESSURE", seconds = 38, hits = "Shock" },
 	Lockout = { title = "REMOTE LAUNCH", seconds = 40, hits = "Drones" },
+	Manifest = { title = "TAMPERED FOOD", seconds = 40, hits = "Shock" },
+	Radar = { title = "GHOST FLIGHTS", seconds = 38, hits = "Drones" },
+	-- Cyber attacks, fought like a security desk would.
+	Phish = { title = "PHISHING", seconds = 38, hits = "Drones" },
+	Logs = { title = "STOLEN LOGIN", seconds = 40, hits = "Dark" },
+	Isolate = { title = "WORM", seconds = 40, hits = "Drones" },
+	Patch = { title = "ZERO DAY", seconds = 38, hits = "Shock" },
 	-- These need two people.
 	Keys = { title = "TWO KEYS", seconds = 36, hits = "Shock" },
 	Disarm = { title = "DEVICE FOUND", seconds = 70, hits = "Shock" },
@@ -81,19 +91,34 @@ local KINDS: { [string]: Kind } = {
 	Pump = { title = "HAND PUMP", seconds = 32, hits = "Dark" },
 	Shaft = { title = "ROD LOOSE", seconds = 36, hits = "Shock" },
 }
-local SOLO = { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt" }
+local SOLO = {
+	"Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt",
+	"Phish", "Logs", "Isolate", "Patch",
+}
 -- Which console is which system, and what giving it up quickly costs.
 local SYSTEMS: { [string]: { kind: string, price: string, seconds: number } } = {
 	POWER = { kind = "Breakers", price = "Blackout", seconds = 16 }, -- shed the load: no lights
 	WATER = { kind = "Valves", price = "Heat", seconds = 16 }, -- shut the main: no cooling
 	SILOS = { kind = "Lockout", price = "Blind", seconds = 18 }, -- cut the links: no telemetry
 }
-local SYSTEM_COUNT = 3
+if Config.FiveSystems then
+	SYSTEMS.FOOD = { kind = "Manifest", price = "Ration", seconds = 20 } -- short rations: shaky hands
+	SYSTEMS.AVIATION = { kind = "Radar", price = "Grounded", seconds = 20 } -- ground all flights: no warning
+end
+local SYSTEM_COUNT = 0
+for _ in SYSTEMS do
+	SYSTEM_COUNT += 1
+end
+-- The round is lost at this many held, never more than there are.
+local LOSE_AT = math.min(Config.SystemsToLose, SYSTEM_COUNT)
 local HEAT_DRAIN = 1 -- percent of the base a second
 local HELD_DRAIN = 0.4 -- while EON holds the water
 local GHOST_GAP = 11 -- while EON holds the silos
 local GHOST_SECONDS = 14
 local STOLEN_POWER = 0.8 -- how long clocks last while EON holds the power
+local SPOILED_FOOD = 8 -- more off the base for each lost strike, while EON holds the food
+local FLIGHT_GAP = 24 -- a swarm this often, while EON holds the skies
+local RATION_SLIP = 3 -- on short rations a mistake costs this many times more
 local TEAM = { "Keys", "Disarm", "Faces", "Pump", "Shaft" }
 -- What the prompt says at the second console.
 local PARTNER_TEXT: { [string]: string } = {
@@ -179,6 +204,8 @@ local isHeldForTest = false
 local owned: { [string]: boolean } = {}
 local nextSite: Site? = nil
 local ghostAt = 0
+local flightAt = 0
+local wasGrounded = false
 local clearedId = 0
 local drained = 0
 
@@ -398,6 +425,8 @@ local function fail(item: Live)
 	if item.isGhost or item.isFinal then
 		return
 	end
+	-- Spoiled stores: while EON holds the food, every loss hurts the base more.
+	local isFoodHeld = owned.FOOD == true
 	if SYSTEMS[item.site.name] and SYSTEMS[item.site.name].kind == item.kind then
 		owned[item.site.name] = true
 		shareOwned()
@@ -416,11 +445,14 @@ local function fail(item: Live)
 	local current = rules
 	if current then
 		current.onFail(item.kind)
+		if isFoodHeld and current.onDrain then
+			current.onDrain(SPOILED_FOOD)
+		end
 		local count = 0
 		for _ in owned do
 			count += 1
 		end
-		if count >= SYSTEM_COUNT and current.onAllTaken then
+		if count >= LOSE_AT and current.onAllTaken then
 			current.onAllTaken()
 		end
 	end
@@ -549,11 +581,17 @@ local function newShaft(level: number): Shaft
 	}
 end
 
+-- Tells everyone the console EON goes for next, unless the flights are grounded.
+local function showTarget()
+	local isGrounded = ((round:GetAttribute("Grounded") or 0) :: number) > now()
+	round:SetAttribute("NextTarget", if nextSite and not isGrounded then nextSite.name else "")
+end
+
 -- The console EON goes for next. Players are shown it, so they can be there first.
 local function aim()
 	local free = freeSites()
 	local pick: Site? = free[1]
-	-- It wants the three systems more than the rest. A big crew gets more of the
+	-- It wants the systems more than the rest. A big crew gets more of the
 	-- others, because those can take two people.
 	if random:NextNumber() < (if #ready() >= BIGGER_CREW then 0.3 else 0.55) then
 		for _, site in free do
@@ -564,7 +602,7 @@ local function aim()
 		end
 	end
 	nextSite = pick
-	round:SetAttribute("NextTarget", if pick then pick.name else "")
+	showTarget()
 end
 
 -- `kept` is how many consoles must stay free for the strikes that follow, so a
@@ -803,6 +841,7 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 		if system and system.kind == item.kind and not item.isRetake and not item.isFinal then
 			round:SetAttribute(system.price, now() + system.seconds)
 			round:SetAttribute("Dumped", HttpService:JSONEncode({ site = item.site.name, at = now() }))
+			showTarget()
 			clear(item, player)
 		end
 	elseif action == "Slip" then
@@ -811,7 +850,8 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 		end
 		if os.clock() - (lastSlip[player] or 0) > 0.3 then
 			lastSlip[player] = os.clock()
-			item.endsAt -= SLIP_SECONDS
+			local isRationed = ((round:GetAttribute("Ration") or 0) :: number) > now()
+			item.endsAt -= SLIP_SECONDS * (if isRationed then RATION_SLIP else 1)
 			publish()
 		end
 	elseif action == "Win" then
@@ -881,6 +921,17 @@ function Crisis.step()
 			publish()
 			setPrompts()
 		end
+	end
+	-- Whoever holds the skies sends drones in, though not in a lull or the last wave.
+	if owned.AVIATION and clockNow >= flightAt and current.gap < math.huge and not isHeldForTest then
+		flightAt = clockNow + FLIGHT_GAP
+		Hazards.force("Drones")
+	end
+	-- The flights are back up: show the next target again.
+	local isGrounded = ((round:GetAttribute("Grounded") or 0) :: number) > clockNow
+	if isGrounded ~= wasGrounded then
+		wasGrounded = isGrounded
+		showTarget()
 	end
 	local crew = #ready()
 	local isAlone = crew <= 1
@@ -1030,7 +1081,7 @@ function Crisis.wasCleared(id: number): boolean
 	return clearedId == id
 end
 
--- EON takes one of the three systems outright.
+-- EON takes one of the systems outright.
 function Crisis.seize()
 	for _, site in freeSites() do
 		local system = SYSTEMS[site.name]
@@ -1052,9 +1103,10 @@ function Crisis.stop()
 	table.clear(owned)
 	clearDuos()
 	nextSite = nil
-	for _, name in { "Blackout", "Heat", "Blind" } do
+	for _, name in { "Blackout", "Heat", "Blind", "Ration", "Grounded" } do
 		round:SetAttribute(name, 0)
 	end
+	wasGrounded = false
 	round:SetAttribute("NextTarget", "")
 	shareOwned()
 	publish()
@@ -1173,6 +1225,8 @@ function Crisis.build(room: Model, newRound: Instance)
 	round:SetAttribute("Blackout", 0)
 	round:SetAttribute("Heat", 0)
 	round:SetAttribute("Blind", 0)
+	round:SetAttribute("Ration", 0)
+	round:SetAttribute("Grounded", 0)
 	round:SetAttribute("Dumped", "")
 	round:SetAttribute("NextTarget", "")
 	shareOwned()

@@ -23,6 +23,7 @@ local PARTS: { [string]: { string } } = {
 }
 -- The order they load in.
 local Regions = require(script.Parent.PackRegions)
+local SoundSwap = require(script.Parent.SoundSwap)
 
 local ORDER = {
 	"Wind", "StepConcrete", "StepMetal", "StepGround", "Whine", "Jet", "Rumble",
@@ -36,6 +37,7 @@ local ROCKET_VOLUME = 2
 local CABIN_VOLUME = 1.2
 local WIND_VOLUME = 0.15
 local WIND_INSIDE = 0.03
+local CLICK_SHARE = 0.5 -- a screen button's click, next to a console's tap
 
 local LOAD_DELAY = 6
 local LOAD_GAP = 0.4
@@ -589,7 +591,10 @@ function WorldSounds.start(_room: Instance)
 		if item:IsA("GuiButton") and not heard[item] and item:FindFirstAncestorOfClass("SurfaceGui") then
 			heard[item] = true
 			item.Activated:Connect(function()
-				click()
+				-- The library switch, quieter, once it has loaded (SoundSwap.luau).
+				if not SoundSwap.play("Tap", CLICK_SHARE) then
+					click()
+				end
 			end)
 		end
 	end
