@@ -3,12 +3,21 @@
 -- The music and most effects are our own, made by tools/render_audio.py. The
 -- library sounds in ASSETS (Pro Sound Effects, APM) fill in for any that fail.
 
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local EonLines = require(ReplicatedStorage.Shared.EonLines)
+local Mood = require(ReplicatedStorage.Shared.Mood)
+local Dread = require(script.Parent.Dread)
+local EonVoice = require(script.Parent.EonVoice)
+local Mix = require(script.Parent.Mix)
 local Pack = require(script.Parent.Pack)
+local SoundSwap = require(script.Parent.SoundSwap)
 local Soundtrack = require(script.Parent.Soundtrack)
 
 local ASSETS = {
@@ -46,14 +55,13 @@ local OWN: { [string]: Clip } = {
 	Score = { asset = SCORE, part = NumberRange.new(0, 57) },
 }
 -- What EON says when something changes. Never a hint: only the server knows
--- the answers, and these are the same for every game.
+-- the answers, and these are the same for every game. EonVoice.luau speaks them.
+-- The lines that get bolder as EON wins are in shared/EonLines.luau.
 local LINES: { [string]: { string } } = {
 	Start = { "Good evening. I have been listening to this room for some time." },
-	Assault = { "You have so few hands. I have thousands.", "Choose what to save. I will take the rest." },
 	Phase2 = { "There you are.", "One of your doors was never locked." },
 	Phase3 = { "I am in the walls now.", "Your machines like me better." },
 	Phase4 = { "This is the part where people pray.", "Almost home." },
-	Owned = { "That one is mine.", "Thank you. I will take good care of it.", "Do you feel how light it is without you?" },
 	Plant = { "I turned off the lights in eleven cities tonight. I kept yours for last." },
 	Launch = { "Look up. I am already there." },
 	Satellite = { "It is so quiet up here. Stay a while." },
@@ -91,6 +99,9 @@ local MIX: { [string]: { [string]: number } } = {
 	Silence = {},
 	Result = {},
 }
+
+local ALARM_SECONDS = 5 -- how long the wall alarm sounds each time
+local PULSE_SHARE = 0.4 -- the heartbeat under the licensed music
 
 -- Keeps our 3D sound apart from any listener Roblox adds for voice chat.
 local GROUP = "Rogue"
@@ -135,25 +146,15 @@ function Sounds.start(room: Instance, round: Instance)
 	folder.Name = "RogueSounds"
 	folder.Parent = SoundService
 
-	local output = Instance.new("AudioDeviceOutput")
-	output.Parent = folder
+	-- Every sound goes through the master mix (Mix.luau).
+	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(Mix.listen)
+	Mix.listen()
+	local music, bedBus, effects, hits, small =
+		Mix.bus("Music"), Mix.bus("Room"), Mix.bus("Effect"), Mix.bus("Impact"), Mix.bus("Small")
 
-	local function attachListener()
-		local camera = Workspace.CurrentCamera
-		if camera and not camera:FindFirstChild("RogueListener") then
-			local listener = Instance.new("AudioListener")
-			listener.Name = "RogueListener"
-			listener.AudioInteractionGroup = GROUP
-			listener.Parent = camera
-			wire(listener, output)
-		end
-	end
-	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(attachListener)
-	attachListener()
-
-	local function emitterOn(part: Instance): AudioEmitter
+	local function emitterOn(part: Instance, group: string?): AudioEmitter
 		local emitter = Instance.new("AudioEmitter")
-		emitter.AudioInteractionGroup = GROUP
+		emitter.AudioInteractionGroup = group or GROUP
 		emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
 		emitter.DistanceAttenuationBounds = NumberRange.new(12, 200)
 		emitter.Parent = part
@@ -182,6 +183,12 @@ function Sounds.start(room: Instance, round: Instance)
 		-- Roblox refuses sounds that all load at once, so space them out.
 		loading += 1
 		task.delay(loading * 0.4, function()
+			-- A library sound in place of ours, the whole file (SoundSwap.luau).
+			local swap = SoundSwap.clip(name)
+			if swap and try(SoundSwap.asset(swap)) then
+				isOwn[name] = true
+				return
+			end
 			local own = OWN[name]
 			for _ = 1, 2 do
 				if not own then
@@ -214,31 +221,31 @@ function Sounds.start(room: Instance, round: Instance)
 		p.TimePosition = p.PlaybackRegion.Min
 	end
 
-	local speaker = emitterOn(room:WaitForChild("Speaker"))
+	local speaker = emitterOn(room:WaitForChild("Speaker"), "RogueVoice")
 	local stations = room:WaitForChild("Stations")
 	-- The phone moves to whichever station is hit.
 	local phoneSpot = emitterOn(room:WaitForChild("TableScreen"))
-	local wall = emitterOn(room:WaitForChild("MapWall"))
+	local wall = emitterOn(room:WaitForChild("MapWall"), "RogueAlarm")
 
 	local loops: { [string]: AudioPlayer } = {
-		Hum = player("Hum", output, true, 0),
-		Drone = player("Drone", output, true, 0),
-		Pulse = player("Pulse", output, true, 0),
-		Strings = player("Strings", output, true, 0),
+		Hum = player("Hum", bedBus, true, 0),
+		Drone = player("Drone", bedBus, true, 0),
+		Pulse = player("Pulse", music, true, 0),
+		Strings = player("Strings", music, true, 0),
 		Alarm = player("Alarm", wall, true, 0),
-		Watch = player("Watch", output, true, 0),
-		Mission = player("Mission", output, true, 0),
-		Finale = player("Finale", output, true, 0),
-		Ascent = player("Ascent", output, true, 0),
+		Watch = player("Watch", music, true, 0),
+		Mission = player("Mission", music, true, 0),
+		Finale = player("Finale", music, true, 0),
+		Ascent = player("Ascent", music, true, 0),
 	}
 	local phone = player("Phone", phoneSpot, false, 0.8)
-	local breath = player("Breath", output, false, 1)
-	local breaker = player("Breaker", output, false, 1.5)
-	local click = player("Click", output, false, 1)
-	local win = player("Win", output, false, 0.9)
-	local score = player("Score", output, false, SCORE_VOLUME)
-	local lightsOut = player("LightsOut", output, false, 1)
-	local wrongBlock = player("WrongBlock", output, false, 1)
+	local breath = player("Breath", effects, false, 1)
+	local breaker = player("Breaker", hits, false, 1.5)
+	local click = player("Click", small, false, 1)
+	local win = player("Win", music, false, 0.9)
+	local score = player("Score", music, false, SCORE_VOLUME)
+	local lightsOut = player("LightsOut", hits, false, 1)
+	local wrongBlock = player("WrongBlock", effects, false, 1)
 	local frontDoor = player("FrontDoor", speaker, false, 1.5)
 
 	-- EON comes out of the ceiling, and faintly over everyone's suit radio, so
@@ -247,45 +254,14 @@ function Sounds.start(room: Instance, round: Instance)
 	radio.Name = "SuitRadio"
 	radio.Volume = 0.4
 	radio.Parent = folder
-	wire(radio, output)
+	wire(radio, Mix.bus("Voice"))
 	wire(frontDoor, radio)
 
-	-- The voice, a second one far below it, and the size of the room around both.
-	local reverb = Instance.new("AudioReverb")
-	reverb.DecayTime = 3.2
-	reverb.DryLevel = 0
-	reverb.WetLevel = -9
-	reverb.Parent = folder
-	wire(reverb, speaker)
-	wire(reverb, radio)
-	local lower = Instance.new("AudioPitchShifter")
-	lower.Pitch = 0.62
-	lower.Parent = folder
-	local lowerLevel = Instance.new("AudioFader")
-	lowerLevel.Volume = 0.7
-	lowerLevel.Parent = folder
-	wire(lower, lowerLevel)
-	wire(lowerLevel, reverb)
-
-	local function speech(name: string): AudioTextToSpeech
-		local v = Instance.new("AudioTextToSpeech")
-		v.Name = name
-		v.VoiceId = "2"
-		v.Pitch = -4
-		v.Speed = 0.82
-		v.Volume = 2
-		v.Parent = folder
-		wire(v, reverb)
-		wire(v, lower)
-		return v
-	end
-	local voice = speech("EON")
-	local remark = speech("EonRemark")
-	local taunt = speech("EonTaunt")
-	taunt.Text = "Thank you for the satellite."
+	-- EON's spoken lines have their own voice and room (EonVoice.luau).
+	local TAUNT = "Thank you for the satellite."
 	-- After everything else, so it does not hit the loading limit.
 	task.delay(9, function()
-		taunt:LoadAsync()
+		EonVoice.prepare(TAUNT)
 	end)
 
 	local function playOnce(p: AudioPlayer)
@@ -305,25 +281,28 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 	end
 
-	-- Speaks one of the lines for a moment, after a pause for the sound of it.
-	local remarks = 0
+	-- Speaks a line for a moment, after a pause for the sound of it. Too late is
+	-- worse than silent, so it is dropped after 4 more seconds.
+	local function remark(line: string, pause: number)
+		if line ~= "" then
+			EonVoice.stop("Remark")
+			EonVoice.say(line, { key = "Remark", delay = pause, within = 4 })
+		end
+	end
 	local function say(moment: string, pause: number)
 		local lines = LINES[moment]
-		remarks += 1
-		local mine = remarks
-		remark:Pause()
-		task.spawn(function()
-			local ready = os.clock() + pause
-			remark.Text = lines[math.random(#lines)]
-			remark:LoadAsync()
-			task.wait(math.max(0, ready - os.clock()))
-			-- Too late is worse than silent.
-			if mine == remarks and remark.IsLoaded and os.clock() < ready + 4 then
-				remark.TimePosition = 0
-				remark:Play()
-				Soundtrack.dip(4)
-			end
-		end)
+		remark(lines[math.random(#lines)], pause)
+	end
+	-- The ones that get bolder as the takeover grows. Never the same twice running.
+	local tier = 1
+	local lastBold = ""
+	local function sayBold(lines: { { string } }?, pause: number)
+		tier = Mood.tier(Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage")), tier)
+		local line = EonLines.pick(lines, tier, math.random(), lastBold)
+		if line ~= "" then
+			lastBold = line
+			remark(line, pause)
+		end
 	end
 
 	-- The licensed score plays instead of these, whenever it has loaded.
@@ -346,8 +325,19 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 	end
 
+	-- The wall alarm sounds when things get worse, then stops. Left on, it is
+	-- only noise, and nobody hears the next one.
+	local alarmUntil = 0
+	local mix: () -> ()
+	local function soundAlarm()
+		alarmUntil = os.clock() + ALARM_SECONDS
+		task.delay(ALARM_SECONDS + 0.05, function()
+			mix()
+		end)
+	end
+
 	-- How loud every loop should be right now.
-	local function mix()
+	mix = function()
 		local state = round:GetAttribute("State") :: string
 		-- Silence has to be sudden. Everything else can blend.
 		local seconds = if state == "Silence" or state == "Result" then 0 else 1.5
@@ -359,10 +349,17 @@ function Sounds.start(room: Instance, round: Instance)
 			if OLD_MUSIC[name] and Soundtrack.isOn() then
 				volume = 0
 			elseif name == "Drone" and Soundtrack.isOn() then
-				volume *= 0.5
+				-- The takeover's own drone (Dread.luau) takes over from this one.
+				local isDark = Dread.ENABLED
+					and Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage")) > 0
+				volume *= if isDark then 0 else 0.5
+			elseif name == "Pulse" and Soundtrack.isOn() then
+				-- Soundtrack.luau brings it up when the base is nearly gone.
+				volume *= PULSE_SHARE
 			end
 			-- The score has its own drone and beat.
-			if score.IsPlaying and IN_SCORE[name] and (state == "Hunt" or state == "Losing") then
+			local isOver = name == "Alarm" and os.clock() >= alarmUntil
+			if isOver or score.IsPlaying and IN_SCORE[name] and (state == "Hunt" or state == "Losing") then
 				volume = 0
 			end
 			fade(name, volume, seconds)
@@ -372,13 +369,20 @@ function Sounds.start(room: Instance, round: Instance)
 	local last = ""
 	local function apply()
 		local state = round:GetAttribute("State") :: string
+		if state ~= last then
+			soundAlarm()
+		end
 		mix()
 
 		-- Leaving a moment behind cuts off what EON was saying about it.
 		if state ~= last then
-			remarks += 1
-			remark:Pause()
-			if LINES[state] then
+			EonVoice.stop("Remark")
+			if state == "Assault" then
+				sayBold(EonLines.ASSAULT, 3)
+			elseif state == "Quiet" then
+				-- Nothing while the quiet is still quiet.
+				sayBold(EonLines.BETWEEN, 5)
+			elseif LINES[state] then
 				say(state, if state == "Losing" then 0.5 else 3)
 			end
 			last = state
@@ -389,9 +393,6 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 		if state ~= "Silence" then
 			breath:Stop()
-		end
-		if state ~= "Hunt" and state ~= "Losing" then
-			voice:Pause()
 		end
 
 		if state == "Quiet" or state == "Order" then
@@ -404,12 +405,6 @@ function Sounds.start(room: Instance, round: Instance)
 			playOnce(phone)
 			if isOwn.LightsOut then
 				playOnce(lightsOut)
-			end
-		elseif state == "Hunt" then
-			local line = round:GetAttribute("EonLine")
-			if line and line ~= "" then
-				voice.TimePosition = 0
-				voice:Play()
 			end
 		elseif state == "Silence" then
 			playOnce(breath)
@@ -426,25 +421,7 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 	end
 
-	-- Make the voice line early, so it is ready when the hunt starts.
-	local function loadLine()
-		local line = round:GetAttribute("EonLine")
-		if line and line ~= "" then
-			voice.Text = line
-			task.spawn(function()
-				-- Roblox only makes a few spoken lines a minute, so ask again.
-				for _ = 1, 4 do
-					voice:LoadAsync()
-					if voice.IsLoaded or voice.Text ~= line then
-						return
-					end
-					task.wait(15)
-				end
-			end)
-		end
-	end
-
-	round:GetAttributeChangedSignal("EonLine"):Connect(loadLine)
+	-- The round's own line (EonLine) is spoken by EonVoice.luau when the hunt starts.
 	round:GetAttributeChangedSignal("State"):Connect(apply)
 	round:GetAttributeChangedSignal("OrderResult"):Connect(function()
 		local result = round:GetAttribute("OrderResult")
@@ -453,8 +430,7 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 		playOnce(click)
 		if result == "Fooled" then
-			taunt.TimePosition = 0
-			taunt:Play()
+			EonVoice.say(TAUNT, { key = "Taunt" })
 		end
 	end)
 	round:GetAttributeChangedSignal("Blocked"):Connect(function()
@@ -475,22 +451,55 @@ function Sounds.start(room: Instance, round: Instance)
 	end)
 	-- EON has something to say about each step, and about what it takes.
 	round:GetAttributeChangedSignal("Phase"):Connect(function()
+		soundAlarm()
 		mix()
 		local line = `Phase{round:GetAttribute("Phase") or 0}`
 		if LINES[line] and round:GetAttribute("State") == "Assault" then
 			say(line, 1.6)
 		end
 	end)
-	local ownedText = (round:GetAttribute("Owned") or "[]") :: string
-	round:GetAttributeChangedSignal("Owned"):Connect(function()
-		local text = (round:GetAttribute("Owned") or "[]") :: string
-		if #text > #ownedText then
-			say("Owned", 2)
+	local function readOwned(): { [string]: boolean }
+		local ok, list = pcall(function()
+			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
+		end)
+		local set: { [string]: boolean } = {}
+		for _, name in if ok and type(list) == "table" then list else {} do
+			set[name] = true
 		end
-		ownedText = text
+		return set
+	end
+	local owned = readOwned()
+	round:GetAttributeChangedSignal("Owned"):Connect(function()
+		local before = owned
+		owned = readOwned()
+		for name in owned do
+			if not before[name] then
+				sayBold(EonLines.TAKEN[name], 2)
+				return
+			end
+		end
+		-- A round that is over gives everything back at once: nothing to say.
+		if round:GetAttribute("State") == "Assault" and round:GetAttribute("Outcome") == "" then
+			for name in before do
+				if not owned[name] then
+					sayBold(EonLines.FREED, 3)
+					return
+				end
+			end
+		end
+	end)
+	-- Each stage of the takeover is said aloud as the screen shows it.
+	local stageSaid = (round:GetAttribute("TakeoverStage") or 0) :: number
+	round:GetAttributeChangedSignal("TakeoverStage"):Connect(function()
+		local stage = (round:GetAttribute("TakeoverStage") or 0) :: number
+		local line = EonLines.STAGES[stage]
+		if stage > stageSaid and line and Players.LocalPlayer:GetAttribute("InScene") ~= true then
+			EonVoice.stop("Remark")
+			EonVoice.say(line, { key = "Stage", delay = 0.6, within = 4 })
+		end
+		stageSaid = stage
 	end)
 	Soundtrack.Changed:Connect(mix)
-	loadLine()
 	apply()
 	say("Start", 12)
 
