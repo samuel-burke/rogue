@@ -142,7 +142,8 @@ local function dressWalls(parent: Instance, room: Model)
 	band(Enum.NormalId.Right, -inX, -inX + BAND_DEPTH, 14, inZ)
 	-- Right, either side of the server room door.
 	band(Enum.NormalId.Left, inX - BAND_DEPTH, inX, -inZ, -19.6)
-	band(Enum.NormalId.Left, inX - BAND_DEPTH, inX, -8.4, inZ)
+	band(Enum.NormalId.Left, inX - BAND_DEPTH, inX, -8.4, 0.4)
+	band(Enum.NormalId.Left, inX - BAND_DEPTH, inX, 9.1, inZ)
 end
 
 -- Conduit up from the wall consoles, and one square duct along the ceiling.
@@ -272,7 +273,6 @@ local function dressSigns(parent: Instance)
 	local wallX, wallZ = HALF_X - 0.5, HALF_Z - 0.5
 	sign(parent, Vector3.new(-17.4, 9.4, wallZ), -Vector3.zAxis, "WARNING", { "RESTRICTED AREA" })
 	sign(parent, Vector3.new(17.4, 9.4, wallZ), -Vector3.zAxis, "NOTICE", { "NO PHOTOGRAPHY" })
-	sign(parent, Vector3.new(wallX, 9.4, 4.75), -Vector3.xAxis, "WARNING", { "AUTHORIZED", "PERSONNEL ONLY" })
 	sign(parent, Vector3.new(wallX, 9.4, -24), -Vector3.xAxis, "WARNING", { "RESTRICTED AREA" })
 
 	-- Zone marks sprayed straight on the concrete: where, which way, what.
@@ -280,7 +280,7 @@ local function dressSigns(parent: Instance)
 		{ spot = Vector3.new(-27, 15.6, wallZ), toward = -Vector3.zAxis, text = "BAY 1" },
 		{ spot = Vector3.new(27, 15.6, wallZ), toward = -Vector3.zAxis, text = "BAY 2" },
 		{ spot = Vector3.new(-wallX, 15.6, -14.25), toward = Vector3.xAxis, text = "ZONE A" },
-		{ spot = Vector3.new(wallX, 15.6, 4.75), toward = -Vector3.xAxis, text = "ZONE B" },
+		{ spot = Vector3.new(wallX, 15.6, 4.75), toward = -Vector3.xAxis, text = "WATER" },
 	}
 	for _, mark in marks do
 		local middle = mark.spot + mark.toward * 0.04

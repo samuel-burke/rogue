@@ -26,6 +26,7 @@ local Disarm = require(script.Parent.Disarm)
 local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
 local Upgrades = require(script.Parent.Upgrades)
+local WaterRoom = require(script.Parent.WaterRoom)
 
 local USE_DISTANCE = 13
 local SLIP_SECONDS = 2
@@ -734,7 +735,12 @@ function Crisis.build(room: Model, newRound: Instance)
 	end
 	for _, info in Config.Stations do
 		local base = CFrame.new(info.position.X, 0, info.position.Z) * CFrame.Angles(0, info.turn, 0)
-		add(info.name, base * CFrame.new(0, 4.4, 1.4))
+		if info.name == "WATER" then
+			-- Fought where the pumps are, not at the desk that reads them.
+			add("WATER", wallConsole(folder, "WATERConsole", WaterRoom.CONSOLE))
+		else
+			add(info.name, base * CFrame.new(0, 4.4, 1.4))
+		end
 	end
 	local function wall(name: string, x: number, z: number, turn: number)
 		add(name, wallConsole(folder, name .. "Console", CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(turn), 0)))

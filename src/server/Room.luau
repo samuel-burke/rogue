@@ -5,6 +5,7 @@
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local WaterRoom = require(script.Parent.WaterRoom)
 
 local WALL = Color3.fromRGB(152, 150, 143)
 local DARK = Color3.fromRGB(70, 72, 71)
@@ -87,7 +88,11 @@ local function buildShell(room: Model)
 	-- Right wall, with a doorway to the server room.
 	local doorZ0, doorZ1 = DOOR_Z.Min, DOOR_Z.Max
 	concrete(part(room, "RightWall", Vector3.new(1, height, doorZ0 + halfZ), CFrame.new(halfX, height / 2, (doorZ0 - halfZ) / 2), WALL))
-	concrete(part(room, "RightWall", Vector3.new(1, height, halfZ - doorZ1), CFrame.new(halfX, height / 2, (doorZ1 + halfZ) / 2), WALL))
+	-- And one to the water room (WaterRoom.luau), further along.
+	local wetZ0, wetZ1, wetHeight = WaterRoom.DOOR_Z.Min, WaterRoom.DOOR_Z.Max, WaterRoom.DOOR_HEIGHT
+	concrete(part(room, "RightWall", Vector3.new(1, height, wetZ0 - doorZ1), CFrame.new(halfX, height / 2, (doorZ1 + wetZ0) / 2), WALL))
+	concrete(part(room, "RightWall", Vector3.new(1, height, halfZ - wetZ1), CFrame.new(halfX, height / 2, (wetZ1 + halfZ) / 2), WALL))
+	concrete(part(room, "RightWall", Vector3.new(1, height - wetHeight, wetZ1 - wetZ0), CFrame.new(halfX, (height + wetHeight) / 2, (wetZ0 + wetZ1) / 2), WALL))
 	concrete(part(room, "RightWall", Vector3.new(1, height - DOOR_HEIGHT, doorZ1 - doorZ0), CFrame.new(halfX, (height + DOOR_HEIGHT) / 2, (doorZ0 + doorZ1) / 2), WALL))
 
 	-- Ceiling in four pieces, around the ladder opening.

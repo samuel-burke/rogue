@@ -2,7 +2,9 @@
 -- The things players find, carry and use. The server decides everything.
 --
 -- A player carries at most two: the newest is in the hand, the other on the
--- belt. Nothing says what a thing is for. Models are rebuilt every time a thing
+-- belt. Every kind has a use, and says so (client/ItemsHud.luau, which also
+-- points to where it goes: parts tagged "ItemUse" with that kind in their
+-- "Kinds" attribute). Models are rebuilt every time a thing
 -- moves, so losing a character can never lose an item.
 
 local HttpService = game:GetService("HttpService")
@@ -22,8 +24,6 @@ local HIGHEST_REST = 80
 local STEEL = Color3.fromRGB(128, 134, 142)
 local DARK = Color3.fromRGB(36, 40, 48)
 local PALE = Color3.fromRGB(196, 200, 204)
-local BRASS = Color3.fromRGB(170, 140, 80)
-local BOARD = Color3.fromRGB(38, 92, 62)
 local OLIVE = Color3.fromRGB(78, 88, 66)
 
 type Piece = { size: Vector3, at: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType? }
@@ -37,18 +37,10 @@ local ROUND = Enum.PartType.Cylinder
 
 -- Offsets are from the point the thing rests on. The first piece carries the
 -- pick-up prompt.
-local CIRCUIT: { Piece } = {
-	piece(1.3, 0.1, 0.9, CFrame.new(0, 0.05, 0), BOARD),
-	piece(0.4, 0.12, 0.4, CFrame.new(-0.25, 0.16, -0.12), DARK),
-	piece(0.3, 0.2, 0.2, CFrame.new(0.3, 0.2, -0.2) * CFrame.Angles(0, 0, math.rad(90)), STEEL, METAL, ROUND),
-	piece(0.9, 0.03, 0.1, CFrame.new(0, 0.115, -0.39), BRASS, METAL),
-	-- The label with the printed code.
-	piece(0.8, 0.02, 0.26, CFrame.new(0.1, 0.11, 0.24), PALE),
-}
-
-local KINDS: { [string]: { title: string, pieces: { Piece } } } = {
+local KINDS: { [string]: { title: string, use: string, pieces: { Piece } } } = {
 	Crowbar = {
-		title = "Crowbar",
+		title = "CROWBAR",
+		use = "Forces a locked store. Loud.",
 		pieces = {
 			piece(2.8, 0.18, 0.18, CFrame.new(0, 0.09, 0), Color3.fromRGB(112, 46, 40), METAL),
 			piece(0.5, 0.18, 0.18, CFrame.new(1.52, 0.09, 0.14) * CFrame.Angles(0, math.rad(-45), 0), Color3.fromRGB(112, 46, 40), METAL),
@@ -57,7 +49,8 @@ local KINDS: { [string]: { title: string, pieces: { Piece } } } = {
 		},
 	},
 	Screwdriver = {
-		title = "Screwdriver",
+		title = "SCREWDRIVER",
+		use = "Opens a locked store quietly.",
 		pieces = {
 			piece(0.7, 0.3, 0.3, CFrame.new(-0.4, 0.16, 0), Color3.fromRGB(176, 132, 44), nil, ROUND),
 			piece(0.1, 0.32, 0.32, CFrame.new(0, 0.16, 0), DARK, nil, ROUND),
@@ -65,37 +58,33 @@ local KINDS: { [string]: { title: string, pieces: { Piece } } } = {
 			piece(0.14, 0.05, 0.14, CFrame.new(0.9, 0.16, 0), STEEL, METAL),
 		},
 	},
-	CircuitBoard = { title = "Circuit board", pieces = CIRCUIT },
-	Fuse = {
-		title = "Fuse",
-		pieces = {
-			piece(0.7, 0.34, 0.34, CFrame.new(0, 0.2, 0), Color3.fromRGB(206, 196, 172), nil, ROUND),
-			piece(0.18, 0.4, 0.4, CFrame.new(-0.42, 0.2, 0), STEEL, METAL, ROUND),
-			piece(0.18, 0.4, 0.4, CFrame.new(0.42, 0.2, 0), STEEL, METAL, ROUND),
-			piece(0.16, 0.36, 0.36, CFrame.new(0.1, 0.2, 0), Color3.fromRGB(150, 60, 48), nil, ROUND),
-		},
-	},
 	KeyCard = {
-		title = "Key card",
+		title = "KEY CARD",
+		use = "Opens the locked stores.",
 		pieces = {
 			piece(0.9, 0.05, 0.6, CFrame.new(0, 0.025, 0), PALE),
 			piece(0.9, 0.01, 0.12, CFrame.new(0, 0.055, -0.17), DARK),
 			piece(0.24, 0.01, 0.26, CFrame.new(-0.26, 0.055, 0.1), Color3.fromRGB(88, 120, 150)),
 		},
 	},
-	Radio = {
-		title = "Old radio",
+	RepairKit = {
+		title = "REPAIR KIT",
+		use = "Mends the base. Fit it at the table.",
 		pieces = {
-			piece(0.8, 1.2, 0.45, CFrame.new(0, 0.6, 0), OLIVE),
-			piece(0.6, 0.5, 0.05, CFrame.new(0, 0.42, 0.24), DARK, Enum.Material.DiamondPlate),
-			piece(0.56, 0.2, 0.05, CFrame.new(0, 0.9, 0.24), Color3.fromRGB(180, 164, 118)),
-			piece(0.18, 0.2, 0.2, CFrame.new(-0.22, 1.29, 0) * CFrame.Angles(0, 0, math.rad(90)), DARK, nil, ROUND),
-			piece(0.9, 0.08, 0.08, CFrame.new(0.26, 1.65, 0) * CFrame.Angles(0, 0, math.rad(90)), STEEL, METAL, ROUND),
-			piece(0.08, 0.6, 0.3, CFrame.new(0.44, 0.65, -0.05), DARK),
+			piece(1.5, 0.8, 0.8, CFrame.new(0, 0.4, 0), OLIVE),
+			piece(1.56, 0.1, 0.86, CFrame.new(0, 0.55, 0), DARK),
+			piece(0.7, 0.12, 0.16, CFrame.new(0, 0.95, 0), DARK),
+			piece(0.12, 0.14, 0.16, CFrame.new(-0.32, 0.86, 0), STEEL, METAL),
+			piece(0.12, 0.14, 0.16, CFrame.new(0.32, 0.86, 0), STEEL, METAL),
+			piece(0.2, 0.26, 0.06, CFrame.new(-0.45, 0.52, 0.42), STEEL, METAL),
+			piece(0.2, 0.26, 0.06, CFrame.new(0.45, 0.52, 0.42), STEEL, METAL),
+			piece(0.34, 0.1, 0.03, CFrame.new(0, 0.28, 0.41), Color3.fromRGB(96, 214, 130), Enum.Material.Neon),
+			piece(0.1, 0.34, 0.03, CFrame.new(0, 0.28, 0.41), Color3.fromRGB(96, 214, 130), Enum.Material.Neon),
 		},
 	},
 	BlankDrive = {
-		title = "Blank drive",
+		title = "TRAP DRIVE",
+		use = "Catches EON at the end. Keep it.",
 		pieces = {
 			piece(0.62, 0.18, 0.32, CFrame.new(-0.1, 0.09, 0), DARK),
 			piece(0.26, 0.11, 0.22, CFrame.new(0.34, 0.09, 0), STEEL, METAL),
@@ -155,22 +144,16 @@ local SPOTS: { Spot } = {
 }
 
 -- What a new game hides. The things that open doors are never out at the plant.
-local GAME: { { kind: string, variant: string?, isNear: boolean?, isLong: boolean? } } = {
+-- Doors.reset puts the drive and more kits inside the locked stores.
+local GAME: { { kind: string, isNear: boolean?, isLong: boolean? } } = {
 	{ kind = "Crowbar", isNear = true, isLong = true },
 	{ kind = "Screwdriver", isNear = true },
 	{ kind = "KeyCard", isNear = true },
-	{ kind = "Radio" },
-	{ kind = "BlankDrive" },
-	{ kind = "CircuitBoard", variant = "QX-17" },
-	{ kind = "CircuitBoard", variant = "QX-71" },
-	{ kind = "CircuitBoard", variant = "QX-11" },
-	{ kind = "Fuse" },
-	{ kind = "Fuse" },
+	{ kind = "RepairKit", isNear = true },
 }
 
 type Item = {
 	kind: string,
-	variant: string?,
 	home: CFrame,
 	model: Model?,
 	holder: Player?,
@@ -179,7 +162,6 @@ type Item = {
 local Items = {}
 
 Items.Spots = SPOTS
-Items.Variants = { CircuitBoard = { "QX-17", "QX-71", "QX-11" } }
 
 local picked = Instance.new("BindableEvent")
 Items.Picked = picked.Event
@@ -205,8 +187,7 @@ local function container(): Folder
 end
 
 local function title(item: Item): string
-	local words = KINDS[item.kind].title
-	return if item.variant then `{words} {item.variant}` else words
+	return KINDS[item.kind].title
 end
 
 local function makePart(spec: Piece): Part
@@ -227,24 +208,6 @@ local function makePart(spec: Piece): Part
 	return p
 end
 
-local function printCode(label: BasePart, code: string)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Top
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 100
-	gui.LightInfluence = 1
-	gui.MaxDistance = 30
-	local text = Instance.new("TextLabel")
-	text.BackgroundTransparency = 1
-	text.Size = UDim2.fromScale(1, 1)
-	text.Font = Enum.Font.Code
-	text.TextScaled = true
-	text.TextColor3 = DARK
-	text.Text = code
-	text.Parent = gui
-	gui.Parent = label
-end
-
 local function build(item: Item): (Model, { Part })
 	local model = Instance.new("Model")
 	model.Name = item.kind
@@ -256,9 +219,6 @@ local function build(item: Item): (Model, { Part })
 		parts[index] = p
 	end
 	model.PrimaryPart = parts[1]
-	if item.variant then
-		printCode(parts[#parts], item.variant)
-	end
 	return model, parts
 end
 
@@ -314,7 +274,7 @@ end
 local function share(player: Player)
 	local names = {}
 	for _, item in held[player] or {} do
-		table.insert(names, title(item))
+		table.insert(names, { kind = item.kind, title = title(item), use = KINDS[item.kind].use })
 	end
 	player:SetAttribute("Carrying", HttpService:JSONEncode(names))
 end
@@ -333,7 +293,7 @@ local function lay(item: Item, cframe: CFrame)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt:AddTag("SmallPrompt")
 	prompt.ActionText = "Pick up"
-	prompt.ObjectText = title(item)
+	prompt.ObjectText = `{title(item)}: {KINDS[item.kind].use}`
 	prompt.MaxActivationDistance = PROMPT_DISTANCE
 	prompt.RequiresLineOfSight = true
 	prompt.Triggered:Connect(function(player: Player)
@@ -362,15 +322,15 @@ local function wear(player: Player, item: Item, isInHand: boolean)
 	local grip: CFrame
 	if isInHand then
 		grip = CFrame.new(0, -0.2, -0.2)
-		if item.kind == "Radio" then
-			grip *= CFrame.new(0, -0.6, 0) * CFrame.Angles(0, math.pi, 0)
-		else
-			grip *= CFrame.Angles(0, math.rad(90), 0)
+		if item.kind == "RepairKit" then
+			-- Hangs from its handle.
+			grip = CFrame.new(0, -1.15, 0)
 		end
+		grip *= CFrame.Angles(0, math.rad(90), 0)
 	else
 		grip = CFrame.new(-limb.Size.X / 2 - 0.2, 0, 0)
-		if item.kind == "Radio" then
-			grip *= CFrame.new(0, -0.6, 0) * CFrame.Angles(0, math.rad(-90), 0)
+		if item.kind == "RepairKit" then
+			grip *= CFrame.new(-0.4, -0.5, 0) * CFrame.Angles(0, math.rad(90), 0)
 		else
 			grip *= CFrame.Angles(0, 0, math.rad(90))
 		end
@@ -411,7 +371,7 @@ pickUp = function(player: Player, item: Item)
 	local list = held[player] or {}
 	if #list >= MAX_CARRIED then
 		if remote then
-			remote:FireClient(player, "Full")
+			remote:FireClient(player, "Your hands are full.")
 		end
 		return
 	end
@@ -419,7 +379,7 @@ pickUp = function(player: Player, item: Item)
 	item.holder = player
 	table.insert(list, 1, item)
 	dress(player)
-	picked:Fire(player, item.kind, item.variant)
+	picked:Fire(player, item.kind)
 end
 
 -- Where a thing would come to rest if let go here. Nil if there is no floor.
@@ -544,7 +504,7 @@ function Items.build()
 end
 
 -- Adds one more of a kind at a place. There is only ever one blank drive.
-function Items.spawn(kind: string, cframe: CFrame, variant: string?): boolean
+function Items.spawn(kind: string, cframe: CFrame): boolean
 	assert(KINDS[kind], "No item " .. kind)
 	if kind == "BlankDrive" then
 		for _, item in all do
@@ -553,10 +513,7 @@ function Items.spawn(kind: string, cframe: CFrame, variant: string?): boolean
 			end
 		end
 	end
-	if kind == "CircuitBoard" then
-		variant = variant or Items.Variants.CircuitBoard[1]
-	end
-	local item: Item = { kind = kind, variant = variant, home = cframe }
+	local item: Item = { kind = kind, home = cframe }
 	table.insert(all, item)
 	lay(item, cframe)
 	return true
@@ -564,15 +521,15 @@ end
 
 -- Puts a thing of this kind here: one that is lying about if there is one,
 -- otherwise a new one. A carried blank drive is left where it is.
-function Items.place(kind: string, cframe: CFrame, variant: string?): boolean
+function Items.place(kind: string, cframe: CFrame): boolean
 	for _, item in all do
-		if item.kind == kind and not item.holder and (not variant or item.variant == variant) then
+		if item.kind == kind and not item.holder then
 			item.home = cframe
 			lay(item, cframe)
 			return true
 		end
 	end
-	return Items.spawn(kind, cframe, variant)
+	return Items.spawn(kind, cframe)
 end
 
 -- Takes everything back and hides it all again.
@@ -599,15 +556,15 @@ function Items.reset(random: Random)
 				continue
 			end
 			table.remove(free, index)
-			Items.spawn(wanted.kind, spot.cframe, wanted.variant)
+			Items.spawn(wanted.kind, spot.cframe)
 			break
 		end
 	end
 end
 
-function Items.has(player: Player, kind: string, variant: string?): boolean
+function Items.has(player: Player, kind: string): boolean
 	for _, item in held[player] or {} do
-		if item.kind == kind and (not variant or item.variant == variant) then
+		if item.kind == kind then
 			return true
 		end
 	end
@@ -633,12 +590,36 @@ function Items.use(player: Player, kind: string): boolean
 end
 
 -- What a player has, hand first.
-function Items.carried(player: Player): { { kind: string, variant: string? } }
+function Items.carried(player: Player): { { kind: string } }
 	local result = {}
 	for _, item in held[player] or {} do
-		table.insert(result, { kind = item.kind, variant = item.variant })
+		table.insert(result, { kind = item.kind })
 	end
 	return result
+end
+
+-- A note for one player's screen, such as why a thing cannot be used yet.
+function Items.tell(player: Player, words: string)
+	if remote then
+		remote:FireClient(player, words)
+	end
+end
+
+-- Takes every one of a kind out of the game, wherever it is.
+function Items.remove(kind: string)
+	for index = #all, 1, -1 do
+		local item = all[index]
+		if item.kind ~= kind then
+			continue
+		end
+		local holder = item.holder
+		if holder then
+			Items.use(holder, kind)
+		else
+			clearModel(item)
+			table.remove(all, index)
+		end
+	end
 end
 
 -- Everything a player carries falls where they were taken.

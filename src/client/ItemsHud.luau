@@ -1,7 +1,8 @@
 --!strict
--- Shows what this player is carrying, and asks the server to drop it. It never
--- says what anything is for. Nothing here runs every frame.
+-- Shows what this player is carrying, what each thing is for, and where the one
+-- in the hand goes. Asks the server to drop it. Nothing here runs every frame.
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -60,22 +61,29 @@ function ItemsHud.start()
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = 2
 
-	local chips: { TextLabel } = {}
+	-- One card for each thing: its name, and under it what it is for.
+	type Chip = { frame: Frame, name: TextLabel, use: TextLabel }
+	local chips: { Chip } = {}
 	for index = 1, 2 do
-		-- Narrow enough to sit between the car's touch buttons, and high enough
-		-- to clear its keyboard help.
-		local chip = words(screen, UDim2.new(0.5, (index - 1.5) * 126, 1, -72), UDim2.fromOffset(120, 30), 14)
-		dress(chip, UDim.new(0, 4))
+		local frame = Instance.new("Frame")
+		frame.AnchorPoint = Vector2.new(0.5, 1)
+		frame.Size = UDim2.fromOffset(212, 42)
+		frame.Visible = false
+		dress(frame, UDim.new(0, 5))
+		frame.Parent = screen
+		local name = words(frame, UDim2.new(0.5, 0, 0, 22), UDim2.new(1, -12, 0, 18), 14)
+		name.TextColor3 = CYAN
+		name.Font = Enum.Font.GothamBold
+		local use = words(frame, UDim2.new(0.5, 0, 1, -4), UDim2.new(1, -12, 0, 16), 12)
+		use.TextScaled = true
 		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 14
-		limit.Parent = chip
-		chip.TextScaled = true
-		chip.Visible = false
-		chips[index] = chip
+		limit.MaxTextSize = 12
+		limit.Parent = use
+		chips[index] = { frame = frame, name = name, use = use }
 	end
 	local hint = words(screen, UDim2.new(0.5, 0, 1, -54), UDim2.fromOffset(240, 16), 12)
 	hint.TextColor3 = CYAN
-	local notice = words(screen, UDim2.new(0.5, 0, 1, -108), UDim2.fromOffset(240, 20), 15)
+	local notice = words(screen, UDim2.new(0.5, 0, 1, -120), UDim2.fromOffset(360, 20), 15)
 	notice.Visible = false
 
 	-- Sits below the light button, clear of the jump button and the car's controls.
@@ -118,40 +126,107 @@ function ItemsHud.start()
 		end
 	end)
 
+	type Thing = { kind: string, title: string, use: string }
+	local names: { Thing } = {}
+
+	-- Where the thing in the hand goes: a small tag on the nearest place.
+	local pointer = Instance.new("BillboardGui")
+	pointer.Name = "ItemPointer"
+	pointer.AlwaysOnTop = true
+	pointer.ResetOnSpawn = false
+	pointer.Size = UDim2.fromOffset(150, 40)
+	pointer.StudsOffsetWorldSpace = Vector3.new(0, 1.6, 0)
+	pointer.Enabled = false
+	local tag = Instance.new("TextLabel")
+	tag.Size = UDim2.fromScale(1, 1)
+	tag.BackgroundTransparency = 1
+	tag.Font = Enum.Font.GothamBold
+	tag.TextSize = 13
+	tag.TextColor3 = CYAN
+	tag.TextStrokeTransparency = 0.4
+	tag.Parent = pointer
+	pointer.Parent = playerGui
+
+	local function point()
+		local thing = names[1]
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local best: BasePart?, nearest = nil, math.huge
+		if thing and root and root:IsA("BasePart") and not player:GetAttribute("InPanel") and not player:GetAttribute("InScene") then
+			for _, spot in CollectionService:GetTagged("ItemUse") do
+				if spot:IsA("BasePart") and spot:GetAttribute("Kind") == thing.kind then
+					local distance = (spot.Position - root.Position).Magnitude
+					if distance < nearest then
+						best, nearest = spot, distance
+					end
+				end
+			end
+		end
+		pointer.Adornee = best
+		pointer.Enabled = best ~= nil and nearest > 6
+		if best then
+			tag.Text = `{thing.title}\n{math.round(nearest)} studs`
+		end
+	end
+
+	-- Fitting a kit is only offered to somebody who has one.
+	local function offerKit()
+		local hasKit = false
+		for _, thing in names do
+			hasKit = hasKit or thing.kind == "RepairKit"
+		end
+		for _, prompt in CollectionService:GetTagged("KitPrompt") do
+			if prompt:IsA("ProximityPrompt") then
+				prompt.Enabled = hasKit
+			end
+		end
+	end
+
 	local function refresh()
-		local names: { string } = {}
+		names = {}
 		local shared = player:GetAttribute("Carrying")
 		if type(shared) == "string" then
 			names = HttpService:JSONDecode(shared)
 		end
 		count = #names
 		for index, chip in chips do
-			local name = names[index]
-			chip.Visible = name ~= nil
-			chip.Text = name or ""
+			local thing = names[index]
+			chip.frame.Visible = thing ~= nil
+			if thing then
+				chip.name.Text = thing.title
+				chip.use.Text = thing.use
+			end
+			chip.frame.Position = UDim2.new(0.5, if #names < 2 then 0 else (index - 1.5) * 220, 1, -72)
 		end
-		-- One thing sits in the middle.
-		chips[1].Position = UDim2.new(0.5, if count == 1 then 0 else -63, 1, -72)
-
 		local preferred = UserInputService.PreferredInput
 		local isTouch = preferred == Enum.PreferredInput.Touch
 		button.Visible = isTouch and count > 0
 		hint.Visible = not isTouch and count > 0
+		offerKit()
 		hint.Text = if preferred == Enum.PreferredInput.Gamepad then "D-PAD DOWN: DROP" else "X: DROP"
 	end
 
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			if #names > 0 or pointer.Enabled then
+				point()
+			end
+		end
+	end)
+	CollectionService:GetInstanceAddedSignal("KitPrompt"):Connect(offerKit)
 	player:GetAttributeChangedSignal("Carrying"):Connect(refresh)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 	refresh()
 
 	local shown = 0
 	remote.OnClientEvent:Connect(function(message: unknown)
-		if message ~= "Full" then
+		if type(message) ~= "string" then
 			return
 		end
 		shown += 1
 		local mine = shown
-		notice.Text = "Your hands are full."
+		notice.Text = message
 		notice.Visible = true
 		task.delay(1.8, function()
 			if shown == mine then

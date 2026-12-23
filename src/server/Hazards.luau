@@ -6,6 +6,8 @@
 --   Fire    spreads until someone sprays it with an extinguisher
 --   Drones  fly in, sit on consoles and drain the base. Swat or spray them
 --   Siege   something is breaking down the garage door. Lean on it
+--   Flood   a pipe bursts in the water room. Two wheels, one at each end, have
+--           to be turned shut before it fills
 --   Cell    a fuel cell about to blow. Too hot to hold for long: pass it on,
 --           and get it out of the garage
 --
@@ -23,8 +25,9 @@ local Workspace = game:GetService("Workspace")
 
 local Props = require(script.Parent.Props)
 local Upgrades = require(script.Parent.Upgrades)
+local WaterRoom = require(script.Parent.WaterRoom)
 
-export type Kind = "Fire" | "Drones" | "Siege" | "Cell"
+export type Kind = "Fire" | "Drones" | "Siege" | "Cell" | "Flood"
 export type Rules = {
 	gap: number, -- seconds between hazards
 	atOnce: number,
@@ -45,7 +48,7 @@ type Hazard = {
 	finish: () -> (),
 }
 
-local KINDS: { Kind } = { "Fire", "Drones", "Siege", "Cell" }
+local KINDS: { Kind } = { "Fire", "Drones", "Siege", "Cell", "Flood" }
 
 local FLAMES_MAX = 6
 local SPREAD_SECONDS = 7
@@ -68,6 +71,11 @@ local BURNT_SECONDS = 3
 local CELL_WEIGHT = 0.62 -- how fast its carrier moves
 local BREACH_DAMAGE = 20
 local BLAST_DAMAGE = 30
+
+local FLOOD_SECONDS = 36
+local FLOOD_DAMAGE = 25
+local TURN_SECONDS = 5 -- to turn one wheel shut
+local UNWIND_SECONDS = 26 -- for it to creep open again. Alone, you can just make it
 
 local GARAGE_Z = 34
 local FLAME_SPOTS = {
@@ -859,6 +867,86 @@ local function startCell(item: Hazard)
 	end
 end
 
+-- THE FLOOD --------------------------------------------------------------------
+
+local function startFlood(item: Hazard)
+	local works = WaterRoom.works()
+	local turned = { 0, 0 }
+	local turning: { { [Player]: boolean } } = { {}, {} }
+	local links: { RBXScriptConnection } = {}
+	local isFull = false
+	local depth = 0.05
+	works.setBurst(true)
+	shove(works.burstAt, 12, 45)
+	for index, wheel in works.wheels do
+		wheel.prompt.Enabled = true
+		table.insert(links, wheel.prompt.PromptButtonHoldBegan:Connect(function(player)
+			turning[index][player] = true
+		end))
+		table.insert(links, wheel.prompt.PromptButtonHoldEnded:Connect(function(player)
+			turning[index][player] = nil
+		end))
+	end
+	item.at = works.burstAt
+	item.endsAt = now() + FLOOD_SECONDS
+	item.step = function(dt)
+		for index, wheel in works.wheels do
+			local hands = 0
+			for player in turning[index] do
+				local root = if player.Parent then rootOf(player) else nil
+				if root and (root.Position - wheel.at).Magnitude < 11 then
+					hands += 1
+				else
+					turning[index][player] = nil
+				end
+			end
+			local before = turned[index]
+			if hands > 0 then
+				turned[index] = math.min(1, before + dt / TURN_SECONDS * (if hands > 1 then 1.5 else 1))
+			else
+				turned[index] = math.max(0, before - dt / UNWIND_SECONDS)
+			end
+			wheel.turn(turned[index])
+		end
+		local shut = (turned[1] + turned[2]) / 2
+		item.level = shut
+		-- It slows as the wheels go round.
+		depth += dt * WaterRoom.FULL / FLOOD_SECONDS * (1.1 - shut * 0.8)
+		works.setDepth(depth)
+		for _, player in Players:GetPlayers() do
+			local root = rootOf(player)
+			local isIn = root ~= nil and WaterRoom.contains(root.Position)
+			player:SetAttribute("Wade", if isIn and depth > 1 then math.max(0.55, 1 - depth * 0.09) else nil)
+		end
+		if turned[1] > 0.93 and turned[2] > 0.93 then
+			return true
+		end
+		isFull = now() >= item.endsAt
+		return isFull
+	end
+	item.finish = function()
+		for _, link in links do
+			link:Disconnect()
+		end
+		for _, wheel in works.wheels do
+			wheel.prompt.Enabled = false
+			wheel.turn(0)
+		end
+		works.setBurst(false)
+		works.drain()
+		for _, player in Players:GetPlayers() do
+			player:SetAttribute("Wade", nil)
+		end
+		if isFull then
+			-- It goes out through the door, and takes people with it.
+			shove(Vector3.new(50, 3, 5), 20, 60)
+			if rules then
+				rules.onDamage(FLOOD_DAMAGE, "Flood")
+			end
+		end
+	end
+end
+
 -- RUNNING IT ---------------------------------------------------------------------
 
 local function isLive(kind: Kind): boolean
@@ -897,6 +985,8 @@ local function begin(kind: Kind)
 		startDrones(item, crew)
 	elseif kind == "Siege" then
 		startSiege(item)
+	elseif kind == "Flood" then
+		startFlood(item)
 	else
 		startCell(item)
 	end
@@ -911,7 +1001,7 @@ local function choose(): Kind?
 		return nil
 	end
 	local favourite = current.favourite
-	if favourite and not isLive(favourite) and random:NextNumber() < 0.6 then
+	if favourite and favourite ~= lastKind and not isLive(favourite) and random:NextNumber() < 0.75 then
 		return favourite
 	end
 	local free: { Kind } = {}
@@ -1033,7 +1123,8 @@ function Hazards.build(room: Model, newRound: Instance)
 
 	-- Drones sit in front of a console, on the room's side of it.
 	for _, marker in (room:FindFirstChild("Consoles") :: Instance):GetChildren() do
-		if marker:IsA("BasePart") then
+		-- Nothing flies into the water room: its way in is too narrow.
+		if marker:IsA("BasePart") and marker.Name ~= "WATER" then
 			local inward = (Vector3.new(0, 0, -4) - marker.Position) * Vector3.new(1, 0, 1)
 			table.insert(sites, Vector3.new(marker.Position.X, 6.4, marker.Position.Z) + inward.Unit * 3)
 		end

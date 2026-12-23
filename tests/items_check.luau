@@ -44,7 +44,7 @@ for _, model in items:GetChildren() do
 	count[model.Name] = (count[model.Name] or 0) + 1
 	check(#model:GetChildren() <= 10, model.Name .. " has too many parts")
 end
-for kind, wanted in { Crowbar = 1, Screwdriver = 1, CircuitBoard = 3, Fuse = 2, KeyCard = 1, Radio = 1, BlankDrive = 1 } do
+for kind, wanted in { Crowbar = 1, Screwdriver = 1, KeyCard = 1, RepairKit = 5, BlankDrive = 1 } do
 	check(count[kind] == wanted, `{kind}: {count[kind] or 0}, wanted {wanted}`)
 end
 

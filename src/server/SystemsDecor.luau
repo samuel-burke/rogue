@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.DecorKit)
+local WaterRoom = require(script.Parent.WaterRoom)
 
 local TRIM, DARK, BLACK, METAL = Kit.TRIM, Kit.DARK, Kit.BLACK, Kit.METAL
 local PALE, CABLE, HAZARD = Kit.PALE, Kit.CABLE, Kit.HAZARD
@@ -308,7 +309,9 @@ function SystemsDecor.build(room: Model)
 		end
 		local model = Instance.new("Model")
 		model.Name = info.name
-		build(model, CFrame.new(info.position.X, 0, info.position.Z) * CFrame.Angles(0, info.turn, 0))
+		-- The water works have a room of their own.
+		local base = CFrame.new(info.position.X, 0, info.position.Z) * CFrame.Angles(0, info.turn, 0)
+		build(model, if info.name == "WATER" then WaterRoom.MACHINE else base)
 		model.Parent = folder
 	end
 	folder.Parent = room

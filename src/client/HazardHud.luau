@@ -21,6 +21,7 @@ local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
 	Fire = { title = "FIRE", note = "SPRAY IT", color = Color3.fromRGB(255, 120, 40) },
 	Drones = { title = "DRONES", note = "SWAT THEM", color = Color3.fromRGB(255, 70, 60) },
 	Siege = { title = "THE DOOR", note = "LEAN ON IT", color = Color3.fromRGB(215, 222, 230) },
+	Flood = { title = "FLOOD", note = "TURN BOTH WHEELS", color = Color3.fromRGB(70, 205, 215) },
 	Cell = { title = "FUEL CELL", note = "GET IT OUTSIDE", color = Color3.fromRGB(255, 190, 70) },
 }
 local OUTSIDE = Vector3.new(0, 4, 43)

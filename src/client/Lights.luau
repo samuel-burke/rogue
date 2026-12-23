@@ -76,7 +76,7 @@ function Lights.start(room: Instance, round: Instance)
 			if mode == "Off" then
 				set(part, OFF, 0, 0.1)
 			else
-				set(part, if mode == "Red" then LINE_RED elseif mode == "Amber" then AMBER else LINE_WHITE, 0.9, 0.6)
+				set(part, if mode == "Red" then LINE_RED elseif mode == "Amber" then AMBER else LINE_WHITE, 0.4, 0.6)
 			end
 		end
 		-- The whole picture leans the same way.

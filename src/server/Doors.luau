@@ -75,6 +75,7 @@ type Mover = { part: BasePart, closed: CFrame, open: CFrame }
 type Undo = () -> ()
 
 type Lock = {
+	uses: { BasePart }?,
 	name: string,
 	isOpen: boolean,
 	movers: { Mover },
@@ -181,6 +182,16 @@ local function showIdle(lock: Lock)
 	end
 end
 
+local function mark(lock: Lock)
+	for _, target in lock.uses or {} do
+		if lock.isOpen then
+			target:RemoveTag("ItemUse")
+		else
+			target:AddTag("ItemUse")
+		end
+	end
+end
+
 local function open(lock: Lock, player: Player, how: string)
 	if lock.isOpen then
 		return
@@ -200,7 +211,17 @@ local function open(lock: Lock, player: Player, how: string)
 		TweenService:Create(lock.panel, TweenInfo.new(OPEN_SECONDS, Enum.EasingStyle.Sine), { CFrame = swung }):Play()
 	end
 	showIdle(lock)
+	mark(lock)
 	opened:Fire(lock.name, player, how)
+	-- Nothing left to open: the tools would only be in the way.
+	for _, other in locks do
+		if not other.isOpen then
+			return
+		end
+	end
+	for _, kind in { "KeyCard", "Crowbar", "Screwdriver" } do
+		Items.remove(kind)
+	end
 end
 
 local function isTooSoon(player: Player): boolean
@@ -320,6 +341,12 @@ local function install(model: Instance, design: Design)
 		paper = paperText,
 	}
 	locks[design.name] = lock
+	-- Where the client points someone who is carrying one of these.
+	for kind, target in { KeyCard = reader, Crowbar = handle, Screwdriver = panel } :: { [string]: BasePart } do
+		target:SetAttribute("Kind", kind)
+	end
+	lock.uses = { reader, handle, panel }
+	mark(lock)
 	showIdle(lock)
 
 	local function mayUse(player: Player, target: BasePart, normal: Vector3): boolean
@@ -378,22 +405,6 @@ local function install(model: Instance, design: Design)
 		end
 		fuse.Transparency = 1
 		lock.restore = lock.darken()
-		-- The fuse drops at the foot of its box, free to take.
-		local foot = design.fuseBox + design.fuseFacing * 1.2
-		local down = RaycastParams.new()
-		down.RespectCanCollide = true
-		local ignore: { Instance } = {}
-		for _, other in Players:GetPlayers() do
-			if other.Character then
-				table.insert(ignore, other.Character)
-			end
-		end
-		down.FilterType = Enum.RaycastFilterType.Exclude
-		down.FilterDescendantsInstances = ignore
-		local floor = Workspace:Raycast(foot, Vector3.new(0, -12, 0), down)
-		if floor then
-			Items.spawn("Fuse", CFrame.new(floor.Position))
-		end
 		open(lock, player, "Fuse")
 	end)
 end
@@ -667,21 +678,21 @@ function Doors.reset(random: Random)
 			p.Enabled = true
 		end
 		lock.paper.Text = pages[index]
+		mark(lock)
 		showIdle(lock)
 	end
 
-	-- Never the things that open doors.
-	local stash = { "Radio", "BlankDrive", "CircuitBoard", "Fuse" }
+	-- What makes a door worth opening: a kit in every store, and the drive in
+	-- one of them.
 	local names = table.clone(Doors.Names)
-	random:Shuffle(stash)
 	random:Shuffle(names)
-	for index = 1, 2 do
-		local spots = (Doors.Spots :: { [string]: { CFrame } })[names[index]]
-		local variant: string? = nil
-		if stash[index] == "CircuitBoard" then
-			variant = Items.Variants.CircuitBoard[random:NextInteger(1, #Items.Variants.CircuitBoard)]
+	for index, name in names do
+		local spots = table.clone((Doors.Spots :: { [string]: { CFrame } })[name])
+		random:Shuffle(spots)
+		Items.spawn("RepairKit", spots[1])
+		if index == 1 then
+			Items.spawn("BlankDrive", spots[2])
 		end
-		Items.place(stash[index], spots[random:NextInteger(1, #spots)], variant)
 	end
 end
 

@@ -453,7 +453,7 @@ function View.start()
 		local running = moving and not seated and (runOn or runHold:GetState() == true)
 		if moving and not seated then
 			-- Something heavy in both hands (server/Hazards.luau).
-			local burden = (player:GetAttribute("Burden") or 1) :: number
+			local burden = math.min((player:GetAttribute("Burden") or 1) :: number, (player:GetAttribute("Wade") or 1) :: number)
 			local goal = (if running then RUN_SPEED * ((player:GetAttribute("RunBoost") or 1) :: number) else WALK_SPEED) * burden
 			speed = if speed < goal then math.min(speed + SPEED_UP * dt, goal) else math.max(speed - SPEED_UP * dt, goal)
 		else

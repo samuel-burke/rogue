@@ -16,6 +16,7 @@ local Balance = require(script.Balance)
 local Case = require(script.Case)
 local Decor = require(script.Decor)
 local SystemsDecor = require(script.SystemsDecor)
+local WaterRoom = require(script.WaterRoom)
 local Crew = require(script.Crew)
 local Crisis = require(script.Crisis)
 local Doors = require(script.Doors)
@@ -360,6 +361,7 @@ local function isAnyoneReady(): boolean
 end
 
 local room = Room.build()
+WaterRoom.build(room)
 Decor.build(room)
 SystemsDecor.build(room)
 Outside.build()
@@ -543,6 +545,43 @@ local function damage(amount: number)
 	end
 end
 
+-- A repair kit goes in at the command table.
+local KIT_MENDS = 20
+local kitPoint = Instance.new("Part")
+kitPoint.Name = "RepairPoint"
+kitPoint.Anchored = true
+kitPoint.CanCollide = false
+kitPoint.CanQuery = false
+kitPoint.CanTouch = false
+kitPoint.Transparency = 1
+kitPoint.Size = Vector3.one
+kitPoint.Position = Vector3.new(Config.TablePosition.X, 4.4, Config.TablePosition.Z + 3)
+kitPoint:SetAttribute("Kind", "RepairKit")
+kitPoint:AddTag("ItemUse")
+local kitPrompt = Instance.new("ProximityPrompt")
+-- Shown only to whoever carries a kit (client/ItemsHud.luau).
+kitPrompt:AddTag("KitPrompt")
+kitPrompt.Enabled = false
+kitPrompt.ActionText = "Fit it"
+kitPrompt.ObjectText = "REPAIR KIT"
+kitPrompt.HoldDuration = 1.2
+kitPrompt.MaxActivationDistance = Config.TableUseDistance
+kitPrompt.RequiresLineOfSight = false
+kitPrompt.Parent = kitPoint
+kitPoint.Parent = room
+kitPrompt.Triggered:Connect(function(player: Player)
+	if not isNear(player, Config.TablePosition, Config.TableUseDistance + 3) or not Items.has(player, "RepairKit") then
+		return
+	end
+	if not assaulting or outcome or integrity >= 100 then
+		Items.tell(player, "Nothing to mend yet. Keep it.")
+	elseif Items.use(player, "RepairKit") then
+		integrity = math.min(100, integrity + KIT_MENDS)
+		share({ Integrity = math.ceil(integrity) })
+		Items.tell(player, `The base is back to {math.ceil(integrity)}%.`)
+	end
+end)
+
 -- The phase only ever climbs.
 local function sharePhase(length: number)
 	local ran = length - (endsAt - Workspace:GetServerTimeNow()) + stalledSeconds
@@ -576,6 +615,7 @@ local TWISTS: { Twist } = {
 	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = "Drones" },
 	{ name = "SIEGE", line = "Something wants in.", favourite = "Siege" },
 	{ name = "MELTDOWN", line = "Do not hold it for long.", favourite = "Cell" },
+	{ name = "HIGH WATER", line = "Two wheels. Far apart. How sad.", favourite = "Flood" },
 	{ name = "LIGHTS OUT", line = "It can see in the dark. Can you?", dark = true },
 }
 local twistBag: { Twist } = {}

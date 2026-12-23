@@ -237,6 +237,10 @@ function Cinema.start(_room: Instance, round: Instance)
 			{ from = look(Vector3.new(24, 16, 26), Vector3.new(36, 2, 4)), to = look(Vector3.new(26, 7, 16), Vector3.new(38, 3, 4)), seconds = 2.1 },
 			{ from = look(Vector3.new(-26, 4, 4), Vector3.new(-38, 4, -4)), to = look(Vector3.new(-14, 5, 22), Vector3.new(0, 4, 38)), seconds = 2, view = 52 },
 		},
+		["HIGH WATER"] = {
+			{ from = look(Vector3.new(26, 6, 14), Vector3.new(44, 5, 5)), to = look(Vector3.new(38, 5, 6), Vector3.new(60, 5, 6)), seconds = 2 },
+			{ from = look(Vector3.new(47, 3, 14), Vector3.new(64, 6, 4)), to = look(Vector3.new(52, 7, 16), Vector3.new(64, 5, 2)), seconds = 2.1, view = 58 },
+		},
 		["LIGHTS OUT"] = {
 			{ from = look(Vector3.new(0, 24, 20), Vector3.new(0, 0, 4)), to = look(Vector3.new(0, 21, 10), Vector3.new(0, 0, -6)), seconds = 2.1 },
 			{ from = look(Vector3.new(-20, 6, 26), Vector3.new(0, 11, -33)), to = look(Vector3.new(-6, 7, 14), Vector3.new(0, 12, -33)), seconds = 2, view = 50 },
