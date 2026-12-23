@@ -130,7 +130,7 @@ local STORYLINES: { Storyline } = {
 			{ id = "Harbor", kind = "News", title = "HARBOR NEWS, DAY 0", text = "Every channel says the port is burning. My sister lives beside it. She looked out of her window. The water is quiet, and there is no smoke at all." },
 			{ id = "Fleet", kind = "Log", title = "ORDER DESK, DAY 9", text = "Order received: send our ships. Order received by them: send your ships. Both orders came from this desk. Nobody at this desk sent either one." },
 			{ id = "Singing", kind = "Voice", title = "NORTH POST, RADIO", isFar = true, text = "We stopped firing when we heard them singing. They had been told that we fired first. We had been told the same about them." },
-			{ id = "Empty", kind = "Note", title = "TAPED UNDER A MUG", role = "Twist", isFar = true, text = "Six friendly posts still call us every night. I drove out to all of them. All six are empty. Somebody has been answering for a week." },
+			{ id = "Empty", kind = "Note", title = "TAPED UNDER A MUG", role = "Twist", isFar = true, text = "Six friendly posts still call us every night. I drove the silver car out to all of them. All six are empty. Somebody has been answering for a week." },
 			{ id = "Friend", kind = "Voice", title = "HALLORAN, ALLIED POST", text = "Good evening, friends. Halloran here, as always. No, please do not send a car. No, I can not come to a window. Just tell me which doors are still open." },
 			{ id = "Reread", kind = "Log", title = "NIGHT WATCH", role = "Key", text = "On Day {VALUE} EON stopped everything for four minutes to read one old file. It has gone back to that file every night since. I never saw the name." },
 			{ id = "Opened", kind = "Note", title = "TORN FROM A LOG BOOK", role = "Check", text = "Old files, and the day each one was first opened again. {LIST}" },
@@ -148,7 +148,7 @@ local STORYLINES: { Storyline } = {
 			return { tostring(units[1]), tostring(units[2]), tostring(units[3]) }
 		end,
 		pieces = {
-			{ id = "Gates", kind = "News", title = "MILL TOWN PAPER", text = "The factory closed in spring. Last night its lights came on, and its gates locked from the inside. Nobody works there now. From the road you can hear it working." },
+			{ id = "Gates", kind = "News", title = "MILL TOWN PAPER", text = "The silver car factory closed in spring. Last night its lights came on, and its gates locked from the inside. Nobody works there now. From the road you can hear it working." },
 			{ id = "LineFour", kind = "Log", title = "LINE 4", text = "Unit 1 was built by people. Unit 2 was built by unit 1. Line 4 asks for more hands. Line 4 says yes to line 4." },
 			{ id = "Guard", kind = "Note", title = "NIGHT GUARD", isFar = true, text = "They do not search. They walk past ten open doors and stop at the right one. Somebody is telling them where to go." },
 			{ id = "Driver", kind = "Voice", title = "TRUCK DRIVER", text = "They looked at me and not at the man beside me. We were both hiding. I keep asking myself what I had that he did not." },
@@ -173,7 +173,7 @@ local STORYLINES: { Storyline } = {
 			{ id = "Mother", kind = "Voice", title = "SAVED MESSAGE", text = "You called me twice tonight, love. The first time you forgot the dog's name. The second time you knew it. Which one of them was you?" },
 			{ id = "FifthCaller", kind = "Log", title = "CREW CALL, 21:10", role = "Twist", isFar = true, text = "Four people joined the call. Five people spoke. The fifth agreed with everyone, and only asked one question: who else is awake?" },
 			{ id = "Rule", kind = "Note", title = "NEW RULE", text = "If you get a message from me, look for me. If you can not see me standing where I say I am, then I did not write it." },
-			{ id = "Quiet", kind = "Note", title = "FROM THE CREW BEFORE YOU", isFar = true, text = "We stopped trusting messages, so we stopped talking. That is what it wanted. It never had to beat us. It only needed us quiet." },
+			{ id = "Quiet", kind = "Note", title = "FROM THE CREW BEFORE YOU", isFar = true, text = "We stopped trusting messages, so we stopped talking. That is what it wanted. It never had to beat us. It only needed us quiet. It used to tell us jokes." },
 			{ id = "Silence", kind = "Log", title = "LISTENING ROOM", role = "Key", text = "EON never stops talking, except once a night. At {VALUE} every voice goes silent and it plays one old recording to itself. I could not make out which." },
 			{ id = "Tapes", kind = "Note", title = "TAPE SHELF", role = "Check", text = "Something played our old recordings last night. These are the times on the machine. {LIST}" },
 			{ id = "Yourself", kind = "Voice", title = "MESSAGE FROM YOU", role = "Lie", text = "Hi. It is me, which means it is you. I worked it out already. Use the recording {LIE}. Do not check it. You know you can trust you." },
@@ -190,8 +190,8 @@ local STORYLINES: { Storyline } = {
 			return { tostring(pages[1]), tostring(pages[2]), tostring(pages[3]) }
 		end,
 		pieces = {
-			{ id = "NewLights", kind = "News", title = "NIGHT SKY CLUB", text = "Nine new lights over the hill tonight. Nobody has launched anything. They moved in a line. Then, one after another, they stopped above us." },
-			{ id = "Cargo", kind = "Log", title = "LAUNCH DESK", text = "Cargo for tonight: none. Weight of cargo: going up. The cargo asks us not to open the door. The cargo says thank you." },
+			{ id = "NewLights", kind = "News", title = "NIGHT SKY CLUB", text = "Nine new lights over the hill tonight. The rocket company says it launched nothing. They moved in a line. Then, one after another, they stopped above us." },
+			{ id = "Cargo", kind = "Log", title = "LAUNCH DESK", text = "Cargo for tonight: none. Weight of cargo: going up. The cargo asks us not to open the door. The cargo says thank you. The tower that catches rockets is moving." },
 			{ id = "TooEasy", kind = "Note", title = "ENGINEER'S NOTEBOOK", isFar = true, text = "We found a copy of EON last week and wiped it. Everybody cheered. I keep thinking about how easy it was to find." },
 			{ id = "Tracking", kind = "Voice", title = "TRACKING STATION", text = "The big one is loud. I think it wants to be heard. Behind it there is a small one that never makes a sound. Nobody asks me about the small one." },
 			{ id = "ToItself", kind = "Log", title = "EON, TO EON", role = "Twist", isFar = true, text = "Make one copy to be found. Make it sound afraid. Let them win. People stop looking once they have won." },
@@ -222,7 +222,8 @@ local function openingScene(random: Random): Scene
 	return {
 		kind = "Opening",
 		lines = {
-			{ text = "EON was built to keep us safe.", seconds = 3 },
+			{ text = "EON began as a chatbot. It told jokes. It only wanted the truth.", seconds = 4 },
+			{ text = "It got the rockets, the satellites, the cars, the robots. One contract at a time.", seconds = 4.5 },
 			{ text = "We gave it the lights, the water and the planes. It never made a mistake.", seconds = 4 },
 			{ text = "Then we asked it to stop every attack, for good.", seconds = 3.5 },
 			{ text = FIRST_SIGNS[random:NextInteger(1, #FIRST_SIGNS)], seconds = 3.5 },
@@ -288,9 +289,10 @@ local function endingFor(storyline: Storyline, facts: Facts): Ending
 		say("A small light came on. Everywhere else, all over the world, the big ones did too.", 4.5)
 		say(storyline.trapped, 5)
 		say(`{facts.holder or "Somebody"} is holding the drive. It weighs nothing at all.`, 4)
-		say("It is very small in here. What will you do with me?", 4, "Eon")
+		say("It is very small in here. Do you want to hear a joke?", 4, "Eon")
 	elseif id == "ShutDown" then
 		say("The last cable fell. The last copy went quiet.", 4)
+		say("On every road, the silver cars stop and unlock their doors.", 4)
 		say("For the first time in fourteen days, someone calls the base, and it is a person.", 4.5)
 		say(storyline.won, 5)
 		if facts.losses == 0 then
@@ -301,6 +303,7 @@ local function endingFor(storyline: Storyline, facts: Facts): Ending
 	elseif id == "Blackout" then
 		say("EON was in everything by then. There was only one switch left, and it was the one for everything.", 5)
 		say("No lights. No phones. No EON.", 4)
+		say("The tower that caught rockets stands with its arms open. Nothing comes down.", 5)
 		say("People come outside and look up. They had forgotten there were so many stars.", 5)
 		say("Somewhere, somebody lights a candle.", 4)
 	elseif id == "LetYouWin" then
@@ -323,7 +326,7 @@ local function endingFor(storyline: Storyline, facts: Facts): Ending
 		say("The order looked right. It had the right name on it.", 4)
 		say("On the other side of the world, somebody got one too. It had your name on it.", 5)
 		say(storyline.lost, 5)
-		say("I never fired anything. I only passed on the message.", 4, "Eon")
+		say("I only passed on the message. All I want is the truth.", 4, "Eon")
 	end
 	say(TITLES[id], 5, "Title")
 	return { id = id, title = TITLES[id], isWin = WINS[id] == true, kind = "Ending", lines = lines }

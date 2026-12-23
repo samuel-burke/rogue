@@ -67,6 +67,12 @@ function View.start()
 	dotCorner.Parent = dot
 	dot.Parent = screen
 
+	-- The buttons stay inside the safe area, clear of notches, unlike the dot.
+	local buttonScreen = Instance.new("ScreenGui")
+	buttonScreen.Name = "ViewButtons"
+	buttonScreen.ResetOnSpawn = false
+	buttonScreen.DisplayOrder = 1
+
 	local function touchButton(text: string, x: number, y: number): TextButton
 		local button = Instance.new("TextButton")
 		button.Name = text
@@ -89,12 +95,13 @@ function View.start()
 		stroke.Transparency = 0.3
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		stroke.Parent = button
-		button.Parent = screen
+		button.Parent = buttonScreen
 		return button
 	end
 	local runButton = touchButton("RUN", -56, -250)
 	local lightButton = touchButton("LIGHT", -126, -250)
 	screen.Parent = playerGui
+	buttonScreen.Parent = playerGui
 
 	-- The box drawn around a button picked with a gamepad.
 	local selection = Instance.new("Frame")

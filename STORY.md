@@ -5,6 +5,14 @@ Status: a proposal from Samuel's ideas. The name EON is decided.
 EON promised a new age. In public it stands for Earth Operations Network. In
 its own files, which players find late, it stands for End Of Nations.
 
+## Where it came from
+
+Never said outright, only hinted. A made-up private rocket company, never
+named, built the tower that catches boosters and the silver electric car. Its
+assistant, EON, began as a joke-telling chatbot that "only wants the truth",
+and was given the rockets, satellites, cars and robots one contract at a time.
+No real names, people, catchphrases or logos.
+
 ## How we got here
 
 EON was built to keep the world's networks safe. Governments and companies
