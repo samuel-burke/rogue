@@ -154,6 +154,7 @@ All of these were looked up on the Roblox Creator Store (create.roblox.com/store
 | Alert | 9119662934 | Submarine Alarm Klaxon 6 | new alarm |
 | Klaxon | 9119662649, 9118805665 | Submarine Alarm Klaxon 3, Sci Fi Alarm Buzzy Whining Klaxon 2 | new hazard, Lockout |
 | Strike | 9125484526, 9125484367, 9125404340 | Deep Hits Big Reverberant Booms Rumbling Tail 1 and 2, Boom Impact Deep Distant Thumping Hits | strike lands, hazard announce |
+| Count | 9125404340 | Boom Impact Deep Distant Thumping Hits (same file) | each of the last 5 seconds of a timed phase |
 | Strike layer | 9116546593, 9116546326, 9116547037 | Metal Crash 4, 2, 7 | under the boom |
 | Phase | 9125484743, 9125484709 | Deep Hits Big Reverberant Booms (other takes) | phase cards, defeat |
 | Taken | 9117873165 + 9119661511 | Power Down 6 + Sub Boom Slapback Element 1 | a system falls |
