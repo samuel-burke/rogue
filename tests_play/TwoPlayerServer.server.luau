@@ -311,8 +311,8 @@ local function run()
 	end
 	-- The words that say who is who: the first console, the second, and alone.
 	local DUOS = {
-		{ kind = "RadarTwo", "SPOTTER", "GUNNER", "NO GUNNER: IT FIRES BY ITSELF" },
-		{ kind = "IsolateTwo", "TOP HALF", "BOTTOM HALF", "TOP HALF: SHOW THE OTHER" },
+		{ kind = "RadarTwo", "SPOTTER", "GUNNER", "NO GUNNER" },
+		{ kind = "IsolateTwo", "TOP HALF", "BOTTOM HALF", "TOP HALF: TURN OVER" },
 		{ kind = "OverrideTwo", "CALL THE NUMBERS", "PRESS WHAT THEY CALL", "WATCH, THEN PRESS" },
 		{ kind = "DecryptTwo", "READ THESE TO YOUR PARTNER", "READ THESE TO YOUR PARTNER", "NOBODY IS THERE. YOUR LETTERS" },
 		{ kind = "BackupTwo", "YOU HAVE THE SCANNER", "YOU HAVE THE VAULT", "SCANNER AND VAULT" },
@@ -354,6 +354,10 @@ local function run()
 		OverrideTwo = function(item, fire, _, isDone)
 			local Rules = rulesOf("OverrideDuo")
 			for turn = 1, Rules.ROUNDS do
+				-- No key counts until the row has started to flash.
+				while Workspace:GetServerTimeNow() < item.duo.showAt do
+					task.wait(0.05)
+				end
 				for _, key in Rules.code(item.duo.seed, item.duo.level, turn) do
 					fire(3 - Rules.watcher(turn), "Key", key)
 				end
@@ -446,7 +450,7 @@ local function run()
 		end
 		check(`{name}: {if isAlone then "opens for one" else "both sides open, each with its own part"}`, isRight)
 		if kind == "RadarTwo" and not isAlone then
-			crisis(two, "Call", item.id, 1)
+			crisis(two, "Call", item.id, "FIRED")
 			check("a callout shows on the partner's panel", ask:InvokeClient(one, "Sees", "FIRED") == true)
 		end
 		local function isDone(): boolean
@@ -466,6 +470,66 @@ local function run()
 		for _, info in DUOS do
 			playDuo(info, { one, two })
 		end
+	end)
+	-- Both at one of these, with their panels open.
+	local function sitDown(kind: string): any
+		for _, player in { one, two } do
+			ask:InvokeClient(player, "Closed")
+		end
+		local told = strike(kind)
+		local item = Crisis.peek()[1]
+		if not told or not item or item.kind ~= kind then
+			return nil
+		end
+		for side, player in { one, two } do
+			local place = if side == 1 then told.site else told.partner
+			goTo(player, place)
+			ask:InvokeClient(player, "Open", place)
+		end
+		local giveUp = os.clock() + 3
+		while not (item.duo.manned[1] and item.duo.manned[2]) and os.clock() < giveUp do
+			task.wait(0.05)
+		end
+		return item
+	end
+	section("wrong keys", function()
+		local item = sitDown("OverrideTwo")
+		local Rules = rulesOf("OverrideDuo")
+		local duo = item.duo
+		local presser = 3 - Rules.watcher(duo.round)
+		local wrong = Rules.code(duo.seed, duo.level, duo.round)[1] % 9 + 1
+		while Workspace:GetServerTimeNow() < duo.showAt do
+			task.wait(0.05)
+		end
+		for _ = 1, 4 do
+			crisis(if presser == 1 then one else two, "Key", item.id, wrong)
+			task.wait(0.08)
+		end
+		check("hammering a wrong key costs once", duo.wrong == 1)
+	end)
+	section("a death at a console", function()
+		local item = sitDown("BackupTwo")
+		local duo = item.duo
+		crisis(two, "Sign", item.id, duo.servers[1].answer)
+		task.wait(0.3)
+		check("a signature stands while its player does", duo.picks[2] ~= 0)
+		local humanoid = two.Character and two.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.Health = 0
+		end
+		task.wait(0.8)
+		check("the dead work nothing", duo.manned[1] == true and duo.manned[2] == false)
+		check("their signature goes with them", duo.picks[2] == 0)
+		check("the other panel says so", ask:InvokeClient(one, "Sees", "SCANNER AND VAULT") == true)
+		local back = os.clock() + 15
+		while os.clock() < back do
+			local body = two.Character and two.Character:FindFirstChildOfClass("Humanoid")
+			if body and body.Health > 0 then
+				break
+			end
+			task.wait(0.2)
+		end
+		task.wait(1)
 	end)
 	section("device", function()
 		-- The device and its page are in two places.

@@ -77,3 +77,25 @@ Found by reading the code, not in play:
 ### Not checked yet
 
 Prying from the right side, a real phone, the drive out to the finish, FREEZE EON by hand, the errands, all sound, three rounds in a row and the new game after them.
+
+## Dec 23, 2026, evening: the 12 two-player fixes (CC12)
+
+Merged at `cd2ca94`, looked at in Studio at 0.62 size (about a phone) and played by the two-player test. **Not in version 8.** They go in the next update.
+
+| # | Fault | Result |
+|---|---|---|
+| 1 | A dead player works a console | Fixed. New check in the two-player test |
+| 2 | A wrong key costs again and again | Fixed. Four hits in a row cost once. New check. Whether 0.8 s feels fair needs a person |
+| 3 | A signature stays behind | Fixed. New check |
+| 4 | A callout arrives as another word | Fixed as far as seen: the right word arrives. The race itself was only tested outside Studio |
+| 5 | A late press is charged | Only tested outside Studio |
+| 6 | Small tags | Fixed. Readable on both sides |
+| 7 | The bracket covers a letter | Fixed on the side I saw (tag on the right) |
+| 8 | A spotter alone | Fixed |
+| 9 | TOP HALF shows through | Fixed, both halves |
+| 10 | A line wraps in Pressure | Fixed. "SAY:" and "LET GO!" on two tidy lines, in amber |
+| 11 | Asks for a partner when alone | Fixed. All six: both prompts say the same |
+| 12 | Tags on top of each other | Fixed. Level 5, eight planes, 115 looks over 30 seconds: none touched |
+
+- **Small, yours, no hurry:** at level 5 it is sometimes hard to see which plane a name belongs to, when the name sits at a corner of its plane and another plane is as close. A thin line from the name to its plane would settle it.
+- **The two-player test:** its words for Ghost flights and Worm are updated, callouts are sent as words, and it waits for the row in Override before it types. Result: 78 passed, 0 failed.
