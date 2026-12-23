@@ -72,6 +72,7 @@ local function newSignal(world)
 end
 
 local function newWorld(root: string)
+	-- `world.seed`, set before a module is loaded, is for a Random.new() with none.
 	local world = { clock = 1000, queue = {}, isStudio = true }
 
 	-- TIME ---------------------------------------------------------------------
@@ -443,7 +444,7 @@ local function newWorld(root: string)
 		},
 		Random = {
 			new = function(seed)
-				local state = math.floor(seed or 12345) % 2147483646 + 1
+				local state = math.floor(seed or world.seed or 12345) % 2147483646 + 1
 				local random = {}
 				function random:NextNumber(low, high)
 					state = (state * 48271) % 2147483647

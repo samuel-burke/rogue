@@ -12,6 +12,8 @@
 --            more, and nobody is told where EON goes next
 --   Owned    JSON list of the systems EON holds
 --   NextTarget  the console it goes for next
+--   Fronts   JSON list of the areas it goes for now (shared/Base.luau). Empty
+--            outside a fight, and always while Config.BiggerBase is off
 --   Scarred  JSON list of the systems that are weak: won back, or still held
 --            when a round ended. Weak until a new game. Its strikes have less time.
 -- A two-person game that moves (Faces, Pump, Shaft, and the ones with rules of
@@ -24,6 +26,10 @@
 -- Config.FiveSystems is on. Each is fought in its own way, can be given up
 -- quickly at a price ("Dump"), and is EON's once lost, until the crew takes it
 -- back. What EON holds, it uses.
+--
+-- With Config.BiggerBase on, the consoles stand on three levels where Base says.
+-- EON then goes for a few areas at a time, keeps to a few things in a room, and
+-- each clock has the run to the console in it. All of that is under WHERE EON IS.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -31,6 +37,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Base = require(ReplicatedStorage.Shared.Base)
 local Callouts = require(ReplicatedStorage.Shared.Callouts)
 local Config = require(ReplicatedStorage.Shared.Config)
 local BackupDuo = require(ReplicatedStorage.Shared.Cyber.BackupDuo)
@@ -74,6 +81,12 @@ local FALL_ALONE = 0.4
 local KNOCK_SECONDS, KNOCK_BACK, KNOCK_REST = 4, 0.8, 0.9
 -- From this many people on, most trouble takes two, and counts for two.
 local BIG_CREW, BIGGER_CREW = 5, 6
+local ALONE_SECONDS = 8 -- more on every clock, for a crew of one
+-- The bigger base.
+local RUN_MOST = 7 -- seconds of running, added to a clock
+local ALONE_RUN = 2 -- of a lone player's extra seconds, the part that was for running
+local CREW_SETTLES = 8 -- longer than it takes to come back from a death
+local FULL_REST = 1 -- before it tries again, when no area had room
 
 type Kind = { title: string, seconds: number, hits: "Dark" | "Drones" | "Shock" }
 local KINDS: { [string]: Kind } = {
@@ -175,7 +188,7 @@ local PARTNER_TEXT: { [string]: string } = {
 	ValvesTwo = "Man the second valve",
 }
 
-type Site = { name: string, part: BasePart, prompt: ProximityPrompt }
+type Site = { name: string, area: Base.Area, part: BasePart, prompt: ProximityPrompt }
 type Pump = {
 	up: number, -- whose end is up: 1 at the first console, 2 at the second
 	at: number,
@@ -261,6 +274,10 @@ local clearedId = 0
 local drained = 0
 local scars: { [string]: boolean } = {}
 local isPromptAlone = false -- what the prompts were last written for
+local fronts: { Base.Area } = {} -- where EON is now
+local lastFronts: { Base.Area }? = nil -- kept from fight to fight, so it moves on
+local frontPhase, frontCrew = 0, 0 -- what they were picked for
+local crewSteadyAt = 0 -- when the crew last had the size they were picked for
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -491,7 +508,7 @@ local function systemOf(item: Live): { kind: string, price: string, seconds: num
 	return if system and (system.kind == item.kind or system.duo == item.kind) then system else nil
 end
 
-local addStrike: (site: Site, kind: string, level: number, extra: number, isRetake: boolean, isGhost: boolean) -> Live
+local addStrike: (site: Site, kind: string, level: number, extra: number, isRetake: boolean, isGhost: boolean, partner: Site?) -> Live
 
 local function clear(item: Live, player: Player?)
 	clearedId = item.id
@@ -583,11 +600,126 @@ local function freeSites(): { Site }
 	return free
 end
 
-function addStrike(site: Site, kind: string, level: number, extra: number, isRetake: boolean, isGhost: boolean): Live
+-- WHERE EON IS (only with Config.BiggerBase) ------------------------------------
+
+local function shareFronts()
+	round:SetAttribute("Fronts", HttpService:JSONEncode(fronts))
+end
+
+-- How much goes on in each area: strikes, false alarms, which look the same, and
+-- accidents. What EON holds has no clock and does not count.
+local function troubleIn(): { [Base.Area]: number }
+	local trouble: { [Base.Area]: number } = {}
+	local function add(area: Base.Area?)
+		if area then
+			trouble[area] = (trouble[area] or 0) + 1
+		end
+	end
+	for _, item in live do
+		if not item.isRetake then
+			add(item.site.area)
+			add(if item.partner then item.partner.area else nil)
+		end
+	end
+	local ok, accidents = pcall(function()
+		return HttpService:JSONDecode(round:GetAttribute("Hazards") :: string)
+	end)
+	if ok and type(accidents) == "table" then
+		for _, item in accidents :: { any } do
+			-- Drones outside are in no area.
+			add(Base.areaOf(Vector3.new(item.x, item.y, item.z)))
+		end
+	end
+	return trouble
+end
+
+-- The consoles EON may strike now, and every free one. `isForced` is for a
+-- strike that has to happen: a full room will do, and then any room at all.
+local function openSites(isForced: boolean): ({ Site }, { Site })
+	local all = freeSites()
+	if not Config.BiggerBase then
+		return all, all
+	end
+	local open: { Site }, near: { Site } = {}, {}
+	local trouble, crew = troubleIn(), #ready()
+	for _, site in all do
+		if table.find(fronts, site.area) then
+			table.insert(near, site)
+			if (trouble[site.area] or 0) < Base.mostIn(site.area, crew) then
+				table.insert(open, site)
+			end
+		end
+	end
+	if #open > 0 or not isForced then
+		return open, all
+	end
+	return if #near > 0 then near else all, all
+end
+
+-- How many more strikes fit at these consoles, all of them open.
+local function roomAt(open: { Site }): number
+	if not Config.BiggerBase then
+		return #open
+	end
+	local trouble, crew = troubleIn(), #ready()
+	local room = 0
+	for _, site in open do
+		if (trouble[site.area] or 0) < Base.mostIn(site.area, crew) then
+			trouble[site.area] = (trouble[site.area] or 0) + 1
+			room += 1
+		end
+	end
+	return room
+end
+
+-- Seconds until somebody can be there, or a different person at each end of a
+-- game for two. Whoever is busy at another console counts only if there is
+-- nobody else.
+local function runTo(site: Site, partner: Site?): number
+	local busy: { [Player]: boolean } = {}
+	for _, item in live do
+		for player in item.users do
+			busy[player] = true
+		end
+	end
+	local spots: { Vector3 }, free: { Vector3 } = {}, {}
+	for _, player in ready() do
+		local root = (player.Character :: Model):FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			table.insert(spots, root.Position)
+			if not busy[player] then
+				table.insert(free, root.Position)
+			end
+		end
+	end
+	if #free >= (if partner then 2 else 1) then
+		spots = free
+	end
+	local goal = Base.standAt(Base.Consoles[site.name])
+	local second = if partner then Base.standAt(Base.Consoles[partner.name]) else nil
+	local best = RUN_MOST
+	for index, spot in spots do
+		local run = Base.seconds(spot, goal)
+		if second and run < best then
+			local other = math.huge
+			for otherIndex, otherSpot in spots do
+				if otherIndex ~= index or #spots == 1 then
+					other = math.min(other, Base.seconds(otherSpot, second))
+				end
+			end
+			run = math.max(run, other)
+		end
+		best = math.min(best, run)
+	end
+	return best
+end
+
+function addStrike(site: Site, kind: string, level: number, extra: number, isRetake: boolean, isGhost: boolean, partner: Site?): Live
 	local seconds = KINDS[kind].seconds * (1.12 - 0.06 * level) + extra
 	-- One person has everything to run to.
-	if #ready() <= 1 then
-		seconds += 8
+	local isAlone = #ready() <= 1
+	if isAlone then
+		seconds += ALONE_SECONDS
 	end
 	if Upgrades.has("Clock") then
 		seconds += 6
@@ -598,6 +730,11 @@ function addStrike(site: Site, kind: string, level: number, extra: number, isRet
 	if scars[site.name] then
 		seconds *= SCAR_CLOCK
 	end
+	-- Last, because nothing EON does makes the way shorter.
+	if Config.BiggerBase and not isRetake then
+		local run = runTo(site, partner)
+		seconds += if isAlone then math.max(0, run - ALONE_RUN) else run
+	end
 	if isGhost then
 		seconds = GHOST_SECONDS
 	end
@@ -606,7 +743,7 @@ function addStrike(site: Site, kind: string, level: number, extra: number, isRet
 		id = nextId,
 		kind = kind,
 		site = site,
-		partner = nil,
+		partner = partner,
 		level = level,
 		seed = random:NextInteger(1, 2 ^ 30),
 		endsAt = if isRetake then 0 else now() + seconds,
@@ -648,11 +785,13 @@ end
 
 -- The other half of a two-person strike. The keys, the wires and their page are
 -- as far apart as it gets. The rest are anywhere out of reach of each other.
+-- In the bigger base the two are never in one room.
 local function partnerFor(site: Site, kind: string, free: { Site }): Site?
 	local far: Site?, best = nil, USE_DISTANCE * 2
 	for _, other in free do
 		local distance = (other.part.Position - site.part.Position).Magnitude
-		if other ~= site and distance > best then
+		local isApart = not Config.BiggerBase or other.area ~= site.area
+		if other ~= site and isApart and distance > best then
 			far, best = other, distance
 			if kind ~= "Keys" and kind ~= "Disarm" then
 				break -- `free` is shuffled
@@ -704,7 +843,7 @@ end
 
 -- The console EON goes for next. Players are shown it, so they can be there first.
 local function aim()
-	local free = freeSites()
+	local free = openSites(false)
 	local pick: Site? = free[1]
 	-- It wants the systems more than the rest. A big crew gets more of the
 	-- others, because those can take two people.
@@ -722,8 +861,10 @@ end
 
 -- `kept` is how many consoles must stay free for the strikes that follow, so a
 -- two-person one is only picked when there is room for both its halves.
-local function strike(level: number, wanted: string?, extra: number?, kept: number?): Live?
-	local free = freeSites()
+-- `isForced` is for one that must happen: the last wave, the first easy console
+-- of a game, and tests (see openSites).
+local function strike(level: number, wanted: string?, extra: number?, kept: number?, isForced: boolean?): Live?
+	local free, all = openSites(isForced == true)
 	local site = free[1]
 	if not site then
 		return nil
@@ -731,7 +872,7 @@ local function strike(level: number, wanted: string?, extra: number?, kept: numb
 	if wanted then
 		for name, system in SYSTEMS do
 			if system.kind == wanted or system.duo == wanted then
-				for _, other in free do
+				for _, other in all do
 					if other.name == name then
 						site = other
 					end
@@ -746,7 +887,7 @@ local function strike(level: number, wanted: string?, extra: number?, kept: numb
 		local system = SYSTEMS[site.name]
 		local crew = #ready()
 		local isBig = crew >= BIGGER_CREW
-		local hasRoom = crew >= 2 and #free - 2 >= (kept or 0)
+		local hasRoom = crew >= 2 and (if isForced then #all else roomAt(free)) - 2 >= (kept or 0)
 		-- Every so often one that takes two, if there are two. Mostly, if there
 		-- are many.
 		if system then
@@ -764,13 +905,12 @@ local function strike(level: number, wanted: string?, extra: number?, kept: numb
 	local own = SYSTEMS[site.name]
 	local isSystemDuo = own ~= nil and own.duo == chosen
 	if isSystemDuo or table.find(TEAM, chosen) then
-		partner = partnerFor(site, chosen, free)
+		partner = partnerFor(site, chosen, free) or (if wanted then partnerFor(site, chosen, all) else nil)
 		if not partner then
 			chosen = if own and isSystemDuo then own.kind else soloKind()
 		end
 	end
-	local item = addStrike(site, chosen, level, extra or 0, false, false)
-	item.partner = partner
+	local item = addStrike(site, chosen, level, extra or 0, false, false, partner)
 	if chosen == "Disarm" then
 		item.puzzle = Disarm.new(random, level)
 	elseif chosen == "Faces" then
@@ -786,6 +926,38 @@ local function strike(level: number, wanted: string?, extra: number?, kept: numb
 	publish()
 	setPrompts()
 	return item
+end
+
+local function pickFronts(phase: number, crew: number)
+	frontPhase, frontCrew, crewSteadyAt = phase, crew, now()
+	fronts = Base.pickAreas(crew, random, lastFronts)
+	lastFronts = fronts
+	shareFronts()
+	-- It said it would go somewhere it has just left.
+	if nextSite and not table.find(fronts, nextSite.area) then
+		aim()
+	end
+end
+
+-- EON moves on with each phase of a fight, and when there are more or fewer to
+-- fight it. One who died is back in a moment: that moves nothing.
+local function watchFronts(current: Rules)
+	local crew = #ready()
+	local phase = math.max(1, (round:GetAttribute("Phase") or 1) :: number)
+	if #fronts == 0 then
+		-- No strikes of its own, no fight: the first easy console of a game.
+		if current.gap < math.huge then
+			pickFronts(phase, crew)
+		end
+		return
+	end
+	if Base.areaCount(crew) == Base.areaCount(frontCrew) then
+		crewSteadyAt = now()
+	end
+	local isSettled = now() - crewSteadyAt >= CREW_SETTLES
+	if phase ~= frontPhase or isSettled then
+		pickFronts(phase, if isSettled then crew else frontCrew)
+	end
 end
 
 local function find(id: unknown): Live?
@@ -1038,6 +1210,9 @@ function Crisis.step()
 	if not current then
 		return
 	end
+	if Config.BiggerBase then
+		watchFronts(current)
+	end
 	local clockNow = now()
 	-- Heat eats the base slowly.
 	local passed = math.min(clockNow - drained, 1)
@@ -1052,10 +1227,10 @@ function Crisis.step()
 	-- Whoever holds the silos holds the alarms.
 	if owned.SILOS and clockNow >= ghostAt then
 		ghostAt = clockNow + GHOST_GAP
-		local free = freeSites()
+		local free = openSites(false)
 		local site = free[1]
 		-- Never in the way of a real one.
-		if site and #free > current.atOnce - Crisis.count() then
+		if site and roomAt(free) > current.atOnce - Crisis.count() then
 			addStrike(site, soloKind(), current.level, 0, false, true)
 			publish()
 			setPrompts()
@@ -1139,9 +1314,12 @@ function Crisis.step()
 		end
 	end
 	if not isHeldForTest and current.gap < math.huge and now() >= nextAt and load < current.atOnce then
-		strike(current.level, nil, nil, current.atOnce - load - 1)
+		local item = strike(current.level, nil, nil, current.atOnce - load - 1)
 		aim()
 		nextAt = now() + current.gap * (0.8 + 0.4 * random:NextNumber())
+		if not item and Config.BiggerBase then
+			nextAt = now() + FULL_REST
+		end
 	end
 end
 
@@ -1150,6 +1328,10 @@ function Crisis.start(new: Rules, first: number)
 	rules = new
 	nextAt = now() + first
 	drained = now()
+	if Config.BiggerBase then
+		fronts = {}
+		watchFronts(new)
+	end
 	aim()
 end
 
@@ -1169,7 +1351,7 @@ function Crisis.surge(level: number, count: number, extra: number)
 	while left > 0 do
 		nextSite = nil
 		local kind = if (isBig and left >= 2) or left == count then nil else soloKind()
-		local item = strike(level, kind, extra, if isBig then left - 2 else 0)
+		local item = strike(level, kind, extra, if isBig then left - 2 else 0, true)
 		if not item then
 			break
 		end
@@ -1266,6 +1448,8 @@ function Crisis.stop()
 	end
 	wasGrounded = false
 	round:SetAttribute("NextTarget", "")
+	fronts = {}
+	shareFronts()
 	shareOwned()
 	publish()
 	setPrompts()
@@ -1279,7 +1463,7 @@ function Crisis.isRunning(): boolean
 	return rules ~= nil
 end
 function Crisis.force(kind: string, level: number): Live?
-	return strike(level, kind)
+	return strike(level, kind, nil, nil, true)
 end
 
 -- BUILDING -------------------------------------------------------------------
@@ -1324,6 +1508,30 @@ local function wallConsole(parent: Instance, name: string, base: CFrame): CFrame
 	return base * CFrame.new(0, 5.6, -0.2)
 end
 
+-- A desk like the hall's (Room.luau's buildStation), with screens low enough to
+-- see out over. `base` stands on the floor, and the player at +Z.
+local function lowDesk(parent: Instance, name: string, base: CFrame, color: Color3)
+	local model = Instance.new("Model")
+	model.Name = name
+	part(model, "Desk", Vector3.new(11.6, 2.8, 3.6), base * CFrame.new(0, 1.4, 0), STEEL)
+	part(model, "Top", Vector3.new(11.9, 0.2, 4), base * CFrame.new(0, 2.9, 0), DARK)
+	part(model, "Keys", Vector3.new(3.4, 0.14, 1), base * CFrame.new(0, 3.05, 0.9), BLACK)
+	for _, info in { { "LeftScreen", -4, 0.35, 3.2 }, { "LogScreen", 0, 0, 4.4 }, { "RightScreen", 4, -0.35, 3.2 } } :: { { any } } do
+		local at = base * CFrame.new(info[2], 3.85, if info[2] == 0 then -1.1 else -0.6) * CFrame.Angles(0, info[3], 0)
+		part(model, info[1], Vector3.new(info[4], 1.5, 0.2), at * CFrame.Angles(math.rad(-14), 0, 0), BLACK)
+		part(model, "Foot", Vector3.new(1.2, 0.3, 0.5), at * CFrame.new(0, -0.8, -0.1), DARK)
+	end
+	local lamp = part(model, "Lamp", Vector3.new(11.6, 0.15, 0.1), base * CFrame.new(0, 2.6, 1.85), color)
+	lamp.Material = Enum.Material.Neon
+	local light = Instance.new("PointLight")
+	light.Range = 12
+	light.Brightness = 0.8
+	light.Color = color
+	light.Shadows = true -- or it lights the hall below
+	light.Parent = lamp
+	model.Parent = parent
+end
+
 function Crisis.build(room: Model, newRound: Instance)
 	round = newRound
 	local folder = Instance.new("Folder")
@@ -1345,9 +1553,24 @@ function Crisis.build(room: Model, newRound: Instance)
 		prompt.HoldDuration = 0
 		prompt.Enabled = false
 		prompt.Parent = marker
-		table.insert(sites, { name = name, part = marker, prompt = prompt })
+		table.insert(sites, { name = name, area = Base.Consoles[name].area, part = marker, prompt = prompt })
+	end
+	-- In the bigger base the desks in the hall are only read. SILOS is the one
+	-- that is still fought at its desk.
+	local function place(name: string, color: Color3)
+		local console = Base.Consoles[name]
+		if console.kind == "Wall" then
+			wallConsole(folder, name .. "Console", console.base)
+		elseif console.area ~= "COMMAND" then
+			lowDesk(folder, name .. "Console", console.base, color)
+		end
+		add(name, Base.markerOf(console))
 	end
 	for _, info in Config.Stations do
+		if Config.BiggerBase then
+			place(info.name, info.color)
+			continue
+		end
 		local base = CFrame.new(info.position.X, 0, info.position.Z) * CFrame.Angles(0, info.turn, 0)
 		if info.name == "WATER" then
 			-- Fought where the pumps are, not at the desk that reads them.
@@ -1357,6 +1580,10 @@ function Crisis.build(room: Model, newRound: Instance)
 		end
 	end
 	local function wall(name: string, x: number, z: number, turn: number)
+		if Config.BiggerBase then
+			place(name, STEEL)
+			return
+		end
 		add(name, wallConsole(folder, name .. "Console", CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(turn), 0)))
 	end
 	-- Turned so that -Z looks into the room.
@@ -1388,6 +1615,7 @@ function Crisis.build(room: Model, newRound: Instance)
 	round:SetAttribute("Grounded", 0)
 	round:SetAttribute("Dumped", "")
 	round:SetAttribute("NextTarget", "")
+	shareFronts()
 	shareScars()
 	-- Only a new game makes the base whole again.
 	for _, name in { "Wins", "Losses" } do
@@ -1412,7 +1640,7 @@ function Crisis.build(room: Model, newRound: Instance)
 				publish()
 				setPrompts()
 			elseif type(kind) == "string" and KINDS[kind] then
-				strike(Workspace:GetAttribute("StrikeLevel") or 1, kind, 60)
+				strike(Workspace:GetAttribute("StrikeLevel") or 1, kind, 60, nil, true)
 			end
 		end)
 	end
