@@ -328,7 +328,7 @@ local function makeScreen(): Screen
 	thumbs.DisplayOrder = 7
 	thumbs.Parent = player:WaitForChild("PlayerGui")
 	local button = Instance.new("TextButton")
-	button.Name = "Fire"
+	button.Name = "Trigger"
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
 	button.Position = UDim2.new(1, -138, 1, -120)
 	button.Size = UDim2.fromOffset(84, 84)

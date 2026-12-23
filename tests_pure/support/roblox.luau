@@ -15,7 +15,7 @@ local roblox = require("@lune/roblox")
 local EVENTS = {}
 for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
-	"Triggered", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped",
+	"Triggered", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
 	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded",
 } do
@@ -212,8 +212,8 @@ local function newWorld(root: string)
 			or (class == "Light" and (own == "PointLight" or own == "SpotLight" or own == "SurfaceLight"))
 			or (class == "GuiObject" and (own == "Frame" or own == "TextLabel" or own == "TextButton"))
 	end
-	function METHODS:FindFirstChild(name)
-		for _, child in raw(self).children do
+	function METHODS:FindFirstChild(name, isDeep)
+		for _, child in if isDeep then self:GetDescendants() else raw(self).children do
 			if child.Name == name then
 				return child
 			end
@@ -228,8 +228,8 @@ local function newWorld(root: string)
 		end
 		return nil
 	end
-	function METHODS:FindFirstChildWhichIsA(class)
-		for _, child in raw(self).children do
+	function METHODS:FindFirstChildWhichIsA(class, isDeep)
+		for _, child in if isDeep then self:GetDescendants() else raw(self).children do
 			if child:IsA(class) then
 				return child
 			end
