@@ -2,6 +2,7 @@
 -- THE NIGHT IT WOKE: the opening. Nine shots, 28.6 seconds, storyboard in
 -- docs/CUTSCENES.md. How a file like this works is at the top of init.luau.
 
+local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Parent.Cinema)
@@ -16,6 +17,13 @@ local WALL_RED = Color3.fromRGB(255, 44, 30)
 
 local function look(from: Vector3, to: Vector3): CFrame
 	return CFrame.lookAt(from, to)
+end
+
+-- Just after joining, and on a slow phone, the picture has no lamps in it at all.
+-- What a shot needs to be seen by is in the air as well.
+local function air(stage: Types.Stage, color: Color3)
+	stage.force(Lighting, "Ambient", color)
+	stage.force(Lighting, "OutdoorAmbient", color)
 end
 
 -- Where one shot ends and the next goes on from.
@@ -305,6 +313,7 @@ local shots: { [number]: Types.Picture } = {
 		},
 		start = function(stage)
 			local plug = made.plug
+			air(stage, Color3.fromRGB(150, 128, 104))
 			local isIn = false
 			return function(t)
 				local left = if stage.isStill then 0 else 1 - math.clamp(t / PLUG_IN, 0, 1) ^ 2
@@ -335,6 +344,7 @@ local shots: { [number]: Types.Picture } = {
 			eye.gui.Enabled = true
 			local light = made.light
 			light.Color = WALL_RED
+			air(stage, Color3.fromRGB(150, 34, 26))
 			stage.own(function()
 				eye.gui.Enabled = false
 				light.Brightness = 0
