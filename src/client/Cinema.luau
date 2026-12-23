@@ -1,7 +1,7 @@
 --!strict
 -- What the camera does by itself: shakes, kicks, colour hits, and the short
--- scenes: the start of an assault, the end of a round, the rocket. The long
--- ones, the opening and the endings, are in Scenes and use the same player.
+-- scenes: the start of an assault and the end of a round. The long ones, the
+-- opening, the rocket and the endings, are in Scenes and use the same player.
 -- A scene never outlasts the quiet before the first trouble, any press skips
 -- it, and nobody sees one who is far from the base or in a seat. With reduced
 -- motion there are no shakes, no flashes and no scenes, only a slow change of
@@ -12,11 +12,13 @@ local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Defeat = require(script.Parent.Defeat)
 local Kit = require(script.Parent.ScreenKit)
 local Moments = require(script.Parent.Moments)
@@ -27,6 +29,7 @@ export type Shot = {
 	seconds: number,
 	view: number?,
 	viewTo: number?,
+	on: BasePart?, -- from and to are measured from this, wherever it goes
 	-- Looks at something that moves, this far under it, and shakes this much.
 	follow: BasePart?,
 	under: number?,
@@ -169,6 +172,9 @@ function Cinema.shoot(shot: Shot, began: number, isLive: () -> boolean, each: ((
 		-- Slow in, slow out, never quite still.
 		local eased = done * done * (3 - 2 * done)
 		local at = shot.from:Lerp(shot.to, eased)
+		if shot.on then
+			at = shot.on.CFrame * at
+		end
 		if shot.follow then
 			at = CFrame.lookAt(at.Position, shot.follow.Position - Vector3.new(0, shot.under or 0, 0))
 		end
@@ -639,6 +645,135 @@ function Cinema.start(room: Instance, round: Instance)
 		end
 	end
 
+	-- THE LAST WAY UP: the rocket's film, over the real countdown. The pictures are
+	-- in Scenes/Launch.luau. This decides who sees it, and from when:
+	--   in a seat of the rocket   from the first shot, or from when they sit down
+	--   standing about indoors    from "Ten."
+	--   everybody else            once the door has shut, when nobody can board any
+	--                             more. Until then they may be running for it.
+	-- Never in a car or at an open panel, and once skipped it stays away.
+	local FILM_LEAD = 16 -- the film starts this long before liftoff (SceneCues)
+	local STAY_FROM = 10
+	local DOOR_SHUT = 2.5 -- a little after LOCK_AT in Rocket.luau
+	local TOO_LATE, TOO_LATE_NEW = -3, -26 -- the second for whoever has just joined
+	local NO_FIRE = -1.5 -- still dark this long after liftoff: it is not going
+	local ORBIT_AT = -21 -- the ninth shot
+	local STILL_FOR = 1
+	local PARKED = 165.5 -- the cabin above the pad's dust, before it goes
+
+	local flights = 0
+	local function launchFilm(isNew: boolean)
+		flights += 1
+		local mine = flights
+		task.wait(0.1) -- the clock may land after the state
+		-- Scenes is built on this file, so it cannot be read at the top.
+		local Scenes = (require :: any)(script.Parent.Scenes)
+		local function clock(): number
+			local ends = round:GetAttribute("EndsAt")
+			return if type(ends) == "number" then ends else 0
+		end
+		local function isLit(name: string): boolean
+			local rocket = Workspace:FindFirstChild("Rocket")
+			local nozzle = rocket and rocket:FindFirstChild(name)
+			local fire = nozzle and nozzle:FindFirstChildOfClass("PointLight")
+			return fire ~= nil and fire.Enabled
+		end
+
+		local function hasLeft(): boolean
+			local rocket = Workspace:FindFirstChild("Rocket")
+			local ship = rocket and rocket:FindFirstChild("ShipRoot")
+			local pad = rocket and rocket:FindFirstChild("PadDust")
+			return ship ~= nil and pad ~= nil and ship:IsA("BasePart") and pad:IsA("BasePart") and ship.Position.Y - pad.Position.Y > PARKED + 2
+		end
+
+		-- While the state is Launch, the round's clock ends at liftoff. As the crew
+		-- leaves, the server sets it again, to when they are in orbit.
+		local liftoff = clock()
+		if isNew and hasLeft() then
+			local ends = clock()
+			if ends > Workspace:GetServerTimeNow() then
+				liftoff = ends - Config.ClimbSeconds
+			end
+		end
+		local isShown, wasAboard, wasLit = false, false, false
+		local at, movedAt = Vector3.zero, os.clock()
+		while mine == flights and round:GetAttribute("State") == "Launch" do
+			local left = liftoff - Workspace:GetServerTimeNow()
+			local ends = clock()
+			if liftoff == 0 and ends == 0 then
+				task.wait(0.1) -- nobody has said when yet
+				continue
+			elseif math.abs(ends - liftoff) > 0.5 and (left > 1 or liftoff == 0) then
+				-- The countdown was changed. The film starts over with the new one.
+				liftoff = ends
+				if isShown then
+					isShown = false
+					Scenes.stop()
+				end
+				continue
+			end
+			local body = player.Character
+			local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+			local root = body and body:FindFirstChild("HumanoidRootPart")
+			local seat = humanoid and humanoid.SeatPart
+			local isAboard = seat ~= nil and seat.Name == "CrewSeat"
+			if root and root:IsA("BasePart") and (root.Position - at).Magnitude > 0.3 then
+				at, movedAt = root.Position, os.clock()
+			end
+			wasLit = wasLit or isLit("BoosterExhaust") or isLit("ShipExhaust")
+
+			if isShown then
+				if not isPlaying then
+					-- Skipped, or over, or there was no picture. Nobody sits through this
+					-- one as words on black.
+					Scenes.stop()
+					return
+				elseif wasAboard and not isAboard and left > DOOR_SHUT then
+					-- Out of the seat with time to get back in it.
+					isShown = false
+					Scenes.stop()
+				elseif left < NO_FIRE and not wasLit then
+					Scenes.stop()
+					return
+				elseif left < ORBIT_AT + 0.2 and ends < liftoff + 5 then
+					-- Alone, it is only a flight: there is no orbit and no copy.
+					Scenes.stop()
+					return
+				end
+			elseif left < (if isNew then TOO_LATE_NEW else TOO_LATE) then
+				return
+			elseif
+				left <= FILM_LEAD
+				and not isPlaying
+				and humanoid
+				and humanoid.Health > 0
+				and not player:GetAttribute("InPanel")
+				and not (left < NO_FIRE and not wasLit)
+				and not (left < ORBIT_AT + 1 and ends < liftoff + 5)
+			then
+				local isFree: boolean
+				if isAboard then
+					isFree = true
+				elseif seat then
+					isFree = false
+				elseif left > DOOR_SHUT then
+					local isIndoors = at.Z < DOOR.Z and at.Magnitude < WIDE_REACH
+					isFree = left <= STAY_FROM and isIndoors and os.clock() - movedAt >= STILL_FOR
+				else
+					isFree = true
+				end
+				if isFree then
+					wasAboard = isAboard
+					isShown = Scenes.show("Launch", liftoff - FILM_LEAD)
+					if not isShown then
+						task.wait(1) -- the screens are not up yet
+					end
+				end
+			end
+			task.wait(if left > FILM_LEAD + 1 then 0.5 else 0.1)
+		end
+	end
+
 	round:GetAttributeChangedSignal("State"):Connect(function()
 		local state = round:GetAttribute("State")
 		if state == "Assault" then
@@ -651,18 +786,7 @@ function Cinema.start(room: Instance, round: Instance)
 				play({ shots = OPENINGS[twist.name], words = twist.name, line = twist.line, color = Color3.fromRGB(255, 92, 60) })
 			end
 		elseif state == "Launch" then
-			-- Most of the crew are still in the server room when this comes.
-			task.wait(0.3)
-			play({
-				shots = {
-					{ from = look(Vector3.new(-80, 8, 215), Vector3.new(0, 50, 340)), to = look(Vector3.new(-66, 14, 226), Vector3.new(0, 150, 340)), seconds = 2.6, view = 62 },
-					{ from = look(Vector3.new(-44, 186, 296), Vector3.new(0, 166, 340)), to = look(Vector3.new(-34, 178, 302), Vector3.new(0, 168, 340)), seconds = 1.8, view = 50 },
-				},
-				words = "THE LAST WAY UP",
-				line = "It leaves with you or without you.",
-				color = Kit.AMBER,
-				reach = WIDE_REACH,
-			})
+			launchFilm(false)
 		elseif state == "Result" then
 			if round:GetAttribute("Outcome") == "Win" then
 				win()
@@ -672,25 +796,10 @@ function Cinema.start(room: Instance, round: Instance)
 		end
 	end)
 
-	-- Whoever stayed behind sees it go. The ones aboard are in their seats.
-	task.spawn(function()
-		local rocket = Workspace:WaitForChild("Rocket")
-		local ship = rocket:WaitForChild("ShipRoot") :: BasePart
-		local fire = rocket:WaitForChild("BoosterExhaust"):WaitForChild("PointLight") :: PointLight
-		local lastAt = -100
-		fire:GetPropertyChangedSignal("Enabled"):Connect(function()
-			-- The booster lights again to land.
-			if not fire.Enabled or round:GetAttribute("State") ~= "Launch" or os.clock() - lastAt < 120 then
-				return
-			end
-			lastAt = os.clock()
-			local from = look(Vector3.new(-95, 6, 205), Vector3.new(0, 90, 340))
-			play({
-				shots = { { from = from, to = from + Vector3.new(6, 2, 8), seconds = 5, view = 75, viewTo = 66, follow = ship, under = 70, rumble = 0.45 } },
-				reach = WIDE_REACH,
-			})
-		end)
-	end)
+	-- Somebody who joins while the rocket is on its way.
+	if round:GetAttribute("State") == "Launch" then
+		task.spawn(launchFilm, true)
+	end
 
 	-- Hits, from what the server says happened.
 	local function near(point: Vector3, reach: number): number

@@ -25,6 +25,7 @@ export type Frame = {
 	to: CFrame,
 	view: number?,
 	viewTo: number?,
+	on: BasePart?, -- from and to are measured from this, wherever it goes
 	follow: BasePart?,
 	under: number?,
 	rumble: number?,
