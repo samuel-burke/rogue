@@ -5,12 +5,12 @@
 
 local Workspace = game:GetService("Workspace")
 local Props = require(script.Parent.Props)
+local WaterRoom = require(script.Parent.WaterRoom)
 
 local WALL = Color3.fromRGB(92, 96, 98)
 local FLOOR = Color3.fromRGB(92, 95, 98)
 local METAL = Color3.fromRGB(104, 110, 116)
 local BLACK = Color3.fromRGB(12, 14, 18)
-local RUST = Color3.fromRGB(104, 74, 58)
 local AMBER = Color3.fromRGB(255, 150, 50)
 local RED = Color3.fromRGB(255, 45, 30)
 local COLD = Color3.fromRGB(120, 165, 210)
@@ -127,6 +127,13 @@ local function buildPadAndWalk(plant: Model)
 	end
 end
 
+-- What a player bumps into. The model stands in the same place.
+local function unseen(p: Part): Part
+	p.Transparency = 1
+	p.CastShadow = false
+	return p
+end
+
 local function buildHall(plant: Model)
 	local length, middle = HALL_X1 - HALL_X0, (HALL_X0 + HALL_X1) / 2
 	part(plant, "Floor", Vector3.new(length, 1, HALL_Z * 2), CFrame.new(middle, -0.5, 0), FLOOR)
@@ -142,15 +149,10 @@ local function buildHall(plant: Model)
 	-- Two dead turbines down the middle.
 	for side = -1, 1, 2 do
 		local z = side * 11
-		local body = part(plant, "Turbine", Vector3.new(16, 7, 7), CFrame.new(314, 4, z), METAL)
-		body.Shape = Enum.PartType.Cylinder
-		for _, x in { 309, 319 } do
-			local band = part(plant, "Band", Vector3.new(1, 7.6, 7.6), CFrame.new(x, 4, z), RUST)
-			band.Shape = Enum.PartType.Cylinder
-			part(plant, "Saddle", Vector3.new(2, 1.5, 6), CFrame.new(x, 0.75, z), RUST)
-		end
-		part(plant, "Pipe", Vector3.new(36, 1.2, 1.2), CFrame.new(316, 11, side * 17), RUST)
-		part(plant, "Riser", Vector3.new(1.2, 7, 1.2), CFrame.new(314, 10, z), RUST)
+		Props.place("Turbine", plant, CFrame.new(314, 0, z) * CFrame.Angles(0, if side < 0 then math.pi else 0, 0), AMBER)
+		unseen(part(plant, "TurbineBody", Vector3.new(16, 7.6, 7), CFrame.new(314, 3.8, z), METAL))
+		-- Steam goes up from the top flange.
+		WaterRoom.pipe(plant, Vector3.new(314, 7.9, z), Vector3.new(314, 13.4, z))
 		local strip = glow(part(plant, "FloorStrip", Vector3.new(30, 0.1, 0.3), CFrame.new(316, 0, side * 5.5), RED))
 		strip.CanCollide = false
 	end
@@ -180,18 +182,12 @@ local function buildHall(plant: Model)
 
 	-- Cooling stacks behind the hall.
 	for _, z in { -16, 16 } do
-		local stack = part(plant, "Stack", Vector3.new(44, 10, 10), CFrame.new(348, 16, z) * CFrame.Angles(0, 0, math.rad(90)), WALL)
-		stack.Shape = Enum.PartType.Cylinder
-		local beacon = glow(part(plant, "Beacon", Vector3.new(1.4, 1.4, 1.4), CFrame.new(348, 38.7, z), RED))
-		pointLight(beacon, 30, 2, RED)
+		local stack = Props.place("CoolingStack", plant, CFrame.new(348, 0, z), RED)
+		local beacon = stack and stack:FindFirstChild("Glow")
+		if beacon then
+			pointLight(beacon, 30, 2, RED)
+		end
 	end
-end
-
--- What a player bumps into. The model stands in the same place.
-local function unseen(p: Part): Part
-	p.Transparency = 1
-	p.CastShadow = false
-	return p
 end
 
 -- Hands some of a prop's meshes to one unseen part, which the client moves.
@@ -245,10 +241,12 @@ end
 local function buildHeatGauge(plant: Model)
 	local gauge = model(plant, "HeatGauge")
 	local base = CFrame.new(322, 0, 0) * CFrame.Angles(0, math.rad(-90), 0)
-	part(gauge, "Post", Vector3.new(1, 4, 1), base * CFrame.new(0, 2, 0), RUST)
+	local prop = Props.place("GaugeStand", gauge, CFrame.new(322, 0, 0) * CFrame.Angles(0, math.rad(90), 0), AMBER)
 	part(gauge, "Screen", Vector3.new(6, 4, 0.5), base * CFrame.new(0, 6, 0), BLACK)
-	local lamp = glow(part(gauge, "Lamp", Vector3.new(6, 0.3, 0.3), base * CFrame.new(0, 8.2, 0), AMBER))
-	pointLight(lamp, 10, 0.8, AMBER)
+	local lamp = prop and prop:FindFirstChild("Glow")
+	if lamp then
+		pointLight(lamp, 10, 0.8, AMBER)
+	end
 end
 
 function PowerPlant.build(): Model

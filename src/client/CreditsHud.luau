@@ -106,6 +106,10 @@ function CreditsHud.start(round: Instance)
 			return HttpService:JSONDecode((round:GetAttribute("Credits") or "[]") :: string)
 		end)
 		if ok and type(list) == "table" and #list > 0 then
+			-- The loss scene has the screen to itself (Defeat.luau).
+			if round:GetAttribute("Outcome") ~= "Win" then
+				task.wait(11.4)
+			end
 			show(list)
 		end
 	end)

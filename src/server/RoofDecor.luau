@@ -30,7 +30,7 @@ local function dressDish(parent: Instance, room: Model, top: number)
 	base.CastShadow = false
 
 	local roof = room:FindFirstChild("Roof")
-	for _, name in { "Mast", "Dish" } do
+	for _, name in { "Mast", "Dish", "PanelPost" } do
 		local old = roof and roof:FindFirstChild(name)
 		if old and old:IsA("BasePart") then
 			old.Transparency = 1
@@ -60,14 +60,14 @@ end
 local function dressUplink(parent: Instance, top: number)
 	local panel = Config.RoofPanelPosition
 	local x, z = panel.X, panel.Z
-	solid(box(parent, "UplinkPlinth", x, top + 1.2, z - 0.15, 7.2, 2.4, 1.5, TRIM))
-	solid(box(parent, "UplinkCabinet", x, top + 5.05, z - 0.55, 7.2, 5.3, 0.9, TRIM))
-	local hood = box(parent, "UplinkHood", x, top + 7.9, z - 0.1, 7.8, 0.4, 2.2, DARK)
-	Kit.light(hood, 7, 0.6, Color3.fromRGB(255, 190, 120))
-	local green = Color3.fromRGB(110, 205, 150)
-	for index, color in { green, green, Kit.HAZARD } do
-		neon(box(parent, "UplinkLamp", x + (index - 2) * 1.8, top + 1.5, z + 0.62, 0.5, 0.5, 0.08, color))
+	local prop = Props.place("UplinkCabinet", parent, CFrame.new(x, top, z) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(255, 190, 120))
+	local hood = prop and prop:FindFirstChild("Glow")
+	if hood then
+		Kit.light(hood :: BasePart, 7, 0.6, Color3.fromRGB(255, 190, 120))
 	end
+	local body = solid(box(parent, "UplinkBody", x, top + 4, z - 0.7, 7.2, 8, 1.4, TRIM))
+	body.Transparency = 1
+	body.CastShadow = false
 end
 
 -- From the ladder to the front of the panel, clear of the roof lamps.
@@ -128,8 +128,10 @@ function RoofDecor.build(parent: Instance, room: Model)
 	local top = Config.RoomSize.Y + 1
 
 	for _, spot in { Vector2.new(18, -20), Vector2.new(27, -10), Vector2.new(-28, 16) } do
-		solid(box(parent, "Vent", spot.X, top + 1.5, spot.Y, 5, 3, 4, TRIM))
-		box(parent, "VentGrille", spot.X, top + 1.6, spot.Y + 2.05, 4, 1.8, 0.1, BLACK)
+		Props.place("RoofVent", parent, CFrame.new(spot.X, top, spot.Y) * CFrame.Angles(0, math.pi, 0))
+		local body = solid(box(parent, "Vent", spot.X, top + 1.5, spot.Y, 5, 3, 4, TRIM))
+		body.Transparency = 1
+		body.CastShadow = false
 	end
 
 	-- The uplink cable from the panel to the base of the dish.

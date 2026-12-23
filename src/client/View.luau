@@ -261,6 +261,13 @@ function View.start()
 			end
 		end
 		new.DescendantAdded:Connect(collect)
+		-- The space suit comes and goes, and its old parts must not pile up.
+		new.DescendantRemoving:Connect(function(item)
+			local index = if item:IsA("BasePart") then table.find(gearParts, item) else nil
+			if index then
+				table.remove(gearParts, index)
+			end
+		end)
 		local gear = new:FindFirstChild("CrewGear")
 		if gear then
 			for _, item in gear:GetDescendants() do

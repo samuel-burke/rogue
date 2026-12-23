@@ -103,7 +103,7 @@ if "RoguePeople" in IDS:
 
 # The base's hardware. Same idea: Studio gives the meshes, parts.json the rest.
 props = []
-for key, source in (("RogueProps", "assets/props/parts.json"), ("RogueWater", "assets/props2/water_parts.json"), ("RogueMachines", "assets/props2/machine_parts.json")):
+for key, source in (("RogueProps", "assets/props/parts.json"), ("RogueWater", "assets/props2/water_parts.json"), ("RogueMachines", "assets/props2/machine_parts.json"), ("RogueYard", "assets/props3/parts.json")):
     if key not in IDS:
         continue
     for prop in json.load(open(source))["props"].values():

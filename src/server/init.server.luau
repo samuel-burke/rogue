@@ -21,7 +21,9 @@ local Credits = require(script.Credits)
 local Crew = require(script.Crew)
 local Crisis = require(script.Crisis)
 local Doors = require(script.Doors)
+local Duty = require(script.Duty)
 local EonMind = require(script.EonMind)
+local Errands = require(script.Errands)
 local Finale = require(script.Finale)
 local Hazards = require(script.Hazards)
 local Items = require(script.Items)
@@ -30,11 +32,13 @@ local Order = require(script.Order)
 local Outside = require(script.Outside)
 local PlantPuzzle = require(script.PlantPuzzle)
 local PowerPlant = require(script.PowerPlant)
+local Ranks = require(script.Ranks)
 local Rocket = require(script.Rocket)
 local SatellitePuzzle = require(script.SatellitePuzzle)
 local Room = require(script.Room)
 local Story = require(script.Story)
 local Takeover = require(script.Takeover)
+local Truck = require(script.Truck)
 local Upgrades = require(script.Upgrades)
 
 local REQUEST_COOLDOWN = 0.5
@@ -381,6 +385,9 @@ hideThings()
 Crisis.build(room, round)
 Hazards.build(room, round)
 Upgrades.start(round)
+Ranks.start(round, room)
+Errands.build(room, round)
+Duty.start(room, round)
 
 requestSatellite.OnServerEvent:Connect(function(player: Player, step: unknown, first: unknown, second: unknown)
 	local current = satellite
@@ -450,6 +457,7 @@ end)
 
 -- Parked outside the garage, facing the road to the plant.
 local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0))
+Truck.start()
 local stationNames: { string } = {}
 for _, info in Config.Stations do
 	table.insert(stationNames, info.name)
@@ -534,6 +542,9 @@ end
 -- What is left of the base, 0 to 100, while EON is hitting all of it.
 local integrity = 100
 local function damage(amount: number)
+	if amount > 0 then
+		amount *= Ranks.threat().damage
+	end
 	if amount > 0 and Upgrades.has("Armor") then
 		amount *= 0.8
 	end
@@ -619,18 +630,22 @@ local HAZARDS = {
 	{ gap = 7, atOnce = 4 },
 }
 -- What an assault is about. Each comes up once before any comes back.
-type Twist = { name: string, line: string, favourite: Hazards.Kind?, first: number?, dark: boolean? }
+type Twist = { name: string, line: string, favourite: Hazards.Favourite?, first: number?, dark: boolean? }
 local TWISTS: { Twist } = {
 	{ name = "FIRESTORM", line = "It found the fuel lines.", favourite = "Fire" },
 	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = "Drones" },
 	{ name = "SIEGE", line = "Something wants in.", favourite = "Siege" },
 	{ name = "MELTDOWN", line = "Do not hold it for long.", favourite = "Cell" },
 	{ name = "HIGH WATER", line = "Two wheels. Far apart. How sad.", favourite = "Flood" },
+	{ name = "POLTERGEIST", line = "Your building likes me better.", favourite = { "Gale", "Cable", "Eye" } },
 	{ name = "LIGHTS OUT", line = "It can see in the dark. Can you?", dark = true },
 }
 local twistBag: { Twist } = {}
 local function nextTwist(): Twist
-	local wanted = if RunService:IsStudio() then Workspace:GetAttribute("Twist") else nil
+	-- The first assault of a game is the day's own, the same for everyone.
+	local isFirst = round:GetAttribute("Wins") == 0 and round:GetAttribute("Losses") == 0
+	local wanted = (if RunService:IsStudio() then Workspace:GetAttribute("Twist") else nil)
+		or (if isFirst then Ranks.daily().twist else nil)
 	for _, twist in TWISTS do
 		if twist.name == wanted then
 			return twist
@@ -650,9 +665,15 @@ end
 local LINE_Z, LINE_GAP = 7, 3.4
 local function lineUp()
 	-- Moving someone in a seat moves the car with them.
-	if #car:getSeated() > 0 then
+	if #car:getSeated() + #Truck.getSeated() > 0 then
 		car:reset()
-		task.wait(0.2)
+		Truck.reset()
+		-- Letting go of a seat takes a moment, more on a slow server.
+		local giveUp = os.clock() + 1.5
+		repeat
+			task.wait(0.1)
+		until #car:getSeated() + #Truck.getSeated() == 0 or os.clock() > giveUp
+		task.wait(0.15)
 	end
 	local here = {}
 	for _, player in Players:GetPlayers() do
@@ -664,17 +685,19 @@ local function lineUp()
 	end
 	for index, character in here do
 		-- A big crew stands in two rows, the back one in the gaps.
-		local perRow = if #here > 5 then math.ceil(#here / 2) else #here
-		local row = (index - 1) // perRow
-		local inRow = if row == 0 then perRow else #here - perRow
-		local at = Vector3.new(((index - 1) % perRow - (inRow - 1) / 2) * LINE_GAP, 4, LINE_Z - row * 3.2)
+		local row = (index - 1) // 4
+		local inRow = math.min(#here - row * 4, 4)
+		local x = ((index - 1) % 4 - (inRow - 1) / 2) * LINE_GAP + (if row > 0 and inRow % 2 == 0 then LINE_GAP / 2 else 0)
+		local at = Vector3.new(x, 4, LINE_Z + (if #here > 4 then 3.5 else 0) - row * 3.5)
 		character:PivotTo(CFrame.lookAt(at, at + Vector3.zAxis))
 	end
 end
 
 local function runAssault(level: number): boolean
 	local crew = math.clamp(countReady(), 1, #ASSAULT)
-	local pace = ASSAULT[crew]
+	local threat = Ranks.threat()
+	local own = ASSAULT[crew]
+	local pace = { from = own.from * threat.gap, to = own.to * threat.gap, first = own.first, last = own.last + threat.extra }
 	local length = Config.AssaultSeconds
 	outcome = nil
 	wrongBlocks = 0
@@ -700,6 +723,7 @@ local function runAssault(level: number): boolean
 		atOnce = pace.first,
 		onFail = function(kind)
 			local isShock = kind == "Pressure" or kind == "Override" or kind == "Keys" or kind == "Disarm"
+				or kind == "Faces" or kind == "Shaft"
 			damage(if isShock then Config.ShockDamage else Config.StrikeDamage)
 		end,
 		onClear = function(_kind, player)
@@ -711,12 +735,12 @@ local function runAssault(level: number): boolean
 		onAllTaken = function()
 			outcome = outcome or "Lose"
 		end,
-	}, Config.AssaultFirstSeconds + 6)
+	}, Config.AssaultFirstSeconds + 6 + Errands.takeWarning())
 	-- The room goes first: the twist should be seen before any screen.
 	local trouble = HAZARDS[crew]
 	Hazards.start({
 		-- The first one is for finding your feet.
-		gap = trouble.gap * (if level <= 1 then 1.35 else 1),
+		gap = trouble.gap * threat.gap * (if level <= 1 then 1.35 else 1),
 		atOnce = trouble.atOnce,
 		favourite = twist.favourite,
 		crew = crew,
@@ -830,14 +854,19 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 			end,
 		}, 40)
 	end
-	-- In a quiet case, drones eat the clock instead of the base.
+	-- In a quiet case, drones eat the clock instead of the base. Told to everyone
+	-- only when it adds up to something.
+	local toldEnd = endsAt
 	Hazards.start({
 		gap = math.huge,
 		atOnce = 1,
 		crew = countReady(),
 		onDamage = function(amount)
 			endsAt -= amount / 2
-			share({ EndsAt = endsAt })
+			if math.abs(toldEnd - endsAt) >= 0.5 then
+				toldEnd = endsAt
+				share({ EndsAt = endsAt })
+			end
 		end,
 	}, math.huge)
 
@@ -915,7 +944,14 @@ local function runPlant(): boolean
 	})
 	plant = new
 
+	local isShort = false
 	while not outcome and Workspace:GetServerTimeNow() < endsAt do
+		-- Whoever is left alone gets a last dash, not the whole wait.
+		if not isShort and not canRunPlant() then
+			isShort = true
+			endsAt = math.min(endsAt, Workspace:GetServerTimeNow() + 90)
+			share({ EndsAt = endsAt })
+		end
 		task.wait(0.1)
 	end
 	plant = nil
@@ -926,6 +962,7 @@ local function runPlant(): boolean
 
 	-- Bring the crew home for the next part.
 	car:reset()
+	Truck.reset()
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		if character and character:GetPivot().Position.X > 150 then
@@ -997,7 +1034,18 @@ local function runSatellite(): boolean
 		State = "Satellite",
 	})
 	satellite = new
+	local emptySince: number? = nil
 	while not outcome and Workspace:GetServerTimeNow() < endsAt do
+		-- Nobody left up there to turn a key.
+		if #rocket:getSeated() > 0 then
+			emptySince = nil
+		else
+			local since = emptySince or os.clock()
+			emptySince = since
+			if os.clock() - since > 5 then
+				outcome = "Lose"
+			end
+		end
 		task.wait(0.1)
 	end
 	satellite = nil
@@ -1189,6 +1237,7 @@ local function showEnding(coreCut: boolean, copyDestroyed: boolean): boolean
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute("EndingsFound", Story.unlock(player.UserId, ending.id))
 	end
+	Ranks.ending(ending.id, ending.isWin)
 	Story.play(round, ending)
 	return ending.isWin
 end
@@ -1204,8 +1253,10 @@ end
 
 -- Brings everyone back to the start, so nobody is shut in the server room.
 local function resetGame()
+	Errands.reset()
 	hideThings()
 	car:reset()
+	Truck.reset()
 	rocket:reset()
 	for _, player in Players:GetPlayers() do
 		task.spawn(function()
@@ -1248,6 +1299,7 @@ while true do
 		task.wait(0.5)
 	end
 	if attacksRun == 0 then
+		Ranks.chooseThreat(room, Config.OfferSeconds)
 		startGame()
 	end
 	-- A win earns something, and a breath.
@@ -1257,6 +1309,7 @@ while true do
 	else
 		task.wait(Config.QuietSeconds)
 	end
+	Errands.rest()
 
 	local skip = takeSkip()
 	local isPlantNext = skip == "Plant" or (not plantDone and wins == Config.PlantAfterWins and canRunPlant())
@@ -1289,7 +1342,7 @@ while true do
 			upcoming = table.clone(Case.Kinds)
 			random:Shuffle(upcoming)
 		end
-		local seconds = math.max(Config.ShortestAttackSeconds, Balance.seconds(Config.AttackSeconds, countReady()))
+		local seconds = Ranks.threat().seconds * math.max(Config.ShortestAttackSeconds, Balance.seconds(Config.AttackSeconds, countReady()))
 		isWin = runAttack(table.remove(upcoming) :: string, seconds + extraSeconds, assaultsRun)
 	end
 	tell(if isWin then "WonCase" else "LostCase")

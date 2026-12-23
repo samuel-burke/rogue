@@ -56,6 +56,8 @@ To build a place file: `mkdir -p build && rojo build -o build/rogue.rbxl`
 - **Items and locked stores** (`Items.luau`, `Doors.luau`): new hiding spots each game. Three tools open the stores, each store holds a repair kit, and one hides the drive for the best ending.
 - **Hazards** (`Hazards.luau`): fire, drones, a siege at the garage door, a fuel cell and a flood in the water room (`WaterRoom.luau`).
 - **Twists** (in `init.server.luau`): each assault is about one kind of trouble, with its own opening scene.
+- **Duties** (`Duty.luau`, `DutyHud.luau`): each player gets one thing to do, where and who but never how. The lamps by the right doorway swell twice. There is no trail.
+- **Errands** (`Errands.luau`): short jobs outside between assaults: floodlight masts, a supply crate, the roof dish, the yard gate. Each helps in the next assault.
 - **Rewards** (`Upgrades.luau`): after a win the crew picks one of three upgrades.
 
 ## Testing shortcuts (Studio only)
@@ -66,7 +68,9 @@ Set these attributes on Workspace:
 - `SkipCase`: `Win` or `Lose`, during a case or an assault
 - `Strike`: the name of a mini game starts it now, `Hold` clears them and stops new ones. `StrikeLevel` is 1 to 5
 - `TakeoverSpeed`: for example 8
-- `Hazard`: `Fire`, `Drones`, `Siege`, `Cell` or `Flood` starts it now, `Hold` stops new ones
+- `Hazard`: `Fire`, `Drones`, `Siege`, `Cell`, `Flood`, `Eye`, `Cable` or `Gale` starts it now, `Hold` stops new ones
+- `Errand`: 1 masts, 2 crate, 3 dish, 4 gate, starts it now
+- `Duty`: `Off` stops the duties and the voice of command
 - `Twist`: for example `SIEGE` or `HIGH WATER`, before an assault
 
 The car, rocket, crew, prop and material sources are in `assets/`.

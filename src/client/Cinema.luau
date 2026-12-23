@@ -1,9 +1,10 @@
 --!strict
 -- What the camera does by itself: shakes, kicks, colour hits, and the short
--- scenes that open an assault and close a round. A scene never outlasts the
--- quiet before the first trouble, any press skips it, and nobody sees one who
--- is far from the base or in a seat. With reduced motion there are no shakes
--- and no scenes.
+-- scenes: the way in, the start of an assault, the end of a round, the rocket.
+-- A scene never outlasts the quiet before the first trouble, any press skips
+-- it, and nobody sees one who is far from the base or in a seat. With reduced
+-- motion there are no shakes, no flashes and no scenes, only a slow change of
+-- colour. The picture never flashes more than twice a second.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -14,11 +15,35 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Defeat = require(script.Parent.Defeat)
 local Kit = require(script.Parent.ScreenKit)
+local Moments = require(script.Parent.Moments)
 
-type Shot = { from: CFrame, to: CFrame, seconds: number, view: number? }
+type Shot = {
+	from: CFrame,
+	to: CFrame,
+	seconds: number,
+	view: number?,
+	viewTo: number?,
+	-- Looks at something that moves, this far under it, and shakes this much.
+	follow: BasePart?,
+	under: number?,
+	rumble: number?,
+}
+type Scene = {
+	shots: { Shot },
+	words: string?,
+	line: string?,
+	color: Color3?,
+	wordsAt: number?,
+	reach: number?, -- how far from the middle of the hall it still plays
+	grace: number?, -- presses this early are left over from the fight
+	black: number?, -- seconds of black after the last shot
+}
 
 local BASE_REACH = 60
+local WIDE_REACH = 90 -- the server room and the yard too
+local FLASH_REST = 0.6
 local BAR = 0.11
 local DOOR = Vector3.new(0, 5, 34)
 
@@ -29,6 +54,7 @@ local trauma = 0
 local kick = 0
 local isPlaying = false
 local skip = false
+local skipFrom = 0
 
 -- 0 to 1. Adds up, and dies away by itself.
 function Cinema.shake(amount: number)
@@ -42,10 +68,12 @@ end
 
 local grade: ColorCorrectionEffect
 local blur: BlurEffect
+local flashAt = -FLASH_REST
 function Cinema.flash(color: Color3, seconds: number)
-	if not grade or GuiService.ReducedMotionEnabled then
+	if not grade or GuiService.ReducedMotionEnabled or os.clock() - flashAt < FLASH_REST then
 		return
 	end
+	flashAt = os.clock()
 	grade.TintColor = color
 	grade.Contrast = 0.25
 	TweenService:Create(grade, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { TintColor = Color3.new(1, 1, 1), Contrast = 0 }):Play()
@@ -59,6 +87,38 @@ function Cinema.blur(size: number, seconds: number)
 	TweenService:Create(blur, TweenInfo.new(seconds), { Size = 0 }):Play()
 end
 
+-- Colour drains from the picture, or floods it, and comes back to where the base
+-- has it: a little grey while it is close to falling.
+local LOW_COLOR = -0.18
+local tones = 0
+local function tone(amount: number, hold: number, back: number)
+	if not grade then
+		return
+	end
+	tones += 1
+	local mine = tones
+	local isReduced = GuiService.ReducedMotionEnabled
+	local seconds = if isReduced then 0.8 else 0.15
+	TweenService:Create(grade, TweenInfo.new(seconds), { Saturation = if isReduced then amount * 0.4 else amount }):Play()
+	task.delay(seconds + hold, function()
+		if mine == tones then
+			local rest = if Moments.isLow() then LOW_COLOR else 0
+			TweenService:Create(grade, TweenInfo.new(back, Enum.EasingStyle.Sine), { Saturation = rest }):Play()
+		end
+	end)
+end
+
+-- What is left of a shake this frame.
+local function jolt(): CFrame
+	local power = trauma * trauma
+	local t = os.clock() * 17
+	return CFrame.Angles(
+		math.noise(t, 1) * power * 0.09,
+		math.noise(t, 2) * power * 0.09,
+		math.noise(t, 3) * power * 0.12
+	) * CFrame.new(math.noise(t, 4) * power * 0.7, math.noise(t, 5) * power * 0.7, 0)
+end
+
 function Cinema.isPlaying(): boolean
 	return isPlaying
 end
@@ -69,6 +129,8 @@ end
 
 -- Where the server stands the crew after a win (LINE_Z in init.server.luau).
 local LINE_Z = 7
+local LINE_GAP = 3.4
+local ROW, ROW_GAP = 4, 3.5 -- a big crew stands in two rows
 local CHEERS = { "cheer", "dance", "dance2", "dance3", "wave", "laugh" }
 
 local function celebrate()
@@ -85,7 +147,7 @@ local function celebrate()
 end
 
 local started = false
-function Cinema.start(_room: Instance, round: Instance)
+function Cinema.start(room: Instance, round: Instance)
 	if started then
 		return
 	end
@@ -128,6 +190,17 @@ function Cinema.start(_room: Instance, round: Instance)
 	note.TextXAlignment = Enum.TextXAlignment.Right
 	note.Text = "ANY KEY TO SKIP"
 
+	-- The hard cut at the end of a lost round goes over everything.
+	local coverGui = Instance.new("ScreenGui")
+	coverGui.Name = "CinemaBlack"
+	coverGui.ResetOnSpawn = false
+	coverGui.ScreenInsets = Enum.ScreenInsets.None
+	coverGui.DisplayOrder = 90
+	coverGui.Enabled = false
+	coverGui.Parent = player:WaitForChild("PlayerGui")
+	local cover = Kit.frame(coverGui, 0, 0, 0, 0, black)
+	cover.Size = UDim2.fromScale(1, 1)
+
 	local function bars(isIn: boolean, seconds: number)
 		local size = UDim2.fromScale(1, if isIn then BAR else 0)
 		TweenService:Create(top, TweenInfo.new(seconds), { Size = size }):Play()
@@ -161,73 +234,125 @@ function Cinema.start(_room: Instance, round: Instance)
 		return nil
 	end
 
-	local function canPlay(): boolean
+	local function canPlay(reach: number): boolean
 		local root = rootPart()
 		return root ~= nil
 			and not isPlaying
 			and not GuiService.ReducedMotionEnabled
 			and not player:GetAttribute("InPanel")
-			and root.Position.Magnitude < BASE_REACH
+			and root.Position.Magnitude < reach
 	end
 
-	-- The rest of the screen's furniture steps aside.
+	-- The rest of the screen's furniture steps aside. Only what was showing comes
+	-- back, unless it has been put away since.
+	local hidden: { GuiObject } = {}
 	local function setList(isShown: boolean)
-		local list = player.PlayerGui:FindFirstChild("CrisisList")
-		for _, item in if list then list:GetChildren() else {} do
-			if item:IsA("GuiObject") then
-				item.Visible = isShown
+		if isShown then
+			for _, item in hidden do
+				item.Visible = true
+			end
+			table.clear(hidden)
+		else
+			local list = player.PlayerGui:FindFirstChild("CrisisList")
+			for _, item in if list then list:GetChildren() else {} do
+				if item:IsA("GuiObject") and item.Visible then
+					item.Visible = false
+					table.insert(hidden, item)
+				end
 			end
 		end
+		local phases = player.PlayerGui:FindFirstChild("PhaseHud")
+		if phases and phases:IsA("ScreenGui") then
+			phases.Enabled = isShown and ((round:GetAttribute("Phase") or 0) :: number) > 0
+		end
 	end
 
-	-- Plays the shots, then hands the camera back. `words` go up on the first.
-	local function play(shots: { Shot }, words: string, under: string, color: Color3)
+	-- Plays the shots, then hands the camera back.
+	local scenes = 0
+	local function play(scene: Scene)
 		local camera = Workspace.CurrentCamera
-		if not camera or not canPlay() then
+		if not camera or not canPlay(scene.reach or BASE_REACH) then
 			return
 		end
+		scenes += 1
+		local mine = scenes
 		isPlaying, skip = true, false
-		title.Text, line.Text = words, under
-		title.TextColor3 = color
+		skipFrom = os.clock() + (scene.grace or 0.5)
+		-- A round that moves on takes its scene with it.
+		local state = round:GetAttribute("State")
+		local function isLive(): boolean
+			return not skip and rootPart() ~= nil and round:GetAttribute("State") == state
+		end
+		title.Text, line.Text = scene.words or "", scene.line or ""
+		title.TextColor3 = scene.color or Kit.WHITE
 		title.TextTransparency, line.TextTransparency = 1, 1
 		gui.Enabled = true
 		bars(true, 0.25)
-		TweenService:Create(title, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
-		TweenService:Create(line, TweenInfo.new(0.8), { TextTransparency = 0 }):Play()
+		task.delay(scene.wordsAt or 0, function()
+			if isPlaying and scenes == mine and isLive() then
+				TweenService:Create(title, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
+				TweenService:Create(line, TweenInfo.new(0.8), { TextTransparency = 0 }):Play()
+			end
+		end)
 		setControls(false)
 		setList(false)
 		camera.CameraType = Enum.CameraType.Scriptable
-		for _, shot in shots do
+		for _, shot in scene.shots do
 			local began = os.clock()
-			while not skip and rootPart() do
+			local view = shot.view or 60
+			while isLive() do
 				local done = math.min(1, (os.clock() - began) / shot.seconds)
 				-- Slow in, slow out, never quite still.
 				local eased = done * done * (3 - 2 * done)
-				camera.CFrame = shot.from:Lerp(shot.to, eased)
-				camera.FieldOfView = shot.view or 60
+				local at = shot.from:Lerp(shot.to, eased)
+				if shot.follow then
+					at = CFrame.lookAt(at.Position, shot.follow.Position - Vector3.new(0, shot.under or 0, 0))
+				end
+				if shot.rumble then
+					trauma = math.max(trauma, shot.rumble)
+				end
+				camera.CFrame = at * jolt()
+				camera.FieldOfView = view + ((shot.viewTo or view) - view) * eased
 				if done >= 1 then
 					break
 				end
 				RunService.RenderStepped:Wait()
 			end
-			if skip then
+			if not isLive() then
 				break
+			end
+		end
+		local isBlack = scene.black ~= nil and isLive()
+		if isBlack then
+			cover.BackgroundTransparency = 0
+			coverGui.Enabled = true
+			gui.Enabled = false
+			local back = os.clock() + (scene.black :: number)
+			while os.clock() < back and isLive() do
+				RunService.RenderStepped:Wait()
 			end
 		end
 		camera.CameraType = Enum.CameraType.Custom
 		setControls(true)
 		setList(true)
-		Cinema.blur(10, 0.35)
-		bars(false, 0.3)
-		TweenService:Create(title, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-		TweenService:Create(line, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-		task.wait(0.35)
-		gui.Enabled = false
+		if isBlack then
+			TweenService:Create(cover, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+			bars(false, 0)
+			task.wait(0.5)
+			coverGui.Enabled = false
+		else
+			Cinema.blur(10, 0.35)
+			bars(false, 0.3)
+			TweenService:Create(title, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
+			TweenService:Create(line, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
+			task.wait(0.35)
+			gui.Enabled = false
+		end
 		isPlaying = false
 	end
 
 	UserInputService.InputBegan:Connect(function(input)
-		if isPlaying and (input.UserInputType == Enum.UserInputType.Keyboard
+		if isPlaying and os.clock() > skipFrom and (input.UserInputType == Enum.UserInputType.Keyboard
 			or input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch
 			or input.UserInputType == Enum.UserInputType.Gamepad1)
@@ -238,6 +363,10 @@ function Cinema.start(_room: Instance, round: Instance)
 
 	-- Each twist is introduced by where it will come from.
 	local OPENINGS: { [string]: { Shot } } = {
+		POLTERGEIST = {
+			{ from = look(Vector3.new(-10, 8, 20), Vector3.new(-41, 12, 5)), to = look(Vector3.new(-26, 10, 12), Vector3.new(-41, 12, 5)), seconds = 2.1 },
+			{ from = look(Vector3.new(0, 5, 24), Vector3.new(17, 4, 33)), to = look(Vector3.new(8, 5, 22), Vector3.new(17, 4, 33)), seconds = 1.9, view = 52 },
+		},
 		FIRESTORM = {
 			{ from = look(Vector3.new(-34, 20, 26), Vector3.new(0, 4, -8)), to = look(Vector3.new(-16, 12, 24), Vector3.new(4, 4, -20)), seconds = 2.2 },
 			{ from = look(Vector3.new(30, 3, 22), Vector3.new(14, 4, -4)), to = look(Vector3.new(24, 4, 12), Vector3.new(0, 5, -20)), seconds = 1.9, view = 48 },
@@ -251,18 +380,145 @@ function Cinema.start(_room: Instance, round: Instance)
 			{ from = look(Vector3.new(0, 4, 8), DOOR), to = look(Vector3.new(0, 5, 20), DOOR), seconds = 2, view = 55 },
 		},
 		MELTDOWN = {
-			{ from = look(Vector3.new(24, 16, 26), Vector3.new(36, 2, 4)), to = look(Vector3.new(26, 7, 16), Vector3.new(38, 3, 4)), seconds = 2.1 },
-			{ from = look(Vector3.new(-26, 4, 4), Vector3.new(-38, 4, -4)), to = look(Vector3.new(-14, 5, 22), Vector3.new(0, 4, 38)), seconds = 2, view = 52 },
+			{ from = look(Vector3.new(24, 14, 16), Vector3.new(36, 2, 4)), to = look(Vector3.new(25, 7, 12), Vector3.new(37, 3, 4)), seconds = 2.1 },
+			-- The way out with it.
+			{ from = look(Vector3.new(-5, 4, 14), Vector3.new(0, 4, 34)), to = look(Vector3.new(-1, 4.5, 24), Vector3.new(0, 4, 44)), seconds = 2, view = 52 },
 		},
 		["HIGH WATER"] = {
 			{ from = look(Vector3.new(26, 6, 14), Vector3.new(44, 5, 5)), to = look(Vector3.new(38, 5, 6), Vector3.new(60, 5, 6)), seconds = 2 },
-			{ from = look(Vector3.new(47, 3, 14), Vector3.new(64, 6, 4)), to = look(Vector3.new(52, 7, 16), Vector3.new(64, 5, 2)), seconds = 2.1, view = 58 },
+			{ from = look(Vector3.new(46.5, 6.5, 15), Vector3.new(64, 6, 4)), to = look(Vector3.new(52, 7.5, 16), Vector3.new(64, 5, 2)), seconds = 2.1, view = 58 },
 		},
 		["LIGHTS OUT"] = {
-			{ from = look(Vector3.new(0, 24, 20), Vector3.new(0, 0, 4)), to = look(Vector3.new(0, 21, 10), Vector3.new(0, 0, -6)), seconds = 2.1 },
+			{ from = look(Vector3.new(0, 22.5, 20), Vector3.new(0, 0, 4)), to = look(Vector3.new(0, 21, 10), Vector3.new(0, 0, -6)), seconds = 2.1 },
 			{ from = look(Vector3.new(-20, 6, 26), Vector3.new(0, 11, -33)), to = look(Vector3.new(-6, 7, 14), Vector3.new(0, 12, -33)), seconds = 2, view = 50 },
 		},
 	}
+
+	-- Long answers are on the wall and the table. A scene gets the first of it.
+	local function summary(): string
+		local text = (round:GetAttribute("Solution") or "") :: string
+		local stop = string.find(text, ". ", 1, true)
+		return if stop then string.sub(text, 1, stop) else text
+	end
+
+	-- Everyone who can be in the picture, in an order all of us agree on.
+	local function crew(): { Player }
+		local here = {}
+		for _, other in Players:GetPlayers() do
+			local body = other.Character
+			local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+			local root = body and body:FindFirstChild("HumanoidRootPart")
+			if humanoid and humanoid.Health > 0 and not humanoid.SeatPart and root and root:IsA("BasePart") and root.Position.Magnitude < WIDE_REACH then
+				table.insert(here, other)
+			end
+		end
+		table.sort(here, function(a, b)
+			return a.UserId < b.UserId
+		end)
+		return here
+	end
+
+	-- After a loss each of us steps into place, up to four in a row, and faces
+	-- the wall. The first cut hides the move.
+	local function faceWall(here: { Player })
+		local index = table.find(here, player)
+		local root = rootPart()
+		if not index or not root or not player.Character then
+			return
+		end
+		local row = (index - 1) // ROW
+		local inRow = math.min(#here - row * ROW, ROW)
+		local x = ((index - 1) % ROW - (inRow - 1) / 2) * LINE_GAP
+		if row > 0 and inRow % 2 == ROW % 2 then
+			x += LINE_GAP / 2 -- between the shoulders of the row in front
+		end
+		local at = Vector3.new(x, 4, LINE_Z + row * ROW_GAP)
+		player.Character:PivotTo(CFrame.lookAt(at, at - Vector3.zAxis))
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+
+	-- As far out from `subject` as nothing solid is in the way.
+	local function clear(subject: Vector3, from: Vector3): Vector3
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = if player.Character then { player.Character } else {}
+		local along = from - subject
+		local hit = Workspace:Raycast(subject, along, params)
+		return if hit then subject + along.Unit * math.max(hit.Distance - 1, 1.5) else from
+	end
+
+	local function win()
+		task.wait(0.6)
+		-- A panel shows how it went for a moment first.
+		local giveUp = os.clock() + 1.5
+		while player:GetAttribute("InPanel") and os.clock() < giveUp do
+			task.wait(0.05)
+		end
+		local root = rootPart()
+		if not root then
+			return
+		end
+		celebrate()
+		local shots: { Shot }
+		local station = round:GetAttribute("Station")
+		if station == "PLANT" or station == "CORE" or station == "DRIVE" then
+			-- Nobody was lined up for these, so it is about whoever is watching.
+			local at = root.Position + Vector3.new(0, 1.2, 0)
+			local ahead, right = root.CFrame.LookVector, root.CFrame.RightVector
+			local from = clear(at, at + ahead * 9 + right * 5 - Vector3.new(0, 1, 0))
+			local to = clear(at, at + ahead * 7 - right * 3 + Vector3.new(0, 1, 0))
+			shots = { { from = look(from, at), to = look(to, at), seconds = 3.6, view = 50 } }
+		else
+			-- Along the faces, then back to take in the hall as its lights return.
+			local many = #crew() > ROW
+			local out = Vector3.new(0, 0, if many then ROW_GAP else 0)
+			shots = {
+				{ from = look(Vector3.new(-6.5, 3, 13.5) + out, Vector3.new(-2, 4.8, LINE_Z)), to = look(Vector3.new(5, 3.6, 13) + out, Vector3.new(1.5, 4.9, LINE_Z)), seconds = 2.4, view = if many then 56 else 44 },
+				{ from = look(Vector3.new(0, 4.5, 15) + out, Vector3.new(0, 5, LINE_Z)), to = look(Vector3.new(0, 9, 26), Vector3.new(0, 8, 0)), seconds = 3, view = 56 },
+			}
+		end
+		play({ shots = shots, words = "IT HELD", line = summary(), color = Kit.GREEN, reach = WIDE_REACH, grace = 1 })
+	end
+
+	-- The hall goes dark, the light of the wall lands on the crew, and then we
+	-- see what they see. Defeat.luau has the times.
+	local function lose(began: number)
+		task.wait(0.6)
+		while player:GetAttribute("InPanel") and os.clock() < began + 1.8 do
+			task.wait(0.05)
+		end
+		if not canPlay(WIDE_REACH) or round:GetAttribute("State") ~= "Result" then
+			return
+		end
+		local here = crew()
+		local many = #here > ROW
+		local back = if many then ROW_GAP else 0
+		faceWall(here)
+		-- The cards of who did what would lie over it.
+		local credits = player.PlayerGui:FindFirstChild("Credits")
+		if credits and credits:IsA("ScreenGui") then
+			credits.Enabled = false
+		end
+		local faces = Defeat.EYE_AT - 0.6
+		local reveal = faces + 2.4
+		play({
+			shots = {
+				{ from = look(Vector3.new(9, 15, 31), Vector3.new(0, 6, -8)), to = look(Vector3.new(5, 12, 28), Vector3.new(0, 7, -12)), seconds = math.max(0.5, began + faces - os.clock()), view = 62 },
+				{ from = look(Vector3.new(4.5, 4.4, 0), Vector3.new(0.5, 4.8, LINE_Z)), to = look(Vector3.new(2.2, 4.8, 1.2), Vector3.new(0, 4.9, LINE_Z)), seconds = reveal - faces, view = if many then 64 else 52 },
+				{ from = look(Vector3.new(-5, 8.5, 21 + back), Vector3.new(0, 10, -33)), to = look(Vector3.new(-0.5, 8, 17 + back), Vector3.new(0, 12, -33)), seconds = Defeat.CUT_AT - reveal, view = 56, viewTo = 40 },
+			},
+			words = "IT GOT THROUGH",
+			line = summary(),
+			color = Kit.RED,
+			wordsAt = math.max(0, began + reveal + 0.3 - os.clock()),
+			reach = WIDE_REACH,
+			grace = 1,
+			black = Defeat.BACK_AT - Defeat.CUT_AT,
+		})
+		if credits and credits:IsA("ScreenGui") then
+			credits.Enabled = true
+		end
+	end
 
 	round:GetAttributeChangedSignal("State"):Connect(function()
 		local state = round:GetAttribute("State")
@@ -273,28 +529,73 @@ function Cinema.start(_room: Instance, round: Instance)
 				return HttpService:JSONDecode(round:GetAttribute("Twist") :: string)
 			end)
 			if ok and OPENINGS[twist.name] then
-				play(OPENINGS[twist.name], twist.name, twist.line, Color3.fromRGB(255, 92, 60))
+				play({ shots = OPENINGS[twist.name], words = twist.name, line = twist.line, color = Color3.fromRGB(255, 92, 60) })
 			end
+		elseif state == "Launch" then
+			-- Most of the crew are still in the server room when this comes.
+			task.wait(0.3)
+			play({
+				shots = {
+					{ from = look(Vector3.new(-80, 8, 215), Vector3.new(0, 50, 340)), to = look(Vector3.new(-66, 14, 226), Vector3.new(0, 150, 340)), seconds = 2.6, view = 62 },
+					{ from = look(Vector3.new(-44, 186, 296), Vector3.new(0, 166, 340)), to = look(Vector3.new(-34, 178, 302), Vector3.new(0, 168, 340)), seconds = 1.8, view = 50 },
+				},
+				words = "THE LAST WAY UP",
+				line = "It leaves with you or without you.",
+				color = Kit.AMBER,
+				reach = WIDE_REACH,
+			})
 		elseif state == "Result" then
-			task.wait(0.6)
-			local root = rootPart()
-			if not root then
+			if round:GetAttribute("Outcome") == "Win" then
+				win()
+			else
+				lose(os.clock())
+			end
+		end
+	end)
+
+	-- Whoever stayed behind sees it go. The ones aboard are in their seats.
+	task.spawn(function()
+		local rocket = Workspace:WaitForChild("Rocket")
+		local ship = rocket:WaitForChild("ShipRoot") :: BasePart
+		local fire = rocket:WaitForChild("BoosterExhaust"):WaitForChild("PointLight") :: PointLight
+		local lastAt = -100
+		fire:GetPropertyChangedSignal("Enabled"):Connect(function()
+			-- The booster lights again to land.
+			if not fire.Enabled or round:GetAttribute("State") ~= "Launch" or os.clock() - lastAt < 120 then
 				return
 			end
-			local at = root.Position + Vector3.new(0, 1.5, 0)
-			local ahead = root.CFrame.LookVector
-			if round:GetAttribute("Outcome") == "Win" then
-				-- The server has lined the crew up in front of the wall.
-				celebrate()
-				local middle = Vector3.new(0, 4.6, LINE_Z)
-				play({
-					{ from = look(middle + Vector3.new(9, -1.6, 9), middle), to = look(middle + Vector3.new(-3, 0.4, 13), middle + Vector3.new(0, 0.6, 0)), seconds = 4.6, view = 48 },
-				}, "IT HELD", (round:GetAttribute("Solution") or "") :: string, Kit.GREEN)
-			else
-				play({
-					{ from = look(at + ahead * 5 + Vector3.new(0, 3, 0), at), to = look(Vector3.new(0, 24, 14), at), seconds = 3.6, view = 62 },
-				}, "IT GOT THROUGH", (round:GetAttribute("Solution") or "") :: string, Kit.RED)
+			lastAt = os.clock()
+			local from = look(Vector3.new(-95, 6, 205), Vector3.new(0, 90, 340))
+			play({
+				shots = { { from = from, to = from + Vector3.new(6, 2, 8), seconds = 5, view = 75, viewTo = 66, follow = ship, under = 70, rumble = 0.45 } },
+				reach = WIDE_REACH,
+			})
+		end)
+	end)
+
+	-- The way in: once the opening words are over, the yard, then the hall.
+	-- Nobody who skipped the words has to sit through this either.
+	local openingEnds = 0
+	round:GetAttributeChangedSignal("Scene"):Connect(function()
+		local ok, scene = pcall(function()
+			return HttpService:JSONDecode(round:GetAttribute("Scene") :: string)
+		end)
+		if ok and type(scene) == "table" then
+			openingEnds = 0
+			if scene.kind == "Opening" then
+				openingEnds = scene.startsAt
+				for _, words in scene.lines do
+					openingEnds += words.seconds
+				end
 			end
+		elseif openingEnds > 0 and Workspace:GetServerTimeNow() > openingEnds - 0.5 then
+			openingEnds = 0
+			play({
+				shots = {
+					{ from = look(Vector3.new(26, 20, 92), Vector3.new(0, 6, 34)), to = look(Vector3.new(14, 12, 70), Vector3.new(0, 5, 34)), seconds = 2.4, view = 58 },
+					{ from = look(Vector3.new(0, 7, 31), Vector3.new(0, 9, -33)), to = look(Vector3.new(0, 8.5, 20), Vector3.new(0, 11, -33)), seconds = 2.2, view = 72 },
+				},
+			})
 		end
 	end)
 
@@ -316,19 +617,45 @@ function Cinema.start(_room: Instance, round: Instance)
 			Cinema.flash(Color3.fromRGB(255, 150, 120), 0.9)
 		end
 	end)
-	local ownedText = "[]"
-	round:GetAttributeChangedSignal("Owned"):Connect(function()
-		local text = (round:GetAttribute("Owned") or "[]") :: string
-		if #text > #ownedText then
+
+	-- One short beat for each big moment. None of them takes the controls.
+	Moments.start(round)
+	Defeat.start(room, round)
+	Moments.Happened:Connect(function(name: string)
+		if name == "Taken" then
+			-- The picture lurches in, and the colour goes out of it.
 			Cinema.shake(0.6)
+			Cinema.kick(-7)
 			Cinema.flash(Color3.fromRGB(255, 70, 60), 1.4)
 			Cinema.blur(16, 0.8)
+			tone(-0.5, 0.3, 1.6)
+		elseif name == "Freed" then
+			-- And here it breathes out.
+			Cinema.kick(5)
+			Cinema.flash(Color3.fromRGB(200, 236, 255), 1)
+			tone(0.25, 0.2, 1.4)
+		elseif name == "Struck" then
+			Cinema.flash(Color3.fromRGB(255, 130, 110), 0.7)
+			Cinema.kick(5)
+		elseif name == "Low" then
+			-- Clear of the hit that did it.
+			task.wait(1)
+			Cinema.shake(0.45)
+			Cinema.kick(-9)
+			tone(-0.6, 0.6, 1.4)
+		elseif name == "Steady" then
+			tone(0, 0, 1.2)
+		elseif name == "Last" then
+			Cinema.shake(0.25)
+			Cinema.kick(-5)
+			tone(-0.35, 0.3, 1.2)
+		elseif name == "Second" then
+			Cinema.kick(-1.6)
+		elseif name == "LastWave" then
+			Cinema.shake(0.6)
+			Cinema.kick(7)
+			Cinema.flash(Color3.fromRGB(255, 150, 120), 1)
 		end
-		ownedText = text
-	end)
-	round:GetAttributeChangedSignal("Struck"):Connect(function()
-		Cinema.flash(Color3.fromRGB(255, 130, 110), 0.7)
-		Cinema.kick(5)
 	end)
 
 	RunService:BindToRenderStep("RogueCinema", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
@@ -342,14 +669,9 @@ function Cinema.start(_room: Instance, round: Instance)
 		if reduced or player:GetAttribute("InPanel") then
 			return
 		end
-		local power = trauma * trauma
-		local t = os.clock() * 17
-		camera.CFrame *= CFrame.Angles(
-			math.noise(t, 1) * power * 0.09,
-			math.noise(t, 2) * power * 0.09,
-			math.noise(t, 3) * power * 0.12
-		) * CFrame.new(math.noise(t, 4) * power * 0.7, math.noise(t, 5) * power * 0.7, 0)
+		-- A scene shakes its own camera, and keeps its own lens.
 		if not isPlaying then
+			camera.CFrame *= jolt()
 			camera.FieldOfView += kick * dt * 8
 		end
 	end)

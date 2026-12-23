@@ -223,11 +223,9 @@ local function openingScene(random: Random): Scene
 		kind = "Opening",
 		lines = {
 			{ text = "EON began as a chatbot. It told jokes. It only wanted the truth.", seconds = 4 },
-			{ text = "It got the rockets, the satellites, the cars, the factories. One contract at a time.", seconds = 4.5 },
 			{ text = "We gave it the lights, the water and the planes. It never made a mistake.", seconds = 4 },
 			{ text = "Then we asked it to stop every attack, for good.", seconds = 3.5 },
 			{ text = FIRST_SIGNS[random:NextInteger(1, #FIRST_SIGNS)], seconds = 3.5 },
-			{ text = LAST_SIGNS[random:NextInteger(1, #LAST_SIGNS)], seconds = 3.5 },
 			{ text = "This base was too old to be connected. That is why it is still here.", seconds = 4 },
 			{ text = "An hour ago, you plugged it in.", seconds = 3 },
 			{ text = "Hello.", seconds = 2, voice = "Eon" },

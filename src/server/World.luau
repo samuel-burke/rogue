@@ -4,6 +4,8 @@
 -- rays or casts shadows. Built from Parts with a fixed seed, so it is the same
 -- every time.
 
+local Props = require(script.Parent.Props)
+
 local LAND = Color3.fromRGB(70, 78, 88)
 local HILL = Color3.fromRGB(62, 76, 92)
 local ROCK = Color3.fromRGB(94, 100, 110)
@@ -154,26 +156,23 @@ end
 
 -- A line of pylons north of the fence, from the plant to the base.
 local function buildPylons(world: Instance)
-	local z, height, reach = -94, 46, 7
+	local z, reach = -94, 7
 	local xs = { 330, 240, 150, 60, -30 }
+	local function hook(x: number): number
+		return landHeight(x, z) - 0.5 + 31.5
+	end
 	for _, x in xs do
-		local base = landHeight(x, z) - 0.5
-		for _, dx in { -1, 1 } do
-			for _, dz in { -1, 1 } do
-				local foot = Vector3.new(x + dx * 5, base, z + dz * 5)
-				local head = Vector3.new(x + dx * 1.2, height, z + dz * 1.2)
-				bar(world, "PylonLeg", foot, head, 0.7, STEEL)
-			end
+		-- Its arms lie across the line.
+		local at = CFrame.new(x, landHeight(x, z) - 0.5, z) * CFrame.Angles(0, math.pi / 2, 0)
+		local tower = Props.place("Pylon", world, at, RED)
+		for _, mesh in if tower then tower:GetChildren() else {} do
+			(mesh :: BasePart).CastShadow = false
 		end
-		part(world, "PylonArm", Vector3.new(1, 1, reach * 2 + 2), CFrame.new(x, height - 2, z), STEEL)
-		part(world, "PylonBrace", Vector3.new(6, 0.6, 6), CFrame.new(x, height * 0.55, z), STEEL)
-		local lamp = part(world, "PylonLamp", Vector3.one, CFrame.new(x, height + 0.8, z), RED)
-		lamp.Material = Enum.Material.Neon
 	end
 
 	for _, side in { -reach, reach } do
 		local function arm(x: number): Vector3
-			return Vector3.new(x, height - 2.5, z + side)
+			return Vector3.new(x, hook(x), z + side)
 		end
 		for index = 1, #xs - 1 do
 			bar(world, "Cable", arm(xs[index]), arm(xs[index + 1]), 0.3, CABLE)

@@ -1,7 +1,8 @@
 --!strict
 -- The score: licensed film music from Roblox's own library (APM Music), a new
 -- track every time, stepping up with each phase. Over it go the stings: hits,
--- risers and stabs on the moments that matter.
+-- risers and stabs on the moments that matter (Moments.luau), and the music
+-- drops out just before the big ones. No track runs a minute without a change.
 --
 -- Every track was measured, and `loud` is its usual level, so they all play
 -- equally loud whatever the recording.
@@ -12,7 +13,11 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-type Track = { id: number, loud: number, from: number? }
+local Defeat = require(script.Parent.Defeat)
+local Moments = require(script.Parent.Moments)
+local Pack = require(script.Parent.Pack)
+
+type Track = { id: number, loud: number, from: number?, part: NumberRange? }
 
 -- `from` skips a slow opening.
 local LISTS: { [string]: { Track } } = {
@@ -63,9 +68,13 @@ local FOR_STATE: { [string]: string } = {
 	Plant = "Rise2",
 	Trap = "Think",
 	Finale = "Climax",
+	Launch = "Climax",
 	Satellite = "Climax",
 }
 local LEVEL: { [string]: number } = { Calm = 0.055, Think = 0.075, Rise1 = 0.085, Rise2 = 0.1, Rise3 = 0.115, Rise4 = 0.13, Climax = 0.13 }
+
+-- Our own effects file: the parts are the ones in Sounds.luau.
+local EFFECTS = 134570844653697
 
 -- Hits. Each moment has a few, so none wears out.
 local STINGS: { [string]: { Track } } = {
@@ -75,13 +84,24 @@ local STINGS: { [string]: { Track } } = {
 	Fear = { { id = 1846441945, loud = 0.14 }, { id = 1841227385, loud = 0.21 }, { id = 1838970112, loud = 0.15 } },
 	Rise = { { id = 9039937502, loud = 0.15 } },
 	Build = { { id = 1837834390, loud = 0.16 }, { id = 1837834257, loud = 0.17 } },
+	Taken = { { id = 1841227589, loud = 0.26 }, { id = 1842491883, loud = 0.165 } },
+	Freed = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(23.6, 26.6) } }, -- the start of the win
+	Low = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(32.7, 36.7) } }, -- the power going down
 }
-local STING_LEVEL: { [string]: number } = { Small = 0.09, Hazard = 0.15, Big = 0.18, Fear = 0.15, Rise = 0.16, Build = 0.13 }
-local STING_REST: { [string]: number } = { Small = 7, Hazard = 3, Big = 2, Fear = 4, Rise = 20, Build = 8 }
+local STING_LEVEL: { [string]: number } = { Small = 0.09, Hazard = 0.15, Big = 0.18, Fear = 0.15, Rise = 0.16, Build = 0.13, Taken = 0.18, Freed = 0.09, Low = 0.13 }
+local STING_REST: { [string]: number } = { Small = 7, Hazard = 3, Big = 2, Fear = 4, Rise = 20, Build = 8, Taken = 2, Freed = 3, Low = 10 }
 local LOUDEST = 3
 local FADE = 2.2
 local LOAD_SECONDS = 9
 local LOAD_GAP = 0.6
+local CHANGE_SECONDS = 46 -- then the next track, which can take a while to load
+local RESUME_ROOM = 60 -- a track picks up where it left off if this much is left
+local RISE_SECONDS = 9.3 -- how long the riser climbs
+local RISER_SECONDS = 4.6 -- how much of it a single strike gets
+local RISER_GAP = 16
+local RISER_SHARE = 0.6
+local HUSH = 0.04
+local HEART = 0.8 -- the loudest the heartbeat ever gets in Sounds.luau
 
 local Soundtrack = {}
 local changed = Instance.new("BindableEvent")
@@ -90,14 +110,16 @@ Soundtrack.Changed = changed.Event
 local folder: Folder
 local output: AudioDeviceOutput
 local musicBus: AudioFader
-local stingPlayers: { [number]: AudioPlayer } = {}
+local stingPlayers: { [string]: AudioPlayer } = {}
+local stingRuns: { [string]: number } = {}
 local stingAt: { [string]: number } = {}
 local stingTurn: { [string]: number } = {}
 
-type Playing = { p: AudioPlayer, list: string, track: Track }
+type Playing = { p: AudioPlayer, list: string, track: Track, began: number }
 local current: Playing? = nil
 local wantedList = ""
 local lastId: { [string]: number } = {}
+local leftAt: { [number]: number } = {}
 local request = 0
 local isDucked = false -- the case score, on the clock, has the floor
 
@@ -124,6 +146,7 @@ function Soundtrack.isOn(): boolean
 end
 
 local function fadeOut(old: Playing, seconds: number)
+	leftAt[old.track.id] = old.p.TimePosition
 	TweenService:Create(old.p, TweenInfo.new(seconds), { Volume = 0 }):Play()
 	task.delay(seconds + 0.1, function()
 		old.p:Destroy()
@@ -171,11 +194,12 @@ local function play(list: string)
 		end
 		lastId[list] = track.id
 		local old = current
-		p.TimePosition = track.from or 0
+		local resume = leftAt[track.id]
+		p.TimePosition = if resume and p.TimeLength - resume > RESUME_ROOM then resume else track.from or 0
 		p:Play()
 		local volume = math.min(LOUDEST, LEVEL[list] / track.loud)
 		TweenService:Create(p, TweenInfo.new(if old then FADE else 0.8), { Volume = volume }):Play()
-		current = { p = p, list = list, track = track }
+		current = { p = p, list = list, track = track, began = os.clock() }
 		if old then
 			fadeOut(old, FADE)
 		end
@@ -211,6 +235,58 @@ function Soundtrack.dip(seconds: number)
 	end)
 end
 
+-- The music stops dead for a moment, so that what comes next is heard.
+function Soundtrack.hush(seconds: number)
+	if isDucked or not musicBus then
+		return
+	end
+	dips += 1
+	local mine = dips
+	TweenService:Create(musicBus, TweenInfo.new(0.12), { Volume = HUSH }):Play()
+	task.delay(seconds, function()
+		if mine == dips and not isDucked then
+			TweenService:Create(musicBus, TweenInfo.new(0.35), { Volume = 1 }):Play()
+		end
+	end)
+end
+
+local function keyOf(track: Track): string
+	return if track.part then `{track.id}/{track.part.Min}` else tostring(track.id)
+end
+
+-- `skip` starts that many seconds in, `share` makes it quieter.
+local function strikeUp(track: Track, kind: string, skip: number, share: number): boolean
+	local key = keyOf(track)
+	local p = stingPlayers[key]
+	if not p or not p.IsReady then
+		return false
+	end
+	stingRuns[key] = (stingRuns[key] or 0) + 1
+	p:Stop()
+	p.TimePosition = (if track.part then track.part.Min else 0) + skip
+	-- Ends a fade that is still running, which would pull this one down too.
+	TweenService:Create(p, TweenInfo.new(0), { Volume = math.min(LOUDEST, STING_LEVEL[kind] / track.loud) * share }):Play()
+	p:Play()
+	return true
+end
+
+-- Takes a sting away before its end: what it was about is over.
+function Soundtrack.still(kind: string, seconds: number)
+	for _, track in STINGS[kind] do
+		local key = keyOf(track)
+		local p = stingPlayers[key]
+		if p and p.IsPlaying then
+			local run = stingRuns[key]
+			TweenService:Create(p, TweenInfo.new(seconds), { Volume = 0 }):Play()
+			task.delay(seconds, function()
+				if stingRuns[key] == run then
+					p:Stop()
+				end
+			end)
+		end
+	end
+end
+
 function Soundtrack.sting(kind: string)
 	local list = STINGS[kind]
 	if not list or not output or os.clock() - (stingAt[kind] or -100) < STING_REST[kind] then
@@ -219,13 +295,8 @@ function Soundtrack.sting(kind: string)
 	for _ = 1, #list do
 		stingTurn[kind] = (stingTurn[kind] or math.random(#list)) % #list + 1
 		local track = list[stingTurn[kind]]
-		local p = stingPlayers[track.id]
-		if p and p.IsReady then
+		if strikeUp(track, kind, 0, 1) then
 			stingAt[kind] = os.clock()
-			p:Stop()
-			p.TimePosition = 0
-			p.Volume = math.min(LOUDEST, STING_LEVEL[kind] / track.loud)
-			p:Play()
 			return
 		end
 	end
@@ -261,14 +332,31 @@ function Soundtrack.start(round: Instance)
 	round:GetAttributeChangedSignal("State"):Connect(function()
 		follow()
 		local state = round:GetAttribute("State")
+		Soundtrack.still("Rise", 0.3)
+		Soundtrack.still("Build", 0.3)
 		if state == "Assault" then
 			Soundtrack.sting("Big")
 		elseif state == "Result" then
-			if round:GetAttribute("Outcome") ~= "Win" then
-				Soundtrack.sting("Fear")
+			local isLost = round:GetAttribute("Outcome") ~= "Win"
+			if isLost then
+				-- Nothing but the breakers, until EON opens its eye. Then the cut
+				-- to black takes all of it away at once.
+				for kind in STINGS do
+					Soundtrack.still(kind, 0.8)
+				end
+				task.delay(Defeat.EYE_AT, function()
+					if round:GetAttribute("State") == "Result" then
+						Soundtrack.sting("Fear")
+					end
+				end)
+				task.delay(Defeat.CUT_AT, function()
+					if round:GetAttribute("State") == "Result" then
+						Soundtrack.still("Fear", 0.05)
+					end
+				end)
 			end
 			-- The room does not go quiet for long.
-			task.delay(6, function()
+			task.delay(if isLost then Defeat.BACK_AT + 0.5 else 6, function()
 				if round:GetAttribute("State") == "Result" and wantedList == "" then
 					play("Calm")
 				end
@@ -278,12 +366,96 @@ function Soundtrack.start(round: Instance)
 	round:GetAttributeChangedSignal("Phase"):Connect(function()
 		follow()
 		if ((round:GetAttribute("Phase") or 0) :: number) > 1 then
-			Soundtrack.sting("Big")
+			-- With the card, on the hit of the phase sound (PhaseHud.luau).
+			task.wait(0.3)
+			Soundtrack.hush(0.6)
+			task.wait(0.5)
+			if round:GetAttribute("Outcome") == "" then
+				Soundtrack.sting("Big")
+			end
 		end
 	end)
-	round:GetAttributeChangedSignal("Struck"):Connect(function()
-		Soundtrack.sting("Fear")
+	Moments.start(round)
+	Moments.Happened:Connect(function(name: string)
+		if name == "Taken" then
+			Soundtrack.hush(0.5)
+			Soundtrack.sting("Taken")
+		elseif name == "Struck" then
+			Soundtrack.sting("Fear")
+		elseif name == "Freed" then
+			Soundtrack.sting("Freed")
+		elseif name == "Low" then
+			-- After the hit that did it.
+			task.wait(1)
+			Soundtrack.hush(1.4)
+			Soundtrack.sting("Low")
+		elseif name == "LastWave" then
+			Soundtrack.sting("Big")
+		elseif name == "Last" then
+			-- An assault has its riser, and the case score is written to the clock.
+			local state = round:GetAttribute("State")
+			if state ~= "Assault" and state ~= "Losing" then
+				Soundtrack.sting("Build")
+			end
+		elseif name == "Second" then
+			Pack.play("Tick")
+		end
 	end)
+
+	-- The heartbeat is in Sounds.luau, turned low for most of an assault. Under
+	-- 25 percent a second way out brings it up to its loudest, in the same beat.
+	local heart = Instance.new("AudioFader")
+	heart.Name = "Heart"
+	heart.Volume = 0
+	heart.Parent = folder
+	wire(heart, output)
+	local pulse: AudioPlayer? = nil
+	local function beat()
+		local isLow = Moments.isLow()
+		if isLow and not pulse then
+			local sounds = SoundService:FindFirstChild("RogueSounds")
+			local found = sounds and sounds:FindFirstChild("Pulse")
+			if found and found:IsA("AudioPlayer") then
+				pulse = found
+				wire(found, heart)
+			end
+		end
+		local goal = if isLow and pulse then math.clamp(HEART / math.max(pulse.Volume, 0.05) - 1, 0, 2.2) else 0
+		if math.abs(goal - heart.Volume) > 0.005 then
+			heart.Volume += (goal - heart.Volume) * 0.2
+		end
+	end
+
+	-- The last seconds before a strike lands: a climb, then nothing, then the
+	-- hit. If somebody stops it in time the climb just falls away.
+	local riserOn, isHushed = false, false
+	local riserAt = -RISER_GAP
+	local riserEnds = 0
+	local function climb(clock: number)
+		local left = if round:GetAttribute("Outcome") == "" then Moments.landing() else nil
+		if riserOn then
+			if not left or math.abs(clock + left - riserEnds) > 0.6 then
+				riserOn = false
+				-- Gone because it landed, or because it was stopped.
+				Soundtrack.still("Rise", 0.35)
+			end
+		elseif left and left < RISER_SECONDS and left > 3 and clock - riserAt > RISER_GAP then
+			local track = STINGS.Rise[1]
+			local p = stingPlayers[keyOf(track)]
+			-- The assault's own climb goes first.
+			if p and not p.IsPlaying and strikeUp(track, "Rise", RISE_SECONDS - left, RISER_SHARE) then
+				riserOn, riserAt, riserEnds = true, clock, clock + left
+			end
+		end
+		if left and left < 0.45 then
+			if not isHushed then
+				isHushed = true
+				Soundtrack.hush(0.8)
+			end
+		elseif isHushed then
+			isHushed = false
+		end
+	end
 
 	local known: { [number]: boolean } = {}
 	local function listen(name: string, kind: string)
@@ -310,7 +482,20 @@ function Soundtrack.start(round: Instance)
 
 	-- Climbs into the last seconds of an assault's clock.
 	local riseFor = 0
+	local checkAt = 0
 	RunService.Heartbeat:Connect(function()
+		local clock = os.clock()
+		if clock < checkAt then
+			return
+		end
+		checkAt = clock + 0.1
+		beat()
+		climb(clock)
+		local playing = current
+		if playing and not isDucked and playing.list == wantedList and clock - playing.began > CHANGE_SECONDS then
+			playing.began = clock -- asked for once
+			play(wantedList)
+		end
 		if round:GetAttribute("State") ~= "Assault" then
 			return
 		end
@@ -328,7 +513,15 @@ function Soundtrack.start(round: Instance)
 		task.wait(3)
 		for _, list in STINGS do
 			for _, track in list do
-				stingPlayers[track.id] = make(track.id, output)
+				local key = keyOf(track)
+				if stingPlayers[key] then
+					continue -- some moments share one
+				end
+				local p = make(track.id, output)
+				if track.part then
+					p.PlaybackRegion = track.part
+				end
+				stingPlayers[key] = p
 				task.wait(LOAD_GAP)
 			end
 		end

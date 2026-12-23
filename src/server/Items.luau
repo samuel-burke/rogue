@@ -571,6 +571,18 @@ function Items.has(player: Player, kind: string): boolean
 	return false
 end
 
+-- What is lying about, and where (Duty.luau).
+function Items.lying(): { { kind: string, at: Vector3 } }
+	local result = {}
+	for _, item in all do
+		local body = item.model and item.model.PrimaryPart
+		if body and not item.holder then
+			table.insert(result, { kind = item.kind, at = body.Position })
+		end
+	end
+	return result
+end
+
 -- Uses up one carried thing of this kind. The one in the hand goes first.
 function Items.use(player: Player, kind: string): boolean
 	local list = held[player]

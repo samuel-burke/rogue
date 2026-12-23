@@ -325,30 +325,40 @@ local function floodMast(yard: Instance, x: number, z: number, turn: number)
 end
 
 -- Parked with its length along z. `nose` is 1 or -1.
-local function truck(yard: Instance, x: number, z: number, nose: number, color: Color3)
-	solid(box(yard, "TruckFrame", x, 2.2, z, 7, 1, 18, DARK))
-	solid(box(yard, "TruckCab", x, 5.2, z + nose * 6, 7.6, 5, 5.6, color))
-	box(yard, "TruckGlass", x, 6.2, z + nose * 8.85, 6.4, 2, 0.2, Color3.fromRGB(40, 54, 70))
-	solid(box(yard, "TruckLoad", x, 5, z - nose * 3, 7.6, 4.6, 11, STEEL))
-	for _, dz in { -5.5, 6 } do
-		local axle = box(yard, "TruckWheels", x, 1.5, z + nose * dz, 8.4, 3, 3, Color3.fromRGB(30, 32, 36))
-		axle.Shape = Enum.PartType.Cylinder
+local function truck(yard: Instance, x: number, z: number, nose: number)
+	local at = CFrame.new(x, TOP, z) * CFrame.Angles(0, if nose > 0 then math.pi else 0, 0)
+	local prop = Props.place("ArmyTruck", yard, at)
+	-- Left with its lights off.
+	for _, name in { "Glow", "Tail" } do
+		local lamp = prop and prop:FindFirstChild(name)
+		if lamp and lamp:IsA("BasePart") then
+			lamp.Material = Enum.Material.SmoothPlastic
+			lamp.Color = if name == "Glow" then PALE else Color3.fromRGB(92, 22, 18)
+		end
 	end
+	unseen(solid(part(yard, "TruckBody", Vector3.new(7.6, 7.4, 17.6), at * CFrame.new(0, 3.9, 0), OLIVE)))
+end
+
+-- `turn` points the doors.
+local function container(yard: Instance, x: number, z: number, turn: number, color: Color3)
+	local at = CFrame.new(x, TOP, z) * CFrame.Angles(0, turn, 0)
+	local prop = Props.place("Container", yard, at)
+	local body = prop and prop:FindFirstChild("Body")
+	if body and body:IsA("BasePart") then
+		body.Color = color
+	end
+	unseen(solid(part(yard, "ContainerBody", Vector3.new(9, 9, 22), at * CFrame.new(0, 4.5, 0), color)))
 end
 
 local function buildYard(yard: Instance)
 	floodMast(yard, -68, -50, math.pi)
 	floodMast(yard, 100, -50, math.pi)
 	floodMast(yard, -68, 36, 0)
-	truck(yard, -58, 25, 1, OLIVE)
-	truck(yard, 95, -28, -1, CONCRETE)
+	truck(yard, 95, -28, -1)
 
-	solid(box(yard, "Container", -58, 4.5, -30, 9, 9, 22, RUST))
-	box(yard, "ContainerDoors", -58, 4.5, -18.9, 8, 8, 0.2, DARK)
-	solid(box(yard, "Container", -58, 4.5, -4, 9, 9, 22, OLIVE))
-	box(yard, "ContainerDoors", -58, 4.5, 7.1, 8, 8, 0.2, DARK)
-	solid(box(yard, "Container", 68, 4.5, -44, 22, 9, 9, STEEL))
-	box(yard, "ContainerDoors", 56.9, 4.5, -44, 0.2, 8, 8, DARK)
+	container(yard, -58, -30, math.pi, RUST)
+	container(yard, -58, -4, math.pi, OLIVE)
+	container(yard, 68, -44, math.pi / 2, STEEL)
 
 	-- Pipes and cable runs behind the building.
 	for _, info in { { -36.4, 1.6, RUST }, { -38.2, 3, STEEL } } do
@@ -365,9 +375,9 @@ local function buildYard(yard: Instance)
 	-- Where the line from the plant comes down.
 	flat(yard, "SubstationPad", 12, 28, -51, -42, 0.2, CONCRETE)
 	for _, x in { 16, 24 } do
-		solid(box(yard, "Transformer", x, 3, -46, 5, 6, 4, STEEL))
+		Props.place("PowerTransformer", yard, CFrame.new(x, 0.1, -46) * CFrame.Angles(0, math.pi, 0))
+		unseen(solid(box(yard, "Transformer", x, 3, -46, 5, 6, 4, STEEL)))
 	end
-	box(yard, "Insulators", 20, 6.6, -46, 12, 0.4, 0.4, PALE)
 end
 
 -- The outside of the base, either side of the garage: armour plates along the
@@ -412,7 +422,7 @@ local function buildRoadblock(outside: Instance)
 	-- Knocked over.
 	part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), CFrame.new(-64, 0.3, 86) * CFrame.Angles(math.rad(90), math.rad(-25), 0), PALE)
 	for _, spot in { Vector3.new(-72, 1, 84), Vector3.new(-60, 1, 90), Vector3.new(-73, 1, 62) } do
-		box(outside, "Cone", spot.X, spot.Y, spot.Z, 1, 2.2, 1, RUST)
+		Props.place("TrafficCone", outside, CFrame.new(spot.X, TOP, spot.Z))
 	end
 	local beacon = neon(box(outside, "RoadblockLamp", -76, 3.3, 87, 0.7, 0.7, 0.7, AMBER))
 	pointLight(beacon, 14, 1, AMBER)

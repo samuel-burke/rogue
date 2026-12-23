@@ -1,0 +1,1177 @@
+--!strict
+-- The army truck: slow, heavy and big enough for the whole crew. Two sit in the
+-- cab and six on benches in the back. There is one, so this is not a class.
+--
+-- It works like the car (Car.luau). The whole truck is one welded assembly,
+-- anchored while parked. Driven, it belongs to the driver's client, which runs
+-- shared/TruckRide.luau; the server checks where it goes. If the driver leaves
+-- while it is rolling, the server brakes it with the same code.
+--
+-- Truck.start()             builds it, once
+-- Truck.reset()             empties it and puts it back
+-- Truck.getSeated()         living players aboard, the driver first
+-- Truck.root()              the part that everything is welded to
+-- Truck.CargoSpots          three attachments on the bed, at the tail. Weld a
+--                           case to Truck.root(), Massless and not colliding.
+-- Truck.setDoor(name, on)   "DoorL", "DoorR" or "Tailgate". An opened one stays
+--                           open until it is shut here or the truck drives off.
+
+local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Props = require(script.Parent.Props)
+local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
+
+-- On the ground in the yard, nose to the south road.
+local START = CFrame.new(-58, -0.1, 25) * CFrame.Angles(0, math.pi, 0)
+local RIDE = TruckRide.RIDE_HEIGHT
+
+local PARKED_SPEED = 3
+local BOARD_SPEED = 6 -- nobody climbs onto a truck going faster than this
+local BOARD_SECONDS = 0.4 -- the door is most of the way open
+local DOOR_SECONDS = 1.3
+local RESEAT_SECONDS = 0.2
+local GHOST_SPEED = 4 -- faster than this it goes through people, not into them
+local CHECK_SECONDS = 0.25
+
+local SPEED_WINDOW = 0.5
+local WINDOW_DISTANCE = 130 -- honest top speed covers about 26 in a window
+local FLIPPED_SECONDS = 5 -- it rolls back over by itself well before this
+local STOPPING_SECONDS = 6
+local STUCK_SECONDS = 9
+local STUCK_DISTANCE = 3
+local EMPTY_SECONDS = 60
+local FAR = 40 -- from its place
+local NEARBY = 80 -- someone this close may be coming back to it
+
+local GO, BACK, BRAKE = 1, 2, 4 -- pedal bits sent by the driver
+
+-- On foot, aboard, parked and rolling. People aboard, or getting in or out,
+-- never touch the truck. Rolling, it touches nobody.
+local ON_FOOT, ABOARD, PARKED, ROLLING = "TruckOnFoot", "TruckAboard", "TruckParked", "TruckRolling"
+
+local DARK = Color3.fromRGB(38, 40, 43)
+local WOOD = Color3.fromRGB(94, 78, 56)
+local LAMP = Color3.fromRGB(255, 236, 200)
+local LAMP_OFF = Color3.fromRGB(196, 202, 208)
+local TAIL = Color3.fromRGB(150, 30, 24)
+local TAIL_BRAKE = Color3.fromRGB(255, 60, 40)
+local TAIL_OFF = Color3.fromRGB(92, 22, 18)
+
+---------------------------------------------------------------- the model's parts
+
+-- Everything here is from the truck's own origin: the floor under its middle,
+-- front -Z. The doors and wheels come from assets/doors. Without them the truck
+-- keeps the ones that are part of its body.
+local BODY = "ArmyTruck"
+local FITTINGS = { "TruckCab", "TruckBenches", "TruckBench" }
+type DoorInfo = { prop: string, pivot: Vector3, axis: Vector3, degrees: number, handle: Vector3 }
+local DOORS: { [string]: DoorInfo } = {
+	DoorL = {
+		prop = "TruckDoorL",
+		pivot = Vector3.new(-3.55, 4.9, -8.2),
+		axis = Vector3.yAxis,
+		degrees = -65,
+		handle = Vector3.new(-3.9, 4, -5.6),
+	},
+	DoorR = {
+		prop = "TruckDoorR",
+		pivot = Vector3.new(3.55, 4.9, -8.2),
+		axis = Vector3.yAxis,
+		degrees = 65,
+		handle = Vector3.new(3.9, 4, -5.6),
+	},
+	Tailgate = {
+		prop = "TruckTailgate",
+		pivot = Vector3.new(0, 3.3, 8.85),
+		axis = Vector3.xAxis,
+		degrees = 95,
+		handle = Vector3.new(0, 3.8, 9.3),
+	},
+}
+local WHEELS = {
+	{ name = "FL", at = Vector3.new(-3.2, 1.5, -5.7) },
+	{ name = "FR", at = Vector3.new(3.2, 1.5, -5.7) },
+	{ name = "ML", at = Vector3.new(-3.2, 1.5, 3.5) },
+	{ name = "MR", at = Vector3.new(3.2, 1.5, 3.5) },
+	{ name = "RL", at = Vector3.new(-3.2, 1.5, 6.9) },
+	{ name = "RR", at = Vector3.new(3.2, 1.5, 6.9) },
+}
+
+-- The driver is first. `turn` is in degrees: the benches face each other.
+type SeatInfo = { name: string, at: Vector3, turn: number, door: string }
+local SEATS: { SeatInfo } = {
+	{ name = "DriverSeat", at = Vector3.new(-1.6, 3.6, -5.1), turn = 0, door = "DoorL" },
+	{ name = "PassengerSeat", at = Vector3.new(1.6, 3.6, -5.1), turn = 0, door = "DoorR" },
+	-- From the tail forward, left and right in turn.
+	{ name = "BenchSeat", at = Vector3.new(-2.5, 3.6, 4.6), turn = -90, door = "Tailgate" },
+	{ name = "BenchSeat", at = Vector3.new(2.5, 3.6, 4.6), turn = 90, door = "Tailgate" },
+	{ name = "BenchSeat", at = Vector3.new(-2.5, 3.6, 1.8), turn = -90, door = "Tailgate" },
+	{ name = "BenchSeat", at = Vector3.new(2.5, 3.6, 1.8), turn = 90, door = "Tailgate" },
+	{ name = "BenchSeat", at = Vector3.new(-2.5, 3.6, -1), turn = -90, door = "Tailgate" },
+	{ name = "BenchSeat", at = Vector3.new(2.5, 3.6, -1), turn = 90, door = "Tailgate" },
+}
+local BED_TOP = 3.35
+local CARGO_Z = 7.2
+
+type Rider = {
+	player: Player,
+	humanoid: Humanoid,
+	jumpHeight: number,
+	jumpPower: number,
+	locked: boolean,
+	nextReseat: number,
+}
+
+type Data = {
+	model: Model,
+	root: Part,
+	seats: { Seat | VehicleSeat },
+	solids: { BasePart },
+	lamps: { BasePart },
+	tails: { BasePart },
+	beams: { SpotLight },
+	riders: { [number]: Rider }, -- by seat
+	reserved: { [number]: Player },
+	busy: { [Player]: boolean }, -- getting in or out
+	leaving: { [Player]: boolean }, -- the seat may still name them
+	shutAt: { [string]: number },
+	driver: Player?,
+	pedal: number,
+	turn: number, -- goes up at each reset
+	group: string,
+	motion: TruckRide.Motion,
+	stopping: number?, -- since when the server has been braking it
+	windowStart: Vector3,
+	windowTime: number,
+	flipped: number,
+	holdUntil: number, -- ownership goes back to the driver after this
+	stuckAt: Vector3,
+	stuckFor: number,
+	triedGo: boolean,
+	triedBack: boolean,
+	emptyFor: number,
+	nextCheck: number,
+}
+
+local Truck = {}
+local cargoSpots: { Attachment } = {}
+Truck.CargoSpots = cargoSpots
+
+local truck: Data? = nil
+
+---------------------------------------------------------------- people
+
+local function living(player: Player): (Model?, Humanoid?, BasePart?)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if player.Parent ~= Players or not character or not humanoid or humanoid.Health <= 0 then
+		return nil, nil, nil
+	end
+	if not root or not root:IsA("BasePart") then
+		return nil, nil, nil
+	end
+	return character, humanoid, root
+end
+
+local function setGroup(character: Model?, group: string)
+	for _, item in if character then character:GetDescendants() else {} do
+		if item:IsA("BasePart") then
+			item.CollisionGroup = group
+		end
+	end
+end
+
+local function watchPeople()
+	for _, name in { ON_FOOT, ABOARD, PARKED, ROLLING } do
+		PhysicsService:RegisterCollisionGroup(name)
+	end
+	PhysicsService:CollisionGroupSetCollidable(ON_FOOT, ROLLING, false)
+	PhysicsService:CollisionGroupSetCollidable(ABOARD, ROLLING, false)
+	PhysicsService:CollisionGroupSetCollidable(ABOARD, PARKED, false)
+
+	local function dress(character: Model)
+		character.DescendantAdded:Connect(function(item)
+			if item:IsA("BasePart") then
+				item.CollisionGroup = ON_FOOT
+			end
+		end)
+		setGroup(character, ON_FOOT)
+	end
+	local function welcome(player: Player)
+		player.CharacterAdded:Connect(dress)
+		if player.Character then
+			dress(player.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(welcome)
+	for _, player in Players:GetPlayers() do
+		welcome(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		local self = truck
+		if self then
+			self.busy[player] = nil
+			self.leaving[player] = nil
+		end
+	end)
+end
+
+---------------------------------------------------------------- doors and lights
+
+local function setDoor(self: Data, name: string, isOpen: boolean, seconds: number?)
+	if not DOORS[name] then
+		return
+	end
+	if isOpen then
+		local untilWhen = if seconds then os.clock() + seconds else math.huge
+		self.shutAt[name] = math.max(self.shutAt[name] or 0, untilWhen)
+	else
+		self.shutAt[name] = nil
+	end
+	self.model:SetAttribute(name, isOpen)
+end
+
+local function shutDoors(self: Data, isRolling: boolean)
+	local now = os.clock()
+	for name in DOORS do
+		local at = self.shutAt[name]
+		if at and (now >= at or (at == math.huge and isRolling)) then
+			setDoor(self, name, false)
+		end
+	end
+end
+
+local function setLights(self: Data)
+	local on = self.driver ~= nil
+	local braking = on and bit32.band(self.pedal, BRAKE) ~= 0
+	local neon, plain = Enum.Material.Neon, Enum.Material.SmoothPlastic
+	for _, lamp in self.lamps do
+		lamp.Material = if on then neon else plain
+		lamp.Color = if on then LAMP else LAMP_OFF
+	end
+	for _, tail in self.tails do
+		tail.Material = if on then neon else plain
+		tail.Color = if braking then TAIL_BRAKE elseif on then TAIL else TAIL_OFF
+	end
+	for _, beam in self.beams do
+		beam.Enabled = on
+	end
+end
+
+---------------------------------------------------------------- where it is
+
+local function yawOf(cframe: CFrame): number
+	local look = cframe.LookVector
+	-- Nose straight up or down: use the roof to find the heading.
+	if math.abs(look.Y) > 0.99 then
+		look = cframe.UpVector * -math.sign(look.Y)
+	end
+	return math.atan2(-look.X, -look.Z)
+end
+
+local function isParked(self: Data): boolean
+	local root = self.root
+	if root.Anchored then
+		return true
+	end
+	if root.AssemblyLinearVelocity.Magnitude > PARKED_SPEED or root.CFrame.UpVector.Y < 0.85 then
+		return false
+	end
+	return TruckRide.ground(root, TruckRide.rayParams(self.model)).supported
+end
+
+-- Inside the walls of the truck, with `margin` around it.
+local function isInside(self: Data, position: Vector3, margin: number): boolean
+	local at = self.root.CFrame:PointToObjectSpace(position)
+	return math.abs(at.X) < 3.7 + margin and math.abs(at.Z) < 8.9 + margin and at.Y > -1 and at.Y < 5.2
+end
+
+local function halt(self: Data)
+	local root = self.root
+	root.Anchored = true
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	self.stopping = nil
+end
+
+-- A new seat weld can hand an assembly to whoever sat down, so this is checked
+-- every frame.
+local function keepOwner(self: Data, owner: Player?)
+	local root = self.root
+	if not root.Anchored and root:CanSetNetworkOwnership() and root:GetNetworkOwner() ~= owner then
+		root:SetNetworkOwner(owner)
+	end
+end
+
+local function restartChecks(self: Data)
+	self.windowStart = self.root.Position
+	self.windowTime = os.clock()
+	self.flipped = 0
+	self.stuckAt = self.root.Position
+	self.stuckFor = 0
+	self.triedGo = false
+	self.triedBack = false
+	self.emptyFor = 0
+end
+
+local function toStart(self: Data)
+	halt(self)
+	self.root.CFrame = START * CFrame.new(0, RIDE, 0)
+	self.motion = TruckRide.newMotion()
+	restartChecks(self)
+	-- If someone is still driving, stay anchored for a moment so that old
+	-- physics from their client is thrown away.
+	self.holdUntil = os.clock() + 0.4
+end
+
+---------------------------------------------------------------- getting out
+
+-- Beside the seat's own door, or wherever there is room to stand. Never on the
+-- far side of a wall.
+local function exitSpot(self: Data, index: number): CFrame
+	local root = self.root
+	local info = SEATS[index]
+	local flat = CFrame.new(root.Position) * CFrame.Angles(0, yawOf(root.CFrame), 0)
+	local side = math.sign(info.at.X)
+	local z = info.at.Z
+	local spots: { Vector3 } = {}
+	if info.door == "Tailgate" then
+		local row = (index - 3) // 2
+		table.insert(spots, Vector3.new(side * 1.8, 0, 11.5 + row * 2))
+	end
+	for _, direction in { side, -side } do
+		for _, along in { z, 0, 6, -6 } do
+			table.insert(spots, Vector3.new(direction * 6.2, 0, along))
+		end
+	end
+	table.insert(spots, Vector3.new(side * 1.8, 0, 11.5))
+	table.insert(spots, Vector3.new(side * 1.8, 0, -11.5))
+
+	local rays = TruckRide.rayParams(self.model)
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = rays.FilterDescendantsInstances
+	overlap.RespectCanCollide = true
+	for _, spot in spots do
+		local from = flat * Vector3.new(0, 1.2, math.clamp(spot.Z, -8, 8))
+		local to = flat * Vector3.new(spot.X, 1.2, spot.Z)
+		if Workspace:Raycast(from, to - from, rays) then
+			continue
+		end
+		local ground = Workspace:Raycast(to, Vector3.new(0, -8, 0), rays)
+		if not ground then
+			continue
+		end
+		local stand = ground.Position + Vector3.new(0, 3.1, 0)
+		if #Workspace:GetPartBoundsInBox(CFrame.new(stand), Vector3.new(2.6, 4.6, 2.6), overlap) == 0 then
+			-- Looking away from the truck.
+			local away = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+			return CFrame.lookAt(stand, stand + away)
+		end
+	end
+	return flat * CFrame.new(0, 8.5, 0)
+end
+
+local function unlock(rider: Rider)
+	if rider.locked then
+		rider.locked = false
+		rider.humanoid.JumpPower = rider.jumpPower
+		rider.humanoid.JumpHeight = rider.jumpHeight
+	end
+end
+
+local function setLocked(rider: Rider, locked: boolean)
+	if locked == rider.locked then
+		return
+	end
+	if not locked then
+		unlock(rider)
+		return
+	end
+	rider.locked = true
+	rider.jumpPower = rider.humanoid.JumpPower
+	rider.jumpHeight = rider.humanoid.JumpHeight
+	rider.humanoid.JumpPower = 0
+	rider.humanoid.JumpHeight = 0
+end
+
+local function publishSeats(self: Data)
+	for index in SEATS do
+		local rider = self.riders[index]
+		self.model:SetAttribute(`Seat{index}`, if rider then rider.player.UserId else 0)
+	end
+end
+
+local function emptySeat(self: Data, index: number)
+	local joint = self.seats[index]:FindFirstChild("SeatWeld")
+	if joint then
+		joint:Destroy()
+	end
+end
+
+-- Out of the seat and onto the ground.
+local function putOut(self: Data, index: number, rider: Rider)
+	local player, humanoid = rider.player, rider.humanoid
+	self.busy[player] = true
+	self.leaving[player] = true
+	unlock(rider)
+	self.riders[index] = nil
+	publishSeats(self)
+	emptySeat(self, index)
+	humanoid.Sit = false
+	setDoor(self, SEATS[index].door, true, DOOR_SECONDS)
+	local turn = self.turn
+	task.delay(0.1, function()
+		local character, current = living(player)
+		-- After a reset they have been moved already.
+		if character and current == humanoid and turn == self.turn then
+			character:PivotTo(exitSpot(self, index))
+		end
+		task.wait(0.4)
+		self.leaving[player] = nil
+		self.busy[player] = nil
+		if character and character.Parent and not humanoid.SeatPart then
+			setGroup(character, ON_FOOT)
+		end
+	end)
+end
+
+local function exit(self: Data, player: Player)
+	if not isParked(self) then
+		return
+	end
+	for index, rider in self.riders do
+		if rider.player == player then
+			putOut(self, index, rider)
+			return
+		end
+	end
+end
+
+---------------------------------------------------------------- getting in
+
+local function board(self: Data, door: string, player: Player)
+	local _, humanoid = living(player)
+	if not humanoid or humanoid.SeatPart or self.busy[player] then
+		return
+	end
+	if self.root.AssemblyLinearVelocity.Magnitude > BOARD_SPEED then
+		return
+	end
+	local index: number? = nil
+	for number, info in SEATS do
+		if info.door == door and not self.seats[number].Occupant and not self.riders[number] and not self.reserved[number] then
+			index = number
+			break
+		end
+	end
+	if not index then
+		return
+	end
+
+	local seat = self.seats[index]
+	local turn = self.turn
+	self.busy[player] = true
+	self.reserved[index] = player
+	setDoor(self, door, true, BOARD_SECONDS + DOOR_SECONDS)
+	task.wait(BOARD_SECONDS)
+
+	local function isReady(): boolean
+		local _, current = living(player)
+		return turn == self.turn and current == humanoid and not humanoid.SeatPart and not seat.Occupant
+	end
+	local character, _, body = living(player)
+	local isNear = body ~= nil and (body.Position - self.root.Position).Magnitude < 22
+	if character and isNear and isReady() and self.root.AssemblyLinearVelocity.Magnitude < BOARD_SPEED * 2 then
+		setGroup(character, ABOARD)
+		-- Bring them to the seat first, or the truck can jump to them.
+		character:PivotTo(seat.CFrame * CFrame.new(0, 2, 0))
+		task.wait(0.1)
+		if isReady() then
+			seat:Sit(humanoid)
+		end
+		task.wait(0.3)
+		if not humanoid.SeatPart and character.Parent then
+			setGroup(character, ON_FOOT)
+		end
+	end
+	if self.reserved[index] == player then
+		self.reserved[index] = nil
+	end
+	self.busy[player] = nil
+end
+
+-- Keeps track of who sits where. The driver can only leave through "Exit"; the
+-- others are also held whenever the truck is not parked.
+local function updateRiders(self: Data, parked: boolean)
+	local now = os.clock()
+	local changed = false
+	for index, seat in self.seats do
+		local occupant = seat.Occupant
+		local rider = self.riders[index]
+		if rider then
+			local humanoid = rider.humanoid
+			local character, current = living(rider.player)
+			if not character or current ~= humanoid then
+				unlock(rider)
+				self.riders[index] = nil
+				emptySeat(self, index)
+				changed = true
+			elseif occupant ~= humanoid and not rider.locked then
+				-- Jumped up. Not into the canvas: down to the ground.
+				putOut(self, index, rider)
+			elseif occupant ~= humanoid and now >= rider.nextReseat then
+				rider.nextReseat = now + RESEAT_SECONDS
+				emptySeat(self, index)
+				character:PivotTo(seat.CFrame * CFrame.new(0, 2, 0))
+				seat:Sit(humanoid)
+			end
+		elseif occupant and occupant.Health > 0 and occupant.Parent then
+			local player = Players:GetPlayerFromCharacter(occupant.Parent :: Model)
+			if player and not self.leaving[player] then
+				self.riders[index] = {
+					player = player,
+					humanoid = occupant,
+					jumpHeight = 0,
+					jumpPower = 0,
+					locked = false,
+					nextReseat = 0,
+				}
+				setGroup(player.Character, ABOARD)
+				changed = true
+			end
+		end
+		local seated = self.riders[index]
+		if seated then
+			setLocked(seated, index == 1 or not parked)
+		end
+	end
+	if changed then
+		publishSeats(self)
+	end
+end
+
+---------------------------------------------------------------- checks
+
+-- Moves out anyone left standing inside, and lets the truck be solid to people
+-- only while it is slow and nobody would be caught in it.
+local function clearPeople(self: Data)
+	local isSlow = self.root.Anchored or self.root.AssemblyLinearVelocity.Magnitude < GHOST_SPEED
+	local isClear = true
+	for _, player in Players:GetPlayers() do
+		local character, humanoid, body = living(player)
+		if not character or not humanoid or not body or humanoid.SeatPart or self.busy[player] then
+			continue
+		end
+		if isSlow and isInside(self, body.Position, 0) then
+			local at = self.root.CFrame:PointToObjectSpace(body.Position)
+			character:PivotTo(exitSpot(self, if at.X < 0 then 1 else 2))
+			isClear = false
+		elseif isInside(self, body.Position, 0.8) then
+			isClear = false
+		end
+	end
+	local group = if not isSlow then ROLLING elseif isClear then PARKED else self.group
+	if group ~= self.group then
+		self.group = group
+		for _, solid in self.solids do
+			solid.CollisionGroup = group
+		end
+	end
+end
+
+-- Back to its place once everyone has left it far away.
+local function checkEmpty(self: Data, dt: number)
+	local position = self.root.Position
+	if next(self.riders) or next(self.reserved) or (position - START.Position).Magnitude < FAR then
+		self.emptyFor = 0
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		local _, _, body = living(player)
+		if body and (body.Position - position).Magnitude < NEARBY then
+			self.emptyFor = 0
+			return
+		end
+	end
+	self.emptyFor += dt
+	if self.emptyFor < EMPTY_SECONDS then
+		return
+	end
+	-- Not on top of a parked car. It tries again until there is room.
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = { self.model :: Instance }
+	overlap.RespectCanCollide = true
+	local box = START * CFrame.new(0, RIDE + 1.5, 0)
+	if #Workspace:GetPartBoundsInBox(box, Vector3.new(7.6, 5, 17.6), overlap) == 0 then
+		toStart(self)
+	end
+end
+
+-- Where it is and how fast, while it is loose. True if it had to go back.
+local function checkPlace(self: Data, dt: number): boolean
+	local root = self.root
+	local position = root.Position
+	local low, high = TruckRide.LIMIT_MIN, TruckRide.LIMIT_MAX
+	local isBroken = position ~= position -- not a number
+	local isOut = position.X < low.X
+		or position.Y < low.Y
+		or position.Z < low.Z
+		or position.X > high.X
+		or position.Y > high.Y
+		or position.Z > high.Z
+	if isBroken or isOut then
+		toStart(self)
+		return true
+	end
+	if os.clock() - self.windowTime >= SPEED_WINDOW then
+		if (position - self.windowStart).Magnitude > WINDOW_DISTANCE then
+			toStart(self)
+			return true
+		end
+		self.windowStart = position
+		self.windowTime = os.clock()
+	end
+	self.flipped = if root.CFrame.UpVector.Y < 0.4 then self.flipped + dt else 0
+	if self.flipped > FLIPPED_SECONDS then
+		toStart(self)
+		return true
+	end
+
+	-- Stuck: both pedals tried, and it has gone nowhere.
+	if (position - self.stuckAt).Magnitude > STUCK_DISTANCE then
+		self.stuckAt = position
+		self.stuckFor = 0
+		self.triedGo = false
+		self.triedBack = false
+	elseif bit32.band(self.pedal, GO + BACK) ~= 0 then
+		self.stuckFor += dt
+		self.triedGo = self.triedGo or bit32.band(self.pedal, GO) ~= 0
+		self.triedBack = self.triedBack or bit32.band(self.pedal, BACK) ~= 0
+		if self.stuckFor > STUCK_SECONDS and self.triedGo and self.triedBack then
+			toStart(self)
+			return true
+		end
+	end
+	return false
+end
+
+-- Nobody at the wheel: brakes on until it stands still.
+local function stepStopping(self: Data, dt: number)
+	local root = self.root
+	if root.Anchored then
+		return
+	end
+	local since = self.stopping or os.clock()
+	self.stopping = since
+	keepOwner(self, nil)
+	if os.clock() - since > STOPPING_SECONDS then
+		toStart(self)
+		return
+	end
+	if checkPlace(self, dt) then
+		return
+	end
+	local params = TruckRide.rayParams(self.model)
+	TruckRide.step(root, params, self.motion, { go = false, back = false, stop = true, steer = 0 }, dt)
+	-- The step's own push against gravity is in the velocity, so look only at
+	-- how fast it goes along the ground, and give it a moment to level.
+	local flat = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	local ground = TruckRide.ground(root, params)
+	if flat.Magnitude < 0.5 and ground.supported and math.abs(ground.height) < 0.15 and root.CFrame.UpVector.Y > 0.85 then
+		halt(self)
+	end
+end
+
+local function step(self: Data, dt: number)
+	local root = self.root
+	local parked = isParked(self)
+	updateRiders(self, parked)
+	shutDoors(self, not parked)
+
+	local rider = self.riders[1]
+	local driver = if rider then rider.player else nil
+	if driver ~= self.driver then
+		self.driver = driver
+		self.pedal = 0
+		self.stopping = nil
+		self.motion = TruckRide.newMotion()
+		restartChecks(self)
+		setLights(self)
+		if not driver and parked then
+			halt(self)
+		end
+	end
+
+	if not driver then
+		stepStopping(self, dt)
+	elseif os.clock() >= self.holdUntil then
+		if root.Anchored then
+			root.Anchored = false
+			restartChecks(self)
+		end
+		keepOwner(self, driver)
+		checkPlace(self, dt)
+	end
+	checkEmpty(self, dt)
+
+	local now = os.clock()
+	if now >= self.nextCheck then
+		self.nextCheck = now + CHECK_SECONDS
+		clearPeople(self)
+	end
+end
+
+---------------------------------------------------------------- building
+
+local function setUp(p: BasePart, name: string, size: Vector3, cframe: CFrame, color: Color3)
+	p.Name = name
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanTouch = false
+end
+
+local function attach(root: BasePart, p: BasePart)
+	p.Massless = true
+	local joint = Instance.new("Weld")
+	joint.Name = "Joint"
+	joint.Part0 = root
+	joint.Part1 = p
+	joint.C0 = root.CFrame:ToObjectSpace(p.CFrame)
+	joint.Parent = p
+	p.Anchored = false
+end
+
+-- Puts a door or a wheel on an unseen part that turns at its pivot. Each client
+-- turns its own copy of the joint (client/TruckControls.luau).
+local function hang(self: Data, floor: CFrame, name: string, prop: string, pivot: Vector3, placed: CFrame): (Part?, Model?)
+	local model = Props.place(prop, self.model, floor * placed)
+	if not model then
+		return nil, nil
+	end
+	local hinge = Instance.new("Part")
+	setUp(hinge, name, Vector3.new(0.2, 0.2, 0.2), floor * CFrame.new(pivot), DARK)
+	hinge.Transparency = 1
+	hinge.CanCollide = false
+	hinge.CanQuery = false
+	hinge.CastShadow = false
+	attach(self.root, hinge)
+	hinge.Parent = self.model
+	return hinge, model
+end
+
+local function meshesOf(model: Model): { BasePart }
+	local found: { BasePart } = {}
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			table.insert(found, item)
+		end
+	end
+	return found
+end
+
+local function middleOf(meshes: { BasePart }, floor: CFrame): Vector3
+	local total = Vector3.zero
+	for _, mesh in meshes do
+		total += floor:PointToObjectSpace(mesh.Position)
+	end
+	return total / math.max(#meshes, 1)
+end
+
+local function tieAll(meshes: { BasePart }, floor: CFrame, shift: Vector3, target: BasePart)
+	for _, mesh in meshes do
+		mesh.CFrame += floor:VectorToWorldSpace(shift)
+		mesh.CanCollide = false
+		mesh.CanTouch = false
+		mesh.CanQuery = false
+		Props.tie(mesh, target)
+	end
+end
+
+local function buildDoors(self: Data, floor: CFrame)
+	for name, info in DOORS do
+		local hinge, model = hang(self, floor, name, info.prop, info.pivot, CFrame.identity)
+		if not hinge or not model then
+			continue
+		end
+		local meshes = meshesOf(model)
+		-- A door can be drawn about its hinge or about the truck. Whichever it
+		-- is nearer to is the one.
+		local middle = middleOf(meshes, floor)
+		local shift = if middle.Magnitude < (middle - info.pivot).Magnitude then info.pivot else Vector3.zero
+		tieAll(meshes, floor, shift, hinge)
+		hinge:SetAttribute("Axis", info.axis)
+		hinge:SetAttribute("Angle", math.rad(info.degrees))
+	end
+end
+
+local function buildWheels(self: Data, floor: CFrame)
+	for _, wheel in WHEELS do
+		local prop, placed = `TruckWheel{wheel.name}`, CFrame.identity
+		if not Props.has(prop) then
+			-- One for each side, or one for all, turned round for the right.
+			prop = `TruckWheel{string.sub(wheel.name, 2, 2)}`
+			if not Props.has(prop) then
+				prop = "TruckWheel"
+				placed = if wheel.at.X > 0 then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+			end
+		end
+		local hub, model = hang(self, floor, `Wheel{wheel.name}`, prop, wheel.at, placed)
+		if not hub or not model then
+			continue
+		end
+		local meshes = meshesOf(model)
+		-- The tyre's middle is the hub.
+		local tyre = model:FindFirstChild("Rubber")
+		local middle = middleOf(if tyre and tyre:IsA("BasePart") then { tyre } else meshes, floor)
+		local shift = if (middle - wheel.at).Magnitude > 0.5 then wheel.at - middle else Vector3.zero
+		tieAll(meshes, floor, shift, hub)
+		hub:SetAttribute("Radius", if tyre and tyre:IsA("BasePart") then tyre.Size.Y / 2 else 1.5)
+		hub:SetAttribute("Steers", string.sub(wheel.name, 1, 1) == "F")
+	end
+end
+
+local function build(): Data
+	local floor = START
+	local function at(x: number, y: number, z: number): CFrame
+		return floor * CFrame.new(x, y, z)
+	end
+
+	local model = Instance.new("Model")
+	model.Name = "Truck"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+
+	-- The chassis: the only part with weight. No friction: TruckRide does the
+	-- grip. Its underside is 1.55 up, so it rolls over kerbs but not walls.
+	local root = Instance.new("Part")
+	setUp(root, "Chassis", Vector3.new(7.4, 1.7, 17.4), at(0, RIDE, 0), DARK)
+	root.Anchored = true
+	root.RootPriority = 127
+	root.CustomPhysicalProperties = PhysicalProperties.new(8, 0, 0, 100, 100)
+	root.Transparency = 1
+	root.CastShadow = false
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local self: Data = {
+		model = model,
+		root = root,
+		seats = {},
+		solids = { root },
+		lamps = {},
+		tails = {},
+		beams = {},
+		riders = {},
+		reserved = {},
+		busy = {},
+		leaving = {},
+		shutAt = {},
+		driver = nil,
+		pedal = 0,
+		turn = 0,
+		group = PARKED,
+		motion = TruckRide.newMotion(),
+		stopping = nil,
+		windowStart = root.Position,
+		windowTime = os.clock(),
+		flipped = 0,
+		holdUntil = 0,
+		stuckAt = root.Position,
+		stuckFor = 0,
+		triedGo = false,
+		triedBack = false,
+		emptyFor = 0,
+		nextCheck = 0,
+	}
+
+	local function plain(name: string, size: Vector3, cframe: CFrame, color: Color3): Part
+		local p = Instance.new("Part")
+		setUp(p, name, size, cframe, color)
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CastShadow = false
+		attach(root, p)
+		p.Parent = model
+		return p
+	end
+	local function hidden(name: string, size: Vector3, cframe: CFrame): Part
+		local p = plain(name, size, cframe, DARK)
+		p.Transparency = 1
+		return p
+	end
+
+	-- Unseen walls and a roof, so that people bump into it.
+	for _, info in {
+		{ Vector3.new(0.3, 4.2, 17.4), Vector3.new(-3.6, 5.3, 0) },
+		{ Vector3.new(0.3, 4.2, 17.4), Vector3.new(3.6, 5.3, 0) },
+		{ Vector3.new(7.2, 4.2, 0.3), Vector3.new(0, 5.3, -8.5) },
+		{ Vector3.new(7.2, 4.2, 0.3), Vector3.new(0, 5.3, 8.75) },
+		{ Vector3.new(7.2, 0.3, 17.4), Vector3.new(0, 7.45, 0) },
+	} do
+		local wall = hidden("Wall", info[1], floor * CFrame.new(info[2]))
+		wall.CanCollide = true
+		wall.CanQuery = true
+		wall.CustomPhysicalProperties = PhysicalProperties.new(1, 0, 0, 100, 100)
+		table.insert(self.solids, wall)
+	end
+	for _, solid in self.solids do
+		solid.CollisionGroup = PARKED
+	end
+
+	-- The look of it.
+	local down = CFrame.new(0, -RIDE, 0)
+	local body = Props.fit(BODY, root, down)
+	for _, name in FITTINGS do
+		if Props.has(name) then
+			Props.fit(name, root, down)
+		end
+	end
+	for _, mesh in if body then meshesOf(body) else {} do
+		if mesh.Name == "Glow" then
+			table.insert(self.lamps, mesh)
+		elseif mesh.Name == "Tail" then
+			table.insert(self.tails, mesh)
+		end
+	end
+	buildDoors(self, floor)
+	buildWheels(self, floor)
+
+	-- The canvas is shut at both ends. This one is open at the back, so the
+	-- crew can be seen and can see out.
+	local canvas = body and body:FindFirstChild("Canvas")
+	if canvas and canvas:IsA("BasePart") then
+		local color = canvas.Color
+		canvas:Destroy()
+		local line = { Vector2.new(3.5, 4.45), Vector2.new(3.4, 6.6), Vector2.new(2.6, 7.45), Vector2.new(0, 7.68) }
+		local function strips(name: string, z: number, thick: number, long: number, lift: number, paint: Color3, cloth: boolean)
+			for side = -1, 1, 2 do
+				for index = 1, #line - 1 do
+					local from, to = line[index], line[index + 1]
+					local middle, along = (from + to) / 2, to - from
+					local cframe = at(side * middle.X, middle.Y + lift, z)
+						* CFrame.Angles(0, 0, math.atan2(along.Y, along.X * side))
+					local p = plain(name, Vector3.new(along.Magnitude + 0.06, thick, long), cframe, paint)
+					if cloth then
+						p.Material = Enum.Material.Fabric
+						p.CastShadow = true
+					end
+				end
+			end
+		end
+		strips("Canvas", 3, 0.08, 11.8, 0, color, true)
+		for _, z in { -2.7, 3, 8.75 } do
+			strips("Hoop", z, 0.16, 0.2, -0.06, DARK, false)
+		end
+		for _, info in { { 6.8, 2.1, 5.55 }, { 5.6, 0.85, 7 } } do
+			plain("Canvas", Vector3.new(info[1], info[2], 0.08), at(0, info[3], -2.86), color).Material = Enum.Material.Fabric
+		end
+	end
+
+	if not (Props.has("TruckBenches") or Props.has("TruckBench")) then
+		for _, x in { -2.65, 2.65 } do
+			plain("Bench", Vector3.new(1.3, 0.16, 8.6), at(x, 3.72, 1.8), WOOD).Material = Enum.Material.Wood
+			for _, z in { -2, 1.8, 5.6 } do
+				plain("BenchLeg", Vector3.new(1, 0.36, 0.16), at(x, 3.48, z), DARK)
+			end
+		end
+	end
+
+	for index, info in SEATS do
+		local seat: Seat | VehicleSeat
+		if index == 1 then
+			local wheel = Instance.new("VehicleSeat")
+			wheel.HeadsUpDisplay = false
+			seat = wheel
+		else
+			seat = Instance.new("Seat")
+		end
+		setUp(seat, info.name, Vector3.new(1.8, 0.4, 1.8), floor * CFrame.new(info.at) * CFrame.Angles(0, math.rad(info.turn), 0), DARK)
+		seat.Transparency = 1
+		seat.CanCollide = false
+		seat.CanQuery = false
+		seat.CastShadow = false
+		attach(root, seat)
+		seat.Parent = model
+		self.seats[index] = seat
+	end
+
+	for name, info in DOORS do
+		local handle = hidden(name .. "Handle", Vector3.new(0.4, 0.4, 0.4), floor * CFrame.new(info.handle))
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = if name == "DoorL" then "Drive" elseif name == "DoorR" then "Ride" else "Climb in"
+		prompt.ObjectText = "Army truck"
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = handle
+		prompt.Triggered:Connect(function(player: Player)
+			board(self, name, player)
+		end)
+		model:SetAttribute(name, false)
+	end
+
+	for _, x in { -2.75, 2.75 } do
+		local holder = hidden("Headlight", Vector3.new(1, 0.1, 0.1), at(x, 3.35, -9.1))
+		local beam = Instance.new("SpotLight")
+		beam.Face = Enum.NormalId.Front
+		beam.Angle = 65
+		beam.Range = 60
+		beam.Brightness = 2.5
+		beam.Color = LAMP
+		beam.Shadows = false
+		beam.Enabled = false
+		beam.Parent = holder
+		table.insert(self.beams, beam)
+	end
+
+	-- Each client turns these on and off by how the truck moves.
+	local function smoke(name: string, cframe: CFrame, color: Color3, from: number, to: number, seconds: number)
+		local holder = hidden(name, Vector3.new(0.4, 0.2, 0.4), cframe)
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.EmissionDirection = Enum.NormalId.Top
+		emitter.Color = ColorSequence.new(color)
+		emitter.Size = NumberSequence.new(from, to)
+		emitter.Transparency = NumberSequence.new(0.65, 1)
+		emitter.Lifetime = NumberRange.new(seconds * 0.7, seconds)
+		emitter.Speed = NumberRange.new(1.5, 3)
+		emitter.SpreadAngle = Vector2.new(30, 30)
+		emitter.Rate = 0
+		emitter.Enabled = false
+		emitter.Parent = holder
+	end
+	smoke("Exhaust", at(2.6, 7.6, -2.95), Color3.fromRGB(70, 70, 72), 0.4, 2, 1.2)
+	for _, x in { -3.2, 3.2 } do
+		smoke("Dust", at(x, 0.3, 7.8), Color3.fromRGB(150, 145, 130), 1, 4.5, 1.6)
+	end
+
+	for index, x in { -2, 0, 2 } do
+		local spot = Instance.new("Attachment")
+		spot.Name = `Cargo{index}`
+		spot.Position = Vector3.new(x, BED_TOP - RIDE, CARGO_Z)
+		spot.Parent = root
+		cargoSpots[index] = spot
+	end
+	return self
+end
+
+---------------------------------------------------------------- for other code
+
+function Truck.start()
+	if truck then
+		return
+	end
+	watchPeople()
+	local self = build()
+	truck = self
+	publishSeats(self)
+	setLights(self)
+
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "Remote"
+	remote.Parent = self.model
+	remote.OnServerEvent:Connect(function(player: Player, message: unknown, value: unknown)
+		if message == "Exit" then
+			exit(self, player)
+		elseif message == "Pedal" and player == self.driver and type(value) == "number" then
+			if value == value and value >= 0 and value <= GO + BACK + BRAKE then
+				self.pedal = math.floor(value)
+				setLights(self)
+			end
+		end
+	end)
+
+	self.model.Parent = Workspace
+	CollectionService:AddTag(self.model, "ArmyTruck")
+	RunService.Heartbeat:Connect(function(dt: number)
+		step(self, dt)
+	end)
+end
+
+function Truck.root(): Part?
+	return if truck then truck.root else nil
+end
+
+function Truck.getSeated(): { Player }
+	local seated: { Player } = {}
+	for _, seat in if truck then truck.seats else {} do
+		local occupant = seat.Occupant
+		local player = occupant and occupant.Parent and Players:GetPlayerFromCharacter(occupant.Parent :: Model)
+		if player and occupant and occupant.Health > 0 then
+			table.insert(seated, player)
+		end
+	end
+	return seated
+end
+
+function Truck.setDoor(name: string, isOpen: boolean)
+	if truck then
+		setDoor(truck, name, isOpen)
+	end
+end
+
+-- Straight back to its place, for a new round. Anyone aboard is set down
+-- beside it. What is welded to it goes with it.
+function Truck.reset()
+	local self = truck
+	if not self then
+		return
+	end
+	self.turn += 1
+	table.clear(self.reserved)
+	local aboard: { [number]: Player } = {}
+	for index, seat in self.seats do
+		local occupant = seat.Occupant
+		local rider = self.riders[index]
+		if rider then
+			unlock(rider)
+			self.riders[index] = nil
+		end
+		emptySeat(self, index)
+		if occupant and occupant.Parent then
+			occupant.Sit = false
+			local player = Players:GetPlayerFromCharacter(occupant.Parent :: Model)
+			if player then
+				aboard[index] = player
+				-- The seat can still name them for a moment. Do not take them
+				-- back.
+				self.busy[player] = true
+				self.leaving[player] = true
+			end
+		end
+	end
+	publishSeats(self)
+	self.driver = nil
+	self.pedal = 0
+	toStart(self)
+	setLights(self)
+	for name in DOORS do
+		setDoor(self, name, false)
+	end
+	for index, player in aboard do
+		local character = player.Character
+		if character then
+			character:PivotTo(exitSpot(self, index))
+		end
+		task.delay(0.5, function()
+			self.busy[player] = nil
+			self.leaving[player] = nil
+			local _, humanoid = living(player)
+			if humanoid and not humanoid.SeatPart then
+				setGroup(player.Character, ON_FOOT)
+			end
+		end)
+	end
+end
+
+return Truck

@@ -27,6 +27,8 @@ local HALF_X, HALF_Z = Config.RoomSize.X / 2, Config.RoomSize.Z / 2
 -- How high the armour goes, and how far it stands off the wall.
 local BAND, BAND_DEPTH = 6.5, 0.3
 local LINE_HEIGHT = 0.3
+-- Joints and bolts are finer than a pixel from the plant or the launch site.
+local FINE_DISTANCE = 200
 
 local BaseDecor = {}
 
@@ -50,6 +52,7 @@ end
 function BaseDecor.armour(target: BasePart, face: Enum.NormalId)
 	local scale = 12
 	local gui = Kit.face(target, face, scale, 1)
+	gui.MaxDistance = FINE_DISTANCE
 	local width, height = widthOf(target, face) * scale, target.Size.Y * scale
 	local columns = math.max(1, math.round(width / scale / 4.5))
 	local step = width / columns
@@ -74,6 +77,7 @@ end
 local function pourMarks(wall: BasePart, face: Enum.NormalId, random: Random)
 	local scale = 12
 	local gui = Kit.face(wall, face, scale, 1)
+	gui.MaxDistance = FINE_DISTANCE
 	local width = widthOf(wall, face) * scale
 	-- A wall piece over a doorway starts above the armour.
 	local top, bottom = wall.Position.Y + wall.Size.Y / 2, wall.Position.Y - wall.Size.Y / 2
@@ -187,6 +191,7 @@ local function dressCeilingLights(parent: Instance, room: Model)
 			metal(box(parent, "LightRim", at.X, at.Y - 0.1, at.Z + dz, 10.4, 0.7, 0.25, DARK))
 		end
 		local gui = Kit.face(panel, Enum.NormalId.Bottom, 20, 1)
+		gui.MaxDistance = FINE_DISTANCE
 		for _, bar in { { 0, 8 }, { 22, 16 }, { 52, 16 }, { 82, 16 }, { 112, 8 } } do
 			Kit.rect(gui, 0, bar[1], 200, bar[2], TRIM)
 		end
@@ -204,6 +209,7 @@ local function dressFloor(parent: Instance)
 		floor.MaterialVariant = "BunkerFloor"
 		-- Slab joints, and scuffs from boots and trolleys.
 		local gui = Kit.face(floor, Enum.NormalId.Top, 10, 1)
+		gui.MaxDistance = FINE_DISTANCE
 		local width, depth = floor.Size.X * 10, floor.Size.Z * 10
 		for index = -4, 4 do
 			Kit.rect(gui, width / 2 + index * 80, 0, 1, depth, STAIN)

@@ -327,7 +327,7 @@ function Sounds.start(room: Instance, round: Instance)
 	end
 
 	-- The licensed score plays instead of these, whenever it has loaded.
-	local OLD_MUSIC = { Watch = true, Mission = true, Finale = true, Strings = true }
+	local OLD_MUSIC = { Watch = true, Mission = true, Finale = true, Strings = true, Ascent = true }
 	local fades: { [string]: Tween } = {}
 	local function fade(name: string, volume: number, seconds: number)
 		local p = loops[name]
@@ -421,7 +421,7 @@ function Sounds.start(room: Instance, round: Instance)
 				say("Win", 3.5)
 			else
 				playOnce(breaker)
-				say("Lose", 2)
+				say("Lose", 5.2) -- after the eye opens on the wall
 			end
 		end
 	end
@@ -524,6 +524,9 @@ function Sounds.start(room: Instance, round: Instance)
 		followScore(left)
 		-- EndsAt is old or zero between attacks, so only follow it near the end.
 		local rise = if left > 0 then math.clamp((15 - left) / 12, 0, 1) else 0
+		if round:GetAttribute("State") == "Assault" and ((round:GetAttribute("Integrity") or 100) :: number) < 25 then
+			rise = math.max(rise, 0.4)
+		end
 		loops.Pulse.PlaybackSpeed = (60 + 60 * rise) / PULSE_BPM
 		loops.Strings.PlaybackSpeed = 1 + 0.35 * rise
 	end)
