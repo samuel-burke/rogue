@@ -28,6 +28,10 @@ local DEFAULTS = {
 	TextLabel = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
 	TextButton = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
 	UIStroke = { Transparency = 0, Thickness = 1, Enabled = true },
+	-- Every sound is there at once, and is three minutes long.
+	AudioPlayer = { IsReady = true, IsPlaying = false, TimeLength = 180, TimePosition = 0, Volume = 1, PlaybackSpeed = 1, PlaybackRegion = roblox.NumberRange.new(0, 60000), LoopRegion = roblox.NumberRange.new(0, 60000) },
+	AudioTextToSpeech = { IsLoaded = false, IsPlaying = false, TimeLength = 2 },
+	AudioFader = { Volume = 1 },
 }
 
 local function newSignal(world)
@@ -291,6 +295,12 @@ local function newWorld(root: string)
 	function METHODS:Stop()
 		self.IsPlaying = false
 	end
+	function METHODS:Pause()
+		self.IsPlaying = false
+	end
+	function METHODS:LoadAsync()
+		self.IsLoaded = true
+	end
 	function METHODS:SetControlPoints() end
 
 	-- SERVICES -----------------------------------------------------------------
@@ -330,7 +340,7 @@ local function newWorld(root: string)
 	}
 	-- A tween is over at once: what matters here is where it ends.
 	services.TweenService = {
-		Create = function(_, target, info, goals)
+		Create = function(_, target, _, goals)
 			return {
 				Play = function()
 					for key, value in goals do

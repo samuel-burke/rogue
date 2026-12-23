@@ -20,7 +20,9 @@ local FIRST_LOAD = 1.5
 local SPOTS = { POWER = "PowerHum", WATER = "WaterFlow", SILOS = "SiloBed" }
 local BED_VOLUME = 0.35
 local HUM_VOLUME = { 0.1, 0.14, 0.19, 0.24 }
-local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk" }
+local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk", Scar = "Buzz" }
+local OWNED_NOISE, SCAR_NOISE = 0.4, 0.13 -- the crackle of a console EON has, and of one it had
+local SCAR_AFTER = 1.3 -- seconds after the sound of a system coming back
 local LEVEL: { [string]: number } = { Tap = 0.5, Tick = 0.35, Open = 0.6, Phase = 1.2, Taken = 1.2, Strike = 1.1, Launch = 0.5, Splash = 0.7, Count = 0.4 }
 local SWAP_WAIT = 12 -- seconds a library loop gets to load before our own plays
 -- What turns each console's bed off: its price paid (server/Crisis.luau).
@@ -224,6 +226,11 @@ function Pack.start(room: Instance, round: Instance)
 	end
 
 	local owned: { [string]: boolean } = {}
+	-- Won back but still weak (Scarred, server/Crisis.luau): until when.
+	local scars: { [string]: number } = {}
+	local function isWeak(site: string): boolean
+		return (scars[site] or 0) > Workspace:GetServerTimeNow()
+	end
 	local function mix()
 		local state = round:GetAttribute("State")
 		local isSilent = state == "Silence" or state == "Result"
@@ -238,10 +245,28 @@ function Pack.start(room: Instance, round: Instance)
 			local isOff = ((round:GetAttribute(off) or 0) :: number) > now
 			local isOwned = owned[site] == true
 			fade(bed.bed, if isSilent or isOff or isOwned then 0 else BED_VOLUME, 0.6)
-			fade(bed.noise, if isOwned and not isSilent then 0.4 else 0, 0.3)
+			-- It never goes quite clean again while it is weak.
+			local noise = if isOwned then OWNED_NOISE elseif isWeak(site) then SCAR_NOISE else 0
+			fade(bed.noise, if isSilent then 0 else noise, 0.3)
 		end
 	end
 
+	local function readScars()
+		local ok, map = pcall(function()
+			return HttpService:JSONDecode((round:GetAttribute("Scarred") or "[]") :: string)
+		end)
+		scars = {}
+		for site, untilTime in if ok and type(map) == "table" then map else {} do
+			if type(site) == "string" and type(untilTime) == "number" then
+				scars[site] = untilTime
+			end
+		end
+	end
+	round:GetAttributeChangedSignal("Scarred"):Connect(function()
+		readScars()
+		mix()
+	end)
+	readScars()
 	round:GetAttributeChangedSignal("Owned"):Connect(function()
 		local ok, list = pcall(function()
 			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
@@ -260,6 +285,7 @@ function Pack.start(room: Instance, round: Instance)
 			Pack.play("Taken")
 		elseif lost and round:GetAttribute("State") ~= "Result" then
 			Pack.play("Freed")
+			task.delay(SCAR_AFTER, Pack.play, "Scar")
 		end
 		mix()
 	end)

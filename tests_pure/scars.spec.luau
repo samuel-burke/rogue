@@ -1,0 +1,111 @@
+--!nocheck
+-- Scars, on the real strike server in a pretend Roblox (support/roblox.luau): a
+-- system won back is weak, a round that ends does not wipe it, a new game does.
+
+local serde = require("@lune/serde")
+local roblox = require("@lune/roblox")
+local Pretend = require("./support/roblox")
+
+local function setup()
+	local world = Pretend.new(".")
+	world.stubs["src/server/Hazards"] = { force = function() end }
+	world.stubs["src/server/Props"] = { place = function()
+		return false
+	end }
+	world.stubs["src/server/Ranks"] = { cleared = function() end }
+	world.stubs["src/server/Upgrades"] = { has = function()
+		return false
+	end }
+	world.stubs["src/server/WaterRoom"] = { CONSOLE = roblox.CFrame.new(-60, 0, 20) }
+	local one = world.addPlayer("P1", 1)
+	world.addPlayer("P2", 2)
+	local round = world.new("Folder", "Round")
+	round:SetAttribute("Wins", 1)
+	round:SetAttribute("Losses", 0)
+	local room = world.new("Model", "CommandRoom")
+	local Crisis = world.load("src/server/Crisis")
+	Crisis.build(room, round)
+	local s = { world = world, round = round, Crisis = Crisis }
+	function s.start()
+		Crisis.start({ level = 3, gap = 1e6, atOnce = 0, onFail = function() end, onClear = function() end }, 1e6)
+	end
+	function s.run(seconds)
+		for _ = 1, math.ceil(seconds / 0.1) do
+			world.run(0.1, 0.1)
+			Crisis.step()
+		end
+	end
+	function s.scars()
+		return serde.decode("json", round:GetAttribute("Scarred"))
+	end
+	-- The first player walks up and beats it.
+	function s.win(item)
+		one.Character.HumanoidRootPart.Position = room.Consoles:FindFirstChild(item.site.name).Position
+		round.RequestCrisis.OnServerEvent:Fire(one, "Open", item.id)
+		s.run(3)
+		round.RequestCrisis.OnServerEvent:Fire(one, "Win", item.id)
+	end
+	s.start()
+	return s
+end
+
+return function(t)
+	t.test("a system won back is weak: less time, and it heals", function()
+		local s = setup()
+		local plain = s.Crisis.force("Breakers", 3)
+		local whole = plain.seconds
+		s.run(plain.seconds + 1)
+		t.eq(s.round:GetAttribute("Owned"), '["POWER"]')
+		t.eq(next(s.scars()), nil, "not while EON has it")
+		s.win(s.Crisis.peek()[1])
+		t.eq(s.round:GetAttribute("Owned"), "[]")
+		t.ok(math.abs(s.scars().POWER - s.world.clock - 150) < 1, "how long")
+		local weak = s.Crisis.force("Breakers", 3)
+		t.ok(math.abs(weak.seconds - whole * 0.85) < 0.01, `{weak.seconds} of {whole}`)
+		s.win(weak)
+		t.ok(s.scars().POWER ~= nil, "beating a strike does not heal it")
+		s.run(150)
+		t.eq(next(s.scars()), nil, "healed")
+		t.ok(math.abs(s.Crisis.force("Breakers", 3).seconds - whole) < 0.01, "whole again")
+	end)
+
+	t.test("other consoles keep their usual time", function()
+		local s = setup()
+		local before = s.Crisis.force("Valves", 3)
+		local whole = before.seconds
+		s.win(before)
+		local lost = s.Crisis.force("Breakers", 3)
+		s.run(lost.seconds + 1)
+		s.win(s.Crisis.peek()[1])
+		t.eq(s.Crisis.force("Valves", 3).seconds, whole)
+	end)
+
+	t.test("what EON holds when a round ends is given back scarred, longer late on", function()
+		local s = setup()
+		s.round:SetAttribute("TakeoverStage", 3)
+		s.Crisis.seize()
+		local held = serde.decode("json", s.round:GetAttribute("Owned"))[1]
+		s.Crisis.stop()
+		t.eq(s.round:GetAttribute("Owned"), "[]")
+		t.ok(math.abs(s.scars()[held] - s.world.clock - 225) < 1, "half way through the takeover")
+		s.start()
+		t.ok(s.scars()[held] ~= nil, "forgotten by the next round")
+		s.round:SetAttribute("Mood", 1)
+		s.Crisis.stop()
+		s.start()
+		s.Crisis.seize()
+		held = serde.decode("json", s.round:GetAttribute("Owned"))[1]
+		s.Crisis.stop()
+		t.ok(math.abs(s.scars()[held] - s.world.clock - 300) < 1, "Mood is used when it is set")
+	end)
+
+	t.test("a new game starts whole", function()
+		local s = setup()
+		s.Crisis.seize()
+		s.Crisis.stop()
+		t.ok(next(s.scars()) ~= nil)
+		s.round:SetAttribute("Wins", 0)
+		s.start()
+		t.eq(next(s.scars()), nil)
+	end)
+end

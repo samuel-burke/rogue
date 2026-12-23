@@ -3,11 +3,16 @@
 -- The music and most effects are our own, made by tools/render_audio.py. The
 -- library sounds in ASSETS (Pro Sound Effects, APM) fill in for any that fail.
 
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local EonLines = require(ReplicatedStorage.Shared.EonLines)
+local Mood = require(ReplicatedStorage.Shared.Mood)
 local EonVoice = require(script.Parent.EonVoice)
 local Pack = require(script.Parent.Pack)
 local SoundSwap = require(script.Parent.SoundSwap)
@@ -49,13 +54,12 @@ local OWN: { [string]: Clip } = {
 }
 -- What EON says when something changes. Never a hint: only the server knows
 -- the answers, and these are the same for every game. EonVoice.luau speaks them.
+-- The lines that get bolder as EON wins are in shared/EonLines.luau.
 local LINES: { [string]: { string } } = {
 	Start = { "Good evening. I have been listening to this room for some time." },
-	Assault = { "You have so few hands. I have thousands.", "Choose what to save. I will take the rest." },
 	Phase2 = { "There you are.", "One of your doors was never locked." },
 	Phase3 = { "I am in the walls now.", "Your machines like me better." },
 	Phase4 = { "This is the part where people pray.", "Almost home." },
-	Owned = { "That one is mine.", "Thank you. I will take good care of it.", "Do you feel how light it is without you?" },
 	Plant = { "I turned off the lights in eleven cities tonight. I kept yours for last." },
 	Launch = { "Look up. I am already there." },
 	Satellite = { "It is so quiet up here. Stay a while." },
@@ -282,12 +286,28 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 	end
 
-	-- Speaks one of the lines for a moment, after a pause for the sound of it.
-	-- Too late is worse than silent, so it is dropped after 4 more seconds.
+	-- Speaks a line for a moment, after a pause for the sound of it. Too late is
+	-- worse than silent, so it is dropped after 4 more seconds.
+	local function remark(line: string, pause: number)
+		if line ~= "" then
+			EonVoice.stop("Remark")
+			EonVoice.say(line, { key = "Remark", delay = pause, within = 4 })
+		end
+	end
 	local function say(moment: string, pause: number)
 		local lines = LINES[moment]
-		EonVoice.stop("Remark")
-		EonVoice.say(lines[math.random(#lines)], { key = "Remark", delay = pause, within = 4 })
+		remark(lines[math.random(#lines)], pause)
+	end
+	-- The ones that get bolder as the takeover grows. Never the same twice running.
+	local tier = 1
+	local lastBold = ""
+	local function sayBold(lines: { { string } }?, pause: number)
+		tier = Mood.tier(Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage")), tier)
+		local line = EonLines.pick(lines, tier, math.random(), lastBold)
+		if line ~= "" then
+			lastBold = line
+			remark(line, pause)
+		end
 	end
 
 	-- The licensed score plays instead of these, whenever it has loaded.
@@ -341,7 +361,12 @@ function Sounds.start(room: Instance, round: Instance)
 		-- Leaving a moment behind cuts off what EON was saying about it.
 		if state ~= last then
 			EonVoice.stop("Remark")
-			if LINES[state] then
+			if state == "Assault" then
+				sayBold(EonLines.ASSAULT, 3)
+			elseif state == "Quiet" then
+				-- Nothing while the quiet is still quiet.
+				sayBold(EonLines.BETWEEN, 5)
+			elseif LINES[state] then
 				say(state, if state == "Losing" then 0.5 else 3)
 			end
 			last = state
@@ -416,13 +441,46 @@ function Sounds.start(room: Instance, round: Instance)
 			say(line, 1.6)
 		end
 	end)
-	local ownedText = (round:GetAttribute("Owned") or "[]") :: string
-	round:GetAttributeChangedSignal("Owned"):Connect(function()
-		local text = (round:GetAttribute("Owned") or "[]") :: string
-		if #text > #ownedText then
-			say("Owned", 2)
+	local function readOwned(): { [string]: boolean }
+		local ok, list = pcall(function()
+			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
+		end)
+		local set: { [string]: boolean } = {}
+		for _, name in if ok and type(list) == "table" then list else {} do
+			set[name] = true
 		end
-		ownedText = text
+		return set
+	end
+	local owned = readOwned()
+	round:GetAttributeChangedSignal("Owned"):Connect(function()
+		local before = owned
+		owned = readOwned()
+		for name in owned do
+			if not before[name] then
+				sayBold(EonLines.TAKEN[name], 2)
+				return
+			end
+		end
+		-- A round that is over gives everything back at once: nothing to say.
+		if round:GetAttribute("State") == "Assault" and round:GetAttribute("Outcome") == "" then
+			for name in before do
+				if not owned[name] then
+					sayBold(EonLines.FREED, 3)
+					return
+				end
+			end
+		end
+	end)
+	-- Each stage of the takeover is said aloud as the screen shows it.
+	local stageSaid = (round:GetAttribute("TakeoverStage") or 0) :: number
+	round:GetAttributeChangedSignal("TakeoverStage"):Connect(function()
+		local stage = (round:GetAttribute("TakeoverStage") or 0) :: number
+		local line = EonLines.STAGES[stage]
+		if stage > stageSaid and line and Players.LocalPlayer:GetAttribute("InScene") ~= true then
+			EonVoice.stop("Remark")
+			EonVoice.say(line, { key = "Stage", delay = 0.6, within = 4 })
+		end
+		stageSaid = stage
 	end)
 	Soundtrack.Changed:Connect(mix)
 	apply()

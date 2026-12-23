@@ -32,6 +32,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local IsolateDuo = require(ReplicatedStorage.Shared.Cyber.IsolateDuo)
 local RadarDuo = require(ReplicatedStorage.Shared.Cyber.RadarDuo)
+local Mood = require(ReplicatedStorage.Shared.Mood)
 local Disarm = require(script.Parent.Disarm)
 local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
@@ -425,18 +426,9 @@ local function shareScars()
 	round:SetAttribute("Scarred", HttpService:JSONEncode(scars))
 end
 
--- How far the whole takeover has got, 0 to 1. Round flow may set Mood. Until it
--- does, the takeover's own stage stands in.
-local function getMood(): number
-	local mood = round:GetAttribute("Mood")
-	if type(mood) == "number" then
-		return math.clamp(mood, 0, 1)
-	end
-	return math.clamp(((round:GetAttribute("TakeoverStage") or 0) :: number) / 6, 0, 1)
-end
-
 local function scar(name: string)
-	scars[name] = now() + SCAR_SECONDS * (1 + getMood())
+	local mood = Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage"))
+	scars[name] = now() + SCAR_SECONDS * (1 + mood)
 end
 
 -- The system this strike is on, if losing it loses the system.
