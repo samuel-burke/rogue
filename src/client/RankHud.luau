@@ -155,7 +155,8 @@ local function startCard(round: Instance)
 	local told: { [string]: number } = {} -- how far each order was on the last card
 	local function isScene(): boolean
 		local scene = round:GetAttribute("Scene")
-		return player:GetAttribute("InScene") == true or (type(scene) == "string" and scene ~= "")
+		-- An open mini game has the screen just as a scene does.
+		return player:GetAttribute("InScene") == true or player:GetAttribute("InPanel") == true or (type(scene) == "string" and scene ~= "")
 	end
 
 	local function place()

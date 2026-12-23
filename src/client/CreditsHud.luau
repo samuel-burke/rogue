@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local player = Players.LocalPlayer
+
 local Kit = require(script.Parent.ScreenKit)
 local Sounds = require(script.Parent.Sounds)
 
@@ -29,7 +31,7 @@ function CreditsHud.start(round: Instance)
 	gui.Name = "Credits"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 60
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	gui.Parent = player:WaitForChild("PlayerGui")
 	local shown = 0
 
 	local function clear()
@@ -40,6 +42,14 @@ function CreditsHud.start(round: Instance)
 	local function show(list: { Credit })
 		clear()
 		local mine = shown
+		-- Never over an open mini game. They land once it is shut.
+		local giveUp = os.clock() + SECONDS
+		while player:GetAttribute("InPanel") do
+			task.wait(0.1)
+			if shown ~= mine or os.clock() > giveUp then
+				return
+			end
+		end
 		-- Up to four in one row, five to eight in two, and always two across
 		-- where the screen is too narrow for more.
 		local camera = Workspace.CurrentCamera
@@ -54,6 +64,13 @@ function CreditsHud.start(round: Instance)
 		local wide = across * (WIDE + GAP) - GAP
 		local holder = Kit.frame(gui, 0, 0, wide, down * (tall + GAP) - GAP, Kit.INK, 1)
 		holder.AnchorPoint = Vector2.new(0.5, 0)
+		-- One opened while they are up covers them.
+		local link = player:GetAttributeChangedSignal("InPanel"):Connect(function()
+			holder.Visible = not player:GetAttribute("InPanel")
+		end)
+		holder.Destroying:Once(function()
+			link:Disconnect()
+		end)
 		-- High up on a phone, clear of the scene's title at the bottom.
 		holder.Position = if view.Y < 500 then UDim2.new(0.5, 0, 0, 6) else UDim2.fromScale(0.5, 0.15)
 		local scale = Instance.new("UIScale")

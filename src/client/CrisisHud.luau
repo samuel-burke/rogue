@@ -9,12 +9,12 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
+local PhaseHud = require(script.Parent.PhaseHud)
 local Sounds = require(script.Parent.Sounds)
 local Types = require(script.Parent.MiniGames.Types)
 
@@ -307,7 +307,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 	local beacons: { [string]: PointLight } = {}
 	local panel: Panel? = nil
 
-	-- The list, with what is left of the base above it.
+	-- The list. What is left of the base is in the box at the top (PhaseHud.luau).
 	local hud = layer("CrisisList", 5, Enum.ScreenInsets.CoreUISafeInsets)
 	hud.Enabled = false
 	local holder = Kit.frame(hud, 0, 0, 256, 260, Kit.BACK, 1)
@@ -315,15 +315,10 @@ function CrisisHud.start(room: Instance, round: Instance)
 	holder.Position = UDim2.new(1, -10, 0, 6)
 	local holderScale = Instance.new("UIScale")
 	holderScale.Parent = holder
-	local baseBox = Kit.frame(holder, 0, 0, 256, 34, Kit.INK, 0.25)
-	corner(baseBox, 4)
-	local baseLabel = Kit.text(baseBox, 10, 1, 236, 20, 17, Kit.WHITE)
-	local baseBack = Kit.frame(baseBox, 10, 24, 236, 6, Kit.ROW)
-	local baseFill = Kit.frame(baseBack, 0, 0, 236, 6, Kit.GREEN)
 	type Row = { frame: Frame, title: TextLabel, time: TextLabel, fill: Frame }
 	local rows: { Row } = {}
 	for index = 1, ROWS do
-		local f = Kit.frame(holder, 0, 38 + (index - 1) * 36, 256, 32, Kit.INK, 0.25)
+		local f = Kit.frame(holder, 0, (index - 1) * 36, 256, 32, Kit.INK, 0.25)
 		corner(f, 4)
 		f.Visible = false
 		local title = Kit.text(f, 10, 0, 200, 28, 17, Kit.WHITE)
@@ -340,13 +335,16 @@ function CrisisHud.start(room: Instance, round: Instance)
 	end
 	-- How many rows show a strike. When there are more, the last row counts them.
 	local listed = 0
+	local most = ROWS
+	local function rowPitch(): number
+		return if not isPhone() and #items > CROWDED then 26 else 36
+	end
 	local function layRows()
-		local most = if isPhone() then PHONE_ROWS else ROWS
 		listed = if #items > most then most - 1 else #items
-		local isThin = not isPhone() and #items > CROWDED
-		local pitch, tall = if isThin then 26 else 36, if isThin then 24 else 32
+		local pitch = rowPitch()
+		local tall = if pitch < 36 then 24 else 32
 		for index, row in rows do
-			row.frame.Position = UDim2.fromOffset(0, 38 + (index - 1) * pitch)
+			row.frame.Position = UDim2.fromOffset(0, (index - 1) * pitch)
 			row.frame.Size = UDim2.fromOffset(256, tall)
 			row.title.Size = UDim2.fromOffset(200, tall - 3)
 			row.time.Size = UDim2.fromOffset(40, tall - 3)
@@ -367,7 +365,40 @@ function CrisisHud.start(room: Instance, round: Instance)
 		end
 	end
 
-	local blindNote = Kit.text(holder, 10, 42, 246, 24, 17, Kit.RED)
+	-- Beside the box at the top, or under it where the two would meet, and never
+	-- down to an open mini game.
+	local function putList()
+		local isSmall = isPhone()
+		local size = if isSmall then 0.72 else 1
+		local origin = PhaseHud.origin()
+		local from = hud.AbsolutePosition - origin
+		local left = if isSmall then from.X + 6 else from.X + hud.AbsoluteSize.X - 10 - 256 * size
+		local right = left + 256 * size
+		local top = from.Y + 6
+		local bar = PhaseHud.rect()
+		if bar and bar.Min.X < right + 6 and bar.Max.X > left - 6 then
+			top = math.max(top, bar.Max.Y + 6)
+		end
+		local pitch = rowPitch() * size
+		local new = if isSmall then PHONE_ROWS else ROWS
+		if panel then
+			local at = panel.frame.AbsolutePosition - origin
+			if at.X < right and at.X + panel.frame.AbsoluteSize.X > left then
+				new = math.clamp(math.floor((at.Y - 4 - top) / pitch), 0, new)
+			end
+		end
+		holderScale.Scale = size
+		holder.AnchorPoint = Vector2.new(if isSmall then 0 else 1, 0)
+		holder.Position = UDim2.new(if isSmall then 0 else 1, if isSmall then 6 else -10, 0, top - from.Y)
+		if new ~= most then
+			most = new
+			layRows()
+		end
+		local count = math.min(#items, listed + 1)
+		DutyHud.setList(if count > 0 then Rect.new(left, top, right, top + count * pitch) else nil)
+	end
+
+	local blindNote = Kit.text(holder, 10, 4, 246, 24, 17, Kit.RED)
 	blindNote.Text = "NO TELEMETRY. USE YOUR EYES"
 	blindNote.Visible = false
 
@@ -827,15 +858,10 @@ function CrisisHud.start(room: Instance, round: Instance)
 
 		local isAssault = round:GetAttribute("State") == "Assault"
 		hud.Enabled = isAssault or #items > 0
-		baseBox.Visible = isAssault
-		local left = round:GetAttribute("Integrity") or 100
-		baseLabel.Text = `THE BASE  {left}%`
-		local color = if left > 50 then Kit.GREEN elseif left > 25 then Kit.AMBER else Kit.RED
-		baseFill.BackgroundColor3 = color
-		TweenService:Create(baseFill, TweenInfo.new(0.3), { Size = UDim2.fromOffset(2.36 * left, 6) }):Play()
 
 		local touched: { [string]: Item } = {}
 		layRows()
+		putList()
 		for _, item in items do
 			touched[item.site] = item
 			if item.partner then
@@ -939,16 +965,13 @@ function CrisisHud.start(room: Instance, round: Instance)
 				wasPhone = isSmall
 				layRows()
 			end
-			holderScale.Scale = if isSmall then 0.72 else 1
-			holder.AnchorPoint = Vector2.new(if isSmall then 0 else 1, 0)
-			holder.Position = if isSmall then UDim2.fromOffset(6, 14) else UDim2.new(1, -10, 0, 6)
+			putList()
 			for name, marker in markers do
 				marker.scale.Scale = (if isSmall then 0.8 else 1) * DutyHud.size(name)
 			end
 		end
 		local view = camera.ViewportSize
 		local middle = view / 2
-		local reach = middle - Vector2.new(98, 74)
 		local lit: { [string]: boolean } = {}
 		local p = panel
 		-- The links are cut: no list and no markers until they are back.
@@ -992,8 +1015,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 					end
 					away = away.Unit * view.Magnitude
 				end
-				local over_ = math.max(math.abs(away.X) / reach.X, math.abs(away.Y) / reach.Y, 1)
-				local put = middle + away / over_
+				local put = DutyHud.place(away, Vector2.new(168, 44) * marker.scale.Scale, view)
 				marker.frame.Position = UDim2.fromOffset(put.X, put.Y)
 				if isTextDue then
 					marker.time.Text = if item.retake then "!" else clock(left)
@@ -1019,7 +1041,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end)
 		end
 	end
-	for _, name in { "Crises", "Integrity", "State" } do
+	for _, name in { "Crises", "State" } do
 		round:GetAttributeChangedSignal(name):Connect(drawSoon)
 	end
 	round:GetAttributeChangedSignal("Struck"):Connect(function()

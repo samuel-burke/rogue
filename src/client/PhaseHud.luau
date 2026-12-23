@@ -1,7 +1,10 @@
 --!strict
--- How far EON has come, where nobody can miss it: four steps at the top of the
--- screen, the clock, the console it wants next, and which systems it holds.
--- Each step also closes in on the picture itself.
+-- The main screen's numbers, in one box at the top: how long to hold on, what is
+-- left of the base, the assaults won, who has each system, and how much of the
+-- world EON has taken. Each step of an assault also closes in on the picture.
+--
+-- Everything else near the top keeps clear of the box through PhaseHud.follow
+-- and PhaseHud.rect.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -33,9 +36,73 @@ if Config.FiveSystems then
 	table.insert(SYSTEMS, 3, { name = "FOOD", color = Color3.fromRGB(110, 235, 150) })
 	table.insert(SYSTEMS, 4, { name = "AVIATION", color = Color3.fromRGB(190, 150, 255) })
 end
--- Five icons fit in the room of three when each is narrower.
-local ICON_STEP = if #SYSTEMS > 3 then 20 else 34
-local ICON_W = ICON_STEP - 6
+local STAGES = { "NEWS", "MESSAGES", "LOCKS", "POWER", "MACHINES", "EVERYTHING" }
+local LOSE_AT = math.min(Config.SystemsToLose, #SYSTEMS)
+local DEAD = Color3.fromRGB(74, 78, 86)
+local DEAD_TEXT = Color3.fromRGB(190, 195, 202)
+local CHIP = Color3.fromRGB(22, 42, 56)
+
+-- Where things go in the box: x, y, width, height and letter size. `row` is how
+-- much of it still shows when a mini game leaves no room for the rest.
+type Spot = { number }
+type Look = {
+	w: number,
+	h: number,
+	row: number,
+	pad: number,
+	gap: number,
+	phase: Spot,
+	hold: Spot,
+	clock: Spot,
+	base: Spot,
+	percent: Spot,
+	bar: Spot,
+	won: Spot,
+	next: Spot,
+	systems: Spot,
+	held: Spot,
+	meterWord: Spot,
+	meter: Spot, -- of the first step
+	step: number, -- from one to the next
+}
+local WIDE: Look = {
+	w = 600, h = 127, row = 58, pad = 12, gap = 4,
+	phase = { 12, 4, 576, 4 },
+	hold = { 12, 11, 100, 17, 14 },
+	clock = { 12, 28, 100, 28, 31 },
+	base = { 120, 17, 130, 26, 19 },
+	percent = { 300, 10, 140, 34, 33 },
+	bar = { 120, 45, 320, 10 },
+	won = { 458, 10, 132, 26, 20 },
+	next = { 458, 36, 132, 20, 15 },
+	systems = { 12, 60, 576, 22, 15 },
+	held = { 12, 84, 576, 20, 15 },
+	meterWord = { 12, 106, 76, 16, 12 },
+	meter = { 92, 106, 80, 16, 12 },
+	step = 83.2,
+}
+-- A phone on its side, or a very narrow window. The meter has room for one name.
+local TIGHT: Look = {
+	w = 460, h = 80, row = 41, pad = 8, gap = 4,
+	phase = { 8, 3, 444, 3 },
+	hold = { 8, 8, 72, 14, 12 },
+	clock = { 8, 21, 72, 18, 22 },
+	base = { 86, 11, 100, 18, 14 },
+	percent = { 230, 7, 100, 24, 25 },
+	bar = { 86, 32, 244, 6 },
+	won = { 344, 6, 110, 18, 15 },
+	next = { 344, 23, 110, 17, 13 },
+	systems = { 8, 42, 444, 17, 12 },
+	held = { 8, 61, 262, 17, 13 },
+	meterWord = { 364, 61, 90, 17, 12 },
+	meter = { 276, 65, 12, 9, 12 },
+	step = 14,
+}
+local TOP = 4 -- from the edge of the screen
+local FREE_BELOW = 72 -- where the next thing hangs while the box is away
+local CARD_BELOW = 72 -- the step card leaves room for a message above it
+-- The tallest mini game panel at its largest (CrisisHud.luau).
+local PANEL_TALL = 540
 -- How far in from the edge the picture darkens, and how solid it gets.
 local EDGE = { 0, 0.07, 0.1, 0.14 }
 local EDGE_CLEAR = { 1, 0.8, 0.68, 0.55 }
@@ -45,6 +112,60 @@ local TEAR_GAP = { 0, 11, 6, 3.2 } -- seconds between breaks in the picture
 local player = Players.LocalPlayer
 local PhaseHud = {}
 local started = false
+local below = FREE_BELOW
+local followers: { (y: number) -> () } = {}
+local barGui: ScreenGui? = nil
+local barBox: Frame? = nil
+local fullGui: ScreenGui? = nil
+
+-- Calls back now, and whenever the first free line under the box moves, counted
+-- from the top of the screen's safe area.
+function PhaseHud.follow(put: (y: number) -> ())
+	table.insert(followers, put)
+	put(below)
+end
+
+-- The true corner of the screen, for turning an AbsolutePosition into a place on
+-- the whole picture.
+function PhaseHud.origin(): Vector2
+	return if fullGui then fullGui.AbsolutePosition else Vector2.zero
+end
+
+-- Where the box is on the whole picture, or nil while it is away.
+function PhaseHud.rect(): Rect?
+	local box = barBox
+	if not box or not barGui or not barGui.Enabled then
+		return nil
+	end
+	local at = box.AbsolutePosition - PhaseHud.origin()
+	return Rect.new(at, at + box.AbsoluteSize)
+end
+
+local function names(value: unknown): { [string]: boolean }
+	local found: { [string]: boolean } = {}
+	local ok, list = pcall(function()
+		return HttpService:JSONDecode(value :: string)
+	end)
+	if ok and type(list) == "table" then
+		for _, name in list do
+			found[name] = true
+		end
+	end
+	return found
+end
+
+local function lay(target: GuiObject, spot: Spot)
+	target.Position = UDim2.fromOffset(spot[1], spot[2])
+	target.Size = UDim2.fromOffset(spot[3], spot[4])
+	if target:IsA("TextLabel") and spot[5] then
+		local limit = target:FindFirstChildOfClass("UITextSizeConstraint")
+		if limit then
+			limit.MaxTextSize = spot[5]
+		else
+			target.TextSize = spot[5]
+		end
+	end
+end
 
 local function round_(target: Instance, radius: number)
 	local c = Instance.new("UICorner")
@@ -71,39 +192,187 @@ function PhaseHud.start(round: Instance)
 	started = true
 
 	local gui = layer("PhaseHud", 6, Enum.ScreenInsets.DeviceSafeInsets)
-	local box = Kit.frame(gui, 0, 0, 372, 52, Kit.INK, 0.25)
+	local box = Kit.frame(gui, 0, 0, WIDE.w, WIDE.h, Kit.INK, 0.2)
 	box.AnchorPoint = Vector2.new(0.5, 0)
-	box.Position = UDim2.new(0.5, 0, 0, 4)
+	box.Position = UDim2.new(0.5, 0, 0, TOP)
+	box.ClipsDescendants = true
 	round_(box, 5)
 	local scale = Instance.new("UIScale")
 	scale.Parent = box
-	local steps: { { frame: Frame, label: TextLabel } } = {}
-	for index, name in RoundState.Phases do
-		local f = Kit.frame(box, 6 + (index - 1) * 91, 6, 87, 18, Kit.ROW)
-		round_(f, 3)
-		local label = Kit.centered(f, 0, 0, 87, 18, 13, Kit.DIM)
-		label.Text = name
-		label.Visible = false -- only the step it is on has its name up
-		steps[index] = { frame = f, label = label }
+	barGui, barBox = gui, box
+
+	local steps: { Frame } = {}
+	for index in RoundState.Phases do
+		steps[index] = Kit.frame(box, 0, 0, 1, 1, Kit.ROW)
 	end
-	local clockLabel = Kit.text(box, 8, 26, 80, 24, 20, Kit.WHITE)
-	local nextLabel = Kit.text(box, 90, 26, 176, 24, 15, Kit.WHITE)
-	nextLabel.TextXAlignment = Enum.TextXAlignment.Center
-	-- The systems: lit while they are ours, red and crossed when not.
-	local icons: { [string]: { frame: Frame, cross: Frame, color: Color3 } } = {}
-	for index, system in SYSTEMS do
-		local f = Kit.frame(box, 266 + (index - 1) * ICON_STEP, 28, ICON_W, 18, system.color)
+	local function label(size: number, color: Color3, isFit: boolean?): TextLabel
+		local new = Kit.text(box, 0, 0, 1, 1, size, color)
+		new.TextWrapped = false
+		if isFit then
+			Kit.fit(new)
+		end
+		return new
+	end
+	local holdLabel = label(14, Kit.WHITE)
+	holdLabel.Text = "HOLD ON"
+	local clockLabel = label(31, Kit.WHITE)
+	local baseLabel = label(19, Kit.WHITE)
+	baseLabel.Text = "THE BASE"
+	local percentLabel = label(33, Kit.GREEN)
+	percentLabel.TextXAlignment = Enum.TextXAlignment.Right
+	local baseBack = Kit.frame(box, 0, 0, 1, 1, Kit.ROW)
+	round_(baseBack, 3)
+	local baseFill = Kit.frame(baseBack, 0, 0, 0, 0, Kit.GREEN)
+	baseFill.Size = UDim2.fromScale(1, 1)
+	round_(baseFill, 3)
+	local wonLabel = label(20, Kit.WHITE, true)
+	local nextLabel = label(15, Kit.WHITE, true)
+
+	-- Everything under the first row, which goes when a mini game needs the room.
+	local lower = Kit.frame(box, 0, 0, 0, 0, Kit.INK, 1)
+	lower.Size = UDim2.fromScale(1, 1)
+
+	-- The systems by name: in their own color while they are ours, solid red when
+	-- EON has them, grey and struck out when dead, dim and cracked when weak.
+	type Chip = { frame: Frame, label: TextLabel, strike: Frame, crack: Frame, color: Color3 }
+	local chips: { [string]: Chip } = {}
+	for _, system in SYSTEMS do
+		local f = Kit.frame(lower, 0, 0, 1, 1, CHIP)
 		round_(f, 3)
-		Kit.centered(f, 0, 0, ICON_W, 18, 14, Kit.INK).Text = string.sub(system.name, 1, 1)
-		local cross = Kit.frame(f, ICON_W / 2, 9, ICON_W + 4, 3, Kit.WHITE)
-		cross.AnchorPoint = Vector2.new(0.5, 0.5)
-		cross.Rotation = -28
-		cross.Visible = false
-		icons[system.name] = { frame = f, cross = cross, color = system.color }
+		local name = Kit.centered(f, 0, 0, 1, 1, 15, system.color)
+		name.Position = UDim2.fromOffset(3, 0)
+		name.Size = UDim2.new(1, -6, 1, 0)
+		Kit.fit(name)
+		local strike = Kit.frame(f, 0, 0, 0, 0, Kit.WHITE, 0.25)
+		strike.AnchorPoint = Vector2.new(0.5, 0.5)
+		strike.Position = UDim2.fromScale(0.5, 0.5)
+		strike.Size = UDim2.new(1, -10, 0, 2)
+		strike.ZIndex = 2
+		strike.Visible = false
+		-- A break from top to bottom, near the right end.
+		local crack = Kit.frame(f, 0, 0, 0, 0, Kit.INK, 1)
+		crack.AnchorPoint = Vector2.new(1, 0)
+		crack.Position = UDim2.new(1, -4, 0, 0)
+		crack.Size = UDim2.new(0, 8, 1, 0)
+		crack.ZIndex = 2
+		crack.Visible = false
+		for index, turn in { 28, -34, 28 } do
+			local piece = Kit.frame(crack, 0, 0, 0, 0, Kit.WHITE, 0.25)
+			piece.AnchorPoint = Vector2.new(0.5, 0.5)
+			piece.Position = UDim2.fromScale(0.5, (index - 0.5) / 3)
+			piece.Size = UDim2.new(0, 2, 0.42, 0)
+			piece.Rotation = turn
+		end
+		chips[system.name] = { frame = f, label = name, strike = strike, crack = crack, color = system.color }
+	end
+	local heldLabel = label(15, Kit.DIM, true)
+	heldLabel.Parent = lower
+
+	-- What EON has taken of the world, which it never gives back.
+	local meterWord = label(12, Kit.DIM, true)
+	meterWord.Parent = lower
+	local meter: { { frame: Frame, label: TextLabel } } = {}
+	for index, name in STAGES do
+		local f = Kit.frame(lower, 0, 0, 1, 1, CHIP)
+		round_(f, 2)
+		local word = Kit.centered(f, 0, 0, 1, 1, 12, Kit.DIM)
+		word.Size = UDim2.fromScale(1, 1)
+		word.Text = name
+		meter[index] = { frame = f, label = word }
+	end
+
+	local look = WIDE
+	local function drawMeter()
+		local stage = math.clamp((round:GetAttribute("TakeoverStage") or 0) :: number, 0, #STAGES)
+		for index, step in meter do
+			local isTaken = index <= stage
+			step.frame.BackgroundColor3 = if isTaken then COLORS[4] else CHIP
+			step.label.TextColor3 = if isTaken then Kit.WHITE else Kit.DIM
+			step.label.Visible = look == WIDE
+		end
+		meterWord.Text = if look == WIDE or stage == 0 then "TAKEOVER" else STAGES[stage]
+		meterWord.TextColor3 = if stage > 0 then COLORS[4] else Kit.DIM
+	end
+
+	local function arrange(new: Look)
+		look = new
+		local wide = (new.phase[3] - 9) / #steps
+		for index, f in steps do
+			lay(f, { new.phase[1] + (index - 1) * (wide + 3), new.phase[2], wide, new.phase[4] })
+		end
+		lay(holdLabel, new.hold)
+		lay(clockLabel, new.clock)
+		lay(baseLabel, new.base)
+		lay(percentLabel, new.percent)
+		lay(baseBack, new.bar)
+		lay(wonLabel, new.won)
+		lay(nextLabel, new.next)
+		lay(heldLabel, new.held)
+		-- Each is as wide as its name with EON's beside it.
+		local all = 0
+		for _, system in SYSTEMS do
+			all += #system.name + 5.5
+		end
+		local room = new.systems[3] - new.gap * (#SYSTEMS - 1)
+		local x = new.systems[1]
+		for _, system in SYSTEMS do
+			local w = math.floor(room * (#system.name + 5.5) / all)
+			local chip = chips[system.name]
+			lay(chip.frame, { x, new.systems[2], w, new.systems[4] })
+			local limit = chip.label:FindFirstChildOfClass("UITextSizeConstraint")
+			if limit then
+				limit.MaxTextSize = new.systems[5]
+			end
+			x += w + new.gap
+		end
+		lay(meterWord, new.meterWord)
+		for index, step in meter do
+			lay(step.frame, { new.meter[1] + (index - 1) * new.step, new.meter[2], new.meter[3], new.meter[4] })
+		end
+		drawMeter()
+	end
+	arrange(WIDE)
+
+	local function drawSystems()
+		local owned = names(round:GetAttribute("Owned"))
+		local dead = names(round:GetAttribute("Broken"))
+		local weak = names(round:GetAttribute("Scarred"))
+		local count = 0
+		for name, chip in chips do
+			local isHeld = owned[name] == true
+			local isDead = not isHeld and dead[name] == true
+			local isWeak = not isHeld and not isDead and weak[name] == true
+			count += if isHeld then 1 else 0
+			chip.label.Text = if isHeld then `{name} · EON` else name
+			chip.label.TextColor3 = if isHeld
+				then Kit.WHITE
+				elseif isDead then DEAD_TEXT
+				elseif isWeak then chip.color:Lerp(Kit.INK, 0.32)
+				else chip.color
+			chip.frame.BackgroundColor3 = if isHeld then Color3.fromRGB(205, 28, 20) elseif isDead then DEAD else CHIP
+			chip.strike.Visible = isDead
+			chip.crack.Visible = isWeak
+		end
+		heldLabel.Text = `EON HOLDS {count}. LOSE {LOSE_AT} AND IT IS OVER`
+		heldLabel.TextColor3 = if count >= LOSE_AT - 1 then Kit.RED elseif count > 0 then Kit.AMBER else Kit.WHITE
+	end
+
+	local function drawBase()
+		local left = math.clamp((round:GetAttribute("Integrity") or 100) :: number, 0, 100)
+		local color = if left > 50 then Kit.GREEN elseif left > 25 then Kit.AMBER else Kit.RED
+		percentLabel.Text = `{left}%`
+		percentLabel.TextColor3 = color
+		baseFill.BackgroundColor3 = color
+		TweenService:Create(baseFill, TweenInfo.new(0.3), { Size = UDim2.fromScale(left / 100, 1) }):Play()
+	end
+
+	local function drawWon()
+		wonLabel.Text = `WON {round:GetAttribute("Wins") or 0} OF {Config.WinsNeeded}`
 	end
 
 	-- The edges of the picture close in.
 	local over = layer("PhaseEdges", -4, Enum.ScreenInsets.None)
+	fullGui = over
 	local edges: { Frame } = {}
 	for index = 1, 4 do
 		local f = Instance.new("Frame")
@@ -130,7 +399,9 @@ function PhaseHud.start(round: Instance)
 	local cardGui = layer("PhaseCard", 45, Enum.ScreenInsets.DeviceSafeInsets)
 	local card = Kit.frame(cardGui, 0, 0, 10, 104, Kit.INK, 0.2)
 	card.AnchorPoint = Vector2.new(0.5, 0)
-	card.Position = UDim2.new(0.5, 0, 0, 146) -- under a message (StoryScreens.luau)
+	PhaseHud.follow(function(y)
+		card.Position = UDim2.new(0.5, 0, 0, y + CARD_BELOW) -- under a message (StoryScreens.luau)
+	end)
 	local cardLine = Kit.frame(card, 0, 0, 10, 3, COLORS[1])
 	cardLine.Size = UDim2.new(1, 0, 0, 3)
 	local cardTitle = Kit.text(card, 0, 8, 10, 58, 56, COLORS[1])
@@ -163,7 +434,7 @@ function PhaseHud.start(round: Instance)
 		Sounds.play("Phase")
 		-- The sound rises first. The card lands on its hit.
 		task.delay(HIT_SECONDS, function()
-			if mine ~= cards or round:GetAttribute("State") == "Result" then
+			if mine ~= cards or round:GetAttribute("State") == "Result" or player:GetAttribute("InPanel") then
 				return
 			end
 			cardTitle.Text = RoundState.Phases[phase]
@@ -211,40 +482,55 @@ function PhaseHud.start(round: Instance)
 		end
 	end
 
-	-- The bar steps aside for a scene, for the result, and on a phone for a
-	-- mini game, which has a clock of its own.
-	local function isBarUp(phase: number): boolean
+	-- The box steps aside for a scene and for the result. Over a mini game it
+	-- keeps what fits above the panel: all of it, its first row, or nothing.
+	local function place(phase: number)
+		local isUp = phase > 0 and round:GetAttribute("State") ~= "Result" and not player:GetAttribute("InScene")
 		local camera = Workspace.CurrentCamera
-		local isSmall = camera ~= nil and camera.ViewportSize.Y < 500
-		return phase > 0
-			and round:GetAttribute("State") ~= "Result"
-			and not player:GetAttribute("InScene")
-			and not (isSmall and player:GetAttribute("InPanel"))
+		local tall = look.h
+		if camera then
+			local view = camera.ViewportSize
+			local room = gui.AbsoluteSize.X - 16
+			local new = if view.Y < 500 or room < WIDE.w then TIGHT else WIDE
+			if new ~= look then
+				arrange(new)
+			end
+			-- Never smaller than drawn, or the letters get too small, unless the
+			-- screen is narrower than the box. A big screen gets a bigger one.
+			local size = math.clamp(math.min(view.Y / 900, view.X / 1100), 1, 1.2)
+			size = math.max(0.5, math.min(size, room / new.w))
+			scale.Scale = size
+			tall = new.h
+			if player:GetAttribute("InPanel") then
+				local free = (view.Y - math.min(PANEL_TALL, view.Y - 12)) / 2 - TOP - 4
+				if tall * size > free then
+					tall = new.row
+				end
+				isUp = isUp and tall * size <= free
+			end
+		end
+		box.Size = UDim2.fromOffset(look.w, tall)
+		lower.Visible = tall == look.h
+		if player:GetAttribute("InPanel") then
+			cardGui.Enabled = false
+		end
+		gui.Enabled = isUp
+		local y = if isUp then math.ceil(TOP + tall * scale.Scale + 6) else FREE_BELOW
+		if y ~= below then
+			below = y
+			for _, put in followers do
+				put(y)
+			end
+		end
 	end
 
 	local function draw()
 		local phase = (round:GetAttribute("Phase") or 0) :: number
-		gui.Enabled = isBarUp(phase)
+		place(phase)
 		over.Enabled = phase > 0
 		for index, step in steps do
-			local isOn = index <= phase
-			step.frame.BackgroundColor3 = if isOn then COLORS[phase] else Kit.ROW
-			step.frame.BackgroundTransparency = if index < phase then 0.55 else 0
-			step.label.Visible = index == phase
-			step.label.TextColor3 = Kit.INK
-		end
-		local ok, owned = pcall(function()
-			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
-		end)
-		local isRead, dead = pcall(function()
-			return HttpService:JSONDecode((round:GetAttribute("Broken") or "[]") :: string)
-		end)
-		for name, icon in icons do
-			local isDead = isRead and table.find(dead, name) ~= nil
-			local isLost = ok and table.find(owned, name) ~= nil
-			icon.frame.BackgroundTransparency = 0
-			icon.frame.BackgroundColor3 = if isLost then COLORS[4] elseif isDead then Color3.fromRGB(74, 78, 86) else icon.color
-			icon.cross.Visible = isLost or isDead
+			step.BackgroundColor3 = if index <= phase then COLORS[phase] else Kit.ROW
+			step.BackgroundTransparency = if index < phase then 0.45 else 0
 		end
 		setEdges(math.max(phase, 1))
 		-- The first step has the opening scene to itself (Cinema.luau).
@@ -260,14 +546,7 @@ function PhaseHud.start(round: Instance)
 			return
 		end
 		tickAt = os.clock() + 0.1
-		local camera = Workspace.CurrentCamera
-		gui.Enabled = isBarUp(shown)
-		-- Full size even on a phone, or the letters get too small. A big screen
-		-- gets a bigger bar, a narrow one does not.
-		if camera then
-			local view = camera.ViewportSize
-			scale.Scale = math.clamp(math.min(view.Y / 900, view.X / 1100), 1, 1.2)
-		end
+		place(shown)
 		local time = Workspace:GetServerTimeNow()
 		local left = math.max(0, (round:GetAttribute("EndsAt") :: number) - time)
 		local held = ((round:GetAttribute("StallUntil") or 0) :: number) - time
@@ -308,9 +587,18 @@ function PhaseHud.start(round: Instance)
 		end
 	end)
 
-	for _, name in { "Phase", "Owned", "Broken", "Heat" } do
+	for _, name in { "Phase", "Heat" } do
 		round:GetAttributeChangedSignal(name):Connect(draw)
 	end
+	for _, name in { "Owned", "Broken", "Scarred" } do
+		round:GetAttributeChangedSignal(name):Connect(drawSystems)
+	end
+	round:GetAttributeChangedSignal("Integrity"):Connect(drawBase)
+	round:GetAttributeChangedSignal("Wins"):Connect(drawWon)
+	round:GetAttributeChangedSignal("TakeoverStage"):Connect(drawMeter)
+	drawSystems()
+	drawBase()
+	drawWon()
 	round:GetAttributeChangedSignal("Heat"):Connect(function()
 		task.delay(math.max(0, (round:GetAttribute("Heat") :: number) - Workspace:GetServerTimeNow()) + 0.1, draw)
 	end)
