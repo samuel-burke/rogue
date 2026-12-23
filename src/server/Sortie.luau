@@ -322,6 +322,7 @@ local function hit(current: Run, chaser: Chaser, player: Player)
 		kill(current, chaser)
 	else
 		drone.model:SetAttribute("Hits", drone.hits / needed)
+		drone.model:SetAttribute("Health", 1 - drone.hits / needed)
 		if chaser.joint then
 			unlatch(chaser)
 		end
@@ -582,6 +583,7 @@ local function finish(result: Result)
 		if result == "ABOARD" then
 			kill(current, chaser)
 		else
+			Sidearm.drop(chaser.drone.model)
 			chaser.drone.model:Destroy()
 		end
 	end

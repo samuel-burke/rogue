@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Decline = require(ReplicatedStorage.Shared.Decline)
+local DaySky = require(script.Parent.DaySky)
 local Defeat = require(script.Parent.Defeat)
 local Moments = require(script.Parent.Moments)
 local Sounds = require(script.Parent.Sounds)
@@ -99,19 +100,25 @@ function Lights.start(room: Instance, round: Instance)
 	local grade = Lighting:WaitForChild("Grade")
 	-- Eyes get used to the night: under the open sky the picture opens up.
 	local inside = { exposure = Lighting.ExposureCompensation, sky = Lighting.OutdoorAmbient }
-	local outside = { exposure = 0.55, sky = Color3.fromRGB(150, 172, 214) }
 	local air = Lighting.Ambient
 	local isOut = false
 	local look = Decline.look(0, 0)
 	-- Everything that hangs on both where the camera is and how dark the base is.
 	local function setAir(seconds: number)
-		local place = if isOut then outside else inside
+		-- Out there it depends on the time of day (DaySky.luau).
+		local open = DaySky.look()
+		local place = if isOut then { exposure = open.exposure, sky = open.sky } else inside
 		TweenService:Create(Lighting, TweenInfo.new(seconds, Enum.EasingStyle.Sine), {
 			ExposureCompensation = place.exposure + (if isOut then -look.outside else look.inside),
 			OutdoorAmbient = place.sky,
 			Ambient = air:Lerp(WORN_AIR, look.red),
 		}):Play()
 	end
+	DaySky.follow(function()
+		if isOut then
+			setAir(0.4)
+		end
+	end)
 	local ceiling = room:WaitForChild("CeilingLights")
 	local strips = room:WaitForChild("FloorStrips")
 	local stations = room:WaitForChild("Stations")

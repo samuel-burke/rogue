@@ -2,7 +2,6 @@
 -- Trouble in the room (server/Hazards.luau): where it is, what to do about it
 -- in two or three words, the action button, and the sounds it makes.
 
-local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -17,12 +16,13 @@ local More = require(script.Parent.MoreHazardsHud)
 local Pack = require(script.Parent.Pack)
 local Sounds = require(script.Parent.Sounds)
 
-type Item = { id: number, kind: string, x: number, y: number, z: number, endsAt: number, level: number }
+type Item = { id: number, kind: string, x: number, y: number, z: number, endsAt: number, level: number, what: string? }
 type Marker = { frame: Frame, title: TextLabel, note: TextLabel, bar: Frame, stroke: UIStroke, scale: UIScale }
 
 local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
 	Fire = { title = "FIRE", note = "SPRAY IT", color = Color3.fromRGB(255, 120, 40) },
-	Drones = { title = "DRONES", note = "SHOOT THEM DOWN", color = Color3.fromRGB(255, 70, 60) },
+	Bomber = { title = "BOMBER", note = "SHOOT IT DOWN", color = Color3.fromRGB(255, 70, 60) },
+	Spy = { title = "SPY DRONE", note = "SHOOT IT DOWN", color = Color3.fromRGB(190, 225, 255) },
 	Siege = { title = "THE DOOR", note = "LEAN ON IT", color = Color3.fromRGB(215, 222, 230) },
 	Flood = { title = "FLOOD", note = "TURN BOTH WHEELS", color = Color3.fromRGB(70, 205, 215) },
 	Eye = { title = "THE EYE", note = "CUT ITS POWER", color = Color3.fromRGB(255, 178, 70) },
@@ -114,6 +114,7 @@ function HazardHud.start(room: Instance, round: Instance)
 	button.TextColor3 = Kit.WHITE
 	button.TextSize = 17
 	button.FontFace = Kit.BOLD
+	button.Text = "SPRAY"
 	button.Visible = false
 	corner(button, 39)
 	Kit.stroke(button, Kit.WHITE, 0.4, 2)
@@ -269,10 +270,12 @@ function HazardHud.start(room: Instance, round: Instance)
 		items = if ok and type(list) == "table" then list else {}
 		local burning = false
 		for _, item in items do
-			burning = burning or item.kind == "Fire"
+			-- Only a smoke so far has no roar.
+			burning = burning or (item.kind == "Fire" and item.endsAt == 0)
 			if not known[item.id] then
 				known[item.id] = true
-				if item.kind ~= "Drones" then
+				-- A spy says nothing. It is noticed, or it is not.
+				if item.kind ~= "Spy" then
 					Sounds.play("Klaxon")
 				end
 				More.announce(item.kind)
@@ -308,7 +311,8 @@ function HazardHud.start(room: Instance, round: Instance)
 		-- Spraying turns the body to face where the camera looks.
 		local isSpraying = player:GetAttribute("Spraying") == true
 		if humanoid and root then
-			humanoid.AutoRotate = not isSpraying
+			-- Firing turns it too (Sidearm.luau).
+			humanoid.AutoRotate = not isSpraying and player:GetAttribute("Firing") ~= true
 			if isSpraying then
 				local way = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
 				if way.Magnitude > 0.05 then
@@ -343,8 +347,9 @@ function HazardHud.start(room: Instance, round: Instance)
 				continue
 			end
 			seen[item.kind] = true
-			-- A drone has its own bar over it (Sidearm.luau).
-			local spot = Vector3.new(item.x, item.y + (if item.kind == "Drones" then 6 else 3.5), item.z)
+			-- A drone has its brackets round it (Sidearm.luau).
+			local isDrone = item.kind == "Bomber" or item.kind == "Spy"
+			local spot = Vector3.new(item.x, item.y + (if isDrone then 6 else 3.5), item.z)
 			if item.kind == "Fire" then
 				hearth.WorldPosition = Vector3.new(item.x, item.y + 1, item.z)
 			elseif item.kind == "Cell" and held then
@@ -381,10 +386,13 @@ function HazardHud.start(room: Instance, round: Instance)
 			end
 			table.insert(taken, put)
 			marker.frame.Position = UDim2.fromOffset(put.X, put.Y)
-			marker.title.Text = if item.endsAt > 0
-				then `{info.title}  {math.max(0, math.ceil(item.endsAt - time))}`
-				else info.title
-			marker.note.Text = if item.kind == "Cell" and held then "THROUGH HERE" else moreNote or info.note
+			-- What failed, while it only smokes. What a bomber is going for.
+			local title = if item.kind == "Fire" and item.what then item.what else info.title
+			marker.title.Text = if item.endsAt > 0 then `{title}  {math.max(0, math.ceil(item.endsAt - time))}` else title
+			marker.note.Text = if item.kind == "Cell" and held
+				then "THROUGH HERE"
+				elseif item.kind == "Bomber" and item.what then `HEADS FOR {item.what}`
+				else moreNote or info.note
 			marker.bar.Size = UDim2.fromOffset(158 * math.clamp(item.level, 0, 1), 4)
 		end
 		for kind, marker in markers do
@@ -409,7 +417,7 @@ function HazardHud.start(room: Instance, round: Instance)
 		elseif tool then
 			fill = (player:GetAttribute("Charge") or 1) :: number
 			text = if isTouch then "" else `HOLD {press}: SPRAY`
-		elseif player:GetAttribute("Armed") and not isTouch and #CollectionService:GetTagged("Shootable") > 0 then
+		elseif player:GetAttribute("CanShoot") and not isTouch then
 			text = `HOLD {press}: SHOOT`
 		end
 		local warning = More.warning()
@@ -425,7 +433,6 @@ function HazardHud.start(room: Instance, round: Instance)
 			gaugeFill.BackgroundColor3 = color
 		end
 		button.Visible = isTouch and not isBusy and held == nil and tool ~= nil
-		button.Text = "SPRAY"
 		-- Clear of Roblox's jump button, which is larger on a tablet.
 		button.Position = if math.min(view.X, view.Y) > 500 then UDim2.new(1, -230, 1, -150) else UDim2.new(1, -138, 1, -120)
 		if isBusy and isDown then

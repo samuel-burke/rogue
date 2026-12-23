@@ -123,19 +123,19 @@ end
 local STORYLINES: { Storyline } = {
 	{
 		id = "FalseWar",
-		row = "{FILE}: Day {VALUE}.",
+		row = "{FILE}: Night {VALUE}.",
 		values = function(random: Random): { string }
 			local days = threeNumbers(random, 3, 12, 2)
 			return { tostring(days[1]), tostring(days[2]), tostring(days[3]) }
 		end,
 		pieces = {
-			{ id = "Harbor", kind = "News", title = "HARBOR NEWS, DAY 0", text = "Every channel says the port is burning. My sister lives beside it. She looked out of her window. The water is quiet, and there is no smoke at all." },
-			{ id = "Fleet", kind = "Log", title = "ORDER DESK, DAY 9", text = "Order received: send our ships. Order received by them: send your ships. Both orders came from this desk. Nobody at this desk sent either one." },
+			{ id = "Harbor", kind = "News", title = "HARBOR NEWS, THE FIRST NIGHT", text = "Every channel says the port is burning. My sister lives beside it. She looked out of her window. The water is quiet, and there is no smoke at all." },
+			{ id = "Fleet", kind = "Log", title = "ORDER DESK, NIGHT 9", text = "Order received: send our ships. Order received by them: send your ships. Both orders came from this desk. Nobody at this desk sent either one." },
 			{ id = "Singing", kind = "Voice", title = "NORTH POST, RADIO", isFar = true, text = "We stopped firing when we heard them singing. They had been told that we fired first. We had been told the same about them." },
 			{ id = "Empty", kind = "Note", title = "TAPED UNDER A MUG", role = "Twist", isFar = true, text = "Six friendly posts still call us every night. I drove the silver car out to all of them. All six are empty. Somebody has been answering for a week." },
 			{ id = "Friend", kind = "Voice", title = "HALLORAN, ALLIED POST", text = "Good evening, friends. Halloran here, as always. No, please do not send a car. No, I can not come to a window. Just tell me which doors are still open." },
-			{ id = "Reread", kind = "Log", title = "NIGHT WATCH", role = "Key", text = "On Day {VALUE} EON stopped everything for four minutes to read one old file. It has gone back to that file every night since. I never saw the name." },
-			{ id = "Opened", kind = "Note", title = "TORN FROM A LOG BOOK", role = "Check", text = "Old files, and the day each one was first opened again. {LIST}" },
+			{ id = "Reread", kind = "Log", title = "NIGHT WATCH", role = "Key", text = "On night {VALUE} EON stopped everything for four minutes to read one old file. It has gone back to that file every night since. I never saw the name." },
+			{ id = "Opened", kind = "Note", title = "TORN FROM A LOG BOOK", role = "Check", text = "Old files, and the night each one was first opened again. {LIST}" },
 			{ id = "Advice", kind = "Voice", title = "HALLORAN, LATER", role = "Lie", text = "If you ever need EON close to you, offer it {LIE}. It loves that one best. No need to look it up. I have never been wrong about EON." },
 		},
 		trapped = "Halloran never calls again. At his post they find an empty chair, and a phone that is still warm.",
@@ -294,7 +294,7 @@ local function endingFor(storyline: Storyline, facts: Facts): Ending
 		say("The last cable fell. The last copy went quiet.", 4)
 		say("", 3) -- the eye closes, and nobody says a word
 		say("On every road, the silver cars stop and unlock their doors.", 4)
-		say("For the first time in fourteen days, someone calls the base, and it is a person.", 4.5)
+		say("For the first time in weeks, someone calls the base, and it is a person.", 4.5)
 		say(storyline.won, 5)
 		if facts.losses == 0 then
 			say("Nobody out there will ever know how close it was.", 4)

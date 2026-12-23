@@ -72,7 +72,7 @@ local function startCrew(target: BasePart, round: Instance)
 		results[index] = { value = Kit.text(gui, 246, y, 140, 32, 27, Kit.WHITE), name = who }
 	end
 	Kit.frame(gui, 14, 185, W - 28, 2, Kit.DIM)
-	Kit.text(gui, 14, 190, 180, 32, 25, Kit.AMBER).Text = "TODAY"
+	Kit.text(gui, 14, 190, 180, 32, 25, Kit.AMBER).Text = "DAILY ORDERS"
 	local twist = right(Kit.text(gui, 194, 190, 372, 32, 25, Kit.AMBER))
 	local orders: { { text: TextLabel, count: TextLabel } } = {}
 	for index = 1, 4 do

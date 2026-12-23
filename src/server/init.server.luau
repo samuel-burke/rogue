@@ -15,6 +15,7 @@ local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Car = require(script.Car)
 local Balance = require(script.Balance)
 local Case = require(script.Case)
+local DayFilms = require(script.DayFilms)
 local Decor = require(script.Decor)
 local SystemsDecor = require(script.SystemsDecor)
 local WaterRoom = require(script.WaterRoom)
@@ -29,7 +30,6 @@ local Finale = require(script.Finale)
 local Break = require(script.Break)
 local Hazards = require(script.Hazards)
 local Lobby = require(script.Lobby)
-local Sidearm = require(script.Sidearm)
 local Items = require(script.Items)
 local LaunchSite = require(script.LaunchSite)
 local Moves = require(script.Moves) -- body moves
@@ -43,6 +43,7 @@ local Ranks = require(script.Ranks)
 local Rocket = require(script.Rocket)
 local SatellitePuzzle = require(script.SatellitePuzzle)
 local Room = require(script.Room)
+local Sidearm = require(script.Sidearm)
 local Sortie = require(script.Sortie)
 local Story = require(script.Story)
 local Takeover = require(script.Takeover)
@@ -128,6 +129,7 @@ local requestUnplug = newRequest("RequestUnplug")
 local requestSatellite = newRequest("RequestSatellite")
 local requestTrap = newRequest("RequestTrap")
 Story.setup(round)
+DayFilms.setup(round)
 Opening.setup(round)
 
 -- What is happening now. The answers stay here until each part is over.
@@ -705,8 +707,8 @@ local HAZARDS = {
 -- What an assault is about. Each comes up once before any comes back.
 type Twist = { name: string, line: string, favourite: Hazards.Favourite?, first: number?, dark: boolean? }
 local TWISTS: { Twist } = {
-	{ name = "FIRESTORM", line = "It found the fuel lines.", favourite = "Fire" },
-	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = "Drones" },
+	{ name = "FIRESTORM", line = "It is overloading the power.", favourite = "Fire" },
+	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = { "Bomber", "Spy" } },
 	{ name = "SIEGE", line = "Something wants in.", favourite = "Siege" },
 	{ name = "MELTDOWN", line = "Do not hold it for long.", favourite = "Cell" },
 	{ name = "HIGH WATER", line = "Two wheels. Far apart. How sad.", favourite = "Flood" },
@@ -833,6 +835,7 @@ local function runAssault(level: number): boolean
 		atOnce = math.max(1, if ease > 1 then trouble.atOnce - 1 else trouble.atOnce),
 		favourite = twist.favourite,
 		crew = crew,
+		isEasy = level <= 1,
 		onDamage = damage,
 	}, math.huge)
 	Sortie.start(length, damage)
@@ -1309,6 +1312,7 @@ local function startGame()
 	driveUse = "Unused"
 	driveAt = nil
 	driveHolder = nil
+	DayFilms.newGame()
 	local newStory = Story.new(random)
 	story = newStory
 	lore = newStory.put(room, round)
@@ -1405,6 +1409,7 @@ local lastWin = false
 while true do
 	clearRound()
 	share({ State = "Quiet" })
+	DayFilms.night() -- how the day ended, before the card with READY on it
 	local spareLine = EON_LINES[random:NextInteger(1, #EON_LINES)]
 	if attacksRun == 0 then
 		share({ EonLine = spareLine, EonLive = false })
@@ -1443,6 +1448,8 @@ while true do
 				Upgrades.offer(room, Config.OfferSeconds)
 			end
 			else nil)
+		-- "DAY 3". Everybody was ready, so it may end as soon as they skip it.
+		DayFilms.morning()
 	elseif not Workspace:GetAttribute("SkipTo") then
 		-- A new game: command, one easy console, and then the first assault.
 		Opening.run(round, brokenStations)
@@ -1519,6 +1526,7 @@ while true do
 
 	local lastGame = nil
 	local clock = takeover :: Takeover.Takeover
+	DayFilms.finish({ isWin = isWin, wins = wins, losses = losses, stage = clock:getStage(), dead = brokenStations })
 	if losses >= Config.LossesAllowed then
 		clock:stop()
 		clearRound()
@@ -1546,6 +1554,7 @@ while true do
 		lastGame = if showEnding(coreCut, copyDestroyed) then "Won" else "Lost"
 	end
 	if lastGame then
+		DayFilms.stop()
 		attacksRun, wins, losses = 0, 0, 0
 		plantDone = false
 		assaultNext = true

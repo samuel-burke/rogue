@@ -500,7 +500,8 @@ function Cinema.start(room: Instance, round: Instance)
 		},
 		["THE SWARM"] = {
 			{ from = look(Vector3.new(3, 15, 78), DOOR), to = look(Vector3.new(1, 8, 48), DOOR), seconds = 2.2 },
-			{ from = look(Vector3.new(0, 7, 40), Vector3.new(0, 7, 0)), to = look(Vector3.new(0, 8, 16), Vector3.new(0, 9, -26)), seconds = 1.9, view = 78 },
+			-- They stay out here now: from the door, up at where they come from.
+			{ from = look(Vector3.new(6, 4, 41), Vector3.new(-10, 26, 90)), to = look(Vector3.new(2, 4.5, 45), Vector3.new(6, 34, 100)), seconds = 1.9, view = 62 },
 		},
 		SIEGE = {
 			{ from = look(Vector3.new(-15, 2.5, 60), DOOR), to = look(Vector3.new(-5, 3, 46), DOOR), seconds = 2.1, view = 50 },

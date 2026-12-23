@@ -1,6 +1,8 @@
 --!strict
--- The pause between two rounds: how the last one went, what the score is, and
--- when the next one starts. Everybody pressing READY starts it early.
+-- The pause between two days: how the last one went, what the score is, and
+-- when the next one starts. Everybody pressing READY starts it early. The scene
+-- of the night comes before it and the one of the morning after it
+-- (DayFilms.luau), and the morning is what says which day it is.
 --
 -- Shared: the round attribute Break (client/BreakHud.luau).
 
@@ -9,8 +11,6 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 export type Score = { number: number, isWin: boolean, wins: number, losses: number, need: number, allowed: number }
-
-local TITLE_SECONDS = 2.4 -- as long as client/BreakHud.luau shows it
 
 local Break = {}
 local round: Instance
@@ -58,8 +58,6 @@ function Break.run(score: Score, seconds: number, first: (() -> ())?)
 	end
 	isOn = false
 	round:SetAttribute("Break", "")
-	-- The number of the next round has the screen to itself.
-	task.wait(TITLE_SECONDS)
 end
 
 function Break.start(newRound: Instance)

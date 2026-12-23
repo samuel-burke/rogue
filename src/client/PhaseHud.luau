@@ -367,7 +367,9 @@ function PhaseHud.start(round: Instance)
 	end
 
 	local function drawWon()
-		wonLabel.Text = `WON {round:GetAttribute("Wins") or 0} OF {Config.WinsNeeded}`
+		local day = (round:GetAttribute("Day") or 0) :: number
+		local won = `{round:GetAttribute("Wins") or 0}/{Config.WinsNeeded}`
+		wonLabel.Text = if day > 0 then `DAY {day} · HELD {won}` else `HELD {won}`
 	end
 
 	-- The edges of the picture close in.
@@ -595,6 +597,7 @@ function PhaseHud.start(round: Instance)
 	end
 	round:GetAttributeChangedSignal("Integrity"):Connect(drawBase)
 	round:GetAttributeChangedSignal("Wins"):Connect(drawWon)
+	round:GetAttributeChangedSignal("Day"):Connect(drawWon)
 	round:GetAttributeChangedSignal("TakeoverStage"):Connect(drawMeter)
 	drawSystems()
 	drawBase()

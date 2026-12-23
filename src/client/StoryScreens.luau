@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Days = require(ReplicatedStorage.Shared.Days)
 local ScenePlan = require(ReplicatedStorage.Shared.ScenePlan)
 local Cinema = require(script.Parent.Cinema)
 local Kit = require(script.Parent.ScreenKit)
@@ -55,9 +56,11 @@ local MESSAGE_SECONDS = 14
 local OVER_SECONDS = 6
 local WALK_AWAY = 8
 
-type Line = { text: string, seconds: number, voice: string? }
+-- `title` is large, over the middle of the picture, with the text still low.
+type Line = { text: string, seconds: number, voice: string?, title: string? }
 -- `film` is for a scene the camera starts by itself, with no story behind it.
-export type Scene = { number: number, kind: string, lines: { Line }, startsAt: number, film: string? }
+-- `day` is the same for a night or a morning, and `id` is what the server calls it.
+export type Scene = { number: number, kind: string, lines: { Line }, startsAt: number, film: string?, day: Days.Film?, id: string? }
 type Piece = { kind: string, title: string, text: string }
 
 local player = Players.LocalPlayer
@@ -167,6 +170,11 @@ function StoryScreens.onScene(run: (Scene) -> ())
 	end
 end
 
+-- Once the server's side of it is here. Before that nothing can be played.
+function StoryScreens.isReady(): boolean
+	return playScene ~= nil
+end
+
 -- True while this player has not skipped it and it is not over.
 function StoryScreens.isOn(number: number): boolean
 	return current ~= nil and current.number == number
@@ -218,6 +226,19 @@ local function startScenes(round: Instance): () -> boolean
 	limit.Parent = label
 	local caption = words(gui, UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.84, 0.1), Kit.MEDIUM, Kit.DIM)
 	caption.AnchorPoint = Vector2.new(0.5, 0)
+	local headline = words(gui, UDim2.fromScale(0.5, 0.41), UDim2.fromScale(0.9, 0.3), Kit.BOLD, WHITE)
+	headline.Name = "Headline"
+	headline.AnchorPoint = Vector2.new(0.5, 0.5)
+	-- It lies on whatever the picture is, a white morning too.
+	local headlineEdge = Instance.new("UIStroke")
+	headlineEdge.Color = BLACK
+	headlineEdge.Thickness = 2
+	headlineEdge.Transparency = 1
+	headlineEdge.Parent = headline
+	local function setHeadline(isShown: boolean, seconds: number)
+		fade(headline, seconds, { TextTransparency = if isShown then 0 else 1 })
+		fade(headlineEdge, seconds, { Transparency = if isShown then 0.45 else 1 })
+	end
 
 	local skip = Instance.new("TextButton")
 	skip.Name = "Skip"
@@ -276,6 +297,7 @@ local function startScenes(round: Instance): () -> boolean
 		end
 		fade(label, seconds * 0.5, { TextTransparency = 1 })
 		fade(caption, seconds * 0.5, { TextTransparency = 1 })
+		setHeadline(false, seconds * 0.5)
 	end
 	closeScene = close
 
@@ -303,6 +325,13 @@ local function startScenes(round: Instance): () -> boolean
 		label.TextTransparency = 1
 		fade(label, 0.6, { TextTransparency = 0 })
 
+		headline.Text = line.title or ""
+		headline.TextSize = textSize(0.19, 58, 150)
+		headline.TextTransparency, headlineEdge.Transparency = 1, 1
+		if line.title then
+			setHeadline(true, 0.5)
+		end
+
 		caption.Text = ""
 		local found = player:GetAttribute("EndingsFound")
 		if isTitle and type(found) == "number" then
@@ -322,6 +351,7 @@ local function startScenes(round: Instance): () -> boolean
 		back.BackgroundTransparency = 0
 		label.Text = ""
 		caption.Text = ""
+		headline.Text = ""
 		skip.Text = skipHint()
 		skip.Visible = true
 		gui.Enabled = true
@@ -348,6 +378,7 @@ local function startScenes(round: Instance): () -> boolean
 					end
 					fade(label, 0.35, { TextTransparency = 1 })
 					fade(caption, 0.35, { TextTransparency = 1 })
+					setHeadline(false, 0.35)
 					if not waitUntil(ends) then
 						return
 					end
@@ -368,7 +399,9 @@ local function startScenes(round: Instance): () -> boolean
 	local function skipIt()
 		local scene = current
 		if scene then
-			if scene.number >= 0 then
+			if scene.id then
+				skipRemote:FireServer(scene.id)
+			elseif scene.number >= 0 then
 				skipRemote:FireServer(scene.number)
 			end
 			close(0.6)
