@@ -53,8 +53,14 @@ local CHORUS_MIX = 0.18
 -- A big concrete room.
 local ROOM_DECAY = 2.6
 local ROOM_HIGH_CUT = 6000
+-- Out of a cheap little speaker: no chest, all middle, no room around it.
+local BOX_LOW = -28
+local BOX_MID = 4
+local BOX_EDGE = 0.25
+local DRY = -80
 local DRIFT_SECONDS = 4 -- how slowly the voice moves closer
 
+local FRIENDLY_ENDING = "IT LET YOU WIN"
 local GROUP = "RogueVoice" -- the listener for the voice bus (Mix.luau)
 local MAX_LETTERS = 300 -- Roblox's limit for one request
 local STALE = 3 -- seconds a line may wait for another to finish
@@ -79,6 +85,7 @@ export type Options = {
 	key: string?, -- a name for the kind of line, so stop() can cut that kind off
 	delay: number?, -- seconds from now before it should be spoken
 	within: number?, -- seconds late it may still be spoken (STALE if missing)
+	once: number?, -- leave it out if it was asked for in the last so many seconds
 }
 
 local folder: Folder? = nil
@@ -88,6 +95,7 @@ local waiting: { Line } = {}
 local loads: { string } = {}
 type Speaking = { key: string, tts: AudioTextToSpeech, began: number, ends: number }
 local speaking: Speaking? = nil
+local askedAt: { [string]: number } = {}
 local failures = 0
 local restUntil = 0
 local voice: Mood.Voice = Mood.voice(0, 1)
@@ -116,7 +124,8 @@ function EonVoice.clean(text: string): string
 end
 
 -- Asks Roblox for the spoken line now, so it is ready when it is needed.
-function EonVoice.prepare(raw: string)
+-- `as` is for a line that is not in the voice EON has now.
+function EonVoice.prepare(raw: string, as: Mood.Voice?)
 	local text = EonVoice.clean(raw)
 	local parent, into = folder, input
 	if not EonVoice.ENABLED or text == "" or not parent or not into then
@@ -135,8 +144,9 @@ function EonVoice.prepare(raw: string)
 	tts.Name = "EonLine"
 	local ok = pcall(function()
 		tts.VoiceId = VOICE_ID
-		tts.Pitch = voice.pitch + PITCH_BY_EAR
-		tts.Speed = voice.speed + SPEED_BY_EAR
+		local v = as or voice
+		tts.Pitch = v.pitch + PITCH_BY_EAR
+		tts.Speed = v.speed + SPEED_BY_EAR
 		tts.Volume = VOLUME
 		tts.Text = text
 	end)
@@ -172,6 +182,11 @@ function EonVoice.say(raw: string, options: Options?)
 		return
 	end
 	local o: Options = options or {}
+	local clock = os.clock()
+	if o.once and clock - (askedAt[text] or -1000) < o.once then
+		return
+	end
+	askedAt[text] = clock
 	EonVoice.prepare(text)
 	table.insert(waiting, {
 		text = text,
@@ -196,6 +211,21 @@ function EonVoice.stop(key: string)
 		end)
 		speaking = nil
 		Mix.hold("Voice", 0)
+	end
+end
+
+-- Where EON is heard from in a cutscene (SceneSounds.luau):
+--   "Room"   as everywhere else
+--   "Box"    small and thin, out of the drive in somebody's hand
+--   "First"  as in the opening, before any of it: polite, and further off
+local speaker = "Room"
+local tuneChain: ((number) -> ())? = nil
+function EonVoice.speaker(kind: string)
+	if speaker ~= kind then
+		speaker = kind
+		if tuneChain then
+			tuneChain(0.15)
+		end
 	end
 end
 
@@ -381,18 +411,28 @@ function EonVoice.start(room: Instance, round: Instance)
 	wire(reverb, radio)
 	wire(radio, Mix.bus("Voice"))
 
+	local function tune(seconds: number)
+		local info = TweenInfo.new(seconds)
+		local isBox = speaker == "Box"
+		local v = if speaker == "First" then Mood.voice(0, 1) else voice
+		if spot then
+			-- The box is right here, so it is heard as well as anything.
+			TweenService:Create(radio, info, { Volume = if isBox then 1 else v.radio }):Play()
+		end
+		TweenService:Create(edge, info, { Level = if isBox then BOX_EDGE else v.edge }):Play()
+		TweenService:Create(reverb, info, { WetLevel = if isBox then DRY else v.room }):Play()
+		TweenService:Create(subLevel, info, { Volume = if isBox then 0 else SUB_LEVEL }):Play()
+		TweenService:Create(tone, info, { LowGain = if isBox then BOX_LOW else LOW_GAIN, MidGain = if isBox then BOX_MID else MID_GAIN }):Play()
+	end
+	tuneChain = tune
+
 	-- Closer, rougher and lower as the takeover grows.
 	local function follow()
 		local mood = Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage"))
 		local before = voice.pitch
 		tier = Mood.tier(mood, tier)
 		voice = Mood.voice(mood, tier)
-		local info = TweenInfo.new(DRIFT_SECONDS)
-		if spot then
-			TweenService:Create(radio, info, { Volume = voice.radio }):Play()
-		end
-		TweenService:Create(edge, info, { Level = voice.edge }):Play()
-		TweenService:Create(reverb, info, { WetLevel = voice.room }):Play()
+		tune(DRIFT_SECONDS)
 		if voice.pitch ~= before then
 			forgetOldVoice()
 		end
@@ -438,9 +478,15 @@ function EonVoice.start(room: Instance, round: Instance)
 		local startsAt = if type(scene.startsAt) == "number" then scene.startsAt else Workspace:GetServerTimeNow()
 		-- Seconds from now until each line shows, as StoryScreens.luau times them.
 		local offset = startsAt - Workspace:GetServerTimeNow()
+		-- In one ending EON goes back to how it was when you met.
+		local last = scene.lines[#scene.lines]
+		local as = if last and last.text == FRIENDLY_ENDING then Mood.voice(0, 1) else nil
 		for _, line in scene.lines do
 			local seconds = if type(line.seconds) == "number" then line.seconds else 0
 			if line.voice == "Eon" and type(line.text) == "string" and offset + seconds > 0.8 then
+				if as then
+					EonVoice.prepare(line.text, as)
+				end
 				EonVoice.say(line.text, {
 					key = "Scene",
 					delay = math.max(0, offset + 0.3),

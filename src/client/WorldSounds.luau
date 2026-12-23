@@ -41,6 +41,9 @@ local RECORDED: { [string]: { ids: { number }, gain: number, cut: number? } } = 
 	Jet = { ids = { 9119414082 }, gain = 0.8 }, -- Spaceship Interior Rocket Engine Constant 2: a muffled roar
 	Rumble = { ids = { 9119413402 }, gain = 0.8 }, -- Spaceship Interior Rocket Engine Constant 2: a thunderous one
 	StepMetal = { ids = { 9116669528 }, gain = 0.6, cut = 0.3 }, -- Metal Impact 9: a step on a metal plate
+	-- Pod Cruising Constant Whine 1, 0:18: a film sound designer's hovering
+	-- craft, with burner blasts in it. No real electric car was in the library.
+	Whine = { ids = { 9117726024 }, gain = 0.8 },
 	StepGround = { ids = { 9118688017, 9118686201, 9118687051 }, gain = 0.6, cut = 0.35 }, -- Rocks Dirt Impacts In Ground 46, 23, 34
 }
 local STEP_FAR = 60 -- other people's steps are left out beyond this

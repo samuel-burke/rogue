@@ -2,7 +2,9 @@
 
 Written on Dec 23, 2026 for Samuel ("Think also about opening cutscenes ending cutscenes. Rocket launch cutscenes etc."). They are on the review board with sketches that play at their real speed: https://claude.ai/artifact/C8J7KwiEP5Hooi9ShkvH4B
 
-**Build none of these yet.** Samuel picks Keep or Swap on the board first. The ones he keeps become tasks in `docs/PARALLEL_PLAN.md`.
+**Samuel kept all eight on Dec 23 (1:33 PM ET).** They are tasks CC3 and CC9 to CC11 in `docs/PARALLEL_PLAN.md`, the opening first.
+
+**The sound is done, the pictures are not.** `src/shared/SceneCues.luau` has every shot: its seconds, the story line it goes with, and its sound. `src/client/SceneSounds.luau` plays it. The opening, the endings, the falls and the stages already sound with today's words on black. Read "Building the pictures" below before you start.
 
 ## Rules for every scene
 
@@ -11,8 +13,17 @@ Written on Dec 23, 2026 for Samuel ("Think also about opening cutscenes ending c
 - Nothing flashes more than twice a second.
 - Nothing outlasts the quiet before the first trouble, and none takes the camera while someone has a job to do.
 - The words on screen are the ones in `Story.luau` and `Defeat.luau` wherever they exist. New lines are few and short.
-- Sound goes through `Mix`: use `Mix.hold` for the hero moment so the alarms and the room step back.
+- Sound is `SceneSounds`' job. It goes through `Mix`, quiets the room and the game's own music while a film runs, and brings them back. Do not play sounds from the camera code.
 - Reuse the shot type in `Cinema.luau` (from, to, seconds, view, follow, rumble). A state change ends a scene, as now.
+
+## Building the pictures
+
+- **One clock for both.** `SceneCues.plan(name, lines)` gives `{ shot, at, seconds }` for each shot of the opening or an ending, from the lines in the `Scene` attribute. `SceneCues.nameOf(kind, lines)` says which scene it is (`Opening`, `ShutDown`, `Overrun`, `LetYouWin`, `Trapped`, `Blackout`, or nil for The Last War, which has no storyboard). The sound uses the same plan, so if the camera does too, they cannot drift.
+- **Shots with no words.** Shut down shot 2 and Overrun shot 5 have no line in `Story.luau` today, so today they are passed over. Add an empty line where they belong (`{ text = "", seconds = 3 }`) and both sides pick it up.
+- **More words than shots.** The endings have lines that change with the storyline. They stay on the shot that is on, so a shot can run longer than its storyboard. Give the camera a slow move that survives 9 seconds.
+- **The rocket is yours to start.** Call `SceneSounds.shot("Launch", n)` as each shot begins and `SceneSounds.stop()` at the end or on a skip. The real times are in the table under The last way up.
+- **Skipping.** `SceneSounds` stops when `StoryScreens` hides its Skip button. If you replace that screen, call `SceneSounds.stop()` yourself.
+- **Off switch:** `SceneSounds.ENABLED = false`.
 
 ## What exists today
 
@@ -54,14 +65,25 @@ Rocket launch, for the crew aboard and the ones who stay. 38 s, over the real co
 |---|---|---|---|---|
 | 1 | 3 | THE LAST WAY UP | Low and far. The tower against the stars | Wind, and a far siren |
 | 2 | 3 | It leaves with you or without you. | The open cabin, the last ones climbing in | Boots on metal. The hatch shuts |
-| 3 | 3 | Ten. | Faces, belts, one window | Breathing, belts clicking. Low drums |
-| 4 | 3 | Six. | Under the engines, looking up | The drums stop. Air hisses |
-| 5 | 3 | Three. | The tower's arms swing away | Motors, then a slam |
+| 3 | 4 | Ten. | Faces, belts, one window | The cabin fan, switches. Two low thumps |
+| 4 | 3 | Six. | Under the engines, looking up | The thumps stop. Air hisses |
+| 5 | 2 | Three. | The tower's arms swing away | Motors, then a slam |
 | 6 | 3 | no words | Straight into the fire | A full second of silence, then the roar |
 | 7 | 5 | no words | From the yard. The camera shakes and follows it up | The loudest sound in the game. Hero music comes in under it |
 | 8 | 3 | no words | The ship lets go of the booster | One dull bang, then the sound thins out |
 | 9 | 7 | EON: It is so quiet up here. Stay a while. | The dark side of the world, with red lights where cities were | Nothing at all for three seconds. Then EON |
 | 10 | 5 | FIND THE COPY | Slow drift past the ship, and the controls are yours | The satellite music |
+
+The rocket's own times, from `Rocket.luau`: the engines light at zero, the booster lets go 18 seconds later, and the satellite part starts at about 30.
+
+| Shot | Starts, in seconds from liftoff |
+|---|---|
+| 1, 2 | -16, -13 |
+| 3 Ten, 4 Six, 5 Three | -10, -6, -3 |
+| 6 the fire | -1, so there is one silent second before the engines |
+| 7 from the yard | 2. Hold it, or cut to the cabin for riders, until 18 |
+| 8 the booster lets go | 18 |
+| 9 orbit, 10 the copy | 21, 28 |
 
 ### Shut down
 
@@ -121,7 +143,7 @@ During an assault. 3 s each. One for each system, the first time it falls. They 
 |---|---|---|---|---|
 | 1 | 3 | POWER: a city goes out, block by block | On the wall | The power-down you kept |
 | 2 | 3 | WATER: the gates of a dam open by themselves | On the wall | Water, and a motor |
-| 3 | 3 | FOOD: a cold store warms up | On the wall | The compressor dies |
+| 3 | 3 | FOOD: a cold store warms up | On the wall | The compressor slows down and dies |
 | 4 | 3 | AVIATION: every plane turns the same way | On the wall | Engines, all in tune |
 | 5 | 3 | SILOS: a silo opens | On the wall | The big door motor, then a slam |
 
@@ -135,6 +157,47 @@ Between rounds, at three of the six takeover stages. 4 s each. Short enough for 
 | 2 | 4 | The lights were never yours. | The city from the opening, now fully dark | One last power-down |
 | 3 | 4 | They are finished. They are walking. | A factory row. All the heads turn | Metal steps, all in time |
 
-## Sounds these need
+## The recordings
 
-Already in the code: the power-down (Blackout), doors and bolts (Foley), the car door (Foley), rocket rumble and roar (WorldSounds), the rocket's countdown, EON's voice, Salvation Is In the Fight, the deep thump, the siren. Still to find once Samuel has picked: a phone ringing, a fan starting, a match, metal steps in time, birds, a solo cello line.
+All from Roblox's own library. Chosen from what the library says about each. Nobody has heard them in the game, so the volumes in `SceneCues.SOUNDS` are guesses to tune in CC7.
+
+| Sound | Library file | Id |
+|---|---|---|
+| air release | Medium Pressure Air Release 4 | 9116495977 |
+| bolt | Prison Door 2 | 9117911726 |
+| boots on metal | Metal Impact 9 | 9116669528 |
+| car door | 2007 Dodge Charger Passenger Side Door 7 | 9113022904 |
+| cheering | Bar Crowd Yelling 1 | 9113273657 |
+| compressor | Old Ice Machine 2 | 9112840423 |
+| deep boom | Deep Hits Big Reverberant Booms 1 | 9125484526 |
+| deep thump | Boom Impact Deep Distant Thumping Hits | 9125404340 |
+| desert wind | Desert Wind Whistley Light Gusts 2 | 9114057128 |
+| door hit | Dumpster Impact 1 | 9114205783 |
+| far laughter | Party Walla 1 | 9112842046 |
+| far siren | Air Raid Siren Old Fashioned 1 | 9113073742 |
+| heavy switch | Switch Impact On Flip Up Large Metal 2 | 9119727134 |
+| jets overhead | Atmosphere Formation 2 | 9113201092 |
+| longer power-down | Power Down 2 | 9117872810 |
+| machine footstep | Robot Footsteps On Concrete | 9118250959 |
+| match | Wood Matches 4 | 9120930385 |
+| metal snap | Metal Impacts 7 | 9116699396 |
+| morning birds | Morning Birds 1 | 9112831284 |
+| motor | Motor Whir Floor Raising Lowering 2 | 9116982942 |
+| Night Search (b) | Night Search b | 9043585893 |
+| phone | German Phone Rings Constant Ringing 5 | 9114566172 |
+| power-down | Power Down 6 | 9117873165 |
+| rocket engines | Spaceship Interior Rocket Engine Constant 2 | 9119413402 |
+| room fan | Volkswagen Rabbit 2 | 9120449900 |
+| Salvation Is In the Fight (B) | Salvation Is In the Fight B | 9044582534 |
+| slam | Prison Door 1 | 9117911872 |
+| small fan starting | Dvd Play Motor Spin Up And Continuous 2 | 9114217046 |
+| solo cello | Hope Springs Eternal solo cello | 1836716162 |
+| straining metal | Robot Arm Large Metal Creaks 7 | 9118199054 |
+| switches | Toggle Switch Metal Industrial Equipment 14 | 9120094547 |
+| The Missing (c) | The Missing c | 9043586295 |
+| water | Waterfall Background Water Roar 2 | 9120549625 |
+| You Were Born for This (A) | You Were Born for This A | 1837823897 |
+
+The machines' steps use four takes (9118250959, 9118249853, 9118248886, 9118250616). Each is one second long and may hold more than one step: if it sounds messy, lower `cut` on `Machines`.
+
+Missing: people breathing and seat belts in the rocket (the shot has the fan and switches instead).

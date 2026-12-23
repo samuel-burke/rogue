@@ -286,7 +286,8 @@ function Sounds.start(room: Instance, round: Instance)
 	local function remark(line: string, pause: number)
 		if line ~= "" then
 			EonVoice.stop("Remark")
-			EonVoice.say(line, { key = "Remark", delay = pause, within = 4 })
+			-- The rocket's film may have said it a moment ago (SceneSounds.luau).
+			EonVoice.say(line, { key = "Remark", delay = pause, within = 4, once = 60 })
 		end
 	end
 	local function say(moment: string, pause: number)
