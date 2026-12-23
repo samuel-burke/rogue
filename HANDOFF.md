@@ -21,7 +21,7 @@ Nothing here has been played or heard yet. Write one line per item in `docs/PLAY
 4. **The takeover builds.** In Quiet, set `TakeoverStage` on `ReplicatedStorage.Round` from 1 to 6. Each step is darker. The building groans about once every one to two minutes, only in Quiet, and never over an alarm or EON.
 5. **Weak systems.** Lose a system, win it back: an amber note, a faint crackle, less time there. Still weak two rounds later. Whole again in a new game.
 6. **The mini games**, one minute each: `Strike` = `Radar`, `Swipe`, `Logs`, `Patch`, `Flood`, `Isolate`, `Backup`, `Manifest`. They read on a phone-sized view and the time feels fair.
-7. **Doors, cars, prying, smashing.** Open a door with the card, pry one, unscrew a panel, get in and out of the car and the truck, smash a drone (Workspace `Hazard = Drones`), carry a crate. Each has one clear sound, from the right place, and none is annoying the tenth time.
+7. **Doors, cars, prying, smashing.** Open a door with the card, pry one, unscrew a panel, get in and out of the car and the truck, shoot a drone (Workspace `Hazard = Bomber`), carry a crate. Each has one clear sound, from the right place, and none is annoying the tenth time.
 8. **Sound mix check** (below). A quick pass now, the full pass in CC7.
 9. **EON's voice**, only in a published place: deep, one line at a time, always easy to hear.
 10. **The two-player games:** the 12 fixes in round 9 need a look (CC12).
@@ -43,6 +43,34 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 | **The busiest moment:** `Moment = LastWave`, two strikes running, a system falling, and EON speaking | You can still pick out EON and the newest alarm. Nothing crackles or distorts | `Mix.CAP`, `Mix.TOTAL`, then the limiter's `Threshold` |
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
+
+## Drones, shooting and fires (Dec 23, about 6:45 PM ET), branch `cloud/drones-fires`
+
+Samuel: drones only outside, a bomber that rams things and blows up and a spy that makes EON faster while it watches you. Shooting must feel good. A fire only starts when something failed that you can see. On top of your `91d0087`, with `cloud/items-faces` (`972a9ec`) merged in, so **merging this one brings both**. Your menu, crews, break and gun model are kept. No OK to publish.
+
+**Tested outside Studio only.** 390 tests pass and both places build. Two fail, and they fail on your branch too: `scene_sounds` and `takeover_sound` still expect EON's old voice pitch. The two-player branch is fixing those. Nobody has seen, heard or felt any of this.
+
+**What is new**
+
+- **Bomber** (`Drones.luau`, numbers in `DroneRules.luau`): comes in over the road, lines up with a red line on the transformers, the dish or the garage, then dives. 4 hits bring it down. The transformers cost 12 seconds of light and start a surge fire, the dish hides which console EON goes for next for 22 seconds, the garage leaves a fire in the doorway. Each also takes 12% of the base.
+- **Spy:** hangs in front of the garage, or follows whoever is outside. While it sees somebody a sign says EON SEES YOU and the next strike comes 1.6 times as fast. Get out of its sight, or 3 hits. It leaves after 45 seconds.
+- **Shooting:** 0.15 s between shots, 16 in the clip, 1.1 s to reload. Kick, spread that settles, tracers, flash, hit marks, a health bar on the target and a buzz. On a phone you can aim by dragging the thumb that is on FIRE, with a gentle pull to the target. The server checks each shot, and only walls, roofs and floors stop one.
+- **The gun is in `Hands`:** firing takes it out and puts the other thing on the belt, and it goes back by itself after 5 seconds. With the extinguisher in the hand FIRE does not show: PUT AWAY first.
+- **Fires** (`FireCauses.luau`): from a lost Breakers, Router, Splice, Override, Reboot, Flood, Pressure, Faces or Disarm, at that console; from surges in FIRESTORM; and from blasts. It crackles and smokes for 6 to 9 seconds first, and foam then stops it. The marker says why: FRIED SERVER, POWER SURGE, SHORT CIRCUIT, OVERHEATED. No timer starts one any more.
+- **Small edits in your files:** `init.server.luau` (FIRESTORM's line, THE SWARM's hazards), `init.client.luau` (`DroneFx`), `Duty` (two jobs), `Cinema` (THE SWARM's second shot is outside), `Crisis` (one line for the spy).
+
+**Play this in Studio**, at phone size with touch first, then mouse and pad. Set these on Workspace:
+
+1. `Hazard = Bomber`. Can you see it, its line and its lamp from the garage door? Shoot it down, then let one through for each target. The dive should be smooth.
+2. `Hazard = Spy`. Stand in the hall in line with the garage door, then step aside: the sign comes and goes. Walk round the building: it follows and never goes through a wall.
+3. **The feel of shooting,** the most important one. Tap, hold, reload, drag the thumb. Too much kick, too little, too easy? `GAP`, the kick and `ASSIST` are at the top of `Gunplay.luau`.
+4. **The arm:** does it point where you aim? `Moves.luau` also moves the right arm near a flame, and I could not tell which one wins.
+5. Shoot from the car and the truck bed in a mission, driving and standing, and on foot over a fence and from behind a desk.
+6. Lose `Strike = Override`, then `Breakers`: that console smokes, then burns, and the marker says why. Lose `Phish`: no fire.
+7. `Twist = FIRESTORM`: the lights dip, then one machine goes at a time. `Twist = THE SWARM`: all of it stays outside.
+8. Take the extinguisher, put out smoke before it burns, PUT AWAY, then FIRE at a drone.
+9. Two players: you see the other one's gun, tracers and drones, and both can hit the same drone.
+10. Listen: the bomber's blast, and that nothing is too loud. I left your drone levels, drums and EON's voice alone.
 
 ## Items, hands and faces (Dec 23, about 6:20 PM ET), branch `cloud/items-faces`
 
