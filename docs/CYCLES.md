@@ -26,3 +26,17 @@ Goal: a game friends ask each other to play again. Each cycle: critique, plan, b
 - A gentler first minute for new players.
 - Something to show at the end: who did what.
 - Reasons to come back: ranks, looks to unlock, a daily twist.
+
+## Dec 23, 2026
+
+**Built**
+
+- Mini games and sound merged from the cloud side.
+- Hotbar with three slots.
+- Dead systems stay dead until started by hand.
+- Last-seconds countdown effect.
+- No address puzzle for crews under three.
+- Readable keyboards.
+- Brighter nights.
+- Body animations.
+- Car runs for rocket parts.

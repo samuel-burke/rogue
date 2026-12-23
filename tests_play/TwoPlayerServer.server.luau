@@ -17,8 +17,8 @@ ask.Parent = ReplicatedStorage
 
 local report: { string } = {}
 local began = os.clock()
--- Under five minutes, whatever happens.
-local BUDGET = 420
+-- Under ten minutes, whatever happens.
+local BUDGET = 560
 local deadline = began + BUDGET
 local passes, fails = 0, 0
 local function say(text: string)
@@ -67,6 +67,9 @@ end
 Hazards.open = function() end
 Hazards.force = function(_kind: string) end
 Workspace:SetAttribute("TakeoverSpeed", 0)
+-- A client can take most of a minute to load, with the fight already running.
+Workspace:SetAttribute("AssaultSeconds", 240)
+Workspace:SetAttribute("CaseMinPlayers", 2)
 
 local assaults = 0
 local function holdAtAssault()
@@ -178,6 +181,10 @@ local function run()
 	until ready == 2 or os.clock() > giveUp
 	local all = Players:GetPlayers()
 	check("two players in", #all == 2)
+	for _, player in all do
+		ask:InvokeClient(player, "Problems") -- comes back once that client has loaded
+	end
+	say("both clients answer")
 	local one, two = all[1], all[2]
 	local function human(player: Player): Humanoid
 		return (player.Character :: Model):WaitForChild("Humanoid") :: Humanoid
