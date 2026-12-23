@@ -85,6 +85,10 @@ local Theatre = {}
 
 function Theatre.new(players, isReduced)
 	local world = Pretend.new(".")
+	-- The hall as it was, whatever the switch says.
+	local config = table.clone(world.load("src/shared/Config"))
+	config.BiggerBase = false
+	world.stubs["src/shared/Config"] = config
 	local services = world.services
 	services.GuiService.ReducedMotionEnabled = isReduced == true
 	for _, service in { "Lighting", "ProximityPromptService" } do
