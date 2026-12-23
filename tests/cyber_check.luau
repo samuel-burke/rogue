@@ -1,5 +1,5 @@
 --!strict
--- Checks the six cyber puzzle makers in src/shared/Cyber: every level, many
+-- Checks the nine cyber puzzle makers in src/shared/Cyber: every level, many
 -- seeds, the same puzzle for the same seed, and each one fair and solvable.
 -- The same ground the Lune tests in tests_pure cover, but runnable in Studio.
 
@@ -18,6 +18,9 @@ return function(): string
 	local Logs = load("LogsPuzzle")
 	local Isolate = load("IsolatePuzzle")
 	local Patch = load("PatchPuzzle")
+	local Certs = load("CertsPuzzle")
+	local Backup = load("BackupPuzzle")
+	local Flood = load("FloodPuzzle")
 	local out = {}
 
 	-- Runs `check` for every level and seed, and notes how long it took.
@@ -31,7 +34,7 @@ return function(): string
 		table.insert(out, `{name}: {5 * SEEDS} puzzles in {math.round((os.clock() - started) * 1000)} ms`)
 	end
 
-	-- Note: Isolate and Patch take (level, seed), the other four (seed, level).
+	-- Note: Isolate and Patch take (level, seed), the others (seed, level).
 	run("Manifest", function(level, seed, tag)
 		local puzzle = Manifest.generate(seed, level)
 		assert(#puzzle.rows == Manifest.ROWS[level], `{tag}: rows`)
@@ -119,6 +122,54 @@ return function(): string
 		assert(Patch.urgentLeft(puzzle, {}) == shape.urgent, `{tag}: urgent`)
 		assert(not Patch.done(puzzle, {}), `{tag}: done before starting`)
 		assert(Patch.total(Patch.generate(level, seed)) == shape.affected, `{tag}: not the same twice`)
+	end)
+
+	run("Certs", function(level, seed, tag)
+		local puzzle = Certs.generate(seed, level)
+		assert(#puzzle.connections == Certs.CONNECTIONS[level], `{tag}: connections`)
+		assert(Certs.generate(seed, level).today == puzzle.today, `{tag}: not the same twice`)
+		local bad, tricks = 0, 0
+		for _, connection in puzzle.connections do
+			local tells = Certs.tellsOf(puzzle, connection)
+			if connection.bad then
+				bad += 1
+				assert(#tells >= 1, `{tag}: a fake with no tell`)
+			else
+				assert(#tells == 0, `{tag}: a good one with a tell`)
+			end
+			if connection.trick then
+				tricks += 1
+				assert(#tells == 1 and tells[1] == "Pin", `{tag}: the trick shows more than its pin`)
+			end
+		end
+		assert(bad == Certs.BAD[level], `{tag}: {bad} fakes`)
+		assert(tricks == (if level >= Certs.TRICK_FROM then 1 else 0), `{tag}: {tricks} tricks`)
+	end)
+
+	run("Backup", function(level, seed, tag)
+		local puzzle = Backup.generate(seed, level)
+		assert(#puzzle.snapshots == Backup.SNAPSHOTS[level], `{tag}: snapshots`)
+		assert(Backup.solve(puzzle) == puzzle.answer, `{tag}: the screen gives another answer`)
+		assert(Backup.verdict(puzzle, puzzle.answer) == "Right", `{tag}: answer is not right`)
+		assert(Backup.generate(seed, level).answer == puzzle.answer, `{tag}: not the same twice`)
+		local first = puzzle.snapshots[puzzle.infectedFrom]
+		assert(first.verified == (level >= Backup.TRICK_FROM), `{tag}: stamp on the first infected`)
+	end)
+
+	run("Flood", function(level, seed, tag)
+		local puzzle = Flood.generate(seed, level)
+		assert(puzzle.waves == #Flood.WAVES[level], `{tag}: waves`)
+		assert(Flood.generate(seed, level).capacity == puzzle.capacity, `{tag}: not the same twice`)
+		local bots: { [number]: boolean } = {}
+		for index, source in puzzle.sources do
+			if not source.real then
+				bots[index] = true
+			end
+		end
+		for beat = 0, 7 do
+			assert(Flood.load(puzzle, bots, puzzle.waves, beat) <= puzzle.capacity, `{tag}: over with every bot blocked`)
+			assert(Flood.load(puzzle, {}, 1, beat) > puzzle.capacity, `{tag}: under with the flood open`)
+		end
 	end)
 
 	return table.concat(out, "\n")

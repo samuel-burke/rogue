@@ -101,11 +101,14 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	goesTo.TextWrapped = false
 	Kit.fit(goesTo)
 
-	-- Covers the card after a wrong call, with the reason.
-	local verdict = Kit.frame(card, 0, CARD_H - 40, W, 40, Kit.INK, 0.1)
+	-- After a wrong call the reason covers the idle buttons, so the whole
+	-- card (and where the link went) stays in view.
+	local verdict = Kit.frame(root, 0, BUTTON_Y, W, BUTTON_H, Kit.INK)
 	verdict.ZIndex = 4
 	verdict.Visible = false
-	local verdictText = Kit.centered(verdict, 8, 0, W - 16, 40, 18, Kit.RED)
+	corner(verdict, 5)
+	local verdictStroke = Kit.stroke(verdict, Kit.RED, 0, 2)
+	local verdictText = Kit.centered(verdict, 10, 0, W - 20, BUTTON_H, 20, Kit.RED)
 	verdictText.ZIndex = 5
 	Kit.fit(verdictText)
 
@@ -215,7 +218,13 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			waiting = WRONG_PAUSE
 			verdictText.Text = Puzzle.reason(puzzle, message)
 			verdictText.TextColor3 = if message.fake then Kit.RED else Kit.AMBER
+			verdictStroke.Color = verdictText.TextColor3
 			verdict.Visible = true
+			-- Show where the link went, even if it was never checked.
+			checked = true
+			goesTo.Text = `GOES TO   {message.linkReal}`
+			goesTo.TextColor3 = Kit.WHITE
+			linkStroke.Transparency = 0
 			-- A wrong call lets EON slip one more into the inbox.
 			sparesUsed += 1
 			local spare = puzzle.spares[sparesUsed]

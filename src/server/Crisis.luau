@@ -84,6 +84,9 @@ local KINDS: { [string]: Kind } = {
 	Logs = { title = "STOLEN LOGIN", seconds = 40, hits = "Dark" },
 	Isolate = { title = "WORM", seconds = 40, hits = "Drones" },
 	Patch = { title = "ZERO DAY", seconds = 38, hits = "Shock" },
+	Certs = { title = "FAKE CERTIFICATE", seconds = 38, hits = "Drones" },
+	Backup = { title = "RANSOMWARE", seconds = 40, hits = "Dark" },
+	Flood = { title = "DDOS", seconds = 38, hits = "Shock" },
 	-- These need two people.
 	Keys = { title = "TWO KEYS", seconds = 36, hits = "Shock" },
 	Disarm = { title = "DEVICE FOUND", seconds = 70, hits = "Shock" },
@@ -93,7 +96,7 @@ local KINDS: { [string]: Kind } = {
 }
 local SOLO = {
 	"Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt",
-	"Phish", "Logs", "Isolate", "Patch",
+	"Phish", "Logs", "Isolate", "Patch", "Certs", "Backup", "Flood",
 }
 -- Which console is which system, and what giving it up quickly costs.
 local SYSTEMS: { [string]: { kind: string, price: string, seconds: number } } = {

@@ -124,11 +124,11 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local keyMark = Kit.frame(root, 14, 26, 9, 9, Kit.WHITE)
 	keyMark.AnchorPoint = Vector2.new(0.5, 0.5)
 	keyMark.Rotation = 45
-	local keyText = Kit.text(root, 26, 12, 100, 30, 12, Kit.WHITE)
+	local keyText = Kit.text(root, 26, 12, 150, 30, 12, Kit.WHITE)
 	keyText.Text = "WHERE IT SAYS IT IS"
 	local keyEcho = Kit.frame(root, 7, 60, 14, 14, PHOSPHOR, 0.2)
 	round(keyEcho, 7)
-	local echoText = Kit.text(root, 26, 52, 100, 30, 12, PHOSPHOR)
+	local echoText = Kit.text(root, 26, 52, 150, 30, 12, PHOSPHOR)
 	echoText.Text = "WHAT RADAR SEES"
 
 	-- The count, on the right.
@@ -153,9 +153,17 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		return CX + x * R, CY + y * R
 	end
 
+	-- A tag reads to the right of its mark, or to the left when it would
+	-- cross the scope's right rim.
 	local function place(blip: Blip)
 		local x, y = toScreen(Puzzle.at(blip.flight, blip.sweep))
-		blip.button.Position = UDim2.fromOffset(x - 10, y - TAG_H / 2)
+		local rise = math.min(math.abs(y - CY) + TAG_H / 2, R)
+		local rim = CX + math.sqrt(R * R - rise * rise)
+		local flip = x > CX and x + TAG_W - 10 > rim
+		blip.button.Position = UDim2.fromOffset(if flip then x - (TAG_W - 10) else x - 10, y - TAG_H / 2)
+		blip.marker.Position = UDim2.fromOffset(if flip then TAG_W - 10 else 10, TAG_H / 2)
+		blip.label.Position = UDim2.fromOffset(if flip then 0 else 18, 0)
+		blip.label.TextXAlignment = if flip then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 	end
 
 	local function drop(blip: Blip, index: number)

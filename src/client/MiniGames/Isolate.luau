@@ -19,6 +19,8 @@ type Link = {
 	ay: number,
 	bx: number,
 	by: number,
+	mx: number, -- middle of the part of the link that shows between plates
+	my: number,
 	halfA: Frame,
 	halfB: Frame,
 	knob: TextButton,
@@ -106,10 +108,26 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		return MAP_X + node.x * MAP_W, MAP_Y + node.y * MAP_H
 	end
 
+	-- How far a link runs under a node's plate before it shows.
+	local function under(index: number, ux: number, uy: number): number
+		if index ~= puzzle.target then
+			return NODE / 2
+		end
+		local hw, hh = TARGET_W / 2, TARGET_H / 2
+		return math.min(if ux ~= 0 then hw / math.abs(ux) else math.huge, if uy ~= 0 then hh / math.abs(uy) else math.huge)
+	end
+
 	local links: { Link } = {}
 	for index, edge in puzzle.edges do
 		local ax, ay = at(edge.a)
 		local bx, by = at(edge.b)
+		-- The cut mark sits in the middle of the visible part, clear of the
+		-- wide target box.
+		local length = math.max(math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2), 1)
+		local ux, uy = (bx - ax) / length, (by - ay) / length
+		local fromA, fromB = under(edge.a, ux, uy), length - under(edge.b, ux, uy)
+		local along = if fromB > fromA then (fromA + fromB) / 2 else length / 2
+		local mx, my = ax + ux * along, ay + uy * along
 		local function half(): Frame
 			local bar = Kit.frame(root, 0, 0, 1, THICK, LINE)
 			bar.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -118,7 +136,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 		local knob = Instance.new("TextButton")
 		knob.AnchorPoint = Vector2.new(0.5, 0.5)
-		knob.Position = UDim2.fromOffset((ax + bx) / 2, (ay + by) / 2)
+		knob.Position = UDim2.fromOffset(mx, my)
 		knob.Size = UDim2.fromOffset(knobSize, knobSize)
 		knob.BackgroundTransparency = 1
 		knob.BorderSizePixel = 0
@@ -138,6 +156,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			ay = ay,
 			bx = bx,
 			by = by,
+			mx = mx,
+			my = my,
 			halfA = half(),
 			halfB = half(),
 			knob = knob,
@@ -350,7 +370,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		local dx, dy = link.bx - link.ax, link.by - link.ay
 		local length = math.max(math.sqrt(dx * dx + dy * dy), 1)
 		local ux, uy = dx / length, dy / length
-		local mx, my = (link.ax + link.bx) / 2, (link.ay + link.by) / 2
+		local mx, my = link.mx, link.my
 		local gap = CUT_GAP * link.open / 2
 		span(link.halfA, link.ax, link.ay, mx - ux * gap, my - uy * gap)
 		span(link.halfB, mx + ux * gap, my + uy * gap, link.bx, link.by)
@@ -438,7 +458,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		-- Start on the cut mark nearest the middle of the map.
 		local best, bestGap = links[1], math.huge
 		for _, link in links do
-			local gap = math.abs((link.ax + link.bx) / 2 - W / 2)
+			local gap = math.abs(link.mx - W / 2)
 			if gap < bestGap then
 				best, bestGap = link, gap
 			end

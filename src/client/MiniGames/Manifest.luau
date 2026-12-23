@@ -37,10 +37,10 @@ local KEYS = {
 -- The columns: x, width, header.
 local COLUMNS = {
 	{ 22, 48, "BATCH" },
-	{ 72, 92, "CARGO" },
-	{ 166, 76, "ROUTE" },
-	{ 244, 40, "MAX" },
-	{ 284, 64, "PRINT" },
+	{ 72, 84, "CARGO" },
+	{ 158, 76, "ROUTE" },
+	{ 236, 46, "MAX" },
+	{ 288, 60, "PRINT" },
 }
 
 type Row = {
