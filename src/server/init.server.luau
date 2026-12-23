@@ -835,14 +835,19 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 			end,
 		}, 40)
 	end
-	-- In a quiet case, drones eat the clock instead of the base.
+	-- In a quiet case, drones eat the clock instead of the base. Told to everyone
+	-- only when it adds up to something.
+	local toldEnd = endsAt
 	Hazards.start({
 		gap = math.huge,
 		atOnce = 1,
 		crew = countReady(),
 		onDamage = function(amount)
 			endsAt -= amount / 2
-			share({ EndsAt = endsAt })
+			if math.abs(toldEnd - endsAt) >= 0.5 then
+				toldEnd = endsAt
+				share({ EndsAt = endsAt })
+			end
 		end,
 	}, math.huge)
 
@@ -920,7 +925,14 @@ local function runPlant(): boolean
 	})
 	plant = new
 
+	local isShort = false
 	while not outcome and Workspace:GetServerTimeNow() < endsAt do
+		-- Whoever is left alone gets a last dash, not the whole wait.
+		if not isShort and not canRunPlant() then
+			isShort = true
+			endsAt = math.min(endsAt, Workspace:GetServerTimeNow() + 90)
+			share({ EndsAt = endsAt })
+		end
 		task.wait(0.1)
 	end
 	plant = nil
@@ -1002,7 +1014,18 @@ local function runSatellite(): boolean
 		State = "Satellite",
 	})
 	satellite = new
+	local emptySince: number? = nil
 	while not outcome and Workspace:GetServerTimeNow() < endsAt do
+		-- Nobody left up there to turn a key.
+		if #rocket:getSeated() > 0 then
+			emptySince = nil
+		else
+			local since = emptySince or os.clock()
+			emptySince = since
+			if os.clock() - since > 5 then
+				outcome = "Lose"
+			end
+		end
 		task.wait(0.1)
 	end
 	satellite = nil
