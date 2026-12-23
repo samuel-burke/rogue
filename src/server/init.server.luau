@@ -31,7 +31,10 @@ local Duty = require(script.Duty)
 local EonMind = require(script.EonMind)
 local Errands = require(script.Errands)
 local Finale = require(script.Finale)
+local Break = require(script.Break)
 local Hazards = require(script.Hazards)
+local Lobby = require(script.Lobby)
+local Sidearm = require(script.Sidearm)
 local Items = require(script.Items)
 local LaunchSite = require(script.LaunchSite)
 local Moves = require(script.Moves) -- body moves
@@ -63,6 +66,7 @@ local EON_LINES = {
 }
 
 -- Before anything waits, so the first player gets a suit too.
+Lobby.prepare()
 Crew.start()
 
 local random = Random.new()
@@ -696,6 +700,10 @@ local ASSAULT = {
 	{ from = 6, to = 3.7, first = 4, last = 7 },
 }
 
+-- How much slower the first assaults of a game are.
+local EASE = { 1.5, 1.25, 1.1 }
+local assaultsRun = 0
+
 -- Trouble in the room, by crew size.
 local HAZARDS = {
 	{ gap = 24, atOnce = 1 },
@@ -784,7 +792,14 @@ local function runAssault(level: number): boolean
 	local crew = math.clamp(countReady(), 1, #ASSAULT)
 	local threat = Ranks.threat()
 	local own = ASSAULT[crew]
-	local pace = { from = own.from * threat.gap, to = own.to * threat.gap, first = own.first, last = own.last + threat.extra }
+	-- A game starts gently: one thing at a time, and room to see what it is.
+	local ease = EASE[assaultsRun] or 1
+	local pace = {
+		from = own.from * threat.gap * ease,
+		to = own.to * threat.gap * ease,
+		first = math.max(1, if ease > 1.3 then own.first - 1 else own.first),
+		last = math.max(1, (if ease > 1 then own.last - 1 else own.last) + threat.extra),
+	}
 	local length = tuned("AssaultSeconds", Config.AssaultSeconds)
 	outcome = nil
 	wrongBlocks = 0
@@ -834,9 +849,8 @@ local function runAssault(level: number): boolean
 	-- The room goes first: the twist should be seen before any screen.
 	local trouble = HAZARDS[crew]
 	Hazards.start({
-		-- The first one is for finding your feet.
-		gap = trouble.gap * threat.gap * (if level <= 1 then 1.35 else 1),
-		atOnce = trouble.atOnce,
+		gap = trouble.gap * threat.gap * ease * ease,
+		atOnce = math.max(1, if ease > 1 then trouble.atOnce - 1 else trouble.atOnce),
 		favourite = twist.favourite,
 		crew = crew,
 		onDamage = damage,
@@ -857,12 +871,18 @@ local function runAssault(level: number): boolean
 		if not isLastWave then
 			sharePhase(length)
 			local done = math.clamp(1 - left / length, 0, 1)
-			Crisis.setPace(
-				math.min(5, level + (if done > 0.6 then 1 else 0)),
-				pace.from + (pace.to - pace.from) * done,
-				if done > 0.4 then pace.last else pace.first
-			)
-			Sortie.step(left)
+			local most = if done > 0.4 then pace.last else pace.first
+			-- One or two people: a run outside is on top of one other thing, not of
+			-- everything. Nothing new at home while the only one is out.
+			local isSmallCrew = crew <= 2
+			if isSmallCrew and Sortie.isOn() then
+				most = if Sortie.isOutAlone() or Hazards.count() > 0 then 0 else 1
+				Hazards.rest(6)
+			end
+			Crisis.setPace(math.min(5, level + (if done > 0.6 then 1 else 0)), pace.from + (pace.to - pace.from) * done, most)
+			if not isSmallCrew or Sortie.isOn() or Hazards.count() + Crisis.count() <= 2 then
+				Sortie.step(left)
+			end
 			if left <= 0 then
 				-- One each, all at the same moment.
 				isLastWave = true
@@ -1426,14 +1446,21 @@ end
 clearRound()
 share({ State = "Quiet", EonLine = "", Wins = 0, Losses = 0, LastGame = "", Broken = {}, Mood = 0 })
 Moves.start(round) -- body moves: after every remote is there
+Lobby.start(round)
+Sidearm.start(round)
+Break.start(round)
+if Lobby.mode == "Menu" or Lobby.mode == "Here" then
+	Crew.buildLooks(ReplicatedStorage)
+end
 round.Parent = ReplicatedStorage
 
 -- Goes through every kind of case once in a random order before any repeats.
 local upcoming: { string } = {}
+-- On the main menu until a crew goes. A menu server stays in here.
+Lobby.wait()
 local attacksRun, wins, losses = 0, 0, 0
 local plantDone = false
 local assaultNext = true -- a game opens with everything going wrong
-local assaultsRun = 0
 local casesRun = 0
 local lastWin = false
 while true do
@@ -1457,14 +1484,27 @@ while true do
 		task.wait(0.5)
 	end
 	if attacksRun == 0 then
-		Ranks.chooseThreat(room, Config.OfferSeconds)
+		-- Chosen on the menu, unless there was none.
+		if Lobby.mode == "Skip" then
+			Ranks.chooseThreat(room, Config.OfferSeconds)
+		end
 		startGame()
 	end
 	-- A win earns something, and a breath.
-	if lastWin and attacksRun > 0 then
-		Upgrades.offer(room, Config.OfferSeconds)
-		task.wait(Config.QuietSeconds / 3)
-	elseif attacksRun == 0 and not Workspace:GetAttribute("SkipTo") then
+	if attacksRun > 0 then
+		Break.run({
+			number = attacksRun,
+			isWin = lastWin,
+			wins = wins,
+			losses = losses,
+			need = Config.WinsNeeded,
+			allowed = Config.LossesAllowed,
+		}, if lastWin then Config.BreakSeconds / 2 else Config.BreakSeconds, if lastWin
+			then function()
+				Upgrades.offer(room, Config.OfferSeconds)
+			end
+			else nil)
+	elseif not Workspace:GetAttribute("SkipTo") then
 		-- A new game: command, one easy console, and then the first assault.
 		Opening.run(round, brokenStations)
 	else
@@ -1507,7 +1547,7 @@ while true do
 		assaultNext = casesRun > 0 or countReady() < tuned("CaseMinPlayers", Config.CaseMinPlayers)
 		assaultsRun += 1
 		local skill = if Balance.getSkill() > 0.6 then 1 else 0
-		isWin = runAssault(math.clamp(assaultsRun * 2 - 1 + skill, 1, 4))
+		isWin = runAssault(math.clamp(assaultsRun + skill, 1, 4))
 	else
 		assaultNext = true
 		casesRun += 1
@@ -1588,5 +1628,8 @@ while true do
 		restBase()
 		share({ Wins = 0, Losses = 0, LastGame = lastGame, Mood = 0 })
 		resetGame()
+		clearRound()
+		share({ State = "Quiet" })
+		Lobby.over(lastGame)
 	end
 end

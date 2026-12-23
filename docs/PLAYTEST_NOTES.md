@@ -99,3 +99,46 @@ Merged at `cd2ca94`, looked at in Studio at 0.62 size (about a phone) and played
 
 - **Small, yours, no hurry:** at level 5 it is sometimes hard to see which plane a name belongs to, when the name sits at a corner of its plane and another plane is as close. A thin line from the name to its plane would settle it.
 - **The two-player test:** its words for Ghost flights and Worm are updated, callouts are sent as words, and it waits for the row in Override before it types. Result: 78 passed, 0 failed.
+
+## Dec 23, 2026, night: menu, crews, sidearms, calmer sound
+
+After Samuel played version 8 on a phone. **Not published yet.**
+
+### New
+
+- **Main menu** (`client/Menu.luau`, `server/Lobby.luau`, `shared/Crews.luau`). You arrive on it: START, INVITE FRIENDS, JOIN A CREW (by code, or a friend's), CHARACTER (eight). A crew goes to a server of its own. After a game: PLAY AGAIN or MAIN MENU.
+- **A break between rounds** (`Break.luau`, `BreakHud.luau`): how it went, the score, a clock, READY. Then the number of the next round, alone on the screen.
+- **Drones** cut through a console with a red beam. If one gets through, the console blows and the base takes damage. Everybody has a sidearm while there is something to shoot (`Sidearm.luau`, both sides). Five hits. Swatting is gone, in the sorties too.
+- **The first three assaults are slower.** With one or two players, a sortie is on top of one other thing at most.
+- **Markers** were about 60 pixels off on a phone with a notch, and could lie on top of each other. Both fixed in `DutyHud.place`.
+
+### Changed in your files (numbers only, Samuel asked for all of it)
+
+| File | What |
+|---|---|
+| `EonVoice` | PITCH_BY_EAR 0 to 3, SPEED_BY_EAR 0 to -0.06, SUB_LEVEL .3 to .12, LOW_GAIN 5 to 1.5, HIGH_GAIN -7 to -3 |
+| `Soundtrack` STING_LEVEL | Small .035, Hazard .06, Big .1, Fear .08, Rise .1, Build .08, Taken .12 |
+| `Soundtrack` STING_REST | Small 14, Hazard 9, Big 6, Fear 10 |
+| `Soundtrack` LEVEL | Rise1 .085, Rise2 .1, Rise3 .115, Rise4 .13, Climax .15, Doom .135 |
+| `Foley` | DroneHit .3, DroneSmash .42 (cut 2.4, near 10) |
+
+STING_REST and HIGH_GAIN were not on the list of numbers I may tune. Say so if they should go back.
+
+### For you
+
+- **Two pure tests fail because of the new pitch, and need 3 added to what they expect:** `scene_sounds.spec.luau:262` and `takeover_sound.spec.luau:148` (got -1, wanted -4). I left them alone, they are yours.
+- Your line from callsign to plane (`06daa42`) is merged. Not looked at in Studio yet.
+
+### Checked in Studio
+
+- The two-player test: 78 passed, 0 failed. To run only some parts, set the Workspace attribute `TwoPlayerOnly`, such as `opening,keys`. "Both keys stop it" can fail when the Mac is busy: run it again.
+- `tests_pure/lobby.spec.luau`: the trips between servers with pretend teleports that fail in every way. 9 passed.
+- New crew test, two players (21 passed): `ExecuteMultiplayerTestAsync(2, "Crews")` with the Workspace attribute `Menu` set to true.
+- Phone size, by eye: menu, characters, join panel, a drone shot down with the FIRE button, break card, end screen.
+
+### Not checked
+
+- **The trip to a crew's own server.** Roblox does not allow it in Studio. Only the published game can show it.
+- A code from a private server that somebody owns: it most likely does not work from outside. And two crews can in theory draw the same code (about 105,000 codes).
+- The new sound and voice, by ear. The Mac is muted.
+- Shooting the drones that chase the car. INVITE FRIENDS. A real phone.

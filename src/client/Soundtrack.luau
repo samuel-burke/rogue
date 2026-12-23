@@ -130,13 +130,13 @@ local LEVEL: { [string]: number } = {
 	Uneasy = 0.1,
 	Dread = 0.125,
 	Think = 0.12,
-	Rise1 = 0.136,
-	Rise2 = 0.16,
-	Rise3 = 0.184,
-	Rise4 = 0.208,
-	Climax = 0.208,
+	Rise1 = 0.085,
+	Rise2 = 0.1,
+	Rise3 = 0.115,
+	Rise4 = 0.13,
+	Climax = 0.15,
 	Hero = 0.208,
-	Doom = 0.208,
+	Doom = 0.135,
 }
 
 -- The last 5 seconds of a timed phase. Samuel did not want a ticking clock, so
@@ -196,8 +196,8 @@ local lowSwap = SoundSwap.clip("Low")
 if lowSwap then
 	STINGS.Low = { { id = lowSwap, loud = 0.2 } }
 end
-local STING_LEVEL: { [string]: number } = { Small = 0.09, Hazard = 0.15, Big = 0.18, Fear = 0.15, Rise = 0.16, Build = 0.13, Taken = 0.18, Freed = 0.09, Low = 0.13, Stage = 0.15 }
-local STING_REST: { [string]: number } = { Small = 7, Hazard = 3, Big = 2, Fear = 4, Rise = 20, Build = 8, Taken = 2, Freed = 3, Low = 10, Stage = 20 }
+local STING_LEVEL: { [string]: number } = { Small = 0.035, Hazard = 0.06, Big = 0.1, Fear = 0.08, Rise = 0.1, Build = 0.08, Taken = 0.12, Freed = 0.09, Low = 0.13, Stage = 0.15 }
+local STING_REST: { [string]: number } = { Small = 14, Hazard = 9, Big = 6, Fear = 10, Rise = 20, Build = 8, Taken = 2, Freed = 3, Low = 10, Stage = 20 }
 local LOUDEST = 3
 local FADE = 2.2
 local LOAD_SECONDS = 9

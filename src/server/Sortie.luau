@@ -5,7 +5,7 @@
 -- drones follow it home. Each case is a part of the rocket (RocketParts.luau),
 -- and the last flight is as good as what was brought (Sortie.flight).
 --
---   FUEL      drones cling to the car: slower, and the case leaks. Swat them,
+--   FUEL      drones cling to the car: slower, and the case leaks. Shoot them,
 --             or hop to shake one off
 --   GUIDANCE  drones above drop charges where the car is about to be
 --   KEYS      drones pull up beside it and ram
@@ -31,6 +31,7 @@ local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
 local RocketParts = require(script.Parent.RocketParts)
+local Sidearm = require(script.Parent.Sidearm)
 local Sites = require(script.Parent.SortieSites)
 local Truck = require(script.Parent.Truck)
 local Upgrades = require(script.Parent.Upgrades)
@@ -75,7 +76,6 @@ local LOAD_REACH = 11
 local HEAVY = 0.62 -- how fast its carrier moves
 local MISS_SECONDS = 6 -- what a missed jump costs
 local EMPTY_SECONDS = 5
-local SWAT_REACH, SWAT_GAP = 20, 0.3
 local WAVE_SECONDS = 7
 local LEAK = 2.2 -- a second, for each drone hanging on
 local CHARGE_REACH, CHARGE_FUSE, CHARGE_COST = 10, 1.1, 20
@@ -105,7 +105,6 @@ local run: Run? = nil
 local nextId = 0
 local lastTried = ""
 local carWas = Vector3.zero
-local lastSwat: { [Player]: number } = {}
 
 -- The assault it is part of.
 local onDamage: ((amount: number) -> ())? = nil
@@ -291,13 +290,30 @@ local function kill(current: Run, chaser: Chaser)
 	if chaser.joint then
 		unlatch(chaser)
 	end
-	Hazards.dropDrone(chaser.drone)
+	Hazards.dropDrone(chaser.drone) -- also takes it off the list to shoot at
 	-- Not solid until the car is out from under it.
 	local body = chaser.drone.body
 	body.CanCollide = false
 	task.delay(0.5, function()
 		body.CanCollide = true
 	end)
+end
+
+-- Shot (Sidearm.luau).
+local function hit(current: Run, chaser: Chaser, player: Player)
+	Credits.add(player, "Swat", 1)
+	local drone = chaser.drone
+	drone.hits += 1
+	local needed = if current.site.mode ~= "Swarm" or current.isAlone then 2 else 3
+	if drone.hits >= needed or Upgrades.has("Shock") then
+		drone.model:SetAttribute("Hits", 2)
+		kill(current, chaser)
+	else
+		drone.model:SetAttribute("Hits", drone.hits / needed)
+		if chaser.joint then
+			unlatch(chaser)
+		end
+	end
 end
 
 local function launch(current: Run, target: BasePart)
@@ -324,6 +340,11 @@ local function launch(current: Run, target: BasePart)
 		aim = Vector3.zero,
 	}
 	table.insert(current.chasers, chaser)
+	Sidearm.track(drone.model, drone.body, function(player: Player)
+		if run == current and table.find(current.chasers, chaser) then
+			hit(current, chaser, player)
+		end
+	end)
 end
 
 local function hurt(current: Run, amount: number, at: Vector3)
@@ -476,39 +497,6 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 		end
 	end
 	current.isHopping = isUp
-end
-
-local function swat(player: Player)
-	local current = run
-	local root, humanoid = rootOf(player)
-	if not current or not root or not humanoid or os.clock() - (lastSwat[player] or 0) < SWAT_GAP then
-		return
-	end
-	-- The driver has the wheel.
-	if humanoid.SeatPart and humanoid.SeatPart:IsA("VehicleSeat") then
-		return
-	end
-	lastSwat[player] = os.clock()
-	local best: Chaser? = nil
-	local nearest = SWAT_REACH
-	for _, chaser in current.chasers do
-		local distance = (chaser.drone.body.Position - root.Position).Magnitude
-		if distance < nearest then
-			best, nearest = chaser, distance
-		end
-	end
-	if not best then
-		return
-	end
-	Credits.add(player, "Swat", 1)
-	best.drone.hits += 1
-	best.drone.model:SetAttribute("Hits", best.drone.hits)
-	if best.drone.hits >= 2 or current.site.mode ~= "Swarm" or current.isAlone or Upgrades.has("Shock") then
-		best.drone.model:SetAttribute("Hits", 2)
-		kill(current, best)
-	else
-		unlatch(best)
-	end
 end
 
 -- A RUN --------------------------------------------------------------------------
@@ -854,6 +842,11 @@ local function isOutAlone(): boolean
 	return root ~= nil and flat(root.Position, HOME) > HOME_REACH + 10
 end
 
+function Sortie.isOn(): boolean
+	return run ~= nil
+end
+Sortie.isOutAlone = isOutAlone
+
 -- How much of the damage to the base counts right now.
 function Sortie.ease(): number
 	return if isOutAlone() then ALONE_DAMAGE else 1
@@ -972,14 +965,6 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 	signal = Instance.new("RemoteEvent")
 	signal.Name = "SortieAction"
 	signal.Parent = round
-	signal.OnServerEvent:Connect(function(player: Player, action: unknown)
-		if action == "Swat" then
-			swat(player)
-		end
-	end)
-	Players.PlayerRemoving:Connect(function(player: Player)
-		lastSwat[player] = nil
-	end)
 	-- Off the map or on its roof: not all the way home in the middle of a run.
 	car.Recovered:Connect(function()
 		local current = run

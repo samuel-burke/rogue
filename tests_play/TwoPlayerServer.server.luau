@@ -33,6 +33,14 @@ local function check(name: string, ok: boolean)
 		fails += 1
 	end
 	say(`{if ok then "PASS" else "FAIL"} {name}`)
+	if not ok then
+		-- Where everybody was, as most checks need somebody in the right place.
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			say(`     {player.Name} at {character and character:GetPivot().Position}, health {humanoid and humanoid.Health}`)
+		end
+	end
 end
 
 local round = ReplicatedStorage:WaitForChild("Round")
@@ -107,7 +115,13 @@ local function decode(name: string): any
 	return if ok and type(value) == "table" then value else {}
 end
 -- An error fails this part only.
+-- Only some parts: set the Workspace attribute TwoPlayerOnly to their names,
+-- with commas, before the test.
+local only = Workspace:GetAttribute("TwoPlayerOnly")
 local function section(name: string, body: () -> ())
+	if type(only) == "string" and not table.find(string.split(only, ","), name) then
+		return
+	end
 	if os.clock() >= deadline then
 		check(`{name} (out of time)`, false)
 		return
@@ -226,6 +240,7 @@ local function run()
 		return ((round:GetAttribute(name) or 0) :: number) > Workspace:GetServerTimeNow()
 	end
 
+	local Crisis = require(game:GetService("ServerScriptService").Server.Crisis) :: any
 	section("opening", function()
 		-- What goes wrong in the base has its own check, further down.
 		check("opens with an assault", waitFor({ "Assault" }, 60))
@@ -301,17 +316,25 @@ local function run()
 			goTo(two, keys.partner)
 			crisis(one, "Open", keys.id)
 			crisis(two, "Open", keys.id)
+			local from = os.clock()
 			for _ = 1, 16 do
 				crisis(one, "Hold", keys.id)
 				crisis(two, "Hold", keys.id)
 				task.wait(0.25)
+			end
+			local left = Crisis.peek()[1]
+			if left then
+				local users = 0
+				for _ in left.users do
+					users += 1
+				end
+				say(`     {left.kind} at {left.site.name} + {left.partner and left.partner.name}, {users} panels open, holding "{left.holding}", the turns took {math.floor((os.clock() - from) * 10) / 10}s`)
 			end
 			check("both keys stop it", #strikes() == 0)
 		end
 	end)
 	-- THE SIX GAMES FOR TWO. Each is opened by its prompts and beaten through the
 	-- real remote, by two players here and by one after the other has left.
-	local Crisis = require(game:GetService("ServerScriptService").Server.Crisis) :: any
 	local Cyber = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cyber")
 	local function rulesOf(name: string): any
 		return require(Cyber:WaitForChild(name) :: ModuleScript) :: any

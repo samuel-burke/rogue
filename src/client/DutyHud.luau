@@ -16,6 +16,7 @@
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -171,6 +172,9 @@ local function isOn(name: string): boolean
 	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
 end
 
+-- What the camera draws starts inside a phone's notch, and the markers' screen
+-- does not: this far apart. Nothing on a screen without one.
+local shift = Vector2.zero
 local function readKeep(view: Vector2)
 	local origin = PhaseHud.origin()
 	local from, to = Vector2.zero, view
@@ -180,6 +184,7 @@ local function readKeep(view: Vector2)
 	end
 	local bar = PhaseHud.rect()
 	keep.left, keep.right = from.X + 10, to.X - 10
+	shift = from
 	keep.top = math.max(48, if bar then bar.Max.Y + 6 else 0)
 	if chipGui and chipGui.Enabled and chipBox then
 		keep.top = math.max(keep.top, chipBox.AbsolutePosition.Y - origin.Y + chipBox.AbsoluteSize.Y + 6)
@@ -194,13 +199,20 @@ local function readKeep(view: Vector2)
 		else nil
 end
 
+-- The markers of this frame so far. Emptied before anybody places one.
+type Placed = { at: Vector2, half: Vector2 }
+local placed: { Placed } = {}
+RunService:BindToRenderStep("MarkersClear", Enum.RenderPriority.First.Value, function()
+	table.clear(placed)
+end)
+
 -- `away` is from the middle of the picture to the thing, `size` the marker's.
 function DutyHud.place(away: Vector2, size: Vector2, view: Vector2): Vector2
 	if os.clock() - keepAt > 0.1 then
 		keepAt = os.clock()
 		readKeep(view)
 	end
-	local middle, half = view / 2, size / 2
+	local middle, half = shift + view / 2, size / 2
 	local side = if away.X < 0 then middle.X - keep.left else keep.right - middle.X
 	local rise = if away.Y < 0 then middle.Y - keep.top else keep.bottom - middle.Y
 	local past = math.max(
@@ -217,6 +229,27 @@ function DutyHud.place(away: Vector2, size: Vector2, view: Vector2): Vector2
 	if thumbs and put.X + half.X > thumbs.X and put.Y + half.Y > thumbs.Y then
 		put = Vector2.new(thumbs.X - half.X - 6, put.Y)
 	end
+	-- Not on top of one that is already there: under it, or over it at the bottom.
+	local step = 1
+	for _ = 1, 6 do
+		local hit: Placed? = nil
+		for _, other in placed do
+			if math.abs(other.at.X - put.X) < other.half.X + half.X and math.abs(other.at.Y - put.Y) < other.half.Y + half.Y then
+				hit = other
+				break
+			end
+		end
+		if not hit then
+			break
+		end
+		local y = hit.at.Y + step * (hit.half.Y + half.Y + 3)
+		if step == 1 and y + half.Y > keep.bottom then
+			step = -1
+			y = hit.at.Y - (hit.half.Y + half.Y + 3)
+		end
+		put = Vector2.new(put.X, y)
+	end
+	table.insert(placed, { at = put, half = half })
 	return put
 end
 

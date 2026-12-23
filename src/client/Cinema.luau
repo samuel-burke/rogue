@@ -323,7 +323,15 @@ function Cinema.start(room: Instance, round: Instance)
 	note.Position = UDim2.new(0.96, 0, 1 - BAR / 2, 0)
 	note.Size = UDim2.fromOffset(200, 20)
 	note.TextXAlignment = Enum.TextXAlignment.Right
-	note.Text = "ANY KEY TO SKIP"
+	local function hint()
+		local preferred = UserInputService.PreferredInput
+		note.Text = if preferred == Enum.PreferredInput.Touch
+			then "TAP TO SKIP"
+			elseif preferred == Enum.PreferredInput.Gamepad then "ANY BUTTON TO SKIP"
+			else "ANY KEY TO SKIP"
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(hint)
+	hint()
 
 	-- The hard cut at the end of a lost round goes over everything.
 	local coverGui = Instance.new("ScreenGui")

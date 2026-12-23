@@ -7,7 +7,6 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
@@ -34,8 +33,6 @@ type Data = {
 
 local HOME = Vector3.new(0, 0, 50)
 local AWAY = 70
-local SWAT_REACH = 20
-local SWING = "rbxassetid://522635514"
 local HURRY = 10
 local CARD_SECONDS = 3.5
 local COLD = Color3.fromRGB(190, 226, 255)
@@ -174,7 +171,7 @@ function SortieHud.start(round: Instance)
 		local car = Workspace:WaitForChild("Car") :: Model
 		local data: Data? = nil
 
-		-- THE STRIP: at the left, where nothing else is.
+		-- THE STRIP: at the side the list of strikes is not on.
 		local gui = layer("SortieHud", 6, Enum.ScreenInsets.DeviceSafeInsets)
 		gui.Enabled = false
 		local strip = Kit.frame(gui, 0, 0, 176, 50, Kit.INK, 0.25)
@@ -217,82 +214,9 @@ function SortieHud.start(round: Instance)
 		Kit.fit(cardTitle)
 		local cardNote = Kit.centered(card, 8, 44, 264, 20, 17, Kit.WHITE)
 
-		-- SWATTING
-		local hands = layer("SortieHands", 8, Enum.ScreenInsets.DeviceSafeInsets)
-		local button = Instance.new("TextButton")
-		button.Name = "Swat"
-		button.AnchorPoint = Vector2.new(0.5, 0.5)
-		button.Position = UDim2.new(1, -138, 1, -120)
-		button.Size = UDim2.fromOffset(78, 78)
-		button.BackgroundColor3 = Color3.fromRGB(190, 48, 32)
-		button.BackgroundTransparency = 0.2
-		button.TextColor3 = Kit.WHITE
-		button.TextSize = 17
-		button.FontFace = Kit.BOLD
-		button.Text = "SWAT"
-		button.Visible = false
-		corner(button, 39)
-		Kit.stroke(button, Kit.WHITE, 0.4, 2)
-		button.Parent = hands
-		local hint = Kit.centered(hands, 0, 0, 240, 24, 18, Kit.WHITE)
-		hint.AnchorPoint = Vector2.new(0.5, 1)
-		hint.Position = UDim2.new(0.5, 0, 1, -128)
-		hint.TextStrokeTransparency = 0.4
-		hint.Visible = false
-
 		local function isBusy(): boolean
 			return player:GetAttribute("InPanel") == true or player:GetAttribute("InScene") == true
 		end
-		local function canSwat(): boolean
-			local root, humanoid = body()
-			if not data or isBusy() or not root or not humanoid then
-				return false
-			end
-			if humanoid.SeatPart and humanoid.SeatPart:IsA("VehicleSeat") then
-				return false
-			end
-			for _, child in swarm:GetChildren() do
-				local core = if child.Name == "Drone" and child:GetAttribute("Hits") ~= 2 then child:FindFirstChild("Body") else nil
-				if core and core:IsA("BasePart") and (core.Position - root.Position).Magnitude < SWAT_REACH then
-					return true
-				end
-			end
-			return false
-		end
-		local swungAt = 0
-		local track: AnimationTrack? = nil
-		local trackFor: Humanoid? = nil
-		local function swing()
-			local _, humanoid = body()
-			if not humanoid or os.clock() - swungAt < 0.32 or not canSwat() then
-				return
-			end
-			swungAt = os.clock()
-			if trackFor ~= humanoid then
-				local animator = humanoid:FindFirstChildOfClass("Animator")
-				if animator then
-					local animation = Instance.new("Animation")
-					animation.AnimationId = SWING
-					track = animator:LoadAnimation(animation)
-					trackFor = humanoid
-				end
-			end
-			if track then
-				track:Play(0.05, 1, 1.6)
-			end
-			Cinema.kick(-4)
-			signal:FireServer("Swat")
-		end
-		UserInputService.InputBegan:Connect(function(input, isHandled)
-			if not isHandled and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2) then
-				swing()
-			end
-		end)
-		button.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-				swing()
-			end
-		end)
 
 		-- What flies has a sound, and so does hitting it.
 		swarm.ChildAdded:Connect(function(child: Instance)
@@ -303,9 +227,9 @@ function SortieHud.start(round: Instance)
 			local emitter = Instance.new("AudioEmitter")
 			emitter.AudioInteractionGroup = "Rogue"
 			emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
-			emitter.DistanceAttenuationBounds = NumberRange.new(9, 140)
+			emitter.DistanceAttenuationBounds = NumberRange.new(6, 70)
 			emitter.Parent = core
-			Pack.loop("CarWhine", emitter, 0.55, 1.7 + math.random() * 0.3)
+			Pack.loop("CarWhine", emitter, 0.16, 1.1 + math.random() * 0.15)
 			child:GetAttributeChangedSignal("Hits"):Connect(function()
 				local root = body()
 				if root and core:IsA("BasePart") and (core.Position - root.Position).Magnitude < 60 then
@@ -426,13 +350,14 @@ function SortieHud.start(round: Instance)
 			gui.Enabled = isShown
 			if not current or not isShown or not camera then
 				marker.Visible = false
-				button.Visible = false
-				hint.Visible = false
 				return
 			end
 			local view = camera.ViewportSize
 			local isSmall = view.Y < 500
 			stripScale.Scale = if isSmall then 0.8 else 1
+			-- On a phone the list of strikes has the left side.
+			strip.AnchorPoint = Vector2.new(if isSmall then 1 else 0, 0.5)
+			strip.Position = UDim2.new(if isSmall then 1 else 0, if isSmall then -10 else 10, 0.3, 0)
 			markerScale.Scale = if isSmall then 0.75 else 1
 
 			local left = math.max(0, math.ceil(current.endsAt - Workspace:GetServerTimeNow()))
@@ -467,12 +392,6 @@ function SortieHud.start(round: Instance)
 				marker.Position = UDim2.fromOffset(put.X, put.Y)
 			end
 
-			local isReady = current.drones > 0 and canSwat()
-			local preferred = UserInputService.PreferredInput
-			local isTouch = preferred == Enum.PreferredInput.Touch
-			button.Visible = isReady and isTouch
-			hint.Visible = isReady and not isTouch
-			hint.Text = if preferred == Enum.PreferredInput.Gamepad then "RT: SWAT IT" else "CLICK: SWAT IT"
 		end)
 	end)
 end

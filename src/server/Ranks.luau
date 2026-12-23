@@ -622,6 +622,17 @@ end
 
 -- HOW HARD --------------------------------------------------------------------------
 
+-- The hardest step this player has opened. 1 until their save is here.
+function Ranks.open(player: Player): number
+	local own = ownOf(player)
+	return if own and own.isLoaded then math.clamp(SaveStore.total(own).best.threat + 1, 1, Threat.Count) else 1
+end
+
+function Ranks.setThreat(step: number)
+	Threat.set(step)
+	shareCrew()
+end
+
 function Ranks.threat(): Threat.Tier
 	return Threat.get()
 end
@@ -682,6 +693,9 @@ local function onState()
 	end
 end
 
+local changed = Instance.new("BindableEvent")
+Ranks.Changed = changed.Event
+
 local function onLoad(own: Own)
 	local daily = today()
 	-- The crew carries on from where any of them had got to.
@@ -701,6 +715,7 @@ local function onLoad(own: Own)
 		publish(player)
 	end
 	shareCrew()
+	changed:Fire()
 end
 
 local function join(player: Player)

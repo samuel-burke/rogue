@@ -1,10 +1,11 @@
 --!strict
--- Trouble in the room itself. No panel, no reading: run, spray, swat, brace
+-- Trouble in the room itself. No panel, no reading: run, spray, shoot, brace
 -- and carry. The server owns all of it. client/HazardHud.luau shows where it
 -- is and sends the action button.
 --
 --   Fire    spreads until someone sprays it with an extinguisher
---   Drones  fly in, sit on consoles and drain the base. Swat or spray them
+--   Drones  fly in and cut into the consoles. One that gets through does real
+--           damage and moves on to the next. Shoot them down (Sidearm.luau)
 --   Siege   something is breaking down the garage door. Lean on it
 --   Flood   a pipe bursts in the water room. Two wheels, one at each end, have
 --           to be turned shut before it fills
@@ -28,6 +29,7 @@ local Credits = require(script.Parent.Credits)
 local MoreHazards = require(script.Parent.MoreHazards)
 local Moves = require(script.Parent.Moves)
 local Props = require(script.Parent.Props)
+local Sidearm = require(script.Parent.Sidearm)
 local Upgrades = require(script.Parent.Upgrades)
 local WaterRoom = require(script.Parent.WaterRoom)
 
@@ -42,7 +44,7 @@ export type Rules = {
 	onClear: ((kind: string) -> ())?,
 }
 type Flame = { part: Part, heat: number, fire: ParticleEmitter, smoke: ParticleEmitter, light: PointLight }
-export type Drone = { model: Model, body: Part, align: AlignPosition, site: number, hits: number, nearFor: number }
+export type Drone = { model: Model, body: Part, align: AlignPosition, site: number, hits: number, cut: number }
 type Hazard = {
 	id: number,
 	kind: Kind,
@@ -63,10 +65,9 @@ local SPRAY_WIDTH = math.cos(math.rad(38))
 local SPRAY_POWER = 1.1 -- a full flame takes about a second
 local SPRAY_GAP = 0.1 -- between turning it on
 local CHARGE_SECONDS = 14
-local DRONE_DRAIN = 0.4
-local SWAT_REACH = 9.5
-local SWAT_GAP = 0.3
-local DRONE_NERVE = 1.6 -- how long it lets someone stand near
+local CUT_SECONDS = 18 -- for a drone to get through a console
+local CUT_DAMAGE = 7
+local DRONE_SHOTS = 5 -- to bring one down
 local SIEGE_SECONDS = 24
 local BANG_SECONDS = 2.4
 local BANG_DAMAGE = { 17, 8, 4, 2, 1 } -- by how many are leaning on it
@@ -114,9 +115,9 @@ local lastStep = 0
 local sharedAt = 0
 local lastKind: Kind? = nil
 local sites: { Vector3 } = {}
+local desks: { Vector3 } = {} -- the console each one is in front of
 local flames: { Flame } = {}
 local drones: { Drone } = {}
-local lastSwat: { [Player]: number } = {}
 local lastSpray: { [Player]: number } = {}
 
 type Tool = { model: Model, spraying: boolean, charge: number }
@@ -492,19 +493,19 @@ local function makeDrone(start: Vector3, parent: Instance): Drone
 	level.Parent = body
 	model.Parent = parent
 	body:SetNetworkOwner(nil)
-	return { model = model, body = body, align = align, site = 1, hits = 0, nearFor = 0 }
-end
-
-local function launchDrone(index: number)
-	local drone = makeDrone(Vector3.new(random:NextNumber(-4, 4), 6 + index, GARAGE_Z + 14 + index * 4), folder)
-	drone.site = freeSite()
-	table.insert(drones, drone)
+	return { model = model, body = body, align = align, site = 1, hits = 0, cut = 0 }
 end
 
 local function dropDrone(drone: Drone)
 	local at = table.find(drones, drone)
 	if at then
 		table.remove(drones, at)
+	end
+	Sidearm.drop(drone.model)
+	drone.model:SetAttribute("Cut", nil)
+	local laser = drone.body:FindFirstChild("Cutter")
+	if laser then
+		laser:Destroy()
 	end
 	-- Falls, smoking.
 	drone.align:Destroy()
@@ -538,24 +539,103 @@ local function dropDrone(drone: Drone)
 	end)
 end
 
-local function hitDrone(drone: Drone, from: Vector3)
+local function hitDrone(drone: Drone, player: Player)
+	Credits.add(player, "Swat", 1)
 	drone.hits += 1
-	drone.model:SetAttribute("Hits", drone.hits)
-	if drone.hits >= 2 or Upgrades.has("Shock") then
+	-- "Hits" at 2 is down (client/Foley.luau).
+	if drone.hits >= DRONE_SHOTS or Upgrades.has("Shock") then
 		drone.model:SetAttribute("Hits", 2)
 		dropDrone(drone)
 		return
 	end
-	local away = (drone.body.Position - from) * Vector3.new(1, 0, 1)
-	if away.Magnitude > 0.1 then
-		drone.body.AssemblyLinearVelocity = away.Unit * 45 + Vector3.new(0, 14, 0)
-	end
-	drone.nearFor = 0
+	drone.model:SetAttribute("Hits", drone.hits / DRONE_SHOTS)
+	-- Knocked about, and it loses a little of what it has cut.
+	drone.cut = math.max(0, drone.cut - 0.06)
+	drone.body.AssemblyLinearVelocity += Vector3.new(random:NextNumber(-14, 14), random:NextNumber(2, 9), random:NextNumber(-14, 14))
+end
+
+local function launchDrone(index: number)
+	local drone = makeDrone(Vector3.new(random:NextNumber(-4, 4), 6 + index, GARAGE_Z + 14 + index * 4), folder)
 	drone.site = freeSite()
+	table.insert(drones, drone)
+	Sidearm.track(drone.model, drone.body, function(player: Player)
+		if table.find(drones, drone) then
+			hitDrone(drone, player)
+		end
+	end)
+end
+
+-- The red line from a drone to the console it is cutting.
+local function setLaser(drone: Drone, isOn: boolean)
+	local laser = drone.body:FindFirstChild("Cutter")
+	if not isOn then
+		if laser then
+			laser:Destroy()
+		end
+		return
+	elseif laser then
+		return
+	end
+	local spot = part(drone.body, "Cutter", Vector3.new(0.5, 0.5, 0.5), CFrame.new(desks[drone.site]), Color3.fromRGB(255, 90, 50), Enum.Material.Neon)
+	spot.Shape = Enum.PartType.Ball
+	local from, to = Instance.new("Attachment"), Instance.new("Attachment")
+	from.Name = "CutFrom"
+	from.Position = Vector3.new(0, -0.5, -0.5)
+	from.Parent = drone.body
+	spot.Destroying:Connect(function()
+		from:Destroy()
+	end)
+	to.Parent = spot
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = from, to
+	beam.Width0, beam.Width1 = 0.16, 0.3
+	beam.FaceCamera = true
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.Color = ColorSequence.new(Color3.fromRGB(255, 70, 40))
+	beam.Transparency = NumberSequence.new(0.1)
+	beam.Parent = spot
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Rate = 26
+	sparks.Lifetime = NumberRange.new(0.2, 0.6)
+	sparks.Speed = NumberRange.new(5, 13)
+	sparks.SpreadAngle = Vector2.new(60, 60)
+	sparks.Acceleration = Vector3.new(0, -35, 0)
+	sparks.Size = NumberSequence.new(0.28, 0)
+	sparks.LightEmission = 1
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 180, 90))
+	sparks.Parent = spot
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 80, 45)
+	light.Range = 9
+	light.Brightness = 2
+	light.Shadows = false
+	light.Parent = spot
+end
+
+-- It is through: the console blows, and the drone goes on to the next.
+local function finishCut(drone: Drone)
+	local at = desks[drone.site]
+	drone.cut = 0
+	setLaser(drone, false)
+	local blast = Instance.new("Explosion")
+	blast.BlastPressure = 0
+	blast.BlastRadius = 0
+	blast.DestroyJointRadiusPercent = 0
+	blast.ExplosionType = Enum.ExplosionType.NoCraters
+	blast.Position = at
+	blast.Parent = Workspace
+	shove(at, 9, 34)
+	drone.site = freeSite()
+	if rules then
+		rules.onDamage(CUT_DAMAGE, "Burn")
+	end
 end
 
 local function startDrones(item: Hazard, crew: number)
-	local wanted = math.clamp(1 + crew, 2, 9)
+	-- Fewer than there are people: each one matters.
+	local wanted = math.clamp(1 + math.ceil(crew * 0.6), 2, 6)
 	for index = 1, wanted do
 		launchDrone(index)
 	end
@@ -569,34 +649,40 @@ local function startDrones(item: Hazard, crew: number)
 			local isOutside = here.Z > GARAGE_Z - 3
 			drone.align.Position = if isOutside
 				then Vector3.new(0, 6, GARAGE_Z - 5)
-				else goal + Vector3.new(0, math.sin(os.clock() * 3 + drone.site) * 0.5, 0)
-			local isNear = false
+				else goal + Vector3.new(0, math.sin(os.clock() * 2 + drone.site) * 0.4, 0)
 			for _, player in Players:GetPlayers() do
 				local root = rootOf(player)
-				if root then
-					isNear = isNear or (root.Position - here).Magnitude < 8
-					local tool = tools[player]
-					if tool and tool.spraying and isSprayed(root, here) then
-						soaked[drone] = (soaked[drone] or 0) + dt
-					end
+				local tool = tools[player]
+				if root and tool and tool.spraying and isSprayed(root, here) then
+					soaked[drone] = (soaked[drone] or 0) + dt
 				end
 			end
 			if (soaked[drone] or 0) > 0.7 then
 				dropDrone(drone)
 				continue
 			end
-			drone.nearFor = if isNear then drone.nearFor + dt else 0
-			if drone.nearFor > DRONE_NERVE then
-				drone.nearFor = 0
-				drone.site = freeSite()
+			local isThere = not isOutside and (here - goal).Magnitude < 4
+			drone.model:SetAttribute("Draining", if isThere then true else nil)
+			setLaser(drone, isThere)
+			if isThere then
+				drone.cut += dt / CUT_SECONDS
+				if drone.cut >= 1 then
+					finishCut(drone)
+				end
+				-- Finishing can end the round.
+				if not rules then
+					return true
+				end
 			end
-			local isSitting = not isOutside and (here - goal).Magnitude < 4
-			drone.model:SetAttribute("Draining", if isSitting then true else nil)
-			if isSitting and rules then
-				rules.onDamage(DRONE_DRAIN * dt, "Burn")
-			end
+			drone.model:SetAttribute("Cut", if isThere then math.round(drone.cut * 50) / 50 else nil)
 		end
 		local first = drones[1]
+		for _, drone in drones do
+			-- The one that is nearest to getting through.
+			if drone.cut > first.cut then
+				first = drone
+			end
+		end
 		if first then
 			item.at = first.body.Position
 		end
@@ -605,28 +691,10 @@ local function startDrones(item: Hazard, crew: number)
 	end
 	item.finish = function()
 		for _, drone in drones do
+			Sidearm.drop(drone.model)
 			drone.model:Destroy()
 		end
 		table.clear(drones)
-	end
-end
-
-local function swat(player: Player)
-	local root = rootOf(player)
-	if not root or os.clock() - (lastSwat[player] or 0) < SWAT_GAP then
-		return
-	end
-	lastSwat[player] = os.clock()
-	local best, nearest = nil, SWAT_REACH
-	for _, drone in drones do
-		local distance = (drone.body.Position - root.Position).Magnitude
-		if distance < nearest then
-			best, nearest = drone, distance
-		end
-	end
-	if best then
-		hitDrone(best, root.Position)
-		Credits.add(player, "Swat", 1)
 	end
 end
 
@@ -1088,6 +1156,13 @@ function Hazards.open()
 	end
 end
 
+-- Not another one for this many seconds.
+function Hazards.rest(seconds: number)
+	if nextAt < math.huge then
+		nextAt = math.max(nextAt, now() + seconds)
+	end
+end
+
 -- No more new ones. What is burning goes on burning.
 function Hazards.hold()
 	nextAt = math.huge
@@ -1180,7 +1255,8 @@ function Hazards.build(room: Model, newRound: Instance)
 		-- Nothing flies into the water room: its way in is too narrow.
 		if marker:IsA("BasePart") and marker.Name ~= "WATER" then
 			local inward = (Vector3.new(0, 0, -4) - marker.Position) * Vector3.new(1, 0, 1)
-			table.insert(sites, Vector3.new(marker.Position.X, 6.4, marker.Position.Z) + inward.Unit * 3)
+			table.insert(sites, Vector3.new(marker.Position.X, 7.6, marker.Position.Z) + inward.Unit * 3.5)
+			table.insert(desks, Vector3.new(marker.Position.X, 3.4, marker.Position.Z))
 		end
 	end
 
@@ -1226,8 +1302,6 @@ function Hazards.build(room: Model, newRound: Instance)
 				lastSpray[player] = clock
 				setSpray(player, true)
 			end
-		elseif action == "Swat" then
-			swat(player)
 		elseif action == "PutBack" then
 			putAway(player)
 		end
@@ -1261,7 +1335,6 @@ function Hazards.build(room: Model, newRound: Instance)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		tools[player] = nil
-		lastSwat[player] = nil
 		lastSpray[player] = nil
 	end)
 	round:SetAttribute("Bang", 0)
