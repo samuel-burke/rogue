@@ -516,9 +516,9 @@ local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { 
 		local headlight = hidden("Headlight", Vector3.new(1, 0.1, 0.1), at(side * 2.4, 0.4, -7.9))
 		local beam = Instance.new("SpotLight")
 		beam.Face = Enum.NormalId.Front
-		beam.Angle = 70
+		beam.Angle = 80
 		beam.Range = 60
-		beam.Brightness = 2
+		beam.Brightness = 6
 		beam.Color = WHITE
 		beam.Shadows = false
 		beam.Parent = headlight

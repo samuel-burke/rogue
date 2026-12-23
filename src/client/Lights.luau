@@ -456,6 +456,10 @@ function Lights.start(room: Instance, round: Instance)
 		end
 	end
 	local half = Config.RoomSize / 2
+	-- Eyes get used to the night: out there the picture opens up.
+	local inside = { ExposureCompensation = Lighting.ExposureCompensation, OutdoorAmbient = Lighting.OutdoorAmbient }
+	local outside = { ExposureCompensation = 0.55, OutdoorAmbient = Color3.fromRGB(150, 172, 214) }
+	local wasOut = false
 	task.spawn(function()
 		while true do
 			local camera = Workspace.CurrentCamera
@@ -466,6 +470,11 @@ function Lights.start(room: Instance, round: Instance)
 				local isInSide = at.X >= half.X and at.X < 84 and math.abs(at.Z) < 24 and at.Y < 18
 				for _, light in roofLights do
 					light.Enabled = not (isInHall or isInSide)
+				end
+				local isOut = not (isInHall or isInSide)
+				if isOut ~= wasOut then
+					wasOut = isOut
+					TweenService:Create(Lighting, TweenInfo.new(0.7, Enum.EasingStyle.Sine), if isOut then outside else inside):Play()
 				end
 			end
 			task.wait(0.25)

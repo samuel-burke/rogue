@@ -1026,7 +1026,7 @@ local function build(): Data
 		beam.Face = Enum.NormalId.Front
 		beam.Angle = 65
 		beam.Range = 60
-		beam.Brightness = 2.5
+		beam.Brightness = 6
 		beam.Color = LAMP
 		beam.Shadows = false
 		beam.Enabled = false
