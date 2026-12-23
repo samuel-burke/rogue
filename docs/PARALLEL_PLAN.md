@@ -156,8 +156,9 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 
 **CC14. Days between rounds** (with the break you are building now)
 - Samuel said yes to days on Dec 23: a round is a day, with a short scene at night and one in the morning. Read "The days" in `docs/CUTSCENES.md`. It has the hook-up, the pictures, the sky and the words to change.
-- **Now, before his picks:** the `Day` and `DayFilm` attributes, "DAY 2" on the screen, the word changes in your files, and both films as words on black with their sound. That already works from start to end.
-- **After his Keep:** the pictures. Wall, the five Dawns and the five Dead ones first.
+- Samuel kept the scenes as drawn ("Build them", 5:48 PM). Do not wait for more picks.
+- **First:** the `Day` and `DayFilm` attributes, "DAY 2" on the screen, the word changes in your files, and both films as words on black with their sound. That already works from start to end.
+- **Then the pictures.** Wall, the five Dawns and the five Dead ones first.
 - Keep the break skippable and do not make anybody wait twice: the night plays before the Ready button, the morning inside the quiet that is there now.
 - Nothing heals overnight (`Scarred` stays until a new game).
 - The three "EON takes another piece" scenes from CC11 become part of a morning, so build them once, as News3 to News5.
@@ -254,7 +255,7 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 
 **C5c. Cutscene storyboards.** Samuel kept all eight on Dec 23. The sound for every shot is written (`SceneCues.luau`, `SceneSounds.luau`) and waits for ears. The pictures are CC3 and CC9 to CC11.
 
-**C5d. The days.** Which film, its words and its sound: `src/shared/Days.luau`, `SceneCues.PICTURES`, `SceneSounds.day`. Tested, not heard or seen. Storyboards are on the board for Samuel's Keep or Swap. The rest is CC14.
+**C5d. The days.** Which film, its words and its sound: `src/shared/Days.luau`, `SceneCues.PICTURES`, `SceneSounds.day`. Tested, not heard or seen. Samuel kept the storyboards as drawn on Dec 23. The rest is CC14.
 
 **C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
 

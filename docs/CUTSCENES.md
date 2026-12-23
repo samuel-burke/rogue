@@ -159,7 +159,7 @@ Between rounds, at three of the six takeover stages. 4 s each. Short enough for 
 
 ## The days
 
-Samuel, Dec 23, 5:36 PM ET: "Yes, do days". Each round is a day, with a short scene at night and one in the morning. The storyboards are on the board for his Keep or Swap, so build the parts that do not depend on a picture first (task CC14).
+Samuel, Dec 23, 5:36 PM ET: "Yes, do days". Each round is a day, with a short scene at night and one in the morning. At 5:48 PM, about the storyboards: "Build them". So all three are kept as drawn, and nothing waits for his picks (task CC14).
 
 **All of it comes from `src/shared/Days.luau`**: which pictures, in what order, how long, and the words. Do not type the words again anywhere. What is heard with each picture is in `SceneCues.PICTURES`. Nothing new to load: every sound is one the game has already.
 
