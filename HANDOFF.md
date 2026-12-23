@@ -44,12 +44,21 @@ Samuel said there is no real background soundtrack and the alerts sound like a f
 - The music was hushed before every strike. It is now hushed at most once every 12 s.
 - In a case's last minute the music was ducked to 0. It now ducks to 0.35 under the Score.
 
+### 4. Music that follows the fight, and EON's deep voice
+
+Samuel asked for a "saving the world" or "the world is ending" soundtrack with no ticking clock, and a deep male voice for EON.
+
+- The three clock tracks are gone from Rise1. It now has three trailer tracks (Attack Formation END, Ultimate Travesty, Blindsided).
+- Two new lists in `Soundtrack.luau`: **Hero** (the team winning) and **Doom** (EON winning). During an assault `mood()` picks them: Doom when EON holds 2 or more systems or the base is under 40% (it lifts at 45%); Hero for 35 s after a system is won back while EON holds at most one, and in the closing stretch (40 s left or the last wave) when EON holds none and the base is at 60% or more. Otherwise the phase lists play as before. A mood list stays at least 25 s. After any win, Hero comes in 6 s later instead of Calm. `Soundtrack.MOOD_MUSIC = false` turns all of this off.
+- New `src/client/EonVoice.luau` speaks every EON line through Roblox's AudioTextToSpeech: the round's EonLine when a case's hunt starts, the short lines in `Sounds.luau`, the satellite taunt, and EON's lines in the story scenes. Voice "1" (British male), 4 semitones down, speed 0.88, with a low double, an EQ, a little distortion and chorus, and a concrete room reverb. It comes out of the ceiling speaker and faintly over the suit radio, one line at a time, and dips the music while it speaks. `EonVoice.ENABLED = false` turns the voice off. Before this, `Sounds.luau` spoke with voice "2", a British female voice, which is why it did not sound deep.
+- `init.client.luau` has one more line at the end: `require(script.EonVoice).start(room, round)`.
+
 ## Files
 
 New:
 - `src/client/MiniGames/Manifest.luau`, `Radar.luau`, `Phish.luau`, `Logs.luau`, `Isolate.luau`, `Patch.luau`
 - `src/shared/Cyber/ManifestPuzzle.luau`, `RadarPuzzle.luau`, `PhishPuzzle.luau`, `LogsPuzzle.luau`, `IsolatePuzzle.luau`, `PatchPuzzle.luau`
-- `src/client/SystemEffects.luau`, `src/client/SoundSwap.luau`
+- `src/client/SystemEffects.luau`, `src/client/SoundSwap.luau`, `src/client/EonVoice.luau`
 - `tests/cyber_check.luau` (Studio check), `tests_pure/` (Lune tests and runner)
 - `HANDOFF.md`
 
@@ -121,6 +130,14 @@ For each of `Phish`, `Logs`, `Isolate`, `Patch`, `Manifest`, `Radar`, set Worksp
 9. Set `SoundSwap.ENABLED = false`: the old sounds come back. The music changes stay.
 10. Swap any sound that misses: every id and its volume is in `SoundSwap.luau` and `Soundtrack.luau`, with the store name beside it.
 
+### Mood music and EON's voice (needs a published place for the voice)
+1. `SkipTo = Assault`. Win a system back (let one fall, then beat it at its console): Hero should cross-fade in within about a second, and stay at least 25 s.
+2. Let two systems fall, or the base drop under 40%: Doom comes in (after any Hero has had its 25 s). It should not flip back and forth.
+3. Win an assault: 6 s after the win sound, Hero plays. Set `Soundtrack.MOOD_MUSIC = false`: Calm again, and only the phase lists in an assault.
+4. Listen to the three new Rise1 tracks in phase 1. Their `loud` is a guess: if they jump out, raise `loud` toward 0.17.
+5. In a published test server: EON's lines are spoken in a deep male voice, never two at once, with the music dipping a little. Try `VOICE_ID` "3" and "5", `PITCH` -3 to -5 and `SPEED` 0.85 to 0.95. If it sounds too buzzy, lower `EDGE`; too muddy, lower `SUB_LEVEL` or `LOW_GAIN`.
+6. In an unpublished Studio place the voice fails quietly and the lines stay text only. The output should show no errors from EonVoice.
+
 ## Audio assets used
 
 All of these were looked up on the Roblox Creator Store (create.roblox.com/store/audio) on Dec 23, 2026. The sound effects are uploaded by @ProSoundEffects ("Courtesy of Pro Sound Effects"), one of Roblox's licensed audio partners, free to use in any experience. The music sits in the same Roblox library id range as the APM tracks the game already plays, listed under library labels. I did not open every music page to confirm the uploader, so check the creator line in Studio's Toolbox before publishing.
@@ -147,7 +164,9 @@ All of these were looked up on the Roblox Creator Store (create.roblox.com/store
 | AVIATION bed | 9114036717 | Deep Synthetic Drone 2 | AVIATION console |
 | WrongBlock | 9113086633 | Alarm Buzzer 4 | wrong block in a case |
 | LightsOut, Low sting | 9117872810 | Power Down 2 | case alert, integrity under 25% |
-| Music Rise1 | 1835346150, 1835348766, 1839998091 | Cruel Foe Clock (Aardvark), Black and Blue Alarm (Aardvark), Kitchen Clock and Drone (Juice Music) | assault phase 1 |
+| Music Rise1 | 9044580204, 1837824826, 9042039434 | Attack Formation (END) (Epic Score), Ultimate Travesty (A) (Epic Score), Blindsided (Kosinus) | assault phase 1 |
+| Music Hero | 1837823897, 9044581775, 9042040174, 1839459610 | You Were Born for This (A) (Aaron Sapp), Attack Formation (A) (Epic Score), Gates Of Freedom (Kosinus), Grand Overture (Kosinus) | the team winning, after a win |
+| Music Doom | 9044584201, 9044714920, 1841554557, 9042040296 | Evil Overlord (A) (Epic Score), Massive Destruction (Kosinus), Dark Empire (KPM Main), Largely Outnumbered (Kosinus) | EON winning |
 | Music Rise3 | 9044846256 | Escape Recursion (a edit 1) (KPM Trailers) | assault phase 3 |
 | Sting Fear | 1835330595 | Bad Puncture Building Stabs (Aardvark), first 5 s | strike landed, defeat |
 | Sting Big | 1839571500 | Sudden Impact (Kosinus), first 4 s | assault start, phases |

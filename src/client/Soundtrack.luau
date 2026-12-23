@@ -3,6 +3,8 @@
 -- track every time, stepping up with each phase. Over it go the stings: hits,
 -- risers and stabs on the moments that matter (Moments.luau), and the music
 -- drops out just before the big ones. No track runs a minute without a change.
+-- During an assault the fight itself can take over: Doom when EON is winning,
+-- Hero when the team is (see mood() and the numbers by LEVEL).
 --
 -- Every track was measured, and `loud` is its usual level, so they all play
 -- equally loud whatever the recording.
@@ -17,6 +19,10 @@ local Defeat = require(script.Parent.Defeat)
 local Moments = require(script.Parent.Moments)
 local Pack = require(script.Parent.Pack)
 local SoundSwap = require(script.Parent.SoundSwap)
+
+local Soundtrack = {}
+-- Set to false to keep the plain phase lists during an assault, and Calm after a win.
+Soundtrack.MOOD_MUSIC = true
 
 type Track = { id: number, loud: number, from: number?, part: NumberRange? }
 
@@ -36,12 +42,14 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 1843943906, loud = 0.05 },
 	},
 	-- Its own tense tracks, not Think's, so the first phase is no longer calm.
-	-- The three new ones are unmeasured, tune: 0.09 was the list's median.
+	-- The three trailer tracks are unmeasured, tune: 0.08 is the list's median.
+	-- Trailer music is usually mastered hot, so if they come in too loud, raise
+	-- `loud` toward 0.17 (the Rise4 and Climax median).
 	Rise1 = {
 		{ id = 1846265894, loud = 0.08 },
-		{ id = 1835346150, loud = 0.09 }, -- Cruel Foe Clock (Aardvark), 31 s
-		{ id = 1835348766, loud = 0.09 }, -- Black and Blue Alarm (Aardvark), 35 s
-		{ id = 1839998091, loud = 0.09 }, -- Kitchen Clock and Drone (Juice Music), 74 s
+		{ id = 9044580204, loud = 0.08 }, -- Attack Formation (END) (Epic Score), 1:53: unmeasured, tune
+		{ id = 1837824826, loud = 0.08 }, -- Ultimate Travesty (A) (Epic Score, Film Score), 1:37: unmeasured, tune
+		{ id = 9042039434, loud = 0.08 }, -- Blindsided (Kosinus), 2:46: unmeasured, tune
 	},
 	Rise2 = {
 		{ id = 107651138576223, loud = 0.095 },
@@ -64,6 +72,23 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 9046506025, loud = 0.16 },
 		{ id = 1839260411, loud = 0.15 },
 	},
+	-- The team is fighting back and winning: saving the world. Played by mood()
+	-- during an assault, and after a win. All unmeasured, tune: 0.17 is the
+	-- Rise4 and Climax median.
+	Hero = {
+		{ id = 1837823897, loud = 0.17 }, -- You Were Born for This (A) (Aaron Sapp, Film Score), 2:18: unmeasured, tune
+		{ id = 9044581775, loud = 0.17 }, -- Attack Formation (A) (Epic Score), 3:51: unmeasured, tune
+		{ id = 9042040174, loud = 0.17 }, -- Gates Of Freedom (Kosinus), 2:59: unmeasured, tune
+		{ id = 1839459610, loud = 0.17 }, -- Grand Overture (Kosinus, Film Score), 1:22: unmeasured, tune
+	},
+	-- Systems falling, EON taking over, the team losing. Played by mood().
+	-- All unmeasured, tune: 0.17 is the Rise4 and Climax median.
+	Doom = {
+		{ id = 9044584201, loud = 0.17 }, -- Evil Overlord (A) (Epic Score), 3:19: unmeasured, tune
+		{ id = 9044714920, loud = 0.17 }, -- Massive Destruction (Kosinus), 3:25: unmeasured, tune
+		{ id = 1841554557, loud = 0.17 }, -- Dark Empire (KPM Main), 2:24: unmeasured, tune
+		{ id = 9042040296, loud = 0.17 }, -- Largely Outnumbered (Kosinus), 2:51: unmeasured, tune
+	},
 }
 local FOR_STATE: { [string]: string } = {
 	Quiet = "Calm",
@@ -78,7 +103,32 @@ local FOR_STATE: { [string]: string } = {
 }
 -- About 1.6 times what it was (Calm 0.055 up to Climax 0.13): the music was
 -- buried 10 to 17 dB under the effects.
-local LEVEL: { [string]: number } = { Calm = 0.088, Think = 0.12, Rise1 = 0.136, Rise2 = 0.16, Rise3 = 0.184, Rise4 = 0.208, Climax = 0.208 }
+local LEVEL: { [string]: number } = {
+	Calm = 0.088,
+	Think = 0.12,
+	Rise1 = 0.136,
+	Rise2 = 0.16,
+	Rise3 = 0.184,
+	Rise4 = 0.208,
+	Climax = 0.208,
+	Hero = 0.208,
+	Doom = 0.208,
+}
+
+-- How the fight is going picks the music during an assault (mood() below).
+-- EON holding 2 or more systems, or the base under 40 percent, is Doom. A
+-- system won back while EON holds at most one, or the closing stretch with
+-- nothing held and the base at 60 or more, is Hero. Anything else plays the
+-- phase's own Rise list. A list chosen this way plays at least MOOD_HOLD
+-- seconds, so the music never flips back and forth.
+local DOOM_SYSTEMS = 2
+local DOOM_BELOW = 40
+local DOOM_CLEAR = 45 -- Doom only lifts once the base is back over this
+local HERO_AFTER_FREED = 35 -- seconds of Hero after a system is won back
+local HERO_FROM = 60
+local CLOSING_SECONDS = 40 -- the closing stretch: this much left on the clock, or the last wave
+local MOOD_HOLD = 25
+local WIN_MUSIC_AT = 6 -- seconds into a win before Hero comes in, after the win sound
 
 -- Our own effects file: the parts are the ones in Sounds.luau.
 local EFFECTS = 134570844653697
@@ -134,7 +184,6 @@ local DUCKED = 0.35 -- under the case score: still heard on a phone, where the s
 local NEAR_END = 12 -- the next track is asked for this long before a short one ends
 local HEART = 0.8 -- the loudest the heartbeat ever gets in Sounds.luau
 
-local Soundtrack = {}
 local changed = Instance.new("BindableEvent")
 Soundtrack.Changed = changed.Event
 
@@ -351,13 +400,58 @@ function Soundtrack.start(round: Instance)
 	musicBus.Parent = folder
 	wire(musicBus, output)
 
+	-- How many systems EON holds right now (the Owned list).
+	local ownedCount = 0
+	local function countOwned()
+		local ok, list = pcall(function()
+			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
+		end)
+		ownedCount = if ok and type(list) == "table" then #list else 0
+	end
+	round:GetAttributeChangedSignal("Owned"):Connect(countOwned)
+	countOwned()
+
+	local freedAt = -100 -- when a system was last won back in this assault
+	local moodNow = "" -- "Hero", "Doom", or "" for the phase's own list
+	local moodAt = -100 -- when moodNow last changed
+
+	-- Which way the assault is going, as a list name. Doom wins over Hero.
+	local function mood(clock: number): string
+		local integrity = (round:GetAttribute("Integrity") or 100) :: number
+		local floor = if moodNow == "Doom" then DOOM_CLEAR else DOOM_BELOW
+		if ownedCount >= DOOM_SYSTEMS or integrity < floor then
+			return "Doom"
+		end
+		local left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
+		local isClosing = round:GetAttribute("LastWave") == true or (left > 0 and left <= CLOSING_SECONDS)
+		local isComeback = clock - freedAt < HERO_AFTER_FREED and ownedCount <= 1
+		if isComeback or (isClosing and ownedCount == 0 and integrity >= HERO_FROM) then
+			return "Hero"
+		end
+		return ""
+	end
+
 	local function follow()
 		local state = round:GetAttribute("State") :: string
 		local list = FOR_STATE[state] or ""
 		if state == "Assault" then
 			list = `Rise{math.clamp((round:GetAttribute("Phase") or 1) :: number, 1, 4)}`
-		elseif state == "Losing" then
-			list = "Rise4"
+			if Soundtrack.MOOD_MUSIC and round:GetAttribute("Outcome") == "" then
+				local clock = os.clock()
+				local wanted = mood(clock)
+				if wanted ~= moodNow and clock - moodAt >= MOOD_HOLD then
+					moodNow, moodAt = wanted, clock
+				end
+			end
+			if moodNow ~= "" then
+				list = moodNow
+			end
+		else
+			-- Each assault starts from the phase lists again.
+			moodNow, moodAt, freedAt = "", -100, -100
+			if state == "Losing" then
+				list = "Rise4"
+			end
 		end
 		if list ~= wantedList then
 			play(list)
@@ -389,10 +483,10 @@ function Soundtrack.start(round: Instance)
 					end
 				end)
 			end
-			-- The room does not go quiet for long.
-			task.delay(if isLost then Defeat.BACK_AT + 0.5 else 6, function()
+			-- The room does not go quiet for long. A win gets the Hero music.
+			task.delay(if isLost then Defeat.BACK_AT + 0.5 else WIN_MUSIC_AT, function()
 				if round:GetAttribute("State") == "Result" and wantedList == "" then
-					play("Calm")
+					play(if not isLost and Soundtrack.MOOD_MUSIC then "Hero" else "Calm")
 				end
 			end)
 		end
@@ -417,6 +511,9 @@ function Soundtrack.start(round: Instance)
 		elseif name == "Struck" then
 			Soundtrack.sting("Fear")
 		elseif name == "Freed" then
+			if round:GetAttribute("State") == "Assault" then
+				freedAt = os.clock()
+			end
 			Soundtrack.sting("Freed")
 		elseif name == "Low" then
 			-- After the hit that did it.
@@ -521,6 +618,7 @@ function Soundtrack.start(round: Instance)
 	-- Climbs into the last seconds of an assault's clock.
 	local riseFor = 0
 	local checkAt = 0
+	local moodCheckAt = 0
 	RunService.Heartbeat:Connect(function()
 		local clock = os.clock()
 		if clock < checkAt then
@@ -529,6 +627,11 @@ function Soundtrack.start(round: Instance)
 		checkAt = clock + 0.1
 		beat()
 		climb(clock)
+		-- The mood follows the fight, checked twice a second.
+		if clock >= moodCheckAt and Soundtrack.MOOD_MUSIC and round:GetAttribute("State") == "Assault" then
+			moodCheckAt = clock + 0.5
+			follow()
+		end
 		local playing = current
 		if playing and not isDucked and playing.list == wantedList then
 			-- A short track asks for the next a little before its end, so they

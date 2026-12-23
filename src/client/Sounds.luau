@@ -8,6 +8,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local EonVoice = require(script.Parent.EonVoice)
 local Pack = require(script.Parent.Pack)
 local SoundSwap = require(script.Parent.SoundSwap)
 local Soundtrack = require(script.Parent.Soundtrack)
@@ -47,7 +48,7 @@ local OWN: { [string]: Clip } = {
 	Score = { asset = SCORE, part = NumberRange.new(0, 57) },
 }
 -- What EON says when something changes. Never a hint: only the server knows
--- the answers, and these are the same for every game.
+-- the answers, and these are the same for every game. EonVoice.luau speaks them.
 local LINES: { [string]: { string } } = {
 	Start = { "Good evening. I have been listening to this room for some time." },
 	Assault = { "You have so few hands. I have thousands.", "Choose what to save. I will take the rest." },
@@ -257,42 +258,11 @@ function Sounds.start(room: Instance, round: Instance)
 	wire(radio, output)
 	wire(frontDoor, radio)
 
-	-- The voice, a second one far below it, and the size of the room around both.
-	local reverb = Instance.new("AudioReverb")
-	reverb.DecayTime = 3.2
-	reverb.DryLevel = 0
-	reverb.WetLevel = -9
-	reverb.Parent = folder
-	wire(reverb, speaker)
-	wire(reverb, radio)
-	local lower = Instance.new("AudioPitchShifter")
-	lower.Pitch = 0.62
-	lower.Parent = folder
-	local lowerLevel = Instance.new("AudioFader")
-	lowerLevel.Volume = 0.7
-	lowerLevel.Parent = folder
-	wire(lower, lowerLevel)
-	wire(lowerLevel, reverb)
-
-	local function speech(name: string): AudioTextToSpeech
-		local v = Instance.new("AudioTextToSpeech")
-		v.Name = name
-		v.VoiceId = "2"
-		v.Pitch = -4
-		v.Speed = 0.82
-		v.Volume = 2
-		v.Parent = folder
-		wire(v, reverb)
-		wire(v, lower)
-		return v
-	end
-	local voice = speech("EON")
-	local remark = speech("EonRemark")
-	local taunt = speech("EonTaunt")
-	taunt.Text = "Thank you for the satellite."
+	-- EON's spoken lines have their own voice and room (EonVoice.luau).
+	local TAUNT = "Thank you for the satellite."
 	-- After everything else, so it does not hit the loading limit.
 	task.delay(9, function()
-		taunt:LoadAsync()
+		EonVoice.prepare(TAUNT)
 	end)
 
 	local function playOnce(p: AudioPlayer)
@@ -313,24 +283,11 @@ function Sounds.start(room: Instance, round: Instance)
 	end
 
 	-- Speaks one of the lines for a moment, after a pause for the sound of it.
-	local remarks = 0
+	-- Too late is worse than silent, so it is dropped after 4 more seconds.
 	local function say(moment: string, pause: number)
 		local lines = LINES[moment]
-		remarks += 1
-		local mine = remarks
-		remark:Pause()
-		task.spawn(function()
-			local ready = os.clock() + pause
-			remark.Text = lines[math.random(#lines)]
-			remark:LoadAsync()
-			task.wait(math.max(0, ready - os.clock()))
-			-- Too late is worse than silent.
-			if mine == remarks and remark.IsLoaded and os.clock() < ready + 4 then
-				remark.TimePosition = 0
-				remark:Play()
-				Soundtrack.dip(4)
-			end
-		end)
+		EonVoice.stop("Remark")
+		EonVoice.say(lines[math.random(#lines)], { key = "Remark", delay = pause, within = 4 })
 	end
 
 	-- The licensed score plays instead of these, whenever it has loaded.
@@ -383,8 +340,7 @@ function Sounds.start(room: Instance, round: Instance)
 
 		-- Leaving a moment behind cuts off what EON was saying about it.
 		if state ~= last then
-			remarks += 1
-			remark:Pause()
+			EonVoice.stop("Remark")
 			if LINES[state] then
 				say(state, if state == "Losing" then 0.5 else 3)
 			end
@@ -397,9 +353,6 @@ function Sounds.start(room: Instance, round: Instance)
 		if state ~= "Silence" then
 			breath:Stop()
 		end
-		if state ~= "Hunt" and state ~= "Losing" then
-			voice:Pause()
-		end
 
 		if state == "Quiet" or state == "Order" then
 			TweenService:Create(loops.Hum, TweenInfo.new(1), { PlaybackSpeed = 1 }):Play()
@@ -411,12 +364,6 @@ function Sounds.start(room: Instance, round: Instance)
 			playOnce(phone)
 			if isOwn.LightsOut then
 				playOnce(lightsOut)
-			end
-		elseif state == "Hunt" then
-			local line = round:GetAttribute("EonLine")
-			if line and line ~= "" then
-				voice.TimePosition = 0
-				voice:Play()
 			end
 		elseif state == "Silence" then
 			playOnce(breath)
@@ -433,25 +380,7 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 	end
 
-	-- Make the voice line early, so it is ready when the hunt starts.
-	local function loadLine()
-		local line = round:GetAttribute("EonLine")
-		if line and line ~= "" then
-			voice.Text = line
-			task.spawn(function()
-				-- Roblox only makes a few spoken lines a minute, so ask again.
-				for _ = 1, 4 do
-					voice:LoadAsync()
-					if voice.IsLoaded or voice.Text ~= line then
-						return
-					end
-					task.wait(15)
-				end
-			end)
-		end
-	end
-
-	round:GetAttributeChangedSignal("EonLine"):Connect(loadLine)
+	-- The round's own line (EonLine) is spoken by EonVoice.luau when the hunt starts.
 	round:GetAttributeChangedSignal("State"):Connect(apply)
 	round:GetAttributeChangedSignal("OrderResult"):Connect(function()
 		local result = round:GetAttribute("OrderResult")
@@ -460,8 +389,7 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 		playOnce(click)
 		if result == "Fooled" then
-			taunt.TimePosition = 0
-			taunt:Play()
+			EonVoice.say(TAUNT, { key = "Taunt" })
 		end
 	end)
 	round:GetAttributeChangedSignal("Blocked"):Connect(function()
@@ -497,7 +425,6 @@ function Sounds.start(room: Instance, round: Instance)
 		ownedText = text
 	end)
 	Soundtrack.Changed:Connect(mix)
-	loadLine()
 	apply()
 	say("Start", 12)
 
