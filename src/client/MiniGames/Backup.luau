@@ -207,7 +207,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		line2.TextColor3 = if snapshot.checksumOk then Kit.WHITE else Kit.RED
 		line3.Text = if snapshot.verified then "SCANNER: VERIFIED CLEAN" else "SCANNER: NOT SCANNED"
 		line3.TextColor3 = if snapshot.verified then Kit.GREEN else Kit.DIM
-		restore.Text = if won then "RESTORED" else `RESTORE {snapshot.clock}`
+		-- Same name as the column, so the newest says NOW in both places.
+		restore.Text = if won then "RESTORED" elseif snapshot.hoursAgo == 0 then "RESTORE NOW" else `RESTORE {snapshot.clock}`
 	end
 
 	local function choose(index: number)

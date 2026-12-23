@@ -191,7 +191,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local lineY = METER_Y + METER_H - METER_H / METER_TOP
 	local line = Kit.frame(root, METER_X - 10, lineY - 1, METER_W + 20, 3, Kit.RED)
 	line.ZIndex = 2
-	local lineText = Kit.text(root, METER_X + METER_W + 6, lineY - 9, 30, 18, 10, Kit.RED)
+	-- Sits just above the line's right end, so the two never touch.
+	local lineText = Kit.text(root, METER_X + METER_W + 2, lineY - 17, 26, 14, 10, Kit.RED)
 	lineText.Text = "MAX"
 	local holdText = Kit.centered(root, METER_X - 28, METER_Y + METER_H + 4, METER_W + 56, H - METER_Y - METER_H - 4, 16, Kit.WHITE)
 	Kit.fit(holdText)

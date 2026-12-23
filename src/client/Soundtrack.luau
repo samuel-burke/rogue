@@ -115,6 +115,12 @@ local LEVEL: { [string]: number } = {
 	Doom = 0.208,
 }
 
+-- The last 5 seconds of a timed phase. Samuel did not want a ticking clock, so
+-- by default each second is a deep distant thump, like a hit on the base.
+-- "Tick" brings back the old relay click, "Off" leaves those seconds to the
+-- music. The camera kick in Cinema.luau stays either way.
+local COUNTDOWN: "Thump" | "Tick" | "Off" = "Thump"
+
 -- How the fight is going picks the music during an assault (mood() below).
 -- EON holding 2 or more systems, or the base under 40 percent, is Doom. A
 -- system won back while EON holds at most one, or the closing stretch with
@@ -529,7 +535,12 @@ function Soundtrack.start(round: Instance)
 				Soundtrack.sting("Build")
 			end
 		elseif name == "Second" then
-			Pack.play("Tick")
+			if COUNTDOWN == "Thump" then
+				-- Quiet until the library file loads, never a click in its place.
+				Pack.play("Count")
+			elseif COUNTDOWN == "Tick" then
+				Pack.play("Tick")
+			end
 		end
 	end)
 

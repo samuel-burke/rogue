@@ -31,6 +31,10 @@ local SHORT: { [string]: Entry } = {
 	Tap = { ids = { 9120094547, 9120093264, 9120102194 }, volume = 0.3, voices = 2 },
 	-- Relay Clicks 15, 14
 	Tick = { ids = { 9118138693, 9118138684 }, volume = 0.25, voices = 2 },
+	-- The countdown's last seconds (Soundtrack COUNTDOWN): Boom Impact Deep
+	-- Distant Thumping Hits, one 3.3 s hit with a long decay, faded at 1.1 s so
+	-- the next second's hit starts clean. Same file as a Strike take.
+	Count = { ids = { 9125404340 }, volume = 0.4, cut = 1.1 },
 	-- Switch Impact On Flip Up Large Metal 2
 	Good = { ids = { 9119727134 }, volume = 0.45, voices = 2 },
 	-- Siren Blat 2, Alarm Buzzer 3
@@ -59,7 +63,7 @@ local SHORT: { [string]: Entry } = {
 	Stall = { ids = { 9113432516 }, volume = 0.5 },
 }
 -- The order they load in: what is heard most comes first.
-local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall" }
+local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall" }
 
 -- Loops, by their name in the pack (Pack.loop and the beds). `gain` is times
 -- the volume the pack would use.

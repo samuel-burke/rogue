@@ -191,7 +191,7 @@ The pictures were drawn by running the real panel code in a stand-in Roblox unde
 - Strict types: the code was read for strict-mode errors but luau-analyze was not available.
 - Balance: half of the 10 consoles are now systems and EON prefers systems 55% of the time, so expect more Manifest and Radar strikes and systems lost more often. Tune in `Crisis.luau` (`aim`) if it feels too hard.
 - `init.server.luau`'s onFail has its own list of shock kinds, so Manifest and Patch do normal strike damage. Change that there after the Mac merge if they should hit harder.
-- Sounds that may still read as a ticking clock, which Samuel does not want: the countdown Relay Clicks, the Pulse heartbeat and the case Score. Swap or drop them if they tick.
+- The last 5 seconds of a timed phase now play a deep distant thump each second (`Soundtrack.COUNTDOWN = "Thump"`), not the relay click, since Samuel does not want a ticking clock. "Tick" brings the click back, "Off" leaves those seconds to the music. Still check by ear whether the Pulse heartbeat or the case Score read as a clock.
 - The FrontDoor EON recording may not match the new deep TTS voice.
-- Flood's MAX label touches its line on the smallest layout, and Backup says NOW where the timeline says LIVE. Small fixes once seen in Studio.
+- Flood's MAX label now sits above its line, and Backup's restore button says RESTORE NOW for the newest snapshot, like its column. Both checked only in the preview pictures.
 - Music: recorded library tracks only (APM and Pro Sound Effects on the Creator Store). None of it was written for this game, so the Mission Impossible style theme Samuel wants would need a composer. A voice actor would be the movie-quality answer for EON.
