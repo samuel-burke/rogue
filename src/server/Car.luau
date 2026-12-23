@@ -624,6 +624,12 @@ function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid.Health > 0 and not humanoid.SeatPart and not (seat :: any).Occupant then
+				-- Bring them to the seat first, or the car can jump to them.
+				(character :: Model):PivotTo(seat.CFrame * CFrame.new(0, 2, 0))
+				task.wait(0.1)
+				if humanoid.SeatPart or (seat :: any).Occupant then
+					return
+				end
 				(seat :: any):Sit(humanoid)
 			end
 		end)
