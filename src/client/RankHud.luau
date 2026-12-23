@@ -101,7 +101,7 @@ local function startPlates(round: Instance)
 			local head = character and character:FindFirstChild("Head")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			local short = other:GetAttribute("RankShort")
-			local isShown = not isHidden and head ~= nil and humanoid ~= nil and humanoid.Health > 0 and type(short) == "string"
+			local isShown = other ~= player and not isHidden and head ~= nil and humanoid ~= nil and humanoid.Health > 0 and type(short) == "string"
 			plate.gui.Enabled = isShown
 			if isShown and head and head:IsA("BasePart") then
 				plate.gui.Adornee = head
