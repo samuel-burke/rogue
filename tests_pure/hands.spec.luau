@@ -1,0 +1,405 @@
+--!nocheck
+-- What is in a player's hands (server/Hazards, Items and Hands): everything that
+-- can be taken can be put away or put down again, and only one thing is out.
+
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local Pretend = require("./support/roblox")
+local Vector3 = roblox.Vector3
+
+local function setup()
+	local world = Pretend.new(".")
+	world.addPlayer("P1", 1)
+	local player = world.players[1]
+	world.localPlayer = player
+	for name, size in { RightHand = 1, LowerTorso = 2, UpperTorso = 2 } do
+		local part = world.new("Part", name)
+		part.Size = Vector3.new(size, size, 1)
+		part.CFrame = roblox.CFrame.new(0, 3, 0)
+		part.Parent = player.Character
+	end
+	player.Character.HumanoidRootPart.CFrame = roblox.CFrame.new(0, 3, 0)
+	local Hands = world.load("src/server/Hands")
+	local Items = world.load("src/server/Items")
+	Items.build()
+	local s = { world = world, player = player, Hands = Hands, Items = Items }
+	function s.carried()
+		return serde.decode("json", player:GetAttribute("Carrying"))
+	end
+	function s.out()
+		return player:GetAttribute("InHand")
+	end
+	-- Lays one down at the player's feet and picks it up.
+	function s.find(kind)
+		Items.spawn(kind, roblox.CFrame.new(1, 0, 0))
+		for _, model in world.services.Workspace.Items:GetChildren() do
+			if model.Name == kind and model.PrimaryPart:FindFirstChild("ProximityPrompt") then
+				world.run(0.5)
+				model.PrimaryPart.ProximityPrompt.Triggered:Fire(player)
+				return
+			end
+		end
+	end
+	function s.ask(what)
+		world.run(0.5)
+		world.services.ReplicatedStorage.ItemsDrop.OnServerEvent:Fire(player, what)
+	end
+	-- How many models of this kind the body wears, and where.
+	function s.worn(kind)
+		local where = {}
+		for _, model in player.Character:GetChildren() do
+			if model.Name == kind then
+				table.insert(where, model:GetChildren()[1].Weld.Part0.Name)
+			end
+		end
+		return table.concat(where, ",")
+	end
+	return s
+end
+
+local function withHazards()
+	local s = setup()
+	local world = s.world
+	world.stubs["src/server/Credits"] = { add = function() end }
+	world.stubs["src/server/Moves"] = { hit = function() end, play = function() end }
+	world.stubs["src/server/WaterRoom"] = {}
+	world.stubs["src/server/MoreHazards"] = { build = function() end }
+	world.stubs["src/server/Props"] = {
+		has = function()
+			return false
+		end,
+		place = function()
+			return false
+		end,
+	}
+	world.stubs["src/server/Upgrades"] = {
+		has = function()
+			return false
+		end,
+	}
+	local room = world.new("Model", "Room")
+	world.new("Folder", "Consoles").Parent = room
+	local round = world.new("Folder", "Round")
+	round.Parent = world.services.ReplicatedStorage
+	s.Hazards = world.load("src/server/Hazards")
+	s.Hazards.build(room, round)
+	s.room = room
+	function s.takeCan()
+		room.ExtinguisherStand.Extinguisher.Body.ProximityPrompt.Triggered:Fire(s.player)
+	end
+	function s.hazard(action, value)
+		world.run(0.5)
+		round.HazardAction.OnServerEvent:Fire(s.player, action, value)
+	end
+	function s.get(name)
+		return s.player:GetAttribute(name)
+	end
+	return s
+end
+
+return function(t)
+	t.test("the first thing found goes in the hand, the next on the belt", function()
+		local s = setup()
+		s.find("Crowbar")
+		t.eq(s.out(), "Crowbar")
+		t.eq(s.worn("Crowbar"), "RightHand")
+		s.find("KeyCard")
+		t.eq(s.out(), "Crowbar", "still the crowbar")
+		t.eq(s.worn("KeyCard"), "LowerTorso")
+		t.eq(#s.carried(), 2)
+	end)
+
+	t.test("what is in the hand can be put away, and still works from the belt", function()
+		local s = setup()
+		s.find("Crowbar")
+		s.ask("Away")
+		t.eq(s.out(), nil)
+		t.eq(s.worn("Crowbar"), "LowerTorso")
+		t.ok(s.Items.has(s.player, "Crowbar"))
+		t.eq(s.carried()[1].hand, false)
+		s.ask("Away")
+		t.eq(s.worn("Crowbar"), "LowerTorso", "again does nothing")
+		s.ask(1)
+		t.eq(s.out(), "Crowbar")
+		t.eq(s.worn("Crowbar"), "RightHand")
+		t.eq(s.carried()[1].hand, true)
+	end)
+
+	t.test("taking out another puts the first away, and slots never move", function()
+		local s = setup()
+		for _, kind in { "Crowbar", "KeyCard", "Screwdriver" } do
+			s.find(kind)
+		end
+		s.ask(3)
+		t.eq(s.out(), "Screwdriver")
+		t.eq(s.worn("Crowbar"), "LowerTorso")
+		for _, thing in s.carried() do
+			t.eq(thing.slot, ({ Crowbar = 1, KeyCard = 2, Screwdriver = 3 })[thing.kind], thing.kind)
+			t.eq(thing.hand, thing.kind == "Screwdriver", thing.kind)
+		end
+	end)
+
+	t.test("drop lays down only what is in the hand", function()
+		local s = setup()
+		s.find("Crowbar")
+		s.find("KeyCard")
+		s.ask(nil)
+		t.eq(s.out(), nil, "nothing jumps into the hand")
+		t.eq(#s.carried(), 1)
+		t.eq(s.carried()[1].kind, "KeyCard")
+		s.ask(nil)
+		t.eq(#s.carried(), 1, "the belt is safe")
+	end)
+
+	t.test("full slots swap with the hand, and never with the belt", function()
+		local s = setup()
+		for _, kind in { "Crowbar", "KeyCard", "Screwdriver" } do
+			s.find(kind)
+		end
+		s.ask("Away")
+		s.find("RepairKit")
+		t.eq(s.Items.has(s.player, "RepairKit"), false, "no room")
+		s.ask(2)
+		s.world.run(0.5)
+		for _, model in s.world.services.Workspace.Items:GetChildren() do
+			model.PrimaryPart.ProximityPrompt.Triggered:Fire(s.player)
+		end
+		t.ok(s.Items.has(s.player, "RepairKit"))
+		t.eq(s.Items.has(s.player, "KeyCard"), false)
+		t.eq(s.out(), "RepairKit")
+		t.eq(#s.carried(), 3)
+	end)
+
+	t.test("using up, dying and a new game leave nothing in the hand", function()
+		local s = setup()
+		s.find("RepairKit")
+		t.ok(s.Items.use(s.player, "RepairKit"))
+		t.eq(s.out(), nil)
+		s.find("Crowbar")
+		s.player.Character.Humanoid.Died:Fire()
+		t.eq(s.out(), nil)
+		t.eq(#s.carried(), 0)
+		s.find("KeyCard")
+		s.Items.reset({ Shuffle = function() end })
+		t.eq(s.out(), nil)
+		t.eq(#s.carried(), 0)
+	end)
+
+	t.test("a tool comes out for its job and goes back after", function()
+		local s = setup()
+		s.find("Crowbar")
+		s.ask("Away")
+		s.Items.ready(s.player, "Crowbar", 2)
+		t.eq(s.out(), "Crowbar")
+		s.world.run(2.1)
+		t.eq(s.out(), nil)
+		s.ask(1)
+		s.Items.ready(s.player, "Crowbar", 2)
+		s.world.run(2.1)
+		t.eq(s.out(), "Crowbar", "it was out already, so it stays")
+	end)
+
+	t.test("getting in a seat puts it away", function()
+		local s = setup()
+		s.find("Crowbar")
+		s.player.Character.Humanoid.SeatPart = s.world.new("Seat", "DriverSeat")
+		t.eq(s.out(), nil)
+		s.ask(1)
+		t.eq(s.out(), nil, "not while seated")
+	end)
+
+	t.test("a heavy load empties the hand, and can always be put down", function()
+		local s = setup()
+		s.find("Crowbar")
+		local downs = 0
+		local function lift()
+			s.Hands.load(s.player, "CRATE", function()
+				downs += 1
+				s.player:SetAttribute("Burden", nil)
+			end)
+			s.player:SetAttribute("Burden", 0.6)
+		end
+		lift()
+		t.eq(s.out(), nil)
+		t.eq(s.player:GetAttribute("Load"), "CRATE")
+		s.ask(1)
+		t.eq(s.out(), nil, "no hand free")
+		s.ask("Away")
+		t.eq(downs, 1)
+		t.eq(s.player:GetAttribute("Load"), nil)
+		s.ask(1)
+		t.eq(s.out(), "Crowbar")
+		-- Taken off them some other way, such as delivered.
+		lift()
+		s.player:SetAttribute("Burden", nil)
+		t.eq(s.player:GetAttribute("Load"), nil)
+		s.ask("Away")
+		t.eq(downs, 1, "nothing to put down")
+	end)
+
+	t.test("an offer never pushes anything out, nor comes back after put away", function()
+		local s = setup()
+		local stowed = 0
+		local function offer()
+			return s.Hands.offer(s.player, "Sidearm", function()
+				stowed += 1
+			end)
+		end
+		t.eq(offer(), true)
+		t.eq(s.out(), "Sidearm")
+		s.ask("Away")
+		t.eq(stowed, 1)
+		t.eq(offer(), false, "they put it away")
+		s.find("Crowbar")
+		t.eq(offer(), false, "the crowbar is out")
+		s.Hands.stow(s.player)
+		t.eq(offer(), true, "they have taken something out since")
+	end)
+
+	t.test("the extinguisher can be put away, taken out and put back", function()
+		local s = withHazards()
+		s.takeCan()
+		t.eq(s.get("Tool"), "Extinguisher")
+		t.eq(s.get("InHand"), "Extinguisher")
+		s.hazard("Spray", true)
+		t.eq(s.get("Spraying"), true)
+		s.ask("Away")
+		t.eq(s.get("Tool"), nil)
+		t.eq(s.get("Spraying"), nil)
+		t.eq(s.get("InHand"), nil)
+		t.eq(s.get("Can"), 1, "still on the back")
+		s.hazard("Spray", true)
+		t.eq(s.get("Spraying"), nil, "not from the back")
+		s.hazard("TakeOut")
+		t.eq(s.get("Tool"), "Extinguisher")
+		s.hazard("PutBack")
+		t.eq(s.get("Tool"), nil)
+		t.eq(s.get("Can"), nil)
+		t.eq(s.get("InHand"), nil)
+		t.eq(s.player.Character:FindFirstChild("Extinguisher"), nil)
+	end)
+
+	t.test("the extinguisher and an item are never out together", function()
+		local s = withHazards()
+		s.find("Crowbar")
+		s.takeCan()
+		t.eq(s.get("InHand"), "Extinguisher")
+		t.eq(s.worn("Crowbar"), "LowerTorso")
+		s.ask(1)
+		t.eq(s.get("InHand"), "Crowbar")
+		t.eq(s.get("Tool"), nil)
+		t.eq(s.get("Can"), 1)
+		local cans = 0
+		for _, child in s.player.Character:GetChildren() do
+			cans += if child.Name == "Extinguisher" then 1 else 0
+		end
+		t.eq(cans, 1, "one model")
+	end)
+
+	-- THE BUTTONS (client/ItemsHud) ----------------------------------------------
+
+	local function withHud()
+		local s = withHazards()
+		local world = s.world
+		world.services.Players.LocalPlayer = s.player
+		world.services.UserInputService.PreferredInput = roblox.Enum.PreferredInput.Touch
+		world.stubs["src/client/View"] = { placeThumb = function() end }
+		world.stubs["src/client/Sounds"] = { play = function() end }
+		world.load("src/client/ItemsHud").start()
+		local gui = s.player.PlayerGui.ItemsGui
+		s.gui = gui
+		function s.press(name)
+			world.run(0.5)
+			world.services.ReplicatedStorage.Items[name].Pressed:Fire()
+		end
+		function s.tap(slot)
+			world.run(0.5)
+			gui.Hotbar["Slot" .. slot].Activated:Fire()
+		end
+		function s.label()
+			return if gui.AWAY.Visible then (string.gsub(gui.AWAY.Text, "\n", " ")) else nil
+		end
+		return s
+	end
+
+	t.test("the button says what it will do, and does it", function()
+		local s = withHud()
+		t.eq(s.label(), nil, "empty hands, no button")
+		s.find("Crowbar")
+		t.eq(s.label(), "PUT AWAY")
+		t.eq(s.gui.DROP.Visible, true)
+		s.press("Away")
+		t.eq(s.out(), nil)
+		t.eq(s.label(), "TAKE OUT")
+		t.eq(s.gui.DROP.Visible, false)
+		s.press("Away")
+		t.eq(s.out(), "Crowbar")
+		s.press("Drop")
+		t.eq(#s.carried(), 0)
+		t.eq(s.label(), nil)
+	end)
+
+	t.test("a tap takes a thing out, and the same tap puts it away", function()
+		local s = withHud()
+		s.find("Crowbar")
+		s.find("KeyCard")
+		s.tap(2)
+		t.eq(s.out(), "KeyCard")
+		s.tap(2)
+		t.eq(s.out(), nil)
+		s.press("Away")
+		t.eq(s.out(), "KeyCard", "the last one comes back")
+		s.tap(3)
+		t.eq(s.out(), "KeyCard", "an empty slot does nothing")
+	end)
+
+	t.test("the extinguisher has the fourth place while you have it", function()
+		local s = withHud()
+		t.eq(s.gui.Hotbar.Slot4.Visible, false)
+		s.find("Crowbar")
+		s.takeCan()
+		t.eq(s.gui.Hotbar.Slot4.Visible, true)
+		t.eq(s.label(), "PUT AWAY")
+		s.press("Away")
+		t.eq(s.out(), nil)
+		t.eq(s.get("Can"), 1)
+		s.tap(4)
+		t.eq(s.out(), "Extinguisher")
+		s.press("After")
+		t.eq(s.out(), "Crowbar", "round to the first")
+		s.press("Before")
+		t.eq(s.out(), "Extinguisher")
+		s.press("Drop")
+		t.eq(s.get("Can"), nil)
+		t.eq(s.gui.Hotbar.Slot4.Visible, false)
+		t.eq(#s.carried(), 1, "the crowbar stays")
+	end)
+
+	t.test("a load says PUT DOWN, with or without anything on the belt", function()
+		local s = withHud()
+		local isDown = false
+		s.Hands.load(s.player, "CRATE", function()
+			isDown = true
+			s.player:SetAttribute("Burden", nil)
+		end)
+		s.player:SetAttribute("Burden", 0.6)
+		t.eq(s.label(), "PUT DOWN")
+		t.eq(s.gui.DROP.Visible, false)
+		s.press("Away")
+		t.eq(isDown, true)
+		t.eq(s.label(), nil)
+	end)
+
+	t.test("no button in a panel, a scene or a car", function()
+		local s = withHud()
+		s.find("Crowbar")
+		for _, name in { "InPanel", "InScene", "InCar" } do
+			s.player:SetAttribute(name, true)
+			t.eq(s.label(), nil, name)
+			s.press("Away")
+			t.eq(s.out(), "Crowbar", name)
+			s.player:SetAttribute(name, nil)
+		end
+		t.eq(s.label(), "PUT AWAY")
+	end)
+end

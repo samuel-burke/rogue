@@ -197,8 +197,8 @@ local function add(body: Body, name: string, target: Vector3?, age: number, isSt
 		table.insert(body.plays, play)
 	end
 	-- Hands that carry something already have no room for a tool.
-	local carried = body.player and body.player:GetAttribute("Carrying")
-	if move.tool and (type(carried) ~= "string" or carried == "" or carried == "[]") then
+	local out = body.player and (body.player:GetAttribute("InHand") or body.player:GetAttribute("Load"))
+	if move.tool and out == nil then
 		play.tool = MoveProps.hold(body.character, move.tool)
 	end
 	return play

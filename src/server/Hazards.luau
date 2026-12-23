@@ -25,6 +25,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Credits = require(script.Parent.Credits)
+local Hands = require(script.Parent.Hands)
 local MoreHazards = require(script.Parent.MoreHazards)
 local Moves = require(script.Parent.Moves)
 local Props = require(script.Parent.Props)
@@ -119,7 +120,7 @@ local drones: { Drone } = {}
 local lastSwat: { [Player]: number } = {}
 local lastSpray: { [Player]: number } = {}
 
-type Tool = { model: Model, spraying: boolean, charge: number }
+type Tool = { model: Model, spraying: boolean, charge: number, isOut: boolean }
 local tools: { [Player]: Tool } = {}
 
 local function now(): number
@@ -214,6 +215,10 @@ local function buildCan(parent: Instance, at: CFrame): Model
 	return model
 end
 
+-- `Tool` is what is in the hand. `Can` is how full the extinguisher is, for as
+-- long as the player has one, in the hand or on their back.
+
+-- Gone for good. There is always another on the wall.
 local function putAway(player: Player)
 	local tool = tools[player]
 	if tool then
@@ -222,33 +227,35 @@ local function putAway(player: Player)
 	end
 	player:SetAttribute("Tool", nil)
 	player:SetAttribute("Spraying", nil)
+	player:SetAttribute("Can", nil)
+	Hands.free(player, "Extinguisher")
 end
 
-local function take(player: Player)
-	local character = player.Character
-	local torso = character and character:FindFirstChild("UpperTorso")
-	if tools[player] or not rootOf(player) or not torso or not torso:IsA("BasePart") then
-		return
-	end
-	-- Held low at the right side, where the camera can see it.
-	local at = torso.CFrame * CFrame.new(1.15, -0.75, -0.7) * CFrame.Angles(math.rad(-18), 0, 0)
-	local model = buildCan(character :: Instance, at)
+local function wearCan(character: Model, torso: BasePart, isOut: boolean): Model
+	-- Held low at the right side, where the camera can see it, or slung across
+	-- the back, clear of what hangs from the belt.
+	local at = if isOut
+		then torso.CFrame * CFrame.new(1.15, -0.75, -0.7) * CFrame.Angles(math.rad(-18), 0, 0)
+		else torso.CFrame * CFrame.new(0, 0.15, 0.85) * CFrame.Angles(0, math.pi, math.rad(28))
+	local model = buildCan(character, at)
 	model:ScaleTo(0.7)
-	local nozzle = part(model, "Nozzle", Vector3.new(0.2, 0.2, 0.7), torso.CFrame * CFrame.new(1.15, 0.35, -1.4), BLACK)
-	local foam = Instance.new("ParticleEmitter")
-	foam.Name = "Foam"
-	foam.Enabled = false
-	foam.EmissionDirection = Enum.NormalId.Front
-	foam.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	foam.Rate = 70
-	foam.Lifetime = NumberRange.new(0.5, 0.8)
-	foam.Speed = NumberRange.new(18, 24)
-	foam.Drag = 2
-	foam.SpreadAngle = Vector2.new(11, 11)
-	foam.Size = NumberSequence.new(0.5, 4.5)
-	foam.Transparency = NumberSequence.new(0.35, 1)
-	foam.Color = ColorSequence.new(Color3.fromRGB(232, 238, 240))
-	foam.Parent = nozzle
+	if isOut then
+		local nozzle = part(model, "Nozzle", Vector3.new(0.2, 0.2, 0.7), torso.CFrame * CFrame.new(1.15, 0.35, -1.4), BLACK)
+		local foam = Instance.new("ParticleEmitter")
+		foam.Name = "Foam"
+		foam.Enabled = false
+		foam.EmissionDirection = Enum.NormalId.Front
+		foam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		foam.Rate = 70
+		foam.Lifetime = NumberRange.new(0.5, 0.8)
+		foam.Speed = NumberRange.new(18, 24)
+		foam.Drag = 2
+		foam.SpreadAngle = Vector2.new(11, 11)
+		foam.Size = NumberSequence.new(0.5, 4.5)
+		foam.Transparency = NumberSequence.new(0.35, 1)
+		foam.Color = ColorSequence.new(Color3.fromRGB(232, 238, 240))
+		foam.Parent = nozzle
+	end
 	for _, p in model:GetChildren() do
 		if p:IsA("BasePart") then
 			p.Anchored = false
@@ -259,14 +266,49 @@ local function take(player: Player)
 			joint.Parent = p
 		end
 	end
-	tools[player] = { model = model, spraying = false, charge = CHARGE_SECONDS }
-	player:SetAttribute("Tool", "Extinguisher")
+	return model
+end
+
+-- Moves the extinguisher between the hand and the back.
+local function sling(player: Player, isOut: boolean)
+	local tool = tools[player]
+	local character = player.Character
+	local torso = character and character:FindFirstChild("UpperTorso")
+	if not tool or tool.isOut == isOut or not character or not torso or not torso:IsA("BasePart") then
+		return
+	end
+	tool.isOut = isOut
+	tool.spraying = false
+	tool.model:Destroy()
+	tool.model = wearCan(character, torso, isOut)
+	player:SetAttribute("Spraying", nil)
+	player:SetAttribute("Tool", if isOut then "Extinguisher" else nil)
+end
+
+local function takeOut(player: Player)
+	local tool = tools[player]
+	if tool and not tool.isOut and Hands.take(player, "Extinguisher", function()
+		sling(player, false)
+	end) then
+		sling(player, true)
+	end
+end
+
+local function take(player: Player)
+	local character = player.Character
+	local torso = character and character:FindFirstChild("UpperTorso")
+	if tools[player] or not character or not rootOf(player) or not torso or not torso:IsA("BasePart") then
+		return
+	end
+	tools[player] = { model = wearCan(character, torso, false), spraying = false, charge = CHARGE_SECONDS, isOut = false }
 	player:SetAttribute("Charge", 1)
+	player:SetAttribute("Can", 1)
+	takeOut(player)
 end
 
 local function setSpray(player: Player, value: boolean)
 	local tool = tools[player]
-	if not tool or tool.spraying == value then
+	if not tool or not tool.isOut or tool.spraying == value then
 		return
 	end
 	tool.spraying = value and tool.charge > 0
@@ -811,6 +853,16 @@ local function startCell(item: Hazard)
 		core.Massless = false
 		core.Anchored = true
 	end
+	-- On the floor in front of whoever had it.
+	local function putDown(root: BasePart?)
+		local rest = if root
+			then root.Position + root.CFrame.LookVector * 3
+			else core.Position
+		letGo()
+		-- Never past a wall, or nobody could reach it.
+		local z = if math.abs(rest.X) < 6 then rest.Z else math.min(rest.Z, 31)
+		core.CFrame = CFrame.new(math.clamp(rest.X, -38, 38), 1.3, math.max(z, -31)) * CFrame.Angles(0, 0, math.rad(90))
+	end
 	prompt.Triggered:Connect(function(player: Player)
 		local character = player.Character
 		local torso = character and character:FindFirstChild("UpperTorso")
@@ -818,7 +870,15 @@ local function startCell(item: Hazard)
 			return
 		end
 		letGo()
-		putAway(player) -- it takes both hands
+		-- It takes both hands. Setting it down cools nothing: the same hands have
+		-- to wait before they take it again, or nobody would need a second pair.
+		Hands.load(player, "FUEL CELL", function()
+			local root = rootOf(player)
+			if holder == player then
+				putDown(root)
+				burnt[player] = os.clock() + BURNT_SECONDS
+			end
+		end)
 		holder = player
 		heldFor = 0
 		core.CFrame = torso.CFrame * CFrame.new(0, 0, -1.6)
@@ -841,15 +901,9 @@ local function startCell(item: Hazard)
 			heldFor += dt
 			Credits.add(player, "Cell", dt)
 			if not root or heldFor > holdSeconds then
-				local rest = if root
-					then root.Position + root.CFrame.LookVector * 3
-					else core.Position
-				letGo()
+				putDown(root)
 				burnt[player] = os.clock() + BURNT_SECONDS
 				player:SetAttribute("BurntUntil", now() + BURNT_SECONDS)
-				-- Never past a wall, or nobody could reach it.
-				local z = if math.abs(rest.X) < 6 then rest.Z else math.min(rest.Z, 31)
-				core.CFrame = CFrame.new(math.clamp(rest.X, -38, 38), 1.3, math.max(z, -31)) * CFrame.Angles(0, 0, math.rad(90))
 			end
 		end
 		item.at = core.Position
@@ -1107,7 +1161,9 @@ function Hazards.step()
 				Credits.add(player, "Foam", dt)
 			end
 			tool.charge -= dt * (if Upgrades.has("Foam") then 0.5 else 1)
-			player:SetAttribute("Charge", math.round(math.max(0, tool.charge / CHARGE_SECONDS) * 20) / 20)
+			local left = math.round(math.max(0, tool.charge / CHARGE_SECONDS) * 20) / 20
+			player:SetAttribute("Charge", left)
+			player:SetAttribute("Can", left)
 			if tool.charge <= 0 then
 				putAway(player)
 			end
@@ -1230,6 +1286,8 @@ function Hazards.build(room: Model, newRound: Instance)
 			swat(player)
 		elseif action == "PutBack" then
 			putAway(player)
+		elseif action == "TakeOut" then
+			takeOut(player)
 		end
 	end)
 	MoreHazards.build(room, {
@@ -1240,7 +1298,6 @@ function Hazards.build(room: Model, newRound: Instance)
 			Moves.hit(player, from, strength)
 		end,
 		rootOf = rootOf,
-		putAway = putAway,
 		damage = function(amount: number, kind: string)
 			if rules then
 				rules.onDamage(amount, kind)

@@ -1,8 +1,10 @@
 --!strict
 -- The things players find, carry and use. The server decides everything.
 --
--- A player has three slots. One thing is in the hand and the rest hang on the
--- belt. A thing keeps its slot until it is dropped or used up. Every kind has a use, and says so (client/ItemsHud.luau, which also
+-- A player has three slots. At most one thing is in the hand and the rest hang
+-- on the belt, where they work just as well. What is in the hand can be put away
+-- at any time (Hands.luau, which also covers the extinguisher and heavy loads).
+-- A thing keeps its slot until it is dropped or used up. Every kind has a use, and says so (client/ItemsHud.luau, which also
 -- points to where it goes: parts tagged "ItemUse" with that kind in their
 -- "Kinds" attribute). Models are rebuilt every time a thing
 -- moves, so losing a character can never lose an item.
@@ -13,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Hands = require(script.Parent.Hands)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
 
 local MAX_CARRIED = ItemKinds.Slots
@@ -100,8 +103,10 @@ local picked = Instance.new("BindableEvent")
 Items.Picked = picked.Event
 
 local all: { Item } = {}
--- [1] is in the hand, the rest are on the belt.
+-- Everything a player carries, last touched first.
 local held: { [Player]: { Item } } = {}
+-- The one of those that is in the hand, if any.
+local inHand: { [Player]: Item } = {}
 local lastRequest: { [Player]: number } = {}
 local lastSelect: { [Player]: number } = {}
 local lastPlace: { [Player]: CFrame } = {}
@@ -208,7 +213,7 @@ end
 local function share(player: Player)
 	local names = {}
 	for _, item in held[player] or {} do
-		table.insert(names, { kind = item.kind, title = title(item), use = KINDS[item.kind].use, slot = item.slot })
+		table.insert(names, { kind = item.kind, title = title(item), use = KINDS[item.kind].use, slot = item.slot, hand = inHand[player] == item })
 	end
 	player:SetAttribute("Carrying", HttpService:JSONEncode(names))
 end
@@ -240,28 +245,34 @@ local function lay(item: Item, cframe: CFrame)
 	model.Parent = container()
 end
 
--- Puts a carried thing on its holder's hand or belt.
-local function wear(player: Player, item: Item, isInHand: boolean, side: number)
+-- Puts a carried thing in its holder's hand, or on the belt: at the right, the
+-- left or the back.
+local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left" | "Back")
 	clearModel(item)
 	local character = player.Character
 	if not character then
 		return
 	end
-	local limb = if isInHand
+	local isOut = place == "Hand"
+	local limb = if isOut
 		then character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 		else character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso")
 	if not limb or not limb:IsA("BasePart") then
 		return
 	end
 	local grip: CFrame
-	if isInHand then
+	if isOut then
 		grip = CFrame.new(0, -0.2, -0.2)
 		if item.kind == "RepairKit" then
 			-- Hangs from its handle.
 			grip = CFrame.new(0, -1.15, 0)
 		end
 		grip *= CFrame.Angles(0, math.rad(90), 0)
+	elseif place == "Back" then
+		-- Flat across the small of the back.
+		grip = CFrame.new(0, 0.05, limb.Size.Z / 2 + (if item.kind == "RepairKit" then 0.55 else 0.2))
 	else
+		local side = if place == "Left" then -1 else 1
 		grip = CFrame.new(side * (limb.Size.X / 2 + 0.2), 0, 0)
 		if item.kind == "RepairKit" then
 			grip *= CFrame.new(side * 0.4, -0.5, 0) * CFrame.Angles(0, math.rad(90), 0)
@@ -287,10 +298,51 @@ local function wear(player: Player, item: Item, isInHand: boolean, side: number)
 end
 
 local function dress(player: Player)
-	for index, item in held[player] or {} do
-		wear(player, item, index == 1, if index == 2 then -1 else 1)
+	local belt: { "Right" | "Left" | "Back" } = { "Right", "Left", "Back" }
+	local used = 0
+	for _, item in held[player] or {} do
+		if inHand[player] == item then
+			wear(player, item, "Hand")
+		else
+			used += 1
+			wear(player, item, belt[math.min(used, #belt)])
+		end
 	end
 	share(player)
+end
+
+-- The hand lets go of what is in it. It stays with the player.
+local function release(player: Player, item: Item)
+	if inHand[player] == item then
+		inHand[player] = nil
+		Hands.free(player, item.kind)
+	end
+end
+
+-- Puts a carried thing in the hand. False, and on the belt, if the hands are not
+-- free for it.
+local function takeOut(player: Player, item: Item): boolean
+	local list = held[player]
+	local index = list and table.find(list, item)
+	if not list or not index then
+		return false
+	end
+	if inHand[player] == item then
+		return true
+	end
+	local isOut = Hands.take(player, item.kind, function()
+		if inHand[player] == item then
+			inHand[player] = nil
+			dress(player)
+		end
+	end)
+	if isOut then
+		table.remove(list, index)
+		table.insert(list, 1, item)
+		inHand[player] = item
+	end
+	dress(player)
+	return isOut
 end
 
 pickUp = function(player: Player, item: Item)
@@ -305,8 +357,15 @@ pickUp = function(player: Player, item: Item)
 	local list = held[player] or {}
 	held[player] = list
 	-- With every slot full, what is in the hand is swapped for the new thing.
+	-- Nothing leaves the belt unasked.
+	local wasOut = inHand[player]
 	if #list >= MAX_CARRIED then
-		local old = table.remove(list, 1) :: Item
+		if not wasOut then
+			Items.tell(player, "Your slots are full. Take out what you want to swap.")
+			return
+		end
+		local old = table.remove(list, table.find(list, wasOut) :: number) :: Item
+		release(player, old)
 		item.slot = old.slot
 		old.slot = nil
 		lay(old, body.CFrame * KINDS[item.kind].pieces[1].at:Inverse())
@@ -323,8 +382,13 @@ pickUp = function(player: Player, item: Item)
 		end
 	end
 	item.holder = player
+	-- An empty hand takes it. Otherwise it goes on the belt.
 	table.insert(list, 1, item)
-	dress(player)
+	if Hands.holding(player) then
+		dress(player)
+	else
+		takeOut(player, item)
+	end
 	picked:Fire(player, item.kind)
 end
 
@@ -363,6 +427,10 @@ local function dropAll(player: Player, from: CFrame?)
 	if not list then
 		return
 	end
+	local out = inHand[player]
+	if out then
+		release(player, out)
+	end
 	held[player] = nil
 	for index, item in list do
 		item.slot = nil
@@ -371,18 +439,21 @@ local function dropAll(player: Player, from: CFrame?)
 	share(player)
 end
 
+-- Lays down what is in the hand. The belt keeps the rest.
 local function dropOne(player: Player)
 	local list = held[player]
+	local item = inHand[player]
 	local root = rootOf(player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if not list or #list == 0 or not root or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
+	if not list or not item or not root or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
 		return
 	end
 	local rest = landing(root.CFrame, 2.2, 0)
 	if not rest then
 		return
 	end
-	local item = table.remove(list, 1) :: Item
+	release(player, item)
+	table.remove(list, table.find(list, item) :: number)
 	item.slot = nil
 	lay(item, rest)
 	dress(player)
@@ -395,12 +466,10 @@ local function choose(player: Player, slot: number)
 	if not list or now - (lastSelect[player] or 0) < SELECT_COOLDOWN then
 		return
 	end
-	for index, item in list do
-		if item.slot == slot and index > 1 then
+	for _, item in list do
+		if item.slot == slot then
 			lastSelect[player] = now
-			table.remove(list, index)
-			table.insert(list, 1, item)
-			dress(player)
+			takeOut(player, item)
 			return
 		end
 	end
@@ -446,6 +515,7 @@ function Items.build()
 	end
 	started = true
 	container()
+	Hands.start()
 
 	local drop = Instance.new("RemoteEvent")
 	drop.Name = "ItemsDrop"
@@ -454,6 +524,12 @@ function Items.build()
 	drop.OnServerEvent:Connect(function(player: Player, slot: unknown)
 		if type(slot) == "number" then
 			choose(player, slot)
+		elseif slot == "Away" then
+			local now = os.clock()
+			if now - (lastSelect[player] or 0) >= SELECT_COOLDOWN then
+				lastSelect[player] = now
+				Hands.away(player)
+			end
 		elseif slot == nil and not isTooSoon(player) then
 			dropOne(player)
 		end
@@ -503,6 +579,9 @@ end
 
 -- Takes everything back and hides it all again.
 function Items.reset(random: Random)
+	for player, item in table.clone(inHand) do
+		release(player, item)
+	end
 	for _, item in all do
 		clearModel(item)
 	end
@@ -558,19 +637,49 @@ function Items.use(player: Player, kind: string): boolean
 	if not list then
 		return false
 	end
-	for index, item in list do
-		if item.kind == kind then
-			table.remove(list, index)
-			clearModel(item)
-			table.remove(all, table.find(all, item) :: number)
-			dress(player)
-			return true
+	local item: Item? = inHand[player]
+	if not item or item.kind ~= kind then
+		item = nil
+		for _, other in list do
+			if other.kind == kind then
+				item = other
+				break
+			end
 		end
 	end
-	return false
+	if not item then
+		return false
+	end
+	release(player, item)
+	table.remove(list, table.find(list, item) :: number)
+	clearModel(item)
+	table.remove(all, table.find(all, item) :: number)
+	dress(player)
+	return true
 end
 
--- What a player has, hand first.
+-- Brings a carried thing out for a job, such as the crowbar while it pries, and
+-- puts it back `seconds` later if it was not out before.
+function Items.ready(player: Player, kind: string, seconds: number)
+	local out = inHand[player]
+	if out and out.kind == kind then
+		return
+	end
+	for _, item in held[player] or {} do
+		if item.kind == kind then
+			if takeOut(player, item) then
+				task.delay(seconds, function()
+					if inHand[player] == item then
+						Hands.stow(player)
+					end
+				end)
+			end
+			return
+		end
+	end
+end
+
+-- What a player has, last touched first.
 function Items.carried(player: Player): { { kind: string } }
 	local result = {}
 	for _, item in held[player] or {} do

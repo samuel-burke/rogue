@@ -1,7 +1,11 @@
 --!strict
--- The hotbar: three slots with a picture of what is in each. A number key or a
--- tap puts that one in the hand. Also what a thing is for, and where the one in
--- the hand goes. Nothing here runs every frame.
+-- The hotbar: three slots with a picture of what is in each, and a fourth for the
+-- extinguisher while you have one. A number key or a tap takes that one out, and
+-- the same again puts it away. PUT AWAY does it for whatever is in the hands, a
+-- crate or a fuel cell too. Also what a thing is for, and where the one in the
+-- hand goes. Nothing here runs every frame.
+--
+-- From the server (server/Hands.luau): `InHand`, `Load`, `Carrying` and `Can`.
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
@@ -10,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
+local Sounds = require(script.Parent.Sounds)
 local View = require(script.Parent.View)
 
 local CYAN = Color3.fromRGB(110, 225, 255)
@@ -17,6 +22,7 @@ local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
 
 local SLOT, GAP = 60, 6
+local CAN = ItemKinds.Slots + 1 -- the extinguisher's place, after the slots
 local USE_SECONDS = 6 -- how long a new thing says what it is for
 
 local player = Players.LocalPlayer
@@ -74,11 +80,10 @@ function ItemsHud.start()
 	bar.Name = "Hotbar"
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.BackgroundTransparency = 1
-	bar.Size = UDim2.fromOffset(ItemKinds.Slots * (SLOT + GAP) - GAP, SLOT)
 	bar.Visible = false
 	bar.Parent = screen
 	local slots: { Slot } = {}
-	for index = 1, ItemKinds.Slots do
+	for index = 1, CAN do
 		local slot = Instance.new("TextButton")
 		slot.Name = "Slot" .. index
 		slot.Text = ""
@@ -102,107 +107,193 @@ function ItemsHud.start()
 		number.ZIndex = 2
 		slots[index] = { button = slot, stroke = slot:FindFirstChildOfClass("UIStroke") :: UIStroke, view = view, kind = "" }
 	end
+	-- How full the extinguisher is, along the bottom of its slot.
+	local gauge = Instance.new("Frame")
+	gauge.BackgroundColor3 = CYAN
+	gauge.BorderSizePixel = 0
+	gauge.AnchorPoint = Vector2.new(0, 1)
+	gauge.Position = UDim2.new(0, 6, 1, -5)
+	gauge.ZIndex = 2
+	gauge.Parent = slots[CAN].button
 	local name = words(screen, UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(320, 18), 15)
 	name.Font = Enum.Font.GothamBold
 	name.TextColor3 = CYAN
 	local use = words(screen, UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(320, 16), 13)
-	local hint = words(screen, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(70, 16), 12)
+	local hint = words(screen, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(150, 32), 12)
 	hint.AnchorPoint = Vector2.new(0, 1)
 	hint.TextXAlignment = Enum.TextXAlignment.Left
 	hint.TextColor3 = CYAN
 	local notice = words(screen, UDim2.new(0.5, 0, 1, -94), UDim2.fromOffset(360, 18), 15)
 	notice.Visible = false
 
-	-- Sits beside the light button, clear of the jump button (View.luau).
-	local button = Instance.new("TextButton")
-	button.Name = "DROP"
-	button.Text = "DROP"
-	button.AnchorPoint = Vector2.new(0.5, 0.5)
-	button.Size = UDim2.fromOffset(58, 58)
-	button.TextColor3 = WHITE
-	button.TextSize = 13
-	button.Font = Enum.Font.GothamMedium
-	button.Visible = false
-	dress(button, UDim.new(1, 0))
-	button.Parent = screen
+	-- These sit beside the light button, clear of the jump button (View.luau).
+	local function thumb(title: string): TextButton
+		local button = Instance.new("TextButton")
+		button.Name = title
+		button.Text = title
+		button.AnchorPoint = Vector2.new(0.5, 0.5)
+		button.Size = UDim2.fromOffset(58, 58)
+		button.TextColor3 = WHITE
+		button.TextSize = 13
+		button.Font = Enum.Font.GothamMedium
+		button.Visible = false
+		dress(button, UDim.new(1, 0))
+		button.Parent = screen
+		View.placeThumb(screen, button, title)
+		return button
+	end
+	local dropButton = thumb("DROP")
+	local awayButton = thumb("AWAY")
 	screen.Parent = playerGui
-	View.placeThumb(screen, button, "DROP")
 
 	local context = Instance.new("InputContext")
 	context.Name = "Items"
 	context.Priority = 900
 	context.Sink = false
-	local drop = Instance.new("InputAction")
-	drop.Name = "Drop"
-	drop.Type = Enum.InputActionType.Bool
-	for _, key in { Enum.KeyCode.X, Enum.KeyCode.DPadDown } do
-		local binding = Instance.new("InputBinding")
-		binding.KeyCode = key
-		binding.Parent = drop
-	end
-	local touch = Instance.new("InputBinding")
-	touch.UIButton = button
-	touch.Parent = drop
-	drop.Parent = context
-	-- The numbers, and left and right on a pad.
-	local function press(title: string, key: Enum.KeyCode, act: () -> ())
+	local function press(title: string, keys: { Enum.KeyCode }, act: () -> (), button: TextButton?)
 		local action = Instance.new("InputAction")
 		action.Name = title
 		action.Type = Enum.InputActionType.Bool
-		local binding = Instance.new("InputBinding")
-		binding.KeyCode = key
-		binding.Parent = action
+		for _, key in keys do
+			local binding = Instance.new("InputBinding")
+			binding.KeyCode = key
+			binding.Parent = action
+		end
+		if button then
+			local touch = Instance.new("InputBinding")
+			touch.UIButton = button
+			touch.Parent = action
+		end
 		action.Parent = context
 		action.Pressed:Connect(act)
 	end
 	context.Parent = ReplicatedStorage
 
-	local count = 0
-	drop.Pressed:Connect(function()
-		if count > 0 and not (player:GetAttribute("InPanel") or player:GetAttribute("InScene") or player:GetAttribute("InCar")) then
-			remote:FireServer()
-		end
-	end)
-
-	type Thing = { kind: string, title: string, use: string, slot: number }
+	type Thing = { kind: string, title: string, use: string, slot: number, hand: boolean? }
 	local names: { Thing } = {}
+	local lastOut = 0 -- the place that was in the hand last, for taking it out again
 
 	-- A mini game has the number keys to itself, and so do a seat and a scene.
 	local function isFree(): boolean
 		return not (player:GetAttribute("InPanel") or player:GetAttribute("InScene") or player:GetAttribute("InCar"))
 	end
-	local function choose(slot: number)
-		if isFree() and names[1] and names[1].slot ~= slot then
-			for _, thing in names do
-				if thing.slot == slot then
-					remote:FireServer(slot)
-				end
-			end
+	-- The extinguisher answers to the hazards (server/Hazards.luau).
+	local function askHazards(action: string)
+		local round = ReplicatedStorage:FindFirstChild("Round")
+		local hazards = round and round:FindFirstChild("HazardAction")
+		if hazards and hazards:IsA("RemoteEvent") then
+			hazards:FireServer(action)
 		end
 	end
+	local function isFull(place: number): boolean
+		if place == CAN then
+			return player:GetAttribute("Can") ~= nil
+		end
+		for _, thing in names do
+			if thing.slot == place then
+				return true
+			end
+		end
+		return false
+	end
+	-- The place that is in the hand. 0 is none of these.
+	local function placeInHand(): number
+		if player:GetAttribute("InHand") == "Extinguisher" then
+			return CAN
+		end
+		for _, thing in names do
+			if thing.hand then
+				return thing.slot
+			end
+		end
+		return 0
+	end
+	local function putAway()
+		remote:FireServer("Away")
+	end
+	local function takeOut(place: number)
+		if not isFull(place) or player:GetAttribute("Load") then
+			return
+		elseif place == CAN then
+			askHazards("TakeOut")
+		else
+			remote:FireServer(place)
+		end
+	end
+	-- What PUT AWAY says, and does. Nil when there is nothing to do.
+	local function nextStep(): string?
+		if player:GetAttribute("Load") then
+			return "PUT DOWN"
+		elseif player:GetAttribute("InHand") then
+			return "PUT AWAY"
+		elseif #names > 0 or isFull(CAN) then
+			return "TAKE OUT"
+		end
+		return nil
+	end
+	local function choose(place: number)
+		if not isFree() then
+			return
+		elseif place == placeInHand() then
+			putAway()
+		else
+			takeOut(place)
+		end
+	end
+	-- The next full place to the left or right. Past the end, from the other side.
 	local function turn(by: number)
-		local first = names[1]
-		for step = 1, ItemKinds.Slots - 1 do
-			for _, thing in names do
-				if first and thing.slot == (first.slot - 1 + by * step) % ItemKinds.Slots + 1 then
-					choose(thing.slot)
-					return
-				end
+		local from = placeInHand()
+		if not isFree() then
+			return
+		elseif from == 0 then
+			from = if by > 0 then 0 else CAN + 1
+		end
+		for step = 1, CAN do
+			local place = (from - 1 + by * step) % CAN + 1
+			if place ~= from and isFull(place) then
+				takeOut(place)
+				return
 			end
 		end
 	end
-	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three } do
-		press("Slot" .. index, key, function()
+	press("Drop", { Enum.KeyCode.X, Enum.KeyCode.DPadDown }, function()
+		if not isFree() then
+			return
+		elseif player:GetAttribute("Load") then
+			putAway()
+		elseif placeInHand() == CAN then
+			askHazards("PutBack")
+		elseif placeInHand() > 0 then
+			remote:FireServer()
+		end
+	end, dropButton)
+	press("Away", { Enum.KeyCode.Z, Enum.KeyCode.DPadUp }, function()
+		local step = if isFree() then nextStep() else nil
+		if step == "TAKE OUT" then
+			local place = lastOut
+			for index = 1, CAN do
+				if isFull(place) then
+					break
+				end
+				place = index
+			end
+			takeOut(place)
+		elseif step then
+			putAway()
+		end
+	end, awayButton)
+	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four } do
+		press("Slot" .. index, { key }, function()
 			choose(index)
 		end)
 		slots[index].button.Activated:Connect(function()
 			choose(index)
 		end)
 	end
-	press("Before", Enum.KeyCode.DPadLeft, function()
+	press("Before", { Enum.KeyCode.DPadLeft }, function()
 		turn(-1)
 	end)
-	press("After", Enum.KeyCode.DPadRight, function()
+	press("After", { Enum.KeyCode.DPadRight }, function()
 		turn(1)
 	end)
 
@@ -213,7 +304,7 @@ function ItemsHud.start()
 		end
 		slot.kind = kind
 		slot.view:ClearAllChildren()
-		local info = ItemKinds.Kinds[kind]
+		local info = if kind == "Extinguisher" then ItemKinds.Extinguisher else ItemKinds.Kinds[kind]
 		if not info then
 			return
 		end
@@ -256,8 +347,17 @@ function ItemsHud.start()
 	tag.Parent = pointer
 	pointer.Parent = playerGui
 
+	local function inHand(): Thing?
+		for _, thing in names do
+			if thing.hand then
+				return thing
+			end
+		end
+		return nil
+	end
+
 	local function point()
-		local thing = names[1]
+		local thing = inHand()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local best: BasePart?, nearest = nil, math.huge
@@ -292,60 +392,102 @@ function ItemsHud.start()
 	end
 
 	local usesUntil = 0
+	local newest: { title: string, use: string }? = nil -- what the words above the bar are about
 
 	-- Puts the bar along the bottom, or away when something else has the screen.
 	local function lay()
 		local preferred = UserInputService.PreferredInput
 		local isTouch = preferred == Enum.PreferredInput.Touch
-		local isUp = isFree() and count > 0
+		local can = player:GetAttribute("Can")
+		local step = nextStep()
+		local place = placeInHand()
+		local isUp = isFree() and (#names > 0 or can ~= nil)
 		local isNew = os.clock() < usesUntil
 		local base = if isTouch then 6 else 12
 		bar.Visible = isUp
 		bar.Position = UDim2.new(0.5, 0, 1, -base)
-		local inHand = names[1]
+		bar.Size = UDim2.fromOffset((if can ~= nil then CAN else ItemKinds.Slots) * (SLOT + GAP) - GAP, SLOT)
+		slots[CAN].button.Visible = can ~= nil
+		gauge.Size = UDim2.fromOffset((SLOT - 12) * (if type(can) == "number" then can else 0), 4)
 		for index, slot in slots do
-			local mine: Thing? = nil
+			local mine = if index == CAN and can ~= nil then "Extinguisher" else ""
 			for _, thing in names do
 				if thing.slot == index then
-					mine = thing
+					mine = thing.kind
 				end
 			end
-			picture(slot, if mine then mine.kind else "")
-			local isHeld = mine ~= nil and mine == inHand
+			picture(slot, mine)
+			local isHeld = index == place
 			slot.stroke.Thickness = if isHeld then 2.5 else 1
-			slot.stroke.Transparency = if isHeld then 0 elseif mine then 0.45 else 0.8
-			slot.button.BackgroundTransparency = if isHeld then 0.15 elseif mine then 0.4 else 0.7
+			slot.stroke.Transparency = if isHeld then 0 elseif mine ~= "" then 0.45 else 0.8
+			slot.button.BackgroundTransparency = if isHeld then 0.15 elseif mine ~= "" then 0.4 else 0.7
 		end
 		name.Visible = isUp and isNew
 		use.Visible = isUp and isNew
-		if inHand then
-			name.Text = inHand.title
-			use.Text = inHand.use
+		if newest then
+			name.Text = newest.title
+			use.Text = newest.use
 		end
 		use.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 6)
 		name.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 23)
-		button.Visible = isUp and isTouch
-		hint.Visible = isUp and not isTouch
-		hint.Position = UDim2.new(0.5, bar.Size.X.Offset / 2 + 10, 1, -base - SLOT / 2 + 8)
-		hint.Text = if preferred == Enum.PreferredInput.Gamepad then "DOWN  DROP" else "X  DROP"
+		-- A load has the one button: down is down.
+		local mayDrop = step == "PUT AWAY" and place > 0
+		awayButton.Visible = isTouch and isFree() and step ~= nil
+		awayButton.Text = string.gsub(step or "", " ", "\n")
+		dropButton.Visible = isTouch and isFree() and mayDrop
+		local isPad = preferred == Enum.PreferredInput.Gamepad
+		hint.Visible = not isTouch and isFree() and step ~= nil
+		hint.Position = if isUp
+			then UDim2.new(0.5, bar.Size.X.Offset / 2 + 10, 1, -base - SLOT / 2 + 16)
+			else UDim2.new(0.5, -30, 1, -base)
+		hint.Text = `{if isPad then "UP" else "Z"}  {step or ""}`
+			.. (if mayDrop then `\n{if isPad then "DOWN" else "X"}  {if place == CAN then "PUT BACK" else "DROP"}` else "")
 		notice.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 44)
 	end
 
+	local function explain(thing: { title: string, use: string })
+		newest = thing
+		usesUntil = os.clock() + USE_SECONDS
+		task.delay(USE_SECONDS + 0.1, lay)
+	end
+
+	local countBefore = 0
 	local function refresh()
-		local before, was = count, names[1]
+		local before = #names
 		names = {}
 		local shared = player:GetAttribute("Carrying")
 		if type(shared) == "string" then
 			names = HttpService:JSONDecode(shared)
 		end
-		count = #names
-		local now = names[1]
-		if count > before or (now and (not was or was.slot ~= now.slot or was.kind ~= now.kind)) then
-			usesUntil = os.clock() + USE_SECONDS
-			task.delay(USE_SECONDS + 0.1, lay)
+		-- Something new is first in the list, in the hand or not.
+		if #names > before then
+			explain(names[1])
 		end
 		offerKit()
 		lay()
+	end
+
+	-- What is in the hand has changed.
+	local heldBefore = 0
+	local function swap()
+		local place = placeInHand()
+		if place ~= 0 then
+			lastOut = place
+		end
+		if place ~= heldBefore then
+			if place == CAN then
+				explain(ItemKinds.Extinguisher)
+			elseif place ~= 0 then
+				explain(inHand() :: Thing)
+			end
+			-- The extinguisher has its own sound (HazardHud.luau), and so does
+			-- lifting and dropping (WorldSounds.luau).
+			if place ~= CAN and heldBefore ~= CAN and #names == countBefore then
+				Sounds.play(if place ~= 0 then "PickUp" else "Drop")
+			end
+		end
+		heldBefore = place
+		countBefore = #names
 	end
 
 	task.spawn(function()
@@ -357,7 +499,17 @@ function ItemsHud.start()
 		end
 	end)
 	CollectionService:GetInstanceAddedSignal("KitPrompt"):Connect(offerKit)
-	player:GetAttributeChangedSignal("Carrying"):Connect(refresh)
+	player:GetAttributeChangedSignal("Carrying"):Connect(function()
+		refresh()
+		swap()
+		lay()
+	end)
+	for _, name in { "InHand", "Load", "Can" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			swap()
+			lay()
+		end)
+	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(lay)
 	for _, name in { "InPanel", "InScene", "InCar" } do
 		player:GetAttributeChangedSignal(name):Connect(lay)
