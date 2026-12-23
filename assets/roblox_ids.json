@@ -2314,5 +2314,277 @@
     null
    ]
   }
+ },
+ "RoguePeople": {
+  "Foot_Boots": {
+   "mesh": "rbxassetid://85199959728849",
+   "size": [
+    0.8992,
+    0.275,
+    1.0991
+   ],
+   "maps": []
+  },
+  "Foot_Sole": {
+   "mesh": "rbxassetid://122466339570249",
+   "size": [
+    0.916,
+    0.3177,
+    1.1195
+   ],
+   "maps": []
+  },
+  "Head_Brow": {
+   "mesh": "rbxassetid://138133470562574",
+   "size": [
+    0.7222,
+    0.5525,
+    0.0612
+   ],
+   "maps": []
+  },
+  "Head_Eyes": {
+   "mesh": "rbxassetid://75746779196860",
+   "size": [
+    0.654,
+    0.284,
+    0.038
+   ],
+   "maps": []
+  },
+  "Head_Gear": {
+   "mesh": "rbxassetid://109524085588288",
+   "size": [
+    1.4459,
+    1.0163,
+    0.8836
+   ],
+   "maps": []
+  },
+  "Head_HairCurly": {
+   "mesh": "rbxassetid://108958292662271",
+   "size": [
+    1.4555,
+    1.0205,
+    1.4506
+   ],
+   "maps": []
+  },
+  "Head_HairLong": {
+   "mesh": "rbxassetid://125732679312011",
+   "size": [
+    1.3008,
+    1.3741,
+    1.6451
+   ],
+   "maps": []
+  },
+  "Head_HairShort": {
+   "mesh": "rbxassetid://117567647710777",
+   "size": [
+    1.3569,
+    1.1082,
+    1.3599
+   ],
+   "maps": []
+  },
+  "Head_Iris": {
+   "mesh": "rbxassetid://89284015607314",
+   "size": [
+    0.566,
+    0.208,
+    0.017
+   ],
+   "maps": []
+  },
+  "Head_Pupil": {
+   "mesh": "rbxassetid://99257188999222",
+   "size": [
+    0.5,
+    0.128,
+    0.007
+   ],
+   "maps": []
+  },
+  "Head_Skin": {
+   "mesh": "rbxassetid://108234473084784",
+   "size": [
+    1.1541,
+    1.37,
+    1.1221
+   ],
+   "maps": []
+  },
+  "LeftHand_Skin": {
+   "mesh": "rbxassetid://133067359757489",
+   "size": [
+    0.8453,
+    0.2949,
+    0.8417
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Jacket": {
+   "mesh": "rbxassetid://100516377628313",
+   "size": [
+    0.9575,
+    1.3304,
+    0.9581
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Trim": {
+   "mesh": "rbxassetid://135620464281761",
+   "size": [
+    0.9924,
+    0.1733,
+    0.9996
+   ],
+   "maps": []
+  },
+  "LeftUpperLeg_Trousers": {
+   "mesh": "rbxassetid://137607624122031",
+   "size": [
+    1.0418,
+    1.6639,
+    0.9582
+   ],
+   "maps": []
+  },
+  "LowerArm_Jacket": {
+   "mesh": "rbxassetid://131245003363140",
+   "size": [
+    1.0129,
+    0.9147,
+    1.0236
+   ],
+   "maps": []
+  },
+  "LowerArm_Skin": {
+   "mesh": "rbxassetid://109458587220867",
+   "size": [
+    0.8015,
+    0.5563,
+    0.8027
+   ],
+   "maps": []
+  },
+  "LowerLeg_Boots": {
+   "mesh": "rbxassetid://77282735322530",
+   "size": [
+    0.8384,
+    0.3813,
+    0.8579
+   ],
+   "maps": []
+  },
+  "LowerLeg_Sole": {
+   "mesh": "rbxassetid://100563112561389",
+   "size": [
+    0.3577,
+    0.2103,
+    0.0436
+   ],
+   "maps": []
+  },
+  "LowerLeg_Trousers": {
+   "mesh": "rbxassetid://110759270610861",
+   "size": [
+    0.9969,
+    1.1769,
+    1.0008
+   ],
+   "maps": []
+  },
+  "LowerTorso_Gear": {
+   "mesh": "rbxassetid://123364267828458",
+   "size": [
+    1.9177,
+    0.5558,
+    1.1934
+   ],
+   "maps": []
+  },
+  "LowerTorso_Trousers": {
+   "mesh": "rbxassetid://121884654880554",
+   "size": [
+    1.8923,
+    0.4586,
+    1.0054
+   ],
+   "maps": []
+  },
+  "RightHand_Skin": {
+   "mesh": "rbxassetid://75701653755779",
+   "size": [
+    0.8453,
+    0.2949,
+    0.8417
+   ],
+   "maps": []
+  },
+  "RightUpperArm_Jacket": {
+   "mesh": "rbxassetid://125817366649672",
+   "size": [
+    0.9575,
+    1.3304,
+    0.9581
+   ],
+   "maps": []
+  },
+  "RightUpperArm_Trim": {
+   "mesh": "rbxassetid://79681913250830",
+   "size": [
+    0.9924,
+    0.1733,
+    0.9996
+   ],
+   "maps": []
+  },
+  "RightUpperLeg_Trousers": {
+   "mesh": "rbxassetid://97441798520554",
+   "size": [
+    1.0418,
+    1.6639,
+    0.9582
+   ],
+   "maps": []
+  },
+  "UpperTorso_Card": {
+   "mesh": "rbxassetid://99614234349255",
+   "size": [
+    0.1886,
+    0.265,
+    0.0215
+   ],
+   "maps": []
+  },
+  "UpperTorso_Gear": {
+   "mesh": "rbxassetid://82666635976760",
+   "size": [
+    0.0906,
+    0.1146,
+    0.0345
+   ],
+   "maps": []
+  },
+  "UpperTorso_Jacket": {
+   "mesh": "rbxassetid://97365346961900",
+   "size": [
+    2.0035,
+    1.8333,
+    1.0102
+   ],
+   "maps": []
+  },
+  "UpperTorso_Shirt": {
+   "mesh": "rbxassetid://80464428231941",
+   "size": [
+    0.8962,
+    1.7573,
+    0.7935
+   ],
+   "maps": []
+  }
  }
 }

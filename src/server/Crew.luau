@@ -53,6 +53,11 @@ local FACES: { { skin: Color3, hair: string, tint: Color3 } } = {
 local SUIT_NAMES =
 	{ "CYAN", "AMBER", "GREEN", "VIOLET", "RED", "WHITE", "BLUE", "PINK", "YELLOW", "BROWN", "MAROON", "GREY" }
 
+-- The hall's lamps wash out pale colours.
+local function shade(color: Color3): Color3
+	return color:Lerp(Color3.new(), 0.3)
+end
+
 local Crew = {}
 
 local slots: { [Player]: number } = {}
@@ -164,9 +169,9 @@ local function buildGear(character: Model, slot: number, isSuit: boolean)
 			or mesh.Name == "Head_Plate"
 			or mesh.Name == "Head_Skin"
 		if layer == "Skin" then
-			mesh.Color = face.skin
+			mesh.Color = shade(face.skin)
 		elseif layer == "Trim" then
-			mesh.Color = accent
+			mesh.Color = shade(accent)
 		elseif layer == "Brow" or string.find(layer, "Hair") then
 			mesh.Color = face.tint
 		end

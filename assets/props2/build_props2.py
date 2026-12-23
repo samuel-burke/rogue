@@ -784,7 +784,7 @@ with group("Ring"):
     for i in range(6):
         with at(ry(60 * i)): box("", (0, 7, 2.02), (.5, 1.5, .3), .04); pl("Dark", "f", 2.17, (-.16, 6.5, .16, 7.5), .02, .006)
 
-start("DishMount", look=dict(Body=("Metal", [126, 128, 124])), game="src/server/RoofDecor.luau dressDish and src/server/Room.luau buildRoof", replaces=["DishBase", "DishColumn", "DishYoke", "Mast"], place="CFrame.new(mast): roof top at panel (x - 14, z - 8)", note="Carries DishHead's middle 13 above its foot.")
+start("DishMount", look=dict(Body=("Metal", [126, 128, 124])), game="src/server/RoofDecor.luau dressDish and src/server/Room.luau buildRoof", replaces=["DishBase", "DishColumn", "DishYoke", "Mast"], place="CFrame.new(mast) * CFrame.Angles(0, -pi/2, 0), so the forks stand either side of the dish (mast: roof top at panel x - 14, z - 8)", note="Carries DishHead's middle 13 above its foot.")
 lathe("Dark", [(4.2, 0), (4.2, .5), (3.9, .7), (3.9, 1.1), (3.7, 1.2), (1.5, 1.2)], 28, .05)
 for i in range(8):
     with at(ry(45 * i)): solid("Body", [(a, y, z) for a in (-.16, .16) for y, z in ((1.15, 1.3), (1.15, 3.5), (1.5, 3.5), (3.4, 1.7), (3.4, 1.3))], .035)

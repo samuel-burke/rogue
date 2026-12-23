@@ -93,7 +93,9 @@ if "RoguePeople" in IDS:
     for n, i in sorted(IDS["RoguePeople"].items()):
         info = pieces[n]
         part = mesh_part(n, {**i, "position": [0, 0, 0], "maps": []}, HALF,
-                         (info["color"], info["material"], 0, 0))
+                         # Fabric speckles under the alarm lights, and the hall's lamps
+                         # wash out anything as pale as the render.
+                         ([round(c * 0.66) for c in info["color"]], "SmoothPlastic", 0, 0))
         part["Properties"]["CFrame"]["CFrame"]["position"] = info["center"]
         part["Properties"]["Anchored"] = False
         people.append(part)

@@ -18,6 +18,30 @@ ask.OnClientInvoke = function(what: string, name: string?, ...: any): any
 		if character then
 			character:PivotTo(... :: CFrame)
 		end
+	elseif what == "Turn" then
+		-- Prompts only work on screen.
+		local index = ... :: number
+		local wheels = {}
+		for _, model in workspace:GetDescendants() do
+			if model.Name == "FloodWheel" then
+				table.insert(wheels, model:FindFirstChildWhichIsA("ProximityPrompt", true))
+			end
+		end
+		table.sort(wheels, function(a, b)
+			return a.Parent.Position.Z < b.Parent.Position.Z
+		end)
+		local prompt = wheels[index]
+		local at = prompt.Parent.Position
+		local camera = workspace.CurrentCamera
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = CFrame.lookAt(at + Vector3.new(1, 2, if at.Z < 9 then 8 else -8), at)
+		task.spawn(function()
+			task.wait(0.6)
+			prompt:InputHoldBegin()
+			task.wait(7.5)
+			prompt:InputHoldEnd()
+			camera.CameraType = Enum.CameraType.Custom
+		end)
 	elseif what == "Problems" then
 		local found = {}
 		for _, entry in LogService:GetLogHistory() do

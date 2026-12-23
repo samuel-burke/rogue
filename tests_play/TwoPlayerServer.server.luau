@@ -40,6 +40,9 @@ local function waitFor(wanted: { string }, seconds: number): boolean
 	say(`waited {seconds}s for {table.concat(wanted, "/")}, still {state()}`)
 	return false
 end
+round:GetAttributeChangedSignal("State"):Connect(function()
+	say(`  now {state()}, base {round:GetAttribute("Integrity")}, {round:GetAttribute("Outcome")}`)
+end)
 local CASE = { "Alert", "Hunt", "Losing", "Silence" }
 local ROUND = { "Alert", "Hunt", "Losing", "Silence", "Assault" }
 
@@ -133,7 +136,11 @@ local function run()
 		return ((round:GetAttribute(name) or 0) :: number) > Workspace:GetServerTimeNow()
 	end
 
+	-- What goes wrong in the base has its own check, further down.
 	check("opens with an assault", waitFor({ "Assault" }, 60))
+	task.delay(6, function()
+		Workspace:SetAttribute("Hazard", "Hold") -- they open five seconds in
+	end)
 	task.wait(1)
 	check("different suits", one:GetAttribute("SuitName") ~= two:GetAttribute("SuitName"))
 	check("phase starts at one", round:GetAttribute("Phase") == 1)
@@ -190,6 +197,30 @@ local function run()
 	-- The device and its page are in two places.
 	local bomb = strike("Disarm")
 	check("device and page", bomb ~= nil and bomb.partner ~= nil and bomb.device ~= nil and bomb.page ~= nil)
+	-- A burst main: a wheel each, at the same time.
+	Workspace:SetAttribute("Strike", "Hold")
+	Workspace:SetAttribute("Hazard", "Flood")
+	task.wait(0.8)
+	local function isFlooding(): boolean
+		return string.find((round:GetAttribute("Hazards") or "") :: string, "Flood") ~= nil
+	end
+	check("the main bursts", isFlooding())
+	say(`  base {round:GetAttribute("Integrity")}, {round:GetAttribute("Hazards")}, {round:GetAttribute("Crises")}`)
+	local WaterRoom = require(game.ServerScriptService.Server.WaterRoom) :: any
+	for index, player in { one, two } do
+		local at = WaterRoom.works().wheels[index].at
+		local inward = if at.Z < 9 then 4 else -4
+		local spot = Vector3.new(at.X, 3.5, at.Z + inward)
+		ask:InvokeClient(player, "Move", nil, CFrame.lookAt(spot, Vector3.new(at.X, 3.5, at.Z)))
+	end
+	task.wait(0.6)
+	ask:InvokeClient(one, "Turn", nil, 1)
+	task.wait(2)
+	check("one wheel is not enough", isFlooding())
+	ask:InvokeClient(two, "Turn", nil, 2)
+	task.wait(7)
+	check("two wheels stop the flood", not isFlooding())
+	Workspace:SetAttribute("Hazard", "Hold")
 	-- Buying time at the table.
 	Workspace:SetAttribute("Strike", "Hold")
 	ask:InvokeClient(two, "Move", nil, CFrame.new(0, 4, 3))
@@ -205,12 +236,28 @@ local function run()
 	task.wait(1.5)
 	check("driver and passenger", car:GetAttribute("DriverId") == one.UserId and car:GetAttribute("PassengerId") == two.UserId)
 	check("driver runs the car", not car.Chassis.Anchored and car.Chassis:GetNetworkOwner() == one)
-	ask:InvokeClient(one, "Exit")
-	ask:InvokeClient(two, "Exit")
-	task.wait(1)
+	-- Only a parked car lets anyone out.
+	for _ = 1, 8 do
+		ask:InvokeClient(one, "Exit")
+		ask:InvokeClient(two, "Exit")
+		task.wait(0.6)
+		if not human(one).SeatPart and not human(two).SeatPart then
+			break
+		end
+	end
 	check("both can get out", not human(one).SeatPart and not human(two).SeatPart)
+	-- A win with someone still in the car must not bring the car along.
+	car.DriverSeat:Sit(human(one))
+	task.wait(0.6)
 	Workspace:SetAttribute("SkipCase", "Win")
 	waitFor({ "Result" }, 10)
+	task.wait(1)
+	local spots = {}
+	for _, player in { one, two } do
+		table.insert(spots, ((player.Character :: Model):GetPivot().Position))
+	end
+	check("the crew lines up", math.abs(spots[1].Z - 7) < 4 and math.abs(spots[2].Z - 7) < 4 and (spots[1] - spots[2]).Magnitude < 8)
+	check("the car stays outside", car.Chassis.Position.Z > 40)
 
 	-- The puzzle: find it at the table, then shut it out where it came in.
 	check("then a puzzle", waitFor(CASE, 60))

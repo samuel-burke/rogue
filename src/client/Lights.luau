@@ -92,7 +92,7 @@ function Lights.start(room: Instance, round: Instance)
 
 	local function setBank(index: number, on: boolean, seconds: number)
 		for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
-			set(panel :: BasePart, if on then WHITE else OFF, if on then 1.1 else 0, seconds)
+			set(panel :: BasePart, if on then WHITE else OFF, if on then 0.8 else 0, seconds)
 		end
 	end
 

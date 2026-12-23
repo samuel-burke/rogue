@@ -141,7 +141,7 @@ function PhaseHud.start(round: Instance)
 		Sounds.play("Phase")
 		-- The sound rises first. The card lands on its hit.
 		task.delay(HIT_SECONDS, function()
-			if mine ~= cards then
+			if mine ~= cards or round:GetAttribute("State") == "Result" then
 				return
 			end
 			cardTitle.Text = RoundState.Phases[phase]

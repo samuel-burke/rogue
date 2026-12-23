@@ -641,12 +641,16 @@ end
 -- the picture at the end of a win (Cinema.luau).
 local LINE_Z, LINE_GAP = 7, 3.4
 local function lineUp()
+	-- Moving someone in a seat moves the car with them.
+	if #car:getSeated() > 0 then
+		car:reset()
+		task.wait(0.2)
+	end
 	local here = {}
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local human = character and character:FindFirstChildOfClass("Humanoid")
-		if character and human and human.Health > 0 then
-			human.Sit = false
+		if character and human and human.Health > 0 and not human.SeatPart then
 			table.insert(here, character)
 		end
 	end

@@ -115,7 +115,7 @@ local function buildShell(room: Model)
 			light.Face = Enum.NormalId.Bottom
 			light.Angle = 120
 			light.Range = 45
-			light.Brightness = 1.1
+			light.Brightness = 0.8
 			light.Color = WHITE
 			-- Shadows cost the most, so only the middle row casts them.
 			light.Shadows = x == 0

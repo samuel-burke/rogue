@@ -3321,7 +3321,7 @@
     "DishYoke",
     "Mast"
    ],
-   "place": "CFrame.new(mast): roof top at panel (x - 14, z - 8)",
+   "place": "CFrame.new(mast) * CFrame.Angles(0, -pi/2, 0), so the forks stand either side of the dish (mast: roof top at panel x - 14, z - 8)",
    "note": "Carries DishHead's middle 13 above its foot.",
    "meshes": {
     "DishMount_Dark": {
