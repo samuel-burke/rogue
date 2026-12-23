@@ -313,7 +313,7 @@ local shots: { [number]: Types.Picture } = {
 		},
 		start = function(stage)
 			local plug = made.plug
-			air(stage, Color3.fromRGB(150, 128, 104))
+			air(stage, Color3.fromRGB(240, 222, 198))
 			local isIn = false
 			return function(t)
 				local left = if stage.isStill then 0 else 1 - math.clamp(t / PLUG_IN, 0, 1) ^ 2
@@ -344,7 +344,7 @@ local shots: { [number]: Types.Picture } = {
 			eye.gui.Enabled = true
 			local light = made.light
 			light.Color = WALL_RED
-			air(stage, Color3.fromRGB(150, 34, 26))
+			air(stage, Color3.fromRGB(215, 48, 36))
 			stage.own(function()
 				eye.gui.Enabled = false
 				light.Brightness = 0
