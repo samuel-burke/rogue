@@ -38,6 +38,7 @@ local SatellitePuzzle = require(script.SatellitePuzzle)
 local Room = require(script.Room)
 local Story = require(script.Story)
 local Takeover = require(script.Takeover)
+local Truck = require(script.Truck)
 local Upgrades = require(script.Upgrades)
 
 local REQUEST_COOLDOWN = 0.5
@@ -456,6 +457,7 @@ end)
 
 -- Parked outside the garage, facing the road to the plant.
 local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0))
+Truck.start()
 local stationNames: { string } = {}
 for _, info in Config.Stations do
 	table.insert(stationNames, info.name)
@@ -663,13 +665,14 @@ end
 local LINE_Z, LINE_GAP = 7, 3.4
 local function lineUp()
 	-- Moving someone in a seat moves the car with them.
-	if #car:getSeated() > 0 then
+	if #car:getSeated() + #Truck.getSeated() > 0 then
 		car:reset()
+		Truck.reset()
 		-- Letting go of a seat takes a moment, more on a slow server.
 		local giveUp = os.clock() + 1.5
 		repeat
 			task.wait(0.1)
-		until #car:getSeated() == 0 or os.clock() > giveUp
+		until #car:getSeated() + #Truck.getSeated() == 0 or os.clock() > giveUp
 		task.wait(0.15)
 	end
 	local here = {}
@@ -959,6 +962,7 @@ local function runPlant(): boolean
 
 	-- Bring the crew home for the next part.
 	car:reset()
+	Truck.reset()
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		if character and character:GetPivot().Position.X > 150 then
@@ -1252,6 +1256,7 @@ local function resetGame()
 	Errands.reset()
 	hideThings()
 	car:reset()
+	Truck.reset()
 	rocket:reset()
 	for _, player in Players:GetPlayers() do
 		task.spawn(function()

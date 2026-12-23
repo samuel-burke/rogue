@@ -354,7 +354,6 @@ local function buildYard(yard: Instance)
 	floodMast(yard, -68, -50, math.pi)
 	floodMast(yard, 100, -50, math.pi)
 	floodMast(yard, -68, 36, 0)
-	truck(yard, -58, 25, 1)
 	truck(yard, 95, -28, -1)
 
 	container(yard, -58, -30, math.pi, RUST)
