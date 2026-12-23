@@ -208,6 +208,7 @@ local function newWorld(root: string)
 		return own == class
 			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "Model")
 			or (class == "BasePart" and (own == "Part" or own == "MeshPart"))
+			or (class == "Light" and (own == "PointLight" or own == "SpotLight" or own == "SurfaceLight"))
 			or (class == "GuiObject" and (own == "Frame" or own == "TextLabel" or own == "TextButton"))
 	end
 	function METHODS:FindFirstChild(name)
@@ -221,6 +222,14 @@ local function newWorld(root: string)
 	function METHODS:FindFirstChildOfClass(class)
 		for _, child in raw(self).children do
 			if child.ClassName == class then
+				return child
+			end
+		end
+		return nil
+	end
+	function METHODS:FindFirstChildWhichIsA(class)
+		for _, child in raw(self).children do
+			if child:IsA(class) then
 				return child
 			end
 		end

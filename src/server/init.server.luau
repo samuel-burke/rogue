@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Decline = require(ReplicatedStorage.Shared.Decline)
 local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Car = require(script.Car)
 local Balance = require(script.Balance)
@@ -70,11 +71,15 @@ local function share(values: { [string]: any })
 	end
 end
 
+-- What the base is worth between fights. It only heals part of the way after one,
+-- so this is under 100 for the rest of a game (Decline.luau).
+local standing = 100
+
 local function clearRound()
 	share({
 		EndsAt = 0,
 		Station = "",
-		Integrity = 100,
+		Integrity = standing,
 		Phase = 0,
 		StallUntil = 0,
 		StallRest = 0,
@@ -483,6 +488,18 @@ local function shareBroken()
 	share({ Broken = all })
 	Outage.set(brokenStations)
 end
+
+-- A takeover that builds: the wear each fight leaves, and the one number for how
+-- dark the base feels, which only ever goes up, until a new game.
+local wear = 0
+local mood, moodAtRound = 0, 0
+local function shareMood()
+	local clock = takeover
+	mood = Decline.mood(if clock then clock:getStage() else 0, (round:GetAttribute("Losses") or 0) :: number, wear, mood, moodAtRound)
+	if round:GetAttribute("Mood") ~= mood then
+		share({ Mood = mood })
+	end
+end
 local function workingStation(): string
 	local working = {}
 	for _, name in stationNames do
@@ -548,6 +565,14 @@ local function countReady(): number
 	return count
 end
 
+-- What the next fight would start with. Shared at once, unless one is on.
+local function restBase()
+	standing = math.ceil(Decline.start(wear, Config.DeadSystemCost * #brokenStations, countReady()))
+	if not assaulting then
+		share({ Integrity = standing })
+	end
+end
+
 -- What is left of the base, 0 to 100, while EON is hitting all of it.
 local integrity = 100
 local function damage(amount: number)
@@ -579,6 +604,8 @@ Outage.Restored:Connect(function(name: string, player: Player)
 	if assaulting and not outcome then
 		Credits.add(player, "Kit", 1)
 		damage(-RESTART_MENDS)
+	elseif round:GetAttribute("Outcome") == "" then
+		restBase() -- not while a result still shows how the base held
 	end
 end)
 
@@ -733,7 +760,8 @@ local function runAssault(level: number): boolean
 	outcome = nil
 	wrongBlocks = 0
 	-- The base goes into a fight without what it has not got back.
-	integrity = 100 - Config.DeadSystemCost * #brokenStations
+	restBase()
+	integrity = standing
 	assaulting = true
 	Credits.reset()
 	stalledSeconds = 0
@@ -851,6 +879,7 @@ local function runAssault(level: number): boolean
 	Crisis.stop()
 	Hazards.stop()
 	Sortie.stop(outcome == "Win")
+	wear = Decline.wear(integrity, crew)
 	Balance.record(outcome == "Win", integrity / 100 * 0.7, 0)
 	share({
 		Solution = if outcome == "Win" then `The base held at {math.ceil(integrity)} percent.` else "Too much of the base went down at once.",
@@ -1261,6 +1290,7 @@ local function startGame()
 		if stage >= 3 then
 			Doors.setDenied(true)
 		end
+		shareMood()
 	end)
 	clock.Moment:Connect(function(kind: string, data: { [string]: any })
 		if kind == "Drones" then
@@ -1323,7 +1353,7 @@ local function resetGame()
 end
 
 clearRound()
-share({ State = "Quiet", EonLine = "", Wins = 0, Losses = 0, LastGame = "", Broken = {} })
+share({ State = "Quiet", EonLine = "", Wins = 0, Losses = 0, LastGame = "", Broken = {}, Mood = 0 })
 Moves.start(round) -- body moves: after every remote is there
 round.Parent = ReplicatedStorage
 
@@ -1431,6 +1461,11 @@ while true do
 	attacksRun += 1
 	lastWin = isWin
 	share({ Wins = wins, Losses = losses })
+	-- One step darker than the round before, whoever won it.
+	moodAtRound = math.min(1, moodAtRound + Decline.ROUND_STEP)
+	shareMood()
+	moodAtRound = mood
+	restBase()
 
 	local lastGame = nil
 	local clock = takeover :: Takeover.Takeover
@@ -1471,7 +1506,9 @@ while true do
 		lastWin = false
 		brokenStations = {}
 		shareBroken()
-		share({ Wins = 0, Losses = 0, LastGame = lastGame })
+		wear, mood, moodAtRound = 0, 0, 0
+		restBase()
+		share({ Wins = 0, Losses = 0, LastGame = lastGame, Mood = 0 })
 		resetGame()
 	end
 end

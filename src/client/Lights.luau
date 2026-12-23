@@ -3,6 +3,11 @@
 -- falling or coming back pulls every light down or up once, and a lost round
 -- takes the hall one bank at a time (Defeat.luau has the times). The panel over a
 -- system that EON holds, or that nobody has started again, is out.
+--
+-- Under all of that the hall gets darker for the whole game: each step of the
+-- round's `Mood` dims the white lights and turns them redder, and they stay there
+-- between rounds (shared/Decline.luau has the numbers). Only a round won brings the
+-- clean light back, for as long as its result is up.
 
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
@@ -12,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Decline = require(ReplicatedStorage.Shared.Decline)
 local Defeat = require(script.Parent.Defeat)
 local Moments = require(script.Parent.Moments)
 local Sounds = require(script.Parent.Sounds)
@@ -25,6 +31,15 @@ local LINE_WHITE = Color3.fromRGB(255, 234, 202)
 local LINE_RED = Color3.fromRGB(255, 70, 52)
 local CALM = Color3.fromRGB(255, 252, 246)
 local WARM = Color3.fromRGB(255, 232, 226)
+-- What white, the picture and the air in the hall turn into at the very worst.
+-- This air is as bright as the calm one, so faces and floors stay readable.
+local WORN = Color3.fromRGB(255, 178, 138)
+local WORN_GRADE = Color3.fromRGB(255, 220, 206)
+local WORN_AIR = Color3.new(0.27, 0.215, 0.205)
+local STEP_SECONDS = 4 -- to sink one step, and from a result back into the round
+local RELIEF = 1.2 -- the lamps after a win
+-- A system won back is weak: its lamp and its panel burn low and sputter.
+local WEAK_LAMP, WEAK_PANEL = 0.55, 0.8
 local TRIM = {
 	DecorPlatformEdge = true,
 	DecorPlatformInlay = true,
@@ -47,14 +62,17 @@ local Lights = {}
 
 -- Where each light should be once nothing is happening to it.
 local goals: { [Light]: number } = {}
+local colors: { [BasePart]: Color3 } = {}
 
 local function set(part: BasePart, color: Color3, brightness: number, seconds: number)
 	local info = TweenInfo.new(seconds)
+	colors[part] = color
 	TweenService:Create(part, info, { Color = color }):Play()
 	part.Material = if brightness > 0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	local light = part:FindFirstChildWhichIsA("Light")
 	if light then
-		light.Color = color
+		-- On its own: a pulse takes over the brightness, and would stop both.
+		TweenService:Create(light, info, { Color = color }):Play()
 		goals[light] = brightness
 		TweenService:Create(light, info, { Brightness = brightness }):Play()
 	end
@@ -79,6 +97,21 @@ end
 
 function Lights.start(room: Instance, round: Instance)
 	local grade = Lighting:WaitForChild("Grade")
+	-- Eyes get used to the night: under the open sky the picture opens up.
+	local inside = { exposure = Lighting.ExposureCompensation, sky = Lighting.OutdoorAmbient }
+	local outside = { exposure = 0.55, sky = Color3.fromRGB(150, 172, 214) }
+	local air = Lighting.Ambient
+	local isOut = false
+	local look = Decline.look(0, 0)
+	-- Everything that hangs on both where the camera is and how dark the base is.
+	local function setAir(seconds: number)
+		local place = if isOut then outside else inside
+		TweenService:Create(Lighting, TweenInfo.new(seconds, Enum.EasingStyle.Sine), {
+			ExposureCompensation = place.exposure - (if isOut then look.outside else 0),
+			OutdoorAmbient = place.sky,
+			Ambient = air:Lerp(WORN_AIR, look.red),
+		}):Play()
+	end
 	local ceiling = room:WaitForChild("CeilingLights")
 	local strips = room:WaitForChild("FloorStrips")
 	local stations = room:WaitForChild("Stations")
@@ -105,24 +138,26 @@ function Lights.start(room: Instance, round: Instance)
 			table.insert(legs, part)
 		end
 	end
-	local trimMode = ""
-	local function setTrim(mode: string)
-		if mode == trimMode then
+	local trimMode, trimKey = "White", ""
+	local function setTrim(mode: string, seconds: number?)
+		local key = `{mode}{look.red}{look.lift}`
+		if key == trimKey then
 			return
 		end
-		trimMode = mode
+		trimMode, trimKey = mode, key
 		for _, part in trim do
 			if mode == "Off" then
 				set(part, OFF, 0, 0.1)
 			else
-				set(part, if mode == "Red" then LINE_RED elseif mode == "Amber" then AMBER else LINE_WHITE, 0.4, 0.6)
+				local white = LINE_WHITE:Lerp(LINE_RED, look.red)
+				set(part, if mode == "Red" then LINE_RED elseif mode == "Amber" then AMBER else white, 0.4, seconds or 0.6)
 			end
 		end
 		-- The whole picture leans the same way.
-		TweenService:Create(grade, TweenInfo.new(0.8), {
-			TintColor = if mode == "White" then CALM else WARM,
-			Contrast = if mode == "White" then 0.12 else 0.2,
-			Brightness = if mode == "Off" then -0.04 else 0,
+		TweenService:Create(grade, TweenInfo.new(seconds or 0.8), {
+			TintColor = (if mode == "White" then CALM else WARM):Lerp(WORN_GRADE, look.red),
+			Contrast = if mode == "White" then look.contrast else look.fight,
+			Brightness = (if mode == "Off" then -0.04 else 0) + look.lift,
 		}):Play()
 	end
 
@@ -143,6 +178,17 @@ function Lights.start(room: Instance, round: Instance)
 			over[best] = info.name
 		end
 	end
+	-- The lamps that give up as the base gets darker: the back corners, which no
+	-- station needs. A dark station has to keep meaning a dead one.
+	local corners: { Instance } = {}
+	for _, panel in ceiling:WaitForChild("Bank1"):GetChildren() do
+		if not over[panel] and math.abs((panel :: BasePart).Position.X) > 10 then
+			table.insert(corners, panel)
+		end
+	end
+	table.sort(corners, function(a, b)
+		return (a :: BasePart).Position.X < (b :: BasePart).Position.X
+	end)
 	local down: { [string]: boolean } = {}
 	local function readDown(): { [string]: boolean }
 		local set: { [string]: boolean } = {}
@@ -157,14 +203,45 @@ function Lights.start(room: Instance, round: Instance)
 		return set
 	end
 	down = readDown()
+	local weak: { [string]: boolean } = {}
+	local function readWeak()
+		local ok, list = pcall(function()
+			return HttpService:JSONDecode((round:GetAttribute("Scarred") or "[]") :: string)
+		end)
+		weak = {}
+		for _, station in if ok and type(list) == "table" then list else {} do
+			weak[station] = true
+		end
+	end
+	readWeak()
+
+	local function readLook()
+		if round:GetAttribute("State") == "Result" and round:GetAttribute("Outcome") == "Win" then
+			look = Decline.look(0, 0)
+			look.power, look.lift = RELIEF, 0.03
+			return
+		end
+		local count = 0
+		for _ in down do
+			count += 1
+		end
+		look = Decline.look((round:GetAttribute("Mood") or 0) :: number, count)
+	end
 
 	-- Goes up on every change, so a slow sequence stops when the state moves on.
 	local version = 0
 
+	local banks = { false, false, false }
 	local function setBank(index: number, on: boolean, seconds: number)
+		banks[index] = on
+		-- Alone, the middle row is all there is to see by.
+		local power = if index == 2 and not banks[1] and not banks[3] then look.lone else look.power
+		local color = WHITE:Lerp(WORN, look.red)
 		for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
-			local isLit = on and not down[over[panel] or ""]
-			set(panel :: BasePart, if isLit then WHITE else OFF, if isLit then 0.8 else 0, seconds)
+			local corner = table.find(corners, panel)
+			local isLit = on and not down[over[panel] or ""] and not (corner and corner <= look.out)
+			local own = 0.8 * power * (if weak[over[panel] or ""] then WEAK_PANEL else 1)
+			set(panel :: BasePart, if isLit then color else OFF, if isLit then own else 0, seconds)
 		end
 	end
 
@@ -174,7 +251,7 @@ function Lights.start(room: Instance, round: Instance)
 			for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
 				local light = panel:FindFirstChildWhichIsA("Light")
 				if light and not down[over[panel] or ""] then
-					light.Color = RED
+					TweenService:Create(light, TweenInfo.new(0.6), { Color = RED }):Play()
 					goals[light] = 0.9
 					TweenService:Create(light, TweenInfo.new(0.6), { Brightness = 0.9 }):Play()
 				end
@@ -182,9 +259,17 @@ function Lights.start(room: Instance, round: Instance)
 		end
 	end
 
-	local function setStrips(on: boolean)
+	-- In a base this far gone they never go right out, except when the dark is the
+	-- point of it.
+	local isStrips = false
+	local function setStrips(on: boolean, seconds: number?)
+		isStrips = on
+		local state = round:GetAttribute("State")
+		local low = if state == "Result" or state == "Silence" then 0 else look.strips
+		local brightness = if on then 2 else low
+		local color = if on then RED elseif low > 0 then OFF:Lerp(RED, 0.5) else OFF
 		for _, strip in strips:GetChildren() do
-			set(strip :: BasePart, if on then RED else OFF, if on then 2 else 0, 0.5)
+			set(strip :: BasePart, color, brightness, seconds or 0.5)
 		end
 	end
 
@@ -202,9 +287,9 @@ function Lights.start(room: Instance, round: Instance)
 		end)
 	end
 
-	local function allBanks(on: boolean)
+	local function allBanks(on: boolean, seconds: number?)
 		for index = 1, 3 do
-			setBank(index, on, 0.2)
+			setBank(index, on, seconds or 0.2)
 		end
 	end
 
@@ -236,7 +321,8 @@ function Lights.start(room: Instance, round: Instance)
 			if info.name == hit and hitColor then
 				set(lamp, hitColor, hitBrightness, 0.2)
 			else
-				set(lamp, if othersOn then info.color else OFF, if othersOn then 1 else 0, 0.3)
+				local own = if weak[info.name] then WEAK_LAMP else 1
+				set(lamp, if othersOn then info.color else OFF, if othersOn then own else 0, 0.3)
 			end
 			local isHit = info.name == hit and hitColor ~= nil
 			for _, leg in legs do
@@ -278,9 +364,20 @@ function Lights.start(room: Instance, round: Instance)
 		end)
 	end
 
+	local lastState: unknown = nil
+	local settledAt = 0
 	local function apply()
 		version += 1
 		local state = round:GetAttribute("State")
+		-- After a result the hall sinks back slowly to where the takeover has it.
+		-- The rest of the round's news comes in the same moment and may ask again.
+		if lastState == "Result" and state ~= "Result" then
+			settledAt = os.clock() + STEP_SECONDS
+		end
+		lastState = state
+		local settle = if settledAt - os.clock() > 0.5 then settledAt - os.clock() else nil
+		readLook()
+		setAir(settle or 0.7)
 		if state == "Assault" then
 			-- The room follows EON's phases: calm white, warm, red, then nearly
 			-- dark. When the power goes, only the red emergency strips stay on.
@@ -317,10 +414,10 @@ function Lights.start(room: Instance, round: Instance)
 		elseif state == "Silence" then
 			setTrim("Off")
 		else
-			setTrim("White")
+			setTrim("White", settle)
 		end
 		if state == "Quiet" or state == "Order" or state == "Launch" then
-			allBanks(true)
+			allBanks(true, settle)
 			setLamps(nil, 0, true)
 		elseif state == "Alert" then
 			allBanks(true)
@@ -364,6 +461,22 @@ function Lights.start(room: Instance, round: Instance)
 	end
 
 	round:GetAttributeChangedSignal("State"):Connect(apply)
+	-- One step darker. Only what burns now sinks, so nothing that runs its course
+	-- (the breakers, the warning) starts again. A result keeps its own light.
+	round:GetAttributeChangedSignal("Mood"):Connect(function()
+		if round:GetAttribute("State") == "Result" then
+			return
+		end
+		readLook()
+		for index = 1, 3 do
+			if banks[index] then
+				setBank(index, true, STEP_SECONDS)
+			end
+		end
+		setTrim(trimMode, STEP_SECONDS)
+		setStrips(isStrips, STEP_SECONDS)
+		setAir(STEP_SECONDS)
+	end)
 	-- A system going down takes its light with it, fighting for a second first.
 	-- One coming back does the same the other way.
 	local function readChange()
@@ -400,7 +513,7 @@ function Lights.start(room: Instance, round: Instance)
 							if version ~= mine then
 								return
 							end
-							set(panel :: BasePart, if on then WHITE else OFF, if on then 1.1 else 0, 0.03)
+							set(panel :: BasePart, if on then WHITE:Lerp(WORN, look.red) else OFF, if on then 1.1 else 0, 0.03)
 							task.wait(if on then 0.06 else wait)
 						end
 					end
@@ -422,6 +535,61 @@ function Lights.start(room: Instance, round: Instance)
 		end)
 	end
 	apply()
+
+	-- A weak system never burns quite steady: every few seconds one of them loses
+	-- its grip once or twice. Runs only while there is one.
+	local function dip(part: BasePart)
+		local light = part:FindFirstChildWhichIsA("Light")
+		local color = colors[part]
+		if not light or not color or (goals[light] or 0) <= 0 then
+			return
+		end
+		local fall = TweenInfo.new(0.05)
+		TweenService:Create(light, fall, { Brightness = goals[light] * 0.3 }):Play()
+		TweenService:Create(part, fall, { Color = color:Lerp(OFF, 0.7) }):Play()
+		task.delay(0.14, function()
+			local rise = TweenInfo.new(0.3)
+			TweenService:Create(light, rise, { Brightness = goals[light] }):Play()
+			TweenService:Create(part, rise, { Color = colors[part] }):Play()
+		end)
+	end
+	local isSputtering = false
+	local function sputter()
+		if isSputtering then
+			return
+		end
+		isSputtering = true
+		task.spawn(function()
+			while next(weak) do
+				task.wait(3 + 4 * math.random())
+				local names = {}
+				for name in weak do
+					if not down[name] then
+						table.insert(names, name)
+					end
+				end
+				if #names == 0 or GuiService.ReducedMotionEnabled or round:GetAttribute("State") == "Result" then
+					continue
+				end
+				local name = names[math.random(#names)]
+				for _ = 1, math.random(2) do
+					dip(stations:WaitForChild(name):WaitForChild("Lamp") :: BasePart)
+					for panel, station in over do
+						if station == name then
+							dip(panel :: BasePart)
+						end
+					end
+					task.wait(0.6)
+				end
+			end
+			isSputtering = false
+		end)
+	end
+	round:GetAttributeChangedSignal("Scarred"):Connect(function()
+		readWeak()
+		sputter()
+	end)
+	sputter()
 
 	-- One dip or one swell for the whole room, then back to where it was.
 	local pulseAt = -PULSE_REST
@@ -457,10 +625,6 @@ function Lights.start(room: Instance, round: Instance)
 		end
 	end
 	local half = Config.RoomSize / 2
-	-- Eyes get used to the night: out there the picture opens up.
-	local inside = { ExposureCompensation = Lighting.ExposureCompensation, OutdoorAmbient = Lighting.OutdoorAmbient }
-	local outside = { ExposureCompensation = 0.55, OutdoorAmbient = Color3.fromRGB(150, 172, 214) }
-	local wasOut = false
 	task.spawn(function()
 		while true do
 			local camera = Workspace.CurrentCamera
@@ -472,10 +636,10 @@ function Lights.start(room: Instance, round: Instance)
 				for _, light in roofLights do
 					light.Enabled = not (isInHall or isInSide)
 				end
-				local isOut = not (isInHall or isInSide)
-				if isOut ~= wasOut then
-					wasOut = isOut
-					TweenService:Create(Lighting, TweenInfo.new(0.7, Enum.EasingStyle.Sine), if isOut then outside else inside):Play()
+				local isNowOut = not (isInHall or isInSide)
+				if isNowOut ~= isOut then
+					isOut = isNowOut
+					setAir(0.7)
 				end
 			end
 			task.wait(0.25)
