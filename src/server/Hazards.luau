@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local Credits = require(script.Parent.Credits)
 local MoreHazards = require(script.Parent.MoreHazards)
+local Moves = require(script.Parent.Moves)
 local Props = require(script.Parent.Props)
 local Upgrades = require(script.Parent.Upgrades)
 local WaterRoom = require(script.Parent.WaterRoom)
@@ -165,6 +166,7 @@ local function shove(from: Vector3, reach: number, strength: number)
 		local root = rootOf(player)
 		if root and (root.Position - from).Magnitude < reach then
 			push:FireClient(player, from, strength)
+			Moves.hit(player, from, strength)
 		end
 	end
 end
@@ -1235,6 +1237,7 @@ function Hazards.build(room: Model, newRound: Instance)
 		round = round,
 		push = function(player: Player, from: Vector3, strength: number)
 			push:FireClient(player, from, strength)
+			Moves.hit(player, from, strength)
 		end,
 		rootOf = rootOf,
 		putAway = putAway,

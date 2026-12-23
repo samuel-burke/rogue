@@ -36,7 +36,7 @@ end
 -- A real layout for the console's own keyboard, which is black on black: a thin
 -- plate over its caps with keys that can be read.
 local KEY_ROWS = {
-	{ { "ESC", 1, true }, { "1" }, { "2" }, { "3" }, { "4" }, { "5" }, { "6" }, { "7" }, { "8" }, { "9" }, { "0" }, { "-" }, { "DEL", 1.5 } },
+	{ { "ESC", 1, true }, { "1" }, { "2" }, { "3" }, { "4" }, { "5" }, { "6" }, { "7" }, { "8" }, { "9" }, { "0" }, { "-" }, { "DEL" } },
 	{ { "TAB", 1.5 }, { "Q" }, { "W" }, { "E" }, { "R" }, { "T" }, { "Y" }, { "U" }, { "I" }, { "O" }, { "P" }, { "/", 1.5 } },
 	{ { "CAPS", 1.75 }, { "A" }, { "S" }, { "D" }, { "F" }, { "G" }, { "H" }, { "J" }, { "K" }, { "L" }, { "ENTER", 2.25, true } },
 	{ { "SHIFT", 2.25 }, { "Z" }, { "X" }, { "C" }, { "V" }, { "B" }, { "N" }, { "M" }, { "," }, { "." }, { "SHIFT", 1.75 } },

@@ -295,6 +295,21 @@ local function exitSpot(self: Car, side: number): CFrame
 	return flat * CFrame.new(0, 6, 0)
 end
 
+-- The door on this seat's side stands open for a moment (client/CarDoors.luau).
+local DOOR_OPEN = 1.15
+local shutAt: { [string]: number } = {}
+local function openDoor(model: Model, seat: BasePart)
+	local name = if seat.Name == "DriverSeat" then "DoorL" else "DoorR"
+	local at = os.clock() + DOOR_OPEN
+	shutAt[name] = at
+	model:SetAttribute(name, true)
+	task.delay(DOOR_OPEN, function()
+		if shutAt[name] == at then
+			model:SetAttribute(name, false)
+		end
+	end)
+end
+
 local function exit(self: Car, player: Player)
 	if not isParked(self) then
 		return
@@ -304,6 +319,7 @@ local function exit(self: Car, player: Player)
 			continue
 		end
 		local spot = exitSpot(self, if seat == self._driverSeat then -1 else 1)
+		openDoor(self.model, seat :: BasePart)
 		self._exiting[player] = true
 		release(rider)
 		self._riders[seat] = nil
@@ -624,6 +640,7 @@ function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid.Health > 0 and not humanoid.SeatPart and not (seat :: any).Occupant then
+				openDoor(model, seat :: BasePart)
 				-- Bring them to the seat first, or the car can jump to them.
 				(character :: Model):PivotTo(seat.CFrame * CFrame.new(0, 2, 0))
 				task.wait(0.1)

@@ -28,6 +28,7 @@ local Finale = require(script.Finale)
 local Hazards = require(script.Hazards)
 local Items = require(script.Items)
 local LaunchSite = require(script.LaunchSite)
+local Moves = require(script.Moves) -- body moves
 local Order = require(script.Order)
 local Outage = require(script.Outage)
 local Outside = require(script.Outside)
@@ -1318,6 +1319,7 @@ end
 
 clearRound()
 share({ State = "Quiet", EonLine = "", Wins = 0, Losses = 0, LastGame = "", Broken = {} })
+Moves.start(round) -- body moves: after every remote is there
 round.Parent = ReplicatedStorage
 
 -- Goes through every kind of case once in a random order before any repeats.

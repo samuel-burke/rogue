@@ -13,6 +13,7 @@ local Cinema = require(script.Parent.Cinema)
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
 local More = require(script.Parent.MoreHazardsHud)
+local Moves = require(script.Parent.Moves)
 local Pack = require(script.Parent.Pack)
 local Sounds = require(script.Parent.Sounds)
 
@@ -31,7 +32,6 @@ local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
 }
 local OUTSIDE = Vector3.new(0, 4, 43)
 local SWAT_REACH = 12
-local SWING = "rbxassetid://522635514"
 local BANGS = { "rbxassetid://9113432336", "rbxassetid://9113431774", "rbxassetid://9113431334" }
 local CRACKLE = "rbxassetid://9112747580"
 local ROAR = "rbxassetid://9119414082"
@@ -187,8 +187,6 @@ function HazardHud.start(room: Instance, round: Instance)
 
 	-- INPUT
 	local isDown = false
-	local swingTrack: AnimationTrack? = nil
-	local swingFor: Humanoid? = nil
 	local function rootPart(): (BasePart?, Humanoid?)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -223,18 +221,7 @@ function HazardHud.start(room: Instance, round: Instance)
 			return
 		end
 		swungAt = os.clock()
-		if swingFor ~= humanoid then
-			local animator = humanoid:FindFirstChildOfClass("Animator")
-			if animator then
-				local animation = Instance.new("Animation")
-				animation.AnimationId = SWING
-				swingTrack = animator:LoadAnimation(animation)
-				swingFor = humanoid
-			end
-		end
-		if swingTrack then
-			swingTrack:Play(0.05, 1, 1.6)
-		end
+		Moves.play("Swat", target.Position)
 		-- A short leap at it.
 		local way = (target.Position - root.Position) * Vector3.new(1, 0, 1)
 		if way.Magnitude > 1 then

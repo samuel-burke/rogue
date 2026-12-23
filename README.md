@@ -72,6 +72,7 @@ Set these attributes on Workspace:
 - `Hazard`: `Fire`, `Drones`, `Siege`, `Cell`, `Flood`, `Eye`, `Cable` or `Gale` starts it now, `Hold` stops new ones
 - `Errand`: 1 masts, 2 crate, 3 dish, 4 gate, starts it now
 - `Duty`: `Off` stops the duties and the voice of command
+- `Move`: the name of a body move (`src/shared/MoveData.luau`), for example `PullOut`: everyone does it for a few seconds
 - `Twist`: for example `SIEGE` or `HIGH WATER`, before an assault
 - `Sortie`: 1, 2 or 3 starts that drive now (fuel, guidance, keys)
 - `RocketParts`: 0 to 3 puts that many parts aboard the rocket
