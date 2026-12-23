@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
+local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
 local Pack = require(script.Parent.Pack)
 local Sounds = require(script.Parent.Sounds)
@@ -456,15 +457,13 @@ function SortieHud.start(round: Instance)
 				note.Text = words
 				distance.Text = tostring(math.round(flat(root.Position, at)))
 				local middle = view / 2
-				local reach = Vector2.new(math.max(middle.X - 96, 20), math.max(middle.Y - 78, 20))
 				local seen = camera:WorldToViewportPoint(at + Vector3.new(0, 6, 0))
 				local way = Vector2.new(seen.X, seen.Y) - middle
 				if seen.Z < 0 then
 					way = -way
 					way = (if way.Magnitude < 1 then Vector2.yAxis else way.Unit) * view.Magnitude
 				end
-				local past = math.max(math.abs(way.X) / reach.X, math.abs(way.Y) / reach.Y, 1)
-				local put = middle + way / past
+				local put = DutyHud.place(way, Vector2.new(154, 46) * markerScale.Scale, view)
 				marker.Position = UDim2.fromOffset(put.X, put.Y)
 			end
 

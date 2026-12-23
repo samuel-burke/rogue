@@ -361,7 +361,6 @@ function HazardHud.start(room: Instance, round: Instance)
 		-- Markers slide along the edge when what they mark is off screen.
 		local view = camera.ViewportSize
 		local middle = view / 2
-		local reach = middle - Vector2.new(96, 78)
 		local seen: { [string]: boolean } = {}
 		local taken: { Vector2 } = {}
 		local tags = player.PlayerGui:FindFirstChild("CrisisMarkers")
@@ -398,8 +397,7 @@ function HazardHud.start(room: Instance, round: Instance)
 				away = -away
 				away = (if away.Magnitude < 1 then Vector2.yAxis else away.Unit) * view.Magnitude
 			end
-			local past = math.max(math.abs(away.X) / reach.X, math.abs(away.Y) / reach.Y, 1)
-			local put = middle + away / past
+			local put = DutyHud.place(away, Vector2.new(162, 50) * marker.scale.Scale, view)
 			-- Clear of the tags already there (CrisisHud.luau's, and ours).
 			local tall = 52 * marker.scale.Scale
 			local wide = 166 * marker.scale.Scale
@@ -414,10 +412,6 @@ function HazardHud.start(room: Instance, round: Instance)
 				if isClear then
 					break
 				end
-			end
-			-- And clear of the alarm list in the top corner.
-			if not isSmall and put.X > view.X - 360 and put.Y < 250 and #items > 0 then
-				put = Vector2.new(put.X, 250 + #taken * 8)
 			end
 			table.insert(taken, put)
 			marker.frame.Position = UDim2.fromOffset(put.X, put.Y)

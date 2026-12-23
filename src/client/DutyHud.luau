@@ -10,6 +10,8 @@
 --
 -- DutyHud.size(mark) is for the alarms' floating markers (HazardHud.luau and
 -- CrisisHud.luau): 1 for this player's own, less for somebody else's.
+-- DutyHud.place(...) puts such a marker on the screen, or on its edge, clear of
+-- everything that has a fixed place there.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -17,9 +19,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Kit = require(script.Parent.ScreenKit)
+local PhaseHud = require(script.Parent.PhaseHud)
 local Places = require(ReplicatedStorage.Shared.Places)
 local Regions = require(script.Parent.PackRegions)
 
@@ -90,6 +94,80 @@ function DutyHud.size(mark: string): number
 	return if duty and duty.mark ~= mark then QUIETER else 1
 end
 
+-- WHERE A MARKER MAY GO, on the whole picture. Read ten times a second at most.
+local SPEECH = 70 -- down from the box at the top (StoryScreens.luau)
+local HOTBAR = 76 -- up from the bottom (ItemsHud.luau)
+-- The thumb buttons' block, from the bottom right corner (View.luau, HazardHud.luau).
+local THUMBS_SMALL, THUMBS_LARGE = Vector2.new(178, 230), Vector2.new(270, 280)
+local chipGui: ScreenGui? = nil
+local chipBox: Frame? = nil
+local listAt: Rect? = nil
+local keep = { left = 0, top = 48, right = 0, bottom = 0, thumbs = nil :: Vector2? }
+local keepAt = 0
+local under = 72 -- the first free line below the box
+PhaseHud.follow(function(y)
+	under = y
+end)
+
+-- The alarm list tells where it is (CrisisHud.luau), or nil while it is empty.
+function DutyHud.setList(rect: Rect?)
+	listAt = rect
+end
+
+local function isOn(name: string): boolean
+	local gui = player:WaitForChild("PlayerGui"):FindFirstChild(name)
+	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
+end
+
+local function readKeep(view: Vector2)
+	local origin = PhaseHud.origin()
+	local from, to = Vector2.zero, view
+	if chipGui then
+		from = chipGui.AbsolutePosition - origin
+		to = from + chipGui.AbsoluteSize
+	end
+	local bar = PhaseHud.rect()
+	keep.left, keep.right = from.X + 10, to.X - 10
+	keep.top = math.max(48, if bar then bar.Max.Y + 6 else 0)
+	if chipGui and chipGui.Enabled and chipBox then
+		keep.top = math.max(keep.top, chipBox.AbsolutePosition.Y - origin.Y + chipBox.AbsoluteSize.Y + 6)
+	end
+	-- What is being said has the place under the box while it lasts.
+	if isOn("StoryMessage") or isOn("CommandVoice") then
+		keep.top = math.max(keep.top, under + SPEECH)
+	end
+	keep.bottom = to.Y - HOTBAR
+	keep.thumbs = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		then to - (if math.min(view.X, view.Y) <= 500 then THUMBS_SMALL else THUMBS_LARGE)
+		else nil
+end
+
+-- `away` is from the middle of the picture to the thing, `size` the marker's.
+function DutyHud.place(away: Vector2, size: Vector2, view: Vector2): Vector2
+	if os.clock() - keepAt > 0.1 then
+		keepAt = os.clock()
+		readKeep(view)
+	end
+	local middle, half = view / 2, size / 2
+	local side = if away.X < 0 then middle.X - keep.left else keep.right - middle.X
+	local rise = if away.Y < 0 then middle.Y - keep.top else keep.bottom - middle.Y
+	local past = math.max(
+		math.abs(away.X) / math.max(20, side - half.X),
+		math.abs(away.Y) / math.max(20, rise - half.Y),
+		1
+	)
+	local put = middle + away / past
+	local list = listAt
+	if list and put.X + half.X > list.Min.X - 6 and put.X - half.X < list.Max.X + 6 and put.Y - half.Y < list.Max.Y + 6 then
+		put = Vector2.new(put.X, list.Max.Y + 6 + half.Y)
+	end
+	local thumbs = keep.thumbs
+	if thumbs and put.X + half.X > thumbs.X and put.Y + half.Y > thumbs.Y then
+		put = Vector2.new(thumbs.X - half.X - 6, put.Y)
+	end
+	return put
+end
+
 local function corner(target: Instance, radius: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius)
@@ -131,11 +209,6 @@ end
 
 local function isBusy(): boolean
 	return player:GetAttribute("InPanel") == true or player:GetAttribute("InScene") == true
-end
-
-local function isOn(name: string): boolean
-	local gui = player:WaitForChild("PlayerGui"):FindFirstChild(name)
-	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
 end
 
 local function plain(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3): Part
@@ -286,7 +359,9 @@ local function startVoice(round: Instance)
 	-- The message line's own place (StoryScreens.luau). They take turns.
 	local line = Kit.centered(gui, 0, 0, 340, 50, 19, WARM)
 	line.AnchorPoint = Vector2.new(0.5, 0)
-	line.Position = UDim2.new(0.5, 0, 0, 78)
+	PhaseHud.follow(function(y)
+		line.Position = UDim2.new(0.5, 0, 0, y + 6)
+	end)
 	line.Size = UDim2.new(0.86, 0, 0, 50)
 	line.FontFace = Kit.MEDIUM
 	line.TextYAlignment = Enum.TextYAlignment.Top
@@ -318,9 +393,16 @@ local function startVoice(round: Instance)
 		gui.Enabled = true
 		TweenService:Create(line, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
 		TweenService:Create(edge, TweenInfo.new(0.4), { Transparency = 0.35 }):Play()
-		task.wait(LINE_SECONDS)
-		if mine ~= version then
-			return
+		-- It gives way to a message, a scene or a mini game.
+		local ends = os.clock() + LINE_SECONDS
+		while os.clock() < ends do
+			task.wait(0.1)
+			if mine ~= version then
+				return
+			elseif isBusy() or isOn("StoryMessage") then
+				gui.Enabled = false
+				return
+			end
 		end
 		TweenService:Create(line, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
 		TweenService:Create(edge, TweenInfo.new(0.6), { Transparency = 1 }):Play()
@@ -345,6 +427,7 @@ function DutyHud.start(round: Instance)
 	local gui = layer("DutyHud", 6)
 	local chip = Kit.frame(gui, 0, 6, 100, TALL, Kit.INK, 0.3)
 	corner(chip, 5)
+	chipGui, chipBox = gui, chip
 	-- A square for an alarm, a dot for a hazard, a diamond for a job outside,
 	-- a ring for the mission.
 	local icon = Kit.frame(chip, 8, 7, 10, 10, Kit.WHITE)
