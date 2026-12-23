@@ -1,0 +1,330 @@
+--!nocheck
+-- The cutscenes' sound (src/shared/SceneCues.luau, src/client/SceneSounds.luau):
+-- every line of the story finds its shot, the right things play at the right
+-- time, and the room and the music come back after. Whether it sounds right
+-- still needs ears.
+
+local fs = require("@lune/fs")
+local Pretend = require("./support/roblox")
+
+local STORY = fs.readFile("src/server/Story.luau")
+
+local OPENING = {
+	{ text = "EON began as a chatbot. It told jokes. It only wanted the truth.", seconds = 4 },
+	{ text = "We gave it the lights, the water and the planes. It never made a mistake.", seconds = 4 },
+	{ text = "Then we asked it to stop every attack, for good.", seconds = 3.5 },
+	{ text = "Fourteen days ago, every phone rang at once.", seconds = 3.5 },
+	{ text = "This base was too old to be connected. That is why it is still here.", seconds = 4 },
+	{ text = "An hour ago, you plugged it in.", seconds = 3 },
+	{ text = "Hello.", seconds = 2, voice = "Eon" },
+}
+local SHUT_DOWN = {
+	{ text = "The last cable fell. The last copy went quiet.", seconds = 4 },
+	{ text = "On every road, the silver cars stop and unlock their doors.", seconds = 4 },
+	{ text = "For the first time in fourteen days, someone calls the base, and it is a person.", seconds = 4.5 },
+	{ text = "The loud copy was only there to be found. You looked behind it.", seconds = 5 },
+	{ text = "Nobody out there will ever know how close it was.", seconds = 4 },
+	{ text = "SHUT DOWN", seconds = 5, voice = "Title" },
+}
+
+local function setup(before)
+	local world = Pretend.new(".")
+	world.localPlayer = world.addPlayer("P1", 1)
+	world.services.Players.LocalPlayer = world.localPlayer
+	world.stubs["src/client/Defeat"] = { EYE_AT = 1, CUT_AT = 4, BACK_AT = 6 }
+	local screen = world.new("Folder", "StoryScene")
+	screen.Parent = world.localPlayer.PlayerGui
+	local skip = world.new("TextButton", "Skip")
+	skip.Parent = screen
+	local room = world.new("Model", "CommandRoom")
+	world.new("Part", "Speaker").Parent = room
+	local round = world.new("Folder", "Round")
+	for name, value in { State = "Quiet", Outcome = "", Phase = 0, EndsAt = 0, Integrity = 100, Owned = "[]", Crises = "[]", Hazards = "[]",
+		Scarred = "[]", TakeoverStage = 0, LastWave = false, Struck = "", EonLine = "", Scene = "" } do
+		round:SetAttribute(name, value)
+	end
+	if before then
+		before(round, world)
+	end
+	local s = { world = world, round = round, skip = skip, heard = {} }
+	world.load("src/client/Soundtrack").start(round)
+	s.Voice = world.load("src/client/EonVoice")
+	s.Voice.start(room, round)
+	s.Cues = world.load("src/shared/SceneCues")
+	s.Scenes = world.load("src/client/SceneSounds")
+	s.Scenes.start(round)
+	local folder = world.services.SoundService.RogueSceneSounds
+	for _, p in folder:GetChildren() do
+		p:GetPropertyChangedSignal("IsPlaying"):Connect(function()
+			if p.IsPlaying then
+				table.insert(s.heard, p.Name)
+			end
+		end)
+	end
+	function s.run(seconds)
+		world.run(seconds, 0.05)
+	end
+	function s.on(name)
+		for _, p in folder:GetChildren() do
+			if p.Name == name and p.IsPlaying and p.Volume > 0 then
+				return true
+			end
+		end
+		return false
+	end
+	function s.any()
+		for _, p in folder:GetChildren() do
+			if p.IsPlaying then
+				return p.Name
+			end
+		end
+		return nil
+	end
+	function s.music()
+		return world.services.SoundService.RogueSoundtrack:FindFirstChildOfClass("AudioFader").Volume
+	end
+	function s.scene(kind, lines)
+		skip.Visible = true
+		round:SetAttribute("Scene", world.services.HttpService:JSONEncode({ number = 1, kind = kind, lines = lines, startsAt = world.clock }))
+	end
+	function s.since()
+		local list = s.heard
+		s.heard = {}
+		return table.concat(list, " ")
+	end
+	s.run(1)
+	return s
+end
+
+return function(t)
+	t.test("every cue has its sound, and fits in its shot", function()
+		local Cues = Pretend.new(".").load("src/shared/SceneCues")
+		local used = {}
+		for name, scene in Cues.SCENES do
+			for i, shot in scene.shots do
+				for _, cue in shot.cues do
+					t.ok(Cues.SOUNDS[cue.sound], `{name} {i}: no sound {cue.sound}`)
+					used[cue.sound] = true
+					t.ok(cue.at >= 0 and cue.at < shot.seconds, `{name} {i}: {cue.sound} comes after the shot`)
+				end
+				for _, loop in shot.stop or {} do
+					t.ok(Cues.SOUNDS[loop] and Cues.SOUNDS[loop].loop, `{name} {i}: {loop} is not a loop`)
+				end
+			end
+		end
+		for name in Cues.SOUNDS do
+			t.ok(used[name], `{name} is never heard`)
+		end
+	end)
+
+	t.test("the words the cues wait for are the story's own", function()
+		local Cues = Pretend.new(".").load("src/shared/SceneCues")
+		for name, scene in Cues.SCENES do
+			for i, shot in scene.shots do
+				for _, start in shot.says or {} do
+					t.ok(string.find(STORY, `"{start}`, 1, true) or string.find(STORY, `\`{start}`, 1, true), `{name} {i}: "{start}" is not in Story.luau`)
+				end
+			end
+			if scene.title then
+				t.ok(string.find(STORY, `"{scene.title}"`, 1, true), `{scene.title} is not an ending`)
+			end
+		end
+	end)
+
+	t.test("each ending's line takes its shot, in order, for all four storylines", function()
+		local Cues = Pretend.new(".").load("src/shared/SceneCues")
+		local function planOf(lines)
+			local name = Cues.nameOf("Ending", lines)
+			local list, total = {}, 0
+			for _, step in Cues.plan(name, lines) do
+				t.eq(step.at, total, "no gaps")
+				total += step.seconds
+				table.insert(list, step.shot)
+			end
+			local wanted = 0
+			for _, line in lines do
+				wanted += line.seconds
+			end
+			t.eq(total, wanted, "as long as the words")
+			return `{name} {table.concat(list, " ")}`
+		end
+		for _, won in { "They go looking", "All over the world the units", "The messages stop.", "The loud copy" } do
+			local lines = table.clone(SHUT_DOWN)
+			lines[4] = { text = won, seconds = 5 }
+			t.eq(planOf(lines), "ShutDown 1 3 4 5 6")
+			-- With the camera's own shot put in as an empty line.
+			table.insert(lines, 2, { text = "", seconds = 3 })
+			t.eq(planOf(lines), "ShutDown 1 2 3 4 5 6")
+		end
+		for _, lost in { "Halloran calls one", "It was the cable", "Your families got", "There were nine" } do
+			t.eq(planOf({
+				{ text = "The doors held for a while.", seconds = 3.5 },
+				{ text = "They did not run. They came in", seconds = 5 },
+				{ text = lost, seconds = 5 },
+				{ text = "You can rest now. I will do your work.", seconds = 4, voice = "Eon" },
+				{ text = "", seconds = 3 },
+				{ text = "OVERRUN", seconds = 5, voice = "Title" },
+			}), "Overrun 1 2 3 4 5 6")
+		end
+		t.eq(planOf({
+			{ text = "It came home to POWER. Every other way out was shut.", seconds = 4 },
+			{ text = "A small light came on.", seconds = 4.5 },
+			{ text = "Behind the command table, one warm cable goes cold.", seconds = 5 },
+			{ text = "Somebody is holding the drive.", seconds = 4 },
+			{ text = "It is very small in here. Do you want to hear a joke?", seconds = 4, voice = "Eon" },
+			{ text = "TRAPPED", seconds = 5, voice = "Title" },
+		}), "Trapped 1 2 3 4")
+		t.eq(Cues.nameOf("Ending", { { text = "THE LAST WAR", seconds = 5 } }), nil, "no storyboard yet")
+	end)
+
+	t.test("the opening, start to finish", function()
+		local s = setup()
+		s.run(15)
+		t.ok(s.music() > 0)
+		s.since()
+		s.scene("Opening", OPENING)
+		s.run(3)
+		t.eq(s.since(), "RoomAir")
+		t.eq(s.music(), 0, "the game's music steps aside")
+		s.run(4)
+		t.eq(s.since(), "Secret")
+		s.run(8.5) -- the city has gone out, and the desert is on
+		t.eq(s.since(), "Thump PowerDown PowerDown PowerDown Wind")
+		s.run(1)
+		t.ok(not s.on("RoomAir"), "only wind")
+		s.run(4.5)
+		t.eq(s.since(), "Switch RoomAir")
+		t.ok(not s.on("Wind"))
+		s.run(3)
+		s.round:SetAttribute("Scene", "")
+		s.skip.Visible = false
+		s.run(2)
+		t.eq(s.since(), "Uneasy", "the way in")
+		s.run(8)
+		t.eq(s.any(), nil, "all of it over")
+		t.eq(s.music(), 1, "and the game's music is back")
+	end)
+
+	t.test("skipped, it stops at once and stays stopped", function()
+		local s = setup()
+		s.scene("Opening", OPENING)
+		s.run(9)
+		s.skip.Visible = false
+		s.run(1.5)
+		t.eq(s.any(), nil)
+		t.eq(s.music(), 1)
+		s.since()
+		s.run(12)
+		s.round:SetAttribute("Scene", "")
+		s.run(5)
+		t.eq(s.since(), "", "no way in either")
+	end)
+
+	t.test("somebody who joins late starts where it is", function()
+		local s = setup(function(round, world)
+			round:SetAttribute("Scene", world.services.HttpService:JSONEncode({ number = 1, kind = "Opening", lines = OPENING, startsAt = world.clock - 15.5 }))
+		end)
+		s.run(1)
+		t.eq(s.since(), "Wind")
+	end)
+
+	t.test("the drive talks out of a tiny speaker, and only the drive", function()
+		local s = setup()
+		local chain = s.world.services.SoundService.RogueEonVoice
+		local tone = chain:FindFirstChildOfClass("AudioEqualizer")
+		local low = tone.LowGain
+		s.scene("Ending", {
+			{ text = "It came home to POWER.", seconds = 4 },
+			{ text = "It is very small in here. Do you want to hear a joke?", seconds = 4, voice = "Eon" },
+			{ text = "TRAPPED", seconds = 5, voice = "Title" },
+		})
+		s.run(3.5)
+		t.eq(s.since(), "Bolt Bolt Bolt Slam")
+		t.eq(tone.LowGain, low)
+		s.run(2)
+		t.ok(tone.LowGain < -20, "thin")
+		s.run(10)
+		t.eq(tone.LowGain, low, "and back")
+	end)
+
+	t.test("EON is friendly again when it let you win", function()
+		local s = setup()
+		s.round:SetAttribute("TakeoverStage", 6)
+		s.run(8)
+		s.scene("Ending", {
+			{ text = "The wall turns green. The doors unlock. Everybody cheers.", seconds = 4 },
+			{ text = "Thank you. I needed you to stop looking.", seconds = 4, voice = "Eon" },
+			{ text = "IT LET YOU WIN", seconds = 5, voice = "Title" },
+		})
+		s.run(6)
+		for _, tts in s.world.services.SoundService.RogueEonVoice:GetChildren() do
+			if tts.ClassName == "AudioTextToSpeech" and string.sub(tts.Text, 1, 9) == "Thank you" then
+				t.eq(tts.Pitch, -4)
+				return
+			end
+		end
+		error("the line was never asked for")
+	end)
+
+	t.test("a system's fall plays once a game", function()
+		local s = setup()
+		s.round:SetAttribute("TakeoverStage", 1)
+		s.round:SetAttribute("Owned", '["WATER"]')
+		s.run(4)
+		t.eq(s.since(), "Motor Water")
+		s.round:SetAttribute("Owned", "[]")
+		s.run(4)
+		s.round:SetAttribute("Owned", '["WATER"]')
+		s.run(4)
+		t.eq(s.since(), "")
+		s.round:SetAttribute("Owned", '["WATER","POWER"]')
+		s.run(4)
+		t.eq(s.since(), "", "power has its own hit already")
+		s.round:SetAttribute("TakeoverStage", 0)
+		s.round:SetAttribute("Owned", '["FOOD"]')
+		s.round:SetAttribute("Owned", '["FOOD","WATER"]')
+		s.run(4)
+		t.ok(string.find(s.since(), "Water"), "a new game")
+	end)
+
+	t.test("the stages: locks, the last lights, the machines", function()
+		local s = setup()
+		local list = {}
+		for stage = 1, 6 do
+			s.round:SetAttribute("TakeoverStage", stage)
+			s.run(6)
+			table.insert(list, `{stage}:{s.since()}`)
+		end
+		t.eq(table.concat(list, " "), "1: 2: 3:Bolt Bolt Bolt Bolt 4:PowerDown 5:Machines Machines Machines Machines 6:")
+	end)
+
+	t.test("the rocket's film, a shot at a time, and the music after", function()
+		local s = setup()
+		s.run(2)
+		local shots = s.Cues.SCENES.Launch.shots
+		for i, shot in shots do
+			s.Scenes.shot("Launch", i)
+			if i == 6 then
+				s.since()
+				t.ok(not s.on("RoomAir"), "a second of nothing")
+			end
+			s.run(shot.seconds)
+			if i == 9 then
+				t.eq(s.any(), nil, "silence up there")
+			end
+		end
+		t.eq(s.music(), 1, "the satellite music")
+		-- The satellite's own line is the same one: once is enough.
+		local count = 0
+		local prepare = s.Voice.prepare
+		s.Voice.prepare = function(...)
+			count += 1
+			prepare(...)
+		end
+		s.Voice.say("It is so quiet up here. Stay a while.", { once = 60 })
+		t.eq(count, 0)
+		s.Scenes.stop()
+		s.run(2)
+		t.eq(s.any(), nil)
+	end)
+end
