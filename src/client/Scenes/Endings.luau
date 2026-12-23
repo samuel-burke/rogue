@@ -791,8 +791,8 @@ local overrunShots: { [number]: Types.Picture } = {
 		start = function(set)
 			parkAll(overrun.crew)
 			putDoor(TORN)
-			lightOverrun(0.45, 1.6, 12, 0)
-			overrun.sky.air(Color3.fromRGB(58, 64, 78)) -- shapes, more than machines
+			lightOverrun(1.5, 2.2, 12, 0)
+			overrun.sky.air(Color3.fromRGB(104, 108, 122))
 			local pace = Figures.pace(overrun.machines[1], STEP)
 			local stepped = -1
 			return function(t)
@@ -1338,6 +1338,8 @@ local function buildSwitch(stage: Stage): Switch
 		return HIGH * CFrame.new(x, y, z)
 	end
 	local panel = part(stage, "Panel", Vector3.new(20, 14, 1), at(0, 0, -0.5), Color3.fromRGB(104, 112, 102))
+	-- The room it is in. A tall phone screen sees past the panel.
+	part(stage, "Wall", Vector3.new(70, 50, 1), at(0, 0, -1.6), Color3.fromRGB(62, 66, 62))
 	for _, x in { -4.2, 4.2 } do
 		part(stage, "Seam", Vector3.new(0.08, 14, 0.04), at(x, 0, 0), RUBBER)
 	end
