@@ -15,6 +15,7 @@ local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Car = require(script.Car)
 local Balance = require(script.Balance)
 local Case = require(script.Case)
+local DayFilms = require(script.DayFilms)
 local Decor = require(script.Decor)
 local SystemsDecor = require(script.SystemsDecor)
 local WaterRoom = require(script.WaterRoom)
@@ -124,6 +125,7 @@ local requestUnplug = newRequest("RequestUnplug")
 local requestSatellite = newRequest("RequestSatellite")
 local requestTrap = newRequest("RequestTrap")
 Story.setup(round)
+DayFilms.setup(round)
 Opening.setup(round)
 
 -- What is happening now. The answers stay here until each part is over.
@@ -1289,6 +1291,7 @@ local function startGame()
 	driveUse = "Unused"
 	driveAt = nil
 	driveHolder = nil
+	DayFilms.newGame()
 	local newStory = Story.new(random)
 	story = newStory
 	lore = newStory.put(room, round)
@@ -1378,6 +1381,7 @@ local lastWin = false
 while true do
 	clearRound()
 	share({ State = "Quiet" })
+	DayFilms.night()
 	local spareLine = EON_LINES[random:NextInteger(1, #EON_LINES)]
 	if attacksRun == 0 then
 		share({ EonLine = spareLine, EonLive = false })
@@ -1402,12 +1406,16 @@ while true do
 	-- A win earns something, and a breath.
 	if lastWin and attacksRun > 0 then
 		Upgrades.offer(room, Config.OfferSeconds)
-		task.wait(Config.QuietSeconds / 3)
+		task.wait(math.max(1, Config.QuietSeconds / 3 - DayFilms.morning()))
 	elseif attacksRun == 0 and not Workspace:GetAttribute("SkipTo") then
 		-- A new game: command, one easy console, and then the first assault.
 		Opening.run(round, brokenStations)
 	else
-		task.wait(Config.QuietSeconds)
+		-- The film of the morning is part of the quiet, not on top of it.
+		-- It starts once EON has had its say.
+		local first = Config.QuietSeconds / 3
+		task.wait(first)
+		task.wait(math.max(1, Config.QuietSeconds - first - DayFilms.morning()))
 	end
 	if attacksRun == 0 then
 		-- EON takes nothing while the crew is still finding its feet.
@@ -1479,6 +1487,7 @@ while true do
 
 	local lastGame = nil
 	local clock = takeover :: Takeover.Takeover
+	DayFilms.finish({ isWin = isWin, wins = wins, losses = losses, stage = clock:getStage(), dead = brokenStations })
 	if losses >= Config.LossesAllowed then
 		clock:stop()
 		clearRound()
@@ -1506,6 +1515,7 @@ while true do
 		lastGame = if showEnding(coreCut, copyDestroyed) then "Won" else "Lost"
 	end
 	if lastGame then
+		DayFilms.stop()
 		attacksRun, wins, losses = 0, 0, 0
 		plantDone = false
 		assaultNext = true

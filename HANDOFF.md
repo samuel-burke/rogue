@@ -44,13 +44,22 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
 
+## Round 12 (Dec 23, evening ET): the day scenes are built
+
+Samuel wants as much as possible done in the cloud, so CC14 was built here. On both cloud branches. **This one does change the game**: there are days, films between them, and daylight outside.
+
+- 27 pictures, the sky through the day, the server part and the word changes. The files, the five calls in `init.server.luau` and how to play one film by hand are under "The days" in `docs/CUTSCENES.md`.
+- **Yours is CC14** in `docs/PARALLEL_PLAN.md`: merge it with your break, then look at five things in Studio.
+- Nobody has seen any of it in the game. The framing was checked with rough box drawings only. Light and color are guesses, outside daylight most of all.
+- To switch parts off: `DaySky.ENABLED = false` for the sky. Without the call to `DayFilms.newGame()` there are no days and no films.
+- The other cloud branches are separate and not merged here: `cloud/items-faces`, `cloud/bigger-base`, `cloud/drones-fires`.
+
 ## Round 11 (Dec 23, about 6 PM ET): rounds become days
 
-Samuel said "Yes, do days". On both cloud branches, on top of `29514d7`. **Nothing in the game changes until you call it**, apart from three lines EON says.
+Samuel said "Yes, do days". On both cloud branches, on top of `29514d7`. Only the picking, the words and the sound; round 12 built the rest.
 
 - New: `src/shared/Days.luau` picks the night and the morning after each round, with the words. `SceneCues.PICTURES` and `SceneSounds.day` are their sound. No new recordings, so nothing more to load.
 - Tested for every order of won and lost days, with the takeover slow and fast: no picture comes twice in a game, every film is 5 to 8 seconds, and the words have time to be read.
-- **Your part is CC14** in `docs/PARALLEL_PLAN.md`. The hook-up, the pictures, the sky and a table of words to change in your files are under "The days" in `docs/CUTSCENES.md`.
 - Merging the line in SHUT DOWN: `SceneCues` finds that shot by "For the first time", so the new wording works with no other change.
 - Listen for: the thump on the title. It should feel like a page turning, not like another hit on the base. If it is too much, lower its `share` in the five Dawn pictures.
 

@@ -323,7 +323,12 @@ local function newWorld(root: string)
 	function METHODS:LoadAsync()
 		self.IsLoaded = true
 	end
-	function METHODS:SetControlPoints() end
+	function METHODS:SetControlPoints(points)
+		raw(self).points = points
+	end
+	function METHODS:GetControlPoints()
+		return raw(self).points or {}
+	end
 
 	-- SERVICES -----------------------------------------------------------------
 	local services = {}
@@ -467,7 +472,9 @@ local function newWorld(root: string)
 				return world.clock
 			end,
 		}, { __index = os }),
-		Path2DControlPoint = { new = function() end },
+		Path2DControlPoint = { new = function(position)
+			return { Position = position }
+		end },
 		TweenInfo = { new = function(...)
 			return { ... }
 		end },
