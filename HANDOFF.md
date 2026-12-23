@@ -112,21 +112,31 @@ Playtest these (Studio, then a published place for the voice):
 4. In a published place, hear EON at stage 1 and stage 6 back to back. If 6 sounds like a cartoon, raise `PITCH_BY_EAR` to 1.
 5. Lose a system, win it back: power-up, flicker, faint crackle, the amber note, and less time on the next strike there. It is still weak two rounds later, and whole again in a new game.
 
-## On this branch only (`cloud/two-player-wip`): two-player Ghost flights and Worm
+## On this branch only (`cloud/two-player-wip`): six two-player games and callout buttons
 
-Do not merge this into `setup/rojo-starter` until CC5 is done. **Both screens are unchecked: nobody has looked at how they are laid out.** The rules, the server side and the fallbacks for one player are tested (157 passed with everything above, both rojo builds, selene 0 errors).
+Do not merge this into `setup/rojo-starter` until CC5 is done. **None of the six screens, nor the callout buttons, has been looked at.** The rules, the server side, the one-player fallbacks and what each press asks for are tested outside Studio. How they are laid out is not.
 
-- **Ghost flights for two** (`RadarTwo`, at AVIATION): the spotter sees which planes are ghosts and holds a lock on one. The gunner sees plain tags and fires. A missile only hits what is still locked when it arrives, so they have to talk.
-- **Worm for two** (`IsolateTwo`): each player has half of the network and can only cut their own half. Both cuts have to be in the same numbered gap.
-- **With one player:** the launcher fires by itself for a lone spotter, a lone gunner is shown the ghosts now and then, and a lone Worm player can cut both halves while the worm goes at half speed.
-- Files: `src/shared/Cyber/RadarDuo.luau`, `IsolateDuo.luau` (rules), `src/client/MiniGames/RadarTwo.luau`, `IsolateTwo.luau` (screens), `Crisis.luau`. Shared edit in `CrisisHud.luau`: two names in DUOS and one DUMPS line, `RadarTwo`, the same as `Radar`'s.
-- The rules modules load a neighbour with `require("./Name")`. Check that this works in your Studio version.
+| Game | Kind | Who does what | With one player |
+|---|---|---|---|
+| Ghost flights | `RadarTwo`, at AVIATION | The spotter sees the ghosts and holds a lock. The gunner fires. A missile only hits what is still locked when it arrives | A lone spotter's launcher fires by itself. A lone gunner is shown the ghosts now and then |
+| Worm | `IsolateTwo` | Half the network each. Both cuts have to be in the same numbered gap | Both halves, and the worm at half speed |
+| Override | `OverrideTwo` | One sees nine keys flash and calls them. The other presses. They swap each round. From level 3 one red key is EON's and has to be left out | Watch, then press from memory |
+| Code lock | `DecryptTwo` | Two letter wheels each, and the letters they stop on are on the partner's screen. From level 3 the letters change every 12 to 16 s | All four wheels, with their letters |
+| Ransomware | `BackupTwo` | One scanner (which are scrambled), one vault (which are damaged). Both sign the newest good one. Two servers, and they swap | Sees both, signs for both |
+| Pressure | `ValvesTwo`, at WATER | A wheel each, and the gauge that shows a surge coming is on the partner's screen: "let go!" | Sees the gauge of the wheel in hand and can switch wheels |
+
+- **Callout buttons** for players without a voice: up to ten short words beside the panel of any game for two (also Keys, the device, the bomb, the pump and the rod). A press shows the word big at the top of the partner's panel with a sound. Only words from `src/shared/Callouts.luau` can be sent, so there is nothing to filter. Gamepad: bumpers pick, right trigger sends.
+- Files: rules in `src/shared/Cyber/*Duo.luau`, screens in `src/client/MiniGames/*Two.luau`, buttons in `src/client/Callouts.luau`, server in `Crisis.luau`. Shared edits in `CrisisHud.luau`: names in DUOS, two DUMPS lines, and one block that starts the callouts.
+- The rules modules load a neighbour with `require("./Name")`, and `Callouts` uses `require("./Cyber/Name")`. Check that this works in your Studio version.
+- The clock for each is a guess: 50 to 54 s (`KINDS` in `Crisis.luau`). In the tests a careful pair beats every level in time.
 
 Check in Studio, with two players in `test.project.json` and then with one:
-1. Workspace `Strike = RadarTwo`, then `IsolateTwo`. Look at both sides of each at phone size (520 x 270) before anything else: is anything cut off, overlapping or too small to tap?
-2. Can two people who have never seen it work out who does what from the goal line?
-3. One player leaves half way: the game carries on for the other.
-4. Mouse, touch and gamepad on both sides.
+1. Workspace `Strike` = each kind in the table. Look at both sides at phone size (the game area is 520 x 270) before anything else: is anything cut off, overlapping or too small to tap?
+2. The callout buttons on a phone and on a wide screen: do they sit clear of the panel, the jump button and the leave button? On a tall screen they go under the panel.
+3. Can two people who have never seen it work out who does what from the words on the panel?
+4. Play one game with nobody talking, using only the callouts. Is it possible, and is it fun?
+5. One player leaves half way: the game carries on for the other.
+6. Mouse, touch and gamepad on both sides. In Code lock, does a stop feel fair with a slow connection (`LATE` in `DecryptDuo.luau`)?
 
 ## Round 4 (Dec 23, about 11 AM ET)
 

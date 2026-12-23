@@ -15,8 +15,10 @@
 --   Scarred  JSON list of the systems that are weak: won back, or still held
 --            when a round ended. Weak until a new game. Its strikes have less time.
 -- A two-person game that moves (Faces, Pump, Shaft, and the ones with rules of
--- their own in shared/Cyber, RadarTwo and IsolateTwo) keeps its picture in "Duo"
--- on the marker of its first console (see `shareDuo`), so the list stays still.
+-- their own in shared/Cyber, see DUO_RULES) keeps its picture in "Duo" on the
+-- marker of its first console (see `shareDuo`), so the list stays still. "Call1"
+-- and "Call2" beside it are the last word each side sent with a callout button
+-- (shared/Callouts.luau): { id, n, word }.
 --
 -- POWER, WATER and SILOS are systems, and FOOD and AVIATION too when
 -- Config.FiveSystems is on. Each is fought in its own way, can be given up
@@ -29,9 +31,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Callouts = require(ReplicatedStorage.Shared.Callouts)
 local Config = require(ReplicatedStorage.Shared.Config)
+local BackupDuo = require(ReplicatedStorage.Shared.Cyber.BackupDuo)
+local DecryptDuo = require(ReplicatedStorage.Shared.Cyber.DecryptDuo)
 local IsolateDuo = require(ReplicatedStorage.Shared.Cyber.IsolateDuo)
+local OverrideDuo = require(ReplicatedStorage.Shared.Cyber.OverrideDuo)
 local RadarDuo = require(ReplicatedStorage.Shared.Cyber.RadarDuo)
+local ValvesDuo = require(ReplicatedStorage.Shared.Cyber.ValvesDuo)
 local Disarm = require(script.Parent.Disarm)
 local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
@@ -102,6 +109,10 @@ local KINDS: { [string]: Kind } = {
 	Shaft = { title = "ROD LOOSE", seconds = 36, hits = "Shock" },
 	RadarTwo = { title = "GHOST FLIGHTS", seconds = 50, hits = "Drones" }, -- one spots, one fires
 	IsolateTwo = { title = "WORM", seconds = 50, hits = "Drones" }, -- half the network each
+	OverrideTwo = { title = "OVERRIDE", seconds = 54, hits = "Shock" }, -- one sees the keys, one presses them
+	DecryptTwo = { title = "CODE LOCK", seconds = 50, hits = "Drones" }, -- each has the other's letters
+	BackupTwo = { title = "RANSOMWARE", seconds = 54, hits = "Dark" }, -- one scans, one checks, both sign
+	ValvesTwo = { title = "PRESSURE", seconds = 50, hits = "Shock" }, -- each has the other's gauge
 }
 local SOLO = {
 	"Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt",
@@ -111,7 +122,7 @@ local SOLO = {
 -- `duo` is the game it is fought with when there are two to fight it.
 local SYSTEMS: { [string]: { kind: string, price: string, seconds: number, duo: string? } } = {
 	POWER = { kind = "Breakers", price = "Blackout", seconds = 16 }, -- shed the load: no lights
-	WATER = { kind = "Valves", price = "Heat", seconds = 16 }, -- shut the main: no cooling
+	WATER = { kind = "Valves", duo = "ValvesTwo", price = "Heat", seconds = 16 }, -- shut the main: no cooling
 	SILOS = { kind = "Lockout", price = "Blind", seconds = 18 }, -- cut the links: no telemetry
 }
 if Config.FiveSystems then
@@ -135,7 +146,7 @@ local RATION_SLIP = 3 -- on short rations a mistake costs this many times more
 -- A system the crew had to win back never quite recovers: until a new game its
 -- strikes have this share of the usual time.
 local SCAR_CLOCK = 0.85
-local TEAM = { "Keys", "Disarm", "Faces", "Pump", "Shaft", "IsolateTwo" }
+local TEAM = { "Keys", "Disarm", "Faces", "Pump", "Shaft", "IsolateTwo", "OverrideTwo", "DecryptTwo", "BackupTwo" }
 -- The two-person games with rules of their own.
 type DuoRules = {
 	new: (seed: number, level: number, clock: number) -> any,
@@ -146,6 +157,10 @@ type DuoRules = {
 local DUO_RULES: { [string]: DuoRules } = {
 	RadarTwo = RadarDuo :: any,
 	IsolateTwo = IsolateDuo :: any,
+	OverrideTwo = OverrideDuo :: any,
+	DecryptTwo = DecryptDuo :: any,
+	BackupTwo = BackupDuo :: any,
+	ValvesTwo = ValvesDuo :: any,
 }
 -- What the prompt says at the second console.
 local PARTNER_TEXT: { [string]: string } = {
@@ -154,6 +169,10 @@ local PARTNER_TEXT: { [string]: string } = {
 	Shaft = "Watch the shaft",
 	RadarTwo = "Man the launcher",
 	IsolateTwo = "Cut from this side",
+	OverrideTwo = "Man the other pad",
+	DecryptTwo = "Read them their letters",
+	BackupTwo = "Open the vault",
+	ValvesTwo = "Man the second valve",
 }
 
 type Site = { name: string, part: BasePart, prompt: ProximityPrompt }
@@ -199,6 +218,7 @@ type Live = {
 	pump: Pump?,
 	shaft: Shaft?,
 	duo: any, -- a game from DUO_RULES, or nil
+	calls: number, -- words sent with the callout buttons
 	cut: { number },
 	isRetake: boolean, -- no clock: EON has it, and the crew wants it back
 	isGhost: boolean, -- a false alarm made by EON
@@ -229,6 +249,7 @@ local teamBag: { string } = {}
 local lastTeam = false
 local lastSlip: { [Player]: number } = {}
 local lastOpen: { [Player]: number } = {}
+local lastCall: { [Player]: number } = {}
 local isPublishDue = false
 local isHeldForTest = false
 local owned: { [string]: boolean } = {}
@@ -323,10 +344,33 @@ local function shareDuo(item: Live)
 	item.site.part:SetAttribute("Duo", HttpService:JSONEncode(info))
 end
 
+local function clearDuo(site: Site)
+	for _, name in { "Duo", "Call1", "Call2" } do
+		site.part:SetAttribute(name, nil)
+	end
+end
+
 local function clearDuos()
 	for _, site in sites do
-		site.part:SetAttribute("Duo", nil)
+		clearDuo(site)
 	end
+end
+
+-- A word from one side to the other, for players without a voice. `extra` is its
+-- place in the list for that console, so only words from the list can be sent.
+local function call(item: Live, side: number, extra: unknown, player: Player)
+	local clock = os.clock()
+	if type(extra) ~= "number" or clock - (lastCall[player] or 0) < Callouts.REST then
+		return
+	end
+	local rulesFor = DUO_RULES[item.kind]
+	local word = Callouts.words(item.kind, side, if item.duo and rulesFor then rulesFor.share(item.duo) else nil)[extra]
+	if not word then
+		return
+	end
+	lastCall[player] = clock
+	item.calls += 1
+	item.site.part:SetAttribute("Call" .. side, HttpService:JSONEncode({ id = item.id, n = item.calls, word = word }))
 end
 
 local function publish()
@@ -406,7 +450,7 @@ local function drop(item: Live)
 	if at then
 		table.remove(live, at)
 	end
-	item.site.part:SetAttribute("Duo", nil)
+	clearDuo(item.site)
 	publish()
 	setPrompts()
 end
@@ -564,6 +608,7 @@ function addStrike(site: Site, kind: string, level: number, extra: number, isRet
 		pump = nil,
 		shaft = nil,
 		duo = nil,
+		calls = 0,
 		cut = {},
 		isRetake = isRetake,
 		isGhost = isGhost,
@@ -937,6 +982,8 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 			return
 		end
 		clear(item, player)
+	elseif action == "Call" and item.partner then
+		call(item, if atSite then 1 else 2, extra, player)
 	elseif item.duo then
 		settleDuo(item, DUO_RULES[item.kind].act(item.duo, if atSite then 1 else 2, action, extra, now()), player)
 	elseif action == "Hold" and item.kind == "Keys" then
@@ -1303,6 +1350,7 @@ function Crisis.build(room: Model, newRound: Instance)
 	Players.PlayerRemoving:Connect(function(player)
 		lastSlip[player] = nil
 		lastOpen[player] = nil
+		lastCall[player] = nil
 		for _, item in live do
 			if item.users[player] then
 				item.users[player] = nil

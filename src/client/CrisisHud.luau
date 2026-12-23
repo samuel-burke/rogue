@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Callouts = require(script.Parent.Callouts)
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
 local Sounds = require(script.Parent.Sounds)
@@ -24,7 +25,7 @@ for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override
 end
 -- The two-person games, which the server plays.
 local DUOS: { [string]: Types.Duo } = {}
-for _, name in { "Faces", "Pump", "Shaft", "RadarTwo", "IsolateTwo" } do
+for _, name in { "Faces", "Pump", "Shaft", "RadarTwo", "IsolateTwo", "OverrideTwo", "DecryptTwo", "BackupTwo", "ValvesTwo" } do
 	DUOS[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
 
@@ -37,6 +38,7 @@ local DUMP_SECONDS = 0.8
 local DUMPS: { [string]: { text: string, price: string, color: Color3 } } = {
 	Breakers = { text = "SHED THE LOAD", price = "the lights go out", color = Color3.fromRGB(255, 160, 45) },
 	Valves = { text = "SHUT THE MAIN", price = "the base overheats", color = Color3.fromRGB(40, 205, 205) },
+	ValvesTwo = { text = "SHUT THE MAIN", price = "the base overheats", color = Color3.fromRGB(40, 205, 205) },
 	Lockout = { text = "CUT ALL LINKS", price = "no more alarms", color = Color3.fromRGB(200, 206, 214) },
 	Manifest = { text = "SHORT RATIONS", price = "mistakes cost triple", color = Color3.fromRGB(110, 235, 150) },
 	Radar = { text = "GROUND ALL FLIGHTS", price = "no next target", color = Color3.fromRGB(190, 150, 255) },
@@ -680,6 +682,17 @@ function CrisisHud.start(room: Instance, round: Instance)
 			else
 				startPage(p, item.page, item.site)
 				goal.Text = "You cannot see the device. Ask"
+			end
+		end
+		if item.partner and not game_ then
+			-- Words for a player without a voice, beside the panel.
+			local stopCalls = Callouts.start(gui, frame, consoles:FindFirstChild(item.site), item, if site == item.site then 1 else 2, send)
+			local stop = p.stop
+			p.stop = function()
+				stopCalls()
+				if stop then
+					stop()
+				end
 			end
 		end
 		if p.update then

@@ -285,6 +285,92 @@ return function(t)
 		end
 	end)
 
+	t.test("the pressure at WATER takes two when there are two, and one when there is one", function()
+		local s = setup(2)
+		local item = s.Crisis.force("ValvesTwo", 3)
+		t.eq(item.site.name, "WATER")
+		t.ok(item.partner)
+		s.man(item)
+		s.ask(s.crew[1], "Wind", item.id, 0.1)
+		s.run(0.3)
+		t.ok(s.duo(item).wheels[1].turned > 0, "nothing turned")
+		s.ask(s.crew[1], "Dump", item.id)
+		t.ok(s.round:GetAttribute("Heat") > s.world.clock, "not given up")
+		t.eq(s.Crisis.count(), 0)
+		-- Lost, it is EON's, and one player takes it back with the old game.
+		s.Crisis.force("ValvesTwo", 3)
+		s.run(70)
+		t.eq(s.read("Owned")[1], "WATER")
+		t.eq(s.Crisis.peek()[1].kind, "Valves")
+		local alone = setup(1)
+		t.eq(alone.Crisis.force("ValvesTwo", 3).partner ~= nil, true, "forced in Studio, it still has a second end")
+	end)
+
+	t.test("override, code lock and ransomware for two run on the server from start to end", function()
+		local s = setup(2)
+		local item = s.Crisis.force("OverrideTwo", 1)
+		s.man(item)
+		local Override = require("../src/shared/Cyber/OverrideDuo")
+		for round = 1, 3 do
+			local side = 3 - Override.watcher(round)
+			for _, key in Override.code(item.seed, 1, round) do
+				s.ask(s.crew[side], "Key", item.id, key)
+			end
+		end
+		t.eq(s.Crisis.count(), 0, "override")
+		t.eq(#s.cleared, 2, "both thanked")
+
+		item = s.Crisis.force("BackupTwo", 3)
+		s.man(item)
+		for round = 1, 2 do
+			for side = 1, 2 do
+				s.ask(s.crew[side], "Sign", item.id, item.duo.servers[round].answer)
+			end
+			s.run(1.3)
+		end
+		t.eq(s.Crisis.count(), 0, "ransomware")
+
+		item = s.Crisis.force("DecryptTwo", 3)
+		s.man(item)
+		local before = item.endsAt
+		s.ask(s.crew[1], "Stop", item.id, 301)
+		t.eq(item.endsAt, before, "the partner's wheel")
+		s.run(1)
+		t.eq(#s.duo(item).stopped, 4)
+	end)
+
+	t.test("a callout reaches the partner: only words from the list, not too fast, gone with the strike", function()
+		local s = setup(2)
+		local item = s.Crisis.force("OverrideTwo", 1)
+		local marker = s.world.services.HttpService and item.site.part
+		s.ask(s.crew[1], "Call", item.id, 7)
+		t.eq(marker:GetAttribute("Call1"), nil, "before opening the panel")
+		s.man(item)
+		s.ask(s.crew[1], "Call", item.id, 7)
+		local said = serde.decode("json", marker:GetAttribute("Call1"))
+		t.eq(said.word, "7")
+		t.eq(said.id, item.id)
+		s.ask(s.crew[1], "Call", item.id, 8)
+		t.eq(serde.decode("json", marker:GetAttribute("Call1")).word, "7", "too fast")
+		s.run(1)
+		for _, bad in { 0, 10, 99, "hello", 1.5 } do
+			s.ask(s.crew[2], "Call", item.id, bad)
+		end
+		t.eq(marker:GetAttribute("Call2"), nil, "something that is not a word")
+		s.ask(s.crew[2], "Call", item.id, 3)
+		t.eq(serde.decode("json", marker:GetAttribute("Call2")).word, "3")
+		s.Crisis.stop()
+		t.eq(marker:GetAttribute("Call1"), nil)
+		-- A game for one has nobody to call.
+		s.start()
+		local one = s.Crisis.force("Splice", 1)
+		s.goTo(s.crew[1], one.site.name)
+		s.ask(s.crew[1], "Open", one.id)
+		s.run(1)
+		s.ask(s.crew[1], "Call", one.id, 1)
+		t.eq(one.site.part:GetAttribute("Call1"), nil)
+	end)
+
 	t.test("a new game starts whole", function()
 		local s = setup(2)
 		s.Crisis.seize()
