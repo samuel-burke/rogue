@@ -24,7 +24,7 @@ for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override
 end
 -- The two-person games, which the server plays.
 local DUOS: { [string]: Types.Duo } = {}
-for _, name in { "Faces", "Pump", "Shaft" } do
+for _, name in { "Faces", "Pump", "Shaft", "RadarTwo", "IsolateTwo" } do
 	DUOS[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
 
@@ -40,6 +40,7 @@ local DUMPS: { [string]: { text: string, price: string, color: Color3 } } = {
 	Lockout = { text = "CUT ALL LINKS", price = "no more alarms", color = Color3.fromRGB(200, 206, 214) },
 	Manifest = { text = "SHORT RATIONS", price = "mistakes cost triple", color = Color3.fromRGB(110, 235, 150) },
 	Radar = { text = "GROUND ALL FLIGHTS", price = "no next target", color = Color3.fromRGB(190, 150, 255) },
+	RadarTwo = { text = "GROUND ALL FLIGHTS", price = "no next target", color = Color3.fromRGB(190, 150, 255) },
 }
 local AREA_W, AREA_H = 520, 270
 local HURRY_SECONDS = 10
