@@ -283,7 +283,7 @@ local function startReader(round: Instance)
 	shade.BorderSizePixel = 0
 	shade.Parent = gui
 
-	local page = box(shade, UDim2.fromScale(0.5, 0.47), UDim2.fromScale(0.86, 0.74), PAPER)
+	local page = box(shade, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.7), PAPER)
 	page.AnchorPoint = Vector2.new(0.5, 0.5)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(560, 440)
@@ -354,7 +354,7 @@ local function startReader(round: Instance)
 		rule.Visible = piece.kind ~= "Voice"
 		rule.BackgroundColor3 = ink
 		trace.Visible = piece.kind == "Voice"
-		hint.Text = keyHint(if UserInputService.PreferredInput == Enum.PreferredInput.Touch then "TAP TO PUT IT BACK" else "PUT IT BACK")
+		hint.Text = keyHint("PUT IT BACK")
 		gui.Enabled = true
 
 		-- Walking off puts it back too.
@@ -387,13 +387,13 @@ end
 local function startMessages(round: Instance)
 	local remote = round:WaitForChild("TeamMessage") :: RemoteEvent
 	local gui = layer("StoryMessage", 40)
-	-- Unlike the other layers it starts below the top bar, like the car's gas
-	-- panel, and stays short enough and narrow enough to sit above it.
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	local card = box(gui, UDim2.fromScale(0.5, 0), UDim2.new(0.86, 0, 0, 66), Kit.INK, 0.12)
+	-- It hangs under the bar with EON's steps (PhaseHud.luau), narrow enough to
+	-- stay clear of the alarm list. The step card opens below it.
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	local card = box(gui, UDim2.new(0.5, 0, 0, 72), UDim2.new(0.86, 0, 0, 66), Kit.INK, 0.12)
 	card.AnchorPoint = Vector2.new(0.5, 0)
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(360, 66)
+	limit.MaxSize = Vector2.new(350, 66)
 	limit.Parent = card
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 4)
@@ -407,8 +407,12 @@ local function startMessages(round: Instance)
 	local text = words(card, UDim2.fromOffset(16, 25), UDim2.new(1, -28, 1, -29), Kit.MEDIUM, WHITE)
 	text.TextXAlignment = Enum.TextXAlignment.Left
 	text.TextYAlignment = Enum.TextYAlignment.Top
-	text.TextSize = 19
+	text.TextSize = 18
 	Kit.fit(text)
+	local textLimit = text:FindFirstChildOfClass("UITextSizeConstraint")
+	if textLimit then
+		textLimit.MinTextSize = 12
+	end
 
 	local version = 0
 	remote.OnClientEvent:Connect(function(message: { from: string, text: string, isOver: boolean? })
@@ -593,7 +597,7 @@ local function startGrip(round: Instance, isInScene: () -> boolean)
 		holes[index] = hole
 	end
 
-	local line = words(gui, UDim2.fromScale(0.5, 0.7), UDim2.fromScale(0.84, 0.12), Kit.MEDIUM, EON_RED)
+	local line = words(gui, UDim2.fromScale(0.5, 0.69), UDim2.fromScale(0.84, 0.12), Kit.MEDIUM, EON_RED)
 	line.AnchorPoint = Vector2.new(0.5, 0.5)
 	line.TextTransparency = 1
 	local lineEdge = Instance.new("UIStroke")
