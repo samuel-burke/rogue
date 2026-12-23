@@ -34,3 +34,45 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 - **The table's button** says FREEZE EON and how long, not an address.
 - **`Countdown.luau`:** in the last 8 seconds before anything lands, the lights sink and the edges close in, in beats that get faster (0.95 s down to 0.3 s). It has no sound of its own. A heartbeat on the same beats would be the best next sound: I can fire an event for it if you want one.
 - **Hotbar:** three slots. `Carrying` entries now also have `slot`. Swapping with full hands does not change the count, so `WorldSounds` stays silent on a swap.
+
+## Dec 23, 2026, later: everything together (`mac/next`)
+
+In it: the takeover that builds (CC4), the falls (CC11, first half), the opening (CC3 step 1), the two-player consoles (CC5), the launch (CC10), the endings (CC9) and the sound hooks (CC8). Nothing was heard, the Mac is muted.
+
+### Checked in Studio
+
+- **Opening, launch, all five endings:** every shot seen at full picture quality, in a narrow window. The launch both as a rider and as a watcher. They give the camera and the light back.
+- **Falls:** POWER, WATER, AVIATION and SILOS seen. FOOD did not show the one time I looked, most likely because of how I skipped to it. Look again.
+- **Two-player consoles (CC5):** both ends of all six screens looked at, at the size the panel has on screen. All readable, nothing cut off. The two-player test passes all 73 checks: all six work with two players and with one.
+- **CC6:** Manifest, Patch and Flood keep the normal strike damage.
+- **CC8:** done. Not heard yet, and the truck's engine is a new sound.
+
+### Broken or worth changing, yours (two-player games)
+
+Found by reading the code, not in play:
+
+1. `Crisis.luau:279` `isAt` does not look at health, so a dead player still mans an end.
+2. `OverrideDuo.luau:127` holding or repeating a wrong key costs again each time.
+3. `BackupDuo.luau:126` a signature stays after that partner has left.
+4. `Callouts.luau:73`, `client/Callouts.luau:58`, `Crisis.luau:361` the word list can change between the press and the lookup, so the wrong word is sent.
+5. `DecryptDuo.luau:142, 172` a press that arrives after the step has moved on is charged.
+6. `RadarTwo.luau:25` the name tags are small on a phone.
+7. `RadarTwo.luau:26` the lock bracket covers the first letter of the tag.
+8. `RadarTwo.luau:350` the text for a spotter who is alone.
+9. `IsolateTwo.luau:419` TOP HALF shows through the message on top of it.
+10. `ValvesTwo.luau:233` a line wraps in a narrow panel.
+11. `Crisis.luau` `PARTNER_TEXT` still asks for a partner when you play alone.
+
+### Changed in your files
+
+- `tests_pure/support/roblox.luau`: 9 lines for CC4. New: `tests_pure/lights.spec.luau`, `tests_pure/endings.spec.luau`.
+- `Story.luau` has two empty 3 second lines for the endings. Your sound cues follow the lines, so check they still land.
+
+### Good to know
+
+- **Low picture quality draws no lamps**, for about the first half minute and always on slow phones. Do not count on a light to make something readable.
+- **Lights go through walls** unless they cast shadows. The floodlights outside the rocket lit its cabin.
+
+### Not checked yet
+
+Prying from the right side, a real phone, the drive out to the finish, FREEZE EON by hand, the errands, all sound, three rounds in a row and the new game after them.
