@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ScenePlan = require(ReplicatedStorage.Shared.ScenePlan)
 
 export type Piece = {
 	id: string,
@@ -654,10 +655,9 @@ local sceneNumber = 0
 function Story.play(round: Instance, scene: { kind: string, lines: { Line } })
 	sceneNumber += 1
 	local number = sceneNumber
-	local seconds = 0
-	for _, line in scene.lines do
-		seconds += line.seconds
-	end
+	-- The opening has two shots after its last words, the way in. What comes next
+	-- waits for those too.
+	local seconds = ScenePlan.length(scene.kind, scene.lines)
 	if Workspace:GetAttribute("FastTest") == true then
 		seconds = math.min(seconds, 3)
 	end
