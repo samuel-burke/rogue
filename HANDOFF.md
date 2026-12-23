@@ -8,7 +8,7 @@ Samuel asked for work the Mac was not doing, so this branch leaves the truck, th
 
 ## What changed
 
-### 1. Six new cyber defense mini games
+### 1. Nine new cyber defense mini games
 
 Each is a client panel in `src/client/MiniGames/` plus a pure puzzle module in `src/shared/Cyber/` (no `game` in it, so it can be tested outside Studio).
 
@@ -20,8 +20,11 @@ Each is a client panel in `src/client/MiniGames/` plus a pure puzzle module in `
 | Logs | STOLEN LOGIN | Sign-in log hunt: impossible travel, failed burst then success, new device at night then admin | solo strike |
 | Isolate | WORM | Network segmentation: cut links so the worm cannot reach the critical node, within the min-cut budget | solo strike |
 | Patch | ZERO DAY | Vulnerability management: patch only what the advisories hit, exposed and exploited first, real version compare | solo strike |
+| Certs | FAKE CERTIFICATE | TLS certificate checks: wrong name, expired, self-signed, unknown issuer, weak key | solo strike, drones |
+| Backup | RANSOMWARE | Backup recovery: restore the newest backup from before the scramble began, skip infected or broken ones | solo strike, blackout |
+| Flood | DDOS | Rate limiting: block the bot sources, keep real users, hold the load under the line | solo strike, shock |
 
-All support mouse, touch and gamepad, and scale over levels 1 to 5. Names, domains and advisories are made up.
+All support mouse, touch and gamepad, and scale over levels 1 to 5. From level 3, Certs, Backup and Flood each have an EON trick (a certificate that changes, a backup that turns bad, a bot that changes its address). Names, domains and advisories are made up.
 
 ### 2. FOOD and AVIATION are systems now
 
@@ -91,17 +94,17 @@ README was left alone because of the merge. After merging, add FOOD and AVIATION
 ## Checks that were run here
 
 - `rojo build default.project.json` and `rojo build test.project.json`: both build.
-- `lune run tests_pure/run`: 62 passed, 0 failed. These check that each puzzle is the same for the same seed, solvable and fair at every level over hundreds of seeds, plus the min-cut maths against brute force and version compare edge cases. To run them: `cargo install lune --locked` (or `rokit add lune`), then `lune run tests_pure/run` from the repo folder.
+- `lune run tests_pure/run`: 95 passed, 0 failed. These check that each puzzle is the same for the same seed, solvable and fair at every level over hundreds of seeds, plus the min-cut maths against brute force and version compare edge cases. To run them: `cargo install lune --locked` (or `rokit add lune`), then `lune run tests_pure/run` from the repo folder.
 - selene (plain Luau rules, config kept outside the repo): 0 errors on every new or changed file.
 - **Not run:** luau-analyze strict type checking, anything in Studio.
 
 ## Playtest list
 
 ### Mini games
-For each of `Phish`, `Logs`, `Isolate`, `Patch`, `Manifest`, `Radar`, set Workspace `Strike` to the name and check:
+For each of `Phish`, `Logs`, `Isolate`, `Patch`, `Manifest`, `Radar`, `Certs`, `Backup`, `Flood`, set Workspace `Strike` to the name and check:
 1. The panel opens with its game and goal line.
 2. It reads on a phone layout (520 x 270 area) and with a gamepad.
-3. Winning gives STOPPED. A wrong move slips and costs time. Letting it run out does its hit: Phish, Isolate and Radar bring drones, Logs a blackout, Patch and Manifest a shock.
+3. Winning gives STOPPED. A wrong move slips and costs time. Letting it run out does its hit: Phish, Isolate, Radar and Certs bring drones, Logs and Backup a blackout, Patch, Manifest and Flood a shock.
 4. Try `StrikeLevel` 1 and 5 and judge the time: a calm player should take about 15 to 25 s at level 3. Radar may be on the quick side.
 
 ### FOOD and AVIATION
@@ -112,7 +115,7 @@ For each of `Phish`, `Logs`, `Isolate`, `Patch`, `Manifest`, `Radar`, set Worksp
 5. Lose any 3 of 5 systems in one assault: the round is lost. With 2 it carries on.
 6. Set `Config.FiveSystems = false`: three icons, no dump at FOOD or AVIATION, the old game.
 7. Two-player test (test.project.json): "giving up" passes for all five, plus "grounded hides the next target".
-8. In Studio: `require(game.ServerScriptService.Tests.cyber_check)()` returns 6 lines with no errors.
+8. In Studio: `require(game.ServerScriptService.Tests.cyber_check)()` returns 9 lines with no errors.
 
 ### Sound (listen with phone-sized speakers too)
 1. Wait about 30 s after start for the library sounds to load (players named `Swap<id>` under SoundService.RoguePack).
@@ -174,6 +177,11 @@ All of these were looked up on the Roblox Creator Store (create.roblox.com/store
 
 Other verified ids that are not used yet but may be handy: 9113073796 and 9113073742 (Air Raid Siren Old Fashioned 2 and 1, 30 s), 9125709757 (Neutral Zone Alarm High Low Choral Tones, 14 s), 9120985853 (Zaps Sharp Attack 1), 9125446911 (Computer Room Power Up And Down Whirring Buzz, 19 s), 1835354876 (Time To Die Clock, Aardvark), 1837115697 (Brooding Sky, Bibliotheque).
 
+## Review board
+
+Samuel has a private review page with pictures of each new mini game, every music and sound pick with a "Listen on Roblox" link, and Keep or Swap beside each: https://claude.ai/artifact/C8J7KwiEP5Hooi9ShkvH4B
+The pictures were drawn by running the real panel code in a stand-in Roblox under Lune, so fonts and spacing are close but not exact. Check his picks there before tuning sounds.
+
 ## Not verified
 
 - Nothing has been heard. Every volume and every `loud` value for the new tracks is a first guess, marked "tune by ear" or "unmeasured" in the code.
@@ -183,3 +191,7 @@ Other verified ids that are not used yet but may be handy: 9113073796 and 911307
 - Strict types: the code was read for strict-mode errors but luau-analyze was not available.
 - Balance: half of the 10 consoles are now systems and EON prefers systems 55% of the time, so expect more Manifest and Radar strikes and systems lost more often. Tune in `Crisis.luau` (`aim`) if it feels too hard.
 - `init.server.luau`'s onFail has its own list of shock kinds, so Manifest and Patch do normal strike damage. Change that there after the Mac merge if they should hit harder.
+- Sounds that may still read as a ticking clock, which Samuel does not want: the countdown Relay Clicks, the Pulse heartbeat and the case Score. Swap or drop them if they tick.
+- The FrontDoor EON recording may not match the new deep TTS voice.
+- Flood's MAX label touches its line on the smallest layout, and Backup says NOW where the timeline says LIVE. Small fixes once seen in Studio.
+- Music: recorded library tracks only (APM and Pro Sound Effects on the Creator Store). None of it was written for this game, so the Mission Impossible style theme Samuel wants would need a composer. A voice actor would be the movie-quality answer for EON.
