@@ -150,7 +150,8 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Samuel wants the levels right out of the box. There is no volume screen for players, and there should not be one.
 - The starting levels are in `src/client/Mix.luau`. They are common practice, not something anyone has heard. Do the "Sound mix check" in `HANDOFF.md` with Samuel, who has the final say, and write the numbers that changed in `docs/PLAYTEST_NOTES.md`. For this task you may change the numbers in `Mix.LEVEL`, `Mix.DUCK` and `Mix.CAP`, and the `volume` and `loud` values in the sound files, but not the code around them.
 - Do a first pass in CC1 for anything far too loud or missing, and the full pass once the sound effects for doors, cars, prying and smashing are in.
-- Done when: every line of the check passes on headphones, laptop speakers and a phone, and the notes say so.
+- Samuel approved the 24 newest sounds on Dec 23 **for now**, without having heard them in the game (doors, cars, prying, smashing, the alarms, the thruster car, the cutscenes and the truck in CC8). Play each one for him in Studio, by its place in the game, and write his keep or swap in the notes. The list is on the review board under New sounds.
+- Done when: Samuel has heard those 24, every line of the check passes on headphones, laptop speakers and a phone, and the notes say so.
 
 **CC8. Sound hooks in your files** (small, any time after CC1)
 Our recordings now play for these, and an older sound in your file plays on top. Take the old one out:
@@ -219,7 +220,7 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 **C2. Worm for two** (Isolate duo). Written, rules tested, on `cloud/two-player-wip`. Screens unchecked, waiting for CC5.
 - The worm spreads one node every few seconds. Each console sees half the map and can only cut its own half's links, so the two call out which link to cut. Fallback: one player sees both halves at half speed.
 
-**C3. Sound and voice that build with the takeover.** Done in round 5, waiting for ears and Samuel's Keep or Swap.
+**C3. Sound and voice that build with the takeover.** Done in round 5, kept by Samuel, waiting for ears.
 - Calm and between-round music lists that darken with `Mood` (or `TakeoverStage / 6`), EON lines per stage and per system taken, a short "scar" sound when a system comes back weak, and `Scarred` set in `Crisis.luau` when a system is won back.
 
 **C4. More two-player games** (all kept by Samuel on Dec 23), on `cloud/two-player-wip`: Override, Code lock (Decrypt), Ransomware (Backup), Pressure (Valves). Written, rules tested. Screens unchecked, waiting for CC5.
