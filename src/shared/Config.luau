@@ -54,8 +54,12 @@ return table.freeze({
 	AttackSeconds = 240,
 	-- Balance.luau stretches or shrinks this to suit the team.
 	ShortestAttackSeconds = 150,
-	-- A lost station stays broken until the game ends. Its screens only show
-	-- for part of each cycle.
+	-- The clue hunt over five stations is only for a crew this big.
+	CaseMinPlayers = 3,
+	-- What each system that is still dead costs the base at the start of a fight.
+	DeadSystemCost = 8,
+	-- A dead station stays dead until somebody starts it by hand. In a case its
+	-- screens still show for part of each cycle, so the case can be read.
 	BrokenCycleSeconds = 9,
 	BrokenShowSeconds = 3.5,
 	ResultSeconds = wait(16, 3),

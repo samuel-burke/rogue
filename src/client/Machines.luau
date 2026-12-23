@@ -523,6 +523,7 @@ function Machines.start(room: Instance, round: Instance)
 	started = true
 
 	local owned: { [string]: boolean } = {}
+	local dead: { [string]: boolean } = {}
 	local struck: { [string]: boolean } = {}
 
 	local function read(name: string): { any }
@@ -539,6 +540,13 @@ function Machines.start(room: Instance, round: Instance)
 		end
 	end
 
+	local function readDead()
+		table.clear(dead)
+		for _, name in read("Broken") do
+			dead[name] = true
+		end
+	end
+
 	local function readStrikes()
 		table.clear(struck)
 		for _, item in read("Crises") do
@@ -552,6 +560,8 @@ function Machines.start(room: Instance, round: Instance)
 	local function modeOf(machine: Machine, now: number): Mode
 		if owned[machine.name] then
 			return "Taken"
+		elseif dead[machine.name] then
+			return "Cut"
 		elseif ((round:GetAttribute(machine.price) or 0) :: number) > now then
 			return "Cut"
 		elseif struck[machine.name] then
@@ -585,7 +595,9 @@ function Machines.start(room: Instance, round: Instance)
 
 		round:GetAttributeChangedSignal("Owned"):Connect(readOwned)
 		round:GetAttributeChangedSignal("Crises"):Connect(readStrikes)
+		round:GetAttributeChangedSignal("Broken"):Connect(readDead)
 		readOwned()
+		readDead()
 		readStrikes()
 
 		local waited = 0

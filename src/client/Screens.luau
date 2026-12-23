@@ -786,7 +786,7 @@ function Screens.start(room: Instance, round: Instance)
 			if broken[s.info.name] then
 				-- Each broken station comes and goes at its own moment.
 				local at = (Workspace:GetServerTimeNow() + index * 2.3) % Config.BrokenCycleSeconds
-				isPowered = at < Config.BrokenShowSeconds
+				isPowered = attacking and at < Config.BrokenShowSeconds
 			end
 			if get("DarkStation") == s.info.name then
 				isPowered = false

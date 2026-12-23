@@ -236,10 +236,15 @@ function PhaseHud.start(round: Instance)
 		local ok, owned = pcall(function()
 			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
 		end)
+		local isRead, dead = pcall(function()
+			return HttpService:JSONDecode((round:GetAttribute("Broken") or "[]") :: string)
+		end)
 		for name, icon in icons do
+			local isDead = isRead and table.find(dead, name) ~= nil
 			local isLost = ok and table.find(owned, name) ~= nil
-			icon.frame.BackgroundColor3 = if isLost then COLORS[4] else icon.color
-			icon.cross.Visible = isLost
+			icon.frame.BackgroundTransparency = 0
+			icon.frame.BackgroundColor3 = if isLost then COLORS[4] elseif isDead then Color3.fromRGB(74, 78, 86) else icon.color
+			icon.cross.Visible = isLost or isDead
 		end
 		setEdges(math.max(phase, 1))
 		-- The first step has the opening scene to itself (Cinema.luau).
@@ -303,7 +308,7 @@ function PhaseHud.start(round: Instance)
 		end
 	end)
 
-	for _, name in { "Phase", "Owned", "Heat" } do
+	for _, name in { "Phase", "Owned", "Broken", "Heat" } do
 		round:GetAttributeChangedSignal(name):Connect(draw)
 	end
 	round:GetAttributeChangedSignal("Heat"):Connect(function()

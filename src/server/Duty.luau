@@ -26,6 +26,7 @@ local Doors = require(script.Parent.Doors)
 local Errands = require(script.Parent.Errands)
 local Items = require(script.Parent.Items)
 local LaunchSite = require(script.Parent.LaunchSite)
+local Outage = require(script.Parent.Outage)
 local PowerPlant = require(script.Parent.PowerPlant)
 local WaterRoom = require(script.Parent.WaterRoom)
 
@@ -355,6 +356,14 @@ local function addSmall(jobs: { Job }, state: string, crew: { Player })
 	end
 
 	local isAssault = state == "Assault"
+	-- A dead system is worth starting again, first of all between rounds.
+	if isAssault or state == "Quiet" then
+		for _, dead in Outage.list() do
+			local job = newJob("Dead" .. dead.name, "Job", `{dead.name} IS DEAD`, dead.at, if isAssault then 27 else 60)
+			job.near = 7
+			table.insert(jobs, job)
+		end
+	end
 	-- One person can be where it strikes next. The bar at the top says so too.
 	local target = round:GetAttribute("NextTarget")
 	if isAssault and type(target) == "string" and target ~= "" and number("Blind") <= Workspace:GetServerTimeNow() then

@@ -29,6 +29,7 @@ local Hazards = require(script.Hazards)
 local Items = require(script.Items)
 local LaunchSite = require(script.LaunchSite)
 local Order = require(script.Order)
+local Outage = require(script.Outage)
 local Outside = require(script.Outside)
 local PlantPuzzle = require(script.PlantPuzzle)
 local PowerPlant = require(script.PowerPlant)
@@ -466,7 +467,8 @@ local door = room:FindFirstChild("Door", true) :: BasePart
 local closedDoor = door.CFrame
 local dish = room:FindFirstChild("Dish", true) :: BasePart
 
--- Stations EON has damaged. A lost case breaks one until the game ends.
+-- Stations EON has shut down. They stay off until somebody starts them again
+-- (Outage.luau).
 -- Falling for a trick jams one until the next case is over.
 local brokenStations: { string } = {}
 local jammed: string? = nil
@@ -476,6 +478,7 @@ local function shareBroken()
 		table.insert(all, jammed)
 	end
 	share({ Broken = all })
+	Outage.set(brokenStations)
 end
 local function workingStation(): string
 	local working = {}
@@ -483,6 +486,9 @@ local function workingStation(): string
 		if not table.find(brokenStations, name) then
 			table.insert(working, name)
 		end
+	end
+	if #working == 0 then
+		working = stationNames
 	end
 	return working[random:NextInteger(1, #working)]
 end
@@ -556,6 +562,22 @@ local function damage(amount: number)
 		outcome = "Lose"
 	end
 end
+
+-- A dead system started by hand. In a fight that is worth something at once.
+local RESTART_MENDS = 6
+Outage.build(room)
+Outage.Restored:Connect(function(name: string, player: Player)
+	local at = table.find(brokenStations, name)
+	if not at then
+		return
+	end
+	table.remove(brokenStations, at)
+	shareBroken()
+	if assaulting and not outcome then
+		Credits.add(player, "Kit", 1)
+		damage(-RESTART_MENDS)
+	end
+end)
 
 -- A repair kit goes in at the command table.
 local KIT_MENDS = 20
@@ -701,7 +723,8 @@ local function runAssault(level: number): boolean
 	local length = Config.AssaultSeconds
 	outcome = nil
 	wrongBlocks = 0
-	integrity = 100
+	-- The base goes into a fight without what it has not got back.
+	integrity = 100 - Config.DeadSystemCost * #brokenStations
 	assaulting = true
 	Credits.reset()
 	stalledSeconds = 0
@@ -777,6 +800,14 @@ local function runAssault(level: number): boolean
 			end
 		end
 		Crisis.step()
+		local busy: { [string]: boolean } = {}
+		for _, item in Crisis.peek() do
+			busy[item.site.name] = true
+			if item.partner then
+				busy[item.partner.name] = true
+			end
+		end
+		Outage.setBusy(busy)
 		local clockNow = Workspace:GetServerTimeNow()
 		if openAt and clockNow >= openAt then
 			openAt = nil :: any
@@ -797,6 +828,15 @@ local function runAssault(level: number): boolean
 		task.wait(0.1)
 	end
 	assaulting = false
+	-- What EON still holds does not come back by itself.
+	local taken = HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string) :: { string }
+	for _, name in taken do
+		if not table.find(brokenStations, name) then
+			table.insert(brokenStations, name)
+		end
+	end
+	Outage.setBusy({})
+	shareBroken()
 	Crisis.stop()
 	Hazards.stop()
 	Balance.record(outcome == "Win", integrity / 100 * 0.7, 0)
@@ -1314,6 +1354,8 @@ while true do
 	local skip = takeSkip()
 	local isPlantNext = skip == "Plant" or (not plantDone and wins == Config.PlantAfterWins and canRunPlant())
 
+	-- The case is a talking puzzle, so it needs people to talk to.
+	assaultNext = assaultNext or countReady() < Config.CaseMinPlayers
 	local isAssault = skip == "Assault" or (assaultNext and not isPlantNext and not skip)
 
 	local extraSeconds = 0
@@ -1331,7 +1373,7 @@ while true do
 		isWin = runPlant()
 	elseif isAssault then
 		-- One quiet puzzle to a game. The rest is hands on.
-		assaultNext = casesRun > 0
+		assaultNext = casesRun > 0 or countReady() < Config.CaseMinPlayers
 		assaultsRun += 1
 		local skill = if Balance.getSkill() > 0.6 then 1 else 0
 		isWin = runAssault(math.clamp(assaultsRun * 2 - 1 + skill, 1, 4))
@@ -1355,7 +1397,10 @@ while true do
 		if not table.find(stationNames, hit) or table.find(brokenStations, hit) then
 			hit = workingStation()
 		end
-		table.insert(brokenStations, hit)
+		-- A lost fight has its own losses already.
+		if not table.find(brokenStations, hit) and not (isAssault and #brokenStations > 0) then
+			table.insert(brokenStations, hit)
+		end
 	end
 	jammed = nil
 	shareBroken()

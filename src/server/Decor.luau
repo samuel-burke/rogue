@@ -33,6 +33,43 @@ local function drawKeys(keyboard: BasePart)
 	Kit.rect(gui, 40, 37, 60, 8, key)
 end
 
+-- A real layout for the console's own keyboard, which is black on black: a thin
+-- plate over its caps with keys that can be read.
+local KEY_ROWS = {
+	{ { "ESC", 1, true }, { "1" }, { "2" }, { "3" }, { "4" }, { "5" }, { "6" }, { "7" }, { "8" }, { "9" }, { "0" }, { "-" }, { "DEL", 1.5 } },
+	{ { "TAB", 1.5 }, { "Q" }, { "W" }, { "E" }, { "R" }, { "T" }, { "Y" }, { "U" }, { "I" }, { "O" }, { "P" }, { "/", 1.5 } },
+	{ { "CAPS", 1.75 }, { "A" }, { "S" }, { "D" }, { "F" }, { "G" }, { "H" }, { "J" }, { "K" }, { "L" }, { "ENTER", 2.25, true } },
+	{ { "SHIFT", 2.25 }, { "Z" }, { "X" }, { "C" }, { "V" }, { "B" }, { "N" }, { "M" }, { "," }, { "." }, { "SHIFT", 1.75 } },
+	{ { "CTRL", 1.5 }, { "ALT", 1.5 }, { "", 7 }, { "ALT", 1.5 }, { "CTRL", 1.5 } },
+} :: { { { any } } }
+local KEY = Color3.fromRGB(74, 80, 84)
+local KEY_ACCENT = Color3.fromRGB(176, 120, 48)
+local KEY_WORD = Color3.fromRGB(226, 230, 232)
+local function readableKeys(parent: Instance, base: CFrame)
+	local tilt = math.atan(0.14 / 1.08)
+	local plate = part(parent, "KeyPlate", Vector3.new(3.24, 0.05, 1.1), base * CFrame.new(0, 3.175, 0.86) * CFrame.Angles(tilt, 0, 0), Color3.fromRGB(20, 22, 24))
+	local gui = Kit.face(plate, Enum.NormalId.Top, 100, 0.8)
+	gui.MaxDistance = 40
+	local unit, left, tall = 23.2, 6, 20.6
+	for row, keys in KEY_ROWS do
+		local x = left
+		for _, info in keys do
+			local wide = (info[2] or 1) * unit
+			local key = Instance.new("TextLabel")
+			key.Position = UDim2.fromOffset(x + 1, 4 + (row - 1) * tall)
+			key.Size = UDim2.fromOffset(wide - 2, tall - 2)
+			key.BackgroundColor3 = if info[3] then KEY_ACCENT else KEY
+			key.BorderSizePixel = 0
+			key.Font = Enum.Font.GothamBold
+			key.Text = info[1]
+			key.TextSize = if #(info[1] :: string) > 1 then 8 else 12
+			key.TextColor3 = KEY_WORD
+			key.Parent = gui
+			x += wide
+		end
+	end
+end
+
 local function dressStation(parent: Instance, info: Config.Station)
 	local base = CFrame.new(info.position.X, 0, info.position.Z) * CFrame.Angles(0, info.turn, 0)
 
@@ -49,6 +86,7 @@ local function dressStation(parent: Instance, info: Config.Station)
 			glow.Name = "DecorDeskLeg"
 			glow:SetAttribute("Station", info.name)
 		end
+		readableKeys(parent, base)
 		Props.place("Chair", parent, base * CFrame.new(4.2, 0, 4.1) * CFrame.Angles(0, -0.5, 0))
 		return
 	end

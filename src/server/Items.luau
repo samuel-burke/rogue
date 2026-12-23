@@ -1,8 +1,8 @@
 --!strict
 -- The things players find, carry and use. The server decides everything.
 --
--- A player carries at most two: the newest is in the hand, the other on the
--- belt. Every kind has a use, and says so (client/ItemsHud.luau, which also
+-- A player has three slots. One thing is in the hand and the rest hang on the
+-- belt. A thing keeps its slot until it is dropped or used up. Every kind has a use, and says so (client/ItemsHud.luau, which also
 -- points to where it goes: parts tagged "ItemUse" with that kind in their
 -- "Kinds" attribute). Models are rebuilt every time a thing
 -- moves, so losing a character can never lose an item.
@@ -13,86 +13,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
 
-local MAX_CARRIED = 2
+local MAX_CARRIED = ItemKinds.Slots
 local PROMPT_DISTANCE = 7
 local REACH = 10 -- the server's limit, a little more than the prompt's
 local COOLDOWN = 0.4
+local SELECT_COOLDOWN = 0.08
 -- Anything that would come to rest above this is in the sky, so it goes home.
 local HIGHEST_REST = 80
 
-local STEEL = Color3.fromRGB(128, 134, 142)
-local DARK = Color3.fromRGB(36, 40, 48)
-local PALE = Color3.fromRGB(196, 200, 204)
-local OLIVE = Color3.fromRGB(78, 88, 66)
-
-type Piece = { size: Vector3, at: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType? }
-
-local function piece(sx: number, sy: number, sz: number, at: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Piece
-	return { size = Vector3.new(sx, sy, sz), at = at, color = color, material = material, shape = shape }
-end
-
-local METAL = Enum.Material.Metal
-local ROUND = Enum.PartType.Cylinder
-
--- Offsets are from the point the thing rests on. The first piece carries the
--- pick-up prompt.
-local KINDS: { [string]: { title: string, use: string, pieces: { Piece } } } = {
-	Crowbar = {
-		title = "CROWBAR",
-		use = "Forces a locked store. Loud.",
-		pieces = {
-			piece(2.8, 0.18, 0.18, CFrame.new(0, 0.09, 0), Color3.fromRGB(112, 46, 40), METAL),
-			piece(0.5, 0.18, 0.18, CFrame.new(1.52, 0.09, 0.14) * CFrame.Angles(0, math.rad(-45), 0), Color3.fromRGB(112, 46, 40), METAL),
-			piece(0.34, 0.14, 0.18, CFrame.new(1.55, 0.09, 0.38) * CFrame.Angles(0, math.rad(-115), 0), STEEL, METAL),
-			piece(0.36, 0.08, 0.22, CFrame.new(-1.54, 0.05, 0), STEEL, METAL),
-		},
-	},
-	Screwdriver = {
-		title = "SCREWDRIVER",
-		use = "Opens a locked store quietly.",
-		pieces = {
-			piece(0.7, 0.3, 0.3, CFrame.new(-0.4, 0.16, 0), Color3.fromRGB(176, 132, 44), nil, ROUND),
-			piece(0.1, 0.32, 0.32, CFrame.new(0, 0.16, 0), DARK, nil, ROUND),
-			piece(0.8, 0.1, 0.1, CFrame.new(0.45, 0.16, 0), STEEL, METAL, ROUND),
-			piece(0.14, 0.05, 0.14, CFrame.new(0.9, 0.16, 0), STEEL, METAL),
-		},
-	},
-	KeyCard = {
-		title = "KEY CARD",
-		use = "Opens the locked stores.",
-		pieces = {
-			piece(0.9, 0.05, 0.6, CFrame.new(0, 0.025, 0), PALE),
-			piece(0.9, 0.01, 0.12, CFrame.new(0, 0.055, -0.17), DARK),
-			piece(0.24, 0.01, 0.26, CFrame.new(-0.26, 0.055, 0.1), Color3.fromRGB(88, 120, 150)),
-		},
-	},
-	RepairKit = {
-		title = "REPAIR KIT",
-		use = "Mends the base. Fit it at the table.",
-		pieces = {
-			piece(1.5, 0.8, 0.8, CFrame.new(0, 0.4, 0), OLIVE),
-			piece(1.56, 0.1, 0.86, CFrame.new(0, 0.55, 0), DARK),
-			piece(0.7, 0.12, 0.16, CFrame.new(0, 0.95, 0), DARK),
-			piece(0.12, 0.14, 0.16, CFrame.new(-0.32, 0.86, 0), STEEL, METAL),
-			piece(0.12, 0.14, 0.16, CFrame.new(0.32, 0.86, 0), STEEL, METAL),
-			piece(0.2, 0.26, 0.06, CFrame.new(-0.45, 0.52, 0.42), STEEL, METAL),
-			piece(0.2, 0.26, 0.06, CFrame.new(0.45, 0.52, 0.42), STEEL, METAL),
-			piece(0.34, 0.1, 0.03, CFrame.new(0, 0.28, 0.41), Color3.fromRGB(96, 214, 130), Enum.Material.Neon),
-			piece(0.1, 0.34, 0.03, CFrame.new(0, 0.28, 0.41), Color3.fromRGB(96, 214, 130), Enum.Material.Neon),
-		},
-	},
-	BlankDrive = {
-		title = "TRAP DRIVE",
-		use = "Catches EON at the end. Keep it.",
-		pieces = {
-			piece(0.62, 0.18, 0.32, CFrame.new(-0.1, 0.09, 0), DARK),
-			piece(0.26, 0.11, 0.22, CFrame.new(0.34, 0.09, 0), STEEL, METAL),
-			piece(0.06, 0.2, 0.34, CFrame.new(0.18, 0.1, 0), STEEL, METAL),
-			piece(0.34, 0.02, 0.2, CFrame.new(-0.18, 0.19, 0), PALE),
-		},
-	},
-}
+type Piece = ItemKinds.Piece
+local KINDS = ItemKinds.Kinds
 
 -- Where things can turn up. `small` spots have no room for something long.
 export type Spot = { name: string, zone: string, cframe: CFrame, small: boolean? }
@@ -157,6 +89,7 @@ type Item = {
 	home: CFrame,
 	model: Model?,
 	holder: Player?,
+	slot: number?,
 }
 
 local Items = {}
@@ -167,9 +100,10 @@ local picked = Instance.new("BindableEvent")
 Items.Picked = picked.Event
 
 local all: { Item } = {}
--- Newest first: [1] is in the hand, [2] on the belt.
+-- [1] is in the hand, the rest are on the belt.
 local held: { [Player]: { Item } } = {}
 local lastRequest: { [Player]: number } = {}
+local lastSelect: { [Player]: number } = {}
 local lastPlace: { [Player]: CFrame } = {}
 local folder: Folder? = nil
 local remote: RemoteEvent? = nil
@@ -274,7 +208,7 @@ end
 local function share(player: Player)
 	local names = {}
 	for _, item in held[player] or {} do
-		table.insert(names, { kind = item.kind, title = title(item), use = KINDS[item.kind].use })
+		table.insert(names, { kind = item.kind, title = title(item), use = KINDS[item.kind].use, slot = item.slot })
 	end
 	player:SetAttribute("Carrying", HttpService:JSONEncode(names))
 end
@@ -307,7 +241,7 @@ local function lay(item: Item, cframe: CFrame)
 end
 
 -- Puts a carried thing on its holder's hand or belt.
-local function wear(player: Player, item: Item, isInHand: boolean)
+local function wear(player: Player, item: Item, isInHand: boolean, side: number)
 	clearModel(item)
 	local character = player.Character
 	if not character then
@@ -328,9 +262,9 @@ local function wear(player: Player, item: Item, isInHand: boolean)
 		end
 		grip *= CFrame.Angles(0, math.rad(90), 0)
 	else
-		grip = CFrame.new(-limb.Size.X / 2 - 0.2, 0, 0)
+		grip = CFrame.new(side * (limb.Size.X / 2 + 0.2), 0, 0)
 		if item.kind == "RepairKit" then
-			grip *= CFrame.new(-0.4, -0.5, 0) * CFrame.Angles(0, math.rad(90), 0)
+			grip *= CFrame.new(side * 0.4, -0.5, 0) * CFrame.Angles(0, math.rad(90), 0)
 		else
 			grip *= CFrame.Angles(0, 0, math.rad(90))
 		end
@@ -354,7 +288,7 @@ end
 
 local function dress(player: Player)
 	for index, item in held[player] or {} do
-		wear(player, item, index == 1)
+		wear(player, item, index == 1, if index == 2 then -1 else 1)
 	end
 	share(player)
 end
@@ -369,13 +303,25 @@ pickUp = function(player: Player, item: Item)
 		return
 	end
 	local list = held[player] or {}
-	if #list >= MAX_CARRIED then
-		if remote then
-			remote:FireClient(player, "Your hands are full.")
-		end
-		return
-	end
 	held[player] = list
+	-- With every slot full, what is in the hand is swapped for the new thing.
+	if #list >= MAX_CARRIED then
+		local old = table.remove(list, 1) :: Item
+		item.slot = old.slot
+		old.slot = nil
+		lay(old, body.CFrame * KINDS[item.kind].pieces[1].at:Inverse())
+	else
+		for slot = 1, MAX_CARRIED do
+			local isFree = true
+			for _, other in list do
+				isFree = isFree and other.slot ~= slot
+			end
+			if isFree then
+				item.slot = slot
+				break
+			end
+		end
+	end
 	item.holder = player
 	table.insert(list, 1, item)
 	dress(player)
@@ -419,6 +365,7 @@ local function dropAll(player: Player, from: CFrame?)
 	end
 	held[player] = nil
 	for index, item in list do
+		item.slot = nil
 		lay(item, (from and landing(from, 0, (index - 1.5) * 1.4, player.Character)) or item.home)
 	end
 	share(player)
@@ -436,8 +383,27 @@ local function dropOne(player: Player)
 		return
 	end
 	local item = table.remove(list, 1) :: Item
+	item.slot = nil
 	lay(item, rest)
 	dress(player)
+end
+
+-- Puts the thing in this slot in the hand.
+local function choose(player: Player, slot: number)
+	local list = held[player]
+	local now = os.clock()
+	if not list or now - (lastSelect[player] or 0) < SELECT_COOLDOWN then
+		return
+	end
+	for index, item in list do
+		if item.slot == slot and index > 1 then
+			lastSelect[player] = now
+			table.remove(list, index)
+			table.insert(list, 1, item)
+			dress(player)
+			return
+		end
+	end
 end
 
 local function watch(player: Player)
@@ -485,8 +451,10 @@ function Items.build()
 	drop.Name = "ItemsDrop"
 	drop.Parent = ReplicatedStorage
 	remote = drop
-	drop.OnServerEvent:Connect(function(player: Player)
-		if not isTooSoon(player) then
+	drop.OnServerEvent:Connect(function(player: Player, slot: unknown)
+		if type(slot) == "number" then
+			choose(player, slot)
+		elseif slot == nil and not isTooSoon(player) then
 			dropOne(player)
 		end
 	end)
@@ -499,6 +467,7 @@ function Items.build()
 		local root = rootOf(player)
 		dropAll(player, if root then root.CFrame else lastPlace[player])
 		lastRequest[player] = nil
+		lastSelect[player] = nil
 		lastPlace[player] = nil
 	end)
 end

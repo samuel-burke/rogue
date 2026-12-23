@@ -1,17 +1,20 @@
 --!strict
 -- Lights follow the round state, as in the lights and sound plan. A system
 -- falling or coming back pulls every light down or up once, and a lost round
--- takes the hall one bank at a time (Defeat.luau has the times).
+-- takes the hall one bank at a time (Defeat.luau has the times). The panel over a
+-- system that EON holds, or that nobody has started again, is out.
 
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Defeat = require(script.Parent.Defeat)
 local Moments = require(script.Parent.Moments)
+local Sounds = require(script.Parent.Sounds)
 
 -- Calm is neutral and a little warm, like strip lights in a bunker.
 local WHITE = Color3.fromRGB(255, 244, 226)
@@ -55,6 +58,22 @@ local function set(part: BasePart, color: Color3, brightness: number, seconds: n
 		goals[light] = brightness
 		TweenService:Create(light, info, { Brightness = brightness }):Play()
 	end
+end
+
+-- Every light sinks to this share of itself and climbs back, in `seconds`.
+function Lights.beat(to: number, seconds: number)
+	local down = TweenInfo.new(0.06)
+	for light, goal in goals do
+		if goal > 0 then
+			TweenService:Create(light, down, { Brightness = goal * to }):Play()
+		end
+	end
+	task.delay(0.08, function()
+		local up = TweenInfo.new(math.max(0.1, seconds - 0.1), Enum.EasingStyle.Sine)
+		for light, goal in goals do
+			TweenService:Create(light, up, { Brightness = goal }):Play()
+		end
+	end)
 end
 
 function Lights.start(room: Instance, round: Instance)
@@ -106,12 +125,45 @@ function Lights.start(room: Instance, round: Instance)
 		}):Play()
 	end
 
+	-- The panel nearest each station goes out with it.
+	local over: { [Instance]: string } = {}
+	for _, info in Config.Stations do
+		local best, nearest = nil, math.huge
+		for index = 1, 3 do
+			for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
+				local gap = (panel :: BasePart).Position - info.position
+				local distance = Vector3.new(gap.X, 0, gap.Z).Magnitude
+				if distance < nearest then
+					best, nearest = panel, distance
+				end
+			end
+		end
+		if best then
+			over[best] = info.name
+		end
+	end
+	local down: { [string]: boolean } = {}
+	local function readDown(): { [string]: boolean }
+		local set: { [string]: boolean } = {}
+		for _, name in { "Owned", "Broken" } do
+			local ok, list = pcall(function()
+				return HttpService:JSONDecode((round:GetAttribute(name) or "[]") :: string)
+			end)
+			for _, station in if ok and type(list) == "table" then list else {} do
+				set[station] = true
+			end
+		end
+		return set
+	end
+	down = readDown()
+
 	-- Goes up on every change, so a slow sequence stops when the state moves on.
 	local version = 0
 
 	local function setBank(index: number, on: boolean, seconds: number)
 		for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
-			set(panel :: BasePart, if on then WHITE else OFF, if on then 0.8 else 0, seconds)
+			local isLit = on and not down[over[panel] or ""]
+			set(panel :: BasePart, if isLit then WHITE else OFF, if isLit then 0.8 else 0, seconds)
 		end
 	end
 
@@ -120,7 +172,7 @@ function Lights.start(room: Instance, round: Instance)
 		for _, index in { 1, 3 } do
 			for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
 				local light = panel:FindFirstChildWhichIsA("Light")
-				if light then
+				if light and not down[over[panel] or ""] then
 					light.Color = RED
 					goals[light] = 0.9
 					TweenService:Create(light, TweenInfo.new(0.6), { Brightness = 0.9 }):Play()
@@ -166,6 +218,16 @@ function Lights.start(room: Instance, round: Instance)
 				for _, leg in legs do
 					if leg:GetAttribute("Station") == info.name then
 						set(leg, RED, 2, 0.3)
+					end
+				end
+				continue
+			end
+			-- A dead one has only a dull red pilot light to find it by.
+			if down[info.name] and not (info.name == hit and hitColor) then
+				set(lamp, RED, 0.7, 0.3)
+				for _, leg in legs do
+					if leg:GetAttribute("Station") == info.name then
+						set(leg, OFF, 0, 0.3)
 					end
 				end
 				continue
@@ -301,7 +363,57 @@ function Lights.start(room: Instance, round: Instance)
 	end
 
 	round:GetAttributeChangedSignal("State"):Connect(apply)
-	for _, name in { "Blackout", "Phase", "Owned" } do
+	-- A system going down takes its light with it, fighting for a second first.
+	-- One coming back does the same the other way.
+	local function readChange()
+		local before = down
+		down = readDown()
+		local changed: { [string]: boolean } = {}
+		for _, info in Config.Stations do
+			if (before[info.name] == true) ~= (down[info.name] == true) then
+				changed[info.name] = true
+			end
+		end
+		local state = round:GetAttribute("State")
+		if state == "Quiet" then
+			for name in changed do
+				if not down[name] then
+					Sounds.play("Freed")
+					break
+				end
+			end
+		end
+		if not next(changed) or round:GetAttribute("State") == "Result" then
+			return
+		end
+		apply()
+		if GuiService.ReducedMotionEnabled then
+			return
+		end
+		local mine = version
+		for panel, name in over do
+			if changed[name] then
+				task.spawn(function()
+					for _, wait in { 0.05, 0.12, 0.04, 0.22, 0.05, 0.3 } do
+						for _, on in { true, false } do
+							if version ~= mine then
+								return
+							end
+							set(panel :: BasePart, if on then WHITE else OFF, if on then 1.1 else 0, 0.03)
+							task.wait(if on then 0.06 else wait)
+						end
+					end
+					if version == mine then
+						apply()
+					end
+				end)
+			end
+		end
+	end
+	for _, name in { "Owned", "Broken" } do
+		round:GetAttributeChangedSignal(name):Connect(readChange)
+	end
+	for _, name in { "Blackout", "Phase" } do
 		round:GetAttributeChangedSignal(name):Connect(function()
 			if round:GetAttribute("State") == "Assault" then
 				apply()
