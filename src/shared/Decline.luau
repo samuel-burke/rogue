@@ -53,6 +53,7 @@ export type Look = {
 	contrast: number, -- of the picture, in calm
 	fight: number, -- and in a fight
 	outside: number, -- off the exposure under the open sky
+	inside: number, -- onto it in the hall: eyes get used to the dark
 }
 
 -- Darker by colour and by which lamps burn. The shadows stay where they are: the
@@ -69,8 +70,9 @@ function Decline.look(mood: number, down: number): Look
 		strips = if mood >= 0.6 then 0.6 else 0,
 		lift = 0.03 * mood,
 		contrast = 0.12 - 0.02 * mood,
-		fight = 0.2 - 0.08 * mood,
+		fight = 0.15 - 0.1 * mood,
 		outside = 0.12 * mood,
+		inside = 0.5 * mood,
 	}
 end
 

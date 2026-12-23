@@ -774,7 +774,7 @@ local function startGrip(round: Instance, isInScene: () -> boolean)
 		fade(sides[4], seconds, { Size = UDim2.fromScale(1, reach * 1.2) })
 		fade(grade, seconds, {
 			Saturation = if stage > 0 then COLOR_LOSS[stage] else 0,
-			Contrast = 0.025 * stage,
+			Contrast = 0.01 * stage,
 			TintColor = if stage >= 5 then Color3.fromRGB(255, 232, 226) else Color3.new(1, 1, 1),
 		})
 		for index, hole in holes do

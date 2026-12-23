@@ -31,12 +31,15 @@ type Made = {
 	curtain: Frame, -- over the big wall, until it is time to see it
 	eye: Sets.Eye,
 	plug: Plug,
+	light: SurfaceLight, -- what the wall throws into the hall
 }
 local made: Made
 
 -- THE PLUG -------------------------------------------------------------------------
 
-local PLUG_AT = CFrame.new(0, 40, 12000) -- far from everything
+-- High over the roof. Not further: lights take a second to show when the
+-- camera jumps a long way.
+local PLUG_AT = CFrame.new(0, 150, 60)
 local PLUG_IN = 1 -- the switch is heard at this second (SceneCues)
 local PLUG_WAKES = 1.4 -- and the hum comes back here
 local PLUG_OUT = 2.4 -- studs
@@ -74,7 +77,7 @@ local function buildPlug(): Plug
 	end
 
 	-- The wall it goes into. Its face is at z 0.
-	local panel = part("Panel", Vector3.new(16, 11, 1), CFrame.new(0, 0, -0.5), PANEL)
+	local panel = part("Panel", Vector3.new(16, 11, 1), CFrame.new(0, 0, -0.5), PANEL, Enum.Material.SmoothPlastic) -- paint: bare metal hardly takes light
 	for _, x in { -3.4, 3.4 } do
 		part("Seam", Vector3.new(0.08, 11, 0.04), CFrame.new(x, 0, 0), RUBBER)
 		for _, y in { -2.6, 2.6 } do
@@ -113,11 +116,11 @@ local function buildPlug(): Plug
 	moves(rod("Body", 0.98, 1.15, 2.7, RUBBER, Enum.Material.SmoothPlastic))
 	moves(rod("Neck", 0.62, 2.7, 3.3, STEEL))
 	moves(rod("Cable", 0.4, 3.3, 12, RUBBER, Enum.Material.SmoothPlastic))
-	moves(part("Glove", Vector3.new(1.5, 2.3, 1.45), CFrame.new(-0.72, -0.1, 1.95), Color3.fromRGB(44, 42, 38), Enum.Material.Fabric))
-	moves(part("Thumb", Vector3.new(1.5, 0.5, 0.55), CFrame.new(-0.1, 1.12, 1.75), Color3.fromRGB(44, 42, 38), Enum.Material.Fabric))
+	moves(part("Glove", Vector3.new(1.5, 2.3, 1.45), CFrame.new(-0.72, -0.1, 1.95), Color3.fromRGB(74, 66, 54), Enum.Material.SmoothPlastic))
+	moves(part("Thumb", Vector3.new(1.5, 0.5, 0.55), CFrame.new(-0.1, 1.12, 1.75), Color3.fromRGB(74, 66, 54), Enum.Material.SmoothPlastic))
 	local wrist, elbow = Vector3.new(-1.2, -0.5, 2.3), Vector3.new(-6, -3.6, 7)
 	local arm = CFrame.lookAt((wrist + elbow) / 2, elbow)
-	moves(part("Sleeve", Vector3.new(1.9, 1.9, (elbow - wrist).Magnitude), arm, SLEEVE, Enum.Material.Fabric))
+	moves(part("Sleeve", Vector3.new(1.9, 1.9, (elbow - wrist).Magnitude), arm, SLEEVE, Enum.Material.SmoothPlastic))
 
 	-- A work light over the shoulder.
 	local spot = part("Spot", Vector3.new(0.2, 0.2, 0.2), look(Vector3.new(5, 6, 9), Vector3.new(0, 0, 0.8)), RUBBER)
@@ -162,8 +165,12 @@ local function prepare(stage: Types.Stage)
 		curtain = Sets.cover(stage, wall, 4),
 		eye = Sets.eye(stage, wall),
 		plug = buildPlug(),
+		light = Sets.wallLight(stage, WALL_BLUE),
 	}
+	-- Every light is here before the film starts: a new one shows late.
 	stage.own(made.plug.model)
+	made.plug.seat(PLUG_OUT)
+	made.plug.model.Parent = stage.folder
 	made.eye.gui.Enabled = false
 	friendly.setOn(false)
 	City.get()
@@ -178,6 +185,7 @@ local function showPast(stage: Types.Stage, curtain: number)
 	stage.own(function()
 		made.friendly.setOn(false)
 		made.curtain.BackgroundTransparency = 1
+		made.light.Brightness = 0
 	end)
 end
 
@@ -195,7 +203,8 @@ local shots: { [number]: Types.Picture } = {
 		camera = { from = AT_SCREEN, to = AT_WALL, view = CLOSE, viewTo = WIDE },
 		start = function(stage)
 			showPast(stage, 0)
-			local light = Sets.wallLight(stage, WALL_BLUE)
+			local light = made.light
+			light.Color = WALL_BLUE
 			return function(t)
 				local lit = math.clamp((t - 0.3) / 1.5, 0, 1)
 				made.friendly.draw(t + 4)
@@ -209,7 +218,8 @@ local shots: { [number]: Types.Picture } = {
 		camera = { from = AT_WALL, to = AT_WALL + Vector3.new(0, 0, -1.6), view = WIDE },
 		start = function(stage, seconds)
 			showPast(stage, 1)
-			local light = Sets.wallLight(stage, WALL_BLUE)
+			local light = made.light
+			light.Color = WALL_BLUE
 			local tint = Sets.tintWall(stage, Kit.RED)
 			return function(t)
 				local share = math.clamp((t - 0.3) / (seconds - 0.7), 0, 1)
@@ -295,10 +305,6 @@ local shots: { [number]: Types.Picture } = {
 		},
 		start = function(stage)
 			local plug = made.plug
-			plug.model.Parent = stage.folder
-			stage.own(function()
-				plug.model.Parent = nil
-			end)
 			local isIn = false
 			return function(t)
 				local left = if stage.isStill then 0 else 1 - math.clamp(t / PLUG_IN, 0, 1) ^ 2
@@ -327,10 +333,12 @@ local shots: { [number]: Types.Picture } = {
 		start = function(stage)
 			local eye = made.eye
 			eye.gui.Enabled = true
+			local light = made.light
+			light.Color = WALL_RED
 			stage.own(function()
 				eye.gui.Enabled = false
+				light.Brightness = 0
 			end)
-			local light = Sets.wallLight(stage, WALL_RED)
 			return function(t)
 				local open = 1 - (1 - math.clamp((t - 0.15) / (if stage.isStill then 1.4 else 0.6), 0, 1)) ^ 4
 				eye.draw(open, if stage.isStill then 0 else t)

@@ -35,7 +35,7 @@ local WARM = Color3.fromRGB(255, 232, 226)
 -- This air is as bright as the calm one, so faces and floors stay readable.
 local WORN = Color3.fromRGB(255, 178, 138)
 local WORN_GRADE = Color3.fromRGB(255, 220, 206)
-local WORN_AIR = Color3.new(0.27, 0.215, 0.205)
+local WORN_AIR = Color3.new(0.41, 0.29, 0.27)
 local STEP_SECONDS = 4 -- to sink one step, and from a result back into the round
 local RELIEF = 1.2 -- the lamps after a win
 -- A system won back is weak: its lamp and its panel burn low and sputter.
@@ -107,7 +107,7 @@ function Lights.start(room: Instance, round: Instance)
 	local function setAir(seconds: number)
 		local place = if isOut then outside else inside
 		TweenService:Create(Lighting, TweenInfo.new(seconds, Enum.EasingStyle.Sine), {
-			ExposureCompensation = place.exposure - (if isOut then look.outside else 0),
+			ExposureCompensation = place.exposure + (if isOut then -look.outside else look.inside),
 			OutdoorAmbient = place.sky,
 			Ambient = air:Lerp(WORN_AIR, look.red),
 		}):Play()

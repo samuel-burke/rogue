@@ -135,6 +135,19 @@ function Cinema.isPress(input: InputObject): boolean
 		or kind == Enum.UserInputType.Gamepad1
 end
 
+-- The shots are framed for a wide screen. A narrow window sees more above and
+-- below, so nothing is cut off at the sides.
+local FRAMED_FOR = 1.45 -- width over height
+local function fitted(view: number): number
+	local camera = Workspace.CurrentCamera
+	local size = camera.ViewportSize
+	local narrow = FRAMED_FOR * size.Y / math.max(size.X, 1)
+	if narrow <= 1 then
+		return view
+	end
+	return math.min(math.deg(2 * math.atan(math.tan(math.rad(view) / 2) * narrow)), 100)
+end
+
 -- Runs the camera through one shot, for as long as `isLive` says so. `began` is
 -- the os.clock() it started at, so a late start picks it up part way. `each` is
 -- called every frame with the seconds into the shot. With reduced motion the
@@ -165,7 +178,7 @@ function Cinema.shoot(shot: Shot, began: number, isLive: () -> boolean, each: ((
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = if isStill then at else at * jolt()
 		camera.Focus = camera.CFrame * CFrame.new(0, 0, -10)
-		camera.FieldOfView = view + ((shot.viewTo or view) - view) * eased
+		camera.FieldOfView = fitted(view + ((shot.viewTo or view) - view) * eased)
 		if seconds >= shot.seconds then
 			break
 		end
