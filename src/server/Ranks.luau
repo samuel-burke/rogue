@@ -46,6 +46,13 @@ local WORK: { [string]: { string } } = {
 	Keys = { "Team" },
 	Repairs = { "Kit", "Retake" },
 }
+-- Strikes for two, and the medal for each.
+local TEAM: { [string]: string } = {
+	Keys = "TwoKeys", Pump = "TwoKeys",
+	Disarm = "SteadyVoice", Faces = "SteadyVoice", Shaft = "SteadyVoice",
+}
+-- These can also be beaten alone, and then count as any other console.
+local TEAM_OF_TWO = { RadarTwo = true, IsolateTwo = true, OverrideTwo = true, DecryptTwo = true, BackupTwo = true, ValvesTwo = true }
 local IDLE = { Quiet = true, Order = true, Result = true }
 local CASE = { Alert = true, Hunt = true, Losing = true, Silence = true }
 
@@ -165,10 +172,17 @@ function Ranks.cleared(strike: Strike)
 	local isDump = dump ~= lastDump and dump ~= ""
 	lastDump = dump
 	local player = strike.player
-	if strike.kind == "Keys" or strike.kind == "Disarm" or strike.kind == "Faces" or strike.kind == "Pump" or strike.kind == "Shaft" then
+	local medal = TEAM[strike.kind]
+	if TEAM_OF_TWO[strike.kind] and not isDump then
+		local first = next(strike.users)
+		if first and next(strike.users, first) then
+			medal = "SteadyVoice"
+		end
+	end
+	if medal then
 		for user in strike.users do
 			note(user, "Team", 1)
-			award(user, if strike.kind == "Keys" or strike.kind == "Pump" then "TwoKeys" else "SteadyVoice")
+			award(user, medal)
 		end
 		if player then
 			note(player, "NotConsole", 1)

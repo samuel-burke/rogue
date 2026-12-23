@@ -647,6 +647,19 @@ kitPrompt.Triggered:Connect(function(player: Player)
 	end
 end)
 
+-- At a dead desk with a live alarm, both ends of it, the alarm's prompt comes
+-- before the one that starts the system again.
+local function quietOutages()
+	local busy: { [string]: boolean } = {}
+	for _, item in Crisis.peek() do
+		busy[item.site.name] = true
+		if item.partner then
+			busy[item.partner.name] = true
+		end
+	end
+	Outage.setBusy(busy)
+end
+
 -- The phase only ever climbs.
 local function sharePhase(length: number)
 	local ran = length - (endsAt - Workspace:GetServerTimeNow()) + stalledSeconds
@@ -782,7 +795,7 @@ local function runAssault(level: number): boolean
 		gap = pace.from,
 		atOnce = pace.first,
 		onFail = function(kind)
-			local isShock = kind == "Pressure" or kind == "Override" or kind == "Keys" or kind == "Disarm"
+			local isShock = kind == "Pressure" or kind == "Override" or kind == "OverrideTwo" or kind == "Keys" or kind == "Disarm"
 				or kind == "Faces" or kind == "Shaft"
 			damage(if isShock then Config.ShockDamage else Config.StrikeDamage)
 		end,
@@ -839,14 +852,7 @@ local function runAssault(level: number): boolean
 			end
 		end
 		Crisis.step()
-		local busy: { [string]: boolean } = {}
-		for _, item in Crisis.peek() do
-			busy[item.site.name] = true
-			if item.partner then
-				busy[item.partner.name] = true
-			end
-		end
-		Outage.setBusy(busy)
+		quietOutages()
 		local clockNow = Workspace:GetServerTimeNow()
 		if openAt and clockNow >= openAt then
 			openAt = nil :: any
@@ -966,6 +972,7 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 		end
 		share({ State = RoundState.fromSecondsLeft(secondsLeft) })
 		Crisis.step()
+		quietOutages()
 		Hazards.step()
 		sharePhase(seconds)
 		if located and not Crisis.isLive(located) then
@@ -977,6 +984,7 @@ local function runAttack(kind: string, seconds: number, strikeLevel: number): bo
 
 	case = nil
 	Crisis.stop()
+	Outage.setBusy({})
 	Hazards.stop()
 	local spare = math.clamp((endsAt - Workspace:GetServerTimeNow()) / seconds, 0, 1)
 	Balance.record(outcome == "Win", spare, wrongBlocks)

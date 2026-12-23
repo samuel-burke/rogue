@@ -338,6 +338,31 @@ function Radar.hop(flight: Flight, sweep: number): number
 	return length(bx - ax, by - ay)
 end
 
+-- Where the sweep passes a spot, as a part of a turn. The sweep starts straight
+-- up and goes clockwise.
+function Radar.turnAt(x: number, y: number): number
+	return ((math.deg(math.atan2(y, x)) + 90) % 360) / 360
+end
+
+-- How many times a flight's tag has moved once the sweep has made this many
+-- turns: a tag moves as the sweep goes over it. For two consoles that must show
+-- the same picture, from one shared start time.
+function Radar.sweepAt(flight: Flight, turns: number): number
+	local sweep, movedAt = 0, -1
+	while sweep < Radar.MAX_SWEEP do
+		local at = Radar.turnAt(Radar.at(flight, sweep))
+		-- The first pass over it at least half a turn after the last move.
+		local from = math.max(movedAt + 0.5, 0)
+		local pass = at + math.max(0, math.ceil(from - at))
+		if pass > turns then
+			break
+		end
+		sweep += 1
+		movedAt = pass
+	end
+	return sweep
+end
+
 -- How many ghosts are still on the scope.
 function Radar.left(puzzle: Puzzle, dropped: { [number]: boolean }): number
 	local left = 0

@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Callouts = require(script.Parent.Callouts)
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
 local PhaseHud = require(script.Parent.PhaseHud)
@@ -24,7 +25,7 @@ for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override
 end
 -- The two-person games, which the server plays.
 local DUOS: { [string]: Types.Duo } = {}
-for _, name in { "Faces", "Pump", "Shaft" } do
+for _, name in { "Faces", "Pump", "Shaft", "RadarTwo", "IsolateTwo", "OverrideTwo", "DecryptTwo", "BackupTwo", "ValvesTwo" } do
 	DUOS[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
 
@@ -37,13 +38,18 @@ local DUMP_SECONDS = 0.8
 local DUMPS: { [string]: { text: string, price: string, color: Color3 } } = {
 	Breakers = { text = "SHED THE LOAD", price = "the lights go out", color = Color3.fromRGB(255, 160, 45) },
 	Valves = { text = "SHUT THE MAIN", price = "the base overheats", color = Color3.fromRGB(40, 205, 205) },
+	ValvesTwo = { text = "SHUT THE MAIN", price = "the base overheats", color = Color3.fromRGB(40, 205, 205) },
 	Lockout = { text = "CUT ALL LINKS", price = "no more alarms", color = Color3.fromRGB(200, 206, 214) },
 	Manifest = { text = "SHORT RATIONS", price = "mistakes cost triple", color = Color3.fromRGB(110, 235, 150) },
 	Radar = { text = "GROUND ALL FLIGHTS", price = "no next target", color = Color3.fromRGB(190, 150, 255) },
+	RadarTwo = { text = "GROUND ALL FLIGHTS", price = "no next target", color = Color3.fromRGB(190, 150, 255) },
 }
 local AREA_W, AREA_H = 520, 270
 local HURRY_SECONDS = 10
 local KEEP_OPEN_SECONDS = 0.7
+-- What the callout buttons need (Callouts.luau): a column on each side of the
+-- panel, or two rows under it. The panel is in the middle, so both sides count.
+local CALL_COLUMN, CALL_ROWS = 97, 116
 local HOLD_BEAT = 0.2
 -- One row for every console there is. Past this many live, the rows get thinner.
 local ROWS = 10
@@ -93,6 +99,7 @@ type Panel = {
 	time: TextLabel,
 	scale: UIScale,
 	height: number,
+	hasCalls: boolean,
 	stop: (() -> ())?,
 	update: ((Item) -> ())?,
 	isOver: boolean,
@@ -356,7 +363,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 			if item then
 				row.title.Text = if item.retake
 					then `EON HAS {item.site}`
-					elseif item.partner then `{item.title}  {item.site} + {item.partner}`
+					-- The places first: both do not fit after a long title.
+					elseif item.partner then `{item.site} + {item.partner}  {item.title}`
 					else `{item.title}  {item.site}`
 			elseif isCount then
 				row.title.Text = `+{#items - listed} MORE`
@@ -382,9 +390,18 @@ function CrisisHud.start(room: Instance, round: Instance)
 		local pitch = rowPitch() * size
 		local new = if isSmall then PHONE_ROWS else ROWS
 		if panel then
-			local at = panel.frame.AbsolutePosition - origin
-			if at.X < right and at.X + panel.frame.AbsoluteSize.X > left then
-				new = math.clamp(math.floor((at.Y - 4 - top) / pitch), 0, new)
+			local taken: { Instance } = { panel.frame }
+			local calls = panel.gui:FindFirstChild("Callouts")
+			for _, button in if calls and calls:IsA("Frame") and calls.Visible then calls:GetChildren() else {} do
+				table.insert(taken, button)
+			end
+			for _, box in taken do
+				if box:IsA("GuiObject") then
+					local at = box.AbsolutePosition - origin
+					if at.X < right and at.X + box.AbsoluteSize.X > left then
+						new = math.clamp(math.floor((at.Y - 4 - top) / pitch), 0, new)
+					end
+				end
 			end
 		end
 		holderScale.Scale = size
@@ -542,7 +559,14 @@ function CrisisHud.start(room: Instance, round: Instance)
 
 	local function fit(p: Panel)
 		local size = p.gui.AbsoluteSize
-		p.scale.Scale = math.clamp(math.min((size.Y - 12) / p.height, (size.X - 24) / W), 0.5, 1.35)
+		local scale = math.min((size.Y - 12) / p.height, (size.X - 24) / W)
+		if p.hasCalls then
+			-- Small enough that the buttons are on the picture, one way or the other.
+			local beside = (size.X - CALL_COLUMN * 2) / W
+			local under = (size.Y - CALL_ROWS * 2) / p.height
+			scale = math.min(scale, math.max(beside, under))
+		end
+		p.scale.Scale = math.clamp(scale, 0.5, 1.35)
 	end
 
 	local function open(item: Item, site: string)
@@ -589,6 +613,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			time = time,
 			scale = scale,
 			height = height,
+			hasCalls = item.partner ~= nil and not item.ghost and not GAMES[item.kind],
 			stop = nil,
 			update = nil,
 			isOver = false,
@@ -645,7 +670,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 					if held >= 1 then
 						send("Dump")
 						stopGame(p)
-						Sounds.play(if item.kind == "Breakers" then "Breaker" elseif item.kind == "Valves" then "Valve" else "Bolt")
+						Sounds.play(if item.kind == "Breakers" then "Breaker" elseif item.kind == "Valves" or item.kind == "ValvesTwo" then "Valve" else "Bolt")
 						finish(p, "GIVEN UP", dump.color)
 					end
 				end
@@ -690,9 +715,16 @@ function CrisisHud.start(room: Instance, round: Instance)
 				end
 			end
 			local link = if marker then marker:GetAttributeChangedSignal("Duo"):Connect(read) else nil
-			-- Green once there are two of them on it.
+			-- Green once there are two of them on it. When one goes, the game
+			-- carries on for the other, who has to be told.
+			local both = goal.Text
+			local wasTogether = false
 			p.update = function(latest: Item)
-				goal.TextColor3 = if #latest.users >= 2 then Kit.GREEN else Kit.WHITE
+				local isTogether = #latest.users >= 2
+				wasTogether = wasTogether or isTogether
+				local isLeft = wasTogether and not isTogether
+				goal.Text = if isLeft then "YOUR PARTNER LEFT. KEEP GOING" else both
+				goal.TextColor3 = if isTogether then Kit.GREEN elseif isLeft then Kit.AMBER else Kit.WHITE
 			end
 			p.stop = function()
 				if link then
@@ -710,6 +742,28 @@ function CrisisHud.start(room: Instance, round: Instance)
 			else
 				startPage(p, item.page, item.site)
 				goal.Text = "You cannot see the device. Ask"
+			end
+		end
+		if item.partner and not game_ then
+			-- Words for a player without a voice, beside the panel.
+			local stopCalls = Callouts.start(gui, frame, consoles:FindFirstChild(item.site), item, if site == item.site then 1 else 2, send)
+			local stop = p.stop
+			p.stop = function()
+				stopCalls()
+				if stop then
+					stop()
+				end
+			end
+			-- Only while there is somebody to hear them.
+			local calls = gui:FindFirstChild("Callouts")
+			local update = p.update
+			p.update = function(latest: Item)
+				if calls and calls:IsA("Frame") then
+					calls.Visible = #latest.users >= 2
+				end
+				if update then
+					update(latest)
+				end
 			end
 		end
 		if p.update then
@@ -735,10 +789,23 @@ function CrisisHud.start(room: Instance, round: Instance)
 			close(true)
 		end
 	end)
-	-- A respawn takes a player away from the console.
+	-- A respawn takes a player away from the console. So does dying, some seconds
+	-- before it: the partner must not wait for a body on the floor.
 	player.CharacterRemoving:Connect(function()
 		close(true)
 	end)
+	local function watchLife(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.Died:Connect(function()
+				close(true)
+			end)
+		end
+	end
+	player.CharacterAdded:Connect(watchLife)
+	if player.Character then
+		task.spawn(watchLife, player.Character)
+	end
 
 	-- Sparks and smoke where a strike got through, and a jolt for everyone near.
 	local function burst(name: string)
@@ -812,6 +879,40 @@ function CrisisHud.start(room: Instance, round: Instance)
 		end
 	end
 
+	-- What a marker says about who is on it already, so that two people do not run
+	-- to one place, and the second end of a strike for two gets its second player.
+	local function crewLine(item: Item, name: string): string
+		local here, there = 0, 0
+		for _, id in item.users do
+			if id == player.UserId then
+				continue
+			end
+			local other = Players:GetPlayerByUserId(id)
+			local root = other and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			local mine = consoles:FindFirstChild(name)
+			local far = consoles:FindFirstChild(if name == item.site then item.partner or name else item.site)
+			local isFar = root
+				and root:IsA("BasePart")
+				and mine
+				and mine:IsA("BasePart")
+				and far
+				and far:IsA("BasePart")
+				and (root.Position - far.Position).Magnitude < (root.Position - mine.Position).Magnitude
+			if isFar then
+				there += 1
+			else
+				here += 1
+			end
+		end
+		if here > 0 then
+			return "SOMEONE IS ON IT"
+		elseif not item.partner or #Players:GetPlayers() < 2 then
+			-- Alone, either end will do.
+			return name
+		end
+		return if there > 0 then "NEEDS ONE MORE" else "NEEDS TWO"
+	end
+
 	-- Drawn when the list changes.
 	local function draw()
 		local ok, list = pcall(function()
@@ -875,15 +976,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			marker.frame.Visible = item ~= nil
 			if item then
 				marker.title.Text = if item.retake then "TAKE IT BACK" elseif item.final then "SHUT IT OUT" else item.title
-				-- Who is on it already, so two people do not run to one place.
-				local others = 0
-				for _, id in item.users do
-					others += if id ~= player.UserId then 1 else 0
-				end
-				marker.arrow.Text = if item.partner
-					then "NEEDS TWO"
-					elseif others > 0 then "SOMEONE IS ON IT"
-					else name
+				marker.arrow.Text = crewLine(item, name)
 			end
 			local face = faces[name]
 			if face then
@@ -1044,6 +1137,11 @@ function CrisisHud.start(room: Instance, round: Instance)
 	for _, name in { "Crises", "State" } do
 		round:GetAttributeChangedSignal(name):Connect(drawSoon)
 	end
+	-- "NEEDS TWO" depends on how many there are.
+	Players.PlayerAdded:Connect(drawSoon)
+	Players.PlayerRemoving:Connect(function()
+		task.delay(0.2, drawSoon)
+	end)
 	round:GetAttributeChangedSignal("Struck"):Connect(function()
 		local struck = round:GetAttribute("Struck")
 		if type(struck) == "string" and struck ~= "" then

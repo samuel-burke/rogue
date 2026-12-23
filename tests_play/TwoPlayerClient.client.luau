@@ -45,6 +45,50 @@ ask.OnClientInvoke = function(what: string, name: string?, ...: any): any
 			prompt:InputHoldEnd()
 			camera.CameraType = Enum.CameraType.Custom
 		end)
+	elseif what == "Open" then
+		-- The panel at a console, by its own prompt, which only works on screen.
+		local marker = workspace:WaitForChild("CommandRoom"):WaitForChild("Consoles"):WaitForChild(name :: string) :: BasePart
+		local prompt = marker:WaitForChild("CrisisPrompt") :: ProximityPrompt
+		local camera = workspace.CurrentCamera
+		for _ = 1, 5 do
+			if Players.LocalPlayer:GetAttribute("InPanel") then
+				break
+			end
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = CFrame.lookAt(marker.Position + Vector3.new(1, 2, 8), marker.Position)
+			task.wait(0.4)
+			prompt:InputHoldBegin()
+			task.wait(0.1)
+			prompt:InputHoldEnd()
+			task.wait(0.1)
+		end
+		camera.CameraType = Enum.CameraType.Custom
+		return Players.LocalPlayer:GetAttribute("InPanel") == true
+	elseif what == "Closed" then
+		local giveUp = os.clock() + 3
+		while Players.LocalPlayer:GetAttribute("InPanel") and os.clock() < giveUp do
+			task.wait(0.05)
+		end
+		return Players.LocalPlayer:GetAttribute("InPanel") == nil
+	elseif what == "Sees" then
+		-- Do these words come up on the open panel?
+		local giveUp = os.clock() + 2
+		repeat
+			local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild("CrisisPanel")
+			for _, item in if gui then gui:GetDescendants() else {} do
+				if (item:IsA("TextLabel") or item:IsA("TextButton")) and item.Text == name then
+					local at: Instance? = item
+					while at and at:IsA("GuiObject") and at.Visible do
+						at = at.Parent
+					end
+					if at == gui then
+						return true
+					end
+				end
+			end
+			task.wait(0.05)
+		until os.clock() > giveUp
+		return false
 	elseif what == "Problems" then
 		local found = {}
 		for _, entry in LogService:GetLogHistory() do

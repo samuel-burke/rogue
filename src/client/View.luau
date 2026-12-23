@@ -193,6 +193,10 @@ function View.start()
 		runOn = not runOn
 	end)
 	flashlight.Pressed:Connect(function()
+		-- F and Y are keys in some of the mini games.
+		if player:GetAttribute("InPanel") then
+			return
+		end
 		beam.Enabled = not beam.Enabled
 	end)
 
