@@ -148,3 +148,145 @@ def eon(i):
 
 x = np.zeros(int(4.6*SR)); put(x, eon(0), 0); put(x, eon(1), 2.35)
 save("eon_front_door", reverb(x, .24), .95)
+
+
+# MUSIC. Four loops in the score's key, D minor. Everything wraps round the end,
+# so each loop is seamless.
+def wput(track, x, at, g=1.0):
+    np.add.at(track, (int(at * SR) + np.arange(len(x))) % len(track), x * g)
+
+
+def wreverb(x, amount, tail=3.0):
+    ir = flt(rg.normal(size=int(tail * SR)) * np.exp(-T(tail) * 2.2), "low", 4500)
+    ir = np.pad(ir / np.sqrt((ir ** 2).sum()), (0, len(x) - len(ir)))
+    wet = np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(ir), len(x))
+    return x * (1 - amount * .6) + wet * amount * .8
+
+
+def pad(freqs, d, cut, attack=2.0, release=3.0):
+    q = T(d + release)
+    x = sum(saw(np.full(len(q), f * (1 + e)), 9, f + e * 900) for f in freqs for e in (-.0025, .0025)) / len(freqs)
+    return flt(x, "low", cut) * np.minimum(1, q / attack) * np.minimum(1, (d + release - q) / release)
+
+
+def bell(f, d=3.5):
+    q = T(d)
+    return (sin(f*q) + .35*sin(2.01*f*q)*np.exp(-q*3) + .12*sin(5.4*f*q)*np.exp(-q*9)) * np.exp(-q*1.5) * np.minimum(1, q/.004)
+
+
+def kick(g=50):
+    q = T(.5)
+    return sweep(48 + 70*np.exp(-q*38)) * np.exp(-q*8)
+
+
+def tick(decay=120, low=5000):
+    q = T(.06)
+    return flt(rg.normal(size=len(q)), "high", low) * np.exp(-q*decay)
+
+
+def pluck(f, cut, d=.24):
+    q = T(d)
+    return flt(saw(np.full(len(q), f), 12), "low", cut) * np.exp(-q*11) * np.minimum(1, q/.004)
+
+
+def braam(f):
+    q = T(3.2)
+    x = sum(saw(np.full(len(q), f*k*(1 + e)), 14, k) for k in (1, 1.5, 2) for e in (-.004, .004))
+    return np.tanh(flt(x, "low", 900) * .5) * np.minimum(1, q/.05) * np.exp(-q*1.1)
+
+
+D, F, G, A, Bb, C, E = 73.4, 87.3, 98.0, 110.0, 58.3, 65.4, 82.4
+CHORDS = {"Dm": (D, D*2, F*2, A*2), "Bb": (Bb, Bb*2, D*2, F*2), "Gm": (G/2, G, Bb*2, D*2),
+          "A": (A/2, A, E*2, 138.6*1), "F": (F/2, F, A, C*2), "C": (C/2, C*2, E*2, G*2)}
+
+
+def finish(dry, wet, amount, drive):
+    x = dry + wreverb(wet, amount)
+    # Phone speakers play almost nothing under 250 Hz, so lift what is above it.
+    x = flt(x, "high", 28) + 1.8 * flt(x, "high", 260)
+    return np.tanh(x / np.sqrt((x**2).mean()) * drive)
+
+
+# Watch: the base at rest. Slow chords, a far heartbeat, a few lonely bells.
+n = 48 * SR; dry, wet = np.zeros(n), np.zeros(n)
+for i, name in enumerate(("Dm", "Bb", "Gm", "A")):
+    wput(wet, pad(CHORDS[name], 12, 620, 3.5, 5), i*12, .5)
+for b in range(24):
+    wput(dry, kick(), b*2, .16)
+for at, f in ((3, 440), (4.5, 587.3), (9, 698.5), (15, 466.2), (17, 587.3), (21, 440), (27, 392), (28.5, 466.2), (33, 587.3), (39, 554.4), (41, 440), (45, 329.6)):
+    wput(wet, bell(f), at, .16)
+watch = finish(dry, wet, .7, .16)
+
+# Mission: moving fast and staying quiet. 100 beats a minute.
+n = 48 * SR; dry, wet = np.zeros(n), np.zeros(n); beat = .6
+for b in range(80):
+    bar = b // 20
+    root = (D, D, Bb, G)[bar]
+    if b % 4 in (0, 2):
+        wput(dry, kick(), b*beat, .5)
+    for s in range(2):
+        note = root * (1, 1, 2, 1, 1, 1.5, 1, 1.189)[(b*2 + s) % 8]
+        wput(dry, pluck(note, 420 + 260*np.sin(np.pi*b/80)), (b + s/2)*beat, .34)
+        wput(dry, tick(), (b + s/2)*beat, .05 if s == 0 else .09)
+    if b % 8 == 6:
+        wput(wet, pluck(root*8, 2400, .5), b*beat, .12); wput(wet, pluck(root*8*1.189, 2400, .5), (b + .75)*beat, .1)
+for i, name in enumerate(("Dm", "Dm", "Bb", "Gm")):
+    wput(wet, pad(CHORDS[name], 12, 800, 4, 2), i*12, .28)
+mission = finish(dry, wet, .45, .2)
+
+# Finale: EON's own room. 120 beats a minute, strings and brass.
+n = 48 * SR; dry, wet = np.zeros(n), np.zeros(n); beat = .5
+for b in range(96):
+    root = (D, D, F, F, Bb, Bb, G, A)[b // 12]
+    wput(dry, kick(), b*beat, .62)
+    for s in range(4):
+        wput(wet, pluck(root*4*(1, 1.189, 1.498, 1.189)[s], 1500 + 900*(b % 24)/24, .16), (b + s/4)*beat, .16)
+        wput(dry, tick(90), (b + s/4)*beat, .1 if s == 2 else .045)
+    if b % 4 == 2:
+        q = T(.3); wput(wet, band(rg.normal(size=len(q)), 180, 3500)*np.exp(-q*14), b*beat, .3)
+    if b % 12 == 0:
+        wput(wet, braam(root/2 if root > 80 else root), b*beat, .55)
+finale = finish(dry, wet, .4, .24)
+
+# Ascent: the launch. It climbs and it hopes. 80 beats a minute.
+n = 48 * SR; dry, wet = np.zeros(n), np.zeros(n); beat = .75
+for i, name in enumerate(("Bb", "F", "C", "Dm")):
+    wput(wet, pad(CHORDS[name], 12, 1100 + 250*i, 3, 3), i*12, .5)
+    for s in range(32):
+        note = CHORDS[name][1 + (0, 1, 2, 1)[s % 4]] * (4 if s % 8 > 3 else 2)
+        wput(wet, pluck(note, 1500 + 40*s, .3), i*12 + s*beat/2, .17)
+    for b in range(16):
+        if b % 2 == 0:
+            wput(dry, kick(), i*12 + b*beat, .3 + .012*b)
+for at, f in ((0, 466.2), (6, 587.3), (12, 523.3), (18, 698.5), (24, 659.3), (30, 784), (36, 698.5), (42, 880)):
+    wput(wet, bell(f, 5), at, .2)
+ascent = finish(dry, wet, .6, .19)
+
+
+# Roblox limits how many sounds an account may add each month, so the short
+# sounds share one file and the music shares another. Each part gets a little of
+# its own start after its end, so a loop never catches silence.
+def pack(name, parts, gap=.5):
+    at, pieces = 0.0, []
+    for part, x, loops in parts:
+        x = np.asarray(x)
+        tail = x[:int(gap*SR)] if loops else np.zeros(int(gap*SR))
+        pieces += [x, tail]
+        print(f'\t{part} = NumberRange.new({at:.3f}, {at + len(x)/SR:.3f}),')
+        at += (len(x) + len(tail)) / SR
+    x = np.concatenate(pieces)
+    with wave.open(f"{out}/{name}.wav", "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def made(name):
+    with wave.open(f"{out}/{name}.wav") as w:
+        return np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
+
+
+pack("pack_music", [(k, x / np.abs(x).max() * .85, True) for k, x in
+                    (("Watch", watch), ("Mission", mission), ("Finale", finale), ("Ascent", ascent))])
+pack("pack_effects", [(k, made(f), f == "hum_loop") for k, f in
+                      (("Hum", "hum_loop"), ("Phone", "phone"), ("Breath", "breath"), ("Breaker", "blackout"), ("Win", "win"),
+                       ("LightsOut", "lights_out"), ("WrongBlock", "wrong_block"), ("FrontDoor", "eon_front_door"))])

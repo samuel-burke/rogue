@@ -387,21 +387,24 @@ end
 local function startMessages(round: Instance)
 	local remote = round:WaitForChild("TeamMessage") :: RemoteEvent
 	local gui = layer("StoryMessage", 40)
-	local card = box(gui, UDim2.new(0.5, 0, 0, 64), UDim2.new(0.86, 0, 0, 86), Kit.INK, 0.12)
+	-- Unlike the other layers it starts below the top bar, like the car's gas
+	-- panel, and stays short enough and narrow enough to sit above it.
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	local card = box(gui, UDim2.fromScale(0.5, 0), UDim2.new(0.86, 0, 0, 66), Kit.INK, 0.12)
 	card.AnchorPoint = Vector2.new(0.5, 0)
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(400, 86)
+	limit.MaxSize = Vector2.new(360, 66)
 	limit.Parent = card
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 4)
 	corner.Parent = card
 	box(card, UDim2.fromOffset(0, 0), UDim2.new(0, 3, 1, 0), Kit.CYAN)
-	local from = words(card, UDim2.fromOffset(16, 8), UDim2.new(1, -28, 0, 20), Kit.BOLD, Kit.CYAN)
+	local from = words(card, UDim2.fromOffset(16, 6), UDim2.new(1, -28, 0, 18), Kit.BOLD, Kit.CYAN)
 	from.TextXAlignment = Enum.TextXAlignment.Left
 	from.TextTruncate = Enum.TextTruncate.AtEnd
 	from.TextWrapped = false
 	from.TextSize = 16
-	local text = words(card, UDim2.fromOffset(16, 29), UDim2.new(1, -28, 1, -37), Kit.MEDIUM, WHITE)
+	local text = words(card, UDim2.fromOffset(16, 25), UDim2.new(1, -28, 1, -29), Kit.MEDIUM, WHITE)
 	text.TextXAlignment = Enum.TextXAlignment.Left
 	text.TextYAlignment = Enum.TextYAlignment.Top
 	text.TextSize = 19

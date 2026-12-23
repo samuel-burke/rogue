@@ -703,14 +703,15 @@ local function startHeartbeat(self: Rocket)
 	end)
 end
 
--- Moves living, unseated players who are inside a box around `frame`.
+-- Moves living, unseated players who are inside a box around `frame`. They line
+-- up away from the tower's foot, which the other way would put them inside.
 local function moveStanding(frame: CFrame, low: Vector3, high: Vector3, destination: CFrame)
 	for index, player in Players:GetPlayers() do
 		local character, humanoid, root = livingCharacter(player)
 		if character and humanoid and root and not humanoid.SeatPart then
 			local p = frame:PointToObjectSpace(root.Position)
 			if p.X > low.X and p.X < high.X and p.Y > low.Y and p.Y < high.Y and p.Z > low.Z and p.Z < high.Z then
-				character:PivotTo(destination * CFrame.new(0, 0, -(index - 1) * 3))
+				character:PivotTo(destination * CFrame.new(0, 0, (index - 1) * 3))
 			end
 		end
 	end
@@ -1199,7 +1200,7 @@ function Rocket.reset(self: Rocket)
 	for index, player in aboard do
 		local character = player.Character
 		if character then
-			character:PivotTo(spot * CFrame.new(0, 0, -(index - 1) * 3))
+			character:PivotTo(spot * CFrame.new(0, 0, (index - 1) * 3))
 		end
 	end
 end

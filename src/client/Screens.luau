@@ -481,6 +481,15 @@ function Screens.start(room: Instance, round: Instance)
 		end
 	end
 
+	-- A player who is leaving is still in the list, so they are not counted.
+	local function drawCrew(leaving: Player?)
+		local crew = #Players:GetPlayers()
+		if leaving and leaving.Parent == Players then
+			crew -= 1
+		end
+		wall.crew.Text = `Crew on shift: {crew}\nSystems down: {brokenCount}`
+	end
+
 	local function drawWall(state: string, accent: Color3)
 		local isAlarm = isAttacking(state) or state == "Plant" or state == "Finale" or state == "Satellite" or state == "Trap"
 		wall:setStatus(
@@ -491,7 +500,7 @@ function Screens.start(room: Instance, round: Instance)
 		wall.crew.Text = ""
 		if state == "Quiet" then
 			wallTitle.Text = "STATUS"
-			wall.crew.Text = `Crew on shift: {#Players:GetPlayers()}\nSystems down: {brokenCount}`
+			drawCrew()
 			wallClock.Text = "ALL CLEAR"
 			local last = get("LastGame")
 			wallNote.Text = if last ~= "" and get("Wins") + get("Losses") == 0
@@ -699,6 +708,16 @@ function Screens.start(room: Instance, round: Instance)
 	end)
 	draw()
 	refresh()
+
+	local function recount(leaving: Player?)
+		if get("State") == "Quiet" then
+			drawCrew(leaving)
+		end
+	end
+	Players.PlayerAdded:Connect(function()
+		recount()
+	end)
+	Players.PlayerRemoving:Connect(recount)
 
 	local sinceTick, sinceWave = 0, 0
 	RunService.Heartbeat:Connect(function(delta)

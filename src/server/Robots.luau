@@ -48,7 +48,7 @@ local AGENT = {
 }
 
 -- Studs a second. A walking player (11) can always get away.
-local CHASE_SPEED = 9.5
+local CHASE_SPEED = 11.5
 local FOLLOW_SPEED = 6 -- toward something it no longer senses
 local WANDER_SPEED = 4
 local TURN_RATE = 3 -- radians a second
@@ -76,7 +76,7 @@ local SPAWN_SAFE_RANGE = 10
 local SAFE_AFTER_CATCH = 45
 local WAKE_DISTANCE = 60 -- nobody this close to where a robot comes in
 
-local RUNNING_SPEED = 14 -- walking is 11, running is 18
+local RUNNING_SPEED = 17 -- walking is 13, running is 24
 local CAR_NOISE_SPEED = 8
 local CAR_HIT_SPEED = 15
 

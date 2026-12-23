@@ -62,22 +62,28 @@ function ItemsHud.start()
 
 	local chips: { TextLabel } = {}
 	for index = 1, 2 do
-		local chip = words(screen, UDim2.new(0.5, (index - 1.5) * 156, 1, -30), UDim2.fromOffset(148, 30), 14)
+		-- Narrow enough to sit between the car's touch buttons, and high enough
+		-- to clear its keyboard help.
+		local chip = words(screen, UDim2.new(0.5, (index - 1.5) * 126, 1, -72), UDim2.fromOffset(120, 30), 14)
 		dress(chip, UDim.new(0, 4))
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 14
+		limit.Parent = chip
+		chip.TextScaled = true
 		chip.Visible = false
 		chips[index] = chip
 	end
-	local hint = words(screen, UDim2.new(0.5, 0, 1, -10), UDim2.fromOffset(240, 16), 12)
+	local hint = words(screen, UDim2.new(0.5, 0, 1, -54), UDim2.fromOffset(240, 16), 12)
 	hint.TextColor3 = CYAN
-	local notice = words(screen, UDim2.new(0.5, 0, 1, -66), UDim2.fromOffset(240, 20), 15)
+	local notice = words(screen, UDim2.new(0.5, 0, 1, -108), UDim2.fromOffset(240, 20), 15)
 	notice.Visible = false
 
-	-- Sits beside the run and light buttons.
+	-- Sits below the light button, clear of the jump button and the car's controls.
 	local button = Instance.new("TextButton")
 	button.Name = "DROP"
 	button.Text = "DROP"
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
-	button.Position = UDim2.new(1, -196, 1, -250)
+	button.Position = UDim2.new(1, -200, 1, -188)
 	button.Size = UDim2.fromOffset(58, 58)
 	button.TextColor3 = WHITE
 	button.TextSize = 13
@@ -125,7 +131,7 @@ function ItemsHud.start()
 			chip.Text = name or ""
 		end
 		-- One thing sits in the middle.
-		chips[1].Position = UDim2.new(0.5, if count == 1 then 0 else -78, 1, -30)
+		chips[1].Position = UDim2.new(0.5, if count == 1 then 0 else -63, 1, -72)
 
 		local preferred = UserInputService.PreferredInput
 		local isTouch = preferred == Enum.PreferredInput.Touch

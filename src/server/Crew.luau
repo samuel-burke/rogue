@@ -9,7 +9,7 @@
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 
-local WALK_SPEED = 11
+local WALK_SPEED = 13
 local JUMP_HEIGHT = 3
 
 local SUIT = Color3.fromRGB(34, 39, 47)
@@ -25,16 +25,17 @@ local ACCENTS = {
 	Color3.fromRGB(190, 130, 245), -- violet
 	Color3.fromRGB(240, 90, 95), -- red
 	Color3.fromRGB(235, 235, 240), -- white
+	-- The server can hold twelve, and no two should look or be named alike.
+	Color3.fromRGB(65, 105, 245), -- blue
+	Color3.fromRGB(245, 135, 200), -- pink
+	Color3.fromRGB(240, 230, 80), -- yellow
+	Color3.fromRGB(160, 105, 65), -- brown
+	Color3.fromRGB(135, 35, 65), -- maroon
+	Color3.fromRGB(120, 125, 135), -- grey
 }
 
-local SUIT_NAMES = { "CYAN", "AMBER", "GREEN", "VIOLET", "RED", "WHITE" }
-
-local SCALES = {
-	BodyHeightScale = 1.02,
-	BodyWidthScale = 0.92,
-	BodyDepthScale = 0.92,
-	HeadScale = 0.9,
-}
+local SUIT_NAMES =
+	{ "CYAN", "AMBER", "GREEN", "VIOLET", "RED", "WHITE", "BLUE", "PINK", "YELLOW", "BROWN", "MAROON", "GREY" }
 
 local Crew = {}
 
@@ -96,7 +97,7 @@ local function paint(character: Model)
 			child.Material = Enum.Material.SmoothPlastic
 		else
 			child.Color = SUIT
-			child.Material = Enum.Material.Fabric
+			child.Material = Enum.Material.SmoothPlastic
 		end
 	end
 end
@@ -222,15 +223,7 @@ local function dress(player: Player, character: Model)
 	humanoid.JumpHeight = JUMP_HEIGHT
 	humanoid.WalkSpeed = WALK_SPEED
 
-	if humanoid.RigType == Enum.HumanoidRigType.R15 then
-		for name, value in SCALES do
-			local scale = humanoid:WaitForChild(name, 5)
-			if scale and scale:IsA("NumberValue") then
-				scale.Value = value
-			end
-		end
-	end
-	-- Let the character reach the world and take its new size before welding.
+	-- Let the character reach the world before welding.
 	task.wait()
 	if player.Character ~= character or character:FindFirstChild("CrewGear") then
 		return

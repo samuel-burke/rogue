@@ -1,6 +1,7 @@
 --!strict
--- How the player sees and moves: first person on foot, third person in the car
--- or rocket, running, a little head motion, the centre dot and the flashlight.
+-- How the player sees and moves: a camera behind the player that can zoom in to
+-- first person, a wider one in the car, running and the flashlight. The centre
+-- dot shows in first person, and always for a gamepad, which has no pointer.
 --
 -- Cost each frame: at most one raycast, and no new instances.
 
@@ -12,15 +13,18 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local WALK_SPEED = 11
-local RUN_SPEED = 18
+local WALK_SPEED = 13
+local RUN_SPEED = 24
 local START_SPEED = 6 -- speed on the first step, before building up
-local SPEED_UP = 30 -- studs a second, each second
+local SPEED_UP = 45 -- studs a second, each second
 local JUMP_HEIGHT = 3
 
 local FIELD_OF_VIEW = 70
-local RUN_FIELD_OF_VIEW = 75
+local RUN_FIELD_OF_VIEW = 80
 local FIRST_PERSON = 0.5
+local FOOT_DISTANCE = 9 -- where the camera starts behind the player
+local FOOT_FURTHEST = 14
+local SHOULDER = 2.2 -- how far right the camera sits, so the body hides less
 local CAR_DISTANCE = 17
 local STAND_DELAY = 0.3 -- the server may re-seat someone, so wait before leaving
 
@@ -254,7 +258,9 @@ function View.start()
 	local seated = false
 	local inRocket = false
 	local standingFor = 0
-	local distance = FIRST_PERSON
+	local distance = FOOT_DISTANCE
+	local footDistance = FOOT_DISTANCE -- what the player last chose on foot
+	local easing = true
 	local speed = START_SPEED
 	local phase = 0
 	local weight = 0
@@ -275,16 +281,16 @@ function View.start()
 	end
 
 	local function setSeated(value: boolean, rocket: boolean)
+		if not seated and not easing then
+			footDistance = distance
+		end
 		seated = value
 		inRocket = rocket
-		-- The crew stay in first person aboard the ship, to read the console.
-		if value and not rocket and player.CameraMode == Enum.CameraMode.LockFirstPerson then
-			setZoom(distance)
-			player.CameraMode = Enum.CameraMode.Classic
-		end
+		easing = true
 	end
 
-	player.CameraMode = Enum.CameraMode.LockFirstPerson
+	player.CameraMode = Enum.CameraMode.Classic
+	setZoom(FOOT_DISTANCE)
 
 	local function shown(button: GuiButton): boolean
 		local current: Instance? = button
@@ -300,7 +306,7 @@ function View.start()
 	-- The screen button under the centre dot.
 	local function lookedAt(camera: Camera): GuiButton?
 		local from = camera.CFrame
-		local hit = Workspace:Raycast(from.Position, from.LookVector * REACH, rayParams)
+		local hit = Workspace:Raycast(from.Position, from.LookVector * (REACH + distance), rayParams)
 		if not hit then
 			return nil
 		end
@@ -422,30 +428,28 @@ function View.start()
 			end
 		end
 
-		-- Ease between first and third person.
-		if player.CameraMode == Enum.CameraMode.Classic then
-			local goal = if seated and not inRocket then CAR_DISTANCE else FIRST_PERSON
+		-- Ease to the right distance, then let the player zoom while on foot.
+		-- Aboard the ship the camera moves in close, to read the console.
+		if easing then
+			local goal = if not seated then footDistance elseif inRocket then FIRST_PERSON else CAR_DISTANCE
 			local step = if reduced then 1 else 1 - math.exp(-6 * dt)
 			distance += (goal - distance) * step
 			if math.abs(goal - distance) < 0.05 then
 				distance = goal
+				easing = false
 			end
-			if player.CameraMinZoomDistance ~= distance or player.CameraMaxZoomDistance ~= distance then
-				setZoom(distance)
+			setZoom(distance)
+			if not easing and not seated then
+				player.CameraMinZoomDistance = FIRST_PERSON
+				player.CameraMaxZoomDistance = FOOT_FURTHEST
 			end
-			if (not seated or inRocket) and distance < 0.8 then
-				distance = FIRST_PERSON
-				setZoom(distance)
-				player.CameraMode = Enum.CameraMode.LockFirstPerson
-			end
+		elseif not seated then
+			distance = (camera.CFrame.Position - camera.Focus.Position).Magnitude
 		end
-		local firstPerson = player.CameraMode == Enum.CameraMode.LockFirstPerson
+		local firstPerson = distance < 1
 
 		-- Walking and running
 		local moving = humanoid.MoveDirection.Magnitude > 0.1
-		if not moving then
-			runOn = false
-		end
 		local running = moving and not seated and (runOn or runHold:GetState() == true)
 		if moving and not seated then
 			local goal = if running then RUN_SPEED else WALK_SPEED
@@ -474,6 +478,11 @@ function View.start()
 		local offset = Vector3.zero
 		if seated then
 			offset = Vector3.new(0, 1.5, 0)
+		elseif not firstPerson then
+			-- Along the camera's right, whichever way the body is facing. It
+			-- closes up as the player zooms in.
+			local aside = SHOULDER * math.clamp((distance - 1) / 5, 0, 1)
+			offset = root.CFrame:VectorToObjectSpace(camera.CFrame.RightVector * aside) + Vector3.new(0, 0.7, 0)
 		elseif not reduced then
 			local breathe = math.sin(elapsed * 1.4) * 0.012
 			local drift = math.sin(elapsed * 0.7) * 0.012
@@ -486,7 +495,11 @@ function View.start()
 		camera.FieldOfView += (view - camera.FieldOfView) * (1 - math.exp(-5 * dt))
 
 		-- Own helmet must not block the view.
-		local hidden = if distance < 2 then 1 else 0
+		local headPart = body and body:FindFirstChild("Head")
+		local near = headPart ~= nil
+			and headPart:IsA("BasePart")
+			and (camera.CFrame.Position - headPart.Position).Magnitude < 2
+		local hidden = if near then 1 else 0
 		for _, p in gearParts do
 			p.LocalTransparencyModifier = hidden
 		end
@@ -496,7 +509,7 @@ function View.start()
 			-- In third person, shine from the head, not from behind.
 			local head = body and body:FindFirstChild("Head")
 			local origin = if firstPerson or not head or not head:IsA("BasePart") then at.Position else head.Position
-			lamp.CFrame = at.Rotation + origin + at.LookVector * 0.5
+			lamp.CFrame = at.Rotation + origin + at.LookVector * (if firstPerson then 0.5 else 1.3)
 		end
 
 		-- Centre dot
@@ -504,14 +517,17 @@ function View.start()
 		local touch = preferred == Enum.PreferredInput.Touch
 		local alive = humanoid.Health > 0
 		runButton.Visible = touch and not seated and alive
+		runButton.BackgroundColor3 = if runOn then CYAN else INK
+		runButton.TextColor3 = if runOn then INK else WHITE
 		lightButton.Visible = touch and not seated and alive
-		dot.Visible = firstPerson and alive
+		local aiming = alive and (firstPerson or (preferred == Enum.PreferredInput.Gamepad and not seated))
+		dot.Visible = aiming
 		if UserInputService.MouseIconEnabled == firstPerson then
 			UserInputService.MouseIconEnabled = not firstPerson
 		end
 
-		local button = if firstPerson and alive then lookedAt(camera) else nil
-		local active = button ~= nil or (firstPerson and promptAtCentre(camera))
+		local button = if aiming then lookedAt(camera) else nil
+		local active = button ~= nil or (aiming and promptAtCentre(camera))
 		dot.BackgroundTransparency = if active then 0 else 0.5
 		dot.BackgroundColor3 = if active then CYAN else WHITE
 		dot.Size = if active then UDim2.fromOffset(8, 8) else UDim2.fromOffset(4, 4)

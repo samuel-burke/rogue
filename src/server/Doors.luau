@@ -330,6 +330,7 @@ local function install(model: Instance, design: Design)
 		if not mayUse(player, reader, out) then
 			return
 		end
+		if denied or not Items.has(player, "KeyCard") then reader:SetAttribute("Buzz", os.clock()) end -- heard by all
 		if denied then
 			showReader(lock, "DENIED", RED, EON_LINES[math.random(#EON_LINES)])
 		elseif Items.has(player, "KeyCard") then
@@ -353,11 +354,13 @@ local function install(model: Instance, design: Design)
 		if Items.has(player, "Crowbar") and Items.canReach(player, handle.Position + out * 0.45, REACH) then
 			lastNoise[player] = now
 			makeNoise(handle.Position, 0.5)
+			handle:SetAttribute("Pried", os.clock())
 		end
 	end)
 	pryPrompt.Triggered:Connect(function(player: Player)
 		if mayUse(player, handle, out) and Items.has(player, "Crowbar") then
 			makeNoise(handle.Position, 1)
+			handle:SetAttribute("Pried", os.clock())
 			open(lock, player, "Crowbar")
 		end
 	end)
