@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
 local Kit = require(script.Parent.ScreenKit)
+local More = require(script.Parent.MoreHazardsHud)
 local Pack = require(script.Parent.Pack)
 local Sounds = require(script.Parent.Sounds)
 
@@ -22,6 +23,9 @@ local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
 	Drones = { title = "DRONES", note = "SWAT THEM", color = Color3.fromRGB(255, 70, 60) },
 	Siege = { title = "THE DOOR", note = "LEAN ON IT", color = Color3.fromRGB(215, 222, 230) },
 	Flood = { title = "FLOOD", note = "TURN BOTH WHEELS", color = Color3.fromRGB(70, 205, 215) },
+	Eye = { title = "THE EYE", note = "CUT ITS POWER", color = Color3.fromRGB(255, 178, 70) },
+	Cable = { title = "LIVE CABLE", note = "HOLD THE SWITCH", color = Color3.fromRGB(130, 200, 255) },
+	Gale = { title = "GALE", note = "STOP THE FAN", color = Color3.fromRGB(214, 206, 184) },
 	Cell = { title = "FUEL CELL", note = "GET IT OUTSIDE", color = Color3.fromRGB(255, 190, 70) },
 }
 local OUTSIDE = Vector3.new(0, 4, 43)
@@ -60,6 +64,7 @@ function HazardHud.start(room: Instance, round: Instance)
 	local push = round:WaitForChild("HazardPush") :: RemoteEvent
 	local world = room:WaitForChild("Hazards")
 	local items: { Item } = {}
+	More.start(room, world)
 
 	-- MARKERS
 	local over = layer("HazardMarkers", 4, Enum.ScreenInsets.None)
@@ -317,6 +322,7 @@ function HazardHud.start(room: Instance, round: Instance)
 			if not known[item.id] then
 				known[item.id] = true
 				Sounds.play("Klaxon")
+				More.announce(item.kind)
 			end
 		end
 		if #items < before and round:GetAttribute("State") ~= "Result" then
@@ -391,8 +397,13 @@ function HazardHud.start(room: Instance, round: Instance)
 			elseif item.kind == "Cell" and held then
 				spot = OUTSIDE
 			end
+			-- Some move on as the job does, and differ for each player.
+			local moreSpot, moreNote = More.mark(item.kind)
+			spot = moreSpot or spot
 			marker.frame.Visible = not isBusy and not isBlind
-			marker.scale.Scale = if isSmall then 0.7 else 1
+			-- On a phone the note still comes out at 12 pixels or more.
+			marker.scale.Scale = if isSmall then 0.85 else 1
+			marker.note.TextSize = if isSmall then 15 else 13
 			local at = camera:WorldToViewportPoint(spot)
 			local away = Vector2.new(at.X, at.Y) - middle
 			if at.Z < 0 then
@@ -425,7 +436,7 @@ function HazardHud.start(room: Instance, round: Instance)
 			marker.title.Text = if item.endsAt > 0
 				then `{info.title}  {math.max(0, math.ceil(item.endsAt - time))}`
 				else info.title
-			marker.note.Text = if item.kind == "Cell" and held then "THROUGH HERE" else info.note
+			marker.note.Text = if item.kind == "Cell" and held then "THROUGH HERE" else moreNote or info.note
 			marker.bar.Size = UDim2.fromOffset(158 * math.clamp(item.level, 0, 1), 4)
 		end
 		for kind, marker in markers do
@@ -453,9 +464,13 @@ function HazardHud.start(room: Instance, round: Instance)
 		elseif #items > 0 and nearDrone() then
 			text = if isTouch then "" else `{press}: SWAT IT`
 		end
+		local warning = More.warning()
+		if warning and not held then
+			text, color = warning, Kit.RED
+		end
 		hint.Visible = text ~= "" and not isBusy
 		hint.Text = text
-		hint.TextColor3 = if held or burnt > 0 then color else Kit.WHITE
+		hint.TextColor3 = if held or warning or burnt > 0 then color else Kit.WHITE
 		gauge.Visible = fill ~= nil and not isBusy
 		if fill then
 			gaugeFill.Size = UDim2.fromScale(fill, 1)
@@ -464,6 +479,8 @@ function HazardHud.start(room: Instance, round: Instance)
 		local canSwat = seen.Drones == true
 		button.Visible = isTouch and not isBusy and held == nil and (tool ~= nil or canSwat)
 		button.Text = if tool then "SPRAY" else "SWAT"
+		-- Clear of Roblox's jump button, which is larger on a tablet.
+		button.Position = if math.min(view.X, view.Y) > 500 then UDim2.new(1, -230, 1, -150) else UDim2.new(1, -138, 1, -120)
 		if isBusy and isDown then
 			setDown(false)
 		end

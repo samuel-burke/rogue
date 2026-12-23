@@ -10,6 +10,7 @@
 --           to be turned shut before it fills
 --   Cell    a fuel cell about to blow. Too hot to hold for long: pass it on,
 --           and get it out of the garage
+--   Eye, Cable, Gale   in MoreHazards.luau
 --
 -- Hazards.build(room, round)   once
 -- Hazards.start(rules)         begin, for an assault
@@ -24,15 +25,17 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Credits = require(script.Parent.Credits)
+local MoreHazards = require(script.Parent.MoreHazards)
 local Props = require(script.Parent.Props)
 local Upgrades = require(script.Parent.Upgrades)
 local WaterRoom = require(script.Parent.WaterRoom)
 
-export type Kind = "Fire" | "Drones" | "Siege" | "Cell" | "Flood"
+export type Kind = "Fire" | "Drones" | "Siege" | "Cell" | "Flood" | "Eye" | "Cable" | "Gale"
+export type Favourite = Kind | { Kind }
 export type Rules = {
 	gap: number, -- seconds between hazards
 	atOnce: number,
-	favourite: Kind?, -- what this round is about
+	favourite: Favourite?, -- what this round is about, one kind or a few
 	crew: number,
 	onDamage: (amount: number, kind: string) -> (),
 	onClear: ((kind: string) -> ())?,
@@ -49,14 +52,15 @@ type Hazard = {
 	finish: () -> (),
 }
 
-local KINDS: { Kind } = { "Fire", "Drones", "Siege", "Cell", "Flood" }
+local KINDS: { Kind } = { "Fire", "Drones", "Siege", "Cell", "Flood", "Eye", "Cable", "Gale" }
 
-local FLAMES_MAX = 6
+local FLAMES_MAX = 9 -- for a big crew
 local SPREAD_SECONDS = 7
 local FLAME_DRAIN = 0.22 -- percent of the base a second, each
 local SPRAY_REACH = 15
 local SPRAY_WIDTH = math.cos(math.rad(38))
 local SPRAY_POWER = 1.1 -- a full flame takes about a second
+local SPRAY_GAP = 0.1 -- between turning it on
 local CHARGE_SECONDS = 14
 local DRONE_DRAIN = 0.4
 local SWAT_REACH = 9.5
@@ -112,6 +116,7 @@ local sites: { Vector3 } = {}
 local flames: { Flame } = {}
 local drones: { Drone } = {}
 local lastSwat: { [Player]: number } = {}
+local lastSpray: { [Player]: number } = {}
 
 type Tool = { model: Model, spraying: boolean, charge: number }
 local tools: { [Player]: Tool } = {}
@@ -284,7 +289,7 @@ local floorRay = RaycastParams.new()
 floorRay.FilterType = Enum.RaycastFilterType.Exclude
 
 local function lightFlame(at: Vector3): boolean
-	if #flames >= FLAMES_MAX * 2 or not folder then
+	if #flames >= FLAMES_MAX + 3 or not folder then
 		return false
 	end
 	local spot = Vector3.new(math.clamp(at.X, -37, 37), 0, math.clamp(at.Z, -30, 30))
@@ -349,8 +354,11 @@ local function startFire(item: Hazard, crew: number)
 	local spot = FLAME_SPOTS[random:NextInteger(1, #FLAME_SPOTS)]
 	item.at = spot
 	local limit = math.min(FLAMES_MAX, 3 + crew)
-	for index = 1, math.min(1 + crew, 3) do
-		lightFlame(spot + Vector3.new(random:NextNumber(-5, 5), 0, random:NextNumber(-5, 5)) * (if index == 1 then 0 else 1))
+	-- Two alone, three for a small crew, up to five for a full one.
+	local starting = math.min(1 + crew, 3 + math.ceil(math.max(0, crew - 4) / 2), 5)
+	local wide = 2 + starting
+	for index = 1, starting do
+		lightFlame(spot + Vector3.new(random:NextNumber(-wide, wide), 0, random:NextNumber(-wide, wide)) * (if index == 1 then 0 else 1))
 	end
 	local spread = SPREAD_SECONDS
 	local most = #flames
@@ -539,7 +547,7 @@ local function hitDrone(drone: Drone, from: Vector3)
 end
 
 local function startDrones(item: Hazard, crew: number)
-	local wanted = math.clamp(1 + crew, 2, 5)
+	local wanted = math.clamp(1 + crew, 2, 9)
 	for index = 1, wanted do
 		launchDrone(index)
 	end
@@ -865,6 +873,8 @@ local function startCell(item: Hazard)
 		end
 		if not isOut and rules then
 			rules.onDamage(BLAST_DAMAGE, "Cell")
+			-- A flame needs a live fire, or nothing can put it out.
+			Hazards.force("Fire")
 			lightFlame(from + Vector3.new(4, 0, 0))
 		end
 		model:Destroy()
@@ -880,10 +890,6 @@ local function startFlood(item: Hazard)
 	local links: { RBXScriptConnection } = {}
 	local isFull = false
 	local depth = 0.05
-	-- One pair of hands has to run between the wheels, so they hold longer.
-	local isAlone = #Players:GetPlayers() < 2
-	local unwind = if isAlone then UNWIND_SECONDS * 3 else UNWIND_SECONDS
-	local enough = if isAlone then 0.85 else 0.93
 	works.setBurst(true)
 	shove(works.burstAt, 12, 45)
 	for index, wheel in works.wheels do
@@ -898,6 +904,11 @@ local function startFlood(item: Hazard)
 	item.at = works.burstAt
 	item.endsAt = now() + FLOOD_SECONDS
 	item.step = function(dt)
+		-- One pair of hands has to run between the wheels, so they hold longer.
+		-- Asked every time, as a partner can leave.
+		local isAlone = #Players:GetPlayers() < 2
+		local unwind = if isAlone then UNWIND_SECONDS * 3 else UNWIND_SECONDS
+		local enough = if isAlone then 0.85 else 0.93
 		for index, wheel in works.wheels do
 			local hands = 0
 			for player in turning[index] do
@@ -967,12 +978,22 @@ local function isLive(kind: Kind): boolean
 	return false
 end
 
-local function begin(kind: Kind)
-	if isLive(kind) then
-		return
-	end
+-- Two that would make each other impossible.
+local function isBlocked(kind: Kind): boolean
 	-- The cell has to leave by the door the siege shuts.
 	if (kind == "Siege" and isLive("Cell")) or (kind == "Cell" and isLive("Siege")) then
+		return true
+	end
+	for _, item in live do
+		if MoreHazards.clash(kind, item.kind) then
+			return true
+		end
+	end
+	return false
+end
+
+local function begin(kind: Kind)
+	if isLive(kind) or isBlocked(kind) then
 		return
 	end
 	nextId += 1
@@ -996,7 +1017,7 @@ local function begin(kind: Kind)
 		startSiege(item)
 	elseif kind == "Flood" then
 		startFlood(item)
-	else
+	elseif not MoreHazards.begin(kind, item, crew) then
 		startCell(item)
 	end
 	lastKind = kind
@@ -1004,18 +1025,25 @@ local function begin(kind: Kind)
 	publish()
 end
 
+local function pickFavourite(favourite: Favourite?): Kind?
+	if type(favourite) == "table" then
+		return favourite[random:NextInteger(1, #favourite)]
+	end
+	return favourite
+end
+
 local function choose(): Kind?
 	local current = rules
 	if not current then
 		return nil
 	end
-	local favourite = current.favourite
-	if favourite and favourite ~= lastKind and not isLive(favourite) and random:NextNumber() < 0.75 then
+	local favourite = pickFavourite(current.favourite)
+	if favourite and favourite ~= lastKind and not isLive(favourite) and not isBlocked(favourite) and random:NextNumber() < 0.75 then
 		return favourite
 	end
 	local free: { Kind } = {}
 	for _, kind in KINDS do
-		if not isLive(kind) and kind ~= lastKind and kind ~= favourite then
+		if not isLive(kind) and not isBlocked(kind) and kind ~= lastKind and kind ~= favourite then
 			table.insert(free, kind)
 		end
 	end
@@ -1044,7 +1072,7 @@ end
 function Hazards.open()
 	local current = rules
 	if current then
-		begin(current.favourite or KINDS[random:NextInteger(1, #KINDS)])
+		begin(pickFavourite(current.favourite) or KINDS[random:NextInteger(1, #KINDS)])
 		nextAt = now() + current.gap
 	end
 end
@@ -1068,7 +1096,7 @@ function Hazards.step()
 				Credits.add(player, "Foam", dt)
 			end
 			tool.charge -= dt * (if Upgrades.has("Foam") then 0.5 else 1)
-			player:SetAttribute("Charge", math.max(0, tool.charge / CHARGE_SECONDS))
+			player:SetAttribute("Charge", math.round(math.max(0, tool.charge / CHARGE_SECONDS) * 20) / 20)
 			if tool.charge <= 0 then
 				putAway(player)
 			end
@@ -1120,6 +1148,9 @@ function Hazards.stop()
 	for _, item in list do
 		item.finish()
 	end
+	for _, flame in table.clone(flames) do
+		putOut(flame)
+	end
 	for _, player in Players:GetPlayers() do
 		putAway(player)
 	end
@@ -1158,6 +1189,10 @@ function Hazards.build(room: Model, newRound: Instance)
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = can.PrimaryPart
 		prompt.Triggered:Connect(function(player: Player)
+			-- Not with both hands full.
+			if player:GetAttribute("Burden") then
+				return
+			end
 			-- A fresh one for anybody whose own is running low.
 			putAway(player)
 			take(player)
@@ -1172,13 +1207,37 @@ function Hazards.build(room: Model, newRound: Instance)
 	remote.Parent = round
 	remote.OnServerEvent:Connect(function(player: Player, action: unknown, value: unknown)
 		if action == "Spray" then
-			setSpray(player, value == true)
+			-- Letting go always counts.
+			local clock = os.clock()
+			if value ~= true then
+				setSpray(player, false)
+			elseif clock - (lastSpray[player] or 0) >= SPRAY_GAP then
+				lastSpray[player] = clock
+				setSpray(player, true)
+			end
 		elseif action == "Swat" then
 			swat(player)
 		elseif action == "PutBack" then
 			putAway(player)
 		end
 	end)
+	MoreHazards.build(room, {
+		folder = folder,
+		round = round,
+		push = function(player: Player, from: Vector3, strength: number)
+			push:FireClient(player, from, strength)
+		end,
+		rootOf = rootOf,
+		putAway = putAway,
+		damage = function(amount: number, kind: string)
+			if rules then
+				rules.onDamage(amount, kind)
+			end
+		end,
+		isOn = function()
+			return rules ~= nil
+		end,
+	})
 	local function watch(player: Player)
 		player.CharacterRemoving:Connect(function()
 			putAway(player)
@@ -1191,6 +1250,7 @@ function Hazards.build(room: Model, newRound: Instance)
 	Players.PlayerRemoving:Connect(function(player)
 		tools[player] = nil
 		lastSwat[player] = nil
+		lastSpray[player] = nil
 	end)
 	round:SetAttribute("Bang", 0)
 	publish()

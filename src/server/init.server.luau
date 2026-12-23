@@ -619,13 +619,14 @@ local HAZARDS = {
 	{ gap = 7, atOnce = 4 },
 }
 -- What an assault is about. Each comes up once before any comes back.
-type Twist = { name: string, line: string, favourite: Hazards.Kind?, first: number?, dark: boolean? }
+type Twist = { name: string, line: string, favourite: Hazards.Favourite?, first: number?, dark: boolean? }
 local TWISTS: { Twist } = {
 	{ name = "FIRESTORM", line = "It found the fuel lines.", favourite = "Fire" },
 	{ name = "THE SWARM", line = "Listen. Something is flying.", favourite = "Drones" },
 	{ name = "SIEGE", line = "Something wants in.", favourite = "Siege" },
 	{ name = "MELTDOWN", line = "Do not hold it for long.", favourite = "Cell" },
 	{ name = "HIGH WATER", line = "Two wheels. Far apart. How sad.", favourite = "Flood" },
+	{ name = "POLTERGEIST", line = "Your building likes me better.", favourite = { "Gale", "Cable", "Eye" } },
 	{ name = "LIGHTS OUT", line = "It can see in the dark. Can you?", dark = true },
 }
 local twistBag: { Twist } = {}
