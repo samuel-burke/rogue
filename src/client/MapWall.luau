@@ -45,7 +45,29 @@ local LINKS = {
 
 local WAVE_X, WAVE_Y, WAVE_POINTS, WAVE_FRAMES = 1262, 378, 49, 24
 
+-- Where a picture goes when one is shown (WallScenes.luau): over the world, and
+-- clear of the columns, the clock and the news line (StoryScreens.luau).
+local FEED_X, FEED_Y, FEED_W, FEED_H = 455, 14, 780, 402
+
 local MapWall = {}
+MapWall.FeedSize = Vector2.new(FEED_W, FEED_H)
+
+-- Set by the wall once it is up.
+local openFeed: (() -> Frame)? = nil
+local closeFeed: (() -> ())? = nil
+
+-- Puts the world away and returns an empty frame in its place, or nil when there
+-- is no wall yet. One at a time: a second call throws the first one out.
+function MapWall.openFeed(): Frame?
+	return if openFeed then openFeed() else nil
+end
+
+-- Brings the world back, with whatever it has changed to since.
+function MapWall.closeFeed()
+	if closeFeed then
+		closeFeed()
+	end
+end
 
 export type Wall = {
 	gui: SurfaceGui,
@@ -147,6 +169,32 @@ function MapWall.new(target: BasePart): Wall
 			ring = Kit.stroke(ring, Kit.GREEN, 0, 2),
 			dot = disc(city[2], city[3], 3.5, Kit.GREEN, 0),
 		}
+	end
+
+	-- Room for a picture.
+	local feed: Frame? = nil
+	local world = { fillLayer, lineLayer, linkLayer, nodeLayer }
+	local function clearFeed()
+		if feed then
+			feed:Destroy()
+			feed = nil
+		end
+		for _, layer in world do
+			layer.Visible = true
+		end
+	end
+	closeFeed = clearFeed
+	openFeed = function(): Frame
+		clearFeed()
+		for _, layer in world do
+			layer.Visible = false
+		end
+		local new = Kit.frame(back, FEED_X, FEED_Y, FEED_W, FEED_H, Kit.BACK)
+		new.Name = "Feed"
+		new.ZIndex = 8
+		new.ClipsDescendants = true
+		feed = new
+		return new
 	end
 
 	-- Right column
