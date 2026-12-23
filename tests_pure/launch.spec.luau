@@ -88,11 +88,14 @@ local function setup(options)
 	end
 	s.pad = CF(0, 8, 340) * roblox.CFrame.Angles(0, math.pi, 0)
 	local rocket = add(services.Workspace, "Model", "Rocket")
-	for _, name in { "ShipRoot", "PadDust", "BoosterExhaust", "ShipExhaust", "ShipDoor" } do
+	for _, name in { "ShipRoot", "PadDust", "BoosterExhaust", "ShipExhaust", "ShipDoor", "ExitButton", "CabinLamp", "EngineGlow" } do
 		s[name] = add(rocket, "Part", name)
 		s[name].CFrame = s.pad
 	end
 	s.ShipRoot.CFrame, s.PadDust.CFrame = s.pad * CF(0, 158.5, 0), s.pad * CF(0, -7, 0)
+	add(s.CabinLamp, "PointLight", "PointLight").Brightness = 1.4
+	s.EngineGlow.LocalTransparencyModifier, s.ExitButton.LocalTransparencyModifier = 0, 0
+	services.Lighting.ExposureCompensation = 0.55
 	s.ShipDoor.Transparency = 1
 	s.dust = add(s.PadDust, "ParticleEmitter", "ParticleEmitter")
 	s.dust.Enabled = false
@@ -184,6 +187,10 @@ local function setup(options)
 			and haze.Haze == 2.2
 			and services.Lighting.Ambient == sky
 			and services.Lighting.OutdoorAmbient == sky
+			and services.Lighting.ExposureCompensation == 0.55
+			and s.CabinLamp.PointLight.Brightness == 1.4
+			and s.EngineGlow.LocalTransparencyModifier == 0
+			and s.ExitButton.LocalTransparencyModifier == 0
 			and not me.PlayerGui.StoryScene.Enabled
 			and #s.ShipRoot:GetChildren() == 0
 			and #services.Lighting:GetChildren() == s.effects
@@ -258,7 +265,7 @@ return function(t)
 		t.eq(s.dust.Enabled, false, "nothing in front of the engines")
 		s.to(0.5)
 		for _, lamp in lamps do
-			t.ok(lamp.Brightness > 3)
+			t.ok(lamp.Brightness > 1)
 		end
 	end)
 

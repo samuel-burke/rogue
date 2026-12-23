@@ -22,19 +22,24 @@ local COOL = Color3.fromRGB(196, 220, 255)
 local WARM = Color3.fromRGB(255, 226, 196)
 local EON_RED = Color3.fromRGB(255, 58, 40)
 local WEBBING = Color3.fromRGB(34, 36, 40)
-local HOT = Color3.fromRGB(255, 196, 140) -- the whole picture, right in the fire
+local HOT = Color3.fromRGB(255, 232, 208) -- the whole picture, right in the fire
 local WHITE = Color3.new(1, 1, 1)
 -- What is in the air when no lamp is drawn: by the fire, high up, and at night.
-local HOT_AIR = Color3.fromRGB(206, 134, 84)
-local HIGH_AIR = Color3.fromRGB(116, 126, 150)
+local HOT_AIR = Color3.fromRGB(176, 118, 78)
 local NIGHT_AIR = Color3.fromRGB(112, 128, 158)
 local AIR_STEPS = 12
+-- The cabin's walls are white, so it takes very little to light them.
+local CABIN_AIR = Color3.fromRGB(72, 67, 64)
+local CABIN_HOT = Color3.fromRGB(88, 52, 34)
+local CABIN_HIGH = Color3.fromRGB(50, 56, 70)
+local INDOORS = -0.1 -- how far the picture opens up. Outside it is 0.55
 
 local FIRE_IMAGE = "rbxasset://textures/particles/fire_main.dds"
 local SMOKE_IMAGE = "rbxasset://textures/particles/smoke_main.dds"
 
 local HATCH_SHUTS = 2.1 -- in shot 2, and the arm stops in shot 5 (SceneCues)
 local ARM_STOPS = 1.2
+local FLASH = 0.25
 local SHAKE_FADES = 1.3 -- a second, in Cinema
 
 local function look(from: Vector3, to: Vector3): CFrame
@@ -45,6 +50,9 @@ type World = { part: Part, at: CFrame }
 type Made = {
 	ship: BasePart, -- its root, at the cabin floor. The door is on its -X side
 	nozzle: BasePart, -- under the booster
+	glows: { BasePart }, -- the warm discs in the engine bells
+	button: BasePart, -- the way out, a lit cube on the cabin wall
+	lampLight: Light, -- the cabin's own
 	flames: { { part: Part, long: number, clear: number } },
 	pad: CFrame, -- the top of the mount, under the engines. The base is at +Z
 	door: BasePart,
@@ -56,7 +64,8 @@ type Made = {
 	grade: ColorCorrectionEffect,
 	-- Every light is made before the first shot, and waits at 0: a new one takes
 	-- up to a second to show.
-	cabin: PointLight,
+	cabin: SpotLight, -- the key on the front of the crew
+	floor: PointLight,
 	cabinFire: PointLight,
 	hatch: PointLight,
 	engines: PointLight,
@@ -68,7 +77,7 @@ type Made = {
 	shipKey: PointLight,
 	shipRed: PointLight,
 	steam: { ParticleEmitter },
-	flood: ParticleEmitter,
+	flood: { ParticleEmitter }, -- fire and smoke, out to both sides of the pad
 	cloud: ParticleEmitter,
 	plume: ParticleEmitter,
 	trail: ParticleEmitter,
@@ -278,14 +287,59 @@ local function prepare(stage: Types.Stage)
 
 	-- The heart of the fire. It glows by itself, on phones that draw no lights.
 	local flames = {}
-	for _, info in { { wide = 10, long = 20, clear = 0.35 }, { wide = 5.5, long = 40, clear = 0.1 } } do
+	for _, info in { { wide = 9, long = 20, clear = 0.65, color = FIRE }, { wide = 5, long = 40, clear = 0.2, color = Color3.fromRGB(255, 196, 130) } } do
 		local part = marker("Flame", Vector3.new(0, 4000, 12000))
 		part.Shape = Enum.PartType.Cylinder
 		part.Size = Vector3.new(info.long, info.wide, info.wide)
 		part.Material = Enum.Material.Neon
-		part.Color = Color3.fromRGB(255, 206, 148)
+		part.Color = info.color
 		table.insert(flames, { part = part, long = info.long, clear = info.clear })
 	end
+
+	-- Never toward the camera of shot 6, which is on a third side.
+	local flood = {}
+	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+		table.insert(flood, puff(stage, padPart, {
+			image = FIRE_IMAGE,
+			color = FIRE,
+			size = NumberSequence.new(4, 8),
+			life = NumberRange.new(0.3, 0.5),
+			speed = NumberRange.new(30, 44),
+			spread = 12,
+			rate = 28,
+			clear = 0.45,
+			glow = 0.6,
+			face = face,
+		}))
+		table.insert(flood, puff(stage, padPart, {
+			image = SMOKE_IMAGE,
+			color = Color3.fromRGB(150, 118, 96),
+			size = NumberSequence.new(5, 20),
+			life = NumberRange.new(1, 1.7),
+			speed = NumberRange.new(22, 36),
+			spread = 14,
+			rate = 22,
+			clear = 0.35,
+			glow = 0.05,
+			face = face,
+		}))
+	end
+	local glows = {}
+	for _, item in rocket:GetChildren() do
+		if item.Name == "EngineGlow" and item:IsA("BasePart") then
+			table.insert(glows, item)
+		end
+	end
+	local key = Instance.new("SpotLight")
+	key.Color = WARM
+	key.Range = 11
+	key.Angle = 75
+	key.Brightness = 0
+	key.Shadows = false
+	key.Face = Enum.NormalId.Front
+	local keyAt = spot(ship, 0, 0, 0)
+	keyAt.CFrame = look(Vector3.new(1.6, 5.3, -4.7), Vector3.new(0, 3, 0.5))
+	key.Parent = keyAt
 
 	local steam = {}
 	for _, x in { -7, 7 } do
@@ -306,6 +360,9 @@ local function prepare(stage: Types.Stage)
 	made = {
 		ship = ship,
 		nozzle = boosterNozzle,
+		glows = glows,
+		button = piece("ExitButton"),
+		lampLight = flame(piece("CabinLamp")),
 		flames = flames,
 		pad = padPart.CFrame * CFrame.new(0, 7, 0),
 		door = piece("ShipDoor"),
@@ -315,7 +372,8 @@ local function prepare(stage: Types.Stage)
 		anchor = marker("ShipAnchor", ship.Position),
 		world = buildWorld(stage.folder),
 		grade = grade,
-		cabin = lamp(ship, 0, 6.4, -4.4, WARM, 15),
+		cabin = key,
+		floor = lamp(ship, -2, 1.9, 0, COOL, 9),
 		cabinFire = lamp(ship, 1, 1.4, -4.2, FIRE, 17),
 		hatch = lamp(ship, -11, 9, 8, COOL, 28),
 		engines = lamp(padPart, -5, 2.5, 13, COOL, 28),
@@ -327,18 +385,7 @@ local function prepare(stage: Types.Stage)
 		shipKey = lamp(ship, 22, 4, 34, COOL, 60),
 		shipRed = lamp(ship, -13, -44, 17, EON_RED, 52),
 		steam = steam,
-		flood = puff(stage, padPart, {
-			image = FIRE_IMAGE,
-			color = FIRE,
-			size = NumberSequence.new(7, 13),
-			life = NumberRange.new(0.35, 0.6),
-			speed = NumberRange.new(34, 48),
-			spread = 86,
-			rate = 60,
-			clear = 0.25,
-			glow = 1,
-			face = Enum.NormalId.Top,
-		}),
+		flood = flood,
 		cloud = puff(stage, padPart, {
 			image = SMOKE_IMAGE,
 			color = Color3.fromRGB(226, 176, 138),
@@ -393,7 +440,7 @@ end
 -- SMALL THINGS ---------------------------------------------------------------------
 
 -- For this shot only.
-local function burn(stage: Types.Stage, light: PointLight, brightness: number)
+local function burn(stage: Types.Stage, light: Light, brightness: number)
 	light.Brightness = brightness
 	stage.own(function()
 		light.Brightness = 0
@@ -409,7 +456,10 @@ end
 -- Just after joining, and on a slow phone, the picture has no lamps in it at all.
 -- What a shot needs to be seen by is in the air as well. Gives back what changes
 -- it: only now and then, not every frame.
-local function air(stage: Types.Stage, color: Color3): (Color3) -> ()
+local function air(stage: Types.Stage, color: Color3, exposure: number?): (Color3) -> ()
+	if exposure then
+		stage.force(Lighting, "ExposureCompensation", exposure)
+	end
 	local undo: { () -> () } = {}
 	local now: Color3? = nil
 	local function set(new: Color3)
@@ -424,6 +474,21 @@ local function air(stage: Types.Stage, color: Color3): (Color3) -> ()
 	end
 	set(color)
 	return set
+end
+
+local function hide(stage: Types.Stage, parts: { BasePart })
+	for _, part in parts do
+		stage.force(part, "LocalTransparencyModifier", 1)
+	end
+end
+
+-- Inside, with the door shut. The red alarm of a rough flight keeps its lamp.
+local function goInside(stage: Types.Stage, color: Color3): (Color3) -> ()
+	hide(stage, { made.button })
+	if not stage.round:GetAttribute("FlightRough") then
+		stage.force(made.lampLight, "Brightness", 0.2)
+	end
+	return air(stage, color, INDOORS)
 end
 
 -- The fire under the booster, for one shot. Call what it gives back every frame.
@@ -465,8 +530,8 @@ local function rumbler(): (t: number, level: number) -> ()
 end
 
 -- A fire is never quite steady. Slow and shallow, so that it does not flash.
-local function waver(stage: Types.Stage, t: number): number
-	return if stage.isStill then 1 else 1 + math.noise(t * 1.6, 4) * 0.35
+local function waver(stage: Types.Stage, t: number, depth: number?): number
+	return if stage.isStill then 1 else 1 + math.noise(t * 1.6, 4) * (depth or 0.35)
 end
 
 local function humanoidOf(who: Player): Humanoid?
@@ -631,8 +696,10 @@ local shots: { [number]: Types.Picture } = {
 			}
 		end,
 		start = function(stage)
-			air(stage, Color3.fromRGB(126, 126, 130))
-			burn(stage, made.cabin, 2.2)
+			air(stage, Color3.fromRGB(140, 140, 146))
+			hide(stage, { made.button })
+			burn(stage, made.cabin, 1.2)
+			burn(stage, made.floor, 1)
 			burn(stage, made.hatch, 2.4)
 			local isShut = false
 			return function(t)
@@ -661,8 +728,8 @@ local shots: { [number]: Types.Picture } = {
 			-- Shut in this shot as well. It must be let go before the real door moves,
 			-- or it would be put back open afterwards.
 			stage.force(made.door, "Transparency", 0)
-			air(stage, Color3.fromRGB(132, 126, 118))
-			burn(stage, made.cabin, 2.6)
+			goInside(stage, CABIN_AIR)
+			burn(stage, made.cabin, 1)
 			buckleUp(stage)
 			return nil
 		end,
@@ -678,6 +745,7 @@ local shots: { [number]: Types.Picture } = {
 		end,
 		start = function(stage)
 			air(stage, Color3.fromRGB(104, 120, 146))
+			hide(stage, made.glows)
 			burn(stage, made.engines, 4)
 			for _, jet in made.steam do
 				blow(stage, jet)
@@ -719,21 +787,23 @@ local shots: { [number]: Types.Picture } = {
 	{
 		camera = function()
 			return {
-				from = made.pad * look(Vector3.new(3.4, -6.2, 19.5), Vector3.new(0, 0.4, 0)),
-				to = made.pad * look(Vector3.new(2.4, -6.6, 15), Vector3.new(0, 1.6, 0)),
-				view = 62,
+				from = made.pad * look(Vector3.new(4.6, -6.2, 28), Vector3.new(0, 5, 0)),
+				to = made.pad * look(Vector3.new(3.6, -6.5, 23), Vector3.new(0, 6.5, 0)),
+				view = 64,
 			}
 		end,
 		start = function(stage)
 			-- The pad's own dust would hide the engines before they light.
 			stage.force(made.dust, "Enabled", false)
-			local tone = air(stage, Color3.fromRGB(78, 92, 116))
+			local tone = air(stage, Color3.fromRGB(78, 92, 116), 0.2)
+			hide(stage, made.glows)
 			local flame = flare(stage)
 			burn(stage, made.engines, 2)
 			burn(stage, made.groundFire, 0)
 			burn(stage, made.towerFire, 0)
-			blow(stage, made.flood)
-			blow(stage, made.cloud)
+			for _, emitter in made.flood do
+				blow(stage, emitter)
+			end
 			stage.own(function()
 				made.grade.TintColor = WHITE
 				made.grade.Brightness = 0
@@ -748,14 +818,16 @@ local shots: { [number]: Types.Picture } = {
 					return
 				end
 				flame()
-				tone(Color3.fromRGB(232, 150, 88))
-				local on = math.clamp((t - litAt) / 0.35, 0, 1)
-				made.flood.Enabled = true
-				made.cloud.Enabled = true
-				made.groundFire.Brightness = 14 * on * waver(stage, t)
-				made.towerFire.Brightness = 7 * on
+				tone(Color3.fromRGB(126, 84, 56))
+				local on = math.clamp((t - litAt) / 0.2, 0, 1)
+				for _, emitter in made.flood do
+					emitter.Enabled = true
+				end
+				made.groundFire.Brightness = 2.6 * on * waver(stage, t)
+				made.towerFire.Brightness = 2 * on
 				made.grade.TintColor = WHITE:Lerp(HOT, on)
-				made.grade.Brightness = 0.07 * on
+				-- One flash, and it is over before the picture is.
+				made.grade.Brightness = if stage.isStill then 0 else 0.14 * math.clamp(1 - (t - litAt) / FLASH, 0, 1)
 				shake(t, 0.85 * on)
 			end
 		end,
@@ -785,15 +857,15 @@ local shots: { [number]: Types.Picture } = {
 			local shake = rumbler()
 			if isRider() then
 				buckleUp(stage)
-				local tone = air(stage, HOT_AIR)
-				burn(stage, made.cabin, 1.2)
+				local tone = goInside(stage, CABIN_HOT)
+				burn(stage, made.cabin, 0.3)
 				burn(stage, made.cabinFire, 0)
 				return function(t)
 					-- The fire is left behind, and the light turns to that of the sky.
 					local high = math.clamp(t / 14, 0, 1)
-					made.cabinFire.Brightness = if made.boosterFire.Enabled then (4.5 - 2.5 * high) * waver(stage, t) else 0
+					made.cabinFire.Brightness = if made.boosterFire.Enabled then (1.7 - 0.9 * high) * waver(stage, t, 1.1) else 0
 					made.cabinFire.Color = FIRE:Lerp(COOL, high * 0.6)
-					tone(HOT_AIR:Lerp(HIGH_AIR, math.floor(high * AIR_STEPS) / AIR_STEPS))
+					tone(CABIN_HOT:Lerp(CABIN_HIGH, math.floor(high * AIR_STEPS) / AIR_STEPS))
 					shake(t, 0.62 - 0.3 * high)
 				end
 			end
@@ -816,7 +888,7 @@ local shots: { [number]: Types.Picture } = {
 				made.plume.Enabled = isLit
 				made.trail.Enabled = isLit
 				made.cloud.Enabled = isLit and t < 5
-				made.groundFire.Brightness = 14 * left * waver(stage, t)
+				made.groundFire.Brightness = 9 * left * waver(stage, t)
 				made.towerFire.Brightness = 8 * left
 				made.crowdFire.Brightness = 1 + 7 * left * waver(stage, t + 20)
 				shake(t, 0.18 + 0.62 * left)
