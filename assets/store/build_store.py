@@ -190,15 +190,15 @@ def face(kind, C, mw, gaze=None, who=None, **over):
     HEAD = bearded; mo = F["mouth"]; z0 = -.285 - (.03 if who == "lee" else 0)
     if mo in ("grit", "shout"):
         w, u_, d_ = dict(grit=(.165, .036, .044), shout=(.140, .070, .110))[mo]; u_ *= ks; d_ *= ks; e = lambda x: max(0, 1 - abs(x/w)**2.8)**.5
-        mid = lambda x: z0 - (.034 if mo == "grit" else .020)*(x/w)**2; top, bot = (lambda x: mid(x) + u_*e(x)), (lambda x: mid(x) - d_*e(x)); add(patch("mouth", bot, top, -w, w, .006, C["Mouth"], 30, 8)); k = .90
+        mid = lambda x: z0 - (.034 if mo == "grit" else .020)*(x/w)**2; top, bot = (lambda x: mid(x) + u_*e(x)), (lambda x: mid(x) - d_*e(x)); add(patch("mouth", bot, top, -w, w, .020, C["Mouth"], 30, 8)); k = .90
         if mo == "shout":
-            add(patch("teeth", lambda x: max(bot(x), top(x)-.040), lambda x: top(x)-.005, -w*k, w*k, .012, C["Teeth"], 24, 3, .004)); add(patch("teeth2", lambda x: bot(x)+.004, lambda x: min(top(x), bot(x)+.026), -w*.7, w*.7, .010, C["Teeth"], 20, 2))
-            add(patch("tongue", lambda x: bot(x)+.026, lambda x: min(top(x), z0 - d_*.30 - 1.6*x*x), -w*.60, w*.60, .009, C["Tongue"], 20, 4, .006))
+            add(patch("teeth", lambda x: max(bot(x), top(x)-.040), lambda x: top(x)-.005, -w*k, w*k, .034, C["Teeth"], 24, 3, .004)); add(patch("teeth2", lambda x: bot(x)+.004, lambda x: min(top(x), bot(x)+.026), -w*.7, w*.7, .034, C["Teeth"], 20, 2))
+            add(patch("tongue", lambda x: bot(x)+.026, lambda x: min(top(x), z0 - d_*.30 - 1.6*x*x), -w*.60, w*.60, .032, C["Tongue"], 20, 4, .006))
         else:
-            add(patch("teeth", lambda x: bot(x)+.009, lambda x: top(x)-.009, -w*k, w*k, .012, C["Teeth"], 24, 4, .003)); L = [([on_face(x, mid(x)+.002, .017) for x in np.linspace(-w*k, w*k, 12)], .0042)]
-            for x in np.linspace(-w*.75, w*.75, 7): L.append(([on_face(x, bot(x)+.013, .016), on_face(x, top(x)-.013, .016)], .0030))
+            add(patch("teeth", lambda x: bot(x)+.009, lambda x: top(x)-.009, -w*k, w*k, .030, C["Teeth"], 24, 4, .003)); L = [([on_face(x, mid(x)+.002, .036) for x in np.linspace(-w*k, w*k, 12)], .0042)]
+            for x in np.linspace(-w*.75, w*.75, 7): L.append(([on_face(x, bot(x)+.013, .035), on_face(x, top(x)-.013, .035)], .0030))
             add(tubes("gaps", L, C["Mouth"], 5))
-        xs = [w*math.cos(t) for t in np.linspace(0, 2*math.pi, 41)]; add(tubes("lips", [([on_face(x, (top if i <= 20 else bot)(x), .006) for i, x in enumerate(xs)], .012)], C["Lip"], 6))
+        xs = [w*math.cos(t) for t in np.linspace(0, 2*math.pi, 41)]; add(tubes("lips", [([on_face(x, (top if i <= 20 else bot)(x), .020) for i, x in enumerate(xs)], .012)], C["Lip"], 6))
     else: add(tubes("lips", [([on_face(x, z0 - .30*x*x, .006) for x in np.linspace(-.135, .135, 10)], [.004, .009, .011, .012, .012, .012, .012, .011, .009, .004])], C["Dark"], 6)); add(tubes("lip2", [([on_face(x, z0 - .036, .000) for x in np.linspace(-.085, .085, 6)], [.004, .012, .015, .015, .012, .004])], C["Lip"], 6))
     for o in made: o.matrix_world = mw
 CAST = {w: dict(age=a) for w, a in dict(ben=42, ivy=36, ana=33, kai=44, zoe=53, max=60, lee=49, dan=41).items()}
@@ -406,13 +406,13 @@ def finish(name):
 # ================================================================ scenes. Each returns its grade
 def icon():
     camera((-.4, -6.6, 4.35), (.16, 0, 4.72), 98, (0, -.6, 4.7), 5.0, roll=-5, mist=(8, 30)); world((.05, .08, .16), .25); load_crew()
-    crew("ben", (-.30, 0, 0), 8, dict(STAND, Waist=(-6, 0, 3), Neck=(3, 4, 6), LeftShoulder=(20, 0, -10), RightShoulder=(20, 0, 10)), "shout", gaze=(.006, .002), open=(.080, .056), brow=(-.010, .034), mh=1.35)
+    crew("ben", (-.30, 0, 0), 8, dict(STAND, Waist=(-6, 0, 3), Neck=(3, 4, 6), LeftShoulder=(20, 0, -10), RightShoulder=(20, 0, 10)), "shout", gaze=(.006, .002), open=(.066, .048), brow=(-.018, .036), mh=1.35)
     box((0, 7.4, 5), (30, .3, 20), mat("wall", (.012, .008, .012), .5), bevel=0); eon_eye((1.50, 6.9, 6.52), 1.22, 1.1, wide=2.6)
     for x in range(-8, 9, 2): box((x, 7.2, 5), (.06, .1, 20), mat("seam", (.03, .02, .03), .4), bevel=0)
-    area((4.2, .6, 6.2), (0, 0, 4.7), 640, (1, .06, .03), 2.2); area((3.0, -3.2, 5.2), (0, 0, 4.7), 80, (1, .16, .08), 2)
-    area((-3.6, -.8, 5.6), (0, 0, 4.6), 520, (.10, .42, 1), 2); area((-1.6, -5.4, 5.8), (0, 0, 4.7), 230, (.80, .88, 1), 2.5)
+    area((4.2, .6, 6.2), (0, 0, 4.7), 900, (1, .05, .03), 2.2); area((3.0, -3.2, 5.2), (0, 0, 4.7), 80, (1, .16, .08), 2)
+    area((-3.6, -.8, 5.6), (0, 0, 4.6), 950, (.05, .30, 1), 2); area((.9, -6.0, 6.2), (0, 0, 4.7), 150, (.80, .88, 1), 2.5)
     sm = glow("spark", (1, .24, .05), 38)
-    sparks((1.7, -.8, 3.2), 70, 5, sm, (-.3, -.1, 1), .55, (.05, .6), .022, 7, .05, 3); sparks((-2.0, .6, 6.4), 45, 4, sm, (.4, 0, -.2), .8, (.05, .6), .020, 7, .05, 5)
+    sparks((1.7, -.8, 3.2), 70, 5, sm, (-.3, -.1, 1), .55, (.05, .6), .013, 7, .05, 3); sparks((-2.0, .6, 6.4), 45, 4, sm, (.4, 0, -.2), .8, (.05, .6), .012, 7, .05, 5)
     return dict(exp=1.15, bloom=.09, haze=(.10, .008, .012), fog=.25, vig=.35, sat=1.12)
 
 def hero():
@@ -467,8 +467,8 @@ def bomb():
     tip = q @ V((-1.02, -.62, .62)); hand = tip + V((-.80, -.22, .72))
     crew("ben", (-2.62, -2.75, 0), 50, dict(STAND, Waist=(-22, 0, 0), Neck=(-4, -4, -4), RightShoulder=(50, 0, 0), LeftShoulder=(60, 0, 4), LeftElbow=(40, 0, 0), RightElbow=(40, 0, 0)), "scared", dict(Right=hand, Left=(-1.0, -2.55, 4.15)), look=(-.2, -7.6, 3.1), gaze=(.012, -.012))
     cutters(hand, tip)
-    crew("zoe", (3.75, -2.2, 0), -30, dict(STAND, Waist=(-12, 0, -4), Neck=(0, 0, 8), RightShoulder=(70, 0, 10), LeftShoulder=(60, 0, -30), LeftElbow=(60, 0, 0), RightElbow=(30, 0, 0)), "shout", dict(Right=(2.95, -3.45, 3.45), Left=(5.0, -3.1, 3.75)), look=(-1.2, -9.5, 4.4), gaze=(-.012, 0), mh=1.15)
-    page(T(5.20, -3.55, 4.62) @ M.Rotation(D(-14), 4, "Z") @ M.Rotation(D(8), 4, "Y") @ M.Rotation(D(-8), 4, "X") @ M.Scale(.88, 4))
+    crew("zoe", (3.75, -2.2, 0), -30, dict(STAND, Waist=(-12, 0, -4), Neck=(0, 0, 8), RightShoulder=(70, 0, 10), LeftShoulder=(60, 0, -30), LeftElbow=(60, 0, 0), RightElbow=(30, 0, 0)), "shout", dict(Right=(2.95, -3.45, 3.45), Left=(4.75, -3.2, 3.7)), look=(-1.2, -9.5, 4.4), gaze=(-.012, 0), mh=1.15)
+    page(T(4.88, -3.62, 4.58) @ M.Rotation(D(-14), 4, "Z") @ M.Rotation(D(8), 4, "Y") @ M.Rotation(D(-8), 4, "X") @ M.Scale(.88, 4))
     point(q @ V((-.1, -1.3, 1.6)), 65, (1, .06, .03), .4); point(q @ V((1.6, -.9, 1.5)), 20, (1, .10, .04), .2)
     area((-8, 1.5, 8), (-2.6, -2.6, 4), 900, (.10, .42, 1), 3); area((9, 1.5, 8), (3.6, -2.2, 4), 1050, (1, .07, .03), 3); area((1.5, -11, 9.5), (.6, -2.6, 3.8), 980, (.92, .94, 1), 4); area((0, 6, 9), (0, -2.6, 4), 700, (1, .08, .04), 5)
     sm = glow("spark", (1, .24, .05), 38); sparks(q @ V((1.75, -.3, .5)), 70, 5.0, sm, (.2, -.4, .8), .6, (.03, .5), .022, 9, .05, 4)
