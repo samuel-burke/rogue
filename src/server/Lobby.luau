@@ -33,6 +33,8 @@ local TRIES = 3
 local CODE_SECONDS = 3 * 60 * 60 -- how long a code is good for
 local ARRIVE_SECONDS = 35 -- for the rest of a crew, once the first is in
 local OVER_SECONDS = 40
+local STUCK_SECONDS = 45 -- on the way for this long is not on the way
+local TOGETHER_SECONDS = 4 -- for the others who also want the menu
 local LAUNCH_DATA_TRIES = 8
 
 export type Mode = "Menu" | "Crew" | "Here" | "Skip"
@@ -54,6 +56,8 @@ local random = Random.new()
 local board = Crews.board()
 local round: Instance? = nil
 local say: RemoteEvent
+local secret: RemoteEvent
+local toldCode: { [Player]: string } = {}
 local askedAt: { [Player]: number } = {}
 local codeAt: { [Player]: number } = {}
 local begun: Crews.Crew? = nil -- "Here": the crew whose game this is
@@ -62,6 +66,7 @@ local crewCode = ""
 local again: { [Player]: boolean } = {}
 local leaving: { [Player]: boolean } = {}
 local isOver = false
+local toMenu: { Player }, toMenuAt = {}, 0 -- after a game: who goes back, together
 
 local function newCode(): string
 	return Crews.code(function(most)
@@ -108,19 +113,43 @@ if not RunService:IsStudio() then
 	places = if ok then map else nil
 end
 
+-- One write at a time for each code, so that the last one is the one that stays.
+local toWrite: { [string]: Place | false } = {}
+local writing: { [string]: boolean } = {}
+local function isOurs(place: any): boolean
+	return type(place) == "table" and (place.job == game.JobId or (place.own ~= nil and place.own == game.PrivateServerId))
+end
 local function publishCode(code: string, place: Place?)
 	local map = places
 	if not map or code == "" then
 		return
 	end
+	toWrite[code] = place or false
+	if writing[code] then
+		return
+	end
+	writing[code] = true
 	task.spawn(function()
-		pcall(function()
-			if place then
-				map:SetAsync(code, place, CODE_SECONDS)
-			else
-				map:RemoveAsync(code)
-			end
-		end)
+		while toWrite[code] ~= nil do
+			local new = toWrite[code]
+			toWrite[code] = nil
+			pcall(function()
+				if new then
+					map:SetAsync(code, new, CODE_SECONDS)
+				elseif isOurs(map:GetAsync(code)) then
+					map:RemoveAsync(code)
+				end
+			end)
+		end
+		writing[code] = nil
+	end)
+end
+if places then
+	game:BindToClose(function()
+		local giveUp = os.clock() + 8
+		while next(writing) and os.clock() < giveUp do
+			task.wait(0.1)
+		end
 	end)
 end
 
@@ -162,7 +191,6 @@ local function share()
 		crew.level = math.min(crew.level, most)
 		local text = HttpService:JSONEncode({
 			id = crew.id,
-			code = crew.code,
 			members = list,
 			open = crew.isOpen,
 			level = crew.level,
@@ -174,6 +202,11 @@ local function share()
 			local player = Players:GetPlayerByUserId(member.id)
 			if player then
 				player:SetAttribute("CrewInfo", text)
+				-- Everybody can read everybody's attributes. The code goes to its own.
+				if toldCode[player] ~= crew.code then
+					toldCode[player] = crew.code
+					secret:FireClient(player, crew.code)
+				end
 			end
 		end
 		if not crew.isGone and crew ~= begun then
@@ -191,15 +224,33 @@ end
 
 -- TRAVEL --------------------------------------------------------------------------
 
-type Trip = { options: TeleportOptions, tries: number, onFail: () -> () }
+type Trip = { options: TeleportOptions, data: { [string]: any }, tries: number, onFail: (player: Player) -> () }
 local trips: { [Player]: Trip } = {}
 
-local function send(players: { Player }, data: { [string]: any }, aim: (options: TeleportOptions) -> (), onFail: () -> ())
+local function giveUp(player: Player, trip: Trip)
+	if trips[player] == trip then
+		trips[player] = nil
+		trip.onFail(player)
+	end
+end
+
+-- Now and then nothing happens and nobody says so.
+local function watch(player: Player, trip: Trip)
+	local tries = trip.tries
+	task.delay(STUCK_SECONDS, function()
+		if player.Parent == Players and trips[player] == trip and trip.tries == tries then
+			giveUp(player, trip)
+		end
+	end)
+end
+
+-- True if they are on their way. `onFail` is for each one who is not, also later.
+local function send(players: { Player }, data: { [string]: any }, aim: (options: TeleportOptions) -> (), onFail: (player: Player) -> ()): boolean
 	local options = Instance.new("TeleportOptions")
 	aim(options)
 	options:SetTeleportData(data)
 	for _, player in players do
-		trips[player] = { options = options, tries = 0, onFail = onFail }
+		trips[player] = { options = options, data = data, tries = 0, onFail = onFail }
 	end
 	for try = 1, TRIES do
 		local here = {}
@@ -209,41 +260,63 @@ local function send(players: { Player }, data: { [string]: any }, aim: (options:
 			end
 		end
 		if #here == 0 then
-			return
+			return false
 		end
 		local ok, problem = pcall(function()
 			TeleportService:TeleportAsync(game.PlaceId, here, options)
 		end)
 		if ok then
-			return
+			for _, player in here do
+				local trip = trips[player]
+				if trip then
+					watch(player, trip)
+				end
+			end
+			return true
 		end
 		warn("Teleport:", problem)
 		task.wait(try)
 	end
 	for _, player in players do
-		trips[player] = nil
+		local trip = trips[player]
+		if trip then
+			giveUp(player, trip)
+		end
 	end
-	onFail()
+	return false
 end
 
--- It can still fail after it seemed to work, one player at a time.
-TeleportService.TeleportInitFailed:Connect(function(player: Player, result: Enum.TeleportResult, problem: string)
+-- It can still fail after it seemed to work, one player at a time. The options
+-- that come back name the server the rest of the group went to.
+TeleportService.TeleportInitFailed:Connect(function(player: Player, result: Enum.TeleportResult, problem: string, _place: number, given: Instance?)
 	local trip = trips[player]
 	if not trip or not player:IsA("Player") then
 		return
 	end
 	warn("Teleport:", result.Name, problem)
-	trip.tries += 1
-	if trip.tries >= TRIES or result == Enum.TeleportResult.GameFull then
-		trips[player] = nil
-		trip.onFail()
-		return
+	if given and given:IsA("TeleportOptions") then
+		trip = { options = given, data = trip.data, tries = trip.tries, onFail = trip.onFail }
+		trips[player] = trip
 	end
-	task.wait(if result == Enum.TeleportResult.Flooded then 12 else 1.5)
-	if player.Parent == Players then
-		pcall(function()
+	local gap = if result == Enum.TeleportResult.Flooded then 12 else 1.5
+	while true do
+		trip.tries += 1
+		if trip.tries >= TRIES or result == Enum.TeleportResult.GameFull then
+			giveUp(player, trip)
+			return
+		end
+		task.wait(gap)
+		if player.Parent ~= Players or trips[player] ~= trip then
+			return
+		end
+		local ok = pcall(function()
+			trip.options:SetTeleportData(trip.data)
 			TeleportService:TeleportAsync(game.PlaceId, { player }, trip.options)
 		end)
+		if ok then
+			watch(player, trip)
+			return
+		end
 	end
 end)
 
@@ -269,21 +342,28 @@ local function goTogether(crew: Crews.Crew)
 		begun = crew
 		return
 	end
-	local own = HttpService:GenerateGUID(false)
-	send(players, { crew = crew.code, size = #players, level = crew.level, looks = looksOf(players) }, function(options)
+	-- Somebody who was left behind goes after the rest, not to a server of their own.
+	local isNew = crew.own == nil
+	local own = crew.own or HttpService:GenerateGUID(false)
+	crew.own = own
+	local code = crew.code
+	local isGoing = send(players, { crew = code, size = #players, level = crew.level, looks = looksOf(players) }, function(options)
 		options.ReservedServerId = own
-	end, function()
+	end, function(player)
+		if player.Parent == Players then
+			tell(player, "Could not get you out. Try again.")
+		end
 		if crew.isGone then
 			Crews.stay(crew)
 			share()
-			for _, player in players do
-				if player.Parent == Players then
-					tell(player, "Could not get you out. Try again.")
-				end
-			end
 		end
 	end)
-	publishCode(crew.code, { own = own, count = #players })
+	if isGoing then
+		publishCode(code, { own = own, count = #players })
+	elseif isNew and #crew.members > 0 then
+		crew.own = nil
+		publishCode(code, { job = game.JobId })
+	end
 end
 
 -- JOINING -------------------------------------------------------------------------
@@ -317,7 +397,7 @@ local function byCode(player: Player, text: unknown)
 	if player.Parent ~= Players then
 		return
 	end
-	local fail = function()
+	local fail = function(_: Player)
 		if player.Parent == Players then
 			tell(player, "Could not reach them.")
 		end
@@ -349,7 +429,17 @@ local function onAsk(player: Player, action: unknown, value: unknown)
 	askedAt[player] = clock
 	if player:GetAttribute("InMenu") ~= true then
 		-- In a game: only these two.
-		if action == "Menu" then
+		if action == "Menu" and isOver and mode == "Crew" then
+			-- Those who go back go together (Lobby.over).
+			if not leaving[player] and not table.find(toMenu, player) then
+				if #toMenu == 0 then
+					toMenuAt = clock
+				end
+				table.insert(toMenu, player)
+				again[player] = nil
+				tell(player, "Back to the menu.")
+			end
+		elseif action == "Menu" then
 			Lobby.home({ player })
 		elseif action == "Again" and isOver then
 			again[player] = true
@@ -367,6 +457,11 @@ local function onAsk(player: Player, action: unknown, value: unknown)
 			pcall(function()
 				isFriend = player:IsFriendsWithAsync(lead.id)
 			end)
+			-- That took a moment. They may be gone.
+			crew = Crews.byId(board, value)
+			if not crew or player.Parent ~= Players then
+				return
+			end
 		end
 		if crew.isOpen or isFriend then
 			moveTo(player, crew)
@@ -507,6 +602,11 @@ end
 
 local function goodbye(player: Player)
 	askedAt[player], codeAt[player], trips[player], again[player], leaving[player] = nil, nil, nil, nil, nil
+	toldCode[player] = nil
+	local at = table.find(toMenu, player)
+	if at then
+		table.remove(toMenu, at)
+	end
 	if mode == "Crew" then
 		local left = 0
 		for _, other in Players:GetPlayers() do
@@ -516,7 +616,7 @@ local function goodbye(player: Player)
 	else
 		saveLook(player)
 		local crew = Crews.of(board, player.UserId)
-		if crew and #crew.members == 1 and not crew.isGone then
+		if crew and #crew.members == 1 and not crew.isGone and not crew.own then
 			publishCode(crew.code, nil)
 		end
 		Crews.remove(board, player.UserId)
@@ -550,14 +650,17 @@ function Lobby.home(players: { Player })
 	local back = HttpService:GenerateGUID(false)
 	task.spawn(send, going, { back = back, looks = looksOf(going) }, function(options: TeleportOptions)
 		options.ForcePublicServer = #going == 1
-	end, function()
-		for _, player in going do
-			leaving[player] = nil
-			if player.Parent == Players then
-				tell(player, "Could not get you back. Try again.")
-			end
+	end, function(player: Player)
+		leaving[player] = nil
+		if player.Parent == Players then
+			tell(player, "Could not get you back. Try again.")
 		end
 	end)
+end
+
+-- For the two-player test.
+function Lobby.codeOf(player: Player): string
+	return toldCode[player] or ""
 end
 
 -- Before any character loads.
@@ -582,6 +685,9 @@ function Lobby.start(newRound: Instance)
 	say = Instance.new("RemoteEvent")
 	say.Name = "CrewSay"
 	say.Parent = newRound
+	secret = Instance.new("RemoteEvent")
+	secret.Name = "CrewSecret"
+	secret.Parent = newRound
 	Players.PlayerAdded:Connect(welcome)
 	Players.PlayerRemoving:Connect(goodbye)
 	for _, player in Players:GetPlayers() do
@@ -656,9 +762,14 @@ function Lobby.over(result: string)
 		for _, player in Players:GetPlayers() do
 			if again[player] then
 				table.insert(yes, player.UserId)
-			elseif not leaving[player] then
+			elseif not leaving[player] and not table.find(toMenu, player) then
 				waiting += 1
 			end
+		end
+		if #toMenu > 0 and (waiting == 0 or os.clock() - toMenuAt > TOGETHER_SECONDS) then
+			local list = toMenu
+			toMenu = {}
+			Lobby.home(list)
 		end
 		local text = HttpService:JSONEncode({ result = result, endsAt = endsAt, again = yes })
 		if current:GetAttribute("Over") ~= text then
@@ -667,7 +778,17 @@ function Lobby.over(result: string)
 		if #yes > 0 and waiting == 0 then
 			break
 		elseif Workspace:GetServerTimeNow() >= endsAt then
-			if #yes > 0 or mode == "Here" then
+			if mode == "Here" then
+				break
+			elseif #yes > 0 then
+				-- Who has not said a word does not play on.
+				local silent = {}
+				for _, player in Players:GetPlayers() do
+					if not again[player] then
+						table.insert(silent, player)
+					end
+				end
+				Lobby.home(silent)
 				break
 			end
 			-- Nobody said a word: back to the menu, all of them.
@@ -678,6 +799,7 @@ function Lobby.over(result: string)
 		task.wait(0.2)
 	end
 	isOver = false
+	toMenu = {}
 	current:SetAttribute("Over", "")
 end
 

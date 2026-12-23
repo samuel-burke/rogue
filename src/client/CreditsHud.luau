@@ -113,9 +113,18 @@ function CreditsHud.start(round: Instance)
 		end)
 	end
 
+	round:GetAttributeChangedSignal("Over"):Connect(function()
+		if round:GetAttribute("Over") ~= "" then
+			clear()
+		end
+	end)
 	round:GetAttributeChangedSignal("State"):Connect(function()
 		if round:GetAttribute("State") ~= "Result" then
-			return -- the cards go when their time is up
+			-- The cards go when their time is up, or when the next round is on.
+			if round:GetAttribute("State") == "Assault" then
+				clear()
+			end
+			return
 		end
 		-- Set in the same breath as the state, and may land just after it.
 		task.wait(0.1)
@@ -126,6 +135,9 @@ function CreditsHud.start(round: Instance)
 			-- The loss scene has the screen to itself (Defeat.luau).
 			if round:GetAttribute("Outcome") ~= "Win" then
 				task.wait(11.4)
+				if round:GetAttribute("State") == "Assault" or (round:GetAttribute("Over") or "") ~= "" then
+					return
+				end
 			end
 			show(list)
 		end

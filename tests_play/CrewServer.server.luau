@@ -35,10 +35,18 @@ local function finish()
 	end
 	isDone = true
 	for _, player in Players:GetPlayers() do
-		local ok, list = pcall(function()
-			return ask:InvokeClient(player, "Problems")
+		-- One who never got in never answers.
+		local list: any = nil
+		task.spawn(function()
+			pcall(function()
+				list = ask:InvokeClient(player, "Problems")
+			end)
 		end)
-		if ok and list then
+		local giveUp = os.clock() + 5
+		while list == nil and os.clock() < giveUp do
+			task.wait(0.1)
+		end
+		if list then
 			table.insert(report, `{player.Name}: {if type(list) == "table" then table.concat(list, " | ") else tostring(list)}`)
 		end
 	end
@@ -71,6 +79,10 @@ local function info(player: Player): any
 	local text = player:GetAttribute("CrewInfo")
 	return if type(text) == "string" then HttpService:JSONDecode(text) else { members = {} }
 end
+local Lobby = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Lobby")) :: any
+local function codeOf(player: Player): string
+	return Lobby.codeOf(player)
+end
 local function fire(player: Player, name: string, ...: any)
 	ask:InvokeClient(player, "Fire", name, ...)
 	task.wait(0.5)
@@ -80,12 +92,15 @@ local ok, message = pcall(function()
 	check("two players", waitUntil(40, function()
 		return #Players:GetPlayers() == 2
 	end))
+	if #Players:GetPlayers() < 2 then
+		error("the second player never got in: run it again")
+	end
 	local one, two = Players:GetPlayers()[1], Players:GetPlayers()[2]
 	check("both on the menu, each in a crew of one", waitUntil(15, function()
 		return #info(one).members == 1 and #info(two).members == 1
 	end))
 	check("nobody has a character yet", one.Character == nil and two.Character == nil)
-	check("the list gives no codes", string.find(round:GetAttribute("OpenCrews") :: string, info(one).code, 1, true) == nil)
+	check("the list gives no codes", #codeOf(one) == 4 and string.find(round:GetAttribute("OpenCrews") :: string, codeOf(one), 1, true) == nil and info(one).code == nil)
 	fire(two, "CrewAsk", "Join", info(one).id)
 	task.wait(1)
 	-- Test players are not friends, so a closed crew stays closed.
@@ -93,7 +108,7 @@ local ok, message = pcall(function()
 	fire(two, "CrewAsk", "Code", "zzzz")
 	check("a wrong code does nothing", #info(two).members == 1)
 	task.wait(0.8)
-	fire(two, "CrewAsk", "Code", string.lower(info(one).code))
+	fire(two, "CrewAsk", "Code", string.lower(codeOf(one)))
 	check("in by the code", waitUntil(3, function()
 		return #info(one).members == 2 and info(two).id == info(one).id
 	end))

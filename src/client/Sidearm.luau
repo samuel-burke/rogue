@@ -17,6 +17,7 @@ local Kit = require(script.Parent.ScreenKit)
 
 local GAP = 0.21
 local REACH = 125
+local WALL = 7 -- as in server/Sidearm.luau
 local HOLD_AIM = 0.7 -- the arm stays up this long after a shot
 -- How far off the aim still finds it, as a share of the screen's height.
 local HELP = { mouse = 0.075, pad = 0.2, touch = 1.2 }
@@ -229,6 +230,41 @@ function Sidearm.start(shared: Instance)
 		end
 		return UserInputService:GetMouseLocation(), HELP.mouse
 	end
+	-- The server's rule (server/Sidearm.luau): a large solid thing stops a shot.
+	local clearAt: { [Instance]: { at: number, isClear: boolean } } = setmetatable({}, { __mode = "k" }) :: any
+	local function isClear(item: Instance, core: BasePart, root: BasePart): boolean
+		local last = clearAt[item]
+		if last and os.clock() - last.at < 0.12 then
+			return last.isClear
+		end
+		local from = root.Position + Vector3.new(0, 1.8, 0)
+		local rule = RaycastParams.new()
+		local ignore: { Instance } = { item, effects }
+		for _, other in Players:GetPlayers() do
+			if other.Character then
+				table.insert(ignore, other.Character)
+			end
+		end
+		local result = true
+		for _ = 1, 6 do
+			rule.FilterDescendantsInstances = ignore
+			local hit = Workspace:Raycast(from, core.Position - from, rule)
+			if not hit then
+				break
+			end
+			local part = hit.Instance
+			local size = if part:IsA("Terrain") then Vector3.one * 100 else part.Size
+			local sides = { size.X, size.Y, size.Z }
+			table.sort(sides)
+			if sides[2] > WALL and part.Transparency < 0.9 then
+				result = false
+				break
+			end
+			table.insert(ignore, part)
+		end
+		clearAt[item] = { at = os.clock(), isClear = result }
+		return result
+	end
 	local function find(camera: Camera, root: BasePart): (Model?, BasePart?)
 		local from, help = aim(camera)
 		local best: Model?, bestBody: BasePart? = nil, nil
@@ -245,7 +281,7 @@ function Sidearm.start(shared: Instance)
 			-- Close up it is bigger than the help is.
 			local size = 70 / math.max(at.Z, 5) * camera.ViewportSize.Y / 60
 			local off = math.max(0, (Vector2.new(at.X, at.Y) - from).Magnitude - size)
-			if off < nearest then
+			if off < nearest and isClear(item, core, root) then
 				best, bestBody, nearest = item :: Model, core, off
 			end
 		end
@@ -313,7 +349,10 @@ function Sidearm.start(shared: Instance)
 		end
 	end)
 
-	seen.OnClientEvent:Connect(function(other: Player, to: Vector3, isHit: boolean)
+	seen.OnClientEvent:Connect(function(other: Player?, to: Vector3, isHit: boolean)
+		if not other then
+			return -- they have just left
+		end
 		local from = tipOf(other.Character)
 		local root = body()
 		if from then

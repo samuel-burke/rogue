@@ -19,6 +19,10 @@ local Workspace = game:GetService("Workspace")
 
 local Crews = require(ReplicatedStorage.Shared.Crews)
 local Kit = require(script.Parent.ScreenKit)
+local PhaseHud = require(script.Parent.PhaseHud)
+
+local ownCode = "" -- only this player is told (CrewSecret)
+local codeChanged = Instance.new("BindableEvent")
 
 type Member = { id: number, name: string, look: number, ready: boolean }
 type Info = {
@@ -733,6 +737,7 @@ local function build(room: Instance)
 	local function read()
 		local new = decode(player:GetAttribute("CrewInfo"))
 		if new and type(new.members) == "table" and #new.members > 0 then
+			new.code = ownCode
 			info = new
 			draw()
 			drawList()
@@ -740,6 +745,7 @@ local function build(room: Instance)
 	end
 	local connections: { RBXScriptConnection } = {
 		player:GetAttributeChangedSignal("CrewInfo"):Connect(read),
+		codeChanged.Event:Connect(read),
 		round:GetAttributeChangedSignal("OpenCrews"):Connect(drawList),
 	}
 	-- The figures come in one by one.
@@ -831,8 +837,10 @@ local function buildInGame()
 	over.Enabled = false
 	local dim = Kit.frame(over, 0, 0, 0, 0, Kit.BACK, 0.45)
 	dim.Size = UDim2.fromScale(1, 1)
-	local area, sizeOf = canvas(over)
+	local area = canvas(over)
 	local box = Kit.frame(area, 0, 0, 320, 268, Kit.INK, 0.05)
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.5)
 	corner(box, 8)
 	Kit.stroke(box, Kit.CYAN, 0.6)
 	local word = Kit.centered(box, 0, 16, 320, 16, 13, Kit.DIM)
@@ -841,8 +849,6 @@ local function buildInGame()
 	local function toggle(value: boolean)
 		over.Enabled = value
 		if value then
-			local size = sizeOf()
-			box.Position = UDim2.fromOffset((size.X - 320) / 2, (size.Y - 268) / 2)
 			code.Text = (round:GetAttribute("CrewCode") or "") :: string
 			word.Visible = code.Text ~= ""
 		end
@@ -876,6 +882,15 @@ local function buildInGame()
 	open.Position = UDim2.new(0, 4, 0.5, 0)
 	open.BackgroundColor3 = Kit.INK
 	open.BackgroundTransparency = 0.3
+	-- On a phone the box at the top needs the room while a round is on.
+	task.spawn(function()
+		while true do
+			local box = PhaseHud.rect()
+			local at = open.AbsolutePosition - PhaseHud.origin()
+			open.Visible = not box or at.X > box.Max.X or at.X + open.AbsoluteSize.X < box.Min.X or at.Y + open.AbsoluteSize.Y < box.Min.Y
+			task.wait(0.2)
+		end
+	end)
 
 	-- Until everybody is in.
 	local wait = screen("CrewWaiting", 60)
@@ -896,9 +911,13 @@ local function buildInGame()
 	local last = screen("GameOver", 170)
 	last.Enabled = false
 	local back = Kit.frame(last, 0, 0, 0, 0, Kit.BACK, 0.25)
-	back.Size = UDim2.fromScale(1, 1)
-	local lastArea, lastSize = canvas(last)
+	-- Over the notch as well.
+	back.Size = UDim2.new(1, 400, 1, 400)
+	back.Position = UDim2.fromOffset(-200, -200)
+	local lastArea = canvas(last)
 	local holder = Kit.frame(lastArea, 0, 0, 360, 280, Kit.INK, 1)
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.5)
 	local headline = Kit.centered(holder, 0, 0, 360, 60, 54, Kit.WHITE)
 	Kit.fit(headline)
 	local note = Kit.centered(holder, 0, 62, 360, 26, 18, Kit.DIM)
@@ -915,8 +934,6 @@ local function buildInGame()
 	local function drawOver()
 		local data = decode(round:GetAttribute("Over"))
 		if data and not last.Enabled then
-			local size = lastSize()
-			holder.Position = UDim2.fromOffset((size.X - 360) / 2, (size.Y - 280) / 2)
 			toggle(false)
 			-- The mouse may be held to the middle of the screen.
 			local free = Instance.new("TextButton")
@@ -990,6 +1007,12 @@ function Menu.start(room: Instance, newRound: Instance)
 		return
 	end
 	ask = round:WaitForChild("CrewAsk") :: RemoteEvent
+	;(round:WaitForChild("CrewSecret") :: RemoteEvent).OnClientEvent:Connect(function(text: unknown)
+		if type(text) == "string" then
+			ownCode = text
+			codeChanged:Fire()
+		end
+	end)
 	buildToast()
 	;(round:WaitForChild("CrewSay") :: RemoteEvent).OnClientEvent:Connect(function(text: unknown)
 		if toast and type(text) == "string" then

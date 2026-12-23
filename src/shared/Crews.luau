@@ -15,6 +15,7 @@ export type Crew = {
 	level: number, -- how hard, 1 is the easiest
 	leavesAt: number, -- when they go, or 0
 	isGone: boolean, -- on their way: nobody joins or leaves now
+	own: string?, -- the server they went to, for one who was left behind
 }
 export type Board = { crews: { Crew }, nextId: number }
 

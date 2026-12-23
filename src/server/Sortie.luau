@@ -842,6 +842,11 @@ local function isOutAlone(): boolean
 	return root ~= nil and flat(root.Position, HOME) > HOME_REACH + 10
 end
 
+function Sortie.isOn(): boolean
+	return run ~= nil
+end
+Sortie.isOutAlone = isOutAlone
+
 -- How much of the damage to the base counts right now.
 function Sortie.ease(): number
 	return if isOutAlone() then ALONE_DAMAGE else 1

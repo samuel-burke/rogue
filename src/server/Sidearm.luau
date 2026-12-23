@@ -11,7 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local REACH = 130
-local GAP = 0.17 -- the client waits a little longer than this
+local GAP = 0.12 -- the client waits .21, and a bad line bunches them up
 local PUT_AWAY = 2.5 -- seconds after the last one is down
 local WALL = 7 -- anything bigger than this both ways stops a shot
 local DARK = Color3.fromRGB(28, 30, 33)

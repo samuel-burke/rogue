@@ -2,6 +2,7 @@
 -- Trouble in the room (server/Hazards.luau): where it is, what to do about it
 -- in two or three words, the action button, and the sounds it makes.
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -408,7 +409,7 @@ function HazardHud.start(room: Instance, round: Instance)
 		elseif tool then
 			fill = (player:GetAttribute("Charge") or 1) :: number
 			text = if isTouch then "" else `HOLD {press}: SPRAY`
-		elseif player:GetAttribute("Armed") and seen.Drones and not isTouch then
+		elseif player:GetAttribute("Armed") and not isTouch and #CollectionService:GetTagged("Shootable") > 0 then
 			text = `HOLD {press}: SHOOT`
 		end
 		local warning = More.warning()

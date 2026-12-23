@@ -16,6 +16,7 @@
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -146,6 +147,13 @@ local function readKeep(view: Vector2)
 		else nil
 end
 
+-- The markers of this frame so far. Emptied before anybody places one.
+type Placed = { at: Vector2, half: Vector2 }
+local placed: { Placed } = {}
+RunService:BindToRenderStep("MarkersClear", Enum.RenderPriority.First.Value, function()
+	table.clear(placed)
+end)
+
 -- `away` is from the middle of the picture to the thing, `size` the marker's.
 function DutyHud.place(away: Vector2, size: Vector2, view: Vector2): Vector2
 	if os.clock() - keepAt > 0.1 then
@@ -169,6 +177,27 @@ function DutyHud.place(away: Vector2, size: Vector2, view: Vector2): Vector2
 	if thumbs and put.X + half.X > thumbs.X and put.Y + half.Y > thumbs.Y then
 		put = Vector2.new(thumbs.X - half.X - 6, put.Y)
 	end
+	-- Not on top of one that is already there: under it, or over it at the bottom.
+	local step = 1
+	for _ = 1, 6 do
+		local hit: Placed? = nil
+		for _, other in placed do
+			if math.abs(other.at.X - put.X) < other.half.X + half.X and math.abs(other.at.Y - put.Y) < other.half.Y + half.Y then
+				hit = other
+				break
+			end
+		end
+		if not hit then
+			break
+		end
+		local y = hit.at.Y + step * (hit.half.Y + half.Y + 3)
+		if step == 1 and y + half.Y > keep.bottom then
+			step = -1
+			y = hit.at.Y - (hit.half.Y + half.Y + 3)
+		end
+		put = Vector2.new(put.X, y)
+	end
+	table.insert(placed, { at = put, half = half })
 	return put
 end
 

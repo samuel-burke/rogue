@@ -777,7 +777,7 @@ local function runAssault(level: number): boolean
 	local threat = Ranks.threat()
 	local own = ASSAULT[crew]
 	-- A game starts gently: one thing at a time, and room to see what it is.
-	local ease = EASE[math.min(assaultsRun, #EASE)] or 1
+	local ease = EASE[assaultsRun] or 1
 	local pace = {
 		from = own.from * threat.gap * ease,
 		to = own.to * threat.gap * ease,
@@ -851,12 +851,18 @@ local function runAssault(level: number): boolean
 		if not isLastWave then
 			sharePhase(length)
 			local done = math.clamp(1 - left / length, 0, 1)
-			Crisis.setPace(
-				math.min(5, level + (if done > 0.6 then 1 else 0)),
-				pace.from + (pace.to - pace.from) * done,
-				if done > 0.4 then pace.last else pace.first
-			)
-			Sortie.step(left)
+			local most = if done > 0.4 then pace.last else pace.first
+			-- One or two people: a run outside is on top of one other thing, not of
+			-- everything. Nothing new at home while the only one is out.
+			local isSmallCrew = crew <= 2
+			if isSmallCrew and Sortie.isOn() then
+				most = if Sortie.isOutAlone() or Hazards.count() > 0 then 0 else 1
+				Hazards.rest(6)
+			end
+			Crisis.setPace(math.min(5, level + (if done > 0.6 then 1 else 0)), pace.from + (pace.to - pace.from) * done, most)
+			if not isSmallCrew or Sortie.isOn() or Hazards.count() + Crisis.count() <= 2 then
+				Sortie.step(left)
+			end
 			if left <= 0 then
 				-- One each, all at the same moment.
 				isLastWave = true

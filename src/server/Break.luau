@@ -10,6 +10,8 @@ local Workspace = game:GetService("Workspace")
 
 export type Score = { number: number, isWin: boolean, wins: number, losses: number, need: number, allowed: number }
 
+local TITLE_SECONDS = 2.4 -- as long as client/BreakHud.luau shows it
+
 local Break = {}
 local round: Instance
 local ready: { [Player]: boolean } = {}
@@ -56,6 +58,8 @@ function Break.run(score: Score, seconds: number, first: (() -> ())?)
 	end
 	isOn = false
 	round:SetAttribute("Break", "")
+	-- The number of the next round has the screen to itself.
+	task.wait(TITLE_SECONDS)
 end
 
 function Break.start(newRound: Instance)

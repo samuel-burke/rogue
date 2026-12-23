@@ -1156,6 +1156,13 @@ function Hazards.open()
 	end
 end
 
+-- Not another one for this many seconds.
+function Hazards.rest(seconds: number)
+	if nextAt < math.huge then
+		nextAt = math.max(nextAt, now() + seconds)
+	end
+end
+
 -- No more new ones. What is burning goes on burning.
 function Hazards.hold()
 	nextAt = math.huge

@@ -85,8 +85,12 @@ function BreakHud.start(round: Instance)
 		local before = info
 		info = if text ~= "" and ok and type(new) == "table" then new else nil
 		local now = info
-		gui.Enabled = now ~= nil
+		-- The loop below opens it.
 		if not now then
+			gui.Enabled = false
+			if GuiService.SelectedObject == ready then
+				GuiService.SelectedObject = nil
+			end
 			if before then
 				word.Text = `ROUND {before.number + 1}`
 				word.TextTransparency, word.TextStrokeTransparency = 0, 0.5
@@ -122,8 +126,8 @@ function BreakHud.start(round: Instance)
 		ready.TextColor3 = if isIn then Kit.WHITE else Kit.INK
 		readyStroke.Color = if isIn then Kit.GREEN else Kit.AMBER
 		card.Size = UDim2.fromOffset(W, if now.endsAt > 0 then H else 110)
-		if UserInputService.GamepadEnabled and ready.Visible and not isIn and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-			GuiService.SelectedObject = ready
+		if isIn and GuiService.SelectedObject == ready then
+			GuiService.SelectedObject = nil
 		end
 	end
 	round:GetAttributeChangedSignal("Break"):Connect(draw)
@@ -132,8 +136,13 @@ function BreakHud.start(round: Instance)
 		while true do
 			local now = info
 			if now then
-				-- Not over a scene.
-				gui.Enabled = player:GetAttribute("InScene") ~= true
+				-- Not over a scene, and after the cards with who did what.
+				local credits = player.PlayerGui:FindFirstChild("Credits")
+				local hasCards = credits ~= nil and credits:FindFirstChildWhichIsA("Frame") ~= nil
+				gui.Enabled = player:GetAttribute("InScene") ~= true and not hasCards
+				if gui.Enabled and ready.Visible and ready.Text == "READY" and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+					GuiService.SelectedObject = ready
+				end
 				clock.Text = if now.endsAt > 0
 					then `ROUND {now.number + 1} IN {math.max(0, math.ceil(now.endsAt - Workspace:GetServerTimeNow()))}`
 					else "CHOOSE ONE TOGETHER"
