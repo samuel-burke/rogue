@@ -20,7 +20,7 @@ A file has one owner. The other side only makes the small, listed edits in the "
 | Playtesting and Studio-only checks | Claude Code | `tests/` (Studio checks), `docs/PLAYTEST_NOTES.md` |
 | Mini games (solo and two-player) | Cloud | `src/client/MiniGames/*`, `src/shared/Cyber/*`, `tests_pure/*` |
 | Strikes and systems | Cloud | `src/server/Crisis.luau`, `src/server/Disarm.luau`, `src/client/SystemEffects.luau`, `src/client/Compromise.luau` |
-| Sound, music, EON's voice | Cloud | `src/client/Pack.luau`, `src/client/PackRegions.luau`, `src/client/SoundSwap.luau`, `src/client/Soundtrack.luau`, `src/client/Sounds.luau`, `src/client/WorldSounds.luau`, `src/client/EonVoice.luau` |
+| Sound, music, EON's voice | Cloud | `src/client/Pack.luau`, `src/client/PackRegions.luau`, `src/client/SoundSwap.luau`, `src/client/Soundtrack.luau`, `src/client/Sounds.luau`, `src/client/WorldSounds.luau`, `src/client/EonVoice.luau`, `src/client/Dread.luau`, `src/shared/Mood.luau`, `src/shared/EonLines.luau` |
 | Config switches | Shared | `src/shared/Config.luau`: each side only adds its own keys, never changes the other's |
 | Mini game panel host | Shared | `src/client/CrisisHud.luau`: Claude Code owns it. Cloud only adds names to the `GAMES` and `DUOS` lists near line 22 and lines in the `DUMPS` table |
 | Client start-up | Shared | `src/client/init.client.luau`: each side only appends `require(...).start(...)` lines |
@@ -30,7 +30,7 @@ A file has one owner. The other side only makes the small, listed edits in the "
 ## 2. Branches and merge rhythm
 
 - `setup/rojo-starter`: the integration branch for now, where the game is played. Only Claude Code pushes here, after a playtest.
-- `cloud/cyber-systems`: cloud Claude's branch. Cloud pushes here only, never to `setup/rojo-starter` or `main`, never force-pushes.
+- `cloud/cyber-systems`: cloud Claude's branch. `cloud/two-player-wip`: the same plus the two-player games, until CC5 has checked them. Cloud pushes to these only, never to `setup/rojo-starter` or `main`, never force-pushes.
 - `mac/<task>`: Claude Code's working branches, one per queue task, each in its own git worktree (see section 5).
 - `main`: Samuel decides when it moves.
 
@@ -73,17 +73,17 @@ Read-only for the side that does not own them.
 | `Blackout`, `Heat`, `Blind`, `Ration`, `Grounded` | server time | Cloud | each system's price runs until then |
 | `NextTarget` | string | Cloud | the console EON wants next, or "" |
 | `Crises` | JSON list | Cloud | the live strikes, for the panel list |
-| `Scarred` (new) | JSON `{ [system]: until }` | Cloud | a system won back but still weak: slower panels, flicker. Claude Code may show it on the HUD and in the lights |
+| `Scarred` | JSON `{ [system]: until }`, `[]` when empty | Cloud (set since round 5) | a system won back but still weak until that server time: its strikes have 85% of the time and its console crackles. Claude Code may show it on the HUD and in the lights |
 | `Mood` (new) | number 0 to 1 | Claude Code | how dark the base should feel, from `TakeoverStage`, `Losses` and `Integrity`. Lights, music and EON's voice all read it |
 
 `Mood` is the one number behind "a takeover that builds". Claude Code computes it in round flow and sets it on the round folder. Cloud's sound reads it; Claude Code's lights read it. Until it exists, cloud code falls back to `TakeoverStage / 6`.
 
 ### 3.3 Sound cues (cloud owns, both call)
 
-- `Sounds.play(name)` for short sounds. Names: `Tap`, `Tick`, `Count`, `Good`, `Bad`, `Open`, `Clear`, `Alert`, `Klaxon`, `Strike`, `Phase`, `Taken`, `Freed`, `Stall`, `Launch`, `Splash`, plus the systems' own (`Breaker`, `Valve`, `Hiss`, `Unplug`, `Bolt`, `Thunk`).
-- `Soundtrack.sting(name)` for music hits: `Small`, `Hazard`, `Big`, `Fear`, `Rise`, `Build`, `Taken`, `Freed`, `Low`.
+- `Sounds.play(name)` for short sounds. Names: `Tap`, `Tick`, `Count`, `Good`, `Bad`, `Open`, `Clear`, `Alert`, `Klaxon`, `Strike`, `Phase`, `Taken`, `Freed`, `Stall`, `Launch`, `Splash`, `Scar`, plus the systems' own (`Breaker`, `Valve`, `Hiss`, `Unplug`, `Bolt`, `Thunk`).
+- `Soundtrack.sting(name)` for music hits: `Small`, `Hazard`, `Big`, `Fear`, `Rise`, `Build`, `Taken`, `Freed`, `Low`, `Stage`.
 - `EonVoice.say(text, { key, delay, within })` speaks one line in EON's voice. It only works in a published place.
-- Switches: `SoundSwap.ENABLED`, `Soundtrack.MOOD_MUSIC`, `Soundtrack.COUNTDOWN`, `EonVoice.ENABLED`.
+- Switches: `SoundSwap.ENABLED`, `Soundtrack.MOOD_MUSIC`, `Soundtrack.COUNTDOWN`, `EonVoice.ENABLED`, `Dread.ENABLED`.
 
 ## 4. Claude Code's queue
 
@@ -108,13 +108,15 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Done when: a new player in Studio has done one easy console before anything hard happens, and later assaults are unchanged.
 
 **CC4. A takeover that builds** (after CC3, same files)
+- The sound already follows `TakeoverStage / 6` and switches to `Mood` the moment you set it. Tiers change at 0.3 and 0.6 (`src/shared/Mood.luau`), so spread `Mood` across 0 to 1 over a whole game.
 - Set the `Mood` attribute (contract 3.2) from `TakeoverStage`, `Losses` and `Integrity`.
 - Lights: dim and redden one step per stage instead of snapping back to clear after a round (`Lights.luau`).
 - The base only heals part way between rounds (for example back to 80% of the gap), in round flow.
-- When Crisis sets `Scarred`, show it (a cracked system chip on the HUD, flicker at that console).
+- Crisis sets `Scarred` now: show it (a cracked system chip on the HUD, flicker at that console).
 - Done when: three rounds in a row look and sound clearly darker each time, and a win still gives a moment of light.
 
-**CC5. Two-player consoles** (after cloud's C1 and C2 are merged)
+**CC5. Two-player consoles** (any time after CC1)
+- They are on `cloud/two-player-wip`, not on `cloud/cyber-systems`. Merge that branch into a worktree first, not into `setup/rojo-starter`. Nobody has seen the two screens yet, so start by looking at both sides of each at phone size.
 - Playtest Radar and Worm with two players in `test.project.json`, and with one player to check the fallback.
 - Fix any prompt, marker or panel host problems in `CrisisHud.luau` (for example the second console's prompt text and the "NEEDS TWO" marker).
 - Done when: both work with two players and with one, and the notes file says so.
@@ -139,14 +141,14 @@ Open one Claude Code session in each folder. Merge each branch back into `setup/
 
 Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for each.
 
-**C1. Ghost flights for two** (Radar duo)
+**C1. Ghost flights for two** (Radar duo). Written, rules tested, on `cloud/two-player-wip`. Screens unchecked, waiting for CC5.
 - One console sees the radar with echoes (the spotter) and calls targets. The other has the missile launcher with plain tags and no echoes (the gunner). The spotter's tap only marks; the gunner fires.
 - Server state through `shareDuo`; the solo Radar with missiles stays as the one-player fallback. AVIATION is a system console, so the duo only starts when a second player and a free console exist.
 
-**C2. Worm for two** (Isolate duo)
+**C2. Worm for two** (Isolate duo). Written, rules tested, on `cloud/two-player-wip`. Screens unchecked, waiting for CC5.
 - The worm spreads one node every few seconds. Each console sees half the map and can only cut its own half's links, so the two call out which link to cut. Fallback: one player sees both halves at half speed.
 
-**C3. Sound and voice that build with the takeover**
+**C3. Sound and voice that build with the takeover.** Done in round 5, waiting for ears and Samuel's Keep or Swap.
 - Calm and between-round music lists that darken with `Mood` (or `TakeoverStage / 6`), EON lines per stage and per system taken, a short "scar" sound when a system comes back weak, and `Scarred` set in `Crisis.luau` when a system is won back.
 
 **C4. More two-player games**, as Samuel keeps them on the board: Override, Code lock (Decrypt), Ransomware (Backup), Valves.

@@ -12,6 +12,8 @@
 --            more, and nobody is told where EON goes next
 --   Owned    JSON list of the systems EON holds
 --   NextTarget  the console it goes for next
+--   Scarred  JSON { [system]: until }: won back, or still held when a round
+--            ended, so weak for a while. Its strikes have less time.
 -- A two-person game that moves (Faces, Pump, Shaft) keeps its picture in "Duo"
 -- on the marker of its first console (see `shareDuo`), so the list stays still.
 --
@@ -27,6 +29,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Mood = require(ReplicatedStorage.Shared.Mood)
 local Disarm = require(script.Parent.Disarm)
 local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
@@ -124,6 +127,10 @@ local STOLEN_POWER = 0.8 -- how long clocks last while EON holds the power
 local SPOILED_FOOD = 8 -- more off the base for each lost strike, while EON holds the food
 local FLIGHT_GAP = 24 -- a swarm this often, while EON holds the skies
 local RATION_SLIP = 3 -- on short rations a mistake costs this many times more
+-- A system the crew had to win back is weak for a while: its strikes have this
+-- share of the usual time. It lasts longer the further the takeover has got.
+local SCAR_SECONDS = 150
+local SCAR_CLOCK = 0.85
 local TEAM = { "Keys", "Disarm", "Faces", "Pump", "Shaft" }
 -- What the prompt says at the second console.
 local PARTNER_TEXT: { [string]: string } = {
@@ -213,6 +220,7 @@ local flightAt = 0
 local wasGrounded = false
 local clearedId = 0
 local drained = 0
+local scars: { [string]: number } = {}
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -392,6 +400,15 @@ local function shareOwned()
 	round:SetAttribute("Owned", HttpService:JSONEncode(list))
 end
 
+local function shareScars()
+	round:SetAttribute("Scarred", HttpService:JSONEncode(scars))
+end
+
+local function scar(name: string)
+	local mood = Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage"))
+	scars[name] = now() + SCAR_SECONDS * (1 + mood)
+end
+
 local addStrike: (site: Site, kind: string, level: number, extra: number, isRetake: boolean, isGhost: boolean) -> Live
 
 local function clear(item: Live, player: Player?)
@@ -399,6 +416,10 @@ local function clear(item: Live, player: Player?)
 	drop(item)
 	if item.isRetake then
 		owned[item.site.name] = nil
+		-- It comes back, but not as it was. Told first, so that whoever hears
+		-- it is free also knows it is weak.
+		scar(item.site.name)
+		shareScars()
 		shareOwned()
 	end
 	if item.isGhost then
@@ -489,6 +510,9 @@ function addStrike(site: Site, kind: string, level: number, extra: number, isRet
 	end
 	if owned.POWER then
 		seconds *= STOLEN_POWER
+	end
+	if scars[site.name] then
+		seconds *= SCAR_CLOCK
 	end
 	if isGhost then
 		seconds = GHOST_SECONDS
@@ -938,6 +962,13 @@ function Crisis.step()
 		wasGrounded = isGrounded
 		showTarget()
 	end
+	-- Healed.
+	for name, untilTime in table.clone(scars) do
+		if clockNow >= untilTime then
+			scars[name] = nil
+			shareScars()
+		end
+	end
 	local crew = #ready()
 	local isAlone = crew <= 1
 	for _, item in table.clone(live) do
@@ -1000,6 +1031,11 @@ end
 -- EON starts hitting the base. The first strike comes after `first` seconds.
 function Crisis.start(new: Rules, first: number)
 	rules = new
+	-- A new game starts with a whole base.
+	if round:GetAttribute("Wins") == 0 and round:GetAttribute("Losses") == 0 then
+		table.clear(scars)
+		shareScars()
+	end
 	nextAt = now() + first
 	drained = now()
 	aim()
@@ -1105,6 +1141,11 @@ end
 function Crisis.stop()
 	rules = nil
 	table.clear(live)
+	-- What EON still held is given back broken, not as good as new.
+	for name in owned do
+		scar(name)
+	end
+	shareScars()
 	table.clear(owned)
 	clearDuos()
 	nextSite = nil
@@ -1234,6 +1275,7 @@ function Crisis.build(room: Model, newRound: Instance)
 	round:SetAttribute("Grounded", 0)
 	round:SetAttribute("Dumped", "")
 	round:SetAttribute("NextTarget", "")
+	shareScars()
 	shareOwned()
 	round:SetAttribute("Struck", "")
 	-- In Studio, setting Strike on Workspace to a kind starts that one now, and

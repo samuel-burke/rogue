@@ -4,17 +4,21 @@
 -- risers and stabs on the moments that matter (Moments.luau), and the music
 -- drops out just before the big ones. No track runs a minute without a change.
 -- During an assault the fight itself can take over: Doom when EON is winning,
--- Hero when the team is (see mood() and the numbers by LEVEL).
+-- Hero when the team is (see mood() and the numbers by LEVEL). Between rounds
+-- it is Calm only at first: as the whole takeover grows it is Uneasy, then
+-- Dread, and does not go back (shared/Mood.luau).
 --
 -- Every track was measured, and `loud` is its usual level, so they all play
 -- equally loud whatever the recording.
 
 local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Mood = require(ReplicatedStorage.Shared.Mood)
 local Defeat = require(script.Parent.Defeat)
 local Moments = require(script.Parent.Moments)
 local Pack = require(script.Parent.Pack)
@@ -34,6 +38,17 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 1843867314, loud = 0.055 },
 		{ id = 1843821319, loud = 0.05 },
 		{ id = 1846325632, loud = 0.08 },
+	},
+	-- Between rounds once EON has a hold on the world, and once it has most of
+	-- it. All four are from one album, small string ensembles recorded at Abbey
+	-- Road (KPM Main Series, Laura Rossi Dark Drama). All unmeasured, tune.
+	Uneasy = {
+		{ id = 9043585893, loud = 0.08 }, -- Night Search (b), 3:30: slow waves of strings
+		{ id = 9043586295, loud = 0.08 }, -- The Missing (c), 3:04: dark, secretive strings
+	},
+	Dread = {
+		{ id = 9043585865, loud = 0.1 }, -- The Monster in You (b), 2:41: "you are being watched", growling low strings
+		{ id = 9043585698, loud = 0.1 }, -- Guilty (b), 3:35: deep strings, solo cello, far thumps
 	},
 	Think = {
 		{ id = 1835899617, loud = 0.11 },
@@ -101,10 +116,17 @@ local FOR_STATE: { [string]: string } = {
 	Launch = "Climax",
 	Satellite = "Climax",
 }
+-- What the quieter lists turn into, by how far the takeover has got.
+local BY_TIER: { [string]: { string } } = {
+	Calm = { "Calm", "Uneasy", "Dread" },
+	Think = { "Think", "Think", "Dread" },
+}
 -- About 1.6 times what it was (Calm 0.055 up to Climax 0.13): the music was
 -- buried 10 to 17 dB under the effects.
 local LEVEL: { [string]: number } = {
 	Calm = 0.088,
+	Uneasy = 0.1,
+	Dread = 0.125,
 	Think = 0.12,
 	Rise1 = 0.136,
 	Rise2 = 0.16,
@@ -122,15 +144,13 @@ local LEVEL: { [string]: number } = {
 local COUNTDOWN: "Thump" | "Tick" | "Off" = "Thump"
 
 -- How the fight is going picks the music during an assault (mood() below).
--- EON holding 2 or more systems, or the base under 40 percent, is Doom. A
+-- EON holding 2 or more systems, or the base under 40 percent, is Doom. Late in
+-- the takeover one system is enough, and 60 percent (shared/Mood.luau). A
 -- system won back while EON holds at most one, or the closing stretch with
 -- nothing held and the base at 60 or more, is Hero. Anything else plays the
 -- phase's own Rise list. A list chosen this way plays at least MOOD_HOLD
 -- seconds, so the music never flips back and forth.
-local DOOM_SYSTEMS = 2
-local DOOM_BELOW = 40
-local DOOM_CLEAR = 45 -- Doom only lifts once the base is back over this
-local HERO_AFTER_FREED = 35 -- seconds of Hero after a system is won back
+local DOOM_SLACK = 5 -- Doom only lifts once the base is this much over the line again
 local HERO_FROM = 60
 local CLOSING_SECONDS = 40 -- the closing stretch: this much left on the clock, or the last wave
 local MOOD_HOLD = 25
@@ -166,14 +186,16 @@ local STINGS: { [string]: { Track } } = {
 	Taken = { { id = 1841227589, loud = 0.26 }, { id = 1842491883, loud = 0.165 } },
 	Freed = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(23.6, 26.6) } }, -- the start of the win
 	Low = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(32.7, 36.7) } }, -- the power going down
+	-- EON takes another piece of the world: The Monster in You (sting), 0:24.
+	Stage = { { id = 9043590051, loud = 0.1 } }, -- unmeasured, tune
 }
 -- Power Down 2 from the library in place of ours (SoundSwap.luau). Unmeasured, tune.
 local lowSwap = SoundSwap.clip("Low")
 if lowSwap then
 	STINGS.Low = { { id = lowSwap, loud = 0.2 } }
 end
-local STING_LEVEL: { [string]: number } = { Small = 0.09, Hazard = 0.15, Big = 0.18, Fear = 0.15, Rise = 0.16, Build = 0.13, Taken = 0.18, Freed = 0.09, Low = 0.13 }
-local STING_REST: { [string]: number } = { Small = 7, Hazard = 3, Big = 2, Fear = 4, Rise = 20, Build = 8, Taken = 2, Freed = 3, Low = 10 }
+local STING_LEVEL: { [string]: number } = { Small = 0.09, Hazard = 0.15, Big = 0.18, Fear = 0.15, Rise = 0.16, Build = 0.13, Taken = 0.18, Freed = 0.09, Low = 0.13, Stage = 0.15 }
+local STING_REST: { [string]: number } = { Small = 7, Hazard = 3, Big = 2, Fear = 4, Rise = 20, Build = 8, Taken = 2, Freed = 3, Low = 10, Stage = 20 }
 local LOUDEST = 3
 local FADE = 2.2
 local LOAD_SECONDS = 9
@@ -417,6 +439,15 @@ function Soundtrack.start(round: Instance)
 	round:GetAttributeChangedSignal("Owned"):Connect(countOwned)
 	countOwned()
 
+	-- How far the whole takeover has got, for the whole game and not one round.
+	local reach = 0
+	local tier = 1
+	local function readReach()
+		reach = Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage"))
+		tier = Mood.tier(reach, tier)
+	end
+	readReach()
+
 	local freedAt = -100 -- when a system was last won back in this assault
 	local moodNow = "" -- "Hero", "Doom", or "" for the phase's own list
 	local moodAt = -100 -- when moodNow last changed
@@ -424,13 +455,13 @@ function Soundtrack.start(round: Instance)
 	-- Which way the assault is going, as a list name. Doom wins over Hero.
 	local function mood(clock: number): string
 		local integrity = (round:GetAttribute("Integrity") or 100) :: number
-		local floor = if moodNow == "Doom" then DOOM_CLEAR else DOOM_BELOW
-		if ownedCount >= DOOM_SYSTEMS or integrity < floor then
+		local floor = Mood.doomBelow(reach) + (if moodNow == "Doom" then DOOM_SLACK else 0)
+		if ownedCount >= Mood.doomSystems(reach) or integrity < floor then
 			return "Doom"
 		end
 		local left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
 		local isClosing = round:GetAttribute("LastWave") == true or (left > 0 and left <= CLOSING_SECONDS)
-		local isComeback = clock - freedAt < HERO_AFTER_FREED and ownedCount <= 1
+		local isComeback = clock - freedAt < Mood.heroSeconds(reach) and ownedCount <= 1
 		if isComeback or (isClosing and ownedCount == 0 and integrity >= HERO_FROM) then
 			return "Hero"
 		end
@@ -440,6 +471,9 @@ function Soundtrack.start(round: Instance)
 	local function follow()
 		local state = round:GetAttribute("State") :: string
 		local list = FOR_STATE[state] or ""
+		if Soundtrack.MOOD_MUSIC and BY_TIER[list] then
+			list = BY_TIER[list][tier]
+		end
 		if state == "Assault" then
 			list = `Rise{math.clamp((round:GetAttribute("Phase") or 1) :: number, 1, 4)}`
 			if Soundtrack.MOOD_MUSIC and round:GetAttribute("Outcome") == "" then
@@ -463,6 +497,25 @@ function Soundtrack.start(round: Instance)
 			play(list)
 		end
 	end
+	for _, name in { "Mood", "TakeoverStage" } do
+		round:GetAttributeChangedSignal(name):Connect(function()
+			readReach()
+			-- A result keeps its own music until the next round starts.
+			if round:GetAttribute("State") ~= "Result" then
+				follow()
+			end
+		end)
+	end
+	local stageNow = (round:GetAttribute("TakeoverStage") or 0) :: number
+	round:GetAttributeChangedSignal("TakeoverStage"):Connect(function()
+		local stage = (round:GetAttribute("TakeoverStage") or 0) :: number
+		local isMore = stage > stageNow
+		stageNow = stage
+		if isMore and round:GetAttribute("State") ~= "Result" then
+			Soundtrack.hush(1)
+			Soundtrack.sting("Stage")
+		end
+	end)
 	round:GetAttributeChangedSignal("State"):Connect(function()
 		follow()
 		local state = round:GetAttribute("State")

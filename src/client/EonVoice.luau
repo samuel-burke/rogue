@@ -2,22 +2,27 @@
 -- EON's spoken voice. Everything EON says out loud comes through here:
 --   the round's line (EonLine, written on the server by EonMind.luau), read
 --     out when a case's hunt starts, as the wall shows it
---   the short lines in Sounds.luau (phases, systems taken, win and loss)
+--   the short lines in Sounds.luau (phases, systems taken, win and loss), many
+--     of them from shared/EonLines.luau, bolder as the takeover grows
 --   EON's own lines in the story scenes (voice "Eon" in Story.luau)
 --
 -- Roblox's AudioTextToSpeech reads each line in a deep, calm male voice: a
 -- generic villain machine, not anyone real. The chain below gives it weight,
 -- takes the harsh top off, adds a slight machine edge and a big concrete room.
--- It comes out of the ceiling speaker, and faintly over every suit radio.
+-- It comes out of the ceiling speaker, and over every suit radio: faintly at
+-- first, and by the end as if it were standing behind you.
 --
 -- Only one line at a time. A line that has to wait too long is dropped, since
 -- late is worse than silent. Speech only works in a published place or a live
 -- server: anywhere else the request fails, and EON is text only, as before.
 
 local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Mood = require(ReplicatedStorage.Shared.Mood)
 local Soundtrack = require(script.Parent.Soundtrack)
 
 local EonVoice = {}
@@ -28,11 +33,12 @@ EonVoice.ENABLED = true
 -- "5" US male #2. Try each by ear and put the best one in VOICE_ID.
 local VOICES = { "1", "3", "5" }
 local VOICE_ID = VOICES[1]
--- In semitones: 0 is the voice's own pitch. -4 is about 0.8 of it, which is
--- deep without going cartoonish. Tune by ear.
-local PITCH = -4
--- 1 is normal speed. A little slower sounds patient and certain. Tune by ear.
-local SPEED = 0.88
+-- The voice gets lower, slower, closer and rougher as the takeover grows
+-- (shared/Mood.luau has the numbers). These are added on top, to tune by ear.
+-- Pitch is in semitones: about -4 to -6 in all is deep without going cartoonish.
+-- Speed is a share of normal: 0.88 down to 0.80 sounds patient and certain.
+local PITCH_BY_EAR = 0
+local SPEED_BY_EAR = 0
 local VOLUME = 2
 
 -- A second copy of the voice far below it, mixed in low, for weight.
@@ -43,14 +49,11 @@ local LOW_GAIN = 5
 local MID_GAIN = -1.5
 local HIGH_GAIN = -7
 local MID_RANGE = NumberRange.new(350, 3200)
-local EDGE = 0.1 -- distortion, just enough to sound like a machine
 local CHORUS_MIX = 0.18
--- A big concrete room. Levels in dB.
+-- A big concrete room.
 local ROOM_DECAY = 2.6
-local ROOM_WET = -11
 local ROOM_HIGH_CUT = 6000
--- Faintly over everyone's suit radio, so it is heard outside too.
-local RADIO_LEVEL = 0.4
+local DRIFT_SECONDS = 4 -- how slowly the voice moves closer
 
 local GROUP = "Rogue" -- the listener's group (Sounds.luau)
 local MAX_LETTERS = 300 -- Roblox's limit for one request
@@ -87,6 +90,8 @@ type Speaking = { key: string, tts: AudioTextToSpeech, began: number, ends: numb
 local speaking: Speaking? = nil
 local failures = 0
 local restUntil = 0
+local voice: Mood.Voice = Mood.voice(0, 1)
+local tier = 1
 
 local function wire(from: Instance, to: Instance)
 	local w = Instance.new("Wire")
@@ -130,8 +135,8 @@ function EonVoice.prepare(raw: string)
 	tts.Name = "EonLine"
 	local ok = pcall(function()
 		tts.VoiceId = VOICE_ID
-		tts.Pitch = PITCH
-		tts.Speed = SPEED
+		tts.Pitch = voice.pitch + PITCH_BY_EAR
+		tts.Speed = voice.speed + SPEED_BY_EAR
 		tts.Volume = VOLUME
 		tts.Text = text
 	end)
@@ -196,6 +201,26 @@ end
 -- True while EON is speaking.
 function EonVoice.isSpeaking(): boolean
 	return speaking ~= nil
+end
+
+-- The takeover moved a step, so the lines kept ready are in the wrong voice.
+-- They are let go and made again when wanted, but not one that is about to be
+-- said: late is worse than a little too high.
+local function forgetOldVoice()
+	local isBusy: { [string]: boolean } = {}
+	for _, line in waiting do
+		isBusy[line.text] = true
+	end
+	for text, ready in table.clone(cache) do
+		if not isBusy[text] and not (speaking and speaking.tts == ready.tts) then
+			ready.tts:Destroy()
+			cache[text] = nil
+			local asked = table.find(loads, text)
+			if asked then
+				table.remove(loads, asked)
+			end
+		end
+	end
 end
 
 -- Asks Roblox for one waiting line. Gives back true if it asked, so the next
@@ -269,7 +294,7 @@ local function speakNext(clock: number)
 			if ok then
 				ready.used = clock
 				-- TimeLength may not be known yet, so guess from the words too.
-				local guess = #line.text * 0.07 / SPEED + 0.6
+				local guess = #line.text * 0.07 / (voice.speed + SPEED_BY_EAR) + 0.6
 				local length = math.max(tts.TimeLength, guess)
 				speaking = { key = line.key, tts = tts, began = clock, ends = clock + length + 1 }
 				-- The gentlest of the music's dips, for as long as the line.
@@ -322,7 +347,7 @@ function EonVoice.start(room: Instance, round: Instance)
 	wire(subLevel, tone)
 
 	local edge = Instance.new("AudioDistortion")
-	edge.Level = EDGE
+	edge.Level = voice.edge
 	edge.Parent = made
 	wire(tone, edge)
 	local chorus = Instance.new("AudioChorus")
@@ -334,7 +359,7 @@ function EonVoice.start(room: Instance, round: Instance)
 	local reverb = Instance.new("AudioReverb")
 	reverb.DecayTime = ROOM_DECAY
 	reverb.DryLevel = 0
-	reverb.WetLevel = ROOM_WET
+	reverb.WetLevel = voice.room
 	reverb.HighCutFrequency = ROOM_HIGH_CUT
 	reverb.Parent = made
 	wire(chorus, reverb)
@@ -352,10 +377,31 @@ function EonVoice.start(room: Instance, round: Instance)
 	local radio = Instance.new("AudioFader")
 	radio.Name = "SuitRadio"
 	-- With no ceiling speaker, the radio is all there is.
-	radio.Volume = if spot then RADIO_LEVEL else 1
+	radio.Volume = if spot then voice.radio else 1
 	radio.Parent = made
 	wire(reverb, radio)
 	wire(radio, output)
+
+	-- Closer, rougher and lower as the takeover grows.
+	local function follow()
+		local mood = Mood.of(round:GetAttribute("Mood"), round:GetAttribute("TakeoverStage"))
+		local before = voice.pitch
+		tier = Mood.tier(mood, tier)
+		voice = Mood.voice(mood, tier)
+		local info = TweenInfo.new(DRIFT_SECONDS)
+		if spot then
+			TweenService:Create(radio, info, { Volume = voice.radio }):Play()
+		end
+		TweenService:Create(edge, info, { Level = voice.edge }):Play()
+		TweenService:Create(reverb, info, { WetLevel = voice.room }):Play()
+		if voice.pitch ~= before then
+			forgetOldVoice()
+		end
+	end
+	for _, name in { "Mood", "TakeoverStage" } do
+		round:GetAttributeChangedSignal(name):Connect(follow)
+	end
+	follow()
 
 	-- The round's line: made early, spoken when the hunt starts.
 	local function lineNow(): string

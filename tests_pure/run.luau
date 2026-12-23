@@ -3,6 +3,7 @@
 -- (https://lune-org.github.io/docs). From the repo folder:
 --
 --   lune run tests_pure/run
+--   lune run tests_pure/run radar flood    only the files named, to run some side by side
 --
 -- Each *.spec.luau file here returns `function(t)` and calls t.test for each
 -- check. Only modules with no `game` in them can be tested this way: today the
@@ -49,7 +50,8 @@ local here = "tests_pure"
 local names = fs.readDir(here)
 table.sort(names)
 for _, name in names do
-	if string.match(name, "%.spec%.luau$") then
+	local isWanted = #process.args == 0 or table.find(process.args, (string.gsub(name, "%.spec%.luau$", ""))) ~= nil
+	if isWanted and string.match(name, "%.spec%.luau$") then
 		local path = `./{string.gsub(name, "%.luau$", "")}`
 		local ok, spec = pcall(require, path)
 		if not ok then

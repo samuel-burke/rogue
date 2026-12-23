@@ -11,6 +11,30 @@ Samuel asked for work the Mac was not doing, so this branch leaves the truck, th
 - **Working in parallel:** `docs/PARALLEL_PLAN.md` has who owns which files, the branches, the shared contracts and both work queues. `docs/CLAUDE_CODE_START.md` has the prompt to paste into the first Claude Code session.
 - **Review board:** Samuel's private page with pictures, sounds and Keep or Swap: https://claude.ai/artifact/C8J7KwiEP5Hooi9ShkvH4B (its source is in the channel's files under rogue-review-board).
 
+## Round 5 (Dec 23, afternoon ET): the takeover you can hear
+
+Samuel said the game flips from clear to red and back to clear, when he wants a takeover that builds. This is the sound half of that. The lights and the healing are CC4 in the plan.
+
+- **One number:** `src/shared/Mood.luau` turns `Mood` (or `TakeoverStage / 6` until CC4 sets it) into everything below. It has three tiers (0, 0.3, 0.6) and some slack, so a small win never drops it back a tier. Only a new game clears it.
+- **Quiet between rounds:** the music goes Calm, then `Uneasy`, then `Dread` (new lists in `Soundtrack.luau`). With no `Mood` set that is stages 0 to 1, 2 to 3 and 4 to 6. Case music turns to Dread in the last tier too.
+- **Under everything:** new `src/client/Dread.luau`. A low machine drone rises from nothing and stays through assaults and wins, and the building groans more often as it grows. It is silent in `Silence` and after a loss. `Dread.ENABLED = false` turns it off.
+- **Each new stage:** the music drops out for a second, a string sting hits, and EON says the stage line that is on the screen.
+- **Assaults:** late in the takeover Doom comes in with 1 system lost instead of 2, and below up to 60% base instead of 40%. Hero after a comeback gets shorter, 35 s down to 20 s. A win still gets Hero.
+- **EON's voice:** gets lower (4 to 6 semitones down), slower, rougher, drier and louder over the suit radio. Numbers are in `Mood.voice`; `PITCH_BY_EAR` and `SPEED_BY_EAR` in `EonVoice.luau` shift the whole range.
+- **EON's lines:** `src/shared/EonLines.luau`. New lines for each system taken, a system won back, an assault starting and the quiet between rounds, in three tiers from polite to openly cruel.
+- **Scars (a rule change):** a system won back, or still held when a round ends, is weak for 150 s, up to 300 s at the end of the takeover. Its strikes have 85% of the usual time. `Crisis.luau` sets `Scarred`. The console keeps a faint crackle, a short electrical flicker plays when it comes back, and an amber note says STILL WEAK, LESS TIME THERE. Set `SCAR_CLOCK = 1` in `Crisis.luau` to keep the looks and drop the penalty.
+- **Tests:** `tests_pure/support/roblox.luau` is a small pretend Roblox, so the real sound modules and the real `Crisis.luau` can run under Lune. `takeover_sound.spec.luau` plays six rounds through them.
+- Checks: lune 126 passed, 0 failed; both rojo builds; selene 0 errors. **Nothing has been heard.** The new tracks' `loud` values and all new volumes are guesses.
+
+Playtest these (Studio, then a published place for the voice):
+1. Set `TakeoverStage` on `ReplicatedStorage.Round` to 1, 2, 3, 4, 5, 6 in turn, during Quiet. Each step: a second of silence, the sting, then darker. Uneasy starts at 2 and Dread at 4. A track change should cross-fade and never cut.
+2. At stage 6, is the drone felt and not annoying after five minutes? Tune `BED_GAIN` and `GROAN_VOLUME` in `Dread.luau`.
+3. At stage 5, win a round: Hero should still feel like relief over the drone. Then lose one: total silence at the black screen.
+4. In a published place, hear EON at stage 1 and stage 6 back to back. If 6 sounds like a cartoon, raise `PITCH_BY_EAR` to 1.
+5. Lose a system, win it back: power-up, flicker, faint crackle, the amber note, and less time on the next strike there.
+
+**Two-player Ghost flights and Worm are not on this branch.** They are on `cloud/two-player-wip`, which also has everything here. Their rules are tested, but **both screens are unchecked: nobody has looked at how they are laid out.** Claude Code should look at them in Studio (CC5) before that branch is merged. Its duo modules load a neighbour with `require("./Name")`, so check that this works in your Studio version.
+
 ## Round 4 (Dec 23, about 11 AM ET)
 
 - **Ghost flights:** picking a tag fires an interceptor from the middle of the scope. A ghost goes up in a burst; a real plane gets ABORT: CIVILIAN halfway and costs time. New library sounds: Launch and Splash (`SoundSwap.luau`), with the pack's Hiss and Bolt standing in until they load.
@@ -158,7 +182,7 @@ For each of `Phish`, `Logs`, `Isolate`, `Patch`, `Manifest`, `Radar`, `Certs`, `
 2. Let two systems fall, or the base drop under 40%: Doom comes in (after any Hero has had its 25 s). It should not flip back and forth.
 3. Win an assault: 6 s after the win sound, Hero plays. Set `Soundtrack.MOOD_MUSIC = false`: Calm again, and only the phase lists in an assault.
 4. Listen to the three new Rise1 tracks in phase 1. Their `loud` is a guess: if they jump out, raise `loud` toward 0.17.
-5. In a published test server: EON's lines are spoken in a deep male voice, never two at once, with the music dipping a little. Try `VOICE_ID` "3" and "5", `PITCH` -3 to -5 and `SPEED` 0.85 to 0.95. If it sounds too buzzy, lower `EDGE`; too muddy, lower `SUB_LEVEL` or `LOW_GAIN`.
+5. In a published test server: EON's lines are spoken in a deep male voice, never two at once, with the music dipping a little. Try `VOICE_ID` "3" and "5", and `PITCH_BY_EAR` and `SPEED_BY_EAR` a step either way. If it sounds too buzzy, lower `edge` in `Mood.voice`; too muddy, lower `SUB_LEVEL` or `LOW_GAIN`.
 6. In an unpublished Studio place the voice fails quietly and the lines stay text only. The output should show no errors from EonVoice.
 
 ## Audio assets used
@@ -195,6 +219,14 @@ All of these were looked up on the Roblox Creator Store (create.roblox.com/store
 | Sting Fear | 1835330595 | Bad Puncture Building Stabs (Aardvark), first 5 s | strike landed, defeat |
 | Sting Big | 1839571500 | Sudden Impact (Kosinus), first 4 s | assault start, phases |
 | Sting Hazard | 9039981895 | Hellish (Bruton TV Series) | new hazard |
+| Music Uneasy | 9043585893, 9043586295 | Night Search (b), The Missing (c) (KPM Main Series, Laura Rossi Dark Drama) | quiet between rounds, middle of the takeover |
+| Music Dread | 9043585865, 9043585698 | The Monster in You (b), Guilty (b) (same album) | quiet between rounds and cases, late in the takeover |
+| Sting Stage | 9043590051 | The Monster in You (sting) (same album) | a new takeover stage |
+| Takeover drone | 9118069484 | Reactor Start Low Pitch Throbbing Drone 4 | under everything, louder each stage |
+| Building groans | 9116553418 | Metal Creaks Interior Warehouse 1 | now and then, more often late |
+| Scar | 9117070077 | Neon Zaps Broken Intermittent Lights 2 (first 2.2 s) | a system comes back weak |
+
+The Laura Rossi album was opened page by page on Dec 23: uploaded by @APMOfficial, and its page says it was recorded at Abbey Road Studios.
 
 Other verified ids that are not used yet but may be handy: 9113073796 and 9113073742 (Air Raid Siren Old Fashioned 2 and 1, 30 s), 9125709757 (Neutral Zone Alarm High Low Choral Tones, 14 s), 9120985853 (Zaps Sharp Attack 1), 9125446911 (Computer Room Power Up And Down Whirring Buzz, 19 s), 1835354876 (Time To Die Clock, Aardvark), 1837115697 (Brooding Sky, Bibliotheque).
 

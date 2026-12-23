@@ -61,13 +61,16 @@ local SHORT: { [string]: Entry } = {
 	Taken = { ids = { 9117873165 }, volume = 0.6, layer = { 9119661511 }, layerVolume = 0.5 },
 	-- Giant Servo Motor Powering Up 2, Power Up Accelerating Motors 1
 	Freed = { ids = { 9114583503, 9117882503 }, volume = 0.45, cut = 4 },
+	-- A system came back weak: it shorts and flickers. Neon Zaps Broken
+	-- Intermittent Lights 2, the start of the loop an owned console plays.
+	Scar = { ids = { 9117070077 }, volume = 0.4, cut = 2.2 },
 	-- Power Up Sweeteners 12
 	Clear = { ids = { 9117888197 }, volume = 0.4 },
 	-- Bicycle Tire Impact Metal Dumpster 13: a booming metal thunk
 	Stall = { ids = { 9113432516 }, volume = 0.5 },
 }
 -- The order they load in: what is heard most comes first.
-local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall", "Launch", "Splash" }
+local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall", "Launch", "Splash", "Scar" }
 
 -- Loops, by their name in the pack (Pack.loop and the beds). `gain` is times
 -- the volume the pack would use.
