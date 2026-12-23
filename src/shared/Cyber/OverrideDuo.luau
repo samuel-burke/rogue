@@ -17,7 +17,7 @@ export type Game = {
 	level: number,
 	round: number, -- 1 to OverrideDuo.ROUNDS
 	entered: number, -- right keys so far this round
-	showAt: number, -- when the row started flashing
+	showAt: number, -- when the row starts flashing. No key counts before that
 	wrong: number,
 	manned: { boolean },
 	-- For the server: seconds to take off the clock, and whether it is won.
@@ -33,6 +33,7 @@ OverrideDuo.STEP = { 0.95, 0.9, 0.82, 0.76, 0.7 } -- seconds a key: long enough 
 OverrideDuo.PAUSE = 1.3 -- dark, before the row starts again
 OverrideDuo.FAKE_FROM = 3
 OverrideDuo.WRONG_COST = 3
+OverrideDuo.REST = 0.8 -- the keypad is dead this long after a wrong key
 
 local function newRng(seed: number)
 	local state = math.floor(seed) % 2147483647
@@ -123,6 +124,12 @@ function OverrideDuo.new(seed: number, level: number, clock: number): Game
 	}
 end
 
+-- True while the keypad rests: after a wrong key, and while they swap. So one
+-- mistake costs once, however often the key is hit.
+function OverrideDuo.isResting(showAt: number, clock: number): boolean
+	return clock < showAt
+end
+
 -- What a player asked for. True if it changed anything.
 function OverrideDuo.act(game: Game, side: number, action: string, extra: unknown, clock: number): boolean
 	if game.isWon or action ~= "Key" or type(extra) ~= "number" or extra % 1 ~= 0 or extra < 1 or extra > 9 then
@@ -131,13 +138,15 @@ function OverrideDuo.act(game: Game, side: number, action: string, extra: unknow
 	local isAlone = not game.manned[3 - side]
 	if side == OverrideDuo.watcher(game.round) and not isAlone then
 		return false
+	elseif OverrideDuo.isResting(game.showAt, clock) then
+		return false
 	end
 	local code = OverrideDuo.code(game.seed, game.level, game.round)
 	if extra ~= code[game.entered + 1] then
 		game.entered = 0
 		game.wrong += 1
 		game.cost += OverrideDuo.WRONG_COST
-		game.showAt = clock + 0.8
+		game.showAt = clock + OverrideDuo.REST
 		return true
 	end
 	game.entered += 1

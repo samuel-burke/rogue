@@ -128,6 +128,12 @@ function BackupDuo.step(game: Game, clock: number, isFirst: boolean, isSecond: b
 		return false
 	end
 	local isChanged = game.manned[1] ~= isFirst or game.manned[2] ~= isSecond
+	if (game.manned[1] and not isFirst) or (game.manned[2] and not isSecond) then
+		-- Someone walked off, and their signature goes with them. So does the
+		-- other one: whoever is left signs for both now, and should mean it.
+		game.picks = { 0, 0 }
+		game.agreedAt = 0
+	end
 	game.manned = { isFirst, isSecond }
 	if game.agreedAt > 0 and clock - game.agreedAt >= BackupDuo.SIGN_SECONDS then
 		local server = game.servers[game.round]

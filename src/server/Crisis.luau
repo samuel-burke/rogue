@@ -260,26 +260,33 @@ local wasGrounded = false
 local clearedId = 0
 local drained = 0
 local scars: { [string]: boolean } = {}
+local isPromptAlone = false -- what the prompts were last written for
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
 end
 
+local function isAlive(player: Player): boolean
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
 local function ready(): { Player }
 	local list = {}
 	for _, player in Players:GetPlayers() do
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if humanoid and humanoid.Health > 0 then
+		if isAlive(player) then
 			table.insert(list, player)
 		end
 	end
 	return list
 end
 
+-- Standing there and able to use it. A body on the floor works nothing.
 local function isAt(player: Player, site: Site): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	return root ~= nil
+		and isAlive(player)
 		and root:IsA("BasePart")
 		and (root.Position - site.part.Position).Magnitude <= USE_DISTANCE
 end
@@ -356,21 +363,23 @@ local function clearDuos()
 	end
 end
 
--- A word from one side to the other, for players without a voice. `extra` is its
--- place in the list for that console, so only words from the list can be sent.
+-- A word from one side to the other, for players without a voice. `extra` is the
+-- word on the button they pressed. It is passed on only if it is in the list for
+-- that console right now, so nothing else can be sent. In some games the list
+-- changes: a word that is no longer true is dropped, never swapped for another.
 local function call(item: Live, side: number, extra: unknown, player: Player)
 	local clock = os.clock()
-	if type(extra) ~= "number" or clock - (lastCall[player] or 0) < Callouts.REST then
+	if type(extra) ~= "string" or clock - (lastCall[player] or 0) < Callouts.REST then
 		return
 	end
 	local rulesFor = DUO_RULES[item.kind]
-	local word = Callouts.words(item.kind, side, if item.duo and rulesFor then rulesFor.share(item.duo) else nil)[extra]
-	if not word then
+	local words = Callouts.words(item.kind, side, if item.duo and rulesFor then rulesFor.share(item.duo) else nil)
+	if not table.find(words, extra) then
 		return
 	end
 	lastCall[player] = clock
 	item.calls += 1
-	item.site.part:SetAttribute("Call" .. side, HttpService:JSONEncode({ id = item.id, n = item.calls, word = word }))
+	item.site.part:SetAttribute("Call" .. side, HttpService:JSONEncode({ id = item.id, n = item.calls, word = extra }))
 end
 
 local function publish()
@@ -431,12 +440,15 @@ local function setPrompts()
 			busy[item.partner] = item
 		end
 	end
+	isPromptAlone = #ready() <= 1
 	for _, site in sites do
 		local item = busy[site]
 		site.prompt.Enabled = item ~= nil
 		if item then
 			site.prompt.ObjectText = site.name
-			local second = PARTNER_TEXT[item.kind]
+			-- With one player left, either end of these games plays the whole of
+			-- it, so the second one does not ask for a partner.
+			local second = if isPromptAlone and DUO_RULES[item.kind] then nil else PARTNER_TEXT[item.kind]
 			site.prompt.ActionText = if second and site == item.partner
 				then second
 				elseif item.isRetake then "Take it back"
@@ -1062,7 +1074,18 @@ function Crisis.step()
 	end
 	local crew = #ready()
 	local isAlone = crew <= 1
+	if isAlone ~= isPromptAlone then
+		setPrompts()
+	end
 	for _, item in table.clone(live) do
+		-- Their own screen closes the panel when they die. This is for when that
+		-- word never gets here.
+		for player in table.clone(item.users) do
+			if not isAlive(player) then
+				item.users[player] = nil
+				publishSoon()
+			end
+		end
 		if item.kind == "Keys" and item.partner then
 			local a, b = item.held[item.site.name] or -10, item.held[item.partner.name] or -10
 			local clock = os.clock()

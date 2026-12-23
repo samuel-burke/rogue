@@ -17,13 +17,16 @@ local Kit = require(script.Parent.Parent.ScreenKit)
 local Types = require(script.Parent.Types)
 local Puzzle = require(ReplicatedStorage.Shared.Cyber.RadarPuzzle)
 local Rules = require(ReplicatedStorage.Shared.Cyber.RadarDuo)
+local Tags = require(ReplicatedStorage.Shared.Cyber.RadarTags)
 
 local W, H = 520, 270
 local CX, CY, R = 260, 135, 128
 local LEFT_W = 122 -- the words on the left, clear of the scope
 local RIGHT_X = 396
-local TAG_W, TAG_H = 78, 26
-local LOCK_SIZE = 24
+local LOCK_SIZE = Tags.LOCK
+local PRESS_H = 30 -- a tag is never harder to hit than this
+-- The words of the tags stay inside this, clear of what is left and right.
+local EDGE: Tags.Box = { x = CX - R - 6, y = 0, w = R * 2 + 12, h = H }
 local ECHO_TURNS = 0.6 -- how much of a turn an echo takes to fade
 local TRAIL = { 0.35, 0.6, 0.75, 0.88 }
 local TRAIL_DOTS = 4
@@ -47,6 +50,7 @@ type Blip = {
 	isEcho: boolean,
 	glow: number,
 	sweep: number,
+	side: number, -- where its callsign is: a place in Tags.SIDES
 	gone: number, -- 0 up, 1 faded away
 }
 type Missile = { body: Frame, trail: { Frame }, side: number }
@@ -123,7 +127,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 	bracket.ZIndex = 8
 	bracket.Visible = false
 	round(bracket, 4)
-	local bracketStroke = Kit.stroke(bracket, Kit.AMBER, 0, 3)
+	local bracketStroke = Kit.stroke(bracket, Kit.AMBER, 0, Tags.LOCK_LINE)
 
 	-- Who you are, and what to do.
 	local role = Kit.text(root, 0, 0, LEFT_W, 28, 22, look.line)
@@ -205,20 +209,43 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		return toScreen(Puzzle.at(blip.flight, blip.sweep))
 	end
 
-	-- A tag reads to the right of its mark, or to the left near the right rim.
-	local function place(blip: Blip)
-		local x, y = toScreen(Puzzle.at(blip.flight, blip.sweep))
-		local rise = math.min(math.abs(y - CY) + TAG_H / 2, R)
-		local rim = CX + math.sqrt(R * R - rise * rise)
-		local isFlipped = x > CX and x + TAG_W - 10 > rim
-		blip.button.Position = UDim2.fromOffset(if isFlipped then x - (TAG_W - 10) else x - 10, y - TAG_H / 2)
-		blip.mark.Position = UDim2.fromOffset(if isFlipped then TAG_W - 10 else 10, TAG_H / 2)
-		blip.label.Position = UDim2.fromOffset(if isFlipped then 0 else 18, 0)
-		blip.label.TextXAlignment = if isFlipped then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
-	end
-
 	local function isDown(index: number): boolean
 		return table.find(state.down, index) ~= nil
+	end
+
+	-- Puts every tag where it is now, each callsign on a side where it can be
+	-- read. What is shot down fades where it was.
+	local function placeAll()
+		local up: { Blip } = {}
+		local tags: { Tags.Tag } = {}
+		for index, blip in blips do
+			if not isDown(index) then
+				local x, y = toScreen(Puzzle.at(blip.flight, blip.sweep))
+				table.insert(up, blip)
+				table.insert(tags, { x = x, y = y, text = blip.flight.callsign, side = blip.side })
+			end
+		end
+		for at, side_ in Tags.layout(tags, EDGE) do
+			local blip, tag = up[at], tags[at]
+			blip.side = side_
+			local box = Tags.box(tag, side_)
+			-- The press takes in the mark and the words.
+			local reach = LOCK_SIZE / 2
+			local left, right = math.min(box.x, tag.x - reach), math.max(box.x + box.w, tag.x + reach)
+			local top, bottom = math.min(box.y, tag.y - reach), math.max(box.y + box.h, tag.y + reach)
+			local more = math.max(0, PRESS_H - (bottom - top)) / 2
+			top, bottom = top - more, bottom + more
+			blip.button.Position = UDim2.fromOffset(left, top)
+			blip.button.Size = UDim2.fromOffset(right - left, bottom - top)
+			blip.mark.Position = UDim2.fromOffset(tag.x - left, tag.y - top)
+			blip.label.Position = UDim2.fromOffset(box.x - left, box.y - top)
+			blip.label.Size = UDim2.fromOffset(box.w, box.h)
+			local across = Tags.SIDES[side_].across
+			blip.label.TextXAlignment = if across > 0
+				then Enum.TextXAlignment.Left
+				elseif across < 0 then Enum.TextXAlignment.Right
+				else Enum.TextXAlignment.Center
+		end
 	end
 
 	-- Echoes are the spotter's. A gunner with nobody at the radar gets them too,
@@ -270,21 +297,22 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			round(echo, 9)
 			local button = Instance.new("TextButton")
 			button.Name = flight.callsign
-			button.Size = UDim2.fromOffset(TAG_W, TAG_H)
 			button.BackgroundTransparency = 1
 			button.BorderSizePixel = 0
 			button.AutoButtonColor = false
 			button.Text = ""
 			button.ZIndex = 6
 			button.Parent = root
-			local mark = Kit.frame(button, 10, TAG_H / 2, 9, 9, Kit.WHITE)
+			local mark = Kit.frame(button, 0, 0, 10, 10, Kit.WHITE)
 			mark.AnchorPoint = Vector2.new(0.5, 0.5)
 			mark.Rotation = 45
 			mark.ZIndex = 7
-			local label = Kit.text(button, 18, 0, TAG_W - 18, TAG_H, 14, Kit.WHITE)
+			local label = Kit.text(button, 0, 0, 0, 0, Tags.TEXT, Kit.WHITE)
 			label.TextWrapped = false
 			label.ZIndex = 7
 			label.Text = flight.callsign
+			-- Dark round the letters, so they read over the sweep and the echoes.
+			label.TextStrokeTransparency = 0.4
 			local blip: Blip = {
 				flight = flight,
 				button = button,
@@ -294,14 +322,15 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 				isEcho = Puzzle.echo(flight, 0) ~= nil,
 				glow = 0,
 				sweep = Puzzle.sweepAt(flight, turns),
+				side = 0,
 				gone = 0,
 			}
 			blips[index] = blip
-			place(blip)
 			button.Activated:Connect(function()
 				press(index)
 			end)
 		end
+		placeAll()
 		if api.isGamepad then
 			GuiService.SelectedObject = blips[1].button
 		end
@@ -347,8 +376,11 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		local target = blips[state.lock]
 		local isKnown = isSpotter or clock - state.lockAt >= Rules.LINK_SECONDS or not hasPartner
 		if isSpotter then
-			what.Text = if target then "Say it out loud. Keep the lock on until it hits." else "Tap a ghost to lock it. Tell your gunner its name."
-			partner.Text = if hasPartner then "GUNNER READY" else "NO GUNNER: IT FIRES BY ITSELF"
+			what.Text = if not hasPartner
+				then (if target then "Keep the lock on until it hits." else "Tap a ghost to lock it. The launcher fires by itself.")
+				elseif target then "Say it out loud. Keep the lock on until it hits."
+				else "Tap a ghost to lock it. Tell your gunner its name."
+			partner.Text = if hasPartner then "GUNNER READY" else "NO GUNNER"
 			lockTitle.Text = "LOCKED ON"
 			lockName.Text = if target then target.flight.callsign else "NOTHING"
 			lockName.TextColor3 = if target then Kit.AMBER else Kit.DIM
@@ -412,13 +444,14 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			beam.Rotation = -90 + (turns % 1) * 360 - (index - 1) * 4
 		end
 		local canSee = showsEchoes()
+		local hasMoved = false
 		for index, blip in blips do
 			local isGone = isDown(index)
 			if not isGone then
 				local sweep = Puzzle.sweepAt(blip.flight, turns)
 				if sweep ~= blip.sweep then
 					blip.sweep = sweep
-					place(blip)
+					hasMoved = true
 				end
 			end
 			blip.gone = math.clamp(blip.gone + (if isGone then dt * 2 else -1), 0, 1)
@@ -450,6 +483,9 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 					end
 				end
 			end
+		end
+		if hasMoved then
+			placeAll()
 		end
 		for _, shot in state.shots do
 			flyTo(shot)

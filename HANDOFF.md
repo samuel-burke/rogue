@@ -24,7 +24,7 @@ Nothing here has been played or heard yet. Write one line per item in `docs/PLAY
 7. **Doors, cars, prying, smashing.** Open a door with the card, pry one, unscrew a panel, get in and out of the car and the truck, smash a drone (Workspace `Hazard = Drones`), carry a crate. Each has one clear sound, from the right place, and none is annoying the tenth time.
 8. **Sound mix check** (below). A quick pass now, the full pass in CC7.
 9. **EON's voice**, only in a published place: deep, one line at a time, always easy to hear.
-10. **Not on this branch:** the six two-player games and the callout buttons on `cloud/two-player-wip` are unchecked (CC5).
+10. **The two-player games:** the 12 fixes in round 9 need a look (CC12).
 
 ### Sound mix check (must be done before release)
 
@@ -43,6 +43,34 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 | **The busiest moment:** `Moment = LastWave`, two strikes running, a system falling, and EON speaking | You can still pick out EON and the newest alarm. Nothing crackles or distorts | `Mix.CAP`, `Mix.TOTAL`, then the limiter's `Threshold` |
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
+
+## Round 9 (Dec 23, about 5 PM ET): the 12 two-player faults
+
+Samuel asked for all 12 on the list in `docs/PLAYTEST_NOTES.md` ("yours (two-player games)"). Each was real when checked against `cc972fa`. They are fixed on `cloud/two-player-wip`, and `cloud/cyber-systems` is at the same commit, so **merge either one**. Version 8 does not have them: they go in the next update.
+
+Tested outside Studio only. Nobody has looked at these screens since the change. **What to recheck is the last column** (task CC12 in the plan).
+
+| # | Fault | What it does now | Tested here | Recheck in Studio |
+|---|---|---|---|---|
+| 1 | A dead player still worked a console | `isAt` in `Crisis.luau` needs a living player, so this covers every console, one or two players. A dead player is also taken off the strike's list if their own screen never said so | Yes | Die at a console in a game for two. The partner is told, and can finish |
+| 2 | Override charged for every hit of a wrong key | The keypad rests for 0.8 s after a wrong key, and while they swap. The panel sends nothing then | Yes | Hammer a wrong key: one loss of 3 s. Does 0.8 s feel fair? (`OverrideDuo.REST`) |
+| 3 | A signature stayed after its player left | When someone leaves, both signatures go, and a restore that was about to start stops | Yes | Sign, walk off, and look at the partner's panel |
+| 4 | A callout could arrive as another word | The button sends the word, not its place. The server passes it on only if it is still in the list, and drops it if not | Yes | Code lock at level 3 or up: press a letter just as the letters change |
+| 5 | Code lock charged for a press that was right when made | The letter before the change still counts for 0.45 s, and stops the wheel | Yes | Nothing special |
+| 6 | Small name tags in Ghost flights | Words 18 px instead of 14, and at least 30 px to press | Size only | Phone size, both sides |
+| 7 | The bracket covered the first letter | The words start outside the bracket | Yes | Lock one on each side of the scope |
+| 8 | A spotter alone was told to talk to a gunner | Says that the launcher fires by itself | Yes | One player, AVIATION, first console |
+| 9 | TOP HALF showed through the button on it | The name is hidden while the button is there. The button's words are shorter ("TOP HALF: TURN OVER") | Yes | One player in Worm, both halves |
+| 10 | A line wrapped in Pressure | "SAY:" and "LET GO!" are two lines on purpose. The title and the bottom line shrink rather than wrap | No | Phone size, with the partner's gauge in amber |
+| 11 | The second console asked for a partner when alone | With one player alive, both consoles of these six games have the same prompt. It changes back when a second one is up again | Yes | One player: read both prompts |
+| 12 | Tags of two close planes on top of each other | Each callsign picks a free side of its plane (`src/shared/Cyber/RadarTags.luau`) and stays there until something is in its way | Yes, 25 games a level | Levels 4 and 5, both sides. A callsign should not jump about |
+
+- **12 is not perfect at levels 4 and 5.** With seven or eight planes there is not always room: in about 1 moment in 25 at level 5 two names still touch (it was 3 in 4). If that bothers anyone, use fewer planes for two players rather than smaller words.
+- The older one-player radar (`MiniGames/Radar.luau`) still has the small tags. Not changed, because nobody asked.
+- **Your two empty lines in `Story.luau`:** the cues land. SHUT DOWN plays shots 1 to 6 and OVERRUN 1 to 6, with yours as shot 2 and shot 5.
+- **The asset that does not load** (`73065524581423`) is not in our source, so none of these files asks for it by number. The output line in Studio says which script or object does.
+- Tests: `duos`, `duo_panels`, `crisis` and `radarduo` have new ones for the list. They fail on the old code.
+- selene shows 4 errors in `Cinema.luau` and `Moves.luau` ("same block as a previous if"). They were there before this round and are only about style.
 
 ## Round 8 (Dec 23, about 2 PM ET): sound for the cutscenes, a real truck, a new car
 

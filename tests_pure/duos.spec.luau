@@ -67,8 +67,32 @@ return function(t)
 			t.ok(Override.act(game, 2, "Key", key, 1))
 		end
 		t.eq(game.round, 2)
-		t.ok(not Override.act(game, 2, "Key", Override.code(5, 3, 2)[1], 2), "no swap")
-		t.ok(Override.act(game, 1, "Key", Override.code(5, 3, 2)[1], 2), "side 1 presses now")
+		t.ok(not Override.act(game, 2, "Key", Override.code(5, 3, 2)[1], 4), "no swap")
+		t.ok(Override.act(game, 1, "Key", Override.code(5, 3, 2)[1], 4), "side 1 presses now")
+	end)
+
+	t.test("override: hammering a wrong key costs once, and a late press after a round costs nothing", function()
+		local game = Override.new(5, 1, 0)
+		Override.step(game, 0.1, true, true)
+		local code = Override.code(5, 1, 1)
+		local bad = code[1] % 9 + 1
+		t.ok(Override.act(game, 2, "Key", bad, 1))
+		for tick = 1, 7 do
+			t.ok(not Override.act(game, 2, "Key", bad, 1 + tick * 0.1), "counted again")
+		end
+		t.eq(game.cost, Override.WRONG_COST)
+		t.eq(game.wrong, 1)
+		t.ok(Override.act(game, 2, "Key", bad, 2), "a real second mistake still counts")
+		t.eq(game.cost, Override.WRONG_COST * 2)
+		-- Alone, the last key hit twice lands in the next round.
+		local alone = Override.new(5, 1, 0)
+		Override.step(alone, 0.1, true, false)
+		for _, key in code do
+			Override.act(alone, 1, "Key", key, 1)
+		end
+		t.eq(alone.round, 2)
+		Override.act(alone, 1, "Key", code[#code], 1.2)
+		t.eq(alone.cost, 0)
 	end)
 
 	t.test("override: a wrong key costs time and starts the round again, EON's key too", function()
@@ -179,6 +203,42 @@ return function(t)
 		end)
 	end)
 
+	t.test("code lock: a press that was right when they made it is right when it gets here", function()
+		local late, wrong = 0, 0
+		each(function(seed, level, tag)
+			if level < 3 then
+				return
+			end
+			local game = Decrypt.new(seed, level, 0)
+			Decrypt.step(game, 0.1, true, true)
+			local change = game.changeAt
+			local wheel = game.wheels[1]
+			local old = wheel.target
+			if Decrypt.inWindow(wheel, 0, change - 0.05) ~= old then
+				return
+			end
+			Decrypt.step(game, change, true, true)
+			t.ok(wheel.target ~= old, tag)
+			-- Long after, the old letter is a wrong one.
+			local after = change + wheel.seconds * #wheel.letters
+			local other = table.clone(game)
+			other.wheels = {}
+			for index, each_ in game.wheels do
+				other.wheels[index] = table.clone(each_)
+			end
+			if Decrypt.act(other, 1, "Stop", 100 + old, after - 0.05) then
+				t.eq(other.cost, Decrypt.WRONG_COST, tag)
+				wrong += 1
+			end
+			t.ok(Decrypt.act(game, 1, "Stop", 100 + old, change + 0.1), tag)
+			t.eq(game.cost, 0, `{tag}: charged`)
+			t.eq(wheel.stopped, old, tag)
+			t.eq(Decrypt.share(game).want[1], old, `{tag}: both screens show it`)
+			late += 1
+		end)
+		t.ok(late > 20 and wrong > 20, `tried {late} late and {wrong} wrong`)
+	end)
+
 	t.test("code lock: a pair wins in time, and so does one player", function()
 		each(function(seed, level, tag)
 			for _, isPair in { true, false } do
@@ -266,6 +326,31 @@ return function(t)
 			Backup.step(game, round * 10 + 2, true, false)
 		end
 		t.ok(game.isWon)
+	end)
+
+	t.test("ransomware: a signature goes when its player does", function()
+		for leaver = 1, 2 do
+			local game = Backup.new(77, 3, 0)
+			Backup.step(game, 0.1, true, true)
+			local answer = game.servers[1].answer
+			Backup.act(game, leaver, "Sign", answer, 1)
+			Backup.step(game, 1.1, leaver ~= 1, leaver ~= 2)
+			t.eq(game.picks[leaver], 0, "it stayed")
+			-- They come back, and the other has signed for both in between.
+			Backup.act(game, 3 - leaver, "Sign", answer, 2)
+			Backup.step(game, 3.1, leaver ~= 1, leaver ~= 2)
+			t.eq(game.round, 2, "one player can still finish")
+			-- Gone in the second when both have signed: nothing is restored.
+			game = Backup.new(77, 3, 0)
+			Backup.step(game, 0.1, true, true)
+			Backup.act(game, 1, "Sign", answer, 1)
+			Backup.act(game, 2, "Sign", answer, 1)
+			t.ok(game.agreedAt > 0)
+			Backup.step(game, 2.5, leaver ~= 1, leaver ~= 2)
+			t.eq(game.round, 1)
+			t.eq(game.agreedAt, 0)
+			t.eq(game.cost, 0)
+		end
 	end)
 
 	-- PRESSURE ----------------------------------------------------------------

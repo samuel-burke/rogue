@@ -12,7 +12,7 @@ local function setup(name, rulesName, side, seed, level, isPair)
 	world.services.Players.LocalPlayer = world.addPlayer("P1", 1)
 	local area = world.new("Frame", "Area")
 	area.AbsoluteSize = roblox.Vector2.new(520, 270)
-	local s = { world = world, sent = {}, heard = {}, shakes = 0 }
+	local s = { world = world, area = area, sent = {}, heard = {}, shakes = 0 }
 	local Rules = require("../src/shared/Cyber/" .. rulesName)
 	s.Rules = Rules
 	s.clock = function()
@@ -66,12 +66,21 @@ return function(t)
 	t.test("override: the presser's keys ask, the watcher's do not, and a mistake is felt", function()
 		local s = setup("OverrideTwo", "OverrideDuo", 2, 5, 3, true)
 		local code = s.Rules.code(5, 3, 1)
+		s.run(1)
 		s.touch("Key" .. code[1])
 		t.eq(s.sent[1].action, "Key")
 		t.eq(s.sent[1].extra, code[1])
 		t.eq(s.game.entered, 1)
 		s.touch("Key" .. code[2] % 9 + 1)
 		t.eq(s.shakes, 1)
+		-- Hammering at it while it is red does nothing more.
+		local asked, cost = #s.sent, s.game.cost
+		for _ = 1, 5 do
+			s.touch("Key" .. code[2] % 9 + 1)
+		end
+		t.eq(#s.sent, asked, "asked while it rests")
+		t.eq(s.game.cost, cost, "paid twice")
+		s.run(1)
 		for _, key in code do
 			s.touch("Key" .. key)
 		end
@@ -136,7 +145,58 @@ return function(t)
 		s.view.stop()
 	end)
 
-	t.test("callouts: a press sends its place in the list, and the partner's word shows", function()
+	t.test("ghost flights: every callsign is clear of its own bracket, and big enough to press", function()
+		for _, side in { 1, 2 } do
+			local s = setup("RadarTwo", "RadarDuo", side, 4242, 5, true)
+			for _ = 1, 6 do
+				s.run(2)
+				for index, flight in s.game.puzzle.flights do
+					local button = s.find(flight.callsign)
+					local label
+					for _, inst in button:GetDescendants() do
+						label = if inst:IsA("TextLabel") then inst else label
+					end
+					t.eq(label.Text, flight.callsign)
+					t.ok(label.TextSize >= 18, "small words")
+					t.ok(button.Size.Y.Offset >= 30, `{index}: {button.Size.Y.Offset} px to press`)
+				end
+			end
+			local first = s.game.puzzle.flights[1].callsign
+			s.find(first).Activated:Fire()
+			t.eq(s.sent[1].extra, 1)
+			s.view.stop()
+		end
+	end)
+
+	t.test("alone: no screen asks for a partner who is not there", function()
+		local function words(s)
+			local all = {}
+			for _, inst in s.area:GetDescendants() do
+				if (inst:IsA("TextLabel") or inst:IsA("TextButton")) and inst.Visible then
+					table.insert(all, inst.Text)
+				end
+			end
+			return string.upper(table.concat(all, " | "))
+		end
+		for _, side in { 1, 2 } do
+			local radar = setup("RadarTwo", "RadarDuo", side, 4242, 3, false)
+			radar.run(1)
+			local said = words(radar)
+			for _, bad in { "YOUR GUNNER", "YOUR SPOTTER", "OUT LOUD" } do
+				t.ok(not string.find(said, bad, 1, true), `side {side}: {said}`)
+			end
+			radar.view.stop()
+			local worm = setup("IsolateTwo", "IsolateDuo", side, 4242, 3, false)
+			worm.run(1)
+			local half = if side == 1 then "TOP HALF" else "BOTTOM HALF"
+			said = words(worm)
+			local _, times = string.gsub(said, half, "")
+			t.eq(times, 1, `the name shows through its button: {said}`)
+			worm.view.stop()
+		end
+	end)
+
+	t.test("callouts: a press sends the word on it, and the partner's word shows", function()
 		local world = Pretend.new(".")
 		world.services.Players.LocalPlayer = world.addPlayer("P1", 1)
 		local played = {}
@@ -161,7 +221,7 @@ return function(t)
 		t.eq(#buttons, 9)
 		buttons[6].Activated:Fire()
 		t.eq(sent[1][1], "Call")
-		t.eq(sent[1][2], 6)
+		t.eq(sent[1][2], "6")
 		local banner
 		for _, inst in frame:GetDescendants() do
 			banner = if inst.Name == "Heard" then inst else banner

@@ -4,6 +4,7 @@
 
 local Radar = require("../src/shared/Cyber/RadarPuzzle")
 local Duo = require("../src/shared/Cyber/RadarDuo")
+local Tags = require("../src/shared/Cyber/RadarTags")
 
 local function pick(game: Duo.Game, isGhost: boolean): number
 	for index in game.puzzle.flights do
@@ -153,5 +154,52 @@ return function(t)
 			end
 			t.ok(gunner.isWon, `gunner alone, level {level}`)
 		end
+	end)
+
+	t.test("callsigns keep off the bracket, off each other and on the scope", function()
+		-- The scope as the panel has it.
+		local CX, CY, R = 260, 135, 128
+		local edge = { x = CX - R - 6, y = 0, w = R * 2 + 12, h = 270 }
+		local reach = Tags.LOCK / 2 + Tags.LOCK_LINE
+		for level = 1, 5 do
+			local frames, over, before = 0, 0, 0
+			for seed = 1, 25 do
+				local puzzle = Radar.generate(seed * 7919, level)
+				local sides = {}
+				for turns = 0, 12, 0.2 do
+					local tags = {}
+					for index, flight in puzzle.flights do
+						local x, y = Radar.at(flight, Radar.sweepAt(flight, turns))
+						tags[index] = { x = CX + x * R, y = CY + y * R, text = flight.callsign, side = sides[index] or 0 }
+					end
+					sides = Tags.layout(tags, edge)
+					local most, plain = 0, 0
+					for a, tag in tags do
+						local box = Tags.box(tag, sides[a])
+						local bracket = { x = tag.x - reach, y = tag.y - reach, w = reach * 2, h = reach * 2 }
+						t.eq(Tags.shared(box, bracket), 0, "under its own bracket")
+						for b = a + 1, #tags do
+							most = math.max(most, Tags.shared(box, Tags.box(tags[b], sides[b])))
+							plain = math.max(plain, Tags.shared(Tags.box(tag, 1), Tags.box(tags[b], 1)))
+						end
+					end
+					frames += 1
+					-- A sliver of two boxes is only the air round the letters.
+					over += if most > 20 then 1 else 0
+					before += if plain > 20 then 1 else 0
+				end
+			end
+			local most = if level <= 3 then 0.005 else 0.08
+			t.ok(over / frames <= most, `level {level}: {over} of {frames}, and {before} without this`)
+		end
+	end)
+
+	t.test("a callsign stays where it is while nothing is in its way", function()
+		local edge = { x = 126, y = 0, w = 268, h = 270 }
+		local one = { x = 240, y = 100, text = "DAL432", side = 2 }
+		t.eq(Tags.layout({ one }, edge)[1], 2)
+		local near = { { x = 200, y = 100, text = "DAL432", side = 1 }, { x = 230, y = 104, text = "UAL2210", side = 1 } }
+		local sides = Tags.layout(near, edge)
+		t.eq(Tags.shared(Tags.box(near[1], sides[1]), Tags.box(near[2], sides[2])), 0)
 	end)
 end

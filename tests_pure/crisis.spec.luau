@@ -310,12 +310,14 @@ return function(t)
 		local s = setup(2)
 		local item = s.Crisis.force("OverrideTwo", 1)
 		s.man(item)
+		s.run(0.6)
 		local Override = require("../src/shared/Cyber/OverrideDuo")
 		for round = 1, 3 do
 			local side = 3 - Override.watcher(round)
 			for _, key in Override.code(item.seed, 1, round) do
 				s.ask(s.crew[side], "Key", item.id, key)
 			end
+			s.run(1.8)
 		end
 		t.eq(s.Crisis.count(), 0, "override")
 		t.eq(#s.cleared, 2, "both thanked")
@@ -343,21 +345,21 @@ return function(t)
 		local s = setup(2)
 		local item = s.Crisis.force("OverrideTwo", 1)
 		local marker = s.world.services.HttpService and item.site.part
-		s.ask(s.crew[1], "Call", item.id, 7)
+		s.ask(s.crew[1], "Call", item.id, "7")
 		t.eq(marker:GetAttribute("Call1"), nil, "before opening the panel")
 		s.man(item)
-		s.ask(s.crew[1], "Call", item.id, 7)
+		s.ask(s.crew[1], "Call", item.id, "7")
 		local said = serde.decode("json", marker:GetAttribute("Call1"))
 		t.eq(said.word, "7")
 		t.eq(said.id, item.id)
-		s.ask(s.crew[1], "Call", item.id, 8)
+		s.ask(s.crew[1], "Call", item.id, "8")
 		t.eq(serde.decode("json", marker:GetAttribute("Call1")).word, "7", "too fast")
 		s.run(1)
-		for _, bad in { 0, 10, 99, "hello", 1.5 } do
+		for _, bad in { 0, 3, "10", "hello", "", {} } do
 			s.ask(s.crew[2], "Call", item.id, bad)
 		end
 		t.eq(marker:GetAttribute("Call2"), nil, "something that is not a word")
-		s.ask(s.crew[2], "Call", item.id, 3)
+		s.ask(s.crew[2], "Call", item.id, "3")
 		t.eq(serde.decode("json", marker:GetAttribute("Call2")).word, "3")
 		s.Crisis.stop()
 		t.eq(marker:GetAttribute("Call1"), nil)
@@ -367,8 +369,74 @@ return function(t)
 		s.goTo(s.crew[1], one.site.name)
 		s.ask(s.crew[1], "Open", one.id)
 		s.run(1)
-		s.ask(s.crew[1], "Call", one.id, 1)
+		s.ask(s.crew[1], "Call", one.id, "1")
 		t.eq(one.site.part:GetAttribute("Call1"), nil)
+	end)
+
+	t.test("a callout that is no longer true is dropped, never swapped for another", function()
+		local s = setup(2)
+		local item = s.Crisis.force("DecryptTwo", 3)
+		s.man(item)
+		s.run(1)
+		local Callouts = require("../src/shared/Callouts")
+		local Decrypt = require("../src/shared/Cyber/DecryptDuo")
+		local before = Callouts.words("DecryptTwo", 1, Decrypt.share(item.duo))
+		local wheel = item.duo.wheels[3]
+		wheel.target = wheel.target % #wheel.letters + 1
+		local after = Callouts.words("DecryptTwo", 1, Decrypt.share(item.duo))
+		t.ok(before[1] ~= after[1])
+		s.ask(s.crew[1], "Call", item.id, before[1])
+		t.eq(item.site.part:GetAttribute("Call1"), nil, "an old letter")
+		s.ask(s.crew[1], "Call", item.id, after[1])
+		t.eq(serde.decode("json", item.site.part:GetAttribute("Call1")).word, after[1])
+	end)
+
+	t.test("a dead player works nothing, and nobody waits for them", function()
+		local s = setup(2)
+		local item = s.Crisis.force("RadarTwo", 3)
+		s.man(item)
+		local ghost
+		for index in item.duo.puzzle.flights do
+			ghost = if Radar.isGhost(item.duo.puzzle, index) then index else ghost
+		end
+		-- The body stays right there at the console, and no word comes from it.
+		s.crew[1].Character.Humanoid.Health = 0
+		s.run(0.3)
+		t.eq(s.duo(item).manned[1], false, "a body on the floor is at the radar")
+		t.eq(s.duo(item).manned[2], true)
+		s.ask(s.crew[1], "Lock", item.id, ghost)
+		t.eq(s.duo(item).lock, 0, "it locked one")
+		s.ask(s.crew[1], "Open", item.id)
+		s.run(0.6)
+		t.eq(#s.read("Crises")[1].users, 1, "still on the list")
+		-- Back on their feet, they can take it up again.
+		s.crew[1].Character.Humanoid.Health = 100
+		s.run(1)
+		s.ask(s.crew[1], "Open", item.id)
+		s.run(0.3)
+		t.eq(s.duo(item).manned[1], true)
+
+		-- The same for the older games for two: a dead hand turns no key.
+		s.Crisis.stop()
+		s.start()
+		local keys = s.Crisis.force("Keys", 3)
+		s.man(keys)
+		s.crew[2].Character.Humanoid.Health = 0
+		s.ask(s.crew[2], "Hold", keys.id)
+		t.eq(keys.held[keys.partner.name], nil, "a dead hand held a key")
+	end)
+
+	t.test("the second console asks for a partner only when there can be one", function()
+		local s = setup(2)
+		local item = s.Crisis.force("RadarTwo", 3)
+		s.run(0.2)
+		t.eq(item.partner.prompt.ActionText, "Man the launcher")
+		s.crew[2].Character.Humanoid.Health = 0
+		s.run(0.2)
+		t.eq(item.partner.prompt.ActionText, item.site.prompt.ActionText, "alone, both ends are the same")
+		s.crew[2].Character.Humanoid.Health = 100
+		s.run(0.2)
+		t.eq(item.partner.prompt.ActionText, "Man the launcher")
 	end)
 
 	t.test("a new game starts whole", function()

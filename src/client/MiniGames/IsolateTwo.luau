@@ -119,6 +119,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 	turnStroke.Color = Kit.AMBER
 	turn.Visible = false
 	turn.ZIndex = 12
+	Kit.fit(turn :: any)
 
 	-- The numbered gaps, along the bottom.
 	local chips: { { frame: Frame, stroke: UIStroke, label: TextLabel } } = {}
@@ -416,9 +417,11 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		end
 		cutsText.Text = `CUTS LEFT  {made.budget - cuts}`
 		cutsText.TextColor3 = if cuts >= made.budget then Kit.RED else Kit.WHITE
+		-- The button says which half it is too, and lies on top of the name.
 		halfText.Text = NAMES[half]
+		halfText.Visible = not isAlone
 		turn.Visible = isAlone
-		turn.Text = `{NAMES[half]}: SHOW THE OTHER`
+		turn.Text = `{NAMES[half]}: TURN OVER`
 		if not isAlone and half ~= side then
 			half = side
 			build()

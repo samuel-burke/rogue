@@ -15,6 +15,8 @@ export type Wheel = {
 	seconds: number, -- time each letter stays in the window
 	offset: number,
 	target: number, -- its place on the wheel, 1 to #letters
+	before: number, -- the target before the last change, or 0
+	beforeUntil: number, -- it still counts until then
 	stopped: number, -- the letter it was stopped on, or 0
 	jamUntil: number,
 }
@@ -78,6 +80,8 @@ function DecryptDuo.generate(seed: number, level: number): { Wheel }
 			seconds = DecryptDuo.SECONDS[tier] * (0.94 + 0.05 * index),
 			offset = rng.int(0, count - 1),
 			target = rng.int(1, count),
+			before = 0,
+			beforeUntil = 0,
 			stopped = 0,
 			jamUntil = 0,
 		}
@@ -137,6 +141,10 @@ function DecryptDuo.act(game: Game, side: number, action: string, extra: unknown
 	then
 		return false
 	end
+	-- Right when they pressed it, and the letters changed on the way here.
+	if letter == wheel.before and clock <= wheel.beforeUntil then
+		wheel.target = letter
+	end
 	if letter ~= wheel.target then
 		wheel.jamUntil = clock + DecryptDuo.JAM_SECONDS
 		game.wrong += 1
@@ -174,6 +182,8 @@ function DecryptDuo.step(game: Game, clock: number, isFirst: boolean, isSecond: 
 				if wheel.stopped == 0 then
 					local by = newRng(game.seed + game.changes * 911 + index * 37)
 					by.next()
+					wheel.before = wheel.target
+					wheel.beforeUntil = clock + DecryptDuo.LATE
 					-- Never the same letter again.
 					wheel.target = (wheel.target - 1 + by.int(1, #wheel.letters - 1)) % #wheel.letters + 1
 				end

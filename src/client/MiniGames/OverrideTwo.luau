@@ -108,6 +108,9 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			-- Their keypad is dead this round.
 			api.sound("Tick")
 			return
+		elseif Rules.isResting(state.showAt, Workspace:GetServerTimeNow()) then
+			-- Still red from the last one. The server would not count it.
+			return
 		end
 		light(index, Kit.WHITE)
 		api.sound("Tap")

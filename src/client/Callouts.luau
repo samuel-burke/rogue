@@ -55,7 +55,9 @@ function Callouts.start(gui: ScreenGui, frame: Frame, marker: Instance?, item: I
 			return
 		end
 		sentAt = os.clock()
-		send("Call", index)
+		-- The word itself, not its place: the list may be another one by the time
+		-- this arrives.
+		send("Call", words[index])
 		Sounds.play("Tap")
 		local entry = buttons[index]
 		entry.button.BackgroundColor3 = Kit.CYAN

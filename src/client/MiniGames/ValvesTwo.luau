@@ -81,6 +81,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 	round(panel, 6)
 	local panelStroke = Kit.stroke(panel, TEAL, 0.4)
 	local title = Kit.centered(panel, 6, 6, SIDE_W - 12, 24, 18, TEAL)
+	Kit.fit(title)
 	local tube = Kit.frame(panel, 14, 38, 44, 150, Kit.ROW)
 	round(tube, 6)
 	-- Where it starts to be dangerous.
@@ -99,6 +100,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		bars[index] = { label = label, fill = fill }
 	end
 	local foot = Kit.centered(panel, 8, 238, SIDE_W - 16, 24, 15, Kit.DIM)
+	Kit.fit(foot)
 	local turn = Kit.button(root, 2, 226, 110, 44, 16, function() end)
 	turn.Text = "OTHER WHEEL"
 	turn.TextColor3 = Kit.AMBER
@@ -230,7 +232,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		elseif gauge.mode == "Calm" then
 			order.Text = if alone then "WIND" else "STEADY"
 		else
-			order.Text = if alone then "LET GO" else "SAY: LET GO!"
+			order.Text = if alone then "LET GO" else "SAY:\nLET GO!"
 		end
 		for index, bar in bars do
 			local at = if index == 1 then side else 3 - side
