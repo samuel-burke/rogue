@@ -20,7 +20,7 @@ A file has one owner. The other side only makes the small, listed edits in the "
 | Playtesting and Studio-only checks | Claude Code | `tests/` (Studio checks), `docs/PLAYTEST_NOTES.md` |
 | Mini games (solo and two-player) | Cloud | `src/client/MiniGames/*`, `src/shared/Cyber/*`, `tests_pure/*` |
 | Strikes and systems | Cloud | `src/server/Crisis.luau`, `src/server/Disarm.luau`, `src/client/SystemEffects.luau`, `src/client/Compromise.luau` |
-| Sound, music, EON's voice | Cloud | `src/client/Pack.luau`, `src/client/PackRegions.luau`, `src/client/SoundSwap.luau`, `src/client/Soundtrack.luau`, `src/client/Sounds.luau`, `src/client/WorldSounds.luau`, `src/client/Mix.luau`, `src/client/EonVoice.luau`, `src/client/Dread.luau`, `src/shared/Mood.luau`, `src/shared/EonLines.luau` |
+| Sound, music, EON's voice | Cloud | `src/client/Pack.luau`, `src/client/PackRegions.luau`, `src/client/SoundSwap.luau`, `src/client/Soundtrack.luau`, `src/client/Sounds.luau`, `src/client/WorldSounds.luau`, `src/client/Foley.luau`, `src/client/Mix.luau`, `src/client/EonVoice.luau`, `src/client/Dread.luau`, `src/shared/Mood.luau`, `src/shared/EonLines.luau` |
 | Config switches | Shared | `src/shared/Config.luau`: each side only adds its own keys, never changes the other's |
 | Mini game panel host | Shared | `src/client/CrisisHud.luau`: Claude Code owns it. Cloud only adds names to the `GAMES` and `DUOS` lists near line 22 and lines in the `DUMPS` table |
 | Client start-up | Shared | `src/client/init.client.luau`: each side only appends `require(...).start(...)` lines |
@@ -85,6 +85,8 @@ Read-only for the side that does not own them.
 - `EonVoice.say(text, { key, delay, within })` speaks one line in EON's voice. It only works in a published place.
 - **Every sound goes through the master mix** (`src/client/Mix.luau`). Never make an `AudioDeviceOutput` of your own: wire a player to `Mix.bus("Effect")` (or `Alarm`, `Impact`, `Small`, `World`, `Music`, `Room`, `Voice`), or give an `AudioEmitter` the interaction group `Rogue`, which lands on `World` by itself. Set a level by its bus in `Mix.LEVEL`, not by making one sound louder.
 - Before a new one-shot sound of your own, ask `Mix.allow(name, bus, seconds)` and stay quiet if it says no. `Sounds.play` already asks. `Mix.hold("Voice", seconds)` makes everything else step back for recorded speech, such as a commander's line.
+- `Foley.at(name, position)` plays a thing being handled from where it is. Names are in the `SOUNDS` table of `src/client/Foley.luau` (`DoorOpen`, `DoorShut`, `CarDoor`, `Tailgate`, `Pry`, `PryBreak`, `Smash`, `Blast`, `Lift`, `CrateDown`, `Lever`, `ValveTurn`, `MotorDoor` and more). Use it for anything new you build.
+- Loops for `Pack.loop`: `Spray` (an extinguisher) and `Gale` (the server fan) are recordings.
 - Music is picked by `Soundtrack.luau` from the round state. Do not start music anywhere else.
 - Switches: `SoundSwap.ENABLED`, `Soundtrack.MOOD_MUSIC`, `Soundtrack.COUNTDOWN`, `EonVoice.ENABLED`, `Dread.ENABLED`.
 
@@ -144,6 +146,16 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Do a first pass in CC1 for anything far too loud or missing, and the full pass once the sound effects for doors, cars, prying and smashing are in.
 - Done when: every line of the check passes on headphones, laptop speakers and a phone, and the notes say so.
 
+**CC8. Sound hooks in your files** (small, any time after CC1)
+Our recordings now play for these, and an older sound in your file plays on top. Take the old one out:
+- `src/client/TruckControls.luau`, `moveDoors`: remove the `playOnce(look.engine.thunk, ...)` when a door shuts. `Foley` plays the cab doors and the tailgate.
+- `src/client/HazardHud.luau`, near line 182: remove `Sounds.play("Thunk")` on a drone's `Hits`. `Foley` plays the hit and the smash from the drone.
+- `src/client/HazardHud.luau`, near line 368: `Pack.loop("Wind", nil, 0.7, 2.2)` becomes `Pack.loop("Spray", nil, 0.5, 1)`.
+- `src/client/MoreHazardsHud.luau`, near line 262: the two loops (`Wind` and `Jet`) become one: `Pack.loop("Gale", e, 0.9, 1)`.
+- `src/client/HazardHud.luau`, `Bang`: a fuel cell also sets `Bang`, so the garage door bangs when a cell blows. Play the bangs only while a `Shutter` is in the Hazards folder.
+- The truck's engine is our own rocket rumble slowed down. No clean diesel loop has been found yet.
+- Done when: each plays once, from the right place.
+
 **Later: cutscenes.** Samuel asked for them on Dec 23 (opening, rocket launch, endings, mid-game moments). Storyboards go on the review board first. The ones he keeps become tasks here, with their sound cues.
 
 ## 5. Running Claude Code sessions side by side
@@ -177,7 +189,7 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 
 **C5. Callout strip for players without voice**: a small client module the clue console shows, with quick callouts (1 to 9, letters, left, right, more, less, stop, yes, no) that flash on the partner's panel through the duo state.
 
-**C5b. A sound for everything.** Doors, car doors, prying, smashing, tools, the rocket. Recorded library sounds only, no clock ticking, and never cluttered. Under way. Anything that needs a call from one of your files will be listed as a small task for you.
+**C5b. A sound for everything.** Doors, car doors, prying, smashing, tools, the rocket. Done in round 7, waiting for ears. The hooks in your files are CC8.
 
 **C5c. Cutscene storyboards** on the review board, for Samuel's Keep or Swap.
 

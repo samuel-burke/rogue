@@ -13,17 +13,18 @@ Samuel asked for work the Mac was not doing, so this branch leaves the truck, th
 
 ## Playtest this first (in this order)
 
-Nothing here has been played or heard yet. Write one line per item in `docs/PLAYTEST_NOTES.md`: works, broken, or a number to change. Do 1 to 6 for CC1. The longer lists further down are for when something looks wrong.
+Nothing here has been played or heard yet. Write one line per item in `docs/PLAYTEST_NOTES.md`: works, broken, or a number to change. Do 1 to 7 for CC1. The longer lists further down are for when something looks wrong.
 
-1. **It starts.** Open the place, play solo. No red errors in the output. Wait 40 seconds for the library sounds to load.
+1. **It starts.** Open the place, play solo. No red errors in the output. Wait a minute for the library sounds to load.
 2. **One assault.** Set Workspace `SkipTo = Assault`. The music starts, a new strike gives one low brass blast, and strikes close together do not blast again. Beat one strike, let one run out.
 3. **Nothing piles up.** In the same assault, is there ever a moment that is only noise? Set Workspace `Moment = LastWave`: one long air raid siren that fades out by itself while the music carries on.
 4. **The takeover builds.** In Quiet, set `TakeoverStage` on `ReplicatedStorage.Round` from 1 to 6. Each step is darker. The building groans about once every one to two minutes, only in Quiet, and never over an alarm or EON.
 5. **Weak systems.** Lose a system, win it back: an amber note, a faint crackle, less time there. Still weak two rounds later. Whole again in a new game.
 6. **The mini games**, one minute each: `Strike` = `Radar`, `Swipe`, `Logs`, `Patch`, `Flood`, `Isolate`, `Backup`, `Manifest`. They read on a phone-sized view and the time feels fair.
-7. **Sound mix check** (below). A quick pass now, the full pass in CC7.
-8. **EON's voice**, only in a published place: deep, one line at a time, always easy to hear.
-9. **Not on this branch:** the two-player Ghost flights and Worm screens on `cloud/two-player-wip` are unchecked (CC5).
+7. **Doors, cars, prying, smashing.** Open a door with the card, pry one, unscrew a panel, get in and out of the car and the truck, smash a drone (Workspace `Hazard = Drones`), carry a crate. Each has one clear sound, from the right place, and none is annoying the tenth time.
+8. **Sound mix check** (below). A quick pass now, the full pass in CC7.
+9. **EON's voice**, only in a published place: deep, one line at a time, always easy to hear.
+10. **Not on this branch:** the two-player Ghost flights and Worm screens on `cloud/two-player-wip` are unchecked (CC5).
 
 ### Sound mix check (must be done before release)
 
@@ -42,6 +43,39 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 | **The busiest moment:** `Moment = LastWave`, two strikes running, a system falling, and EON speaking | You can still pick out EON and the newest alarm. Nothing crackles or distorts | `Mix.CAP`, `Mix.TOTAL`, then the limiter's `Threshold` |
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
+
+## Round 7 (Dec 23, about 1:15 PM ET): a sound for everything you touch
+
+Samuel asked for sound effects on everything (doors, car doors, system doors, prying, smashing) without it getting cluttered.
+
+- **New `src/client/Foley.luau`:** 28 sounds for things being handled, all recordings from Pro Sound Effects, played from where the thing is. It works out what happened from what the client already sees, so no server or HUD file changed. Small things get short sounds, and anything too far away is left out.
+- **`WorldSounds.luau`:** wind, thrusters, the rocket, and steps on metal and dirt are recordings now, with our own sounds as the fallback.
+- **`SoundSwap.luau`:** recordings for the names the HUD files already call (`Thunk`, `Valve`, `Hiss`, `Buzz`, `Bolt`, `Breaker`, `Unplug`, `Open`, `Torch`, `PickUp`, `Drop`).
+- `Foley.ENABLED = false` turns the new ones off. Checks: lune 142 passed, 0 failed; both rojo builds; selene 0 errors. Nothing has been heard yet.
+
+### What has a sound now
+
+| Thing | Sound | State |
+|---|---|---|
+| Storage, comms and guard hut doors | open, shut, card refused | new recording |
+| Wall locker | drawer opens | new recording |
+| Prying a door | creak on each heave, a break and the tool dropping when it gives | new recording |
+| Unscrewing a panel | ratchet, then the plate hits the floor | new recording |
+| Fuse pulled, breaker lever | metal switch | new recording |
+| Valve wheels, gate winch, dish brake | old hinge squeak while it turns | new recording |
+| Server room door, roof dish, gate | motor, and a slam for the big door | new recording |
+| Thruster car | doors, hard landing, thrusters | new recording. Its electric whine is still our own sound |
+| Truck | cab doors, tailgate | new recording. Its engine is still our own sound, see CC8 |
+| Drones | hit, smashed | new recording. Its buzz is still our own sound |
+| Garage siege | shutter drops, hits, tears out | hits were recordings already, the rest is new |
+| Fuel cell | explosion, picking it up and setting it down | new recording |
+| Live cable, shocks, burns | electric arc, steam | new recording |
+| Flood | the pipe bursts | new recording |
+| Carrying crates, tools and items | lift, set down, tool drop | new recording |
+| Rocket | engines outside and inside, catch arms | new recording |
+| Steps | metal and dirt | new recording. Concrete is still our own: no good human step was found |
+| Fire, consoles, mini games, strikes, systems, phases | as before | recordings already |
+| Rocket hatch, seats, EON's searchlight | none, or our own scan sound | quiet on purpose for now, tell us if one is missed |
 
 ## Round 6 (Dec 23, about 1 PM ET): one master mix, and Samuel's swaps
 

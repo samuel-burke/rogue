@@ -1,0 +1,536 @@
+--!strict
+-- The sound of things being handled: doors, car doors, prying, smashing,
+-- levers, valves, motors, tools. All of them are recordings from Pro Sound
+-- Effects on Roblox's Creator Store, played from where the thing is.
+--
+-- This client works out what happened from what it can already see, so the
+-- server and the screens need no new calls. Two rules keep it from being noise
+-- (Mix.luau does the rest): something small gets something short, and what is
+-- far away is left out.
+--
+-- Foley.at(name, position) plays one from anywhere. It gives back false only
+-- when the recording has not loaded, so the caller can play its old sound.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Mix = require(script.Parent.Mix)
+local SoundSwap = require(script.Parent.SoundSwap)
+
+local Foley = {}
+Foley.ENABLED = true
+
+-- `cut` fades it out after so many seconds. `near` and `far` are studs: full
+-- loudness inside near, not played at all beyond far. `with` plays another one
+-- with it. `hold` makes the rest of the mix step back, for the biggest ones.
+type Entry = {
+	ids: { number },
+	volume: number,
+	cut: number?,
+	speed: number?,
+	near: number?,
+	far: number?,
+	gap: number?,
+	with: string?,
+	hold: number?,
+}
+local SOUNDS: { [string]: Entry } = {
+	-- DOORS
+	-- Steel Door 4: a heavy door with a rattle in it
+	DoorOpen = { ids = { 9119630175 }, volume = 0.5, cut = 1.3, with = "Air" },
+	-- Prison Door 2: it closes, and the latch goes home
+	DoorShut = { ids = { 9117911726 }, volume = 0.6, cut = 2.4 },
+	-- File Cabinet Drawer 5: the wall locker is thin sheet metal
+	LockerOpen = { ids = { 9114408980 }, volume = 0.5, cut = 1.6 },
+	-- Alarm Buzzer 3, low: the card reader says no
+	Denied = { ids = { 9113085665 }, volume = 0.2, cut = 0.5, far = 45 },
+	-- Medium Pressure Air Release 2: a seal letting go
+	Air = { ids = { 9116495722 }, volume = 0.22, cut = 0.8 },
+	-- Motor Whir Floor Raising Lowering 1, 2, 1: the big server room door, the
+	-- roof dish, the gate
+	MotorDoor = { ids = { 9116983417 }, volume = 0.6, cut = 2.8, near = 16, far = 140 },
+	MotorDish = { ids = { 9116982942 }, volume = 0.6, cut = 3.8, near = 20, far = 160 },
+	MotorGate = { ids = { 9116983420 }, volume = 0.5, cut = 2.5, near = 14, far = 120 },
+	-- Prison Door 1: iron on iron, and a long room behind it
+	Slam = { ids = { 9117911872 }, volume = 0.7, cut = 3, near = 16, far = 160 },
+
+	-- CARS
+	-- 2007 Dodge Charger doors 7, 6 and 14
+	CarDoor = { ids = { 9113022904, 9113015345, 9113015925 }, volume = 0.6, cut = 1.6, far = 90 },
+	-- The same doors, lower: the truck's cab
+	TruckDoor = { ids = { 9113015345, 9113015925 }, volume = 0.7, cut = 1.8, speed = 0.8, far = 110 },
+	-- Mack Truck 2: its rear cargo door
+	Tailgate = { ids = { 9116362998 }, volume = 0.7, cut = 2.6, near = 14, far = 130 },
+	-- Vehicle Drop 1: the car comes down hard
+	CarLand = { ids = { 9120378686 }, volume = 0.8, cut = 1.8, near = 16, far = 220, gap = 0.6 },
+
+	-- PRYING AND TAKING APART
+	-- Underwater Sheet Metal Bending Whining Creak, Robot Arm Large Metal
+	-- Creaks 7, Metal Tank Scrape 3: metal that does not want to give
+	Pry = { ids = { 9126149486, 9118199054, 9116893799 }, volume = 0.6, cut = 2.2, gap = 1 },
+	-- Metal Impacts 7: and then it does
+	PryBreak = { ids = { 9116699396 }, volume = 0.8, cut = 2.2, with = "ToolDown", hold = 0.4 },
+	-- Crowbar Drop 1
+	ToolDown = { ids = { 9114007186 }, volume = 0.3, cut = 1.6 },
+	-- Ratchet Wrench Gear Winding 1
+	Screw = { ids = { 9118046160 }, volume = 0.3, cut = 0.9, far = 50 },
+	-- Metal Ladder Drop 2: a plate hits the floor
+	PanelFall = { ids = { 9116718912 }, volume = 0.5, cut = 1.6 },
+	-- Switch Impact On Flip Up Large Metal 2: a fuse out of its clips, a breaker
+	FusePull = { ids = { 9119727134 }, volume = 0.5, speed = 1.1, far = 60 },
+	Lever = { ids = { 9119727134 }, volume = 0.8, speed = 0.8, near = 12, far = 110 },
+	-- Metal Hinge Open Locker Series Of Squeaks 1, 3, 2: an old valve wheel
+	ValveTurn = { ids = { 9116646197, 9116646419, 9116646433 }, volume = 0.3, cut = 1.1, speed = 0.75, gap = 1.6, far = 60 },
+
+	-- SMASHING
+	-- Robot Debris Metal Parts Target Drone 2 (short), 2 (long)
+	DroneHit = { ids = { 9118201324 }, volume = 0.6, cut = 1 },
+	DroneSmash = { ids = { 9118201896 }, volume = 0.9, cut = 3.2, near = 14 },
+	-- Dumpster Impact 1: the garage shutter tears out
+	Smash = { ids = { 9114205783, 9114206542 }, volume = 1, cut = 3.5, near = 20, far = 200, hold = 0.9 },
+	-- Earthquake Explosion 3: the fuel cell goes
+	Blast = { ids = { 9114224432 }, volume = 1, cut = 5, near = 30, far = 300, hold = 1.4 },
+
+	-- HANDS
+	-- Wood Grab Muted Thuds 17, 15: hands and sleeves on something heavy
+	Lift = { ids = { 9120880314, 9120880067 }, volume = 0.45, far = 50 },
+	-- Wood Hits 2: a crate set down
+	CrateDown = { ids = { 9120888623 }, volume = 0.6, cut = 0.9 },
+	-- Electric Arcing 6
+	Shock = { ids = { 9114237705 }, volume = 0.6 },
+	-- Medium Pressure Air Release 4
+	Burn = { ids = { 9116495977 }, volume = 0.35, cut = 1.2 },
+	-- Water Hose Gun 3: a pipe bursts
+	WaterBurst = { ids = { 9120560453 }, volume = 0.9, cut = 3, near = 18, far = 120 },
+}
+Foley.SOUNDS = SOUNDS
+-- What loads first is what a player meets first.
+local ORDER = {
+	"DoorOpen", "Air", "DoorShut", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
+	"DroneSmash", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
+	"WaterBurst", "Tailgate", "CarLand", "MotorDish", "MotorGate",
+}
+
+local NEAR, FAR = 9, 80
+local LOAD_AFTER, LOAD_GAP = 26, 0.5
+local FADE_OUT = 0.25
+local DOOR_REACH = 8
+local LOCKER_AT = Vector3.new(40, 4, 23.5) -- the wall locker (server/Doors.luau)
+local PRY_FRESH = 0.6 -- a door that opens this soon after a heave was forced
+
+type Voice = { player: AudioPlayer, spot: Part, emitter: AudioEmitter, turn: number }
+local voices: { [number]: Voice } = {}
+local started = false
+
+local function pick(ids: { number }): Voice?
+	local from = math.random(#ids)
+	local busy: Voice? = nil
+	for step = 0, #ids - 1 do
+		local voice = voices[ids[(from + step - 1) % #ids + 1]]
+		if voice and voice.player.IsReady then
+			if not voice.player.IsPlaying then
+				return voice
+			end
+			busy = busy or voice
+		end
+	end
+	return busy
+end
+
+function Foley.at(name: string, position: Vector3, share: number?): boolean
+	local entry = SOUNDS[name]
+	if not started or not entry then
+		return false
+	end
+	local near, far = entry.near or NEAR, entry.far or FAR
+	local camera = Workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - position).Magnitude > far then
+		return true -- too far to matter
+	end
+	local voice = pick(entry.ids)
+	if not voice then
+		return false
+	end
+	if not Mix.allow(name, "World", entry.cut or 1, entry.gap) then
+		return true -- enough is sounding already
+	end
+	if entry.hold then
+		Mix.hold("Impact", entry.hold)
+	end
+	voice.turn += 1
+	local turn = voice.turn
+	local p = voice.player
+	voice.spot.Position = position
+	voice.emitter.DistanceAttenuationBounds = NumberRange.new(near, far)
+	p:Stop()
+	p.TimePosition = 0
+	-- Ends a fade that is still running, which would pull this one down too.
+	TweenService:Create(p, TweenInfo.new(0), { Volume = entry.volume * (share or 1) }):Play()
+	p.PlaybackSpeed = (entry.speed or 1) * (0.94 + math.random() * 0.12)
+	p:Play()
+	local cut = entry.cut
+	if cut then
+		task.delay(cut, function()
+			if voice.turn == turn and p.IsPlaying then
+				TweenService:Create(p, TweenInfo.new(FADE_OUT), { Volume = 0 }):Play()
+				task.delay(FADE_OUT, function()
+					if voice.turn == turn then
+						p:Stop()
+					end
+				end)
+			end
+		end)
+	end
+	if entry.with then
+		Foley.at(entry.with, position, share)
+	end
+	return true
+end
+
+local function makeVoices()
+	local folder = Instance.new("Folder")
+	folder.Name = "RogueFoley"
+	folder.Parent = SoundService
+	local spots = Instance.new("Folder")
+	spots.Name = "RogueFoleySpots"
+	spots.Parent = Workspace
+	local count = 0
+	for _, name in ORDER do
+		for _, id in SOUNDS[name].ids do
+			if voices[id] then
+				continue
+			end
+			local spot = Instance.new("Part")
+			spot.Name = `Foley{id}`
+			spot.Size = Vector3.new(0.2, 0.2, 0.2)
+			spot.Transparency = 1
+			spot.Anchored = true
+			spot.CanCollide = false
+			spot.CanQuery = false
+			spot.CanTouch = false
+			spot.Parent = spots
+			local emitter = Instance.new("AudioEmitter")
+			emitter.AudioInteractionGroup = "Rogue" -- the World bus
+			emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
+			emitter.Parent = spot
+			local p = Instance.new("AudioPlayer")
+			p.Name = `Foley{id}`
+			p.Volume = 0
+			p.Parent = folder
+			local wire = Instance.new("Wire")
+			wire.SourceInstance = p
+			wire.TargetInstance = emitter
+			wire.Parent = emitter
+			voices[id] = { player = p, spot = spot, emitter = emitter, turn = 0 }
+			task.delay(LOAD_AFTER + count * LOAD_GAP, function()
+				p.Asset = SoundSwap.asset(id)
+			end)
+			count += 1
+		end
+	end
+end
+
+-- THINGS THAT MOVE ---------------------------------------------------------------
+
+-- Watched ten times a second. `start` and `stop` play when it begins and ends,
+-- `during` again and again while it goes, `fall` when it drops in one step.
+type Mover = {
+	item: PVInstance,
+	last: CFrame,
+	moving: boolean,
+	still: number,
+	start: string?,
+	stop: string?,
+	during: string?,
+	fall: string?,
+}
+local movers: { Mover } = {}
+local function watchMove(item: PVInstance, kind: { start: string?, stop: string?, during: string?, fall: string? })
+	table.insert(movers, {
+		item = item,
+		last = item:GetPivot(),
+		moving = false,
+		still = 0,
+		start = kind.start,
+		stop = kind.stop,
+		during = kind.during,
+		fall = kind.fall,
+	})
+end
+
+local function followMovers()
+	for index = #movers, 1, -1 do
+		local m = movers[index]
+		if not m.item:IsDescendantOf(Workspace) then
+			table.remove(movers, index)
+			continue
+		end
+		local now = m.item:GetPivot()
+		if now ~= m.last then
+			m.still = 0
+			local at = now.Position
+			if m.fall and m.last.Position.Y - at.Y > 0.8 then
+				Foley.at(m.fall, at)
+			end
+			if not m.moving then
+				m.moving = true
+				if m.start then
+					Foley.at(m.start, at)
+				end
+			end
+			if m.during then
+				Foley.at(m.during, at)
+			end
+			m.last = now
+		elseif m.moving then
+			m.still += 1
+			if m.still >= 2 then
+				m.moving = false
+				if m.stop then
+					Foley.at(m.stop, now.Position)
+				end
+			end
+		end
+	end
+end
+
+-- WHAT HAPPENS -------------------------------------------------------------------
+
+local function watchDoors()
+	local doors = Workspace:WaitForChild("Doors")
+	-- All four doors are in one model, so what belongs together is what is close.
+	local priedAt: { [BasePart]: number } = {}
+	local readers: { [BasePart]: TextLabel } = {}
+	local function wasPried(at: Vector3): boolean
+		for handle, when in priedAt do
+			if os.clock() - when < PRY_FRESH and (handle.Position - at).Magnitude < DOOR_REACH then
+				return true
+			end
+		end
+		return false
+	end
+	local function isOpenAt(at: Vector3): boolean
+		for reader, label in readers do
+			if label.Text == "OPEN" and (reader.Position - at).Magnitude < DOOR_REACH then
+				return true
+			end
+		end
+		return false
+	end
+	local function watch(item: Instance)
+		if item:IsA("TextLabel") then
+			local gui = item.Parent
+			local reader = gui and gui.Parent
+			if not reader or reader.Name ~= "CardReader" or not reader:IsA("BasePart") then
+				return
+			end
+			if string.find("OPEN LOCKED DENIED", item.Text, 1, true) and item.Text ~= "" then
+				readers[reader] = item -- the line under it has EON's words
+			end
+			local before = item.Text
+			item:GetPropertyChangedSignal("Text"):Connect(function()
+				local text = item.Text
+				if text == "OPEN" then
+					readers[reader] = item
+					local at = reader.Position
+					local isLocker = (at - LOCKER_AT).Magnitude < DOOR_REACH
+					Foley.at(if wasPried(at) then "PryBreak" elseif isLocker then "LockerOpen" else "DoorOpen", at)
+				elseif before == "OPEN" and (text == "LOCKED" or text == "DENIED") then
+					Foley.at("DoorShut", reader.Position)
+				end
+				before = text
+			end)
+		elseif not item:IsA("BasePart") then
+			return
+		elseif item.Name == "CardReader" then
+			item:GetAttributeChangedSignal("Buzz"):Connect(function()
+				Foley.at("Denied", item.Position)
+			end)
+		elseif item.Name == "Handle" then
+			item:GetAttributeChangedSignal("Pried"):Connect(function()
+				priedAt[item] = os.clock()
+				-- The last heave is the one that breaks it: that sound comes with
+				-- the door, a moment later.
+				task.wait(0.1)
+				if not isOpenAt(item.Position) then
+					Foley.at("Pry", item.Position)
+				end
+			end)
+		elseif item.Name == "FuseInBox" then
+			item:GetPropertyChangedSignal("Transparency"):Connect(function()
+				if item.Transparency >= 1 then
+					Foley.at("FusePull", item.Position)
+				end
+			end)
+		elseif item.Name == "Hinge plate" or item.Name == "Vent" then
+			watchMove(item, { fall = "PanelFall" })
+			-- Turning the screws out takes a while.
+			local prompt = item:FindFirstChildOfClass("ProximityPrompt")
+			if prompt then
+				local isTurning = false
+				prompt.PromptButtonHoldBegan:Connect(function()
+					isTurning = true
+					while isTurning and prompt.Enabled do
+						Foley.at("Screw", item.Position)
+						task.wait(1.7)
+					end
+				end)
+				prompt.PromptButtonHoldEnded:Connect(function()
+					isTurning = false
+				end)
+			end
+		end
+	end
+	doors.DescendantAdded:Connect(watch)
+	for _, item in doors:GetDescendants() do
+		watch(item)
+	end
+end
+
+local function watchCars()
+	local function watch(tag: string, onAdded: (model: Model) -> ())
+		local function add(item: Instance)
+			if item:IsA("Model") then
+				onAdded(item)
+			end
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+		for _, item in CollectionService:GetTagged(tag) do
+			add(item)
+		end
+	end
+	watch("ThrusterCar", function(model)
+		for _, name in { "DriverId", "PassengerId" } do
+			model:GetAttributeChangedSignal(name):Connect(function()
+				Foley.at("CarDoor", model:GetPivot().Position)
+			end)
+		end
+	end)
+	watch("ArmyTruck", function(model)
+		for _, name in { "DoorL", "DoorR", "Tailgate" } do
+			model:GetAttributeChangedSignal(name):Connect(function()
+				local part = model:FindFirstChild(name)
+				local at = if part and part:IsA("BasePart") then part.Position else model:GetPivot().Position
+				Foley.at(if name == "Tailgate" then "Tailgate" else "TruckDoor", at)
+			end)
+		end
+	end)
+end
+
+local function watchPlayers()
+	local function watch(player: Player)
+		local function onPlayer(name: string, sound: string, isOthers: boolean)
+			player:GetAttributeChangedSignal(name):Connect(function()
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local value = player:GetAttribute(name)
+				-- A player's own are played by the screens (HazardHud, MoreHazardsHud).
+				if value and root and root:IsA("BasePart") and not (isOthers and player == Players.LocalPlayer) then
+					Foley.at(sound, root.Position)
+				end
+			end)
+		end
+		onPlayer("ZappedAt", "Shock", true)
+		onPlayer("BurntUntil", "Burn", true)
+		player:GetAttributeChangedSignal("Burden"):Connect(function()
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				Foley.at(if player:GetAttribute("Burden") then "Lift" else "CrateDown", root.Position - Vector3.new(0, 2.5, 0))
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+end
+
+local function watchHazards(room: Instance)
+	local world = room:WaitForChild("Hazards")
+	world.ChildAdded:Connect(function(child: Instance)
+		if child.Name == "Drone" then
+			local body = child:WaitForChild("Body", 5)
+			child:GetAttributeChangedSignal("Hits"):Connect(function()
+				if body and body:IsA("BasePart") then
+					Foley.at(if child:GetAttribute("Hits") == 2 then "DroneSmash" else "DroneHit", body.Position)
+				end
+			end)
+		elseif child.Name == "Shutter" then
+			local base = child:WaitForChild("Shutter", 5)
+			if base and base:IsA("BasePart") then
+				-- It drops, and later it either lifts again or is torn out.
+				task.delay(1.1, function()
+					Foley.at("Slam", base.Position)
+				end)
+				base:GetPropertyChangedSignal("Anchored"):Connect(function()
+					if not base.Anchored then
+						Foley.at("Smash", base.Position)
+					end
+				end)
+			end
+		end
+	end)
+	Workspace.ChildAdded:Connect(function(child: Instance)
+		if child:IsA("Explosion") then
+			Foley.at("Blast", child.Position)
+		end
+	end)
+end
+
+local function watchRoom(room: Instance)
+	local door = room:FindFirstChild("Door", true)
+	if door and door:IsA("BasePart") then
+		watchMove(door, { start = "MotorDoor", stop = "Slam" })
+	end
+	local dish = room:FindFirstChild("Dish", true)
+	if dish and dish:IsA("BasePart") then
+		watchMove(dish, { start = "MotorDish" })
+	end
+	-- Breaker levers, valve wheels and the gate, wherever they stand.
+	local function watch(item: Instance)
+		if item.Name == "Lever" and item:IsA("BasePart") and item.Parent and item.Parent.Name == "MastBreaker" then
+			watchMove(item, { start = "Lever" })
+		elseif item.Name == "Turns" and item:IsA("Model") then
+			watchMove(item, { during = "ValveTurn" })
+		elseif item.Name == "Arm" and item:IsA("BasePart") and item.Parent and string.find(item.Parent.Name, "GateArm", 1, true) then
+			watchMove(item, { start = "MotorGate" })
+		elseif item.Name == "Flood" and item:IsA("BasePart") then
+			item:GetAttributeChangedSignal("Bursting"):Connect(function()
+				if item:GetAttribute("Bursting") then
+					local burst = item.Parent and item.Parent:FindFirstChild("Burst")
+					Foley.at("WaterBurst", if burst and burst:IsA("BasePart") then burst.Position else item.Position)
+				end
+			end)
+		end
+	end
+	Workspace.DescendantAdded:Connect(watch)
+	for _, item in Workspace:GetDescendants() do
+		watch(item)
+	end
+end
+
+function Foley.start(room: Instance)
+	if started or not Foley.ENABLED or not SoundSwap.ENABLED then
+		return
+	end
+	started = true
+	makeVoices()
+	task.spawn(watchDoors)
+	task.spawn(watchHazards, room)
+	watchCars()
+	watchPlayers()
+	watchRoom(room)
+	local tickAt = 0
+	RunService.Heartbeat:Connect(function()
+		local clock = os.clock()
+		if clock >= tickAt then
+			tickAt = clock + 0.1
+			followMovers()
+		end
+	end)
+end
+
+return Foley

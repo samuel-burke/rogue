@@ -82,11 +82,32 @@ local SHORT: { [string]: Entry } = {
 	Scar = { ids = { 9117070077 }, bus = "Effect", counts = 1, volume = 0.4, cut = 2.2 },
 	-- Power Up Sweeteners 12
 	Clear = { ids = { 9117888197 }, bus = "Effect", counts = 0.8, volume = 0.4 },
+	-- The names the screens call for things done with the hands. The same things
+	-- done by others are heard from where they stand (Foley.luau).
+	-- Metal Bangs Large Aircraft Fuselage, two takes
+	Thunk = { ids = { 9125661443, 9125661444 }, bus = "Effect", counts = 0.8, volume = 0.35, cut = 1.6 },
+	-- Metal Hinge Open Locker Series Of Squeaks 1, 3, slow: a valve
+	Valve = { ids = { 9116646197, 9116646419 }, bus = "Effect", counts = 0.6, gap = 0.5, volume = 0.3, cut = 1.1 },
+	-- Medium Pressure Air Release 6: steam, a burn
+	Hiss = { ids = { 9116496074 }, bus = "Effect", counts = 0.6, volume = 0.3, cut = 1.1 },
+	-- Electric Arcing 6: a shock
+	Buzz = { ids = { 9114237705 }, bus = "Effect", counts = 0.8, volume = 0.45 },
+	-- Prison Door 2: a heavy bolt goes home
+	Bolt = { ids = { 9117911726 }, bus = "Effect", counts = 1, volume = 0.4, cut = 2.2 },
+	-- Switch Impact On Flip Up Large Metal 2, Toggle Switch Metal Industrial 12
+	Breaker = { ids = { 9119727134 }, bus = "Effect", counts = 0.5, volume = 0.6 },
+	Unplug = { ids = { 9120093264 }, bus = "Effect", counts = 0.4, volume = 0.45 },
+	Open = { ids = { 9120102194 }, bus = "Small", counts = 0.2, volume = 0.4 },
+	Torch = { ids = { 9118138684 }, bus = "Small", counts = 0.1, volume = 0.35 },
+	-- Wood Grab Muted Thuds 17, Foot Stomp 3
+	PickUp = { ids = { 9120880314 }, bus = "Effect", counts = 0.4, volume = 0.35 },
+	Drop = { ids = { 9114523345 }, bus = "Effect", counts = 0.4, volume = 0.35 },
 	-- Bicycle Tire Impact Metal Dumpster 13: a booming metal thunk
 	Stall = { ids = { 9113432516 }, bus = "Effect", counts = 0.7, volume = 0.5 },
 }
 -- The order they load in: what is heard most comes first.
-local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall", "Launch", "Splash", "Scar", "Siren" }
+local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall", "Launch", "Splash", "Scar", "Siren",
+	"Open", "PickUp", "Drop", "Thunk", "Hiss", "Buzz", "Breaker", "Valve", "Unplug", "Bolt", "Torch" }
 
 -- Loops, by their name in the pack (Pack.loop and the beds). `gain` is times
 -- the volume the pack would use.
@@ -94,6 +115,9 @@ export type Loop = { id: number, gain: number }
 local LOOPS: { [string]: Loop } = {
 	Static = { id = 9117070077, gain = 1 }, -- Neon Zaps Broken Intermittent Lights 2
 	Hum3 = { id = 9114353539, gain = 1 }, -- Evil Drone Eerie 2
+	-- An extinguisher and the server fan, for the names in Pack LOOP_STAND_IN.
+	Spray = { id = 9120561607, gain = 0.6 }, -- Water Hose Gun 3, a long burst
+	Gale = { id = 9120610374, gain = 0.8 }, -- Water Wake Constant 2: a hissing roar and deep wind
 	Hum4 = { id = 9114353374, gain = 0.8 }, -- Evil Drone Deep Unsettling Rumbly Keening 3, a little lower
 }
 -- Beds for the consoles that had none. `spare` is our own part to use if the
