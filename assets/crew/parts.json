@@ -1,0 +1,671 @@
+{
+ "totalTriangles": 12418,
+ "joints": {
+  "note": "Offsets from each part's own centre, in studs, Roblox axes. Left side: negate x.",
+  "Root_or_Waist": {
+   "LowerTorso": [
+    0,
+    0.2,
+    0
+   ],
+   "UpperTorso": [
+    0,
+    -0.8,
+    0
+   ]
+  },
+  "Neck": {
+   "UpperTorso": [
+    0,
+    0.8,
+    0
+   ],
+   "Head": [
+    0,
+    -0.6,
+    0
+   ]
+  },
+  "RightShoulder": {
+   "UpperTorso": [
+    0.78,
+    0.53,
+    0
+   ],
+   "RightUpperArm": [
+    0,
+    0.2345,
+    0
+   ]
+  },
+  "RightElbow": {
+   "RightUpperArm": [
+    0,
+    -0.5845,
+    0
+   ],
+   "RightLowerArm": [
+    0,
+    0.526,
+    0
+   ]
+  },
+  "RightWrist": {
+   "RightLowerArm": [
+    0,
+    -0.526,
+    0
+   ],
+   "RightHand": [
+    0,
+    0.15,
+    0
+   ]
+  },
+  "RightHip": {
+   "LowerTorso": [
+    0.3,
+    -0.2,
+    0
+   ],
+   "RightUpperLeg": [
+    0,
+    0.6085,
+    0
+   ]
+  },
+  "RightKnee": {
+   "RightUpperLeg": [
+    0,
+    -0.6085,
+    0
+   ],
+   "RightLowerLeg": [
+    0,
+    0.5965,
+    0
+   ]
+  },
+  "RightAnkle": {
+   "RightLowerLeg": [
+    0,
+    -0.5965,
+    0
+   ],
+   "RightFoot": [
+    0,
+    0.15,
+    0
+   ]
+  }
+ },
+ "pieces": {
+  "Foot_Dark": {
+   "part": "Foot",
+   "triangles": 596,
+   "size": [
+    0.3652,
+    0.5548,
+    0.932
+   ],
+   "center": [
+    0.0,
+    0.1234,
+    -0.186
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    27,
+    28,
+    31
+   ],
+   "reflectance": 0
+  },
+  "Foot_Plate": {
+   "part": "Foot",
+   "triangles": 188,
+   "size": [
+    0.3817,
+    0.3196,
+    0.9288
+   ],
+   "center": [
+    0.0,
+    0.1124,
+    -0.1796
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    200,
+    204
+   ],
+   "reflectance": 0.05
+  },
+  "Head_Dark": {
+   "part": "Head",
+   "triangles": 236,
+   "size": [
+    0.9172,
+    0.5808,
+    0.6395
+   ],
+   "center": [
+    0.0,
+    -0.0514,
+    -0.1598
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    27,
+    28,
+    31
+   ],
+   "reflectance": 0
+  },
+  "Head_Glow": {
+   "part": "Head",
+   "triangles": 32,
+   "size": [
+    0.2991,
+    0.0271,
+    0.0484
+   ],
+   "center": [
+    -0.0,
+    -0.3174,
+    0.4206
+   ],
+   "material": "Neon",
+   "color": [
+    90,
+    200,
+    255
+   ],
+   "reflectance": 0
+  },
+  "Head_Plate": {
+   "part": "Head",
+   "triangles": 1056,
+   "size": [
+    0.9059,
+    0.9338,
+    0.9447
+   ],
+   "center": [
+    0.0,
+    -0.0719,
+    -0.0024
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    200,
+    204
+   ],
+   "reflectance": 0.05
+  },
+  "Head_Visor": {
+   "part": "Head",
+   "triangles": 276,
+   "size": [
+    0.8986,
+    0.5337,
+    0.4505
+   ],
+   "center": [
+    0.0,
+    -0.047,
+    -0.2787
+   ],
+   "material": "Glass or SmoothPlastic",
+   "color": [
+    8,
+    10,
+    14
+   ],
+   "reflectance": 0.45
+  },
+  "LeftHand_Dark": {
+   "part": "LeftHand",
+   "triangles": 616,
+   "size": [
+    0.2867,
+    0.6625,
+    0.3492
+   ],
+   "center": [
+    0.0,
+    -0.0781,
+    -0.0216
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    27,
+    28,
+    31
+   ],
+   "reflectance": 0
+  },
+  "LeftUpperArm_Glow": {
+   "part": "LeftUpperArm",
+   "triangles": 56,
+   "size": [
+    0.118,
+    0.1018,
+    0.3858
+   ],
+   "center": [
+    -0.213,
+    0.1691,
+    0.0
+   ],
+   "material": "Neon",
+   "color": [
+    90,
+    200,
+    255
+   ],
+   "reflectance": 0
+  },
+  "LeftUpperArm_Plate": {
+   "part": "LeftUpperArm",
+   "triangles": 336,
+   "size": [
+    0.4329,
+    0.5655,
+    0.4317
+   ],
+   "center": [
+    -0.0664,
+    0.2416,
+    0.0
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    200,
+    204
+   ],
+   "reflectance": 0.05
+  },
+  "LowerArm_Glow": {
+   "part": "LowerArm",
+   "triangles": 28,
+   "size": [
+    0.0249,
+    0.4879,
+    0.0781
+   ],
+   "center": [
+    0.0,
+    -0.0968,
+    0.1989
+   ],
+   "material": "Neon",
+   "color": [
+    90,
+    200,
+    255
+   ],
+   "reflectance": 0
+  },
+  "LowerArm_Plate": {
+   "part": "LowerArm",
+   "triangles": 468,
+   "size": [
+    0.3776,
+    0.7474,
+    0.4247
+   ],
+   "center": [
+    0.0,
+    -0.1102,
+    0.0107
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    200,
+    204
+   ],
+   "reflectance": 0.05
+  },
+  "LowerArm_Suit": {
+   "part": "LowerArm",
+   "triangles": 448,
+   "size": [
+    0.355,
+    1.3317,
+    0.3797
+   ],
+   "center": [
+    0.0,
+    0.0282,
+    0.0036
+   ],
+   "material": "Fabric or SmoothPlastic",
+   "color": [
+    46,
+    50,
+    58
+   ],
+   "reflectance": 0
+  },
+  "LowerLeg_Plate": {
+   "part": "LowerLeg",
+   "triangles": 562,
+   "size": [
+    0.421,
+    1.2343,
+    0.5586
+   ],
+   "center": [
+    0.0,
+    0.1165,
+    -0.0091
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    200,
+    204
+   ],
+   "reflectance": 0.05
+  },
+  "LowerLeg_Suit": {
+   "part": "LowerLeg",
+   "triangles": 544,
+   "size": [
+    0.4168,
+    1.5112,
+    0.4545
+   ],
+   "center": [
+    0.0,
+    0.0273,
+    0.0243
+   ],
+   "material": "Fabric or SmoothPlastic",
+   "color": [
+    46,
+    50,
+    58
+   ],
+   "reflectance": 0
+  },
+  "LowerTorso_Dark": {
+   "part": "LowerTorso",
+   "triangles": 440,
+   "size": [
+    1.1458,
+    0.2682,
+    0.7566
+   ],
+   "center": [
+    0.0,
+    0.0959,
+    0.0269
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    27,
+    28,
+    31
+   ],
+   "reflectance": 0
+  },
+  "LowerTorso_Plate": {
+   "part": "LowerTorso",
+   "triangles": 184,
+   "size": [
+    1.2651,
+    0.3009,
+    0.4977
+   ],
+   "center": [
+    0.0,
+    -0.084,
+    0.0039
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    200,
+    204
+   ],
+   "reflectance": 0.05
+  },
+  "LowerTorso_Suit": {
+   "part": "LowerTorso",
+   "triangles": 360,
+   "size": [
+    1.129,
+    0.6649,
+    0.6358
+   ],
+   "center": [
+    0.0,
+    -0.0592,
+    0.0184
+   ],
+   "material": "Fabric or SmoothPlastic",
+   "color": [
+    46,
+    50,
+    58
+   ],
+   "reflectance": 0
+  },
+  "RightHand_Dark": {
+   "part": "RightHand",
+   "triangles": 616,
+   "size": [
+    0.2867,
+    0.6625,
+    0.3492
+   ],
+   "center": [
+    0.0,
+    -0.0781,
+    -0.0216
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    27,
+    28,
+    31
+   ],
+   "reflectance": 0
+  },
+  "RightUpperArm_Glow": {
+   "part": "RightUpperArm",
+   "triangles": 56,
+   "size": [
+    0.118,
+    0.1018,
+    0.3858
+   ],
+   "center": [
+    0.213,
+    0.1691,
+    0.0
+   ],
+   "material": "Neon",
+   "color": [
+    90,
+    200,
+    255
+   ],
+   "reflectance": 0
+  },
+  "RightUpperArm_Plate": {
+   "part": "RightUpperArm",
+   "triangles": 336,
+   "size": [
+    0.4329,
+    0.5655,
+    0.4317
+   ],
+   "center": [
+    0.0664,
+    0.2416,
+    0.0
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    200,
+    204
+   ],
+   "reflectance": 0.05
+  },
+  "UpperArm_Suit": {
+   "part": "UpperArm",
+   "triangles": 576,
+   "size": [
+    0.4331,
+    1.2288,
+    0.456
+   ],
+   "center": [
+    0.0,
+    -0.1486,
+    0.0
+   ],
+   "material": "Fabric or SmoothPlastic",
+   "color": [
+    46,
+    50,
+    58
+   ],
+   "reflectance": 0
+  },
+  "UpperLeg_Dark": {
+   "part": "UpperLeg",
+   "triangles": 216,
+   "size": [
+    0.5855,
+    0.1097,
+    0.595
+   ],
+   "center": [
+    0.0,
+    0.117,
+    -0.0087
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    27,
+    28,
+    31
+   ],
+   "reflectance": 0
+  },
+  "UpperLeg_Suit": {
+   "part": "UpperLeg",
+   "triangles": 830,
+   "size": [
+    0.5521,
+    1.67,
+    0.5911
+   ],
+   "center": [
+    0.0,
+    0.033,
+    -0.0096
+   ],
+   "material": "Fabric or SmoothPlastic",
+   "color": [
+    46,
+    50,
+    58
+   ],
+   "reflectance": 0
+  },
+  "UpperTorso_Dark": {
+   "part": "UpperTorso",
+   "triangles": 1346,
+   "size": [
+    1.23,
+    1.4721,
+    0.9426
+   ],
+   "center": [
+    0.0,
+    0.0801,
+    0.0682
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    27,
+    28,
+    31
+   ],
+   "reflectance": 0
+  },
+  "UpperTorso_Glow": {
+   "part": "UpperTorso",
+   "triangles": 196,
+   "size": [
+    1.0205,
+    0.5883,
+    0.9631
+   ],
+   "center": [
+    0.0,
+    0.0564,
+    0.0755
+   ],
+   "material": "Neon",
+   "color": [
+    90,
+    200,
+    255
+   ],
+   "reflectance": 0
+  },
+  "UpperTorso_Plate": {
+   "part": "UpperTorso",
+   "triangles": 972,
+   "size": [
+    1.2218,
+    1.2892,
+    0.9441
+   ],
+   "center": [
+    0.0,
+    0.2437,
+    0.0768
+   ],
+   "material": "SmoothPlastic",
+   "color": [
+    196,
+    200,
+    204
+   ],
+   "reflectance": 0.05
+  },
+  "UpperTorso_Suit": {
+   "part": "UpperTorso",
+   "triangles": 848,
+   "size": [
+    1.2708,
+    1.7873,
+    0.673
+   ],
+   "center": [
+    0.0,
+    0.0403,
+    0.0008
+   ],
+   "material": "Fabric or SmoothPlastic",
+   "color": [
+    46,
+    50,
+    58
+   ],
+   "reflectance": 0
+  }
+ }
+}

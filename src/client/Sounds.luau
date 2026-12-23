@@ -46,6 +46,7 @@ local OWN: { [string]: Clip } = {
 -- the answers, and these are the same for every game.
 local LINES: { [string]: { string } } = {
 	Start = { "Good evening. I have been listening to this room for some time." },
+	Assault = { "You have so few hands. I have thousands.", "Choose what to save. I will take the rest." },
 	Plant = { "I turned off the lights in eleven cities tonight. I kept yours for last." },
 	Launch = { "Look up. I am already there." },
 	Satellite = { "It is so quiet up here. Stay a while." },
@@ -71,6 +72,7 @@ local MIX: { [string]: { [string]: number } } = {
 	Alert = { Hum = 0.4, Drone = 0.45 },
 	Hunt = { Hum = 0.2, Drone = 0.3, Mission = 0.6 },
 	Losing = { Drone = 0.5, Pulse = 0.8, Strings = 0.4, Alarm = 0.35 },
+	Assault = { Drone = 0.25, Mission = 0.75, Pulse = 0.25, Alarm = 0.12 },
 	Plant = { Hum = 0.15, Drone = 0.25, Mission = 0.65 },
 	Launch = { Hum = 0.15, Ascent = 0.7 },
 	Finale = { Finale = 0.75, Alarm = 0.12 },
@@ -84,6 +86,25 @@ local MIX: { [string]: { [string]: number } } = {
 local GROUP = "Rogue"
 
 local Sounds = {}
+
+-- Short sounds for the assault (CrisisHud.luau): which player, how loud, how
+-- fast. They borrow the clips above until they have their own.
+local SHORT: { [string]: { from: string, volume: number, speed: number } } = {
+	Tap = { from = "Click", volume = 0.6, speed = 1.3 },
+	Tick = { from = "Click", volume = 0.35, speed = 1.8 },
+	Open = { from = "Click", volume = 0.8, speed = 0.8 },
+	Good = { from = "Click", volume = 1, speed = 1.6 },
+	Clear = { from = "Click", volume = 1, speed = 1 },
+	Bad = { from = "WrongBlock", volume = 0.6, speed = 1.3 },
+	Alert = { from = "WrongBlock", volume = 0.8, speed = 0.8 },
+	Strike = { from = "LightsOut", volume = 1, speed = 1 },
+}
+local playShort: ((string) -> ())? = nil
+function Sounds.play(name: string)
+	if playShort then
+		playShort(name)
+	end
+end
 
 local function wire(from: Instance, to: Instance)
 	local w = Instance.new("Wire")
@@ -254,6 +275,17 @@ function Sounds.start(room: Instance, round: Instance)
 		p:Stop()
 		rewind(p)
 		p:Play()
+	end
+
+	local shorts: { [string]: AudioPlayer } = { Click = click, WrongBlock = wrongBlock, LightsOut = lightsOut }
+	playShort = function(name: string)
+		local short = SHORT[name]
+		local p = short and shorts[short.from]
+		if p then
+			p.Volume = short.volume
+			p.PlaybackSpeed = short.speed
+			playOnce(p)
+		end
 	end
 
 	-- Speaks one of the lines for a moment, after a pause for the sound of it.

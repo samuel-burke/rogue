@@ -51,7 +51,7 @@ local function clock(seconds: number): string
 end
 
 local function isAttacking(state: string): boolean
-	return state ~= "Quiet" and state ~= "Order" and state ~= "Plant" and state ~= "Launch" and state ~= "Finale" and state ~= "Satellite" and state ~= "Trap" and state ~= "Result"
+	return state ~= "Quiet" and state ~= "Order" and state ~= "Assault" and state ~= "Plant" and state ~= "Launch" and state ~= "Finale" and state ~= "Satellite" and state ~= "Trap" and state ~= "Result"
 end
 
 type Level = { value: TextLabel, fill: Frame }
@@ -423,7 +423,7 @@ function Screens.start(room: Instance, round: Instance)
 			end
 			s.note.Text = if not content then "> All normal." else ""
 			s.noteBox.Visible = not content
-			s.wrong.Text = if content and hit ~= "CORE" and hit ~= "PLANT" and hit ~= "DRIVE"
+			s.wrong.Text = if content and hit ~= "CORE" and hit ~= "PLANT" and hit ~= "DRIVE" and hit ~= "BASE"
 				then `WRONG BLOCKS LEFT: {math.max(0, Config.MaxWrongBlocks - 1 - get("WrongBlocks"))}`
 				else ""
 			s.wrongBox.Visible = s.wrong.Text ~= ""
@@ -506,6 +506,9 @@ function Screens.start(room: Instance, round: Instance)
 			wallNote.Text = if last ~= "" and get("Wins") + get("Losses") == 0
 				then (if last == "Won" then "You shut EON down. It will try again." else "EON won. Try to take it back.")
 				else `Cases solved: {get("Wins")} of {Config.WinsNeeded}. Systems lost: {get("Losses")} of {Config.LossesAllowed}.`
+		elseif state == "Assault" then
+			wallTitle.Text = if get("LastWave") then "LAST WAVE" else "EON IS BREAKING IN"
+			wallNote.Text = `{get("Brief")} The base is at {get("Integrity")} percent.`
 		elseif state == "Launch" then
 			wallTitle.Text = "EON LEFT A COPY IN ORBIT"
 			wallNote.Text = get("Brief")
@@ -569,7 +572,7 @@ function Screens.start(room: Instance, round: Instance)
 	local function draw()
 		local state = get("State")
 		local accent = DIM
-		if state == "Losing" or state == "Silence" or state == "Finale" or state == "Satellite" or state == "Trap" then
+		if state == "Assault" or state == "Losing" or state == "Silence" or state == "Finale" or state == "Satellite" or state == "Trap" then
 			accent = RED
 		elseif state == "Result" then
 			accent = if get("Outcome") == "Win" then GREEN else RED
@@ -594,7 +597,7 @@ function Screens.start(room: Instance, round: Instance)
 	local attackLength = 0
 	local function drawSystems(state: string, seconds: number)
 		local hit = get("Station")
-		local isAlarm = isAttacking(state) or state == "Plant" or state == "Finale" or state == "Satellite" or state == "Trap"
+		local isAlarm = isAttacking(state) or state == "Plant" or state == "Finale" or state == "Satellite" or state == "Trap" or state == "Assault"
 		local progress: number? = nil
 		if isAlarm then
 			attackLength = math.max(attackLength, seconds, 1)
@@ -607,7 +610,7 @@ function Screens.start(room: Instance, round: Instance)
 		end
 		for index, info in Config.Stations do
 			local percent = if info.name == "AVIATION" then 98 elseif info.name == "WATER" then 99 else 100
-			local isHit = hit == info.name or hit == "CORE" or (hit == "PLANT" and info.name == "POWER")
+			local isHit = hit == info.name or hit == "CORE" or hit == "BASE" or (hit == "PLANT" and info.name == "POWER")
 			if broken[info.name] then
 				percent = 12
 			elseif isHit and progress then
@@ -634,7 +637,7 @@ function Screens.start(room: Instance, round: Instance)
 		local isFinale = state == "Finale"
 		local isPlant = state == "Plant"
 		local isSatellite = state == "Satellite" or state == "Trap"
-		if attacking or isOrder or isFinale or isPlant or isSatellite or state == "Launch" then
+		if attacking or state == "Assault" or isOrder or isFinale or isPlant or isSatellite or state == "Launch" then
 			wallClock.Text = left
 		end
 

@@ -4,6 +4,7 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -160,6 +161,27 @@ function Lights.start(room: Instance, round: Instance)
 	local function apply()
 		version += 1
 		local state = round:GetAttribute("State")
+		if state == "Assault" then
+			-- Dim and red, and black for a while when EON takes the power.
+			local dark = (round:GetAttribute("Blackout") or 0) - Workspace:GetServerTimeNow()
+			local isDark = dark > 0
+			setStrips(not isDark)
+			setTrim(if isDark then "Off" else "Red")
+			allBanks(false)
+			setLamps(nil, 0, not isDark)
+			if isDark then
+				local mine = version
+				task.delay(dark + 0.1, function()
+					if version == mine then
+						apply()
+					end
+				end)
+			else
+				setBank(2, true, 0.4)
+				setAlarm()
+			end
+			return
+		end
 		setStrips(state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap")
 		if state == "Hunt" or state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap" then
 			setTrim("Red")
@@ -218,6 +240,11 @@ function Lights.start(room: Instance, round: Instance)
 	end
 
 	round:GetAttributeChangedSignal("State"):Connect(apply)
+	round:GetAttributeChangedSignal("Blackout"):Connect(function()
+		if round:GetAttribute("State") == "Assault" then
+			apply()
+		end
+	end)
 	apply()
 end
 

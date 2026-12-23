@@ -516,11 +516,13 @@ function View.start()
 		local preferred = UserInputService.PreferredInput
 		local touch = preferred == Enum.PreferredInput.Touch
 		local alive = humanoid.Health > 0
-		runButton.Visible = touch and not seated and alive
+		-- A mini game is open and wants the pointer (CrisisHud.luau).
+		local inPanel = player:GetAttribute("InPanel") == true
+		runButton.Visible = touch and not seated and alive and not inPanel
 		runButton.BackgroundColor3 = if runOn then CYAN else INK
 		runButton.TextColor3 = if runOn then INK else WHITE
-		lightButton.Visible = touch and not seated and alive
-		local aiming = alive and (firstPerson or (preferred == Enum.PreferredInput.Gamepad and not seated))
+		lightButton.Visible = touch and not seated and alive and not inPanel
+		local aiming = alive and not inPanel and (firstPerson or (preferred == Enum.PreferredInput.Gamepad and not seated))
 		dot.Visible = aiming
 		if UserInputService.MouseIconEnabled == firstPerson then
 			UserInputService.MouseIconEnabled = not firstPerson

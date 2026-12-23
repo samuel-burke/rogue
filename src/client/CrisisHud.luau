@@ -1,0 +1,823 @@
+--!strict
+-- What a player sees while EON hits the base: the alarms and their clocks,
+-- markers that point to them, and the panel a mini game is played in. The
+-- server (server/Crisis.luau) decides what is hit and what counts.
+
+local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Kit = require(script.Parent.ScreenKit)
+local Sounds = require(script.Parent.Sounds)
+local Types = require(script.Parent.MiniGames.Types)
+
+local GAMES: { [string]: Types.Game } = {}
+for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt" } do
+	GAMES[name] = require((script.Parent.MiniGames :: any)[name]) :: any
+end
+
+local W, H = 548, 350
+local AREA_W, AREA_H = 520, 270
+local HURRY_SECONDS = 10
+local KEEP_OPEN_SECONDS = 0.7
+local HOLD_BEAT = 0.2
+
+local WIRES: { [string]: Color3 } = {
+	RED = Color3.fromRGB(235, 60, 50),
+	BLUE = Color3.fromRGB(60, 130, 255),
+	GREEN = Color3.fromRGB(60, 215, 120),
+	GOLD = Color3.fromRGB(240, 185, 60),
+	WHITE = Color3.fromRGB(232, 238, 242),
+}
+
+type Device = { wires: { string }, mark: string, number: number, lamp: string }
+type Item = {
+	id: number,
+	kind: string,
+	title: string,
+	site: string,
+	partner: string?,
+	level: number,
+	seed: number,
+	endsAt: number,
+	seconds: number,
+	users: { number },
+	holding: string?,
+	turnedAt: number?,
+	holdSeconds: number?,
+	device: Device?,
+	page: { string }?,
+	cut: { number }?,
+}
+type Marker = { frame: Frame, title: TextLabel, time: TextLabel, arrow: TextLabel, stroke: UIStroke }
+type Panel = {
+	id: number,
+	kind: string,
+	site: string,
+	gui: ScreenGui,
+	frame: Frame,
+	area: Frame,
+	bar: Frame,
+	time: TextLabel,
+	scale: UIScale,
+	stop: (() -> ())?,
+	update: ((Item) -> ())?,
+	isOver: boolean,
+}
+
+local player = Players.LocalPlayer
+local CrisisHud = {}
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function clock(seconds: number): string
+	return tostring(math.max(0, math.ceil(seconds)))
+end
+
+local function isReduced(): boolean
+	return GuiService.ReducedMotionEnabled
+end
+
+local function corner(target: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = target
+end
+
+local function layer(name: string, order: number, insets: Enum.ScreenInsets): ScreenGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = insets
+	gui.DisplayOrder = order
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return gui
+end
+
+-- THE TWO KEYS --------------------------------------------------------------
+
+local function startKeys(panel: Panel, send: (string, any?) -> ()): () -> ()
+	local area = panel.area
+	Kit.centered(area, 0, 8, AREA_W, 26, 20, Kit.WHITE).Text = "Hold both keys together. One of you at each console."
+	local lamps: { [string]: Frame } = {}
+	local function lamp(x: number, name: string)
+		local f = Kit.frame(area, x, 54, 150, 74, Kit.ROW)
+		corner(f, 6)
+		Kit.stroke(f, Kit.CYAN, 0.6)
+		Kit.centered(f, 0, 44, 150, 22, 17, Kit.DIM).Text = name
+		local dot = Kit.frame(f, 64, 14, 22, 22, Kit.DIM)
+		corner(dot, 11)
+		lamps[name] = dot
+	end
+	local back = Kit.frame(area, 190, 84, 140, 12, Kit.ROW)
+	corner(back, 6)
+	local fill = Kit.frame(back, 0, 0, 0, 12, Kit.GREEN)
+	corner(fill, 6)
+
+	local isHeld, sentAt = false, 0
+	local button, stroke = Kit.button(area, 110, 150, 300, 104, 26, function() end)
+	button.Text = "HOLD THE KEY"
+	corner(button, 8)
+	local function hold(value: boolean)
+		isHeld = value
+		sentAt = 0
+		button.BackgroundColor3 = if value then Kit.CYAN else Kit.ROW
+		button.TextColor3 = if value then Kit.INK else Kit.WHITE
+		stroke.Transparency = if value then 0 else 0.45
+		if value then
+			Sounds.play("Tap")
+		end
+	end
+	button.MouseButton1Down:Connect(function()
+		hold(true)
+	end)
+	local latest: Item? = nil
+	panel.update = function(item: Item)
+		latest = item
+		if not lamps[item.site] then
+			lamp(24, item.site)
+			lamp(346, item.partner or "")
+		end
+		local holding = string.split(item.holding or "", ",")
+		for name, dot in lamps do
+			dot.BackgroundColor3 = if table.find(holding, name) then Kit.GREEN else Kit.DIM
+		end
+	end
+	local ended = UserInputService.InputEnded:Connect(function(input)
+		local isPress = input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+			or input.KeyCode == Enum.KeyCode.Space
+			or input.KeyCode == Enum.KeyCode.ButtonA
+		if isPress and isHeld then
+			hold(false)
+		end
+	end)
+	local began = UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
+			hold(true)
+		end
+	end)
+	local step = RunService.Heartbeat:Connect(function()
+		if isHeld and os.clock() - sentAt > HOLD_BEAT then
+			sentAt = os.clock()
+			send("Hold")
+		end
+		local item = latest
+		local turned = item and item.turnedAt or 0
+		local done = if item and turned > 0 then math.clamp((now() - turned) / (item.holdSeconds or 3), 0, 1) else 0
+		fill.Size = UDim2.fromOffset(140 * done, 12)
+	end)
+	return function()
+		ended:Disconnect()
+		began:Disconnect()
+		step:Disconnect()
+	end
+end
+
+-- THE DEVICE, AND ITS PAGE AT ANOTHER CONSOLE -------------------------------
+
+local function startDevice(panel: Panel, device: Device, page: string, send: (string, any?) -> ()): () -> ()
+	local area = panel.area
+	Kit.centered(area, 0, 4, AREA_W, 24, 19, Kit.WHITE).Text = `Describe this. The page is at {page}.`
+
+	local face = Kit.frame(area, 0, 36, AREA_W, 228, Color3.fromRGB(26, 29, 34))
+	corner(face, 8)
+	Kit.stroke(face, Color3.fromRGB(80, 88, 100), 0.2, 2)
+
+	-- The left side has its mark, number and lamp.
+	local plate = Kit.frame(face, 14, 14, 116, 200, Color3.fromRGB(12, 14, 17))
+	corner(plate, 5)
+	Kit.centered(plate, 0, 12, 116, 34, 26, Kit.AMBER).Text = device.mark
+	Kit.centered(plate, 0, 58, 116, 52, 46, Kit.WHITE).Text = tostring(device.number)
+	local lampDot = Kit.frame(plate, 42, 130, 32, 32, if device.lamp == "ON" then Kit.GREEN else Color3.fromRGB(38, 44, 50))
+	corner(lampDot, 16)
+	Kit.centered(plate, 0, 168, 116, 20, 15, Kit.DIM).Text = `LAMP {device.lamp}`
+
+	-- The wires, top to bottom. Pressing one cuts it.
+	local rows: { { button: TextButton, left: Frame, right: Frame } } = {}
+	local pitch = 200 / #device.wires
+	for index, name in device.wires do
+		local y = 14 + (index - 1) * pitch
+		local button, stroke = Kit.button(face, 144, y + 2, 362, pitch - 4, 16, function()
+			Sounds.play("Tap")
+			send("Cut", index)
+		end)
+		button.BackgroundTransparency = 0.65
+		stroke.Transparency = 0.8
+		corner(button, 4)
+		local middle = (pitch - 4) / 2
+		local color = WIRES[name] or Kit.WHITE
+		local left = Kit.frame(button, 10, middle - 4, 140, 8, color)
+		local right = Kit.frame(button, 150, middle - 4, 140, 8, color)
+		corner(left, 4)
+		corner(right, 4)
+		local label = Kit.text(button, 300, 0, 60, pitch - 4, 14, color)
+		label.Text = name
+		rows[index] = { button = button, left = left, right = right }
+	end
+
+	panel.update = function(item: Item)
+		for _, index in item.cut or {} do
+			local row = rows[index]
+			if row and row.button.Active then
+				row.button.Active = false
+				row.left.Size = UDim2.fromOffset(112, 8)
+				row.left.Rotation = 5
+				row.right.Position += UDim2.fromOffset(28, 0)
+				row.right.Size = UDim2.fromOffset(112, 8)
+				row.right.Rotation = -5
+				-- It is still here, so that was the wrong one.
+				Sounds.play("Bad")
+			end
+		end
+	end
+	return function() end
+end
+
+local function startPage(panel: Panel, page: { string }, device: string)
+	local area = panel.area
+	local paper = Kit.frame(area, 0, 0, AREA_W, AREA_H, Color3.fromRGB(222, 215, 196))
+	corner(paper, 3)
+	local ink = Color3.fromRGB(38, 34, 30)
+	local face = Font.fromEnum(Enum.Font.SpecialElite)
+	local title = Kit.text(paper, 22, 12, 476, 24, 19, ink)
+	title.FontFace = face
+	title.Text = `The device is at {device}. Read this out.`
+	for index, line in page do
+		local label = Kit.text(paper, 22, 44 + (index - 1) * 48, 476, 46, 21, ink)
+		label.FontFace = face
+		label.Text = `{index}. {line}`
+		Kit.fit(label)
+	end
+	local foot = Kit.text(paper, 22, 240, 476, 20, 15, ink)
+	foot.FontFace = face
+	foot.Text = "Start at 1 and stop at the first that fits. Count wires from the top."
+end
+
+-- EVERYTHING ELSE -------------------------------------------------------------
+
+local started = false
+
+function CrisisHud.start(room: Instance, round: Instance)
+	if started then
+		return
+	end
+	started = true
+
+	local remote = round:WaitForChild("RequestCrisis") :: RemoteEvent
+	local consoles = room:WaitForChild("Consoles")
+	local items: { Item } = {}
+	local markers: { [string]: Marker } = {}
+	local beacons: { [string]: PointLight } = {}
+	local panel: Panel? = nil
+
+	-- The list, with what is left of the base above it.
+	local hud = layer("CrisisList", 5, Enum.ScreenInsets.CoreUISafeInsets)
+	hud.Enabled = false
+	local holder = Kit.frame(hud, 0, 0, 220, 260, Kit.BACK, 1)
+	holder.AnchorPoint = Vector2.new(1, 0)
+	holder.Position = UDim2.new(1, -10, 0, 6)
+	local holderScale = Instance.new("UIScale")
+	holderScale.Parent = holder
+	local baseBox = Kit.frame(holder, 0, 0, 220, 34, Kit.INK, 0.25)
+	corner(baseBox, 4)
+	local baseLabel = Kit.text(baseBox, 10, 2, 200, 18, 15, Kit.WHITE)
+	local baseBack = Kit.frame(baseBox, 10, 22, 200, 6, Kit.ROW)
+	local baseFill = Kit.frame(baseBack, 0, 0, 200, 6, Kit.GREEN)
+	type Row = { frame: Frame, title: TextLabel, time: TextLabel, fill: Frame }
+	local rows: { Row } = {}
+	for index = 1, 5 do
+		local f = Kit.frame(holder, 0, 38 + (index - 1) * 36, 220, 32, Kit.INK, 0.25)
+		corner(f, 4)
+		f.Visible = false
+		local title = Kit.text(f, 10, 0, 160, 28, 15, Kit.WHITE)
+		title.TextWrapped = false
+		title.TextTruncate = Enum.TextTruncate.AtEnd
+		local time = Kit.text(f, 170, 0, 40, 28, 19, Kit.AMBER)
+		time.TextXAlignment = Enum.TextXAlignment.Right
+		rows[index] = { frame = f, title = title, time = time, fill = Kit.frame(f, 0, 29, 220, 3, Kit.AMBER) }
+	end
+
+	-- Markers over the consoles. Off screen, they slide along the edge.
+	local over = layer("CrisisMarkers", 4, Enum.ScreenInsets.None)
+	local function markerFor(name: string): Marker
+		local found = markers[name]
+		if found then
+			return found
+		end
+		local f = Kit.frame(over, 0, 0, 132, 40, Kit.INK, 0.2)
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Visible = false
+		corner(f, 5)
+		local stroke = Kit.stroke(f, Kit.AMBER, 0.2, 2)
+		local title = Kit.text(f, 8, 2, 90, 20, 14, Kit.WHITE)
+		title.TextWrapped = false
+		title.TextTruncate = Enum.TextTruncate.AtEnd
+		local arrow = Kit.text(f, 8, 20, 90, 16, 12, Kit.DIM)
+		local time = Kit.text(f, 92, 0, 34, 40, 23, Kit.AMBER)
+		time.TextXAlignment = Enum.TextXAlignment.Right
+		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke }
+		markers[name] = new
+		return new
+	end
+
+	-- Every wall console has a screen of its own.
+	local faces: { [string]: { title: TextLabel, note: TextLabel, back: Frame } } = {}
+	for _, marker in consoles:GetChildren() do
+		if not marker:IsA("BasePart") then
+			continue
+		end
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 50, 35)
+		light.Range = 18
+		light.Brightness = 0
+		light.Shadows = false
+		light.Parent = marker
+		beacons[marker.Name] = light
+		local model = consoles:FindFirstChild(marker.Name .. "Console")
+		local face = model and model:FindFirstChild("Face")
+		if face and face:IsA("BasePart") then
+			local gui = Kit.screen(face, 50)
+			gui.Face = Enum.NormalId.Front
+			local back = Kit.backing(gui, 240, 150)
+			Kit.grid(back, 240, 150, 30, Kit.CYAN)
+			local title = Kit.centered(back, 0, 34, 240, 40, 34, Kit.CYAN)
+			local note = Kit.centered(back, 6, 82, 228, 34, 24, Kit.DIM)
+			title.Text = marker.Name
+			note.Text = "NORMAL"
+			faces[marker.Name] = { title = title, note = note, back = back }
+		end
+	end
+
+	local function find(id: number): Item?
+		for _, item in items do
+			if item.id == id then
+				return item
+			end
+		end
+		return nil
+	end
+
+	-- Walking, jumping and the prompts stop while a panel is open.
+	local function setBusy(isBusy: boolean)
+		player:SetAttribute("InPanel", if isBusy then true else nil)
+		ProximityPromptService.Enabled = not isBusy
+		task.spawn(function()
+			local scripts = player:FindFirstChild("PlayerScripts")
+			local module = scripts and scripts:FindFirstChild("PlayerModule")
+			if module and module:IsA("ModuleScript") then
+				local controls = (require(module) :: any):GetControls()
+				if isBusy then
+					controls:Disable()
+				else
+					controls:Enable()
+				end
+			end
+		end)
+	end
+
+	local function stopGame(p: Panel)
+		local stop = p.stop
+		p.stop = nil
+		if stop then
+			stop()
+		end
+	end
+
+	local function close(tellServer: boolean)
+		local p = panel
+		if not p then
+			return
+		end
+		panel = nil
+		stopGame(p)
+		p.gui:Destroy()
+		GuiService.SelectedObject = nil
+		setBusy(false)
+		if tellServer then
+			remote:FireServer("Close", p.id)
+		end
+	end
+
+	-- Shows how it went for a moment, then closes.
+	local function finish(p: Panel, text: string, color: Color3)
+		if p.isOver then
+			return
+		end
+		p.isOver = true
+		p.bar.BackgroundColor3 = color
+		p.time.Text = ""
+		local note = Kit.centered(p.frame, 14, 150, AREA_W, 60, 44, color)
+		note.ZIndex = 20
+		note.TextStrokeTransparency = 0.3
+		note.Text = text
+		task.delay(KEEP_OPEN_SECONDS, function()
+			if panel == p then
+				close(true)
+			end
+		end)
+	end
+
+	local function shake(p: Panel)
+		if isReduced() then
+			return
+		end
+		task.spawn(function()
+			for step = 5, 0, -1 do
+				if panel ~= p then
+					return
+				end
+				local side = if step % 2 == 0 then 1 else -1
+				p.frame.Position = UDim2.new(0.5, side * step * 2.5, 0.5, 0)
+				task.wait(0.03)
+			end
+		end)
+	end
+
+	local function fit(p: Panel)
+		local size = p.gui.AbsoluteSize
+		p.scale.Scale = math.clamp(math.min((size.Y - 12) / H, (size.X - 24) / W), 0.5, 1.35)
+	end
+
+	local function open(item: Item, site: string)
+		close(true)
+		local gui = layer("CrisisPanel", 50, Enum.ScreenInsets.DeviceSafeInsets)
+		local frame = Kit.frame(gui, 0, 0, W, H, Kit.BACK, 0.04)
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Position = UDim2.fromScale(0.5, 0.5)
+		frame.Active = true
+		Kit.stroke(frame, Kit.CYAN, 0.3)
+		local scale = Instance.new("UIScale")
+		scale.Parent = frame
+		local bar = Kit.frame(frame, 0, 0, W, 36, Kit.AMBER)
+		local title = Kit.text(bar, 14, 0, 340, 36, 22, Kit.INK)
+		title.Text = `{item.title}  {site}`
+		Kit.fit(title)
+		local time = Kit.text(bar, 380, 0, 90, 36, 26, Kit.INK)
+		time.TextXAlignment = Enum.TextXAlignment.Right
+		local leave = Kit.button(bar, W - 64, 3, 58, 30, 14, function()
+			close(true)
+		end)
+		leave.BackgroundColor3 = Kit.INK
+		leave.Selectable = false
+		leave.Modal = true -- frees the mouse, even in first person
+		local preferred = UserInputService.PreferredInput
+		leave.Text = if preferred == Enum.PreferredInput.Touch
+			then "LEAVE"
+			elseif preferred == Enum.PreferredInput.Gamepad then "B  EXIT"
+			else "Q  EXIT"
+		local goal = Kit.centered(frame, 14, 40, AREA_W, 26, 18, Kit.WHITE)
+		local area = Kit.frame(frame, 14, 70, AREA_W, AREA_H, Kit.BACK, 1)
+		area.Name = "Area"
+
+		local p: Panel = {
+			id = item.id,
+			kind = item.kind,
+			site = site,
+			gui = gui,
+			frame = frame,
+			area = area,
+			bar = bar,
+			time = time,
+			scale = scale,
+			stop = nil,
+			update = nil,
+			isOver = false,
+		}
+		panel = p
+		fit(p)
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			fit(p)
+		end)
+		setBusy(true)
+		remote:FireServer("Open", item.id)
+		Sounds.play("Open")
+
+		local function send(action: string, extra: any?)
+			remote:FireServer(action, item.id, extra)
+		end
+		local game_ = GAMES[item.kind]
+		if game_ then
+			goal.Text = game_.goal
+			p.stop = game_.start(area, item.level, item.seed, {
+				win = function()
+					send("Win")
+					stopGame(p)
+					finish(p, "STOPPED", Kit.GREEN)
+				end,
+				slip = function()
+					send("Slip")
+					shake(p)
+				end,
+				sound = Sounds.play,
+				isTouch = preferred == Enum.PreferredInput.Touch,
+				isGamepad = preferred == Enum.PreferredInput.Gamepad,
+			})
+		elseif item.kind == "Keys" then
+			p.stop = startKeys(p, send)
+		elseif item.device and item.page then
+			if site == item.site then
+				p.stop = startDevice(p, item.device, item.partner or "", send)
+				goal.Text = "One of these wires stops it"
+			else
+				startPage(p, item.page, item.site)
+				goal.Text = "You cannot see the device. Ask"
+			end
+		end
+		if p.update then
+			p.update(item)
+		end
+	end
+
+	for _, marker in consoles:GetChildren() do
+		local prompt = marker:FindFirstChild("CrisisPrompt")
+		if prompt and prompt:IsA("ProximityPrompt") then
+			prompt.Triggered:Connect(function()
+				for _, item in items do
+					if (item.site == marker.Name or item.partner == marker.Name) and not panel then
+						open(item, marker.Name)
+						return
+					end
+				end
+			end)
+		end
+	end
+	UserInputService.InputBegan:Connect(function(input)
+		if panel and (input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB) then
+			close(true)
+		end
+	end)
+	-- A robot or a respawn takes a player away from the console.
+	player.CharacterRemoving:Connect(function()
+		close(true)
+	end)
+	player:GetAttributeChangedSignal("RobotHeld"):Connect(function()
+		if player:GetAttribute("RobotHeld") ~= nil then
+			close(true)
+		end
+	end)
+
+	-- Sparks and smoke where a strike got through, and a jolt for everyone near.
+	local function burst(name: string)
+		local marker = consoles:FindFirstChild(name)
+		if not marker or not marker:IsA("BasePart") then
+			return
+		end
+		local sparks = Instance.new("ParticleEmitter")
+		sparks.Rate = 0
+		sparks.Lifetime = NumberRange.new(0.4, 1)
+		sparks.Speed = NumberRange.new(10, 22)
+		sparks.SpreadAngle = Vector2.new(180, 180)
+		sparks.Acceleration = Vector3.new(0, -40, 0)
+		sparks.Size = NumberSequence.new(0.18, 0)
+		sparks.LightEmission = 1
+		sparks.Color = ColorSequence.new(Color3.fromRGB(255, 220, 150), Color3.fromRGB(255, 90, 30))
+		sparks.Parent = marker
+		local smoke = Instance.new("ParticleEmitter")
+		smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		smoke.Rate = 9
+		smoke.Lifetime = NumberRange.new(2, 3.5)
+		smoke.Speed = NumberRange.new(1.5, 3)
+		smoke.SpreadAngle = Vector2.new(25, 25)
+		smoke.Size = NumberSequence.new(1, 4)
+		smoke.Transparency = NumberSequence.new(0.6, 1)
+		smoke.Color = ColorSequence.new(Color3.fromRGB(70, 72, 78))
+		smoke.Parent = marker
+		sparks:Emit(60)
+		task.delay(6, function()
+			smoke.Enabled = false
+			task.wait(4)
+			smoke:Destroy()
+			sparks:Destroy()
+		end)
+		local camera = Workspace.CurrentCamera
+		if camera and not isReduced() then
+			local reach = 1 - math.clamp((camera.CFrame.Position - marker.Position).Magnitude / 90, 0, 0.8)
+			task.spawn(function()
+				for step = 14, 1, -1 do
+					local size = reach * step / 14 * 0.012
+					camera.CFrame *= CFrame.Angles((math.random() - 0.5) * size * 2, (math.random() - 0.5) * size * 2, 0)
+					RunService.RenderStepped:Wait()
+				end
+			end)
+		end
+	end
+
+	-- Drawn when the list changes.
+	local function draw()
+		local ok, list = pcall(function()
+			return HttpService:JSONDecode(round:GetAttribute("Crises") :: string)
+		end)
+		local before = items
+		items = if ok and type(list) == "table" then list else {}
+		local isNew = false
+		for _, item in items do
+			local isKnown = false
+			for _, old in before do
+				isKnown = isKnown or old.id == item.id
+			end
+			isNew = isNew or not isKnown
+		end
+		if isNew then
+			Sounds.play("Alert")
+		elseif #items < #before then
+			-- "Struck" follows at once if this was a loss.
+			local struckAt = 0
+			local struck = round:GetAttribute("Struck")
+			if type(struck) == "string" and struck ~= "" then
+				struckAt = HttpService:JSONDecode(struck).at
+			end
+			task.delay(0.15, function()
+				local latest = round:GetAttribute("Struck")
+				local at = if type(latest) == "string" and latest ~= "" then HttpService:JSONDecode(latest).at else 0
+				if at == struckAt and round:GetAttribute("State") ~= "Result" then
+					Sounds.play("Clear")
+				end
+			end)
+		end
+
+		local isAssault = round:GetAttribute("State") == "Assault"
+		hud.Enabled = isAssault or #items > 0
+		baseBox.Visible = isAssault
+		local left = round:GetAttribute("Integrity") or 100
+		baseLabel.Text = `THE BASE  {left}%`
+		local color = if left > 50 then Kit.GREEN elseif left > 25 then Kit.AMBER else Kit.RED
+		baseFill.BackgroundColor3 = color
+		TweenService:Create(baseFill, TweenInfo.new(0.3), { Size = UDim2.fromOffset(2 * left, 6) }):Play()
+
+		local touched: { [string]: Item } = {}
+		for index, row in rows do
+			local item = items[index]
+			row.frame.Visible = item ~= nil
+			if item then
+				row.title.Text = `{item.title}  {item.site}{if item.partner then " + " .. item.partner else ""}`
+				touched[item.site] = item
+				if item.partner then
+					touched[item.partner] = item
+				end
+			end
+		end
+		for name in beacons do
+			local item = touched[name]
+			local marker = markerFor(name)
+			marker.frame.Visible = item ~= nil
+			if item then
+				marker.title.Text = item.title
+				-- Who is on it already, so two people do not run to one place.
+				local others = 0
+				for _, id in item.users do
+					others += if id ~= player.UserId then 1 else 0
+				end
+				marker.arrow.Text = if item.partner
+					then "NEEDS TWO"
+					elseif others > 0 then "SOMEONE IS ON IT"
+					else name
+			end
+			local face = faces[name]
+			if face then
+				face.title.TextColor3 = if item then Kit.RED else Kit.CYAN
+				face.note.Text = if item then item.title else "NORMAL"
+				face.note.TextColor3 = if item then Kit.WHITE else Kit.DIM
+			end
+		end
+
+		local p = panel
+		if p and not p.isOver then
+			local item = find(p.id)
+			if item then
+				if p.update then
+					p.update(item)
+				end
+			else
+				-- Gone from the list: beaten by the crew, or lost.
+				task.delay(0.1, function()
+					if panel ~= p or p.isOver then
+						return
+					end
+					local struck = round:GetAttribute("Struck")
+					local isLost = false
+					if type(struck) == "string" and struck ~= "" then
+						local hit = HttpService:JSONDecode(struck)
+						isLost = hit.kind == p.kind and now() - hit.at < 1.5
+					end
+					stopGame(p)
+					if not isLost then
+						Sounds.play("Good")
+					end
+					finish(p, if isLost then "TOO LATE" else "STOPPED", if isLost then Kit.RED else Kit.GREEN)
+				end)
+			end
+		end
+	end
+
+	-- The clocks, the lights and the markers.
+	local textAt = 0
+	RunService.RenderStepped:Connect(function()
+		if #items == 0 and not panel then
+			for _, light in beacons do
+				light.Brightness = 0
+			end
+			return
+		end
+		local camera = Workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local time = now()
+		local isTextDue = os.clock() - textAt > 0.1
+		if isTextDue then
+			textAt = os.clock()
+			holderScale.Scale = if camera.ViewportSize.Y < 500 then 0.72 else 1
+		end
+		local view = camera.ViewportSize
+		local middle = view / 2
+		local reach = middle - Vector2.new(84, 64)
+		local lit: { [string]: boolean } = {}
+		local p = panel
+		for index, item in items do
+			local left = item.endsAt - time
+			local isHurry = left < HURRY_SECONDS
+			local color = if isHurry then Kit.RED else Kit.AMBER
+			local row = rows[index]
+			if row and isTextDue then
+				row.time.Text = clock(left)
+				row.time.TextColor3 = color
+				row.fill.BackgroundColor3 = color
+				row.fill.Size = UDim2.fromOffset(220 * math.clamp(left / item.seconds, 0, 1), 3)
+			end
+			for _, name in { item.site, item.partner or item.site } do
+				if lit[name] then
+					continue
+				end
+				lit[name] = true
+				local spot = consoles:FindFirstChild(name) :: BasePart?
+				local marker = markers[name]
+				if not spot or not marker then
+					continue
+				end
+				-- A slow swell, never a flash.
+				beacons[name].Brightness = if isReduced() then 1.6 else 1.6 + math.sin(time * 4) * 0.9
+				marker.frame.Visible = p == nil
+				local at = camera:WorldToViewportPoint(spot.Position + Vector3.new(0, 3.2, 0))
+				local away = Vector2.new(at.X, at.Y) - middle
+				if at.Z < 0 then
+					away = -away
+					-- Behind us: keep it on the edge.
+					if away.Magnitude < 1 then
+						away = Vector2.new(0, 1)
+					end
+					away = away.Unit * view.Magnitude
+				end
+				local over_ = math.max(math.abs(away.X) / reach.X, math.abs(away.Y) / reach.Y, 1)
+				local put = middle + away / over_
+				marker.frame.Position = UDim2.fromOffset(put.X, put.Y)
+				if isTextDue then
+					marker.time.Text = clock(left)
+					marker.time.TextColor3 = color
+					marker.stroke.Color = color
+				end
+			end
+			if p and p.id == item.id and not p.isOver and isTextDue then
+				p.time.Text = clock(left)
+				p.bar.BackgroundColor3 = color
+			end
+		end
+		for name, light in beacons do
+			if not lit[name] then
+				light.Brightness = 0
+			end
+		end
+	end)
+
+	local isWaiting = false
+	local function drawSoon()
+		if not isWaiting then
+			isWaiting = true
+			task.defer(function()
+				isWaiting = false
+				draw()
+			end)
+		end
+	end
+	for _, name in { "Crises", "Integrity", "State" } do
+		round:GetAttributeChangedSignal(name):Connect(drawSoon)
+	end
+	round:GetAttributeChangedSignal("Struck"):Connect(function()
+		local struck = round:GetAttribute("Struck")
+		if type(struck) == "string" and struck ~= "" then
+			burst(HttpService:JSONDecode(struck).site)
+			Sounds.play("Strike")
+		end
+	end)
+	draw()
+end
+
+return CrisisHud
