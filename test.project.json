@@ -13,12 +13,18 @@
       },
       "Tests": {
         "$path": "tests"
+      },
+      "TwoPlayerServer": {
+        "$path": "tests_play/TwoPlayerServer.server.luau"
       }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
+        },
+        "TwoPlayerClient": {
+          "$path": "tests_play/TwoPlayerClient.client.luau"
         }
       }
     },
