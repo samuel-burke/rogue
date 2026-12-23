@@ -4,7 +4,7 @@ Samuel chose this on Dec 23, 2026: "I want the basement" (5:44 PM), then "Build 
 
 **All numbers are in `src/shared/Base.luau`**, with 22 checks in `tests_pure/base.spec.luau`. Build from that module, not from this page: `Base.Rooms`, `Base.Doors`, `Base.Flights`, `Base.Pole`, `Base.Consoles`, `Base.Burns`. If a wall has to move, change the number there and run `lune run tests_pure/run base`. It says what no longer fits.
 
-**The switch is `Config.BiggerBase`**, off for now. Off, the game plays as before, so this branch is safe to merge at any time. CC15 leaves it off (the grey rooms are just there to walk in). CC16 turns it on, in the same change that moves the systems down.
+**The switch is `Config.BiggerBase`**, off for now. Off, the game plays as before, so this branch is safe to merge at any time. Everything below is built behind it.
 
 ## The levels
 
@@ -53,14 +53,19 @@ Two times are guesses, and Studio should correct them: the slide (`studs = 24` o
 
 ## Who builds what
 
-The tasks are CC15 to CC20 and C7 to C9 in `docs/PARALLEL_PLAN.md`.
+The cloud wrote all of it. Claude Code merges, walks it in Studio and fixes what looks wrong: CC15 in `docs/PARALLEL_PLAN.md`.
 
-## Known traps
+| Piece | Where |
+|---|---|
+| Rooms, stairs, pole, doors, lamps, what stands in the rooms | `server/Basement.luau` |
+| Openings in walls and ground that were there already | `server/Cut.luau` |
+| The water room, moved by `Base.WATER_SHIFT` | `server/WaterRoom.luau` |
+| Glass room on the roof | `server/ControlRoom.luau` |
+| Comms tower and its road | `server/CommsTower.luau` |
+| Sliding down | `client/PoleSlide.luau` |
+| Consoles, live areas, clocks | `server/Crisis.luau` |
+| Dead air | `shared/DeadAir.luau`, `server/DeadAir.luau`, `client/DeadAirHud.luau` |
 
-- `WaterRoom.contains` has no lower limit, and the hall is right above the new water room.
-- Roblox lamps shine through floors unless they cast shadows. The basement's would light the hall's floor.
-- The ground in `Outside.luau` is 4 thick (y -4.1 to -0.1) and fills the top of the basement. Cut it under the hall, the main stairs and the back stairs. `cutOut` in `SortieSites.luau` does that for the trenches, but it also destroys whatever stands in the hole.
-- The hall's floor is one part in both project files, and `BaseDecor.dressFloor` paints on it. The pole needs a hole, so four parts.
-- A ceiling light hangs at x 21 to 31, z 18 to 24, next to the pole's opening, and a beam at z 28.5. The opening fits between them.
-- `TwoPlayerServer` puts a player 2 studs along +Z from a console's marker. That is inside a wall for POWER, FOOD, FUSES, COOLANT and AIR. Use `Base.standAt(Base.Consoles[name])`.
-- `Opening.luau` gives a new player POWER as the first easy job. SILOS should come first, so nobody starts the game by getting lost.
+## Not seen by anyone yet
+
+Everything was tested in a pretend Roblox: sizes, ways, clocks and rules. How it looks, how bright it is, how the pole feels and how the stairs treat the camera can only be seen in Studio.

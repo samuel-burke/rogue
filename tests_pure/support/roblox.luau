@@ -149,7 +149,8 @@ local function newWorld(root: string)
 	function meta.__index(inst, key)
 		local own = rawget(inst, "_")
 		if METHODS[key] then
-			return METHODS[key]
+			-- A check may put its own in place of one.
+			return if type(own.props[key]) == "function" then own.props[key] else METHODS[key]
 		elseif key == "Parent" then
 			return own.parent
 		elseif own.props[key] ~= nil then
@@ -370,6 +371,10 @@ local function newWorld(root: string)
 	method(services.RunService, "IsStudio", function()
 		return world.isStudio
 	end)
+	method(services.RunService, "BindToRenderStep", function(_, _, _, fn)
+		services.RunService.RenderStepped:Connect(fn)
+	end)
+	method(services.RunService, "UnbindFromRenderStep", function() end)
 	method(services.Workspace, "GetServerTimeNow", function()
 		return world.clock
 	end)
