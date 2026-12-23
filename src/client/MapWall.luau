@@ -200,6 +200,7 @@ function MapWall.new(target: BasePart): Wall
 		clock.TextColor3 = if isAlarm then Kit.INK else color
 	end
 
+	-- Below zero means EON has it.
 	function wall.setSystem(_: any, index: number, percent: number)
 		local s = systems[index]
 		if s.percent == percent then
@@ -209,10 +210,10 @@ function MapWall.new(target: BasePart): Wall
 		local color = if percent < 60 then Kit.RED else s.info.color
 		s.name.TextColor3 = color
 		s.value.TextColor3 = color
-		s.value.Text = `{percent}%`
+		s.value.Text = if percent < 0 then "EON" else `{percent}%`
 		s.track.BackgroundColor3 = color
 		s.fill.BackgroundColor3 = color
-		s.fill.Size = UDim2.fromOffset(390 * percent / 100, 11)
+		s.fill.Size = UDim2.fromOffset(if percent < 0 then 390 else 390 * percent / 100, 11)
 	end
 
 	local function paint(name: string, level: number)

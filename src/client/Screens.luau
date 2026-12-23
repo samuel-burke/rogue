@@ -709,11 +709,21 @@ function Screens.start(room: Instance, round: Instance)
 				progress = 1
 			end
 		end
+		local owned = (round:GetAttribute("Owned") or "") :: string
+		local strikes = (round:GetAttribute("Crises") or "") :: string
+		local integrity = (round:GetAttribute("Integrity") or 100) :: number
 		for index, info in Config.Stations do
 			local percent = if info.name == "AVIATION" then 98 elseif info.name == "WATER" then 99 else 100
 			local isHit = hit == info.name or hit == "CORE" or hit == "BASE" or (hit == "PLANT" and info.name == "POWER")
-			if broken[info.name] then
+			if state == "Assault" and string.find(owned, `"{info.name}"`, 1, true) then
+				percent = -1
+			elseif broken[info.name] then
 				percent = 12
+			elseif hit == "BASE" and progress then
+				-- Each one slips at its own speed, faster while it is being hit.
+				local struck = string.find(strikes, `"site":"{info.name}"`, 1, true) ~= nil
+				percent = 100 - progress * (24 + index * 47 % 5 * 7) - (100 - integrity) * 0.25 - (if struck then 22 else 0)
+				percent = math.max(5, math.floor(percent))
 			elseif isHit and progress then
 				percent = math.floor(72 - 60 * progress)
 			end

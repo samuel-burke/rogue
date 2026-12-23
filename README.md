@@ -7,15 +7,33 @@ A co-op Roblox game for 2 to 4 players. Run a command base and stop a rogue AI.
 - `src/server`: runs on the server. Decides the attack, timer and result.
 - `src/client`: runs on each player's device. Shows the game.
 - `src/shared`: used by both.
-- `audio`: Rogue's own sounds, made by `tools/render_audio.py`.
+- `audio`: Rogue's own sounds, made by `tools/render_audio.py` and `tools/render_effects.py`.
 - `default.project.json`: tells Rojo where each folder goes in Roblox.
 
-## How a round works
+## How a game works
 
-1. **Order** (from the second round on): Command asks for a roof antenna. Sometimes the AI sent that order. Compare the roof panel with the line directory at the base before you plug anything in.
-2. **Case**: an attack hits, and its clues are split over all five stations. The team shares what they find, works out the answer, and one player blocks it at the table. The solution is shown afterwards.
+A game is a run of rounds. Win four and the server room opens. Lose three and EON wins.
 
-Solve three cases and the server room opens. The core has five cables to cut in the right order, and each station holds one fact about it. Lose three cases and the AI wins.
+- **Assault** (most rounds): EON strikes consoles all over the base at once. Run to one and beat it by hand before its clock runs out. Hold until the last wave, then stop that together.
+- **Case** (one a game): clues are split over the five stations. Find EON at the table, then run to where it came in and shut it out.
+- **Plant** (after two wins, two or more players): part of the team drives out while the rest hold the other half of the clues.
+- **Finale**: cut the core's cables in order, reach the rocket, and finish it in orbit.
+
+### The four phases
+
+Every assault and case climbs through Probe, Pivot, Override and Lockout. The bar at the top, the lights, the hum, the music and the edges of the screen all change with each step.
+
+### The three systems
+
+| | Beat it | Give it up (quick, but it costs) | If EON takes it |
+|---|---|---|---|
+| **Power** | Balance the breakers | Shed the load: the lights go out | Every new clock is shorter |
+| **Water** | Wind the valves shut | Shut the main: the base overheats | The base slowly drains |
+| **Silos** | Pull the live cables, lock the doors | Cut the links: no alarms or markers | False alarms |
+
+A taken system can be won back at its console. If EON holds all three, the round is lost. Blocking an address at the table only buys a few seconds, less each time.
+
+Some strikes need two people: two keys held together, or a device that one player sees and another has the page for.
 
 All timings and distances are in `src/shared/Config.luau`.
 
@@ -41,12 +59,13 @@ To build a place file: `mkdir -p build && rojo build -o build/rogue.rbxl`
 
 Set these attributes on Workspace:
 
-- `SkipTo`: `Plant`, `Trap`, `Finale` or `Launch`, before play
-- `SkipCase`: `Win` or `Lose`, during a case
+- `SkipTo`: `Assault`, `Case`, `Plant`, `Trap`, `Finale` or `Launch`, before play
+- `SkipCase`: `Win` or `Lose`, during a case or an assault
+- `Strike`: the name of a mini game starts it now, `Hold` clears them and stops new ones. `StrikeLevel` is 1 to 5
 - `TakeoverSpeed`: for example 8
 - `RobotSense` (`Sound`, `Light`, `Signal`), then `RobotCount` (0 to 3)
 
-The new car and rocket models are in `assets/`. They still have to be imported into Roblox.
+The car, rocket and crew suit models are in `assets/`.
 
 ## Published game
 
