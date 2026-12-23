@@ -28,6 +28,7 @@ local function setup(count, favourite)
 	world.stubs["src/server/MoreHazards"] = { build = no, begin = function() return false end, clash = function() return false end }
 	world.stubs["src/server/Credits"] = { add = no }
 	world.stubs["src/server/Moves"] = { hit = no }
+	world.stubs["src/server/Hands"] = { take = function() return true end, free = no, load = no }
 	world.stubs["src/server/Props"] = { has = function() return false end, place = no, fit = no }
 	world.stubs["src/server/Upgrades"] = { has = function() return false end }
 	world.stubs["src/server/WaterRoom"] = { works = no }

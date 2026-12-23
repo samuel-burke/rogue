@@ -22,15 +22,15 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+local Hands = require(script.Parent.Hands)
 
 type Target = { model: Model, body: BasePart, radius: number, onHit: (player: Player) -> () }
 type Shooter = { rate: Gunplay.Rate, gun: Model?, awayAt: number }
 
 local TAG = "Shootable"
 local AWAY_SECONDS = 5
-local BODY = Color3.fromRGB(34, 36, 40)
-local GRIP = Color3.fromRGB(22, 22, 24)
-local STRIP = Color3.fromRGB(90, 217, 255)
+local DARK = Color3.fromRGB(28, 30, 33)
+local STEEL = Color3.fromRGB(74, 78, 84)
 
 local Sidearm = {}
 local targets: { [Model]: Target } = {}
@@ -39,104 +39,132 @@ local seen: UnreliableRemoteEvent
 local wall = RaycastParams.new()
 wall.FilterType = Enum.RaycastFilterType.Exclude
 
-local function part(parent: Instance, name: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material): Part
+local function piece(parent: Instance, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, root: BasePart?): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
-	p.CFrame = at
 	p.Color = color
 	p.Material = material
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
+	p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
 	p.Massless = true
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CastShadow = false
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	if root then
+		local weld = Instance.new("Weld")
+		weld.Part0 = root
+		weld.Part1 = p
+		weld.C0 = offset
+		weld.Parent = p
+	end
 	p.Parent = parent
 	return p
 end
 
--- It points along the hand, so a straight arm points it.
-local function buildGun(hand: BasePart): Model
+-- Pointing along -Z, held at the middle of the grip.
+local function build(): Model
 	local model = Instance.new("Model")
 	model.Name = "Sidearm"
-	local at = hand.CFrame * CFrame.new(0, -0.3, 0) * CFrame.Angles(math.rad(-90), 0, 0)
-	part(model, "Slide", Vector3.new(0.26, 0.32, 1.35), at * CFrame.new(0, 0.3, -0.35), BODY, Enum.Material.Metal)
-	part(model, "Barrel", Vector3.new(0.17, 0.17, 0.4), at * CFrame.new(0, 0.32, -1.15), GRIP, Enum.Material.Metal)
-	part(model, "Grip", Vector3.new(0.24, 0.62, 0.34), at * CFrame.new(0, -0.12, 0.12) * CFrame.Angles(math.rad(12), 0, 0), GRIP, Enum.Material.SmoothPlastic)
-	part(model, "Guard", Vector3.new(0.1, 0.1, 0.42), at * CFrame.new(0, 0, -0.3), GRIP, Enum.Material.Metal)
-	part(model, "Strip", Vector3.new(0.28, 0.05, 0.7), at * CFrame.new(0, 0.36, -0.35), STRIP, Enum.Material.Neon)
-	local muzzle = Instance.new("Attachment")
-	muzzle.Name = "Muzzle"
-	muzzle.CFrame = CFrame.new(0, 0, -0.22)
-	muzzle.Parent = model:FindFirstChild("Barrel")
-	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") then
-			local joint = Instance.new("WeldConstraint")
-			joint.Part0 = hand
-			joint.Part1 = p
-			joint.Parent = p
-		end
-	end
+	local grip = piece(model, "Grip", Vector3.new(0.2, 0.62, 0.34), CFrame.new(), DARK, Enum.Material.SmoothPlastic)
+	model.PrimaryPart = grip
+	piece(model, "Slide", Vector3.new(0.24, 0.27, 1.32), CFrame.new(0, 0.45, -0.38), STEEL, Enum.Material.Metal, grip)
+	piece(model, "Frame", Vector3.new(0.22, 0.14, 1.05), CFrame.new(0, 0.26, -0.33), DARK, Enum.Material.SmoothPlastic, grip)
+	piece(model, "Guard", Vector3.new(0.08, 0.06, 0.36), CFrame.new(0, 0.02, -0.35), DARK, Enum.Material.SmoothPlastic, grip)
+	piece(model, "GuardFront", Vector3.new(0.08, 0.2, 0.06), CFrame.new(0, 0.1, -0.52), DARK, Enum.Material.SmoothPlastic, grip)
+	piece(model, "Magazine", Vector3.new(0.23, 0.08, 0.4), CFrame.new(0, -0.34, -0.02), STEEL, Enum.Material.Metal, grip)
+	piece(model, "Light", Vector3.new(0.14, 0.13, 0.3), CFrame.new(0, 0.12, -0.72), STEEL, Enum.Material.Metal, grip)
+	piece(model, "Sight", Vector3.new(0.05, 0.07, 0.07), CFrame.new(0, 0.62, -0.98), Color3.fromRGB(110, 255, 150), Enum.Material.Neon, grip)
+	local muzzle = piece(model, "Muzzle", Vector3.new(0.13, 0.13, 0.12), CFrame.new(0, 0.47, -1.08), DARK, Enum.Material.Metal, grip)
+	local at = Instance.new("Attachment")
+	at.Name = "Tip"
+	at.Position = Vector3.new(0, 0, -0.1)
+	at.Parent = muzzle
 	return model
 end
 
--- Whoever can use their hands: not the driver, nobody carrying something, and
--- nobody with an extinguisher.
-local function handOf(player: Player): (BasePart?, BasePart?)
+-- Whoever can use their hands: not the driver, nobody with a heavy load, and
+-- nobody spraying. Gives back the hand, the root and the seat.
+local function handOf(player: Player): (BasePart?, BasePart?, BasePart?)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local hand = character and character:FindFirstChild("RightHand")
 	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") or not hand or not hand:IsA("BasePart") then
-		return nil, nil
+		return nil, nil, nil
 	end
-	if humanoid.SeatPart and humanoid.SeatPart:IsA("VehicleSeat") then
-		return nil, nil
+	local seat = humanoid.SeatPart
+	if seat and seat:IsA("VehicleSeat") then
+		return nil, nil, nil
 	end
 	if player:GetAttribute("Tool") or player:GetAttribute("Burden") or player:GetAttribute("HeldSince") then
-		return nil, nil
+		return nil, nil, nil
 	end
-	return hand, root
+	return hand, root, seat
 end
 
-function Sidearm.holster(player: Player)
+local function removeGun(player: Player)
 	local shooter = shooters[player]
 	if shooter and shooter.gun then
 		shooter.gun:Destroy()
 		shooter.gun = nil
 	end
-	if player:GetAttribute("Drawn") then
-		player:SetAttribute("Drawn", nil)
-	end
+	player:SetAttribute("Drawn", nil)
 end
 
-local function draw(player: Player, shooter: Shooter, hand: BasePart)
+function Sidearm.holster(player: Player)
+	removeGun(player)
+	Hands.free(player, "Sidearm")
+end
+
+-- Firing takes it out, and whatever else was in the hand goes to the belt.
+local function draw(player: Player, shooter: Shooter, hand: BasePart, seat: BasePart?): boolean
 	shooter.awayAt = os.clock() + AWAY_SECONDS
 	if shooter.gun and shooter.gun.Parent == player.Character then
-		return
+		return true
 	end
-	if shooter.gun then
-		shooter.gun:Destroy()
+	removeGun(player)
+	-- In a seat the hands are empty already (Hands.luau sees to it).
+	if not seat and not Hands.take(player, "Sidearm", function()
+		removeGun(player)
+	end) then
+		return false
 	end
-	local gun = buildGun(hand)
+	local gun = build()
+	local grip = gun.PrimaryPart :: BasePart
+	local weld = Instance.new("Weld")
+	weld.Name = "Hold"
+	weld.Part0 = hand
+	weld.Part1 = grip
+	-- The arm is straight out when it aims, so along the hand's -Y is ahead.
+	weld.C0 = CFrame.new(0, -hand.Size.Y * 0.35, -0.12) * CFrame.Angles(math.rad(-90), 0, 0)
+	weld.Parent = grip
 	gun.Parent = player.Character
 	shooter.gun = gun
 	player:SetAttribute("Drawn", true)
+	return true
 end
 
-local function filter(): { Instance }
-	local list: { Instance } = {}
+-- Only walls, roofs and floors stop a shot.
+local function isClear(from: Vector3, to: Vector3): boolean
+	local ignore: { Instance } = {}
 	for model in targets do
-		table.insert(list, model)
+		table.insert(ignore, model)
 	end
 	for _, player in Players:GetPlayers() do
 		if player.Character then
-			table.insert(list, player.Character)
+			table.insert(ignore, player.Character)
 		end
 	end
-	return list
+	for _ = 1, 6 do
+		wall.FilterDescendantsInstances = ignore
+		local hit = Workspace:Raycast(from, to - from, wall)
+		if not hit then
+			return true
+		elseif not hit.Instance:IsA("BasePart") or Gunplay.isWall(hit.Instance.Size, hit.Instance.Transparency) then
+			return false
+		end
+		table.insert(ignore, hit.Instance)
+	end
+	return true
 end
 
 local function shoot(player: Player, eye: unknown, way: unknown, at: unknown)
@@ -147,12 +175,18 @@ local function shoot(player: Player, eye: unknown, way: unknown, at: unknown)
 	if not Gunplay.isNumber(eye) or not Gunplay.isNumber(way) or way.Magnitude < 0.5 or not Gunplay.allow(shooter.rate, os.clock()) then
 		return
 	end
-	local hand, root = handOf(player)
-	-- Nothing to shoot at, so nobody can draw it on the rest of the crew.
-	if not hand or not root or next(targets) == nil then
+	local hand, root, seat = handOf(player)
+	if not hand or not root then
 		return
 	end
-	draw(player, shooter, hand)
+	-- Nothing near to shoot at: nobody draws it on the rest of the crew.
+	local isNear = false
+	for _, target in targets do
+		isNear = isNear or (target.body.Position - root.Position).Magnitude < Gunplay.RANGE + 30
+	end
+	if not isNear or not draw(player, shooter, hand, seat) then
+		return
+	end
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
 			seen:FireClient(other, player, eye + way.Unit * Gunplay.RANGE)
@@ -163,16 +197,16 @@ local function shoot(player: Player, eye: unknown, way: unknown, at: unknown)
 		return
 	end
 	local spot = target.body.Position
-	if not Gunplay.isHit(root.Position, eye, way, spot, target.radius, target.body.AssemblyLinearVelocity.Magnitude, player:GetNetworkPing() + 0.1) then
+	local ride = if seat then root.AssemblyLinearVelocity.Magnitude else nil
+	if not Gunplay.isHit(root.Position, eye, way, spot, target.radius, target.body.AssemblyLinearVelocity.Magnitude, player:GetNetworkPing() + 0.1, ride) then
 		return
 	end
-	-- From the body, not from the camera, which can be round a corner.
-	wall.FilterDescendantsInstances = filter()
-	local from = root.Position + Vector3.new(0, 1.5, 0)
-	if Workspace:Raycast(from, spot - from, wall) and Workspace:Raycast(eye, spot - eye, wall) then
-		return
+	-- From the body, or over whatever the body stands behind: the camera counts
+	-- too, but only where it can really be.
+	local from = root.Position + Vector3.new(0, 1.8, 0)
+	if isClear(from, spot) or (isClear(from, eye) and isClear(eye, spot)) then
+		target.onHit(player)
 	end
-	target.onHit(player)
 end
 
 function Sidearm.track(model: Model, body: BasePart, onHit: (player: Player) -> ())

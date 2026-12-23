@@ -15,9 +15,11 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local DroneRules = require(ReplicatedStorage.Shared.DroneRules)
+local Places = require(ReplicatedStorage.Shared.Places)
 
 export type Item = {
 	endsAt: number,
@@ -49,6 +51,7 @@ type Bomber = {
 	target: DroneRules.Target,
 	from: Vector3,
 	clock: number, -- since it set out. Under 0 it has not yet
+	steppedAt: number, -- when `clock` was last moved on
 	aim: number,
 	seed: number,
 	line: Beam,
@@ -208,7 +211,7 @@ local function makeBomber(target: DroneRules.Target, delay: number, aim: number)
 	glow.Parent = mark
 	local line = ray(drone, attach(mark, Vector3.zero), RED, 0.18, 0.5, 0.25)
 	line.Enabled = false
-	return { drone = drone, target = target, from = from, clock = -delay, aim = aim, seed = random:NextNumber(0, 6), line = line, mark = mark }
+	return { drone = drone, target = target, from = from, clock = -delay, steppedAt = os.clock(), aim = aim, seed = random:NextNumber(0, 6), line = line, mark = mark }
 end
 
 local function startBombers(item: Item, crew: number)
@@ -248,9 +251,22 @@ local function startBombers(item: Item, crew: number)
 		end
 	end
 	show()
+	-- The round steps ten times a second. It flies on every frame, or it would
+	-- come down in jerks and nobody could lead it.
+	local flight = RunService.Heartbeat:Connect(function()
+		local clock = os.clock()
+		for _, bomber in list do
+			local ran = math.max(bomber.clock + math.min(clock - bomber.steppedAt, 0.3), 0)
+			local at = DroneRules.bomberAt(bomber.target, bomber.from, ran, bomber.aim, bomber.seed)
+			bomber.drone.align.Position = at
+			local way = bomber.target.at - at
+			face(bomber.drone, if DroneRules.phase(ran, bomber.aim) == "Dive" then way else way * FLAT)
+		end
+	end)
 	item.step = function(dt)
 		for _, bomber in table.clone(list) do
 			bomber.clock += dt
+			bomber.steppedAt = os.clock()
 			local drone = bomber.drone
 			local clock = math.max(bomber.clock, 0)
 			local phase = DroneRules.phase(clock, bomber.aim)
@@ -264,10 +280,6 @@ local function startBombers(item: Item, crew: number)
 				end
 				continue
 			end
-			local at = DroneRules.bomberAt(bomber.target, bomber.from, clock, bomber.aim, bomber.seed)
-			drone.align.Position = at
-			local way = bomber.target.at - at
-			face(drone, if phase == "Dive" then way else way * FLAT)
 			bomber.line.Enabled = phase == "Aim" or phase == "Dive"
 			local glow = bomber.mark:FindFirstChildOfClass("PointLight")
 			if glow then
@@ -286,6 +298,7 @@ local function startBombers(item: Item, crew: number)
 		return #list == 0
 	end
 	item.finish = function()
+		flight:Disconnect()
 		for _, bomber in table.clone(list) do
 			remove(bomber)
 			bomber.drone.model:Destroy()
@@ -355,7 +368,7 @@ local function outsider(spy: Spy): BasePart?
 	local best: BasePart?, nearest = nil, 140
 	for _, player in Players:GetPlayers() do
 		local root = hooks.rootOf(player)
-		if root and DroneRules.isOutside(root.Position) then
+		if root and Places.zone(root.Position) == "OUTSIDE" and DroneRules.isOutside(root.Position) then
 			local distance = (root.Position - spy.drone.body.Position).Magnitude
 			if distance < nearest then
 				best, nearest = root, distance

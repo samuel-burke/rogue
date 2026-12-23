@@ -164,7 +164,10 @@ end
 
 local BURST = 4 -- shots that may arrive together after a hiccup
 local SLACK = 4.5 -- studs a target may be off, for the assist and the lag
-local EYE_REACH = 22 -- the camera is behind and above the body, never further
+-- The camera is behind and above the body, and never further than this: on foot,
+-- and in the car or the truck (client/TruckControls.luau).
+local EYE_REACH, EYE_REACH_RIDING = 22, 36
+local WALL = 7 -- anything wider than this both ways stops a shot
 
 function Gunplay.newRate(clock: number): Rate
 	return { tokens = BURST, at = clock }
@@ -186,12 +189,16 @@ function Gunplay.isNumber(v: Vector3): boolean
 end
 
 -- Whether a shot along `way` from `eye` can have hit something that is now at
--- `at`, moving at `speed`. `lag` is how old the shot is, in seconds.
-function Gunplay.isHit(body: Vector3, eye: Vector3, way: Vector3, at: Vector3, radius: number, speed: number, lag: number): boolean
+-- `at`, moving at `speed`. `lag` is how old the shot is, in seconds. `ride` is how
+-- fast the shooter's own seat moves, or nil for somebody on foot.
+function Gunplay.isHit(body: Vector3, eye: Vector3, way: Vector3, at: Vector3, radius: number, speed: number, lag: number, ride: number?): boolean
 	if not Gunplay.isNumber(eye) or not Gunplay.isNumber(way) or way.Magnitude < 0.5 then
 		return false
 	end
-	if (eye - body).Magnitude > EYE_REACH or (at - body).Magnitude > Gunplay.RANGE + 10 then
+	local late = math.clamp(lag, 0, 0.4)
+	-- The server's car is ahead of the one its passenger sees.
+	local reach = if ride then EYE_REACH_RIDING + ride * late else EYE_REACH
+	if (eye - body).Magnitude > reach or (at - body).Magnitude > Gunplay.RANGE + 10 then
 		return false
 	end
 	local unit = way.Unit
@@ -202,7 +209,14 @@ function Gunplay.isHit(body: Vector3, eye: Vector3, way: Vector3, at: Vector3, r
 	local off = (eye + unit * along - at).Magnitude
 	-- The help a thumb gets is an angle, so it is worth more studs further out.
 	local help = along * math.tan(math.rad(Gunplay.ASSIST.Touch))
-	return off <= radius + SLACK + help + speed * math.clamp(lag, 0, 0.4)
+	return off <= radius + SLACK + help + (speed + (ride or 0)) * late
+end
+
+-- Desks, chairs and pipes do not stop a shot. Walls, roofs and floors do.
+function Gunplay.isWall(size: Vector3, transparency: number): boolean
+	local x, y, z = size.X, size.Y, size.Z
+	local middle = x + y + z - math.max(x, y, z) - math.min(x, y, z)
+	return middle > WALL and transparency < 0.9
 end
 
 -- WHAT A HIT SOUNDS LIKE --------------------------------------------------------------

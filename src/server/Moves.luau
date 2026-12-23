@@ -200,7 +200,11 @@ local function watchRequests(round: Instance)
 		end
 		return "Swat", nearestDrone(player)
 	end)
-	on(ReplicatedStorage, "ItemsDrop", function(player)
+	on(ReplicatedStorage, "ItemsDrop", function(player, first)
+		-- Taking out and putting away send a word or a number, and need no bow.
+		if first ~= nil then
+			return nil, nil
+		end
 		local _, _, root = living(player)
 		local carried = player:GetAttribute("Carrying")
 		if not root or type(carried) ~= "string" or carried == "" or carried == "[]" then

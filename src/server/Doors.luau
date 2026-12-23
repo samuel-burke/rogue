@@ -380,6 +380,7 @@ local function install(model: Instance, design: Design)
 		end
 		if Items.has(player, "Crowbar") and Items.canReach(player, handle.Position + out * 0.45, REACH) then
 			lastNoise[player] = now
+			Items.ready(player, "Crowbar", PRY_SECONDS + 1.5)
 			makeNoise(handle.Position, 0.5)
 			handle:SetAttribute("Pried", os.clock())
 		end
@@ -392,6 +393,11 @@ local function install(model: Instance, design: Design)
 		end
 	end)
 
+	screwPrompt.PromptButtonHoldBegan:Connect(function(player: Player)
+		if not lock.isOpen and Items.canReach(player, panel.Position + out * 0.45, REACH) then
+			Items.ready(player, "Screwdriver", SCREW_SECONDS + 1.5)
+		end
+	end)
 	screwPrompt.Triggered:Connect(function(player: Player)
 		if mayUse(player, panel, out) and Items.has(player, "Screwdriver") then
 			panel.CFrame = lock.panelFallen

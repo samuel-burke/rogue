@@ -18,6 +18,7 @@ local function setup()
 	end
 	local hand = world.new("Part", "RightHand")
 	hand.CFrame = CFrame.new(1, 3, 44)
+	hand.Size = Vector3.new(1, 1.2, 1)
 	hand.Parent = player.Character
 	local root = player.Character.HumanoidRootPart
 	root.Position = Vector3.new(0, 3, 44)
@@ -68,7 +69,10 @@ return function(t)
 		local s = setup()
 		s.shoot(Vector3.new(1, 0, 0))
 		s.world.run(1)
-		s.space.Wall = {}
+		local wall = s.world.new("Part", "Wall")
+		wall.Size = Vector3.new(36, 26, 1)
+		wall.Transparency = 0
+		s.space.Wall = { Instance = wall }
 		s.shoot()
 		s.space.Wall = nil
 		s.world.run(1)
@@ -93,6 +97,33 @@ return function(t)
 		done.shoot()
 		t.eq(done.hits, 0)
 		t.eq(done.player:GetAttribute("Drawn"), nil, "nothing to shoot, nothing in the hand")
+	end)
+
+	t.test("a desk in the way does not stop a shot", function()
+		local s = setup()
+		local desk = s.world.new("Part", "Desk")
+		desk.Size = Vector3.new(6, 3, 3)
+		desk.Transparency = 0
+		s.space.Raycast = function(_, _, _, how)
+			return if table.find(how.FilterDescendantsInstances, desk) then nil else { Instance = desk }
+		end
+		s.shoot()
+		t.eq(s.hits, 1)
+	end)
+
+	t.test("it goes away with the button, and by itself for a tool", function()
+		local s = setup()
+		local Hands = s.world.load("src/server/Hands")
+		s.shoot()
+		t.eq(s.player:GetAttribute("InHand"), "Sidearm")
+		t.ok(Hands.away(s.player))
+		t.eq(s.player:GetAttribute("Drawn"), nil)
+		s.world.run(1)
+		s.shoot()
+		t.eq(s.player:GetAttribute("Drawn"), true)
+		Hands.take(s.player, "Crowbar", function() end)
+		t.eq(s.player:GetAttribute("Drawn"), nil)
+		t.eq(s.player:GetAttribute("InHand"), "Crowbar")
 	end)
 
 	t.test("picking something up puts it away", function()

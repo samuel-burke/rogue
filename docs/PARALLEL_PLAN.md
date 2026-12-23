@@ -13,10 +13,11 @@ A file has one owner. The other side only makes the small, listed edits in the "
 
 | Area | Owner | Files |
 |---|---|---|
-| Main screen and HUD | Claude Code | `src/client/PhaseHud.luau`, `src/client/Hud.luau`, `src/client/HazardHud.luau`, `src/client/DutyHud.luau`, `src/client/ItemsHud.luau`, `src/client/RankHud.luau`, `src/client/CreditsHud.luau`, `src/client/MoreHazardsHud.luau` |
+| Main screen and HUD | Claude Code | `src/client/PhaseHud.luau`, `src/client/Hud.luau`, `src/client/HazardHud.luau`, `src/client/DutyHud.luau`, `src/client/RankHud.luau`, `src/client/CreditsHud.luau`, `src/client/MoreHazardsHud.luau` |
 | Round flow, opening, story scenes | Claude Code | `src/server/init.server.luau`, `src/server/Story.luau`, `src/server/Takeover.luau`, `src/server/Errands.luau`, `src/server/Finale.luau`, `src/client/StoryScreens.luau`, `src/client/Defeat.luau` |
-| Truck, car, duties, crew faces, world | Claude Code | `Truck*`, `Car*`, `Duty*`, `Crew.luau`, `World.luau`, `Doors.luau`, decor files, `src/server/Models` |
+| Truck, car, duties, world | Claude Code | `Truck*`, `Car*`, `Duty*`, `World.luau`, `Doors.luau`, decor files, `src/server/Models` |
 | Lights | Claude Code | `src/client/Lights.luau`, `src/client/Cinema.luau` |
+| Items, hands, crew faces | Cloud (since Dec 23) | `src/server/Items.luau`, `src/server/Hands.luau`, `src/shared/ItemKinds.luau`, `src/client/ItemsHud.luau`, `src/server/Crew.luau`, `src/server/CrewFace.luau` |
 | Playtesting and Studio-only checks | Claude Code | `tests/` (Studio checks), `docs/PLAYTEST_NOTES.md` |
 | Mini games (solo and two-player) | Cloud | `src/client/MiniGames/*`, `src/shared/Cyber/*`, `tests_pure/*` |
 | Strikes and systems | Cloud | `src/server/Crisis.luau`, `src/server/Disarm.luau`, `src/client/SystemEffects.luau`, `src/client/Compromise.luau` |
@@ -79,6 +80,10 @@ Read-only for the side that does not own them.
 | `Mood` (new) | number 0 to 1 | Claude Code | how dark the base should feel, from `TakeoverStage`, `Losses` and `Integrity`. Lights, music and EON's voice all read it |
 
 `Mood` is the one number behind "a takeover that builds". Claude Code computes it in round flow and sets it on the round folder. Cloud's sound reads it; Claude Code's lights read it. Until it exists, cloud code falls back to `TakeoverStage / 6`.
+
+### 3.25 Hands (`src/server/Hands.luau`, cloud)
+
+Anything a player can hold goes through it: `take` or `offer` for one hand, `load` for both, each with a function that lets go. Never weld something to a player without it, or it can get stuck. Clients read the player attributes `InHand` and `Load`.
 
 ### 3.3 Sound cues (cloud owns, both call)
 

@@ -11,12 +11,13 @@
 -- Models/Staff (assets/boxy2) is eight whole people. Each mesh has an attribute
 -- "Slot1" to "Slot8" for everyone who wears it, with its colour on them, and a
 -- "Tone": "skin", "hair" or "own". Without Staff the older People set is worn,
--- which has one face and three heads of hair. The helmet light is
+-- which has three heads of hair, and its faces come from CrewFace.luau. The helmet light is
 -- a PointLight called "CrewLight"; client/View.luau turns it off at a distance.
 
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local CrewFace = require(script.Parent.CrewFace)
 local Ranks = require(script.Parent.Ranks)
 
 local WALK_SPEED = 13
@@ -228,7 +229,7 @@ local function buildGear(character: Model, slot: number, look: number, isSuit: b
 			if not own then
 				continue -- somebody else's
 			end
-		elseif string.find(layer, "Hair") and layer ~= face.hair then
+		elseif set == people and (CrewFace.REPLACES[layer] or string.find(layer, "Hair") and layer ~= face.hair) then
 			continue
 		end
 		local base = character:FindFirstChild(name)
@@ -237,6 +238,30 @@ local function buildGear(character: Model, slot: number, look: number, isSuit: b
 		else
 			wear(source :: MeshPart, character:FindFirstChild("Left" .. name), own)
 			wear(source :: MeshPart, character:FindFirstChild("Right" .. name), own)
+		end
+	end
+	local head = character:FindFirstChild("Head")
+	if set == people and not who and head and head:IsA("BasePart") then
+		for _, piece in CrewFace.pieces(slot) do
+			local p = Instance.new("Part")
+			p.Name = "Head_" .. piece.name
+			p.Size = piece.size
+			p.CFrame = head.CFrame * piece.at
+			p.Color = CrewFace.color(piece.tone, slot, shade(face.skin), face.tint)
+			p.Material = Enum.Material.SmoothPlastic
+			p.TopSurface = Enum.SurfaceType.Smooth
+			p.BottomSurface = Enum.SurfaceType.Smooth
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+			p.CastShadow = false
+			p.Massless = true
+			local joint = Instance.new("Weld")
+			joint.Part0 = head
+			joint.Part1 = p
+			joint.C0 = piece.at
+			joint.Parent = p
+			p.Parent = gear
 		end
 	end
 	fitJoints(character, isSuit)

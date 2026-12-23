@@ -7,7 +7,9 @@ local Pretend = require("./support/roblox")
 
 -- The building: the hall with its walls and roof edge.
 local function isInside(at)
-	return math.abs(at.X) < 42.5 and math.abs(at.Z) < 34.5 and at.Y < 31
+	return (math.abs(at.X) < 42.5 and math.abs(at.Z) < 34.5 and at.Y < 31)
+		-- The water room and the server room.
+		or (at.X > 42 and at.X < 85 and at.Z > -25 and at.Z < 24 and at.Y < 19)
 end
 
 return function(t)
@@ -115,7 +117,7 @@ return function(t)
 	end)
 
 	t.test("it goes over the building to somebody behind it, and gets there", function()
-		for _, goal in { Vector3.new(20, 15, -50), Vector3.new(-60, 15, -20), Vector3.new(80, 15, 0), Vector3.new(0, 8, 60) } do
+		for _, goal in { Vector3.new(20, 15, -50), Vector3.new(-60, 15, -20), Vector3.new(100, 15, 0), Vector3.new(0, 8, 60) } do
 			for _, from in { Vector3.new(0, 8, 54), Vector3.new(60, 14, 10), Vector3.new(0, 14, -50) } do
 				local at = from
 				for _ = 1, 200 do

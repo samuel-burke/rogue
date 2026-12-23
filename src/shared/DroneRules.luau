@@ -155,28 +155,53 @@ function DroneRules.spies(crew: number): number
 	return if crew >= 6 then 2 else 1
 end
 
--- Never into the building, or into its walls: outside this box, always.
-local CLEAR = { x = 47, z = 42, top = 34 }
+-- Never into the building, or into its walls: outside both of these, always. The
+-- hall, and the water room and server room on its east side. They overlap, so
+-- there is no gap to hang in between them.
+type Block = { x0: number, x1: number, z0: number, z1: number, top: number }
+local BLOCKS: { Block } = {
+	{ x0 = -47, x1 = 47, z0 = -42, z1 = 42, top = 34 },
+	{ x0 = 40, x1 = 89, z0 = -29, z1 = 28, top = 23 },
+}
+local OVER = 38 -- clear of everything on the way across
+
+local function isIn(b: Block, at: Vector3): boolean
+	return at.X > b.x0 and at.X < b.x1 and at.Z > b.z0 and at.Z < b.z1 and at.Y < b.top
+end
 
 function DroneRules.isOutside(at: Vector3): boolean
-	return math.abs(at.X) >= CLEAR.x or math.abs(at.Z) >= CLEAR.z or at.Y >= CLEAR.top
+	for _, b in BLOCKS do
+		if isIn(b, at) then
+			return false
+		end
+	end
+	return true
 end
 
 -- The nearest point outside, for one that would be too close.
 function DroneRules.keepOut(at: Vector3): Vector3
-	if DroneRules.isOutside(at) then
-		return at
+	-- Out of one can be into the other, so twice, and then up.
+	for _ = 1, 2 do
+		for _, b in BLOCKS do
+			if isIn(b, at) then
+				local ways = {
+					Vector3.new(b.x0, at.Y, at.Z),
+					Vector3.new(b.x1, at.Y, at.Z),
+					Vector3.new(at.X, at.Y, b.z0),
+					Vector3.new(at.X, at.Y, b.z1),
+					Vector3.new(at.X, b.top, at.Z),
+				}
+				local best = ways[5]
+				for _, way in ways do
+					if (way - at).Magnitude < (best - at).Magnitude and DroneRules.isOutside(way) then
+						best = way
+					end
+				end
+				at = best
+			end
+		end
 	end
-	local toFront = CLEAR.z - at.Z
-	local toSide = CLEAR.x - math.abs(at.X)
-	local toTop = CLEAR.top - at.Y
-	local least = math.min(toFront, toSide, toTop)
-	if least == toTop then
-		return Vector3.new(at.X, CLEAR.top, at.Z)
-	elseif least == toFront then
-		return Vector3.new(at.X, at.Y, CLEAR.z)
-	end
-	return Vector3.new(if at.X < 0 then -CLEAR.x else CLEAR.x, at.Y, at.Z)
+	return if DroneRules.isOutside(at) then at else Vector3.new(at.X, OVER, at.Z)
 end
 
 local function crosses(from: Vector3, to: Vector3): boolean
@@ -193,8 +218,7 @@ end
 function DroneRules.spyStep(from: Vector3, goal: Vector3, far: number): Vector3
 	local to = goal
 	if crosses(from, goal) then
-		local over = CLEAR.top + 4
-		to = if from.Y < CLEAR.top + 1 then Vector3.new(from.X, over, from.Z) else Vector3.new(goal.X, over, goal.Z)
+		to = if from.Y < OVER - 3 then Vector3.new(from.X, OVER, from.Z) else Vector3.new(goal.X, OVER, goal.Z)
 	end
 	local way = to - from
 	return DroneRules.keepOut(if way.Magnitude > far then from + way.Unit * far else to)

@@ -50,6 +50,7 @@ local targets: { Target } = {}
 local aimed: Model? = nil
 local firedAt = -10
 local isHeld = false
+local wants = false -- pressed since the last frame, even if it is let go by now
 local drag = Vector2.zero
 local aims: { [Player]: { way: Vector3, at: number } } = {} -- where each one's arm points
 local pending: { [Model]: number } = {} -- hit a moment ago by this player
@@ -73,11 +74,15 @@ local function canFire(): boolean
 	return #targets > 0
 end
 
-local function look()
+-- Only what is near enough: a drone after the car on the far road gives nobody
+-- at the base a gun.
+local SEEN_FROM = Gunplay.RANGE + 20
+
+local function look(camera: Camera)
 	table.clear(targets)
 	for _, model in CollectionService:GetTagged("Shootable") do
 		local body = if model:IsA("Model") then model:FindFirstChild("Body") else nil
-		if body and body:IsA("BasePart") and model:GetAttribute("Hits") ~= 2 and model:IsDescendantOf(Workspace) then
+		if body and body:IsA("BasePart") and model:GetAttribute("Hits") ~= 2 and (body.Position - camera.CFrame.Position).Magnitude < SEEN_FROM then
 			table.insert(targets, { model = model :: Model, body = body, at = body.Position, radius = math.max(body.Size.X, body.Size.Z) * 0.8 })
 		end
 	end
@@ -170,7 +175,7 @@ end
 
 local function muzzleOf(character: Model?): Vector3?
 	local gun = character and character:FindFirstChild("Sidearm")
-	local muzzle = gun and gun:FindFirstChild("Muzzle", true)
+	local muzzle = gun and gun:FindFirstChild("Tip", true)
 	if muzzle and muzzle:IsA("Attachment") then
 		return muzzle.WorldPosition
 	end
@@ -392,9 +397,18 @@ local function fire(remote: RemoteEvent, camera: Camera)
 			table.insert(ignore, other.Character)
 		end
 	end
-	wall.FilterDescendantsInstances = ignore
 	local ends = eye + shot * Gunplay.RANGE
-	local blocked = Workspace:Raycast(eye, shot * Gunplay.RANGE, wall)
+	-- The server's rule: only walls, roofs and floors stop it.
+	local blocked: RaycastResult? = nil
+	for _ = 1, 6 do
+		wall.FilterDescendantsInstances = ignore
+		blocked = Workspace:Raycast(eye, shot * Gunplay.RANGE, wall)
+		if not blocked or not blocked.Instance:IsA("BasePart") or Gunplay.isWall(blocked.Instance.Size, blocked.Instance.Transparency) then
+			break
+		end
+		table.insert(ignore, blocked.Instance)
+		blocked = nil
+	end
 	if blocked then
 		ends = blocked.Position
 	end
@@ -478,9 +492,9 @@ function Sidearm.start(round: Instance)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			thumb = input
 			thumbAt = Vector2.new(input.Position.X, input.Position.Y)
-			isHeld = true
+			isHeld, wants = true, true
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
-			isHeld = true
+			isHeld, wants = true, true
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
@@ -504,7 +518,7 @@ function Sidearm.start(round: Instance)
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
-			isHeld = true
+			isHeld, wants = true, true
 		elseif input.KeyCode == Enum.KeyCode.R and canFire() then
 			Gunplay.reload(clip, os.clock())
 		end
@@ -534,7 +548,7 @@ function Sidearm.start(round: Instance)
 		local clock = os.clock()
 		if clock >= lookAt then
 			lookAt = clock + 0.1
-			look()
+			look(camera)
 		end
 		local can = canFire()
 		local kind = inputKind()
@@ -551,8 +565,13 @@ function Sidearm.start(round: Instance)
 				Foley.at("FusePull", root.Position, 0.5)
 			end
 		end
-		if can and isHeld then
+		if can and (isHeld or wants) then
 			fire(remote, camera)
+		end
+		wants = false
+		local shown = if can then true else nil
+		if player:GetAttribute("CanShoot") ~= shown then
+			player:SetAttribute("CanShoot", shown) -- for the hint (HazardHud.luau)
 		end
 		player:SetAttribute("Firing", if clock - firedAt < FIRING and can then true else nil)
 
