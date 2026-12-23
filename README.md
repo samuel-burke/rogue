@@ -47,3 +47,14 @@ Set these attributes on Workspace:
 - `RobotSense` (`Sound`, `Light`, `Signal`), then `RobotCount` (0 to 3)
 
 The new car and rocket models are in `assets/`. They still have to be imported into Roblox.
+
+## Published game
+
+- Experience "Rogue": place `88772343993400`, universe `10793089246`. Private: only invited testers can play.
+- To update it: build `default.project.json` to `build/rogue.rbxl`, open that in Studio, then File > Publish As, pick Rogue, and overwrite its start place.
+- The car and rocket meshes come from `assets/roblox_ids.json`. After changing that file run `python3 tools/make_models.py`.
+
+## Two-player test
+
+Open a build of `test.project.json` and run this from Edit with plugin rights:
+`game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "TwoPlayers")`. It plays a whole game and gives back a report.
