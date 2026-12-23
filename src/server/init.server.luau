@@ -21,7 +21,9 @@ local Credits = require(script.Credits)
 local Crew = require(script.Crew)
 local Crisis = require(script.Crisis)
 local Doors = require(script.Doors)
+local Duty = require(script.Duty)
 local EonMind = require(script.EonMind)
+local Errands = require(script.Errands)
 local Finale = require(script.Finale)
 local Hazards = require(script.Hazards)
 local Items = require(script.Items)
@@ -381,6 +383,8 @@ hideThings()
 Crisis.build(room, round)
 Hazards.build(room, round)
 Upgrades.start(round)
+Errands.build(room, round)
+Duty.start(room, round)
 
 requestSatellite.OnServerEvent:Connect(function(player: Player, step: unknown, first: unknown, second: unknown)
 	local current = satellite
@@ -716,7 +720,7 @@ local function runAssault(level: number): boolean
 		onAllTaken = function()
 			outcome = outcome or "Lose"
 		end,
-	}, Config.AssaultFirstSeconds + 6)
+	}, Config.AssaultFirstSeconds + 6 + Errands.takeWarning())
 	-- The room goes first: the twist should be seen before any screen.
 	local trouble = HAZARDS[crew]
 	Hazards.start({
@@ -1232,6 +1236,7 @@ end
 
 -- Brings everyone back to the start, so nobody is shut in the server room.
 local function resetGame()
+	Errands.reset()
 	hideThings()
 	car:reset()
 	rocket:reset()
@@ -1285,6 +1290,7 @@ while true do
 	else
 		task.wait(Config.QuietSeconds)
 	end
+	Errands.rest()
 
 	local skip = takeSkip()
 	local isPlantNext = skip == "Plant" or (not plantDone and wins == Config.PlantAfterWins and canRunPlant())

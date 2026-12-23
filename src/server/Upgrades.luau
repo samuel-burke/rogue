@@ -4,6 +4,7 @@
 --
 -- Upgrades.offer(room, seconds)   waits for the choice, gives back its name
 -- Upgrades.has(id)                for whatever the upgrade changes
+-- Upgrades.lend(id, isOn)         one for a while (Errands.luau). Not shown as owned
 -- Upgrades.reset()                a new game
 
 local HttpService = game:GetService("HttpService")
@@ -28,6 +29,7 @@ local AGREE_SECONDS = 2.5 -- everyone on one pad for this long settles it
 local Upgrades = {}
 local random = Random.new()
 local owned: { [string]: boolean } = {}
+local lent: { [string]: boolean } = {}
 local round: Instance
 
 local function share()
@@ -50,11 +52,16 @@ function Upgrades.start(newRound: Instance)
 end
 
 function Upgrades.has(id: string): boolean
-	return owned[id] == true
+	return owned[id] == true or lent[id] == true
+end
+
+function Upgrades.lend(id: string, isOn: boolean)
+	lent[id] = if isOn then true else nil
 end
 
 function Upgrades.reset()
 	table.clear(owned)
+	table.clear(lent)
 	share()
 end
 
