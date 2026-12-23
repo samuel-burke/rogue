@@ -147,7 +147,9 @@ local function newWorld(root: string)
 	end
 	function meta.__index(inst, key)
 		local own = rawget(inst, "_")
-		if METHODS[key] then
+		if type(own.props[key]) == "function" then
+			return own.props[key] -- a test's own takes the place of the usual one
+		elseif METHODS[key] then
 			return METHODS[key]
 		elseif key == "Parent" then
 			return own.parent

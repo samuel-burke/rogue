@@ -57,7 +57,7 @@ Samuel wants as much as possible done in the cloud, so CC14 was built here. On b
 - The scenes copy each player's own crew model, whichever set it is. Tried here with the eight new people from `assets/boxy2`: they stand, sit and sleep right, with their own faces. They show up once `Models/Staff` is in the place.
 - Nobody has seen any of it in the game. The framing was checked with rough box drawings only. Light and color are guesses, outside daylight most of all.
 - To switch parts off: `DaySky.ENABLED = false` for the sky. Without the call to `DayFilms.newGame()` there are no days and no films.
-- The other cloud branches are separate and not merged here: `cloud/items-faces`, `cloud/bigger-base`, `cloud/drones-fires`.
+- The other cloud branches are separate and not merged here: `cloud/items-faces`, `cloud/bigger-base`, `cloud/drones-fires`. Tried with `cloud/items-faces` (972a9ec) in a copy: only this file and `tests_pure/support/roblox.luau` clash. Keep both sides of each: from this branch `SetControlPoints`, `GetControlPoints` and `Path2DControlPoint`, from the other one everything else. Then all tests pass.
 
 ## Round 11 (Dec 23, about 6 PM ET): rounds become days
 
