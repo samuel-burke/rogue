@@ -150,7 +150,9 @@ local function setup(server: string?)
 	function s.newInstance(class)
 		local inst = world.new(class)
 		if class == "RemoteEvent" then
-			function inst:FireClient(player, ...)
+			-- In front of the one that support/roblox.luau has.
+			local front = {}
+			function front:FireClient(player, ...)
 				assert(player.Parent == services.Players, `{self.Name} to somebody who has left`)
 				if self.Name == "CrewSay" then
 					s.said[player] = s.said[player] or {}
@@ -159,6 +161,7 @@ local function setup(server: string?)
 					table.insert(s.secrets, { player = player, code = (...) })
 				end
 			end
+			return setmetatable(front, { __index = inst, __newindex = inst })
 		elseif class == "TeleportOptions" then
 			local data
 			function inst:SetTeleportData(new)
