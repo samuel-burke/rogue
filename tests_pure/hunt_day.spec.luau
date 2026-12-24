@@ -104,6 +104,57 @@ return function(t)
 		end
 	end)
 
+	t.test("EON reads the crew: it hurries the quick and gives the slow a breath", function()
+		t.eq(HuntDay.pace(0), 1)
+		t.eq(HuntDay.pace(2), 1)
+		for streak = -9, 12 do
+			t.ok(HuntDay.pace(streak) >= HuntDay.pace(streak + 1), tostring(streak))
+			t.ok(HuntDay.pace(streak) >= 0.7 and HuntDay.pace(streak) <= 1.5, tostring(streak))
+		end
+		local day = newDay()
+		for _ = 1, 3 do
+			day.live = { POWER = 3 }
+			HuntDay.failed(day, "POWER")
+		end
+		t.eq(day.streak, -3)
+		local isLate = false
+		for _, e in run(day, 60).Alarm or {} do
+			isLate = isLate or e.seconds > HuntDay.seconds({ site = e.site, extra = 0 }, e.level, 1)
+		end
+		t.ok(isLate, "more time")
+		day.live = { WATER = 1 }
+		HuntDay.cleared(day, "WATER", 0.1)
+		t.eq(day.streak, -2, "a slow win is a step back to the middle")
+		day.live = { WATER = 1 }
+		HuntDay.cleared(day, "WATER", 0.9)
+		t.eq(day.streak, 1, "a quick one is a new start")
+	end)
+
+	t.test("games for two: only for two, from the second day on, and one at a time", function()
+		for crew = 1, 4 do
+			for number = 1, 3 do
+				local count = 0
+				for seed = 1, 25 do
+					local day = HuntDay.new(Pretend(seed), crew, { number = number })
+					run(day, 90, function(e)
+						if e.kind == "Alarm" then
+							count += if e.isDuo then 1 else 0
+							local pairs_ = 0
+							for _ in day.duos do
+								pairs_ += 1
+							end
+							t.ok(pairs_ <= 1, "two at once")
+							HuntDay.cleared(day, e.site, 0.5)
+						elseif e.kind == "Bomber" then
+							HuntDay.bomberOver(day, true)
+						end
+					end)
+				end
+				t.eq(count > 0, crew >= 2 and number >= 2, `{crew} on day {number}: {count}`)
+			end
+		end
+	end)
+
 	t.test("a strike: only what was in reach, it counts at home, and EON moves", function()
 		for seed = 1, 40 do
 			local day = newDay(1, seed)

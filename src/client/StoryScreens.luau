@@ -119,10 +119,6 @@ local function skipHint(): string
 	return "ANY KEY TO SKIP"
 end
 
-local function isDismiss(input: InputObject): boolean
-	return input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB
-end
-
 -- SCENES: the opening and the endings --------------------------------------
 
 -- Presses this early are left over from before the scene.

@@ -18,7 +18,7 @@ ask.Parent = ReplicatedStorage
 local report: { string } = {}
 local began = os.clock()
 -- Under twelve minutes, whatever happens. The six games for two take about 90
--- seconds of it, and the assault the last player waits for about 30.
+-- seconds of it, and the day the last player waits for about 60.
 local BUDGET = 680
 local deadline = began + BUDGET
 local passes, fails = 0, 0
@@ -61,51 +61,23 @@ end
 round:GetAttributeChangedSignal("State"):Connect(function()
 	say(`  now {state()}, base {round:GetAttribute("Integrity")}, {round:GetAttribute("Outcome")}`)
 end)
--- EON must not end a round the test is in the middle of. The server's modules
--- are shared with this script, so no hazard opens by itself (the one five
--- seconds in, or one a strike or EON's clock forces), and the assault's own
--- damage function mends the base. The flood check asks by attribute, which
--- still works.
-local Hazards = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Hazards")) :: any
-local hazardRules: any = nil
-local startHazards = Hazards.start
-Hazards.start = function(rules: any, first: number)
-	hazardRules = rules
-	startHazards(rules, first)
-end
-Hazards.open = function() end
-Hazards.force = function(_kind: string) end
-Workspace:SetAttribute("TakeoverSpeed", 0)
--- A client can take most of a minute to load, with the fight already running.
-Workspace:SetAttribute("AssaultSeconds", 300)
-Workspace:SetAttribute("CaseMinPlayers", 2)
-
-local assaults = 0
-local function holdAtAssault()
-	if state() ~= "Assault" then
-		return
+-- Nothing may happen by itself while something is being tried. The server's modules
+-- are shared with this script, so while the day is held its rules stand still: no new
+-- alarm, no clock, no end of the day. Set `isHeld` to false and the day goes on.
+local HuntDay = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HuntDay")) :: any
+local isHeld = true
+local heldDay: any = nil
+local step = HuntDay.step
+HuntDay.step = function(day: any, dt: number, isEmpty: boolean?): any
+	heldDay = day
+	if isHeld then
+		day.base = math.max(day.base, 60)
+		return {}
 	end
-	assaults += 1
-	local mine = assaults
-	Workspace:SetAttribute("Strike", "Hold")
-	-- In case the above did not take: they open five seconds in.
-	task.delay(6, function()
-		if mine == assaults and state() == "Assault" then
-			Workspace:SetAttribute("Hazard", "Hold")
-		end
-	end)
+	return step(day, dt, isEmpty)
 end
-round:GetAttributeChangedSignal("State"):Connect(holdAtAssault)
-holdAtAssault()
-task.spawn(function()
-	while true do
-		-- Only in an assault: in a case, damage is time on the clock.
-		if hazardRules and state() == "Assault" then
-			pcall(hazardRules.onDamage, -100, "Test")
-		end
-		task.wait(0.2)
-	end
-end)
+-- Straight to the first day, without the film and the easy job before it.
+Workspace:SetAttribute("HuntKind", "First")
 
 -- Empty, not an error, when there is nothing to read yet.
 local function decode(name: string): any
@@ -130,59 +102,6 @@ local function section(name: string, body: () -> ())
 	if not ok then
 		check(`{name} stopped: {message}`, false)
 	end
-end
-
-local CASE = { "Alert", "Hunt", "Losing", "Silence" }
-local ROUND = { "Alert", "Hunt", "Losing", "Silence", "Assault" }
-
-local function solveCables(): { string }
-	local clues = {}
-	for _, screen in decode("Screens") do
-		table.insert(clues, screen.note)
-	end
-	local solution: { string } = {}
-	local function fits(order: { string }): boolean
-		local p: { [string]: number } = {}
-		for i, c in order do
-			p[c] = i
-		end
-		for _, clue in clues do
-			local n = {}
-			for word in string.gmatch(clue, "%u%u%u+") do
-				table.insert(n, word)
-			end
-			local a, b = p[n[1]], p[n[2] or ""]
-			local ok = true
-			if string.find(clue, "not first and not last") then
-				ok = a ~= 1 and a ~= 5
-			elseif string.find(clue, "before") then
-				ok = a < b
-			elseif string.find(clue, "right after") then
-				ok = math.abs(a - b) == 1
-			elseif string.find(clue, "Exactly one") then
-				ok = math.abs(a - b) == 2
-			else
-				ok = math.abs(a - b) > 1
-			end
-			if not ok then
-				return false
-			end
-		end
-		return true
-	end
-	local function try(order: { string }, left: { string })
-		if #left == 0 and fits(order) then
-			solution = order
-		end
-		for i, c in left do
-			local a, b = table.clone(order), table.clone(left)
-			table.insert(a, c)
-			table.remove(b, i)
-			try(a, b)
-		end
-	end
-	try({}, { "RED", "BLUE", "GREEN", "GOLD", "WHITE" })
-	return solution
 end
 
 local function run()
@@ -230,52 +149,42 @@ local function run()
 	end
 	-- Starts one kind alone and gives it back.
 	local function strike(kind: string): any
-		Workspace:SetAttribute("Strike", "Hold")
+		Workspace:SetAttribute("Strike", "None")
 		task.wait(0.2)
 		Workspace:SetAttribute("Strike", kind)
 		task.wait(0.3)
 		return strikes()[1]
 	end
-	local function isUntil(name: string): boolean
-		return ((round:GetAttribute(name) or 0) :: number) > Workspace:GetServerTimeNow()
+	-- Ends the day, or the last night, this way, and sits through the picture of it.
+	local function finishDay(how: string)
+		waitFor({ "Assault" }, 120)
+		task.wait(1)
+		isHeld = false
+		Workspace:SetAttribute("HuntSkip", how)
+		waitFor({ "Result" }, 20)
+		isHeld = true
+	end
+	local function readyUp()
+		local giveUp = math.min(os.clock() + 40, deadline)
+		while round:GetAttribute("Break") == "" and os.clock() < giveUp do
+			task.wait(0.2)
+		end
+		for _, player in Players:GetPlayers() do
+			ask:InvokeClient(player, "Fire", "BreakReady")
+		end
 	end
 
 	local Crisis = require(game:GetService("ServerScriptService").Server.Crisis) :: any
 	section("opening", function()
-		-- What goes wrong in the base has its own check, further down.
-		check("opens with an assault", waitFor({ "Assault" }, 60))
+		check("opens with a hunting day", waitFor({ "Assault" }, 90))
+		-- A moment of it, for all that a day begins with.
+		isHeld = false
 		task.wait(1)
-		check("the test holds the base", hazardRules ~= nil)
+		isHeld = true
+		check("the test holds the day", heldDay ~= nil)
 		check("different suits", one:GetAttribute("SuitName") ~= two:GetAttribute("SuitName"))
-		check("phase starts at one", round:GetAttribute("Phase") == 1)
-		check("next target is shown", round:GetAttribute("NextTarget") ~= "")
-	end)
-	section("giving up", function()
-		-- Giving a system up is quick and costs something.
-		local prices: { [string]: string } = { Breakers = "Blackout", Valves = "Heat", Lockout = "Blind" }
-		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).FiveSystems then
-			prices.Manifest = "Ration"
-			prices.Radar = "Grounded"
-		end
-		for kind, price in prices do
-			local item = strike(kind)
-			if not item then
-				check(`{kind} given up`, false)
-				continue
-			end
-			goTo(one, item.site)
-			crisis(one, "Open", item.id)
-			task.wait(0.4)
-			crisis(one, "Dump", item.id)
-			local giveUpBy = os.clock() + 3
-			while os.clock() < giveUpBy and not (#strikes() == 0 and isUntil(price)) do
-				task.wait(0.1)
-			end
-			check(`{kind} given up`, #strikes() == 0 and isUntil(price))
-			if kind == "Radar" then
-				check("grounded hides the next target", round:GetAttribute("NextTarget") == "")
-			end
-		end
+		check("the big wall has something to read", next(decode("HuntBoard")) ~= nil)
+		check("three plugs, no trace", #(decode("Hunt").plugs or {}) == 3 and decode("Hunt").ready == 0)
 	end)
 	section("lost system", function()
 		-- Losing one hands it over, and it can be taken back.
@@ -561,14 +470,9 @@ local function run()
 		end
 		task.wait(1)
 	end)
-	section("device", function()
-		-- The device and its page are in two places.
-		local bomb = strike("Disarm")
-		check("device and page", bomb ~= nil and bomb.partner ~= nil and bomb.device ~= nil and bomb.page ~= nil)
-	end)
 	section("flood", function()
 		-- A burst main: a wheel each, at the same time.
-		Workspace:SetAttribute("Strike", "Hold")
+		Workspace:SetAttribute("Strike", "None")
 		Workspace:SetAttribute("Hazard", "Flood")
 		task.wait(0.8)
 		local function isFlooding(): boolean
@@ -591,16 +495,41 @@ local function run()
 		task.wait(7)
 		check("two wheels stop the flood", not isFlooding())
 	end)
-	Workspace:SetAttribute("Hazard", "Hold")
-	section("stall", function()
-		-- Buying time at the table.
-		Workspace:SetAttribute("Strike", "Hold")
-		ask:InvokeClient(two, "Move", nil, CFrame.new(0, 4, 3))
-		task.wait(0.6)
-		local ends = round:GetAttribute("EndsAt") :: number
-		ask:InvokeClient(two, "Fire", "RequestStall")
-		task.wait(0.5)
-		check("blocking buys time", (round:GetAttribute("EndsAt") :: number) > ends + 5 and isUntil("StallUntil"))
+	section("the hunt", function()
+		-- Alarms bring EON's place, and the car brings back what was unplugged.
+		Workspace:SetAttribute("Strike", "None")
+		isHeld = false
+		Workspace:SetAttribute("HuntTrace", 2 * HuntDay.DOTS)
+		task.wait(1)
+		check("found, with two in reach", decode("Hunt").ready == 2)
+		check("there is a way out to it", round:GetAttribute("Sortie") ~= "")
+		isHeld = true
+		say(`  sortie {round:GetAttribute("Sortie")}`)
+		local was = #heldDay.plugs
+		check("out", HuntDay.leave(heldDay))
+		check("one plug pulled", HuntDay.pull(heldDay, heldDay.plugs[1]))
+		HuntDay.home(heldDay)
+		isHeld = false
+		task.wait(1)
+		isHeld = true
+		check("home with it: one less", #heldDay.plugs == was - 1 and #decode("Hunt").plugs == was - 1)
+		check("the trail starts again", decode("Hunt").ready == 0)
+	end)
+	section("a call", function()
+		-- Command on the phone. Any one of the crew answers for all.
+		isHeld = false
+		Workspace:SetAttribute("HuntCall", "True")
+		task.wait(1)
+		isHeld = true
+		local order = decode("HuntOrder")
+		check("command calls", order.id ~= nil)
+		check("nobody is told if it is a lie", order.isFake == nil)
+		ask:InvokeClient(two, "Fire", "HuntAnswer", order.id, true)
+		task.wait(0.4)
+		isHeld = false
+		task.wait(0.4)
+		isHeld = true
+		check("answered", round:GetAttribute("HuntOrder") == "")
 	end)
 	section("car", function()
 		-- The car, together.
@@ -626,8 +555,7 @@ local function run()
 		local car = Workspace:WaitForChild("Car", 5) :: any
 		car.DriverSeat:Sit(human(one))
 		task.wait(0.6)
-		Workspace:SetAttribute("SkipCase", "Win")
-		waitFor({ "Result" }, 10)
+		finishDay("Win")
 		task.wait(1)
 		local spots = {}
 		for _, player in { one, two } do
@@ -635,107 +563,52 @@ local function run()
 		end
 		check("the crew lines up", math.abs(spots[1].Z - 7) < 4 and math.abs(spots[2].Z - 7) < 4 and (spots[1] - spots[2]).Magnitude < 8)
 		check("the car stays outside", car.Chassis.Position.Z > 40)
+		check("one day won, one part of the rocket", round:GetAttribute("Wins") == 1 and round:GetAttribute("RocketParts") ~= "")
 	end)
-	section("puzzle", function()
-		-- The puzzle: find it at the table, then shut it out where it came in.
-		check("then a puzzle", waitFor(CASE, 60))
-		Workspace:SetAttribute("Strike", "Hold")
+	section("three days", function()
+		readyUp()
+		local before = decode("Hunt").day
+		waitFor({ "Assault" }, 120)
 		task.wait(1)
-		ask:InvokeClient(two, "Move", nil, CFrame.new(0, 4, 3))
-		task.wait(0.8)
-		ask:InvokeClient(two, "Fire", "RequestBlock", Workspace:GetAttribute("TestAnswer"))
-		task.wait(0.6)
-		local where = round:GetAttribute("Located") :: string
-		check("right answer shows where", where ~= "" and state() ~= "Result")
-		for _, item in strikes() do
-			if item.final then
-				goTo(one, item.site)
-				crisis(one, "Open", item.id)
-				task.wait(3)
-				crisis(one, "Win", item.id)
-			end
+		check("another kind of day", decode("Hunt").day ~= "First" and decode("Hunt").day ~= before)
+		finishDay("Lose")
+		check("one day lost", round:GetAttribute("Losses") == 1)
+		for wins = 2, 3 do
+			readyUp()
+			finishDay("Win")
+			check(`{wins} days won`, round:GetAttribute("Wins") == wins)
 		end
-		check("shutting it out wins", waitFor({ "Result" }, 5) and round:GetAttribute("Outcome") == "Win")
-		check("phase clears", waitFor({ "Plant", "Quiet" }, 40) and round:GetAttribute("Phase") == 0)
-		check("plant comes after two wins", waitFor({ "Plant" }, 40))
+		readyUp()
 	end)
-	section("plant", function()
-		local plant = decode("PlantData")
-		check("plant data", next(plant) ~= nil)
-		-- Fail it on purpose: wrong breakers until it is lost.
-		local PowerPlant = require(game.ServerScriptService.Server.PowerPlant) :: any
-		for _ = 1, 12 do
-			if state() ~= "Plant" then
-				break
-			end
-			for breaker = 1, 4 do
-				ask:InvokeClient(two, "Move", nil, CFrame.new(PowerPlant.BreakerPositions[breaker] + Vector3.new(0, 1, 3)))
-				task.wait(0.7)
-				ask:InvokeClient(two, "Fire", "RequestBreaker", breaker)
-				task.wait(0.3)
-				if state() ~= "Plant" then
-					break
-				end
-			end
-		end
-		check("plant can be lost", waitFor({ "Result", "Quiet", "Order" }, 5))
-	end)
-	section("after the plant", function()
-		waitFor(ROUND, 60)
-		check("one loss", round:GetAttribute("Losses") == 1)
-		check("a station is dark", round:GetAttribute("Broken") ~= "[]")
-		for _ = 1, 2 do
-			waitFor(ROUND, 60)
-			task.wait(1)
-			Workspace:SetAttribute("SkipCase", "Win")
-			waitFor({ "Result" }, 10)
-		end
-	end)
-	section("finale", function()
-		check("finale", waitFor({ "Finale" }, 40))
-		task.wait(1)
-		ask:InvokeClient(two, "Move", nil, CFrame.new(64, 4, -14))
-		task.wait(1)
-		for _, color in solveCables() do
-			ask:InvokeClient(two, "Fire", "RequestCut", color)
-			task.wait(0.8)
-		end
-	end)
-	section("launch", function()
-		check("launch", waitFor({ "Launch" }, 30))
+	section("the last night", function()
+		check("the last night", waitFor({ "Launch" }, 60))
 		local rocket = Workspace:WaitForChild("Rocket", 5) :: Instance
-		local seat = rocket:FindFirstChildWhichIsA("Seat") :: Seat
+		local seat = rocket:FindFirstChildWhichIsA("Seat", true) :: Seat
 		ask:InvokeClient(two, "Move", nil, CFrame.new(0, 4, 5))
 		ask:InvokeClient(one, "Move", nil, seat.CFrame + Vector3.new(0, 3, 0))
 		task.wait(1)
 		seat:Sit(human(one))
 		task.wait(1)
 		check("one aboard", seat.Occupant == human(one))
-		check("satellite", waitFor({ "Satellite" }, 100))
+		check("in orbit", waitFor({ "Satellite" }, 160))
 		check("still aboard in orbit", seat.Occupant == human(one))
-		local ship = decode("SatelliteData")
-		ask:InvokeClient(two, "Fire", "RequestSatellite", "Lock", 1, "OFF")
+		ask:InvokeClient(two, "Fire", "ShutSatellite", 1)
 		task.wait(1)
-		check("base cannot use the ship's console", round:GetAttribute("SatelliteLock") == "")
-		for _ = 1, 3 do
-			if state() ~= "Satellite" then
-				break
-			end
-			ask:InvokeClient(one, "Fire", "RequestSatellite", "Lock", 1, "OFF")
-			task.wait(0.8)
-			ask:InvokeClient(one, "Fire", "RequestSatellite", "Key", (ship.keys or {})[1])
-			task.wait(0.8)
-		end
-		check("satellite ends", waitFor({ "Result" }, 5))
+		check("nobody at the base works the ship's screen", state() == "Satellite")
+		Workspace:SetAttribute("HuntSkip", "Copy")
+		check("the copy is dark", waitFor({ "Result" }, 20) and round:GetAttribute("Outcome") == "Win")
 	end)
 	section("ending", function()
 		local home = math.min(os.clock() + 100, deadline)
 		while round:GetAttribute("LastGame") == "" and os.clock() < home do
 			task.wait(0.5)
 		end
-		say(`ending: {round:GetAttribute("LastGame")}`)
-		check("game ends", round:GetAttribute("LastGame") ~= "")
-		check("next game starts", waitFor(ROUND, 60))
+		check("the game is won", round:GetAttribute("LastGame") == "Won")
+		Workspace:SetAttribute("HuntKind", "First")
+		for _, player in Players:GetPlayers() do
+			ask:InvokeClient(player, "Fire", "CrewAsk", "Again")
+		end
+		check("the next game starts", waitFor({ "Assault" }, 90))
 		for index, player in Players:GetPlayers() do
 			local problems = ask:InvokeClient(player, "Problems")
 			say(`client {index} errors: {HttpService:JSONEncode(problems)}`)
@@ -748,12 +621,12 @@ local function run()
 			task.wait(0.5)
 		end
 		check("one left", #Players:GetPlayers() == 1)
-		Workspace:SetAttribute("SkipCase", "Win")
-		waitFor({ "Result" }, 10)
-		check("game goes on after someone leaves", waitFor({ "Quiet", "Order" }, 20))
+		finishDay("Win")
+		check("the game goes on after someone leaves", round:GetAttribute("Wins") == 1)
+		readyUp()
 	end)
 	section("duos alone", function()
-		check("an assault for one", waitFor({ "Assault" }, 60))
+		check("a day for one", waitFor({ "Assault" }, 90))
 		task.wait(1)
 		for _, info in DUOS do
 			playDuo(info, { one })

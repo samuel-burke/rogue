@@ -161,7 +161,7 @@ local function newWorld(root: string)
 		local own = rawget(inst, "_")
 		if type(own.props[key]) == "function" then
 			return own.props[key] -- a test's own takes the place of the usual one
-		elseif METHODS[key] then
+		elseif METHODS[key] and not (key == "Sit" and own.props[key] ~= nil) then -- a humanoid's Sit is no method
 			return METHODS[key]
 		elseif key == "Parent" then
 			return own.parent
@@ -376,6 +376,13 @@ local function newWorld(root: string)
 		table.insert(world.toClients, { player = player, args = { ... } })
 		self.OnClientEvent:Fire(...)
 	end
+	-- A question to one player's screen: the test answers it (world.answer).
+	function METHODS:InvokeClient(player, ...)
+		return world.answer(player, ...)
+	end
+	function METHODS:Sit(human)
+		self.Occupant, human.SeatPart, human.Sit = human, self, true
+	end
 	function METHODS:Fire(...)
 		self.Event:Fire(...)
 	end
@@ -394,8 +401,15 @@ local function newWorld(root: string)
 	end
 	-- What only shows, or only moves things, in the real one.
 	function METHODS:Emit() end
-	function METHODS:SetNetworkOwner() end
-	function METHODS:GetNetworkOwner() end
+	function METHODS:SetNetworkOwner(player)
+		raw(self).owner = player
+	end
+	function METHODS:GetNetworkOwner()
+		return raw(self).owner
+	end
+	function METHODS:CanSetNetworkOwnership()
+		return true
+	end
 	function METHODS:FireAllClients() end
 	function METHODS:ClearAllChildren()
 		for _, child in self:GetChildren() do

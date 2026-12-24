@@ -64,7 +64,8 @@ task.delay(200, function()
 end)
 
 local round = ReplicatedStorage:WaitForChild("Round")
-Workspace:SetAttribute("SkipTo", "Assault")
+-- Straight to the first day, without the film and the easy job before it.
+Workspace:SetAttribute("HuntKind", "First")
 local function waitUntil(seconds: number, test: () -> boolean): boolean
 	local giveUp = os.clock() + seconds
 	while os.clock() < giveUp do
@@ -124,21 +125,20 @@ local ok, message = pcall(function()
 	check("both in the game", waitUntil(12, function()
 		return one.Character ~= nil and two.Character ~= nil and one:GetAttribute("InMenu") == false and two:GetAttribute("InMenu") == false
 	end))
-	check("an assault", waitUntil(40, function()
+	check("a hunting day", waitUntil(60, function()
 		return round:GetAttribute("State") == "Assault"
 	end))
 	task.wait(2)
 
-	local function lose(kind: string)
+	local function lose()
 		waitUntil(60, function()
 			return round:GetAttribute("State") == "Assault"
 		end)
 		task.wait(1)
-		Workspace:SetAttribute("SkipTo", "Assault")
-		Workspace:SetAttribute("SkipCase", kind)
+		Workspace:SetAttribute("HuntSkip", "Lose")
 	end
-	lose("Lose")
-	check("a break after round 1", waitUntil(35, function()
+	lose()
+	check("a break after the first day", waitUntil(35, function()
 		return round:GetAttribute("Break") ~= ""
 	end))
 	local text = HttpService:JSONDecode(round:GetAttribute("Break") :: string)
@@ -149,19 +149,18 @@ local ok, message = pcall(function()
 	check("both ready: on it goes", waitUntil(1.5, function()
 		return round:GetAttribute("Break") == ""
 	end))
-	lose("Lose")
-	task.wait(3)
-	lose("Lose")
+	lose()
 	check("the end, with a choice", waitUntil(60, function()
 		return round:GetAttribute("Over") ~= ""
 	end))
+	Workspace:SetAttribute("HuntKind", "First")
 	fire(one, "CrewAsk", "Again")
 	check("it waits for the other", round:GetAttribute("Over") ~= "")
 	fire(two, "CrewAsk", "Again")
 	check("both go again", waitUntil(2, function()
 		return round:GetAttribute("Over") == "" and round:GetAttribute("Losses") == 0
 	end))
-	check("a new game starts", waitUntil(40, function()
+	check("a new game starts", waitUntil(60, function()
 		return round:GetAttribute("State") == "Assault"
 	end))
 end)

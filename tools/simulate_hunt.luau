@@ -1,16 +1,21 @@
 --!nocheck
--- Plays thousands of hunting days with pretend players, to see how long a day
--- runs and whether going early and holding out are both worth it.
+-- Plays hundreds of hunting days, last nights and whole games with pretend players:
+-- how long is one, who wins it, and are going early and holding out both worth it?
 --
 --   lune run tools/simulate_hunt          alone
 --   lune run tools/simulate_hunt 3        a crew of three
+--   lune run tools/simulate_hunt 3 games  only whole games
 --
--- It runs the real rules (src/shared/HuntDay.luau). The players are a guess: how
--- fast they are at a console, how often they shoot a bomber or see through a
--- call, how often a strike goes wrong. So read it for the shape, not the number.
+-- It runs the real rules (src/shared/HuntDay.luau, LastNight.luau, Campaign.luau).
+-- The players are a guess: how fast they are at a console, how often they shoot a
+-- bomber or see through a call, how often a strike goes wrong. So read it for the
+-- shape, not the number. ROGUE_WIDE=1 is the wide map, with its longer roads.
 
 local process = require("@lune/process")
 local HuntDay = require("../src/shared/HuntDay")
+local LastNight = require("../src/shared/LastNight")
+local Pretend = require("../tests_pure/support/roblox")
+local Campaign = Pretend.new(".").load("src/shared/Campaign")
 
 local function newRandom(seed)
 	local self, state = {}, seed % 2147483647
@@ -44,10 +49,15 @@ local PLAYERS = {
 }
 
 local STEP = 0.25
-local function play(seed, crew, who, goal)
+local IS_WIDE = process.env.ROGUE_WIDE == "1"
+-- `goal` is how many plugs they wait for. `options` are the day's (HuntDay.Options).
+local function play(seed, crew, who, goal, options)
 	local random = newRandom(seed)
-	local day = HuntDay.new(random, crew)
+	local day = HuntDay.new(random, crew, options)
 	local alarms, hands = {}, {}
+	for site in day.held do
+		table.insert(alarms, { site = site, level = 1, seconds = 60, endsAt = math.huge, isRetake = true })
+	end
 	for index = 1, crew do
 		hands[index] = { freeAt = 0 }
 	end
@@ -61,9 +71,20 @@ local function play(seed, crew, who, goal)
 	while result == nil do
 		for _, e in HuntDay.step(day, STEP) do
 			if e.kind == "Alarm" then
-				table.insert(alarms, { site = e.site, level = e.level, seconds = e.seconds, endsAt = day.clock + e.seconds })
+				table.insert(alarms, { site = e.site, level = e.level, seconds = e.seconds, endsAt = day.clock + e.seconds, isDuo = e.isDuo })
 			elseif e.kind == "Bomber" then
 				table.insert(alarms, { isBomber = true, endsAt = day.clock + 17 })
+			elseif e.kind == "Trouble" then
+				table.insert(alarms, { isTrouble = true, endsAt = day.clock + 30 })
+			elseif e.kind == "Link" then
+				-- Two boxes far apart: together, or one after the other.
+				local seconds = (if crew == 1 then 38 else 24) * random:NextNumber(0.8, 1.5)
+				for index = 1, math.min(crew, 2) do
+					hands[index] = { freeAt = seconds }
+				end
+				later(seconds, function()
+					HuntDay.linked(day, random:NextNumber() < 0.75 + who.bomber * 0.25)
+				end)
 			elseif e.kind == "Order" then
 				local order = e.order
 				later(random:NextNumber(5, 11), function()
@@ -76,7 +97,12 @@ local function play(seed, crew, who, goal)
 		if result ~= nil then
 			break
 		end
-		if #alarms == 0 then
+		-- What waits for as long as it takes is not in the way of a strike.
+		local pressing = 0
+		for _, item in alarms do
+			pressing += if item.isRetake then 0 else 1
+		end
+		if pressing == 0 then
 			isCalm += STEP
 		end
 		-- Alone and away, every clock stands still.
@@ -103,15 +129,20 @@ local function play(seed, crew, who, goal)
 				end
 				if item.isBomber then
 					HuntDay.bomberOver(day, false)
+				elseif item.isTrouble then
+					HuntDay.troubleOver(day, false)
 				else
 					HuntDay.failed(day, item.site)
+					if day.held[item.site] then
+						table.insert(alarms, { site = item.site, level = 1, seconds = 60, endsAt = math.huge, isRetake = true })
+					end
 				end
 			end
 		end
 		-- Go?
 		local ready = HuntDay.ready(day)
 		local wanted = math.min(goal, #day.plugs)
-		if not out and #alarms == 0 and ready >= 1 and (ready >= wanted or day.base <= 30 or day.endsAt - day.clock < 85) and hands[1].freeAt <= day.clock then
+		if not out and pressing == 0 and ready >= 1 and (ready >= wanted or day.isWarned or day.base <= 30 or day.endsAt - day.clock < 85) and hands[1].freeAt <= day.clock then
 			HuntDay.leave(day)
 			firstStrike = firstStrike or day.clock
 			local plugs = {}
@@ -119,7 +150,7 @@ local function play(seed, crew, who, goal)
 				table.insert(plugs, day.plugs[index])
 			end
 			-- On the wide map (ROGUE_WIDE=1) the road is longer, out and back.
-			local seconds = (if process.env.ROGUE_WIDE == "1" then 8 else 0) + 10 + 13 + HuntDay.guards(day) * who.guard + #plugs * 2.5 + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
+			local seconds = (if IS_WIDE then 8 else 0) + 10 + 13 + HuntDay.guards(day) * who.guard + #plugs * 2.5 + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
 			out = day.clock + seconds * random:NextNumber(0.85, 1.25)
 			local isLost = random:NextNumber() < who.loss + who.risk * #plugs
 			hands[1].freeAt = out
@@ -139,6 +170,18 @@ local function play(seed, crew, who, goal)
 		for _, hand in hands do
 			if hand.freeAt <= day.clock and not (out and hand == hands[1]) then
 				for _, item in alarms do
+					-- A game for two takes the hands of two.
+					local other = nil
+					if item.isDuo and not item.hand then
+						for _, second in hands do
+							if second ~= hand and second.freeAt <= day.clock and not (out and second == hands[1]) then
+								other = second
+							end
+						end
+						if not other then
+							continue
+						end
+					end
 					if not item.hand then
 						item.hand = hand
 						local seconds
@@ -152,6 +195,22 @@ local function play(seed, crew, who, goal)
 									HuntDay.bomberOver(day, true)
 								end
 							end)
+						elseif item.isTrouble then
+							seconds = 6 + random:NextNumber(3, 14)
+							local isHeld = random:NextNumber() < who.bomber + 0.1
+							later(seconds, function()
+								local at = table.find(alarms, item)
+								if at then
+									table.remove(alarms, at)
+									HuntDay.troubleOver(day, isHeld)
+								end
+							end)
+						elseif item.isRetake then
+							seconds = 2 + who.walk * random:NextNumber(0.6, 1.5) + who.game * random:NextNumber(0.7, 1.45)
+							later(seconds, function()
+								table.remove(alarms, table.find(alarms, item))
+								HuntDay.retaken(day, item.site)
+							end)
 						else
 							seconds = 1.2 + who.walk * random:NextNumber(0.6, 1.5) + (who.game + who.more * (item.level - 1)) * random:NextNumber(0.7, 1.45)
 							later(seconds, function()
@@ -164,36 +223,173 @@ local function play(seed, crew, who, goal)
 							end)
 						end
 						hand.freeAt = day.clock + seconds
+						if other then
+							other.freeAt = hand.freeAt
+						end
 						break
 					end
 				end
 			end
 		end
 	end
-	return { isWin = result, seconds = day.clock, base = day.base, left = #day.plugs, grade = HuntDay.grade(day, result), first = firstStrike or day.clock, stats = day.stats, calm = isCalm / day.clock }
+	return { isWin = result, seconds = day.clock, base = day.base, left = #day.plugs, grade = HuntDay.grade(day, result), first = firstStrike or day.clock, stats = day.stats, calm = isCalm / day.clock, held = HuntDay.heldList(day) }
+end
+
+-- The last night. The first one flies, the rest hold the base. Somebody who waits
+-- shuts one off only once `goal` are left, or when the time is nearly up.
+local function playNight(seed, crew, who, goal, options)
+	local random = newRandom(seed)
+	local night = LastNight.new(random, crew, options)
+	local alarms, hands, jobs = {}, {}, {}
+	for index = 2, crew do
+		hands[index - 1] = { freeAt = 0 }
+	end
+	local result, pickAt, pullAt = nil, nil, nil
+	while result == nil do
+		local isUp = night.stage == "Climb" or night.stage == "Orbit"
+		for _, e in LastNight.step(night, STEP, { home = crew - (if night.stage == "Switch" then 0 else 1), aboard = if night.stage == "Switch" then 0 else 1 }) do
+			if e.kind == "Alarm" then
+				table.insert(alarms, { site = e.site, level = e.level, seconds = e.seconds, endsAt = night.clock + e.seconds })
+			elseif e.kind == "Orbit" then
+				pickAt = night.clock + random:NextNumber(4, 9)
+			elseif e.kind == "Switch" then
+				-- Out of the ship, or out of the hall, and into the server room.
+				pullAt = night.clock + (if crew == 1 then 24 else 10) * random:NextNumber(0.8, 1.6) + 3
+			elseif e.kind == "Over" then
+				result = e.result
+			end
+		end
+		if result ~= nil then
+			break
+		end
+		if LastNight.isQuiet(night) then
+			for _, item in alarms do
+				item.endsAt += STEP
+			end
+		end
+		for index = #jobs, 1, -1 do
+			if night.clock >= jobs[index].at then
+				table.remove(jobs, index).fn()
+			end
+		end
+		for index = #alarms, 1, -1 do
+			if night.clock >= alarms[index].endsAt then
+				LastNight.failed(night, table.remove(alarms, index).site)
+			end
+		end
+		for _, hand in hands do
+			if hand.freeAt <= night.clock then
+				for _, item in alarms do
+					if not item.hand then
+						item.hand = hand
+						local seconds = 1.2 + who.walk * random:NextNumber(0.6, 1.5) + (who.game + who.more * (item.level - 1)) * random:NextNumber(0.7, 1.45)
+						hand.freeAt = night.clock + seconds
+						table.insert(jobs, { at = hand.freeAt, fn = function()
+							local at = table.find(alarms, item)
+							if at then
+								table.remove(alarms, at)
+								LastNight.cleared(night, item.site, (item.endsAt - night.clock) / item.seconds)
+							end
+						end })
+						break
+					end
+				end
+			end
+		end
+		if night.stage == "Orbit" and pickAt and night.clock >= pickAt and (LastNight.left(night) <= goal or night.endsAt - night.clock < 14) then
+			local left = {}
+			for index in LastNight.SATELLITES do
+				if not table.find(night.out, index) then
+					table.insert(left, index)
+				end
+			end
+			LastNight.shut(night, left[random:NextInteger(1, #left)])
+			pickAt = night.clock + 3
+		elseif night.stage == "Switch" and pullAt and night.clock >= pullAt then
+			LastNight.pull(night)
+		end
+	end
+	return { result = result, seconds = night.clock, base = night.base, out = #night.out }
+end
+
+-- From START to the ending. The rests, films and results between are about 70 s a day,
+-- the opening 60 if nobody skips.
+local function playGame(seed, crew, who, goal)
+	local game_ = Campaign.new(newRandom(seed))
+	local seconds, days = 60, 0
+	while true do
+		local kind = Campaign.nextDay(game_)
+		days += 1
+		local r = play(seed * 31 + days * 977, crew, who, goal, { kind = kind, number = game_.day, held = game_.held, base = Campaign.base(game_, crew) })
+		seconds += r.seconds + 70
+		Campaign.finish(game_, r.isWin, r.base, r.held, r.stats.fooled, crew)
+		if Campaign.isLost(game_) then
+			return { result = "Lost", seconds = seconds, days = days }
+		elseif Campaign.isReady(game_) then
+			break
+		end
+	end
+	local n = playNight(seed * 13 + 5, crew, who, 2, { held = game_.held, base = Campaign.base(game_, crew) })
+	return { result = n.result, seconds = seconds + n.seconds, days = days }
 end
 
 local crew = tonumber(process.args[1] or "1") or 1
-local RUNS = 800
-print(`A crew of {crew}, {RUNS} days each`)
-print(string.format("%-11s %-8s %5s %7s %7s %6s %6s %6s %6s %7s %7s", "player", "goes at", "win", "length", "won in", "base", "plugs", "lost", "calls", "strikes", "first"))
+local RUNS = 300
+
+if process.args[2] ~= "games" then
+	for _, info in { { "First", 1 }, { "Silence", 2 }, { "Runner", 3 }, { "Siege", 3 } } do
+		print(`\n{info[1]}, as day {info[2]}: a crew of {crew}, {RUNS} days each`)
+		print(string.format("%-11s %-8s %5s %7s %7s %6s %6s %6s %6s %7s %7s", "player", "goes at", "win", "length", "won in", "base", "plugs", "lost", "calls", "strikes", "first"))
+		for _, who in PLAYERS do
+			for goal = 1, 3 do
+				local wins, seconds, won, base, plugs, lost, calls, strikes, first, grades = 0, 0, 0, 0, 0, 0, 0, 0, 0, {}
+				for run = 1, RUNS do
+					local r = play(run * 7919 + goal, crew, who, goal, { kind = info[1], number = info[2] })
+					wins += if r.isWin then 1 else 0
+					won += if r.isWin then r.seconds else 0
+					seconds += r.seconds
+					base += r.base
+					plugs += 3 - r.left
+					lost += r.stats.lost
+					calls += r.stats.lies + r.stats.fooled
+					strikes += r.stats.strikes
+					first += r.first
+					grades[r.grade] = (grades[r.grade] or 0) + 1
+				end
+				print(string.format("%-11s %-8s %4.0f%% %6.0fs %6.0fs %6.0f %6.2f %6.1f %6.1f %7.1f %6.0fs  S%d A%d B%d", who.name, `{goal}`, wins / RUNS * 100, seconds / RUNS, won / math.max(1, wins), base / RUNS, plugs / RUNS, lost / RUNS, calls / RUNS, strikes / RUNS, first / RUNS,
+					(grades.S or 0) * 100 // RUNS, (grades.A or 0) * 100 // RUNS, (grades.B or 0) * 100 // RUNS))
+			end
+		end
+	end
+
+	print(`\nThe last night, waiting for so many left: a crew of {crew}`)
+	for _, who in PLAYERS do
+		for goal = 1, 3 do
+			local count, seconds, out = {}, 0, 0
+			for run = 1, RUNS do
+				local r = playNight(run * 7919 + goal, crew, who, goal)
+				count[r.result] = (count[r.result] or 0) + 1
+				seconds += r.seconds
+				out += r.out
+			end
+			print(string.format("%-11s %d  Copy %3d%%  Switch %3d%%  Gone %3d%%  Base %3d%%  %4.0f s  %.1f ruled out", who.name, goal,
+				(count.Copy or 0) * 100 // RUNS, (count.Switch or 0) * 100 // RUNS, (count.Gone or 0) * 100 // RUNS, (count.Base or 0) * 100 // RUNS, seconds / RUNS, out / RUNS))
+		end
+	end
+end
+
+print(`\nWhole games: a crew of {crew}`)
 for _, who in PLAYERS do
 	for goal = 1, 3 do
-		local wins, seconds, won, base, plugs, lost, calls, strikes, first, grades = 0, 0, 0, 0, 0, 0, 0, 0, 0, {}
-		for run = 1, RUNS do
-			local r = play(run * 7919 + goal, crew, who, goal)
-			wins += if r.isWin then 1 else 0
-			won += if r.isWin then r.seconds else 0
+		local count, seconds, days, runs = {}, 0, 0, RUNS // 2
+		for run = 1, runs do
+			local r = playGame(run * 7919 + goal, crew, who, goal)
+			count[r.result] = (count[r.result] or 0) + 1
 			seconds += r.seconds
-			base += r.base
-			plugs += 3 - r.left
-			lost += r.stats.lost
-			calls += r.stats.lies + r.stats.fooled
-			strikes += r.stats.strikes
-			first += r.first
-			grades[r.grade] = (grades[r.grade] or 0) + 1
+			days += r.days
 		end
-		print(string.format("%-11s %-8s %4.0f%% %6.0fs %6.0fs %6.0f %6.2f %6.1f %6.1f %7.1f %6.0fs  S%d A%d B%d", who.name, `{goal}`, wins / RUNS * 100, seconds / RUNS, won / math.max(1, wins), base / RUNS, plugs / RUNS, lost / RUNS, calls / RUNS, strikes / RUNS, first / RUNS,
-			(grades.S or 0) * 100 // RUNS, (grades.A or 0) * 100 // RUNS, (grades.B or 0) * 100 // RUNS))
+		local won = ((count.Copy or 0) + (count.Switch or 0)) * 100 // runs
+		print(string.format("%-11s goes at %d  won %3d%% (copy %d%%, switch %d%%)  days lost %d%%  %4.1f days  %4.1f minutes", who.name, goal, won,
+			(count.Copy or 0) * 100 // runs, (count.Switch or 0) * 100 // runs, (count.Lost or 0) * 100 // runs, days / runs, seconds / runs / 60))
 	end
 end

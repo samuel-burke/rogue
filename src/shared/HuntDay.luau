@@ -102,7 +102,7 @@ export type Day = {
 	nextAt: number, -- of the next wave, or math.huge while one is on
 	second: { site: string, level: number, at: number }?,
 	bag: { string },
-	streak: number, -- alarms beaten quickly, one after the other
+	streak: number, -- alarms beaten quickly, one after the other, or below zero lost
 	effects: { Effect },
 	-- For the card at the end.
 	stats: { calls: number, right: number, alarms: number, quick: number, lost: number, lies: number, fooled: number, strikes: number, coresLost: number, moved: number, held: number, taken: number },
@@ -159,7 +159,11 @@ HuntDay.BLEED = 0.09 -- of the base, a second, for each system EON has
 HuntDay.DUO_SECONDS = { 50, 47, 44, 41, 38 } -- by level
 HuntDay.DUO_FROM = 2
 local DUO_CHANCE = 0.4
-local BIG_CREW, BIG_CREW_HARM = 3, 0.75 -- more is hit at once, so each costs less
+-- More is hit at once, so each costs less, by the size of the crew.
+local HARM = { 1, 0.85, 0.75, 0.65 }
+-- EON reads the crew (HuntDay.pace).
+local PACE_FROM, PACE_MOST = 3, 5
+local PACE_FASTER, PACE_SLOWER = 0.05, 0.09
 -- Silence
 local SILENCE_SECONDS = 90 -- more daylight, for the mending
 local LINKED_DOTS, UNLINKED_DAMAGE = 2, 8
@@ -200,12 +204,12 @@ end
 
 -- How hard EON hits, 1 to 5. Every notch is a step, and so is every plug gone:
 -- it gets desperate. It also learns: against somebody who beats two quickly in a
--- row it goes a step up, until one gets through. Without its hands it is a step
--- weaker.
+-- row it goes a step up, until one gets through. While it is winning it gets careless.
+-- Without its hands it is a step weaker.
 function HuntDay.level(day: Day): number
 	local gone = #HuntDay.PLUGS - #day.plugs
 	local late = if day.number >= 3 then 1 else 0
-	return math.clamp(1 + late + HuntDay.ready(day) + gone + math.min(2, day.streak // 2) - (if has(day, "HANDS") then 0 else 1), 1, 5)
+	return math.clamp(1 + late + HuntDay.ready(day) + gone + math.clamp(day.streak // 2, -1, 2) - (if has(day, "HANDS") then 0 else 1), 1, 5)
 end
 
 -- Guards at the machine when the crew gets there.
@@ -253,7 +257,7 @@ local function over(day: Day, isWin: boolean)
 end
 
 local function hurt(day: Day, amount: number)
-	day.base = math.clamp(day.base - amount * day.harm * (if day.crew >= BIG_CREW then BIG_CREW_HARM else 1), 0, 100)
+	day.base = math.clamp(day.base - amount * day.harm * HARM[math.min(day.crew, #HARM)], 0, 100)
 	if day.base <= 0 then
 		over(day, false)
 	end
@@ -397,6 +401,12 @@ local function infoOf(site: string): Game?
 	return nil
 end
 
+-- How it reads the crew: a share of the usual clock. Against somebody who beats one
+-- after the other quickly it hurries, and after it has got through it takes its time.
+function HuntDay.pace(streak: number): number
+	return if streak < 0 then 1 + PACE_SLOWER * math.min(PACE_MOST, -streak) else 1 - PACE_FASTER * math.clamp(streak - PACE_FROM, 0, PACE_MOST)
+end
+
 -- What an alarm gets on its clock.
 function HuntDay.seconds(info: Game, level: number, crew: number, isDuo: boolean?): number
 	return if isDuo then HuntDay.DUO_SECONDS[level] else ALARM_SECONDS[level] + (info.extra or 0) + (if crew == 1 then 4 else 0)
@@ -410,7 +420,7 @@ local function alarm(day: Day, info: Game, level: number, isDuo: boolean)
 		site = info.site,
 		game = if isDuo then info.duo :: string else info.game,
 		level = level,
-		seconds = HuntDay.seconds(info, level, day.crew, isDuo),
+		seconds = math.round(HuntDay.seconds(info, level, day.crew, isDuo) * HuntDay.pace(day.streak)),
 		isDuo = isDuo,
 	})
 end
@@ -607,9 +617,9 @@ function HuntDay.cleared(day: Day, site: string, left: number)
 	local isQuick = left >= HuntDay.quick(level)
 	if isQuick then
 		day.stats.quick += 1
+		day.streak = math.max(0, day.streak) + 1
+	elseif day.streak < 0 then
 		day.streak += 1
-	else
-		day.streak = math.max(0, day.streak - 1)
 	end
 	if day.stage == "Strike" then
 		table.insert(day.effects, { kind = "Help" })
@@ -627,7 +637,7 @@ function HuntDay.failed(day: Day, site: string)
 	day.live[site] = nil
 	day.duos[site] = nil
 	day.stats.lost += 1
-	day.streak = 0
+	day.streak = math.min(day.streak, 0) - 1
 	hurt(day, DAMAGE[HuntDay.ready(day)])
 	local isTaken = HuntDay.SYSTEMS[site] == true
 	if isTaken then

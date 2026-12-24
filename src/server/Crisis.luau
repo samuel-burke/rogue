@@ -851,11 +851,19 @@ function Crisis.build(room: Model, newRound: Instance)
 	round:SetAttribute("Struck", "")
 	shareSet("Scarred", scars)
 	shareSet("Owned", owned)
-	-- In Studio, setting Strike on Workspace to a kind starts that one now.
+	-- In Studio, setting Strike on Workspace to a kind starts that one now, and "None"
+	-- takes away what is there.
 	if RunService:IsStudio() then
 		Workspace:GetAttributeChangedSignal("Strike"):Connect(function()
 			local kind = Workspace:GetAttribute("Strike")
-			if type(kind) == "string" and KINDS[kind] then
+			if kind == "None" then
+				for _, item in live do
+					clearDuo(item.site)
+				end
+				table.clear(live)
+				publish()
+				setPrompts()
+			elseif type(kind) == "string" and KINDS[kind] then
 				local wanted: string? = nil
 				for name, own in SYSTEMS do
 					wanted = if own == kind then name else wanted

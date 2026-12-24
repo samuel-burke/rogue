@@ -33,7 +33,6 @@ for _, name in {
 	DRAWN[name] = true
 end
 
-local player = Players.LocalPlayer
 
 local Screens = {}
 
