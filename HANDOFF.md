@@ -1,3 +1,46 @@
+# The guns: branch `cloud/guns` (Dec 24, 2026)
+
+Samuel: "Let's also work on the guns and driving experience." On top of `cloud/next` (c62dd84) and version 12 (40dd6c7). 787 tests pass, with the 50 models and without them, and both places build. **Never run in Studio. Nobody has felt it, seen it or heard it. He has given no OK to publish it.** No new uploads: both guns are made of parts.
+
+**What was weak:** the mouse was a loose pointer, so you could not turn and shoot at once. No aiming. The gun was only there while a drone was near, and not at all in first person. A hit was a small X. Guards hung nearly overhead, and a wall hid you fully while you fired over it.
+
+| Gun | For | Where |
+|---|---|---|
+| **Sidearm** | Reach and a steady hand. 16 shots, a tap is quicker than holding. The red eye counts double | On everybody's belt, right hip |
+| **Shotgun** | Close up. Two blasts bring a guard down, and any near one stops its aim. 6 shells, slow, nothing past 62 studs | Two on the rack left of the garage as you go out |
+
+## Play this, on PC, sound on (`Hunt` = true)
+
+1. **No red errors.** The belt shows the flashlight and the sidearm. Press the sidearm's number: it comes off the hip into both hands, and the mouse now turns the view. The number again puts it back, and the pointer is loose again. The pointer also comes back in panels, the menu, the chat and scenes.
+2. **Arms and hands,** from the front, the side and behind: hands on the grip, the barrel along the view, nothing through the chest, also while walking. If the arms hang down, `Moves.luau` writes them after `Sidearm.luau`.
+3. **Right click** aims over the shoulder. Is that quick enough, and is the right distance from the back? In first person it goes down the sights: the green dot in the middle.
+4. **Feel.** Ten taps at a wall, then hold it. Does the view kick and come back? Taps land together, a long burst opens up. Flash, hole and dust, brass on the floor. R loads.
+5. **Shotgun** from the rack: it goes on the back. Pumped after each shot, shells one by one, and a shot in between works.
+6. **A strike with the sidearm.** Guards about 17 studs off, never overhead. A body hit swings its line off you for a moment, a hit in the red eye makes it give up. White mark for a hit, amber for the eye, red when it falls. Does it feel fair alone? Is there suspense left?
+7. **Behind a wall** it cannot see you. Fire over the top and it sees your head for 0.8 seconds. Does that read, or feel like cheating?
+8. **The same strike with the shotgun,** walking up on them. Too easy?
+9. **From the car,** as a passenger: click draws, right click aims, the gun goes away after 5 seconds and the mouse is loose again.
+10. **A bomber in the yard:** its bomb is the weak spot. A spy: its eye.
+11. **By ear.** Every sound was picked by its title. Is it one shot per file, at the right loudness? If a gun sounds wrong, `GunSound.luau` has the old silenced shots as `Soft`.
+12. **START,** the normal game, once. Then two players: does the other one see the gun, the flash and the recoil, and hear the shot from afar?
+
+## Numbers to tune
+
+- `src/shared/Gunplay.luau`, `GUNS`: gap, kick, spread, reload, view when aimed. `ASSIST`: the help, 1.3 degrees for a mouse. `BLAST`.
+- `src/shared/NestRules.luau`: `FOLLOW`, `LOCK`, `FLINCH`, `JOLT`, `PEEK`, `hits`, and `RING`, `LOW`, `TALL` for where they hang.
+- `src/shared/GunPose.luau`: where the hands and the gun are.
+- `src/client/GunSound.luau` and the last lines about guns in `Foley.luau`: ids and loudness.
+
+`lune run tools/simulate_fight` plays pretend fights in a second. Standing in the open with the sidearm, a first timer beats two guards 9 times in 10, three about 4 in 10 and five never. Somebody who plays shooters beats them all in 6 to 15 seconds. With the shotgun even a first timer nearly always wins. It is a guess: it knows no walls and no fear.
+
+## For whoever joins the branches
+
+- `cloud/map` (8923e76): one clash in the `require` lines of `Nest.luau`, keep both. Joined like that, all 809 tests pass.
+- `cloud/driving` (4e63d30): clashes in `Foley.luau` and `tests_pure/support/roblox.luau`, not tried here. Chasers need no change: `onHit` is called once for each bullet's worth. A passenger who aims locks the mouse, so check it against the new chase camera.
+- New files: `src/shared/GunPose.luau`, `src/server/GunRack.luau`, `src/client/GunSound.luau`, `GunFx.luau`, `GunView.luau`.
+
+---
+
 # The next version, all joined: branch `cloud/next` (Dec 23, 2026, about 10:30 PM ET)
 
 `cloud/props`, `cloud/hunt-sound` (92fd131), `cloud/fixes-v9` (3f85a7c) and `hunt-publish` (2c77fcc) in one. `Config.BiggerBase` is `false`. 748 tests pass, with the 50 models and without them, and both places build. **Not played in Studio, nothing heard. Samuel said yes to publishing the hunting day with the 50 models. He has not said yes to the props, the fixes or the sound, so publish nothing from here before he does.**
