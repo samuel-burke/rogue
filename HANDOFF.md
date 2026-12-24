@@ -1,3 +1,67 @@
+# Rogue's own look: branch `cloud/own-look` (Dec 24, 2026)
+
+Samuel, 10:10 AM: "Parts of the game still feel/look very robloxly. I don't want that feel." and "I think the bocky characters are fine." He named "The silo computer in the office. The missing chunk of road". After the first pictures: "Silo console looks much better." and "Map too."
+
+On top of `cloud/hunt-only` (f9b32a0). **Never run in Studio. No OK to publish, and nothing was uploaded.** Checks here: 787 pass on the old map, on the wide map, and on the wide map with pretend models. Both places build. The file to open is `Rogue own look.rbxl`.
+
+## What changed, and its off switch
+
+| What | Where | Off |
+|---|---|---|
+| Own standing, walk, run, jump and landing | `GaitPose`, `Gait` | `Gait.ENABLED` |
+| Mouse turns the view on foot and in the cars, small centre dot, pointer comes back for anything to click (left Alt frees it) | `Pointer`, `View` | `Pointer.MOUSE_LOOK` |
+| Dark red edges in place of Roblox's health bar | `Hurt` | `Hurt.ENABLED` |
+| A body falls over whole, fade to black, fade in | `FallPose`, `Fallen` (client and server) | `FallPose.ENABLED` |
+| Roblox's nine body sounds are silent, own jump, landing, ladder, water | `BodySounds`, `WorldSounds` | |
+| Own loading screen | `src/first/Loading.client.luau` | delete it |
+| Narrow quiet chat, no speech bubbles, no player list | `ChatLook` | |
+| SILOS is a launch console with two key cabinets, and every desk has real looking screens | `SystemsDecor`, `StationScreens` | |
+| The gaps in the road are a blown bridge with a steel army ramp. The jump and the unseen wedge are the same | `BrokenRoad`, `SortieSites`, `LaunchSite` | |
+| Houses, cars, trees and signs | `Country` | |
+| Mountains and one far city in place of the ring of blocks, own sky and clouds | `World`, `NightSky` in the project files | |
+| Rock down the river banks, dark asphalt, real materials on plain plastic | `Land.banks`, `Surfaces` | `Surfaces.ENABLED` |
+
+The big wall keeps the letters and look he picked (`Kit.WALL`). Roblox's own button at the top left cannot be removed.
+
+## Play this, on PC, sound on
+
+**First**
+
+1. **Press Play with nothing set.** Black, ROGUE, a thin line, then the menu with its crew. No flash of the bare room. No red errors.
+2. **Frame rate** in the hall, on the main street, at the river and at the plant. Outside there are about 1,600 more parts than on `cloud/hunt-only` (6,400 against 4,850), so this is the first thing to measure. If it is slow, start with the pines and houses in `Country`.
+3. **Walk, run, jump, stairs, a ladder.** Feet stay on the floor and do not slide. Turning on the spot looks natural. Hold Space.
+4. **Mouse look,** third and first person. Smooth, right speed. Open and leave a mini game: the pointer comes at once and goes again. Then Esc, `/`, F9, Alt+Tab, M for the crew box. Nobody may ever be stuck without a pointer.
+
+**The two he named**
+
+5. **The SILOS desk:** calm, then in a strike (`Strike` = `Keys`): the lamps go red and both keys turn when EON has it.
+6. **The gap west of town, the one by the dish station and the blown bridge to the plant.** Take each jump at full boost. Nothing you can see may touch the car. The ramp lies flat when it is down, and the torn ends only show on the plant bridge once it is blown.
+
+**Being hurt**
+
+7. Get shot from the left, the right and behind. Is the side clear, is one hit visible, is it still playable when nearly dead? In daylight and in the dark hall.
+8. Die standing, running, in a jump, on stairs, in the car as driver and passenger, and holding a gun or the core. The body stays whole and does not sink or snap, the picture is black before you come back, and things drop as before.
+9. Two players: watch the other one die, walk and drive over the body.
+
+**The world**
+
+10. **Horizon and sky** from the roof and the main street, at dawn, noon and dusk (`DaySky`) and at night. Clouds: too heavy, too bright at night? The far city should sit in haze. Tune `CITY_AWAY`, `RIDGES` and `Clouds` in `World.luau`.
+11. **River banks:** rock slopes, no lumps above the ground.
+12. **Road and metal surfaces** at night: does any beam or kerb shine too much?
+13. **Jump, landing, ladder and water sounds,** and none of Roblox's under them.
+14. **Win and lose a day** (`HuntSkip`): no cheer, dance or wave after a win.
+15. **Orbit on the last night** (`HuntNight`): the pointer is there to press and hold a satellite row.
+16. **Chat with two players:** readable, out of the way, no bubbles.
+
+**On a phone** (later): buttons still there, the red edges do not hide them.
+
+## Waiting on his yes
+
+- **Upload** of 11 models for the country (`assets/country/country.glb`, key `RogueCountry`): pines, dead tree, three parked cars, windows, doors, roof unit, boulder. Without them the versions made of parts show, which is what the pictures are.
+- **Publishing.**
+
+---
+
 # Rogue is the hunt: branch `cloud/hunt-only` (Dec 24, 2026)
 
 Samuel, 9:21 AM: "The hunt version is already feeling better. We can just remove the old game and the whole new game is hunt version."

@@ -83,10 +83,12 @@ end
 function Land.banks(): { { at: Vector3, radius: number } }
 	local random = Random.new(31)
 	local list = {}
-	local function isPit(pits: { MapPlan.Rect }, x: number, z: number): boolean
-		for _, r in pits do
-			if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1 then
-				return true
+	local function isPit(x: number, z: number): boolean
+		for _, pits in MapPlan.PITS do
+			for _, r in pits do
+				if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1 then
+					return true
+				end
 			end
 		end
 		return false
@@ -113,8 +115,8 @@ function Land.banks(): { { at: Vector3, radius: number } }
 				local along = random:NextNumber(0, 5)
 				while along < side[5] do
 					local x, z = side[1] + side[3] * along, side[2] + side[4] * along
-					-- Not where two pieces of one pit meet.
-					if not isPit(pits, x + side[6], z + side[7]) and isClear(x, z) then
+					-- Not where two pieces of the water meet.
+					if not isPit(x + side[6], z + side[7]) and isClear(x, z) then
 						local radius = random:NextNumber(4.5, 8)
 						local into = radius * random:NextNumber(0.1, 0.45)
 						local top = random:NextNumber(-5, -1.6)

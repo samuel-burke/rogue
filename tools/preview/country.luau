@@ -103,6 +103,10 @@ for _, pits in Plan.PITS do
 	end
 end
 -- eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
+for _, lump in world.load("src/server/Land").banks() do
+	table.insert(parts, { name = "Rock", class = "Part", shape = "Ball", material = "Slate", color = { 0.3, 0.32, 0.33 }, clear = 0, size = { lump.radius * 2, lump.radius * 2, lump.radius * 2 }, at = { lump.at.X, lump.at.Y, lump.at.Z, 1, 0, 0, 0, 1, 0, 0, 0, 1 } })
+end
+
 local shots = {
 	gap = { { -322, 9, 81 }, { -376, 1, 70 }, 20, -0.8, 1.1 },
 	gapSide = { { -352, 8, 104 }, { -372, -4, 70 }, 20, -0.8, 1.1 },
