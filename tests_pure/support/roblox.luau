@@ -18,7 +18,7 @@ for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
 	"Triggered", "PromptTriggered", "TeleportInitFailed", "PromptShown", "PromptHidden", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
-	"Destroying", "Completed", "DescendantAdded", "DescendantRemoving", "PromptShown", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed", "Released", "TextBoxFocused", "TextBoxFocusReleased",
+	"AttributeChanged", "FocusLost", "WindowFocusReleased", "Destroying", "Completed", "DescendantAdded", "DescendantRemoving", "PromptShown", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed", "Released", "TextBoxFocused", "TextBoxFocusReleased",
 } do
 	EVENTS[name] = true
 end
@@ -57,7 +57,13 @@ local function newSignal(world)
 		return link
 	end
 	function signal:Wait()
-		error("Wait on a signal is not pretended")
+		local thread = coroutine.running()
+		local link
+		link = signal:Connect(function(...)
+			link:Disconnect()
+			world.spawn(thread, ...)
+		end)
+		return coroutine.yield()
 	end
 	function signal:Fire(...)
 		local copy = {}
@@ -112,6 +118,7 @@ local function newWorld(root: string)
 		end,
 		cancel = function() end,
 	}
+	world.delay = task_.delay
 	-- Moves time on, a frame at a time, with everything that falls due.
 	function world.run(seconds, frame)
 		local dt = frame or 1 / 60
@@ -246,6 +253,10 @@ local function newWorld(root: string)
 		return nil
 	end
 	function METHODS:WaitForChild(name)
+		-- As the real one does, where a whole game is played (support/server.luau).
+		while world.isPatient and not METHODS.FindFirstChild(self, name) do
+			task_.wait(0.1)
+		end
 		return METHODS.FindFirstChild(self, name) or error(`no child {name} in {self.Name}`)
 	end
 	function METHODS:GetChildren()
@@ -294,6 +305,9 @@ local function newWorld(root: string)
 		if own.attrs[name] ~= value then
 			own.attrs[name] = value
 			changed(self, "@" .. name)
+			if own.signals.AttributeChanged then
+				own.signals.AttributeChanged:Fire(name)
+			end
 		end
 	end
 	function METHODS:GetAttribute(name)
@@ -381,6 +395,7 @@ local function newWorld(root: string)
 	-- What only shows, or only moves things, in the real one.
 	function METHODS:Emit() end
 	function METHODS:SetNetworkOwner() end
+	function METHODS:GetNetworkOwner() end
 	function METHODS:FireAllClients() end
 	function METHODS:ClearAllChildren()
 		for _, child in self:GetChildren() do
@@ -594,6 +609,9 @@ local function newWorld(root: string)
 				return services[name] or error(`no pretend {name}`)
 			end,
 			BindToClose = function() end,
+			IsLoaded = function()
+				return true
+			end,
 			PrivateServerId = "",
 			PrivateServerOwnerId = 0,
 			PlaceId = 0,

@@ -156,7 +156,7 @@ local function playDay(game_: Campaign.Game): Hunt.Result
 	showResult(
 		result.isWin,
 		if result.isWin
-			then `EON unplugged in {clock(result.seconds)}. Grade {result.grade}.`
+			then `EON unplugged in {clock(result.seconds)}, grade {result.grade}.`
 			elseif result.base <= 0 then "The base went down before EON did."
 			else `{#HuntDay.PLUGS - result.left} of {#HuntDay.PLUGS} plugs were out when it got dark.`,
 		"BASE"

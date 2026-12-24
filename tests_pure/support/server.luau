@@ -35,6 +35,16 @@ local function dress(world, player)
 			joint.Parent = part
 		end
 	end
+	character.Humanoid.GetState = function()
+		return roblox.Enum.HumanoidStateType.Running
+	end
+	for _, name in { "ChangeState", "SetStateEnabled", "Move", "MoveTo", "UnequipTools" } do
+		character.Humanoid[name] = none
+	end
+	character.Humanoid.MoveDirection = roblox.Vector3.zero
+	character.Humanoid.CameraOffset = roblox.Vector3.zero
+	character.Humanoid.FloorMaterial = roblox.Enum.Material.Concrete
+	character.HumanoidRootPart.AssemblyLinearVelocity = roblox.Vector3.zero
 	character.Humanoid.Health, character.Humanoid.MaxHealth = 100, 100
 	character.HumanoidRootPart.CFrame = roblox.CFrame.new(0, 3, 10)
 	character.HumanoidRootPart.Position = roblox.Vector3.new(0, 3, 10)
@@ -43,6 +53,7 @@ end
 return function(count: number, attributes)
 	local world = Pretend.new(".")
 	world.preload("src")
+	world.isPatient = true
 	for _, file in fs.readDir("src/server/Models") do
 		local name = string.match(file, "^(.+)%.model%.json$")
 		if name then
@@ -52,6 +63,33 @@ return function(count: number, attributes)
 	local services = world.services
 	for _, name in { "StarterPlayer", "PhysicsService", "Lighting", "Teams" } do
 		services[name] = world.new(name, name)
+	end
+	-- What the project file puts there.
+	local function give(inst, properties)
+		for key, value in properties or {} do
+			if type(value) == "number" or type(value) == "boolean" then
+				inst[key] = value
+			elseif type(value) == "table" and #value == 3 then
+				local isColor = string.find(key, "Color") or string.find(key, "Ambient") or string.find(key, "Tint") or key == "Decay"
+				inst[key] = (if isColor then roblox.Color3.new else roblox.Vector3.new)(value[1], value[2], value[3])
+			end
+		end
+	end
+	local function plant(tree, parent)
+		give(parent, tree["$properties"])
+		for name, item in tree do
+			if type(item) == "table" and string.sub(name, 1, 1) ~= "$" and item["$className"] then
+				local inst = world.new(item["$className"], name)
+				inst.Parent = parent
+				plant(item, inst)
+			end
+		end
+	end
+	local project = serde.decode("json", fs.readFile("default.project.json")).tree
+	plant(project.Lighting, services.Lighting)
+	plant(project.Workspace, services.Workspace)
+	for name, value in project.Workspace["$attributes"] do
+		services.Workspace:SetAttribute(name, value)
 	end
 	world.new("StarterCharacterScripts", "StarterCharacterScripts").Parent = services.StarterPlayer
 	world.new("StarterPlayerScripts", "StarterPlayerScripts").Parent = services.StarterPlayer
@@ -73,6 +111,16 @@ return function(count: number, attributes)
 	quiet("MemoryStoreService")
 	quiet("SocialService")
 	services.Workspace.Terrain = world.new("Terrain", "Terrain")
+	services.Workspace.BulkMoveTo = function(_, parts, frames)
+		for index, part in parts do
+			part.CFrame = frames[index]
+		end
+	end
+	for _, name in { "GetPartBoundsInBox", "GetPartBoundsInRadius", "GetPartsInPart" } do
+		services.Workspace[name] = function()
+			return {}
+		end
+	end
 	services.Workspace:SetAttribute("Hunt", true)
 	for name, value in attributes or {} do
 		services.Workspace:SetAttribute(name, value)
@@ -93,6 +141,32 @@ return function(count: number, attributes)
 	end)
 	world.run(0.5, 0.1)
 	s.round = services.ReplicatedStorage:FindFirstChild("Round")
+	-- Every screen of the first player too (src/client/init.client.luau).
+	function s.startScreens()
+		local me = s.crew[1]
+		world.localPlayer = me
+		services.Players.LocalPlayer = me
+		services.Debris = world.new("Debris", "Debris")
+		services.Debris.AddItem = function(_, item, seconds)
+			world.delay(seconds or 10, function()
+				item:Destroy()
+			end)
+		end
+		me.CameraMaxZoomDistance, me.CameraMinZoomDistance = 128, 0.5
+		local camera = world.new("Camera", "Camera")
+		camera.CFrame = roblox.CFrame.new(0, 8, 20)
+		camera.Focus = roblox.CFrame.new(0, 5, 10)
+		camera.ViewportSize = roblox.Vector2.new(1280, 720)
+		camera.FieldOfView = 70
+		camera.WorldToViewportPoint = function()
+			return roblox.Vector3.new(640, 300, 20), true
+		end
+		camera.WorldToScreenPoint = camera.WorldToViewportPoint
+		services.Workspace.CurrentCamera = camera
+		world.spawn(function()
+			world.load("src/client/init.client")
+		end)
+	end
 	function s.run(seconds)
 		world.run(seconds, 0.1)
 	end

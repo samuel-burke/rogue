@@ -28,7 +28,7 @@ function SystemEffects.words(owned: { string }): string
 	elseif #owned == 1 then
 		return `EON HAS {owned[1]}. TAKE IT BACK`
 	end
-	return `EON HAS {table.concat(owned, " AND ")}. TAKE THEM BACK`
+	return `EON HAS {table.concat(owned, ", ", 1, #owned - 1)} AND {owned[#owned]}. TAKE THEM BACK`
 end
 
 function SystemEffects.start(round: Instance)
