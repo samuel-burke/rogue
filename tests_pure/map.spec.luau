@@ -298,7 +298,8 @@ return function(t)
 					t.ok(apart(free, p, 0), `{p.Name} at {p.CFrame.Position} is in the way`)
 				end
 				for index = 5, #own do
-					t.ok(apart(free, box(own[index].at, own[index].size), 0), own[index].name)
+					-- But for the arm that fights for the first plug, at the end of the row.
+					t.ok(own[index].name == "ARM" or apart(free, box(own[index].at, own[index].size), 0), own[index].name)
 				end
 			end
 		end)

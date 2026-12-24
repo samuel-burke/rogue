@@ -114,6 +114,9 @@ local function openWay(current: HuntDay.Day, place: string)
 		chasers = function()
 			return HuntDay.chasers(current)
 		end,
+		fury = function()
+			return if current.number >= 3 then 1 else 0
+		end,
 		onLeave = function()
 			return HuntDay.leave(current)
 		end,

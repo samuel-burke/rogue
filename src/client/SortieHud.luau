@@ -34,6 +34,7 @@ type Data = {
 	guards: number?,
 	allowed: number?,
 	pulled: number?,
+	fight: string?,
 }
 
 local HOME = Vector3.new(0, 0, 50)
@@ -286,6 +287,8 @@ function SortieHud.start(round: Instance)
 				isRiding = isRiding,
 				isSeated = humanoid.SeatPart ~= nil and not isRiding,
 				isOut = flat(root.Position, HOME) > AWAY and not isIndoors(root.Position),
+				fight = current.fight,
+				isClose = flat(root.Position, Vector3.new(current.at.x, 0, current.at.z)) < 24,
 				isByDoor = not isIndoors(root.Position) or (root.Position - DOOR).Magnitude < BY_DOOR,
 			})
 			if where == "Car" then

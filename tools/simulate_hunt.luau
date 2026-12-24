@@ -41,11 +41,12 @@ end
 
 -- `game` seconds at a console at level 1, and more for each level. `call` how
 -- often a call is judged right. `loss` how often a strike fails, and more for
--- each plug it goes for.
+-- each plug it goes for. `pull` is how long the fight for a plug takes them by its
+-- level, from tools/simulate_plugs.luau, with the guards that it calls.
 local PLAYERS = {
-	{ name = "new", game = 15, more = 2.1, walk = 5.5, bomber = 0.5, call = 0.65, guard = 6.5, loss = 0.08, risk = 0.09 },
-	{ name = "used to it", game = 10.5, more = 1.6, walk = 4.5, bomber = 0.8, call = 0.85, guard = 4.5, loss = 0.03, risk = 0.05 },
-	{ name = "good", game = 7.5, more = 1.2, walk = 4, bomber = 0.93, call = 0.95, guard = 3, loss = 0.01, risk = 0.025 },
+	{ name = "new", game = 15, more = 2.1, walk = 5.5, bomber = 0.5, call = 0.65, guard = 6.5, loss = 0.08, risk = 0.11, pull = { 14.5, 17.5, 19, 23 } },
+	{ name = "used to it", game = 10.5, more = 1.6, walk = 4.5, bomber = 0.8, call = 0.85, guard = 4.5, loss = 0.03, risk = 0.055, pull = { 9.4, 10, 10.4, 11 } },
+	{ name = "good", game = 7.5, more = 1.2, walk = 4, bomber = 0.93, call = 0.95, guard = 3, loss = 0.01, risk = 0.027, pull = { 8.1, 8.3, 8.4, 8.6 } },
 }
 
 local STEP = 0.25
@@ -149,8 +150,12 @@ local function play(seed, crew, who, goal, options)
 			for index = 1, day.allowed do
 				table.insert(plugs, day.plugs[index])
 			end
+			local pulling = 0
+			for index = 1, #plugs do
+				pulling += who.pull[math.min(4, index + (if day.number >= 3 then 1 else 0))]
+			end
 			-- On the wide map (ROGUE_WIDE=1) the road is longer, out and back.
-			local seconds = (if IS_WIDE then 8 else 0) + 10 + 13 + HuntDay.guards(day) * who.guard + #plugs * 2.5 + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
+			local seconds = (if IS_WIDE then 8 else 0) + 10 + 13 + HuntDay.guards(day) * who.guard + pulling + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
 			out = day.clock + seconds * random:NextNumber(0.85, 1.25)
 			local isLost = random:NextNumber() < who.loss + who.risk * #plugs
 			hands[1].freeAt = out

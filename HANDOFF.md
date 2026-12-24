@@ -1,3 +1,11 @@
+# The fight for each plug: branch `cloud/plug-fights` (Dec 24, 2026)
+
+From `cloud/hunt-only` f9b32a0, everything below included. A plug is no longer a button held for a second: HANDS swings two arms at you, EYES sweeps a light that calls guards, VOICE lies about which cable to cut. Rules, numbers, what to try in Studio and how another hideout uses it: `docs/PLUG_FIGHTS.md`.
+
+**Never run in Studio. Nothing uploaded. Samuel has given no OK to publish it.** Two more branches change the same trip: EON learning, and hideouts that play differently. The hideouts one joins all three.
+
+---
+
 # Rogue is the hunt: branch `cloud/hunt-only` (Dec 24, 2026)
 
 Samuel, 9:21 AM: "The hunt version is already feeling better. We can just remove the old game and the whole new game is hunt version."
@@ -67,12 +75,14 @@ All at the top of `src/shared/HuntDay.luau`, `LastNight.luau` and `Campaign.luau
 
 | | alone | 2 | 3 | 4 |
 |---|---|---|---|---|
-| New, goes out for one plug | 46% | 46% | 59% | 58% |
-| New, waits for two | 15% | 33% | 48% | 31% |
-| New, waits for all three | 2% | 0% | 11% | 1% |
-| Used to it, one or two | 96 to 99% | 100% | 99 to 100% | 100% |
-| Used to it, waits for three | 76% | 89% | 98% | 92% |
-| Good | 99 to 100% | 100% | 100% | 100% |
+| New, goes out for one plug | 34% | 31% | 42% | 31% |
+| New, waits for two | 12% | 13% | 37% | 10% |
+| New, waits for all three | 2% | 0% | 2% | 0% |
+| Used to it, one or two | 96 to 99% | 99 to 100% | 100% | 98 to 100% |
+| Used to it, waits for three | 77% | 86% | 96% | 80% |
+| Good | 100% | 99 to 100% | 100% | 100% |
+
+(With the plug fights. Before them the first row was 46, 46, 59 and 58%. Here one person always pulls alone, so with a friend along it is better than this.)
 
 - The players are guesses, so read it for the shape.
 - EON eases off a crew that keeps losing alarms and speeds up on one that keeps winning (`HuntDay.pace`). Before that, four new players won 2% of games.

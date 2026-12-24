@@ -112,7 +112,7 @@ local HuntDay = {}
 
 -- NUMBERS. Everything there is to tune about the day is here --------------------
 
-HuntDay.SECONDS = 480 -- of daylight
+HuntDay.SECONDS = 510 -- of daylight. The fights for the plugs take some 30 of it
 HuntDay.OVERTIME = 75 -- for a strike that is out when it gets dark
 HuntDay.DOTS = 4 -- in a notch
 -- This much of an alarm's time left when it is beaten, by level: two dots.

@@ -42,6 +42,8 @@ One copy of EON is left, in one of five satellites. The state is `Launch`, then 
 
 EON runs from a machine hidden at one of three places. Every alarm you beat traces it. Once you know where it is you choose: go now and pull one plug, or stay under fire until you can pull two or three. Then you drive out, shoot your way in, pull the plugs and carry the core home. Pull all three before dark.
 
+Each plug is a fight of its own: `docs/PLUG_FIGHTS.md`.
+
 EON's three plugs are three things it can do. You pick which goes first.
 
 | Plug | While it is in | Once it is out |
@@ -64,7 +66,7 @@ A player who knows the consoles. Times are from the simulator, not from play.
 | the strike, about 1:15 | Alone, the base is left in peace. Over the trench, guards with a red line that stops before it fires, then the machine | Which plug first? Shoot, or hide behind the crates? Pull the last one, or run? | Your life there, and the core | A plug comes out: the building's lights jump, EON's lamp goes dark on every screen |
 | the drive home | Drones on the car, more for each plug you took | Hop, boost, or stop and shoot | The core: 100% down to 0 on the way | It counts only at home. The base heals 10% a plug |
 | after | EON hides somewhere new. New word, new people. It is angrier, and it has one trick less | The same choice, with less daylight | | The next hour is easier in the way you picked |
-| dark at 8:00 | The clock is the daylight. A strike that is out may still finish | One more, or hold? | The day | |
+| dark at 8:30 | The clock is the daylight. A strike that is out may still finish | One more, or hold? | The day | |
 
 ## More players
 
