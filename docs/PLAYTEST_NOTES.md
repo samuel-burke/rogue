@@ -169,3 +169,30 @@ Played in Studio at phone size, but with keys: the test tool cannot tap more tha
 **Tests:** `support/roblox.luau` now has its own `FireClient`, which hid the recorder in `lobby.spec`. The spec is fixed. Still 2 red, both yours: the voice pitch in `scene_sounds.spec` and `takeover_sound.spec`.
 
 `Models/Staff` (the eight new people) is not in yet: uploading waits for Samuel's OK in this session.
+
+## Dec 23, 2026, late: `cloud/drones-fires` merged (days, drones, shooting, fires)
+
+One player at phone size (iPhone 17 Pro), then the two test runs: TwoPlayers 78 of 78, Crews 21 of 21, 412 pure tests.
+
+**Drones and shooting**
+
+- Bomber: easy to see over the yard from the garage door, with its red line, bracket and "HEADS FOR THE GARAGE". Went down in one short burst with the FIRE button held. The arm points at the target and PUT AWAY shows for the gun.
+- Let through at THE POWER LINE: the dive is quick, the lights dip and a POWER SURGE fire follows.
+- Spy: EON SEES YOU shows. It sat right under the top box on a phone, so I moved it down (`DroneFx.luau`).
+- Nothing flew indoors.
+
+**Fires:** POWER SURGE as above, and one at the fuel cell after its blast. That one only said FIRE, now BLAST FIRE (`FireCauses.LOOKS`). A lost Override was not seen through to its fire.
+
+**Days (CC14)**
+
+1. Won day in the short test build: night film, medals, card with READY. "DAY 1 · HELD 0/4" and "DAY 3 · HELD 1/4" fit on a phone. A lost day by hand was not watched; the two-player test plays one.
+2. 23 of the 27 pictures looked at one by one, no errors, no camera in a wall, and camera and sky come back afterwards. Not looked at: DeadPOWER, DeadWATER, DeadAVIATION, DeadSILOS. To improve:
+   - **Dawn5:** the smoke is stacked balls. Use particles.
+   - **News1:** the faces on the screens are flat cartoon circles, close to the childish look Samuel just turned down.
+   - **News4:** nearly black after two seconds.
+   - **Held1:** the red box beside the cup reads as nothing.
+   - **By day,** the city blocks are flat navy boxes with lit windows. They need a daylight colour (Dawn2, Dawn4, Calm3, and in play).
+3. Skipping: not tried.
+4. Sky: first light and full morning look good through the yard. Dusk and the frame rate not checked.
+
+**Still to check:** how shooting feels by hand on a real phone, aiming by dragging, reload, shooting from the car, THE SWARM and FIRESTORM, sounds by ear.

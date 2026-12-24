@@ -26,7 +26,7 @@ FireCauses.LOOKS = {
 	Server = { title = "FRIED SERVER", isSudden = false },
 	Short = { title = "SHORT CIRCUIT", isSudden = false },
 	Overheat = { title = "OVERHEATED", isSudden = false },
-	Blast = { title = "FIRE", isSudden = true },
+	Blast = { title = "BLAST FIRE", isSudden = true },
 } :: { [Cause]: Look }
 
 -- What losing each strike does to the machine it was on. The rest cost what

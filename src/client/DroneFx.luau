@@ -193,7 +193,7 @@ local function makeSign(): (Frame, TextLabel)
 	end
 	local label = Kit.centered(frame, 0, 0, 320, 26, 20, Color3.fromRGB(255, 120, 100))
 	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.fromScale(0.5, 0.24)
+	label.Position = UDim2.new(0.5, 0, 0.2, 72) -- under the top box and the lines people say, also on a phone
 	label.TextStrokeTransparency = 0.45
 	label.Text = "EON SEES YOU"
 	return frame, label
