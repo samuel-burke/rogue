@@ -104,7 +104,7 @@ local shots = {
 	station = { { -420, 15, 318 }, { -520, 12, 392 }, 20, -0.8, 1.1 },
 	tunnel = { { 214, 8, 304 }, { 280, 9, 300 }, 20, -0.8, 1.1 },
 	solar = { { 470, 26, 330 }, { 520, 0, 150 }, 20, -0.8, 1.1 },
-	plant = { { 428, 10, 66 }, { 484, 6, 18 }, 20, -0.8, 1.1 },
+	plant = { { 420, 9, 70 }, { 484, 6, 18 }, 20, -0.8, 1.1 },
 	yard = { { 520, 17, 62 }, { 462, 5, 22 }, 20, -0.8, 1.1 },
 }
 fs.writeFile(process.args[1], serde.encode("json", { parts = parts, lights = lights, land = land, water = water, shots = shots }))

@@ -1,3 +1,28 @@
+# The map: the country around the base, branch `cloud/map` (Dec 24, 2026)
+
+Samuel: "Can you start working on the map?" On top of `cloud/next` (c62dd84) with `hunt-publish` (40dd6c7) merged in. Everything about it is in `docs/MAP.md`. **Switched off** (`Config.WideMap`), so the game as it is does not change. **Never run in Roblox. Samuel has not said yes to publishing it.**
+
+**To play it:** open `Rogue wide map.rbxl` (WideMap and Hunt are set in it), or set both attributes to true on Workspace before Play. `HuntTrace` and `HuntBase` still work.
+
+## Look at this first, on PC
+
+1. **It starts.** No red errors. The hills are there within two or three seconds (`Land.luau` writes them a piece a frame). How long does Play take now, and what is the frame rate at the garage, in the town and in the forest? About 4,800 parts are new. If it is slow: fewer trees (`WOODS` in `MapPlan.luau`), or upload the pine.
+2. **From the garage:** can you see the water tower, the dishes, the cooling towers? Is the ring of far towers lost in the haze (`CITY_RADIUS` in `World.luau`), or does it stand too close?
+3. **The ground:** does the grass of the launch site match the rest? Do the hills meet the flat ground without a gap or a step? Flicker anywhere on the roads, above all in the bends?
+4. **Water:** it should lie about eight studs down in the river, the canal and the lake. Drive in: the car goes back to the side it came from. Walk in: so do you.
+5. **DEPOT by the jump** (`HuntTrace` until it is there). Main street, ramp, land, and keep going through the level crossing with the boost. Then on foot from wall to wall to the plugs. Is ten seconds in the open still what kills you, and do the six walls help?
+6. **DEPOT by Mill lane:** the bridge, behind the train, through a gap. Do the guards see you behind the racks? Up the ladder: can you shoot from the roof, and be shot?
+7. **STATION and PLANT,** both ways each. In the tunnel: does the hill come through the roof or the walls? Can a drone get in?
+8. **Home with the core,** once each way. The marker says JUMP, OR GO ROUND.
+9. **START** with the map on: one run for a rocket part, the opening and one morning film. Nothing new should stand in a shot.
+10. **The truck** over the mill bridge and the dam road.
+
+**Pine tree:** `assets/country/country.glb`, key `RogueCountry`, one model of two meshes. Import, `python3 tools/add_ids.py RogueCountry assets/country/parts.json`, `python3 tools/make_models.py`. It then takes the place of the plain trees by itself. **Only if Samuel says yes to the upload.**
+
+**What clashes with the others:** a trial merge with `cloud/driving` (4e63d30) stops only at `tools/preview/rooms.py` (keep both: `RogueCar` in FILES, one of the two `SHOTS.update` lines).
+
+---
+
 # The next version, all joined: branch `cloud/next` (Dec 23, 2026, about 10:30 PM ET)
 
 `cloud/props`, `cloud/hunt-sound` (92fd131), `cloud/fixes-v9` (3f85a7c) and `hunt-publish` (2c77fcc) in one. `Config.BiggerBase` is `false`. 748 tests pass, with the 50 models and without them, and both places build. **Not played in Studio, nothing heard. Samuel said yes to publishing the hunting day with the 50 models. He has not said yes to the props, the fixes or the sound, so publish nothing from here before he does.**
