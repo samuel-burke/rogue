@@ -160,6 +160,11 @@ end
 -- area.
 local function pine(world: Instance, x: number, z: number, height: number)
 	local base = landHeight(x, z) - 1
+	if Config.WideMap and Props.has("PineTree") then
+		local at = CFrame.new(x, base, z) * CFrame.Angles(0, x + z, 0)
+		Props.stretch(Props.place("PineTree", world, at), at, Vector3.one * height / 26)
+		return
+	end
 	local yaw = math.atan2(-(CITY_Z - z), CITY_X - x)
 	local middle = CFrame.new(x, base + height / 2, z) * CFrame.Angles(0, yaw, 0)
 	local half = height * 0.24

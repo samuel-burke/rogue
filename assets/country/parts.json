@@ -1,0 +1,72 @@
+{
+ "convention": "Same as assets/props/parts.json. Studs, Roblox axes: +X right, +Y up, the front faces -Z. Origin on the floor under the middle, or for wall props the middle of the back at the prop's own foot, unless 'note' says otherwise. A mesh goes at propCFrame * CFrame.new(center). Each GLB holds every mesh about its own prop's origin, so the props overlap there. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]]. 'place' says where a prop goes in terms of the current game code. 'moving' lists the pieces that move: turn or slide those meshes about 'pivot' along 'axis', both from the prop's origin.",
+ "totalTriangles": 328,
+ "props": {
+  "PineTree": {
+   "file": "country.glb",
+   "triangles": 328,
+   "size": [
+    12.091,
+    26.6,
+    12.707
+   ],
+   "low": [
+    -6.242,
+    -0.6,
+    -6.094
+   ],
+   "high": [
+    5.849,
+    26.0,
+    6.613
+   ],
+   "game": "src/server/Country.luau buildWoods",
+   "replaces": [
+    "Trunk",
+    "Pine"
+   ],
+   "place": "CFrame.new(x, TOP + foot, z)",
+   "note": "A mountain pine for the woods, many times on the map, so it is light: boughs in seven rings that hang a little, and a bare trunk underneath.",
+   "meshes": {
+    "PineTree_Dark": {
+     "triangles": 24,
+     "size": [
+      1.3951,
+      25.1,
+      1.3951
+     ],
+     "center": [
+      0.0179,
+      11.95,
+      0.0179
+     ],
+     "material": "Wood",
+     "color": [
+      66,
+      52,
+      42
+     ]
+    },
+    "PineTree_Body": {
+     "triangles": 304,
+     "size": [
+      12.0915,
+      21.7,
+      12.7072
+     ],
+     "center": [
+      -0.1964,
+      15.15,
+      0.2593
+     ],
+     "material": "Fabric",
+     "color": [
+      44,
+      68,
+      54
+     ]
+    }
+   }
+  }
+ }
+}

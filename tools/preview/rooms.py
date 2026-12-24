@@ -21,7 +21,7 @@ SPP = int(next((a[4:] for a in ARGS if a.startswith("spp=")), 40))
 WANT = next((a.split(",") for a in ARGS[2:] if "=" not in a), None)
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets")
 FILES = {"RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
-         "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb"}
+         "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb", "RogueCountry": "country/country.glb"}
 # eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
 SHOTS = {
     "power": ((18.5, -12.6, 25.5), (32, -15.5, 2), 20, .25, .9),

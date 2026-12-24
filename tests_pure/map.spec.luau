@@ -154,6 +154,37 @@ return function(t)
 		end
 	end)
 
+	t.test("whoever boosts off a lip lands on free ground, both ways (docs/DRIVING.md)", function()
+		for _, r in Plan.runways() do
+			-- From two studs up: a ramp or a kerb is no wall.
+			local lane = { CFrame = CFrame.new((r.x0 + r.x1) / 2, 11, (r.z0 + r.z1) / 2), Size = Vector3.new(r.x1 - r.x0, 21, r.z1 - r.z0) }
+			t.ok(r.x0 > Plan.BOUNDS.x0 and r.x1 < Plan.BOUNDS.x1)
+			for _, p in solids do
+				t.ok(apart(lane, p, 0), `{p.Name} at {p.CFrame.Position}`)
+			end
+		end
+	end)
+
+	t.test("the bends on the way out are wide enough to drift", function()
+		for _, name in { "Mill lane", "Rail road", "Dish road", "Forest road", "Tunnel road" } do
+			for _, road in Plan.ROADS do
+				if road.name == name then
+					local points = Plan.smooth(road.points, road.bend, 200)
+					local least = math.huge
+					for index = 2, #points - 1 do
+						local a, b, c = points[index - 1], points[index], points[index + 1]
+						local ab, bc = Vector3.new(b.x - a.x, 0, b.z - a.z), Vector3.new(c.x - b.x, 0, c.z - b.z)
+						local turn = math.acos(math.clamp(ab.Unit:Dot(bc.Unit), -1, 1))
+						if turn > 0.02 then
+							least = math.min(least, math.min(ab.Magnitude, bc.Magnitude) / turn)
+						end
+					end
+					t.ok(least > 24, `{name}: {least}`)
+				end
+			end
+		end
+	end)
+
 	t.test("the hills stay off the roads, the water and the places", function()
 		for _, road in Plan.ROADS do
 			for _, p in Plan.smooth(road.points, road.bend or 0, 6) do

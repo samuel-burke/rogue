@@ -205,9 +205,9 @@ local function buildRoads(country: Instance)
 	end
 	-- One lamp where the ways part, and dark ones between.
 	for _, info in {
-		{ -140, 86, 0, -1, 1 }, { -248, 86, 0, -1, 1 }, { -196, 60, 0, 1, 0 }, { -330, 60, 0, 1, 1 }, { -276, 150, 1, 0, 0 },
-		{ -192, 140, -1, 0, 0 }, { -192, 250, -1, 0, 1 }, { -193, 344, -1, 0, 1 }, { 196, 314, 0, -1, 1 }, { 364, 314, 0, -1, 0 },
-		{ 495, 240, 1, 0, 1 }, { 262, 60, 0, 1, 1 }, { 356, 60, 0, 1, 0 },
+		{ -134, 87, 0, -1, 1 }, { -248, 86, 0, -1, 1 }, { -196, 60, 0, 1, 0 }, { -330, 60, 0, 1, 1 }, { -278, 138, 1, 0, 0 },
+		{ -126, 124, -1, 0, 0 }, { -188, 250, -1, 0, 1 }, { -192, 346, -1, 0, 1 }, { 196, 316, 0, -1, 1 }, { 364, 316, 0, -1, 0 },
+		{ 524, 212, -1, 0, 1 }, { 262, 59.5, 0, 1, 1 }, { 356, 59.5, 0, 1, 0 }, { -560, 59.5, 0, 1, 1 }, { -560, 316, 0, 1, 1 },
 	} do
 		streetLamp(roads, info[1], info[2], Vector3.new(info[3], 0, info[4]), info[5] == 1)
 	end
@@ -278,7 +278,7 @@ local function buildHouse(town: Instance, house: MapPlan.House, name: string, ra
 				end
 				local isShop = faceIndex == 1 and floor == 1 and house.look ~= "Hall"
 				local size = if isShop then Vector3.new(5.6, 5.4, 0.4) else Vector3.new(3.2, 4, 0.4)
-				local pane = part(model, "Window", size, side * CFrame.new(x, (floor - 1) * 9 + (if isShop then 4.2 else 5.6), -info[2] - 0.02), GLASS)
+				local pane = part(model, "HousePane", size, side * CFrame.new(x, (floor - 1) * 9 + (if isShop then 4.2 else 5.6), -info[2] - 0.02), GLASS)
 				pane.Reflectance = 0.12
 				-- Somebody left the light on.
 				if random:NextNumber() < 0.05 then
@@ -335,7 +335,7 @@ local function buildTown(country: Instance)
 	-- Poles with sagging wires down the street, and over the crossing the one lamp that
 	-- still blinks.
 	local poles: { Vector3 } = {}
-	for index, x in { -100, -140, -178, -222, -276, -326 } do
+	for index, x in { -100, -130, -178, -222, -282, -326 } do
 		solid(drum(town, "Pole", x, 0, 93.5, 0.9, 25, TRUNK, M.Wood))
 		box(town, "PoleArm", x, 22.5, 93.5, 0.6, 0.6, 7, TRUNK, M.Wood)
 		poles[index] = Vector3.new(x, 23.2, 93.5)
@@ -512,8 +512,7 @@ local function buildDepot(country: Instance)
 		box(depot, "Rail", train.x + side * 2.6, 0.05, (z0 + z1) / 2, 0.4, 0.5, z1 - z0, STEEL, M.Metal)
 	end
 	local coats = { RUST, OLIVE, STEEL }
-	for index = 0, train.count - 1 do
-		local from = train.from + index * (train.long + train.gap)
+	for index, from in train.starts do
 		local z = from + train.long / 2
 		local coat = coats[index % 3 + 1]
 		box(depot, "Bogie", train.x, 0.4, from + 5, 6.5, 2, 6, DARK, M.Metal)
@@ -525,12 +524,22 @@ local function buildDepot(country: Instance)
 		end
 		box(depot, "WagonDoor", train.x, 2.6, z, train.wide + 0.3, train.tall - 3.4, 9, DARK, M.Metal)
 	end
-	ladder(depot, train.x - train.wide / 2 - 1, train.from + 2 * (train.long + train.gap) + 4, train.tall + 1)
-	ladder(depot, train.x + train.wide / 2 + 1, train.from + 1 * (train.long + train.gap) + train.long - 4, train.tall + 1)
+	-- Up from the road behind it, onto the wagon that looks down on the machine.
+	ladder(depot, train.x - train.wide / 2 - 1, train.starts[3] + 4, train.tall + 1)
+	ladder(depot, train.x + train.wide / 2 + 1, train.starts[2] + train.long - 4, train.tall + 1)
 	-- Something to crouch behind up there.
-	for _, dz in { 8, 24, 50, 66 } do
-		local z = train.from + (train.long + train.gap) + dz
+	for _, z in { train.starts[2] + 8, train.starts[2] + 25, train.starts[3] + 11, train.starts[3] + 27 } do
 		solid(box(depot, "RoofCrate", train.x + 1.5, train.tall, z, 4.5, 3, 2.4, OLIVE, M.Metal))
+	end
+	-- The level crossing: planks, and two lamps that no longer blink.
+	box(depot, "Planks", train.x, 0.06, 73, 9, 0.3, 24, TRUNK, M.WoodPlanks)
+	for side = -1, 1, 2 do
+		local x, z = train.x - side * 9, 73 + side * 13.5
+		solid(box(depot, "CrossingPost", x, 0, z, 0.6, 9, 0.6, PALE, M.Metal))
+		for _, turn in { 40, -40 } do
+			part(depot, "CrossingBoard", Vector3.new(0.3, 0.8, 5), CFrame.new(x + side * 0.4, 8, z) * CFrame.Angles(math.rad(turn), 0, 0), PALE)
+		end
+		glow(box(depot, "CrossingLamp", x + side * 0.4, 5, z, 0.4, 0.9, 0.9, RED), RED)
 	end
 
 	-- The crane over the track.
@@ -598,11 +607,11 @@ local function buildStation(country: Instance)
 	ladder(station, house.x - house.wide / 2 - 1, house.z + 9, house.tall + 1)
 	Props.place("AntennaMast", station, CFrame.new(house.x + 9, TOP + house.tall, house.z + 4), RED)
 
-	local hut = CFrame.new(-548, TOP, 408) * CFrame.Angles(0, math.rad(-90), 0)
+	local hut = CFrame.new(-550, TOP, 404) * CFrame.Angles(0, math.rad(-90), 0)
 	if Props.place("RadioHut", station, hut, AMBER) then
 		unseen(part(station, "Hut", Vector3.new(9, 9, 12), hut * CFrame.new(0, 4.5, 0), STEEL))
 	end
-	for _, info in { { -536, 366, 20 }, { -444, 372, 75 }, { -430, 356, -10 } } do
+	for _, info in { { -540, 362, 20 }, { -444, 372, 75 }, { -430, 356, -10 } } do
 		local block = CFrame.new(info[1], TOP, info[2]) * CFrame.Angles(0, math.rad(info[3]), 0)
 		Props.place("SupplyCrateLarge", station, block, AMBER)
 		solid(part(station, "Crate", Vector3.new(4.2, 2.1, 2.5), block * CFrame.new(0, 1.05, 0), OLIVE)).Transparency = if Props.has("SupplyCrateLarge") then 1 else 0
@@ -691,7 +700,7 @@ local function buildPlant(country: Instance)
 	ladder(plant, gantry.ladder + 1, gantry.z, gantry.tall + 1)
 	glow(box(plant, "WalkLamp", gantry.x0 + 1, gantry.tall + 3.6, gantry.z + 2.2, 1, 0.5, 1, AMBER), AMBER, 24, 1.2)
 
-	for _, info in { { 414, 52, 8 }, { 408, 88, 90 }, { 372, 92, 90 }, { 562, 60, 0 } } do
+	for _, info in { { 414, 52, 8 }, { 404, 96, 90 }, { 372, 98, 90 }, { 580, 60, 0 } } do
 		local at = CFrame.new(info[1], TOP, info[2]) * CFrame.Angles(0, math.rad(info[3]), 0)
 		local prop = Props.place("Container", plant, at)
 		local body = Props.layer(prop, "Body")

@@ -60,8 +60,8 @@ MapPlan.ISLANDS = {
 } :: { [string]: { Rect } }
 -- The bridges that always stand. The one at the plant (SortieSites) is blown.
 MapPlan.BRIDGES = {
-	{ name = "Mill bridge", lane = rect(-400, -340, 205, 223), isAlongX = true },
-	{ name = "Dam road", lane = rect(500, 518, 112, 200), isAlongX = false },
+	{ name = "Mill bridge", lane = rect(-400, -340, 202, 226), isAlongX = true },
+	{ name = "Dam road", lane = rect(497, 521, 112, 200), isAlongX = false },
 }
 -- Where the car jumps: the middle of the near edge and of the far one.
 MapPlan.JUMPS = {
@@ -71,39 +71,55 @@ MapPlan.JUMPS = {
 } :: { [string]: { near: Spot, far: Spot, tall: number } }
 -- From the lip: the ramp, and room to be at full speed.
 MapPlan.RUN = 88
+-- What has to be free past a lip, for whoever boosts: the flight, and to stop.
+MapPlan.FLIGHT, MapPlan.STOP = 190, 60
+
+-- That ground on both sides of every jump, for the trees and the tests.
+function MapPlan.runways(): { Rect }
+	local list: { Rect } = {}
+	for _, jump in MapPlan.JUMPS do
+		local long = MapPlan.FLIGHT + MapPlan.STOP
+		local low, high = math.min(jump.near.x, jump.far.x), math.max(jump.near.x, jump.far.x)
+		table.insert(list, rect(high - long, low + long, jump.near.z - 11, jump.near.z + 11))
+	end
+	return list
+end
 
 -- ROADS -----------------------------------------------------------------------------
 
+-- `bend` is the radius of the corners. By docs/DRIVING.md 65 is taken flat out, 45
+-- wants the brake or a drift, and under 25 is a crawl.
 MapPlan.ROADS = {
 	{ name = "West road", wide = 18, points = { at(-9, 73), at(-348, 73) } },
-	{ name = "Depot road", wide = 18, points = { at(-392, 73), at(-496, 73) } },
-	{ name = "Mill lane", wide = 18, bend = 26, points = { at(-262, 73), at(-262, 214), at(-446, 214) } },
-	{ name = "Rail road", wide = 16, isDirt = true, bend = 34, points = { at(-446, 214), at(-612, 214), at(-612, 0), at(-560, 0) } },
-	{ name = "Dish road", wide = 16, isDirt = true, bend = 34, points = { at(-580, 214), at(-634, 214), at(-634, 446), at(-540, 446) } },
-	{ name = "Forest road", wide = 18, bend = 44, points = { at(-150, 73), at(-150, 124), at(-206, 196), at(-206, 330), at(-340, 330) } },
-	{ name = "Forest link", wide = 16, points = { at(-181, 262), at(-206, 262) } },
-	{ name = "Station road", wide = 18, points = { at(-400, 330), at(-500, 330) } },
-	{ name = "Plant road", wide = 18, bend = 30, points = { at(239, 73), at(430, 73), at(430, 40) } },
-	{ name = "Tunnel road", wide = 18, bend = 46, points = { at(181, 301), at(509, 301), at(509, 74), at(540, 74), at(540, 44) } },
+	-- Over the track by the level crossing, so nobody who boosts lands in a train.
+	{ name = "Depot road", wide = 20, points = { at(-392, 73), at(-612, 73) } },
+	{ name = "Mill lane", wide = 22, bend = 48, points = { at(-262, 73), at(-262, 214), at(-446, 214) } },
+	{ name = "Rail road", wide = 20, isDirt = true, bend = 48, points = { at(-446, 214), at(-612, 214), at(-612, 0), at(-560, 0) } },
+	{ name = "Dish road", wide = 20, isDirt = true, bend = 48, points = { at(-580, 214), at(-634, 214), at(-634, 452), at(-540, 452) } },
+	{ name = "Forest road", wide = 24, bend = 66, points = { at(-150, 73), at(-150, 128), at(-206, 208), at(-206, 330), at(-340, 330) } },
+	{ name = "Forest link", wide = 22, points = { at(-181, 330), at(-250, 330) } },
+	{ name = "Station road", wide = 20, points = { at(-400, 330), at(-634, 330) } },
+	{ name = "Plant road", wide = 20, bend = 30, points = { at(239, 73), at(430, 73), at(430, 40) } },
+	{ name = "Tunnel road", wide = 22, bend = 66, points = { at(181, 301), at(509, 301), at(509, 100), at(548, 66), at(548, 20) } },
 } :: { Road }
 
 -- The road goes through the ridge here, with a roof over it.
-MapPlan.TUNNEL = { lane = rect(270, 328, 290, 312), tall = 17 }
+MapPlan.TUNNEL = { lane = rect(270, 328, 288, 314), tall = 17 }
 
 -- What a crew drives, for the picture and the tests: from the garage to where they
 -- get out. The first of each is by the jump.
 MapPlan.ROUTES = {
 	FUEL = {
-		{ at(0, 50), at(0, 73), at(-496, 73) },
+		{ at(0, 50), at(0, 73), at(-486, 73) },
 		{ at(0, 50), at(0, 73), at(-262, 73), at(-262, 214), at(-612, 214), at(-612, 0), at(-560, 0) },
 	},
 	GUIDANCE = {
-		{ at(0, 50), at(0, 73), at(-150, 73), at(-150, 124), at(-206, 196), at(-206, 330), at(-500, 330) },
-		{ at(0, 50), at(0, 73), at(-262, 73), at(-262, 214), at(-634, 214), at(-634, 446), at(-540, 446) },
+		{ at(0, 50), at(0, 73), at(-150, 73), at(-150, 128), at(-206, 208), at(-206, 330), at(-500, 330) },
+		{ at(0, 50), at(0, 73), at(-262, 73), at(-262, 214), at(-634, 214), at(-634, 452), at(-540, 452) },
 	},
 	KEYS = {
 		{ at(0, 50), at(0, 73), at(430, 73), at(430, 40) },
-		{ at(0, 50), at(0, 175), at(170, 175), at(170, 301), at(509, 301), at(509, 74), at(540, 74), at(540, 44) },
+		{ at(0, 50), at(0, 175), at(170, 175), at(170, 301), at(509, 301), at(509, 100), at(548, 66), at(548, 20) },
 	},
 } :: { [string]: { { Spot } } }
 
@@ -133,13 +149,29 @@ function MapPlan.smooth(points: { Spot }, bend: number, step: number): { Spot }
 		end
 		local toBefore = math.sqrt((before.x - p.x) ^ 2 + (before.z - p.z) ^ 2)
 		local toAfter = math.sqrt((after.x - p.x) ^ 2 + (after.z - p.z) ^ 2)
-		local cut = math.min(bend, toBefore / 2, toAfter / 2)
-		local a = at(p.x + (before.x - p.x) / toBefore * cut, p.z + (before.z - p.z) / toBefore * cut)
-		local b = at(p.x + (after.x - p.x) / toAfter * cut, p.z + (after.z - p.z) / toAfter * cut)
-		for part = 0, 8 do
-			local t = part / 8
-			local u = 1 - t
-			add(u * u * a.x + 2 * u * t * p.x + t * t * b.x, u * u * a.z + 2 * u * t * p.z + t * t * b.z)
+		-- A round corner of that radius, or as round as there is room for.
+		local ux, uz = (before.x - p.x) / toBefore, (before.z - p.z) / toBefore
+		local vx, vz = (after.x - p.x) / toAfter, (after.z - p.z) / toAfter
+		local open = math.acos(math.clamp(ux * vx + uz * vz, -1, 1)) -- between the two roads
+		if open > math.pi - 0.02 then
+			add(p.x, p.z)
+			continue
+		end
+		local tan = math.tan(open / 2)
+		local room = math.min(if index == 2 then toBefore else toBefore / 2, if index == #points - 1 then toAfter else toAfter / 2)
+		local cut = math.min(bend / tan, room)
+		local radius = cut * tan
+		local mx, mz = ux + vx, uz + vz
+		local long = math.sqrt(mx * mx + mz * mz)
+		local away = math.sqrt(radius ^ 2 + cut ^ 2)
+		local cx, cz = p.x + mx / long * away, p.z + mz / long * away
+		local from = math.atan2(p.z + uz * cut - cz, p.x + ux * cut - cx)
+		local turn = math.atan2(p.z + vz * cut - cz, p.x + vx * cut - cx) - from
+		turn = (turn + math.pi) % (2 * math.pi) - math.pi
+		local parts = math.max(4, math.ceil(math.abs(turn) * radius / 8))
+		for part = 0, parts do
+			local angle = from + turn * part / parts
+			add(cx + math.cos(angle) * radius, cz + math.sin(angle) * radius)
 		end
 	end
 	return list
@@ -158,6 +190,11 @@ local function fromLine(x: number, z: number, a: Spot, b: Spot): number
 	local long = wx * wx + wz * wz
 	local t = if long > 0 then math.clamp(((x - a.x) * wx + (z - a.z) * wz) / long, 0, 1) else 0
 	return math.sqrt((x - a.x - wx * t) ^ 2 + (z - a.z - wz * t) ^ 2)
+end
+
+-- Under a roof: a drone has no room beside or above a car there.
+function MapPlan.isCovered(x: number, z: number): boolean
+	return MapPlan.isIn({ MapPlan.TUNNEL.lane, MapPlan.BRIDGES[1].lane }, x, z)
 end
 
 -- How far from the edge of the nearest road, the launch site's loop included. Under
@@ -315,7 +352,7 @@ MapPlan.HOUSES = {
 	{ x = -296, z = 104, wide = 28, deep = 22, tall = 13, look = "Shop", face = 0 },
 	{ x = -231, z = 146, wide = 26, deep = 24, tall = 15, look = "Hall", face = 90 },
 	{ x = -298, z = 146, wide = 28, deep = 30, tall = 20, look = "Flats", face = 270 },
-	{ x = -304, z = 190, wide = 24, deep = 24, tall = 26, look = "Mill", face = 270 },
+	{ x = -314, z = 180, wide = 24, deep = 24, tall = 26, look = "Mill", face = 270 },
 } :: { House }
 
 -- PLACES ---------------------------------------------------------------------------------
@@ -355,12 +392,13 @@ MapPlan.TANKS = {
 	{ x = -414, z = 24, wide = 18, tall = 12 },
 }
 -- The freight train on the depot's track, wagon by wagon, with a gap to walk through.
-MapPlan.TRAIN = { x = -524, from = -52, wide = 9, long = 34, gap = 7, tall = 11, count = 5 }
+-- `starts` is where each begins, with room for the level crossing in the middle.
+MapPlan.TRAIN = { x = -524, wide = 9, long = 34, tall = 11, starts = { -56, -16, 24, 92, 133 } }
 -- The three dishes at the station: wide is across the rim.
 MapPlan.DISHES = {
-	{ x = -590, z = 306, wide = 46, tall = 34 },
+	{ x = -590, z = 290, wide = 46, tall = 34 },
 	{ x = -590, z = 368, wide = 46, tall = 34 },
-	{ x = -590, z = 428, wide = 34, tall = 26 },
+	{ x = -590, z = 418, wide = 34, tall = 26 },
 }
 MapPlan.STATION_HOUSE = { x = -452, z = 420, wide = 30, deep = 22, tall = 13 }
 -- The plant's cooling towers.
@@ -370,7 +408,7 @@ MapPlan.TOWERS = {
 }
 -- To climb: `ladder` is which end it is on. The top is wide enough to walk.
 MapPlan.GANTRY = { x0 = 446, x1 = 512, z = 58, tall = 13, ladder = 512 }
-MapPlan.CRANE = { x0 = -540, x1 = -500, z = 62, tall = 27 }
+MapPlan.CRANE = { x0 = -540, x1 = -500, z = 42, tall = 27 }
 MapPlan.WATER_TOWER = { x = -262, z = -34, wide = 22, tall = 40 }
 -- Rows of transformers in the switchyard: cover.
 MapPlan.YARDS = {
@@ -422,7 +460,7 @@ function MapPlan.isBuilt(x: number, z: number, margin: number): boolean
 		end
 	end
 	local train = MapPlan.TRAIN
-	return math.abs(x - train.x) < 12 + margin and z > train.from - 6 and z < train.from + train.count * (train.long + train.gap) + margin
+	return math.abs(x - train.x) < 12 + margin and z < train.starts[#train.starts] + train.long + margin
 end
 
 export type Tree = { x: number, z: number, tall: number, foot: number }
@@ -445,6 +483,7 @@ function MapPlan.trees(): { Tree }
 			for _, pits in MapPlan.PITS do
 				isFree = isFree and not MapPlan.isIn(pits, x, z, 5)
 			end
+			isFree = isFree and not MapPlan.isIn(MapPlan.runways(), x, z, 5)
 			for _, eye in MapPlan.CAMERAS do
 				isFree = isFree and (x - eye.x) ^ 2 + (z - eye.z) ^ 2 > 24 ^ 2
 			end

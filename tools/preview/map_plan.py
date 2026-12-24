@@ -74,7 +74,7 @@ for h_ in P["HOUSES"]:
     box(h_["x"], h_["z"], h_["wide"], h_["deep"], h_["tall"], c); box(h_["x"], h_["z"], h_["wide"] - 5, h_["deep"] - 5, 0, tuple(int(v * .86) for v in c), 0, False)
 for t_ in P["TANKS"]: disc(t_["x"], t_["z"], t_["wide"] / 2, (176, 182, 186), t_["tall"]); disc(t_["x"], t_["z"], t_["wide"] / 5, (140, 146, 152))
 T = P["TRAIN"]
-for k in range(T["count"]): box(T["x"], T["from"] + k * (T["long"] + T["gap"]) + T["long"] / 2, T["wide"], T["long"], T["tall"], [(138, 88, 62), (88, 102, 80), (120, 128, 138)][k % 3])
+for k, a_ in enumerate(T["starts"]): box(T["x"], a_ + T["long"] / 2, T["wide"], T["long"], T["tall"], [(138, 88, 62), (88, 102, 80), (120, 128, 138)][k % 3])
 for s in P["DISHES"]: disc(s["x"], s["z"], s["wide"] / 2, (206, 212, 218), s["tall"]); disc(s["x"] + 3, s["z"] - 3, s["wide"] / 3.2, (176, 184, 192)); disc(s["x"] + 5, s["z"] - 5, 2, (60, 66, 74))
 s = P["STATION_HOUSE"]; box(s["x"], s["z"], s["wide"], s["deep"], s["tall"], (134, 140, 146))
 for t_ in P["TOWERS"]: disc(t_["x"], t_["z"], t_["wide"] / 2, (186, 188, 188), t_["tall"] * .8); disc(t_["x"], t_["z"], t_["wide"] / 3.1, (52, 56, 60))
