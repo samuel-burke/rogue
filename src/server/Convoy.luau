@@ -200,10 +200,11 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 		local at = frameAt(offset)
 		local body = newBody(strike.swarm, "ConvoyTruck", at, Vector3.new(14, 2, 6))
 		truckOn(body, at, true)
-		-- What it carries: a red eye over the cab.
-		local eye = Mission.part(body.model, "Body", Vector3.new(1.8, 1.8, 1.8), at * CFrame.new(1.5, 8.6, 0), RED, Enum.Material.Neon)
-		eye.Shape = Enum.PartType.Ball
-		Mission.light(eye, RED, 26, 2)
+		-- What steers it: a mast behind the cab with a slit that looks ahead and back.
+		Mission.part(body.model, "SensorMast", Vector3.new(0.5, 2.2, 0.5), at * CFrame.new(2.6, 8.4, 0), DARK)
+		Mission.part(body.model, "Sensor", Vector3.new(1.5, 1, 3), at * CFrame.new(2.6, 9.7, 0), STEEL)
+		local eye = Mission.part(body.model, "SensorSlit", Vector3.new(1.6, 0.22, 2.4), at * CFrame.new(2.6, 9.75, 0), RED, Enum.Material.Neon)
+		Mission.light(eye, RED, 22, 1.4)
 		weld(body, body.model:GetDescendants())
 		table.insert(trucks, { body = body, offset = offset, hits = 0, isGone = false, nextAt = 0 })
 	end

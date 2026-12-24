@@ -9,7 +9,8 @@
 -- It runs the real rules (src/shared/HuntDay.luau, LastNight.luau, Campaign.luau).
 -- The players are a guess: how fast they are at a console, how often they shoot a
 -- bomber or see through a call, how often a strike goes wrong. So read it for the
--- shape, not the number. ROGUE_WIDE=1 is the wide map, with its longer roads.
+-- shape, not the number. ROGUE_WIDE=1 is the wide map, with its longer roads and its
+-- three missions, which are played on their own rules (tools/hideout_players.luau).
 
 local process = require("@lune/process")
 local HuntDay = require("../src/shared/HuntDay")
@@ -47,6 +48,60 @@ local PLAYERS = {
 	{ name = "used to it", game = 10.5, more = 1.6, walk = 4.5, bomber = 0.8, call = 0.85, guard = 4.5, loss = 0.03, risk = 0.05 },
 	{ name = "good", game = 7.5, more = 1.2, walk = 4, bomber = 0.93, call = 0.95, guard = 3, loss = 0.01, risk = 0.025 },
 }
+
+local Hideouts, Sim = nil, nil
+if process.env.ROGUE_WIDE == "1" then
+	Sim = require("./hideout_players")
+	Hideouts = Pretend.new(".").load("src/shared/Hideouts")
+end
+-- A strike on one of the three missions: seconds, and what came of it ("Won", "Lost" with
+-- the core or somebody down, "Gone" for a convoy that got away). The fights that are left
+-- are the plain ones, with the numbers of PLAYERS.
+local missions = { count = {}, seconds = {}, bad = {} }
+local function strike(random, day, who, skill, size)
+	local seed = random:NextInteger(1, 1000000)
+	local level = math.clamp(day.number - 1, 0, 2)
+	local kind = Hideouts.KINDS[HuntDay.SITES[day.site].part]
+	local base, wakes = HuntDay.guards(day), HuntDay.wakes(day)
+	local function fight(guards)
+		return guards * who.guard + size * 2.5 + (size - 1) * wakes * who.guard + 7
+	end
+	-- The road there and back, and the core on it.
+	local seconds, result = 31, "Won"
+	local risk = who.loss + who.risk * size * 0.5
+	if kind == "Sneak" then
+		-- Going round is quiet and longer.
+		seconds += 9
+		local r = Sim.sneak(seed, skill, if random:NextNumber() < 0.5 then "jump" else "round", size, level)
+		seconds += r.seconds
+		if r.isSeen then
+			seconds += fight(base + 1)
+			risk += who.risk * size * 0.5
+		end
+	elseif kind == "Hold" then
+		local r = Sim.hold(seed, skill, size, base, day.crew)
+		seconds += r.seconds + 7
+		if r.isLost then
+			result = "Lost"
+		end
+	else
+		local r = Sim.convoy(seed, skill, day.crew, level)
+		seconds += r.seconds
+		if r.isGone then
+			result = "Gone"
+		else
+			seconds += fight(math.max(1, base - 1))
+			risk += who.risk * size * 0.5
+		end
+	end
+	if result == "Won" and random:NextNumber() < risk then
+		result = "Lost"
+	end
+	missions.count[kind] = (missions.count[kind] or 0) + 1
+	missions.seconds[kind] = (missions.seconds[kind] or 0) + seconds
+	missions.bad[kind] = (missions.bad[kind] or 0) + (if result == "Won" then 0 else 1)
+	return seconds, result
+end
 
 local STEP = 0.25
 local IS_WIDE = process.env.ROGUE_WIDE == "1"
@@ -151,13 +206,21 @@ local function play(seed, crew, who, goal, options)
 			end
 			-- On the wide map (ROGUE_WIDE=1) the road is longer, out and back.
 			local seconds = (if IS_WIDE then 8 else 0) + 10 + 13 + HuntDay.guards(day) * who.guard + #plugs * 2.5 + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
-			out = day.clock + seconds * random:NextNumber(0.85, 1.25)
 			local isLost = random:NextNumber() < who.loss + who.risk * #plugs
+			local isGone = false
+			if Sim then
+				local result
+				seconds, result = strike(random, day, who, Sim.PLAYERS[table.find(PLAYERS, who)], #plugs)
+				isLost, isGone = result == "Lost", result == "Gone"
+			end
+			out = day.clock + seconds * random:NextNumber(0.85, 1.25)
 			hands[1].freeAt = out
 			local size = #plugs
 			later(out - day.clock, function()
 				out = nil
-				if isLost then
+				if isGone then
+					HuntDay.gone(day)
+				elseif isLost then
 					HuntDay.coreLost(day)
 				else
 					for index = 1, size do
@@ -320,7 +383,7 @@ local function playGame(seed, crew, who, goal)
 	while true do
 		local kind = Campaign.nextDay(game_)
 		days += 1
-		local r = play(seed * 31 + days * 977, crew, who, goal, { kind = kind, number = game_.day, held = game_.held, base = Campaign.base(game_, crew) })
+		local r = play(seed * 31 + days * 977, crew, who, goal, { kind = kind, number = game_.day, held = game_.held, base = Campaign.base(game_, crew), been = game_.been })
 		seconds += r.seconds + 70
 		Campaign.finish(game_, r.isWin, r.base, r.held, r.stats.fooled, crew)
 		if Campaign.isLost(game_) then
@@ -334,7 +397,7 @@ local function playGame(seed, crew, who, goal)
 end
 
 local crew = tonumber(process.args[1] or "1") or 1
-local RUNS = 300
+local RUNS = if Sim then 60 else 300
 
 if process.args[2] ~= "games" then
 	for _, info in { { "First", 1 }, { "Silence", 2 }, { "Runner", 3 }, { "Siege", 3 } } do
@@ -391,5 +454,11 @@ for _, who in PLAYERS do
 		local won = ((count.Copy or 0) + (count.Switch or 0)) * 100 // runs
 		print(string.format("%-11s goes at %d  won %3d%% (copy %d%%, switch %d%%)  days lost %d%%  %4.1f days  %4.1f minutes", who.name, goal, won,
 			(count.Copy or 0) * 100 // runs, (count.Switch or 0) * 100 // runs, (count.Lost or 0) * 100 // runs, days / runs, seconds / runs / 60))
+	end
+end
+if Sim then
+	print("\nThe missions, all strikes together")
+	for kind, count in missions.count do
+		print(string.format("%-8s %5d strikes  %4.0f s  went wrong %d%%", kind, count, missions.seconds[kind] / count, missions.bad[kind] * 100 // count))
 	end
 end

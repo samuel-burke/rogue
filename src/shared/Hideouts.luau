@@ -293,8 +293,8 @@ Hideouts.CONVOY = {
 	STAYS = 95, -- seconds it can be chased
 	LEVEL = 8, -- fewer of those with each level
 	WARNS = 22, -- before that
-	WHEELS = 4,
-	WHEELS_ALONE = 3, -- a driver has no gun
+	WHEELS = 3, -- it can lose, and one more after the first day
+	WHEELS_ALONE = 2, -- a driver has no gun
 	HITS = 5, -- bullets for a wheel
 	-- The trailer in the machine's own space, whose x is the way it drives.
 	BACK = -12.5,
@@ -389,7 +389,7 @@ function Hideouts.newConvoy(crew: number, level: number?): Convoy
 		along = STARTS,
 		speed = 0,
 		lost = 0,
-		wheels = if crew <= 1 then CONVOY.WHEELS_ALONE else CONVOY.WHEELS,
+		wheels = (if crew <= 1 then CONVOY.WHEELS_ALONE else CONVOY.WHEELS) + math.min(level or 0, 1),
 		clock = 0,
 		stays = CONVOY.STAYS - CONVOY.LEVEL * (level or 0),
 		isWarned = false,

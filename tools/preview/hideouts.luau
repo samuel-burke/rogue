@@ -143,17 +143,16 @@ if WHAT == "sneak" then
 			glow.Color, glow.Material = rgb8(214, 232, 255), roblox.Enum.Material.Neon
 		end
 		local light = world.new("SpotLight")
-		light.Range, light.Brightness, light.Color = 60, 26, rgb8(214, 232, 255)
+		light.Range, light.Brightness, light.Color = 60, 7, rgb8(214, 232, 255)
 		light.Angle, light.Face = math.deg(2 * math.atan(7.5 / (spots[index] - from).Magnitude)) + 3, roblox.Enum.NormalId.Front
 		light.Parent = lamp.PrimaryPart
-		local pool = part("Pool", V(0.06, 15, 15), CF.new(spots[index] + V(0, 0.12, 0)) * CF.Angles(0, 0, math.rad(90)), rgb8(214, 232, 255), "Neon", 0.72)
+		local pool = part("Pool", V(0.06, 15, 15), CF.new(spots[index] + V(0, 0.12, 0)) * CF.Angles(0, 0, math.rad(90)), rgb8(120, 134, 150), "Neon", 0.82)
 		pool.Shape = roblox.Enum.PartType.Cylinder
 		for slice = 1, 26 do
 			local t = slice / 27
 			local at = from:Lerp(spots[index], t)
-			local s = part("Beam", V((spots[index] - from).Magnitude / 27, 2 + 13 * t, 2 + 13 * t), CF.lookAt(at, spots[index]) * CF.Angles(0, math.rad(90), 0), rgb8(214, 232, 255), "SmoothPlastic", 0.985)
+			local s = part("Beam", V((spots[index] - from).Magnitude / 27, 2 + 13 * t, 2 + 13 * t), CF.lookAt(at, spots[index]) * CF.Angles(0, math.rad(90), 0), rgb8(214, 232, 255), "SmoothPlastic", if index == 2 then 0.99 else 0.98)
 			s.Shape = roblox.Enum.PartType.Cylinder
-			s.name_ = "Beam"
 		end
 	end
 	for index, at in { V(-508, 9, 380), V(-493, 9.8, 378), V(-502, 9.5, 372) } do
@@ -161,8 +160,8 @@ if WHAT == "sneak" then
 	end
 	-- Behind a wall, and one on the way to it.
 	figure(-505, 357, V(-505, 0, 380), nil, true)
-	figure(-494.5, 345, V(-486, 0, 356), nil)
-	eye, to, lens, sky, exposure = V(-521, 8, 322), V(-496, 5.5, 385), 20, -0.42, 1.35
+	figure(-501, 349, V(-486, 0, 358), nil)
+	eye, to, lens, sky, exposure = V(-516, 9.5, 333), V(-494, 4.5, 390), 21, -0.42, 1.5
 	middle = V(-500, 0, 390)
 elseif WHAT == "hold" then
 	local mission = HoldOut.start(strike("KEYS"))
@@ -189,7 +188,7 @@ elseif WHAT == "hold" then
 	figure(b.X, b.Z, up[2], up[2])
 	line(up[1] + V(0, -0.1, 0), a + V(0, 3.4, 0), 0.12, rgb8(255, 40, 25), 0.25)
 	line((frame * V(11, 7, -9)), (frame * V(11, 4.2, -9)), 0.5, rgb8(255, 60, 30), 0.2)
-	eye, to, lens, sky, exposure = frame * V(-6, 7.2, -46), frame * V(1.5, 6.6, 0), 24, -0.6, 1.2
+	eye, to, lens, sky, exposure = frame * V(-9, 9.5, -45), frame * V(1.5, 5.4, 0), 24, -0.6, 1.4
 	middle = V(486, 0, 26)
 elseif WHAT == "convoy" or WHAT == "stand" then
 	local state
@@ -216,7 +215,7 @@ elseif WHAT == "convoy" or WHAT == "stand" then
 		drone(up, a)
 		figure(a.X, a.Z, up, up)
 		figure(b.X, b.Z, frame.Position, nil, true)
-		eye, to, lens, sky, exposure = frame * V(-22, 8, -42), frame * V(1, 6, 0), 22, -0.6, 1.2
+		eye, to, lens, sky, exposure = frame * V(-20, 9, -41), frame * V(1, 5.4, 0), 23, -0.6, 1.45
 		middle = frame.Position
 	else
 		local frame = Hideouts.onRoad(state, state.along)
@@ -228,7 +227,7 @@ elseif WHAT == "convoy" or WHAT == "stand" then
 			local mark = part("ChargeMark", V(0.15, 20, 20), frame * CF.new(info[1], 0.12, info[2]) * CF.Angles(0, 0, math.rad(90)), rgb8(255, 50, 30), "Neon", 0.45)
 			mark.Shape = roblox.Enum.PartType.Cylinder
 		end
-		eye, to, lens, sky, exposure = frame * V(-58, 9.5, -30), frame * V(4, 5, -1), 25, -0.6, 1.2
+		eye, to, lens, sky, exposure = frame * V(-60, 11, -27), frame * V(4, 5, -3), 26, -0.6, 1.45
 		middle = frame.Position
 	end
 end

@@ -526,8 +526,9 @@ return function(t)
 
 	t.test("convoy: each wheel slows it, and wherever it breaks it stops at a stand", function()
 		for crew, wheels in { [1] = 3, [2] = 4 } do
+			t.eq(Hideouts.newConvoy(crew).wheels, wheels - 1, "one fewer on the first day")
 			for wait = 2, 26, 1.7 do
-				local convoy = Hideouts.newConvoy(crew)
+				local convoy = Hideouts.newConvoy(crew, 1)
 				Hideouts.hear(convoy)
 				for _ = 1, wait * 20 do
 					Hideouts.stepConvoy(convoy, 0.05)
@@ -605,7 +606,7 @@ return function(t)
 	end)
 
 	t.test("the depot: three rams alone, and the machine opens at a stand", function()
-		local s = there("FUEL", 1, Vector3.new(-470, 3, 73), { guards = 3, allowed = 2 })
+		local s = there("FUEL", 1, Vector3.new(-470, 3, 73), { guards = 3, allowed = 2, level = 1 })
 		s.world.run(2.2)
 		t.ok(s.data().drones >= 1, "the first truck has sent some")
 		s.world.run(4)
@@ -652,7 +653,7 @@ return function(t)
 	end)
 
 	t.test("the depot: whoever sits beside the driver can shoot the wheels", function()
-		local s = there("FUEL", 2, Vector3.new(-470, 3, 73), { guards = 2 })
+		local s = there("FUEL", 2, Vector3.new(-470, 3, 73), { guards = 2, level = 2 })
 		s.world.run(5)
 		t.eq(s.mission().n, 4)
 		local gone = 0
@@ -719,7 +720,7 @@ return function(t)
 		s.world.run(4)
 		t.eq(s.logged(), "leave, home")
 		t.eq(s.mission().step, "Parked")
-		t.eq(s.mission().n, 3)
+		t.eq(s.mission().n, 2)
 		t.eq(s.flying(), 0)
 		s.drive(Vector3.new(-90, 3, 73))
 		s.drive(Vector3.new(-470, 3, 73))
