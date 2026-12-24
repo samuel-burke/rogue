@@ -1,0 +1,6850 @@
+{
+ "ClassName": "Folder",
+ "Children": [
+  {
+   "Name": "Foot_Boots",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://103055704650221",
+    "InitialSize": [
+     0.8947,
+     0.267,
+     1.0892
+    ],
+    "Size": [
+     0.8947,
+     0.267,
+     1.0892
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0003,
+       0.0286,
+       -0.0815
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4039,
+     0.3216,
+     0.2235
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Foot_Sole",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://109285628184813",
+    "InitialSize": [
+     0.916,
+     0.3157,
+     1.1148
+    ],
+    "Size": [
+     0.916,
+     0.3157,
+     1.1148
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       0.0094,
+       -0.0863
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2275,
+     0.1804,
+     0.1333
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_BeardGrey",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://138917030504855",
+    "InitialSize": [
+     1.247,
+     0.7823,
+     0.5163
+    ],
+    "Size": [
+     1.247,
+     0.7823,
+     0.5163
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.007,
+       -0.3049,
+       -0.429
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5255,
+     0.5098,
+     0.4863
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot6": {
+     "Color3": [
+      0.5255,
+      0.5098,
+      0.4863
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_BeardShort",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://110235196731471",
+    "InitialSize": [
+     1.2119,
+     0.7056,
+     0.4842
+    ],
+    "Size": [
+     1.2119,
+     0.7056,
+     0.4842
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0003,
+       -0.2637,
+       -0.4123
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0784,
+     0.0706,
+     0.0706
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot4": {
+     "Color3": [
+      0.0784,
+      0.0706,
+      0.0706
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Brow1",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://87358641004739",
+    "InitialSize": [
+     0.6521,
+     0.0468,
+     0.0324
+    ],
+    "Size": [
+     0.6521,
+     0.0468,
+     0.0324
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1566,
+       -0.6008
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2039,
+     0.1412,
+     0.1059
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot1": {
+     "Color3": [
+      0.2039,
+      0.1412,
+      0.1059
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Brow2",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://101720477790831",
+    "InitialSize": [
+     0.6533,
+     0.0588,
+     0.0395
+    ],
+    "Size": [
+     0.6533,
+     0.0588,
+     0.0395
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0002,
+       0.1689,
+       -0.5957
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.102,
+     0.0824,
+     0.0784
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot2": {
+     "Color3": [
+      0.102,
+      0.0824,
+      0.0784
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Brow3",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://85915326360789",
+    "InitialSize": [
+     0.6526,
+     0.0561,
+     0.0395
+    ],
+    "Size": [
+     0.6526,
+     0.0561,
+     0.0395
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1728,
+       -0.5949
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4784,
+     0.2745,
+     0.149
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot3": {
+     "Color3": [
+      0.4784,
+      0.2745,
+      0.149
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Brow4",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://107329162163018",
+    "InitialSize": [
+     0.6523,
+     0.0516,
+     0.0324
+    ],
+    "Size": [
+     0.6523,
+     0.0516,
+     0.0324
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1537,
+       -0.6008
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0784,
+     0.0706,
+     0.0706
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot4": {
+     "Color3": [
+      0.0784,
+      0.0706,
+      0.0706
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Brow5",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136060863422545",
+    "InitialSize": [
+     0.6529,
+     0.0511,
+     0.0379
+    ],
+    "Size": [
+     0.6529,
+     0.0511,
+     0.0379
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1759,
+       -0.5933
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1843,
+     0.1647,
+     0.1569
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot5": {
+     "Color3": [
+      0.1843,
+      0.1647,
+      0.1569
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Brow6",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://133494756126659",
+    "InitialSize": [
+     0.6539,
+     0.0523,
+     0.0363
+    ],
+    "Size": [
+     0.6539,
+     0.0523,
+     0.0363
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1528,
+       -0.5996
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5255,
+     0.5098,
+     0.4863
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot6": {
+     "Color3": [
+      0.5255,
+      0.5098,
+      0.4863
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Brow7",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://121330916712340",
+    "InitialSize": [
+     0.6532,
+     0.0526,
+     0.0339
+    ],
+    "Size": [
+     0.6532,
+     0.0526,
+     0.0339
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1532,
+       -0.6
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1255,
+     0.102,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot7": {
+     "Color3": [
+      0.1255,
+      0.102,
+      0.0941
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Brow8",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://70905322207540",
+    "InitialSize": [
+     0.6529,
+     0.0559,
+     0.0379
+    ],
+    "Size": [
+     0.6529,
+     0.0559,
+     0.0379
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1699,
+       -0.5957
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5882,
+     0.4627,
+     0.298
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot8": {
+     "Color3": [
+      0.5882,
+      0.4627,
+      0.298
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Eyes",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://105975422788666",
+    "InitialSize": [
+     0.572,
+     0.063,
+     0.0149
+    ],
+    "Size": [
+     0.572,
+     0.063,
+     0.0149
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0595,
+       -0.5534
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5333,
+     0.5176,
+     0.4902
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.5333,
+      0.5176,
+      0.4902
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.5333,
+      0.5176,
+      0.4902
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.5333,
+      0.5176,
+      0.4902
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.5333,
+      0.5176,
+      0.4902
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.5333,
+      0.5176,
+      0.4902
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.5333,
+      0.5176,
+      0.4902
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.5333,
+      0.5176,
+      0.4902
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.5333,
+      0.5176,
+      0.4902
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Gear",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://99807297591470",
+    "InitialSize": [
+     1.4412,
+     1.0089,
+     0.8786
+    ],
+    "Size": [
+     1.4412,
+     1.0089,
+     0.8786
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.002,
+       0.1845,
+       -0.2556
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.098,
+     0.098,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Glasses",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://121599464416257",
+    "InitialSize": [
+     1.2117,
+     0.1608,
+     0.5567
+    ],
+    "Size": [
+     1.2117,
+     0.1608,
+     0.5567
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0026,
+       0.051,
+       -0.3979
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0784,
+     0.0706,
+     0.0706
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot5": {
+     "Color3": [
+      0.0784,
+      0.0706,
+      0.0706
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_HairBun",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://99056441568763",
+    "InitialSize": [
+     1.2411,
+     1.3273,
+     1.2176
+    ],
+    "Size": [
+     1.2411,
+     1.3273,
+     1.2176
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0006,
+       0.3864,
+       0.0016
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2275,
+     0.2039,
+     0.1961
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot5": {
+     "Color3": [
+      0.2275,
+      0.2039,
+      0.1961
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_HairBuzz",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://85828997114194",
+    "InitialSize": [
+     1.1856,
+     0.8373,
+     1.1446
+    ],
+    "Size": [
+     1.1856,
+     0.8373,
+     1.1446
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0012,
+       0.1792,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5255,
+     0.5098,
+     0.4863
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot6": {
+     "Color3": [
+      0.5255,
+      0.5098,
+      0.4863
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_HairCrop",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://111729171324403",
+    "InitialSize": [
+     1.2359,
+     0.9548,
+     1.231
+    ],
+    "Size": [
+     1.2359,
+     0.9548,
+     1.231
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0013,
+       0.1953,
+       -0.0076
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2039,
+     0.1412,
+     0.1059
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot1": {
+     "Color3": [
+      0.2039,
+      0.1412,
+      0.1059
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_HairCurly",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://116678859265206",
+    "InitialSize": [
+     1.7489,
+     1.3589,
+     1.6398
+    ],
+    "Size": [
+     1.7489,
+     1.3589,
+     1.6398
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0044,
+       0.2143,
+       0.0473
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.102,
+     0.0824,
+     0.0784
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot2": {
+     "Color3": [
+      0.102,
+      0.0824,
+      0.0784
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_HairLong",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://94499315066131",
+    "InitialSize": [
+     1.2435,
+     1.7554,
+     1.5291
+    ],
+    "Size": [
+     1.2435,
+     1.7554,
+     1.5291
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0002,
+       -0.239,
+       0.1611
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4784,
+     0.2745,
+     0.149
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot3": {
+     "Color3": [
+      0.4784,
+      0.2745,
+      0.149
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_HairLow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://121623975947762",
+    "InitialSize": [
+     1.2,
+     0.6276,
+     0.9371
+    ],
+    "Size": [
+     1.2,
+     0.6276,
+     0.9371
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       0.0162,
+       0.1109
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0784,
+     0.0706,
+     0.0706
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot4": {
+     "Color3": [
+      0.0784,
+      0.0706,
+      0.0706
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.1255,
+      0.102,
+      0.0941
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_HairSide",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://76534550647920",
+    "InitialSize": [
+     1.3067,
+     1.2033,
+     1.3215
+    ],
+    "Size": [
+     1.3067,
+     1.2033,
+     1.3215
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0248,
+       0.1169,
+       -0.0162
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5882,
+     0.4627,
+     0.298
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot8": {
+     "Color3": [
+      0.5882,
+      0.4627,
+      0.298
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Iris",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://125285938911527",
+    "InitialSize": [
+     0.46,
+     0.06,
+     0.0118
+    ],
+    "Size": [
+     0.46,
+     0.06,
+     0.0118
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.059,
+       -0.5553
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2157,
+     0.1569,
+     0.1098
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.2157,
+      0.1569,
+      0.1098
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.1255,
+      0.0824,
+      0.0627
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.2157,
+      0.2549,
+      0.1922
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.1137,
+      0.0706,
+      0.051
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.149,
+      0.102,
+      0.0784
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.2392,
+      0.2784,
+      0.3059
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.1294,
+      0.0863,
+      0.0667
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.2471,
+      0.2902,
+      0.302
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Line1",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://78957751254479",
+    "InitialSize": [
+     0.5808,
+     0.3406,
+     0.0508
+    ],
+    "Size": [
+     0.5808,
+     0.3406,
+     0.0508
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0887,
+       -0.5785
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2118,
+     0.1412,
+     0.1137
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot1": {
+     "Color3": [
+      0.2118,
+      0.1412,
+      0.1137
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Line2",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://84289656292158",
+    "InitialSize": [
+     0.6081,
+     0.3535,
+     0.0493
+    ],
+    "Size": [
+     0.6081,
+     0.3535,
+     0.0493
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0823,
+       -0.5793
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1569,
+     0.0941,
+     0.0706
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot2": {
+     "Color3": [
+      0.1569,
+      0.0941,
+      0.0706
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Line3",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://95148460756120",
+    "InitialSize": [
+     0.6317,
+     0.358,
+     0.0493
+    ],
+    "Size": [
+     0.6317,
+     0.358,
+     0.0493
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.08,
+       -0.5793
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2275,
+     0.1647,
+     0.1373
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot3": {
+     "Color3": [
+      0.2275,
+      0.1647,
+      0.1373
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Line4",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://106234219494359",
+    "InitialSize": [
+     0.5807,
+     0.3388,
+     0.0508
+    ],
+    "Size": [
+     0.5807,
+     0.3388,
+     0.0508
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0896,
+       -0.5785
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1373,
+     0.0824,
+     0.0627
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot4": {
+     "Color3": [
+      0.1373,
+      0.0824,
+      0.0627
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Line5",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://94724780459299",
+    "InitialSize": [
+     0.608,
+     0.3505,
+     0.0501
+    ],
+    "Size": [
+     0.608,
+     0.3505,
+     0.0501
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0838,
+       -0.5789
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1961,
+     0.1294,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot5": {
+     "Color3": [
+      0.1961,
+      0.1294,
+      0.0941
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Line6",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://74782349384413",
+    "InitialSize": [
+     0.5806,
+     0.337,
+     0.0516
+    ],
+    "Size": [
+     0.5806,
+     0.337,
+     0.0516
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0905,
+       -0.5781
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2314,
+     0.1686,
+     0.1451
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot6": {
+     "Color3": [
+      0.2314,
+      0.1686,
+      0.1451
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Line7",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://116165512319980",
+    "InitialSize": [
+     0.5807,
+     0.3388,
+     0.0508
+    ],
+    "Size": [
+     0.5807,
+     0.3388,
+     0.0508
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0896,
+       -0.5785
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1569,
+     0.0941,
+     0.0706
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot7": {
+     "Color3": [
+      0.1569,
+      0.0941,
+      0.0706
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Line8",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://115196786113095",
+    "InitialSize": [
+     0.6081,
+     0.3525,
+     0.0493
+    ],
+    "Size": [
+     0.6081,
+     0.3525,
+     0.0493
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0828,
+       -0.5793
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2275,
+     0.1647,
+     0.1373
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot8": {
+     "Color3": [
+      0.2275,
+      0.1647,
+      0.1373
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Lips",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://106415416923665",
+    "InitialSize": [
+     0.2003,
+     0.068,
+     0.0183
+    ],
+    "Size": [
+     0.2003,
+     0.068,
+     0.0183
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.25,
+       -0.5938
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5255,
+     0.2275,
+     0.2
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot2": {
+     "Color3": [
+      0.5255,
+      0.2275,
+      0.2
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.6824,
+      0.3804,
+      0.3451
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.6118,
+      0.302,
+      0.2549
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.6824,
+      0.3804,
+      0.3451
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Moustache",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://121801900264207",
+    "InitialSize": [
+     0.3247,
+     0.1115,
+     0.0896
+    ],
+    "Size": [
+     0.3247,
+     0.1115,
+     0.0896
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0002,
+       -0.2071,
+       -0.6115
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1255,
+     0.102,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "hair",
+    "Slot7": {
+     "Color3": [
+      0.1255,
+      0.102,
+      0.0941
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_PatrolCap",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136879132027465",
+    "InitialSize": [
+     1.2824,
+     0.452,
+     1.584
+    ],
+    "Size": [
+     1.2824,
+     0.452,
+     1.584
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0007,
+       0.454,
+       -0.1648
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3686,
+     0.3255,
+     0.2549
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot7": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Pupil",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://88364708312851",
+    "InitialSize": [
+     0.421,
+     0.0346,
+     0.0039
+    ],
+    "Size": [
+     0.421,
+     0.0346,
+     0.0039
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.058,
+       -0.5549
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0353,
+     0.0314,
+     0.0314
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.0353,
+      0.0314,
+      0.0314
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.0353,
+      0.0314,
+      0.0314
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.0353,
+      0.0314,
+      0.0314
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.0353,
+      0.0314,
+      0.0314
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.0353,
+      0.0314,
+      0.0314
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.0353,
+      0.0314,
+      0.0314
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.0353,
+      0.0314,
+      0.0314
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.0353,
+      0.0314,
+      0.0314
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Scar",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://89387360531431",
+    "InitialSize": [
+     0.0888,
+     0.3414,
+     0.0405
+    ],
+    "Size": [
+     0.0888,
+     0.3414,
+     0.0405
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2475,
+       0.0751,
+       -0.586
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6667,
+     0.5059,
+     0.4235
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot2": {
+     "Color3": [
+      0.6667,
+      0.5059,
+      0.4235
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Shade1",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://119792446587449",
+    "InitialSize": [
+     0.5706,
+     0.565,
+     0.0252
+    ],
+    "Size": [
+     0.5706,
+     0.565,
+     0.0252
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0315,
+       -0.576
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6824,
+     0.4941,
+     0.3922
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot1": {
+     "Color3": [
+      0.6824,
+      0.4941,
+      0.3922
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Shade2",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://87957695460684",
+    "InitialSize": [
+     0.5706,
+     0.3129,
+     0.0252
+    ],
+    "Size": [
+     0.5706,
+     0.3129,
+     0.0252
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.1575,
+       -0.576
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4392,
+     0.2745,
+     0.1961
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot2": {
+     "Color3": [
+      0.4392,
+      0.2745,
+      0.1961
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Shade3",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://128217103231138",
+    "InitialSize": [
+     0.5706,
+     0.3129,
+     0.0252
+    ],
+    "Size": [
+     0.5706,
+     0.3129,
+     0.0252
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.1575,
+       -0.576
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7569,
+     0.5804,
+     0.4863
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot3": {
+     "Color3": [
+      0.7569,
+      0.5804,
+      0.4863
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Shade4",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://95473579724382",
+    "InitialSize": [
+     0.5706,
+     0.565,
+     0.0528
+    ],
+    "Size": [
+     0.5706,
+     0.565,
+     0.0528
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0315,
+       -0.5898
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3451,
+     0.2118,
+     0.1569
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot4": {
+     "Color3": [
+      0.3451,
+      0.2118,
+      0.1569
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Shade5",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://74661786490868",
+    "InitialSize": [
+     0.5706,
+     0.565,
+     0.0252
+    ],
+    "Size": [
+     0.5706,
+     0.565,
+     0.0252
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0315,
+       -0.576
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6118,
+     0.4235,
+     0.302
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot5": {
+     "Color3": [
+      0.6118,
+      0.4235,
+      0.302
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Shade6",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://107707737266651",
+    "InitialSize": [
+     0.7485,
+     0.649,
+     0.0473
+    ],
+    "Size": [
+     0.7485,
+     0.649,
+     0.0473
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0105,
+       -0.587
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7686,
+     0.6078,
+     0.5255
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot6": {
+     "Color3": [
+      0.7686,
+      0.6078,
+      0.5255
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Shade7",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://124351904192694",
+    "InitialSize": [
+     0.7485,
+     0.607,
+     0.0488
+    ],
+    "Size": [
+     0.7485,
+     0.607,
+     0.0488
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0105,
+       -0.5878
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4392,
+     0.2745,
+     0.1961
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot7": {
+     "Color3": [
+      0.4392,
+      0.2745,
+      0.1961
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Shade8",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://129565775542670",
+    "InitialSize": [
+     0.5706,
+     0.3129,
+     0.0252
+    ],
+    "Size": [
+     0.5706,
+     0.3129,
+     0.0252
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.1575,
+       -0.576
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7569,
+     0.5804,
+     0.4863
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot8": {
+     "Color3": [
+      0.7569,
+      0.5804,
+      0.4863
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Skin1",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://70678745091136",
+    "InitialSize": [
+     1.1457,
+     1.3637,
+     1.2168
+    ],
+    "Size": [
+     1.1457,
+     1.3637,
+     1.2168
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0023,
+       -0.0927,
+       -0.0512
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7765,
+     0.5804,
+     0.4627
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot1": {
+     "Color3": [
+      0.7765,
+      0.5804,
+      0.4627
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Skin2",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://105305091056050",
+    "InitialSize": [
+     1.1397,
+     1.3625,
+     1.2208
+    ],
+    "Size": [
+     1.1397,
+     1.3625,
+     1.2208
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0031,
+       -0.0947,
+       -0.051
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4784,
+     0.3137,
+     0.2196
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot2": {
+     "Color3": [
+      0.4784,
+      0.3137,
+      0.2196
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Skin3",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://81114857723302",
+    "InitialSize": [
+     1.1432,
+     1.3563,
+     1.2143
+    ],
+    "Size": [
+     1.1432,
+     1.3563,
+     1.2143
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0021,
+       -0.0966,
+       -0.0463
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.8706,
+     0.6902,
+     0.5804
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot3": {
+     "Color3": [
+      0.8706,
+      0.6902,
+      0.5804
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Skin4",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://109433357631725",
+    "InitialSize": [
+     1.1385,
+     1.3622,
+     1.2318
+    ],
+    "Size": [
+     1.1385,
+     1.3622,
+     1.2318
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0012,
+       -0.0941,
+       -0.0573
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3608,
+     0.2353,
+     0.1725
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot4": {
+     "Color3": [
+      0.3608,
+      0.2353,
+      0.1725
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Skin5",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://93888021273835",
+    "InitialSize": [
+     1.1436,
+     1.3625,
+     1.2114
+    ],
+    "Size": [
+     1.1436,
+     1.3625,
+     1.2114
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.002,
+       -0.0941,
+       -0.0474
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6902,
+     0.4941,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot5": {
+     "Color3": [
+      0.6902,
+      0.4941,
+      0.3529
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Skin6",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://105824443136836",
+    "InitialSize": [
+     1.1457,
+     1.3637,
+     1.2242
+    ],
+    "Size": [
+     1.1457,
+     1.3637,
+     1.2242
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0007,
+       -0.0933,
+       -0.0569
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.8863,
+     0.7216,
+     0.6275
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot6": {
+     "Color3": [
+      0.8863,
+      0.7216,
+      0.6275
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Skin7",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://113023413940460",
+    "InitialSize": [
+     1.1465,
+     1.3619,
+     1.2265
+    ],
+    "Size": [
+     1.1465,
+     1.3619,
+     1.2265
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0016,
+       -0.0944,
+       -0.0569
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4784,
+     0.3137,
+     0.2196
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot7": {
+     "Color3": [
+      0.4784,
+      0.3137,
+      0.2196
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Skin8",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://98334748507847",
+    "InitialSize": [
+     1.1423,
+     1.3646,
+     1.217
+    ],
+    "Size": [
+     1.1423,
+     1.3646,
+     1.217
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0026,
+       -0.0927,
+       -0.0486
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.8706,
+     0.6902,
+     0.5804
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot8": {
+     "Color3": [
+      0.8706,
+      0.6902,
+      0.5804
+     ]
+    }
+   }
+  },
+  {
+   "Name": "Head_Stubble",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://123273880017318",
+    "InitialSize": [
+     1.1958,
+     0.7038,
+     0.4388
+    ],
+    "Size": [
+     1.1958,
+     0.7038,
+     0.4388
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.2652,
+       -0.39
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6039,
+     0.4471,
+     0.3569
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin"
+   }
+  },
+  {
+   "Name": "Head_WatchCap",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://99785218083545",
+    "InitialSize": [
+     1.3241,
+     0.6452,
+     1.2927
+    ],
+    "Size": [
+     1.3241,
+     0.6452,
+     1.2927
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0003,
+       0.4076,
+       -0.0006
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3882,
+     0.2549,
+     0.102
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot4": {
+     "Color3": [
+      0.3882,
+      0.2549,
+      0.102
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LeftHand_Skin",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://130382614577728",
+    "InitialSize": [
+     0.8362,
+     0.2885,
+     0.8353
+    ],
+    "Size": [
+     0.8362,
+     0.2885,
+     0.8353
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0018,
+       0.0003,
+       0.0036
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7765,
+     0.5804,
+     0.4627
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot1": {
+     "Color3": [
+      0.7765,
+      0.5804,
+      0.4627
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.4784,
+      0.3137,
+      0.2196
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.8706,
+      0.6902,
+      0.5804
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.3608,
+      0.2353,
+      0.1725
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.6902,
+      0.4941,
+      0.3529
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.8863,
+      0.7216,
+      0.6275
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.4784,
+      0.3137,
+      0.2196
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.8706,
+      0.6902,
+      0.5804
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LeftLowerArm_Screen",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://137472524551572",
+    "InitialSize": [
+     0.0083,
+     0.5217,
+     0.4075
+    ],
+    "Size": [
+     0.0083,
+     0.5217,
+     0.4075
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.5599,
+       -0.0597,
+       -0.0002
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1922,
+     0.3176,
+     0.3412
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot4": {
+     "Color3": [
+      0.1922,
+      0.3176,
+      0.3412
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LeftLowerArm_Tablet",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://86933717369490",
+    "InitialSize": [
+     1.0503,
+     0.6149,
+     0.9976
+    ],
+    "Size": [
+     1.0503,
+     0.6149,
+     0.9976
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.026,
+       -0.0591,
+       0.0031
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0863,
+     0.0941,
+     0.098
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot4": {
+     "Color3": [
+      0.0863,
+      0.0941,
+      0.098
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LeftUpperArm_Jacket",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://137159795372433",
+    "InitialSize": [
+     0.954,
+     1.3094,
+     0.9376
+    ],
+    "Size": [
+     0.954,
+     1.3094,
+     0.9376
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0016,
+       -0.1269,
+       -0.0002
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2157,
+     0.2275,
+     0.1608
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LeftUpperArm_Trim",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://95568143257290",
+    "InitialSize": [
+     0.9693,
+     0.1719,
+     0.9931
+    ],
+    "Size": [
+     0.9693,
+     0.1719,
+     0.9931
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0018,
+       0.0451,
+       -0.0017
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4549,
+     0.2157,
+     0.1255
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LeftUpperLeg_Trousers",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136942963679542",
+    "InitialSize": [
+     1.034,
+     1.6528,
+     0.9484
+    ],
+    "Size": [
+     1.034,
+     1.6528,
+     0.9484
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.042,
+       -0.0263,
+       -0.0032
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3686,
+     0.3255,
+     0.2549
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerArm_Jacket",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://101168785687910",
+    "InitialSize": [
+     0.9812,
+     0.9038,
+     0.9964
+    ],
+    "Size": [
+     0.9812,
+     0.9038,
+     0.9964
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0034,
+       0.2474,
+       0.0088
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2157,
+     0.2275,
+     0.1608
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot3": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerArm_JacketLong",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://73612928361190",
+    "InitialSize": [
+     0.9634,
+     1.2078,
+     0.9664
+    ],
+    "Size": [
+     0.9634,
+     1.2078,
+     0.9664
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0038,
+       0.1047,
+       0.002
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2157,
+     0.2275,
+     0.1608
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerArm_Skin",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://71395901686305",
+    "InitialSize": [
+     0.7993,
+     0.5413,
+     0.791
+    ],
+    "Size": [
+     0.7993,
+     0.5413,
+     0.791
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0022,
+       -0.2799,
+       -0.001
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.8706,
+     0.6902,
+     0.5804
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot3": {
+     "Color3": [
+      0.8706,
+      0.6902,
+      0.5804
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.4784,
+      0.3137,
+      0.2196
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.8706,
+      0.6902,
+      0.5804
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerLeg_Boots",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://137514534703989",
+    "InitialSize": [
+     0.8274,
+     0.3743,
+     0.8366
+    ],
+    "Size": [
+     0.8274,
+     0.3743,
+     0.8366
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0021,
+       -0.4315,
+       -0.0105
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4039,
+     0.3216,
+     0.2235
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.4039,
+      0.3216,
+      0.2235
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerLeg_Pads",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://135706604100323",
+    "InitialSize": [
+     1.0181,
+     0.5296,
+     1.0923
+    ],
+    "Size": [
+     1.0181,
+     0.5296,
+     1.0923
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0001,
+       0.2477,
+       -0.0369
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0863,
+     0.0863,
+     0.0863
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot3": {
+     "Color3": [
+      0.0863,
+      0.0863,
+      0.0863
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerLeg_Sole",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://96040599616081",
+    "InitialSize": [
+     0.3543,
+     0.2068,
+     0.0434
+    ],
+    "Size": [
+     0.3543,
+     0.2068,
+     0.0434
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0015,
+       -0.4475,
+       -0.4204
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2275,
+     0.1804,
+     0.1333
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.2275,
+      0.1804,
+      0.1333
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerLeg_Trousers",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://89579237688259",
+    "InitialSize": [
+     0.9778,
+     1.1687,
+     1.0004
+    ],
+    "Size": [
+     0.9778,
+     1.1687,
+     1.0004
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0053,
+       0.2431,
+       0.0001
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3686,
+     0.3255,
+     0.2549
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerTorso_Gear",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://112656635870067",
+    "InitialSize": [
+     1.9137,
+     0.5525,
+     1.1828
+    ],
+    "Size": [
+     1.9137,
+     0.5525,
+     1.1828
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0007,
+       0.0666,
+       -0.0002
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.098,
+     0.098,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerTorso_GearTools",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://134461865409667",
+    "InitialSize": [
+     1.9451,
+     0.3445,
+     1.3373
+    ],
+    "Size": [
+     1.9451,
+     0.3445,
+     1.3373
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0011,
+       -0.0448,
+       0.0226
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1176,
+     0.1098,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot7": {
+     "Color3": [
+      0.1176,
+      0.1098,
+      0.0941
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerTorso_Tools",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://88858379231592",
+    "InitialSize": [
+     0.4956,
+     0.6473,
+     0.0856
+    ],
+    "Size": [
+     0.4956,
+     0.6473,
+     0.0856
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.583,
+       -0.1303,
+       0.5435
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3882,
+     0.3922,
+     0.3882
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot7": {
+     "Color3": [
+      0.3882,
+      0.3922,
+      0.3882
+     ]
+    }
+   }
+  },
+  {
+   "Name": "LowerTorso_Trousers",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://130737477823703",
+    "InitialSize": [
+     1.8797,
+     0.444,
+     1.0064
+    ],
+    "Size": [
+     1.8797,
+     0.444,
+     1.0064
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0016,
+       -0.0301,
+       0.0003
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3686,
+     0.3255,
+     0.2549
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    }
+   }
+  },
+  {
+   "Name": "RightHand_Skin",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://86958294510242",
+    "InitialSize": [
+     0.8362,
+     0.2885,
+     0.8353
+    ],
+    "Size": [
+     0.8362,
+     0.2885,
+     0.8353
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0018,
+       0.0003,
+       0.0036
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7765,
+     0.5804,
+     0.4627
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "skin",
+    "Slot1": {
+     "Color3": [
+      0.7765,
+      0.5804,
+      0.4627
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.4784,
+      0.3137,
+      0.2196
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.8706,
+      0.6902,
+      0.5804
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.3608,
+      0.2353,
+      0.1725
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.6902,
+      0.4941,
+      0.3529
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.8863,
+      0.7216,
+      0.6275
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.4784,
+      0.3137,
+      0.2196
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.8706,
+      0.6902,
+      0.5804
+     ]
+    }
+   }
+  },
+  {
+   "Name": "RightUpperArm_Jacket",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://119752380852012",
+    "InitialSize": [
+     0.954,
+     1.3094,
+     0.9376
+    ],
+    "Size": [
+     0.954,
+     1.3094,
+     0.9376
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0016,
+       -0.1269,
+       -0.0002
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2157,
+     0.2275,
+     0.1608
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    }
+   }
+  },
+  {
+   "Name": "RightUpperArm_Trim",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://134120700364303",
+    "InitialSize": [
+     0.9693,
+     0.1719,
+     0.9931
+    ],
+    "Size": [
+     0.9693,
+     0.1719,
+     0.9931
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0018,
+       0.0451,
+       -0.0017
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4549,
+     0.2157,
+     0.1255
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.4549,
+      0.2157,
+      0.1255
+     ]
+    }
+   }
+  },
+  {
+   "Name": "RightUpperLeg_Trousers",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://133171606441636",
+    "InitialSize": [
+     1.034,
+     1.6528,
+     0.9484
+    ],
+    "Size": [
+     1.034,
+     1.6528,
+     0.9484
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.042,
+       -0.0263,
+       -0.0032
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3686,
+     0.3255,
+     0.2549
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.3686,
+      0.3255,
+      0.2549
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Card",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://120852242689081",
+    "InitialSize": [
+     0.1841,
+     0.2601,
+     0.0182
+    ],
+    "Size": [
+     0.1841,
+     0.2601,
+     0.0182
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.7003,
+       0.02,
+       -0.5132
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5529,
+     0.5451,
+     0.5137
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.5529,
+      0.5451,
+      0.5137
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.5529,
+      0.5451,
+      0.5137
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.5529,
+      0.5451,
+      0.5137
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.5529,
+      0.5451,
+      0.5137
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.5529,
+      0.5451,
+      0.5137
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.5529,
+      0.5451,
+      0.5137
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.5529,
+      0.5451,
+      0.5137
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.5529,
+      0.5451,
+      0.5137
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Collar",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136853653816068",
+    "InitialSize": [
+     0.9669,
+     0.3165,
+     0.9677
+    ],
+    "Size": [
+     0.9669,
+     0.3165,
+     0.9677
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.003,
+       0.7864,
+       0.0008
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2157,
+     0.2275,
+     0.1608
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_CollarHigh",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://118530542503128",
+    "InitialSize": [
+     1.333,
+     0.4727,
+     1.2997
+    ],
+    "Size": [
+     1.333,
+     0.4727,
+     1.2997
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0008,
+       0.8587,
+       0.0127
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2157,
+     0.2275,
+     0.1608
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot6": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Fleece",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://126885714158233",
+    "InitialSize": [
+     1.3975,
+     0.3371,
+     1.3599
+    ],
+    "Size": [
+     1.3975,
+     0.3371,
+     1.3599
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0005,
+       1.0039,
+       0.016
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5333,
+     0.498,
+     0.4196
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot6": {
+     "Color3": [
+      0.5333,
+      0.498,
+      0.4196
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Gear",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://131209323827935",
+    "InitialSize": [
+     0.0886,
+     0.1142,
+     0.0316
+    ],
+    "Size": [
+     0.0886,
+     0.1142,
+     0.0316
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.7057,
+       0.159,
+       -0.5157
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.098,
+     0.098,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.098,
+      0.098,
+      0.0941
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Jacket",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://133363044635549",
+    "InitialSize": [
+     2.0007,
+     1.6993,
+     0.9988
+    ],
+    "Size": [
+     2.0007,
+     1.6993,
+     0.9988
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0074,
+       -0.0322,
+       -0.0225
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2157,
+     0.2275,
+     0.1608
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.2157,
+      0.2275,
+      0.1608
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Rig",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://117765720090661",
+    "InitialSize": [
+     2.0285,
+     1.3352,
+     1.3359
+    ],
+    "Size": [
+     2.0285,
+     1.3352,
+     1.3359
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0005,
+       0.1897,
+       0.0076
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.149,
+     0.1412,
+     0.1176
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.149,
+      0.1412,
+      0.1176
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Satchel",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://86429789582257",
+    "InitialSize": [
+     1.5659,
+     1.6659,
+     1.2662
+    ],
+    "Size": [
+     1.5659,
+     1.6659,
+     1.2662
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1015,
+       0.0091,
+       0.1181
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3059,
+     0.2157,
+     0.1333
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot5": {
+     "Color3": [
+      0.3059,
+      0.2157,
+      0.1333
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Scarf",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://128478716226756",
+    "InitialSize": [
+     1.1819,
+     0.96,
+     1.1858
+    ],
+    "Size": [
+     1.1819,
+     0.96,
+     1.1858
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0024,
+       0.5489,
+       0.0138
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3608,
+     0.149,
+     0.1137
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot2": {
+     "Color3": [
+      0.3608,
+      0.149,
+      0.1137
+     ]
+    }
+   }
+  },
+  {
+   "Name": "UpperTorso_Shirt",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://71247281605918",
+    "InitialSize": [
+     0.8716,
+     1.7557,
+     0.7698
+    ],
+    "Size": [
+     0.8716,
+     1.7557,
+     0.7698
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0032,
+       -0.0559,
+       -0.0565
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1608,
+     0.1608,
+     0.1569
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "attributes": {
+    "Tone": "own",
+    "Slot1": {
+     "Color3": [
+      0.1608,
+      0.1608,
+      0.1569
+     ]
+    },
+    "Slot2": {
+     "Color3": [
+      0.1608,
+      0.1608,
+      0.1569
+     ]
+    },
+    "Slot3": {
+     "Color3": [
+      0.1608,
+      0.1608,
+      0.1569
+     ]
+    },
+    "Slot4": {
+     "Color3": [
+      0.1608,
+      0.1608,
+      0.1569
+     ]
+    },
+    "Slot5": {
+     "Color3": [
+      0.1608,
+      0.1608,
+      0.1569
+     ]
+    },
+    "Slot6": {
+     "Color3": [
+      0.1608,
+      0.1608,
+      0.1569
+     ]
+    },
+    "Slot7": {
+     "Color3": [
+      0.1608,
+      0.1608,
+      0.1569
+     ]
+    },
+    "Slot8": {
+     "Color3": [
+      0.1608,
+      0.1608,
+      0.1569
+     ]
+    }
+   }
+  }
+ ],
+ "attributes": {
+  "Slots": 8
+ }
+}
