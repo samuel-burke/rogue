@@ -382,6 +382,7 @@ local function buildChair(at: CFrame)
 	unseen(seat)
 	seat.Parent = folder
 	table.insert(seats, seat)
+	seat:AddTag("ComfortChair") -- it creaks (client/Comforts.luau)
 	promptOn(seat, "Chair", "Sit down", "CHAIR").Triggered:Connect(function(player: Player)
 		local humanoid = bodyOf(player)
 		if not humanoid or humanoid.SeatPart or seat.Occupant or not mayUse(player, seat.Position) then
@@ -615,7 +616,7 @@ end
 local function isQuiet(): boolean
 	return Hazards.count() == 0 and Rules.isQuiet(function(name)
 		return round:GetAttribute(name)
-	end)
+	end, Workspace:GetServerTimeNow())
 end
 
 -- Hands free, on their feet, lights on.
@@ -748,7 +749,7 @@ function Comforts.build(room: Instance, newRound: Instance)
 	end)
 
 	-- Trouble counts at once. Calm is looked for a few times a second.
-	for _, name in { "Crises", "State", "Outcome", "HuntOrder" } do
+	for _, name in { "Crises", "Hazards", "Blind", "State", "Outcome", "HuntOrder" } do
 		round:GetAttributeChangedSignal(name):Connect(look)
 	end
 	task.spawn(function()

@@ -264,6 +264,7 @@ local leftAt: { [number]: number } = {}
 local request = 0
 local isDucked = false -- the case score, on the clock, has the floor
 local isYielding = false -- a cutscene has its own music
+local isAside = false -- a radio in the room is on
 
 local function wire(from: Instance, to: Instance)
 	local w = Instance.new("Wire")
@@ -408,10 +409,15 @@ local function rest(list: string)
 	end)
 end
 
+-- How loud the music is when nothing is fading it.
+local function level(): number
+	return if isYielding or isAside then 0 elseif isDucked then DUCKED else 1
+end
+
 function Soundtrack.duck(value: boolean)
 	if isDucked ~= value and musicBus then
 		isDucked = value
-		if isYielding then
+		if isYielding or isAside then
 			return
 		end
 		TweenService:Create(musicBus, TweenInfo.new(1), { Volume = if value then DUCKED else 1 }):Play()
@@ -422,14 +428,14 @@ end
 local dips = 0
 -- The music stops dead for a moment, so that what comes next is heard.
 function Soundtrack.hush(seconds: number)
-	if isDucked or isYielding or not musicBus then
+	if isDucked or isYielding or isAside or not musicBus then
 		return
 	end
 	dips += 1
 	local mine = dips
 	TweenService:Create(musicBus, TweenInfo.new(0.12), { Volume = HUSH }):Play()
 	task.delay(seconds, function()
-		if mine == dips and not isDucked and not isYielding then
+		if mine == dips and not isDucked and not isYielding and not isAside then
 			TweenService:Create(musicBus, TweenInfo.new(0.35), { Volume = 1 }):Play()
 		end
 	end)
@@ -441,8 +447,19 @@ function Soundtrack.yield(value: boolean)
 		return
 	end
 	isYielding = value
-	local volume = if value then 0 elseif isDucked then DUCKED else 1
-	TweenService:Create(musicBus, TweenInfo.new(if value then 0.8 else 2), { Volume = volume }):Play()
+	TweenService:Create(musicBus, TweenInfo.new(if value then 0.8 else 2), { Volume = level() }):Play()
+end
+
+-- The same for a radio that somebody turned on close by (Comforts.luau): two pieces
+-- of music at once are noise. Back quickly, since what ends it is often an alarm.
+function Soundtrack.aside(value: boolean)
+	if isAside == value or not musicBus then
+		return
+	end
+	isAside = value
+	if not isYielding then
+		TweenService:Create(musicBus, TweenInfo.new(0.8), { Volume = level() }):Play()
+	end
 end
 
 -- How near the thing is that is about to land, 0 to 1 (Countdown.luau): the

@@ -17,20 +17,22 @@ local Workspace = game:GetService("Workspace")
 local Rules = require(ReplicatedStorage.Shared.Comforts)
 local Foley = require(script.Parent.Foley)
 local ItemsHud = require(script.Parent.ItemsHud)
+local Loads = require(script.Parent.Loads)
 local Moves = require(script.Parent.Moves)
 local Pack = require(script.Parent.Pack)
 local SoundSwap = require(script.Parent.SoundSwap)
-local Sounds = require(script.Parent.Sounds)
 local Soundtrack = require(script.Parent.Soundtrack)
 
 local LOOK = 0.2
 local STILL_FOR = 0.6 -- after sitting down, the stick may still be pushed this long
-local RADIO_NEAR, RADIO_FAR = 5, 60
-local DUCK_WITHIN = 26 -- the score steps back this close to a radio that plays music
+-- Past RADIO_FAR it is silent, and up to there the score is (Soundtrack.aside). So the
+-- two are never heard together.
+local RADIO_NEAR, RADIO_FAR = 5, 36
 -- The Missing (c), KPM: slow strings, one of the score's own (Soundtrack.luau). Through
 -- a small speaker: no lows, few highs. All three numbers are to be set by ear.
 local MUSIC, MUSIC_VOLUME = 9043586295, 0.9
-local HISS_UNDER, HISS_ALONE = 0.03, 0.12
+local HISS_UNDER, TALK_VOLUME = 0.03, 0.25
+local SIP_AFTER = 0.7 -- until the mug is at the mouth (MoveData.luau)
 local LOAD_SECONDS = 12
 
 local player = Players.LocalPlayer
@@ -120,8 +122,10 @@ local function showPrompts(round: Instance)
 	local mayShow = round:GetAttribute("Calm") == true
 		and Rules.isQuiet(function(name)
 			return round:GetAttribute(name)
-		end)
+		end, Workspace:GetServerTimeNow())
 		and player:GetAttribute("Load") == nil
+		and not player:GetAttribute("InPanel")
+		and not player:GetAttribute("InScene")
 	if not mayShow or not character or not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") or isOtherNear(root, character) then
 		for _, prompt in list do
 			prompt.Enabled = false
@@ -152,10 +156,10 @@ local function watchPrompts(round: Instance)
 		showPrompts(round)
 	end
 	-- An alarm does not wait for the next look.
-	for _, name in { "Calm", "Crises", "State", "HuntOrder" } do
+	for _, name in { "Calm", "Crises", "Hazards", "Blind", "State", "HuntOrder" } do
 		round:GetAttributeChangedSignal(name):Connect(now)
 	end
-	for _, name in { "InHand", "Sips", "Load" } do
+	for _, name in { "InHand", "Sips", "Load", "InPanel", "InScene" } do
 		player:GetAttributeChangedSignal(name):Connect(now)
 	end
 	-- Something of the game's own has just come up beside one of these.
@@ -210,12 +214,14 @@ local function tune(radio: Radio)
 	-- The players and their wires all hang on the emitter.
 	radio.emitter:ClearAllChildren()
 	local channel = radio.point:GetAttribute("Channel")
-	if channel == 0 or channel == nil then
+	-- A cutscene has its own sound.
+	if channel == 0 or channel == nil or player:GetAttribute("InScene") then
 		return
 	end
-	-- A little hiss under the music. The other channel has nothing else on it.
-	Pack.loop("Static", radio.emitter, if channel == 1 then HISS_UNDER else HISS_ALONE, 1)
+	-- A little hiss under either.
+	Pack.loop("Static", radio.emitter, HISS_UNDER, 1)
 	if channel ~= 1 then
+		Pack.loop("RadioTalk", radio.emitter, TALK_VOLUME, 1)
 		return
 	end
 	local speaker = Instance.new("AudioEqualizer")
@@ -231,7 +237,7 @@ local function tune(radio: Radio)
 	music.Volume = MUSIC_VOLUME
 	music.Parent = radio.emitter
 	wire(music, speaker)
-	music.Asset = SoundSwap.asset(MUSIC)
+	Loads.set(music, SoundSwap.asset(MUSIC), true)
 	task.spawn(function()
 		if SoundSwap.waitReady(music, LOAD_SECONDS) and radio.turn == turn then
 			music:Play()
@@ -239,52 +245,48 @@ local function tune(radio: Radio)
 	end)
 end
 
-local function addRadio(point: Instance)
+local function addRadio(point: Instance, round: Instance)
 	if not point:IsA("BasePart") or radios[point] then
 		return
 	end
 	local emitter = Instance.new("AudioEmitter")
 	emitter.AudioInteractionGroup = "Rogue" -- the World bus (Mix.luau)
-	emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
+	emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.InverseTapered
 	emitter.DistanceAttenuationBounds = NumberRange.new(RADIO_NEAR, RADIO_FAR)
 	emitter.Parent = point
 	local radio: Radio = { point = point, emitter = emitter, turn = 0 }
 	radios[point] = radio
 	point:GetAttributeChangedSignal("Channel"):Connect(function()
 		tune(radio)
-		-- The dial itself. Nobody needs it from the other end of the hall.
-		Foley.at("FusePull", point.Position, 0.25)
+		if round:GetAttribute("Calm") == true then
+			Foley.at("RadioDial", point.Position)
+		end
 	end)
 	tune(radio)
 end
 
--- Two pieces of music at once is noise.
-local isDucking = false
-local function duck()
+local function makeRoom()
 	local camera = Workspace.CurrentCamera
 	local isNear = false
 	for point in radios do
-		if camera and point:GetAttribute("Channel") == 1 and (camera.CFrame.Position - point.Position).Magnitude < DUCK_WITHIN then
+		if camera and (point:GetAttribute("Channel") or 0) ~= 0 and (camera.CFrame.Position - point.Position).Magnitude < RADIO_FAR then
 			isNear = true
 		end
 	end
-	if isNear ~= isDucking then
-		isDucking = isNear
-		Soundtrack.duck(isNear)
-	end
+	Soundtrack.aside(isNear and not player:GetAttribute("InScene"))
 end
 
 -- WHAT ELSE IS HEARD ------------------------------------------------------------------
 
 local function watchSounds(round: Instance)
+	-- What an alarm puts back makes no sound: the alarm has one of its own.
 	local lightsBefore = (round:GetAttribute("LightsOff") or "") :: string
 	round:GetAttributeChangedSignal("LightsOff"):Connect(function()
 		local off = (round:GetAttribute("LightsOff") or "") :: string
 		for _, switch in Rules.SWITCHES do
 			if (string.find(off, switch.bank, 1, true) == nil) ~= (string.find(lightsBefore, switch.bank, 1, true) == nil) then
-				-- Not when an alarm turns them back on: it has a sound of its own.
 				if round:GetAttribute("Calm") == true then
-					Foley.at("FusePull", switch.at.Position, 0.5)
+					Foley.at("LightSwitch", switch.at.Position)
 				end
 			end
 		end
@@ -303,14 +305,55 @@ local function watchSounds(round: Instance)
 		addLocker(door)
 	end
 
-	local hadMug = false
-	player:GetAttributeChangedSignal("InHand"):Connect(function()
-		local hasMug = player:GetAttribute("InHand") == "Mug"
-		if hasMug ~= hadMug then
-			hadMug = hasMug
-			Sounds.play("Tap")
+	local function addChair(seat: Instance)
+		if seat:IsA("Seat") then
+			seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+				if seat.Occupant then
+					Foley.at("ChairCreak", seat.Position)
+				end
+			end)
 		end
-	end)
+	end
+	CollectionService:GetInstanceAddedSignal("ComfortChair"):Connect(addChair)
+	for _, seat in CollectionService:GetTagged("ComfortChair") do
+		addChair(seat)
+	end
+
+	-- Anybody's mug. How much is left in it says what they have just done.
+	local function addPlayer(other: Player)
+		local before = other:GetAttribute("Sips") :: number?
+		local function at(name: string)
+			local character = other.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				Foley.at(name, root.Position)
+			end
+		end
+		other:GetAttributeChangedSignal("Sips"):Connect(function()
+			local last = before
+			local left = other:GetAttribute("Sips") :: number?
+			before = left
+			if not last then
+				return -- picked up
+			elseif not left then
+				if round:GetAttribute("Calm") == true then
+					at("MugDown")
+				end
+			elseif left > last then
+				at("MugFill")
+			elseif left < last then
+				task.delay(SIP_AFTER, function()
+					if other:GetAttribute("Sips") == left then
+						at("MugSip")
+					end
+				end)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(addPlayer)
+	for _, other in Players:GetPlayers() do
+		addPlayer(other)
+	end
 end
 
 local started = false
@@ -324,16 +367,24 @@ function Comforts.start(round: Instance)
 	watchClick()
 	watchPrompts(round)
 	watchSounds(round)
-	CollectionService:GetInstanceAddedSignal("ComfortRadio"):Connect(addRadio)
-	for _, point in CollectionService:GetTagged("ComfortRadio") do
-		addRadio(point)
+	local function found(point: Instance)
+		addRadio(point, round)
 	end
+	CollectionService:GetInstanceAddedSignal("ComfortRadio"):Connect(found)
+	for _, point in CollectionService:GetTagged("ComfortRadio") do
+		found(point)
+	end
+	player:GetAttributeChangedSignal("InScene"):Connect(function()
+		for _, radio in radios do
+			tune(radio)
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(LOOK)
 			showPrompts(round)
 			rise()
-			duck()
+			makeRoom()
 		end
 	end)
 end

@@ -1,4 +1,29 @@
-# The small things that work: mugs, a radio, chairs, switches, lockers (Dec 23, 2026, about 11 PM ET), branch `cloud/props`
+# The next version, all joined: branch `cloud/next` (Dec 23, 2026, about 10:30 PM ET)
+
+`cloud/props`, `cloud/hunt-sound` (92fd131), `cloud/fixes-v9` (3f85a7c) and `hunt-publish` (2c77fcc) in one. `Config.BiggerBase` is `false`. 748 tests pass, with the 50 models and without them, and both places build. **Not played in Studio, nothing heard. Samuel said yes to publishing the hunting day with the 50 models. He has not said yes to the props, the fixes or the sound, so publish nothing from here before he does.**
+
+**What clashed:** only this file. Settled so that the four fit together:
+
+- **Quiet, for the props,** now ends with anything that has the line at the top: an alarm, a fire or drone, NO TELEMETRY, the phone. Same rule on the server and on each screen (`Comforts.isQuiet`).
+- **Radio and music are never on together.** Within 36 studs of a radio that is on, the score is silent (`Soundtrack.aside`), and past that the radio is. An alarm turns the radio off and the score is back in under a second. In a cutscene the radio is silent.
+- **The props have their own sounds.**
+
+## Play this, on PC, sound on
+
+1. **HUNT EON** (`Hunt` = true). No red errors, no "too many requests" for sounds. The screen: small box, one line at a time, the flashlight in slot 1, no empty slots.
+2. **First quiet gap.** Behind WATER: pick up a mug, sip (left click), F for the light and back, put it down (Z). Radio: music with the score gone, voices, off. Sit down, get up. A switch, a locker. Are the sounds small enough?
+3. **An alarm** with a mug in hand, seated, radio on, lamps off. All undone at once, no prop prompt left, the line at the top, and the score back. Then the same when the phone rings.
+4. **The last 8 seconds** of an alarm: the heartbeat comes up.
+5. **FOUND IT, drive out, strike, home.** The music follows you, the guard's whine, clunk and shot can be told apart, "Take the core" only close to it.
+6. **START**, the normal game. One alarm shows once: the line at the top from afar, one marker close by. No prop prompt while the line is up. Between rounds the props work.
+7. **Two players:** one drives, one stays with the radio on. The driver hears the drive, the other the radio. Each sees and hears the other's sip.
+8. The morning with the ten cars: no lamp among them (command in step 8 of the fixes below).
+
+Then, if there is time, the longer lists below: props, fixes, sound, hunting day.
+
+---
+
+# The small things that work: mugs, a radio, chairs, switches, lockers (Dec 23, 2026, about 10:15 PM ET), branch `cloud/props`
 
 Samuel: "it might be cool if almost every prop worked. It didn't need to be useful but like picking up a coffee cup and taking a sip. But this might be goofy." and, at 9:47 PM, "All three" to the list this was on. So: serious, small, no jokes. On top of `cloud/hunt-models` (5e93075) and `hunt-publish` (9c2a8fd). **He has given no OK to publish a version with this in it.** `Config.BiggerBase` is still `false`; with it on, the control room's own chair, radio and mug work too.
 
@@ -8,7 +33,7 @@ Samuel: "it might be cool if almost every prop worked. It didn't need to be usef
 |---|---|---|
 | Four mugs | two by the coffee urn, one on the POWER desk, one on AVIATION | E picks it up. Left click takes a sip, five to a mug. Z or Backspace puts it down, on a desk if there is one at hand. It takes no slot |
 | Coffee urn | on the cupboards behind WATER, left wall | E fills the mug in your hand |
-| Field radio | beside the urn | E: music, then only static, then off. Everybody near it hears it |
+| Field radio | beside the urn | E: music, then voices on short wave, then off. Everybody near it hears it |
 | Desk chairs | every desk in the hall | E sits down, walking gets you up |
 | Two light switches | left wall, and the front wall by the garage | E: one row of ceiling lamps off or on, for everybody |
 | Four lockers | VANCE and LINDQVIST behind WATER, MERCER and an empty one by the garage | E opens and closes them. A coat and boots, a blanket and a picture of hills, a helmet and a bag, nothing |
@@ -20,7 +45,7 @@ Samuel: "it might be cool if almost every prop worked. It didn't need to be usef
 1. No red errors. Wait two quiet seconds, walk behind WATER. The prompts come one at a time.
 2. **Mug.** Pick it up. Is it the right size, upright, with the handle in the hand? Sip in third person, from the side: the rim should reach the mouth. Six sips, the last says it is empty. Fill it. Put it down on a desk, on the floor, and walk away: it is back in its place after 40 seconds.
 3. **Chair.** Do the hips rest on the cushion (`SEAT_TOP` in `src/shared/Comforts.luau`)? Feet through the floor? The camera stays as it was. W gets you up, without a hop onto the desk. Sip while seated.
-4. **Radio, by ear.** Music at a table's distance, soft over by POWER. The score steps back near it. Volumes are at the top of `src/client/Comforts.luau`.
+4. **Radio, by ear.** Music at a table's distance, gone past 36 studs. The score is silent up to there, so the two are never on together. Volumes are at the top of `src/client/Comforts.luau`.
 5. **Switches.** Each does its own row, both off is dim but you can still walk.
 6. **Lockers.** The door swings without cutting its corner, what is inside is not through the door.
 7. **An alarm** with a mug in hand, seated, radio on, lamps off: all of it is undone at once, and the alarm's own prompt is there straight away. Then answer the phone on a hunting day the same way.
@@ -29,7 +54,127 @@ Samuel: "it might be cool if almost every prop worked. It didn't need to be usef
 
 **Joined with `hunt-publish` (9c2a8fd):** the calmer screen, the flashlight in slot 1, four slots, empty ones hidden, F for the light, Backspace to drop. The mug fits in with that: it has no slot, it and the flashlight take each other's place, and nothing but its hint is on the screen. Settled by hand: `ItemsHud.luau` (the hint and the Drop key) and `ItemKinds.luau` (`Slots = 4` and `Models` both stay). **Try:** mug in hand, then F, then pick the mug up again: the beam goes with the light.
 
-**Sounds missing.** The switch, dial, lockers and mug borrow sounds the game has. These would be better: a sip, a mug set down on steel, coffee running into a mug, a chair's creak, a rocker switch, a dial, and a talking radio broadcast.
+**Sounds** come from `cloud/hunt-sound`: `MugSip`, `MugDown`, `MugFill`, `ChairCreak`, `LightSwitch`, `RadioDial` (Foley), `RadioTalk` under the second channel (Pack). Everybody near hears them. What an alarm puts back makes none.
+
+---
+
+# Leftover fixes in the normal game, branch `cloud/fixes-v9` (Dec 23, 2026, about 10:25 PM ET)
+
+Three things from Samuel's play test of version 9 (end of `docs/PLAYTEST_NOTES.md`), for **START**. On top of `cloud/hunt-models` (5e93075), with `hunt-publish` (9c2a8fd) merged in, and the same rule as there: PC first, one thing at a time at the top. **Not seen in Studio. Samuel has not said yes to publishing these.** `Config.BiggerBase` stays `false`.
+
+| What he saw | What it was | What it is now |
+|---|---|---|
+| "The actions like launch silos seems to show up on the screen twice" | One alarm was in the list, on its marker and in the duty chip, and close by on its button too | Once. The list is gone |
+| "It should only show me the nearest one and when I'm close to it" | Every console, fire and drone had a marker of its own, all of them always up | One marker for all of them: the nearest, within 26 studs (a drone 60) |
+| "There is a poll in one of the roadsters scenes", "With all the cars" | The dead street lamp at x 140, z 85 stood inside a car of the morning picture Dawn4 | Out of sight while that picture is on |
+
+- **A far alarm** is one short line where the clock was: an arrow that turns to it, the place, the time left, and `+2` for how many more. It is the one this player was sent to, or else the most urgent. What somebody else has in hand is left out. The sound and the red light at the console are as before.
+- **The box at the top** is the hunting day's small one: clock and base, and `EON HAS 1/3` only while it holds something. It is away while an alarm's line is up. The day and the steps of an assault are on the wall only.
+- **The chip** is away while that line is up, or when what it says has the marker.
+- In a crew, somebody with a job of their own (a dead system, supplies) sees another's alarm only in its last 10 seconds.
+- The hunting day keeps its own rules: up to three in the line, fires and drones as they were.
+- New: `src/client/Nearest.luau` (what is wrong in the rooms), `Sets.clear` (hides what stands in a piece of the road). Tests: `alarms_once.spec.luau`, one more in `days_film.spec.luau`.
+- Merge of `hunt-publish`: `ItemKinds.luau` has its four slots and the models' names. `PhaseHud.luau` has one small box for both kinds of day.
+
+## Play this first, on PC
+
+1. START, alone. `Strike` = `Lockout` on Workspace, from the far end of the hall: `SILOS` and its time with an arrow at the top, the clock away, nothing else about it. Does the arrow turn the right way?
+2. Walk to it. Within 26 studs the line goes and the marker comes. At the console the button comes, and the marker over it is only the clock. Do the two touch?
+3. A second one (`Strike` = `Breakers`) and `Hazard` = `Fire`: still one line and one marker. Stand between two: it must not jump.
+4. A mini game, then leave it. Nothing stays behind, and the clock is back once all is quiet.
+5. Give SILOS up (hold the button in its mini game): one red note, `NO TELEMETRY`, and nothing else until it is over.
+6. Let EON take a system: `EON HAS 1/3` fits in the box, and only its own console says TAKE IT BACK, close by.
+7. Two players: a strike for two says both places, then the one that still needs somebody.
+8. The morning with the ten cars, from the client command bar in a quiet: `game.ReplicatedStorage.Round:SetAttribute("DayFilm", game.HttpService:JSONEncode({ kind = "Morning", day = 2, id = "test", startsAt = workspace:GetServerTimeNow(), dead = {}, shots = { { picture = "Dawn4", seconds = 6, title = "DAY 3", words = "" }, { picture = "Calm3", seconds = 3, words = "" } } }))`. No lamp among the cars, and it is back in the yard afterwards.
+9. HUNT EON for a minute: as it was in `hunt-publish`.
+10. A phone later. The tests ran at 750 x 381 as well.
+
+**Ask Samuel:** with an alarm nearly always live, he sees the clock and the base less. Is the wall enough?
+
+---
+
+# Sound for the hunting day, branch `cloud/hunt-sound` (Dec 23, 2026, about 10:21 PM ET)
+
+On top of `cloud/hunt-models` (5e93075) with `hunt-publish` (9c2a8fd, the calm screen) merged in. Samuel asked for sound for the hunt, and then: "We already have so much good music". So **no new music**, only tracks he kept, and new effects for what was silent or borrowed. **Not published, and he has not said yes to publishing it.** Nothing has been heard. Every level is a first guess.
+
+## What to check in Studio, with the sound on
+
+1. `Hunt` = true, then Play. Drive out: the music changes when you leave the yard, again past the trench, again once you carry the core, and to Hero when it is home. Each change should come within about two seconds.
+2. Stay home while a second player drives (`test.project.json`): the one at home keeps the base's music.
+3. Stand in a guard's line: a whine, then a low clunk, then the shot. **Can you tell them apart with your eyes shut?** That is the warning to take cover.
+4. `HuntCall` = `Fake`, then `True`: ring, then a broken-up signal for EON, a heavy switch for command.
+5. Pull a plug: creak, power going down, a zap. The machine's hum gets quieter with each.
+6. Last 8 seconds of an alarm: the heartbeat comes up. In a normal game too. If it is too much, lower `RACE_SHARE` in `Soundtrack.luau`.
+7. Output: are there still "too many requests" lines for sounds at the start? All sounds but short loops now wait in one line (`Loads.luau`, one new file every 0.25 s). Raise `Loads.GAP` if there are.
+
+## Listen to these
+
+Every sound and track below is by Pro Sound Effects or APM Music, in Roblox's own library. **The new ones were picked by title and description only. Nobody has heard them yet.** The number is the asset id, the link its page with a play button.
+
+**Music: nothing new, all tracks he had kept.**
+
+| Where | Track | Listen |
+|---|---|---|
+| Drive out | Mission Top Secret | [1848109123](https://create.roblox.com/store/asset/1848109123) |
+| Drive out | Night Fight 1 | [107651138576223](https://create.roblox.com/store/asset/107651138576223) |
+| The strike | The Final Combat | [1839238027](https://create.roblox.com/store/asset/1839238027) |
+| The strike | Taiko Thunderstorm (ALT. 1) | [9046674561](https://create.roblox.com/store/asset/9046674561) |
+| The strike | Thumped Out (Alternate Version) | [1843034048](https://create.roblox.com/store/asset/1843034048) |
+| Escape home | Escape Recursion (a edit 1) | [9044846256](https://create.roblox.com/store/asset/9044846256) |
+| Escape home | Beyond Surrender (Underscore Version) | [139561832987558](https://create.roblox.com/store/asset/139561832987558) |
+| Escape home | Epic Modern Trailer | [1839498813](https://create.roblox.com/store/asset/1839498813) |
+
+The rest of the day also uses what was there: the base while tracing (the Phase 1 set, then the Phase 4 set once two plugs are ready), EON winning (Doom, when the base is low or the night is nearly over), a core home and a win (Hero), the base gone (Dread), going dark (Uneasy).
+
+**Sounds**
+
+| When | Sound | Listen | |
+|---|---|---|---|
+| Call rings | German Phone Rings, Constant Ringing 5 | [9114566172](https://create.roblox.com/store/asset/9114566172) | kept already |
+| The call was command, and you trusted it | Switch Impact On Flip Up Large Metal 2 | [9119727134](https://create.roblox.com/store/asset/9119727134) | kept already |
+| The call was EON | Transmission Breakup, Sonar Or Tracker Tones 3 | [9126138210](https://create.roblox.com/store/asset/9126138210) | new |
+| Nobody answered, or you cut off real command | Phones Hang Up Small Group 3 | [9117307194](https://create.roblox.com/store/asset/9117307194) | new |
+| The trace moves closer | Spaceship Sonar, Low And High Pitch Tonal Throbs 4 | [9125981410](https://create.roblox.com/store/asset/9125981410) | new |
+| The trace slips back | Transmission Breakup, shorter take | [9126138070](https://create.roblox.com/store/asset/9126138070) | new |
+| FOUND IT | Spaceship Sonar, Low And High Pitch Tonal Throbs 16 | [9125982245](https://create.roblox.com/store/asset/9125982245) | new |
+| The board turns over, a place is crossed out | Relay Clicks 15 | [9118138693](https://create.roblox.com/store/asset/9118138693) | kept already |
+| A guard's line follows you | Robot Servo 3 (short whine) | [9118327718](https://create.roblox.com/store/asset/9118327718) | new |
+| The same, second take | Robot Servo 2 | [9118365353](https://create.roblox.com/store/asset/9118365353) | new |
+| The guard locks on, and fires next | Robot Servo 25 (low clunk) | [9118348761](https://create.roblox.com/store/asset/9118348761) | new |
+| The same, second take | Robot Servo 3 (low clunk) | [9118358110](https://create.roblox.com/store/asset/9118358110) | new |
+| The guard fires | Lightning Flashes, Quick Electrical Bursts 13 | [9116275998](https://create.roblox.com/store/asset/9116275998) | new |
+| The same, second take | Quick Electrical Bursts 21 | [9116276946](https://create.roblox.com/store/asset/9116276946) | new |
+| The same, third take | Quick Electrical Bursts 11 | [9116276051](https://create.roblox.com/store/asset/9116276051) | new |
+| It misses you | Stun Gun Ricochets 5 | [9119651975](https://create.roblox.com/store/asset/9119651975) | new |
+| It hits you | Zaps Sharp Attack 1 | [9120985853](https://create.roblox.com/store/asset/9120985853) | kept already |
+| You hit a guard | Robot Debris, Metal Parts 2, short | [9118201324](https://create.roblox.com/store/asset/9118201324) | kept already |
+| A guard is smashed | Robot Debris, Metal Parts 2, long | [9118201896](https://create.roblox.com/store/asset/9118201896) | kept already |
+| Pulling a plug | Power Down 2 | [9117873333](https://create.roblox.com/store/asset/9117873333) | new |
+| Pulling the last plug | Power Down 4 | [9117873396](https://create.roblox.com/store/asset/9117873396) | new |
+| EON's machine humming | Command Room Tone, Deep Air Conditioning Hum | [9125446564](https://create.roblox.com/store/asset/9125446564) | new |
+
+Also reused: the win sound when EON goes dark, the power going down when the night is lost, a low sting when EON fools you or the core is lost, the creak of prying while a plug is held, the power coming back when a core is home, and the heartbeat, which now rises in the last 8 seconds before something lands.
+
+**For the small things that work (`cloud/props`)**
+
+| When | Sound | Listen | Name in the code |
+|---|---|---|---|
+| Sip from a mug | Sip Coffee 1 | [9119159035](https://create.roblox.com/store/asset/9119159035) | `MugSip` |
+| Mug set down | Mug Quieter At Tail 8 (on wood, none on steel was found) | [9117037749](https://create.roblox.com/store/asset/9117037749) | `MugDown` |
+| Coffee into a mug | Coffee Pot 6 | [9113846674](https://create.roblox.com/store/asset/9113846674) | `MugFill` |
+| Sitting down in a chair | Wood Chair Creak 2 | [9120806410](https://create.roblox.com/store/asset/9120806410) | `ChairCreak` |
+| The same, second take | Wood Chair Creak 1 | [9120806242](https://create.roblox.com/store/asset/9120806242) | `ChairCreak` |
+| Light switch | Wall Light Switch 2 | [9120484518](https://create.roblox.com/store/asset/9120484518) | `LightSwitch` |
+| Radio dial | Old Radio, Click On Off Tuning Buzz 1 | [9117158538](https://create.roblox.com/store/asset/9117158538) | `RadioDial` |
+| Radio, talking channel | Shortwave Radio Calls 3 (voices, no word can be made out) | [9119106518](https://create.roblox.com/store/asset/9119106518) | `RadioTalk` |
+
+Use them as `Foley.at("MugSip", position)` and so on, and `Pack.loop("RadioTalk", emitter, volume, 1)`. They are not wired to anything on this branch: `Comforts.luau` is on `cloud/props`.
+
+**Where it is:** `HuntMusic.luau` (which list, only rules), `Soundtrack.luau` (Drive, Strike, Escape), `HuntSound.luau` (trace, calls, plugs, ends), the entries under THE HUNTING DAY in `SoundSwap.luau` and `Foley.luau`, the guards in `SortieHud.luau`. `HuntSay` has a new field `cue` that says what the line is about, so the sound does not depend on its words. The hunt's effects are only fetched once a hunting day starts.
+
+**Not found, third search:** a drone sound better than ours, and steps on concrete (the library only has robot steps on concrete). Both stay as they were.
+
+**Checks:** 691 pure tests pass (12 new), with the models and without them. Both places build. selene has nothing new. No type checker in the cloud, so look at the script analysis first.
 
 ---
 

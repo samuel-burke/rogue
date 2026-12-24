@@ -129,7 +129,7 @@ return function(t)
 		local function quiet(values)
 			return Rules.isQuiet(function(name)
 				return values[name]
-			end)
+			end, 100)
 		end
 		t.ok(quiet({ State = "Quiet" }))
 		t.ok(quiet({ State = "Quiet", Crises = "[]", Outcome = "", Hunt = "", HuntOrder = "" }))
@@ -143,6 +143,11 @@ return function(t)
 		t.ok(not quiet({ State = "Assault", Hunt = "{}", Crises = '[{"id":1}]' }))
 		t.ok(not quiet({ State = "Assault", Hunt = "{}", HuntOrder = '{"id":1}' }), "the phone")
 		t.ok(not quiet({ State = "Assault", Hunt = "{}", Outcome = "Lose" }))
+		-- What else has the line at the top.
+		t.ok(quiet({ State = "Assault", Hunt = "{}", Hazards = "[]", Blind = 0 }))
+		t.ok(quiet({ State = "Assault", Hunt = "{}", Blind = 99 }), "that is over")
+		t.ok(not quiet({ State = "Assault", Hunt = "{}", Blind = 101 }), "NO TELEMETRY")
+		t.ok(not quiet({ State = "Quiet", Hazards = '[{"id":1}]' }), "a fire, a drone")
 	end)
 
 	t.test("an alarm frees every hand, empties the chairs and puts all back at once", function()
@@ -392,7 +397,10 @@ return function(t)
 		world.stubs["src/client/Moves"] = { play = function(name)
 			table.insert(s.played, name)
 		end }
-		world.stubs["src/client/Pack"] = { loop = function() end }
+		s.loops = {}
+		world.stubs["src/client/Pack"] = { loop = function(name)
+			table.insert(s.loops, name)
+		end }
 		world.stubs["src/client/Sounds"] = { play = function() end }
 		world.stubs["src/client/SoundSwap"] = {
 			asset = function(id)
@@ -402,7 +410,7 @@ return function(t)
 				return true
 			end,
 		}
-		world.stubs["src/client/Soundtrack"] = { duck = function(value)
+		world.stubs["src/client/Soundtrack"] = { aside = function(value)
 			s.ducked = value
 		end }
 		world.stubs["src/client/View"] = { placeThumb = function() end }
@@ -553,21 +561,98 @@ return function(t)
 		t.eq(human.SeatPart, nil)
 	end)
 
-	t.test("the score steps back near a radio that plays, and only then", function()
+	t.test("the score is away near a radio that is on, and back at once for an alarm", function()
 		local s = withClient()
+		t.eq(s.ducked, false)
 		s.use("Radio")
 		s.world.run(0.3)
 		t.eq(s.ducked, true)
+		t.eq(table.concat(s.loops, " "), "Static")
 		s.use("Radio")
 		s.world.run(0.3)
-		t.eq(s.ducked, false, "hiss is not music")
-		s.use("Radio")
-		s.use("Radio")
-		s.world.run(0.3)
-		t.eq(s.ducked, true)
+		t.eq(s.ducked, true, "the voices too")
+		t.eq(table.concat(s.loops, " "), "Static Static RadioTalk")
 		s.alarm(true)
 		s.world.run(0.3)
 		t.eq(s.ducked, false)
+	end)
+
+	t.test("from where the score is back, the radio cannot be heard", function()
+		local s = withClient()
+		s.use("Radio")
+		s.world.run(0.3)
+		local point = s.prompts("Radio")[1].Parent
+		local far = point:FindFirstChildWhichIsA("AudioEmitter").DistanceAttenuationBounds.Max
+		local camera = s.world.services.Workspace.CurrentCamera
+		camera.CFrame = CF.new(point.Position + V(far - 1, 0, 0))
+		s.world.run(0.3)
+		t.eq(s.ducked, true)
+		camera.CFrame = CF.new(point.Position + V(far + 1, 0, 0))
+		s.world.run(0.3)
+		t.eq(s.ducked, false)
+	end)
+
+	t.test("a cutscene has the sound and the screen to itself", function()
+		local s = withClient()
+		s.use("Radio")
+		s.world.run(0.3)
+		local emitter = s.prompts("Radio")[1].Parent:FindFirstChildWhichIsA("AudioEmitter")
+		t.ok(#emitter:GetChildren() > 0)
+		s.player:SetAttribute("InScene", true)
+		s.world.run(0.3)
+		t.eq(#emitter:GetChildren(), 0)
+		t.eq(s.ducked, false)
+		t.eq(s.shown("Radio"), 0)
+		s.player:SetAttribute("InScene", nil)
+		s.world.run(0.3)
+		t.ok(#emitter:GetChildren() > 0)
+	end)
+
+	t.test("each thing has its own sound, for whoever does it, and none when an alarm clears up", function()
+		local s = withClient()
+		local other = s.players[2]
+		local function since()
+			s.world.run(1)
+			local list = table.concat(s.heard, " ")
+			table.clear(s.heard)
+			return list
+		end
+		since()
+		s.use("Mug", 1, other)
+		t.eq(since(), "")
+		s.world.run(2.1)
+		s.world.services.ReplicatedStorage.ComfortSip.OnServerEvent:Fire(other)
+		t.eq(since(), "MugSip")
+		s.use("Urn", 1, other)
+		t.eq(since(), "MugFill")
+		s.Hands.away(other)
+		t.eq(since(), "MugDown")
+		s.use("Chair", 1, other)
+		t.eq(since(), "ChairCreak")
+		s.use("Switch", 1)
+		t.eq(since(), "LightSwitch")
+		s.use("Radio", 1)
+		t.eq(since(), "RadioDial")
+		s.use("Mug", 1)
+		since()
+		s.alarm(true)
+		t.eq(since(), "")
+	end)
+
+	t.test("every sound it asks for is there", function()
+		local fs = require("@lune/fs")
+		local source = fs.readFile("src/client/Comforts.luau")
+		local foley = fs.readFile("src/client/Foley.luau")
+		local count = 0
+		for name in string.gmatch(source, 'Foley%.at%("(%w+)"') do
+			count += 1
+			t.ok(string.find(foley, "\n\t" .. name .. " = {", 1, true), name)
+		end
+		for name in string.gmatch(source, '\t\tat%("(%w+)"%)') do
+			count += 1
+			t.ok(string.find(foley, "\n\t" .. name .. " = {", 1, true), name)
+		end
+		t.eq(count, 7)
 	end)
 
 	-- WHERE -------------------------------------------------------------------------------
@@ -630,8 +715,8 @@ return function(t)
 			local flat = { Strip = true, DecorArmour = true, DecorArmourLine = true, Floor = true, DecorFloorMark = true }
 			local seen = 0
 			for _, item in folder:GetDescendants() do
-				if item.ClassName ~= "Part" or item.Name == "ChairSeat" or item.Name == "DecorRadioPoint" or item.Name == "DecorMugBody" then
-					continue
+				if item.ClassName ~= "Part" or item.Name == "ChairSeat" or item.Name == "DecorRadioPoint" or string.find(item.Name, "^DecorMug") then
+					continue -- a mug is on its desk, inside the box round the desk's mesh: the next test
 				end
 				seen += 1
 				for _, other in before do

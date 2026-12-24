@@ -96,6 +96,7 @@ end
 
 -- What the radio does next, and what the prompt says about it. 0 is off.
 Comforts.CHANNELS = 2
+-- Music, then voices on short wave that nobody can make out.
 Comforts.RADIO_WORDS = { [0] = "Turn it on", [1] = "Turn the dial", [2] = "Turn it off" } :: { [number]: string }
 
 local function isEmpty(value: unknown): boolean
@@ -104,9 +105,13 @@ end
 
 -- True when nothing at all is asked of the crew. `get` reads one of the round's
 -- attributes. A hunting day is one long "Assault", so there it is the gap between two
--- alarms, and not while the phone rings.
-function Comforts.isQuiet(get: (name: string) -> unknown): boolean
-	if not isEmpty(get("Crises")) or not isEmpty(get("Outcome")) then
+-- alarms, and not while the phone rings. `time` is the server's. Whatever puts a line
+-- at the top of the screen (client/CrisisHud.luau) ends the quiet.
+function Comforts.isQuiet(get: (name: string) -> unknown, time: number): boolean
+	local blind = get("Blind")
+	if not isEmpty(get("Crises")) or not isEmpty(get("Hazards")) or not isEmpty(get("Outcome")) then
+		return false
+	elseif type(blind) == "number" and blind > time then
 		return false
 	elseif not isEmpty(get("Hunt")) then
 		return isEmpty(get("HuntOrder"))

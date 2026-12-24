@@ -109,7 +109,7 @@ local SOUNDS: { [string]: Entry } = {
 	-- Water Hose Gun 3: a pipe bursts
 	WaterBurst = { ids = { 9120560453 }, volume = 0.9, cut = 3, near = 18, far = 120 },
 
-	-- SMALL THINGS THAT WORK (Comforts.luau on cloud/props). Quiet, and only heard
+	-- SMALL THINGS THAT WORK (Comforts.luau). Quiet, and only heard
 	-- close by. Picked by title and description only.
 	-- Sip Coffee 1: a sip, a breath, two gulps
 	MugSip = { ids = { 9119159035 }, volume = 0.22, cut = 2.4, near = 4, far = 25 },
