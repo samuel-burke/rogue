@@ -475,6 +475,10 @@ local function newWorld(root: string)
 		tagSignals[tag] = tagSignals[tag] or newSignal(world)
 		return tagSignals[tag]
 	end)
+	method(services.CollectionService, "GetInstanceRemovedSignal", function(_, tag)
+		tagSignals["-" .. tag] = tagSignals["-" .. tag] or newSignal(world)
+		return tagSignals["-" .. tag]
+	end)
 	method(services.CollectionService, "GetTagged", function()
 		return {}
 	end)

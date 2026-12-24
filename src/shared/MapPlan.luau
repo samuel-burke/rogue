@@ -426,12 +426,12 @@ MapPlan.STANDS = {
 -- The search lamps of the station: where each hangs, and the round its light makes on
 -- the ground. The last one looks at the back of the machine.
 MapPlan.LAMPS = {
-	{ x = -464, y = 21, z = 409, round = { at(-476, 350), at(-486, 382), at(-512, 390), at(-496, 366) } },
-	{ x = -553, y = 21, z = 344, round = { at(-528, 342), at(-498, 342), at(-503, 367), at(-526, 384) } },
+	{ x = -464, y = 21, z = 409, round = { at(-478, 358), at(-486, 382), at(-512, 390), at(-496, 366) } },
+	{ x = -553, y = 21, z = 348, round = { at(-528, 342), at(-504, 342), at(-503, 367), at(-526, 384) } },
 	{ x = -497, y = 21, z = 446, round = { at(-536, 436), at(-506, 418), at(-474, 414), at(-474, 434) } },
 }
 -- Where a lamp has a mast of its own to hang on. The first is on the station's roof.
-MapPlan.LAMP_MASTS = { at(-553, 344), at(-497, 446) }
+MapPlan.LAMP_MASTS = { at(-553, 348), at(-497, 446) }
 
 -- Big solid things, for cover on the way and to be seen from far away. Country.luau
 -- dresses them. `low` is how high the bottom is.

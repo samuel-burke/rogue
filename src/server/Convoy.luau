@@ -352,6 +352,8 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 			local goal = frame * CFrame.new(0, 0.2, -3.4) * CFrame.Angles(math.rad(-90), 0, 0) * hinge:Inverse() * piece.from
 			TweenService:Create(piece.part, TweenInfo.new(0.9, Enum.EasingStyle.Bounce), { CFrame = goal }):Play()
 		end
+		-- Its engine is off.
+		hauler.root:RemoveTag("ConvoyEngine")
 		isMoved = true
 		strike.callOff()
 		strike.move(Hideouts.STANDS[convoy.stand].place)
@@ -454,6 +456,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 				for _, truck in trucks do
 					letRoll(truck.body)
 				end
+				hauler.root:AddTag("ConvoyEngine")
 				strike.tell("Engines", hauler.root.Position)
 			end
 			if convoy.stage == "Parked" then

@@ -767,4 +767,85 @@ return function(t)
 		t.eq(select(2, Hideouts.words({ kind = "Sneak", step = "Dark" }, { hasJump = false, pulled = 0, allowed = 1 })), "KEEP TO THE DARK")
 		t.eq(select(2, Hideouts.words({ kind = "Convoy", step = "Rolling", n = 2 }, { isRiding = true, pulled = 0, allowed = 1 })), "RAM ITS WHEELS 2")
 	end)
+
+	-- ON A SCREEN ------------------------------------------------------------------------------------
+
+	local function screen()
+		local pretend = Pretend.new(".")
+		pretend.services.Workspace:SetAttribute("WideMap", true)
+		local heard, shakes = {}, {}
+		pretend.stubs["src/client/Cinema"] = { shake = function(much) table.insert(shakes, much) end, flash = function() end }
+		pretend.stubs["src/client/Sounds"] = { play = function(name) table.insert(heard, name) end }
+		pretend.stubs["src/client/Foley"] = { at = function(name) table.insert(heard, name) return true end }
+		pretend.stubs["src/client/SoundSwap"] = { asset = function(id) return `rbxassetid://{id}` end }
+		pretend.stubs["src/client/Loads"] = { set = function(p, asset) p.Asset = asset end }
+		local round = pretend.new("Folder", "Round")
+		pretend.new("RemoteEvent", "SortieAction").Parent = round
+		local camera = pretend.new("Camera", "Camera")
+		camera.CFrame = CFrame.new(-480, 6, 340)
+		pretend.services.Workspace.CurrentCamera = camera
+		pretend.load("src/client/HideoutFx").start(round)
+		return pretend, round, heard, shakes
+	end
+
+	t.test("the screen: a lamp turns to its light, in the color of what it knows", function()
+		local pretend = screen()
+		local model = pretend.new("Model", "SearchLamp")
+		local body = pretend.new("Part", "Body")
+		body.CFrame = CFrame.new(-464, 21, 409)
+		body.Parent = model
+		model.PrimaryPart = body
+		model:SetAttribute("Look", "Off")
+		model:SetAttribute("Spot", Vector3.new(-486, 0, 382))
+		model.Parent = pretend.services.Workspace
+		pretend.tag(model, "SearchLamp")
+		pretend.run(0.5)
+		t.eq(body.SpotLight.Enabled, false)
+		t.eq(body.Beam.Enabled, false)
+		model:SetAttribute("Look", "Sweep")
+		pretend.run(1.5)
+		t.eq(body.SpotLight.Enabled, true)
+		local way = (Vector3.new(-486, 0, 382) - body.Position).Unit
+		t.ok(body.CFrame.LookVector:Dot(way) > 0.999, "it looks where its light is")
+		local pool = pretend.services.Workspace.LampLight
+		t.ok((pool.CFrame.Position - Vector3.new(-486, 0.12, 382)).Magnitude < 0.1)
+		local before = pool.Color
+		model:SetAttribute("Look", "Alarm")
+		t.ok(pool.Color ~= before)
+		model:SetAttribute("Look", "Off")
+		t.eq(pool.Transparency, 1)
+	end)
+
+	t.test("the screen: what the strike tells is heard near it, and only there", function()
+		local pretend, round, heard, shakes = screen()
+		for name in pretend.load("src/client/HideoutFx").HEARD do
+			round.SortieAction.OnClientEvent:Fire(name, Vector3.new(-480, 0, 380))
+		end
+		t.ok(#heard >= 9, `{#heard}`)
+		t.ok(#shakes >= 3)
+		local count = #heard
+		round.SortieAction.OnClientEvent:Fire("Ram", Vector3.new(480, 0, 380))
+		round.SortieAction.OnClientEvent:Fire("Missed")
+		t.eq(#heard, count)
+	end)
+
+	t.test("every sound a mission asks for is one the game has", function()
+		local fs = require("@lune/fs")
+		local foley, sounds = fs.readFile("src/client/Foley.luau"), fs.readFile("src/client/Sounds.luau")
+		for name, entry in select(1, screen()).load("src/client/HideoutFx").HEARD do
+			t.ok(not entry.foley or string.find(foley, `\n\t{entry.foley} = `), `{name}: {entry.foley}`)
+			t.ok(not entry.sound or string.find(sounds, `\n\t{entry.sound} = `), `{name}: {entry.sound}`)
+		end
+	end)
+
+	t.test("the screen: a convoy's engine runs until it stands", function()
+		local pretend = screen()
+		local root = pretend.new("Part", "Root")
+		root.Parent = pretend.services.Workspace
+		pretend.tag(root, "ConvoyEngine")
+		local engine = root.AudioEmitter.AudioPlayer
+		t.eq(engine.IsPlaying, true)
+		pretend.services.CollectionService:GetInstanceRemovedSignal("ConvoyEngine"):Fire(root)
+		t.eq(root:FindFirstChild("AudioEmitter"), nil)
+	end)
 end

@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
@@ -34,6 +35,7 @@ type Data = {
 	guards: number?,
 	allowed: number?,
 	pulled: number?,
+	mission: Hideouts.View?,
 }
 
 local HOME = Vector3.new(0, 0, 50)
@@ -274,6 +276,30 @@ function SortieHud.start(round: Instance)
 			local isInTruck = humanoid.SeatPart ~= nil and truck ~= nil and humanoid.SeatPart:IsDescendantOf(truck)
 			local isRiding = isInCar or (isInTruck and current.place == "Truck")
 			local ramp = current.ramp
+			local mission = current.mission
+			local isFar = flat(root.Position, HOME) > AWAY and not isIndoors(root.Position)
+			-- What this place asks for comes first, for whoever is on it.
+			if mission and current.hasLeft and current.stage == "Fetch" and current.place == "Stand" and (isRiding or (isFar and humanoid.SeatPart == nil)) then
+				local machine = Vector3.new(current.at.x, current.at.y, current.at.z)
+				local way, line, spare = Hideouts.words(mission, {
+					isRiding = isRiding,
+					isPassenger = car:GetAttribute("PassengerId") == player.UserId,
+					isIn = flat(root.Position, machine) < Hideouts.HOLD.RING + 8,
+					hasJump = ramp ~= nil and isInCar,
+					guards = current.guards or 0,
+					pulled = current.pulled or 0,
+					allowed = current.allowed or 0,
+				})
+				if way == "At" and mission.at then
+					return Vector3.new(mission.at.x, mission.at.y, mission.at.z), line, spare
+				elseif way == "Jump" and ramp then
+					return Vector3.new(ramp.x, ramp.y, ramp.z), line, spare
+				elseif way == "Car" then
+					return car:GetPivot().Position, line, spare
+				elseif way then
+					return machine, line, spare
+				end
+			end
 			local where, words, other = NestRules.words({
 				hasLeft = current.hasLeft,
 				stage = current.stage,
@@ -285,7 +311,7 @@ function SortieHud.start(round: Instance)
 				isCarrier = current.carrier == player.UserId,
 				isRiding = isRiding,
 				isSeated = humanoid.SeatPart ~= nil and not isRiding,
-				isOut = flat(root.Position, HOME) > AWAY and not isIndoors(root.Position),
+				isOut = isFar,
 				isByDoor = not isIndoors(root.Position) or (root.Position - DOOR).Magnitude < BY_DOOR,
 			})
 			if where == "Car" then

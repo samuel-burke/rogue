@@ -48,6 +48,15 @@ return function(t)
 	local folder, sites = world.load("src/server/SortieSites").build()
 	local Sites = world.load("src/server/SortieSites")
 	local TOP = Plan.TOP
+	-- What the missions put there for good (shared/Hideouts.luau).
+	world.stubs["src/server/Nest"] = {}
+	world.stubs["src/server/Sidearm"] = {}
+	world.stubs["src/server/Credits"] = {}
+	local extras = world.new("Folder", "Extras")
+	extras.Parent = workspace
+	world.load("src/server/Sneak").build(extras)
+	world.load("src/server/Convoy").build(extras)
+	local Hideouts = world.load("src/shared/Hideouts")
 
 	t.test("the switch is off in the game as it is", function()
 		if require("@lune/process").env.ROGUE_WIDE == "1" then
@@ -345,6 +354,102 @@ return function(t)
 			end
 		end)
 	end
+
+	t.test("the convoy drives round, and out, without touching anything", function()
+		local RULES = Hideouts.CONVOY
+		local function check(convoy, from, to)
+			for along = from, to, 4 do
+				local at = Hideouts.onRoad(convoy, along)
+				local body = { CFrame = at * CFrame.new(0, 7.5, 0.6), Size = Vector3.new(18, 13, 8.6) }
+				for _, p in solids do
+					t.ok(apart(body, p, 0), `{p.Name} at {p.CFrame.Position} is on its way at {at.Position}`)
+				end
+			end
+		end
+		local convoy = Hideouts.newConvoy(1)
+		check(convoy, 0, Hideouts.LOOP)
+		-- The way out, at the end of the road.
+		local gone = Hideouts.newConvoy(1)
+		Hideouts.hear(gone)
+		while gone.stage ~= "Gone" do
+			Hideouts.stepConvoy(gone, 0.1)
+		end
+		check(gone, gone.leavesAt, gone.along)
+		-- And a trailer this long, with its cab, in the bends.
+		for along = 0, Hideouts.LOOP, 6 do
+			local at = Hideouts.onRoad(convoy, along)
+			local body = { CFrame = at * CFrame.new((RULES.BACK + RULES.CAB) / 2, 7.5, 0.6), Size = Vector3.new(RULES.CAB - RULES.BACK, 13, 8.6) }
+			for _, p in solids do
+				t.ok(apart(body, p, 0), `{p.Name} at {p.CFrame.Position} is in the bend at {at.Position}`)
+			end
+		end
+	end)
+
+	for _, stand in Hideouts.STANDS do
+		t.test(`the stand in the {stand.name}: free ground for the machine, its guards and whoever comes`, function()
+			local place = stand.place
+			local frame = Rules.frame(place)
+			local around = {}
+			for _, p in solids do
+				if p.Name ~= "StandCover" then
+					table.insert(around, p)
+				end
+			end
+			for _, one in Rules.boxes(place) do
+				for _, p in around do
+					t.ok(apart({ CFrame = one.at, Size = one.size }, p, 0.8), `{one.name} is in {p.Name} at {p.CFrame.Position}`)
+				end
+			end
+			for slot = 1, Rules.MOST do
+				for clock = 0, 60, 0.4 do
+					local at = frame * Rules.pose(slot, clock)
+					for _, p in solids do
+						t.ok(apart({ CFrame = CFrame.new(at), Size = Vector3.new(3, 1.4, 3) }, p, 0), `guard {slot} in {p.Name} at {at}`)
+					end
+				end
+			end
+			local front = { CFrame = frame * CFrame.new(-2, 3, -8), Size = Vector3.new(24, 5, 12) }
+			for _, p in solids do
+				t.ok(apart(front, p, 0), `{p.Name} at {p.CFrame.Position} is before the plugs`)
+			end
+		end)
+	end
+
+	t.test("the breaker and the blast screen of the plant stand free", function()
+		local place = Plan.PLACES.KEYS
+		local frame = Rules.frame(place)
+		local RULES = Hideouts.HOLD
+		local box = { CFrame = frame * CFrame.new(RULES.BOX + Vector3.new(0, 4, 0.5)), Size = Vector3.new(2, 8, 3) }
+		local screen = { CFrame = frame * CFrame.new(0, RULES.SCREEN.Y / 2, RULES.SCREEN_AT), Size = RULES.SCREEN + Vector3.new(2, 0, 0.6) }
+		t.ok(apart(box, screen, 1))
+		for _, one in { box, screen } do
+			for _, p in solids do
+				t.ok(apart(one, p, 0.5), `{p.Name} at {p.CFrame.Position}`)
+			end
+			for _, own in Rules.boxes(place) do
+				t.ok(apart(one, { CFrame = own.at, Size = own.size }, 0.4), own.name)
+			end
+		end
+		-- The walkway is inside the ring, and so is every wall.
+		local middle = frame * RULES.MIDDLE
+		local walk = Vector3.new(math.clamp(middle.X, Plan.GANTRY.x0, Plan.GANTRY.x1), middle.Y, Plan.GANTRY.z)
+		t.ok((walk - middle).Magnitude < RULES.RING - 3)
+		for _, cover in place.covers do
+			t.ok((Vector3.new(cover.x, middle.Y, cover.z) - middle).Magnitude < RULES.RING)
+		end
+	end)
+
+	t.test("the station's lamps hang free, and see the ground they light", function()
+		for index, info in Plan.LAMPS do
+			local from = Vector3.new(info.x, info.y, info.z)
+			for _, p in solids do
+				t.ok(apart({ CFrame = CFrame.new(from), Size = Vector3.new(2.6, 2.6, 2.6) }, p, 0), `lamp {index} is in {p.Name} at {p.CFrame.Position}`)
+			end
+			for _, p in info.round do
+				t.ok((Vector3.new(p.x, 0, p.z) - from).Magnitude < 58, `lamp {index} is too far from {p.x}, {p.z}`)
+			end
+		end
+	end)
 
 	t.test("the films look from nowhere that is built on", function()
 		for _, eye in { { -160, 24, 104 }, { -176, 27, 112 }, { -58, 12, 162 }, { -66, 13, 176 }, { -90, 15, 106 }, { -98, 15, 112 }, { -112, 24, 142 }, { -126, 2.6, 72 }, { -146, 3.4, 79.6 }, { -150, 12, 88 }, { -151, 4.2, 81 }, { -168, 30, 196 }, { 182, 14, 94 }, { 190, 17, 98 }, { 222, 7, 73 }, { 300, 4, -78 }, { 330, 4, 46 }, { 350, 4, -28 } } do
