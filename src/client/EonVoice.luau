@@ -120,6 +120,10 @@ function EonVoice.clean(text: string): string
 		local cut = string.sub(line, 1, MAX_LETTERS)
 		line = string.match(cut, "^(.*)%s") or cut
 	end
+	-- "..." is EON saying nothing. Roblox refuses to read it out.
+	if not string.find(line, "%w") then
+		return ""
+	end
 	return line
 end
 

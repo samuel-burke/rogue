@@ -678,6 +678,14 @@ return function(t)
 		t.eq(s.logged(), "leave, pull EYES, pull HANDS")
 	end)
 
+	t.test("in front of the last plug nobody takes the core by mistake", function()
+		local s = landed(1, 3)
+		t.ok(s.pull("HANDS"))
+		local case = s.case()
+		local front = (s.frame * CFrame.new(-4.1, 3, -6.5)).Position
+		t.ok((front - case.Position).Magnitude > case.ProximityPrompt.MaxActivationDistance)
+	end)
+
 	t.test("one is enough: take the core at once and run", function()
 		local s = landed(1, 3)
 		t.ok(s.pull("VOICE"))

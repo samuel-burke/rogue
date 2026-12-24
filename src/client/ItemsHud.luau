@@ -450,8 +450,18 @@ function ItemsHud.start()
 			name.Text = newest.title
 			use.Text = newest.use
 		end
-		use.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 6)
-		name.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 23)
+		if isTouch then
+			use.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 6)
+			name.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 23)
+		else
+			-- Left of the bar, as the keys are right of it: above it is where the
+			-- game says what to do.
+			local x = -bar.Size.X.Offset / 2 - 10 - 160
+			use.Position = UDim2.new(0.5, x, 1, -base - SLOT / 2 + 17)
+			name.Position = UDim2.new(0.5, x, 1, -base - SLOT / 2 + 1)
+		end
+		name.TextXAlignment = if isTouch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+		use.TextXAlignment = name.TextXAlignment
 		-- A load has the one button: down is down.
 		local mayDrop = step == "PUT AWAY" and place > 0
 		awayButton.Visible = isTouch and isFree() and step ~= nil
@@ -477,6 +487,10 @@ function ItemsHud.start()
 	end
 
 	local function explain(thing: { title: string, use: string })
+		if thing.title == "FLASHLIGHT" then
+			usesUntil = 0 -- everybody knows what it is for
+			return
+		end
 		newest = thing
 		usesUntil = os.clock() + USE_SECONDS
 		task.delay(USE_SECONDS + 0.1, lay)
