@@ -373,6 +373,29 @@ return function(t)
 		t.ok(string.find(s.chip(), "SILOS"), "the chip says where the other end is")
 	end)
 
+	t.test("close to a strike the edges of the view stay clear on a hunting day", function()
+		local s = setup()
+		local function reach()
+			local most = 0
+			for _, edge in s.me.PlayerGui.PhaseEdges:GetChildren() do
+				if edge.ClassName == "Frame" and edge.Size.X.Scale == 1 then
+					most = math.max(most, edge.Size.Y.Scale)
+				end
+			end
+			return most
+		end
+		s.set("Hunt", { stage = "Strike", trace = 12, most = 12, ready = 3, out = {}, plugs = {}, pulled = {} })
+		s.set("Phase", 1)
+		s.run(0.3)
+		s.set("Phase", 4)
+		s.run(0.3)
+		t.eq(reach(), 0)
+		s.set("Hunt", "")
+		s.set("Phase", 3)
+		s.run(0.3)
+		t.ok(reach() > 0, "the usual game still closes in")
+	end)
+
 	t.test("a system EON holds is on the wall and in the count, not in the line", function()
 		local s = setup()
 		s.set("Owned", { "SILOS" })

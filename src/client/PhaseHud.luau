@@ -383,7 +383,9 @@ function PhaseHud.start(round: Instance)
 		local phase = (round:GetAttribute("Phase") or 0) :: number
 		place(phase)
 		over.Enabled = phase > 0
-		setEdges(math.max(phase, 1))
+		-- On a hunting day the phase is how close they are to a strike. That is good
+		-- news, and no reason to close in the view. Only a fire's heat does there.
+		setEdges(if PhaseHud.isHunt(round) then 1 else math.max(phase, 1))
 		-- The first step has the opening scene to itself (Cinema.luau).
 		-- On a hunting day the news line says it (HuntHud.luau).
 		if phase > shown and phase > 1 and not PhaseHud.isHunt(round) then
