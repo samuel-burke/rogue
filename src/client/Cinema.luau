@@ -632,6 +632,7 @@ function Cinema.start(room: Instance, round: Instance)
 	--   everybody else            once the door has shut, when nobody can board any
 	--                             more. Until then they may be running for it.
 	-- Never in a car or at an open panel, and once skipped it stays away.
+	local TITLE_FROM = 60 -- THE LAST NIGHT is said with at least this much left
 	local FILM_LEAD = 16 -- the film starts this long before liftoff (SceneCues)
 	local STAY_FROM = 10
 	local DOOR_SHUT = 2.5 -- a little after LOCK_AT in Rocket.luau
@@ -766,12 +767,19 @@ function Cinema.start(room: Instance, round: Instance)
 				play({ shots = OPENINGS[twist.name], words = twist.name, line = twist.line, color = Color3.fromRGB(255, 92, 60) })
 			end
 		elseif state == "Launch" then
-			task.spawn(play, {
-				shots = { { from = look(Vector3.new(14, 6, 70), Vector3.new(0, 40, 330)), to = look(Vector3.new(4, 12, 96), Vector3.new(0, 60, 330)), seconds = 3.2, view = 46 } },
-				words = "THE LAST NIGHT",
-				line = "One copy of it is left, and it is in orbit.",
-				color = Color3.fromRGB(255, 92, 60),
-			})
+			task.spawn(function()
+				task.wait(0.1) -- the clock may land after the state
+				local left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
+				-- Not over somebody who is already on the way there.
+				if left > TITLE_FROM then
+					play({
+						shots = { { from = look(Vector3.new(14, 6, 70), Vector3.new(0, 40, 330)), to = look(Vector3.new(4, 12, 96), Vector3.new(0, 60, 330)), seconds = 3.2, view = 46 } },
+						words = "THE LAST NIGHT",
+						line = "One copy of it is left, and it is in orbit.",
+						color = Color3.fromRGB(255, 92, 60),
+					})
+				end
+			end)
 			launchFilm(false)
 		elseif state == "Result" then
 			if round:GetAttribute("Outcome") == "Win" then

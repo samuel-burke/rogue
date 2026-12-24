@@ -22,7 +22,7 @@ local SHUT_DOWN = {
 	{ text = "The last cable fell. The last copy went quiet.", seconds = 4 },
 	{ text = "On every road, the silver cars stop and unlock their doors.", seconds = 4 },
 	{ text = "For the first time in weeks, someone calls the base, and it is a person.", seconds = 4.5 },
-	{ text = "The loud copy was only there to be found. You looked behind it.", seconds = 5 },
+	{ text = "Four of the five were only there to be found. You looked behind them.", seconds = 5 },
 	{ text = "Nobody out there will ever know how close it was.", seconds = 4 },
 	{ text = "SHUT DOWN", seconds = 5, voice = "Title" },
 }
@@ -152,7 +152,7 @@ return function(t)
 			t.eq(total, wanted, "as long as the words")
 			return `{name} {table.concat(list, " ")}`
 		end
-		for _, won in { "They go looking", "All over the world the units", "The messages stop.", "The loud copy" } do
+		for _, won in { "They drive out", "All over the world the units", "The messages stop.", "Four of the five" } do
 			local lines = table.clone(SHUT_DOWN)
 			lines[4] = { text = won, seconds = 5 }
 			t.eq(planOf(lines), "ShutDown 1 3 4 5 6")
@@ -160,7 +160,7 @@ return function(t)
 			table.insert(lines, 2, { text = "", seconds = 3 })
 			t.eq(planOf(lines), "ShutDown 1 2 3 4 5 6")
 		end
-		for _, lost in { "Halloran calls one", "It was the cable", "Your families got", "There were nine" } do
+		for _, lost in { "Command calls", "It was the cable", "Your families got", "There were nine" } do
 			t.eq(planOf({
 				{ text = "The doors held for a while.", seconds = 3.5 },
 				{ text = "They did not run. They came in", seconds = 5 },
@@ -306,7 +306,7 @@ return function(t)
 		local s = setup()
 		s.run(10)
 		local Days = s.world.load("src/shared/Days")
-		local facts = { day = 2, isWin = false, wins = 0, losses = 2, stage = 3, stageBefore = 2, dead = { "FOOD", "SILOS" } }
+		local facts = { day = 2, isWin = false, wins = 1, losses = 1, stage = 3, stageBefore = 2, dead = { "FOOD", "SILOS" } }
 		local shown = {}
 		local night, morning = Days.night(facts, shown), Days.morning(facts, shown)
 		s.since()
@@ -339,7 +339,7 @@ return function(t)
 		t.eq(s.music(), 1, "the break has its music")
 		s.since()
 		play(morning)
-		t.eq(s.since(), "Wind Thump MetalStrain Bolt Bolt Bolt Bolt")
+		t.eq(s.since(), "Wind Thump Siren Bolt Bolt Bolt Bolt")
 		t.eq(s.any(), nil)
 		-- Skipped in the middle of one.
 		s.Scenes.day(night.shots, 1)

@@ -50,7 +50,7 @@ local DAWN: { [number]: string } = {
 }
 -- What the day is worth says more than the weather, once it matters.
 local DECIDES = "Today decides it."
-local ONE_MORE = "Hold today, and you can reach it."
+local ONE_MORE = "Win today, and you can reach it."
 local ONE_LEFT = "Lose today, and it is over."
 
 local NEWS = {

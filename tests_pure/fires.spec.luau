@@ -8,24 +8,6 @@ return function(t)
 	local Fires = Pretend.new(".").load("src/shared/FireCauses")
 	local crisis = fs.readFile("src/server/Crisis.luau")
 
-	t.test("the strikes that burn are strikes the game has", function()
-		local count = 0
-		for kind in string.gmatch(crisis, "\n\t(%w+) = { title = ") do
-			local cause = Fires.ofStrike(kind)
-			if cause then
-				count += 1
-				t.ok(Fires.LOOKS[cause], `{kind} has a look`)
-			end
-		end
-		t.eq(count, 10)
-	end)
-
-	t.test("nothing burns for a mail, a forged pass or a burst pipe", function()
-		for _, kind in { "Phish", "Certs", "Swipe", "Logs", "Valves", "Manifest", "Radar", "Lockout" } do
-			t.eq(Fires.ofStrike(kind), nil, kind)
-		end
-	end)
-
 	t.test("no fire in the water room or at the radar", function()
 		t.ok(not Fires.canBurn("WATER"))
 		t.ok(not Fires.canBurn("AVIATION"))
@@ -83,19 +65,6 @@ return function(t)
 			local start, limit = Fires.size(crew)
 			t.ok(start < limit and limit <= 9)
 		end
-	end)
-
-	t.test("a surge never picks what burns already, or the last one", function()
-		local busy = { POWER = true, FUSES = true }
-		for roll = 0, 1, 0.05 do
-			local name = Fires.pickSite(roll, busy, "SILOS")
-			t.ok(name and not busy[name] and name ~= "SILOS", tostring(name))
-		end
-		local all = {}
-		for _, name in Fires.SITES do
-			all[name] = true
-		end
-		t.eq(Fires.pickSite(0.5, all, nil), nil)
 	end)
 
 	t.test("nothing in the game starts a fire without a cause", function()

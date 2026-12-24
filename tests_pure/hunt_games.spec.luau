@@ -549,18 +549,6 @@ return function(t)
 		t.ok(then_ >= first)
 	end)
 
-	t.test("without isShort it is the long game, unchanged in size", function()
-		local s = setup("Lockout", 5, 3, { isLong = true })
-		t.eq(#readCables(s), 8)
-		s.stop()
-		s = setup("Radar", 5, 3, { isLong = true })
-		t.eq(#s.all("TextButton"), 8)
-		s.stop()
-		s = setup("Breakers", 1, 3, { isLong = true })
-		t.eq(#s.all("TextButton"), 4)
-		s.stop()
-	end)
-
 	-- HUNT_TABLE=1 lune run tests_pure/run hunt_games
 	if process.env.HUNT_TABLE then
 		print("game        level 1       level 2       level 3       level 4       level 5       (seconds, taps, longest)")

@@ -24,7 +24,6 @@ return function(t)
 			t.ok(tier >= was, "tier")
 			t.ok(Mood.bed(now) > Mood.bed(before), "drone")
 			t.ok(Mood.doomBelow(now) >= Mood.doomBelow(before), "doom")
-			t.ok(Mood.heroSeconds(now) < Mood.heroSeconds(before), "hope")
 			local a, b = Mood.voice(before, was), Mood.voice(now, tier)
 			t.ok(b.pitch <= a.pitch and b.speed <= a.speed and b.radio > a.radio and b.edge > a.edge and b.room < a.room, "voice")
 		end

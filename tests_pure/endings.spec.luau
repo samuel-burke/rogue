@@ -8,11 +8,11 @@ local roblox = require("@lune/roblox")
 local Theatre = require("./support/theatre")
 
 local FACTS = {
-	ShutDown = {},
-	Overrun = { coreCut = false },
-	LetYouWin = { knowsTruth = false },
-	Trapped = { drive = "Trapped", driveAt = "WATER", holder = "P2" },
-	Blackout = { stage = 6 },
+	ShutDown = { result = "Copy" },
+	Overrun = { result = "Base" },
+	LetYouWin = { result = "Gone" },
+	Trapped = { result = "Copy", holder = "P2" },
+	Blackout = { result = "Switch" },
 }
 local SHOTS = { ShutDown = 6, Overrun = 6, LetYouWin = 5, Trapped = 4, Blackout = 5 }
 
@@ -39,7 +39,7 @@ local function setup(name, players, isReduced)
 	s.watch(s.world.load("src/client/Scenes/Endings")[name])
 	s.start()
 
-	local facts = { drive = "Unused", coreCut = true, copyDestroyed = true, stage = 3, wins = 3, losses = 1, falseOrders = 0, loreFound = 8, knowsTruth = true }
+	local facts = { losses = 1, fooled = 0 }
 	for key, value in FACTS[name] do
 		facts[key] = value
 	end

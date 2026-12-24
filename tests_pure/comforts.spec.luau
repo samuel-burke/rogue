@@ -137,7 +137,7 @@ return function(t)
 		end
 		t.ok(quiet({ State = "Quiet" }))
 		t.ok(quiet({ State = "Quiet", Crises = "[]", Outcome = "", Hunt = "", HuntOrder = "" }))
-		for _, state in { "Order", "Assault", "Plant", "Finale", "Launch", "Satellite", "Trap", "Tower", "Alert", "Hunt", "Losing", "Silence", "Result" } do
+		for _, state in { "Assault", "Launch", "Satellite", "Switch", "Result" } do
 			t.ok(not quiet({ State = state }), state)
 		end
 		t.ok(not quiet({ State = "Quiet", Crises = '[{"id":1}]' }), "the easy first console")
@@ -148,9 +148,7 @@ return function(t)
 		t.ok(not quiet({ State = "Assault", Hunt = "{}", HuntOrder = '{"id":1}' }), "the phone")
 		t.ok(not quiet({ State = "Assault", Hunt = "{}", Outcome = "Lose" }))
 		-- What else has the line at the top.
-		t.ok(quiet({ State = "Assault", Hunt = "{}", Hazards = "[]", Blind = 0 }))
-		t.ok(quiet({ State = "Assault", Hunt = "{}", Blind = 99 }), "that is over")
-		t.ok(not quiet({ State = "Assault", Hunt = "{}", Blind = 101 }), "NO TELEMETRY")
+		t.ok(quiet({ State = "Assault", Hunt = "{}", Hazards = "[]" }))
 		t.ok(not quiet({ State = "Quiet", Hazards = '[{"id":1}]' }), "a fire, a drone")
 	end)
 

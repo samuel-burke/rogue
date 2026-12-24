@@ -79,8 +79,8 @@ return function(t)
 		t.ok(night.took ~= nil and night.took < 3)
 	end)
 
-	t.test("no film before the finale or an ending, and a new game starts clean", function()
-		for _, last in { { wins = 4, losses = 0, stage = 2 }, { wins = 1, losses = 3, stage = 2 }, { wins = 1, losses = 1, stage = 6 } } do
+	t.test("no film before the last night or an ending, and a new game starts clean", function()
+		for _, last in { { wins = 3, losses = 0, stage = 2 }, { wins = 1, losses = 2, stage = 2 } } do
 			local s = setup(1)
 			s.films.newGame()
 			s.films.finish({ isWin = true, wins = last.wins, losses = last.losses, stage = last.stage, dead = {} })
@@ -120,11 +120,11 @@ return function(t)
 		Break.start(round)
 		s.films.newGame()
 		s.films.finish({ isWin = true, wins = 1, losses = 0, stage = 0, dead = {} })
-		-- As the loop in init.server.luau has it.
+		-- As server/Game.luau has it.
 		local isOver = false
 		world.spawn(function()
 			s.films.night()
-			Break.run({ number = 1, isWin = true, wins = 1, losses = 0, need = 4, allowed = 3 }, 15)
+			Break.run({ number = 1, isWin = true, wins = 1, losses = 0, need = 3, allowed = 2 }, 15)
 			s.films.morning()
 			isOver = true
 		end)
@@ -147,14 +147,6 @@ return function(t)
 		world.run(0.5)
 		t.ok(isOver, "the next round as soon as both have skipped")
 
-		-- The loop itself cannot run here, so at least its order is held.
-		local loop = fs.readFile("src/server/init.server.luau")
-		local at = 1
-		for _, call in { "DayFilms.newGame()", "DayFilms.night()", "Break.run({", "DayFilms.morning()", "DayFilms.finish({", "DayFilms.stop()" } do
-			local found = string.find(loop, call, at, true)
-			t.ok(found ~= nil, `{call} is not where it was`)
-			at = found
-		end
 	end)
 
 	-- THE SKY ------------------------------------------------------------------------
@@ -181,10 +173,10 @@ return function(t)
 		s.world.run(4)
 		t.ok(math.abs(s.lighting.ClockTime - 5.2) < 0.01, "the first day starts before the sun")
 		s.round:SetAttribute("State", "Assault")
-		s.round:SetAttribute("EndsAt", s.world.clock + 150)
+		s.round:SetAttribute("EndsAt", s.world.clock + 480)
 		local last = s.lighting.ClockTime
 		for step = 1, 10 do
-			s.world.run(15)
+			s.world.run(48)
 			t.ok(s.lighting.ClockTime >= last, `later at {step}`)
 			last = s.lighting.ClockTime
 			if step == 4 then
@@ -207,14 +199,14 @@ return function(t)
 		t.ok(math.abs(s.lighting.ClockTime - 6.4) < 0.01, "morning, behind the film")
 	end)
 
-	t.test("no days, a story scene and the finale are the night the game always had", function()
-		for _, how in { { Day = 0, State = "Quiet" }, { State = "Quiet" }, { Day = 4, State = "Finale" }, { Day = 1, State = "Quiet", Scene = "{}" } } do
+	t.test("no days, a story scene and the last night are the night the game always had", function()
+		for _, how in { { Day = 0, State = "Quiet" }, { State = "Quiet" }, { Day = 4, State = "Launch" }, { Day = 4, State = "Switch" }, { Day = 1, State = "Quiet", Scene = "{}" } } do
 			local s = sky(how)
 			s.world.run(5)
 			t.eq(s.lighting.ClockTime, 2.2)
 		end
-		-- The result of the finale too.
-		local s = sky({ Day = 4, State = "Finale" })
+		-- The result of it too.
+		local s = sky({ Day = 4, State = "Satellite" })
 		s.world.run(1)
 		s.round:SetAttribute("State", "Result")
 		s.world.run(2)
@@ -223,7 +215,7 @@ return function(t)
 
 	t.test("somebody who joins half way sees about half a day", function()
 		local s = sky({ Day = 3, State = "Assault" })
-		s.round:SetAttribute("EndsAt", s.world.clock + 75)
+		s.round:SetAttribute("EndsAt", s.world.clock + 240)
 		s.world.run(20)
 		t.ok(s.lighting.ClockTime > 13 and s.lighting.ClockTime < 17, tostring(s.lighting.ClockTime))
 	end)

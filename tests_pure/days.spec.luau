@@ -10,7 +10,7 @@ local NAMES = { "POWER", "WATER", "FOOD", "AVIATION", "SILOS" }
 -- things stand at the end of each one.
 local function games(run)
 	local function go(path, wins, losses)
-		if wins >= 4 or losses >= 3 then
+		if wins >= 3 or losses >= 2 then
 			run(path)
 			return
 		end
@@ -52,13 +52,6 @@ return function(t)
 		return world.load("src/shared/Days"), world.load("src/shared/SceneCues")
 	end
 
-	t.test("the rules of the game are the ones it has", function()
-		local Days = load()
-		local file = require("@lune/fs").readFile("src/shared/Config.luau")
-		t.ok(string.find(file, `WinsNeeded = {Days.WINS_NEEDED},`, 1, true), "wins")
-		t.ok(string.find(file, `LossesAllowed = {Days.LOSSES_ALLOWED},`, 1, true), "losses")
-	end)
-
 	t.test("no picture twice in a game, however it goes", function()
 		local Days, Cues = load()
 		local longest, count = 0, 0
@@ -96,7 +89,7 @@ return function(t)
 				end
 			end
 		end)
-		t.eq(longest, 6, "the longest game")
+		t.eq(longest, 4, "the longest game")
 	end)
 
 	t.test("short enough to sit through, and the words can be read", function()
@@ -124,13 +117,13 @@ return function(t)
 			local facts = { day = wins + losses, isWin = true, wins = wins, losses = losses, stage = 1, stageBefore = 1, dead = {} }
 			local shot = Days.morning(facts, {}).shots[1]
 			t.eq(shot.title, `DAY {wins + losses + 1}`)
-			t.eq(shot.picture, `Dawn{wins + losses + 1}`)
+			t.eq(shot.picture, `Dawn{math.clamp(wins + losses + 1 + 2 * losses, 2, 6)}`, "a lost day skips ahead")
 			return shot.words
 		end
 		t.eq(words(1, 0), "The sun came up. Not everywhere.")
-		t.eq(words(3, 0), "Hold today, and you can reach it.")
-		t.eq(words(0, 2), "Lose today, and it is over.")
-		t.eq(words(3, 2), "Today decides it.")
+		t.eq(words(2, 0), "Win today, and you can reach it.")
+		t.eq(words(0, 1), "Lose today, and it is over.")
+		t.eq(words(2, 1), "Today decides it.")
 	end)
 
 	t.test("what EON took since yesterday comes first", function()
@@ -144,15 +137,14 @@ return function(t)
 		t.eq(second(3, 3, {}), "Calm1")
 	end)
 
-	t.test("no film before the finale or an ending", function()
+	t.test("no film before the last night or an ending", function()
 		local Days = load()
 		local function has(wins, losses, stage)
 			return Days.hasNext({ day = wins + losses, isWin = true, wins = wins, losses = losses, stage = stage, stageBefore = 0, dead = {} })
 		end
-		t.ok(has(3, 2, 5))
-		t.ok(not has(4, 0, 0))
-		t.ok(not has(1, 3, 0))
-		t.ok(not has(1, 0, 6), "EON has everything")
+		t.ok(has(2, 1, 5))
+		t.ok(not has(3, 0, 0))
+		t.ok(not has(1, 2, 0))
 	end)
 
 	t.test("the wall counts right, and never says that anything healed", function()

@@ -58,18 +58,9 @@ function Mood.groanEvery(mood: number): number?
 	return if mood < Mood.TIER_AT[2] then nil else mix(130, 70, mood)
 end
 
--- During an assault: when the music says EON is winning, and how long a system
--- won back lifts it. Later on it takes less to lose hope, and hope is shorter.
+-- When the music of a day says EON is winning. Later on it takes less to lose hope.
 function Mood.doomBelow(mood: number): number
 	return math.round(mix(40, 60, mood))
-end
-
-function Mood.doomSystems(mood: number): number
-	return if mood >= Mood.TIER_AT[3] then 1 else 2
-end
-
-function Mood.heroSeconds(mood: number): number
-	return mix(35, 20, mood)
 end
 
 -- EON starts far off and patient, and ends up slow, low and close to the ear.

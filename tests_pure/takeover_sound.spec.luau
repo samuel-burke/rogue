@@ -154,18 +154,6 @@ return function(t)
 		t.eq(pitchOf("Almost home."), -3)
 	end)
 
-	t.test("Doom comes sooner late in the takeover", function()
-		local s = setup()
-		s.set({ State = "Assault", Phase = 2, EndsAt = s.world.clock + 900 })
-		s.run(30)
-		s.round:SetAttribute("Owned", '["FOOD"]')
-		s.run(30)
-		t.ok(s.list() ~= "Doom", "one system early on")
-		s.round:SetAttribute("TakeoverStage", 4)
-		s.run(30)
-		t.eq(s.list(), "Doom", "one system late on")
-	end)
-
 	t.test("a weak console keeps crackling until a new game", function()
 		local s = setup()
 		-- The crackle is the second player at each console.
