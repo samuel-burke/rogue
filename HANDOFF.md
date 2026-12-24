@@ -63,9 +63,9 @@ Samuel: "Can you build all the blender stuff?" The branch sits on `cloud/bigger-
 - **Merging on version 10:** two small clashes, both from the bigger base and not the models. `WaterRoom.luau`: `CFrame.Angles(0, 0, share * math.pi * 5) + SHIFT` (your clockwise turn, our shift). `PhaseHud.luau`: keep yours. A trial merge done that way passes all 533 tests, with and without the models.
 - Checks: 533 passed, 0 failed, with and without pretend models (`ROGUE_MODELS`); both rojo builds; selene 0 errors. **Not seen in Studio.**
 
-### Uploading them (only once Samuel has said yes to these 50)
+### Uploading them (Samuel said "Upload them", Dec 23, 9:13 PM ET)
 
-His earlier yes was for the eight crew models. This one needs its own, and it is not an OK to publish.
+That covers uploading these 50 to his account and checking them in Studio. It is not an OK to publish. Work on `cloud/models` itself: no merge into `setup/rojo-starter` for this, since the rest of Rogue was paused at 8:25 PM apart from the hunting day.
 
 1. Import the three `.glb` files in Studio to his account, like `boxy2.glb`.
 2. For each import, print `Name|meshId|x,y,z` for every MeshPart, and feed the lines to `python3 tools/add_ids.py RogueBasement assets/basement/parts.json` (then `RogueTower` with `assets/tower/parts.json`, `RogueGear` with `assets/gear/parts.json`). Each must say nothing is missing and no size is different.

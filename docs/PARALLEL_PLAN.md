@@ -200,7 +200,7 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 
 **CC21. The 50 models** (with or after CC15)
 - Merge `cloud/models` in place of `cloud/bigger-base`: it has all of it. Without ids the blocks show, so this can go in any time.
-- **Upload only after Samuel's own yes to these 50.** The steps and what to look at are under "Models" in `HANDOFF.md`.
+- **Samuel said yes to uploading these 50** (Dec 23, 9:13 PM). That can be done first, on `cloud/models`, before any merge. The steps and what to look at are under "Models" in `HANDOFF.md`.
 - Done when: every model is seen in Studio, the looks in the list are answered in `docs/PLAYTEST_NOTES.md`, and Samuel has pictures.
 
 **CC6. Damage list for the newer games**
