@@ -21,6 +21,8 @@ Three days won: the rocket has fuel, guidance and keys, and the last night begin
 
 **EON reads the crew:** three alarms beaten quickly in a row and the clocks get shorter, up to a quarter. Lose some and they get longer, up to 45%, and the next alarms are a level easier.
 
+**EON learns the trip** (`docs/EON_LEARNS.md`): the road they take, how many plugs they wait for and which they pull first. What works once it is ready for the next time.
+
 ## The last night
 
 One copy of EON is left, in one of five satellites. The state is `Launch`, then `Satellite`, then maybe `Switch`.
@@ -111,7 +113,7 @@ All on `ReplicatedStorage.Round`. JSON unless it says otherwise, and `""` when t
 
 | Name | Set by | What |
 |---|---|---|
-| `Hunt` | Hunt.luau | `HuntDay.view`: `{ stage, trace, most, ready, place?, out, plugs, pulled, day, silent?, movesAt? }`. `""` outside a hunting day, so it is also the switch |
+| `Hunt` | Hunt.luau | `HuntDay.view`: `{ stage, trace, most, ready, place?, out, plugs, pulled, day, silent?, movesAt?, prep? }`, `prep` once it is found: `{ watched?, shut?, count?, how?, locked? }`. `""` outside a hunting day, so it is also the switch |
 | `HuntBoard` | Hunt.luau | `{ word, names, shift }` |
 | `HuntOrder` | Hunt.luau | `{ id, name, word, place?, endsAt, seconds }`. Never says whether it is a lie |
 | `HuntSay` | Hunt.luau | `{ n, text, tone }`, tone is Good, Bad or Plain. One line of news. `n` goes up |

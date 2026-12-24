@@ -1,3 +1,7 @@
+# EON learns: branch `cloud/eon-learns` (Dec 24, 2026)
+
+On top of `cloud/hunt-only`, below. EON gets ready for whatever the crew did last time: it blocks a road taken twice, seals a plug or runs when they always come with as many, and locks the plug they always pull first. It all shows on the big wall before anybody drives out. **What it does, what to play and how the other two branches join it: `docs/EON_LEARNS.md`.** Never run in Studio, no OK to publish, nothing to upload.
+
 # Rogue is the hunt: branch `cloud/hunt-only` (Dec 24, 2026)
 
 Samuel, 9:21 AM: "The hunt version is already feeling better. We can just remove the old game and the whole new game is hunt version."
