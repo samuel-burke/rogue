@@ -100,7 +100,7 @@ MapPlan.ROADS = {
 	{ name = "Forest link", wide = 22, points = { at(-181, 330), at(-250, 330) } },
 	{ name = "Station road", wide = 20, points = { at(-400, 330), at(-634, 330) } },
 	{ name = "Plant road", wide = 20, bend = 30, points = { at(239, 73), at(430, 73), at(430, 40) } },
-	{ name = "Tunnel road", wide = 22, bend = 66, points = { at(181, 301), at(509, 301), at(509, 100), at(548, 66), at(548, 20) } },
+	{ name = "Tunnel road", wide = 22, bend = 66, points = { at(181, 301), at(509, 301), at(509, 84), at(548, 50), at(548, 16) } },
 } :: { Road }
 
 -- The road goes through the ridge here, with a roof over it.
@@ -119,7 +119,7 @@ MapPlan.ROUTES = {
 	},
 	KEYS = {
 		{ at(0, 50), at(0, 73), at(430, 73), at(430, 40) },
-		{ at(0, 50), at(0, 175), at(170, 175), at(170, 301), at(509, 301), at(509, 100), at(548, 66), at(548, 20) },
+		{ at(0, 50), at(0, 175), at(170, 175), at(170, 301), at(509, 301), at(509, 84), at(548, 50), at(548, 16) },
 	},
 } :: { [string]: { { Spot } } }
 
@@ -421,6 +421,24 @@ MapPlan.SOLAR = {
 	{ area = rect(352, 576, 322, 440), rows = 6 },
 	{ area = rect(530, 580, 214, 300), rows = 4 },
 }
+
+-- The middle of every panel. None where a road bends.
+function MapPlan.panels(): { Spot }
+	local list: { Spot } = {}
+	for _, block in MapPlan.SOLAR do
+		local r = block.area
+		local gap = (r.z1 - r.z0) / block.rows
+		for row = 1, block.rows do
+			local z = r.z0 + gap * (row - 0.5)
+			for x = r.x0 + 8, r.x1 - 8, 18 do
+				if MapPlan.toRoad(x, z) > 13 then
+					table.insert(list, at(x, z))
+				end
+			end
+		end
+	end
+	return list
+end
 
 -- WOODS ------------------------------------------------------------------------------------
 

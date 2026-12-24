@@ -700,7 +700,7 @@ local function buildPlant(country: Instance)
 	ladder(plant, gantry.ladder + 1, gantry.z, gantry.tall + 1)
 	glow(box(plant, "WalkLamp", gantry.x0 + 1, gantry.tall + 3.6, gantry.z + 2.2, 1, 0.5, 1, AMBER), AMBER, 24, 1.2)
 
-	for _, info in { { 414, 52, 8 }, { 404, 96, 90 }, { 372, 98, 90 }, { 580, 60, 0 } } do
+	for _, info in { { 403, 32, 0 }, { 404, 96, 90 }, { 372, 98, 90 }, { 580, 60, 0 } } do
 		local at = CFrame.new(info[1], TOP, info[2]) * CFrame.Angles(0, math.rad(info[3]), 0)
 		local prop = Props.place("Container", plant, at)
 		local body = Props.layer(prop, "Body")
@@ -717,20 +717,10 @@ end
 
 local function buildSolar(country: Instance)
 	local field = folder(country, "SolarField")
-	for _, block in MapPlan.SOLAR do
-		local r = block.area
-		local gap = (r.z1 - r.z0) / block.rows
-		for row = 1, block.rows do
-			local z = r.z0 + gap * (row - 0.5)
-			-- One long rail and post line for each row, and a panel every 18 studs.
-			box(field, "SolarRail", (r.x0 + r.x1) / 2, 3.4, z + 0.6, r.x1 - r.x0 - 3, 0.4, 0.4, STEEL, M.Metal)
-			local x = r.x0
-			while x + 16 <= r.x1 do
-				solid(part(field, "SolarPanel", Vector3.new(16, 0.35, 9), CFrame.new(x + 8, TOP + 4.2, z) * CFrame.Angles(math.rad(-28), 0, 0), PANEL, M.Glass))
-				box(field, "SolarPost", x + 8, 0, z + 0.6, 0.7, 3.6, 0.7, STEEL, M.Metal)
-				x += 18
-			end
-		end
+	for _, spot in MapPlan.panels() do
+		solid(part(field, "SolarPanel", Vector3.new(16, 0.35, 9), CFrame.new(spot.x, TOP + 4.2, spot.z) * CFrame.Angles(math.rad(-28), 0, 0), PANEL, M.Glass))
+		box(field, "SolarPost", spot.x, 0, spot.z + 0.6, 0.7, 3.6, 0.7, STEEL, M.Metal)
+		box(field, "SolarRail", spot.x, 3.4, spot.z + 0.6, 18, 0.4, 0.4, STEEL, M.Metal)
 	end
 end
 
