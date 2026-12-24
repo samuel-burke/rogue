@@ -12,6 +12,10 @@ local CF = roblox.CFrame
 
 local function setup()
 	local world = Pretend.new(".")
+	-- The mugs and chairs counted here are the ones of the base as it is.
+	local config = table.clone(Pretend.new(".").load("src/shared/Config"))
+	config.BiggerBase = false
+	world.stubs["src/shared/Config"] = config
 	world.stubs["src/server/Hazards"] = { count = function()
 		return world.trouble or 0
 	end }

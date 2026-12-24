@@ -700,7 +700,7 @@ local function buildPlant(country: Instance)
 	ladder(plant, gantry.ladder + 1, gantry.z, gantry.tall + 1)
 	glow(box(plant, "WalkLamp", gantry.x0 + 1, gantry.tall + 3.6, gantry.z + 2.2, 1, 0.5, 1, AMBER), AMBER, 24, 1.2)
 
-	for _, info in { { 414, 52, 8 }, { 404, 96, 90 }, { 372, 98, 90 }, { 580, 60, 0 } } do
+	for _, info in { { 407, 50, 8 }, { 404, 96, 90 }, { 372, 98, 90 }, { 580, 60, 0 } } do
 		local at = CFrame.new(info[1], TOP, info[2]) * CFrame.Angles(0, math.rad(info[3]), 0)
 		local prop = Props.place("Container", plant, at)
 		local body = Props.layer(prop, "Body")
