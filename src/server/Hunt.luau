@@ -19,6 +19,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
 local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
@@ -66,12 +67,6 @@ local TROUBLES: { [string]: string } = {
 	Cable = "A live cable is down. Somebody on the main switch.",
 	Gale = "It has the fans. Get on the brake.",
 	Eye = "It is watching the hall. Stand still in the light.",
-}
--- What EON says as it loses something.
-local HURT = {
-	HANDS = "You have taken my hands. I do not need hands.",
-	EYES = "I can still hear you.",
-	VOICE = "...",
 }
 
 export type Result = {
@@ -319,11 +314,15 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 			elseif effect.kind == "Wake" then
 				Sortie.wake()
 			elseif effect.kind == "Hurt" then
-				local names = table.concat(effect.plugs, " and ")
+				local signs: { string } = {}
+				for index, plug in effect.plugs do
+					signs[index] = PlugNames.BY[plug].sign
+				end
+				local names = table.concat(signs, " and ")
 				say(`{names} {if #effect.plugs == 1 then "is" else "are"} gone for good. {#current.plugs} left.`, "Good", "CoreHome")
 				-- The whole building feels it.
 				round:SetAttribute("Surge", Workspace:GetServerTimeNow())
-				round:SetAttribute("EonLine", HURT[effect.plugs[#effect.plugs]])
+				round:SetAttribute("EonLine", PlugNames.BY[effect.plugs[#effect.plugs]].hurt)
 			elseif effect.kind == "Say" then
 				say(effect.text, effect.tone, effect.cue)
 			elseif effect.kind == "Eon" then

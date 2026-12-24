@@ -33,7 +33,7 @@ local Sites = world.load("src/server/SortieSites")
 local folder, sites = Sites.build()
 local Nest = world.load("src/server/Nest")
 for _, site in sites do
-	Nest.build(folder, folder, site.part, { "HANDS", "EYES", "VOICE" }, { onPull = function() end })
+	Nest.build(folder, folder, site.part, { "STRIKE", "RADAR", "COMMS" }, { onPull = function() end })
 	Sites.setRamp(site.nearRamp, true)
 	if site.bridge then
 		Sites.setBridge(site.bridge, false)
@@ -49,7 +49,7 @@ if process.env.ROGUE_BLOCK then
 	end
 	Sites.setRamp(sites[1].nearRamp, false)
 	local Rules = world.load("src/shared/NestRules")
-	EonReady.clamp(folder, Rules.frame(Plan.PLACES.FUEL), "HANDS")
+	EonReady.clamp(folder, Rules.frame(Plan.PLACES.FUEL), "STRIKE")
 	local at = roblox.Vector3.new(-284, 0, 75)
 	world.load("src/server/Car").new(workspace, roblox.CFrame.lookAt(at, at - roblox.Vector3.new(50, 0, 1)))
 end

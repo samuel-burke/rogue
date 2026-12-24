@@ -63,7 +63,7 @@ export type Hunt = {
 	guards: () -> number, -- at the machine when they get there. Read after onLeave
 	wakes: () -> number, -- more after each plug but the last
 	chasers: () -> number, -- most drones on the car on the way home
-	fury: (() -> number)?, -- how much harder the plugs are fought for, 0 or more. Read after onLeave
+	fury: (() -> number)?, -- how much harder the plugs are to get, 0 or more. Read after onLeave
 	onLeave: () -> boolean, -- somebody drove out. False: it is not a strike
 	onPull: (plug: string, player: Player) -> boolean, -- true if it came out
 	onHome: () -> (), -- the core is home, or they came back with nothing pulled
@@ -133,6 +133,7 @@ local HOME_REACH = 26
 local FAST = 60 -- studs a second, past the front door
 local AWAY = 70
 local REACH = 14 -- to lift the case
+local PLUG_FAR = 70 -- a box further from the machine than this is no box of its
 local LOAD_REACH = 11
 local HEAVY = 0.62 -- how fast its carrier moves
 local EMPTY_SECONDS = 5
@@ -286,7 +287,7 @@ local function hold(current: Run, target: BasePart, offset: CFrame)
 end
 
 -- One more plug: some left to pull, and the core still there. Nest.luau sees to the
--- guards and the fight for it.
+-- guards and to the boxes.
 local function mayPull(current: Run, hunt: HuntState): boolean
 	if hunt.mission and not hunt.mission.mayPull(#hunt.pulled) then
 		return false
@@ -721,6 +722,7 @@ local function publish()
 	if current.carrier and not table.find(riders, current.carrier.UserId) then
 		table.insert(riders, current.carrier.UserId)
 	end
+	local fight, box = Nest.fighting(hunt.nest)
 	local text = HttpService:JSONEncode({
 		id = current.id,
 		part = site.part,
@@ -740,7 +742,8 @@ local function publish()
 		allowed = hunt.allowed,
 		pulled = #hunt.pulled,
 		mission = view,
-		fight = Nest.fighting(hunt.nest),
+		fight = fight,
+		box = if box then vector(box) else nil,
 	})
 	if text ~= round:GetAttribute("Sortie") then
 		round:SetAttribute("Sortie", text)
@@ -864,7 +867,7 @@ local function takePlug(current: Run, hunt: HuntState, plug: string, player: Pla
 	if run ~= current or not mayPull(current, hunt) or table.find(hunt.pulled, plug) or not root or not humanoid or humanoid.SeatPart then
 		return
 	end
-	if flat(root.Position, hunt.nest.frame.Position) > 28 or not hunt.options.onPull(plug, player) or run ~= current then
+	if flat(root.Position, hunt.nest.frame.Position) > PLUG_FAR or not hunt.options.onPull(plug, player) or run ~= current then
 		return
 	end
 	table.insert(hunt.pulled, plug)
@@ -953,7 +956,8 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 			return
 		end
 	end
-	Nest.offer(hunt.nest, mayPull(current, hunt), hunt.mission ~= nil and hunt.mission.isQuiet())
+	-- A convoy has its boxes on board until it stands.
+	Nest.offer(hunt.nest, mayPull(current, hunt), hunt.mission ~= nil and hunt.mission.isQuiet(), hunt.options.mission == "Convoy" and not mayPull(current, hunt))
 	Nest.step(hunt.nest, dt, people, #Players:GetPlayers())
 	if run ~= current then
 		return
@@ -1327,6 +1331,9 @@ function Sortie.hunt(options: Hunt)
 		onCall = function(count: number)
 			return hunt.mission ~= nil and hunt.mission.called(count)
 		end,
+		car = function(): BasePart?
+			return car.model.PrimaryPart
+		end,
 	}
 	hunt = {
 		options = options,
@@ -1440,6 +1447,7 @@ end
 -- A new game. After the rocket is back on its pad.
 function Sortie.reset()
 	finish()
+	Nest.newGame()
 	RocketParts.set(0)
 end
 

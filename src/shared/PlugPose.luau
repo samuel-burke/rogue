@@ -1,9 +1,9 @@
 --!strict
--- How the two machine arms of the HANDS plug stand (PlugRules.luau), as three points
--- each: shoulder, elbow, claw. In the machine's own space. The server builds them at
+-- How the two machine arms of the HANDS plug stand (PlugWays.luau), as three points
+-- each: shoulder, elbow, claw. In the box's own space. The server builds them at
 -- rest, the client moves them (client/PlugFx.luau). No `game` in here.
 
-local PlugRules = require("./PlugRules")
+local PlugWays = require("./PlugWays")
 
 export type Pose = { shoulder: Vector3, elbow: Vector3, claw: Vector3 }
 -- What a screen knows of an arm. `from` and `ends` are on the clock `now` is on.
@@ -11,8 +11,8 @@ export type State = { mood: string, from: number, ends: number, x: number, z: nu
 
 local PlugPose = {}
 
-PlugPose.LOW_SHOULDER = PlugRules.LOW_ARM + Vector3.new(0, 1.5, 0)
-PlugPose.HIGH_SHOULDER = PlugRules.HIGH_ARM
+PlugPose.LOW_SHOULDER = PlugWays.LOW_ARM + Vector3.new(0, 1.5, 0)
+PlugPose.HIGH_SHOULDER = PlugWays.HIGH_ARM
 
 local function pose(shoulder: Vector3, elbow: Vector3, claw: Vector3): Pose
 	return { shoulder = shoulder, elbow = elbow, claw = claw }
@@ -25,7 +25,7 @@ end
 -- Flat over the ground, all of it at the height of a shin.
 local function reachLow(angle: number): Pose
 	local from, way = PlugPose.LOW_SHOULDER, dir(angle)
-	return pose(from, from + way * 5 + Vector3.new(0, -0.6, 0), from + way * PlugRules.LOW_REACH + Vector3.new(0, -0.6, 0))
+	return pose(from, from + way * 5 + Vector3.new(0, -0.6, 0), from + way * PlugWays.LOW_REACH + Vector3.new(0, -0.6, 0))
 end
 
 local function overSpot(x: number, z: number, high: number): Pose
@@ -69,7 +69,7 @@ function PlugPose.at(name: string, state: State, last: Pose, now: number): Pose
 		if name == "Low" then
 			-- It lies down first, in good time, and trembles.
 			local shake = if gone > long * 0.6 then math.sin(now * 70) * 0.02 else 0
-			return mix(last, reachLow(PlugRules.sweepAngle(0) + shake), gone / (long * 0.6), 0)
+			return mix(last, reachLow(PlugWays.sweepAngle(0) + shake), gone / (long * 0.6), 0)
 		end
 		-- Up, over whoever it is for. It draws back a little before it drops.
 		local high = 8.4 + 1.6 * math.clamp((gone / long - 0.6) / 0.4, 0, 1)
@@ -77,7 +77,7 @@ function PlugPose.at(name: string, state: State, last: Pose, now: number): Pose
 	elseif state.mood == "Swing" then
 		local share = math.clamp(gone / long, 0, 1)
 		if name == "Low" then
-			return reachLow(PlugRules.sweepAngle(share))
+			return reachLow(PlugWays.sweepAngle(share))
 		end
 		return overSpot(state.x, state.z, 10 - 9.2 * share * share)
 	elseif state.mood == "Limp" then

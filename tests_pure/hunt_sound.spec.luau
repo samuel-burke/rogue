@@ -106,7 +106,7 @@ local function setup()
 	function s.walk(z)
 		me.Character.HumanoidRootPart.Position = Vector3.new(0, 3, z)
 	end
-	s.view = { stage = "Hold", trace = 0, most = 12, ready = 0, out = {}, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {} }
+	s.view = { stage = "Hold", trace = 0, most = 12, ready = 0, out = {}, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = {} }
 	function s.hunt(changes)
 		for key, value in changes or {} do
 			s.view[key] = value
@@ -194,7 +194,7 @@ return function(t)
 		t.ok(s.isFrom("Escape"), "with the core")
 		s.walk(50)
 		s.set({ Surge = 1, Sortie = "" })
-		s.hunt({ stage = "Hold", trace = 0, most = 8, ready = 0, plugs = { "EYES", "VOICE" } })
+		s.hunt({ stage = "Hold", trace = 0, most = 8, ready = 0, plugs = { "RADAR", "COMMS" } })
 		s.view.place = nil
 		s.hunt()
 		s.run(4)
@@ -272,10 +272,10 @@ return function(t)
 		s.hunt({ trace = 4, ready = 1, place = "DEPOT" })
 		t.eq(s.since(), "Found", "and not the dots as well")
 		s.run(2)
-		s.hunt({ stage = "Strike", pulled = { "HANDS" } })
+		s.hunt({ stage = "Strike", pulled = { "STRIKE" } })
 		t.eq(s.since(), "PlugFar", "far away it is only a thud")
 		s.run(2)
-		s.hunt({ stage = "Hold", trace = 1, most = 8, plugs = { "EYES", "VOICE" }, pulled = {} })
+		s.hunt({ stage = "Hold", trace = 1, most = 8, plugs = { "RADAR", "COMMS" }, pulled = {} })
 		t.eq(s.since(), "", "a new trace is not the trace moving")
 	end)
 
@@ -296,10 +296,10 @@ return function(t)
 		s.hunt({ stage = "Strike", trace = 12, ready = 3, place = "DEPOT" })
 		s.run(1)
 		s.since()
-		s.hunt({ pulled = { "HANDS" } })
+		s.hunt({ pulled = { "STRIKE" } })
 		s.run(1)
 		t.eq(s.since(), "PlugOut")
-		s.hunt({ pulled = { "HANDS", "EYES", "VOICE" } })
+		s.hunt({ pulled = { "STRIKE", "RADAR", "COMMS" } })
 		t.eq(s.since(), "PlugLast")
 	end)
 
@@ -329,7 +329,7 @@ return function(t)
 		local cues = s.world.load("src/client/HuntSound").CUES
 		local found = 0
 		for cue in string.gmatch(fs.readFile("src/shared/HuntDay.luau"), "\"(%a+)\"%)\n") do
-			if cue ~= "Good" and cue ~= "Bad" and cue ~= "Plain" and cue ~= "VOICE" then
+			if cue ~= "Good" and cue ~= "Bad" and cue ~= "Plain" and cue ~= "COMMS" then
 				t.ok(cues[cue], cue)
 				found += 1
 			end

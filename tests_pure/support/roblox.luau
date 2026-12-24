@@ -460,6 +460,10 @@ local function newWorld(root: string)
 		end
 		return { Instance = ground, Position = from + way * (from.Y / -way.Y), Distance = way.Magnitude * (from.Y / -way.Y) }
 	end)
+	-- Nothing stands in the way, unless a test says so.
+	method(services.Workspace, "GetPartBoundsInBox", function()
+		return {}
+	end)
 	method(services.UserInputService, "IsKeyDown", function()
 		return false
 	end)
@@ -675,6 +679,9 @@ local function newWorld(root: string)
 		RaycastParams = { new = function()
 			return {}
 		end },
+		OverlapParams = { new = function()
+			return {}
+		end },
 		TweenInfo = { new = function(...)
 			return { ... }
 		end },
@@ -689,7 +696,7 @@ local function newWorld(root: string)
 			return newer[name] or roblox.Enum[name]
 		end,
 	})
-	for _, name in { "Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "PhysicalProperties", "Font", "Rect" } do
+	for _, name in { "Vector3", "Vector2", "CFrame", "Color3", "BrickColor", "UDim", "UDim2", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "PhysicalProperties", "Font", "Rect" } do
 		env[name] = roblox[name]
 	end
 	local function readPath(path)

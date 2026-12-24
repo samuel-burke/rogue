@@ -250,7 +250,7 @@ end
 
 -- `inside` people in the ring, `up` guards in the air or on their way, `jams` drones on
 -- the breaker, `pulled` plugs that are out. `isBusy`: the machine is fighting for a plug
--- (PlugRules.luau), so everything else waits.
+-- (PlugWays.luau), so everything else waits.
 function Hideouts.stepHold(hold: Hold, dt: number, now: { inside: number, up: number, jams: number, pulled: number, guards: number, crew: number, isBusy: boolean? }): { HoldEvent }
 	local events: { HoldEvent } = {}
 	if not now.isBusy then

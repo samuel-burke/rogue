@@ -57,8 +57,8 @@ function Habits.new(): Mind
 	return {}
 end
 
--- For trying things in Studio: "JUMP JUMP 3 HANDS" is the jump twice in a row, three
--- plugs once and HANDS first once. "" forgets everything.
+-- For trying things in Studio: "JUMP JUMP 3 STRIKE" is the jump twice in a row, three
+-- plugs once and STRIKE first once. "" forgets everything.
 function Habits.read(mind: Mind, text: string)
 	table.clear(mind)
 	for word in string.gmatch(string.upper(text), "%w+") do
@@ -133,9 +133,9 @@ local ONCE = { "You came at once last time. My guards are waiting.", "Two again?
 local AGAIN = { "You never wait. Start the car and I am gone.", "Always two. Start the car and I am gone.", "Always all three. Start the car and I am gone." }
 local GONE = "I told you. I know when you come."
 local FIRST: { [string]: string } = {
-	HANDS = "You will not have my hands first this time.",
-	EYES = "You will not have my eyes first this time.",
-	VOICE = "You will not have my voice first this time.",
+	STRIKE = "You will not have my strike system first this time.",
+	RADAR = "You will not have my radar first this time.",
+	COMMS = "You will not have my comms first this time.",
 }
 
 -- Said by command as the place is found. Nothing if the road is free.

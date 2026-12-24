@@ -203,7 +203,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 				strike.tell("Wave", frame.Position)
 			else
 				setScreen(false)
-				strike.say(if Hideouts.isHeld(hold) then "The screen is down for good. Clear them out and pull." else "The screen is down. Pull one.", "Good")
+				strike.say(if Hideouts.isHeld(hold) then "The screen is down for good. The boxes have power. Clear them out first." else "The screen is down and the boxes have power. Find a plug.", "Good")
 			end
 		end
 		showLamps()

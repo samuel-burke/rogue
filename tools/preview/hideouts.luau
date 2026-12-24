@@ -92,14 +92,14 @@ end
 local nest
 local tells = {}
 local function strike(name)
-	nest = Nest.build(folder, folder, name, { "HANDS", "EYES", "VOICE" }, { onPull = function() end })
+	nest = Nest.build(folder, folder, name, { "STRIKE", "RADAR", "COMMS" }, { onPull = function() end })
 	return {
 		folder = folder, swarm = folder, level = 0,
 		car = function() return tells.car end,
 		crew = function() return 2 end,
 		nest = function() return nest end,
 		move = function(place)
-			nest = Nest.build(folder, folder, name, { "HANDS", "EYES", "VOICE" }, { onPull = function() end }, { x = place.x, z = place.z, degrees = place.degrees, covers = {} })
+			nest = Nest.build(folder, folder, name, { "STRIKE", "RADAR", "COMMS" }, { onPull = function() end }, { x = place.x, z = place.z, degrees = place.degrees, covers = {} })
 		end,
 		guards = function() return 2 end, allowed = function() return 2 end, chasers = function() return 0 end,
 		chase = function() end, callOff = function() end, charge = function() end, near = function() end,

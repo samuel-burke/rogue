@@ -163,16 +163,16 @@ return function(t)
 			local was = day.site
 			t.ok(HuntDay.leave(day))
 			t.eq(HuntDay.leave(day), false, "once")
-			t.ok(HuntDay.pull(day, "EYES"))
-			t.eq(HuntDay.pull(day, "EYES"), false, "it is out")
-			t.ok(HuntDay.pull(day, "HANDS"))
-			t.eq(HuntDay.pull(day, "VOICE"), false, "only two in reach")
+			t.ok(HuntDay.pull(day, "RADAR"))
+			t.eq(HuntDay.pull(day, "RADAR"), false, "it is out")
+			t.ok(HuntDay.pull(day, "STRIKE"))
+			t.eq(HuntDay.pull(day, "COMMS"), false, "only two in reach")
 			t.eq(#day.plugs, 3, "not before it is home")
 			day.base = 50
 			local shift = day.board.shift
 			HuntDay.home(day)
 			t.eq(#day.plugs, 1)
-			t.eq(day.plugs[1], "VOICE")
+			t.eq(day.plugs[1], "COMMS")
 			t.ok(day.base > 50, "the base breathes")
 			t.eq(day.trace, 0)
 			t.ok(day.site ~= was, "it hides somewhere else")
@@ -186,13 +186,13 @@ return function(t)
 		local day = newDay()
 		traceTo(day, 3 * N)
 		HuntDay.leave(day)
-		for _, plug in { "HANDS", "EYES", "VOICE" } do
+		for _, plug in { "STRIKE", "RADAR", "COMMS" } do
 			t.ok(HuntDay.pull(day, plug))
 		end
 		HuntDay.home(day)
 		local seen = run(day, 0.1)
 		t.eq(seen.Over[1].isWin, true)
-		t.eq(seen.Hurt[1].plugs[3], "VOICE")
+		t.eq(seen.Hurt[1].plugs[3], "COMMS")
 	end)
 
 	t.test("a lost core costs the trace, not the day. Home with nothing costs nothing", function()
@@ -203,7 +203,7 @@ return function(t)
 		t.eq(day.stage, "Hold")
 		t.ok(day.isFound and HuntDay.ready(day) == 1, "still there")
 		HuntDay.leave(day)
-		HuntDay.pull(day, "HANDS")
+		HuntDay.pull(day, "STRIKE")
 		HuntDay.coreLost(day)
 		t.eq(#day.plugs, 3)
 		t.eq(day.isFound, false)
@@ -237,17 +237,17 @@ return function(t)
 		-- HANDS: alone, never two at once again.
 		for seed = 1, 30 do
 			local day = newDay(1, seed)
-			day.plugs = { "EYES", "VOICE" }
+			day.plugs = { "RADAR", "COMMS" }
 			day.isFound, day.trace = true, 2 * N
 			for wave = 1, 12 do
 				day.waves = wave
 				t.eq(HuntDay.waveSize(day), 1)
 			end
 			-- EYES: no bombers, one guard less.
-			day.plugs = { "HANDS", "EYES", "VOICE" }
+			day.plugs = { "STRIKE", "RADAR", "COMMS" }
 			day.allowed = 2
 			local guards = HuntDay.guards(day)
-			day.plugs = { "HANDS", "VOICE" }
+			day.plugs = { "STRIKE", "COMMS" }
 			t.eq(HuntDay.guards(day), guards - 1)
 			local seen = run(day, 150, function(e)
 				if e.kind == "Alarm" then
@@ -259,7 +259,7 @@ return function(t)
 		-- VOICE: every call is true.
 		for seed = 1, 60 do
 			local day = newDay(1, seed)
-			day.plugs = { "HANDS", "EYES" }
+			day.plugs = { "STRIKE", "RADAR" }
 			local seen = run(day, 200, function(e)
 				if e.kind == "Alarm" then
 					HuntDay.cleared(day, e.site, 0.1)

@@ -1,7 +1,7 @@
 --!nocheck
--- The fight for each plug: the rules (src/shared/PlugRules.luau) are fair, alone and
--- together, and the server (src/server/PlugFights.luau) does what they say. How it
--- feels is for Studio.
+-- EON's three plugs: where they are hidden (src/shared/PlugHide.luau), the seven ways to
+-- get one out (src/shared/PlugWays.luau), and the server that does what they say
+-- (src/server/PlugBoxes.luau). How it feels is for Studio.
 
 local serde = require("@lune/serde")
 local roblox = require("@lune/roblox")
@@ -10,13 +10,13 @@ local Puller = require("./support/puller")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
 local FRAME = 1 / 60
-local WALK = 16
+local PLUGS = { "STRIKE", "RADAR", "COMMS" }
 
 return function(t)
 	local world = Pretend.new(".")
-	local Rules = world.load("src/shared/PlugRules")
-	local Pose = world.load("src/shared/PlugPose")
-	local NestRules = world.load("src/shared/NestRules")
+	local Hide = world.load("src/shared/PlugHide")
+	local Ways = world.load("src/shared/PlugWays")
+	local Names = world.load("src/shared/PlugNames")
 
 	local function random(seed)
 		local state = seed % 2147483646 + 1
@@ -30,407 +30,361 @@ return function(t)
 		end
 		return r
 	end
-	local function body(id, x, z, holds, y)
-		return { id = id, at = Vector3.new(x, y or 3, z), holds = holds, lag = 0.05, isHidden = false }
+	local function body(id, x, z, y)
+		return { id = id, at = Vector3.new(x, y or 3, z), lag = 0.05, isHidden = false }
 	end
-	-- `act(fight, clock, events)` gives back the bodies for the next step.
-	local function run(fight, seconds, act)
-		local events, all = {}, {}
-		local clock = 0
-		while clock < seconds and not fight.isOut do
-			clock += FRAME
-			events = Rules.step(fight, FRAME, act(fight, clock, events))
-			for _, event in events do
-				table.insert(all, { kind = event.kind, at = clock, event = event, mood = if event.kind == "Arm" then event.arm.mood elseif event.kind == "Light" then fight.light.mood else nil, arm = event.arm and event.arm.name })
-			end
-		end
-		return all, clock
-	end
-	local function count(all, kind, mood)
+	local function count(events, kind)
 		local n = 0
-		for _, item in all do
-			n += if item.kind == kind and (not mood or item.mood == mood) then 1 else 0
+		for _, event in events do
+			n += if event.kind == kind then 1 else 0
 		end
 		return n
 	end
-
-	-- HOLDING ON ------------------------------------------------------------------------
-
-	t.test("with nobody hitting you it takes as long as it says, less with a friend, least with two", function()
-		local function time(near, holders)
-			local fight = Rules.new("HANDS", 1, near, random(1))
-			fight.nextAt = math.huge
-			local _, seconds = run(fight, 60, function()
-				fight.nextAt = math.huge
-				local list = {}
-				for index = 1, near do
-					table.insert(list, body(index, 4, if index <= holders then -5 else -20, if index <= holders then "Plug" else nil))
-				end
-				return list
-			end)
-			t.ok(fight.isOut)
-			return seconds
-		end
-		local alone, covered, both = time(1, 1), time(2, 1), time(2, 2)
-		t.ok(math.abs(alone - Rules.SECONDS.HANDS) < 0.05, alone)
-		t.ok(math.abs(covered - alone / Rules.COVER) < 0.05, covered)
-		t.ok(math.abs(both - alone / Rules.HELP) < 0.05, both)
-	end)
-
-	t.test("what is loose stays loose for a while, and it sleeps when they walk off", function()
-		local fight = Rules.new("HANDS", 1, 1, random(1))
-		run(fight, 1, function() return { body(1, 4, -5, "Plug") } end)
-		local work = fight.work
-		t.ok(work > 0.08)
-		run(fight, 2, function() return { body(1, 4, -5) } end)
-		t.ok(fight.work > work - 0.11)
-		local all = run(fight, 5, function() return { body(1, 4, -40) } end)
-		t.eq(count(all, "Asleep"), 1)
-		t.ok(fight.isAsleep)
-		t.eq(#run(fight, 20, function() return { body(1, 4, -5) } end), 0, "just walking by does not wake it")
-		all = run(fight, 0.1, function() return { body(1, 4, -5, "Plug") } end)
-		t.eq(count(all, "Awake"), 1)
-	end)
-
-	t.test("a level harder for each plug on the same trip, four at the most", function()
-		t.eq(Rules.levelOf(0, 0), 1)
-		t.eq(Rules.levelOf(2, 0), 3)
-		t.eq(Rules.levelOf(2, 1), 4)
-		t.eq(Rules.levelOf(2, 5), 4)
-	end)
-
-	-- THE ARMS -----------------------------------------------------------------------------
-
-	-- One swing of one arm, at a level, with somebody who does `move(gone, arm)`.
-	local function swing(name, level, move, lag)
-		local fight = Rules.new("HANDS", level, 1, random(3))
-		fight.nextAt = math.huge
-		local arm = if name == "Low" then fight.arms[1] else fight.arms[2]
-		local start = Vector3.new(4.1, 3, -5.4)
-		run(fight, 0.05, function() return { body(1, start.X, start.Z, "Plug") } end)
-		-- Only this one.
-		fight.nextAt = 0
-		local other = if name == "Low" then fight.arms[2] else fight.arms[1]
-		other.mood, other.ends = "Limp", math.huge
-		local struckAt, hits, last = nil, 0, start
-		for step = 1, 240 do
-			if arm.mood ~= "Rest" then
-				fight.nextAt = math.huge
-			end
-			if arm.mood == "Swing" then
-				struckAt = struckAt or fight.clock
-			end
-			last = move(if struckAt then fight.clock - struckAt else nil, arm, last)
-			for _, event in Rules.step(fight, FRAME, { { id = 1, at = last, holds = "Plug", lag = lag or 0.05, isHidden = false } }) do
-				hits += if event.kind == "Hit" then 1 else 0
+	-- `see` gives who stands where, each frame, and may press or shoot.
+	local function run(fight, seconds, see, guards, car)
+		local all = {}
+		local ends = fight.clock + seconds
+		while fight.clock < ends and not fight.isFree do
+			for _, event in Ways.step(fight, FRAME, { bodies = see and see(all) or {}, guards = guards or 0, car = car and car() }) do
+				table.insert(all, event)
 			end
 		end
-		t.ok(struckAt, `{name} never struck`)
-		return hits, last
-	end
-	local function high(gone)
-		return 3 + math.max(0, 50 * gone - 98.1 * gone * gone)
+		return all
 	end
 
-	t.test("the low arm: standing there is a hit, a jump is not, and there is room for being off", function()
-		for level = 1, 4 do
-			t.eq(swing("Low", level, function(_, _, at) return at end), 1, `level {level}`)
-			local good = 0
-			for off = -0.12, 0.12, 0.04 do
-				local hits = swing("Low", level, function(gone, arm, at)
-					local pass = (arm.ends - arm.from) * Rules.passes(at)
-					local air = if gone then gone - (pass - 0.25 + off) else -1
-					return Vector3.new(at.X, if air > 0 then high(air) else 3, at.Z)
-				end)
-				good += if hits == 0 then 1 else 0
-			end
-			t.ok(good >= 6, `level {level}: only {good} of 7 jumps are in time`)
-		end
-		-- Somebody whose screen is a fifth of a second late jumps that much later.
-		t.eq(swing("Low", 2, function(gone, arm, at)
-			local air = if gone then gone - ((arm.ends - arm.from) * Rules.passes(at) - 0.05) else -1
-			return Vector3.new(at.X, if air > 0 then high(air) else 3, at.Z)
-		end, 0.2), 0)
-	end)
+	-- WHERE THEY ARE -------------------------------------------------------------------------------
 
-	t.test("the low arm can be seen to come round for a good while", function()
-		local pass = Rules.passes(Vector3.new(4.1, 3, -5.4))
-		t.ok(pass > 0.6, pass)
-		-- And the arm on the screen is where the rules say it is.
-		for share = 0, 1, 0.1 do
-			local pose = Pose.at("Low", { mood = "Swing", from = 0, ends = 1, x = 0, z = 0 }, Pose.rest("Low"), share)
-			local way = pose.claw - Rules.LOW_ARM
-			t.ok(math.abs(math.atan2(way.X, -way.Z) - Rules.sweepAngle(share)) < 1e-3)
-			t.ok(pose.claw.Y < Rules.LOW_TALL and pose.elbow.Y < Rules.LOW_TALL, "it would hit a jump")
-			t.ok(math.abs(Vector3.new(way.X, 0, way.Z).Magnitude - Rules.LOW_REACH) < 0.01)
-		end
-	end)
-
-	t.test("the high arm: standing there is a hit, a step aside is not, with a hand still on the plug", function()
-		for level = 1, 4 do
-			t.eq(swing("High", level, function(_, _, at) return at end), 1, `level {level}`)
-			for _, side in { 1, -1 } do
-				local hits, at = swing("High", level, function(_, arm, at)
-					-- 0.18 seconds after the spot stands still.
-					local isLate = arm.isSet and arm.mood ~= "Rest" and arm.from + (arm.ends - arm.from) * 0.35 + 0.18 < arm.ends
-					if arm.mood == "Tell" and arm.isSet and isLate and math.abs(at.X - 4.1) < 4 then
-						return at + Vector3.new(side * WALK * FRAME, 0, 0)
-					end
-					return at
-				end)
-				t.eq(hits, 0, `level {level}, side {side}: at {at}`)
-				t.ok((at - Rules.PLUG_AT.HANDS).Magnitude < Rules.REACH, "they had to let go")
-			end
-		end
-	end)
-
-	t.test("alone it is one arm at a time, together it is both", function()
-		local function most(crew)
-			local top = 0
-			local fight = Rules.new("HANDS", 3, crew, random(5))
-			run(fight, 40, function()
-				fight.work = 0
-				local n = 0
-				for _, arm in fight.arms do
-					n += if arm.mood == "Tell" or arm.mood == "Swing" then 1 else 0
-				end
-				top = math.max(top, n)
-				local list = {}
-				for index = 1, crew do
-					table.insert(list, body(index, 3 + index, -5, if index == 1 then "Plug" else nil))
-				end
-				return list
-			end)
-			return top
-		end
-		t.eq(most(1), 1)
-		t.eq(most(2), 2)
-	end)
-
-	t.test("both arms get their turn, and neither goes on for ever", function()
-		for seed = 1, 20 do
-			local fight = Rules.new("HANDS", 2, 1, random(seed))
-			local all = run(fight, 60, function()
-				fight.work = 0
-				return { body(1, 4.1, -5, "Plug") }
-			end)
-			local row, last = 0, nil
-			for _, item in all do
-				if item.mood == "Tell" and not (item.arm == "High" and item.event.arm.isSet and last == "High!") then
-					row = if item.arm == last then row + 1 else 1
-					last = item.arm
-				end
-			end
-			t.ok(count(all, "Arm", "Tell") > 10)
-		end
-	end)
-
-	t.test("four bullets and an arm hangs limp. Then it is armoured for a while", function()
-		local fight = Rules.new("HANDS", 1, 1, random(2))
-		local events = {}
-		for _ = 1, 3 do
-			t.ok(Rules.shootArm(fight, "Low", 1, events))
-		end
-		t.eq(#events, 0)
-		Rules.shootArm(fight, "Low", 1, events)
-		t.eq(fight.arms[1].mood, "Limp")
-		t.ok(not Rules.shootArm(fight, "Low", 1, events))
-		local all = run(fight, Rules.LIMP + 0.2, function() return { body(1, 4, -5) } end)
-		for _, item in all do
-			t.ok(item.arm ~= "Low" or item.mood == "Rest", "a limp arm struck")
-		end
-		t.ok(not Rules.shootArm(fight, "Low", 9, events), "straight down again")
-		t.eq(Rules.shootArm(Rules.new("EYES", 1, 1, random(1)), "Low", 1, events), false)
-	end)
-
-	t.test("a blow lets go of the plug and costs a little", function()
-		local fight = Rules.new("HANDS", 1, 1, random(4))
-		local before
-		local all = run(fight, 6, function(_, _, events)
-			for _, event in events do
-				if event.kind == "Hit" then
-					before = before or fight.work
-					t.ok(Rules.isShut(fight))
-				end
-			end
-			return { body(1, 4.1, -5, "Plug") }
-		end)
-		t.ok(before)
-		t.ok(count(all, "Hit") >= 1)
-		t.ok(Rules.LOW_DAMAGE * 3 + Rules.HIGH_DAMAGE < 100, "four blows, and somebody is still up")
-	end)
-
-	-- THE LIGHT ------------------------------------------------------------------------------
-
-	t.test("the light: whoever stands at the plug is seen, and it calls a guard", function()
-		for level = 1, 4 do
-			local fight = Rules.new("EYES", level, 1, random(level))
-			local all = run(fight, 12, function() return { body(1, 0, -5, "Plug") } end)
-			t.ok(count(all, "Spotted") >= 1, `level {level}`)
-			t.eq(count(all, "Call"), count(all, "Spotted"))
-		end
-	end)
-
-	t.test("somebody who keeps out of it is never seen, and can pull it alone at a walk", function()
-		local wins, held = 0, 0
+	t.test("three plugs among traps, well apart, and elsewhere each time", function()
+		local seen = {}
 		for seed = 1, 40 do
-			local level = seed % 4 + 1
-			local fight = Rules.new("EYES", level, 1, random(seed * 31))
-			local at = Vector3.new(0, 3, -5)
-			local side = 1
-			local all, seconds = run(fight, 60, function()
-				local light = fight.light
-				local now, soon = Rules.lightAt(light, fight.clock), Rules.lightAt(light, fight.clock + 0.75)
-				local goal = Vector3.new(0, 3, -5)
-				if light.mood == "Look" or light.mood == "Stare" then
-					goal = Vector3.new(at.X, 3, at.Z)
-					if light.mood == "Stare" or fight.clock > light.from + 0.45 then
-						-- Away from where it will look. A walk, once the spot stands.
-						local off = at.X - light.b.X
-						goal = light.b + Vector3.new(if off >= 0 then 5.4 else -5.4, 3, 0)
-					end
-				elseif light.mood == "Sweep" and (math.min(math.abs(now.X), math.abs(soon.X)) < 4.6 or now.X * soon.X < 0) then
-					goal = Vector3.new(0, 3, now.Z - light.radius - 0.8)
+			local hide = Hide.draw(PLUGS, Hide.YARD, 1, random(seed * 77), "Cables")
+			t.eq(#hide.boxes, 6)
+			t.eq(#Hide.real(hide), 3)
+			for a, one in hide.boxes do
+				for b = a + 1, #hide.boxes do
+					local x, z = one.spot.x - hide.boxes[b].spot.x, one.spot.z - hide.boxes[b].spot.z
+					t.ok(math.sqrt(x * x + z * z) >= Hide.YARD.gap * 0.6)
 				end
-				local way = goal - at
-				if way.Magnitude > 0.01 then
-					at += way.Unit * math.min(way.Magnitude, WALK * FRAME)
-				end
-				local isOn = (at - Rules.PLUG_AT.EYES).Magnitude <= Rules.REACH
-				held += if isOn then 1 else 0
-				return { body(1, at.X, at.Z, if isOn then "Plug" else nil) }
-			end)
-			wins += if fight.isOut and count(all, "Spotted") == 0 then 1 else 0
-			t.ok(seconds < 30, `it took {seconds}`)
+			end
+			local key = ""
+			for _, index in Hide.real(hide) do
+				key ..= `{hide.boxes[index].spot.x},{hide.boxes[index].spot.z};`
+			end
+			seen[key] = true
 		end
-		t.ok(wins >= 36, `unseen only {wins} times of 40`)
+		local kinds = 0
+		for _ in seen do
+			kinds += 1
+		end
+		t.ok(kinds >= 38, kinds)
 	end)
 
-	t.test("behind something solid nobody is seen", function()
-		local fight = Rules.new("EYES", 2, 1, random(9))
-		local all = run(fight, 20, function()
-			fight.work = 0
-			return { { id = 1, at = Vector3.new(0, 3, -5), holds = "Plug", lag = 0, isHidden = true } }
-		end)
-		t.eq(count(all, "Spotted"), 0)
-	end)
-
-	t.test("it goes dark before it looks straight at them, long enough to get away", function()
-		local fight = Rules.new("EYES", 4, 1, random(12))
-		local all = run(fight, 40, function()
-			fight.work = 0
-			return { { id = 1, at = Vector3.new(0, 3, -5), holds = "Plug", lag = 0, isHidden = true } }
-		end)
-		local looks = 0
-		for index, item in all do
-			if item.mood == "Look" then
-				looks += 1
-				t.eq(all[index + 1].mood, "Stare")
-				local warned = all[index + 1].at - item.at
-				-- Its spot stands after four tenths of that: the rest is to run.
-				t.ok(warned * 0.6 * WALK > Rules.STARE + 0.5, warned)
+	t.test("no trail and no way comes twice before all have been", function()
+		local bag, r = Hide.newBag(), random(5)
+		local site = { hasCar = true, hasSky = true, isQuiet = false }
+		for _ = 1, 3 do
+			local trails, ways = {}, {}
+			for _ = 1, #Hide.TRAILS do
+				trails[Hide.takeTrail(bag, Hide.YARD, r)] = true
+			end
+			for _ = 1, #Ways.ALL do
+				ways[Hide.takeWay(bag, Ways.ALL, r, function(way) return Ways.fits(way, 16, site) end)] = true
+			end
+			for _, name in Hide.TRAILS do
+				t.ok(trails[name], name)
+			end
+			for _, name in Ways.ALL do
+				t.ok(ways[name], name)
 			end
 		end
-		t.ok(looks > 2)
 	end)
 
-	t.test("shot blind: nobody is seen, then it looks for whoever did it, and is armoured", function()
-		local fight = Rules.new("EYES", 1, 2, random(3))
-		local events = {}
-		for _ = 1, 4 do
-			Rules.shootEye(fight, 2, 1, events)
+	t.test("where nobody may fire a shot, none is asked for", function()
+		local bag, r = Hide.newBag(), random(9)
+		local quiet = table.clone(Hide.YARD)
+		quiet.isQuiet = true
+		for _ = 1, 30 do
+			t.ok(Hide.takeTrail(bag, quiet, r) ~= "Blackout")
+			local way = Hide.takeWay(bag, Ways.ALL, r, function(name) return Ways.fits(name, 16, quiet) end)
+			t.ok(way == "Liar" or way == "Light" or way == "Battery", way)
 		end
-		t.eq(fight.light.mood, "Blind")
-		t.ok(not Rules.isLit(fight.light))
-		local shooter = body(2, -8, -20)
-		local all = run(fight, Rules.BLIND + 0.1, function() return { body(1, 0, -5, "Plug"), shooter } end)
-		t.eq(count(all, "Spotted"), 0)
-		t.eq(fight.light.mood, "Look")
-		t.ok((fight.light.b - Vector3.new(-8, 0, -20)).Magnitude < 0.5, "it draws the light off the plug")
-		t.ok(not Rules.shootEye(fight, 2, 9, events))
 	end)
 
-	-- THE VOICE --------------------------------------------------------------------------------
-
-	local function opened(level, seed, crew)
-		local fight = Rules.new("VOICE", level, crew or 1, random(seed))
-		run(fight, 3, function()
-			return { body(1, -4, -5, if fight.isOpen then nil else "Plug") }
-		end)
-		t.ok(fight.isOpen)
-		return fight
-	end
-
-	t.test("every word is a lie: it never names the live one, and warns only of that", function()
-		local nots, says = 0, 0
-		for seed = 1, 120 do
-			local fight = opened(seed % 4 + 1, seed * 17)
-			run(fight, 25, function(_, _, events)
-				for _, event in events do
-					if event.kind == "Shout" then
-						local shout, live = event.shout, Rules.liveCable(fight)
-						t.ok(table.find(Rules.LINES, shout.text), shout.text)
-						if shout.isNot then
-							nots += 1
-							t.eq(shout.cable, live, "it warned of a dead one")
-						else
-							says += 1
-							t.ok(shout.cable ~= live, "it told the truth")
-							t.eq(fight.cables[shout.cable].state, "Dead", "it named one that is not there")
+	t.test("the first two levels tell no lies on the trail, and later ones do", function()
+		for _, trail in { "Cables", "Courier" } do
+			for level = 1, 5 do
+				local hide = Hide.draw(PLUGS, Hide.YARD, level, random(level * 13), trail)
+				local lies, all = 0, 0
+				while hide.clock < Hide.PLAIN_AFTER - 1 do
+					for _, event in Hide.step(hide, 0.1) do
+						if event.box then
+							all += 1
+							lies += if hide.boxes[event.box].plug then 0 else 1
+							if event.kind == "Pulse" then
+								t.eq(event.isBack, hide.boxes[event.box].plug == nil, "a false pulse runs the other way")
+							end
 						end
 					end
 				end
-				return { body(1, -4, -8) }
-			end)
-			if fight.level <= 2 then
-				local n = 0
-				for _ in fight.said do
-					n += 1
-				end
-				t.ok(n >= (if fight.level == 1 then 2 else 3), "whoever listens can work it out")
+				t.ok(all >= 5, all)
+				t.ok(if level < 3 then lies == 0 else lies >= 1, `{trail} {level}: {lies}`)
 			end
 		end
-		t.ok(says > 200 and nots > 20)
 	end)
 
-	t.test("two live cables and it is out. A wrong one bites, and calls a guard", function()
-		for seed = 1, 30 do
-			local fight = opened(seed % 4 + 1, seed * 7)
-			local wrong
-			for index, cable in fight.cables do
-				wrong = wrong or (if cable.state == "Dead" then index else nil)
+	t.test("with the fuse shot only the real ones stay lit", function()
+		local hide = Hide.draw(PLUGS, Hide.YARD, 1, random(3), "Blackout")
+		Hide.step(hide, 1)
+		t.ok(Hide.shootFuse(hide))
+		t.ok(not Hide.shootFuse(hide), "it has to be whole again first")
+		Hide.step(hide, 0.1)
+		for index, box in hide.boxes do
+			t.eq(Hide.lamp(hide, index), box.plug or "Off")
+		end
+		Hide.step(hide, 20)
+		t.ok(Hide.shootFuse(hide))
+	end)
+
+	t.test("whoever looks for long is shown", function()
+		local hide = Hide.draw(PLUGS, Hide.YARD, 5, random(3), "Courier")
+		local plain = 0
+		for _ = 1, 300 do
+			plain += count(Hide.step(hide, 0.1), "Plain")
+		end
+		t.eq(plain, 1)
+		t.ok(hide.isPlain)
+	end)
+
+	t.test("a trap dies, and once a plug is out the others are elsewhere", function()
+		local hide = Hide.draw(PLUGS, Hide.YARD, 1, random(8), "Cables")
+		local trap
+		for index, box in hide.boxes do
+			trap = if box.plug then trap else index
+		end
+		t.eq(Hide.open(hide, trap), nil)
+		t.eq(Hide.lamp(hide, trap), "Off")
+		local first = Hide.real(hide)[1]
+		local plug = Hide.open(hide, first)
+		t.ok(plug)
+		hide.boxes[first].isShut = false
+		local left = {}
+		for _, name in PLUGS do
+			if name ~= plug then
+				table.insert(left, name)
 			end
-			local spot = Rules.CABLES[wrong]
-			local all = run(fight, Rules.CUT + 0.05, function() return { body(1, spot.X, spot.Z + 2, wrong) } end)
-			t.eq(count(all, "Wrong"), 1)
-			t.eq(count(all, "Hit"), 1)
-			t.eq(count(all, "Call"), 1)
-			t.eq(fight.cables[wrong].state, "Cut")
-			local jumps, first = 0, Rules.liveCable(fight)
-			all = run(fight, 12, function()
-				local live = Rules.liveCable(fight)
-				if live ~= first then
-					jumps = 1
-				end
-				local at = Rules.CABLES[live]
-				return { body(1, at.X, at.Z + 2, if Rules.isShut(fight) then nil else live) }
-			end)
-			t.ok(fight.isOut)
-			t.eq(count(all, "Jumped"), 1)
-			t.eq(jumps, 1, "it is another one the second time")
+		end
+		Hide.move(hide, left, 2)
+		t.eq(#Hide.real(hide), 2)
+		t.ok(not hide.boxes[trap].isDead)
+	end)
+
+	t.test("the last ones do not run out of boxes", function()
+		for seed = 1, 20 do
+			local hide = Hide.draw(PLUGS, Hide.YARD, 1, random(seed), "Cables")
+			local left = table.clone(PLUGS)
+			while #left > 0 do
+				t.ok(#Hide.real(hide) >= 1)
+				local index = Hide.real(hide)[1]
+				table.remove(left, table.find(left, hide.boxes[index].plug))
+				hide.boxes[index].isShut = false
+				Hide.move(hide, left, 3)
+			end
 		end
 	end)
 
-	t.test("it screams for guards for as long as it is not out", function()
-		local fight = opened(1, 5)
-		local all = run(fight, 30, function() return { body(1, -4, -8) } end)
-		t.eq(count(all, "Call"), 2)
+	t.test("quick crews get it harder, and slow ones easier again", function()
+		local bag = Hide.newBag()
+		for _ = 1, 4 do
+			Hide.judge(bag, 12, 0)
+		end
+		t.eq(Hide.levelOf(0, 0, bag.form), 3)
+		for _ = 1, 4 do
+			Hide.judge(bag, 60, 80)
+		end
+		t.eq(Hide.levelOf(0, 0, bag.form), 1)
+		t.eq(Hide.levelOf(2, 9, 2), Hide.LEVELS)
 	end)
 
-	t.test("everything it can say is short enough to be spoken in time", function()
-		t.eq(#Rules.LINES, 16)
-		for _, text in Rules.LINES do
-			t.ok(#text <= 28, text)
+	-- THE SEVEN WAYS ----------------------------------------------------------------------------------
+
+	local function new(way, level, crew, seed)
+		return Ways.new(way, level or 1, crew or 1, 16, random(seed or 4))
+	end
+	local people = { body(1, 0, -6) }
+
+	t.test("nothing is held down, and nobody is stuck: every lock gives up in the end", function()
+		for _, way in Ways.ALL do
+			for level = 1, 5 do
+				local fight = new(way, level)
+				t.ok(Ways.NEEDS[way], way)
+				run(fight, Ways.BURNS_OUT + 5)
+				t.ok(fight.isFree, way)
+			end
+		end
+	end)
+
+	t.test("bolts: in the order they lit up, and the wrong one shuts them all", function()
+		for level = 1, 5 do
+			local fight = new("Bolts", level)
+			local function shootAll(wrong)
+				while fight.phase ~= "Shoot" do
+					run(fight, FRAME)
+				end
+				local order = table.clone(fight.order)
+				local events = {}
+				if wrong then
+					t.ok(Ways.shoot(fight, `Bolt{order[2]}`, 1, people, events))
+					return events
+				end
+				for _, index in order do
+					t.ok(Ways.shoot(fight, `Bolt{index}`, 1, people, events))
+				end
+				return events
+			end
+			t.ok(not Ways.shoot(fight, "Bolt1", 1, people, {}), "not before they have been shown")
+			t.eq(count(shootAll(true), "Hit"), 1)
+			t.eq(fight.got, 0)
+			for _ = 1, fight.need do
+				shootAll()
+			end
+			t.ok(fight.isFree, level)
+		end
+	end)
+
+	t.test("tow: the hook to the car, and only a hard pull counts", function()
+		local fight = new("Tow", 1)
+		local car = { at = Vector3.new(0, 2, -20), speed = Vector3.zero }
+		local see = function() return { body(1, 0, car.at.Z + 6) } end
+		t.ok(Ways.press(fight, 1, "Hook", {}))
+		t.ok(not Ways.isOn(fight, "Hook"))
+		run(fight, 0.1, see, 0, function() return car end)
+		t.ok(fight.isHooked)
+		local function pull(speed)
+			car.at, car.speed = Vector3.new(0, 2, -20), Vector3.zero
+			run(fight, 0.5, see, 0, function() return car end)
+			car.at, car.speed = Vector3.new(0, 2, -fight.rope), Vector3.new(0, 0, -speed)
+			run(fight, 0.1, see, 0, function() return car end)
+		end
+		pull(Ways.YANK[1] - 5)
+		t.ok(not fight.isFree)
+		pull(Ways.YANK[1] + 5)
+		t.ok(fight.isFree)
+	end)
+
+	t.test("crossfire: only a shot of theirs that goes on into the door", function()
+		local fight = new("Crossfire", 1)
+		t.ok(count(run(fight, 2, function() return people end), "Call") >= 1, "it sends one to do it")
+		t.ok(not Ways.guardShot(fight, Vector3.new(0, 14, -30), Vector3.new(12, 2, -6), {}))
+		t.ok(not Ways.guardShot(fight, Vector3.new(0, 14, 30), Vector3.new(0, 2, 6), {}), "from behind")
+		t.ok(not Ways.shoot(fight, "Door", 1, people, {}))
+		t.ok(Ways.guardShot(fight, Vector3.new(0, 14, -30), Vector3.new(0, 3, -6), {}))
+		t.ok(fight.isFree)
+	end)
+
+	t.test("the liar: it never tells anybody to cut the live one", function()
+		local spoken = {}
+		for _, text in Ways.SPOKEN do
+			spoken[text] = true
+		end
+		local words = { "one", "two", "three", "four", "five" }
+		for level = 1, 5 do
+			local fight = new("Liar", level, 2, level * 3)
+			for _, event in run(fight, 60) do
+				if event.kind == "Voice" then
+					t.ok(spoken[event.text], event.text)
+					local isLive = string.find(event.text, words[Ways.liveCable(fight)], 1, true) ~= nil
+					t.eq(isLive, string.find(event.text, "Not", 1, true) ~= nil, event.text)
+				end
+			end
+		end
+		local fight = new("Liar", 1)
+		local dead = table.find(fight.cables, "Dead")
+		local events = {}
+		Ways.press(fight, 1, `Cable{dead}`, events)
+		t.eq(count(events, "Hit"), 1)
+		for _ = 1, 5 do
+			run(fight, 1)
+			if not fight.isFree then
+				Ways.press(fight, 1, `Cable{Ways.liveCable(fight)}`, {})
+			end
+		end
+		t.ok(fight.isFree)
+	end)
+
+	t.test("arms: folded up they are steel, and both have to hang at once", function()
+		for level = 1, 5 do
+			local fight = new("Arms", level)
+			t.ok(not Ways.shoot(fight, "Low", 5, people, {}))
+			local events = run(fight, 60, function()
+				for _, arm in fight.arms do
+					if arm.mood == "Tell" then
+						Ways.shoot(fight, arm.name, 0.2, people, {})
+					end
+				end
+				return people
+			end)
+			t.ok(fight.isFree and fight.clock < 60, level)
+			t.ok(level > 1 or count(events, "Hit") <= 3)
+		end
+	end)
+
+	t.test("arms: a jump clears the low one and a step the high one", function()
+		local fight = new("Arms", 1)
+		local events = run(fight, 30, function()
+			for _, arm in fight.arms do
+				if arm.name == "Low" and arm.mood == "Swing" then
+					return { body(1, 0, -6, 6) }
+				elseif arm.name == "High" and arm.isSet and arm.mood ~= "Rest" then
+					return { body(1, 0, -10.5) }
+				end
+			end
+			return people
+		end)
+		t.eq(count(events, "Hit"), 0)
+		t.ok(count(run(new("Arms", 1), 30, function() return people end), "Hit") >= 4, "and whoever stands still is hit")
+	end)
+
+	t.test("light: every switch unseen, and whoever is seen loses the last one", function()
+		for level = 1, 5 do
+			local fight = new("Light", level)
+			for index = 1, fight.need do
+				t.ok(Ways.press(fight, 1, `Switch{index}`, {}))
+				if index < fight.need then
+					run(fight, 1, function() return { body(1, 0, 20) } end)
+				end
+			end
+			t.ok(fight.isFree)
+		end
+		local fight = new("Light", 1)
+		Ways.press(fight, 1, "Switch1", {})
+		local events = run(fight, 6, function()
+			local at = Ways.lightAt(fight.light, fight.clock)
+			return { body(1, at.X, at.Z) }
+		end)
+		t.ok(count(events, "Call") >= 1)
+		t.ok(Ways.isOn(fight, "Switch1"), "it has popped out again")
+		local hidden = new("Light", 1)
+		t.eq(count(run(hidden, 20, function()
+			local at = Ways.lightAt(hidden.light, hidden.clock)
+			return { { id = 1, at = Vector3.new(at.X, 3, at.Z), lag = 0, isHidden = true } }
+		end), "Call"), 0, "nobody is seen behind a wall")
+	end)
+
+	t.test("battery: a full one opens it, a flat one bites", function()
+		for level = 1, 5 do
+			local fight = new("Battery", level)
+			local hits = 0
+			for _, wants in { false, true } do
+				for index, one in fight.batteries do
+					if one.isFull == wants and not fight.isFree and (wants or hits == 0) then
+						t.ok(Ways.press(fight, 1, `Battery{index}`, {}))
+						t.ok(not Ways.isOn(fight, "Battery1") and not Ways.isOn(fight, "Battery2"), "one at a time")
+						hits += count(run(fight, 0.1, function() return { body(1, 0, -4) } end), "Hit")
+					end
+				end
+			end
+			t.eq(hits, 1)
+			t.ok(fight.isFree, level)
 		end
 	end)
 
@@ -464,16 +418,18 @@ return function(t)
 			local player = w.addPlayer("P" .. index, index)
 			player.GetNetworkPing = function() return 0 end
 			local human = player.Character.Humanoid
+			w.new("Part", "UpperTorso").Parent = player.Character
 			player.Character.HumanoidRootPart.Position = nil -- it goes by its CFrame here
 			human.TakeDamage = function(self, amount)
 				self.Health = math.max(0, self.Health - amount)
 			end
 			table.insert(s.people, { player = player, root = player.Character.HumanoidRootPart, humanoid = human })
 		end
+		Puller.watch(w)
 		s.Nest = w.load("src/server/Nest")
 		local swarm = w.new("Folder", "Swarm")
 		w.services.Workspace.Raycast = function() return nil end
-		s.nest = s.Nest.build(w.services.Workspace, swarm, "FUEL", { "HANDS", "EYES", "VOICE" }, {
+		s.nest = s.Nest.build(w.services.Workspace, swarm, "FUEL", { "STRIKE", "RADAR", "COMMS" }, {
 			onPull = function(plug)
 				table.insert(s.pulls, plug)
 				s.Nest.pull(s.nest, plug)
@@ -494,98 +450,147 @@ return function(t)
 		function s.prompt(words)
 			return Puller.promptOf(s.nest.model, words)
 		end
-		function s.hold(words, index)
-			s.prompt(words).PromptButtonHoldBegan:Fire(s.people[index or 1].player)
+		s.boxes = function() return Puller.boxes(w) end
+		-- In front of the box, with nothing in its lock yet, and it is opened.
+		function s.open(plug, way)
+			w.services.Workspace:SetAttribute("PlugWay", way)
+			local index = Puller.find(w, plug)
+			local stand = s.boxes().stands[index]
+			s.people[1].root.CFrame = stand.frame * CFrame.new(0, 3, -6)
+			w.run(0.05)
+			t.ok(Puller.press(stand.prompt, s.people[1].player), way)
+			w.run(0.05)
+			return stand, s.boxes().fight
 		end
 		function s.share(name)
 			local text = s.nest.model:GetAttribute(name)
 			return if text and text ~= "" then serde.decode("json", text) else nil
 		end
-		s.at(1, 4.1, -5)
+		w.services.Workspace.GetPartBoundsInBox = function() return {} end
+		s.nest.isAwake = true
 		w.run(0.1)
 		return s
 	end
 
-	t.test("all three can be begun, and then only the one that was", function()
+	t.test("the boxes are there before anybody comes, dark, and wake with the machine", function()
 		local s = setup()
-		for _, name in { "HANDS", "EYES", "VOICE" } do
-			t.ok(s.prompt(name).Enabled, name)
+		s.Nest.offer(s.nest, false)
+		s.Nest.offer(s.nest, false, false, true)
+		s.world.run(0.1)
+		local boxes = s.boxes()
+		t.eq(#boxes.stands, 6)
+		for _, stand in boxes.stands do
+			t.ok(not stand.prompt.Enabled)
+			t.eq(stand.look, "Off")
 		end
-		t.ok(not s.prompt("CABLE 1").Enabled)
-		t.eq(s.share("Fight"), nil)
-		s.hold("HANDS")
-		s.world.run(0.5)
-		t.ok(s.prompt("HANDS").Enabled)
-		t.ok(not s.prompt("EYES").Enabled and not s.prompt("VOICE").Enabled)
-		t.eq(s.share("Fight").plug, "HANDS")
-		t.eq(s.Nest.fighting(s.nest), "HANDS")
-		t.eq(#s.news, 1, "command says how, once")
-		local shot = 0
-		for _ in s.targets do
-			shot += 1
+		s.Nest.offer(s.nest, true)
+		s.world.run(0.1)
+		t.eq(#boxes.stands, 6)
+		for _, stand in boxes.stands do
+			t.ok(stand.prompt.Enabled)
+			t.eq(stand.prompt.HoldDuration or 0, 0, "one press")
 		end
-		t.eq(shot, 2, "the two arms can be shot")
 	end)
 
-	t.test("it is not begun under fire, but goes on under fire", function()
+	t.test("nothing is opened under fire, but where nobody has been seen it is", function()
 		local s = setup()
+		local stand = s.boxes().stands[1]
 		s.Nest.send(s.nest, 1, 0)
 		s.world.run(0.2)
-		t.ok(not s.prompt("HANDS").Enabled)
+		t.ok(not stand.prompt.Enabled)
 		s.Nest.offer(s.nest, true, true)
 		s.world.run(0.1)
-		t.ok(s.prompt("HANDS").Enabled, "but where nobody has been seen yet it is")
-		s.Nest.offer(s.nest, true)
-		s.Nest.dropOne(s.nest)
+		t.ok(stand.prompt.Enabled)
+	end)
+
+	t.test("a trap hurts, and stays dark", function()
+		local s = setup()
+		local hide = s.boxes().hide
+		for index, box in hide.boxes do
+			if not box.plug then
+				local stand = s.boxes().stands[index]
+				s.people[1].root.CFrame = stand.frame * CFrame.new(0, 3, -5)
+				t.ok(Puller.press(stand.prompt, s.people[1].player))
+				break
+			end
+		end
 		s.world.run(0.1)
-		t.ok(s.prompt("HANDS").Enabled)
-		s.hold("HANDS")
-		s.world.run(0.3)
-		s.Nest.send(s.nest, 1, 0)
-		s.world.run(0.3)
-		t.ok(s.prompt("HANDS").Enabled)
+		t.eq(s.people[1].humanoid.Health, 100 - Hide.TRAP_DAMAGE)
+		t.eq(s.boxes().fight, nil)
 	end)
 
-	t.test("standing still: it hurts, they fly, and the plug is shut for a moment", function()
+	t.test("the plug that is locked is in no box until another one is out", function()
 		local s = setup()
-		s.hold("HANDS")
-		local wasShut = false
-		for _ = 1, 40 do
-			s.world.run(0.1)
-			wasShut = wasShut or not s.prompt("HANDS").Enabled
+		s.Nest.close(s.nest)
+		s.nest = s.Nest.build(s.world.services.Workspace, s.nest.swarm, "FUEL", PLUGS, s.nest.hooks)
+		s.nest.model:SetAttribute("Locked", "RADAR")
+		s.Nest.offer(s.nest, true)
+		s.world.run(0.1)
+		local found = 0
+		for _, box in s.boxes().hide.boxes do
+			t.ok(box.plug ~= "RADAR")
+			found += if box.plug then 1 else 0
 		end
-		t.ok(#s.shots >= 1)
-		t.eq(s.knocks, #s.shots)
-		t.ok(s.people[1].humanoid.Health < 100)
-		t.ok(wasShut)
+		t.eq(found, 2)
+		s.nest.model:SetAttribute("Locked", nil)
+		t.ok(Puller.pull(s.world, s.nest.model, s.nest.frame, s.people[1].player, "STRIKE"))
+		local isThere = false
+		for _, box in s.boxes().hide.boxes do
+			isThere = isThere or box.plug == "RADAR"
+		end
+		t.ok(isThere)
 	end)
 
-	t.test("nobody holds on from too far away, or once they are down", function()
-		local s = setup()
-		s.at(1, 4.1, -5, 30)
-		s.hold("HANDS")
-		s.world.run(2)
-		t.eq(s.nest.model:GetAttribute("Work"), 0)
-	end)
-
-	t.test("each of the three can be won, and all of it is put away after", function()
-		for _, name in { "HANDS", "EYES", "VOICE" } do
+	t.test("every way can be built, given up and put away", function()
+		for _, way in Ways.ALL do
 			local s = setup()
-			t.ok(Puller.pull(s.world, s.nest.model, s.nest.frame, s.people[1].player, name), name)
-			t.eq(table.concat(s.pulls, ","), name)
-			t.eq(s.share("Fight"), nil)
-			for _, what in { "LowArm", "HighArm", "Light", "Voice" } do
-				t.eq(s.share(what), nil, what)
+			local stand, fight = s.open("RADAR", way)
+			t.eq(fight.way, way)
+			t.eq(s.share("Lock").way, way)
+			t.eq((s.Nest.fighting(s.nest)), "RADAR")
+			s.people[1].humanoid.Health = 100000
+			s.world.run(3)
+			for _, other in s.boxes().stands do
+				t.ok(not other.prompt.Enabled, "one at a time")
 			end
-			for index = 1, 4 do
-				t.eq(s.world.services.Workspace.Nest:FindFirstChild("CablePost"):GetAttribute("Cable"), "")
-				t.ok(not s.prompt(`CABLE {index}`).Enabled)
-			end
-			t.ok(not s.prompt(name).Enabled, "it is out")
-			for model in s.targets do
-				t.ok(model.Name == "Drone", `{model.Name} can still be shot`)
+			s.Nest.offer(s.nest, false)
+			s.world.run(0.1)
+			t.eq(s.boxes().fight, nil)
+			t.eq(next(s.boxes().pieces), nil)
+			t.eq(stand.model:GetAttribute("Door"), "Shut")
+			for target in s.targets do
+				t.ok(target.Name == "Drone" or target.Name == "Fuse", `{target.Name} can still be shot`)
 			end
 		end
+	end)
+
+	t.test("all three can be had, one after the other", function()
+		local s = setup()
+		for index, name in PLUGS do
+			while s.Nest.count(s.nest) > 0 do
+				s.Nest.dropOne(s.nest)
+			end
+			s.world.run(0.1)
+			t.ok(Puller.pull(s.world, s.nest.model, s.nest.frame, s.people[1].player, name), name)
+			t.eq(#s.pulls, index)
+		end
+	end)
+
+	t.test("a full battery is carried over by hand", function()
+		local s = setup()
+		local stand, fight = s.open("COMMS", "Battery")
+		for index, one in fight.batteries do
+			if one.isFull then
+				t.ok(Puller.press(s.boxes().pieces[`Battery{index}`].prompt, s.people[1].player))
+				break
+			end
+		end
+		t.ok(s.people[1].player:GetAttribute("Burden") < 1)
+		s.people[1].root.CFrame = stand.frame * CFrame.new(0, 3, -4)
+		s.world.run(0.2)
+		t.ok(fight.isFree)
+		t.eq(s.people[1].player:GetAttribute("Burden"), nil)
+		t.ok(stand.take.Enabled)
 	end)
 
 	t.test("alone it never has more than two guards up, however loud it screams", function()
@@ -595,122 +600,42 @@ return function(t)
 		end
 		s.world.run(2)
 		t.eq(s.Nest.count(s.nest), 2)
-		local two = setup(3)
-		for _ = 1, 6 do
-			two.Nest.call(two.nest, 2)
-		end
-		two.world.run(2)
-		t.eq(two.Nest.count(two.nest), 4)
 	end)
 
-	t.test("called off in the middle: every prompt and light is off", function()
-		local s = setup()
-		s.at(1, 0, -5)
-		s.hold("EYES")
-		s.world.run(1)
-		t.ok(s.share("Light"))
-		s.Nest.offer(s.nest, false)
-		s.world.run(0.1)
-		t.eq(s.share("Light"), nil)
-		t.eq(next(s.targets), nil)
-		for _, name in { "HANDS", "EYES", "VOICE" } do
-			t.ok(not s.prompt(name).Enabled)
+	t.test("the screen follows every way without an error", function()
+		for _, way in Ways.ALL do
+			local s = setup()
+			local w = s.world
+			w.stubs["src/client/Foley"] = { at = function() return true end }
+			w.stubs["src/client/EonVoice"] = { prepare = function() end, say = function() end, stop = function() end }
+			w.services.Players.LocalPlayer = s.people[1].player
+			w.services.Workspace.CurrentCamera = { CFrame = s.nest.frame * CFrame.new(0, 8, -25), ViewportSize = roblox.Vector2.new(1600, 900) }
+			local round = w.new("Folder", "Round")
+			w.new("RemoteEvent", "SortieAction").Parent = round
+			w.load("src/client/PlugFx").start(round)
+			w.tag(s.nest.model, "Nest")
+			w.run(2)
+			s.people[1].humanoid.Health = 100000
+			s.open("STRIKE", way)
+			w.run(6)
+			t.ok(Puller.boxes(w).fight, way)
+			Puller.boxes(w).fight.clock = 1000
+			w.run(0.5)
+			t.ok(Puller.press(s.boxes().stands[s.boxes().open].take, s.people[1].player), way)
+			w.run(1)
+			t.eq(table.concat(s.pulls), "STRIKE")
 		end
-		s.isOn = false
-		s.Nest.close(s.nest)
 	end)
 
-	t.test("the ring on the button is what is left of the work", function()
-		local s = setup()
-		t.ok(math.abs(s.prompt("EYES").HoldDuration - Rules.SECONDS.EYES - 0.3) < 0.01)
-		s.at(1, 0, -10.9)
-		s.hold("EYES")
-		s.world.run(2)
-		s.prompt("EYES").PromptButtonHoldEnded:Fire(s.people[1].player)
-		s.world.run(0.2)
-		local left = s.prompt("EYES").HoldDuration
-		t.ok(left < Rules.SECONDS.EYES - 1.4 and left > Rules.SECONDS.EYES - 2.4, left)
-	end)
-
-	-- ON THE SCREEN -------------------------------------------------------------------------------
-
-	t.test("the screen: arms, light, lamps and words follow what the server says", function()
-		local s = setup()
-		local w = s.world
-		local heard = {}
-		w.stubs["src/client/Foley"] = { at = function(name) table.insert(heard, name) return true end }
-		local spoken = {}
-		w.stubs["src/client/EonVoice"] = { prepare = function() end, say = function(text) table.insert(spoken, text) end, stop = function() end }
-		w.services.Players.LocalPlayer = s.people[1].player
-		w.services.Workspace.CurrentCamera = { CFrame = s.nest.frame * CFrame.new(0, 8, -25), ViewportSize = roblox.Vector2.new(1600, 900) }
-		local round = w.new("Folder", "Round")
-		w.new("RemoteEvent", "SortieAction").Parent = round
-		w.load("src/client/PlugFx").start(round)
-		w.tag(s.nest.model, "Nest")
-		w.run(0.2)
-		local model = s.nest.model
-		local claw = model.LowMoves.Wrist
-		local rest = claw.CFrame.Position
-		s.hold("HANDS")
-		local lowest, moved = 99, 0
-		s.people[1].humanoid.Health = 1000
-		for _ = 1, 200 do
-			w.run(1 / 30)
-			-- They hold on again after a blow, but not until it is out.
-			if s.prompt("HANDS").Enabled and s.nest.model:GetAttribute("Work") < 0.6 then
-				s.hold("HANDS")
-			else
-				s.prompt("HANDS").PromptButtonHoldEnded:Fire(s.people[1].player)
-			end
-			moved = math.max(moved, (claw.CFrame.Position - rest).Magnitude)
-			lowest = math.min(lowest, claw.CFrame.Position.Y)
+	t.test("every name, tip and line is there", function()
+		for _, way in Ways.ALL do
+			t.ok(Names.WAY_TIPS[way], way)
 		end
-		t.ok(moved > 6, "the low arm never moved")
-		t.ok(table.find(heard, "ArmWind"))
-		t.ok(table.find(heard, "ArmSweep") or table.find(heard, "ArmSlam"))
-		s.people[1].humanoid.Health = 1000
-		t.ok(Puller.pull(w, model, s.nest.frame, s.people[1].player, "HANDS"))
-		for _, guard in table.clone(s.nest.guards) do
-			s.Nest.dropOne(s.nest)
+		for _, trail in Hide.TRAILS do
+			t.ok(Names.TRAIL_TIPS[trail], trail)
 		end
-		w.run(0.2)
-
-		s.at(1, 0, -5)
-		s.hold("EYES")
-		w.run(1.5)
-		t.ok(model.PlugFx.EyeLamp.EyeBeam.Enabled)
-		t.ok(model.PlugFx.EyePool.Transparency < 1)
-		local light = s.share("Light")
-		w.run(0.02)
-		local spot = s.nest.frame:PointToObjectSpace(model.PlugFx.EyePool.CFrame.Position)
-		local now = w.clock
-		local share = math.clamp((now - light.from) / (light.ends - light.from), 0, 1)
-		t.ok(math.abs(spot.X - (light.ax + (light.bx - light.ax) * share)) < 0.6, "the light is where the rules have it")
-		t.ok(Puller.pull(w, model, s.nest.frame, s.people[1].player, "EYES"))
-		while s.Nest.count(s.nest) > 0 do
-			s.Nest.dropOne(s.nest)
-		end
-		w.run(0.2)
-		t.ok(not model.PlugFx.EyeLamp.EyeBeam.Enabled)
-
-		s.at(1, -4.1, -5)
-		s.hold("VOICE")
-		w.run(3)
-		t.ok(#spoken >= 1)
-		local label = s.people[1].player.PlayerGui.PlugVoice:FindFirstChildOfClass("TextLabel")
-		t.ok(string.find(label.Text, spoken[1], 1, true))
-		local wasGone = false
-		for _ = 1, 40 do
-			w.run(0.1)
-			wasGone = wasGone or not label.Visible
-		end
-		t.ok(wasGone, "and it goes away between two")
-	end)
-
-	t.test("the plugs are where the machine has them", function()
-		for name, x in NestRules.PLUG_X do
-			local gap = Rules.PLUG_AT[name] - Vector3.new(x, NestRules.PLUG_HIGH, NestRules.FACE - 0.9)
-			t.ok(gap.Magnitude < 0.01, name)
+		for _, plug in PLUGS do
+			t.ok(Names.BY[plug], plug)
 		end
 	end)
 end

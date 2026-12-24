@@ -253,6 +253,8 @@ local function setup(crew, options)
 	local round = world.new("Folder", "Round")
 	round.Parent = services.ReplicatedStorage
 	s.round = round
+	services.Workspace:SetAttribute("PlugTrail", "Cables")
+	Puller.watch(world)
 	local Sortie = world.load("src/server/Sortie")
 	s.Sortie = Sortie
 	Sortie.build(round, car, world.new("Model", "Rocket"))
@@ -267,7 +269,7 @@ local function setup(crew, options)
 	end
 
 	-- THE HUNT ----------------------------------------------------------------------------
-	s.plugs = { "HANDS", "EYES", "VOICE" }
+	s.plugs = { "STRIKE", "RADAR", "COMMS" }
 	s.allowed, s.guards, s.wakes, s.chasers = 2, 2, 1, 1
 	s.isStrike = true
 	-- `mission` as in shared/Hideouts.luau, on the wide map only.

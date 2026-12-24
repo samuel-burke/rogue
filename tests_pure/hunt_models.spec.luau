@@ -58,7 +58,7 @@ return function(t)
 	local things = world.new("Folder", "Things")
 	things.Parent = workspace
 	for name in Rules.PLACES do
-		Nest.build(things, things, name, { "HANDS", "EYES", "VOICE" }, { onPull = function() end })
+		Nest.build(things, things, name, { "STRIKE", "RADAR", "COMMS" }, { onPull = function() end })
 	end
 	local function box(name, size, at)
 		local p = world.new("Part", name)

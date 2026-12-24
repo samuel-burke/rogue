@@ -12,7 +12,7 @@ local RoadBlocks = require("../src/shared/RoadBlocks")
 local Random = require("./support/random")
 local Roblox = require("./support/roblox")
 
-local ALL = { "HANDS", "EYES", "VOICE" }
+local ALL = { "STRIKE", "RADAR", "COMMS" }
 
 return function(t)
 	local function newDay(mind, seed, crew)
@@ -41,7 +41,7 @@ return function(t)
 			return false
 		end
 		HuntDay.road(day, way, false)
-		for _, plug in { first, "VOICE", "EYES", "HANDS" } do
+		for _, plug in { first, "COMMS", "RADAR", "STRIKE" } do
 			HuntDay.pull(day, plug)
 		end
 		day.clock += 60
@@ -59,17 +59,17 @@ return function(t)
 		Habits.forget(mind)
 		t.eq(Habits.times(mind, "road", "JUMP"), 1)
 		t.eq(mind.count, nil)
-		Habits.read(mind, "JUMP JUMP 3 hands")
+		Habits.read(mind, "JUMP JUMP 3 strike")
 		t.eq(Habits.times(mind, "road", "JUMP"), 2)
 		t.eq(Habits.times(mind, "count", 3), 1)
-		t.eq(Habits.times(mind, "first", "HANDS"), 1)
+		t.eq(Habits.times(mind, "first", "STRIKE"), 1)
 	end)
 
 	t.test("whatever it has learned, there is a way round", function()
 		for _, road in { "", "JUMP", "ROUND", "JUMP JUMP", "ROUND ROUND ROUND" } do
 			for _, count in { "", "1", "2", "3", "1 1", "2 2", "3 3 3" } do
-				for _, first in { "", "HANDS", "EYES EYES", "VOICE" } do
-					for _, plugs in { ALL, { "EYES", "VOICE" }, { "HANDS" }, { "VOICE" } } do
+				for _, first in { "", "STRIKE", "EYES EYES", "COMMS" } do
+					for _, plugs in { ALL, { "RADAR", "COMMS" }, { "STRIKE" }, { "COMMS" } } do
 						local mind = Habits.new()
 						Habits.read(mind, `{road} {count} {first}`)
 						local prep = Habits.prepare(mind, plugs, true)
@@ -99,7 +99,7 @@ return function(t)
 		local guards = HuntDay.guards(day)
 		t.eq(HuntDay.road(day, "JUMP", false), Habits.WATCHED_GUARDS)
 		t.eq(HuntDay.guards(day), guards + 1)
-		HuntDay.pull(day, "EYES")
+		HuntDay.pull(day, "RADAR")
 		day.clock += 60
 		HuntDay.home(day)
 
@@ -111,7 +111,7 @@ return function(t)
 		HuntDay.leave(day)
 		t.eq(HuntDay.road(day, "JUMP", true), Habits.WARNED_GUARDS)
 		t.eq(HuntDay.road(day, "ROUND", false), 0, "it has them already")
-		HuntDay.pull(day, "EYES")
+		HuntDay.pull(day, "RADAR")
 		day.clock += 60
 		HuntDay.home(day)
 		t.eq(Habits.times(mind, "road", "JUMP"), 3, "driving up to it is doing it again")
@@ -120,7 +120,7 @@ return function(t)
 		find(day, 1)
 		HuntDay.leave(day)
 		t.eq(HuntDay.road(day, "ROUND", false), 0, "the other road costs nothing")
-		HuntDay.pull(day, "VOICE")
+		HuntDay.pull(day, "COMMS")
 		day.clock += 60
 		HuntDay.home(day)
 		t.eq(Habits.times(mind, "road", "JUMP"), 0, "and the first one is free again")
@@ -176,22 +176,22 @@ return function(t)
 
 	t.test("the plug they always take first is locked until another is out", function()
 		local mind = Habits.new()
-		Habits.read(mind, "HANDS")
+		Habits.read(mind, "STRIKE")
 		local day = newDay(mind)
 		find(day, 2)
 		HuntDay.leave(day)
-		t.eq(HuntDay.pull(day, "HANDS"), false)
-		t.ok(HuntDay.pull(day, "EYES"))
-		t.ok(HuntDay.pull(day, "HANDS"))
+		t.eq(HuntDay.pull(day, "STRIKE"), false)
+		t.ok(HuntDay.pull(day, "RADAR"))
+		t.ok(HuntDay.pull(day, "STRIKE"))
 		day.clock += 60
 		HuntDay.home(day)
-		t.eq(Habits.times(mind, "first", "EYES"), 1)
+		t.eq(Habits.times(mind, "first", "RADAR"), 1)
 		-- One left: nothing is held against it.
 		Habits.read(mind, "VOICE 1 1")
 		find(day, 1)
 		t.eq(HuntDay.locked(day), nil)
 		t.ok(HuntDay.leave(day))
-		t.ok(HuntDay.pull(day, "VOICE"))
+		t.ok(HuntDay.pull(day, "COMMS"))
 	end)
 
 	t.test("it learns from what works: not from a slow crew, a broken base or a lost core", function()
@@ -201,7 +201,7 @@ return function(t)
 			find(day, 1)
 			HuntDay.leave(day)
 			HuntDay.road(day, "JUMP", false)
-			HuntDay.pull(day, "HANDS")
+			HuntDay.pull(day, "STRIKE")
 			day.clock += case.slow or 60
 			day.base = case.base or 100
 			if case.isLost then
