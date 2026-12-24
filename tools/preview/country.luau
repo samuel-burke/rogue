@@ -1,0 +1,111 @@
+--!nocheck
+-- The country around the base (Config.WideMap) in a pretend Roblox, for rooms.py to
+-- draw: every part and light, the hills as a grid, the water, and where to look from.
+--
+--   ROGUE_MODELS=/tmp/models lune run tools/preview/country /tmp/country.json
+--   python tools/preview/rooms.py -- /tmp/country.json <out folder> [shot,shot]
+
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local Pretend = require("../../tests_pure/support/roblox")
+
+local world = Pretend.new(".")
+local workspace = world.services.Workspace
+workspace:SetAttribute("WideMap", true)
+world.useModels("Props")
+world.useModels("Rocket")
+world.stubs["src/server/Hazards"] = {}
+world.stubs["src/server/Ranks"] = { cleared = function() end }
+world.stubs["src/server/Upgrades"] = { has = function()
+	return false
+end }
+local room = world.load("src/server/Room").build()
+world.load("src/server/Outside").build()
+world.load("src/server/PowerPlant").build()
+world.load("src/server/LaunchSite").build()
+local Sites = world.load("src/server/SortieSites")
+local folder, sites = Sites.build()
+local Nest = world.load("src/server/Nest")
+for _, site in sites do
+	Nest.build(folder, folder, site.part, { "HANDS", "EYES", "VOICE" }, { onPull = function() end })
+	Sites.setRamp(site.nearRamp, true)
+	if site.bridge then
+		Sites.setBridge(site.bridge, false)
+	end
+end
+local Plan = world.load("src/shared/MapPlan")
+
+local function numbers(cframe)
+	return { cframe:GetComponents() }
+end
+local function rgb(color)
+	return { color.R, color.G, color.B }
+end
+
+local parts, lights = {}, {}
+for _, item in workspace:GetDescendants() do
+	if item:IsA("BasePart") and (item.Transparency or 0) < 0.99 and item.Size then
+		local texts = {}
+		for _, child in item:GetDescendants() do
+			if child:IsA("TextLabel") and child.Text and child.Text ~= "" then
+				table.insert(texts, child.Text)
+			end
+		end
+		table.insert(parts, {
+			name = item.Name,
+			class = item.ClassName,
+			shape = if item.Shape then item.Shape.Name else nil,
+			mesh = item.MeshId,
+			size = { item.Size.X, item.Size.Y, item.Size.Z },
+			at = numbers(item.CFrame),
+			color = rgb(item.Color or roblox.Color3.new(0.6, 0.6, 0.6)),
+			material = if item.Material then item.Material.Name else "SmoothPlastic",
+			clear = item.Transparency or 0,
+			text = if #texts > 0 then texts else nil,
+		})
+	elseif item:IsA("Light") and item.Enabled ~= false and item.Parent and item.Parent:IsA("BasePart") then
+		table.insert(lights, {
+			class = item.ClassName,
+			face = if item.Face then item.Face.Name else nil,
+			angle = item.Angle,
+			range = item.Range or 8,
+			brightness = item.Brightness or 1,
+			color = rgb(item.Color or roblox.Color3.new(1, 1, 1)),
+			size = { item.Parent.Size.X, item.Parent.Size.Y, item.Parent.Size.Z },
+			at = numbers(item.Parent.CFrame),
+		})
+	end
+end
+local STEP = 4
+local land = { x0 = -900, z0 = -320, step = STEP, rows = {}, lane = Plan.TUNNEL.lane }
+for z = land.z0, 700, STEP do
+	local row = {}
+	for x = land.x0, 840, STEP do
+		table.insert(row, math.floor(Plan.height(x, z) * 10) / 10)
+	end
+	table.insert(land.rows, row)
+end
+local water = {}
+for _, pits in Plan.PITS do
+	for _, r in pits do
+		table.insert(water, r)
+	end
+end
+-- eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
+local shots = {
+	above = { { -40, 620, 760 }, { -40, 0, 190 }, 24, 0.9, 0.3 },
+	town = { { -92, 11, 78 }, { -250, 8, 66 }, 22, -0.8, 1.1 },
+	depot = { { -402, 10, 80 }, { -500, 5, 28 }, 19, -0.8, 1.1 },
+	train = { { -524, 18, 57 }, { -482, 4, 2 }, 19, -0.8, 1.1 },
+	bridge = { { -318, 9, 222 }, { -372, 4, 213 }, 20, -0.8, 1.1 },
+	forest = { { -196, 7, 186 }, { -222, 6, 262 }, 22, -0.8, 1.2 },
+	station = { { -420, 15, 318 }, { -520, 12, 392 }, 20, -0.8, 1.1 },
+	tunnel = { { 214, 8, 304 }, { 280, 9, 300 }, 20, -0.8, 1.1 },
+	solar = { { 470, 26, 330 }, { 520, 0, 150 }, 20, -0.8, 1.1 },
+	plant = { { 428, 10, 66 }, { 484, 6, 18 }, 20, -0.8, 1.1 },
+	yard = { { 520, 17, 62 }, { 462, 5, 22 }, 20, -0.8, 1.1 },
+}
+fs.writeFile(process.args[1], serde.encode("json", { parts = parts, lights = lights, land = land, water = water, shots = shots }))
+print(#parts, "parts", #lights, "lights")

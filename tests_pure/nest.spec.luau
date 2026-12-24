@@ -66,6 +66,9 @@ end
 
 return function(t)
 	local Rules = Pretend.new(".").load("src/shared/NestRules")
+	if require("@lune/process").env.ROGUE_WIDE == "1" then
+		Rules.PLACES = Pretend.new(".").load("src/shared/MapPlan").PLACES
+	end
 
 	-- One guard and one body, until it fires. `move` says how fast the body goes
 	-- in each mood. True if it was hit.

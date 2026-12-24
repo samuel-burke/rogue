@@ -48,6 +48,10 @@ return table.freeze({
 	-- builds the rooms: EON then goes for a few areas at a time, by the size of
 	-- the crew, and the consoles stand where Base says. Off, nothing changes.
 	BiggerBase = false,
+	-- The country around the base (shared/MapPlan.luau, docs/MAP.md): a town, a
+	-- river, woods, hills, and two ways to every hideout. Off, the outside is as it
+	-- was. A place file can turn it on by itself with WideMap on Workspace.
+	WideMap = Workspace:GetAttribute("WideMap") == true,
 	-- The assault is lost once EON holds this many systems, any of them. With
 	-- three systems that was all of them. With five it stays at three, so two
 	-- more systems mean more to defend, not a softer loss rule.

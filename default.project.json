@@ -23,6 +23,9 @@
       }
     },
     "Workspace": {
+      "$attributes": {
+        "WideMap": true
+      },
       "Floor": {
         "$className": "Part",
         "$properties": {

@@ -19,7 +19,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Credits = require(script.Parent.Credits)
 local Hazards = require(script.Parent.Hazards)
@@ -224,7 +226,7 @@ end
 
 -- `plugs` are the ones still in.
 function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { string }, hooks: Hooks): Nest
-	local place = NestRules.PLACES[name]
+	local place = (if Config.WideMap then MapPlan.PLACES else NestRules.PLACES)[name]
 	local frame = NestRules.frame(place)
 	local model = Instance.new("Model")
 	model.Name = "Nest"

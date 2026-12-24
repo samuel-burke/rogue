@@ -12,9 +12,16 @@
 -- A ramp comes up only for a run, and only on the side the car is on, so it is
 -- never in the way of a landing or of the truck.
 
+-- With Config.WideMap they stand further out, and there is a second way to each
+-- (shared/MapPlan.luau). The machine and its walls come from there as well.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
+local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Props = require(script.Parent.Props)
 
 export type Rect = { x0: number, x1: number, z0: number, z1: number }
@@ -374,14 +381,73 @@ local function plant(folder: Instance): Site
 	}
 end
 
+-- THE SAME THREE ON THE WIDE MAP ----------------------------------------------------
+
+local function buildBridge(folder: Instance): Bridge
+	local lane = rect(148, 204, 64, 82)
+	local deck = part(folder, "PlantBridge", Vector3.new(56, 1.5, 18), CFrame.new(176, TOP - 0.72, 73), ROAD, true)
+	local broken: { Part } = {}
+	for _, info in { { 148.2, 1 }, { 203.8, -1 } } do
+		local at = CFrame.new(info[1], TOP - 0.9, 73) * CFrame.Angles(0, 0, math.rad(-55 * info[2])) * CFrame.new(6.5 * info[2], 0, 0)
+		local p = part(folder, "BrokenDeck", Vector3.new(13, 1.4, 17), at, ROAD, false)
+		p.Transparency = 1
+		table.insert(broken, p)
+	end
+	return { deck = deck, broken = broken, lane = lane, isUp = true }
+end
+
+local WIDE: { { part: string, title: string, seconds: number, mode: Mode } } = {
+	{ part = "FUEL", title = "FUEL RUN", seconds = 95, mode = "Swarm" },
+	{ part = "GUIDANCE", title = "GUIDANCE RUN", seconds = 110, mode = "Bombs" },
+	{ part = "KEYS", title = "KEY RUN", seconds = 100, mode = "Ram" },
+}
+
+local function wideSites(folder: Instance): { Site }
+	for _, bank in MapPlan.banks() do
+		wall(folder, bank.x0, bank.x1, bank.z0, bank.z1)
+	end
+	local put, block = dresser(folder)
+	local list: { Site } = {}
+	for _, info in WIDE do
+		local name = info.part
+		local jump = MapPlan.JUMPS[name]
+		local near, far = Vector3.new(jump.near.x, 0, jump.near.z), Vector3.new(jump.far.x, 0, jump.far.z)
+		local way = (far - near).Unit
+		local nest = MapPlan.PLACES[name]
+		-- Two road blocks beside the way over, where the bank is.
+		closed(put, block, near.X - way.X * 4, near.Z, true)
+		-- What it is guarded with: a lamp over the machine, a stand of crates and a hut.
+		local frame = NestRules.frame(nest)
+		local lamp = frame * Vector3.new(11, 0, 5)
+		mast(put, block, lamp.X, lamp.Z, nest.degrees)
+		table.insert(list, {
+			part = name,
+			title = info.title,
+			seconds = info.seconds,
+			mode = info.mode,
+			pits = MapPlan.PITS[name],
+			island = MapPlan.ISLANDS[name],
+			near = start(Vector3.new(near.X, TOP, near.Z) - way * MapPlan.RUN, way),
+			far = start(Vector3.new(far.X, TOP, far.Z) + way * MapPlan.RUN, -way),
+			nearRamp = ramp(folder, near, way, jump.tall),
+			farRamp = ramp(folder, far, -way, jump.tall),
+			case = frame * NestRules.CORE,
+			bridge = if name == "KEYS" then buildBridge(folder) else nil,
+			side = "near" :: Side,
+		})
+	end
+	return list
+end
+
 function Sites.build(): (Folder, { Site })
 	local folder = Instance.new("Folder")
 	folder.Name = "Sorties"
-	local sites = { depot(folder), station(folder), plant(folder) }
+	local isWide = Config.WideMap
+	local sites = if isWide then wideSites(folder) else { depot(folder), station(folder), plant(folder) }
 
 	-- The sign to the west stood where the trench is now.
 	local outside = Workspace:FindFirstChild("Outside")
-	for _, item in if outside then outside:GetChildren() else {} do
+	for _, item in if outside and not isWide then outside:GetChildren() else {} do
 		-- And the old checkpoint stood where the new road blocks go.
 		local isOld = item.Name == "Roadblock" or item.Name == "RoadblockStripe" or item.Name == "RoadblockLamp" or item.Name == "Cone"
 		-- Its models too (Props.luau), or they stand in the way of the jump.

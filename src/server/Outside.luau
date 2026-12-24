@@ -6,10 +6,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
+local Country = require(script.Parent.Country)
+local Land = require(script.Parent.Land)
 local Props = require(script.Parent.Props)
 local World = require(script.Parent.World)
 
 local GROUND = Color3.fromRGB(150, 160, 160)
+local FIELD = Color3.fromRGB(74, 86, 68) -- the wide map's grass
 local ROAD = Color3.fromRGB(104, 110, 120)
 local CONCRETE = Color3.fromRGB(102, 108, 114)
 local LINE = Color3.fromRGB(190, 145, 70)
@@ -97,8 +101,12 @@ local function buildRoads(outside: Instance)
 	flat(outside, "Road", 9, 240, 64, 82, 0.03, ROAD)
 	flat(outside, "Road", 222, 240, -9, 64, 0.03, ROAD)
 	flat(outside, "Road", 240, 260, -9, 9, 0.03, ROAD)
-	flat(outside, "Road", -168, -9, 64, 82, 0.03, ROAD)
-	flat(outside, "RoadStub", -168, -152, 52, 64, 0.03, ROAD)
+	-- With the wide map everything west of here is its own (Country.luau).
+	local isWide = Config.WideMap
+	if not isWide then
+		flat(outside, "Road", -168, -9, 64, 82, 0.03, ROAD)
+		flat(outside, "RoadStub", -168, -152, 52, 64, 0.03, ROAD)
+	end
 
 	local edges = {
 		{ -8.4, -8, 35, 64 },
@@ -115,13 +123,16 @@ local function buildRoads(outside: Instance)
 		{ 239, 260, 8, 8.4 },
 	}
 	for _, e in edges do
+		if isWide and (e[1] == -168 or e[1] == 239 or e[1] == 9 and e[2] > 230) then
+			continue -- the road goes on there
+		end
 		flat(outside, "EdgeLine", e[1], e[2], e[3], e[4], 0.06, EDGE)
 	end
 
 	for x = 16, 214, 22 do
 		flat(outside, "RoadLine", x, x + 8, 72.8, 73.2, 0.06, LINE)
 	end
-	for x = -156, -36, 24 do
+	for x = -156, if isWide then -157 else -36, 24 do
 		flat(outside, "RoadLine", x, x + 8, 72.8, 73.2, 0.06, LINE)
 	end
 	for z = 4, 46, 14 do
@@ -135,6 +146,9 @@ local function buildRoads(outside: Instance)
 	flat(outside, "StopBar", 0, 8, 83, 84.5, 0.06, EDGE)
 	flat(outside, "StopBar", 10.5, 12, 65, 73, 0.06, EDGE)
 
+	if isWide then
+		flat(outside, "EdgeLine", 9, 239, 81, 81.4, 0.06, EDGE)
+	end
 	-- A culvert under the east road: a dark ditch and two low parapets.
 	flat(outside, "Ditch", 118, 126, 46, 102, 0.015, DARK)
 	for _, z in { 62.8, 83.2 } do
@@ -142,6 +156,9 @@ local function buildRoads(outside: Instance)
 	end
 
 	for _, x in { -108, -80, -35, 40, 85, 170, 205 } do
+		if isWide and x < -80 then
+			continue
+		end
 		for _, z in { 62, 84 } do
 			neon(box(outside, "Reflector", x, 0.8, z, 0.3, 1.8, 0.3, REFLECT))
 		end
@@ -179,7 +196,9 @@ local function buildSigns(outside: Instance)
 	roadSign(outside, -16, 104, Vector3.new(0, 0, 1), { "< HOLLIS RIDGE", "VARROW PLANT >" })
 	roadSign(outside, 62, 88, Vector3.new(-1, 0, 0), { "^ VARROW PLANT" })
 	roadSign(outside, 214, 90, Vector3.new(-1, 0, 0), { "< VARROW PLANT" })
-	roadSign(outside, -92, 88, Vector3.new(1, 0, 0), { "^ HOLLIS RIDGE" })
+	if not Config.WideMap then
+		roadSign(outside, -92, 88, Vector3.new(1, 0, 0), { "^ HOLLIS RIDGE" })
+	end
 end
 
 local function streetLamp(outside: Instance, x: number, z: number, working: boolean): (BasePart, PointLight?)
@@ -209,6 +228,9 @@ local function buildLamps(outside: Instance)
 		streetLamp(outside, spot.X, spot.Z, true)
 	end
 	for _, spot in { Vector3.new(140, 0, 85), Vector3.new(-46, 0, 61), Vector3.new(-118, 0, 86) } do
+		if Config.WideMap and spot.X < -100 then
+			continue
+		end
 		streetLamp(outside, spot.X, spot.Z, false)
 	end
 
@@ -450,9 +472,21 @@ end
 function Outside.build(): Model
 	local outside = Instance.new("Model")
 	outside.Name = "Outside"
-	local ground = solid(box(outside, "Ground", (WEST + EAST) / 2, TOP - 2, (NORTH + SOUTH) / 2, EAST - WEST, 4, SOUTH - NORTH, GROUND))
-	ground.CanTouch = true
-	ground.Material = Enum.Material.Ground
+	-- One sheet, or with the wide map the four around the launch site's own.
+	local b, site = MapPlan.BOUNDS, MapPlan.SITE
+	local sheets = if Config.WideMap
+		then {
+			{ b.x0, b.x1, b.z0, site.z0 },
+			{ b.x0, site.x0, site.z0, b.z1 },
+			{ site.x1, b.x1, site.z0, b.z1 },
+			{ site.x0, site.x1, site.z1, b.z1 },
+		}
+		else { { WEST, EAST, NORTH, SOUTH } }
+	for _, s in sheets do
+		local ground = solid(box(outside, "Ground", (s[1] + s[2]) / 2, TOP - 2, (s[3] + s[4]) / 2, s[2] - s[1], 4, s[4] - s[3], if Config.WideMap then FIELD else GROUND))
+		ground.CanTouch = true
+		ground.Material = if Config.WideMap then Enum.Material.Grass else Enum.Material.Ground
+	end
 
 	buildRoads(outside)
 	buildSigns(outside)
@@ -466,10 +500,19 @@ function Outside.build(): Model
 	dressBase(outside)
 	buildRoadblock(outside)
 
-	barrier(outside, WEST - 2, WEST, NORTH, SOUTH)
-	barrier(outside, EAST, EAST + 2, NORTH, SOUTH)
-	barrier(outside, WEST, EAST, NORTH - 2, NORTH)
-	barrier(outside, SITE_EAST, EAST, SOUTH, SOUTH + 2)
+	if Config.WideMap then
+		barrier(outside, b.x0 - 2, b.x0, b.z0, b.z1)
+		barrier(outside, b.x1, b.x1 + 2, b.z0, b.z1)
+		barrier(outside, b.x0, b.x1, b.z0 - 2, b.z0)
+		barrier(outside, b.x0, b.x1, b.z1, b.z1 + 2)
+		Country.build(outside)
+		Land.build()
+	else
+		barrier(outside, WEST - 2, WEST, NORTH, SOUTH)
+		barrier(outside, EAST, EAST + 2, NORTH, SOUTH)
+		barrier(outside, WEST, EAST, NORTH - 2, NORTH)
+		barrier(outside, SITE_EAST, EAST, SOUTH, SOUTH + 2)
+	end
 	World.build(outside)
 	outside.Parent = Workspace
 	return outside

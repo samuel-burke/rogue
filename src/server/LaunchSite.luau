@@ -2,8 +2,10 @@
 -- The open ground past the base: a road loop, ramps, the launch mount and
 -- tower for the rocket, and the tower that catches the upper ship.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Props = require(script.Parent.Props)
 
 local GROUND_TOP = -0.1
@@ -77,6 +79,11 @@ local function buildGround(site: Model)
 		{ Vector3.new(2, 80, 320), Vector3.new(221, 40, 270) },
 		{ Vector3.new(444, 80, 2), Vector3.new(0, 40, 431) },
 	}
+	if Config.WideMap then
+		ground.Color = Color3.fromRGB(74, 86, 68) -- as the ground it joins (Outside.luau)
+		ground.Material = Enum.Material.Grass
+		barriers = {} -- the land goes on past all three
+	end
 	for _, info in barriers do
 		local wall = part(site, "Barrier", info[1], CFrame.new(info[2]), DARK)
 		wall.Transparency = 1

@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Decline = require(ReplicatedStorage.Shared.Decline)
 local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Car = require(script.Car)
@@ -494,7 +495,10 @@ requestTrap.OnServerEvent:Connect(function(player: Player, step: unknown, name: 
 end)
 
 -- Parked outside the garage, facing the road to the plant.
-local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0))
+local carLimits = if Config.WideMap
+	then { min = Vector3.new(MapPlan.LOW.x, MapPlan.LOW.y, MapPlan.LOW.z), max = Vector3.new(MapPlan.HIGH.x, MapPlan.HIGH.y, MapPlan.HIGH.z) }
+	else nil
+local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0), carLimits)
 Truck.start()
 Sortie.build(round, car, rocket.model)
 local stationNames: { string } = {}
