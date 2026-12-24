@@ -2,6 +2,25 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 24, afternoon: the big base, played on in Studio (mac/bigger-base 4235aaa, alone, PC)
+
+Version 14 may have the bigger base and the harder mini games (Samuel, Dec 24: "Yes"), once the combined version has been played.
+
+Works:
+- All six consoles open with E where the big base has them. POWER, WATER and SILOS alarms were raised with the `Strike` attribute; FUSES and RELAY came by themselves. (`Strike` = "Isolate" or "Firewall" raises them at COOLANT and FOOD, not where the hunting day does.)
+- A strike at the PLANT and home again: in the car with E, out with G, guards shot, a plug out, the core lifted, loaded and driven home over the jump with W. The plug stayed out, the day went on, 60 fps, no errors.
+- The pole, from the control room to the power house, about two seconds.
+
+Helped by script: the trace set to full, health raised, the car put on the road and the player put beside things. The shots were sent by script through the game's own checks, not aimed by hand.
+
+Fixed: the ladder. With W held you came off the top and walked straight back down the opening. Now you wait at its edge until you let go or turn.
+
+To look at:
+- In front of HANDS, holding E pulled EYES. The camera had been placed by script, so it may not happen by hand.
+- From the road at x 292 the drive home took three and a half seconds, with one drone. The core went from 100 to 82, most of it before the car moved.
+
+Not played: getting off the pole at the hall, two players, phone, sound, a whole day.
+
 ## Dec 23, 2026: the build with `cloud/cyber-systems` merged in
 
 **Muted Mac:** nothing below has been judged by ear. The sound checks wait for Samuel.
