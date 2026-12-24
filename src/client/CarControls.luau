@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local CarCamera = require(script.Parent.CarCamera)
+local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
 local CarRide = require(ReplicatedStorage.Shared.CarRide)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
@@ -33,8 +34,8 @@ local TEXT = Color3.fromRGB(215, 235, 255)
 local AMBER = Color3.fromRGB(255, 175, 70)
 
 local HELP = {
-	keyboard = "WASD drive   SHIFT boost   SPACE hop   F hover\nS in a turn to drift   C look back",
-	gamepad = "RT/LT drive   X boost   A hop   Y hover\nLT in a turn to drift   RS look back",
+	keyboard = "WASD drive   SHIFT boost   SPACE hop   F hover\nQ E roll in the air   S in a turn to drift   C look back",
+	gamepad = "RT/LT drive   X boost   A hop   Y hover\nLB RB roll in the air   LT in a turn to drift",
 }
 local HELP_SECONDS = 9 -- then the road is all there is to look at
 local HELP_TIMES = 2 -- and after two drives they know
@@ -496,18 +497,21 @@ function CarControls.start()
 
 		local stickValue = actions.Stick:GetState()
 		local stick = if typeof(stickValue) == "Vector2" then stickValue else Vector2.zero
+		-- Broken down (server/CarDamage.luau): it rolls to a stop and that is all.
+		local isBroken = model:GetAttribute("Broken") == true
+		local hull = (model:GetAttribute("Hull") or CarHurt.FULL) :: number
 		local input: CarRide.Input = {
-			go = held(actions, "Gas"),
-			brake = held(actions, "Brake"),
-			boost = held(actions, "Boost"),
-			hover = held(actions, "Hover"),
-			hop = os.clock() < hopUntil,
+			go = not isBroken and held(actions, "Gas"),
+			brake = held(actions, "Brake") and not (isBroken and root.AssemblyLinearVelocity.Magnitude < 6),
+			boost = not isBroken and held(actions, "Boost"),
+			hover = not isBroken and held(actions, "Hover"),
+			hop = not isBroken and os.clock() < hopUntil,
 			stop = isLeaving,
 			steer = axis(actions, "Right", "Left", stick.X),
 			pitch = axis(actions, "PitchDown", "PitchUp", stick.Y),
 			roll = axis(actions, "RollRight", "RollLeft", 0),
 			-- Drones hanging on slow it down (server/Sortie.luau).
-			drag = (model:GetAttribute("Drag") or 1) :: number,
+			drag = ((model:GetAttribute("Drag") or 1) :: number) * (if hull < CarHurt.SMOKES then CarHurt.SLOW else 1),
 		}
 		local params = groundParams(model)
 		local function cast(from: Vector3, down: number): CarRide.Hit?

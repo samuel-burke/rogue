@@ -1,0 +1,122 @@
+--!strict
+-- The hull of the car (the numbers are in shared/CarHurt.luau).
+--
+--   CarDamage.build(car)       once
+--   CarDamage.hit(amount)      gives back what is left for whatever is in it
+--   CarDamage.isBroken()
+--   CarDamage.reset()          as new
+--
+-- Shared, on the car's model: Hull (0 to 100) and Broken. The client that drives it
+-- keeps its foot off then (client/CarControls.luau), CarFx.luau shows the smoke.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local CarHurt = require(game:GetService("ReplicatedStorage").Shared.CarHurt)
+local Credits = require(script.Parent.Credits)
+
+local HOME, HOME_REACH = Vector3.new(0, 0, 50), 45
+local HOOD = Vector3.new(0, 0.9, -5.6)
+local REACH = 9
+
+local CarDamage = {}
+
+local model: Model? = nil
+local prompt: ProximityPrompt? = nil
+local hull = CarHurt.FULL
+
+local function publish()
+	if model then
+		local shown = math.ceil(hull)
+		if model:GetAttribute("Hull") ~= shown then
+			model:SetAttribute("Hull", shown)
+		end
+		local isBroken = if hull <= 0 then true else nil
+		if model:GetAttribute("Broken") ~= isBroken then
+			model:SetAttribute("Broken", isBroken)
+		end
+	end
+end
+
+function CarDamage.isBroken(): boolean
+	return hull <= 0
+end
+
+function CarDamage.isSmoking(): boolean
+	return hull < CarHurt.SMOKES
+end
+
+function CarDamage.hit(amount: number): number
+	local rest
+	hull, rest = CarHurt.take(hull, amount)
+	publish()
+	return rest
+end
+
+function CarDamage.reset()
+	hull = CarHurt.FULL
+	publish()
+end
+
+local function mend(player: Player)
+	local root = model and model.PrimaryPart
+	local character = player.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not body or not body:IsA("BasePart") or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
+		return
+	end
+	if hull >= CarHurt.MEND_BELOW or (body.Position - root.CFrame:PointToWorldSpace(HOOD)).Magnitude > REACH + 4 then
+		return
+	end
+	hull = math.min(CarHurt.FULL, hull + CarHurt.MENDS)
+	Credits.add(player, "Mend", 1)
+	publish()
+end
+
+local function step(dt: number)
+	local root = model and model.PrimaryPart
+	if not root or not prompt then
+		return
+	end
+	local isStill = root.AssemblyLinearVelocity.Magnitude < 4
+	if isStill and hull < CarHurt.FULL and ((root.Position - HOME) * Vector3.new(1, 0, 1)).Magnitude < HOME_REACH then
+		hull = math.min(CarHurt.FULL, hull + CarHurt.AT_HOME * dt)
+		publish()
+	end
+	local isWanted = isStill and hull < CarHurt.MEND_BELOW and #Players:GetPlayers() > 0
+	if prompt.Enabled ~= isWanted then
+		prompt.Enabled = isWanted
+	end
+end
+
+function CarDamage.build(car: Model)
+	local root = car.PrimaryPart :: BasePart
+	model = car
+	local spot = Instance.new("Attachment")
+	spot.Name = "Hood"
+	spot.Position = HOOD
+	spot.Parent = root
+	local made = Instance.new("ProximityPrompt")
+	made.Name = "Mend"
+	made.ActionText = "Repair"
+	made.ObjectText = "Car"
+	made.HoldDuration = CarHurt.MEND_SECONDS
+	made.MaxActivationDistance = REACH
+	made.RequiresLineOfSight = false
+	made.Enabled = false
+	made.Parent = spot
+	made.Triggered:Connect(mend)
+	prompt = made
+	CarDamage.reset()
+	local left = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		left += dt
+		if left >= 0.1 then
+			step(left)
+			left = 0
+		end
+	end)
+end
+
+return CarDamage

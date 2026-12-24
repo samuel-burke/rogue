@@ -13,6 +13,7 @@ local TITLES: { [string]: { title: string, worth: number, say: (n: number) -> st
 	Brace = { title = "HUMAN DOORSTOP", worth = 6, say = function(n) return `took {n} blows at the door` end },
 	Cell = { title = "HOT HANDS", worth = 6, say = function(n) return `carried the cell {n} seconds` end },
 	Wheel = { title = "PLUMBER", worth = 8, say = function(n) return `{n} seconds on the wheels` end },
+	Mend = { title = "ROADSIDE", worth = 2, say = function(n) return if n == 1 then "got the car going again" else `got the car going again {n} times` end },
 	Kit = { title = "MECHANIC", worth = 1.5, say = function(n) return if n == 1 then "fitted a repair kit" else `fitted {n} repair kits` end },
 	Switch = { title = "DEAD MAN'S SWITCH", worth = 8, say = function(n) return `{n} seconds on the switch` end },
 	Plug = { title = "ELECTRICIAN", worth = 1, say = function(n) return `plugged in {n} live cables` end },

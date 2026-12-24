@@ -27,7 +27,6 @@ local ASSETS = {
 	Drone = "rbxassetid://9112795583",
 	Pulse = "rbxassetid://9043365842",
 	Strings = "rbxassetid://9041782890",
-	Alarm = "rbxassetid://9113087540",
 	Breaker = "rbxassetid://9119727134",
 	Click = "rbxassetid://9119717523",
 	Win = "rbxassetid://9042047008",
@@ -70,18 +69,17 @@ local PULSE_BPM = 96
 -- How loud each loop is in each state. Anything missing is silent.
 local MIX: { [string]: { [string]: number } } = {
 	Quiet = { Hum = 0.3, Watch = 0.55 },
-	Assault = { Drone = 0.25, Mission = 0.75, Pulse = 0.25, Alarm = 0.12 },
-	Assault2 = { Drone = 0.3, Mission = 0.8, Pulse = 0.4, Alarm = 0.12 },
-	Assault3 = { Drone = 0.35, Mission = 0.8, Pulse = 0.6, Strings = 0.3, Alarm = 0.2 },
-	Assault4 = { Drone = 0.4, Finale = 0.8, Pulse = 0.7, Strings = 0.45, Alarm = 0.3 },
+	Assault = { Drone = 0.25, Mission = 0.75, Pulse = 0.25 },
+	Assault2 = { Drone = 0.3, Mission = 0.8, Pulse = 0.4 },
+	Assault3 = { Drone = 0.35, Mission = 0.8, Pulse = 0.6, Strings = 0.3 },
+	Assault4 = { Drone = 0.4, Finale = 0.8, Pulse = 0.7, Strings = 0.45 },
 	Launch = { Hum = 0.15, Ascent = 0.7 },
-	Satellite = { Finale = 0.65, Alarm = 0.12 },
-	Switch = { Drone = 0.5, Pulse = 0.8, Strings = 0.4, Alarm = 0.35 },
+	Satellite = { Finale = 0.65 },
+	Switch = { Drone = 0.5, Pulse = 0.8, Strings = 0.4 },
 	Result = {},
 }
 
-local ALARM_SECONDS = 5 -- how long the wall alarm sounds each time
-local PULSE_SHARE = 0.4 -- the heartbeat under the licensed music
+local PULSE_SHARE = 0 -- the heartbeat under the licensed music
 
 -- Keeps our 3D sound apart from any listener Roblox adds for voice chat.
 local GROUP = "Rogue"
@@ -198,14 +196,11 @@ function Sounds.start(room: Instance, round: Instance)
 		p.TimePosition = p.PlaybackRegion.Min
 	end
 
-	local wall = emitterOn(room:WaitForChild("MapWall"), "RogueAlarm")
-
 	local loops: { [string]: AudioPlayer } = {
 		Hum = player("Hum", bedBus, true, 0),
 		Drone = player("Drone", bedBus, true, 0),
 		Pulse = player("Pulse", music, true, 0),
 		Strings = player("Strings", music, true, 0),
-		Alarm = player("Alarm", wall, true, 0),
 		Watch = player("Watch", music, true, 0),
 		Mission = player("Mission", music, true, 0),
 		Finale = player("Finale", music, true, 0),
@@ -279,17 +274,7 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 	end
 
-	-- The wall alarm sounds when things get worse, then stops. Left on, it is
-	-- only noise, and nobody hears the next one.
-	local alarmUntil = 0
 	local mix: () -> ()
-	local function soundAlarm()
-		alarmUntil = os.clock() + ALARM_SECONDS
-		task.delay(ALARM_SECONDS + 0.05, function()
-			mix()
-		end)
-	end
-
 	-- How loud every loop should be right now.
 	mix = function()
 		local state = round:GetAttribute("State") :: string
@@ -310,9 +295,6 @@ function Sounds.start(room: Instance, round: Instance)
 				-- Soundtrack.luau brings it up when the base is nearly gone.
 				volume *= PULSE_SHARE
 			end
-			if name == "Alarm" and os.clock() >= alarmUntil then
-				volume = 0
-			end
 			fade(name, volume, seconds)
 		end
 	end
@@ -320,9 +302,6 @@ function Sounds.start(room: Instance, round: Instance)
 	local last = ""
 	local function apply()
 		local state = round:GetAttribute("State") :: string
-		if state ~= last then
-			soundAlarm()
-		end
 		mix()
 
 		-- Leaving a moment behind cuts off what EON was saying about it.
@@ -357,7 +336,6 @@ function Sounds.start(room: Instance, round: Instance)
 	round:GetAttributeChangedSignal("State"):Connect(apply)
 	-- EON has something to say about each step, and about what it takes.
 	round:GetAttributeChangedSignal("Phase"):Connect(function()
-		soundAlarm()
 		mix()
 		local line = `Phase{round:GetAttribute("Phase") or 0}`
 		if LINES[line] and round:GetAttribute("State") == "Assault" then

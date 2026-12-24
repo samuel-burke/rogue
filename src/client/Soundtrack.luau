@@ -39,10 +39,8 @@ type Track = { id: number, loud: number, from: number?, part: NumberRange? }
 local LISTS: { [string]: { Track } } = {
 	Calm = {
 		{ id = 1838759899, loud = 0.085 },
-		{ id = 1843866957, loud = 0.105 },
-		{ id = 1843867314, loud = 0.055 },
-		{ id = 1843821319, loud = 0.05 },
-		{ id = 1846325632, loud = 0.08 },
+		{ id = 1841780507, loud = 0.065 }, -- Renewal (c), 2:10
+		{ id = 9043586313, loud = 0.06 }, -- The Missing (b), 3:05
 	},
 	-- Between rounds once EON has a hold on the world, and once it has most of
 	-- it. All four are from one album, small string ensembles recorded at Abbey
@@ -55,58 +53,47 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 9043585865, loud = 0.1 }, -- The Monster in You (b), 2:41: "you are being watched", growling low strings
 		{ id = 9043585698, loud = 0.1 }, -- Guilty (b), 3:35: deep strings, solo cello, far thumps
 	},
-	-- The three trailer tracks are unmeasured, tune: 0.08 is the list's median.
-	-- Trailer music is usually mastered hot, so if they come in too loud, raise
-	-- `loud` toward 0.17 (the Rise4 and Climax median).
+	-- NO POUNDING. Samuel, Dec 24: "the drum music is just too much". Every track
+	-- in the lists below was played in Studio and its low hits were counted: the
+	-- old ones had 80 to 160 a minute, these have 10 to 45. Count a new one first.
+	-- At the base it is quiet strings with long gaps (HuntMusic.BREAKS).
 	Rise1 = {
-		{ id = 1846265894, loud = 0.08 },
-		{ id = 9044580204, loud = 0.08 }, -- Attack Formation (END) (Epic Score), 1:53: unmeasured, tune
-		{ id = 1837824826, loud = 0.08 }, -- Ultimate Travesty (A) (Epic Score, Film Score), 1:37: unmeasured, tune
-		{ id = 9042039434, loud = 0.08 }, -- Blindsided (Kosinus), 2:46: unmeasured, tune
+		{ id = 9043585893, loud = 0.032 }, -- Night Search (b), 3:30: slow waves of strings
+		{ id = 9043586295, loud = 0.039 }, -- The Missing (c), 3:04
+		{ id = 75165613421352, loud = 0.041 }, -- Cinematic Tension 5 A, 3:16
 	},
 	Rise4 = {
-		{ id = 1839260841, loud = 0.24 },
-		{ id = 75790286893198, loud = 0.16, from = 74 },
-		{ id = 9046506025, loud = 0.18, from = 40 },
+		{ id = 9043585865, loud = 0.033 }, -- The Monster in You (b), 2:41: growling low strings
+		{ id = 9043585698, loud = 0.042 }, -- Guilty (b), 3:35
+		{ id = 70728432810909, loud = 0.049 }, -- Cinematic Tension 21 A, 3:14
 	},
 	Climax = {
-		{ id = 1839498813, loud = 0.2 },
-		{ id = 9046506025, loud = 0.16 },
-		{ id = 1839260411, loud = 0.15 },
+		{ id = 1837824826, loud = 0.25 }, -- Ultimate Travesty (A), 1:37
+		{ id = 9044582534, loud = 0.25 }, -- Salvation Is In the Fight (B), 2:41, no choir
 	},
-	-- The team is fighting back and winning: saving the world. Played by mood()
-	-- during an assault, and after a win. All unmeasured, tune: 0.17 is the
-	-- Rise4 and Climax median.
+	-- The team is winning, and after a win.
 	Hero = {
-		{ id = 1837823897, loud = 0.17 }, -- You Were Born for This (A) (Aaron Sapp, Film Score), 2:18: unmeasured, tune
-		{ id = 9044581775, loud = 0.17 }, -- Attack Formation (A) (Epic Score), 3:51: unmeasured, tune
-		{ id = 9042040174, loud = 0.17 }, -- Gates Of Freedom (Kosinus), 2:59: unmeasured, tune
-		{ id = 9044582534, loud = 0.17 }, -- Salvation Is In the Fight (B) (Epic Score), 2:41, no choir: unmeasured, tune
+		{ id = 9044582534, loud = 0.25 }, -- Salvation Is In the Fight (B), 2:41, no choir
+		{ id = 1841780507, loud = 0.065 }, -- Renewal (c), 2:10
 	},
-	-- Systems falling, EON taking over, the team losing. Played by mood().
-	-- All unmeasured, tune: 0.17 is the Rise4 and Climax median.
+	-- Systems falling, the team losing.
 	Doom = {
-		{ id = 9044584201, loud = 0.17 }, -- Evil Overlord (A) (Epic Score), 3:19: unmeasured, tune
-		{ id = 9044714920, loud = 0.17 }, -- Massive Destruction (Kosinus), 3:25: unmeasured, tune
-		{ id = 1841554557, loud = 0.17 }, -- Dark Empire (KPM Main), 2:24: unmeasured, tune
-		{ id = 9042040296, loud = 0.17 }, -- Largely Outnumbered (Kosinus), 2:51: unmeasured, tune
+		{ id = 1837824826, loud = 0.25 }, -- Ultimate Travesty (A), 1:37
+		{ id = 9043585865, loud = 0.033 }, -- The Monster in You (b), 2:41
 	},
-	-- A HUNTING DAY. No new music: these are tracks from the lists above. At the
-	-- base it is Rise1, then Rise4, and never one of these, so that leaving is
-	-- heard.
+	-- A HUNTING DAY. Out there the way is quiet, and the strike and the way home
+	-- are the loud ones.
 	Drive = {
-		{ id = 1848109123, loud = 0.175 }, -- Mission Top Secret, 1:00
-		{ id = 107651138576223, loud = 0.095 }, -- Night Fight 1, 1:41
+		{ id = 70728432810909, loud = 0.049 }, -- Cinematic Tension 21 A, 3:14
+		{ id = 92087324480538, loud = 0.03 }, -- Cinematic Tension 22 G, 3:17
 	},
 	Strike = {
-		{ id = 1839238027, loud = 0.115 }, -- The Final Combat, 1:05
-		{ id = 9046674561, loud = 0.13 }, -- Taiko Thunderstorm (ALT. 1), 2:27
-		{ id = 1843034048, loud = 0.2 }, -- Thumped Out (Alternate Version), 1:23
+		{ id = 88518884078399, loud = 0.125 }, -- Getting Closer A, 1:00
+		{ id = 1837824826, loud = 0.25 }, -- Ultimate Travesty (A), 1:37
 	},
 	Escape = {
-		{ id = 9044846256, loud = 0.19 }, -- Escape Recursion (a edit 1), 0:37
-		{ id = 139561832987558, loud = 0.19 }, -- Beyond Surrender (Underscore Version), 1:22
-		{ id = 1839498813, loud = 0.2 }, -- Epic Modern Trailer, 1:29
+		{ id = 9044582534, loud = 0.25 }, -- Salvation Is In the Fight (B), 2:41, no choir
+		{ id = 1837824826, loud = 0.25 }, -- Ultimate Travesty (A), 1:37
 	},
 }
 local FOR_STATE: { [string]: string } = {
@@ -135,11 +122,10 @@ local LEVEL: { [string]: number } = {
 	Escape = 0.145,
 }
 
--- The last 5 seconds of a timed phase. Samuel did not want a ticking clock, so
--- by default each second is a deep distant thump, like a hit on the base.
--- "Tick" brings back the old relay click, "Off" leaves those seconds to the
+-- The last 5 seconds of a timed phase. Samuel did not want a ticking
+-- clock, nor a drum: "Thump" is a deep hit each second, "Tick" brings back the old relay click, "Off" leaves those seconds to the
 -- music. The camera kick in Cinema.luau stays either way.
-local COUNTDOWN: "Thump" | "Tick" | "Off" = "Thump"
+local COUNTDOWN: "Thump" | "Tick" | "Off" = "Off"
 
 -- How the fight is going picks the music during an assault (mood() below).
 -- EON holding 2 or more systems, or the base under 40 percent, is Doom. Late in
@@ -209,7 +195,7 @@ local HUSH = 0.04
 local HUSH_GAP = 12 -- the music only stops for a landing this often, not for every one
 local NEAR_END = 12 -- the next track is asked for this long before a short one ends
 local STING_WAIT = 0.15 -- time for an alarm about the same thing to start
-local HEART = 0.8 -- the loudest the heartbeat ever gets in Sounds.luau
+local HEART = 0 -- 0.8 brings it back: a drum too, for Samuel. The loudest the heartbeat ever gets in Sounds.luau
 local RACE_SHARE = 0.7 -- of that, in the last moment before something lands
 local YARD, AWAY = Vector3.new(0, 0, 50), 70 -- out on a hunting day, as in Countdown.luau
 
@@ -359,7 +345,7 @@ end
 
 -- A breath with no music at all, only the room, and then this list. Loud
 -- moments only feel loud next to quiet ones.
-local function rest(list: string)
+local function pause(list: string): number
 	request += 1
 	local mine = request
 	wantedList = list
@@ -369,6 +355,10 @@ local function rest(list: string)
 		current = nil
 	end
 	changed:Fire()
+	return mine
+end
+local function rest(list: string)
+	local mine = pause(list)
 	task.delay(REST_SECONDS, function()
 		if mine == request then
 			play(list)
@@ -516,6 +506,8 @@ function Soundtrack.start(round: Instance)
 		return if ok and type(data) == "table" then data else nil
 	end
 	local huntList, huntAt = "", -100
+	local quietUntil: number? = nil -- a break in the music (HuntMusic.BREAKS)
+	local soundedAt = 0 -- when this list came in, whichever of its tracks it was
 	local homeAt = -100
 	local isAway = false
 	local function huntNow(clock: number): HuntMusic.Now?
@@ -561,15 +553,33 @@ function Soundtrack.start(round: Instance)
 			local wanted = HuntMusic.list(hunt)
 			local isAtOnce = HuntMusic.AT_ONCE[wanted] or HuntMusic.AT_ONCE[huntList]
 			if wanted ~= huntList and (isAtOnce or clockNow - huntAt >= MOOD_HOLD) then
+				-- After a loud stretch nothing at all, and then the quiet music.
+				local isBreath = HuntMusic.LOUD[huntList] and not HuntMusic.LOUD[wanted] and wanted ~= ""
 				huntList, huntAt = wanted, clockNow
+				quietUntil = nil
+				if isBreath then
+					pause(huntList)
+					quietUntil = clockNow + HuntMusic.BREATH
+				end
 			end
-			if huntList ~= wantedList then
+			local breaks = HuntMusic.BREAKS[huntList]
+			if quietUntil then
+				if clockNow >= quietUntil then
+					quietUntil, soundedAt = nil, clockNow
+					play(huntList)
+				end
+			elseif huntList ~= wantedList then
+				soundedAt = clockNow
 				play(huntList)
+			elseif breaks and current and clockNow - soundedAt > breaks.on then
+				pause(huntList)
+				quietUntil = clockNow + breaks.off
 			end
 			warmUp(HuntMusic.next(hunt))
 			return
 		elseif huntList ~= "" then
 			huntList, homeAt = "", -100
+			quietUntil = nil
 			cool()
 		end
 		local list = FOR_STATE[state] or ""

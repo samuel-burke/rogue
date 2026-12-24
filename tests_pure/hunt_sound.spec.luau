@@ -158,19 +158,42 @@ return function(t)
 		t.eq(Music.next(now({ isOver = true })), nil)
 	end)
 
-	-- Samuel had kept every one of these before there was a hunting day.
-	local KEPT = { "1848109123", "107651138576223", "1839238027", "9046674561", "1843034048", "9044846256", "139561832987558", "1839498813" }
-
-	t.test("no new music: every track of the day was in the game before", function()
+	t.test("no drums: the tracks that pounded are gone, and every list has a level", function()
 		local source = fs.readFile("src/client/Soundtrack.luau")
-		for _, name in { "Drive", "Strike", "Escape" } do
-			local list = string.match(source, "\n\t" .. name .. " = (%b{})")
-			t.ok(list, name)
-			for id in string.gmatch(list, "id = (%d+)") do
-				t.ok(table.find(KEPT, id), `{name}: {id} is new`)
-			end
+		for _, id in { "1848109123", "107651138576223", "1839238027", "9046674561", "139561832987558", "1839498813", "9044584201", "9044714920", "1841554557", "9044581775", "1837823897" } do
+			t.ok(not string.find(source, id, 1, true), id)
+		end
+		for _, name in { "Rise1", "Rise4", "Drive", "Strike", "Escape", "Doom", "Hero" } do
 			t.ok(string.find(source, "\n\t" .. name .. " = 0%.%d+,"), `{name} has no level`)
 		end
+	end)
+
+	t.test("no buzzers: the wall alarm and the old beeps are never heard", function()
+		for _, name in { "Sounds", "SoundSwap", "Foley" } do
+			local source = fs.readFile(`src/client/{name}.luau`)
+			for _, id in { "9113085665", "9113086633", "9119159511" } do
+				t.ok(not string.find(source, id, 1, true), `{name}: {id}`)
+			end
+		end
+	end)
+
+	t.test("the music takes breaks: quiet more than half the time at the base", function()
+		local s = setup()
+		s.set({ State = "Assault", Phase = 1, EndsAt = s.world.clock + 900 })
+		s.hunt()
+		local quiet, inARow, longest = 0, 0, 0
+		for _ = 1, 360 do
+			s.run(1)
+			if s.isSilent() then
+				quiet += 1
+				inARow += 1
+				longest = math.max(longest, inARow)
+			else
+				inARow = 0
+			end
+		end
+		t.ok(quiet > 180 and quiet < 300, `{quiet} of 360 quiet`)
+		t.ok(longest > 60 and longest < 90, `{longest} in a row`)
 	end)
 
 	t.test("a whole day for somebody who goes: the music follows them", function()
@@ -200,6 +223,8 @@ return function(t)
 		s.run(4)
 		t.ok(s.isFrom("Hero"), "home")
 		s.run(45)
+		t.ok(s.isSilent(), "a breath after it")
+		s.run(16)
 		t.ok(s.isFrom("Rise1"), "and on")
 		s.hunt({ stage = "Over" })
 		s.run(1)

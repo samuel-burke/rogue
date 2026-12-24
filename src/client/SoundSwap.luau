@@ -51,8 +51,9 @@ local SHORT: { [string]: Entry } = {
 	Splash = { ids = { 9114362396, 9114362625 }, bus = "Effect", counts = 0.8, volume = 0.45, voices = 2 },
 	-- Switch Impact On Flip Up Large Metal 2
 	Good = { ids = { 9119727134 }, bus = "Small", counts = 0.3, volume = 0.45, voices = 2 },
-	-- Siren Blat 2, Alarm Buzzer 3
-	Bad = { ids = { 9119159511, 9113085665 }, bus = "Effect", counts = 0.5, volume = 0.3, voices = 2 },
+	-- Metal Bangs Large Aircraft Fuselage, cut short: a dull knock. No buzzers, no
+	-- bells: to Samuel those were "a McDonald's machine".
+	Bad = { ids = { 9125661443, 9125661444 }, bus = "Effect", counts = 0.5, volume = 0.25, voices = 2, cut = 0.5 },
 	-- A new strike: a low brass blast, BRAAAMS Resonant Boom (Aaron Frensley,
 	-- Film Score), 8 s with a long tail, cut short. Strikes that come close
 	-- together get the softer hits in Soundtrack.luau instead.
@@ -107,8 +108,8 @@ local SHORT: { [string]: Entry } = {
 	Stall = { ids = { 9113432516 }, bus = "Effect", counts = 0.7, volume = 0.5 },
 
 	-- THE HUNTING DAY (HuntSound.luau). Picked by title and description only.
-	-- German Phone Rings Constant Ringing 5: somebody who says they are command
-	Ring = { ids = { 9114566172 }, bus = "Effect", counts = 1.5, gap = 1, volume = 0.5 },
+	-- Old Radio Click On Off Tuning Buzz 1: somebody who says they are command
+	Ring = { ids = { 9117158538 }, bus = "Effect", counts = 1.5, gap = 1, volume = 0.4 },
 	-- The heavy switch of Good over Power Up Sweeteners 12: the line is patched in
 	CallTrue = { ids = { 9119727134 }, bus = "Effect", counts = 0.8, volume = 0.5, layer = { 9117888197 }, layerVolume = 0.35 },
 	-- Transmission Breakup Sonar Or Tracker Tones 3: it was EON
@@ -156,7 +157,7 @@ local BEDS: { [string]: Bed } = {
 }
 -- Whole files for Sounds.luau and Soundtrack.luau, in place of parts of ours.
 local CLIPS: { [string]: number } = {
-	WrongBlock = 9113086633, -- Alarm Buzzer 4
+	WrongBlock = 9125661443, -- Metal Bangs Large Aircraft Fuselage
 	LightsOut = 9117872810, -- Power Down 2
 	Low = 9117872810, -- Power Down 2, the Soundtrack's sting when the base is low
 }

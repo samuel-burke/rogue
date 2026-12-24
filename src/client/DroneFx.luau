@@ -129,7 +129,8 @@ local function follow(model: Instance)
 	-- Its parts and its kind may be a moment behind it.
 	task.spawn(function()
 		local body = model:WaitForChild("Body", 5)
-		if not body or model:GetAttribute("Kind") ~= "Bomber" then
+		local kind = model:GetAttribute("Kind")
+		if not body or (kind ~= "Bomber" and kind ~= "Swarm") then
 			return
 		end
 		bombers[model] = {

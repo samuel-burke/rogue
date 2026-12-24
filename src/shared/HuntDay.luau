@@ -274,6 +274,11 @@ function HuntDay.chasers(day: Day): number
 	return math.clamp(#day.pulled + (if day.crew >= 3 then 1 else 0) + math.max(0, Nerve.step(day.nerve) - 1) - (if has(day, "RADAR") then 0 else 1), 1, 4)
 end
 
+-- What comes after it on the way out. The first trip of a first day is left in peace.
+function HuntDay.hounds(day: Day): number
+	return math.clamp(#day.pulled + (if day.number > 1 then 1 else 0) - (if has(day, "RADAR") then 0 else 1), 0, if day.crew >= 3 then 3 else 2)
+end
+
 local function liveCount(day: Day): number
 	local count = 0
 	for _ in day.live do

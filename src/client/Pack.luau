@@ -24,7 +24,9 @@ local SPOTS = { POWER = "PowerHum", WATER = "WaterFlow", SILOS = "SiloBed" }
 local BED_VOLUME = 0.35
 local HUM_VOLUME = { 0.1, 0.14, 0.19, 0.24 }
 local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk", Scar = "Buzz", Siren = "Klaxon",
-	Ring = "Klaxon", CallTrue = "Good", CallFake = "Bad", LineDead = "Tap", TraceUp = "Good", TraceDown = "Bad", Found = "Clear", Shot = "Strike" }
+	Ring = "Thunk", CallTrue = "Good", CallFake = "Bad", LineDead = "Tap", TraceUp = "Good", TraceDown = "Bad", Found = "Clear", Shot = "Strike" }
+-- Our own beeps and klaxon, never to be heard again: a thunk until the library file loads.
+local NO_BEEP: { [string]: string } = { Alert = "Thunk", Bad = "Thunk", Klaxon = "Thunk", Siren = "Thunk" }
 local LOOP_STAND_IN: { [string]: string } = { Spray = "Wind", Gale = "Wind", NestHum = "Hum3", RadioTalk = "Static" }
 local OWNED_NOISE, SCAR_NOISE = 0.4, 0.13 -- the crackle of a console EON has, and of one it had
 local SCAR_AFTER = 1.3 -- seconds after the sound of a system coming back
@@ -109,7 +111,7 @@ function Pack.play(name: string): boolean
 		return true
 	end
 	-- Sounds the pack has no part for borrow one until the library file loads.
-	local region = Regions.sounds[name] or Regions.sounds[STAND_IN[name] or ""]
+	local region = Regions.sounds[NO_BEEP[name] or name] or Regions.sounds[STAND_IN[name] or ""]
 	if not region or #voices == 0 then
 		return false
 	end

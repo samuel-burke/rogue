@@ -30,6 +30,9 @@ local function apart(a, b, margin)
 end
 
 return function(t)
+	if not Strike.IS_WIDE then
+		return -- they stand on the wide map only (ROGUE_WIDE=1)
+	end
 	local world = Pretend.new(".")
 	world.services.Workspace:SetAttribute("WideMap", true)
 	world.useModels("Props")

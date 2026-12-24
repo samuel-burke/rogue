@@ -126,6 +126,9 @@ local function wayTo(current: HuntDay.Day): Sortie.Hunt
 		chasers = function()
 			return HuntDay.chasers(current)
 		end,
+		hounds = function()
+			return HuntDay.hounds(current)
+		end,
 		fury = function()
 			return HuntDay.fury(current)
 		end,

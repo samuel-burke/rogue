@@ -33,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
 local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
@@ -41,6 +42,7 @@ local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local PlugHide = require(ReplicatedStorage.Shared.PlugHide)
 local RoadBlocks = require(ReplicatedStorage.Shared.RoadBlocks)
 local Car = require(script.Parent.Car)
+local CarDamage = require(script.Parent.CarDamage)
 local Catch = require(script.Parent.Catch)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
@@ -68,6 +70,7 @@ export type Hunt = {
 	guards: () -> number, -- at the machine when they get there. Read after onLeave
 	wakes: () -> number, -- more after each plug but the last
 	chasers: () -> number, -- most drones on the car on the way home
+	hounds: (() -> number)?, -- and on the way out
 	fury: (() -> number)?, -- how much harder the plugs are to get, 0 or more. Read after onLeave
 	onLeave: () -> boolean, -- somebody drove out. False: it is not a strike
 	onPull: (plug: string, player: Player) -> boolean, -- true if it came out
@@ -110,8 +113,10 @@ type HuntState = {
 
 type Site = Sites.Site
 type Place = "Stand" | "Ground" | "Hand" | "Car" | "Truck"
-type Mood = "Chase" | "Latched" | "Above" | "Beside" | "Charge"
-type Chaser = { drone: Hazards.Drone, mood: Mood, since: number, slot: number, joint: Weld?, nextAt: number, aim: Vector3, nearest: number }
+type Mood = "Chase" | "Latched" | "Above" | "Beside" | "Charge" | "Behind"
+type Chaser = { drone: Hazards.Drone, mood: Mood, since: number, slot: number, joint: Weld?, nextAt: number, aim: Vector3, nearest: number, gun: Gun?, blowAt: number }
+-- `way`: how the car went when the line locked.
+type Gun = { line: Beam, far: Attachment, mood: "Rest" | "Follow" | "Lock", way: Vector3 }
 type Mark = { part: Part, at: Vector3, blowAt: number }
 type Run = {
 	id: number,
@@ -130,9 +135,10 @@ type Run = {
 	chasers: { Chaser },
 	marks: { Mark },
 	nextWave: number,
+	outLeft: number, -- how many more may come on the way out
 	dragUntil: number,
 	isHopping: boolean,
-	driftFor: number,
+	outAt: number, -- the next of those
 	closeAt: number, -- the last near miss
 	homeFor: number,
 	emptyFor: number,
@@ -152,13 +158,13 @@ local HEAVY = 0.62 -- how fast its carrier moves
 local EMPTY_SECONDS = 5
 local WAVE_SECONDS = 7
 local LEAK = 2.2 -- a second, for each drone hanging on
-local CHARGE_REACH, CHARGE_FUSE, CHARGE_COST = 10, 1.1, 20
-local RAM_COST = 14
+local CHARGE_REACH, CHARGE_FUSE = 10, 1.1
 local RAM_REACH = 6.5
 local CLOSE = 13 -- studs past the edge of a hit that still count as a near miss
 local CLOSE_SPEED = 55 -- standing still there is nothing to it
 local CLOSE_GAP = 0.8
-local THROW_SECONDS = 0.7 -- of drifting, for each drone it throws off
+local OUT_AFTER = 8 -- seconds on the road until they have seen the car
+local CLEAR_OF = 210 -- this near to where they are going the hounds turn away
 local ALONE_DAMAGE = 0.25
 local GONE_SECONDS = 3 -- with nobody left out there a strike is over
 local CHASERS_MOST = 5
@@ -258,6 +264,15 @@ local function unlatch(chaser: Chaser)
 	chaser.mood = "Chase"
 	chaser.since = os.clock()
 	body.AssemblyLinearVelocity = Vector3.new(random:NextNumber(-40, 40), 45, random:NextNumber(-40, 40))
+end
+
+local function putAway(chaser: Chaser)
+	if chaser.gun then
+		chaser.gun.line:Destroy()
+		chaser.gun.far:Destroy()
+		chaser.gun = nil
+		chaser.drone.model:SetAttribute("Aim", nil)
+	end
 end
 
 -- THE CASE ---------------------------------------------------------------------
@@ -415,6 +430,7 @@ local function kill(current: Run, chaser: Chaser)
 	if chaser.joint then
 		unlatch(chaser)
 	end
+	putAway(chaser)
 	Hazards.dropDrone(chaser.drone) -- also takes it off the list to shoot at
 	-- Not solid until the car is out from under it.
 	local body = chaser.drone.body
@@ -430,6 +446,7 @@ local function callOff(current: Run)
 		if chaser.joint then
 			unlatch(chaser)
 		end
+		putAway(chaser)
 		Sidearm.drop(chaser.drone.model)
 		chaser.drone.model:Destroy()
 	end
@@ -461,6 +478,25 @@ local function hit(current: Run, chaser: Chaser, player: Player)
 	end
 end
 
+local function makeGun(body: BasePart): Gun
+	local eye = Instance.new("Attachment")
+	eye.Position = Vector3.new(0, -0.1, -0.9)
+	eye.Parent = body
+	local far = Instance.new("Attachment")
+	far.Parent = Workspace.Terrain
+	local line = Instance.new("Beam")
+	line.Attachment0 = eye
+	line.Attachment1 = far
+	line.FaceCamera = true
+	line.LightEmission = 1
+	line.LightInfluence = 0
+	line.Segments = 1
+	line.Color = ColorSequence.new(RED)
+	line.Enabled = false
+	line.Parent = body
+	return { line = line, far = far, mood = "Rest", way = Vector3.zero }
+end
+
 -- `wanted` is what it does, where that is not up to the road.
 local function launch(current: Run, target: BasePart, wanted: Sites.Mode?)
 	local taken: { [number]: boolean } = {}
@@ -475,18 +511,20 @@ local function launch(current: Run, target: BasePart, wanted: Sites.Mode?)
 	local drone = Hazards.makeDrone(target.Position + Vector3.new(math.cos(turn) * 75, 26, math.sin(turn) * 75), swarm)
 	drone.align.MaxVelocity = 140
 	drone.align.Responsiveness = 28
-	-- Two of the kind this road has. In a strike there can be more, and those cling.
-	local mode: Sites.Mode = wanted or (if slot > 2 then "Swarm" else current.site.mode)
+	local mode: CarHurt.Kind = wanted or (if current.place == "Truck" then current.site.mode else CarHurt.kind(current.site.mode, slot))
 	local chaser: Chaser = {
 		drone = drone,
-		mood = if mode == "Swarm" then "Chase" elseif mode == "Bombs" then "Above" else "Beside",
+		mood = if mode == "Swarm" then "Chase" elseif mode == "Bombs" then "Above" elseif mode == "Guns" then "Behind" else "Beside",
 		since = os.clock(),
 		slot = slot,
 		joint = nil,
 		nextAt = os.clock() + 2 + slot,
 		aim = Vector3.zero,
 		nearest = math.huge,
+		gun = if mode == "Guns" then makeGun(drone.body) else nil,
+		blowAt = math.huge,
 	}
+	drone.model:SetAttribute("Kind", mode) -- what it is up to, for whoever looks at it
 	table.insert(current.chasers, chaser)
 	Sidearm.track(drone.model, drone.body, function(player: Player)
 		if run == current and table.find(current.chasers, chaser) then
@@ -495,21 +533,29 @@ local function launch(current: Run, target: BasePart, wanted: Sites.Mode?)
 	end)
 end
 
+-- What hits the car takes from its hull first, and from the core only once that is gone.
 local function hurt(current: Run, amount: number, at: Vector3)
-	if current.place == "Stand" then
-		-- After a convoy there is no core on it yet: it only slows the car.
-		current.dragUntil = os.clock() + 1.2
-		signal:FireAllClients("Hit", at)
-		return
-	end
 	if current.isAlone then
-		amount *= 0.65
+		amount *= CarHurt.ALONE
 	end
-	if current.place == "Truck" then
+	if current.place ~= "Truck" then
+		local wasBroken = CarDamage.isBroken()
+		amount = CarDamage.hit(amount)
+		if not wasBroken and CarDamage.isBroken() then
+			signal:FireAllClients("Broken", at)
+			-- Time to get out and mend it.
+			current.nextWave = math.max(current.nextWave, os.clock() + CarHurt.BREATHER)
+			for _, chaser in current.chasers do
+				chaser.nextAt = math.max(chaser.nextAt, os.clock() + CarHurt.BREATHER / 2)
+			end
+		end
+	else
 		amount *= 0.5
 	end
-	current.condition = math.max(0, current.condition - amount)
-	current.dragUntil = os.clock() + 1.2
+	if current.place == "Car" or current.place == "Truck" then
+		current.condition = math.max(0, current.condition - amount)
+	end
+	current.dragUntil = os.clock() + 0.8
 	signal:FireAllClients("Hit", at)
 end
 
@@ -565,6 +611,61 @@ local function isUnderRoof(at: Vector3): boolean
 	return Config.WideMap and MapPlan.isCovered(at.X, at.Z)
 end
 
+local function fuse(current: Run): number
+	return if current.isAlone then CarHurt.FUSE_ALONE else CarHurt.FUSE
+end
+
+-- It hangs behind the car and shoots along the way that the car was going.
+local function stepGun(current: Run, chaser: Chaser, target: BasePart)
+	local gun = chaser.gun :: Gun
+	local clock = os.clock()
+	local model, body = chaser.drone.model, chaser.drone.body
+	local here = target.Position
+	local speed = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	local back = if speed.Magnitude > 12 then -speed.Unit else -(target.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+	local side = Vector3.new(-back.Z, 0, back.X) * (if chaser.slot % 2 == 0 then 9 else -9)
+	local spot = Vector3.new(here.X, math.min(here.Y, 8), here.Z) + back * 30 + side + Vector3.new(0, 9, 0)
+	chaser.drone.align.Position = spot + speed * 0.12
+	local function setLine(mood: "Rest" | "Follow" | "Lock")
+		gun.mood = mood
+		chaser.since = clock
+		gun.line.Enabled = mood ~= "Rest"
+		gun.line.Width0, gun.line.Width1 = if mood == "Lock" then 0.34 else 0.1, if mood == "Lock" then 0.34 else 0.16
+		gun.line.Transparency = NumberSequence.new(if mood == "Lock" then 0 else 0.35)
+		-- The client reads Target when Aim changes (client/SortieHud.luau).
+		model:SetAttribute("Target", if mood ~= "Rest" then car.model:GetAttribute("DriverId") else nil)
+		model:SetAttribute("Aim", if mood == "Rest" then nil else mood)
+	end
+	if gun.mood == "Rest" then
+		if (body.Position - spot).Magnitude > 22 then
+			chaser.nextAt = math.max(chaser.nextAt, clock + 0.6)
+		elseif clock >= chaser.nextAt then
+			setLine("Follow")
+		end
+	elseif gun.mood == "Follow" then
+		gun.far.WorldPosition = here
+		if clock - chaser.since >= CarHurt.FOLLOW then
+			chaser.aim, gun.way = here, speed
+			setLine("Lock")
+		end
+	else
+		local since = clock - chaser.since
+		gun.far.WorldPosition = chaser.aim + gun.way * math.min(since, CarHurt.LOCK)
+		if since >= CarHurt.LOCK then
+			model:SetAttribute("Aim", "Fire")
+			local isHit = CarHurt.isHit(chaser.aim.X, chaser.aim.Z, gun.way.X, gun.way.Z, here.X, here.Z) and here.Y < 8
+			setLine("Rest")
+			chaser.nextAt = clock + CarHurt.REST * (if current.isAlone then 1.3 else 1)
+			signal:FireAllClients("Tracer", body.Position, gun.far.WorldPosition)
+			if isHit then
+				hurt(current, CarHurt.SHOT, here)
+			else
+				nearMiss(current, target)
+			end
+		end
+	end
+end
+
 local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: number)
 	local clock = os.clock()
 	local body = chaser.drone.body
@@ -585,7 +686,16 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 		chaser.nextAt = math.max(chaser.nextAt, clock + 1)
 		align.Position = Vector3.new(roofX + (if isUnder then speed.X * 0.15 else 0), UNDER_ROOF, roofZ)
 	elseif chaser.mood == "Latched" then
-		current.condition = math.max(0, current.condition - LEAK * dt * (if current.isAlone or current.place == "Truck" then 0.5 else 1))
+		if current.place == "Truck" then
+			-- That cannot be rolled. They only gnaw at it.
+			current.condition = math.max(0, current.condition - LEAK * dt * 0.5)
+		elseif clock >= chaser.blowAt then
+			blast(body.Position)
+			hurt(current, CarHurt.MAGNET, here)
+			kill(current, chaser)
+		else
+			chaser.drone.model:SetAttribute("Blink", math.round(CarHurt.blink(chaser.blowAt - clock, fuse(current)) * 2) / 2)
+		end
 	elseif chaser.mood == "Chase" then
 		local slot = SLOTS[(chaser.slot - 1) % #SLOTS + 1] + extra
 		align.Position = target.CFrame:PointToWorldSpace(slot) + speed * 0.15
@@ -600,6 +710,7 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 			joint.Parent = body
 			chaser.joint = joint
 			chaser.mood = "Latched"
+			chaser.blowAt = clock + fuse(current)
 			signal:FireAllClients("Latch", here)
 		end
 	elseif chaser.mood == "Above" then
@@ -613,6 +724,8 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 				dropCharge(current, at)
 			end
 		end
+	elseif chaser.mood == "Behind" then
+		stepGun(current, chaser, target)
 	elseif chaser.mood == "Beside" then
 		local side = if chaser.slot % 2 == 0 then 15 else -15
 		local spot = target.CFrame:PointToWorldSpace(Vector3.new(side, 5, -3))
@@ -635,7 +748,7 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 		chaser.nearest = math.min(chaser.nearest, gap)
 		if gap < RAM_REACH then
 			blast(body.Position)
-			hurt(current, RAM_COST, here)
+			hurt(current, CarHurt.RAM, here)
 			kill(current, chaser)
 		elseif clock - chaser.since > 1.2 then
 			if chaser.nearest < RAM_REACH + CLOSE then
@@ -651,6 +764,20 @@ end
 -- Those in the air, and the charges on the ground.
 local function stepChasers(current: Run, target: BasePart, dt: number)
 	local clock = os.clock()
+	-- Over it goes, and off they fly.
+	if current.place ~= "Truck" and target.CFrame.UpVector.Y < CarHurt.OVER then
+		local count = 0
+		for _, chaser in table.clone(current.chasers) do
+			if chaser.mood == "Latched" then
+				count += 1
+				kill(current, chaser)
+			end
+		end
+		if count > 0 then
+			signal:FireAllClients("Rolled", target.Position)
+			car.model:SetAttribute("Close", ((car.model:GetAttribute("Close") or 0) :: number) + 1)
+		end
+	end
 	for _, chaser in table.clone(current.chasers) do
 		stepChaser(current, chaser, target, dt)
 	end
@@ -663,7 +790,7 @@ local function stepChasers(current: Run, target: BasePart, dt: number)
 			mark.part:Destroy()
 			blast(mark.at)
 			if flat(target.Position, mark.at) < CHARGE_REACH and target.Position.Y < 7 then
-				hurt(current, CHARGE_COST, mark.at)
+				hurt(current, CarHurt.CHARGE, mark.at)
 			elseif flat(target.Position, mark.at) < CHARGE_REACH + CLOSE then
 				nearMiss(current, target)
 			end
@@ -683,30 +810,39 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 	end
 	stepChasers(current, target, dt)
 
-	-- A hop shakes one off. Alone, all of them.
-	local isUp = target.Position.Y > 7
-	if isUp and not current.isHopping then
-		for _, chaser in table.clone(current.chasers) do
-			if chaser.mood == "Latched" then
-				kill(current, chaser)
-				if not current.isAlone then
+	-- The truck cannot roll. A bump shakes one off.
+	if current.place == "Truck" then
+		local isUp = target.Position.Y > 7
+		if isUp and not current.isHopping then
+			for _, chaser in table.clone(current.chasers) do
+				if chaser.mood == "Latched" then
+					kill(current, chaser)
 					break
 				end
 			end
 		end
+		current.isHopping = isUp
 	end
-	current.isHopping = isUp
+end
 
-	-- And a drift throws them off, one after the other.
-	current.driftFor = if current.place == "Car" and car.model:GetAttribute("Drifting") == true then current.driftFor + dt else 0
-	if current.driftFor >= THROW_SECONDS then
-		current.driftFor = 0
-		for _, chaser in table.clone(current.chasers) do
-			if chaser.mood == "Latched" then
-				kill(current, chaser)
-				break
-			end
+-- On the way out, before there is anything on the car: a few see it and come after it.
+-- They leave it alone where it is going, there are others there.
+local function stepHounds(current: Run, chassis: BasePart)
+	local clock = os.clock()
+	local hunt = current.hunt
+	local isOn = current.hasLeft and #car:getSeated() > 0 and hunt.options.hounds ~= nil and #hunt.pulled == 0
+	local isThere = isKnown(hunt) and flat(chassis.Position, hunt.nest.frame.Position) < CLEAR_OF
+	if not isOn or isThere or flat(chassis.Position, HOME) < AWAY then
+		if current.outAt ~= math.huge and #current.chasers > 0 and (isThere or not isOn) then
+			callOff(current)
 		end
+		current.outAt = if isThere then math.huge else clock + OUT_AFTER
+		return
+	end
+	if current.outLeft > 0 and clock >= current.outAt and not isUnderRoof(chassis.Position) then
+		current.outLeft -= 1
+		current.outAt = clock + WAVE_SECONDS
+		launch(current, chassis)
 	end
 end
 
@@ -774,9 +910,12 @@ local function publish()
 		local middle = if hunt.options.middle then hunt.options.middle() else nil
 		at = if middle then Vector3.new(middle.x, 0, middle.z) else HOME
 	end
-	local latched = 0
+	local latched, blowsIn = 0, math.huge
 	for _, chaser in current.chasers do
-		latched += if chaser.mood == "Latched" then 1 else 0
+		if chaser.mood == "Latched" then
+			latched += 1
+			blowsIn = math.min(blowsIn, chaser.blowAt - os.clock())
+		end
 	end
 	local riders = {}
 	if flat(carRoot().Position, HOME) > AWAY then
@@ -803,6 +942,7 @@ local function publish()
 		place = current.place,
 		drones = #current.chasers,
 		latched = latched,
+		blowsIn = if latched > 0 and current.place ~= "Truck" then math.max(0, math.ceil(blowsIn)) else nil,
 		hasLeft = current.hasLeft,
 		guards = (Nest.count(hunt.nest)),
 		allowed = hunt.allowed,
@@ -825,6 +965,7 @@ local function clear(current: Run, isWon: boolean, isBlown: boolean)
 		if isWon then
 			kill(current, chaser)
 		else
+			putAway(chaser)
 			Sidearm.drop(chaser.drone.model)
 			chaser.drone.model:Destroy()
 		end
@@ -981,6 +1122,8 @@ local function leave(current: Run, hunt: HuntState)
 		return
 	end
 	current.hasLeft = true
+	current.outLeft = if hunt.options.hounds then hunt.options.hounds() else 0
+	current.outAt = clock + OUT_AFTER
 	current.isAlone = #Players:GetPlayers() <= 1
 	hunt.allowed = hunt.options.allowed()
 	hunt.goneFor = 0
@@ -1184,6 +1327,9 @@ local function stepRun(current: Run, dt: number)
 		return
 	end
 	local vehicle = carrierOf(current.place)
+	if current.place == "Stand" and Config.WideMap then
+		stepHounds(current, chassis)
+	end
 	if current.place == "Stand" and #current.chasers + #current.marks > 0 then
 		-- What a convoy sends after the car, before there is a core on it.
 		stepChasers(current, chassis, dt)
@@ -1207,9 +1353,9 @@ local function stepRun(current: Run, dt: number)
 
 	local latched = 0
 	for _, chaser in current.chasers do
-		latched += if chaser.mood == "Latched" and current.place == "Car" then 1 else 0
+		latched += if chaser.mood == "Latched" and current.place ~= "Truck" then 1 else 0
 	end
-	local drag = math.max(0.6, 1 - latched * 0.12 - (if clock < current.dragUntil then 0.25 else 0))
+	local drag = math.max(0.6, 1 - latched * 0.06 - (if clock < current.dragUntil then 0.25 else 0))
 	local shown = if drag < 1 then drag else nil
 	if car.model:GetAttribute("Drag") ~= shown then
 		car.model:SetAttribute("Drag", shown)
@@ -1536,9 +1682,10 @@ function Sortie.hunt(options: Hunt)
 		chasers = {},
 		marks = {},
 		nextWave = math.huge,
+		outLeft = 0,
 		dragUntil = 0,
 		isHopping = false,
-		driftFor = 0,
+		outAt = math.huge,
 		closeAt = 0,
 		homeFor = 0,
 		emptyFor = 0,
@@ -1609,6 +1756,7 @@ end
 -- A new game. After the rocket is back on its pad.
 function Sortie.reset()
 	finish()
+	CarDamage.reset()
 	Nest.newGame()
 	RocketParts.set(0)
 end
@@ -1640,6 +1788,7 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 		bridge = nil,
 		side = "near" :: Sites.Side,
 	}
+	CarDamage.build(car.model)
 	RocketParts.build(rocket, round)
 	round:SetAttribute("Sortie", "")
 

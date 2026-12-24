@@ -10,7 +10,10 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
 
 local FAR = 350 -- studs from the camera
 local WHEEL_X, REAR_Z, ROAD = 3.4, 4.6, -1.52 -- the road is 1.6 below the middle
@@ -33,6 +36,9 @@ type Fx = {
 	tailColor: Color3,
 	isLit: boolean,
 	fall: number,
+	smoke: ParticleEmitter, -- out of the hood when it has had enough
+	sparks: ParticleEmitter,
+	hull: number,
 }
 
 local CarFx = {}
@@ -96,6 +102,35 @@ local function make(model: Model): Fx?
 		mark.Parent = root
 		table.insert(marks, mark)
 	end
+	local hood = spot(root, "HoodSmoke", Vector3.new(0, 1, -5))
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Name = "Smoke"
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Color = ColorSequence.new(Color3.fromRGB(92, 92, 94), Color3.fromRGB(44, 44, 46))
+	smoke.Size = NumberSequence.new(1.4, 6.5)
+	smoke.Transparency = NumberSequence.new(0.45, 1)
+	smoke.Lifetime = NumberRange.new(1.2, 2.2)
+	smoke.Speed = NumberRange.new(5, 9)
+	smoke.SpreadAngle = Vector2.new(14, 14)
+	smoke.Rotation = NumberRange.new(0, 360)
+	smoke.RotSpeed = NumberRange.new(-30, 30)
+	smoke.Acceleration = Vector3.new(0, 3, 0)
+	smoke.Rate = 0
+	smoke.Enabled = false
+	smoke.Parent = hood
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "Sparks"
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 196, 110))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(0.35, 0)
+	sparks.Lifetime = NumberRange.new(0.3, 0.7)
+	sparks.Speed = NumberRange.new(12, 26)
+	sparks.SpreadAngle = Vector2.new(70, 70)
+	sparks.Acceleration = Vector3.new(0, -60, 0)
+	sparks.Rate = 0
+	sparks.Enabled = false
+	sparks.Parent = hood
 	local tail = model:FindFirstChild("LightsRear")
 	local made: Fx = {
 		root = root,
@@ -107,6 +142,9 @@ local function make(model: Model): Fx?
 		tailColor = BRAKE,
 		isLit = false,
 		fall = 0,
+		smoke = smoke,
+		sparks = sparks,
+		hull = 100,
 	}
 	if tail and tail:IsA("BasePart") then
 		made.tail = tail
@@ -164,6 +202,20 @@ local function show(model: Model, fx: Fx, isNear: boolean)
 		fx.fall = math.max(fx.fall, -velocity.Y)
 	else
 		fx.fall = 0
+	end
+
+	-- Hurt: sparks when something hits it, smoke once it is bad.
+	local hull = (model:GetAttribute("Hull") or CarHurt.FULL) :: number
+	if hull < fx.hull and isNear then
+		fx.sparks:Emit(math.clamp(math.floor(fx.hull - hull), 6, 24))
+	end
+	fx.hull = hull
+	local isBad = isNear and hull < CarHurt.SMOKES
+	if fx.smoke.Enabled ~= isBad then
+		fx.smoke.Enabled = isBad
+	end
+	if isBad then
+		fx.smoke.Rate = if hull <= 0 then 26 else 5 + 14 * (1 - hull / CarHurt.SMOKES)
 	end
 
 	-- The boost lights the road behind it. The jets themselves are the server's.

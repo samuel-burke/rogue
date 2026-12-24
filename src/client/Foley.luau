@@ -48,8 +48,8 @@ local SOUNDS: { [string]: Entry } = {
 	DoorShut = { ids = { 9117911726 }, volume = 0.6, cut = 2.4 },
 	-- File Cabinet Drawer 5: the wall locker is thin sheet metal
 	LockerOpen = { ids = { 9114408980 }, volume = 0.5, cut = 1.6 },
-	-- Alarm Buzzer 3, low: the card reader says no
-	Denied = { ids = { 9113085665 }, volume = 0.2, cut = 0.5, far = 45 },
+	-- Phones Hang Up Small Group 3: the card reader says no, with a clunk
+	Denied = { ids = { 9117307194 }, volume = 0.2, cut = 0.5, far = 45 },
 	-- Medium Pressure Air Release 2: a seal letting go
 	Air = { ids = { 9116495722 }, volume = 0.22, cut = 0.8 },
 	-- Motor Whir Floor Raising Lowering 1, 2, 1: the big server room door, the
@@ -172,8 +172,8 @@ local SOUNDS: { [string]: Entry } = {
 	-- Switch Impact On Flip Up Large Metal 2: the light goes out, and on again on you
 	EyeDark = { ids = { 9119727134 }, volume = 0.8, speed = 0.6, near = 22, far = 140 },
 	EyeOpen = { ids = { 9119727134 }, volume = 0.9, speed = 0.95, near = 22, far = 140 },
-	-- Alarm Buzzer 3, low: seen
-	EyeSeen = { ids = { 9113085665 }, volume = 0.45, cut = 0.9, speed = 0.7, near = 22, far = 160 },
+	-- Deep Hits Big Reverberant Booms 1: seen
+	EyeSeen = { ids = { 9125484526 }, volume = 0.45, cut = 1.4, speed = 1, near = 22, far = 160 },
 	-- Metal Impacts 7: through a cable
 	CableCut = { ids = { 9116699396 }, volume = 0.5, cut = 1.2, speed = 1.3, near = 14, far = 100 },
 	-- Old Radio Click On Off Tuning Buzz 1: it opens its mouth

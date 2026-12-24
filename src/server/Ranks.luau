@@ -29,7 +29,7 @@ local Threat = require(script.Parent.Threat)
 type Own = SaveStore.Own
 
 -- XP for one of each deed. The kinds are those in Credits.luau.
-local DEEDS: { [string]: number } = { Alarm = 10, Foam = 1.2, Swat = 3, Brace = 4, Cell = 2.5, Wheel = 2, Kit = 20, Switch = 2, Plug = 20, Gale = 2.5 }
+local DEEDS: { [string]: number } = { Alarm = 10, Foam = 1.2, Swat = 3, Brace = 4, Cell = 2.5, Wheel = 2, Kit = 20, Switch = 2, Plug = 20, Mend = 12, Gale = 2.5 }
 local DEED_CAP = 60 -- from one kind in one round, so doing a bit of everything is best
 local DUTY_XP = 20
 local ROUND_XP: { [string]: number } = { Assault = 100, Launch = 80, Satellite = 160, Switch = 120 }

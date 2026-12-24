@@ -449,12 +449,13 @@ local function newWorld(root: string)
 	world.services = services
 	-- ROGUE_WIDE=1 runs any of the tests on the wide map (Config.WideMap).
 	local isWide = process.env.ROGUE_WIDE == "1"
-	for _, name in { "Players", "ReplicatedStorage", "RunService", "Workspace", "GuiService", "UserInputService", "SoundService", "ServerScriptService", "CollectionService", "ProximityPromptService" } do
+	for _, name in { "Players", "ReplicatedStorage", "RunService", "Workspace", "GuiService", "UserInputService", "SoundService", "ServerScriptService", "CollectionService", "ProximityPromptService", "Debris" } do
 		services[name] = new(name, name)
 	end
 	local function method(service, name, fn)
 		raw(service).props[name] = fn
 	end
+	method(services.Debris, "AddItem", function() end)
 	if isWide then
 		services.Workspace:SetAttribute("WideMap", true)
 	end

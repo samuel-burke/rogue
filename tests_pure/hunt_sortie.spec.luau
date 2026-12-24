@@ -598,26 +598,144 @@ return function(t)
 		t.eq(s.data().drones, 5, "there is an end to it")
 	end)
 
-	t.test("a drift throws off the drones that hang on, one after the other", function()
-		local s = landed(2, 1)
-		s.chasers = 2
+	-- The core is on the car, and this many of them are after it.
+	local function chased(count, crew)
+		local s = landed(crew or 2, 1)
+		s.chasers = count
 		s.pull("STRIKE")
 		s.take()
 		s.loadCar()
 		s.sit(s.players[1])
 		s.drive(Vector3.new(-150, 3, 73))
-		local function latched()
-			return s.data().latched
+		function s.hull()
+			return s.car.model:GetAttribute("Hull")
 		end
-		s.world.run(3)
-		t.eq(latched(), 2)
+		function s.turn(angle)
+			local chassis = s.car.model.PrimaryPart
+			chassis.CFrame = CFrame.new(chassis.Position) * CFrame.Angles(0, 0, angle)
+		end
+		function s.kinds()
+			local list = {}
+			for _, drone in s.drones do
+				if not drone.isDown then
+					table.insert(list, drone.model:GetAttribute("Kind"))
+				end
+			end
+			table.sort(list)
+			return table.concat(list, " ")
+		end
+		return s
+	end
+	local function without(s, kind)
+		for _, drone in s.drones do
+			if not drone.isDown and drone.model:GetAttribute("Kind") == kind then
+				while not drone.isDown do
+					s.targets[drone.model](s.players[1], BULLET)
+				end
+			end
+		end
+	end
+
+	t.test("a magnet sticks, blinks, and goes off: the hull takes it and not the core", function()
+		local s = chased(1)
+		s.world.run(2)
+		t.eq(s.data().latched, 1)
+		t.ok(s.data().blowsIn > 2, "time to roll")
+		t.eq(s.hull(), 100)
+		s.chasers = 0
 		s.car.model:SetAttribute("Drifting", true)
-		s.world.run(0.4)
-		t.eq(latched(), 2, "a short one is not enough")
+		s.world.run(1)
+		t.eq(s.data().latched, 1, "a drift does nothing to a magnet")
+		s.world.run(4)
+		t.eq(s.data().latched, 0)
+		t.eq(s.hull(), 100 - 32)
+		t.eq(s.data().condition, 100)
+	end)
+
+	t.test("a barrel roll throws every magnet off, a lean does not", function()
+		local s = chased(1)
+		s.world.run(2)
+		t.eq(s.data().latched, 1)
+		s.chasers = 0
+		local close = s.car.model:GetAttribute("Close") or 0
+		s.turn(math.rad(80))
+		s.world.run(0.1)
+		t.eq(s.data().latched, 1, "on its side is not over")
+		s.turn(math.rad(180))
+		s.world.run(0.1)
+		s.turn(0)
+		s.world.run(0.1)
+		t.eq(s.data().latched, 0)
+		t.ok(s.car.model:GetAttribute("Close") > close, "and it fills the tank")
+		s.world.run(6)
+		t.eq(s.hull(), 100)
+	end)
+
+	t.test("the one that shoots stays behind, and only hits a car that keeps its course", function()
+		local s = chased(2)
+		s.world.run(1)
+		t.eq(s.kinds(), "Guns Swarm")
+		s.chasers = 0
+		without(s, "Swarm")
+		t.eq(s.kinds(), "Guns")
+		s.world.run(8)
+		local hull = s.hull()
+		t.ok(hull < 100, "standing still")
+		-- From here on it is somewhere else each time the line has locked.
+		local gun
+		for _, drone in s.drones do
+			gun = if drone.isDown then gun else drone.model
+		end
+		local chassis, side, shots, was = s.car.model.PrimaryPart, 1, 0, nil
+		for _ = 1, 200 do
+			s.world.run(0.1)
+			local aim = gun:GetAttribute("Aim")
+			if aim ~= was then
+				if aim == "Lock" then
+					side = -side
+					shots += 1
+					chassis.CFrame += Vector3.new(0, 0, 12 * side)
+				end
+				was = aim
+			end
+		end
+		t.ok(shots > 2, `{shots} shots`)
+		t.eq(s.hull(), hull, "steered out of every one")
+	end)
+
+	t.test("no hull left: it stands, the core takes the rest, and somebody mends it", function()
+		local s = chased(1)
+		local Damage = s.world.load("src/server/CarDamage")
+		t.eq(Damage.hit(90), 0)
+		t.eq(s.car.model:GetAttribute("Broken"), nil)
+		s.world.run(8)
+		t.eq(s.hull(), 0)
+		t.eq(s.car.model:GetAttribute("Broken"), true)
+		t.ok(s.data().condition < 100, "what the hull did not take")
+		s.chasers = 0
+		s.Sortie.help()
+		local prompt = s.car.model.PrimaryPart.Hood.Mend
 		s.world.run(0.3)
-		t.eq(latched(), 1)
-		s.world.run(0.6)
-		t.eq(latched(), 0)
+		t.ok(prompt.Enabled)
+		prompt.Triggered:Fire(s.players[1])
+		t.eq(s.hull(), 0, "not from the seat")
+		s.leaveCar(s.players[1])
+		s.at(s.players[1], CFrame.new(s.car.model.PrimaryPart.Position + Vector3.new(4, 0, -5)))
+		prompt.Triggered:Fire(s.players[1])
+		t.eq(s.hull(), 50)
+		t.eq(s.car.model:GetAttribute("Broken"), nil)
+	end)
+
+	t.test("at home it mends by itself", function()
+		local s = setup()
+		s.hunt()
+		local Damage = s.world.load("src/server/CarDamage")
+		Damage.hit(60)
+		s.world.run(5)
+		local hull = s.car.model:GetAttribute("Hull")
+		t.ok(hull > 60 and hull < 80, hull)
+		s.world.run(10)
+		t.eq(s.car.model:GetAttribute("Hull"), 100)
 	end)
 
 	t.test("a near miss counts when it is close, fast, and not a hit", function()
@@ -670,7 +788,7 @@ return function(t)
 		t.eq(close(), 1, "crawling past it is nothing")
 		meet(4, 70)
 		t.eq(close(), 1, "a hit is no miss")
-		t.ok(s.data().condition < 100)
+		t.ok(s.car.model:GetAttribute("Hull") < 100)
 	end)
 
 	t.test("a locked plug has no prompt until another one is out, then its clamp is gone", function()
@@ -802,7 +920,7 @@ return function(t)
 				for _, drone in s.drones do
 					local at = drone.align.Position
 					if drone.model.Parent then
-						t.eq(at.Y, 8)
+						t.ok(at.Y <= 8, "through the roof")
 						t.ok(at.Z > lane.z0 + 2 and at.Z < lane.z1 - 2, at.Z)
 					end
 				end

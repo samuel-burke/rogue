@@ -4,10 +4,12 @@
 -- The marker's words are in shared/NestRules.luau. Also the lights up the launch
 -- tower, once the rocket has its last part.
 
+local Debris = game:GetService("Debris")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -42,6 +44,7 @@ type Data = {
 	isFree: boolean?,
 	isLost: boolean?, -- `at` is only the middle of the circle on the wall
 	box: Spot?,
+	blowsIn: number?, -- seconds until what sticks to the car goes off
 }
 
 local HOME = Vector3.new(0, 0, 50)
@@ -152,7 +155,7 @@ function SortieHud.start(round: Instance)
 		corner(strip, 5)
 		local stripScale = Instance.new("UIScale")
 		stripScale.Parent = strip
-		Kit.text(strip, 10, 4, 110, 20, 17, Kit.RED).Text = "CORE"
+		local title = Kit.text(strip, 10, 4, 110, 20, 17, Kit.RED)
 		local bar = Kit.frame(strip, 10, 28, 130, 6, Kit.ROW)
 		local fill = Kit.frame(bar, 0, 0, 0, 6, Kit.GREEN)
 
@@ -225,11 +228,30 @@ function SortieHud.start(round: Instance)
 				end
 			end)
 		end)
-		signal.OnClientEvent:Connect(function(what: unknown, at: unknown)
+		-- The shot itself: there and gone.
+		local function tracer(at: Vector3, to: Vector3)
+			local p = Instance.new("Part")
+			p.Anchored = true
+			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+			p.Material = Enum.Material.Neon
+			p.Color = Color3.fromRGB(255, 214, 190)
+			p.Size = Vector3.new(0.16, 0.16, math.max(0.1, (to - at).Magnitude))
+			p.CFrame = CFrame.lookAt((at + to) / 2, to)
+			p.Parent = Workspace
+			Debris:AddItem(p, 0.09)
+		end
+		local hasRolled = 0
+		signal.OnClientEvent:Connect(function(what: unknown, at: unknown, to: unknown)
 			if what == "Missed" then
 				Sounds.play("Bad")
 				Cinema.flash(Color3.fromRGB(150, 160, 175), 0.7)
 				Cinema.shake(0.5)
+				return
+			end
+			if what == "Tracer" then
+				if typeof(at) == "Vector3" and typeof(to) == "Vector3" then
+					tracer(at, to)
+				end
 				return
 			end
 			if what == "Shot" then
@@ -253,6 +275,12 @@ function SortieHud.start(round: Instance)
 			elseif what == "Latch" then
 				Sounds.play("Bolt")
 				Cinema.shake(0.3)
+			elseif what == "Broken" then
+				Sounds.play("Bad")
+				Cinema.shake(0.9)
+			elseif what == "Rolled" then
+				hasRolled += 1
+				Sounds.play("Good")
 			end
 		end)
 
@@ -277,9 +305,21 @@ function SortieHud.start(round: Instance)
 		round:GetAttributeChangedSignal("Sortie"):Connect(read)
 		read()
 
+		local function rollKeys(): string
+			local kind = UserInputService.PreferredInput
+			return if kind == Enum.PreferredInput.Touch then "HOP, THEN ROLL" elseif kind == Enum.PreferredInput.Gamepad then "A, THEN LB OR RB" else "SPACE, THEN Q OR E"
+		end
+
 		-- Where this player should go, and in three words why. The third is the other
 		-- choice there is.
 		local function goal(current: Data, root: BasePart, humanoid: Humanoid): (Vector3?, string, string?)
+			-- The car first: without it nobody gets anywhere.
+			local isDriving = car:GetAttribute("DriverId") == player.UserId
+			if current.blowsIn and isDriving then
+				return car:GetPivot().Position, `ROLL IT OFF {current.blowsIn}`, if hasRolled < 2 then rollKeys() else ""
+			elseif car:GetAttribute("Broken") == true and current.hasLeft and flat(car:GetPivot().Position, root.Position) < 60 then
+				return car:GetPivot().Position, if humanoid.SeatPart then "GET OUT AND FIX IT" else "FIX THE CAR", nil
+			end
 			local truck = Workspace:FindFirstChild("Truck")
 			local isInCar = car:GetAttribute("DriverId") == player.UserId or car:GetAttribute("PassengerId") == player.UserId
 			local isInTruck = humanoid.SeatPart ~= nil and truck ~= nil and humanoid.SeatPart:IsDescendantOf(truck)
@@ -352,7 +392,12 @@ function SortieHud.start(round: Instance)
 			local root, humanoid = body()
 			local isShown = current ~= nil and not isBusy() and round:GetAttribute("State") ~= "Result"
 			-- Not before there is a core to look after.
-			gui.Enabled = isShown and current ~= nil and current.stage ~= "Fetch"
+			-- In the car it is the car's own state, for as long as that is what gets hit.
+			local isAboard = car:GetAttribute("DriverId") == player.UserId or car:GetAttribute("PassengerId") == player.UserId
+			local hull = (car:GetAttribute("Hull") or 100) :: number
+			local hasCore = current ~= nil and current.stage ~= "Fetch"
+			local isCar = hull > 0 and (isAboard or (hull < 100 and not hasCore and humanoid ~= nil and flat((root :: BasePart).Position, car:GetPivot().Position) < 25))
+			gui.Enabled = isShown and (hasCore or (isCar and hull < 100))
 			if not current or not isShown or not camera then
 				marker.Visible = false
 				return
@@ -364,7 +409,9 @@ function SortieHud.start(round: Instance)
 			strip.Position = UDim2.new(if isSmall then 1 else 0, if isSmall then -10 else 10, 0.3, 0)
 			markerScale.Scale = if isSmall then 0.75 else 1
 
-			local share = math.clamp(current.condition / 100, 0, 1)
+			title.Text = if isCar then "CAR" else "CORE"
+			title.TextColor3 = if isCar then Kit.WHITE else Kit.RED
+			local share = math.clamp((if isCar then hull else current.condition) / 100, 0, 1)
 			fill.Size = UDim2.new(share, 0, 1, 0)
 			fill.BackgroundColor3 = if share > 0.6 then Kit.GREEN elseif share > 0.3 then Kit.AMBER else Kit.RED
 
