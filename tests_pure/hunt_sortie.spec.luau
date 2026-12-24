@@ -12,6 +12,15 @@ local Pretend = require("./support/roblox")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
 local HOME = CFrame.new(0, 3, 50)
+-- On the wide map (ROGUE_WIDE=1) two of the places stand further out. The spots below
+-- are written for the old ones, and move with them.
+local IS_WIDE = require("@lune/process").env.ROGUE_WIDE == "1"
+local function placed(to)
+	if not IS_WIDE or typeof(to) ~= "Vector3" or to.X > -124 or to.X < -230 or (to.Z >= 120 and to.Z <= 300) then
+		return to
+	end
+	return to + (if to.Z < 120 then Vector3.new(-297.5, 0, -14.5) else Vector3.new(-358.5, 0, 12.5))
+end
 
 local function setup(crew, options)
 	local world = Pretend.new(".")
@@ -49,6 +58,7 @@ local function setup(crew, options)
 		table.insert(s.players, player)
 	end
 	function s.at(player, to)
+		to = placed(to)
 		player.Character:PivotTo(if typeof(to) == "Vector3" then CFrame.new(to) else to)
 	end
 	function s.health(player)
@@ -106,6 +116,7 @@ local function setup(crew, options)
 		end
 	end
 	function s.drive(to)
+		to = placed(to)
 		chassis.CFrame = CFrame.new(to)
 		for _, player in s.seated do
 			s.at(player, chassis.CFrame)
@@ -216,6 +227,9 @@ local function setup(crew, options)
 		end
 	end
 	s.Rules = world.load("src/shared/NestRules")
+	if IS_WIDE then
+		s.Rules.PLACES = world.load("src/shared/MapPlan").PLACES
+	end
 
 	-- THE HUNT ----------------------------------------------------------------------------
 	s.plugs = { "HANDS", "EYES", "VOICE" }
@@ -617,10 +631,11 @@ return function(t)
 		s.world.run(0.5)
 		s.go()
 		s.leaveCar(s.players[1])
-		s.at(s.players[1], Vector3.new(-160, 3, 46))
+		local wall = s.place.covers[2]
+		s.at(s.players[1], Vector3.new(wall.x, 3, wall.z + 2))
 		s.world.run(25)
 		t.eq(s.health(s.players[1]), 100)
-		s.at(s.players[1], Vector3.new(-168, 3, 58))
+		s.at(s.players[1], if IS_WIDE then Vector3.new(-471, 3, 50) else Vector3.new(-168, 3, 58))
 		s.world.run(15)
 		t.ok(s.health(s.players[1]) < 100, "but out in the open they are")
 	end)

@@ -34,24 +34,28 @@ end
 
 MapPlan.TOP = -0.1
 -- As far as anybody can go.
-MapPlan.BOUNDS = rect(-660, 600, -60, 470)
+MapPlan.BOUNDS = rect(-660, 600, -60, 472)
 -- The launch site has a ground of its own (LaunchSite.luau).
 MapPlan.SITE = rect(-220, 220, 110, 430)
 -- The base and its yard, which stay as they are.
 MapPlan.YARD = rect(-74, 106, -60, 112)
 
+-- Where a car or the truck is put back home (Car.luau, TruckRide.luau).
+MapPlan.LOW = { x = -675, y = -15, z = -75 }
+MapPlan.HIGH = { x = 615, y = 120, z = 487 }
+
 -- WATER ---------------------------------------------------------------------------
 
 -- The river in the west, and the plant's canal with the lake it runs into.
 MapPlan.PITS = {
-	FUEL = { rect(-392, -348, -60, 130) },
-	GUIDANCE = { rect(-400, -340, 130, 470) },
-	KEYS = { rect(148, 204, -60, 156), rect(204, 330, 112, 156), rect(330, 600, 112, 200) },
+	FUEL = { rect(-392, -348, -60, 132) },
+	GUIDANCE = { rect(-400, -340, 132, 472) },
+	KEYS = { rect(148, 204, -60, 156), rect(204, 332, 112, 156), rect(332, 600, 112, 200) },
 } :: { [string]: { Rect } }
 -- The ground past the water. The west bank is one piece, half for each place.
 MapPlan.ISLANDS = {
 	FUEL = { rect(-662, -392, -62, 236) },
-	GUIDANCE = { rect(-662, -400, 236, 472) },
+	GUIDANCE = { rect(-662, -400, 236, 474) },
 	KEYS = { rect(204, 602, -62, 112) },
 } :: { [string]: { Rect } }
 -- The bridges that always stand. The one at the plant (SortieSites) is blown.
@@ -84,7 +88,7 @@ MapPlan.ROADS = {
 } :: { Road }
 
 -- The road goes through the ridge here, with a roof over it.
-MapPlan.TUNNEL = { lane = rect(256, 340, 290, 312), tall = 17 }
+MapPlan.TUNNEL = { lane = rect(270, 328, 290, 312), tall = 17 }
 
 -- What a crew drives, for the picture and the tests: from the garage to where they
 -- get out. The first of each is by the jump.
@@ -181,6 +185,52 @@ function MapPlan.isIn(rects: { Rect }, x: number, z: number, margin: number?): b
 		end
 	end
 	return false
+end
+
+-- The sides of the water: a wall along every edge that no other water joins.
+function MapPlan.banks(): { Rect }
+	local all: { Rect } = {}
+	for _, name in { "FUEL", "GUIDANCE", "KEYS" } do
+		for _, r in MapPlan.PITS[name] do
+			table.insert(all, r)
+		end
+	end
+	local list: { Rect } = {}
+	for index, r in all do
+		-- Along z on the two long sides, along x on the other two.
+		for side = 1, 4 do
+			local isAlongX = side > 2
+			local line = if side == 1 then r.x0 elseif side == 2 then r.x1 elseif side == 3 then r.z0 else r.z1
+			local out = if side % 2 == 1 then -1 else 1
+			local from, to = if isAlongX then r.x0 else r.z0, if isAlongX then r.x1 else r.z1
+			local open: { { number } } = { { from, to } }
+			for other, o in all do
+				local low, high = if isAlongX then o.z0 else o.x0, if isAlongX then o.z1 else o.x1
+				local a, b = if isAlongX then o.x0 else o.z0, if isAlongX then o.x1 else o.z1
+				if other == index or line + out <= low or line + out >= high then
+					continue
+				end
+				local rest: { { number } } = {}
+				for _, piece in open do
+					if piece[1] < a then
+						table.insert(rest, { piece[1], math.min(piece[2], a) })
+					end
+					if piece[2] > b then
+						table.insert(rest, { math.max(piece[1], b), piece[2] })
+					end
+				end
+				open = rest
+			end
+			for _, piece in open do
+				if piece[2] - piece[1] > 0.1 then
+					-- One stud thick, inside the water's edge.
+					local x0, x1 = math.min(line, line - out), math.max(line, line - out)
+					table.insert(list, if isAlongX then rect(piece[1], piece[2], x0, x1) else rect(x0, x1, piece[1], piece[2]))
+				end
+			end
+		end
+	end
+	return list
 end
 
 -- HILLS -------------------------------------------------------------------------------
@@ -318,7 +368,11 @@ MapPlan.TOWERS = {
 	{ x = 392, z = -18, wide = 40, tall = 62 },
 	{ x = 440, z = -34, wide = 34, tall = 54 },
 }
--- Rows of transformers in the switchyard: cover, and what the gantry stands over.
+-- To climb: `ladder` is which end it is on. The top is wide enough to walk.
+MapPlan.GANTRY = { x0 = 446, x1 = 512, z = 58, tall = 13, ladder = 512 }
+MapPlan.CRANE = { x0 = -540, x1 = -500, z = 62, tall = 27 }
+MapPlan.WATER_TOWER = { x = -262, z = -34, wide = 22, tall = 40 }
+-- Rows of transformers in the switchyard: cover.
 MapPlan.YARDS = {
 	{ x = 456, z = 84 }, { x = 474, z = 84 }, { x = 492, z = 84 },
 	{ x = 524, z = 10 }, { x = 524, z = -12 }, { x = 506, z = -30 }, { x = 486, z = -30 },
@@ -360,7 +414,7 @@ function MapPlan.isBuilt(x: number, z: number, margin: number): boolean
 			return true
 		end
 	end
-	for _, list in { MapPlan.TANKS, MapPlan.DISHES, MapPlan.TOWERS } :: { any } do
+	for _, list in { MapPlan.TANKS, MapPlan.DISHES, MapPlan.TOWERS, { MapPlan.WATER_TOWER } } :: { any } do
 		for _, it in list do
 			if (x - it.x) ^ 2 + (z - it.z) ^ 2 < (it.wide / 2 + margin) ^ 2 then
 				return true

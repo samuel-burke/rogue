@@ -4,6 +4,13 @@
 -- rays or casts shadows. Built from Parts with a fixed seed, so it is the same
 -- every time.
 
+-- With Config.WideMap the reachable ground is larger (shared/MapPlan.luau), the hills
+-- are real terrain (Land.luau), and only the far things are made here.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Props = require(script.Parent.Props)
 
 local LAND = Color3.fromRGB(70, 78, 88)
@@ -26,6 +33,12 @@ local CITY_X, CITY_Z = 80, 185
 local CITY_RADIUS = 660
 -- The band of light behind the city.
 local GLOW_RADIUS, GLOW_HEIGHT, GLOW_SIDES = 790, 260, 18
+local FAR = 1 -- how much larger the towers are, to look the same from further off
+if Config.WideMap then
+	CITY_X, CITY_Z = -30, 205
+	CITY_RADIUS, GLOW_RADIUS, GLOW_HEIGHT = 960, 1120, 360
+	FAR = 1.45
+end
 
 -- Each hill is the cap of a buried ball: centre, footprint radius and height.
 -- Every footprint stops short of the ground a player can reach.
@@ -55,6 +68,17 @@ local EDGES = {
 	{ from = Vector3.new(222, 0, 130), to = Vector3.new(222, 0, 430), out = Vector3.new(1, 0, 0), near = 10, far = 90, pines = 6, rocks = 2 },
 	{ from = Vector3.new(382, 0, -50), to = Vector3.new(382, 0, 100), out = Vector3.new(1, 0, 0), near = 8, far = 40, pines = 3, rocks = 1 },
 }
+
+if Config.WideMap then
+	local b = MapPlan.BOUNDS
+	local west, east, north, south = b.x0, b.x1, b.z0, b.z1
+	EDGES = {
+		{ from = Vector3.new(west, 0, north), to = Vector3.new(east, 0, north), out = Vector3.new(0, 0, -1), near = 6, far = 90, pines = 46, rocks = 8 },
+		{ from = Vector3.new(west, 0, south), to = Vector3.new(east, 0, south), out = Vector3.new(0, 0, 1), near = 6, far = 90, pines = 46, rocks = 8 },
+		{ from = Vector3.new(west, 0, north), to = Vector3.new(west, 0, south), out = Vector3.new(-1, 0, 0), near = 6, far = 80, pines = 22, rocks = 5 },
+		{ from = Vector3.new(east, 0, north), to = Vector3.new(east, 0, south), out = Vector3.new(1, 0, 0), near = 6, far = 80, pines = 22, rocks = 5 },
+	}
+end
 
 local World = {}
 
@@ -88,6 +112,9 @@ end
 
 -- Height of the land at a point outside the reachable ground.
 local function landHeight(x: number, z: number): number
+	if Config.WideMap then
+		return math.max(LAND_TOP, MapPlan.height(x, z) - 0.5)
+	end
 	local top = LAND_TOP
 	for _, hill in HILLS do
 		local ball = (hill.radius ^ 2 + hill.height ^ 2) / (2 * hill.height)
@@ -108,11 +135,20 @@ local function buildLand(world: Instance)
 		{ 380, 1080, -60, 110 },
 		{ 220, 1080, 110, 430 },
 	}
+	if Config.WideMap then
+		local b = MapPlan.BOUNDS
+		sheets = {
+			{ -1040, 980, -780, b.z0 },
+			{ -1040, 980, b.z1, 1200 },
+			{ -1040, b.x0, b.z0, b.z1 },
+			{ b.x1, 980, b.z0, b.z1 },
+		}
+	end
 	for _, s in sheets do
 		local x0, x1, z0, z1 = s[1], s[2], s[3], s[4]
 		part(world, "Land", Vector3.new(x1 - x0, 4, z1 - z0), CFrame.new((x0 + x1) / 2, LAND_TOP - 2, (z0 + z1) / 2), LAND)
 	end
-	for _, hill in HILLS do
+	for _, hill in if Config.WideMap then {} else HILLS do
 		local ball = (hill.radius ^ 2 + hill.height ^ 2) / (2 * hill.height)
 		local centre = Vector3.new(hill.x, LAND_TOP + hill.height - ball, hill.z)
 		local p = part(world, "Hill", Vector3.one * ball * 2, CFrame.new(centre), HILL)
@@ -192,6 +228,7 @@ local function buildCity(world: Instance)
 		if index % 5 == 0 then
 			height += 60
 		end
+		width, height = width * FAR, height * FAR
 		local x, z = CITY_X + math.cos(angle) * radius, CITY_Z + math.sin(angle) * radius
 		local middle = CFrame.lookAt(Vector3.new(x, height / 2, z), Vector3.new(CITY_X, height / 2, CITY_Z))
 		part(world, "Tower", Vector3.new(width, height, 24), middle, CITY)
@@ -199,7 +236,7 @@ local function buildCity(world: Instance)
 		-- Lit floors on the face that looks at the base.
 		for floor = 1, (if index % 2 == 0 then 2 else 1) do
 			local offset = CFrame.new(random:NextNumber(-0.3, 0.3) * width, random:NextNumber(-0.1, 0.4) * height, -12.4)
-			local size = Vector3.new(random:NextNumber(10, 26), 2.6, 0.4)
+			local size = Vector3.new(random:NextNumber(10, 26) * FAR, 2.6 * FAR, 0.4)
 			local color = if (index + floor) % 3 == 0 then COOL else WARM
 			local window = part(world, "Window", size, middle * offset, color)
 			window.Material = Enum.Material.Neon

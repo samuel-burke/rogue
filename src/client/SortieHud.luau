@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Cinema = require(script.Parent.Cinema)
 local DutyHud = require(script.Parent.DutyHud)
@@ -410,7 +411,8 @@ function SortieHud.start(round: Instance)
 				local isOnTruck = current.place == "Truck" and truck ~= nil and truck:IsA("PVInstance")
 				return if isOnTruck then (truck :: PVInstance):GetPivot().Position else car:GetPivot().Position, words, other
 			elseif where == "Jump" and ramp then
-				return Vector3.new(ramp.x, ramp.y, ramp.z), words, other
+				-- On the wide map a road goes round as well.
+				return Vector3.new(ramp.x, ramp.y, ramp.z), words, other or (if Config.WideMap then "OR GO ROUND" else nil)
 			elseif where == "Machine" then
 				return Vector3.new(current.at.x, current.at.y, current.at.z), words, other
 			elseif where == "Home" then

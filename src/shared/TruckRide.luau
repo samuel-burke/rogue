@@ -6,7 +6,11 @@
 -- Positions are from the root's centre, front -Z. Speeds are studs a second.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 
 local TruckRide = {}
 
@@ -17,6 +21,10 @@ TruckRide.WHEELBASE = 10.9
 TruckRide.TURN_RADIUS = 22 -- at walking pace; wider with speed
 TruckRide.LIMIT_MIN = Vector3.new(-235, -15, -75)
 TruckRide.LIMIT_MAX = Vector3.new(395, 120, 445)
+if Config.WideMap then
+	TruckRide.LIMIT_MIN = Vector3.new(MapPlan.LOW.x, MapPlan.LOW.y, MapPlan.LOW.z)
+	TruckRide.LIMIT_MAX = Vector3.new(MapPlan.HIGH.x, MapPlan.HIGH.y, MapPlan.HIGH.z)
+end
 
 local ACCELERATION = 22 -- from a stand; a quarter of it is left at top speed
 local PULL_SECONDS = 0.9 -- for the engine to take up the load
