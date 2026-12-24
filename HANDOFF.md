@@ -1,3 +1,8 @@
+# EON moves all over the map: branch `cloud/eon-moves` (Dec 24, 2026), HALF DONE
+
+Samuel, 11:44 AM: "Eon continues to move around the map and hide in different data centers computers etc." Paused by him at 12:03 PM and handed to Claude Code. The rules and the buildings are written, **nothing is connected yet**, so the game plays as on `cloud/hideouts`. The plan, what is written and the next steps in order: `docs/EON_MOVES.md`. Never run in Studio, no OK to publish.
+
+---
 # Three hideouts, three missions: branch `cloud/hideouts` (Dec 24, 2026)
 
 Samuel, 10:52 AM: "Is this just too easy and repeatable to win the day that way?" 10:59 AM: "Do all three", the third being that each hideout plays differently. Built on `cloud/hunt-only` f9b32a0, on the wide map only. What each one is: "Three hideouts, three missions" in `docs/HUNT_DAY.md`.

@@ -1,6 +1,9 @@
 --!strict
 -- One hunting day, as rules only. The crew does not wait for EON: it hunts it.
 --
+-- On the wide map EON is at one of many places and keeps moving between them, and the
+-- trace is a circle round it (`net` in the options, Search.luau). Without it:
+--
 --   TRACE    EON runs from a machine hidden at one of three places. Every alarm
 --            the crew beats adds a dot to the trace, a quick one two. Four dots
 --            are a notch. The first notch says where it is
@@ -39,6 +42,7 @@
 
 local Habits = require("./Habits")
 local HuntOrder = require("./HuntOrder")
+local Search = require("./Search")
 
 export type Plug = "HANDS" | "EYES" | "VOICE"
 export type Stage = "Hold" | "Strike" | "Over"
@@ -55,6 +59,7 @@ export type Options = {
 	been: { [number]: number }?, -- `been` of the day before
 	mind: Habits.Mind?, -- what EON has learned so far. Goes on learning
 	hasRoads: boolean?, -- there are two ways to every place
+	net: boolean?, -- it moves about between all the places of Search.luau
 }
 export type Effect =
 	{ kind: "Alarm", site: string, game: string, level: number, seconds: number, isDuo: boolean }
@@ -66,6 +71,7 @@ export type Effect =
 	| { kind: "OrderOver" }
 	| { kind: "Board", board: HuntOrder.Board }
 	| { kind: "Found", place: string } -- the way there opens
+	| { kind: "Moved", from: number, to: number, isOut: boolean } -- to another place, by itself. `isOut`: they go straight on after it
 	| { kind: "Lost", isKept: boolean? } -- it has moved: that way is shut again. `isKept`: the car stays where it is
 	| { kind: "Help" } -- the crew at home takes one drone off the ones outside
 	| { kind: "Wake" } -- and here they let one more come
@@ -87,7 +93,13 @@ export type Day = {
 	stage: Stage,
 	trace: number,
 	isFound: boolean,
-	site: number, -- where it is, an index in SITES
+	site: number, -- where it is, an index in `sites`
+	sites: { { part: string, name: string } }, -- SITES, or all of Search.SITES
+	isNet: boolean,
+	isKnown: boolean, -- the crew knows which place it is
+	fix: Search.Fix?, -- the circle it is in
+	heard: string?, -- what was heard there
+	runs: number, -- how often it got away on this trip (`ran`)
 	out: { number }, -- places it is not at, as the crew knows
 	been: { [number]: number }, -- how often it has left each. Goes on from day to day
 	plugs: { Plug }, -- still in
@@ -208,6 +220,12 @@ local function has(day: Day, plug: Plug): boolean
 end
 HuntDay.has = has
 
+-- One of the small places, where one plug is all there is to pull.
+local function isSmall(day: Day): boolean
+	return day.isNet and Search.SITES[day.site].small ~= nil
+end
+HuntDay.isSmall = isSmall
+
 -- How many plugs a strike could pull now.
 function HuntDay.ready(day: Day): number
 	return if day.isFound then math.min(day.trace // HuntDay.DOTS, #day.plugs) else 0
@@ -230,7 +248,7 @@ end
 -- Guards at the machine when the crew gets there.
 function HuntDay.guards(day: Day): number
 	local late = if day.number >= 3 then 1 else 0
-	return math.max(1, 1 + late + day.allowed + math.min(3, day.crew - 1) - (if has(day, "EYES") then 0 else 1)) + day.posted
+	return math.max(1, 1 + late + day.allowed + math.min(3, day.crew - 1) - (if has(day, "EYES") then 0 else 1) - (if isSmall(day) then 1 else 0)) + day.posted
 end
 
 -- And after each plug but the last.
@@ -251,7 +269,44 @@ local function liveCount(day: Day): number
 	return count
 end
 
+local function nameOf(day: Day): string
+	return day.sites[day.site].name
+end
+
+-- Where it is now, and nothing is known about that.
+local function settleIn(day: Day, site: number)
+	day.site = site
+	day.fix, day.heard, day.isKnown = nil, nil, false
+	day.isWarned = false
+	day.movesAt = day.clock + Search.stays(site, day.crew, day.kind == "Runner", false)
+end
+
+-- What the crew can tell from the circle.
+local function read(day: Day)
+	day.out = if day.isKnown then {} else Search.out(day.fix, day.heard, day.number == 1)
+	if not day.isKnown and #day.out == #day.sites - 1 then
+		day.isKnown = true
+	end
+	if day.isKnown then
+		table.clear(day.out)
+		for index in day.sites do
+			if index ~= day.site then
+				table.insert(day.out, index)
+			end
+		end
+	end
+end
+
 local function hide(day: Day)
+	if day.isNet then
+		day.been[day.site] = (day.been[day.site] or 0) + 1
+		settleIn(day, Search.after(day.random, day.site, day.been))
+		day.out = {}
+		day.isFound = false
+		day.prep = nil
+		day.hiddenAt = day.clock
+		return
+	end
 	-- Never the same place twice in a row, and all of them before one comes back:
 	-- each is a mission of its own (Hideouts.luau).
 	day.been[day.site] = (day.been[day.site] or 0) + 1
@@ -294,8 +349,14 @@ local function trace(day: Day, dots: number)
 	end
 	local before = HuntDay.ready(day)
 	local least = if day.isFound then HuntDay.DOTS else 0
+	local wasKnown = day.isKnown
 	day.trace = math.clamp(day.trace + dots, least, math.max(least, HuntDay.most(day)))
-	if day.trace >= 1 and #day.out == 0 then
+	if day.isNet then
+		if dots > 0 then
+			day.fix = Search.tighten(day.random, day.fix, day.site, day.trace)
+			read(day)
+		end
+	elseif day.trace >= 1 and #day.out == 0 then
 		local wrong = {}
 		for index in HuntDay.SITES do
 			if index ~= day.site then
@@ -306,27 +367,35 @@ local function trace(day: Day, dots: number)
 	end
 	if day.trace >= HuntDay.DOTS and not day.isFound then
 		day.isFound = true
-		day.out = {}
-		for index in HuntDay.SITES do
-			if index ~= day.site then
-				table.insert(day.out, index)
+		if not day.isNet then
+			day.isKnown = true
+			day.out = {}
+			for index in HuntDay.SITES do
+				if index ~= day.site then
+					table.insert(day.out, index)
+				end
 			end
 		end
 		day.quiet = 0 -- no call in this breath: there is something to decide
-		local prep = Habits.prepare(day.mind, day.plugs, day.hasRoads)
+		local isNear = day.sites[day.site].part == "NEAR" -- one road, and no water
+		local prep = Habits.prepare(day.mind, day.plugs, day.hasRoads and not isNear)
 		day.prep = prep
-		table.insert(day.effects, { kind = "Found", place = HuntDay.SITES[day.site].part })
+		table.insert(day.effects, { kind = "Found", place = day.sites[day.site].part })
 		local plain = Habits.plain(prep)
-		if day.kind == "Runner" then
+		if day.isNet then
+			-- It moves anyway.
+		elseif day.kind == "Runner" then
 			day.movesAt = day.clock + HuntDay.STAYS + (if day.crew == 1 then STAYS_ALONE else 0)
 		end
-		if plain then
+		if not day.isKnown then
+			say(day, "EON is inside the circle. Go and look, or wait?", "Good", "Trace")
+		elseif plain then
 			-- Two short sentences: there is room for two lines.
-			say(day, `EON is at the {HuntDay.name(day.site)}{if day.kind == "Runner" then ", not for long" else ""}. {plain}`, "Good", "Trace")
+			say(day, `EON is at the {nameOf(day)}{if day.kind == "Runner" then ", not for long" else ""}. {plain}`, "Good", "Trace")
 		elseif day.kind == "Runner" then
-			say(day, `EON is at the {HuntDay.name(day.site)}, and it will not stay long.`, "Good", "Trace")
+			say(day, `EON is at the {nameOf(day)}, and it will not stay long.`, "Good", "Trace")
 		else
-			say(day, `EON is at the {HuntDay.name(day.site)}. Go now, or wait?`, "Good", "Trace")
+			say(day, `EON is at the {nameOf(day)}. Go now, or wait?`, "Good", "Trace")
 		end
 		local taunt = Habits.taunt(prep) or Habits.expect(prep, HuntDay.ready(day))
 		if taunt then
@@ -336,7 +405,13 @@ local function trace(day: Day, dots: number)
 	end
 	local after = HuntDay.ready(day)
 	if after > before then
-		if day.movesAt < math.huge then
+		if day.isNet then
+			-- In a big place it digs in.
+			if after >= 2 and not isSmall(day) then
+				day.movesAt = math.max(day.movesAt, day.clock + Search.stays(day.site, day.crew, day.kind == "Runner", true))
+				day.isWarned = false
+			end
+		elseif day.movesAt < math.huge then
 			day.movesAt += STAYS_MORE * (after - before)
 			day.isWarned = false
 		end
@@ -347,7 +422,36 @@ local function trace(day: Day, dots: number)
 		end
 	elseif after < before then
 		say(day, `It slipped. {after} {if after == 1 then "plug" else "plugs"} in reach.`, "Bad", "Trace")
+	elseif day.isNet and day.isKnown and not wasKnown then
+		say(day, `It can only be the {nameOf(day)}.`, "Good", "Trace")
 	end
+end
+
+-- Something was heard on the line, where it is.
+local function hear(day: Day)
+	if not day.isNet or day.stage ~= "Hold" or day.isSilent or day.isKnown or day.heard then
+		return
+	end
+	local sound = Search.SITES[day.site].hear
+	day.heard = sound
+	local wasKnown = day.isKnown
+	read(day)
+	say(day, `On the line: {string.lower(Search.SOUNDS[sound])}{if day.isKnown and not wasKnown then ` The {nameOf(day)}.` else ""}`, "Good", "Trace")
+end
+
+-- On to another place, by itself or because somebody came.
+local function move(day: Day, to: number, isOut: boolean)
+	local from = day.site
+	local fix = day.fix
+	if day.isKnown then
+		local site = Search.SITES[from]
+		fix = { x = site.x, z = site.z, r = Search.REACH[#Search.REACH] }
+	end
+	day.stats.moved += 1
+	day.been[from] = (day.been[from] or 0) + 1
+	settleIn(day, to)
+	day.fix = Search.widen(day.random, fix, to)
+	table.insert(day.effects, { kind = "Moved", from = from, to = to, isOut = isOut })
 end
 
 -- A NEW DAY ------------------------------------------------------------------------
@@ -374,6 +478,8 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 	for _, site in set.held or {} do
 		held[site] = true
 	end
+	local isNet = set.net == true
+	local been = set.been or {}
 	local day: Day = {
 		random = random,
 		crew = math.max(1, crew),
@@ -387,9 +493,15 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		stage = "Hold",
 		trace = 0,
 		isFound = false,
-		site = first(random, set.been),
+		site = if isNet then Search.first(random, been, set.number or 1) else first(random, been),
+		sites = if isNet then Search.SITES :: any else HuntDay.SITES,
+		isNet = isNet,
+		isKnown = false,
+		fix = nil,
+		heard = nil,
+		runs = 0,
 		out = {},
-		been = set.been or {},
+		been = been,
 		plugs = table.clone(HuntDay.PLUGS),
 		pulled = {},
 		allowed = 0,
@@ -421,6 +533,9 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		posted = 0,
 		stats = { calls = 0, right = 0, alarms = 0, quick = 0, lost = 0, lies = 0, fooled = 0, strikes = 0, coresLost = 0, moved = 0, held = 0, taken = 0, caught = 0 },
 	}
+	if isNet then
+		settleIn(day, day.site)
+	end
 	table.insert(day.effects, { kind = "Board", board = day.board })
 	if day.isSilent then
 		table.insert(day.effects, { kind = "Link" })
@@ -562,7 +677,7 @@ local function call(day: Day, wanted: boolean?)
 	day.stats.calls += 1
 	day.quiet = 0
 	local out, left = {}, {}
-	for index, info in HuntDay.SITES do
+	for index, info in day.sites do
 		table.insert(if table.find(day.out, index) then out else left, info.name)
 	end
 	-- The first one is true and the second is EON, so both are seen once early.
@@ -642,7 +757,23 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 				settle(day) -- if there was nothing left to go for
 			end
 		end
-		if day.stage == "Hold" and day.isFound and day.movesAt < math.huge then
+		if day.isNet then
+			if day.isSilent then
+				day.movesAt += dt
+			elseif day.clock >= day.movesAt and day.stage ~= "Over" then
+				local isKnown = day.trace > 0
+				local from = day.site
+				local to = if isOut then Search.flee(day.random, from, day.been) else Search.next(day.random, from, day.been, HuntDay.ready(day) >= 2)
+				move(day, to, isOut)
+				read(day)
+				if isKnown then
+					say(day, `It has moved. A red line went {Search.way(from, to)}.`, "Bad", "Trace")
+				end
+			elseif day.isKnown and day.isFound and not day.isWarned and day.clock >= day.movesAt - Search.WARNS then
+				day.isWarned = true
+				say(day, `It is about to leave the {nameOf(day)}.`, "Bad", "Trace")
+			end
+		elseif day.stage == "Hold" and day.isFound and day.movesAt < math.huge then
 			if day.clock >= day.movesAt then
 				day.stats.moved += 1
 				hide(day)
@@ -652,7 +783,7 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 				trace(day, MOVED_DOTS)
 			elseif not day.isWarned and day.clock >= day.movesAt - MOVE_WARNING then
 				day.isWarned = true
-				say(day, `It is leaving the {HuntDay.name(day.site)}. Go now or lose it.`, "Bad", "Trace")
+				say(day, `It is leaving the {nameOf(day)}. Go now or lose it.`, "Bad", "Trace")
 			end
 		end
 		if day.clock >= day.endsAt + (if isOut then HuntDay.OVERTIME else 0) then
@@ -688,6 +819,9 @@ function HuntDay.cleared(day: Day, site: string, left: number)
 		say(day, "Stopped. One drone less out there.", "Good")
 	else
 		trace(day, (if isQuick then 2 else 1) + (if isDuo then 1 else 0))
+		if isQuick then
+			hear(day)
+		end
 	end
 	settle(day)
 end
@@ -831,10 +965,12 @@ function HuntDay.answer(day: Day, id: number, isTrusted: boolean): boolean
 		day.stats.right += 1
 		say(day, "It was EON. Its own call gave it away.", "Good", "Caught")
 		trace(day, CALL_DOTS)
+		hear(day)
 	elseif isTrusted then
 		day.stats.right += 1
 		say(day, "Command has the line. Good trace.", "Good", "True")
 		trace(day, CALL_DOTS)
+		hear(day)
 	else
 		say(day, "That was really command. No help from them.", "Plain", "Refused")
 	end
@@ -864,6 +1000,16 @@ function HuntDay.leave(day: Day): boolean
 	end
 	day.stage = "Strike"
 	day.allowed = if how == "Sealed" then ready - 1 else ready
+	if day.isNet then
+		day.runs = 0
+		if isSmall(day) then
+			day.allowed = 1
+			day.movesAt = math.max(day.movesAt, day.clock + Search.STAYS_OUT)
+			day.isWarned = false
+		else
+			day.movesAt = math.huge -- it has dug in, and waits for them
+		end
+	end
 	day.trip = if #day.plugs >= 2 then { count = ready } else {}
 	day.posted = if how == "Guards" then Habits.RUSH_GUARDS else 0
 	day.pulled = {}
@@ -901,6 +1047,36 @@ function HuntDay.road(day: Day, way: Habits.Way, isWarned: boolean): number
 	return more
 end
 
+-- Somebody out there sees its lights.
+function HuntDay.seen(day: Day)
+	if not day.isNet or day.stage == "Over" then
+		return
+	end
+	if day.stage == "Strike" then
+		day.movesAt = math.huge
+	end
+	if not day.isKnown then
+		day.isKnown = true
+		read(day)
+		say(day, `Red lights. It is at the {nameOf(day)}.`, "Good", "Trace")
+	end
+end
+
+-- It got out of a small place before they could stop it, and into the next one. They see
+-- where to.
+function HuntDay.ran(day: Day)
+	if day.stage ~= "Strike" or not day.isNet or #day.pulled > 0 then
+		return
+	end
+	local from = day.site
+	move(day, Search.flee(day.random, from, day.been), true)
+	day.runs += 1
+	day.movesAt = math.huge
+	day.isKnown = true
+	read(day)
+	say(day, `It ran {Search.way(from, day.site)}, to the {nameOf(day)}. After it.`, "Bad", "Trace")
+end
+
 -- For a new kind of hideout: something else about this trip that EON may learn.
 function HuntDay.note(day: Day, name: string, value: any)
 	if day.stage == "Strike" then
@@ -934,6 +1110,10 @@ function HuntDay.home(day: Day)
 	day.stage = "Hold"
 	if #day.pulled == 0 then
 		-- They looked and came back. It is still there.
+		if day.isNet then
+			day.movesAt = day.clock + Search.stays(day.site, day.crew, day.kind == "Runner", false) / 2
+			day.isWarned = false
+		end
 		return
 	end
 	day.trip.isWarned = nil
@@ -1022,13 +1202,27 @@ function HuntDay.finish(day: Day, isWin: boolean)
 	end
 	over(day, isWin)
 end
--- Before it has been found: "FUEL", "GUIDANCE" or "KEYS".
+-- Before it has been found: "FUEL", "GUIDANCE" or "KEYS", or the name of any place. It
+-- stays there.
 function HuntDay.setPlace(day: Day, part: string)
-	for index, info in HuntDay.SITES do
-		if info.part == part and not day.isFound then
+	for index, info in day.sites do
+		if (info.part == part and index <= #HuntDay.SITES or info.name == part) and not day.isFound then
+			if day.isNet and day.site ~= index then
+				settleIn(day, index)
+			end
 			day.site = index
 			day.out = {}
+			if day.isNet then
+				day.movesAt = math.max(day.movesAt, day.clock + 5)
+			end
+			return
 		end
+	end
+end
+-- It moves now.
+function HuntDay.setMoving(day: Day)
+	if day.isNet and day.stage ~= "Over" then
+		day.movesAt = day.clock
 	end
 end
 function HuntDay.setTrace(day: Day, dots: number)
@@ -1049,20 +1243,24 @@ end
 function HuntDay.view(day: Day): { [string]: any }
 	local out = {}
 	for _, index in day.out do
-		table.insert(out, HuntDay.name(index))
+		table.insert(out, day.sites[index].name)
 	end
 	return {
 		stage = day.stage,
 		trace = day.trace,
 		most = HuntDay.most(day),
 		ready = if day.stage == "Strike" then day.allowed else HuntDay.ready(day),
-		place = if day.isFound then HuntDay.name(day.site) else nil,
+		place = if day.isKnown then nameOf(day) else nil,
 		out = out,
 		plugs = day.plugs,
 		pulled = day.pulled,
 		day = day.kind,
 		silent = if day.isSilent then true else nil,
-		prep = day.prep,
+		-- What EON has on the roads only says something once they know where it is.
+		prep = if day.isKnown then day.prep else nil,
+		net = if day.isNet then true else nil,
+		fix = if day.fix and not day.isKnown then { x = math.round(day.fix.x), z = math.round(day.fix.z), r = math.round(day.fix.r) } else nil,
+		heard = if not day.isKnown then day.heard else nil,
 	}
 end
 

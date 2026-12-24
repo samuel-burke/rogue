@@ -12,6 +12,8 @@
 -- x is east, z is south, in studs. The base stands at 0, 0 and its door looks
 -- south. The ground is flat wherever a car can go.
 
+local HidePlaces = require("./HidePlaces")
+
 export type Rect = { x0: number, x1: number, z0: number, z1: number }
 export type Spot = { x: number, z: number }
 export type Road = { name: string, wide: number, isDirt: boolean?, bend: number?, points: { Spot } }
@@ -481,7 +483,7 @@ function MapPlan.panels(): { Spot }
 		for row = 1, block.rows do
 			local z = r.z0 + gap * (row - 0.5)
 			for x = r.x0 + 8, r.x1 - 8, 18 do
-				if MapPlan.toRoad(x, z) > 13 then
+				if MapPlan.toRoad(x, z) > 13 and not HidePlaces.isOn(x, z, 9) then
 					table.insert(list, at(x, z))
 				end
 			end
@@ -572,6 +574,12 @@ function MapPlan.trees(): { Tree }
 				left -= 1
 				table.insert(list, { x = x, z = z, tall = tall, foot = MapPlan.height(x, z) })
 			end
+		end
+	end
+	-- And none where EON may hide. Taken out last, so the others stay where they were.
+	for index = #list, 1, -1 do
+		if HidePlaces.isOn(list[index].x, list[index].z, 5) then
+			table.remove(list, index)
 		end
 	end
 	return list
