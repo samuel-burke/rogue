@@ -250,9 +250,14 @@ return function(t)
 	-- ON THE JOINTS: client/Moves.luau with a body that has some.
 	local function play()
 		local w = Pretend.new(".")
-		w.stubs["src/client/Cinema"] = { isPlaying = function()
-			return false
-		end }
+		w.stubs["src/client/Cinema"] = {
+			isPlaying = function()
+				return false
+			end,
+			isShort = function()
+				return w.isShort == true
+			end,
+		}
 		w.stubs["src/client/MoveProps"] = { hold = function() end, cue = function() end }
 		local me = w.addPlayer("Me", 1)
 		rawget(w.services.Players, "_").props.LocalPlayer = me
@@ -364,6 +369,8 @@ return function(t)
 		s.Gait.ENABLED = false
 		s.go(0.5)
 		t.ok(s.isTheirs(), "switched off")
+		-- The dead go down our way (fallen.spec.luau), unless that is off as well.
+		s.world.load("src/shared/FallPose").ENABLED = false
 		s.human.Health = 0
 		s.go(0.1)
 		t.ok(s.isTheirs())

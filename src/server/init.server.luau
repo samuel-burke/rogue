@@ -22,6 +22,7 @@ local Credits = require(script.Credits)
 local Crew = require(script.Crew)
 local Crisis = require(script.Crisis)
 local Doors = require(script.Doors)
+local Fallen = require(script.Fallen)
 local Break = require(script.Break)
 local Comforts = require(script.Comforts)
 local Game = require(script.Game)
@@ -48,6 +49,7 @@ local Upgrades = require(script.Upgrades)
 -- Before anything waits, so the first player gets a suit too.
 Lobby.prepare()
 Crew.start()
+Fallen.start()
 
 local random = Random.new()
 

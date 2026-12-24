@@ -1053,6 +1053,10 @@ function Sidearm.start(round: Instance)
 			local kind = other:GetAttribute("Drawn")
 			local character = other.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local human = humanoidOf(other)
+			if human and human.Health <= 0 then
+				continue -- the arms let go with the rest (Fallen.luau)
+			end
 			if type(kind) ~= "string" or not Gunplay.GUNS[kind] or not root or not root:IsA("BasePart") then
 				continue
 			end

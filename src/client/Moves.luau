@@ -29,6 +29,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
+local Fallen = require(script.Parent.Fallen)
 local Gait = require(script.Parent.Gait)
 local MoveData = require(ReplicatedStorage.Shared.MoveData)
 local MoveProps = require(script.Parent.MoveProps)
@@ -716,6 +717,17 @@ local function step(dt: number)
 	-- A scene has its own figures, and its own way with everyone's bodies.
 	local isScene = own:GetAttribute("InScene") == true or Cinema.isPlaying()
 	for _, body in bodies do
+		-- The dead go down whole, wherever they are looked at from.
+		if
+			body.humanoid.Health <= 0
+			and body.root:IsDescendantOf(Workspace)
+			and Fallen.step(body.character, body.humanoid, body.root, body.joints, body.walker.rig.floor, if body.isTouched then body.pose else nil)
+		then
+			for index = #body.plays, 1, -1 do
+				removePlay(body, index)
+			end
+			continue
+		end
 		local isOut = body.humanoid.Health <= 0
 			or not body.root:IsDescendantOf(Workspace)
 			or (body.root.Position - eye).Magnitude > FAR
