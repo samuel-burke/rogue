@@ -68,9 +68,9 @@ for key, file in FILES.items():
             meshes[names[o.name]] = (me, hi - lo)
         bpy.data.objects.remove(o)
 
-LOOK = {"Asphalt": (0, .9), "Brick": (0, .92), "Wood": (0, .8), "WoodPlanks": (0, .85), "Slate": (0, .85), "Pebble": (0, .95), "Rock": (0, .95), "Grass": (0, .95), "LeafyGrass": (0, .95), "Metal": (.3, .55), "DiamondPlate": (.7, .45), "Concrete": (0, .92), "Ground": (0, .95), "Fabric": (0, .95), "Glass": (0, .08), "SmoothPlastic": (.05, .55), "Ice": (0, .2)}
+LOOK = {"Pavement": (0, .92), "Asphalt": (0, .9), "Brick": (0, .92), "Wood": (0, .8), "WoodPlanks": (0, .85), "Slate": (0, .85), "Pebble": (0, .95), "Rock": (0, .95), "Grass": (0, .95), "LeafyGrass": (0, .95), "Metal": (.3, .55), "DiamondPlate": (.7, .45), "Concrete": (0, .92), "Ground": (0, .95), "Fabric": (0, .95), "Glass": (0, .08), "SmoothPlastic": (.05, .55), "Ice": (0, .2)}
 # How strong the dark and light patches are, how fine, how bumpy.
-GRAIN = {"Concrete": (.5, .22, .1), "Ground": (.55, .3, .4), "Asphalt": (.45, .16, .25), "Brick": (.4, .2, .5), "Metal": (.35, .35, .05), "CorrodedMetal": (.75, .5, .25), "Wood": (.45, .6, .2), "WoodPlanks": (.5, .5, .3),
+GRAIN = {"Pavement": (.45, .3, .2), "Concrete": (.5, .22, .1), "Ground": (.55, .3, .4), "Asphalt": (.45, .16, .25), "Brick": (.4, .2, .5), "Metal": (.35, .35, .05), "CorrodedMetal": (.75, .5, .25), "Wood": (.45, .6, .2), "WoodPlanks": (.5, .5, .3),
          "Slate": (.5, .35, .7), "Pebble": (.5, 1.5, .8), "Rock": (.5, .3, .8), "Grass": (.4, .5, .3), "LeafyGrass": (.7, 1.6, .9), "Fabric": (.45, .5, .1), "DiamondPlate": (.3, .4, .2)}
 def grain(nt, b, c, kind):
     """Wear in the world's own space: worn paint, bricks, planks, needles."""
