@@ -87,15 +87,23 @@ function PoleSlide.start()
 		local at = root.Position
 		if from then
 			local share = (os.clock() - began) / OUT_SECONDS
-			root.CFrame = CFrame.new(PoleSlide.climbOut(from, share)) * root.CFrame.Rotation
+			-- Upright all the way, or the body tumbles and stays down.
+			local look = root.CFrame.LookVector
+			local flat = Vector3.new(look.X, 0, look.Z)
+			local place = PoleSlide.climbOut(from, share)
+			root.CFrame = if flat.Magnitude > 0.1 then CFrame.lookAt(place, place + flat) else CFrame.new(place)
 			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
 			if share >= 1 then
 				from = nil
+				humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+				humanoid:ChangeState(Enum.HumanoidStateType.Running)
 			end
 			return
 		end
 		if humanoid:GetState() == Enum.HumanoidStateType.Climbing and root.AssemblyLinearVelocity.Y > 1 and PoleSlide.isAtTop(at) then
 			from, began = at, os.clock()
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 			return
 		end
 		local speed = PoleSlide.pull(at, humanoid.MoveDirection)

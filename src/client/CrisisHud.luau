@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Callouts = require(script.Parent.Callouts)
 local DutyHud = require(script.Parent.DutyHud)
@@ -32,6 +33,8 @@ local Nearest = require(script.Parent.Nearest)
 local PhaseHud = require(script.Parent.PhaseHud)
 local Sounds = require(script.Parent.Sounds)
 local Types = require(script.Parent.MiniGames.Types)
+
+local REACH = 11 -- of a console's button, as in server/Crisis.luau
 
 local GAMES: { [string]: Types.Game } = {}
 for _, name in { "Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt", "Breakers", "Valves", "Lockout", "Manifest", "Radar", "Phish", "Logs", "Isolate", "Patch", "Certs", "Backup", "Flood", "Swipe" } do
@@ -1141,6 +1144,19 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end)
 		end
 	end
+	-- With rooms next to each other a button would show through the wall.
+	local function keepToRoom(at: Vector3)
+		local place = Base.placeOf(at)
+		for _, marker in consoles:GetChildren() do
+			local prompt = marker:FindFirstChild("CrisisPrompt")
+			if prompt and prompt:IsA("ProximityPrompt") and marker:IsA("BasePart") then
+				local reach = if Base.placeOf(marker.Position) == place then REACH else 0
+				if prompt.MaxActivationDistance ~= reach then
+					prompt.MaxActivationDistance = reach
+				end
+			end
+		end
+	end
 	UserInputService.InputBegan:Connect(function(input)
 		if panel and (input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB) then
 			close(true)
@@ -1363,6 +1379,10 @@ function CrisisHud.start(room: Instance, round: Instance)
 	local textAt = 0
 	local isIdle = false -- nothing is wrong, and the line says so
 	RunService.RenderStepped:Connect(function()
+		local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if Config.BiggerBase and body and body:IsA("BasePart") then
+			keepToRoom(body.Position)
+		end
 		local time = now()
 		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
 		local isCalm = #items == 0 and #Nearest.hazards == 0 and not isBlind and not panel
