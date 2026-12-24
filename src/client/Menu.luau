@@ -436,13 +436,7 @@ local function build(room: Instance)
 	local under = Kit.text(area, X, 86, W, 20, 15, Kit.RED)
 	under.Text = "EON IS AWAKE"
 
-	-- One wide button, or two beside each other for whoever leads.
-	local HALF = (W - 8) / 2
-	local hunt = button(area, X + HALF + 8, 122, HALF, 56, 20, "HUNT EON", function()
-		if info and info.leavesAt == 0 then
-			send("Start", "Hunt")
-		end
-	end)
+	-- One button. It starts the hunting day, the only game there is.
 	local go, goStroke = button(area, X, 122, W, 56, 26, "START", function()
 		local crew = info
 		if not crew then
@@ -704,9 +698,6 @@ local function build(room: Instance)
 		end
 		local color = if isGoing then Kit.RED elseif isLeader then Kit.AMBER elseif own.ready then Kit.GREEN else Kit.AMBER
 		go.Text = if isGoing then "WAIT" elseif isLeader then "START" elseif own.ready then "READY" else "READY?"
-		local isChoice = isLeader and not isGoing
-		hunt.Visible = isChoice
-		go.Size = UDim2.fromOffset(if isChoice then HALF else W, 56)
 		go.BackgroundColor3 = color
 		go.TextColor3 = Kit.INK
 		goStroke.Color = color
@@ -717,7 +708,7 @@ local function build(room: Instance)
 			else `{crew.members[1].name} STARTS IT`
 		codeText.Text = crew.code
 		countText.Text = `{#crew.members}/{Crews.MOST}`
-		levelHolder.Visible = crew.most > 1
+		levelHolder.Visible = false -- the hunting day sets its own pace
 		levelText.Text = LEVELS[crew.level].text
 		levelText.TextColor3 = LEVELS[crew.level].color
 		easier.Visible = isLeader and crew.level > 1
