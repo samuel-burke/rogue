@@ -86,6 +86,7 @@ local BIG_CREW, BIGGER_CREW = 5, 6
 local ALONE_SECONDS = 8 -- more on every clock, for a crew of one
 -- The bigger base.
 local RUN_MOST = 7 -- seconds of running, added to a clock
+local HALL_RUN = 1.5 -- a run inside the hall, which a hunting day's seconds already have
 local ALONE_RUN = 2 -- of a lone player's extra seconds, the part that was for running
 local CREW_SETTLES = 8 -- longer than it takes to come back from a death
 local FULL_REST = 1 -- before it tries again, when no area had room
@@ -238,6 +239,7 @@ type Live = {
 	isRetake: boolean, -- no clock: EON has it, and the crew wants it back
 	isGhost: boolean, -- a false alarm made by EON
 	quick: number?, -- on a hunting day: this share left counts as quick
+	way: number?, -- and of its seconds, those only for the run there
 	isFinal: boolean, -- EON was found: this shuts it out, and cannot be dumped
 }
 
@@ -430,7 +432,7 @@ local function publish()
 			final = if item.isFinal then true else nil,
 			ghost = if item.isGhost then true else nil,
 			hunt = if item.quick then true else nil,
-			quickAt = if item.quick then item.endsAt - item.seconds * item.quick else nil,
+			quickAt = if item.quick then item.endsAt - (item.seconds - (item.way or 0)) * item.quick else nil,
 		}
 		if item.kind == "Keys" then
 			info.holding = item.holding
@@ -539,7 +541,7 @@ local function clear(item: Live, player: Player?)
 	if not current then
 		return
 	end
-	local left = if item.isRetake then 1 else math.clamp((item.endsAt - now()) / item.seconds, 0, 1)
+	local left = if item.isRetake then 1 else math.clamp((item.endsAt - now()) / (item.seconds - (item.way or 0)), 0, 1)
 	if item.partner and next(item.users) then
 		-- It took both of them, so both are thanked.
 		for user in item.users do
@@ -1452,8 +1454,12 @@ function Crisis.strikeAt(siteName: string, kind: string, level: number, seconds:
 	for _, site in freeSites() do
 		if site.name == siteName then
 			local item = addStrike(site, kind, level, 0, false, false)
-			item.seconds = seconds
-			item.endsAt = now() + seconds
+			-- Its seconds were picked for one hall. Further away, the rest of the
+			-- run comes on top, and a quick win stays as hard as it was.
+			local way = if Config.BiggerBase then math.max(0, runTo(site) - HALL_RUN) else 0
+			item.way = way
+			item.seconds = seconds + way
+			item.endsAt = now() + item.seconds
 			item.quick = quick
 			publish()
 			setPrompts()
