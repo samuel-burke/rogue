@@ -295,3 +295,28 @@ Samuel: "The 50 models can be added". **Published as version 12** on Dec 24, 202
 ### The published copy (version 12)
 
 Opened fresh from Roblox in Studio: its scripts match the commit in count and size, the menu shows START and HUNT EON, and HUNT EON starts the day without errors. Not joined through the Roblox app.
+
+## Dec 24, 2026: version 13, the new guns, driving, wide map and phone fixes (`cloud/next` b98c2ce, with one START in d5fe65c)
+
+**Published as version 13** at 11:57 AM ET, from commit `d5fe65c`. Same private place, still private. The bigger base is off, nothing new was uploaded. 836 tests pass. Samuel chose to publish before the play list was done.
+
+### Seen in Studio, alone, PC size, muted
+
+- Starts with no script errors, on the menu and in the hunting day. `WideMap` is on, about 6,500 parts at the menu.
+- 60 frames a second in the hall and at the gate outside.
+- The sidearm comes out with 2, into both hands, and the mouse turns the view. A few shots and an aim gave no errors. Nobody looked at how they feel.
+- E gets into the car, it drives out of the garage and the gate, the stage goes to "Strike", and the sign for the jump shows.
+- One wide START. It starts the hunting day.
+
+### Not checked
+
+The shotgun, the jump and the town, the fight, the way home, the tunnel, two players, a phone, and everything by ear.
+
+### Worth a look
+
+- A red edge fills much of the screen outside while an alarm runs at the base.
+- The driving help lies over the item bar and G GET OUT lies over its last line.
+
+### The published copy (version 13)
+
+Opened from Roblox in Studio right after publishing: all 220 scripts match the commit, `WideMap` is the only attribute on Workspace, and a real click on START starts the day. One error, in Studio only: it may not read the saved ranks there. 34 frames a second this time, just after the start, against 60 before: measure again. Not joined through the Roblox app.
