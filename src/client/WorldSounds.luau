@@ -28,6 +28,7 @@ local PARTS: { [string]: { string } } = {
 }
 -- The order they load in.
 local Foley = require(script.Parent.Foley)
+local Gait = require(script.Parent.Gait)
 local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local Regions = require(script.Parent.PackRegions)
@@ -304,6 +305,7 @@ function WorldSounds.start(_room: Instance)
 	end
 
 	local walked: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local footfalls: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 	local function step(character: Model, root: BasePart, speed: number)
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -366,6 +368,17 @@ function WorldSounds.start(_room: Instance)
 			end
 			local velocity = root.AssemblyLinearVelocity
 			local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+			-- With the foot that lands, where the body walks by our own hand. After a
+			-- while away from it, what was missed is not made up.
+			local count = Gait.footfalls(character)
+			local last = footfalls[character]
+			footfalls[character] = count :: any
+			if count then
+				if last and count > last and speed < 40 then
+					step(character, root, speed)
+				end
+				continue
+			end
 			if speed < 2 or speed > 40 then
 				-- The first step after standing still comes quickly.
 				walked[character] = 3
