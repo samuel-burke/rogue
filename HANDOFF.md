@@ -44,6 +44,43 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
 
+## Models (Dec 23, about 8 PM ET), branch `cloud/models`: 50 models in place of blocks
+
+Samuel: "Can you build all the blender stuff?" The branch sits on `cloud/bigger-base` (52aac89). The list, the sizes and what stays blocks on purpose are in `docs/MODELS.md`.
+
+| Set | Models | Meshes | Triangles | Key in `roblox_ids.json` |
+|---|---|---|---|---|
+| `assets/basement/basement.glb` | 14 | 68 | 19,830 | RogueBasement |
+| `assets/tower/tower.glb` | 20 | 90 | 27,558 | RogueTower |
+| `assets/gear/gear.glb` | 16 | 66 | 16,413 | RogueGear |
+
+- **Nothing is uploaded, and the branch is safe to merge without it.** Every place that wears a model keeps its blocks, and shows them until that model's ids are there. A model comes in whole or not at all.
+- Under a model the blocks are still what you bump into. They are unseen and carry the attribute `Modelled`, which shots and the sidearm treat as a wall.
+- The hands, the floor and the hotbar all show the same item models (`ItemKinds.Models`, `Props.share`).
+- Two crates in the food store stood in each other. They stand side by side now, with or without models.
+- **Blender:** the build scripts run on Blender 3 to 5 (`assets/compat.py`). The older props come out the same, piece for piece. `assets/car/build_car.py` still needs the old Blender.
+- **Pictures without Studio:** `tools/preview/world.luau` and `tools/preview/rooms.py` draw the base with the models in it. How is at the top of each.
+- **Merging on version 10:** two small clashes, both from the bigger base and not the models. `WaterRoom.luau`: `CFrame.Angles(0, 0, share * math.pi * 5) + SHIFT` (your clockwise turn, our shift). `PhaseHud.luau`: keep yours. A trial merge done that way passes all 533 tests, with and without the models.
+- Checks: 533 passed, 0 failed, with and without pretend models (`ROGUE_MODELS`); both rojo builds; selene 0 errors. **Not seen in Studio.**
+
+### Uploading them (only once Samuel has said yes to these 50)
+
+His earlier yes was for the eight crew models. This one needs its own, and it is not an OK to publish.
+
+1. Import the three `.glb` files in Studio to his account, like `boxy2.glb`.
+2. For each import, print `Name|meshId|x,y,z` for every MeshPart, and feed the lines to `python3 tools/add_ids.py RogueBasement assets/basement/parts.json` (then `RogueTower` with `assets/tower/parts.json`, `RogueGear` with `assets/gear/parts.json`). Each must say nothing is missing and no size is different.
+3. `python3 tools/make_models.py`, then the tests and both builds.
+4. Look, with `Config.BiggerBase = true`:
+   - the search lamp tilted far down: do its sides stay clear of the pins of its mount?
+   - bomber and spy at the far end of the yard: easy to tell apart?
+   - the sidearm in the hand, and each item in the hand, on the floor and in the hotbar: right size, right way round?
+   - the intake fan turns, the key and the breaker lever move, the lamps go out in a blackout and come back
+   - the mast and the fence from the hall on a phone-sized view: does thin steel flicker?
+   - the frame rate in the yard with the tower in view
+5. Send Samuel pictures.
+
+An idea, not built: the pistol's slide is its own piece (`Slide`) and could kick back 0.24 studs on a shot.
+
 ## Round 12 (Dec 23, about 6:40 PM ET): the bigger base, all of it
 
 On `cloud/bigger-base`, with your `91d0087` merged in. Samuel said "Build it" to a base on three levels, and wants the cloud to write as much as possible. **Nothing in the game changes while `Config.BiggerBase` is off.**

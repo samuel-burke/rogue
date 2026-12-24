@@ -34,7 +34,7 @@ if "--pretend" in sys.argv:
     os.makedirs(OUT, exist_ok=True)
     for key, name in SETS.items():
         IDS[key] = {
-            n: {"mesh": "rbxassetid://0", "size": i["size"], "maps": []}
+            n: {"mesh": f"rbxassetid://0?{n}", "size": i["size"], "maps": []}
             for p in json.load(open(f"assets/{name}/parts.json"))["props"].values() for n, i in p["meshes"].items()
         }
 CAR_STATS = {  # colour, material, reflectance, transparency

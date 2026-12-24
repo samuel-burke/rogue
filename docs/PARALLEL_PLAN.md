@@ -198,6 +198,11 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Time the slide, the ladder and a run to each room. The guesses are in `Base.Doors` (`studs`).
 - Then **show Samuel the grey basement**: he wants to see things as they are made. Leave the switch off in what is published until he has played it and said yes.
 
+**CC21. The 50 models** (with or after CC15)
+- Merge `cloud/models` in place of `cloud/bigger-base`: it has all of it. Without ids the blocks show, so this can go in any time.
+- **Upload only after Samuel's own yes to these 50.** The steps and what to look at are under "Models" in `HANDOFF.md`.
+- Done when: every model is seen in Studio, the looks in the list are answered in `docs/PLAYTEST_NOTES.md`, and Samuel has pictures.
+
 **CC6. Damage list for the newer games**
 - `init.server.luau`'s `onFail` keeps its own list of shock kinds, so Manifest, Patch and Flood do normal strike damage. Decide per kind (see `KINDS` hits in `Crisis.luau`) and update the list.
 - Samuel kept all eight mini games on the board (Ghost flights, Worm, DDoS, Ransomware, Spoofed, Stolen login, Zero day, Tampered food).

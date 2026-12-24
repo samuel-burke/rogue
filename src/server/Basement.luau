@@ -501,7 +501,7 @@ local function dressFood(parent: Instance)
 		local at = CFrame.new(box.x0 + length * (index + 0.5), LID - 1.4, -17.5)
 		Props.stretch(Props.stand("AirDuct", parent, at, if index == 0 then { duct } else {}), at, Vector3.new(length / 6.75, 1, 1))
 	end
-	for _, spot in { { -34, -20 }, { -34, -22.6 } } do
+	for _, spot in { { -34, -18.2 }, { -34, -22.7 } } do
 		Props.place("SupplyCrateLarge", parent, CFrame.new(spot[1], DOWN, spot[2]) * CFrame.Angles(0, math.pi / 2, 0))
 	end
 end

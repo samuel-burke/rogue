@@ -1,0 +1,166 @@
+"""Pictures of the rooms as the server builds them, with the real meshes in place.
+
+    python tools/preview/rooms.py -- world.json <out folder> [shot,shot] [spp=40] [wide=1440]
+
+world.json comes from tools/preview/world.luau. Needs Blender or the bpy package.
+Sizes, places and colours are the game's. The light is close, not exact, and
+Roblox's own look (its materials, its fog) is not here.
+"""
+import json
+import math
+import os
+import re
+import sys
+
+import bpy
+from mathutils import Matrix as M, Vector as V
+
+ARGS = sys.argv[sys.argv.index("--") + 1:]
+WORLD, OUT = json.load(open(ARGS[0])), ARGS[1]
+SPP = int(next((a[4:] for a in ARGS if a.startswith("spp=")), 40))
+WANT = next((a.split(",") for a in ARGS[2:] if "=" not in a), None)
+A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets")
+FILES = {"RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
+         "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb"}
+# eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
+SHOTS = {
+    "power": ((18.5, -12.6, 25.5), (32, -15.5, 2), 20, .25, .9),
+    "cooling": ((-6.6, -12.4, -28.5), (5.5, -14.6, 4), 20, .25, .9),
+    "food": ((-10, -12.4, -22.5), (-27, -16, -10.5), 20, .25, 1.0),
+    "freezers": ((-16.5, -13.2, -15.5), (-30, -15.8, -30), 20, .25, 1.0),
+    "water": ((17.5, -11, -8), (33, -15, -24), 20, .25, .9),
+    "control": ((39.8, 33.8, 31.6), (24.5, 29.4, 11), 19, .5, .8),
+    "tower": ((34, 6, 96), (82, 33, 138), 19, -1.0, .9),
+    "board": ((63.4, 7.6, 144.5), (74.5, 4.7, 133.5), 20, -1.0, .9),
+    "hut": ((77.5, 6.2, 117.2), (88.5, 4.6, 123.6), 21, -1.0, .9),
+    "drones": ((37, 9, 127), (47, 9.9, 120.6), 28, -1.0, .9),
+}
+to_bl = lambda p: V((p[0], -p[2], p[1]))
+AX = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))          # game axes to Blender's
+HALF = M.Diagonal(V((-1, 1, -1, 1)))
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+
+# The meshes, each about its own middle, turned as Studio turns them.
+meshes = {}
+ids = json.load(open(os.path.join(A, "roblox_ids.json")))
+by_id = {i["mesh"]: (key, name) for key in FILES if key in ids for name, i in ids[key].items()}
+wanted = {}
+for p in WORLD["parts"]:
+    if p.get("mesh"):
+        made_up = re.match(r"rbxassetid://0\?(.+)", p["mesh"])
+        wanted[p["mesh"]] = (None, made_up[1]) if made_up else by_id.get(p["mesh"])
+for key, file in FILES.items():
+    names = {n: m for m, k in wanted.items() if k and k[0] in (key, None) for n in [k[1]]}
+    if not names:
+        continue
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(A, file))
+    for o in set(bpy.data.objects) - before:
+        if o.type == "MESH" and o.name in names and names[o.name] not in meshes:
+            me = o.data.copy()
+            me.transform(AX.inverted() @ o.matrix_world)                      # back to the game's axes
+            lo = V([min(v.co[k] for v in me.vertices) for k in range(3)]); hi = V([max(v.co[k] for v in me.vertices) for k in range(3)])
+            me.transform(HALF @ M.Translation(-(lo + hi) / 2))
+            me.materials.clear()
+            meshes[names[o.name]] = (me, hi - lo)
+        bpy.data.objects.remove(o)
+
+LOOK = {"Metal": (.75, .42), "DiamondPlate": (.7, .45), "Concrete": (0, .92), "Ground": (0, .95), "Fabric": (0, .95), "Glass": (0, .08), "SmoothPlastic": (.05, .55), "Ice": (0, .2)}
+mats = {}
+def material(p):
+    key = (tuple(round(c, 3) for c in p["color"]), p["material"], round(p["clear"], 2))
+    if key in mats:
+        return mats[key]
+    m = bpy.data.materials.new("m"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    c = [v ** 2.2 for v in p["color"]]
+    metal, rough = LOOK.get(p["material"], (.05, .6))
+    b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Metallic"].default_value = metal; b.inputs["Roughness"].default_value = rough
+    if p["material"] == "Neon":
+        plug = "Emission Color" if "Emission Color" in b.inputs else "Emission"
+        b.inputs[plug].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = 2.2
+    elif p["material"] in ("Concrete", "Ground"):                          # a little wear, so walls are not flat
+        t = nt.nodes.new("ShaderNodeTexCoord"); g = nt.nodes.new("ShaderNodeNewGeometry"); n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = .22; n.inputs["Detail"].default_value = 7
+        r = nt.nodes.new("ShaderNodeMixRGB"); r.blend_type = "MULTIPLY"; r.inputs[0].default_value = .5; r.inputs[1].default_value = (*c, 1)
+        nt.links.new(g.outputs["Position"], n.inputs["Vector"]); nt.links.new(n.outputs[0], r.inputs[2]); nt.links.new(r.outputs[0], b.inputs["Base Color"])
+    if p["clear"] > 0:
+        b.inputs["Alpha"].default_value = max(.06, 1 - p["clear"])
+    mats[key] = m
+    return m
+
+def basic(kind):
+    if kind == "Cylinder": bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=.5, depth=1, rotation=(0, math.pi / 2, 0))
+    elif kind == "Ball": bpy.ops.mesh.primitive_uv_sphere_add(radius=.5)
+    else: bpy.ops.mesh.primitive_cube_add(size=1)
+    bpy.ops.object.transform_apply(rotation=True)
+    o = bpy.context.object; me = o.data.copy()
+    if kind == "Cylinder":
+        for f in me.polygons: f.use_smooth = len(f.vertices) == 4
+    if kind == "Wedge":                                                    # high at the back (+Z), nothing at the front
+        for v in me.vertices:
+            if v.co.y > 0 and v.co.z < 0: v.co.y = -.5
+    bpy.data.objects.remove(o); return me
+BASIC = {k: basic(k) for k in ("Block", "Cylinder", "Ball", "Wedge")}
+
+def matrix(at):
+    x, y, z, *r = at
+    return M(((r[0], r[1], r[2], x), (r[3], r[4], r[5], y), (r[6], r[7], r[8], z), (0, 0, 0, 1)))
+def put(name, me, at, scale, mat):
+    o = bpy.data.objects.new(name, me); scene.collection.objects.link(o)
+    o.matrix_world = AX @ matrix(at) @ M.Diagonal(V((*scale, 1)))
+    if not me.materials: me.materials.append(None)
+    o.material_slots[0].link = "OBJECT"; o.material_slots[0].material = mat
+    return o
+FONT = None
+missing = set()
+for p in WORLD["parts"]:
+    if p["name"] in ("Hill", "Horizon", "Window") or p["class"] == "TrussPart": continue
+    mat = material(p)
+    if p.get("mesh"):
+        made = meshes.get(p["mesh"])
+        if not made: missing.add(p["name"]); continue
+        me, size = made
+        put(p["name"], me, p["at"], [a / max(b, 1e-4) for a, b in zip(p["size"], size)], mat)
+    else:
+        put(p["name"], BASIC["Wedge" if p["class"] == "WedgePart" else p.get("shape") if p.get("shape") in BASIC else "Block"], p["at"], p["size"], mat)
+    if p.get("text") and ("Sign" in p["name"] or "NamePlate" in p["name"]):                              # words on signs, on the part's front
+        cu = bpy.data.curves.new("t", "FONT"); cu.body = "\n".join(p["text"]); cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.size = min(p["size"][1] * .62 / len(p["text"]), p["size"][0] * 1.35 / max(map(len, p["text"])))
+        o = bpy.data.objects.new("t", cu); scene.collection.objects.link(o)
+        o.matrix_world = AX @ matrix(p["at"]) @ M.Translation(V((0, 0, -p["size"][2] / 2 - .02))) @ M.Rotation(math.pi, 4, "Y")
+        t = bpy.data.materials.new("t"); t.use_nodes = True; t.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.02, .025, .03, 1) if sum(p["color"]) > 1.5 else (.7, .68, .6, 1); cu.materials.append(t)
+print("no mesh for", sorted(missing))
+
+FACE = {"Bottom": (0, -1, 0), "Top": (0, 1, 0), "Front": (0, 0, -1), "Back": (0, 0, 1), "Left": (-1, 0, 0), "Right": (1, 0, 0)}
+for l in WORLD["lights"]:
+    at = matrix(l["at"]); where = at.translation; color = [c ** 2.2 for c in l["color"]]
+    if l["class"] == "PointLight":
+        d = bpy.data.lights.new("l", "POINT"); d.energy = l["brightness"] * l["range"] ** 1.6 * 2.2; d.shadow_soft_size = .4; way = V((0, -1, 0))
+    else:
+        n = V(FACE[l.get("face") or "Front"]); way = at.to_3x3() @ n
+        if l["class"] == "SpotLight":
+            d = bpy.data.lights.new("l", "SPOT"); d.energy = l["brightness"] * l["range"] ** 1.6 * 6; d.spot_size = math.radians(min(l["angle"], 170)); d.shadow_soft_size = .3
+        else:
+            d = bpy.data.lights.new("l", "AREA"); d.shape = "RECTANGLE"; d.energy = l["brightness"] * l["range"] ** 1.6 * 9
+            s = l["size"]; d.size, d.size_y = max(s[0], .3), max(s[2], .3)
+        where = where + way * (max(abs(n.x) * l["size"][0], abs(n.y) * l["size"][1], abs(n.z) * l["size"][2]) / 2 + .12)
+    d.color = color
+    o = bpy.data.objects.new("l", d); scene.collection.objects.link(o)
+    if l["class"] == "SurfaceLight" and abs(way.y) > .9:                    # lies along the part it is on
+        x = (at.to_3x3() @ V((1, 0, 0))).normalized(); z = V((0, -way.y, 0)); y = z.cross(x)
+        o.matrix_world = AX @ M.Translation(where) @ M((x, y, z)).transposed().to_4x4()
+    else:
+        o.matrix_world = AX @ M.Translation(where) @ V(way).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+
+w = bpy.data.worlds.new("W"); scene.world = w; w.use_nodes = True; sky = w.node_tree.nodes["Background"]
+cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); scene.collection.objects.link(cam); scene.camera = cam
+cam.data.clip_end = 3000
+R = scene.render; R.engine = "CYCLES"; scene.cycles.samples = SPP; scene.cycles.use_denoising = True; scene.cycles.max_bounces = 5
+W = int(next((a[5:] for a in ARGS if a.startswith("wide=")), 1440)); R.resolution_x, R.resolution_y = W, W * 9 // 16; R.use_persistent_data = True
+scene.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in type(scene.view_settings).bl_rna.properties["view_transform"].enum_items] else "Filmic"
+os.makedirs(OUT, exist_ok=True)
+for name, (eye, to, lens, bright, exposure) in SHOTS.items():
+    if WANT and name not in WANT: continue
+    cam.data.lens = lens; cam.location = to_bl(eye); cam.rotation_euler = (to_bl(to) - to_bl(eye)).to_track_quat("-Z", "Y").to_euler()
+    sky.inputs[0].default_value = (.42, .55, .75, 1) if bright > 0 else (.16, .22, .34, 1); sky.inputs[1].default_value = abs(bright); scene.view_settings.exposure = exposure
+    R.filepath = os.path.join(OUT, name + ".png"); bpy.ops.render.render(write_still=True)
