@@ -266,7 +266,9 @@ function PhaseHud.start(round: Instance)
 		local phase = (round:GetAttribute("Phase") or 0) :: number
 		place(phase)
 		over.Enabled = phase > 0
-		setEdges(math.max(phase, 1))
+		-- The phase is how close they are to a strike. That is good news, and no reason
+		-- to close in the view. Only a fire's heat does.
+		setEdges(1)
 		shown = phase
 	end
 
