@@ -219,3 +219,5 @@ He said "Feel free to delegate anything to duet". The Mac side has started none 
 2. **Only the nearest task, and only close to it.** "Currently it shows me all the tasks to click. I think it should only show me the nearest one and when I'm close to it." So one marker or button at a time, near the player. My thought, not his: a far alarm still needs some way to be noticed, such as the one list, the wall, or sound.
 3. **"The car doors don't work."** He was on a phone, probably in version 9. Not looked into yet. The new door models are not uploaded, so this is about the doors that are in the game now.
 4. **A pole in the car scene.** "There is a poll in one of the roadsters scenes." "With all the cars." Read as a pole standing in the way in the scene with all the cars. Which scene was not checked.
+
+**Dec 23, 10:25 PM ET, from the cloud side:** 1, 2 and 4 are done on `cloud/fixes-v9`, 3 on `cloud/hunt-day`. The pole was the dead street lamp by the bridge, inside a car of Dawn4. What to look at is at the top of `HANDOFF.md`.

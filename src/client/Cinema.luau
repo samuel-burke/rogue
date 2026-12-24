@@ -387,24 +387,8 @@ function Cinema.start(room: Instance, round: Instance)
 			and root.Position.Magnitude < reach
 	end
 
-	-- The rest of the screen's furniture steps aside. Only what was showing comes
-	-- back, unless it has been put away since.
-	local hidden: { GuiObject } = {}
-	local function setList(isShown: boolean)
-		if isShown then
-			for _, item in hidden do
-				item.Visible = true
-			end
-			table.clear(hidden)
-		else
-			local list = player.PlayerGui:FindFirstChild("CrisisList")
-			for _, item in if list then list:GetChildren() else {} do
-				if item:IsA("GuiObject") and item.Visible then
-					item.Visible = false
-					table.insert(hidden, item)
-				end
-			end
-		end
+	-- The box at the top steps aside, and the line of alarms goes with it.
+	local function setTop(isShown: boolean)
 		local phases = player.PlayerGui:FindFirstChild("PhaseHud")
 		if phases and phases:IsA("ScreenGui") then
 			phases.Enabled = isShown and ((round:GetAttribute("Phase") or 0) :: number) > 0
@@ -439,7 +423,7 @@ function Cinema.start(room: Instance, round: Instance)
 			end
 		end)
 		setControls(false)
-		setList(false)
+		setTop(false)
 		for _, shot in scene.shots do
 			Cinema.shoot(shot, os.clock(), isLive)
 			if not isLive() then
@@ -458,7 +442,7 @@ function Cinema.start(room: Instance, round: Instance)
 		end
 		camera.CameraType = Enum.CameraType.Custom
 		setControls(true)
-		setList(true)
+		setTop(true)
 		if isBlack then
 			TweenService:Create(cover, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 			bars(false, 0)

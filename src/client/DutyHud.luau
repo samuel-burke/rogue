@@ -8,10 +8,11 @@
 --
 -- Also the voice of command: a line of text, warm where EON's are red.
 --
--- DutyHud.size(mark) is for the alarms' floating markers (HazardHud.luau and
--- CrisisHud.luau): 1 for this player's own, less for somebody else's.
--- DutyHud.place(...) puts such a marker on the screen, or on its edge, clear of
--- everything that has a fixed place there.
+-- One thing at a time: while the line of alarms is up, or what this player was
+-- sent to has its marker (CrisisHud.luau), the chip is away. DutyHud.mark() says
+-- which alarm is this player's.
+-- DutyHud.place(...) puts a floating marker on the screen, or on its edge, clear
+-- of everything that has a fixed place there.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -51,7 +52,6 @@ local MOST_HINTS = 3 -- for one duty
 local CLOSER = 4 -- studs that count as getting somewhere
 local MARKS = 5
 local LINE_SECONDS = 4.5
-local QUIETER = 0.75
 
 local JOB = Color3.fromRGB(130, 225, 150)
 local WARM = Color3.fromRGB(255, 226, 178)
@@ -140,12 +140,25 @@ end
 
 local player = Players.LocalPlayer
 local current: Duty? = nil
+local isLineUp = false
+local marked: string? = nil -- what has the one marker
 
 local DutyHud = {}
 
-function DutyHud.size(mark: string): number
+-- The console or the hazard this player was sent to, if it is one of those.
+function DutyHud.mark(): string?
 	local duty = current
-	return if duty and duty.mark ~= mark then QUIETER else 1
+	return if duty and (duty.kind == "Alarm" or duty.kind == "Hazard") then duty.mark else nil
+end
+
+-- Sent to something that is no alarm.
+function DutyHud.hasJob(): boolean
+	return current ~= nil and DutyHud.mark() == nil
+end
+
+-- Whether the line of alarms is up, and what has the marker (CrisisHud.luau).
+function DutyHud.setShown(isLine: boolean, mark: string?)
+	isLineUp, marked = isLine, mark
 end
 
 -- WHERE A MARKER MAY GO, on the whole picture. Read ten times a second at most.
@@ -155,18 +168,13 @@ local HOTBAR = 76 -- up from the bottom (ItemsHud.luau)
 local THUMBS_SMALL, THUMBS_LARGE = Vector2.new(178, 230), Vector2.new(270, 280)
 local chipGui: ScreenGui? = nil
 local chipBox: Frame? = nil
-local listAt: Rect? = nil
 local keep = { left = 0, top = 48, right = 0, bottom = 0, thumbs = nil :: Vector2? }
 local keepAt = 0
-local under = 72 -- the first free line below the box
+local NO_BOX = 72
+local under = NO_BOX -- the first free line below the box
 PhaseHud.follow(function(y)
 	under = y
 end)
-
--- The alarm list tells where it is (CrisisHud.luau), or nil while it is empty.
-function DutyHud.setList(rect: Rect?)
-	listAt = rect
-end
 
 local function isOn(name: string): boolean
 	local gui = player:WaitForChild("PlayerGui"):FindFirstChild(name)
@@ -186,7 +194,8 @@ local function readKeep(view: Vector2)
 	local bar = PhaseHud.rect()
 	keep.left, keep.right = from.X + 10, to.X - 10
 	shift = from
-	keep.top = math.max(48, if bar then bar.Max.Y + 6 else 0)
+	-- The line of alarms can be up without the box.
+	keep.top = math.max(48, if bar then bar.Max.Y + 6 elseif under > NO_BOX then under else 0)
 	if chipGui and chipGui.Enabled and chipBox then
 		keep.top = math.max(keep.top, chipBox.AbsolutePosition.Y - origin.Y + chipBox.AbsoluteSize.Y + 6)
 	end
@@ -222,10 +231,6 @@ function DutyHud.place(away: Vector2, size: Vector2, view: Vector2): Vector2
 		1
 	)
 	local put = middle + away / past
-	local list = listAt
-	if list and put.X + half.X > list.Min.X - 6 and put.X - half.X < list.Max.X + 6 and put.Y - half.Y < list.Max.Y + 6 then
-		put = Vector2.new(put.X, list.Max.Y + 6 + half.Y)
-	end
 	local thumbs = keep.thumbs
 	if thumbs and put.X + half.X > thumbs.X and put.Y + half.Y > thumbs.Y then
 		put = Vector2.new(thumbs.X - half.X - 6, put.Y)
@@ -642,8 +647,8 @@ function DutyHud.start(round: Instance)
 	end
 
 	-- On the row of the phase bar: to its right on a phone, to its left on
-	-- anything bigger, where the alarm list has the right. With no room there it
-	-- goes under the bar, and gives way to messages.
+	-- anything bigger. With no room there it goes under the bar, and gives way to
+	-- messages.
 	local function put(wide: number): boolean
 		chip.Size = UDim2.fromOffset(wide, TALL)
 		local all = gui.AbsoluteSize.X
@@ -748,7 +753,9 @@ function DutyHud.start(round: Instance)
 		end
 		-- Inside the hall a name is enough.
 		label.Text = if not isHere and not isThere then `{duty.title}  {math.round(away / 5) * 5}` else duty.title
-		gui.Enabled = put(26 + math.ceil(label.TextBounds.X) + 9)
+		local hasRoom = put(26 + math.ceil(label.TextBounds.X) + 9)
+		local mark = DutyHud.mark()
+		gui.Enabled = hasRoom and not isLineUp and (mark == nil or mark ~= marked)
 
 		local root = rootPart()
 		local clock = os.clock()
