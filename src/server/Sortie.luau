@@ -235,7 +235,9 @@ local function makeCase(site: Site, isCore: boolean): (Part, ProximityPrompt)
 	prompt.ActionText = if isCore then "Take the core" else "Take it"
 	prompt.ObjectText = if isCore then "EON" else site.part
 	prompt.HoldDuration = 1
-	prompt.MaxActivationDistance = if isCore then 7 else 9
+	-- Lifting the core ends the pulling, and it stands next to the last plug: only
+	-- somebody who walked over to it is asked.
+	prompt.MaxActivationDistance = if isCore then 4.5 else 9
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = body
 	-- The core is inside the machine until the first plug is out.
