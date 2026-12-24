@@ -320,3 +320,28 @@ The shotgun, the jump and the town, the fight, the way home, the tunnel, two pla
 ### The published copy (version 13)
 
 Opened from Roblox in Studio right after publishing: all 220 scripts match the commit, `WideMap` is the only attribute on Workspace, and a real click on START starts the day. One error, in Studio only: it may not read the saved ranks there. 34 frames a second this time, just after the start, against 60 before: measure again. Not joined through the Roblox app.
+
+## Dec 24, 2026, afternoon: the bigger base with version 13 (`mac/bigger-base`)
+
+**Not published.** `BiggerBase` and `WideMap` are both on here. 844 tests pass. Alone, PC size, muted.
+
+### Seen in Studio
+
+- START starts the hunting day, 60 frames a second, no script errors. Nothing of the new map stands inside the base's rooms, and a walker finds the way through the stairs, the back stairs and each basement doorway.
+- A strike: into the car, out of the gate, and home again with nothing pulled. The day goes back to holding the base. The car was put near the gate by script for the way home.
+- The harder Radar (level 3) opens and runs at its own desk in the control room.
+- The camera on the main stairs is fine. All signs face the reader.
+
+### Fixed
+
+- **The red edge** grew with the trace, so the closer to a strike, the less you saw. Off on a hunting day. A fire's heat still does it. **Version 13 still has it.** So do the glitch lines across the view.
+- The lamp in the stairwell hung in the air. It is under the top landing now.
+- The door signs sat behind the lugs of the door frames. They hang higher now.
+
+### Not checked
+
+Bringing a core home with the bigger base, the ladder and the pole on this build, two players, a phone, sound, a whole day.
+
+### For Samuel to say
+
+- The hall's lights go red as the trace fills, by the same old rule as the edge. Left as it is.

@@ -335,7 +335,7 @@ local function buildDoorways(parent: Instance)
 			end
 		end
 		local toNear = if isAlongX then Vector3.new(math.sign(door.near.X - middle.X), 0, 0) else Vector3.new(0, 0, math.sign(door.near.Z - middle.Z))
-		local over = middle + Vector3.new(0, height + 1.2, 0)
+		local over = middle + Vector3.new(0, height + 2.2, 0) -- clear of the lugs on the frame
 		if info.near then
 			sign(parent, over + toNear * thick / 2, toNear, info.near)
 		end
@@ -344,7 +344,7 @@ local function buildDoorways(parent: Instance)
 		end
 	end
 	-- In the hall, over the way to the main stairs, where WATER was sprayed.
-	sign(parent, Vector3.new(41.5, 10.3, 4.75), -Vector3.xAxis, "BASEMENT")
+	sign(parent, Vector3.new(41.5, 11.2, 4.75), -Vector3.xAxis, "BASEMENT")
 end
 
 -- A long lamp hung under a ceiling. It shines down, so not into the hall above.
@@ -393,7 +393,7 @@ local function buildLamps(parent: Instance)
 	end
 	lamp(parent, 55, 18, 4.75, 12, true, 1)
 	lamp(parent, 55, 18, 15, 12, true, 1)
-	lamp(parent, 50, HALF - 1, 4.75, 5, true, 0.6)
+	lamp(parent, 44.5, -1, 4.75, 5, false, 0.8) -- under the top landing
 	lamp(parent, -38, 11, -40, 7, false, 0.9)
 	lamp(parent, -27, 11, -40, 7, false, 0.9)
 	lamp(parent, -9, LID, -40, 7, false, 0.9)
