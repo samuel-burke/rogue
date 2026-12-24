@@ -1,6 +1,6 @@
 # Sound for the hunting day, branch `cloud/hunt-sound` (Dec 23, 2026, about 10:45 PM ET)
 
-On top of `cloud/hunt-models` (5e93075). Samuel asked for sound for the hunt, and then: "We already have so much good music". So **no new music**, only tracks he kept, and new effects for what was silent or borrowed. **Not published, and he has not said yes to publishing it.** Nothing has been heard. Every level is a first guess.
+On top of `cloud/hunt-models` (5e93075) with `hunt-publish` (9c2a8fd, the calm screen) merged in. Samuel asked for sound for the hunt, and then: "We already have so much good music". So **no new music**, only tracks he kept, and new effects for what was silent or borrowed. **Not published, and he has not said yes to publishing it.** Nothing has been heard. Every level is a first guess.
 
 ## What to check in Studio, with the sound on
 

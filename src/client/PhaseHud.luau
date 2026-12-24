@@ -69,26 +69,17 @@ local TIGHT: Look = {
 	day = { 246, 8, 78, 14, 14 },
 	held = { 246, 22, 78, 13, 12 },
 }
--- On a hunting day the words come before the clock, and nothing after the base.
-local HUNT_WIDE: Look = {
-	w = 420, h = 50,
-	phase = { 10, 4, 400, 3 },
-	clock = { 88, 12, 84, 32, 31 },
-	base = { 190, 11, 80, 20, 17 },
-	percent = { 300, 9, 108, 24, 25 },
-	bar = { 190, 36, 218, 8 },
-	day = { 12, 19, 74, 18, 17 },
+-- On a hunting day only the daylight and the base, small and without a box. The
+-- wall and the board over the table have the rest (Samuel, Dec 23: less clutter).
+local HUNT: Look = {
+	w = 172, h = 26,
+	phase = { 0, 0, 1, 1 },
+	clock = { 8, 1, 60, 24, 21 },
+	base = { 74, 6, 40, 15, 12 },
+	percent = { 110, 2, 54, 22, 18 },
+	bar = { 0, 0, 1, 1 },
+	day = { 0, 0, 1, 1, 14 },
 	held = { 0, 0, 1, 1, 14 },
-}
-local HUNT_TIGHT: Look = {
-	w = 330, h = 38,
-	phase = { 8, 3, 314, 2 },
-	clock = { 68, 9, 66, 24, 23 },
-	base = { 148, 8, 60, 14, 13 },
-	percent = { 238, 7, 84, 17, 18 },
-	bar = { 148, 27, 174, 5 },
-	day = { 8, 14, 58, 14, 13 },
-	held = { 0, 0, 1, 1, 12 },
 }
 local TOP = 4 -- from the edge of the screen
 local FREE_BELOW = 72 -- where the next thing hangs while the box is away
@@ -281,8 +272,8 @@ function PhaseHud.start(round: Instance)
 	-- The day sits in the middle of the row until EON holds something.
 	local function layDay()
 		local day = look.day
-		if look == HUNT_WIDE or look == HUNT_TIGHT then
-			lay(dayLabel, day)
+		dayLabel.Visible = look ~= HUNT
+		if look == HUNT then
 			heldLabel.Visible = false
 			return
 		end
@@ -295,12 +286,15 @@ function PhaseHud.start(round: Instance)
 		look = new
 		local wide = (new.phase[3] - 9) / #steps
 		for index, f in steps do
-			lay(f, { new.phase[1] + (index - 1) * (wide + 3), new.phase[2], wide, new.phase[4] })
+			lay(f, { new.phase[1] + (index - 1) * (wide + 3), new.phase[2], math.max(1, wide), new.phase[4] })
+			f.Visible = new ~= HUNT
 		end
 		lay(clockLabel, new.clock)
 		lay(baseLabel, new.base)
 		lay(percentLabel, new.percent)
 		lay(baseBack, new.bar)
+		baseBack.Visible = new ~= HUNT
+		box.BackgroundTransparency = if new == HUNT then 0.55 else 0.2
 		layDay()
 	end
 	arrange(WIDE)
@@ -325,10 +319,6 @@ function PhaseHud.start(round: Instance)
 	end
 
 	local function drawDay()
-		if PhaseHud.isHunt(round) then
-			dayLabel.Text = "DARK IN"
-			return
-		end
 		local day = (round:GetAttribute("Day") or 0) :: number
 		dayLabel.Text = if day > 0 then `DAY {day}` else `HELD {round:GetAttribute("Wins") or 0}/{Config.WinsNeeded}`
 	end
@@ -457,7 +447,7 @@ function PhaseHud.start(round: Instance)
 			local room = gui.AbsoluteSize.X - 16
 			local isTight = view.Y < 500 or room < WIDE.w
 			local new = if PhaseHud.isHunt(round)
-				then (if isTight then HUNT_TIGHT else HUNT_WIDE)
+				then HUNT
 				else (if isTight then TIGHT else WIDE)
 			if new ~= look then
 				arrange(new)
@@ -477,13 +467,16 @@ function PhaseHud.start(round: Instance)
 		if player:GetAttribute("InPanel") then
 			cardGui.Enabled = false
 		end
-		gui.Enabled = isUp
+		-- On a hunting day a far alarm takes the place of the clock: one thing at a
+		-- time, and nothing over the board. The wall has the clock too.
+		local isGivenUp = look == HUNT and (rowTall.Alarms or 0) > 0
+		gui.Enabled = isUp and not isGivenUp
 		-- The rows go with the box, and never down to an open mini game.
 		local rows = 0
 		for _, height in rowTall do
 			rows += if height > 0 then math.ceil(height * scale.Scale) + ROW_GAP else 0
 		end
-		local y = if isUp then math.ceil(TOP + tall * scale.Scale + 6) else FREE_BELOW
+		local y = if isUp and isGivenUp then TOP elseif isUp then math.ceil(TOP + tall * scale.Scale + 6) else FREE_BELOW
 		local hasRows = isUp and y + rows <= free + TOP + 4
 		local isNew = y ~= boxBelow or hasRows ~= areRowsUp or rowScale ~= scale.Scale
 		boxBelow, areRowsUp, rowScale = y, hasRows, scale.Scale

@@ -20,6 +20,18 @@ local ROUND = Enum.PartType.Cylinder
 -- Offsets are from the point the thing rests on. The first piece carries the
 -- pick-up prompt.
 local KINDS: { [string]: { title: string, use: string, pieces: { Piece } } } = {
+	-- Everybody has one from the start (Items.issue). Lit while it is in the hand
+	-- (client/View.luau).
+	Flashlight = {
+		title = "FLASHLIGHT",
+		use = "Lit while you hold it.",
+		pieces = {
+			piece(0.9, 0.24, 0.24, CFrame.new(-0.1, 0.16, 0), DARK, METAL, ROUND),
+			piece(0.26, 0.34, 0.34, CFrame.new(0.46, 0.16, 0), DARK, METAL, ROUND),
+			piece(0.04, 0.27, 0.27, CFrame.new(0.6, 0.16, 0), Color3.fromRGB(255, 246, 214), Enum.Material.Neon, ROUND),
+			piece(0.16, 0.05, 0.1, CFrame.new(0.06, 0.29, 0), Color3.fromRGB(176, 132, 44)),
+		},
+	},
 	Crowbar = {
 		title = "CROWBAR",
 		use = "Forces a locked store. Loud.",
@@ -77,7 +89,7 @@ local KINDS: { [string]: { title: string, use: string, pieces: { Piece } } } = {
 }
 
 -- Not found or kept like the rest: it comes off the wall (server/Hazards.luau).
--- Here only for its picture beside the three slots.
+-- Here only for its picture beside the slots.
 local EXTINGUISHER: { title: string, use: string, pieces: { Piece } } = {
 	title = "EXTINGUISHER",
 	use = "Puts out fires. There is always one on the wall.",
@@ -93,4 +105,4 @@ local EXTINGUISHER: { title: string, use: string, pieces: { Piece } } = {
 -- The one whose model has another name (assets/gear). The others go by their kind.
 local MODELS: { [string]: string } = { BlankDrive = "TrapDrive" }
 
-return table.freeze({ Kinds = KINDS, Slots = 3, Extinguisher = EXTINGUISHER, Models = MODELS })
+return table.freeze({ Kinds = KINDS, Slots = 4, Extinguisher = EXTINGUISHER, Models = MODELS })

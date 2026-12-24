@@ -219,7 +219,7 @@ local function trace(day: Day, dots: number)
 		end
 		day.quiet = 0 -- no call in this breath: there is something to decide
 		table.insert(day.effects, { kind = "Found", place = HuntDay.SITES[day.site].part })
-		say(day, `FOUND IT. EON is at the {HuntDay.name(day.site)}. Go now, or stay for more.`, "Good", "Trace")
+		say(day, `EON is at the {HuntDay.name(day.site)}. Go now, or wait?`, "Good", "Trace")
 		return
 	end
 	local after = HuntDay.ready(day)

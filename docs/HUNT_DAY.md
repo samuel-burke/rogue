@@ -79,7 +79,7 @@ All on `ReplicatedStorage.Round`. JSON unless it says otherwise, and `""` when t
 | `State`, `Phase`, `EndsAt`, `Integrity` (plain) | Hunt.luau | `Assault`, 1 to 4 (one more than the notches), when it gets dark, the base |
 
 - Remote `HuntAnswer` on the round, from a client: `(id: number, isTrusted: boolean)`.
-- `Workspace.CommandRoom.HuntBoard`: a part, 13 x 6.5 x 0.3, over the table, its Front and Back faces for `client/HuntHud.luau` to draw on.
+- `Workspace.CommandRoom.HuntBoard`: a part, 13 x 7.6 x 0.3, over the table, its Front and Back faces for `client/HuntHud.luau` to draw on.
 - The way out: `Sortie.hunt(options)`, `Sortie.endHunt()`, `Sortie.help()`, `Sortie.wake()`. The guards and the machine are in `src/server/Nest.luau`.
 
 ## The last run
