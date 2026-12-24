@@ -1,5 +1,5 @@
 --!strict
--- A round is a day. This picks the short film for the end of each day and the
+-- A game is a few hunting days (Campaign.luau). This picks the short film for the end of each day and the
 -- start of the next: which pictures, in what order, and the words over them.
 -- Storyboards: docs/CUTSCENES.md, "The days". What is heard with each picture is
 -- in SceneCues.PICTURES.
@@ -30,7 +30,7 @@ export type Facts = {
 	isWin: boolean,
 	wins: number,
 	losses: number,
-	stage: number, -- the takeover, 0 to 6
+	stage: number, -- the takeover, 0 to 5 (Campaign.luau)
 	stageBefore: number, -- the same when the day began
 	dead: { string }, -- systems that are down, the newest last
 }
@@ -39,8 +39,8 @@ export type Shown = { [string]: boolean }
 
 local Days = {}
 
-Days.WINS_NEEDED = 4
-Days.LOSSES_ALLOWED = 3
+Days.WINS_NEEDED = 3
+Days.LOSSES_ALLOWED = 2
 
 -- The first morning is the end of the opening, so there is no film for day 1.
 local DAWN: { [number]: string } = {
@@ -116,7 +116,7 @@ end
 -- True if another day follows this one. If not, the finale or an ending does, and
 -- there is no film.
 function Days.hasNext(facts: Facts): boolean
-	return facts.wins < Days.WINS_NEEDED and facts.losses < Days.LOSSES_ALLOWED and facts.stage < 6
+	return facts.wins < Days.WINS_NEEDED and facts.losses < Days.LOSSES_ALLOWED
 end
 
 -- The end of the day, after IT HELD or IT GOT THROUGH: what is still standing,
@@ -125,10 +125,11 @@ function Days.night(facts: Facts, shown: Shown): Film
 	-- The wall is in every one of them, but never says the same thing for long.
 	local shots = { shot(shown, "Wall", Days.tally(facts.dead)) }
 	if facts.isWin then
-		local index = math.clamp(facts.wins, 1, #HELD)
+		-- The last one says "One more", so it waits for the night that is true.
+		local index = if facts.wins >= Days.WINS_NEEDED - 1 then #HELD elseif facts.losses > 0 then 2 else 1
 		table.insert(shots, shot(shown, `Held{index}`, HELD[index]))
 	else
-		local index = math.clamp(facts.losses, 1, #LOST)
+		local index = if facts.wins > 0 then 2 else 1
 		table.insert(shots, shot(shown, `Lost{index}`, LOST[index]))
 		table.insert(shots, shot(shown, `Lullaby{index}`, nil, GOOD_NIGHT[index]))
 	end
@@ -159,16 +160,18 @@ end
 -- The start of the next day: its name over the base, then the news.
 function Days.morning(facts: Facts, shown: Shown): Film
 	local day = facts.day + 1
+	-- Five sunrises, each worse than the one before. A lost day skips ahead.
+	local dawn = math.clamp(day + 2 * facts.losses, 2, 6)
 	local isLastWin, isLastLoss = facts.wins >= Days.WINS_NEEDED - 1, facts.losses >= Days.LOSSES_ALLOWED - 1
 	local words = if isLastWin and isLastLoss
 		then DECIDES
 		elseif isLastWin then ONE_MORE
 		elseif isLastLoss then ONE_LEFT
-		else DAWN[day]
+		else DAWN[dawn]
 	return {
 		kind = "Morning",
 		day = day,
-		shots = { shot(shown, `Dawn{math.clamp(day, 2, 6)}`, words, nil, `DAY {day}`), news(facts, shown) },
+		shots = { shot(shown, `Dawn{dawn}`, words, nil, `DAY {day}`), news(facts, shown) },
 	}
 end
 
