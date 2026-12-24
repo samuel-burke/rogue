@@ -209,8 +209,8 @@ end
 -- What a panel says when it is won. `hunt` is the round's Hunt, read, or nil when
 -- there is nothing to trace.
 function CrisisHud.won(item: Item, hunt: any, time: number): string
-	-- While somebody is out there the trace stands still.
-	if type(hunt) ~= "table" or hunt.stage == "Strike" or item.retake then
+	-- While somebody is out there the trace stands still. Without a line there is none.
+	if type(hunt) ~= "table" or hunt.stage == "Strike" or hunt.silent or item.retake then
 		return "STOPPED"
 	end
 	local dots = if CrisisHud.isQuick(item, time) then 2 else 1

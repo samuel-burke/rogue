@@ -294,7 +294,7 @@ return function(t)
 
 	t.test("the bar shows how much of the time still pays double", function()
 		local Hud = setup().world.load("src/client/CrisisHud")
-		local item = { id = 1, endsAt = 130, seconds = 30, quickAt = 113.5, hunt = true }
+		local item = { id = 1, endsAt = 130, seconds = 30, quickAt = 113.5 }
 		local slow, quick = Hud.bar(item, 100)
 		t.ok(math.abs(slow - 0.55) < 1e-6 and math.abs(quick - 0.45) < 1e-6)
 		slow, quick = Hud.bar(item, 113.5)
@@ -302,14 +302,15 @@ return function(t)
 		slow, quick = Hud.bar(item, 125)
 		t.ok(slow < 0.17 and quick == 0)
 		slow, quick = Hud.bar({ id = 1, endsAt = 130, seconds = 30 }, 115)
-		t.ok(math.abs(slow - 0.5) < 1e-6 and quick == 0, "nothing pays double on a normal day")
+		t.ok(math.abs(slow - 0.5) < 1e-6 and quick == 0, "nothing pays double when it was not to be")
 		t.eq(Hud.won(item, HUNT, 110), "TRACED +2")
 		t.eq(Hud.won(item, HUNT, 120), "TRACED +1")
-		t.eq(Hud.won(item, nil, 110), "TRACED +2")
+		t.eq(Hud.won(item, nil, 110), "STOPPED", "the last night traces nothing")
+		t.eq(Hud.won(item, with({ silent = true }), 110), "STOPPED", "no line, no trace")
 		t.eq(Hud.won(item, with({ trace = 11 }), 110), "TRACED +1", "there was room for one")
 		t.eq(Hud.won(item, with({ trace = 12 }), 110), "STOPPED")
 		t.eq(Hud.won(item, with({ stage = "Strike" }), 110), "STOPPED")
-		t.eq(Hud.won({ id = 1, endsAt = 130, seconds = 30 }, HUNT, 110), "STOPPED", "an ordinary strike")
+		t.eq(Hud.won({ id = 1, endsAt = 0, seconds = 0, retake = true }, HUNT, 110), "STOPPED", "a system won back")
 	end)
 
 	t.test("in the panel: x2 until it is too late, nothing to give up, TRACED at the end", function()
@@ -338,36 +339,6 @@ return function(t)
 		end
 		t.ok(words["TRACED +1"])
 		t.ok(not words.STOPPED)
-	end)
-
-	t.test("a normal strike: once on the screen too, and a way to give up", function()
-		local s = setup()
-		s.start()
-		s.walk(Vector3.new(0, 4, 60))
-		s.set("Crises", {
-			s.alarm(1, "POWER", 24, { hunt = false, quickAt = 0 }),
-			s.alarm(2, "SILOS", 18, { hunt = false, quickAt = 0 }),
-		})
-		s.run(0.3)
-		t.eq(s.line()[1], "SILOS 0:18")
-		t.eq(#s.line(), 1)
-		t.eq(#s.markers(), 0)
-		t.eq(s.me.PlayerGui.HuntHud.Enabled, false)
-		t.eq(s.me.PlayerGui.HuntCall.Enabled, false)
-		s.consoles.POWER.CrisisPrompt.Triggered:Fire()
-		s.run(0.1)
-		local words = {}
-		for _, inst in s.me.PlayerGui.CrisisPanel:GetDescendants() do
-			words[inst.Text or ""] = true
-			t.ok(inst.Name ~= "Double")
-		end
-		t.ok(words["HOLD: SHED THE LOAD  (the lights go out)"])
-		s.tools.win()
-		words = {}
-		for _, inst in s.me.PlayerGui.CrisisPanel:GetDescendants() do
-			words[inst.Text or ""] = true
-		end
-		t.ok(words.STOPPED)
 	end)
 
 	t.test("the strip: dots and one short word", function()
@@ -471,7 +442,7 @@ return function(t)
 		t.eq(free, 36)
 	end)
 
-	t.test("the box: only the clock and the base, no days held, and no card for a step", function()
+	t.test("the box: only the clock and the base, no days held", function()
 		local s = setup()
 		s.set("Hunt", HUNT)
 		s.start()
@@ -485,11 +456,6 @@ return function(t)
 		end
 		t.ok(isDark)
 		t.ok(not isHeld)
-		t.eq(s.me.PlayerGui.PhaseCard.Enabled, false)
-		s.set("Hunt", "")
-		s.set("Phase", 4)
-		s.run(1.5)
-		t.eq(s.me.PlayerGui.PhaseCard.Enabled, true, "a normal day still has it")
 	end)
 
 	local ORDER = { id = 7, name = "REYES", word = "HARBOR", place = "DEPOT", seconds = 20 }
@@ -690,17 +656,17 @@ return function(t)
 	t.test("the end card's words", function()
 		local Menu = setup().world.load("src/client/Menu")
 		local stats = { alarms = 14, quick = 9, lost = 3, lies = 2, fooled = 1, strikes = 2, coresLost = 0 }
-		local win = Menu.huntWords({ isWin = true, grade = "A", left = 0, seconds = 372.4, base = 60, stats = stats, best = { seconds = 340, grade = "S" } })
-		t.eq(win.headline, "EON IS UNPLUGGED")
-		t.eq(win.big, "6:12  A")
-		t.eq(win.best, "BEST 5:40  S")
-		t.eq(win.facts, "QUICK 9 OF 17  ·  LIES CAUGHT 2 OF 3  ·  CORES LOST 0")
-		t.eq(Menu.huntWords({ isWin = false, left = 1, base = 40, seconds = 480, grade = "C" }).headline, "2 OF 3 PLUGS. IT IS DARK.")
-		t.eq(Menu.huntWords({ isWin = false, left = 2, base = 0 }).headline, "THE BASE IS GONE")
-		t.eq(Menu.huntWords({}).best, "")
+		local win = Menu.endWords({ title = "THE LAST COPY", isWin = true, days = 4, won = 3, seconds = 1572.4, best = 1500, stats = stats })
+		t.eq(win.headline, "THE LAST COPY")
+		t.eq(win.isWin, true)
+		t.eq(win.big, "3 OF 4 DAYS")
+		t.eq(win.best, "26:12  BEST 25:00")
+		t.eq(win.facts, "QUICK 9 OF 14  ·  LIES CAUGHT 2 OF 3  ·  CORES LOST 0")
+		t.eq(Menu.endWords({ title = "OVERRUN", isWin = false, days = 2, won = 0, seconds = 600 }).best, "10:00")
+		t.eq(Menu.endWords({}).isWin, false, "nothing came: no win")
 	end)
 
-	t.test("the end card is on the screen after a hunting day, and the old one after any other", function()
+	t.test("the end card is on the screen after a game", function()
 		local s = setup()
 		s.round:SetAttribute("MenuMode", "Crew")
 		s.world.load("src/client/Menu").start(s.room, s.round)
@@ -714,12 +680,10 @@ return function(t)
 			end
 			return found
 		end
+		s.set("GameEnd", { title = "THE LAST COPY", isWin = true, days = 3, won = 3, seconds = 372 })
 		s.set("Over", { result = "Won", endsAt = s.world.clock + 20, again = {} })
 		t.eq(s.me.PlayerGui.GameOver.Enabled, true)
-		t.ok(words()["YOU HELD THE WORLD"] and words()["PLAY AGAIN"])
-		s.set("HuntEnd", { isWin = true, grade = "A", left = 0, seconds = 372, base = 60 })
-		t.ok(words()["EON IS UNPLUGGED"] and words().AGAIN and words()["6:12  A"])
-		t.ok(not words()["PLAY AGAIN"])
+		t.ok(words()["THE LAST COPY"] and words()["3 OF 3 DAYS"] and words()["6:12"], "how it went")
 		-- Nothing on top of anything else.
 		local frames = {}
 		for _, inst in s.me.PlayerGui.GameOver.Frame.Parent:GetDescendants() do
@@ -734,7 +698,5 @@ return function(t)
 			t.ok(frames[index][1] >= frames[index - 1][2] - 1, `{frames[index][3]} is on {frames[index - 1][3]}`)
 		end
 		t.ok(frames[#frames][2] <= 300, "too tall")
-		s.set("HuntEnd", "")
-		t.ok(words()["YOU HELD THE WORLD"])
 	end)
 end

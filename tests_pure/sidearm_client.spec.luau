@@ -474,25 +474,18 @@ return function(t)
 			{ id = 2, kind = "Bomber", x = 27, y = 40, z = 52, endsAt = clock + 14, level = 0, what = "THE POWER LINE" },
 			{ id = 3, kind = "Spy", x = 0, y = 8, z = 54, endsAt = 0, level = 0 },
 		}))
-		-- One of them has its marker at a time (alarms_once.spec.luau).
-		local Nearest = s.world.load("src/client/Nearest")
 		s.frames(5)
-		t.eq(#Nearest.hazards, 3)
 		local words = {}
-		for id = 1, 3 do
-			Nearest.hazard = id
-			s.frames(1)
-			local up = 0
-			for _, frame in s.me.PlayerGui.HazardMarkers:GetChildren() do
-				up += if frame.Visible then 1 else 0
-				for _, label in if frame.Visible then frame:GetDescendants() else {} do
-					if label.ClassName == "TextLabel" then
-						words[label.Text] = true
-					end
+		local up = 0
+		for _, frame in s.me.PlayerGui.HazardMarkers:GetChildren() do
+			up += if frame.Visible then 1 else 0
+			for _, label in if frame.Visible then frame:GetDescendants() else {} do
+				if label.ClassName == "TextLabel" then
+					words[label.Text] = true
 				end
 			end
-			t.eq(up, 1)
 		end
+		t.eq(up, 3)
 		t.ok(words["FRIED SERVER  7"], "fire")
 		t.ok(words["BOMBER  14"], "bomber")
 		t.ok(words["HEADS FOR THE POWER LINE"], "where to")

@@ -324,22 +324,6 @@ return function(t)
 		t.eq(s.codes[code].own, call.own, "the code after they left")
 	end)
 
-	t.test("1b. HUNT EON goes along with the crew, and START does not", function()
-		for _, isHunt in { true, false } do
-			local s = setup()
-			local a, b, c = s.three()
-			s.ask(a, "Start", if isHunt then "Hunt" else nil)
-			s.run(5.6)
-			local data = s.calls[1].data
-			t.eq(data.hunt, isHunt)
-			t.eq(s.lobby.isHunt(), false, "the menu itself never hunts")
-			local there = setup("guid-crew")
-			there.join("Ann", 1, data)
-			there.run(1)
-			t.eq(there.lobby.isHunt(), isHunt)
-		end
-	end)
-
 	t.test("2. every try throws: all are told, and START works again", function()
 		local s = setup()
 		s.throws = function()

@@ -16,7 +16,7 @@ local roblox = require("@lune/roblox")
 local EVENTS = {}
 for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
-	"Triggered", "PromptShown", "PromptHidden", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation",
+	"Triggered", "PromptTriggered", "TeleportInitFailed", "PromptShown", "PromptHidden", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
 	"Destroying", "Completed", "DescendantAdded", "DescendantRemoving", "PromptShown", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed", "Released", "TextBoxFocused", "TextBoxFocusReleased",
 } do
@@ -72,6 +72,8 @@ local function newSignal(world)
 	end
 	return signal
 end
+
+local sources: { [string]: string } = {} -- files that were read, for every world
 
 local function newWorld(root: string)
 	-- `world.seed`, set before a module is loaded, is for a Random.new() with none.
@@ -297,6 +299,16 @@ local function newWorld(root: string)
 	function METHODS:GetAttribute(name)
 		return raw(self).attrs[name]
 	end
+	function METHODS:GetAttributes()
+		return table.clone(raw(self).attrs)
+	end
+	function METHODS:GetTags()
+		local list = {}
+		for tag in raw(self).tags do
+			table.insert(list, tag)
+		end
+		return list
+	end
 	local function signalFor(self, name)
 		local own = raw(self)
 		own.changed[name] = own.changed[name] or newSignal(world)
@@ -448,6 +460,22 @@ local function newWorld(root: string)
 	method(services.Players, "GetPlayers", function()
 		return table.clone(world.players)
 	end)
+	method(services.Players, "GetPlayerFromCharacter", function(_, character)
+		for _, player in world.players do
+			if player.Character == character then
+				return player
+			end
+		end
+		return nil
+	end)
+	method(services.Players, "GetPlayerByUserId", function(_, id)
+		for _, player in world.players do
+			if player.UserId == id then
+				return player
+			end
+		end
+		return nil
+	end)
 	services.HttpService = {
 		JSONEncode = function(_, value)
 			-- Roblox writes an empty table as a list.
@@ -565,6 +593,12 @@ local function newWorld(root: string)
 			GetService = function(_, name)
 				return services[name] or error(`no pretend {name}`)
 			end,
+			BindToClose = function() end,
+			PrivateServerId = "",
+			PrivateServerOwnerId = 0,
+			PlaceId = 0,
+			GameId = 0,
+			JobId = "",
 		},
 		Instance = {
 			new = function(class, parent)
@@ -609,16 +643,42 @@ local function newWorld(root: string)
 			return { ... }
 		end },
 	}
-	for _, name in { "Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "PhysicalProperties", "Font", "Rect" } do
+	-- Two that Lune does not know yet.
+	local newer = {
+		PlayerPresence = { Connected = "Connected", Disconnected = "Disconnected" },
+		TeleportResult = { Success = "Success", Failure = "Failure", GameEnded = "GameEnded", Flooded = "Flooded" },
+	}
+	env.Enum = setmetatable({}, {
+		__index = function(_, name)
+			return newer[name] or roblox.Enum[name]
+		end,
+	})
+	for _, name in { "Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "PhysicalProperties", "Font", "Rect" } do
 		env[name] = roblox[name]
 	end
 	local function readPath(path)
 		for _, try in { `{path}.luau`, `{path}/init.luau` } do
-			if fs.isFile(`{root}/{try}`) then
+			local file = `{root}/{try}`
+			if sources[file] then
+				return try
+			elseif fs.isFile(file) then
+				sources[file] = fs.readFile(file)
 				return try
 			end
 		end
 		return error(`no module at {path}`)
+	end
+	-- Reads all there is, so that a script which waits can load modules too: Lune
+	-- cannot read a file inside a coroutine of ours.
+	function world.preload(folder)
+		for _, name in fs.readDir(`{root}/{folder}`) do
+			local path = `{folder}/{name}`
+			if fs.isDir(`{root}/{path}`) then
+				world.preload(path)
+			elseif string.match(name, "%.luau$") then
+				sources[`{root}/{path}`] = sources[`{root}/{path}`] or fs.readFile(`{root}/{path}`)
+			end
+		end
 	end
 	function world.load(path)
 		if world.stubs[path] then
@@ -628,7 +688,8 @@ local function newWorld(root: string)
 		end
 		local file = readPath(path)
 		local own = table.clone(env)
-		own.script = scriptAt(path)
+		-- An init script is its folder.
+		own.script = scriptAt((string.gsub(path, "/init%.%a+$", "")))
 		own.require = function(what)
 			if type(what) == "string" then
 				local folder = string.gsub(path, "/[^/]+$", "")
@@ -636,7 +697,7 @@ local function newWorld(root: string)
 			end
 			return world.load(rawget(what, "_path"))
 		end
-		local made = luau.load(fs.readFile(`{root}/{file}`), { debugName = file, environment = own })()
+		local made = luau.load(sources[`{root}/{file}`], { debugName = file, environment = own })()
 		loaded[path] = made
 		return made
 	end

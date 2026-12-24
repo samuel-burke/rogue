@@ -9,6 +9,7 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 type Upgrade = { id: string, name: string, line: string, color: Color3 }
 local ALL: { Upgrade } = {
@@ -132,10 +133,10 @@ function Upgrades.offer(room: Instance, seconds: number): string?
 		local model, votes = buildPad(room, free[index], spot)
 		pads[index] = { upgrade = free[index], spot = spot, model = model, votes = votes, count = 0 }
 	end
-	local giveUp = workspace:GetServerTimeNow() + seconds
+	local giveUp = Workspace:GetServerTimeNow() + seconds
 	round:SetAttribute("OfferEndsAt", giveUp)
 	local agreed = 0
-	while workspace:GetServerTimeNow() < giveUp do
+	while Workspace:GetServerTimeNow() < giveUp do
 		local standing, most = 0, 0
 		for _, pad in pads do
 			pad.count = 0
@@ -166,7 +167,7 @@ function Upgrades.offer(room: Instance, seconds: number): string?
 	end
 	owned[best.upgrade.id] = true
 	share()
-	round:SetAttribute("Upgraded", HttpService:JSONEncode({ name = best.upgrade.name, line = best.upgrade.line, at = workspace:GetServerTimeNow() }))
+	round:SetAttribute("Upgraded", HttpService:JSONEncode({ name = best.upgrade.name, line = best.upgrade.line, at = Workspace:GetServerTimeNow() }))
 	for _, pad in pads do
 		for _, p in pad.model:GetDescendants() do
 			if p:IsA("BasePart") then

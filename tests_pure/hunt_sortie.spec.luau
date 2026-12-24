@@ -394,9 +394,9 @@ local function screen()
 	local gui = player.PlayerGui
 	local s = { world = world, player = player, car = car, round = round, heard = heard, swarm = swarm }
 	s.data = {
-		id = 1, part = "FUEL", title = "STRIKE", stage = "Fetch", endsAt = world.clock + 1e6, condition = 100,
+		id = 1, part = "FUEL", title = "STRIKE", stage = "Fetch", condition = 100,
 		at = { x = -168, y = 0, z = 20 }, ramp = { x = -80, y = 4, z = 73 }, carrier = 0, place = "Stand", drones = 0,
-		hasLeft = false, hunt = true, guards = 0, allowed = 0, pulled = 0,
+		hasLeft = false, guards = 0, allowed = 0, pulled = 0,
 	}
 	function s.show(changes, at)
 		for key, value in changes do
@@ -458,22 +458,6 @@ return function(t)
 		t.eq(s.show({ carrier = 2 }, Vector3.new(0, 3, 40)), nil)
 	end)
 
-	t.test("the screen: a normal run has its clock, its klaxon and its words", function()
-		local s = screen()
-		s.data.hunt = nil
-		local text, hasStrip = s.show({ title = "FUEL RUN", endsAt = s.world.clock + 65 }, Vector3.new(0, 3, -10))
-		t.ok(string.find(text, "TAKE THE CAR", 1, true))
-		t.eq(hasStrip, true)
-		t.eq(s.heard[1], "Klaxon")
-		local seen = {}
-		for _, item in s.player.PlayerGui.SortieHud.Frame:GetChildren() do
-			if item:IsA("TextLabel") and item.Visible then
-				seen[item.Text] = true
-			end
-		end
-		t.ok(seen["FUEL RUN"] and seen["CASE"] and (seen["1:05"] or seen["1:04"]))
-	end)
-
 	t.test("the screen: a line on you is heard", function()
 		local s = screen()
 		s.show({}, Vector3.new(0, 3, 0))
@@ -496,14 +480,12 @@ return function(t)
 		local s = setup()
 		s.hunt()
 		local data = s.data()
-		t.eq(data.hunt, true)
-		t.eq(data.title, "STRIKE")
 		t.eq(data.part, "FUEL")
 		t.eq(data.stage, "Fetch")
 		t.eq(data.hasLeft, false)
 		t.eq(data.guards, 0)
 		t.eq(data.pulled, 0)
-		t.ok(data.endsAt - s.world.clock > 1e5 and data.endsAt < math.huge, "no clock, but a number")
+		t.eq(data.endsAt, nil, "no clock")
 		t.ok(s.nest() and s.nest():HasTag("Nest"))
 		t.eq(s.case(), nil, "the core is inside")
 		t.eq(s.logged(), "")
@@ -779,7 +761,6 @@ return function(t)
 		t.eq(s.nest(), nil)
 		t.eq(s.case(), nil)
 		t.eq(next(s.parts), nil, "never a rocket part")
-		t.eq(s.round:GetAttribute("SortieEnd"), "", "and no card for one")
 		t.eq(s.flying(), 0)
 		t.eq(s.players[1]:GetAttribute("Burden"), nil)
 	end)
@@ -1140,77 +1121,5 @@ return function(t)
 		s.go()
 		s.world.run(3)
 		t.ok(s.stalls >= 2)
-	end)
-
-	-- THE NORMAL RUN ----------------------------------------------------------------------
-
-	local function normal()
-		local s = setup()
-		s.hits = 0
-		s.Sortie.start(200, function(amount)
-			s.hits += amount
-		end)
-		s.Sortie.step(200 - 101)
-		return s
-	end
-	local SPOTS = {
-		FUEL = { Vector3.new(-75, 3, 73), Vector3.new(-160, 3, 73) },
-		GUIDANCE = { Vector3.new(-170, 3, 230), Vector3.new(-170, 3, 360) },
-		KEYS = { Vector3.new(130, 3, 73), Vector3.new(225, 3, 73) },
-	}
-
-	t.test("a normal run still brings a rocket part", function()
-		local s = normal()
-		t.eq(s.Sortie.isOn(), true)
-		local data = s.data()
-		t.eq(data.hunt, nil)
-		t.eq(data.guards, nil)
-		t.eq(s.nest(), nil)
-		local case = s.case()
-		t.ok(case, "the case stands there from the start")
-		t.eq(case.ProximityPrompt.ActionText, "Take it")
-		s.sit(s.players[1])
-		for _, spot in SPOTS[data.part] do
-			s.drive(spot)
-		end
-		s.world.run(4)
-		t.eq(s.data().hasLeft, true)
-		s.leaveCar(s.players[1])
-		s.at(s.players[1], case.Position + Vector3.new(3, 2, 0))
-		s.world.run(0.1)
-		case.ProximityPrompt.Triggered:Fire(s.players[1])
-		t.eq(s.data().stage, "Carry")
-		s.loadCar()
-		s.sit(s.players[1])
-		s.drive(Vector3.new(0, 3, 50))
-		s.world.run(1)
-		t.eq(s.data(), nil)
-		t.eq(s.parts[data.part], true)
-		local ending = serde.decode("json", s.round:GetAttribute("SortieEnd"))
-		t.eq(ending.result, "ABOARD")
-		t.eq(ending.count, 1)
-		t.eq(s.logged(), "")
-	end)
-
-	t.test("nobody goes: it still runs out and costs the base", function()
-		local s = normal()
-		s.world.run(100)
-		t.eq(s.data(), nil)
-		t.eq(serde.decode("json", s.round:GetAttribute("SortieEnd")).result, "LEFT")
-		t.eq(s.hits, 6)
-	end)
-
-	t.test("a hunt ends a normal run as lost, and none starts during a hunt", function()
-		local s = normal()
-		s.hunt()
-		t.eq(serde.decode("json", s.round:GetAttribute("SortieEnd")).result, "LOST")
-		t.eq(s.data().hunt, true)
-		s.Sortie.step(200 - 150)
-		t.eq(s.data().hunt, true)
-		-- The end of an assault, or a new game, closes a hunt without a part.
-		s.Sortie.stop(true)
-		t.eq(s.data(), nil)
-		t.eq(next(s.parts), nil)
-		t.eq(s.logged(), "")
 	end)
 end
