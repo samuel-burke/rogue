@@ -136,3 +136,9 @@ good        3         100%    180s    179s    100   2.99    0.2    0.1     1.1  
 Music goes by player, not by round (`src/client/HuntMusic.luau`): out of the yard it is Drive until the car is past the trench, Strike at the place, Escape once the core moves. At the base it is Rise1, Rise4 from two plugs on, Doom when the base is low or 40 seconds are left, and Hero for 40 seconds after a core is home. All tracks were in the game before. The set that is likely next loads ahead.
 
 Effects read the round's attributes (`src/client/HuntSound.luau`). `HuntSay.cue` is one of True, Caught, Fooled, Refused, Dead, Trace, CoreHome, CoreLost, Won, Gone, Dark. A line without a cue has the sound of its tone.
+
+## Added on the Mac after the first Studio run (Dec 23, 2026, not published)
+
+- **The win:** `Round.Dawn` = true for 10 seconds before the card. The building jolts, two seconds of dark, the sky goes round to 7 in the morning in 6 seconds, and the Hero music. The clock goes away.
+- **Home at speed:** a core on the car counts when it goes past the front door faster than 60, not only when it stops.
+- **The core** is offered from 4.5 studs (was 7), so nobody takes it by mistake in front of the last plug. Lifting it still ends the pulling.
