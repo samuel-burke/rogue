@@ -253,12 +253,8 @@ Played alone at PC size, on a muted Mac. Samuel said PC first, mobile later. Mos
 - A whole day at normal speed without shortcuts, and if it is fun.
 - Any sound.
 - Two or more players.
-- Backspace with a real key press in Studio, and the item words in their new place left of the bar. Tests cover the keys.
-- START and the HUNT EON button were played on earlier builds tonight, not again on the last one.
-- The very last build was not opened in Studio. It differs from the one played only in hiding the clock after a win.
 - Touch: looked at once in a phone view before the last changes, not played.
-- Home at full speed with the core, in Studio (a test covers it). The clock going away after a win, also only in code.
-- The bomber was seen, but not shot down on purpose. Running out of daylight was not played.
+- Running out of daylight.
 - The published copy, because nothing was published.
 
 ### Worth changing
@@ -266,3 +262,30 @@ Played alone at PC size, on a muted Mac. Samuel said PC first, mobile later. Mos
 - With a full trace the guards are hard alone: standing in the open at the plugs put me down in about ten seconds.
 - The end card shows the car's key help dimly behind it if you were driving.
 - In the normal game one alarm shows three times: top middle, top right and on its marker.
+
+## Dec 23, 2026, about 11 PM ET: the hunting day with the 50 models (`cloud/hunt-models` merged into `hunt-publish`)
+
+Samuel: "The 50 models can be added". Still **not published and not merged into `setup/rojo-starter`**. The bigger base is off. 681 tests pass. The only clash was `ItemKinds.luau`: four slots, and the model names.
+
+### Seen in Studio, alone, PC size, muted
+
+- The hunting day and START both begin without errors. START: menu with both buttons, opening, first alarm at POWER.
+- Street lamps, saw horses and the crowbar on the ground and in the hand. The west jump is clear.
+- The pistol in the hand, flash at the muzzle. The bomber: shot down in about three seconds, it falls and smokes.
+- Crowbar with real keys: E picks it up, 2 puts it away and takes it out, Backspace drops it. Its name and tip sit left of the bar.
+- One strike at the PLANT on the last build: four guards, all three plugs, the core in the car, past home at a speed of about 100. It counted. Clock gone, sunrise, win card.
+
+### Fixed
+
+- **The crowbar under the west truck** (also in version 10): from close by the prompt showed, but nothing happened, because the truck was in the way of the server's check. And E often got you a seat in the truck. It now lies half out, between the door and the tailgate. The other hiding places on the ground were measured and are fine. The ones on the roof were not.
+
+### Not checked
+
+- Spy drone, search lamp, power plug and gale fan together with the hunting day code. They only come later in an assault. They were seen on `cloud/models`.
+- Screwdriver, key card, repair kit and trap drive in the hand. Card readers, fuse boxes and lamps up close.
+- Frame rate, phone, sound, two players, script analysis.
+
+### Worth changing
+
+- "It is morning" shows about two seconds before the sky is light.
+- A guard can hover almost straight overhead, which is hard to aim at.
