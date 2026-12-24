@@ -240,14 +240,19 @@ function Lights.start(room: Instance, round: Instance)
 	local version = 0
 
 	local banks = { false, false, false }
+	-- Two switches in the hall turn off the front and the back row, between fights only
+	-- (server/Comforts.luau): "1", "3" or both. Bank 2 has none.
+	local function isSwitchedOff(index: number): boolean
+		return string.find((round:GetAttribute("LightsOff") or "") :: string, tostring(index), 1, true) ~= nil
+	end
 	local function setBank(index: number, on: boolean, seconds: number)
 		banks[index] = on
 		-- Alone, the middle row is all there is to see by.
-		local power = if index == 2 and not banks[1] and not banks[3] then look.lone else look.power
+		local power = if index == 2 and not (banks[1] and not isSwitchedOff(1)) and not (banks[3] and not isSwitchedOff(3)) then look.lone else look.power
 		local color = WHITE:Lerp(WORN, look.red)
 		for _, panel in ceiling:WaitForChild("Bank" .. index):GetChildren() do
 			local corner = table.find(corners, panel)
-			local isLit = on and not down[over[panel] or ""] and not (corner and corner <= look.out)
+			local isLit = on and not isSwitchedOff(index) and not down[over[panel] or ""] and not (corner and corner <= look.out)
 			local own = 0.8 * power * (if weak[over[panel] or ""] then WEAK_PANEL else 1)
 			set(panel :: BasePart, if isLit then color else OFF, if isLit then own else 0, seconds)
 		end
@@ -505,6 +510,13 @@ function Lights.start(room: Instance, round: Instance)
 	end
 
 	round:GetAttributeChangedSignal("State"):Connect(apply)
+	round:GetAttributeChangedSignal("LightsOff"):Connect(function()
+		for index = 1, 3 do
+			if banks[index] then
+				setBank(index, true, 0.12)
+			end
+		end
+	end)
 	-- One step darker. Only what burns now sinks, so nothing that runs its course
 	-- (the breakers, the warning) starts again. A result keeps its own light.
 	round:GetAttributeChangedSignal("Mood"):Connect(function()

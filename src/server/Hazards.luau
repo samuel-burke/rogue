@@ -1466,8 +1466,8 @@ function Hazards.build(room: Model, newRound: Instance)
 		round = round,
 		make = makeDrone,
 		drop = dropDrone,
-		aimed = function(drone, onHit)
-			Sidearm.track(drone.model, drone.body, onHit)
+		aimed = function(drone, onHit, weak)
+			Sidearm.track(drone.model, drone.body, onHit, { weak = weak, takesBlow = true })
 		end,
 		lost = function(drone)
 			Sidearm.drop(drone.model)

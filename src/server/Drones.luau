@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local DroneRules = require(ReplicatedStorage.Shared.DroneRules)
 local Places = require(ReplicatedStorage.Shared.Places)
 
@@ -35,7 +36,8 @@ export type Hooks = {
 	round: Instance,
 	make: (start: Vector3, parent: Instance, look: string?) -> Body,
 	drop: (drone: Body) -> (), -- it falls, smoking
-	aimed: (drone: Body, onHit: (player: Player) -> ()) -> (), -- it can be shot from now on
+	-- It can be shot from now on. `weak` is the name of the part that counts double.
+	aimed: (drone: Body, onHit: (player: Player, blow: Gunplay.Blow) -> (), weak: string) -> (),
 	lost: (drone: Body) -> (), -- and now it cannot
 	push: (from: Vector3, player: Player, strength: number) -> (),
 	rootOf: (player: Player) -> BasePart?,
@@ -70,7 +72,7 @@ local Drones = {}
 
 local hooks: Hooks
 local random = Random.new()
-local handlers: { [Body]: (player: Player) -> () } = {}
+local handlers: { [Body]: (player: Player, blow: Gunplay.Blow) -> () } = {}
 local watches: { [Player]: DroneRules.Watch } = {}
 local spies: { Spy } = {}
 local isSpied = false
@@ -117,14 +119,14 @@ local function ray(drone: Body, to: Attachment, color: Color3, wide: number, wid
 end
 
 -- Hits that do not bring it down knock it back a little, so a hit is felt.
-local function onHit(drone: Body, shots: number, onDown: (player: Player) -> ())
-	handlers[drone] = function(player: Player)
+local function onHit(drone: Body, shots: number, weak: string, onDown: (player: Player) -> ())
+	handlers[drone] = function(player: Player, blow: Gunplay.Blow)
 		if drone.hits >= shots then
 			return
 		end
-		drone.hits += if hooks.oneShot() then shots else 1
-		local isDown = drone.hits >= shots
-		drone.model:SetAttribute("Hits", if isDown then 2 else 1)
+		drone.hits += if hooks.oneShot() then shots else blow.much
+		local isDown = drone.hits >= shots - 0.01
+		drone.model:SetAttribute("Hits", if isDown then 2 else math.min(drone.hits / shots, 0.99))
 		drone.model:SetAttribute("Health", math.max(0, 1 - drone.hits / shots))
 		hooks.reward(player, if isDown then 2 else 1)
 		if isDown then
@@ -134,11 +136,11 @@ local function onHit(drone: Body, shots: number, onDown: (player: Player) -> ())
 		else
 			local root = hooks.rootOf(player)
 			local away = if root then drone.body.Position - root.Position else Vector3.yAxis
-			drone.body.AssemblyLinearVelocity += (if away.Magnitude > 0.1 then away.Unit else Vector3.yAxis) * 22
+			drone.body.AssemblyLinearVelocity += (if away.Magnitude > 0.1 then away.Unit else Vector3.yAxis) * (15 + 7 * blow.much)
 			drone.body.AssemblyAngularVelocity += Vector3.new(random:NextNumber(-6, 6), 0, random:NextNumber(-6, 6))
 		end
 	end
-	hooks.aimed(drone, handlers[drone])
+	hooks.aimed(drone, handlers[drone], weak)
 end
 
 local function forget(drone: Body)
@@ -240,7 +242,7 @@ local function startBombers(item: Item, crew: number)
 		bomber.mark:Destroy()
 	end
 	for _, bomber in list do
-		onHit(bomber.drone, DroneRules.BOMBER_SHOTS, function()
+		onHit(bomber.drone, DroneRules.BOMBER_SHOTS, "Bomb", function()
 			-- What it carries goes off with it.
 			local at = bomber.drone.body.Position
 			remove(bomber)
@@ -396,7 +398,7 @@ local function startSpies(item: Item, crew: number)
 	for index = 1, wanted do
 		local spy = makeSpy(index)
 		table.insert(spies, spy)
-		onHit(spy.drone, DroneRules.SPY_SHOTS, function()
+		onHit(spy.drone, DroneRules.SPY_SHOTS, "Eye", function()
 			local at = table.find(spies, spy)
 			if at then
 				table.remove(spies, at)

@@ -7,11 +7,14 @@
 -- Hero when the team is (see mood() and the numbers by LEVEL). Between rounds
 -- it is Calm only at first: as the whole takeover grows it is Uneasy, then
 -- Dread, and does not go back (shared/Mood.luau).
+-- A hunting day has sets of its own for the drive out, the strike and the
+-- escape, for each player where they are (HuntMusic.luau).
 --
 -- Every track was measured, and `loud` is its usual level, so they all play
 -- equally loud whatever the recording.
 
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
@@ -20,6 +23,8 @@ local Workspace = game:GetService("Workspace")
 
 local Mood = require(ReplicatedStorage.Shared.Mood)
 local Defeat = require(script.Parent.Defeat)
+local HuntMusic = require(script.Parent.HuntMusic)
+local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local Moments = require(script.Parent.Moments)
 local Pack = require(script.Parent.Pack)
@@ -105,6 +110,23 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 1841554557, loud = 0.17 }, -- Dark Empire (KPM Main), 2:24: unmeasured, tune
 		{ id = 9042040296, loud = 0.17 }, -- Largely Outnumbered (Kosinus), 2:51: unmeasured, tune
 	},
+	-- A HUNTING DAY. No new music: these are tracks from the lists above. At the
+	-- base it is Rise1, then Rise4, and never one of these, so that leaving is
+	-- heard.
+	Drive = {
+		{ id = 1848109123, loud = 0.175 }, -- Mission Top Secret, 1:00
+		{ id = 107651138576223, loud = 0.095 }, -- Night Fight 1, 1:41
+	},
+	Strike = {
+		{ id = 1839238027, loud = 0.115 }, -- The Final Combat, 1:05
+		{ id = 9046674561, loud = 0.13 }, -- Taiko Thunderstorm (ALT. 1), 2:27
+		{ id = 1843034048, loud = 0.2 }, -- Thumped Out (Alternate Version), 1:23
+	},
+	Escape = {
+		{ id = 9044846256, loud = 0.19 }, -- Escape Recursion (a edit 1), 0:37
+		{ id = 139561832987558, loud = 0.19 }, -- Beyond Surrender (Underscore Version), 1:22
+		{ id = 1839498813, loud = 0.2 }, -- Epic Modern Trailer, 1:29
+	},
 }
 local FOR_STATE: { [string]: string } = {
 	Quiet = "Calm",
@@ -137,6 +159,9 @@ local LEVEL: { [string]: number } = {
 	Climax = 0.15,
 	Hero = 0.208,
 	Doom = 0.135,
+	Drive = 0.11,
+	Strike = 0.125,
+	Escape = 0.145,
 }
 
 -- The last 5 seconds of a timed phase. Samuel did not want a ticking clock, so
@@ -188,6 +213,7 @@ local STINGS: { [string]: { Track } } = {
 	Build = { { id = 1837834390, loud = 0.16 }, { id = 1837834257, loud = 0.17 } },
 	Taken = { { id = 1841227589, loud = 0.26 }, { id = 1842491883, loud = 0.165 } },
 	Freed = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(23.6, 26.6) } }, -- the start of the win
+	Won = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(23.6, 32.2) } }, -- EON is dark: the whole win
 	Low = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(32.7, 36.7) } }, -- the power going down
 	-- EON takes another piece of the world: The Monster in You (sting), 0:24.
 	Stage = { { id = 9043590051, loud = 0.1 } }, -- unmeasured, tune
@@ -197,8 +223,8 @@ local lowSwap = SoundSwap.clip("Low")
 if lowSwap then
 	STINGS.Low = { { id = lowSwap, loud = 0.2 } }
 end
-local STING_LEVEL: { [string]: number } = { Small = 0.035, Hazard = 0.06, Big = 0.1, Fear = 0.08, Rise = 0.1, Build = 0.08, Taken = 0.12, Freed = 0.09, Low = 0.13, Stage = 0.15 }
-local STING_REST: { [string]: number } = { Small = 14, Hazard = 9, Big = 6, Fear = 10, Rise = 20, Build = 8, Taken = 2, Freed = 3, Low = 10, Stage = 20 }
+local STING_LEVEL: { [string]: number } = { Small = 0.035, Hazard = 0.06, Big = 0.1, Fear = 0.08, Rise = 0.1, Build = 0.08, Taken = 0.12, Freed = 0.09, Won = 0.12, Low = 0.13, Stage = 0.15 }
+local STING_REST: { [string]: number } = { Small = 14, Hazard = 9, Big = 6, Fear = 10, Rise = 20, Build = 8, Taken = 2, Freed = 3, Won = 5, Low = 10, Stage = 20 }
 local LOUDEST = 3
 local FADE = 2.2
 local LOAD_SECONDS = 9
@@ -217,6 +243,8 @@ local DUCKED = 0.35 -- under the case score: still heard on a phone, where the s
 local NEAR_END = 12 -- the next track is asked for this long before a short one ends
 local STING_WAIT = 0.15 -- time for an alarm about the same thing to start
 local HEART = 0.8 -- the loudest the heartbeat ever gets in Sounds.luau
+local RACE_SHARE = 0.7 -- of that, in the last moment before something lands
+local YARD, AWAY = Vector3.new(0, 0, 50), 70 -- out on a hunting day, as in Countdown.luau
 
 local changed = Instance.new("BindableEvent")
 Soundtrack.Changed = changed.Event
@@ -237,6 +265,7 @@ local leftAt: { [number]: number } = {}
 local request = 0
 local isDucked = false -- the case score, on the clock, has the floor
 local isYielding = false -- a cutscene has its own music
+local isAside = false -- a radio in the room is on
 
 local function wire(from: Instance, to: Instance)
 	local w = Instance.new("Wire")
@@ -245,13 +274,14 @@ local function wire(from: Instance, to: Instance)
 	w.Parent = to
 end
 
-local function make(id: number, target: Instance): AudioPlayer
+-- Music that is wanted now does not wait its turn behind the effects.
+local function make(id: number, target: Instance, isUrgent: boolean?): AudioPlayer
 	local p = Instance.new("AudioPlayer")
 	p.Name = tostring(id)
 	p.Volume = 0
 	p.Parent = folder
 	wire(p, target)
-	p.Asset = `rbxassetid://{id}`
+	Loads.set(p, `rbxassetid://{id}`, isUrgent)
 	return p
 end
 
@@ -270,6 +300,37 @@ local function fadeOut(old: Playing, seconds: number)
 	end)
 end
 
+local function choose(list: string): Track
+	local tracks = LISTS[list]
+	local choices: { Track } = {}
+	for _, track in tracks do
+		if track.id ~= lastId[list] and not (current and current.track.id == track.id) then
+			table.insert(choices, track)
+		end
+	end
+	return if #choices > 0 then choices[math.random(#choices)] else tracks[1]
+end
+
+-- A track that is likely next is fetched ahead, so that the music changes when
+-- the moment does and not up to LOAD_SECONDS later. One at a time.
+local warm: { list: string, track: Track, p: AudioPlayer }? = nil
+local function cool()
+	if warm then
+		warm.p:Destroy()
+		warm = nil
+	end
+end
+local function warmUp(list: string?)
+	if (if warm then warm.list else nil) == list then
+		return
+	end
+	cool()
+	if list then
+		local track = choose(list)
+		warm = { list = list, track = track, p = make(track.id, musicBus, true) }
+	end
+end
+
 local function play(list: string)
 	request += 1
 	local mine = request
@@ -283,16 +344,13 @@ local function play(list: string)
 		end
 		return
 	end
-	local tracks = LISTS[list]
-	local choices: { Track } = {}
-	for _, track in tracks do
-		if track.id ~= lastId[list] and not (current and current.track.id == track.id) then
-			table.insert(choices, track)
-		end
+	local ready = if warm and warm.list == list then warm else nil
+	if ready then
+		warm = nil
 	end
-	local track = if #choices > 0 then choices[math.random(#choices)] else tracks[1]
+	local track = if ready then ready.track else choose(list)
 	task.spawn(function()
-		local p = make(track.id, musicBus)
+		local p = if ready then ready.p else make(track.id, musicBus, true)
 		local giveUp = os.clock() + LOAD_SECONDS
 		while not p.IsReady and os.clock() < giveUp do
 			task.wait(0.1)
@@ -352,10 +410,15 @@ local function rest(list: string)
 	end)
 end
 
+-- How loud the music is when nothing is fading it.
+local function level(): number
+	return if isYielding or isAside then 0 elseif isDucked then DUCKED else 1
+end
+
 function Soundtrack.duck(value: boolean)
 	if isDucked ~= value and musicBus then
 		isDucked = value
-		if isYielding then
+		if isYielding or isAside then
 			return
 		end
 		TweenService:Create(musicBus, TweenInfo.new(1), { Volume = if value then DUCKED else 1 }):Play()
@@ -366,14 +429,14 @@ end
 local dips = 0
 -- The music stops dead for a moment, so that what comes next is heard.
 function Soundtrack.hush(seconds: number)
-	if isDucked or isYielding or not musicBus then
+	if isDucked or isYielding or isAside or not musicBus then
 		return
 	end
 	dips += 1
 	local mine = dips
 	TweenService:Create(musicBus, TweenInfo.new(0.12), { Volume = HUSH }):Play()
 	task.delay(seconds, function()
-		if mine == dips and not isDucked and not isYielding then
+		if mine == dips and not isDucked and not isYielding and not isAside then
 			TweenService:Create(musicBus, TweenInfo.new(0.35), { Volume = 1 }):Play()
 		end
 	end)
@@ -385,8 +448,29 @@ function Soundtrack.yield(value: boolean)
 		return
 	end
 	isYielding = value
-	local volume = if value then 0 elseif isDucked then DUCKED else 1
-	TweenService:Create(musicBus, TweenInfo.new(if value then 0.8 else 2), { Volume = volume }):Play()
+	TweenService:Create(musicBus, TweenInfo.new(if value then 0.8 else 2), { Volume = level() }):Play()
+end
+
+-- The same for a radio that somebody turned on close by (Comforts.luau): two pieces
+-- of music at once are noise. Back quickly, since what ends it is often an alarm.
+function Soundtrack.aside(value: boolean)
+	if isAside == value or not musicBus then
+		return
+	end
+	isAside = value
+	if not isYielding then
+		TweenService:Create(musicBus, TweenInfo.new(0.8), { Volume = level() }):Play()
+	end
+end
+
+-- How near the thing is that is about to land, 0 to 1 (Countdown.luau): the
+-- heartbeat comes up and races with it.
+local nearNow = 0
+function Soundtrack.race(near: number)
+	nearNow = near
+end
+function Soundtrack.near(): number
+	return nearNow
 end
 
 local function keyOf(track: Track): string
@@ -495,11 +579,76 @@ function Soundtrack.start(round: Instance)
 		return ""
 	end
 
+	-- A HUNTING DAY: what this player is in the middle of.
+	local function read(name: string): any
+		local text = round:GetAttribute(name)
+		if type(text) ~= "string" or text == "" then
+			return nil
+		end
+		local ok, data = pcall(function()
+			return HttpService:JSONDecode(text)
+		end)
+		return if ok and type(data) == "table" then data else nil
+	end
+	local huntList, huntAt = "", -100
+	local homeAt, overAt = -100, -100
+	local isAway = false
+	local function huntNow(clock: number): HuntMusic.Now?
+		local hunt, ending = read("Hunt"), read("HuntEnd")
+		if not hunt and not ending then
+			return nil
+		end
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			-- A little slack, so that standing on the line does not change it.
+			local away = ((root.Position - YARD) * Vector3.new(1, 0, 1)).Magnitude
+			isAway = away > (if isAway then AWAY - 15 else AWAY)
+		end
+		local sortie = read("Sortie")
+		local floor = Mood.doomBelow(reach) + (if huntList == "Doom" then DOOM_SLACK else 0)
+		return {
+			isAway = isAway,
+			sortie = if sortie and sortie.hunt
+				then { stage = sortie.stage, hasLeft = sortie.hasLeft == true, isOver = sortie.ramp == nil }
+				else nil,
+			phase = (round:GetAttribute("Phase") or 1) :: number,
+			integrity = (round:GetAttribute("Integrity") or 100) :: number,
+			doomBelow = floor,
+			left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow(),
+			sinceHome = clock - homeAt,
+			isFound = hunt ~= nil and hunt.place ~= nil,
+			outcome = (round:GetAttribute("Outcome") or "") :: string,
+			sinceOver = clock - overAt,
+			ending = if ending then { isWin = ending.isWin == true, base = ending.base or 0 } else nil,
+		}
+	end
+	round:GetAttributeChangedSignal("Surge"):Connect(function()
+		homeAt = os.clock() -- a core has come home (server/Hunt.luau)
+	end)
+
 	local stateBefore = ""
 	local function follow()
 		local state = round:GetAttribute("State") :: string
 		local isAfterRound = state == "Quiet" and stateBefore == "Result"
 		stateBefore = state
+		local clockNow = os.clock()
+		local hunt = huntNow(clockNow)
+		if hunt then
+			local wanted = HuntMusic.list(hunt)
+			local isAtOnce = HuntMusic.AT_ONCE[wanted] or HuntMusic.AT_ONCE[huntList]
+			if wanted ~= huntList and (isAtOnce or clockNow - huntAt >= MOOD_HOLD) then
+				huntList, huntAt = wanted, clockNow
+			end
+			if huntList ~= wantedList then
+				play(huntList)
+			end
+			warmUp(HuntMusic.next(hunt))
+			return
+		elseif huntList ~= "" then
+			huntList, homeAt = "", -100
+			cool()
+		end
 		local list = FOR_STATE[state] or ""
 		if Soundtrack.MOOD_MUSIC and BY_TIER[list] then
 			list = BY_TIER[list][tier]
@@ -553,6 +702,21 @@ function Soundtrack.start(round: Instance)
 			Soundtrack.sting("Stage")
 		end
 	end)
+	round:GetAttributeChangedSignal("Outcome"):Connect(function()
+		if round:GetAttribute("Outcome") ~= "" then
+			overAt = os.clock()
+		end
+		if read("Hunt") then
+			follow()
+		end
+	end)
+	for _, name in { "Hunt", "HuntEnd", "Sortie" } do
+		round:GetAttributeChangedSignal(name):Connect(function()
+			if huntList ~= "" or read("Hunt") or read("HuntEnd") then
+				follow()
+			end
+		end)
+	end
 	-- A hunting day is won: not a sound in the dark, and then the sun comes up.
 	round:GetAttributeChangedSignal("Dawn"):Connect(function()
 		if round:GetAttribute("Dawn") == true then
@@ -656,7 +820,8 @@ function Soundtrack.start(round: Instance)
 	local pulse: AudioPlayer? = nil
 	local function beat()
 		local isLow = Moments.isLow()
-		if isLow and not pulse then
+		local share = if isLow then 1 else nearNow * RACE_SHARE
+		if share > 0 and not pulse then
 			local sounds = SoundService:FindFirstChild("RogueSounds")
 			local found = sounds and sounds:FindFirstChild("Pulse")
 			if found and found:IsA("AudioPlayer") then
@@ -664,7 +829,7 @@ function Soundtrack.start(round: Instance)
 				wire(found, heart)
 			end
 		end
-		local goal = if isLow and pulse then math.clamp(HEART / math.max(pulse.Volume, 0.05) - 1, 0, 8) else 0
+		local goal = if share > 0 and pulse then math.clamp(HEART * share / math.max(pulse.Volume, 0.05) - 1, 0, 8) else 0
 		if math.abs(goal - heart.Volume) > 0.005 then
 			heart.Volume += (goal - heart.Volume) * 0.2
 		end
@@ -747,7 +912,7 @@ function Soundtrack.start(round: Instance)
 		beat()
 		climb(clock)
 		-- The mood follows the fight, checked twice a second.
-		if clock >= moodCheckAt and Soundtrack.MOOD_MUSIC and round:GetAttribute("State") == "Assault" then
+		if clock >= moodCheckAt and Soundtrack.MOOD_MUSIC and (round:GetAttribute("State") == "Assault" or huntList ~= "" or read("HuntEnd")) then
 			moodCheckAt = clock + 0.5
 			follow()
 		end

@@ -1,38 +1,73 @@
 --!strict
--- How the sidearm behaves, in numbers. The client (client/Sidearm.luau) does all
--- of it at once, on the frame of the press, and the server (server/Sidearm.luau)
+-- How the guns behave, in numbers. The client (client/Sidearm.luau) does all of
+-- it at once, on the frame of the press, and the server (server/Sidearm.luau)
 -- checks every shot against the same numbers before it counts.
+--
+--   SIDEARM   everybody has one. Exact, quick, and it reaches. A shot in the weak
+--             spot counts double, so it is for whoever can aim
+--   SHOTGUN   from the rack by the garage. Close up one blast is enough, and it
+--             knocks a guard off its aim whatever that was doing. Slow, six
+--             shells, and past fifty studs it only scratches
 --
 -- What makes it feel right:
 --   it answers at once      no waiting for the server to see the flash
 --   it kicks, and settles   the view jumps up a little and comes back by itself
 --   steady beats spraying   the first shot goes where you point, a long burst
---                           opens up
+--                           opens up, and aiming closes it again
 --   you know that you hit   a mark, a sound that climbs, and the drone jerks
 --   thumbs are helped       aim is drawn to a target near the middle, most for
 --                           touch, least for a mouse
 --
 -- No `game` in here, so tests_pure/gunplay.spec.luau can check it all.
 
+export type Kind = "Sidearm" | "Shotgun"
 export type Input = "Touch" | "Gamepad" | "Mouse"
 export type Recoil = { pitch: number, yaw: number, pitchSpeed: number, yawSpeed: number, bloom: number, count: number, idle: number }
-export type Clip = { left: number, readyAt: number, isReloading: boolean }
+export type Clip = { gun: Gun, left: number, readyAt: number, isReloading: boolean, fullAt: number }
 export type Rate = { tokens: number, at: number }
+export type Target = { at: Vector3, radius: number, weak: Vector3?, weakRadius: number? }
+export type Blow = { much: number, isWeak: boolean, kind: Kind, from: Vector3 }
+
+export type Gun = {
+	kind: Kind,
+	clip: number,
+	gap: number, -- seconds between shots for a finger that taps
+	heldGap: number, -- and with the trigger held
+	reload: number, -- seconds. For one shell if it goes shell by shell
+	emptyReload: number, -- the first one from empty: the slide or the pump as well
+	isByShell: boolean,
+	range: number,
+	kickUp: number, -- degrees a second given to the view by one shot
+	kickSide: number,
+	bloomEach: number, -- degrees
+	bloomMost: number,
+	bloomBack: number, -- a second
+	cone: number, -- half of the blast's cone in degrees. 0 is a single bullet
+	view: number, -- field of view when aimed
+	walk: number, -- walking speed when aimed
+	burst: number, -- shots the server lets arrive together after a hiccup
+}
 
 local Gunplay = {}
 
-Gunplay.GAP = 0.15 -- seconds between shots with the trigger held
-Gunplay.RANGE = 170
-Gunplay.CLIP = 16
-Gunplay.RELOAD_SECONDS = 1.1
+Gunplay.RANGE = 170 -- the furthest of them
+Gunplay.GUNS = {
+	Sidearm = {
+		kind = "Sidearm", clip = 16, gap = 0.14, heldGap = 0.21, reload = 1.15, emptyReload = 1.45, isByShell = false, range = 170,
+		kickUp = 32, kickSide = 9, bloomEach = 0.36, bloomMost = 2, bloomBack = 1.5, cone = 0, view = 48, walk = 10, burst = 4,
+	},
+	Shotgun = {
+		kind = "Shotgun", clip = 6, gap = 0.95, heldGap = 0.95, reload = 0.46, emptyReload = 0.75, isByShell = true, range = 62,
+		kickUp = 100, kickSide = 16, bloomEach = 0, bloomMost = 0, bloomBack = 5, cone = 3.4, view = 56, walk = 9, burst = 2,
+	},
+} :: { [string]: Gun }
+local AIMED = 0.45 -- what is left of the spread when aimed
+local AIMED_KICK = 0.8
 
 -- KICK --------------------------------------------------------------------------
 
--- Degrees a second given to the view by one shot, and how it comes back: a
--- spring just short of bouncing.
-local KICK_UP, KICK_SIDE = 26, 9
+-- How the view comes back after a kick: a spring just short of bouncing.
 local STIFF, DAMP = 190, 22
-local BLOOM_EACH, BLOOM_MOST, BLOOM_BACK = 0.32, 2, 5.5 -- degrees
 local STEADY = 0.32 -- a pause this long and the next shot counts as the first
 -- Which way each shot of a burst pulls. The same every time, so it can be learnt.
 local SIDES = { 0.2, 0.7, -0.4, -0.9, 0.5, 1, -0.6, -0.2, 0.8, -1 }
@@ -41,23 +76,25 @@ function Gunplay.newRecoil(): Recoil
 	return { pitch = 0, yaw = 0, pitchSpeed = 0, yawSpeed = 0, bloom = 0, count = 0, idle = 1 }
 end
 
--- Gives back how far off this shot may go, in degrees.
-function Gunplay.kick(r: Recoil, share: number?): number
+-- Gives back how far off this shot may go, in degrees. `aim` is 0 from the hip to
+-- 1 when aimed. `share` turns the kick of the view down.
+function Gunplay.kick(r: Recoil, gun: Gun, aim: number?, share: number?): number
 	if r.idle > STEADY then
 		r.count = 0
 	end
-	local spread = if r.count == 0 then 0 else r.bloom
+	local steady = 1 - (1 - AIMED) * (aim or 0)
+	local spread = if r.count == 0 then 0 else r.bloom * steady
 	r.count += 1
 	r.idle = 0
-	local much = share or 1
-	r.pitchSpeed += KICK_UP * much
-	r.yawSpeed += KICK_SIDE * SIDES[(r.count - 1) % #SIDES + 1] * much
-	r.bloom = math.min(BLOOM_MOST, r.bloom + BLOOM_EACH)
+	local much = (share or 1) * (1 - (1 - AIMED_KICK) * (aim or 0))
+	r.pitchSpeed += gun.kickUp * much
+	r.yawSpeed += gun.kickSide * SIDES[(r.count - 1) % #SIDES + 1] * much
+	r.bloom = math.min(gun.bloomMost, r.bloom + gun.bloomEach)
 	return spread
 end
 
 -- Moves it on. Gives back how much the view turns now, in degrees: up, and right.
-function Gunplay.settle(r: Recoil, dt: number): (number, number)
+function Gunplay.settle(r: Recoil, gun: Gun, dt: number): (number, number)
 	local fromPitch, fromYaw = r.pitch, r.yaw
 	-- Small steps, so a slow phone gets the same kick as a fast computer.
 	local left = math.min(dt, 0.1)
@@ -69,7 +106,7 @@ function Gunplay.settle(r: Recoil, dt: number): (number, number)
 		r.pitch += r.pitchSpeed * step
 		r.yaw += r.yawSpeed * step
 	end
-	r.bloom = math.max(0, r.bloom - BLOOM_BACK * dt)
+	r.bloom = math.max(0, r.bloom - gun.bloomBack * dt)
 	r.idle += dt
 	return r.pitch - fromPitch, r.yaw - fromYaw
 end
@@ -90,7 +127,7 @@ end
 -- AIM ---------------------------------------------------------------------------
 
 -- How far from the middle a target may be, in degrees, and still be hit.
-Gunplay.ASSIST = { Touch = 7, Gamepad = 5, Mouse = 1.6 } :: { [Input]: number }
+Gunplay.ASSIST = { Touch = 7, Gamepad = 5, Mouse = 1.3 } :: { [Input]: number }
 
 local function angle(a: Vector3, b: Vector3): number
 	return math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1)))
@@ -99,7 +136,8 @@ end
 -- The one the player means, by number, or nil. Near the middle counts for most,
 -- and the one it was on before keeps a small lead, so it does not flutter
 -- between two. A big one close by fills more of the screen, so its size counts.
-function Gunplay.choose(eye: Vector3, look: Vector3, targets: { { at: Vector3, radius: number } }, input: Input, last: number?): number?
+-- `share` is less than 1 when aimed: whoever aims wants to do it themselves.
+function Gunplay.choose(eye: Vector3, look: Vector3, targets: { Target }, input: Input, last: number?, share: number?): number?
 	local best: number?, least = nil, math.huge
 	for index, target in targets do
 		local way = target.at - eye
@@ -109,7 +147,7 @@ function Gunplay.choose(eye: Vector3, look: Vector3, targets: { { at: Vector3, r
 		end
 		local size = math.deg(math.atan(target.radius / far))
 		local off = math.max(0, angle(way, look) - size)
-		if off > Gunplay.ASSIST[input] then
+		if off > Gunplay.ASSIST[input] * (share or 1) then
 			continue
 		end
 		local score = off + far * 0.01 - (if index == last then 1.2 else 0)
@@ -120,62 +158,145 @@ function Gunplay.choose(eye: Vector3, look: Vector3, targets: { { at: Vector3, r
 	return best
 end
 
--- THE CLIP -----------------------------------------------------------------------
-
-function Gunplay.newClip(): Clip
-	return { left = Gunplay.CLIP, readyAt = 0, isReloading = false }
+-- What a bullet along `way` from `eye` hits on this one: the weak spot, if that is
+-- on this side of it, or the rest.
+local EDGE = 0.35 -- a near miss by this much is a hit
+function Gunplay.land(eye: Vector3, way: Vector3, target: Target): ("Weak" | "Body")?
+	local unit = way.Unit
+	local function off(at: Vector3): number
+		local along = (at - eye):Dot(unit)
+		return if along <= 0 then math.huge else (eye + unit * along - at).Magnitude
+	end
+	local weak = target.weak
+	if weak and off(weak) <= (target.weakRadius or 0.5) and (weak - target.at):Dot(eye - target.at) > 0 then
+		return "Weak"
+	end
+	return if off(target.at) <= target.radius + EDGE then "Body" else nil
 end
 
--- Call before anything else each frame. True on the moment it is full again.
-function Gunplay.refill(clip: Clip, clock: number): boolean
-	if clip.isReloading and clock >= clip.readyAt then
-		clip.isReloading = false
-		clip.left = Gunplay.CLIP
-		return true
+-- THE BLAST ----------------------------------------------------------------------
+
+local FULL_TO, SCRATCH_FROM, SCRATCH = 14, 50, 1
+Gunplay.BLAST = 4 -- close up: what four bullets do
+Gunplay.WEAK = 2 -- what a bullet in the weak spot counts for
+
+-- What a blast does to something in the middle of it, this far away.
+function Gunplay.blast(distance: number): number
+	if distance > Gunplay.GUNS.Shotgun.range then
+		return 0
 	end
-	return false
+	local t = math.clamp((distance - FULL_TO) / (SCRATCH_FROM - FULL_TO), 0, 1)
+	return Gunplay.BLAST + (SCRATCH - Gunplay.BLAST) * t
+end
+
+-- And to one target, wherever it is in the cone. `slack` is in studs, for the
+-- server, which sees it a moment later.
+function Gunplay.spray(eye: Vector3, way: Vector3, target: Target, slack: number?): number
+	local to = target.at - eye
+	local far = to.Magnitude
+	if far < 0.5 then
+		return Gunplay.BLAST
+	end
+	local size = math.deg(math.atan((target.radius + (slack or 0)) / far))
+	local off = math.max(0, angle(way, to) - size)
+	local cone = Gunplay.GUNS.Shotgun.cone
+	return if off > cone then 0 elseif off > cone / 2 then Gunplay.blast(far) * 0.6 else Gunplay.blast(far)
+end
+
+-- Where the shot flies, for the eye only: one in the middle, a ring round it.
+Gunplay.PELLETS = 8
+function Gunplay.pellet(way: Vector3, index: number, roll: number): Vector3
+	local cone = Gunplay.GUNS.Shotgun.cone
+	if index <= 1 then
+		return way.Unit
+	end
+	local ring = if index % 2 == 0 then 0.5 else 0.95
+	return Gunplay.spread(way, cone * ring, ((index - 2) + roll * 0.7) / (Gunplay.PELLETS - 1), 1)
+end
+
+-- THE CLIP -----------------------------------------------------------------------
+
+function Gunplay.newClip(gun: Gun): Clip
+	return { gun = gun, left = gun.clip, readyAt = 0, isReloading = false, fullAt = 0 }
+end
+
+-- Call before anything else each frame. "Full" at the moment it is full again,
+-- "Shell" each time one more goes in.
+function Gunplay.refill(clip: Clip, clock: number): ("Full" | "Shell")?
+	if not clip.isReloading or clock < clip.fullAt then
+		return nil
+	elseif clip.gun.isByShell and clip.left + 1 < clip.gun.clip then
+		clip.left += 1
+		clip.fullAt = clock + clip.gun.reload
+		return "Shell"
+	end
+	clip.isReloading = false
+	clip.left = clip.gun.clip
+	return "Full"
 end
 
 -- True if it starts now.
 function Gunplay.reload(clip: Clip, clock: number): boolean
-	if clip.isReloading or clip.left >= Gunplay.CLIP then
+	if clip.isReloading or clip.left >= clip.gun.clip then
 		return false
 	end
 	clip.isReloading = true
-	clip.readyAt = clock + Gunplay.RELOAD_SECONDS
+	-- Not before the last shot is over with.
+	clip.fullAt = math.max(clock, clip.readyAt) + (if clip.left <= 0 then clip.gun.emptyReload else clip.gun.reload)
 	return true
 end
 
--- True if a shot goes off now. An empty one reloads by itself: no thumb has to
--- go looking for a button in a fight.
-function Gunplay.shoot(clip: Clip, clock: number): boolean
-	if clip.isReloading or clock < clip.readyAt then
+-- Stops filling it, for whatever takes the gun out of the hand.
+function Gunplay.stopReload(clip: Clip)
+	clip.isReloading = false
+end
+
+-- True if a shot goes off now. An empty one reloads by itself: nobody has to go
+-- looking for a button in a fight. A shell that is on its way in does not keep
+-- the others from being fired.
+function Gunplay.shoot(clip: Clip, clock: number, isHeld: boolean?): boolean
+	if clock < clip.readyAt + (if isHeld then clip.gun.heldGap - clip.gun.gap else 0) or clip.left <= 0 then
 		return false
+	elseif clip.isReloading then
+		if not clip.gun.isByShell then
+			return false
+		end
+		clip.isReloading = false
 	end
 	clip.left -= 1
-	clip.readyAt = clock + Gunplay.GAP
+	clip.readyAt = clock + clip.gun.gap
 	if clip.left <= 0 then
 		Gunplay.reload(clip, clock)
 	end
 	return true
 end
 
+-- How far along the reload is, 0 to 1, for the picture of it.
+function Gunplay.reloaded(clip: Clip, clock: number): number
+	if not clip.isReloading then
+		return 1
+	end
+	local long = if clip.left <= 0 then clip.gun.emptyReload else clip.gun.reload
+	return math.clamp(1 - (clip.fullAt - clock) / long, 0, 1)
+end
+
 -- THE SERVER'S CHECKS --------------------------------------------------------------
 
-local BURST = 4 -- shots that may arrive together after a hiccup
 local SLACK = 4.5 -- studs a target may be off, for the assist and the lag
 -- The camera is behind and above the body, and never further than this: on foot,
 -- and in the car or the truck (client/TruckControls.luau).
 local EYE_REACH, EYE_REACH_RIDING = 22, 36
 local WALL = 7 -- anything wider than this both ways stops a shot
 
-function Gunplay.newRate(clock: number): Rate
-	return { tokens = BURST, at = clock }
+Gunplay.SLACK = SLACK
+
+function Gunplay.newRate(gun: Gun, clock: number): Rate
+	return { tokens = gun.burst, at = clock }
 end
 
 -- One shot from somebody. False if they come faster than the gun can fire.
-function Gunplay.allow(rate: Rate, clock: number): boolean
-	rate.tokens = math.min(BURST, rate.tokens + math.max(0, clock - rate.at) / Gunplay.GAP * 1.08)
+function Gunplay.allow(rate: Rate, gun: Gun, clock: number): boolean
+	rate.tokens = math.min(gun.burst, rate.tokens + math.max(0, clock - rate.at) / gun.gap * 1.08)
 	rate.at = clock
 	if rate.tokens < 1 then
 		return false

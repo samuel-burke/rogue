@@ -10,6 +10,7 @@
 
 local TweenService = game:GetService("TweenService")
 
+local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 
 local SoundSwap = {}
@@ -104,7 +105,29 @@ local SHORT: { [string]: Entry } = {
 	Drop = { ids = { 9114523345 }, bus = "Effect", counts = 0.4, volume = 0.35 },
 	-- Bicycle Tire Impact Metal Dumpster 13: a booming metal thunk
 	Stall = { ids = { 9113432516 }, bus = "Effect", counts = 0.7, volume = 0.5 },
+
+	-- THE HUNTING DAY (HuntSound.luau). Picked by title and description only.
+	-- German Phone Rings Constant Ringing 5: somebody who says they are command
+	Ring = { ids = { 9114566172 }, bus = "Effect", counts = 1.5, gap = 1, volume = 0.5 },
+	-- The heavy switch of Good over Power Up Sweeteners 12: the line is patched in
+	CallTrue = { ids = { 9119727134 }, bus = "Effect", counts = 0.8, volume = 0.5, layer = { 9117888197 }, layerVolume = 0.35 },
+	-- Transmission Breakup Sonar Or Tracker Tones 3: it was EON
+	CallFake = { ids = { 9126138210 }, bus = "Effect", counts = 1.2, volume = 0.45, cut = 1.6 },
+	-- Phones Hang Up Small Group 3: the line is dead
+	LineDead = { ids = { 9117307194 }, bus = "Effect", counts = 0.4, volume = 0.5 },
+	-- Spaceship Sonar Low And High Pitch Tonal Throbs 4: the trace moves closer
+	TraceUp = { ids = { 9125981410 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.28, cut = 2 },
+	-- Transmission Breakup, a shorter take: it slips away
+	TraceDown = { ids = { 9126138070 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.35, cut = 1.2 },
+	-- Sonar Throbs 16, over the boom of the new phase: FOUND IT
+	Found = { ids = { 9125982245 }, bus = "Effect", counts = 1.5, volume = 0.5, cut = 3 },
+	-- Power Down 2, a plug pulled far from here
+	PlugFar = { ids = { 9117873333 }, bus = "Effect", counts = 1, volume = 0.22, cut = 2.5 },
+	-- Zaps Sharp Attack 1 on a deep thump: a guard got you
+	Shot = { ids = { 9120985853 }, bus = "Impact", counts = 0.7, volume = 0.6, cut = 1.2, layer = { 9125404340 }, layerVolume = 0.6 },
 }
+-- Only fetched once a hunting day starts (SoundSwap.loadHunt).
+local HUNT_ORDER = { "Ring", "TraceUp", "CallFake", "LineDead", "CallTrue", "TraceDown", "Found", "Shot", "PlugFar" }
 -- The order they load in: what is heard most comes first.
 local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall", "Launch", "Splash", "Scar", "Siren",
 	"Open", "PickUp", "Drop", "Thunk", "Hiss", "Buzz", "Breaker", "Valve", "Unplug", "Bolt", "Torch" }
@@ -119,6 +142,10 @@ local LOOPS: { [string]: Loop } = {
 	Spray = { id = 9120561607, gain = 0.6 }, -- Water Hose Gun 3, a long burst
 	Gale = { id = 9120610374, gain = 0.8 }, -- Water Wake Constant 2: a hissing roar and deep wind
 	Hum4 = { id = 9114353374, gain = 0.8 }, -- Evil Drone Deep Unsettling Rumbly Keening 3, a little lower
+	-- Shortwave Radio Calls 3, 25 s: voices on the air, no word can be made out, so
+	-- no real news and no real names. The talking channel of the radio (Comforts.luau).
+	RadioTalk = { id = 9119106518, gain = 0.8 },
+	NestHum = { id = 9125446564, gain = 1 }, -- Command Room Tone Deep Air Conditioning Hum: EON's machine
 }
 -- Beds for the consoles that had none. `spare` is our own part to use if the
 -- library file does not load, at `spareGain`.
@@ -241,16 +268,30 @@ function SoundSwap.play(name: string, scale: number?): boolean
 	return true
 end
 
--- Makes the players, one file every LOAD_GAP seconds from `after`: one of
--- each first, then the second voices.
-function SoundSwap.start(folder: Instance, after: number)
-	if not SoundSwap.ENABLED or started then
-		return
+-- Takes one away before its end.
+function SoundSwap.still(name: string, seconds: number)
+	local entry = SHORT[name]
+	for _, id in if entry then entry.ids else {} do
+		for _, p in players[`{entry.bus}/{id}`] or {} do
+			if p.IsPlaying then
+				local turn = turns[p]
+				TweenService:Create(p, TweenInfo.new(seconds), { Volume = 0 }):Play()
+				task.delay(seconds, function()
+					if turns[p] == turn then
+						p:Stop()
+					end
+				end)
+			end
+		end
 	end
-	started = true
+end
+
+-- Makes the players for these, one file every LOAD_GAP seconds from `after`:
+-- one of each first, then the second voices.
+local function load(names: { string }, folder: Instance, after: number)
 	type Want = { bus: Mix.Bus, id: number }
 	local queue: { Want } = {}
-	for _, name in ORDER do
+	for _, name in names do
 		local entry = SHORT[name]
 		for _, id in entry.ids do
 			table.insert(queue, { bus = entry.bus, id = id })
@@ -259,7 +300,7 @@ function SoundSwap.start(folder: Instance, after: number)
 			table.insert(queue, { bus = entry.bus, id = id })
 		end
 	end
-	for _, name in ORDER do
+	for _, name in names do
 		local entry = SHORT[name]
 		for _ = 2, entry.voices or 1 do
 			for _, id in entry.ids do
@@ -278,13 +319,30 @@ function SoundSwap.start(folder: Instance, after: number)
 		players[key] = players[key] or {}
 		table.insert(players[key], p)
 		task.delay(after + (index - 1) * LOAD_GAP, function()
-			p.Asset = SoundSwap.asset(id)
+			Loads.set(p, SoundSwap.asset(id))
 			if not SoundSwap.waitReady(p, LOAD_WAIT) then
 				-- One more try. Until then the pack's own sound plays.
-				p.Asset = ""
-				p.Asset = SoundSwap.asset(id)
+				Loads.again(p, SoundSwap.asset(id))
 			end
 		end)
+	end
+end
+
+local home: Instance? = nil
+function SoundSwap.start(folder: Instance, after: number)
+	if not SoundSwap.ENABLED or started then
+		return
+	end
+	started = true
+	home = folder
+	load(ORDER, folder, after)
+end
+
+local hasHunt = false
+function SoundSwap.loadHunt()
+	if home and not hasHunt then
+		hasHunt = true
+		load(HUNT_ORDER, home, 0)
 	end
 end
 

@@ -118,7 +118,8 @@ local function play(seed, crew, who, goal)
 			for index = 1, day.allowed do
 				table.insert(plugs, day.plugs[index])
 			end
-			local seconds = 10 + 13 + HuntDay.guards(day) * who.guard + #plugs * 2.5 + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
+			-- On the wide map (ROGUE_WIDE=1) the road is longer, out and back.
+			local seconds = (if process.env.ROGUE_WIDE == "1" then 8 else 0) + 10 + 13 + HuntDay.guards(day) * who.guard + #plugs * 2.5 + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
 			out = day.clock + seconds * random:NextNumber(0.85, 1.25)
 			local isLost = random:NextNumber() < who.loss + who.risk * #plugs
 			hands[1].freeAt = out

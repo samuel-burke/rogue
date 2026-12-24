@@ -10,6 +10,15 @@
 --            between and it is not you
 -- Alone there is never more than one line at a time.
 --
+-- And how it is beaten with a gun:
+--   a hit while its line follows you throws the line off for a moment
+--   its eye counts double, and a hit there makes it give up its aim, as a blast
+--   from the shotgun does. Even once it has locked
+--   behind a wall it cannot see you. Shoot over the top and it sees your head,
+--   for a moment
+-- They keep in front of whoever is nearest, a good way off and low enough to aim
+-- at, and never hang overhead.
+--
 -- The machine is three racks side by side with a plug in each, and the core in
 -- its cradle at one end. In its own space the front faces -Z, like every prop.
 
@@ -30,6 +39,10 @@ NestRules.REST = 2.4 -- between a guard's own shots
 NestRules.BREATH = 0.5 -- between one guard's shot and the next one's line
 NestRules.BLIND = 0.35 -- out of sight this long and it gives up
 NestRules.BLIND_REST = 0.8
+NestRules.FLINCH = 1.3 -- the same after a hit that spoilt its aim
+NestRules.JOLT = 0.4 -- any other hit gives its line this much longer to go
+NestRules.PEEK = 0.8 -- this long after a shot a head over a wall can be seen
+NestRules.HEAD = 2.4 -- that much over the middle of the body
 NestRules.DAMAGE = 18
 NestRules.WIDTH = 2.5 -- studs from the line that still count
 NestRules.RANGE = 70
@@ -40,7 +53,7 @@ NestRules.MOST = 7 -- in the air at once
 local CATCH_UP = 11 -- how fast the line follows
 
 function NestRules.hits(crew: number): number
-	return if crew >= 3 then 4 else 3
+	return if crew >= 3 then 5 else 4
 end
 
 -- How many may aim at once at this many people.
@@ -83,6 +96,22 @@ function NestRules.step(aim: Aim, dt: number, isSeen: boolean, ping: number): ("
 		return "Fire"
 	end
 	return nil
+end
+
+-- A shot has hit it. True if that spoilt its aim: a hit in the eye, or a blast.
+-- Any other only holds its line up. If each of them spoilt it, nobody who keeps
+-- the trigger down would ever be shot at (tools/simulate_fight.luau).
+function NestRules.flinch(aim: Aim, much: number, isWeak: boolean): boolean
+	if aim.mood == "Rest" then
+		return false
+	elseif isWeak or much >= 2 then
+		aim.mood = "Rest"
+		aim.left = NestRules.FLINCH
+		return true
+	elseif aim.mood == "Follow" then
+		aim.left = math.min(NestRules.FOLLOW, aim.left + NestRules.JOLT * much)
+	end
+	return false
 end
 
 -- Where the line points next, while it follows.
@@ -150,19 +179,61 @@ end
 
 -- WHERE THEY FLY ------------------------------------------------------------------------
 
--- They swing from side to side in front of the machine, each in its own part.
-local LANES = { -4, 5, 0, -7, 7, -2, 3 }
-local HIGH = { 0.4, -0.6, 1.2, 0, -1, 0.8, -0.2 }
-local SWING, DEEP, DEPTH = 6, 3.5, 9.5
+-- All of this is in the machine's own space, from the floor. They hang on a piece
+-- of a ring round the nearest of the crew, on the side where there is most room,
+-- and swing about there.
+local FAN = { -10, 13, -25, 27, 2, -38, 40 } -- degrees along the ring
+local HIGH = { 0, 0.8, 0.5, -0.4, 2, 1.4, 0.4 }
+local RING, SWING, DEEP = 17, 3.5, 2.5
+local FAR_OFF = 42 -- nobody this near, and they wait before the machine
+-- Never further than this, whoever is where: over the ground before the machine.
+local WIDE, NEAREST, FURTHEST = 15, -5.5, -29
+local MIDDLE = Vector3.new(0, 0, -17)
+local ROOM = 12.5 -- less than this on their side, and they come round to the other
+NestRules.LOW, NestRules.TALL = 8.2, 12
+local FLAT = Vector3.new(1, 0, 1)
 
--- In the machine's own space, from the floor.
-function NestRules.pose(slot: number, clock: number): Vector3
-	local index = (slot - 1) % #LANES + 1
+local function isNear(person: Vector3?): boolean
+	return person ~= nil and ((person - MIDDLE) * FLAT).Magnitude <= FAR_OFF
+end
+
+-- Which way from this person they hang. `last` is where that was before: they stay
+-- on that side as long as there is room.
+function NestRules.side(person: Vector3?, last: Vector3): Vector3
+	if not person or not isNear(person) then
+		return Vector3.new(0, 0, 1)
+	end
+	local inner, outer = NEAREST - person.Z, person.Z - FURTHEST
+	local isIn = last.Z >= 0
+	if (if isIn then inner else outer) < ROOM then
+		isIn = inner > outer
+	end
+	local way = Vector3.new(-person.X * 0.8, 0, (if isIn then NEAREST else FURTHEST) - person.Z)
+	return if way.Magnitude < 1 then last else way.Unit
+end
+
+-- That turns no faster than this, or they would cut across over somebody's head.
+local TURN = 1.6
+function NestRules.turn(from: Vector3, to: Vector3, dt: number): Vector3
+	local a, b = math.atan2(from.X, from.Z), math.atan2(to.X, to.Z)
+	local left = (b - a + math.pi) % (2 * math.pi) - math.pi
+	a += math.clamp(left, -TURN * dt, TURN * dt)
+	return Vector3.new(math.sin(a), 0, math.cos(a))
+end
+
+function NestRules.pose(slot: number, clock: number, person: Vector3?, side: Vector3?): Vector3
+	local index = (slot - 1) % #FAN + 1
 	local phase = slot * 2.4
+	local way = side or Vector3.new(0, 0, 1)
+	local from = if person and isNear(person) then person * FLAT else Vector3.new(0, 0, -27)
+	local turn = math.atan2(way.X, way.Z) + math.rad(FAN[index])
+	local out = Vector3.new(math.sin(turn), 0, math.cos(turn))
+	local across = Vector3.new(out.Z, 0, -out.X)
+	local at = from + out * (RING + DEEP * math.sin(clock * 0.9 + phase * 1.7)) + across * SWING * math.sin(clock * 1.35 + phase)
 	return Vector3.new(
-		LANES[index] + SWING * math.sin(clock * 1.35 + phase),
-		11 + HIGH[index] + 1.4 * math.sin(clock * 2.1 + phase),
-		-DEPTH - DEEP * math.sin(clock * 0.9 + phase * 1.7)
+		math.clamp(at.X, -WIDE, WIDE),
+		math.clamp(9 + HIGH[index] + 1.2 * math.sin(clock * 2.1 + phase), NestRules.LOW, NestRules.TALL),
+		math.clamp(at.Z, FURTHEST, NEAREST)
 	)
 end
 

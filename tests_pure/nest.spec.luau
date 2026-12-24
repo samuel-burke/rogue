@@ -66,6 +66,9 @@ end
 
 return function(t)
 	local Rules = Pretend.new(".").load("src/shared/NestRules")
+	if require("@lune/process").env.ROGUE_WIDE == "1" then
+		Rules.PLACES = Pretend.new(".").load("src/shared/MapPlan").PLACES
+	end
 
 	-- One guard and one body, until it fires. `move` says how fast the body goes
 	-- in each mood. True if it was hit.
@@ -162,28 +165,100 @@ return function(t)
 		t.eq(Rules.aimers(2), 1)
 		t.eq(Rules.aimers(3), 2)
 		t.eq(Rules.aimers(8), 4)
-		t.eq(Rules.hits(1), 3)
-		t.eq(Rules.hits(3), 4)
+		t.eq(Rules.hits(1), 4)
+		t.eq(Rules.hits(3), 5)
 		-- Six shots to go down, so mistakes are allowed.
 		t.ok(Rules.DAMAGE * 5 < 100)
 	end)
 
-	t.test("they swing about, over the ground and in front of the machine", function()
-		for slot = 1, Rules.MOST do
-			local last, far, fast = nil, 0, 0
-			for clock = 0, 60, 0.05 do
-				local at = Rules.pose(slot, clock)
-				t.ok(at.Y >= 8 and at.Y <= 14, `guard {slot} at {at}`)
-				t.ok(at.Z <= Rules.FACE - 3, `guard {slot} is in the machine`)
-				if last then
-					far += (at - last).Magnitude
-					fast = math.max(fast, (at - last).Magnitude / 0.05)
-				end
-				last = at
-			end
-			t.ok(far / 60 > 4, `guard {slot} hangs still`)
-			t.ok(fast < 16, `guard {slot} is too fast for a thumb: {fast}`)
+	-- Where people stand in a fight: all over the ground before the machine, and at
+	-- its plugs. In its own space.
+	local PEOPLE = {}
+	for x = -18, 18, 6 do
+		for z = -34, -3, 4 do
+			table.insert(PEOPLE, Vector3.new(x, 3, z))
 		end
+	end
+
+	t.test("they swing about, not too fast for a thumb", function()
+		for slot = 1, Rules.MOST do
+			for _, person in { Vector3.new(0, 3, -4), Vector3.new(8, 3, -30), Vector3.new(0, 3, -15) } do
+				local last, far, fast = nil, 0, 0
+				local side = Rules.side(person, Vector3.new(0, 0, 1))
+				for clock = 0, 60, 0.05 do
+					local at = Rules.pose(slot, clock, person, side)
+					t.ok(at.Z <= Rules.FACE - 3, `guard {slot} is in the machine`)
+					if last then
+						far += (at - last).Magnitude
+						fast = math.max(fast, (at - last).Magnitude / 0.05)
+					end
+					last = at
+				end
+				t.ok(far / 60 > 2.5, `guard {slot} hangs still`)
+				t.ok(fast < 14, `guard {slot} is too fast for a thumb: {fast}`)
+			end
+		end
+	end)
+
+	t.test("they are never overhead: low enough to aim at, and a good way off", function()
+		local close, all = 0, 0
+		for _, person in PEOPLE do
+			local side = Rules.side(person, Vector3.new(0, 0, 1))
+			for slot = 1, Rules.MOST do
+				for clock = 0, 30, 0.5 do
+					local way = Rules.pose(slot, clock, person, side) - (person + Vector3.new(0, 2, 0))
+					local flat = Vector3.new(way.X, 0, way.Z).Magnitude
+					local up = math.deg(math.atan2(way.Y, flat))
+					t.ok(up < 45, `guard {slot} is {up} degrees over somebody at {person}`)
+					all += 1
+					close += if flat < 11 then 1 else 0
+				end
+			end
+		end
+		t.ok(close / all < 0.12, `{math.round(close / all * 100)}% of the time too close`)
+	end)
+
+	t.test("they turn round somebody who walks through, and never jump", function()
+		local side, last = Rules.side(Vector3.new(0, 3, -34), Vector3.new(0, 0, 1)), nil
+		for frame = 0, 600 do
+			-- From behind the walls to the plugs, at a walk.
+			local person = Vector3.new(1, 3, -34 + math.min(frame / 60 * 5, 30))
+			side = Rules.turn(side, Rules.side(person, side), 1 / 60)
+			t.ok(math.abs(side.Magnitude - 1) < 1e-3)
+			if last then
+				t.ok(side:Dot(last) > 0.999)
+			end
+			last = side
+		end
+		t.ok(last.Z < -0.9, "in front of whoever stands at the plugs")
+	end)
+
+	t.test("the eye or a blast spoils an aim, any other hit holds it up", function()
+		local function after(mood, much, isWeak)
+			local aim = Rules.newAim(0)
+			aim.mood = mood
+			local isSpoilt = Rules.flinch(aim, much, isWeak)
+			return isSpoilt, aim.mood
+		end
+		t.eq(after("Follow", 1, false), false)
+		t.eq(after("Follow", 2, true), true)
+		t.eq(after("Follow", 3.5, false), true)
+		t.eq(after("Lock", 1, false), false)
+		t.eq(after("Lock", 2, true), true)
+		t.eq(after("Lock", 3.5, false), true)
+		t.eq(after("Rest", 4, false), false)
+		t.eq(select(2, after("Follow", 2, true)), "Rest")
+		-- A body hit buys time, and never more than a whole new line would take.
+		local aim = Rules.newAim(0)
+		Rules.follow(aim)
+		aim.left = 0.2
+		Rules.flinch(aim, 1, false)
+		t.eq(aim.mood, "Follow")
+		t.ok(math.abs(aim.left - 0.2 - Rules.JOLT) < 1e-6)
+		for _ = 1, 9 do
+			Rules.flinch(aim, 1, false)
+		end
+		t.eq(aim.left, Rules.FOLLOW)
 	end)
 
 	local folder, list = sites()
@@ -250,15 +325,18 @@ return function(t)
 
 		t.test(`{site.part}: the guards stay over the site and out of everything`, function()
 			local frame = Rules.frame(place)
+			-- Each time somebody else, somewhere else.
 			for slot = 1, Rules.MOST do
-				for clock = 0, 60, 0.1 do
-					local at = frame * Rules.pose(slot, clock)
+				for step = 0, 600 do
+					local clock = step / 10
+					local person = PEOPLE[(step * 7 + slot) % (#PEOPLE + 1)]
+					local at = frame * Rules.pose(slot, clock, person, Rules.side(person, Vector3.new(0, 0, 1)))
 					local isIn = false
 					for _, r in site.island do
 						isIn = isIn or (at.X > r.x0 and at.X < r.x1 and at.Z > r.z0 and at.Z < r.z1)
 					end
 					t.ok(isIn, `guard {slot} leaves at {at}`)
-					t.ok(at.Y > 6)
+					t.ok(at.Y > 5.5)
 					for _, group in { others, boxes } do
 						for _, box in group do
 							local own = box.at:PointToObjectSpace(at)
@@ -281,17 +359,35 @@ return function(t)
 				local body = Vector3.new(box.at.X, Rules.TOP + 3, box.at.Z) + out * (cover.deep / 2 + 1.1)
 				-- In reach of a guard's line all the same, so it matters.
 				t.ok((body - heart).Magnitude < Rules.RANGE)
+				local own = frame:PointToObjectSpace(body)
+				local side = Rules.side(own, Vector3.new(0, 0, 1))
 				local hidden, all = 0, 0
 				for slot = 1, 4 do
 					for clock = 0, 40, 0.25 do
 						all += 1
-						hidden += if isBlocked(frame * Rules.pose(slot, clock), body, box) then 1 else 0
+						hidden += if isBlocked(frame * Rules.pose(slot, clock, own, side), body, box) then 1 else 0
 					end
 				end
 				t.ok(hidden / all > 0.95, `wall {index} hides only {math.round(hidden / all * 100)}%`)
 				-- Three steps out from behind it the machine's guards are in sight.
 				local open = body + box.at.RightVector * (cover.wide / 2 + 3)
-				t.ok(not isBlocked(frame * Rules.pose(1, 0), open, box), `wall {index} is too wide`)
+				local there = frame:PointToObjectSpace(open)
+				local seen = 0
+				for clock = 0, 40, 0.25 do
+					for slot = 1, 3 do
+						if not isBlocked(frame * Rules.pose(slot, clock, there, Rules.side(there, side)), open, box) then
+							seen += 1
+							break
+						end
+					end
+				end
+				t.ok(seen > 80, `wall {index} is too wide: {seen}`)
+				-- And a head that looks over the top can be seen, as it can see them.
+				local over = 0
+				for clock = 0, 40, 0.25 do
+					over += if isBlocked(frame * Rules.pose(1, clock, own, side), body + Vector3.new(0, Rules.HEAD, 0), box) then 0 else 1
+				end
+				t.ok(over > 140, `wall {index} hides a head too: {over}`)
 			end
 		end)
 	end

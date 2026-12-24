@@ -22,6 +22,7 @@ local JUMP_HEIGHT = 3
 
 local FIELD_OF_VIEW = 70
 local RUN_FIELD_OF_VIEW = 80
+local RIDE_FIELD_OF_VIEW = 82 -- beside the driver, at full speed
 local FIRST_PERSON = 0.5
 local FOOT_DISTANCE = 9 -- where the camera starts behind the player
 local FOOT_FURTHEST = 14
@@ -37,6 +38,8 @@ local CYAN = Color3.fromRGB(110, 225, 255)
 local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
 
+local CarCamera = require(script.Parent.CarCamera)
+
 local player = Players.LocalPlayer
 
 local View = {}
@@ -45,9 +48,8 @@ local View = {}
 -- above Roblox's jump button, which is bigger on a tablet.
 local THUMB: { [string]: { small: Vector2, large: Vector2 } } = {
 	RUN = { small = Vector2.new(-60, -132), large = Vector2.new(-80, -249) },
-	LIGHT = { small = Vector2.new(-60, -200), large = Vector2.new(-148, -249) },
-	DROP = { small = Vector2.new(-128, -200), large = Vector2.new(-216, -249) },
-	AWAY = { small = Vector2.new(-196, -200), large = Vector2.new(-284, -249) },
+	DROP = { small = Vector2.new(-60, -200), large = Vector2.new(-148, -249) },
+	AWAY = { small = Vector2.new(-128, -200), large = Vector2.new(-216, -249) },
 }
 
 -- Keeps a thumb button in its place whatever size the screen is.
@@ -125,7 +127,6 @@ function View.start()
 		return button
 	end
 	local runButton = touchButton("RUN")
-	local lightButton = touchButton("LIGHT")
 	screen.Parent = playerGui
 	buttonScreen.Parent = playerGui
 
@@ -189,7 +190,7 @@ function View.start()
 	end
 	local runHold = action("Run", { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
 	local runToggle = action("RunToggle", { Enum.KeyCode.ButtonL3 }, runButton)
-	local flashlight = action("Flashlight", { Enum.KeyCode.F, Enum.KeyCode.ButtonY }, lightButton)
+	local flashlight = action("Flashlight", { Enum.KeyCode.F, Enum.KeyCode.ButtonY })
 
 	local runOn = false
 	runToggle.Pressed:Connect(function()
@@ -200,7 +201,8 @@ function View.start()
 		if player:GetAttribute("InPanel") then
 			return
 		end
-		-- F takes it out and puts it away, whatever slot it is in.
+		-- F takes it out and puts it away, whatever slot it is in. A thumb taps the slot
+		-- itself (ItemsHud.luau), so there is no button for it.
 		local drop = ReplicatedStorage:FindFirstChild("ItemsDrop")
 		if not drop or not drop:IsA("RemoteEvent") then
 			return
@@ -473,6 +475,9 @@ function View.start()
 		local reduced = GuiService.ReducedMotionEnabled
 
 		local seat = humanoid.SeatPart
+		if seat and seat.Name == "ChairSeat" then
+			seat = nil -- a chair in the hall: the same camera as on foot
+		end
 		if seat then
 			standingFor = 0
 			local rocket = seat.Name == "CrewSeat"
@@ -552,7 +557,13 @@ function View.start()
 
 		local wide = running and flat > WALK_SPEED and not reduced
 		local view = if wide then RUN_FIELD_OF_VIEW else FIELD_OF_VIEW
-		camera.FieldOfView += (view - camera.FieldOfView) * (1 - math.exp(-5 * dt))
+		if seated and not inRocket and not reduced then
+			view += (RIDE_FIELD_OF_VIEW - FIELD_OF_VIEW) * math.clamp(flat / 120, 0, 1)
+		end
+		-- The driver's lens is the car's (CarCamera.luau).
+		if not CarCamera.isOn() then
+			camera.FieldOfView += (view - camera.FieldOfView) * (1 - math.exp(-5 * dt))
+		end
 
 		-- Own helmet must not block the view.
 		local headPart = body and body:FindFirstChild("Head")
@@ -582,7 +593,6 @@ function View.start()
 		runButton.Visible = canPress
 		runButton.BackgroundColor3 = if runOn then CYAN else INK
 		runButton.TextColor3 = if runOn then INK else WHITE
-		lightButton.Visible = canPress
 		local aiming = alive and not inPanel and (firstPerson or (preferred == Enum.PreferredInput.Gamepad and not seated))
 		dot.Visible = aiming
 		if UserInputService.MouseIconEnabled == firstPerson then

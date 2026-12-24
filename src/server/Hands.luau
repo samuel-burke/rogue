@@ -14,6 +14,9 @@
 --                                           out, and not after "put away"
 --   Hands.free(player, "Crowbar")           it is gone from the hand
 --   Hands.load(player, "CRATE", putDown)    before setting `Burden`
+--   Hands.prop(player, "Mug", putDown)      something with no use, such as a mug.
+--                                           Anything else counts the hand as empty
+--                                           and takes its place
 --
 -- `stow` and `putDown` take it off the player. They may call `free`.
 --
@@ -23,7 +26,7 @@
 
 local Players = game:GetService("Players")
 
-type Held = { what: string, letGo: () -> () }
+type Held = { what: string, letGo: () -> (), isProp: boolean? }
 
 local Hands = {}
 
@@ -38,11 +41,18 @@ local function share(player: Player)
 	player:SetAttribute("Load", if load then load.what else nil)
 end
 
--- Alive, on foot and with a hand free.
+-- A chair in the hall (Comforts.luau) leaves the hands free. Every other seat has a
+-- wheel, a belt or a bench on the move.
+local function isInVehicle(humanoid: Humanoid): boolean
+	local seat = humanoid.SeatPart
+	return seat ~= nil and seat.Name ~= "ChairSeat"
+end
+
+-- Alive, on foot or in a chair, and with a hand free.
 function Hands.canTake(player: Player): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
+	if not humanoid or humanoid.Health <= 0 or isInVehicle(humanoid) then
 		return false
 	end
 	return heavy[player] == nil and player:GetAttribute("Burden") == nil
@@ -73,10 +83,21 @@ function Hands.take(player: Player, what: string, stow: () -> ()): boolean
 end
 
 function Hands.offer(player: Player, what: string, stow: () -> ()): boolean
-	if light[player] or emptied[player] then
+	local out = light[player]
+	if (out and not out.isProp) or emptied[player] then
 		return false
 	end
 	return Hands.take(player, what, stow)
+end
+
+function Hands.prop(player: Player, what: string, putDown: () -> ()): boolean
+	if not Hands.canTake(player) then
+		return false
+	end
+	Hands.stow(player)
+	light[player] = { what = what, letGo = putDown, isProp = true }
+	share(player)
+	return true
 end
 
 function Hands.free(player: Player, what: string)
@@ -107,16 +128,20 @@ function Hands.away(player: Player): boolean
 		share(player)
 		return true
 	end
+	local out = light[player]
 	if Hands.stow(player) then
-		emptied[player] = true
+		if out and not out.isProp then
+			emptied[player] = true
+		end
 		return true
 	end
 	return false
 end
 
+-- What is out and has a use.
 function Hands.holding(player: Player): string?
 	local out = light[player]
-	return if out then out.what else nil
+	return if out and not out.isProp then out.what else nil
 end
 
 local function watch(player: Player)
@@ -136,7 +161,7 @@ local function watch(player: Player)
 		local humanoid = character:WaitForChild("Humanoid", 20)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid:GetPropertyChangedSignal("SeatPart"):Connect(function()
-				if humanoid.SeatPart then
+				if isInVehicle(humanoid) then
 					Hands.stow(player)
 				end
 			end)

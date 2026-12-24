@@ -295,7 +295,8 @@ local function dress(parent: Instance)
 	cupboard(parent, room.x0 + 0.1, room.x0 + 1.9, 9.4, 16.4)
 	cupboard(parent, room.x1 - 1.9, room.x1 - 0.1, 9.4, 14.4)
 	local top = 2.82
-	-- A field radio, a rolled map and a mug.
+	-- A field radio and a rolled map. The mug beside them is one to drink from
+	-- (Comforts.luau), and so do the radio and the chair work.
 	Props.stand("FieldRadio", parent, CFrame.new(room.x0 + 1, room.y0 + top, 11.05) * CFrame.Angles(0, -math.pi / 2, 0), {
 		block(parent, "Radio", room.x0 + 0.5, room.x0 + 1.5, top, top + 0.9, 10.2, 11.9, Kit.BLACK),
 		Kit.neon(block(parent, "RadioLamp", room.x0 + 1.5, room.x0 + 1.54, top + 0.55, top + 0.65, 10.5, 10.7, AMBER)),
@@ -304,8 +305,6 @@ local function dress(parent: Instance)
 	Props.stand("MapRoll", parent, CFrame.new(room.x0 + 1.15, room.y0 + top + 0.012, 14.2) * CFrame.Angles(0, math.rad(7), 0), {
 		Kit.rod(parent, "Map", Vector3.new(room.x0 + 0.9, room.y0 + top + 0.17, 13), Vector3.new(room.x0 + 1.2, room.y0 + top + 0.17, 15.4), 0.34, Kit.PALE),
 	})
-	local mug = Vector3.new(room.x1 - 1.2, room.y0 + top, 13.4)
-	Props.stand("Mug", parent, CFrame.new(mug) * CFrame.Angles(0, math.rad(35), 0), { Kit.disc(parent, "Mug", 0.32, 0.4, mug, Kit.PALE) })
 	Props.place("SupplyCrateSmall", parent, CFrame.new(room.x1 - 1, room.y0 + top, 10.9) * CFrame.Angles(0, math.rad(84), 0))
 	-- Pushed back from the desk into the corner.
 	Props.place("Chair", parent, CFrame.new(39.5, room.y0 + LIFT, 25.9) * CFrame.Angles(0, math.rad(140), 0))
@@ -326,6 +325,17 @@ end
 -- Where whoever works the desk stands.
 function ControlRoom.desk(): Vector3
 	return Base.standAt(Base.Consoles.AVIATION)
+end
+
+-- What works in here (Comforts.luau): the chair and the radio as dress() places them,
+-- and where the mug stands on the other cupboard.
+function ControlRoom.comforts(): { chair: CFrame, radio: CFrame, mug: CFrame }
+	local top = room.y0 + 2.82
+	return {
+		chair = CFrame.new(39.5, room.y0 + LIFT, 25.9) * CFrame.Angles(0, math.rad(140), 0),
+		radio = CFrame.new(room.x0 + 1, top, 11.05) * CFrame.Angles(0, -math.pi / 2, 0),
+		mug = CFrame.new(room.x1 - 1.2, top, 13.4) * CFrame.Angles(0, math.rad(35), 0),
+	}
 end
 
 function ControlRoom.build(parent: Model)

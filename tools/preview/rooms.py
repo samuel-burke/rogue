@@ -20,8 +20,8 @@ WORLD, OUT = json.load(open(ARGS[0])), ARGS[1]
 SPP = int(next((a[4:] for a in ARGS if a.startswith("spp=")), 40))
 WANT = next((a.split(",") for a in ARGS[2:] if "=" not in a), None)
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets")
-FILES = {"RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
-         "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb"}
+FILES = {"RogueCar": "car/car.glb", "RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
+         "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb", "RogueCountry": "country/country.glb"}
 # eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
 SHOTS = {
     "power": ((18.5, -12.6, 25.5), (32, -15.5, 2), 20, .25, .9),
@@ -35,6 +35,7 @@ SHOTS = {
     "hut": ((77.5, 6.2, 117.2), (88.5, 4.6, 123.6), 21, -1.0, .9),
     "drones": ((37, 9, 127), (47, 9.9, 120.6), 28, -1.0, .9),
 }
+SHOTS.update({n: tuple(tuple(v) if isinstance(v, list) else v for v in s) for n, s in WORLD.get("shots", {}).items()})   # drive.luau brings its own
 to_bl = lambda p: V((p[0], -p[2], p[1]))
 AX = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))          # game axes to Blender's
 HALF = M.Diagonal(V((-1, 1, -1, 1)))
@@ -130,6 +131,29 @@ for p in WORLD["parts"]:
         o.matrix_world = AX @ matrix(p["at"]) @ M.Translation(V((0, 0, -p["size"][2] / 2 - .02))) @ M.Rotation(math.pi, 4, "Y")
         t = bpy.data.materials.new("t"); t.use_nodes = True; t.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.02, .025, .03, 1) if sum(p["color"]) > 1.5 else (.7, .68, .6, 1); cu.materials.append(t)
 print("no mesh for", sorted(missing))
+
+# The hills and the water, which are terrain in the game (tools/preview/country.luau).
+if WORLD.get("land"):
+    L = WORLD["land"]; rows = L["rows"]; n = len(rows[0]); lane = L["lane"]; q = L["step"]
+    verts = [(L["x0"] + j * q, -(L["z0"] + i * q), h - .6) for i, row in enumerate(rows) for j, h in enumerate(row)]
+    faces = []
+    for i in range(len(rows) - 1):
+        for j in range(n - 1):
+            x, z = L["x0"] + (j + .5) * q, L["z0"] + (i + .5) * q
+            mouth = lane["z0"] - 5 < z < lane["z1"] + 5 and min(abs(x - lane["x0"]), abs(x - lane["x1"])) < q * 1.6
+            if not mouth and max(rows[i][j], rows[i][j + 1], rows[i + 1][j], rows[i + 1][j + 1]) > 0: faces.append((i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1))
+    me = bpy.data.meshes.new("Land"); me.from_pydata(verts, [], faces); me.update()
+    for f in me.polygons: f.use_smooth = True
+    m = bpy.data.materials.new("Land"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = .95
+    geo = nt.nodes.new("ShaderNodeNewGeometry"); sep = nt.nodes.new("ShaderNodeSeparateXYZ"); ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = .62, .82
+    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (.105, .115, .12, 1), (.05, .075, .043, 1)
+    nt.links.new(geo.outputs["Normal"], sep.inputs[0]); nt.links.new(sep.outputs[2], ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs["Base Color"])
+    me.materials.append(m); scene.collection.objects.link(bpy.data.objects.new("Land", me))
+    m = bpy.data.materials.new("Water"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (.008, .025, .04, 1); b.inputs["Roughness"].default_value = .12
+    for r in WORLD["water"]:
+        me = bpy.data.meshes.new("Water"); me.from_pydata([(r["x0"], -r["z0"], -8), (r["x1"], -r["z0"], -8), (r["x1"], -r["z1"], -8), (r["x0"], -r["z1"], -8)], [], [(3, 2, 1, 0)]); me.materials.append(m)
+        scene.collection.objects.link(bpy.data.objects.new("Water", me))
 
 FACE = {"Bottom": (0, -1, 0), "Top": (0, 1, 0), "Front": (0, 0, -1), "Back": (0, 0, 1), "Left": (-1, 0, 0), "Right": (1, 0, 0)}
 for l in WORLD["lights"]:

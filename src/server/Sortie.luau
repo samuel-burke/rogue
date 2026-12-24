@@ -6,9 +6,13 @@
 -- and the last flight is as good as what was brought (Sortie.flight).
 --
 --   FUEL      drones cling to the car: slower, and the case leaks. Shoot them,
---             or hop to shake one off
+--             hop, or throw them off in a drift
 --   GUIDANCE  drones above drop charges where the car is about to be
 --   KEYS      drones pull up beside it and ram
+--
+-- Driving well pays. A charge or a drone that only just misses a fast car is a
+-- near miss (the car's attribute "Close" goes up), and that fills its tank: the
+-- closer you cut it, the more boost there is to get away with.
 --
 -- Alone it is gentler: fewer drones, one blow each, and the base mostly waits.
 -- The ground, the trenches and the ramps are in SortieSites.luau. The truck can
@@ -31,6 +35,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Car = require(script.Parent.Car)
 local Credits = require(script.Parent.Credits)
@@ -73,7 +79,7 @@ type HuntState = {
 type Site = Sites.Site
 type Place = "Stand" | "Ground" | "Hand" | "Car" | "Truck"
 type Mood = "Chase" | "Latched" | "Above" | "Beside" | "Charge"
-type Chaser = { drone: Hazards.Drone, mood: Mood, since: number, slot: number, joint: Weld?, nextAt: number, aim: Vector3 }
+type Chaser = { drone: Hazards.Drone, mood: Mood, since: number, slot: number, joint: Weld?, nextAt: number, aim: Vector3, nearest: number }
 type Mark = { part: Part, at: Vector3, blowAt: number }
 type Result = "ABOARD" | "LOST" | "LEFT" | "TIME"
 type Run = {
@@ -96,6 +102,8 @@ type Run = {
 	nextWave: number,
 	dragUntil: number,
 	isHopping: boolean,
+	driftFor: number,
+	closeAt: number, -- the last near miss
 	homeFor: number,
 	emptyFor: number,
 	safeAt: number, -- not delivered before this
@@ -116,12 +124,18 @@ local WAVE_SECONDS = 7
 local LEAK = 2.2 -- a second, for each drone hanging on
 local CHARGE_REACH, CHARGE_FUSE, CHARGE_COST = 10, 1.1, 20
 local RAM_COST = 14
+local RAM_REACH = 6.5
+local CLOSE = 13 -- studs past the edge of a hit that still count as a near miss
+local CLOSE_SPEED = 55 -- standing still there is nothing to it
+local CLOSE_GAP = 0.8
+local THROW_SECONDS = 0.7 -- of drifting, for each drone it throws off
 local FIRST_AT, NEXT_AFTER, SHORTEST = 20, 12, 50 -- seconds
 local LEFT_DAMAGE = 12
 local ALONE_DAMAGE = 0.25
 local FOREVER = 1e6 -- a strike has no clock of its own
 local GONE_SECONDS = 3 -- with nobody left out there a strike is over
 local CHASERS_MOST = 5
+local UNDER_ROOF = 8 -- how high the drones fly through the tunnel
 
 local RED = Color3.fromRGB(255, 50, 30)
 local GLOW: { [string]: Color3 } = {
@@ -415,6 +429,7 @@ local function launch(current: Run, target: BasePart)
 		joint = nil,
 		nextAt = os.clock() + 2 + slot,
 		aim = Vector3.zero,
+		nearest = math.huge,
 	}
 	table.insert(current.chasers, chaser)
 	Sidearm.track(drone.model, drone.body, function(player: Player)
@@ -434,6 +449,19 @@ local function hurt(current: Run, amount: number, at: Vector3)
 	current.condition = math.max(0, current.condition - amount)
 	current.dragUntil = os.clock() + 1.2
 	signal:FireAllClients("Hit", at)
+end
+
+-- It was close. Only for the car: the truck has no tank to fill.
+local function nearMiss(current: Run, target: BasePart)
+	local clock = os.clock()
+	if current.place ~= "Car" or clock - current.closeAt < CLOSE_GAP then
+		return
+	end
+	if (target.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < CLOSE_SPEED then
+		return
+	end
+	current.closeAt = clock
+	car.model:SetAttribute("Close", ((car.model:GetAttribute("Close") or 0) :: number) + 1)
 end
 
 local function blast(at: Vector3)
@@ -464,6 +492,17 @@ local function dropCharge(current: Run, at: Vector3)
 	table.insert(current.marks, { part = p, at = at, blowAt = os.clock() + CHARGE_FUSE })
 end
 
+local function backBeside(chaser: Chaser)
+	chaser.mood = "Beside"
+	chaser.drone.align.MaxVelocity = 140
+	chaser.drone.align.Responsiveness = 28
+	chaser.drone.model:SetAttribute("Charging", nil)
+end
+
+local function isUnderRoof(at: Vector3): boolean
+	return Config.WideMap and MapPlan.isCovered(at.X, at.Z)
+end
+
 local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: number)
 	local clock = os.clock()
 	local body = chaser.drone.body
@@ -471,7 +510,19 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 	local here, speed = target.Position, target.AssemblyLinearVelocity
 	local extra = if current.place == "Truck" then Vector3.new(0, 5.5, 0) else Vector3.zero
 
-	if chaser.mood == "Latched" then
+	-- The tunnel and the mill bridge: no room above it or beside it.
+	local roofX: number?, roofZ: number?, isUnder = nil, nil, false
+	if Config.WideMap and chaser.mood ~= "Latched" then
+		roofX, roofZ, isUnder = MapPlan.through({ x = here.X, z = here.Z }, speed.X, { x = body.Position.X, z = body.Position.Z }, chaser.slot)
+	end
+	if roofX and roofZ and not (isUnder and chaser.mood == "Chase" and MapPlan.isCovered(here.X, here.Z)) then
+		if chaser.mood == "Charge" then
+			backBeside(chaser)
+		end
+		-- And a moment to get clear of it again before they strike.
+		chaser.nextAt = math.max(chaser.nextAt, clock + 1)
+		align.Position = Vector3.new(roofX + (if isUnder then speed.X * 0.15 else 0), UNDER_ROOF, roofZ)
+	elseif chaser.mood == "Latched" then
 		current.condition = math.max(0, current.condition - LEAK * dt * (if current.isAlone or current.place == "Truck" then 0.5 else 1))
 	elseif chaser.mood == "Chase" then
 		local slot = SLOTS[(chaser.slot - 1) % #SLOTS + 1] + extra
@@ -496,7 +547,7 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 			chaser.nextAt = clock + (if current.isAlone then 3.4 else 2.3)
 			local at = here + speed * CHARGE_FUSE
 			at = Vector3.new(at.X, TOP + 0.12, at.Z)
-			if not Sites.isIn(current.site.pits, at) then
+			if not Sites.isIn(current.site.pits, at) and not isUnderRoof(at) then
 				dropCharge(current, at)
 			end
 		end
@@ -510,6 +561,7 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 			-- Straight at where it will be. A change of speed or a hop beats it.
 			chaser.mood = "Charge"
 			chaser.since = clock
+			chaser.nearest = math.huge
 			chaser.aim = here + speed * 0.7 + extra * 0.5
 			align.MaxVelocity = 190
 			align.Responsiveness = 60
@@ -517,17 +569,19 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 		end
 	elseif chaser.mood == "Charge" then
 		align.Position = chaser.aim
-		if (body.Position - (here + extra * 0.5)).Magnitude < 6.5 then
+		local gap = (body.Position - (here + extra * 0.5)).Magnitude
+		chaser.nearest = math.min(chaser.nearest, gap)
+		if gap < RAM_REACH then
 			blast(body.Position)
 			hurt(current, RAM_COST, here)
 			kill(current, chaser)
 		elseif clock - chaser.since > 1.2 then
-			chaser.mood = "Beside"
+			if chaser.nearest < RAM_REACH + CLOSE then
+				nearMiss(current, target)
+			end
+			backBeside(chaser)
 			chaser.slot = if chaser.slot % 2 == 0 then chaser.slot - 1 else chaser.slot + 1
 			chaser.nextAt = clock + 2
-			align.MaxVelocity = 140
-			align.Responsiveness = 28
-			chaser.drone.model:SetAttribute("Charging", nil)
 		end
 	end
 end
@@ -541,7 +595,8 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 	if current.hunt then
 		most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
 	end
-	if clock >= current.nextWave then
+	-- No new ones under a roof: they would start inside the hill.
+	if clock >= current.nextWave and not isUnderRoof(target.Position) then
 		current.nextWave = clock + WAVE_SECONDS
 		for _ = #current.chasers + 1, most do
 			launch(current, target)
@@ -560,6 +615,8 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 			blast(mark.at)
 			if flat(target.Position, mark.at) < CHARGE_REACH and target.Position.Y < 7 then
 				hurt(current, CHARGE_COST, mark.at)
+			elseif flat(target.Position, mark.at) < CHARGE_REACH + CLOSE then
+				nearMiss(current, target)
 			end
 		end
 	end
@@ -577,6 +634,18 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 		end
 	end
 	current.isHopping = isUp
+
+	-- And a drift throws them off, one after the other.
+	current.driftFor = if current.place == "Car" and car.model:GetAttribute("Drifting") == true then current.driftFor + dt else 0
+	if current.driftFor >= THROW_SECONDS then
+		current.driftFor = 0
+		for _, chaser in table.clone(current.chasers) do
+			if chaser.mood == "Latched" then
+				kill(current, chaser)
+				break
+			end
+		end
+	end
 end
 
 -- A RUN --------------------------------------------------------------------------
@@ -736,6 +805,8 @@ local function begin(site: Site, limit: number?, options: Hunt?): Run?
 		nextWave = math.huge,
 		dragUntil = 0,
 		isHopping = false,
+		driftFor = 0,
+		closeAt = 0,
 		homeFor = 0,
 		emptyFor = 0,
 		safeAt = 0,
@@ -1037,7 +1108,7 @@ local function stepRun(current: Run, dt: number)
 		-- They wait overhead while it is out of the car.
 		for _, chaser in current.chasers do
 			if chaser.mood ~= "Latched" then
-				chaser.drone.align.Position = current.case.Position + Vector3.new((chaser.slot - 2) * 5, 16, 0)
+				chaser.drone.align.Position = current.case.Position + Vector3.new((chaser.slot - 2) * 5, if isUnderRoof(current.case.Position) then 8 else 16, 0)
 			end
 		end
 	end

@@ -27,7 +27,7 @@ import os
 import sys
 
 IDS = json.load(open("assets/roblox_ids.json"))
-SETS = {"RogueBasement": "basement", "RogueTower": "tower", "RogueGear": "gear"}
+SETS = {"RogueBasement": "basement", "RogueTower": "tower", "RogueGear": "gear", "RogueCountry": "country"}
 OUT = "src/server/Models"
 if "--pretend" in sys.argv:
     OUT = sys.argv[sys.argv.index("--pretend") + 1]

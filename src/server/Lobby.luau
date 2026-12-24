@@ -62,7 +62,9 @@ local toldCode: { [Player]: string } = {}
 local askedAt: { [Player]: number } = {}
 local codeAt: { [Player]: number } = {}
 local begun: Crews.Crew? = nil -- "Here": the crew whose game this is
-local isHunt = RunService:IsStudio() and Workspace:GetAttribute("Hunt") == true
+-- A crew's own server always plays the hunting day. The usual game can only be
+-- reached in Studio, with FastTest and without Hunt.
+local isHunt = mode == "Crew" or RunService:IsStudio() and Workspace:GetAttribute("Hunt") == true
 local expected, level = 0, 1 -- "Crew": who is coming, and how hard they want it
 local crewCode = ""
 local again: { [Player]: boolean } = {}
@@ -521,9 +523,6 @@ local function welcome(player: Player)
 		end
 		if type(data.level) == "number" and data.level % 1 == 0 then
 			level = math.clamp(data.level, 1, 5)
-		end
-		if data.hunt == true and (type(data.size) == "number" and data.size > 0) then
-			isHunt = true
 		end
 		local code = Crews.read(data.crew)
 		if code then

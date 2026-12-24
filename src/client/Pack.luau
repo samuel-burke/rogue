@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
@@ -21,8 +22,9 @@ local FIRST_LOAD = 1.5
 local SPOTS = { POWER = "PowerHum", WATER = "WaterFlow", SILOS = "SiloBed" }
 local BED_VOLUME = 0.35
 local HUM_VOLUME = { 0.1, 0.14, 0.19, 0.24 }
-local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk", Scar = "Buzz", Siren = "Klaxon" }
-local LOOP_STAND_IN: { [string]: string } = { Spray = "Wind", Gale = "Wind" }
+local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk", Scar = "Buzz", Siren = "Klaxon",
+	Ring = "Klaxon", CallTrue = "Good", CallFake = "Bad", LineDead = "Tap", TraceUp = "Good", TraceDown = "Bad", Found = "Clear", Shot = "Strike" }
+local LOOP_STAND_IN: { [string]: string } = { Spray = "Wind", Gale = "Wind", NestHum = "Hum3", RadioTalk = "Static" }
 local OWNED_NOISE, SCAR_NOISE = 0.4, 0.13 -- the crackle of a console EON has, and of one it had
 local SCAR_AFTER = 1.3 -- seconds after the sound of a system coming back
 local LEVEL: { [string]: number } = { Tap = 0.5, Tick = 0.35, Open = 0.6, Phase = 1.2, Taken = 1.2, Strike = 1.1, Launch = 0.5, Splash = 0.7, Count = 0.4 }
@@ -76,10 +78,10 @@ local function player(
 	loads += 1
 	task.delay(FIRST_LOAD + loads * LOAD_GAP, function()
 		if not lib then
-			p.Asset = Regions.asset
+			Loads.set(p, Regions.asset)
 			return
 		end
-		p.Asset = SoundSwap.asset(lib.id)
+		Loads.set(p, SoundSwap.asset(lib.id))
 		local isReady = SoundSwap.waitReady(p, SWAP_WAIT)
 		if not isReady then
 			p:Stop()

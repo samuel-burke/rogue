@@ -1,3 +1,175 @@
+# The next version, all joined: branch `cloud/next` (Dec 24, 2026)
+
+The new guns (`cloud/guns`), driving (`cloud/driving`) and map (`cloud/map`), on top of version 12 and what was waiting here already: the props, the hunt's sound and the fixes. **Never run in Studio. Nobody has felt, seen or heard it. Samuel has given no OK to publish any of it, and none to upload the pine tree.**
+
+- **The new map is on:** `WideMap` = true in the Workspace attributes of `default.project.json` and `test.project.json`. **To turn it off,** delete that line in both, or untick `WideMap` on Workspace in Studio before Play. The guns and the driving work on the old map too.
+- **The large base is off** (`Config.BiggerBase`). The tests pass with it on as well, with the new map and without.
+- **Tests:** 836 pass in each of six setups: old map and new, each without the 50 models and with them, and the large base with the models and with the new map. Both places build.
+
+## Play this, on PC, sound on (`Hunt` = true)
+
+`Rogue next.rbxl` starts on the hunting day. `HuntTrace` (a number, on Workspace) fills the trace at once.
+
+1. **It starts.** No red errors. How long does Play take, and what is the frame rate at the garage, in the town and in the forest? The map adds about 4,800 parts.
+2. **The gun in the hall.** The sidearm's number takes it out: both hands on it, and the mouse turns the view. Right click aims. Ten taps at a wall, then hold it. The number again, and the pointer is back.
+3. **The shotgun** from the rack left of the garage. It goes on the back, is pumped after each shot, and loads shell by shell.
+4. **Drive out.** Squat, wider view, wheels on the ground. Drift with S in a fast turn, boost with Shift, C looks back. The camera is Roblox's own again when you get out.
+5. **DEPOT by the jump:** down the main street, off the ramp with the boost, and there is ground to land on. Get out: is the mouse free, then the gun's?
+6. **The fight.** Guards about 17 studs off, never overhead. A hit in the red eye makes one give up, a wall hides you, and firing over it shows your head for a moment. Fair alone? Still tense? Then once with the shotgun: too easy?
+7. **Home with the core.** Drones on the car: a drift or a hop throws them off, a near miss fills the boost.
+8. **PLANT by the tunnel,** and home the same way. The drones should come in behind the car, stay inside the walls, and strike again outside. Does the hill come through the roof?
+9. **Two players.** The passenger clicks to draw and right clicks to aim, at 120 and on the boost: does the view stay with the car, and do shots land? The driver never gets a gun.
+10. **On a phone,** Samuel: "Mobile still has the extra flashlight buttons, and pistol should show up in inventory at all times." LIGHT, PUT AWAY and TAKE OUT are gone: a tap on the slot does all three. The round buttons left are RUN, DROP (not for the flashlight or the sidearm, which stay yours), PUT DOWN and SIP. The sidearm is in slot 2 in the hall, outside, as driver, as passenger and in a new body. In a car the bar is smaller and sits over GET OUT: clear of the pedals? The gun: tap the slot, tap FIRE, hold FIRE to aim closer (new, too much zoom?), slide the thumb to turn. It loads by itself when empty, and after two quiet seconds. The slot goes red when a drone is near.
+11. **START,** the normal game: one alarm, one run for a rocket part, one bomber in the yard, one morning film.
+12. **By ear:** guns, motor, tyres, wind, crashes, the mugs and the radio. All were picked by title. Nothing louder than the alarm.
+
+The longer lists are below: guns, driving, map, then what was here before. What clashed is settled: `Foley.luau`, `Nest.luau`, `rooms.py`, two tests and this file.
+
+**New in the joining:** `MapPlan.through` and `Sortie.luau` take the drones through the tunnel and over the mill bridge. Before, they would have flown through the hill and dropped charges through the roof.
+
+---
+
+# The guns: branch `cloud/guns` (Dec 24, 2026)
+
+Samuel: "Let's also work on the guns and driving experience." On top of `cloud/next` (c62dd84) and version 12 (40dd6c7). 787 tests pass, with the 50 models and without them, and both places build. **Never run in Studio. Nobody has felt it, seen it or heard it. He has given no OK to publish it.** No new uploads: both guns are made of parts.
+
+**What was weak:** the mouse was a loose pointer, so you could not turn and shoot at once. No aiming. The gun was only there while a drone was near, and not at all in first person. A hit was a small X. Guards hung nearly overhead, and a wall hid you fully while you fired over it.
+
+| Gun | For | Where |
+|---|---|---|
+| **Sidearm** | Reach and a steady hand. 16 shots, a tap is quicker than holding. The red eye counts double | On everybody's belt, right hip |
+| **Shotgun** | Close up. Two blasts bring a guard down, and any near one stops its aim. 6 shells, slow, nothing past 62 studs | Two on the rack left of the garage as you go out |
+
+## Play this, on PC, sound on (`Hunt` = true)
+
+1. **No red errors.** The belt shows the flashlight and the sidearm. Press the sidearm's number: it comes off the hip into both hands, and the mouse now turns the view. The number again puts it back, and the pointer is loose again. The pointer also comes back in panels, the menu, the chat and scenes.
+2. **Arms and hands,** from the front, the side and behind: hands on the grip, the barrel along the view, nothing through the chest, also while walking. If the arms hang down, `Moves.luau` writes them after `Sidearm.luau`.
+3. **Right click** aims over the shoulder. Is that quick enough, and is the right distance from the back? In first person it goes down the sights: the green dot in the middle.
+4. **Feel.** Ten taps at a wall, then hold it. Does the view kick and come back? Taps land together, a long burst opens up. Flash, hole and dust, brass on the floor. R loads.
+5. **Shotgun** from the rack: it goes on the back. Pumped after each shot, shells one by one, and a shot in between works.
+6. **A strike with the sidearm.** Guards about 17 studs off, never overhead. A body hit swings its line off you for a moment, a hit in the red eye makes it give up. White mark for a hit, amber for the eye, red when it falls. Does it feel fair alone? Is there suspense left?
+7. **Behind a wall** it cannot see you. Fire over the top and it sees your head for 0.8 seconds. Does that read, or feel like cheating?
+8. **The same strike with the shotgun,** walking up on them. Too easy?
+9. **From the car,** as a passenger: click draws, right click aims, the gun goes away after 5 seconds and the mouse is loose again.
+10. **A bomber in the yard:** its bomb is the weak spot. A spy: its eye.
+11. **By ear.** Every sound was picked by its title. Is it one shot per file, at the right loudness? If a gun sounds wrong, `GunSound.luau` has the old silenced shots as `Soft`.
+12. **START,** the normal game, once. Then two players: does the other one see the gun, the flash and the recoil, and hear the shot from afar?
+
+## Numbers to tune
+
+- `src/shared/Gunplay.luau`, `GUNS`: gap, kick, spread, reload, view when aimed. `ASSIST`: the help, 1.3 degrees for a mouse. `BLAST`.
+- `src/shared/NestRules.luau`: `FOLLOW`, `LOCK`, `FLINCH`, `JOLT`, `PEEK`, `hits`, and `RING`, `LOW`, `TALL` for where they hang.
+- `src/shared/GunPose.luau`: where the hands and the gun are.
+- `src/client/GunSound.luau` and the last lines about guns in `Foley.luau`: ids and loudness.
+
+`lune run tools/simulate_fight` plays pretend fights in a second. Standing in the open with the sidearm, a first timer beats two guards 9 times in 10, three about 4 in 10 and five never. Somebody who plays shooters beats them all in 6 to 15 seconds. With the shotgun even a first timer nearly always wins. It is a guess: it knows no walls and no fear.
+
+---
+
+# Driving: the car and the truck, branch `cloud/driving` (Dec 24, 2026)
+
+Samuel: "Let's also work on the guns and driving experience." and "I don't know if the wheels turn on the truck." On top of `cloud/next` (c62dd84). What changed and every number: `docs/DRIVING.md`. All tests pass, with the 50 models and without them, and both places build (770 tests). **Never run in Studio, nobody has driven it, nothing heard. He has given no OK to publish it.**
+
+## Play this, on PC, sound on (`Hunt` = true)
+
+1. **No red errors.** FOUND IT, get in the car. The key help shows on the first two drives and then never again. The camera is behind the car at once, and is Roblox's own again when you get out, die, or a scene starts.
+2. **Out of the yard.** W, then Shift. Does it squat, does the view widen, do the wheels sit on the ground and not in it?
+3. **Drift.** Fast, turn, tap S. The tail steps out, dust and tyre marks (do they lie flat?), the thin line at the bottom fills.
+4. **The three trenches,** with and without the boost. A hard landing should shake a little and not bounce. Boosting off a lip flies up to 190 studs: is there always ground there?
+5. **A wall,** at a slant and head on. The slant slides along, head on stops with a crash.
+6. **C** looks behind, let go and it is back.
+7. **The way home** with drones on you. A near miss gives boost. A long drift throws one off. Too easy, too hard?
+8. **By ear:** motor, wind, tyres, scrape, crash. Nothing louder than the alarm. Swap whatever sounds wrong (ids at the top of `Foley.luau` and `WorldSounds.luau`).
+9. **The truck:** six wheels roll, the front two steer. Cab doors and tailgate open and shut in place. Drive it over the crates.
+10. **Two players:** the passenger's view, and from outside: wheels, lean, dust and brake lights on the other one's car.
+
+If one number has to change by feel, start with `TOP`, `BOOST` and `GRAVITY` at the top of `src/shared/CarRide.luau`, and `NEAR`, `FAR` and `LENS` in `src/client/CarCamera.luau`. Then run `lune run tools/simulate_car`, because the map's jumps are laid out by those numbers.
+
+---
+
+# The map: the country around the base, branch `cloud/map` (Dec 24, 2026)
+
+Samuel: "Can you start working on the map?" On top of `cloud/next` (c62dd84) with `hunt-publish` (40dd6c7) merged in. Everything about it is in `docs/MAP.md`. A switch, `Config.WideMap`: off on that branch, on in the joined version. **Never run in Roblox. Samuel has not said yes to publishing it.**
+
+**To play it:** open `Rogue wide map.rbxl` (WideMap and Hunt are set in it), or set both attributes to true on Workspace before Play. `HuntTrace` and `HuntBase` still work.
+
+## Look at this first, on PC
+
+1. **It starts.** No red errors. The hills are there within two or three seconds (`Land.luau` writes them a piece a frame). How long does Play take now, and what is the frame rate at the garage, in the town and in the forest? About 4,800 parts are new. If it is slow: fewer trees (`WOODS` in `MapPlan.luau`), or upload the pine.
+2. **From the garage:** can you see the water tower, the dishes, the cooling towers? Is the ring of far towers lost in the haze (`CITY_RADIUS` in `World.luau`), or does it stand too close?
+3. **The ground:** does the grass of the launch site match the rest? Do the hills meet the flat ground without a gap or a step? Flicker anywhere on the roads, above all in the bends?
+4. **Water:** it should lie about eight studs down in the river, the canal and the lake. Drive in: the car goes back to the side it came from. Walk in: so do you.
+5. **DEPOT by the jump** (`HuntTrace` until it is there). Main street, ramp, land, and keep going through the level crossing with the boost. Then on foot from wall to wall to the plugs. Is ten seconds in the open still what kills you, and do the six walls help?
+6. **DEPOT by Mill lane:** the bridge, behind the train, through a gap. Do the guards see you behind the racks? Up the ladder: can you shoot from the roof, and be shot?
+7. **STATION and PLANT,** both ways each. In the tunnel: does the hill come through the roof or the walls? Can a drone get in?
+8. **Home with the core,** once each way. The marker says JUMP, OR GO ROUND.
+9. **START** with the map on: one run for a rocket part, the opening and one morning film. Nothing new should stand in a shot.
+10. **The truck** over the mill bridge and the dam road.
+
+**Pine tree:** `assets/country/country.glb`, key `RogueCountry`, one model of two meshes. Import, `python3 tools/add_ids.py RogueCountry assets/country/parts.json`, `python3 tools/make_models.py`. It then takes the place of the plain trees by itself. **Only if Samuel says yes to the upload.**
+
+---
+
+# The joined version of the evening before (Dec 23, 2026, about 10:30 PM ET)
+
+`cloud/props`, `cloud/hunt-sound` (92fd131), `cloud/fixes-v9` (3f85a7c) and `hunt-publish` (2c77fcc) in one. `Config.BiggerBase` is `false`. 748 tests pass, with the 50 models and without them, and both places build. **Not played in Studio, nothing heard. Samuel said yes to publishing the hunting day with the 50 models. He has not said yes to the props, the fixes or the sound, so publish nothing from here before he does.**
+
+**What clashed:** only this file. Settled so that the four fit together:
+
+- **Quiet, for the props,** now ends with anything that has the line at the top: an alarm, a fire or drone, NO TELEMETRY, the phone. Same rule on the server and on each screen (`Comforts.isQuiet`).
+- **Radio and music are never on together.** Within 36 studs of a radio that is on, the score is silent (`Soundtrack.aside`), and past that the radio is. An alarm turns the radio off and the score is back in under a second. In a cutscene the radio is silent.
+- **The props have their own sounds.**
+
+## Play this, on PC, sound on
+
+1. **HUNT EON** (`Hunt` = true). No red errors, no "too many requests" for sounds. The screen: small box, one line at a time, the flashlight in slot 1, no empty slots.
+2. **First quiet gap.** Behind WATER: pick up a mug, sip (left click), F for the light and back, put it down (Z). Radio: music with the score gone, voices, off. Sit down, get up. A switch, a locker. Are the sounds small enough?
+3. **An alarm** with a mug in hand, seated, radio on, lamps off. All undone at once, no prop prompt left, the line at the top, and the score back. Then the same when the phone rings.
+4. **The last 8 seconds** of an alarm: the heartbeat comes up.
+5. **FOUND IT, drive out, strike, home.** The music follows you, the guard's whine, clunk and shot can be told apart, "Take the core" only close to it.
+6. **START**, the normal game. One alarm shows once: the line at the top from afar, one marker close by. No prop prompt while the line is up. Between rounds the props work.
+7. **Two players:** one drives, one stays with the radio on. The driver hears the drive, the other the radio. Each sees and hears the other's sip.
+8. The morning with the ten cars: no lamp among them (command in step 8 of the fixes below).
+
+Then, if there is time, the longer lists below: props, fixes, sound, hunting day.
+
+---
+
+# The small things that work: mugs, a radio, chairs, switches, lockers (Dec 23, 2026, about 10:15 PM ET), branch `cloud/props`
+
+Samuel: "it might be cool if almost every prop worked. It didn't need to be useful but like picking up a coffee cup and taking a sip. But this might be goofy." and, at 9:47 PM, "All three" to the list this was on. So: serious, small, no jokes. On top of `cloud/hunt-models` (5e93075) and `hunt-publish` (9c2a8fd). **He has given no OK to publish a version with this in it.** `Config.BiggerBase` is still `false`; with it on, the control room's own chair, radio and mug work too.
+
+711 tests pass (32 new here), both places build. **Nobody has seen or heard it in Studio.** Still pictures were drawn from the parts the server builds, with the real models and a posed crew member.
+
+| Thing | Where | What it does |
+|---|---|---|
+| Four mugs | two by the coffee urn, one on the POWER desk, one on AVIATION | E picks it up. Left click takes a sip, five to a mug. Z or Backspace puts it down, on a desk if there is one at hand. It takes no slot |
+| Coffee urn | on the cupboards behind WATER, left wall | E fills the mug in your hand |
+| Field radio | beside the urn | E: music, then voices on short wave, then off. Everybody near it hears it |
+| Desk chairs | every desk in the hall | E sits down, walking gets you up |
+| Two light switches | left wall, and the front wall by the garage | E: one row of ceiling lamps off or on, for everybody |
+| Four lockers | VANCE and LINDQVIST behind WATER, MERCER and an empty one by the garage | E opens and closes them. A coat and boots, a blanket and a picture of hills, a helmet and a bag, nothing |
+
+**Never in the way.** The server says when it is quiet (`Calm` on the round): between rounds, and on a hunting day with no alarm and no phone call. The moment that ends, the prompts go, mugs are put down, everybody stands up, the radio is off and the lamps are on. A prop's prompt also hides while any other prompt is in reach. A mug counts as an empty hand for everything with a use. Nothing new is on the screen but the prompts and, with a mug in hand, "Z  PUT DOWN, CLICK  SIP" in the hint that is already there.
+
+## Play this, PC first (`Hunt` = true, then once without)
+
+1. No red errors. Wait two quiet seconds, walk behind WATER. The prompts come one at a time.
+2. **Mug.** Pick it up. Is it the right size, upright, with the handle in the hand? Sip in third person, from the side: the rim should reach the mouth. Six sips, the last says it is empty. Fill it. Put it down on a desk, on the floor, and walk away: it is back in its place after 40 seconds.
+3. **Chair.** Do the hips rest on the cushion (`SEAT_TOP` in `src/shared/Comforts.luau`)? Feet through the floor? The camera stays as it was. W gets you up, without a hop onto the desk. Sip while seated.
+4. **Radio, by ear.** Music at a table's distance, gone past 36 studs. The score is silent up to there, so the two are never on together. Volumes are at the top of `src/client/Comforts.luau`.
+5. **Switches.** Each does its own row, both off is dim but you can still walk.
+6. **Lockers.** The door swings without cutting its corner, what is inside is not through the door.
+7. **An alarm** with a mug in hand, seated, radio on, lamps off: all of it is undone at once, and the alarm's own prompt is there straight away. Then answer the phone on a hunting day the same way.
+8. **Two players:** the other one sees the mug, the sip, the chair, the open locker, the dark row, and hears the radio.
+9. The extinguisher by the garage next to the MERCER locker: its prompt wins.
+
+**Joined with `hunt-publish` (9c2a8fd):** the calmer screen, the flashlight in slot 1, four slots, empty ones hidden, F for the light, Backspace to drop. The mug fits in with that: it has no slot, it and the flashlight take each other's place, and nothing but its hint is on the screen. Settled by hand: `ItemsHud.luau` (the hint and the Drop key) and `ItemKinds.luau` (`Slots = 4` and `Models` both stay). **Try:** mug in hand, then F, then pick the mug up again: the beam goes with the light.
+
+**Sounds** come from `cloud/hunt-sound`: `MugSip`, `MugDown`, `MugFill`, `ChairCreak`, `LightSwitch`, `RadioDial` (Foley), `RadioTalk` under the second channel (Pack). Everybody near hears them. What an alarm puts back makes none.
+
+---
+
 # Leftover fixes in the normal game, branch `cloud/fixes-v9` (Dec 23, 2026, about 10:25 PM ET)
 
 Three things from Samuel's play test of version 9 (end of `docs/PLAYTEST_NOTES.md`), for **START**. On top of `cloud/hunt-models` (5e93075), with `hunt-publish` (9c2a8fd) merged in, and the same rule as there: PC first, one thing at a time at the top. **Not seen in Studio. Samuel has not said yes to publishing these.** `Config.BiggerBase` stays `false`.
@@ -30,6 +202,91 @@ Three things from Samuel's play test of version 9 (end of `docs/PLAYTEST_NOTES.m
 10. A phone later. The tests ran at 750 x 381 as well.
 
 **Ask Samuel:** with an alarm nearly always live, he sees the clock and the base less. Is the wall enough?
+
+---
+
+# Sound for the hunting day, branch `cloud/hunt-sound` (Dec 23, 2026, about 10:21 PM ET)
+
+On top of `cloud/hunt-models` (5e93075) with `hunt-publish` (9c2a8fd, the calm screen) merged in. Samuel asked for sound for the hunt, and then: "We already have so much good music". So **no new music**, only tracks he kept, and new effects for what was silent or borrowed. **Not published, and he has not said yes to publishing it.** Nothing has been heard. Every level is a first guess.
+
+## What to check in Studio, with the sound on
+
+1. `Hunt` = true, then Play. Drive out: the music changes when you leave the yard, again past the trench, again once you carry the core, and to Hero when it is home. Each change should come within about two seconds.
+2. Stay home while a second player drives (`test.project.json`): the one at home keeps the base's music.
+3. Stand in a guard's line: a whine, then a low clunk, then the shot. **Can you tell them apart with your eyes shut?** That is the warning to take cover.
+4. `HuntCall` = `Fake`, then `True`: ring, then a broken-up signal for EON, a heavy switch for command.
+5. Pull a plug: creak, power going down, a zap. The machine's hum gets quieter with each.
+6. Last 8 seconds of an alarm: the heartbeat comes up. In a normal game too. If it is too much, lower `RACE_SHARE` in `Soundtrack.luau`.
+7. Output: are there still "too many requests" lines for sounds at the start? All sounds but short loops now wait in one line (`Loads.luau`, one new file every 0.25 s). Raise `Loads.GAP` if there are.
+
+## Listen to these
+
+Every sound and track below is by Pro Sound Effects or APM Music, in Roblox's own library. **The new ones were picked by title and description only. Nobody has heard them yet.** The number is the asset id, the link its page with a play button.
+
+**Music: nothing new, all tracks he had kept.**
+
+| Where | Track | Listen |
+|---|---|---|
+| Drive out | Mission Top Secret | [1848109123](https://create.roblox.com/store/asset/1848109123) |
+| Drive out | Night Fight 1 | [107651138576223](https://create.roblox.com/store/asset/107651138576223) |
+| The strike | The Final Combat | [1839238027](https://create.roblox.com/store/asset/1839238027) |
+| The strike | Taiko Thunderstorm (ALT. 1) | [9046674561](https://create.roblox.com/store/asset/9046674561) |
+| The strike | Thumped Out (Alternate Version) | [1843034048](https://create.roblox.com/store/asset/1843034048) |
+| Escape home | Escape Recursion (a edit 1) | [9044846256](https://create.roblox.com/store/asset/9044846256) |
+| Escape home | Beyond Surrender (Underscore Version) | [139561832987558](https://create.roblox.com/store/asset/139561832987558) |
+| Escape home | Epic Modern Trailer | [1839498813](https://create.roblox.com/store/asset/1839498813) |
+
+The rest of the day also uses what was there: the base while tracing (the Phase 1 set, then the Phase 4 set once two plugs are ready), EON winning (Doom, when the base is low or the night is nearly over), a core home and a win (Hero), the base gone (Dread), going dark (Uneasy).
+
+**Sounds**
+
+| When | Sound | Listen | |
+|---|---|---|---|
+| Call rings | German Phone Rings, Constant Ringing 5 | [9114566172](https://create.roblox.com/store/asset/9114566172) | kept already |
+| The call was command, and you trusted it | Switch Impact On Flip Up Large Metal 2 | [9119727134](https://create.roblox.com/store/asset/9119727134) | kept already |
+| The call was EON | Transmission Breakup, Sonar Or Tracker Tones 3 | [9126138210](https://create.roblox.com/store/asset/9126138210) | new |
+| Nobody answered, or you cut off real command | Phones Hang Up Small Group 3 | [9117307194](https://create.roblox.com/store/asset/9117307194) | new |
+| The trace moves closer | Spaceship Sonar, Low And High Pitch Tonal Throbs 4 | [9125981410](https://create.roblox.com/store/asset/9125981410) | new |
+| The trace slips back | Transmission Breakup, shorter take | [9126138070](https://create.roblox.com/store/asset/9126138070) | new |
+| FOUND IT | Spaceship Sonar, Low And High Pitch Tonal Throbs 16 | [9125982245](https://create.roblox.com/store/asset/9125982245) | new |
+| The board turns over, a place is crossed out | Relay Clicks 15 | [9118138693](https://create.roblox.com/store/asset/9118138693) | kept already |
+| A guard's line follows you | Robot Servo 3 (short whine) | [9118327718](https://create.roblox.com/store/asset/9118327718) | new |
+| The same, second take | Robot Servo 2 | [9118365353](https://create.roblox.com/store/asset/9118365353) | new |
+| The guard locks on, and fires next | Robot Servo 25 (low clunk) | [9118348761](https://create.roblox.com/store/asset/9118348761) | new |
+| The same, second take | Robot Servo 3 (low clunk) | [9118358110](https://create.roblox.com/store/asset/9118358110) | new |
+| The guard fires | Lightning Flashes, Quick Electrical Bursts 13 | [9116275998](https://create.roblox.com/store/asset/9116275998) | new |
+| The same, second take | Quick Electrical Bursts 21 | [9116276946](https://create.roblox.com/store/asset/9116276946) | new |
+| The same, third take | Quick Electrical Bursts 11 | [9116276051](https://create.roblox.com/store/asset/9116276051) | new |
+| It misses you | Stun Gun Ricochets 5 | [9119651975](https://create.roblox.com/store/asset/9119651975) | new |
+| It hits you | Zaps Sharp Attack 1 | [9120985853](https://create.roblox.com/store/asset/9120985853) | kept already |
+| You hit a guard | Robot Debris, Metal Parts 2, short | [9118201324](https://create.roblox.com/store/asset/9118201324) | kept already |
+| A guard is smashed | Robot Debris, Metal Parts 2, long | [9118201896](https://create.roblox.com/store/asset/9118201896) | kept already |
+| Pulling a plug | Power Down 2 | [9117873333](https://create.roblox.com/store/asset/9117873333) | new |
+| Pulling the last plug | Power Down 4 | [9117873396](https://create.roblox.com/store/asset/9117873396) | new |
+| EON's machine humming | Command Room Tone, Deep Air Conditioning Hum | [9125446564](https://create.roblox.com/store/asset/9125446564) | new |
+
+Also reused: the win sound when EON goes dark, the power going down when the night is lost, a low sting when EON fools you or the core is lost, the creak of prying while a plug is held, the power coming back when a core is home, and the heartbeat, which now rises in the last 8 seconds before something lands.
+
+**For the small things that work (`cloud/props`)**
+
+| When | Sound | Listen | Name in the code |
+|---|---|---|---|
+| Sip from a mug | Sip Coffee 1 | [9119159035](https://create.roblox.com/store/asset/9119159035) | `MugSip` |
+| Mug set down | Mug Quieter At Tail 8 (on wood, none on steel was found) | [9117037749](https://create.roblox.com/store/asset/9117037749) | `MugDown` |
+| Coffee into a mug | Coffee Pot 6 | [9113846674](https://create.roblox.com/store/asset/9113846674) | `MugFill` |
+| Sitting down in a chair | Wood Chair Creak 2 | [9120806410](https://create.roblox.com/store/asset/9120806410) | `ChairCreak` |
+| The same, second take | Wood Chair Creak 1 | [9120806242](https://create.roblox.com/store/asset/9120806242) | `ChairCreak` |
+| Light switch | Wall Light Switch 2 | [9120484518](https://create.roblox.com/store/asset/9120484518) | `LightSwitch` |
+| Radio dial | Old Radio, Click On Off Tuning Buzz 1 | [9117158538](https://create.roblox.com/store/asset/9117158538) | `RadioDial` |
+| Radio, talking channel | Shortwave Radio Calls 3 (voices, no word can be made out) | [9119106518](https://create.roblox.com/store/asset/9119106518) | `RadioTalk` |
+
+Use them as `Foley.at("MugSip", position)` and so on, and `Pack.loop("RadioTalk", emitter, volume, 1)`. They are not wired to anything on this branch: `Comforts.luau` is on `cloud/props`.
+
+**Where it is:** `HuntMusic.luau` (which list, only rules), `Soundtrack.luau` (Drive, Strike, Escape), `HuntSound.luau` (trace, calls, plugs, ends), the entries under THE HUNTING DAY in `SoundSwap.luau` and `Foley.luau`, the guards in `SortieHud.luau`. `HuntSay` has a new field `cue` that says what the line is about, so the sound does not depend on its words. The hunt's effects are only fetched once a hunting day starts.
+
+**Not found, third search:** a drone sound better than ours, and steps on concrete (the library only has robot steps on concrete). Both stay as they were.
+
+**Checks:** 691 pure tests pass (12 new), with the models and without them. Both places build. selene has nothing new. No type checker in the cloud, so look at the script analysis first.
 
 ---
 

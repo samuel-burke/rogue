@@ -7,7 +7,8 @@
 -- shared/NestRules.luau.
 --
 -- The guards hang in front of the machine and swing about. They sleep, and
--- cannot be shot at, until somebody is over the trench.
+-- cannot be shot at, until somebody is over the trench. A hit can spoil the aim of
+-- one, and its eye counts double (Sidearm.luau, NestRules.flinch).
 --
 -- Shared: the model has the tag Nest and the attributes Guards (in the air),
 -- Allowed and Pulled (JSON, the plugs that are out). A guard has Aim ("Follow",
@@ -18,6 +19,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Credits = require(script.Parent.Credits)
 local Hazards = require(script.Parent.Hazards)
@@ -52,6 +56,8 @@ export type Nest = {
 	coming: { number }, -- when each that is on its way sets out, os.clock
 	turn: number,
 	clock: number,
+	near: Vector3?, -- the nearest of the crew, in the machine's own space
+	side: Vector3, -- which way from them the guards hang
 	isAwake: boolean,
 	aimAt: number, -- nobody takes aim before this
 	holder: Part,
@@ -220,7 +226,7 @@ end
 
 -- `plugs` are the ones still in.
 function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { string }, hooks: Hooks): Nest
-	local place = NestRules.PLACES[name]
+	local place = (if Config.WideMap then MapPlan.PLACES else NestRules.PLACES)[name]
 	local frame = NestRules.frame(place)
 	local model = Instance.new("Model")
 	model.Name = "Nest"
@@ -269,6 +275,8 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 		coming = {},
 		turn = 0,
 		clock = 0,
+		near = nil,
+		side = Vector3.new(0, 0, 1),
 		isAwake = false,
 		aimAt = 0,
 		holder = holder,
@@ -387,35 +395,58 @@ local function remove(nest: Nest, guard: Guard): boolean
 	return true
 end
 
-local function fell(nest: Nest, guard: Guard)
+-- It falls the way the shot went.
+local function fell(nest: Nest, guard: Guard, blow: Gunplay.Blow?)
 	if remove(nest, guard) then
+		local body = guard.drone.body
 		guard.drone.model:SetAttribute("Hits", 2)
 		Hazards.dropDrone(guard.drone) -- also takes it off the list to shoot at
+		if blow then
+			local way = (body.Position - blow.from) * Vector3.new(1, 0, 1)
+			if way.Magnitude > 0.1 then
+				body.AssemblyLinearVelocity += way.Unit * (10 + 5 * math.min(blow.much, 4)) + Vector3.new(0, 9, 0)
+			end
+		end
 	end
 end
 
-local function hit(nest: Nest, guard: Guard, player: Player)
+local function hit(nest: Nest, guard: Guard, player: Player, blow: Gunplay.Blow)
 	if not table.find(nest.guards, guard) then
 		return
 	end
 	Credits.add(player, "Swat", 1)
 	local drone = guard.drone
 	local needed = NestRules.hits(nest.crew)
-	drone.hits += if Upgrades.has("Shock") then needed else 1
-	if drone.hits >= needed then
-		fell(nest, guard)
+	drone.hits += if Upgrades.has("Shock") then needed else blow.much
+	if drone.hits >= needed - 0.01 then
+		fell(nest, guard, blow)
 		return
 	end
-	drone.model:SetAttribute("Hits", drone.hits / needed)
+	drone.model:SetAttribute("Hits", math.min(drone.hits / needed, 0.99))
 	drone.model:SetAttribute("Health", 1 - drone.hits / needed)
-	-- Knocked back, so a hit is seen.
-	drone.body.AssemblyLinearVelocity += (nest.frame.Position - drone.body.Position).Unit * 14
+	if NestRules.flinch(guard.aim, blow.much, blow.isWeak) then
+		guard.target = nil
+		setLine(guard, nil)
+		nest.aimAt = math.max(nest.aimAt, os.clock() + NestRules.BREATH)
+	elseif guard.aim.mood == "Follow" then
+		-- Its line swings wide, and has to find them again.
+		local across = (guard.spot - drone.body.Position):Cross(Vector3.yAxis)
+		if across.Magnitude > 0.1 then
+			guard.spot += across.Unit * (if drone.hits % 2 < 1 then 4 else -4)
+		end
+	end
+	-- Knocked back, and off its balance, so a hit is seen.
+	local way = drone.body.Position - blow.from
+	if way.Magnitude > 0.1 then
+		drone.body.AssemblyLinearVelocity += way.Unit * (11 + 7 * blow.much)
+		drone.body.AssemblyAngularVelocity += Vector3.new(-6, 0, 5) * math.min(blow.much, 3)
+	end
 end
 
 local function track(nest: Nest, guard: Guard)
-	Sidearm.track(guard.drone.model, guard.drone.body, function(player: Player)
-		hit(nest, guard, player)
-	end)
+	Sidearm.track(guard.drone.model, guard.drone.body, function(player: Player, blow: Gunplay.Blow)
+		hit(nest, guard, player, blow)
+	end, { weak = "Eye", takesBlow = true })
 end
 
 local function add(nest: Nest)
@@ -516,11 +547,25 @@ local function hitAt(from: Vector3, to: Vector3): Vector3?
 	return if found then found.Position else nil
 end
 
+-- What can be seen of somebody from there: their body, or only their head over a
+-- wall, for a moment after they have shot over it. Nil if they are hidden.
+local function seenAt(from: Vector3, person: Person): Vector3?
+	local at = person.root.Position
+	if not hitAt(from, at) then
+		return at
+	end
+	local head = at + Vector3.new(0, NestRules.HEAD, 0)
+	if os.clock() - Sidearm.firedAt(person.player) < NestRules.PEEK and not hitAt(from, head) then
+		return head
+	end
+	return nil
+end
+
 local function fire(nest: Nest, guard: Guard, people: { Person })
 	local from, to = guard.drone.body.Position, guard.spot
 	for _, person in people do
-		local at = person.root.Position
-		if NestRules.isOnLine(at, from, to) and not hitAt(from, at) then
+		local at = seenAt(from, person)
+		if at and NestRules.isOnLine(at, from, to) then
 			person.humanoid:TakeDamage(NestRules.DAMAGE)
 			nest.hooks.onShot(person.player)
 		end
@@ -528,9 +573,9 @@ local function fire(nest: Nest, guard: Guard, people: { Person })
 end
 
 -- Whoever is nearest to it and in plain sight, and has no line on them yet.
-local function pick(nest: Nest, guard: Guard, people: { Person }): Person?
+local function pick(nest: Nest, guard: Guard, people: { Person }): (Person?, Vector3?)
 	local here = guard.drone.body.Position
-	local best: Person?, least = nil, NestRules.RANGE
+	local best: Person?, spot: Vector3?, least = nil, nil, NestRules.RANGE
 	for _, person in people do
 		local away = (person.root.Position - here).Magnitude
 		for _, other in nest.guards do
@@ -538,11 +583,12 @@ local function pick(nest: Nest, guard: Guard, people: { Person }): Person?
 				away += NestRules.RANGE / 2
 			end
 		end
-		if away < least and not hitAt(here, person.root.Position) then
-			best, least = person, away
+		local seen = if away < least then seenAt(here, person) else nil
+		if seen then
+			best, spot, least = person, seen, away
 		end
 	end
-	return best
+	return best, spot
 end
 
 local function stepGuard(nest: Nest, guard: Guard, dt: number, person: Person?): boolean
@@ -550,13 +596,16 @@ local function stepGuard(nest: Nest, guard: Guard, dt: number, person: Person?):
 	local body = guard.drone.body
 	local wasAiming = guard.aim.mood ~= "Rest"
 	local block: Vector3? = nil
+	local isSeen = false
 	if guard.aim.mood == "Follow" and person then
-		guard.spot = NestRules.chase(guard.spot, person.root.Position, dt)
+		local seen = seenAt(body.Position, person)
+		guard.spot = NestRules.chase(guard.spot, seen or person.root.Position, dt)
 		block = hitAt(body.Position, guard.spot)
 		guard.far.WorldPosition = block or guard.spot
+		isSeen = seen ~= nil
 	end
 	local ping = if person and guard.aim.mood == "Follow" then person.player:GetNetworkPing() else 0
-	local what = NestRules.step(guard.aim, dt, person ~= nil and block == nil, ping)
+	local what = NestRules.step(guard.aim, dt, isSeen and block == nil, ping)
 	if what == "Lock" then
 		-- It stands still from here on, and so does its line.
 		guard.drone.align.Position = body.Position
@@ -580,10 +629,14 @@ local function stepGuard(nest: Nest, guard: Guard, dt: number, person: Person?):
 		end
 	end
 	if guard.aim.mood ~= "Lock" then
-		guard.drone.align.Position = nest.frame * NestRules.pose(guard.slot, nest.clock)
+		guard.drone.align.Position = nest.frame * NestRules.pose(guard.slot, nest.clock, nest.near, nest.side)
 	end
 	if guard.level then
-		local look = if wasAiming then guard.spot - body.Position else nest.frame.LookVector
+		-- Its eye is on somebody all the time, so it can be shot at.
+		local look = if wasAiming
+			then guard.spot - body.Position
+			elseif nest.near then nest.frame * nest.near - body.Position
+			else nest.frame.LookVector
 		look *= Vector3.new(1, 0, 1)
 		if look.Magnitude > 0.5 then
 			guard.level.CFrame = CFrame.lookAt(Vector3.zero, look)
@@ -617,9 +670,16 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 		wall.FilterDescendantsInstances = ignore
 	end
 	local byPlayer: { [Player]: Person } = {}
+	local least = math.huge
+	nest.near = nil
 	for _, person in people do
 		byPlayer[person.player] = person
+		local away = (person.root.Position - nest.frame.Position).Magnitude
+		if away < least then
+			nest.near, least = nest.frame:PointToObjectSpace(person.root.Position), away
+		end
 	end
+	nest.side = NestRules.turn(nest.side, NestRules.side(nest.near, nest.side), dt)
 	local aiming = 0
 	for _, guard in table.clone(nest.guards) do
 		if stepGuard(nest, guard, dt, if guard.target then byPlayer[guard.target] else nil) then
@@ -640,11 +700,11 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 	if not ready then
 		return
 	end
-	local person = pick(nest, ready, people)
-	if person then
+	local person, spot = pick(nest, ready, people)
+	if person and spot then
 		ready.target = person.player
-		ready.spot = person.root.Position
-		ready.far.WorldPosition = person.root.Position
+		ready.spot = spot
+		ready.far.WorldPosition = spot
 		nest.aimAt = clock + NestRules.BREATH
 		NestRules.follow(ready.aim)
 		setLine(ready, "Follow")

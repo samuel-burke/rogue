@@ -1,8 +1,9 @@
 --!strict
 -- The hotbar: a picture of each thing you carry, and one for the extinguisher
 -- while you have it. Empty slots are not shown. A number key or a tap takes that one out, and
--- the same again puts it away. PUT AWAY does it for whatever is in the hands, a
--- crate or a fuel cell too. Also what a thing is for, and where the one in the
+-- the same again puts it away. With a thumb that is the only way: the round buttons
+-- are for what has no slot (a crate, a mug) and for DROP. In a car the bar is small and
+-- higher up, so it can still be seen. Also what a thing is for, and where the one in the
 -- hand goes. Nothing here runs every frame.
 --
 -- From the server (server/Hands.luau): `InHand`, `Load`, `Carrying` and `Can`.
@@ -20,14 +21,18 @@ local View = require(script.Parent.View)
 local CYAN = Color3.fromRGB(110, 225, 255)
 local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
+local RED = Color3.fromRGB(255, 70, 45)
 
 local SLOT, GAP = 60, 6
 local CAN = ItemKinds.Slots + 1 -- the extinguisher's place, after the slots
+local RIDING = 0.7 -- how big the bar is in a car
 local USE_SECONDS = 6 -- how long a new thing says what it is for
 
 local player = Players.LocalPlayer
 
 local ItemsHud = {}
+-- Drinks from the mug in the hand. Set by Comforts.luau.
+ItemsHud.sip = nil :: (() -> ())?
 
 local function dress(target: GuiObject, radius: UDim)
 	target.BackgroundColor3 = INK
@@ -82,6 +87,8 @@ function ItemsHud.start()
 	bar.BackgroundTransparency = 1
 	bar.Visible = false
 	bar.Parent = screen
+	local barScale = Instance.new("UIScale")
+	barScale.Parent = bar
 	local slots: { Slot } = {}
 	for index = 1, CAN do
 		local slot = Instance.new("TextButton")
@@ -126,7 +133,7 @@ function ItemsHud.start()
 	local notice = words(screen, UDim2.new(0.5, 0, 1, -94), UDim2.fromOffset(360, 18), 15)
 	notice.Visible = false
 
-	-- These sit beside the light button, clear of the jump button (View.luau).
+	-- These sit over the run button, clear of the jump button (View.luau).
 	local function thumb(title: string): TextButton
 		local button = Instance.new("TextButton")
 		button.Name = title
@@ -169,7 +176,8 @@ function ItemsHud.start()
 	end
 	context.Parent = ReplicatedStorage
 
-	type Thing = { kind: string, title: string, use: string, slot: number, hand: boolean? }
+	-- `own` is what everybody has. It cannot be dropped.
+	type Thing = { kind: string, title: string, use: string, slot: number, hand: boolean?, own: boolean? }
 	local names: { Thing } = {}
 	local lastOut = 0 -- the place that was in the hand last, for taking it out again
 
@@ -208,6 +216,15 @@ function ItemsHud.start()
 		end
 		return 0
 	end
+	-- In the hand, and theirs for good.
+	local function isOwn(): boolean
+		for _, thing in names do
+			if thing.hand then
+				return thing.own == true
+			end
+		end
+		return false
+	end
 	local function putAway()
 		remote:FireServer("Away")
 	end
@@ -224,6 +241,8 @@ function ItemsHud.start()
 	local function nextStep(): string?
 		if player:GetAttribute("Load") then
 			return "PUT DOWN"
+		elseif player:GetAttribute("InHand") == "Mug" then
+			return "PUT DOWN"
 		elseif player:GetAttribute("InHand") then
 			return "PUT AWAY"
 		elseif #names > 0 or isFull(CAN) then
@@ -231,8 +250,14 @@ function ItemsHud.start()
 		end
 		return nil
 	end
+	local say: (words: string) -> ()
 	local function choose(place: number)
-		if not isFree() then
+		if player:GetAttribute("InCar") and not player:GetAttribute("InScene") and isFull(place) then
+			local human = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			local seat = human and human.SeatPart
+			-- A passenger's gun comes out by itself (Sidearm.luau).
+			say(if seat and seat:IsA("VehicleSeat") then "Both hands on the wheel" elseif slots[place].kind == "Sidearm" then "It comes out when there is something to shoot" else "Not in here")
+		elseif not isFree() then
 			return
 		elseif place == placeInHand() then
 			putAway()
@@ -261,9 +286,16 @@ function ItemsHud.start()
 			return
 		elseif player:GetAttribute("Load") then
 			putAway()
+		elseif player:GetAttribute("InHand") == "Mug" then
+			-- On a keyboard a click drinks (Comforts.luau), and this key lets go as ever.
+			if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+				putAway()
+			elseif ItemsHud.sip then
+				ItemsHud.sip()
+			end
 		elseif placeInHand() == CAN then
 			askHazards("PutBack")
-		elseif placeInHand() > 0 then
+		elseif placeInHand() > 0 and not isOwn() then
 			remote:FireServer()
 		end
 	end, dropButton)
@@ -282,7 +314,7 @@ function ItemsHud.start()
 			putAway()
 		end
 	end, awayButton)
-	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five } do
+	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six } do
 		press("Slot" .. index, { key }, function()
 			choose(index)
 		end)
@@ -313,12 +345,16 @@ function ItemsHud.start()
 		local shared = ReplicatedStorage:FindFirstChild("HandModels")
 		local made = shared and shared:FindFirstChild((ItemKinds.Models[kind] or kind) .. "Prop")
 		if made then
-			made:Clone().Parent = model
+			local copy = made:Clone() :: Model
+			if info.gun then
+				copy:PivotTo(info.gun.rest * copy:GetPivot())
+			end
+			copy.Parent = model
 		end
 		for _, spec in if made then {} else info.pieces do
 			local p = Instance.new("Part")
 			p.Size = spec.size
-			p.CFrame = spec.at
+			p.CFrame = if info.gun then info.gun.rest * spec.at else spec.at
 			p.Color = spec.color
 			p.Material = Enum.Material.SmoothPlastic
 			if spec.shape then
@@ -407,9 +443,13 @@ function ItemsHud.start()
 		local can = player:GetAttribute("Can")
 		local step = nextStep()
 		local place = placeInHand()
-		local isUp = isFree() and (#names > 0 or can ~= nil)
+		local isRiding = player:GetAttribute("InCar") == true and not player:GetAttribute("InPanel") and not player:GetAttribute("InScene")
+		local isUp = (isFree() or isRiding) and (#names > 0 or can ~= nil)
 		local isNew = os.clock() < usesUntil
-		local base = if isTouch then 6 else 12
+		-- In a car, over GET OUT and the line of the tank (CarControls.luau).
+		local base = if isRiding then (if isTouch then 82 else 102) elseif isTouch then 6 else 12
+		barScale.Scale = if isRiding then RIDING else 1
+		local isWanted = player:GetAttribute("GunWanted") == true
 		bar.Visible = isUp
 		bar.Position = UDim2.new(0.5, 0, 1, -base)
 		gauge.Size = UDim2.fromOffset((SLOT - 12) * (if type(can) == "number" then can else 0), 4)
@@ -431,10 +471,17 @@ function ItemsHud.start()
 			slot.stroke.Thickness = if isHeld then 2.5 else 1
 			slot.stroke.Transparency = if isHeld then 0 elseif mine ~= "" then 0.45 else 0.8
 			slot.button.BackgroundTransparency = if isHeld then 0.15 elseif mine ~= "" then 0.4 else 0.7
+			slot.view.ImageTransparency = if isRiding then 0.35 else 0
+			-- Something is near to shoot at, and the gun is on the belt.
+			local isCalling = isWanted and mine == "Sidearm" and not isHeld
+			slot.stroke.Color = if isCalling then RED else CYAN
+			if isCalling then
+				slot.stroke.Thickness, slot.stroke.Transparency = 2.5, 0
+			end
 		end
 		bar.Size = UDim2.fromOffset(math.max(shown * (SLOT + GAP) - GAP, 0), SLOT)
-		name.Visible = isUp and isNew
-		use.Visible = isUp and isNew
+		name.Visible = isUp and isNew and not isRiding
+		use.Visible = name.Visible
 		if newest then
 			name.Text = newest.title
 			use.Text = newest.use
@@ -452,27 +499,32 @@ function ItemsHud.start()
 		name.TextXAlignment = if isTouch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
 		use.TextXAlignment = name.TextXAlignment
 		-- A load has the one button: down is down.
-		local mayDrop = step == "PUT AWAY" and place > 0
-		awayButton.Visible = isTouch and isFree() and step ~= nil
+		local mayDrop = step == "PUT AWAY" and place > 0 and not isOwn()
+		-- What has a slot is tapped there. This is for what has none.
+		awayButton.Visible = isTouch and isFree() and step == "PUT DOWN"
 		awayButton.Text = string.gsub(step or "", " ", "\n")
-		dropButton.Visible = isTouch and isFree() and mayDrop
+		-- A mug has nothing to drop, so the button drinks from it (Comforts.luau).
+		local maySip = player:GetAttribute("InHand") == "Mug"
+		dropButton.Visible = isTouch and isFree() and (mayDrop or maySip)
+		dropButton.Text = if maySip then "SIP" else "DROP"
 		local isPad = preferred == Enum.PreferredInput.Gamepad
 		hint.Visible = not isTouch and isFree() and step ~= nil
 		hint.Position = if isUp
 			then UDim2.new(0.5, bar.Size.X.Offset / 2 + 10, 1, -base - SLOT / 2 + 16)
 			else UDim2.new(0.5, -30, 1, -base)
-		-- A thing's own number takes it out and puts it away. Z is for a load.
-		local awayKey = if isPad then "UP" elseif mayDrop then tostring(place) else "Z"
+		-- A thing's own number takes it out and puts it away. Z is for a load or a mug.
+		local awayKey = if isPad then "UP" elseif place > 0 then tostring(place) else "Z"
 		hint.Text = `{awayKey}  {step or ""}`
+			.. (if maySip then `\n{if isPad then "DOWN" else "CLICK"}  SIP` else "")
 			.. (if mayDrop then `\n{if isPad then "DOWN" else "BACKSPACE"}  {if place == CAN then "PUT BACK" else "DROP"}` else "")
 		if step == "TAKE OUT" and not isPad then
 			hint.Visible = false -- the numbers are on the slots
 		end
-		notice.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 44)
+		notice.Position = UDim2.new(0.5, 0, 1, -base - SLOT - (if isRiding then 0 else 44))
 	end
 
 	local function explain(thing: { title: string, use: string })
-		if thing.title == "FLASHLIGHT" then
+		if thing.title == "FLASHLIGHT" or thing.title == "SIDEARM" then
 			usesUntil = 0 -- everybody knows what it is for
 			return
 		end
@@ -534,6 +586,7 @@ function ItemsHud.start()
 		swap()
 		lay()
 	end)
+	player:GetAttributeChangedSignal("GunWanted"):Connect(lay)
 	for _, name in { "InHand", "Load", "Can" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			swap()
@@ -547,10 +600,7 @@ function ItemsHud.start()
 	refresh()
 
 	local shown = 0
-	remote.OnClientEvent:Connect(function(message: unknown)
-		if type(message) ~= "string" then
-			return
-		end
+	say = function(message: string)
 		shown += 1
 		local mine = shown
 		notice.Text = message
@@ -560,6 +610,11 @@ function ItemsHud.start()
 				notice.Visible = false
 			end
 		end)
+	end
+	remote.OnClientEvent:Connect(function(message: unknown)
+		if type(message) == "string" then
+			say(message)
+		end
 	end)
 end
 

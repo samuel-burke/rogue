@@ -12,12 +12,23 @@ local Pretend = require("./support/roblox")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
 local HOME = CFrame.new(0, 3, 50)
+-- On the wide map (ROGUE_WIDE=1) two of the places stand further out. The spots below
+-- are written for the old ones, and move with them.
+local IS_WIDE = require("@lune/process").env.ROGUE_WIDE == "1"
+local function placed(to)
+	if not IS_WIDE or typeof(to) ~= "Vector3" or to.X > -124 or to.X < -230 or (to.Z >= 120 and to.Z <= 300) then
+		return to
+	end
+	return to + (if to.Z < 120 then Vector3.new(-297.5, 0, -14.5) else Vector3.new(-358.5, 0, 12.5))
+end
+
+local BULLET = { much = 1, isWeak = false, kind = "Sidearm", from = Vector3.new(0, 3, 50) }
 
 local function setup(crew, options)
 	local world = Pretend.new(".")
 	world.isStudio = false
 	local services = world.services
-	local s = { world = world, log = {}, drones = {}, targets = {}, parts = {}, stalls = 0, shots = 0, seated = {}, solids = {} }
+	local s = { world = world, log = {}, drones = {}, targets = {}, fired = {}, parts = {}, stalls = 0, shots = 0, seated = {}, solids = {} }
 
 	-- PEOPLE -----------------------------------------------------------------------
 	local function body(player, at)
@@ -49,6 +60,7 @@ local function setup(crew, options)
 		table.insert(s.players, player)
 	end
 	function s.at(player, to)
+		to = placed(to)
 		player.Character:PivotTo(if typeof(to) == "Vector3" then CFrame.new(to) else to)
 	end
 	function s.health(player)
@@ -106,6 +118,7 @@ local function setup(crew, options)
 		end
 	end
 	function s.drive(to)
+		to = placed(to)
 		chassis.CFrame = CFrame.new(to)
 		for _, player in s.seated do
 			s.at(player, chassis.CFrame)
@@ -148,6 +161,9 @@ local function setup(crew, options)
 		end,
 		drop = function(target)
 			s.targets[target] = nil
+		end,
+		firedAt = function(player)
+			return s.fired[player] or -math.huge
 		end,
 	}
 	world.stubs["src/server/Truck"] = {
@@ -216,6 +232,9 @@ local function setup(crew, options)
 		end
 	end
 	s.Rules = world.load("src/shared/NestRules")
+	if IS_WIDE then
+		s.Rules.PLACES = world.load("src/shared/MapPlan").PLACES
+	end
 
 	-- THE HUNT ----------------------------------------------------------------------------
 	s.plugs = { "HANDS", "EYES", "VOICE" }
@@ -276,7 +295,7 @@ local function setup(crew, options)
 	function s.shootAll(player)
 		for _ = 1, 12 do
 			for _, onHit in table.clone(s.targets) do
-				onHit(player or s.players[1])
+				onHit(player or s.players[1], BULLET)
 			end
 		end
 	end
@@ -417,7 +436,7 @@ return function(t)
 	t.test("the screen: what to do out there, and the strip once the core moves", function()
 		local s = screen()
 		s.car:SetAttribute("DriverId", 1)
-		t.eq(s.show({}, Vector3.new(0, 3, 50)), "TAKE THE JUMP | 83")
+		t.eq(s.show({}, Vector3.new(0, 3, 50)), if IS_WIDE then "JUMP, OR GO ROUND | 83" else "TAKE THE JUMP | 83")
 		s.car:SetAttribute("DriverId", 0)
 		s.data.ramp = nil
 		local out = Vector3.new(-168, 3, 60)
@@ -617,16 +636,67 @@ return function(t)
 		s.world.run(0.5)
 		s.go()
 		s.leaveCar(s.players[1])
-		s.at(s.players[1], Vector3.new(-160, 3, 46))
+		local wall = s.place.covers[2]
+		s.at(s.players[1], Vector3.new(wall.x, 3, wall.z + 2))
 		s.world.run(25)
 		t.eq(s.health(s.players[1]), 100)
-		s.at(s.players[1], Vector3.new(-168, 3, 58))
+		s.at(s.players[1], if IS_WIDE then Vector3.new(-471, 3, 50) else Vector3.new(-168, 3, 58))
 		s.world.run(15)
 		t.ok(s.health(s.players[1]) < 100, "but out in the open they are")
 	end)
 
-	t.test("three hits bring one down alone, four with three or more", function()
-		for crew, needed in { [1] = 3, [3] = 4 } do
+	t.test("shooting over the wall shows a head, for a moment, and it can be hit", function()
+		local s = setup()
+		s.hunt()
+		s.world.run(0.5)
+		s.go()
+		s.leaveCar(s.players[1])
+		s.at(s.players[1], Vector3.new(-160, 3, 46))
+		for _ = 1, 60 do
+			s.fired[s.players[1]] = s.world.clock
+			s.world.run(0.25)
+		end
+		t.ok(s.health(s.players[1]) < 100, "firing all the time is no hiding")
+		local left = s.health(s.players[1])
+		s.world.run(3)
+		left = s.health(s.players[1])
+		s.world.run(15)
+		t.eq(s.health(s.players[1]), left, "down again, and nobody sees them")
+	end)
+
+	t.test("a bullet in the eye spoils the aim of the one that has you", function()
+		local s = setup()
+		s.guards = 1
+		s.hunt()
+		s.world.run(0.5)
+		s.go()
+		s.leaveCar(s.players[1])
+		s.at(s.players[1], if IS_WIDE then Vector3.new(-471, 3, 50) else Vector3.new(-168, 3, 58))
+		local model, onHit = next(s.targets)
+		local function untilAim(how)
+			for _ = 1, 900 do
+				if model:GetAttribute("Aim") == how then
+					return true
+				end
+				s.world.run(1 / 60)
+			end
+			return false
+		end
+		t.ok(untilAim("Follow"))
+		onHit(s.players[1], BULLET)
+		t.eq(model:GetAttribute("Aim"), "Follow", "a body hit only holds it up")
+		t.ok(untilAim("Lock"))
+		onHit(s.players[1], BULLET)
+		t.eq(model:GetAttribute("Aim"), "Lock", "one that has locked stays")
+		local health = s.health(s.players[1])
+		onHit(s.players[1], { much = 1.5, isWeak = true, kind = "Sidearm", from = Vector3.zero })
+		t.eq(model:GetAttribute("Aim"), nil, "but not with a bullet in its eye")
+		s.world.run(0.6)
+		t.eq(s.health(s.players[1]), health, "and it never fired")
+	end)
+
+	t.test("four hits bring one down alone, five with three or more", function()
+		for crew, needed in { [1] = 4, [3] = 5 } do
 			local s = setup(crew)
 			s.guards = 1
 			s.hunt()
@@ -635,11 +705,11 @@ return function(t)
 			s.world.run(0.2)
 			local model, onHit = next(s.targets)
 			for _ = 1, needed - 1 do
-				onHit(s.players[1])
+				onHit(s.players[1], BULLET)
 				t.ok(model.Parent, "too soon")
 				t.ok(model:GetAttribute("Hits") < 1)
 			end
-			onHit(s.players[1])
+			onHit(s.players[1], BULLET)
 			t.eq(model.Parent, nil)
 			t.eq(s.data().guards, 0)
 		end
@@ -873,6 +943,129 @@ return function(t)
 		end
 		t.eq(s.data().drones, 5, "there is an end to it")
 	end)
+
+	t.test("a drift throws off the drones that hang on, one after the other", function()
+		local s = landed(2, 1)
+		s.chasers = 2
+		s.pull("HANDS")
+		s.take()
+		s.loadCar()
+		s.sit(s.players[1])
+		s.drive(Vector3.new(-150, 3, 73))
+		local function latched()
+			return s.data().latched
+		end
+		s.world.run(3)
+		t.eq(latched(), 2)
+		s.car.model:SetAttribute("Drifting", true)
+		s.world.run(0.4)
+		t.eq(latched(), 2, "a short one is not enough")
+		s.world.run(0.3)
+		t.eq(latched(), 1)
+		s.world.run(0.6)
+		t.eq(latched(), 0)
+	end)
+
+	t.test("a near miss counts when it is close, fast, and not a hit", function()
+		local s = setup(2)
+		s.allowed = 1
+		s.hunt("GUIDANCE")
+		s.world.run(0.5)
+		s.sit(s.players[1])
+		s.drive(Vector3.new(-170, 3, 240))
+		s.drive(Vector3.new(-170, 3, 345))
+		s.leaveCar(s.players[1])
+		s.world.run(0.2)
+		s.shootAll()
+		s.pull("HANDS")
+		s.take()
+		s.loadCar()
+		s.sit(s.players[1])
+		s.drive(Vector3.new(-170, 3, 380))
+		local chassis = s.car.model.PrimaryPart
+		local function close()
+			return s.car.model:GetAttribute("Close") or 0
+		end
+		-- Waits for the next charge, and is this far from it when it goes off.
+		local function meet(gap, speed)
+			chassis.AssemblyLinearVelocity = Vector3.new(0, 0, speed)
+			chassis.CFrame = CFrame.new(-170, 3, 350)
+			local mark
+			for _ = 1, 600 do
+				s.world.run(1 / 60)
+				mark = s.world.services.Workspace.Sorties.Swarm:FindFirstChild("ChargeMark")
+				if mark then
+					break
+				end
+			end
+			t.ok(mark, "no charge fell")
+			for _, item in s.world.services.Workspace.Sorties.Swarm:GetChildren() do
+				t.ok(item.Name ~= "ChargeMark" or item == mark, "two at once")
+			end
+			local at = mark.CFrame.Position
+			for _ = 1, 80 do
+				chassis.CFrame = CFrame.new(at.X + gap, 3, at.Z)
+				s.world.run(1 / 60)
+			end
+			chassis.AssemblyLinearVelocity = Vector3.zero
+		end
+		meet(16, 70)
+		t.eq(close(), 1)
+		t.eq(s.data().condition, 100)
+		meet(16, 30)
+		t.eq(close(), 1, "crawling past it is nothing")
+		meet(4, 70)
+		t.eq(close(), 1, "a hit is no miss")
+		t.ok(s.data().condition < 100)
+	end)
+
+	if IS_WIDE then
+		t.test("in the tunnel they come in behind the car, and strike again outside", function()
+			local s = setup(2)
+			s.allowed, s.chasers = 1, 2
+			s.hunt("GUIDANCE")
+			s.world.run(0.5)
+			s.sit(s.players[1])
+			s.drive(Vector3.new(-170, 3, 240))
+			s.drive(Vector3.new(-170, 3, 345))
+			s.leaveCar(s.players[1])
+			s.world.run(0.2)
+			s.shootAll()
+			s.pull("HANDS")
+			s.take()
+			s.loadCar()
+			s.sit(s.players[1])
+			local swarm = s.world.services.Workspace.Sorties.Swarm
+			local lane = s.world.load("src/shared/MapPlan").TUNNEL.lane
+			s.drive(Vector3.new(230, 3, 301))
+			s.world.run(3)
+			local before = #s.drones
+			t.eq(s.flying(), 2)
+			-- The charges that were on their way.
+			s.drive(Vector3.new(310, 3, 301))
+			s.world.run(1.5)
+			for _ = 1, 100 do
+				s.world.run(0.1)
+				t.ok(not swarm:FindFirstChild("ChargeMark"), "a charge through the roof")
+				for _, drone in s.drones do
+					local at = drone.align.Position
+					if drone.model.Parent then
+						t.eq(at.Y, 8)
+						t.ok(at.Z > lane.z0 + 2 and at.Z < lane.z1 - 2, at.Z)
+					end
+				end
+			end
+			t.eq(#s.drones, before, "none starts inside the hill")
+			s.drive(Vector3.new(380, 3, 301))
+			s.world.run(0.5)
+			local hasFallen = false
+			for _ = 1, 60 do
+				s.world.run(0.1)
+				hasFallen = hasFallen or swarm:FindFirstChild("ChargeMark") ~= nil
+			end
+			t.ok(hasFallen, "outside they go on")
+		end)
+	end
 
 	t.test("the crew at home counts at the machine too", function()
 		local s = setup(2)

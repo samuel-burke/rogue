@@ -1,0 +1,64 @@
+# The map: the country around the base
+
+Samuel, Dec 24, 2026: "Can you start working on the map?" Read as the world outside the base, where the hunting day drives through.
+
+**On in the joined version** (`WideMap` in `default.project.json`), off without it: `Config.WideMap`. It turns itself on in a place file that has the attribute `WideMap` = true on Workspace, so nothing in the code has to change to play it. With it off, the outside is exactly what it was. It does not touch the inside of the base and works with `Config.BiggerBase` on or off.
+
+**Nobody has seen it in Roblox.** The pictures are drawn in Blender from the parts the server builds.
+
+## Why
+
+The old ground was flat and empty, every hideout was a few seconds away, and there was one way in. So the drive had no choices in it and the fight had no approach. Now:
+
+| | The jump | The way round | Once there, up high |
+|---|---|---|---|
+| **DEPOT** (west) | Down the main street of Hollis, over the river: 499 studs, about 5 s | Mill lane, the mill bridge, behind the freight train: 971 | The roofs of the train, with crates to crouch behind |
+| **STATION** (south west) | The forest road, over the river: 700, about 10 s | The mill bridge, then behind the three dishes: 1,065 | The roof of the station house |
+| **PLANT** (east) | The bridge EON blows up: 463, about 5 s | The tunnel, the solar field, the dam road: 981 | A steel walkway over the switchyard |
+
+- **The jump** is short and lands in the open, in front of the guards.
+- **The way round** costs 4 to 8 seconds more each way. It ends behind the machine, whose racks stop the guards' lines. It is also a second way home with the core, and the only one for the truck and for people on foot.
+- **Walls:** six at each place instead of three, never more than a short run apart, from the landing to the plugs.
+- **Landmarks** can be told apart from the garage: a crane and tanks, white dishes, cooling towers with steam and red lamps. Signs at every fork say which way.
+- **Roofs over the road** (`MapPlan.isCovered`): in the tunnel and on the mill bridge a drone has no room above or beside the car. They come in behind it, one after the other down the middle, drop nothing and ram nothing, and strike again a second after they are out (`MapPlan.through`, `Sortie.luau`). Those that cling still can. No new ones start while the car is in there.
+
+## Where what is
+
+| File | What |
+|---|---|
+| `src/shared/MapPlan.luau` | Every number: roads, water, jumps, houses, hills, places, trees. Change the map here |
+| `src/server/Country.luau` | Builds it from Parts and models that are uploaded already |
+| `src/server/Land.luau` | Hills and water in Roblox terrain, from `MapPlan.height` |
+| `src/server/SortieSites.luau` | `wideSites`: trenches, ramps, the bridge that is blown, at the new places |
+| `src/server/Outside.luau`, `World.luau`, `LaunchSite.luau` | Each has a branch for the switch: larger ground, a larger ring of far towers, no barriers round the launch site |
+| `src/server/Nest.luau` | Takes the machine's place and walls from `MapPlan.PLACES` |
+| `tests_pure/map.spec.luau` | Nothing solid on a road, a runway, a guard's flight or in front of a film camera; ground everywhere but over water; no gap longer than a jump |
+
+`ROGUE_WIDE=1 lune run tests_pure/run` runs all the other tests on this map.
+
+To see it: `lune run tools/preview/map_plan /tmp/plan.json` and `python tools/preview/map_plan.py /tmp/plan.json out.png` from above, `tools/preview/country.luau` with `rooms.py` for views from the ground.
+
+## With the new driving (`docs/DRIVING.md` on `cloud/driving`)
+
+`lune run tools/simulate_map` drives that branch's own car rules over this map. It needs that branch merged.
+
+| Trench | On the gas | With the boost |
+|---|---|---|
+| DEPOT, 44 | lands at 63 | 141 |
+| STATION, 60 | lands at 89 | 163 |
+| PLANT, 56 | lands at 89 | 163 |
+
+- 250 studs past every lip are free, in both directions, for the longest flight and the stop. At the depot that is a level crossing through the train.
+- The corners have a radius of 48 to 66. A careful driver takes the way round in 12 to 13 seconds.
+
+## The hunt's numbers
+
+`ROGUE_WIDE=1 lune run tools/simulate_hunt` adds 8 seconds a strike for the longer road. Somebody new and alone wins 50 / 55 / 22% going for 1 / 2 / 3 plugs, against 56 / 58 / 23% before. The shape is the same, so no rule was changed.
+
+The ordinary rocket part runs get 25 seconds more (95, 110, 100).
+
+## Not made, worth asking for
+
+- **One new model, `PineTree`** (`assets/country/country.glb`, 328 triangles, key `RogueCountry`). It needs an upload. Until then trees are four plain wedges each, about 1,100 parts more. Nothing else needs an upload.
+- **Drones should let go under a roof.** `MapPlan.isCovered(x, z)` says where. The chase in `Sortie.luau` belongs to the driving work and does not ask it yet.
+- River and wind sounds. There are none for the new places.

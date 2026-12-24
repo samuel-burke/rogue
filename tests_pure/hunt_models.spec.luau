@@ -89,6 +89,9 @@ return function(t)
 		end
 	end)
 
+	if require("@lune/process").env.ROGUE_WIDE == "1" then
+		return -- the jump is far from it there, and it stays (map.spec.luau)
+	end
 	t.test("the old road block at the jump goes with its model, the two beside it stay", function()
 		local left = 0
 		for _, item in workspace.Outside:GetChildren() do

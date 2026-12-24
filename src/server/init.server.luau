@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Decline = require(ReplicatedStorage.Shared.Decline)
 local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Car = require(script.Car)
@@ -35,6 +36,8 @@ local EonMind = require(script.EonMind)
 local Errands = require(script.Errands)
 local Finale = require(script.Finale)
 local Break = require(script.Break)
+local Comforts = require(script.Comforts)
+local GunRack = require(script.GunRack)
 local Hazards = require(script.Hazards)
 local Hunt = require(script.Hunt)
 local Lobby = require(script.Lobby)
@@ -404,11 +407,14 @@ end
 local rocket = Rocket.new(Workspace, LaunchSite.Pad, LaunchSite.Landing)
 Items.build()
 Items.issue("Flashlight")
+Items.issue("Sidearm")
+GunRack.build(room)
 Doors.build(room)
 -- Items first: Doors.reset tucks two of them away inside.
 local function hideThings()
 	Items.reset(random)
 	Doors.reset(random)
+	GunRack.stock()
 end
 hideThings()
 
@@ -419,6 +425,7 @@ Ranks.start(round, room)
 Errands.build(room, round)
 Duty.start(room, round)
 Hunt.setup(round, room)
+Comforts.build(room, round)
 
 requestSatellite.OnServerEvent:Connect(function(player: Player, step: unknown, first: unknown, second: unknown)
 	local current = satellite
@@ -488,7 +495,10 @@ requestTrap.OnServerEvent:Connect(function(player: Player, step: unknown, name: 
 end)
 
 -- Parked outside the garage, facing the road to the plant.
-local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0))
+local carLimits = if Config.WideMap
+	then { min = Vector3.new(MapPlan.LOW.x, MapPlan.LOW.y, MapPlan.LOW.z), max = Vector3.new(MapPlan.HIGH.x, MapPlan.HIGH.y, MapPlan.HIGH.z) }
+	else nil
+local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0), carLimits)
 Truck.start()
 Sortie.build(round, car, rocket.model)
 local stationNames: { string } = {}

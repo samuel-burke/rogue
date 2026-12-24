@@ -37,7 +37,7 @@ export type Effect =
 	| { kind: "Help" } -- the crew at home takes one drone off the ones outside
 	| { kind: "Wake" } -- and here they let one more come
 	| { kind: "Hurt", plugs: { Plug } }
-	| { kind: "Say", text: string, tone: Tone }
+	| { kind: "Say", text: string, tone: Tone, cue: string? }
 	| { kind: "Over", isWin: boolean }
 
 export type Day = {
@@ -110,8 +110,10 @@ local FOOLED_DAMAGE = 8
 local MEND = 10 -- for each plug, once home
 local CORE_LOST_TRACE = 1
 
-local function say(day: Day, text: string, tone: Tone)
-	table.insert(day.effects, { kind = "Say", text = text, tone = tone })
+-- `cue` is for the ears: what it is about, where the tone does not say it
+-- (client/HuntSound.luau).
+local function say(day: Day, text: string, tone: Tone, cue: string?)
+	table.insert(day.effects, { kind = "Say", text = text, tone = tone, cue = cue })
 end
 
 function HuntDay.name(index: number): string
@@ -217,14 +219,14 @@ local function trace(day: Day, dots: number)
 		end
 		day.quiet = 0 -- no call in this breath: there is something to decide
 		table.insert(day.effects, { kind = "Found", place = HuntDay.SITES[day.site].part })
-		say(day, `EON is at the {HuntDay.name(day.site)}. Go now, or wait?`, "Good")
+		say(day, `EON is at the {HuntDay.name(day.site)}. Go now, or wait?`, "Good", "Trace")
 		return
 	end
 	local after = HuntDay.ready(day)
 	if after > before then
-		say(day, if after >= #day.plugs then "ALL OF IT IS IN REACH. GO." else `{after} plugs in reach. It knows.`, "Good")
+		say(day, if after >= #day.plugs then "ALL OF IT IS IN REACH. GO." else `{after} plugs in reach. It knows.`, "Good", "Trace")
 	elseif after < before then
-		say(day, `It slipped. {after} {if after == 1 then "plug" else "plugs"} in reach.`, "Bad")
+		say(day, `It slipped. {after} {if after == 1 then "plug" else "plugs"} in reach.`, "Bad", "Trace")
 	end
 end
 
@@ -403,7 +405,7 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 			end
 			if day.order then
 				if day.clock >= day.orderEnds then
-					say(day, "Nobody answered. The line is dead.", "Plain")
+					say(day, "Nobody answered. The line is dead.", "Plain", "Dead")
 					hangUp(day)
 				end
 			elseif day.clock >= day.nextAt then
@@ -484,20 +486,20 @@ function HuntDay.answer(day: Day, id: number, isTrusted: boolean): boolean
 	if order.isFake and isTrusted then
 		day.stats.fooled += 1
 		local why = if order.lie == "Word" then "The word was wrong." elseif order.lie == "Name" then "Nobody by that name is on duty." else "The trace says otherwise."
-		say(day, `That was EON. {why}`, "Bad")
+		say(day, `That was EON. {why}`, "Bad", "Fooled")
 		hurt(day, FOOLED_DAMAGE)
 		trace(day, -FOOLED_DOTS)
 	elseif order.isFake then
 		day.stats.lies += 1
 		day.stats.right += 1
-		say(day, "It was EON. Its own call gave it away.", "Good")
+		say(day, "It was EON. Its own call gave it away.", "Good", "Caught")
 		trace(day, CALL_DOTS)
 	elseif isTrusted then
 		day.stats.right += 1
-		say(day, "Command has the line. Good trace.", "Good")
+		say(day, "Command has the line. Good trace.", "Good", "True")
 		trace(day, CALL_DOTS)
 	else
-		say(day, "That was really command. No help from them.", "Plain")
+		say(day, "That was really command. No help from them.", "Plain", "Refused")
 	end
 	hangUp(day)
 	return true
@@ -575,7 +577,7 @@ function HuntDay.coreLost(day: Day)
 	hide(day)
 	day.trace = 0
 	table.insert(day.effects, { kind = "Lost" })
-	say(day, "The core is gone. EON plugs itself in somewhere else.", "Bad")
+	say(day, "The core is gone. EON plugs itself in somewhere else.", "Bad", "CoreLost")
 	trace(day, CORE_LOST_TRACE)
 	if day.nextAt < math.huge then
 		day.nextAt = day.clock + 9

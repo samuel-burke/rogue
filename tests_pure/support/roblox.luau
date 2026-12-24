@@ -18,14 +18,14 @@ for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
 	"Triggered", "PromptShown", "PromptHidden", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
-	"Destroying", "Completed", "DescendantAdded", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed",
+	"Destroying", "Completed", "DescendantAdded", "DescendantRemoving", "PromptShown", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed", "Released", "TextBoxFocused", "TextBoxFocusReleased",
 } do
 	EVENTS[name] = true
 end
 
 -- What a new one starts with, where the code relies on it.
 local DEFAULTS = {
-	Part = { CFrame = roblox.CFrame.identity, AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
+	Part = { Shape = roblox.Enum.PartType.Block, CFrame = roblox.CFrame.identity, AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
 	Frame = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0 },
 	TextLabel = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
 	TextButton = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
@@ -389,11 +389,16 @@ local function newWorld(root: string)
 	-- SERVICES -----------------------------------------------------------------
 	local services = {}
 	world.services = services
+	-- ROGUE_WIDE=1 runs any of the tests on the wide map (Config.WideMap).
+	local isWide = process.env.ROGUE_WIDE == "1"
 	for _, name in { "Players", "ReplicatedStorage", "RunService", "Workspace", "GuiService", "UserInputService", "SoundService", "ServerScriptService", "CollectionService", "ProximityPromptService" } do
 		services[name] = new(name, name)
 	end
 	local function method(service, name, fn)
 		raw(service).props[name] = fn
+	end
+	if isWide then
+		services.Workspace:SetAttribute("WideMap", true)
 	end
 	method(services.RunService, "IsStudio", function()
 		return world.isStudio
