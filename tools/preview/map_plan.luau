@@ -11,6 +11,7 @@ for key, value in Plan do
 		out[key] = value
 	end
 end
+out.panels = Plan.panels()
 out.trees = Plan.trees()
 out.smooth = {}
 for _, road in Plan.ROADS do

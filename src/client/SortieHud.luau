@@ -412,7 +412,7 @@ function SortieHud.start(round: Instance)
 				return if isOnTruck then (truck :: PVInstance):GetPivot().Position else car:GetPivot().Position, words, other
 			elseif where == "Jump" and ramp then
 				-- On the wide map a road goes round as well.
-				return Vector3.new(ramp.x, ramp.y, ramp.z), words, other or (if Config.WideMap then "OR GO ROUND" else nil)
+				return Vector3.new(ramp.x, ramp.y, ramp.z), if Config.WideMap then "JUMP, OR GO ROUND" else words, other
 			elseif where == "Machine" then
 				return Vector3.new(current.at.x, current.at.y, current.at.z), words, other
 			elseif where == "Home" then

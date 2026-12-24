@@ -422,6 +422,24 @@ MapPlan.SOLAR = {
 	{ area = rect(530, 580, 214, 300), rows = 4 },
 }
 
+-- The middle of every panel. None where a road bends.
+function MapPlan.panels(): { Spot }
+	local list: { Spot } = {}
+	for _, block in MapPlan.SOLAR do
+		local r = block.area
+		local gap = (r.z1 - r.z0) / block.rows
+		for row = 1, block.rows do
+			local z = r.z0 + gap * (row - 0.5)
+			for x = r.x0 + 8, r.x1 - 8, 18 do
+				if MapPlan.toRoad(x, z) > 13 then
+					table.insert(list, at(x, z))
+				end
+			end
+		end
+	end
+	return list
+end
+
 -- WOODS ------------------------------------------------------------------------------------
 
 MapPlan.WOODS = {

@@ -431,7 +431,7 @@ return function(t)
 	t.test("the screen: what to do out there, and the strip once the core moves", function()
 		local s = screen()
 		s.car:SetAttribute("DriverId", 1)
-		t.eq(s.show({}, Vector3.new(0, 3, 50)), "TAKE THE JUMP | 83")
+		t.eq(s.show({}, Vector3.new(0, 3, 50)), if IS_WIDE then "JUMP, OR GO ROUND | 83" else "TAKE THE JUMP | 83")
 		s.car:SetAttribute("DriverId", 0)
 		s.data.ramp = nil
 		local out = Vector3.new(-168, 3, 60)
