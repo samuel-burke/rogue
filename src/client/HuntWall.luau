@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local HuntMap = require(ReplicatedStorage.Shared.HuntMap)
+local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Kit = require(script.Parent.ScreenKit)
 
 local W, H = 1680, 480
@@ -210,8 +211,8 @@ function HuntWall.new(page: Frame): Wall
 		local y = 50 + (index - 1) * 68
 		local label = Kit.text(top, LEFT_X, y, SIDE_W, 70, 66, PAPER)
 		label.Name = plug
-		label.Text = plug
-		local strike = Kit.frame(top, LEFT_X - 4, y + 33, if plug == "EYES" then 146 else 204, 5, GONE)
+		label.Text = PlugNames.BY[plug].sign
+		local strike = Kit.frame(top, LEFT_X - 4, y + 33, 34 * #PlugNames.BY[plug].sign + 8, 5, GONE)
 		strike.Name = `Strike{plug}`
 		plugs[plug] = { label = label, strike = strike }
 	end

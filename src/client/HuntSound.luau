@@ -92,7 +92,7 @@ local function playPlug(name: string)
 	SoundSwap.play("PlugFar")
 end
 
--- EON's machine hums, less with every plug, and it creaks while one is pulled.
+-- EON's machine hums, less with every plug.
 local function watchNest(model: Instance)
 	if not model:IsA("Model") then
 		return
@@ -113,18 +113,6 @@ local function watchNest(model: Instance)
 			hum.Volume = HUM_VOLUME * math.max(0, 1 - #pulled / #HuntDay.PLUGS)
 		end
 	end)
-	local function watch(item: Instance)
-		local plug = item.Parent
-		if item:IsA("ProximityPrompt") and plug and plug:IsA("BasePart") then
-			item.PromptButtonHoldBegan:Connect(function()
-				Foley.at("Pry", plug.Position)
-			end)
-		end
-	end
-	model.DescendantAdded:Connect(watch)
-	for _, item in model:GetDescendants() do
-		watch(item)
-	end
 end
 
 local started = false

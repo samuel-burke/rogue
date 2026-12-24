@@ -58,7 +58,7 @@ return function(t)
 
 	t.test("with nobody hitting you it takes as long as it says, less with a friend, least with two", function()
 		local function time(near, holders)
-			local fight = Rules.new("HANDS", 1, near, random(1))
+			local fight = Rules.new("STRIKE", 1, near, random(1))
 			fight.nextAt = math.huge
 			local _, seconds = run(fight, 60, function()
 				fight.nextAt = math.huge
@@ -72,13 +72,13 @@ return function(t)
 			return seconds
 		end
 		local alone, covered, both = time(1, 1), time(2, 1), time(2, 2)
-		t.ok(math.abs(alone - Rules.SECONDS.HANDS) < 0.05, alone)
+		t.ok(math.abs(alone - Rules.SECONDS.STRIKE) < 0.05, alone)
 		t.ok(math.abs(covered - alone / Rules.COVER) < 0.05, covered)
 		t.ok(math.abs(both - alone / Rules.HELP) < 0.05, both)
 	end)
 
 	t.test("what is loose stays loose for a while, and it sleeps when they walk off", function()
-		local fight = Rules.new("HANDS", 1, 1, random(1))
+		local fight = Rules.new("STRIKE", 1, 1, random(1))
 		run(fight, 1, function() return { body(1, 4, -5, "Plug") } end)
 		local work = fight.work
 		t.ok(work > 0.08)
@@ -103,7 +103,7 @@ return function(t)
 
 	-- One swing of one arm, at a level, with somebody who does `move(gone, arm)`.
 	local function swing(name, level, move, lag)
-		local fight = Rules.new("HANDS", level, 1, random(3))
+		local fight = Rules.new("STRIKE", level, 1, random(3))
 		fight.nextAt = math.huge
 		local arm = if name == "Low" then fight.arms[1] else fight.arms[2]
 		local start = Vector3.new(4.1, 3, -5.4)
@@ -179,7 +179,7 @@ return function(t)
 					return at
 				end)
 				t.eq(hits, 0, `level {level}, side {side}: at {at}`)
-				t.ok((at - Rules.PLUG_AT.HANDS).Magnitude < Rules.REACH, "they had to let go")
+				t.ok((at - Rules.PLUG_AT.STRIKE).Magnitude < Rules.REACH, "they had to let go")
 			end
 		end
 	end)
@@ -187,7 +187,7 @@ return function(t)
 	t.test("alone it is one arm at a time, together it is both", function()
 		local function most(crew)
 			local top = 0
-			local fight = Rules.new("HANDS", 3, crew, random(5))
+			local fight = Rules.new("STRIKE", 3, crew, random(5))
 			run(fight, 40, function()
 				fight.work = 0
 				local n = 0
@@ -209,7 +209,7 @@ return function(t)
 
 	t.test("both arms get their turn, and neither goes on for ever", function()
 		for seed = 1, 20 do
-			local fight = Rules.new("HANDS", 2, 1, random(seed))
+			local fight = Rules.new("STRIKE", 2, 1, random(seed))
 			local all = run(fight, 60, function()
 				fight.work = 0
 				return { body(1, 4.1, -5, "Plug") }
@@ -226,7 +226,7 @@ return function(t)
 	end)
 
 	t.test("four bullets and an arm hangs limp. Then it is armoured for a while", function()
-		local fight = Rules.new("HANDS", 1, 1, random(2))
+		local fight = Rules.new("STRIKE", 1, 1, random(2))
 		local events = {}
 		for _ = 1, 3 do
 			t.ok(Rules.shootArm(fight, "Low", 1, events))
@@ -240,11 +240,11 @@ return function(t)
 			t.ok(item.arm ~= "Low" or item.mood == "Rest", "a limp arm struck")
 		end
 		t.ok(not Rules.shootArm(fight, "Low", 9, events), "straight down again")
-		t.eq(Rules.shootArm(Rules.new("EYES", 1, 1, random(1)), "Low", 1, events), false)
+		t.eq(Rules.shootArm(Rules.new("RADAR", 1, 1, random(1)), "Low", 1, events), false)
 	end)
 
 	t.test("a blow lets go of the plug and costs a little", function()
-		local fight = Rules.new("HANDS", 1, 1, random(4))
+		local fight = Rules.new("STRIKE", 1, 1, random(4))
 		local before
 		local all = run(fight, 6, function(_, _, events)
 			for _, event in events do
@@ -264,7 +264,7 @@ return function(t)
 
 	t.test("the light: whoever stands at the plug is seen, and it calls a guard", function()
 		for level = 1, 4 do
-			local fight = Rules.new("EYES", level, 1, random(level))
+			local fight = Rules.new("RADAR", level, 1, random(level))
 			local all = run(fight, 12, function() return { body(1, 0, -5, "Plug") } end)
 			t.ok(count(all, "Spotted") >= 1, `level {level}`)
 			t.eq(count(all, "Call"), count(all, "Spotted"))
@@ -275,7 +275,7 @@ return function(t)
 		local wins, held = 0, 0
 		for seed = 1, 40 do
 			local level = seed % 4 + 1
-			local fight = Rules.new("EYES", level, 1, random(seed * 31))
+			local fight = Rules.new("RADAR", level, 1, random(seed * 31))
 			local at = Vector3.new(0, 3, -5)
 			local side = 1
 			local all, seconds = run(fight, 60, function()
@@ -296,7 +296,7 @@ return function(t)
 				if way.Magnitude > 0.01 then
 					at += way.Unit * math.min(way.Magnitude, WALK * FRAME)
 				end
-				local isOn = (at - Rules.PLUG_AT.EYES).Magnitude <= Rules.REACH
+				local isOn = (at - Rules.PLUG_AT.RADAR).Magnitude <= Rules.REACH
 				held += if isOn then 1 else 0
 				return { body(1, at.X, at.Z, if isOn then "Plug" else nil) }
 			end)
@@ -307,7 +307,7 @@ return function(t)
 	end)
 
 	t.test("behind something solid nobody is seen", function()
-		local fight = Rules.new("EYES", 2, 1, random(9))
+		local fight = Rules.new("RADAR", 2, 1, random(9))
 		local all = run(fight, 20, function()
 			fight.work = 0
 			return { { id = 1, at = Vector3.new(0, 3, -5), holds = "Plug", lag = 0, isHidden = true } }
@@ -316,7 +316,7 @@ return function(t)
 	end)
 
 	t.test("it goes dark before it looks straight at them, long enough to get away", function()
-		local fight = Rules.new("EYES", 4, 1, random(12))
+		local fight = Rules.new("RADAR", 4, 1, random(12))
 		local all = run(fight, 40, function()
 			fight.work = 0
 			return { { id = 1, at = Vector3.new(0, 3, -5), holds = "Plug", lag = 0, isHidden = true } }
@@ -335,7 +335,7 @@ return function(t)
 	end)
 
 	t.test("shot blind: nobody is seen, then it looks for whoever did it, and is armoured", function()
-		local fight = Rules.new("EYES", 1, 2, random(3))
+		local fight = Rules.new("RADAR", 1, 2, random(3))
 		local events = {}
 		for _ = 1, 4 do
 			Rules.shootEye(fight, 2, 1, events)
@@ -353,7 +353,7 @@ return function(t)
 	-- THE VOICE --------------------------------------------------------------------------------
 
 	local function opened(level, seed, crew)
-		local fight = Rules.new("VOICE", level, crew or 1, random(seed))
+		local fight = Rules.new("COMMS", level, crew or 1, random(seed))
 		run(fight, 3, function()
 			return { body(1, -4, -5, if fight.isOpen then nil else "Plug") }
 		end)
@@ -473,7 +473,7 @@ return function(t)
 		s.Nest = w.load("src/server/Nest")
 		local swarm = w.new("Folder", "Swarm")
 		w.services.Workspace.Raycast = function() return nil end
-		s.nest = s.Nest.build(w.services.Workspace, swarm, "FUEL", { "HANDS", "EYES", "VOICE" }, {
+		s.nest = s.Nest.build(w.services.Workspace, swarm, "FUEL", { "STRIKE", "RADAR", "COMMS" }, {
 			onPull = function(plug)
 				table.insert(s.pulls, plug)
 				s.Nest.pull(s.nest, plug)
@@ -508,17 +508,17 @@ return function(t)
 
 	t.test("all three can be begun, and then only the one that was", function()
 		local s = setup()
-		for _, name in { "HANDS", "EYES", "VOICE" } do
+		for _, name in { "STRIKE", "RADAR", "COMMS" } do
 			t.ok(s.prompt(name).Enabled, name)
 		end
 		t.ok(not s.prompt("CABLE 1").Enabled)
 		t.eq(s.share("Fight"), nil)
-		s.hold("HANDS")
+		s.hold("STRIKE")
 		s.world.run(0.5)
-		t.ok(s.prompt("HANDS").Enabled)
-		t.ok(not s.prompt("EYES").Enabled and not s.prompt("VOICE").Enabled)
-		t.eq(s.share("Fight").plug, "HANDS")
-		t.eq(s.Nest.fighting(s.nest), "HANDS")
+		t.ok(s.prompt("STRIKE").Enabled)
+		t.ok(not s.prompt("RADAR").Enabled and not s.prompt("COMMS").Enabled)
+		t.eq(s.share("Fight").plug, "STRIKE")
+		t.eq(s.Nest.fighting(s.nest), "STRIKE")
 		t.eq(#s.news, 1, "command says how, once")
 		local shot = 0
 		for _ in s.targets do
@@ -531,28 +531,28 @@ return function(t)
 		local s = setup()
 		s.Nest.send(s.nest, 1, 0)
 		s.world.run(0.2)
-		t.ok(not s.prompt("HANDS").Enabled)
+		t.ok(not s.prompt("STRIKE").Enabled)
 		s.Nest.offer(s.nest, true, true)
 		s.world.run(0.1)
-		t.ok(s.prompt("HANDS").Enabled, "but where nobody has been seen yet it is")
+		t.ok(s.prompt("STRIKE").Enabled, "but where nobody has been seen yet it is")
 		s.Nest.offer(s.nest, true)
 		s.Nest.dropOne(s.nest)
 		s.world.run(0.1)
-		t.ok(s.prompt("HANDS").Enabled)
-		s.hold("HANDS")
+		t.ok(s.prompt("STRIKE").Enabled)
+		s.hold("STRIKE")
 		s.world.run(0.3)
 		s.Nest.send(s.nest, 1, 0)
 		s.world.run(0.3)
-		t.ok(s.prompt("HANDS").Enabled)
+		t.ok(s.prompt("STRIKE").Enabled)
 	end)
 
 	t.test("standing still: it hurts, they fly, and the plug is shut for a moment", function()
 		local s = setup()
-		s.hold("HANDS")
+		s.hold("STRIKE")
 		local wasShut = false
 		for _ = 1, 40 do
 			s.world.run(0.1)
-			wasShut = wasShut or not s.prompt("HANDS").Enabled
+			wasShut = wasShut or not s.prompt("STRIKE").Enabled
 		end
 		t.ok(#s.shots >= 1)
 		t.eq(s.knocks, #s.shots)
@@ -563,13 +563,13 @@ return function(t)
 	t.test("nobody holds on from too far away, or once they are down", function()
 		local s = setup()
 		s.at(1, 4.1, -5, 30)
-		s.hold("HANDS")
+		s.hold("STRIKE")
 		s.world.run(2)
 		t.eq(s.nest.model:GetAttribute("Work"), 0)
 	end)
 
 	t.test("each of the three can be won, and all of it is put away after", function()
-		for _, name in { "HANDS", "EYES", "VOICE" } do
+		for _, name in { "STRIKE", "RADAR", "COMMS" } do
 			local s = setup()
 			t.ok(Puller.pull(s.world, s.nest.model, s.nest.frame, s.people[1].player, name), name)
 			t.eq(table.concat(s.pulls, ","), name)
@@ -606,14 +606,14 @@ return function(t)
 	t.test("called off in the middle: every prompt and light is off", function()
 		local s = setup()
 		s.at(1, 0, -5)
-		s.hold("EYES")
+		s.hold("RADAR")
 		s.world.run(1)
 		t.ok(s.share("Light"))
 		s.Nest.offer(s.nest, false)
 		s.world.run(0.1)
 		t.eq(s.share("Light"), nil)
 		t.eq(next(s.targets), nil)
-		for _, name in { "HANDS", "EYES", "VOICE" } do
+		for _, name in { "STRIKE", "RADAR", "COMMS" } do
 			t.ok(not s.prompt(name).Enabled)
 		end
 		s.isOn = false
@@ -622,14 +622,14 @@ return function(t)
 
 	t.test("the ring on the button is what is left of the work", function()
 		local s = setup()
-		t.ok(math.abs(s.prompt("EYES").HoldDuration - Rules.SECONDS.EYES - 0.3) < 0.01)
+		t.ok(math.abs(s.prompt("RADAR").HoldDuration - Rules.SECONDS.RADAR - 0.3) < 0.01)
 		s.at(1, 0, -10.9)
-		s.hold("EYES")
+		s.hold("RADAR")
 		s.world.run(2)
-		s.prompt("EYES").PromptButtonHoldEnded:Fire(s.people[1].player)
+		s.prompt("RADAR").PromptButtonHoldEnded:Fire(s.people[1].player)
 		s.world.run(0.2)
-		local left = s.prompt("EYES").HoldDuration
-		t.ok(left < Rules.SECONDS.EYES - 1.4 and left > Rules.SECONDS.EYES - 2.4, left)
+		local left = s.prompt("RADAR").HoldDuration
+		t.ok(left < Rules.SECONDS.RADAR - 1.4 and left > Rules.SECONDS.RADAR - 2.4, left)
 	end)
 
 	-- ON THE SCREEN -------------------------------------------------------------------------------
@@ -651,16 +651,16 @@ return function(t)
 		local model = s.nest.model
 		local claw = model.LowMoves.Wrist
 		local rest = claw.CFrame.Position
-		s.hold("HANDS")
+		s.hold("STRIKE")
 		local lowest, moved = 99, 0
 		s.people[1].humanoid.Health = 1000
 		for _ = 1, 200 do
 			w.run(1 / 30)
 			-- They hold on again after a blow, but not until it is out.
-			if s.prompt("HANDS").Enabled and s.nest.model:GetAttribute("Work") < 0.6 then
-				s.hold("HANDS")
+			if s.prompt("STRIKE").Enabled and s.nest.model:GetAttribute("Work") < 0.6 then
+				s.hold("STRIKE")
 			else
-				s.prompt("HANDS").PromptButtonHoldEnded:Fire(s.people[1].player)
+				s.prompt("STRIKE").PromptButtonHoldEnded:Fire(s.people[1].player)
 			end
 			moved = math.max(moved, (claw.CFrame.Position - rest).Magnitude)
 			lowest = math.min(lowest, claw.CFrame.Position.Y)
@@ -669,14 +669,14 @@ return function(t)
 		t.ok(table.find(heard, "ArmWind"))
 		t.ok(table.find(heard, "ArmSweep") or table.find(heard, "ArmSlam"))
 		s.people[1].humanoid.Health = 1000
-		t.ok(Puller.pull(w, model, s.nest.frame, s.people[1].player, "HANDS"))
+		t.ok(Puller.pull(w, model, s.nest.frame, s.people[1].player, "STRIKE"))
 		for _, guard in table.clone(s.nest.guards) do
 			s.Nest.dropOne(s.nest)
 		end
 		w.run(0.2)
 
 		s.at(1, 0, -5)
-		s.hold("EYES")
+		s.hold("RADAR")
 		w.run(1.5)
 		t.ok(model.PlugFx.EyeLamp.EyeBeam.Enabled)
 		t.ok(model.PlugFx.EyePool.Transparency < 1)
@@ -686,7 +686,7 @@ return function(t)
 		local now = w.clock
 		local share = math.clamp((now - light.from) / (light.ends - light.from), 0, 1)
 		t.ok(math.abs(spot.X - (light.ax + (light.bx - light.ax) * share)) < 0.6, "the light is where the rules have it")
-		t.ok(Puller.pull(w, model, s.nest.frame, s.people[1].player, "EYES"))
+		t.ok(Puller.pull(w, model, s.nest.frame, s.people[1].player, "RADAR"))
 		while s.Nest.count(s.nest) > 0 do
 			s.Nest.dropOne(s.nest)
 		end
@@ -694,7 +694,7 @@ return function(t)
 		t.ok(not model.PlugFx.EyeLamp.EyeBeam.Enabled)
 
 		s.at(1, -4.1, -5)
-		s.hold("VOICE")
+		s.hold("COMMS")
 		w.run(3)
 		t.ok(#spoken >= 1)
 		local label = s.people[1].player.PlayerGui.PlugVoice:FindFirstChildOfClass("TextLabel")

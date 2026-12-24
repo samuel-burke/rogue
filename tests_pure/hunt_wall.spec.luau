@@ -7,7 +7,7 @@ local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Pretend = require("./support/roblox")
 
-local PLUGS = { "HANDS", "EYES", "VOICE" }
+local PLUGS = { "STRIKE", "RADAR", "COMMS" }
 local HUNT = { stage = "Hold", trace = 5, most = 12, ready = 1, place = "DEPOT", out = { "STATION" }, plugs = PLUGS, pulled = {} }
 local START = { stage = "Hold", trace = 1, most = 12, ready = 0, out = {}, plugs = PLUGS, pulled = {} }
 
@@ -57,7 +57,7 @@ local function setup(isWide)
 	end
 	function s.lit()
 		local count, shown = 0, 0
-		local paper = s.find("HANDS").TextColor3
+		local paper = s.find("STRIKE").TextColor3
 		for index = 1, 12 do
 			local dot = s.find(`Dot{index}`)
 			shown += if dot.Visible then 1 else 0
@@ -102,7 +102,7 @@ return function(t)
 			t.eq(s.find("Here" .. name).Visible, false)
 		end
 		local plain = s.find("PLANT").TextColor3
-		s.set("Hunt", with(HUNT, { pulled = { "EYES" } }))
+		s.set("Hunt", with(HUNT, { pulled = { "RADAR" } }))
 		s.set("HuntBoard", { word = "WINTER", names = { "SATO", "HOLT" }, shift = 2 })
 		s.run(3)
 		t.eq(s.find("Word").Text, "WINTER")
@@ -111,14 +111,14 @@ return function(t)
 		t.eq(s.find("DEPOT").Visible, false, "its name is on the red tag now")
 		t.eq(s.find("STATION").TextColor3 ~= plain, true, "one that is out goes dim")
 		t.eq(s.find("Reach").Text, "1 PLUG IN REACH")
-		t.eq(s.find("StrikeEYES").Visible, true)
-		t.eq(s.find("StrikeHANDS").Visible, false)
+		t.eq(s.find("StrikeRADAR").Visible, true)
+		t.eq(s.find("StrikeSTRIKE").Visible, false)
 		-- It hides again: all three are open, and none is red.
-		s.set("Hunt", with(START, { plugs = { "HANDS", "VOICE" }, most = 8, trace = 0 }))
+		s.set("Hunt", with(START, { plugs = { "STRIKE", "COMMS" }, most = 8, trace = 0 }))
 		s.run(3)
 		t.eq(s.find("HereDEPOT").Visible, false)
 		t.eq(s.find("STATION").TextColor3, plain)
-		t.eq(s.find("StrikeEYES").Visible, true)
+		t.eq(s.find("StrikeRADAR").Visible, true)
 	end)
 
 	t.test("the trace: a dot for each, wider with fewer plugs, inside its bar", function()

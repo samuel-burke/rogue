@@ -40,7 +40,7 @@ local function newRandom(seed)
 	return random
 end
 
-local HOME = { HANDS = V(4.1, 3, -5.4), EYES = V(0, 3, -5.4), VOICE = V(-4.1, 3, -5.4) }
+local HOME = { STRIKE = V(4.1, 3, -5.4), RADAR = V(0, 3, -5.4), COMMS = V(-4.1, 3, -5.4) }
 
 local function play(plug, level, crew, who, seed)
 	local random = newRandom(seed)
@@ -69,7 +69,7 @@ local function play(plug, level, crew, who, seed)
 			end
 		end
 		-- The light: out of its way, and back.
-		if plug == "EYES" then
+		if plug == "RADAR" then
 			local light = fight.light
 			local at = Rules.lightAt(light, fight.clock)
 			local isIn = Rules.isLit(light) and light.mood ~= "Red"
@@ -205,7 +205,7 @@ local function play(plug, level, crew, who, seed)
 			if crew > 1 and (e.kind == "Arm" and e.arm.mood == "Tell" and not (e.arm.name == "High" and e.arm.isSet) or e.kind == "Light" and fight.light.mood == "Sweep") and random:NextNumber() < 0.5 then
 				later(who.react + 1, function()
 					local more = {}
-					if plug == "HANDS" then
+					if plug == "STRIKE" then
 						Rules.shootArm(fight, e.arm.name, 4, more)
 					else
 						Rules.shootEye(fight, 2, 4, more)
@@ -221,7 +221,7 @@ local RUNS = 150
 print(string.format("%-11s %-5s %-6s %5s %8s %6s %6s %6s", "player", "crew", "plug", "level", "seconds", "slow", "hurt", "calls"))
 for _, who in PLAYERS do
 	for _, crew in { 1, 2 } do
-		for _, plug in if process.args[1] then { process.args[1] } else { "HANDS", "EYES", "VOICE" } do
+		for _, plug in if process.args[1] then { process.args[1] } else { "STRIKE", "RADAR", "COMMS" } do
 			for level = 1, 4 do
 				local seconds, hurt, calls, list = 0, 0, 0, {}
 				for run = 1, RUNS do

@@ -1,5 +1,7 @@
 # The fight for each plug
 
+**This describes `52c76fa`. The code after it is different and unfinished: see `PLUG_REWORK_HANDOFF.md`.**
+
 Samuel, Dec 24: "But are they too easy to take?" Then, to three changes that would make each trip different: "Do all three". This is the first of them. Branch `cloud/plug-fights`, from `cloud/hunt-only` f9b32a0.
 
 Before, a plug was a button held for 1.2 seconds. Now EON fights for it, each plug in its own way. **Never run in Studio. Nothing new was uploaded: no meshes, pictures or sounds.**

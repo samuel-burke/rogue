@@ -460,6 +460,10 @@ local function newWorld(root: string)
 		end
 		return { Instance = ground, Position = from + way * (from.Y / -way.Y), Distance = way.Magnitude * (from.Y / -way.Y) }
 	end)
+	-- Nothing stands in the way, unless a test says so.
+	method(services.Workspace, "GetPartBoundsInBox", function()
+		return {}
+	end)
 	method(services.UserInputService, "IsKeyDown", function()
 		return false
 	end)
@@ -669,6 +673,9 @@ local function newWorld(root: string)
 			return { Position = position }
 		end },
 		RaycastParams = { new = function()
+			return {}
+		end },
+		OverlapParams = { new = function()
 			return {}
 		end },
 		TweenInfo = { new = function(...)

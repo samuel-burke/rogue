@@ -29,7 +29,7 @@ local Sites = world.load("src/server/SortieSites")
 local folder, sites = Sites.build()
 local Nest = world.load("src/server/Nest")
 for _, site in sites do
-	Nest.build(folder, folder, site.part, { "HANDS", "EYES", "VOICE" }, { onPull = function() end })
+	Nest.build(folder, folder, site.part, { "STRIKE", "RADAR", "COMMS" }, { onPull = function() end })
 	Sites.setRamp(site.nearRamp, true)
 	if site.bridge then
 		Sites.setBridge(site.bridge, false)

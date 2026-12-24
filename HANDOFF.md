@@ -1,3 +1,9 @@
+# PAUSED, unfinished: the plugs, branch `cloud/plug-fights` (Dec 24, 2026)
+
+Samuel paused this and handed it to Claude Code. The newest commit is work in progress. What is done, what is broken and what comes next: `docs/PLUG_REWORK_HANDOFF.md`. The section below is about the finished version before it, `52c76fa`.
+
+---
+
 # The fight for each plug: branch `cloud/plug-fights` (Dec 24, 2026)
 
 From `cloud/hunt-only` f9b32a0, everything below included. A plug is no longer a button held for a second: HANDS swings two arms at you, EYES sweeps a light that calls guards, VOICE lies about which cable to cut. Rules, numbers, what to try in Studio and how another hideout uses it: `docs/PLUG_FIGHTS.md`.

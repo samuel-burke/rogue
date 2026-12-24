@@ -10,8 +10,9 @@
 -- cannot be shot at, until somebody is over the trench. A hit can spoil the aim of
 -- one, and its eye counts double (Sidearm.luau, NestRules.flinch).
 --
--- Each plug is fought for: PlugFights.luau, which builds its own arms, light and
--- cables on the model here and says when one has come out.
+-- The plugs are not in it. PlugBoxes.luau hides them in boxes about the place, at other
+-- spots on every trip, and says when one has come out. The racks only show which of the
+-- three EON still has.
 --
 -- Shared: the model has the tag Nest and the attributes Guards (in the air),
 -- Allowed and Pulled (JSON, the plugs that are out). A guard has Aim ("Follow",
@@ -27,21 +28,23 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
-local PlugRules = require(ReplicatedStorage.Shared.PlugRules)
+local PlugHide = require(ReplicatedStorage.Shared.PlugHide)
+local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Credits = require(script.Parent.Credits)
 local Hazards = require(script.Parent.Hazards)
-local PlugFights = require(script.Parent.PlugFights)
+local PlugBoxes = require(script.Parent.PlugBoxes)
 local Props = require(script.Parent.Props)
 local Sidearm = require(script.Parent.Sidearm)
 local Upgrades = require(script.Parent.Upgrades)
 
 export type Person = { player: Player, root: BasePart, humanoid: Humanoid }
 export type Hooks = {
-	onPull: (plug: string, player: Player) -> (), -- the fight for it is won
+	onPull: (plug: string, player: Player) -> (), -- it is out of its box, in their hands
 	onShot: (player: Player) -> (), -- a guard got them, or the machine did
 	onKnock: ((player: Player, way: Vector3) -> ())?, -- and they fly that way
+	car: (() -> BasePart?)?, -- there may be a rope tied to it
 }
-type Plug = { name: string, socket: Part, body: Part, handle: Part, prompt: ProximityPrompt, cable: { Part }, light: PointLight, glow: BasePart?, isOut: boolean }
+type Plug = { name: string, socket: Part, core: Part, cable: { Part }, light: PointLight, glow: BasePart?, isOut: boolean }
 type Guard = {
 	drone: Hazards.Drone,
 	slot: number,
@@ -74,10 +77,10 @@ export type Nest = {
 	hooks: Hooks,
 	crew: number,
 	people: number, -- those out there, on foot
-	fights: PlugFights.Fights,
+	boxes: PlugBoxes.Boxes,
 	mayGoOn: boolean, -- one more plug may come out
-	isQuiet: boolean, -- and may be begun with guards about
-	fury: number, -- how much harder than usual the fights are, 0 or more
+	isQuiet: boolean, -- and a box may be opened with guards about
+	fury: number, -- how much harder than usual they are to get, 0 or more
 }
 
 local DARK = Color3.fromRGB(30, 32, 36)
@@ -86,12 +89,11 @@ local CONCRETE = Color3.fromRGB(112, 114, 116)
 local DEAD = Color3.fromRGB(20, 21, 24)
 local RED = Color3.fromRGB(255, 40, 25)
 local BRIGHT = Color3.fromRGB(255, 150, 120)
-local COLORS: { [string]: Color3 } = {
-	HANDS = Color3.fromRGB(255, 150, 60),
-	EYES = Color3.fromRGB(205, 230, 255),
-	VOICE = Color3.fromRGB(190, 120, 255),
-}
 local FONT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+
+-- What has come up in this game, so that nothing comes twice before all of it has.
+local bag = PlugHide.newBag()
+local FUSE = Vector3.new(7.3, 5, -1.7) -- on the side of the first rack
 
 local Nest = {}
 
@@ -165,7 +167,7 @@ end
 local function buildPlug(model: Model, frame: CFrame, index: number, name: string): Plug
 	local x, high = NestRules.PLUG_X[name], NestRules.PLUG_HIGH
 	local face = NestRules.FACE
-	local color = COLORS[name]
+	local color = PlugNames.BY[name].color
 	local rack = frame * CFrame.new(x, 0, 0)
 	local size = NestRules.RACK
 	local block = solid(part(model, "Rack", size, rack * CFrame.new(0, size.Y / 2, 0), DARK, Enum.Material.Metal))
@@ -177,16 +179,14 @@ local function buildPlug(model: Model, frame: CFrame, index: number, name: strin
 	else
 		glow = part(model, "RackGlow", Vector3.new(0.4, 9, 0.1), rack * CFrame.new(1.5, 6.4, face - 0.05), color, Enum.Material.Neon)
 	end
-	-- Lying down, its round end to whoever comes.
+	-- Lying down, its round end to whoever comes. Nothing is in it: the plug itself is
+	-- somewhere else.
 	local out = CFrame.Angles(0, math.rad(90), 0)
 	local socket = part(model, "Socket", Vector3.new(0.5, 2.3, 2.3), rack * CFrame.new(0, high, face - 0.2) * out, STEEL, Enum.Material.Metal)
 	socket.Shape = Enum.PartType.Cylinder
-	local body = part(model, "Plug", Vector3.new(1.3, 1.6, 1.6), rack * CFrame.new(0, high, face - 0.9) * out, color, Enum.Material.Neon)
-	body.Shape = Enum.PartType.Cylinder
-	local handle = part(model, "Handle", Vector3.new(1.9, 0.4, 0.4), rack * CFrame.new(0, high, face - 1.75), DARK, Enum.Material.Metal)
-	body:SetAttribute("PlugOf", name)
-	handle:SetAttribute("PlugOf", name)
-	sign(model, name, rack * CFrame.new(0, high + 2.3, face - 0.25), color)
+	local core = part(model, "SocketGlow", Vector3.new(0.56, 1.5, 1.5), rack * CFrame.new(0, high, face - 0.2) * out, color, Enum.Material.Neon)
+	core.Shape = Enum.PartType.Cylinder
+	sign(model, PlugNames.BY[name].sign, rack * CFrame.new(0, high + 2.3, face - 0.25), color)
 
 	-- Down to the floor, and along it to the core.
 	local floor = 0.3
@@ -194,21 +194,13 @@ local function buildPlug(model: Model, frame: CFrame, index: number, name: strin
 	local from = rack * Vector3.new(0, high - 0.6, face - 1)
 	local foot = rack * Vector3.new(0, floor, ahead)
 	local last = frame * Vector3.new(NestRules.CORE.X + 1.2, floor, ahead)
-	local core = frame * (NestRules.CORE + Vector3.new(1.2, floor, 0))
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Pull it"
-	prompt.ObjectText = name
-	prompt.RequiresLineOfSight = false
-	prompt.Enabled = false
-	prompt.Parent = body
+	local cradle = frame * (NestRules.CORE + Vector3.new(1.2, floor, 0))
 	return {
 		name = name,
 		socket = socket,
-		body = body,
-		handle = handle,
-		prompt = prompt,
-		cable = { cable(model, from, foot, color), cable(model, foot, last, color), cable(model, last, core, color) },
-		light = glowing(body, color, 12, 1.6),
+		core = core,
+		cable = { cable(model, from, foot, color), cable(model, foot, last, color), cable(model, last, cradle, color) },
+		light = glowing(core, color, 12, 1.6),
 		glow = if glow and glow:IsA("BasePart") then glow else nil,
 		isOut = false,
 	}
@@ -216,10 +208,9 @@ end
 
 local function darken(plug: Plug)
 	plug.isOut = true
-	plug.prompt.Enabled = false
-	plug.body.Transparency = 1
-	plug.handle.Transparency = 1
 	plug.light.Enabled = false
+	plug.core.Color = DEAD
+	plug.core.Material = Enum.Material.SmoothPlastic
 	plug.socket.Color = DEAD
 	for _, p in plug.cable do
 		p.Color = DEAD
@@ -237,7 +228,8 @@ local function share(nest: Nest)
 end
 
 -- `plugs` are the ones still in.
-function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { string }, hooks: Hooks): Nest
+-- `site` is for a place that is not like the ground before a machine (PlugHide.Site).
+function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { string }, hooks: Hooks, site: PlugHide.Site?): Nest
 	local place = (if Config.WideMap then MapPlan.PLACES else NestRules.PLACES)[name]
 	local frame = NestRules.frame(place)
 	local model = Instance.new("Model")
@@ -302,13 +294,14 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 		isQuiet = false,
 		fury = 0,
 	} :: any
-	nest.fights = PlugFights.build({
+	nest.boxes = PlugBoxes.build({
 		model = model,
 		at = function()
 			return nest.frame
 		end,
-		plugs = made,
-		eye = eye,
+		site = site or PlugHide.YARD,
+		bag = bag,
+		fuse = FUSE,
 		hooks = {
 			onOut = function(plug: string, player: Player)
 				hooks.onPull(plug, player)
@@ -325,6 +318,20 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 			isBlocked = function(from: Vector3, to: Vector3): boolean
 				return Workspace:Raycast(from, to - from, wall) ~= nil
 			end,
+			car = hooks.car,
+			ignore = function(): { Instance }
+				local list: { Instance } = { nest.swarm }
+				for _, player in Players:GetPlayers() do
+					if player.Character then
+						table.insert(list, player.Character)
+					end
+				end
+				local car = if hooks.car then hooks.car() else nil
+				if car and car.Parent then
+					table.insert(list, car.Parent)
+				end
+				return list
+			end,
 		},
 	})
 	share(nest)
@@ -334,20 +341,29 @@ end
 
 -- What it looks like from here on ------------------------------------------------------
 
--- Whether one more plug may come out. A fight for one begins only with no guards in
--- the air, and goes on with whatever it calls in. `isQuiet`: those in the air are no
--- reason to wait, as where nobody has seen the crew yet.
+-- Whether one more plug may come out. The first time, the boxes go up. One is opened only
+-- with no guards in the air, and what comes after goes on with whatever it calls in.
+-- `isQuiet`: those in the air are no reason to wait, as where nobody has seen the crew
+-- yet, and nothing in it asks for a shot.
 function Nest.offer(nest: Nest, isOn: boolean, isQuiet: boolean?)
 	if nest.mayGoOn and not isOn then
-		PlugFights.stop(nest.fights)
+		PlugBoxes.stop(nest.boxes)
 	end
 	nest.mayGoOn = isOn
 	nest.isQuiet = isQuiet == true
 end
 
--- The plug that is being fought for.
-function Nest.fighting(nest: Nest): string?
-	return PlugFights.current(nest.fights)
+-- The plug whose box is being opened, and where that stands.
+function Nest.fighting(nest: Nest): (string?, Vector3?)
+	return PlugBoxes.current(nest.boxes), PlugBoxes.at(nest.boxes)
+end
+
+-- A new game: every way to hide and to open is new again.
+function Nest.newGame()
+	table.clear(bag.ways)
+	table.clear(bag.trails)
+	bag.form = 0
+	PlugBoxes.forget()
 end
 
 -- The first plug opens the cradle.
@@ -366,8 +382,8 @@ function Nest.pull(nest: Nest, name: string)
 		return
 	end
 	darken(plug)
-	PlugFights.took(nest.fights, name)
 	table.insert(nest.pulled, name)
+	PlugBoxes.took(nest.boxes, name)
 	local spark = Instance.new("ParticleEmitter")
 	spark.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	spark.Rate = 140
@@ -378,9 +394,9 @@ function Nest.pull(nest: Nest, name: string)
 	spark.Acceleration = Vector3.new(0, -50, 0)
 	spark.Size = NumberSequence.new(0.4, 0)
 	spark.LightEmission = 1
-	spark.Color = ColorSequence.new(Color3.fromRGB(255, 240, 210), COLORS[name])
+	spark.Color = ColorSequence.new(Color3.fromRGB(255, 240, 210), PlugNames.BY[name].color)
 	spark.Parent = plug.socket
-	local flash = glowing(plug.socket, COLORS[name], 26, 7)
+	local flash = glowing(plug.socket, PlugNames.BY[name].color, 26, 7)
 	task.delay(0.35, function()
 		spark.Enabled = false
 		flash:Destroy()
@@ -587,7 +603,7 @@ end
 -- No guards at all, and asleep.
 function Nest.calm(nest: Nest)
 	table.clear(nest.coming)
-	PlugFights.stop(nest.fights)
+	PlugBoxes.clear(nest.boxes)
 	nest.isAwake = false
 	for _, guard in table.clone(nest.guards) do
 		remove(nest, guard)
@@ -617,6 +633,7 @@ end
 
 local function fire(nest: Nest, guard: Guard, people: { Person })
 	local from, to = guard.drone.body.Position, guard.spot
+	PlugBoxes.guardShot(nest.boxes, from, to)
 	for _, person in people do
 		local at = seenAt(from, person)
 		if at and NestRules.isOnLine(at, from, to) then
@@ -721,12 +738,26 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 		end
 		wall.FilterDescendantsInstances = ignore
 	end
-	-- In Studio, on Workspace: PlugLevel = 1 to 4 makes every fight that hard.
+	-- In Studio, on Workspace: PlugLevel = 1 to 5 makes every box that hard, PlugWay and
+	-- PlugTrail are the name of the one that comes up (PlugWays.ALL, PlugHide.TRAILS).
 	local forced = if RunService:IsStudio() then Workspace:GetAttribute("PlugLevel") else nil
-	PlugFights.step(nest.fights, dt, people, {
+	local left: { string } = {}
+	for name, plug in nest.plugs do
+		if not plug.isOut then
+			table.insert(left, name)
+		end
+	end
+	table.sort(left)
+	PlugBoxes.step(nest.boxes, dt, {
+		people = people,
+		plugs = left,
 		goOn = nest.mayGoOn,
 		start = nest.isQuiet or (#nest.guards == 0 and #nest.coming == 0),
-		level = if type(forced) == "number" then math.clamp(math.floor(forced), 1, 4) else PlugRules.levelOf(#nest.pulled, nest.fury),
+		isQuiet = nest.isQuiet,
+		guards = #nest.guards + #nest.coming,
+		pulled = #nest.pulled,
+		fury = nest.fury,
+		level = if type(forced) == "number" then math.clamp(math.floor(forced), 1, PlugHide.LEVELS) else nil,
 	})
 	if #nest.guards == 0 then
 		return

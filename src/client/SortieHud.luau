@@ -35,12 +35,14 @@ type Data = {
 	allowed: number?,
 	pulled: number?,
 	fight: string?,
+	box: Spot?,
 }
 
 local HOME = Vector3.new(0, 0, 50)
 local AWAY = 70
 local DOOR = Vector3.new(0, 3, 34) -- the garage
 local BY_DOOR = 30
+local BY_BOX, BY_MACHINE = 24, 46
 local WIDE = 176 -- the marker
 local COLD = Color3.fromRGB(190, 226, 255)
 local DULL = Color3.fromRGB(34, 44, 56)
@@ -288,7 +290,7 @@ function SortieHud.start(round: Instance)
 				isSeated = humanoid.SeatPart ~= nil and not isRiding,
 				isOut = flat(root.Position, HOME) > AWAY and not isIndoors(root.Position),
 				fight = current.fight,
-				isClose = flat(root.Position, Vector3.new(current.at.x, 0, current.at.z)) < 24,
+				isClose = flat(root.Position, Vector3.new((current.box or current.at).x, 0, (current.box or current.at).z)) < (if current.box then BY_BOX else BY_MACHINE),
 				isByDoor = not isIndoors(root.Position) or (root.Position - DOOR).Magnitude < BY_DOOR,
 			})
 			if where == "Car" then
@@ -299,6 +301,9 @@ function SortieHud.start(round: Instance)
 				return Vector3.new(ramp.x, ramp.y, ramp.z), if Config.WideMap then "JUMP, OR GO ROUND" else words, other
 			elseif where == "Machine" then
 				return Vector3.new(current.at.x, current.at.y, current.at.z), words, other
+			elseif where == "Box" then
+				local box = current.box or current.at
+				return Vector3.new(box.x, box.y, box.z), words, other
 			elseif where == "Home" then
 				return HOME, words, other
 			end
@@ -335,7 +340,7 @@ function SortieHud.start(round: Instance)
 			marker.Visible = at ~= nil
 			if at and root then
 				note.Text = words
-				local isPlain = not current.hasLeft and words == "STRIKE"
+				local isPlain = not current.hasLeft and words == "RAID"
 				local high = if isPlain then 26 else 42
 				marker.Size = UDim2.fromOffset(WIDE, high)
 				distance.Visible = not isPlain

@@ -170,7 +170,7 @@ local function setup(view)
 	return s
 end
 
-local HUNT = { stage = "Hold", trace = 5, most = 12, ready = 1, place = "DEPOT", out = { "STATION", "PLANT" }, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {} }
+local HUNT = { stage = "Hold", trace = 5, most = 12, ready = 1, place = "DEPOT", out = { "STATION", "PLANT" }, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = {} }
 local function with(changes)
 	local copy = table.clone(HUNT)
 	for key, value in changes do
@@ -364,7 +364,7 @@ return function(t)
 		t.eq(strip.Dot4.BackgroundColor3, Kit.GREEN, "in reach")
 		t.eq(strip.Dot5.BackgroundColor3, Kit.CYAN)
 		-- One plug is out, and it has moved.
-		s.set("Hunt", { stage = "Hold", trace = 1, most = 8, ready = 0, out = {}, plugs = { "EYES", "VOICE" }, pulled = {} })
+		s.set("Hunt", { stage = "Hold", trace = 1, most = 8, ready = 0, out = {}, plugs = { "RADAR", "COMMS" }, pulled = {} })
 		on, all = lit()
 		t.eq(on, 1)
 		t.eq(all, 8)
@@ -372,7 +372,7 @@ return function(t)
 		t.eq(s.me.PlayerGui.HuntHud.Enabled, true, "it has moved")
 		s.run(4.5)
 		t.eq(s.me.PlayerGui.HuntHud.Enabled, false, "and goes again")
-		s.set("Hunt", with({ stage = "Strike", ready = 2, trace = 8, pulled = { "VOICE" } }))
+		s.set("Hunt", with({ stage = "Strike", ready = 2, trace = 8, pulled = { "COMMS" } }))
 		t.eq(strip.Word.Text, "STRIKE: 2 PLUGS")
 		s.set("Hunt", "")
 		t.eq(s.me.PlayerGui.HuntHud.Enabled, false)

@@ -38,7 +38,7 @@ player.Character.HumanoidRootPart.Position = nil
 player.Character.Humanoid.TakeDamage = function() end
 world.services.Players.LocalPlayer = player
 local Nest = world.load("src/server/Nest")
-local nest = Nest.build(folder, folder, "FUEL", { "HANDS", "EYES", "VOICE" }, { onPull = function() end, onShot = function() end })
+local nest = Nest.build(folder, folder, "FUEL", { "STRIKE", "RADAR", "COMMS" }, { onPull = function() end, onShot = function() end })
 local frame, model = nest.frame, nest.model
 workspace.CurrentCamera = { CFrame = frame * CF.new(0, 6, -20), ViewportSize = roblox.Vector2.new(1600, 900) }
 local round = world.new("Folder", "Round")
@@ -53,11 +53,11 @@ world.services.RunService.Heartbeat:Connect(function(dt)
 		Nest.step(nest, dt, person, 1)
 	end
 end)
-local AT = { HANDS = V(4.1, 3, -5), EYES = V(0, 3, -5), VOICE = V(-4.1, 3, -5) }
+local AT = { STRIKE = V(4.1, 3, -5), RADAR = V(0, 3, -5), COMMS = V(-4.1, 3, -5) }
 person[1].root.CFrame = frame * CF.new(AT[WHAT])
 world.run(0.2)
 Puller.promptOf(model, WHAT).PromptButtonHoldBegan:Fire(player)
-world.run(if WHAT == "VOICE" then 1.6 else 0.9)
+world.run(if WHAT == "COMMS" then 1.6 else 0.9)
 isOn = false
 
 local function set(name, value)
@@ -74,14 +74,14 @@ local CUT = { RS = { 56, 0, 0 }, RE = { 30, 0, 0 }, LS = { 56, 0, 0 }, LE = { 30
 
 local now = world.clock
 local people, eye, to, lens = {}, nil, nil, 24
-if WHAT == "HANDS" then
+if WHAT == "STRIKE" then
 	model:SetAttribute("Work", 0.55)
 	set("LowArm", { mood = "Swing", from = now - 0.05, ends = now + 0.95, x = 0, z = 0, isSet = true })
 	set("HighArm", { mood = "Tell", from = now, ends = now + 0.72, x = -1.2, z = -8.4, isSet = true })
 	world.run(0.62)
 	people = { stand(4.1, -4.6, 3.1, 180, 3, LEAP), stand(-1.2, -8.6, 0, 200, 6, AIM) }
 	eye, to, lens = V(12.5, 6.2, -20.5), V(2.8, 5.6, -3.5), 23
-elseif WHAT == "EYES" then
+elseif WHAT == "RADAR" then
 	model:SetAttribute("Work", 0.4)
 	set("Light", { mood = "Sweep", from = now, ends = now + 2, ax = 15, az = -5, bx = -15, bz = -6.4, radius = 3.6 })
 	world.run(0.55)

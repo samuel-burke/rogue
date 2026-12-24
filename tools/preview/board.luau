@@ -51,10 +51,10 @@ for _, name in { "RequestBlock", "RequestAntenna", "RequestCut", "RequestStall",
 	world.new("RemoteEvent", name).Parent = round
 end
 local HUNTS = {
-	start = { stage = "Hold", trace = 2, most = 12, ready = 0, out = {}, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {} },
-	found = { stage = "Hold", trace = 9, most = 12, ready = 2, place = "DEPOT", out = { "STATION", "PLANT" }, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {} },
-	strike = { stage = "Strike", trace = 9, most = 12, ready = 2, place = "STATION", out = { "DEPOT" }, plugs = { "HANDS", "EYES", "VOICE" }, pulled = { "EYES" } },
-	later = { stage = "Hold", trace = 5, most = 8, ready = 1, place = "PLANT", out = { "DEPOT" }, plugs = { "HANDS", "VOICE" }, pulled = {} },
+	start = { stage = "Hold", trace = 2, most = 12, ready = 0, out = {}, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = {} },
+	found = { stage = "Hold", trace = 9, most = 12, ready = 2, place = "DEPOT", out = { "STATION", "PLANT" }, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = {} },
+	strike = { stage = "Strike", trace = 9, most = 12, ready = 2, place = "STATION", out = { "DEPOT" }, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = { "RADAR" } },
+	later = { stage = "Hold", trace = 5, most = 8, ready = 1, place = "PLANT", out = { "DEPOT" }, plugs = { "STRIKE", "COMMS" }, pulled = {} },
 }
 local set = {
 	State = "Assault", Phase = 2, EndsAt = world.clock + 402, Integrity = 87, Station = "BASE", Brief = "", Screens = "{}", Answer = "",

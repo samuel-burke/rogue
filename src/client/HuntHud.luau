@@ -119,7 +119,7 @@ end
 function HuntHud.word(view: View): string
 	local plugs = if view.ready == 1 then "1 PLUG" else `{view.ready} PLUGS`
 	if view.stage == "Strike" then
-		return `STRIKE: {plugs}`
+		return `RAID: {plugs}`
 	elseif view.isSilent then
 		return "NO LINE, NO TRACE"
 	elseif view.place and view.ready > 0 then

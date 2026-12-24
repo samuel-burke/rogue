@@ -22,7 +22,7 @@
 -- The machine is three racks side by side with a plug in each, and the core in
 -- its cradle at one end. In its own space the front faces -Z, like every prop.
 
-local PlugRules = require("./PlugRules")
+local PlugNames = require("./PlugNames")
 
 export type Cover = { x: number, z: number, wide: number, tall: number, deep: number, degrees: number }
 export type Place = { x: number, z: number, degrees: number, covers: { Cover } }
@@ -146,11 +146,11 @@ export type Look = {
 	isSeated: boolean, -- in any other seat
 	isOut: boolean,
 	isByDoor: boolean, -- outside, or about to be
-	fight: string?, -- the plug that is being fought for (PlugRules.luau)
-	isClose: boolean?, -- a few steps from the machine
+	fight: string?, -- the plug whose box is being opened (PlugBoxes.luau)
+	isClose: boolean?, -- a few steps from that box, or from the ground where they are hidden
 }
 
--- Where the marker goes ("Car", "Jump", "Machine" or "Home"), what it says, and
+-- Where the marker goes ("Car", "Jump", "Machine", "Box" or "Home"), what it says, and
 -- the other choice, if there is one. Nothing if this is not for them.
 function NestRules.words(look: Look): (string?, string, string?)
 	if look.isCarrier then
@@ -162,7 +162,7 @@ function NestRules.words(look: Look): (string?, string, string?)
 		return "Jump", "TAKE THE JUMP", nil
 	elseif not look.hasLeft then
 		if look.isByDoor and not look.isRiding and not look.isSeated then
-			return "Car", "STRIKE", nil
+			return "Car", "RAID", nil
 		end
 		return nil, "", nil
 	elseif look.isSeated or not (look.isOut or look.isRiding) then
@@ -178,11 +178,15 @@ function NestRules.words(look: Look): (string?, string, string?)
 		if look.isClose then
 			return nil, "", nil
 		end
-		return "Machine", "COVER THE PLUG", nil
+		return "Box", "HELP AT THE BOX", nil
 	elseif look.guards > 0 then
 		return "Machine", `SHOOT THE GUARDS {look.guards}`, nil
 	elseif look.pulled == 0 then
-		return "Machine", "PULL A PLUG", nil
+		-- Once they are there it is theirs to find.
+		if look.isClose then
+			return nil, "", nil
+		end
+		return "Machine", "FIND A PLUG", nil
 	end
 	return "Machine", "TAKE THE CORE", if look.pulled < look.allowed then "OR ONE MORE PLUG" else nil
 end
@@ -257,8 +261,12 @@ end
 
 NestRules.TOP = -0.1 -- the ground
 -- From the middle of the machine. The plugs from left to right as you face it.
-NestRules.PLUGS = { "HANDS", "EYES", "VOICE" }
-NestRules.PLUG_X = { HANDS = 4.1, EYES = 0, VOICE = -4.1 } :: { [string]: number }
+NestRules.PLUGS = {} :: { string }
+NestRules.PLUG_X = {} :: { [string]: number }
+for index, one in PlugNames.LIST do
+	NestRules.PLUGS[index] = one.id
+	NestRules.PLUG_X[one.id] = 4.1 * (2 - index)
+end
 NestRules.PLUG_HIGH = 4.2
 NestRules.FACE = -1.5 -- the front of the racks
 NestRules.CORE = Vector3.new(-8.5, 0, -1.5) -- the site's own stand for the case
@@ -286,8 +294,8 @@ function NestRules.coverFrame(cover: Cover): CFrame
 	return CFrame.new(cover.x, NestRules.TOP + cover.tall / 2, cover.z) * CFrame.Angles(0, math.rad(cover.degrees), 0)
 end
 
--- Everything that stands on the ground at one place: the racks, the core, the walls,
--- then what the plug fights need.
+-- Everything that always stands on the ground at one place: the racks, the core, the
+-- walls. The plug boxes go up where there is room between them (PlugHide.luau).
 function NestRules.boxes(place: Place): { Box }
 	local frame = NestRules.frame(place)
 	local list: { Box } = {}
@@ -298,11 +306,6 @@ function NestRules.boxes(place: Place): { Box }
 	for index, cover in place.covers do
 		table.insert(list, { name = `COVER {index}`, at = NestRules.coverFrame(cover), size = Vector3.new(cover.wide, cover.tall, cover.deep) })
 	end
-	for index, spot in PlugRules.CABLES do
-		local size = PlugRules.POST
-		table.insert(list, { name = `CABLE {index}`, at = frame * CFrame.new(spot + Vector3.new(0, size.Y / 2, 0)), size = size })
-	end
-	table.insert(list, { name = "ARM", at = frame * CFrame.new(PlugRules.LOW_ARM + Vector3.new(0, 1, 0)), size = Vector3.new(2, 2, 2) })
 	return list
 end
 

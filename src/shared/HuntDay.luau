@@ -7,14 +7,14 @@
 --   CHOOSE   each notch is one plug that can be pulled there. Go now for one, or
 --            stay for two or three. EON feels the trace and hits harder with each
 --            notch, and an alarm that is lost takes a dot away again
---   STRIKE   drive out, shoot the guards, pull the plugs, carry the core home.
+--   RAID     drive out, find the plugs, get them out, carry the core home.
 --            It only counts at home. Then EON hides somewhere new
 --   DOUBT    calls come in. Some are EON (HuntOrder.luau)
 --
--- EON has three plugs, and each one is something it can do:
---   HANDS    it hits two consoles at once, and harder. Without it, one at a time
---   EYES     its drones. Without it no bombers, and one guard less
---   VOICE    it can sound like command. Without it every call is true
+-- EON has three plugs, and each one is something it can do (names: PlugNames.luau):
+--   STRIKE   it hits two consoles at once, and harder. Without it, one at a time
+--   RADAR    guides its drones. Without it no bombers, and one guard less
+--   COMMS    it can sound like command. Without it every call is true
 -- Pull all three before dark and the day is won.
 --
 -- A game is a few of these in a row (Campaign.luau), and no two play alike:
@@ -36,7 +36,7 @@
 
 local HuntOrder = require("./HuntOrder")
 
-export type Plug = "HANDS" | "EYES" | "VOICE"
+export type Plug = "STRIKE" | "RADAR" | "COMMS"
 export type Stage = "Hold" | "Strike" | "Over"
 export type Tone = "Good" | "Bad" | "Plain"
 export type Kind = "First" | "Silence" | "Runner" | "Siege"
@@ -122,7 +122,7 @@ HuntDay.SITES = {
 	{ part = "GUIDANCE", name = "STATION", way = "NORTH" },
 	{ part = "KEYS", name = "PLANT", way = "EAST" },
 }
-HuntDay.PLUGS = { "HANDS", "EYES", "VOICE" } :: { Plug }
+HuntDay.PLUGS = { "STRIKE", "RADAR", "COMMS" } :: { Plug }
 -- One console, one game, always the same, so they can be learned. `duo` is the
 -- same trouble for two people at two consoles, `from` the day it is there from, and
 -- `extra` more seconds for a game that takes some reading.
@@ -209,13 +209,13 @@ end
 function HuntDay.level(day: Day): number
 	local gone = #HuntDay.PLUGS - #day.plugs
 	local late = if day.number >= 3 then 1 else 0
-	return math.clamp(1 + late + HuntDay.ready(day) + gone + math.clamp(day.streak // 2, -1, 2) - (if has(day, "HANDS") then 0 else 1), 1, 5)
+	return math.clamp(1 + late + HuntDay.ready(day) + gone + math.clamp(day.streak // 2, -1, 2) - (if has(day, "STRIKE") then 0 else 1), 1, 5)
 end
 
 -- Guards at the machine when the crew gets there.
 function HuntDay.guards(day: Day): number
 	local late = if day.number >= 3 then 1 else 0
-	return math.max(1, 1 + late + day.allowed + math.min(3, day.crew - 1) - (if has(day, "EYES") then 0 else 1))
+	return math.max(1, 1 + late + day.allowed + math.min(3, day.crew - 1) - (if has(day, "RADAR") then 0 else 1))
 end
 
 -- And after each plug but the last.
@@ -225,7 +225,7 @@ end
 
 -- What hangs on behind the car.
 function HuntDay.chasers(day: Day): number
-	return math.clamp(#day.pulled + (if day.crew >= 3 then 1 else 0) - (if has(day, "EYES") then 0 else 1), 1, 4)
+	return math.clamp(#day.pulled + (if day.crew >= 3 then 1 else 0) - (if has(day, "RADAR") then 0 else 1), 1, 4)
 end
 
 local function liveCount(day: Day): number
@@ -433,7 +433,7 @@ end
 function HuntDay.waveSize(day: Day): number
 	local notches = HuntDay.ready(day)
 	local size = 1
-	if has(day, "HANDS") and (notches >= 2 or (notches == 1 and day.waves % 2 == 0)) then
+	if has(day, "STRIKE") and (notches >= 2 or (notches == 1 and day.waves % 2 == 0)) then
 		size = 2
 	end
 	if day.stage == "Strike" then
@@ -466,12 +466,12 @@ local function wave(day: Day)
 		end
 	-- Every third one from the first notch on brings a bomber instead of its
 	-- second console. It has to be shot from the yard.
-	elseif has(day, "EYES") and HuntDay.ready(day) >= 1 and day.waves % 3 == 0 and day.stage == "Hold" and not day.hasBomber then
+	elseif has(day, "RADAR") and HuntDay.ready(day) >= 1 and day.waves % 3 == 0 and day.stage == "Hold" and not day.hasBomber then
 		day.hasBomber = true
 		table.insert(day.effects, { kind = "Bomber" })
 		size = math.max(if day.crew == 1 then 0 else 1, size - 1)
 	end
-	if day.number >= 2 and day.kind ~= "Siege" and has(day, "EYES") and day.stage == "Hold" and day.waves % SPY_EVERY == 2 then
+	if day.number >= 2 and day.kind ~= "Siege" and has(day, "RADAR") and day.stage == "Hold" and day.waves % SPY_EVERY == 2 then
 		table.insert(day.effects, { kind = "Spy" })
 	end
 	-- One that takes two stands for two.
@@ -506,7 +506,7 @@ local function call(day: Day, wanted: boolean?)
 	-- The first one is true and the second is EON, so both are seen once early.
 	local isFake = if wanted ~= nil
 		then wanted
-		else has(day, "VOICE")
+		else has(day, "COMMS")
 			and (if day.calls == 1 then false elseif day.calls == 2 then true else day.random:NextNumber() < (if day.kind == "Silence" then SILENCE_FAKES else FAKE_SHARE))
 	local order = HuntOrder.new(day.random, day.calls, day.board, isFake, day.calls > 3, out, left)
 	day.order = order
