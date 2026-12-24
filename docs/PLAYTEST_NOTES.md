@@ -209,4 +209,13 @@ One player at phone size (iPhone 17 Pro), then the two test runs: TwoPlayers 78 
 - **"Too much info on the screen with the header up top. Maybe some of this just needs to be in the control room."** The box is one short row now: clock, base, day, and a red `EON HAS 2/3` only while it holds something. The systems, NEXT, rounds held and the takeover steps are on the map wall (`PhaseHud.luau`, `Screens.luau`).
 - **"Water needs to be clockwise to tighten."** The wheels in the water room and on the errands turned anticlockwise. Now clockwise, measured in Studio. In the mini games, dragging backwards no longer tightens.
 - Tests: 412 pure, Crews 21 of 21, TwoPlayers 78 of 78. An earlier run of the same version, before these two changes, failed "both keys stop it" once; it passed on the next run, cause not found.
-- Still to do from him: alarms show twice (the list on the left and the marker), the car doors don't work, and a pole stands in the scene with all the cars.
+- **Version 10 is live (private)** from `a1bab22`: outside drones, shooting, fires, days, the new crew and the two changes above.
+
+### For the cloud side: four things from Samuel, please take these
+
+He said "Feel free to delegate anything to duet". The Mac side has started none of them, and will merge and play them in Studio.
+
+1. **Alarms show twice.** "The actions like launch silos seems to show up on the screen twice." The same alarm is in the list on the left and on its marker, both with the countdown (`CrisisHud.luau`). Seen here too: OVERLOAD POWER twice on a phone.
+2. **Only the nearest task, and only close to it.** "Currently it shows me all the tasks to click. I think it should only show me the nearest one and when I'm close to it." So one marker or button at a time, near the player. My thought, not his: a far alarm still needs some way to be noticed, such as the one list, the wall, or sound.
+3. **"The car doors don't work."** He was on a phone, probably in version 9. Not looked into yet. The new door models are not uploaded, so this is about the doors that are in the game now.
+4. **A pole in the car scene.** "There is a poll in one of the roadsters scenes." "With all the cars." Read as a pole standing in the way in the scene with all the cars. Which scene was not checked.
