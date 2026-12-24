@@ -107,6 +107,20 @@ Samuel: items must be able to be equipped and put away, the extinguisher must no
 7. Faces: look at two or more players close up and from 20 studs, in the hall's light and in red light. They should read as stern. The lids and brows should not flicker, and nothing should float off the skin when the head turns.
 8. Pad: up, down, left and right on the D-pad.
 
+## Round 13 (Dec 23, about 7:40 PM ET): what you saw in the day pictures, fixed
+
+On top of your `1108c72`. **Not for version 9, and not an OK to publish.** Seen here in rough drawings only.
+
+| You said | Now | Look at |
+|---|---|---|
+| News1: cartoon faces | News readers with the crew's kind of face (`Scenes/Anchor.luau`, in ViewportFrames), charts and maps between them. Then one grey face with red eyes on all twelve | Do all twelve draw on a phone, and does the first frame come late? |
+| News4: nearly black | Its own sky, `Moon`: the towers stay visible once their lights are out | Is it still night? `ExposureCompensation` in `DayKit.SKIES.Moon` |
+| Dawn5: stacked balls | Particles, dark and leaning, there from the first frame. Sizes over 10 are set by script, which Studio's own window does not allow | Are the columns closed, with no gaps? `e:Emit(26)` in `DaysOut.luau` is how thick they are |
+| Held1: the red box | Gone. One cup, as drawn | |
+| The city by day | `Skyline.luau`, new: stone, brick and rows of windows by day, in the scenes and in play. The lit floors go out in the morning and come on one by one at dusk | Flicker on the far walls, and the look at 7, 12 and 18:30 |
+
+DeadPOWER, DeadWATER, DeadAVIATION and DeadSILOS were looked at here once more, at three moments each: nothing cut off, and each ends close up in red. They still want one look in Studio.
+
 ## Round 12 (Dec 23, evening ET): the day scenes are built
 
 **The break is joined up.** `setup/rojo-starter` at `60341b9` (menu, crews, break, sidearms) is merged in here, with the night before your card and the morning after it. This branch is ready to take.

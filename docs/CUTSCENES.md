@@ -242,11 +242,13 @@ The rules at the top of this file hold: any press skips it, only for whoever pre
 | Lost2 | 3 | Planks over the garage door | The garage door from inside |
 | Lullaby1, Lullaby2 | 2.5 | The crew asleep on the floor, the eye on the wall half open | `Defeat`'s eye, lids halfway |
 
-All 27 are built. Their framing was checked with a rough drawing of boxes and camera angles, so shapes and positions are about right, and light, color and brightness are guesses. Change a camera or a light in the picture's own block. The skies are in one table, `DayKit.SKIES`.
+All 27 are built. Their framing was checked with a rough drawing of boxes and camera angles, so shapes and positions are about right, and light, color and brightness are guesses. Claude Code saw 23 of them in Studio on Dec 23, and five were changed after that (round 13 in `HANDOFF.md`). Change a camera or a light in the picture's own block. The skies are in one table, `DayKit.SKIES`.
 
 ### The sky
 
 `DaySky.luau` asks `Days.hour(day, done)` for the time outside: morning for about a third of the round, dusk near the end of phase 3, dark in phase 4 and the last wave. Between days, in the finale, the launch and every story scene it is the night the game always had, so the sunrise in SHUT DOWN is still the first real morning. It never runs backwards.
+
+The far city follows the same clock (`Skyline.luau`): stone and brick with rows of windows by day, navy with lit floors at night, and the lit floors come on one by one at dusk. It goes by `Lighting.ClockTime` alone, so every scene with a sky of its own gets it too.
 
 The look at each hour is the `KEYS` table: sun, haze, and how far the picture opens up outside (`Lights.luau` asks for that one). The hall itself keeps its night light. Look through the garage door and from the roof at about 7, 12, 17 and 19 o'clock before you keep the numbers. `DaySky.ENABLED = false` turns it all off.
 

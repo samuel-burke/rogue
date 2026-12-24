@@ -145,29 +145,61 @@ Out.Dawn4 = function(kit, set)
 	}
 end
 
--- A column of smoke that leans with the wind: a pile of dark balls, wider and
--- fainter the higher it gets.
-type Puff = { part: Part, at: Vector3, seed: number }
-local function smoke(set: Stage, foot: Vector3, tall: number, seed: number): { Puff }
-	local puffs = {}
-	for index = 0, 14 do
-		local up = index / 14
-		local wide = 15 + 34 * up ^ 1.2 + 4 * math.sin(index * 2.3 + seed)
-		local at = foot + Vector3.new(34 * up ^ 1.7 + 4 * math.sin(index * 1.9 + seed), tall * up, 0)
-		local p = part(set, "Smoke", Vector3.one * wide, CFrame.new(at), Color3.fromRGB(34, 22, 24):Lerp(Color3.fromRGB(74, 40, 38), up))
-		p.Shape = Enum.PartType.Ball
-		p.Transparency = 0.08 + 0.5 * up ^ 2
-		table.insert(puffs, { part = p, at = at, seed = index * 1.3 + seed })
+-- A column of smoke that leans with the wind, as six clouds of particles on top of
+-- each other, wider and thinner the higher they are. It has been burning for
+-- hours, so all of it is there from the first frame. Gives back what starts it.
+local PUFF = "rbxasset://textures/particles/smoke_main.dds"
+local function smoke(set: Stage, foot: Vector3, tall: number, seed: number): (boolean) -> ()
+	local BANDS = 6
+	local clouds: { ParticleEmitter } = {}
+	for index = 1, BANDS do
+		local up = (index - 0.5) / BANDS
+		local wide = 8 + 26 * up ^ 1.2
+		local box = part(set, "SmokeSource", Vector3.new(wide, tall / BANDS * 1.25, wide), CFrame.new(foot + Vector3.new(34 * up ^ 1.7 + 2 * math.sin(index * 1.9 + seed), tall * up, 0)), TRACK)
+		box.Transparency = 1
+		local e = Instance.new("ParticleEmitter")
+		e.Enabled = false
+		e.Texture = PUFF
+		e.Shape = Enum.ParticleEmitterShape.Box
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		e.Rate = 5
+		-- Longer than the picture is on.
+		e.Lifetime = NumberRange.new(6, 9)
+		e.Speed = NumberRange.new(2, 4)
+		e.SpreadAngle = Vector2.new(8, 8)
+		e.Acceleration = Vector3.new(0.8, 0, 0)
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-9, 9)
+		-- Over 10 can only be set by a script, not in Studio's own window.
+		e.Size = NumberSequence.new(13 + 17 * up, 20 + 26 * up)
+		local clear = 0.03 + 0.42 * up ^ 1.6
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, clear),
+			NumberSequenceKeypoint.new(0.6, clear + 0.12),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		e.Color = ColorSequence.new(Color3.fromRGB(20, 13, 14):Lerp(Color3.fromRGB(66, 36, 33), up))
+		-- Its own color, so that it is dark on every phone.
+		e.LightInfluence = 0
+		e.LightEmission = 0
+		e.Parent = box
+		clouds[index] = e
 	end
-	return puffs
+	return function(isStill: boolean)
+		for _, e in clouds do
+			if isStill then
+				e.TimeScale = 0.03 -- at 0 nothing would come out
+			end
+			e:Emit(26)
+			e.Enabled = not isStill
+		end
+	end
 end
 
 Out.Dawn5 = function(kit, set)
-	local all: { Puff } = {}
+	local columns = {}
 	for index, foot in { Vector3.new(300, 4, -78), Vector3.new(350, 4, -28), Vector3.new(330, 4, 46) } do
-		for _, puff in smoke(set, foot, 84 + index * 13, index * 2) do
-			table.insert(all, puff)
-		end
+		columns[index] = smoke(set, foot, 84 + index * 13, index * 2)
 		glow(set, foot + Vector3.new(0, 8, 0), 60, EMBER).Brightness = 3
 	end
 	return {
@@ -178,15 +210,10 @@ Out.Dawn5 = function(kit, set)
 		},
 		start = function(stage)
 			kit.sky.set("Red")
-			if stage.isStill then
-				return nil
+			for _, light in columns do
+				light(stage.isStill)
 			end
-			return function(t)
-				for _, puff in all do
-					local rise = Vector3.new(0.9 * t + math.sin(t * 0.7 + puff.seed), 1.6 * t, 0)
-					puff.part.CFrame = CFrame.new(puff.at + rise)
-				end
-			end
+			return nil
 		end,
 	}
 end

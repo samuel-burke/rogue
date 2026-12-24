@@ -44,6 +44,9 @@ local function setSeen(folder: Folder, isSeen: boolean)
 			item.LocalTransparencyModifier = if isSeen then 0 else 1
 		elseif item:IsA("Light") then
 			item.Enabled = isSeen
+		elseif item:IsA("ParticleEmitter") and not isSeen then
+			item.Enabled = false
+			item:Clear() -- or it hangs over the yard for another few seconds
 		end
 	end
 end

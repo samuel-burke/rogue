@@ -63,6 +63,14 @@ DayKit.SKIES = {
 		haze = { Density = 0.14, Haze = 0.7, Color = Color3.fromRGB(96, 124, 170), Decay = Color3.fromRGB(40, 56, 84) },
 		grade = { Contrast = 0.1, Brightness = 0.01 },
 	},
+	-- A city with no light of its own. What is in the way stands out from the haze.
+	Moon = {
+		air = Color3.fromRGB(104, 118, 154),
+		outdoor = Color3.fromRGB(140, 160, 206),
+		light = { ClockTime = 2.2, Brightness = 5, ColorShift_Top = Color3.new(), ExposureCompensation = 0.5 },
+		haze = { Density = 0.3, Haze = 3, Color = Color3.fromRGB(120, 148, 204), Decay = Color3.fromRGB(74, 94, 138) },
+		grade = { Contrast = 0.1, Brightness = 0.01 },
+	},
 	-- The game's own night, for what is not outside, whatever time it is by now.
 	Night = {
 		air = Color3.fromRGB(64, 69, 77),

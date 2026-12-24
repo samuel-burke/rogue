@@ -337,6 +337,7 @@ local function newWorld(root: string)
 	end
 	-- What only shows, or only moves things, in the real one.
 	function METHODS:Emit() end
+	function METHODS:Clear() end
 	function METHODS:SetNetworkOwner() end
 	function METHODS:FireAllClients() end
 	function METHODS:ClearAllChildren()

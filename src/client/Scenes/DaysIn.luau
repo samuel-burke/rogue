@@ -10,6 +10,7 @@ local SceneCues = require(ReplicatedStorage.Shared.SceneCues)
 local Kit = require(script.Parent.Parent.ScreenKit)
 local MapWall = require(script.Parent.Parent.MapWall)
 local WallScenes = require(script.Parent.Parent.WallScenes)
+local Anchor = require(script.Parent.Anchor)
 local Build = require(script.Parent.Build)
 local City = require(script.Parent.City)
 local DayKit = require(script.Parent.DayKit)
@@ -167,7 +168,8 @@ end
 
 -- A MORNING OF NEWS --------------------------------------------------------------------
 
--- Twelve channels, four at a time, until all of them have the same face.
+-- Twelve channels, four at a time, until all of them have the same face. People
+-- and graphics before that, so that the same face is what is new.
 In.News1 = function(kit, set)
 	local light = Sets.wallLight(set, BLUE)
 	local times = heard("News1", "Switches")
@@ -183,30 +185,47 @@ In.News1 = function(kit, set)
 			local COLUMNS, ROWS, GAP = 6, 2, 12
 			local wide, tall = (WALL_W - GAP * (COLUMNS + 1)) / COLUMNS, (WALL_H - GAP * (ROWS + 1)) / ROWS
 			local TONES = { Color3.fromRGB(30, 74, 60), Color3.fromRGB(88, 66, 36), Color3.fromRGB(66, 48, 84), Color3.fromRGB(36, 62, 96), Color3.fromRGB(92, 52, 48) }
-			local HEADS = { Color3.fromRGB(228, 190, 160), Color3.fromRGB(120, 84, 62), Color3.fromRGB(176, 130, 98), Color3.fromRGB(82, 58, 46), Color3.fromRGB(206, 162, 128) }
 			local channels: { { before: Frame, after: Frame, turn: number } } = {}
-			local function person(page: Frame, x: number, size: number, head: Color3, coat: Color3)
-				local y = tall * 0.42
-				local body = Kit.frame(page, x - size * 1.5, y + size * 0.95, size * 3, tall, coat)
-				rounded(body, 0.3)
-				disc(page, x, y, size, head)
+			-- What was on, besides people: a chart, the weather and a map.
+			local function chart(page: Frame)
+				for bar = 0, 6 do
+					local high = tall * (0.2 + 0.1 * (bar * 5 % 4))
+					Kit.frame(page, 24 + bar * (wide - 48) / 7, tall - 58 - high, (wide - 48) / 7 - 8, high, if bar == 5 then AMBER else PALE, 0.35)
+				end
 			end
+			local function weather(page: Frame)
+				for day = 0, 3 do
+					local column = Kit.frame(page, 14 + day * (wide - 28) / 4, 24, (wide - 28) / 4 - 8, tall - 86, BLACK, 0.7)
+					Kit.frame(column, 10, 14 + day * 37 % 3 * 12, (wide - 28) / 4 - 28, 10, AMBER, 0.2)
+					Kit.frame(column, 10, 58 + day * 23 % 4 * 10, (wide - 28) / 4 - 28, 10, BLUE, 0.2)
+				end
+			end
+			local function map(page: Frame)
+				for line = 1, 4 do
+					Kit.frame(page, 0, line * tall / 5, wide, 2, PALE, 0.8)
+					Kit.frame(page, line * wide / 5, 0, 2, tall, PALE, 0.8)
+				end
+				for mark = 0, 4 do
+					Kit.frame(page, wide * (0.14 + mark * 0.17), tall * (0.2 + mark * 7 % 5 * 0.1), 12, 12, if mark == 2 then RED else AMBER, 0.1)
+				end
+			end
+			local OTHER = { chart, weather, map }
 			for index = 0, COLUMNS * ROWS - 1 do
 				local cell = Kit.frame(back, GAP + index % COLUMNS * (wide + GAP), GAP + index // COLUMNS * (tall + GAP), wide, tall, BLACK)
 				cell.ClipsDescendants = true
-				-- What was on: somebody else on every one, and never in the same place.
 				local before = Kit.frame(cell, 0, 0, wide, tall, TONES[index % #TONES + 1])
-				person(before, wide * (0.32 + index * 7 % 5 * 0.09), 34 + index * 5 % 3 * 6, HEADS[index * 3 % #HEADS + 1], TONES[(index + 2) % #TONES + 1]:Lerp(BLACK, 0.4))
-				Kit.frame(before, 16, tall - 40, wide * 0.6, 14, PALE, 0.35)
-				-- And what is on now.
-				local after = Kit.frame(cell, 0, 0, wide, tall, Color3.fromRGB(14, 38, 58))
-				disc(after, wide / 2, tall * 0.42, 92, BLUE, 0.8)
-				person(after, wide / 2, 44, Color3.fromRGB(196, 178, 164), Color3.fromRGB(34, 54, 76))
-				for side = -1, 1, 2 do
-					disc(after, wide / 2 + side * 16, tall * 0.4, 6, RED)
+				if index % 3 == 1 then
+					local who = index // 3 % #Anchor.PEOPLE + 1
+					Anchor.on(before, if who % 2 == 0 then wide * 0.12 else -wide * 0.12, 0, wide, tall, Anchor.PEOPLE[who])
+				else
+					OTHER[(index // 3 + index) % #OTHER + 1](before)
 				end
-				Kit.frame(after, wide / 2 - 14, tall * 0.42 + 20, 28, 4, Color3.fromRGB(96, 62, 58))
-				Kit.frame(after, 0, tall - 46, wide, 30, Color3.fromRGB(184, 35, 27))
+				Kit.frame(before, 16, tall - 40, wide * 0.6, 14, PALE, 0.35)
+				-- And what is on now: one face, looking out of all of them.
+				local after = Kit.frame(cell, 0, 0, wide, tall, Color3.fromRGB(16, 26, 38))
+				Kit.frame(after, wide * 0.14, 0, wide * 0.72, tall, Color3.fromRGB(40, 60, 82), 0.35)
+				Anchor.on(after, 0, 0, wide, tall, Anchor.EON)
+				Kit.frame(after, 0, tall - 46, wide, 30, Color3.fromRGB(150, 26, 20))
 				Kit.frame(after, 14, tall - 36, wide * 0.55, 10, PALE)
 				channels[index + 1] = { before = before, after = after, turn = index * 5 % 3 + 1 }
 			end
@@ -326,8 +345,9 @@ In.News3 = function(kit, set)
 	}
 end
 
--- The city from the opening. What was left of it goes with the power-down.
-In.News4 = function(_kit, _set)
+-- The city from the opening. What was left of it goes with the power-down, and
+-- then it stands there in the moonlight: dark, but every tower can be seen.
+In.News4 = function(kit, _set)
 	local at = City.get().at
 	City.park()
 	local off = heard("News4", "PowerDown")[1] or 0.8
@@ -340,6 +360,7 @@ In.News4 = function(_kit, _set)
 		start = function(stage)
 			local city = City.get()
 			stage.own(City.park)
+			kit.sky.set("Moon")
 			return function(t)
 				-- Most of it went long ago. The last blocks go one after another.
 				city.setOut(0.25 + 0.75 * math.clamp((t - off) / 1.6, 0, 1))
@@ -570,7 +591,6 @@ In.Held1 = function(kit, set)
 	for _, y in { 0.16, 0.56 } do
 		part(set, "Ear", Vector3.new(0.26, 0.1, 0.1), at * CFrame.new(0.42, y, 0), CUP)
 	end
-	part(set, "CocoaTin", Vector3.new(0.55, 0.8, 0.55), at * CFrame.new(-0.4, 0.4, 1.4) * CFrame.Angles(0, 0.4, 0), Color3.fromRGB(140, 46, 36))
 	-- Steam, as three thin wisps that lean and let go.
 	local wisps = {}
 	for index = 1, 3 do
