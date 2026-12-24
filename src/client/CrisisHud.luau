@@ -260,7 +260,7 @@ end
 function CrisisHud.bar(item: Item, time: number): (number, number)
 	local whole = math.max(1, item.seconds or 1)
 	local left = math.clamp((item.endsAt - time) / whole, 0, 1)
-	local slow = math.clamp((item.endsAt - (item.quickAt or item.endsAt)) / whole, 0, 1)
+	local slow = if item.quickAt then math.clamp((item.endsAt - item.quickAt) / whole, 0, 1) else 1
 	return math.min(left, slow), math.max(0, left - slow)
 end
 
@@ -748,7 +748,6 @@ function CrisisHud.start(room: Instance, round: Instance)
 			entry.bar.back.Size = UDim2.fromOffset(slot[2] - 10, 2)
 			entry.dot.Visible = index > 1
 			local trouble = item.hazard
-			local left = item.endsAt - time
 			local isHurry = isHurryAt(item)
 			local color = if isHurry then Kit.RED elseif trouble then trouble.color else Kit.AMBER
 			local places = placesOf(item, mark, from)
