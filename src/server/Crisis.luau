@@ -1,36 +1,25 @@
 --!strict
--- EON hits several parts of the base at once. Each strike has a short clock and
--- is fought with a mini game at its console (client/CrisisHud.luau). This side
--- picks what is hit, keeps the clocks and decides what counts.
+-- The alarms. The hunt (server/Hunt.luau) says which console is hit, with what and
+-- for how long; this side raises it, keeps its clock and decides what counts. Each
+-- alarm is fought with a mini game at its console (client/CrisisHud.luau).
 --
 -- Shared on the round folder:
 --   Crises   JSON list of what is live now (see `publish`)
 --   Struck   what the last failure did: { kind, site, at }
---   Blackout, Heat, Blind   server times until which the lights are out, the
---            cooling is off, or the alarms cannot be seen
---   Ration, Grounded   the same for FOOD and AVIATION given up: mistakes cost
---            more, and nobody is told where EON goes next
 --   Owned    JSON list of the systems EON holds
---   NextTarget  the console it goes for next
---   LaterTarget the one after that, for a crew that won Dead air (`foresee`)
---   Fronts   JSON list of the areas it goes for now (shared/Base.luau). Empty
---            outside a fight, and always while Config.BiggerBase is off
---   Scarred  JSON list of the systems that are weak: won back, or still held
---            when a round ended. Weak until a new game. Its strikes have less time.
--- A two-person game that moves (Faces, Pump, Shaft, and the ones with rules of
--- their own in shared/Cyber, see DUO_RULES) keeps its picture in "Duo" on the
--- marker of its first console (see `shareDuo`), so the list stays still. "Call1"
--- and "Call2" beside it are the last word each side sent with a callout button
--- (shared/Callouts.luau): { id, n, word }.
+--   Scarred  JSON list of the systems that are weak: they had to be won back. Weak
+--            until a new game. Their alarms have less time
+-- A game for two with rules of its own (shared/Cyber, see DUO_RULES) keeps its
+-- picture in "Duo" on the marker of its first console (see `shareDuo`), so the
+-- list stays still. "Call1" and "Call2" beside it are the last word each side sent
+-- with a callout button (shared/Callouts.luau): { id, n, word }.
 --
--- POWER, WATER and SILOS are systems, and FOOD and AVIATION too when
--- Config.FiveSystems is on. Each is fought in its own way, can be given up
--- quickly at a price ("Dump"), and is EON's once lost, until the crew takes it
--- back. What EON holds, it uses.
+-- POWER, WATER, FOOD, AVIATION and SILOS are systems. Lost once, a system is
+-- EON's, and its console offers the same game without a clock until somebody has
+-- taken it back.
 --
--- With Config.BiggerBase on, the consoles stand on three levels where Base says.
--- EON then goes for a few areas at a time, keeps to a few things in a room, and
--- each clock has the run to the console in it. All of that is under WHERE EON IS.
+-- With Config.BiggerBase on, the consoles stand on three levels where Base says,
+-- and each clock has the run to the console in it.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -41,14 +30,9 @@ local Workspace = game:GetService("Workspace")
 local Base = require(ReplicatedStorage.Shared.Base)
 local Callouts = require(ReplicatedStorage.Shared.Callouts)
 local Config = require(ReplicatedStorage.Shared.Config)
-local BackupDuo = require(ReplicatedStorage.Shared.Cyber.BackupDuo)
-local DecryptDuo = require(ReplicatedStorage.Shared.Cyber.DecryptDuo)
 local IsolateDuo = require(ReplicatedStorage.Shared.Cyber.IsolateDuo)
-local OverrideDuo = require(ReplicatedStorage.Shared.Cyber.OverrideDuo)
 local RadarDuo = require(ReplicatedStorage.Shared.Cyber.RadarDuo)
 local ValvesDuo = require(ReplicatedStorage.Shared.Cyber.ValvesDuo)
-local Disarm = require(script.Parent.Disarm)
-local Hazards = require(script.Parent.Hazards)
 local Props = require(script.Parent.Props)
 local Ranks = require(script.Parent.Ranks)
 local Upgrades = require(script.Parent.Upgrades)
@@ -56,113 +40,36 @@ local WaterRoom = require(script.Parent.WaterRoom)
 
 local USE_DISTANCE = 13
 local SLIP_SECONDS = 2
-local WRONG_CUT_SECONDS = 12
 local HOLD_SECONDS = 3 -- both keys together
 local HOLD_LAPSE = 0.7 -- a key counts as let go after this long unheard
-local BLACKOUT_SECONDS = 14
--- Nobody finishes a mini game faster than this.
-local QUICKEST = 2.5
-local QUICKEST_SHORT = 1 -- on a hunting day the games are short
+local QUICKEST = 1 -- nobody finishes a mini game faster than this
 local OPEN_REST = 0.15 -- between two panels opened by one player
 local PUBLISH_REST = 0.1 -- panels opened and closed are told together
--- The bomb with a face.
-local WRONG_PAD_SECONDS = 8
-local WRONG_PADS = 3 -- the last one sets it off
-local PAD_REST = 0.5
--- The hand pump: a beam with a player at each end.
-local SWING_SECONDS = 0.35 -- pull before it has swung over and it jams
-local RETURN_SECONDS = 1.1 -- an end with nobody at it comes down by itself
-local LEAK_AFTER, LEAK_GAP = 1.6, 0.6
-local JAM_STROKES, JAM_SECONDS = 3, 2
-local PUMP_ALONE = 10 -- strokes, for a crew of one
--- The rod: one steers it blind, the other sees the shaft and lets it down.
-local STEER_SPEED = 0.25 -- shaft widths a second. Faster, and a shout comes too late to stop it
-local STEER_LAPSE, FEED_LAPSE = 0.6, 0.45
-local FALL_SPEED = 0.7 -- bends a second
-local FALL_ALONE = 0.4
-local KNOCK_SECONDS, KNOCK_BACK, KNOCK_REST = 4, 0.8, 0.9
--- From this many people on, most trouble takes two, and counts for two.
-local BIG_CREW, BIGGER_CREW = 5, 6
-local ALONE_SECONDS = 8 -- more on every clock, for a crew of one
+local CLOCK_SECONDS = 4 -- more, with that upgrade
 -- The bigger base.
 local RUN_MOST = 7 -- seconds of running, added to a clock
-local HALL_RUN = 1.5 -- a run inside the hall, which a hunting day's seconds already have
-local ALONE_RUN = 2 -- of a lone player's extra seconds, the part that was for running
-local CREW_SETTLES = 8 -- longer than it takes to come back from a death
-local FULL_REST = 1 -- before it tries again, when no area had room
+local HALL_RUN = 1.5 -- a run inside the hall, which the hunt's seconds already have
 
-type Kind = { title: string, seconds: number, hits: "Dark" | "Drones" | "Shock" }
-local KINDS: { [string]: Kind } = {
-	Splice = { title = "WIRES CUT", seconds = 34, hits = "Dark" },
-	Pressure = { title = "COOLANT SURGE", seconds = 40, hits = "Shock" },
-	Firewall = { title = "BREACH", seconds = 36, hits = "Drones" },
-	Router = { title = "POWER LOSS", seconds = 40, hits = "Dark" },
-	Signal = { title = "SIGNAL HIJACK", seconds = 38, hits = "Drones" },
-	Override = { title = "OVERRIDE", seconds = 42, hits = "Shock" },
-	Reboot = { title = "SYSTEM CRASH", seconds = 32, hits = "Dark" },
-	Decrypt = { title = "CODE LOCK", seconds = 38, hits = "Drones" },
-	-- The three systems, each with a way of its own.
-	Breakers = { title = "OVERLOAD", seconds = 38, hits = "Dark" },
-	Valves = { title = "PRESSURE", seconds = 38, hits = "Shock" },
-	Lockout = { title = "REMOTE LAUNCH", seconds = 40, hits = "Drones" },
-	Manifest = { title = "TAMPERED FOOD", seconds = 40, hits = "Shock" },
-	Radar = { title = "GHOST FLIGHTS", seconds = 38, hits = "Drones" },
-	-- Cyber attacks, fought like a security desk would.
-	Phish = { title = "PHISHING", seconds = 38, hits = "Drones" },
-	Logs = { title = "STOLEN LOGIN", seconds = 40, hits = "Dark" },
-	Isolate = { title = "WORM", seconds = 40, hits = "Drones" },
-	Patch = { title = "ZERO DAY", seconds = 38, hits = "Shock" },
-	Certs = { title = "FAKE CERTIFICATE", seconds = 38, hits = "Drones" },
-	-- Phishing and certificates in one quick swipe game. They are no longer picked.
-	Swipe = { title = "SPOOFED", seconds = 36, hits = "Drones" },
-	Backup = { title = "RANSOMWARE", seconds = 40, hits = "Dark" },
-	Flood = { title = "DDOS", seconds = 38, hits = "Shock" },
+local KINDS: { [string]: { title: string } } = {
+	Breakers = { title = "OVERLOAD" },
+	Valves = { title = "PRESSURE" },
+	Lockout = { title = "REMOTE LAUNCH" },
+	Radar = { title = "GHOST FLIGHTS" },
+	Firewall = { title = "BREACH" },
+	Isolate = { title = "WORM" },
+	Manifest = { title = "TAMPERED FOOD" },
+	Pressure = { title = "COOLANT SURGE" },
 	-- These need two people.
-	Keys = { title = "TWO KEYS", seconds = 36, hits = "Shock" },
-	Disarm = { title = "DEVICE FOUND", seconds = 70, hits = "Shock" },
-	Faces = { title = "BOMB", seconds = 36, hits = "Shock" },
-	Pump = { title = "HAND PUMP", seconds = 32, hits = "Dark" },
-	Shaft = { title = "ROD LOOSE", seconds = 36, hits = "Shock" },
-	RadarTwo = { title = "GHOST FLIGHTS", seconds = 50, hits = "Drones" }, -- one spots, one fires
-	IsolateTwo = { title = "WORM", seconds = 50, hits = "Drones" }, -- half the network each
-	OverrideTwo = { title = "OVERRIDE", seconds = 54, hits = "Shock" }, -- one sees the keys, one presses them
-	DecryptTwo = { title = "CODE LOCK", seconds = 50, hits = "Drones" }, -- each has the other's letters
-	BackupTwo = { title = "RANSOMWARE", seconds = 54, hits = "Dark" }, -- one scans, one checks, both sign
-	ValvesTwo = { title = "PRESSURE", seconds = 50, hits = "Shock" }, -- each has the other's gauge
+	Keys = { title = "TWO KEYS" },
+	RadarTwo = { title = "GHOST FLIGHTS" }, -- one spots, one fires
+	IsolateTwo = { title = "WORM" }, -- half the network each
+	ValvesTwo = { title = "PRESSURE" }, -- each has the other's gauge
 }
-local SOLO = {
-	"Splice", "Pressure", "Firewall", "Router", "Signal", "Override", "Reboot", "Decrypt",
-	"Swipe", "Logs", "Isolate", "Patch", "Backup", "Flood",
-}
--- Which console is which system, and what giving it up quickly costs.
--- `duo` is the game it is fought with when there are two to fight it.
-local SYSTEMS: { [string]: { kind: string, price: string, seconds: number, duo: string? } } = {
-	POWER = { kind = "Breakers", price = "Blackout", seconds = 16 }, -- shed the load: no lights
-	WATER = { kind = "Valves", duo = "ValvesTwo", price = "Heat", seconds = 16 }, -- shut the main: no cooling
-	SILOS = { kind = "Lockout", price = "Blind", seconds = 18 }, -- cut the links: no telemetry
-}
-if Config.FiveSystems then
-	SYSTEMS.FOOD = { kind = "Manifest", price = "Ration", seconds = 20 } -- short rations: shaky hands
-	SYSTEMS.AVIATION = { kind = "Radar", duo = "RadarTwo", price = "Grounded", seconds = 20 } -- ground all flights: no warning
-end
-local SYSTEM_COUNT = 0
-for _ in SYSTEMS do
-	SYSTEM_COUNT += 1
-end
--- The round is lost at this many held, never more than there are.
-local LOSE_AT = math.min(Config.SystemsToLose, SYSTEM_COUNT)
-local HEAT_DRAIN = 1 -- percent of the base a second
-local HELD_DRAIN = 0.4 -- while EON holds the water
-local GHOST_GAP = 11 -- while EON holds the silos
-local GHOST_SECONDS = 14
-local STOLEN_POWER = 0.8 -- how long clocks last while EON holds the power
-local SPOILED_FOOD = 8 -- more off the base for each lost strike, while EON holds the food
-local FLIGHT_GAP = 24 -- a swarm this often, while EON holds the skies
-local RATION_SLIP = 3 -- on short rations a mistake costs this many times more
+-- The game a system is won back with.
+local SYSTEMS: { [string]: string } = { POWER = "Breakers", WATER = "Valves", SILOS = "Lockout", FOOD = "Manifest", AVIATION = "Radar" }
 -- A system the crew had to win back never quite recovers: until a new game its
--- strikes have this share of the usual time.
+-- alarms have this share of the usual time.
 local SCAR_CLOCK = 0.85
-local TEAM = { "Keys", "Disarm", "Faces", "Pump", "Shaft", "IsolateTwo", "OverrideTwo", "DecryptTwo", "BackupTwo" }
 -- The two-person games with rules of their own.
 type DuoRules = {
 	new: (seed: number, level: number, clock: number) -> any,
@@ -173,88 +80,44 @@ type DuoRules = {
 local DUO_RULES: { [string]: DuoRules } = {
 	RadarTwo = RadarDuo :: any,
 	IsolateTwo = IsolateDuo :: any,
-	OverrideTwo = OverrideDuo :: any,
-	DecryptTwo = DecryptDuo :: any,
-	BackupTwo = BackupDuo :: any,
 	ValvesTwo = ValvesDuo :: any,
 }
 -- What the prompt says at the second console.
 local PARTNER_TEXT: { [string]: string } = {
-	Disarm = "Read the page",
-	Faces = "Open the book",
-	Shaft = "Watch the shaft",
 	RadarTwo = "Man the launcher",
 	IsolateTwo = "Cut from this side",
-	OverrideTwo = "Man the other pad",
-	DecryptTwo = "Read them their letters",
-	BackupTwo = "Open the vault",
 	ValvesTwo = "Man the second valve",
 }
 
 type Site = { name: string, area: Base.Area, part: BasePart, prompt: ProximityPrompt }
-type Pump = {
-	up: number, -- whose end is up: 1 at the first console, 2 at the second
-	at: number,
-	leakAt: number,
-	strokes: number,
-	need: number,
-	full: number,
-	jams: number,
-	jammedAt: number,
-}
-type Shaft = {
-	track: { number }, -- where the middle of the shaft is at each bend, 0 to 1
-	half: number,
-	x: number,
-	depth: number, -- in bends
-	steer: number,
-	steerAt: number,
-	feedAt: number,
-	stuckUntil: number,
-	steppedAt: number,
-	knocks: number,
-	side: number, -- of the last knock: -1 left, 1 right
-	isFalling: boolean,
-}
 type Live = {
 	id: number,
 	kind: string,
 	site: Site,
-	partner: Site?, -- the second key, or the console with the page
+	partner: Site?, -- the other end of one for two
 	level: number,
 	seed: number,
 	endsAt: number,
 	seconds: number,
+	way: number, -- of its seconds, those only for the run there
+	quick: number, -- this share of the rest left counts as quick
 	users: { [Player]: number }, -- when each opened it
 	held: { [string]: number }, -- when each key was last heard from, by console
 	turnedAt: number, -- when both keys went in, or 0
 	holding: string, -- the consoles whose key is held now
-	puzzle: Disarm.Puzzle?,
-	faces: Disarm.Faces?,
-	pump: Pump?,
-	shaft: Shaft?,
 	duo: any, -- a game from DUO_RULES, or nil
 	calls: number, -- words sent with the callout buttons
-	cut: { number },
 	isRetake: boolean, -- no clock: EON has it, and the crew wants it back
-	isGhost: boolean, -- a false alarm made by EON
-	quick: number?, -- on a hunting day: this share left counts as quick
-	way: number?, -- and of its seconds, those only for the run there
-	isFinal: boolean, -- EON was found: this shuts it out, and cannot be dumped
 }
 
 export type Rules = {
-	level: number, -- 1 to 5
-	gap: number, -- seconds between strikes
-	atOnce: number,
 	onFail: (kind: string, site: string) -> (),
-	-- `left` is the share of its time that was left.
-	onClear: (kind: string, player: Player?, site: string, left: number) -> (),
-	onDrain: ((percent: number) -> ())?,
-	onAllTaken: (() -> ())?,
-	-- A hunting day (Hunt.luau): it names every strike itself, and a lost one is
-	-- over with. Nothing is taken, nothing is dumped, nobody is ranked.
-	isHunt: boolean?,
+	-- `left` is the share of its time that was left, `players` who beat it.
+	onClear: (kind: string, players: { Player }, site: string, left: number) -> (),
+	-- One for two, and there are not two any more. It costs nothing.
+	onDrop: ((site: string) -> ())?,
+	-- A system is the crew's again.
+	onRetake: ((site: string, player: Player?) -> ())?,
 }
 
 local Crisis = {}
@@ -265,30 +128,14 @@ local sites: { Site } = {}
 local live: { Live } = {}
 local rules: Rules? = nil
 local nextId = 0
-local nextAt = 0
-local bag: { string } = {}
-local teamBag: { string } = {}
-local lastTeam = false
 local lastSlip: { [Player]: number } = {}
 local lastOpen: { [Player]: number } = {}
 local lastCall: { [Player]: number } = {}
 local isPublishDue = false
-local isHeldForTest = false
 local owned: { [string]: boolean } = {}
-local nextSite: Site? = nil
-local laterSite: Site? = nil -- the one after, once the crew has earned a look at it
-local isForeseen = false
-local ghostAt = 0
-local flightAt = 0
-local wasGrounded = false
-local clearedId = 0
-local drained = 0
 local scars: { [string]: boolean } = {}
 local isPromptAlone = false -- what the prompts were last written for
-local fronts: { Base.Area } = {} -- where EON is now
-local lastFronts: { Base.Area }? = nil -- kept from fight to fight, so it moves on
-local frontPhase, frontCrew = 0, 0 -- what they were picked for
-local crewSteadyAt = 0 -- when the crew last had the size they were picked for
+local clearedId = 0
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -331,63 +178,18 @@ local function isManned(item: Live, site: Site?): boolean
 	return false
 end
 
-local function trim(value: number): number
-	return math.round(value * 1000) / 1000
-end
-
 -- The picture of a two-person game, for both of its panels.
 local function shareDuo(item: Live)
-	local faces, pump, shaft = item.faces, item.pump, item.shaft
-	local info: { [string]: any }
-	if faces then
-		info = {
-			page = faces.page,
-			face = faces.page[faces.order[faces.at]].face,
-			at = faces.at,
-			done = faces.done,
-			need = faces.need,
-			wrong = faces.wrong,
-			most = WRONG_PADS,
-		}
-	elseif pump then
-		info = {
-			up = pump.up,
-			at = trim(pump.at), -- only to tell one swing from the next
-			swing = SWING_SECONDS,
-			strokes = pump.strokes,
-			need = pump.need,
-			jams = pump.jams,
-			manned = { isManned(item, item.site), isManned(item, item.partner) },
-		}
-	elseif shaft then
-		info = {
-			track = shaft.track,
-			half = shaft.half,
-			x = trim(shaft.x),
-			depth = trim(shaft.depth),
-			knocks = shaft.knocks,
-			side = shaft.side,
-			falling = shaft.isFalling,
-			watched = isManned(item, item.partner),
-		}
-	elseif item.duo then
-		info = DUO_RULES[item.kind].share(item.duo)
-	else
-		return
+	if item.duo then
+		local info = DUO_RULES[item.kind].share(item.duo)
+		info.id = item.id
+		item.site.part:SetAttribute("Duo", HttpService:JSONEncode(info))
 	end
-	info.id = item.id
-	item.site.part:SetAttribute("Duo", HttpService:JSONEncode(info))
 end
 
 local function clearDuo(site: Site)
 	for _, name in { "Duo", "Call1", "Call2" } do
 		site.part:SetAttribute(name, nil)
-	end
-end
-
-local function clearDuos()
-	for _, site in sites do
-		clearDuo(site)
 	end
 end
 
@@ -429,21 +231,12 @@ local function publish()
 			seconds = item.seconds,
 			users = names,
 			retake = if item.isRetake then true else nil,
-			final = if item.isFinal then true else nil,
-			ghost = if item.isGhost then true else nil,
-			hunt = if item.quick then true else nil,
-			quickAt = if item.quick then item.endsAt - (item.seconds - (item.way or 0)) * item.quick else nil,
+			quickAt = if item.isRetake then nil else item.endsAt - (item.seconds - item.way) * item.quick,
 		}
 		if item.kind == "Keys" then
 			info.holding = item.holding
 			info.turnedAt = item.turnedAt
 			info.holdSeconds = HOLD_SECONDS
-		end
-		local puzzle = item.puzzle
-		if puzzle then
-			info.device = puzzle.device
-			info.page = puzzle.page
-			info.cut = item.cut
 		end
 		table.insert(list, info)
 	end
@@ -497,31 +290,16 @@ local function drop(item: Live)
 	setPrompts()
 end
 
-local function shareOwned()
+local function shareSet(name: string, set: { [string]: boolean })
 	local list = {}
-	for name in owned do
-		table.insert(list, name)
+	for key in set do
+		table.insert(list, key)
 	end
 	table.sort(list)
-	round:SetAttribute("Owned", HttpService:JSONEncode(list))
+	round:SetAttribute(name, HttpService:JSONEncode(list))
 end
 
-local function shareScars()
-	local list = {}
-	for name in scars do
-		table.insert(list, name)
-	end
-	table.sort(list)
-	round:SetAttribute("Scarred", HttpService:JSONEncode(list))
-end
-
--- The system this strike is on, if losing it loses the system.
-local function systemOf(item: Live): { kind: string, price: string, seconds: number, duo: string? }?
-	local system = SYSTEMS[item.site.name]
-	return if system and (system.kind == item.kind or system.duo == item.kind) then system else nil
-end
-
-local addStrike: (site: Site, kind: string, level: number, extra: number, isRetake: boolean, isGhost: boolean, partner: Site?) -> Live
+local addStrike: (site: Site, kind: string, level: number, seconds: number, quick: number, isRetake: boolean, partner: Site?) -> Live
 
 local function clear(item: Live, player: Player?)
 	clearedId = item.id
@@ -531,27 +309,21 @@ local function clear(item: Live, player: Player?)
 		-- It comes back, but not as it was. Told first, so that whoever hears
 		-- it is free also knows it is weak.
 		scars[item.site.name] = true
-		shareScars()
-		shareOwned()
-	end
-	if item.isGhost then
-		return
+		shareSet("Scarred", scars)
+		shareSet("Owned", owned)
 	end
 	local current = rules
 	if not current then
 		return
 	end
-	local left = if item.isRetake then 1 else math.clamp((item.endsAt - now()) / (item.seconds - (item.way or 0)), 0, 1)
+	local players: { Player } = {}
 	if item.partner and next(item.users) then
 		-- It took both of them, so both are thanked.
 		for user in item.users do
-			current.onClear(item.kind, user, item.site.name, left)
+			table.insert(players, user)
 		end
-	else
-		current.onClear(item.kind, player, item.site.name, left)
-	end
-	if current.isHunt then
-		return
+	elseif player then
+		table.insert(players, player)
 	end
 	Ranks.cleared({
 		kind = item.kind,
@@ -560,51 +332,32 @@ local function clear(item: Live, player: Player?)
 		left = if item.isRetake then math.huge else item.endsAt - now(),
 		isRetake = item.isRetake,
 	})
+	if item.isRetake then
+		if current.onRetake then
+			current.onRetake(item.site.name, player)
+		end
+	else
+		current.onClear(item.kind, players, item.site.name, math.clamp((item.endsAt - now()) / (item.seconds - item.way), 0, 1))
+	end
+end
+
+-- EON has a system, and its console offers it back.
+local function take(site: Site, level: number)
+	owned[site.name] = true
+	shareSet("Owned", owned)
+	addStrike(site, SYSTEMS[site.name], level, 0, 0, true)
+	publish()
+	setPrompts()
 end
 
 local function fail(item: Live)
 	drop(item)
-	if item.isGhost or item.isFinal then
-		return
+	if SYSTEMS[item.site.name] then
+		take(item.site, math.min(item.level, 2))
 	end
-	local before = rules
-	if before and before.isHunt then
-		round:SetAttribute("Struck", HttpService:JSONEncode({ kind = item.kind, hits = "Shock", site = item.site.name, at = now() }))
-		before.onFail(item.kind, item.site.name)
-		return
-	end
-	-- Spoiled stores: while EON holds the food, every loss hurts the base more.
-	local isFoodHeld = owned.FOOD == true
-	local system = systemOf(item)
-	if system then
-		owned[item.site.name] = true
-		shareOwned()
-		-- Taking it back is always one person's work.
-		addStrike(item.site, system.kind, item.level, 0, true, false)
-		publish()
-		setPrompts()
-	end
-	local hits = KINDS[item.kind].hits
-	if hits == "Dark" then
-		round:SetAttribute("Blackout", now() + BLACKOUT_SECONDS)
-	elseif hits == "Drones" then
-		-- EON opened a way in for something that flies.
-		Hazards.force("Drones")
-	end
-	round:SetAttribute("Struck", HttpService:JSONEncode({ kind = item.kind, hits = hits, site = item.site.name, at = now() }))
-	local current = rules
-	if current then
-		current.onFail(item.kind, item.site.name)
-		if isFoodHeld and current.onDrain then
-			current.onDrain(SPOILED_FOOD)
-		end
-		local count = 0
-		for _ in owned do
-			count += 1
-		end
-		if count >= LOSE_AT and current.onAllTaken then
-			current.onAllTaken()
-		end
+	round:SetAttribute("Struck", HttpService:JSONEncode({ kind = item.kind, hits = "Shock", site = item.site.name, at = now() }))
+	if rules then
+		rules.onFail(item.kind, item.site.name)
 	end
 end
 
@@ -621,78 +374,6 @@ local function freeSites(): { Site }
 	end
 	random:Shuffle(free)
 	return free
-end
-
--- WHERE EON IS (only with Config.BiggerBase) ------------------------------------
-
-local function shareFronts()
-	round:SetAttribute("Fronts", HttpService:JSONEncode(fronts))
-end
-
--- How much goes on in each area: strikes, false alarms, which look the same, and
--- accidents. What EON holds has no clock and does not count.
-local function troubleIn(): { [Base.Area]: number }
-	local trouble: { [Base.Area]: number } = {}
-	local function add(area: Base.Area?)
-		if area then
-			trouble[area] = (trouble[area] or 0) + 1
-		end
-	end
-	for _, item in live do
-		if not item.isRetake then
-			add(item.site.area)
-			add(if item.partner then item.partner.area else nil)
-		end
-	end
-	local ok, accidents = pcall(function()
-		return HttpService:JSONDecode(round:GetAttribute("Hazards") :: string)
-	end)
-	if ok and type(accidents) == "table" then
-		for _, item in accidents :: { any } do
-			-- Drones outside are in no area.
-			add(Base.areaOf(Vector3.new(item.x, item.y, item.z)))
-		end
-	end
-	return trouble
-end
-
--- The consoles EON may strike now, and every free one. `isForced` is for a
--- strike that has to happen: a full room will do, and then any room at all.
-local function openSites(isForced: boolean): ({ Site }, { Site })
-	local all = freeSites()
-	if not Config.BiggerBase then
-		return all, all
-	end
-	local open: { Site }, near: { Site } = {}, {}
-	local trouble, crew = troubleIn(), #ready()
-	for _, site in all do
-		if table.find(fronts, site.area) then
-			table.insert(near, site)
-			if (trouble[site.area] or 0) < Base.mostIn(site.area, crew) then
-				table.insert(open, site)
-			end
-		end
-	end
-	if #open > 0 or not isForced then
-		return open, all
-	end
-	return if #near > 0 then near else all, all
-end
-
--- How many more strikes fit at these consoles, all of them open.
-local function roomAt(open: { Site }): number
-	if not Config.BiggerBase then
-		return #open
-	end
-	local trouble, crew = troubleIn(), #ready()
-	local room = 0
-	for _, site in open do
-		if (trouble[site.area] or 0) < Base.mostIn(site.area, crew) then
-			trouble[site.area] = (trouble[site.area] or 0) + 1
-			room += 1
-		end
-	end
-	return room
 end
 
 -- Seconds until somebody can be there, or a different person at each end of a
@@ -737,30 +418,16 @@ local function runTo(site: Site, partner: Site?): number
 	return best
 end
 
-function addStrike(site: Site, kind: string, level: number, extra: number, isRetake: boolean, isGhost: boolean, partner: Site?): Live
-	local seconds = KINDS[kind].seconds * (1.12 - 0.06 * level) + extra
-	-- One person has everything to run to.
-	local isAlone = #ready() <= 1
-	if isAlone then
-		seconds += ALONE_SECONDS
-	end
-	if Upgrades.has("Clock") then
-		seconds += 6
-	end
-	if owned.POWER then
-		seconds *= STOLEN_POWER
-	end
+function addStrike(site: Site, kind: string, level: number, seconds: number, quick: number, isRetake: boolean, partner: Site?): Live
 	if scars[site.name] then
 		seconds *= SCAR_CLOCK
 	end
-	-- Last, because nothing EON does makes the way shorter.
-	if Config.BiggerBase and not isRetake then
-		local run = runTo(site, partner)
-		seconds += if isAlone then math.max(0, run - ALONE_RUN) else run
+	if Upgrades.has("Clock") then
+		seconds += CLOCK_SECONDS
 	end
-	if isGhost then
-		seconds = GHOST_SECONDS
-	end
+	-- The seconds were picked for one hall. Further away, the rest of the run comes
+	-- on top, and a quick win stays as hard as it was.
+	local way = if Config.BiggerBase and not isRetake then math.max(0, runTo(site, partner) - HALL_RUN) else 0
 	nextId += 1
 	local item: Live = {
 		id = nextId,
@@ -769,47 +436,28 @@ function addStrike(site: Site, kind: string, level: number, extra: number, isRet
 		partner = partner,
 		level = level,
 		seed = random:NextInteger(1, 2 ^ 30),
-		endsAt = if isRetake then 0 else now() + seconds,
-		seconds = seconds,
+		endsAt = if isRetake then 0 else now() + seconds + way,
+		seconds = seconds + way,
+		way = way,
+		quick = quick,
 		users = {},
 		held = {},
 		turnedAt = 0,
 		holding = "",
-		puzzle = nil,
-		faces = nil,
-		pump = nil,
-		shaft = nil,
 		duo = nil,
 		calls = 0,
-		cut = {},
 		isRetake = isRetake,
-		isGhost = isGhost,
-		isFinal = false,
-		quick = nil,
 	}
 	table.insert(live, item)
 	return item
 end
 
-local function soloKind(): string
-	if #bag == 0 then
-		bag = table.clone(SOLO)
-		random:Shuffle(bag)
-	end
-	return table.remove(bag) :: string
+local function isForTwo(kind: string): boolean
+	return kind == "Keys" or DUO_RULES[kind] ~= nil
 end
 
-local function teamKind(): string
-	if #teamBag == 0 then
-		teamBag = table.clone(TEAM)
-		random:Shuffle(teamBag)
-	end
-	return table.remove(teamBag) :: string
-end
-
--- The other half of a two-person strike. The keys, the wires and their page are
--- as far apart as it gets. The rest are anywhere out of reach of each other.
--- In the bigger base the two are never in one room.
+-- The other end of a strike for two: the keys as far apart as it gets, the rest
+-- anywhere out of reach of each other. In the bigger base never in one room.
 local function partnerFor(site: Site, kind: string, free: { Site }): Site?
 	local far: Site?, best = nil, USE_DISTANCE * 2
 	for _, other in free do
@@ -817,190 +465,12 @@ local function partnerFor(site: Site, kind: string, free: { Site }): Site?
 		local isApart = not Config.BiggerBase or other.area ~= site.area
 		if other ~= site and isApart and distance > best then
 			far, best = other, distance
-			if kind ~= "Keys" and kind ~= "Disarm" then
+			if kind ~= "Keys" then
 				break -- `free` is shuffled
 			end
 		end
 	end
 	return far
-end
-
-local function newPump(level: number): Pump
-	local full = 14 + level * 2
-	return { up = 1, at = os.clock(), leakAt = 0, strokes = 0, need = full, full = full, jams = 0, jammedAt = 0 }
-end
-
-local function newShaft(level: number): Shaft
-	local track = { 0.5, 0.5 }
-	local bend = 0.12 + level * 0.02
-	for index = 3, 8 do
-		local last = track[index - 1]
-		local side = if random:NextNumber() < 0.5 then -1 else 1
-		local put = last + side * bend * random:NextNumber(0.6, 1)
-		-- Back towards the middle before it runs out of room.
-		if put < 0.24 or put > 0.76 then
-			put = last - (put - last)
-		end
-		track[index] = trim(put)
-	end
-	return {
-		track = track,
-		half = 0.18 - level * 0.01,
-		x = 0.5,
-		depth = 0,
-		steer = 0,
-		steerAt = 0,
-		feedAt = 0,
-		stuckUntil = 0,
-		steppedAt = os.clock(),
-		knocks = 0,
-		side = 0,
-		isFalling = false,
-	}
-end
-
--- Tells everyone the console EON goes for next, unless the flights are grounded.
-local function showTarget()
-	local isGrounded = ((round:GetAttribute("Grounded") or 0) :: number) > now()
-	round:SetAttribute("NextTarget", if nextSite and not isGrounded then nextSite.name else "")
-	round:SetAttribute("LaterTarget", if laterSite and not isGrounded then laterSite.name else "")
-end
-
--- The console EON goes for next. Players are shown it, so they can be there first.
-local function aim()
-	local free = openSites(false)
-	if isForeseen then
-		-- What was shown as the one after is next now, if it still can be.
-		local kept = laterSite
-		laterSite = nil
-		if kept and table.find(free, kept) then
-			nextSite = kept
-		else
-			nextSite = free[1]
-		end
-		for _, site in free do
-			if site ~= nextSite then
-				laterSite = site
-				break
-			end
-		end
-		showTarget()
-		return
-	end
-	local pick: Site? = free[1]
-	-- It wants the systems more than the rest. A big crew gets more of the
-	-- others, because those can take two people.
-	if random:NextNumber() < (if #ready() >= BIGGER_CREW then 0.3 else 0.55) then
-		for _, site in free do
-			if SYSTEMS[site.name] then
-				pick = site
-				break
-			end
-		end
-	end
-	nextSite = pick
-	showTarget()
-end
-
--- `kept` is how many consoles must stay free for the strikes that follow, so a
--- two-person one is only picked when there is room for both its halves.
--- `isForced` is for one that must happen: the last wave, the first easy console
--- of a game, and tests (see openSites).
-local function strike(level: number, wanted: string?, extra: number?, kept: number?, isForced: boolean?): Live?
-	local free, all = openSites(isForced == true)
-	local site = free[1]
-	if not site then
-		return nil
-	end
-	if wanted then
-		for name, system in SYSTEMS do
-			if system.kind == wanted or system.duo == wanted then
-				for _, other in all do
-					if other.name == name then
-						site = other
-					end
-				end
-			end
-		end
-	elseif nextSite and table.find(free, nextSite) then
-		site = nextSite
-	end
-	local kind = wanted
-	if not kind then
-		local system = SYSTEMS[site.name]
-		local crew = #ready()
-		local isBig = crew >= BIGGER_CREW
-		local hasRoom = crew >= 2 and (if isForced then #all else roomAt(free)) - 2 >= (kept or 0)
-		-- Every so often one that takes two, if there are two. Mostly, if there
-		-- are many.
-		if system then
-			kind = if system.duo and hasRoom then system.duo else system.kind
-		elseif hasRoom and (isBig or not lastTeam) and random:NextNumber() < (if isBig then 0.75 else 0.5) then
-			kind = teamKind()
-			lastTeam = true
-		else
-			kind = soloKind()
-			lastTeam = false
-		end
-	end
-	local chosen = kind :: string
-	local partner: Site? = nil
-	local own = SYSTEMS[site.name]
-	local isSystemDuo = own ~= nil and own.duo == chosen
-	if isSystemDuo or table.find(TEAM, chosen) then
-		partner = partnerFor(site, chosen, free) or (if wanted then partnerFor(site, chosen, all) else nil)
-		if not partner then
-			chosen = if own and isSystemDuo then own.kind else soloKind()
-		end
-	end
-	local item = addStrike(site, chosen, level, extra or 0, false, false, partner)
-	if chosen == "Disarm" then
-		item.puzzle = Disarm.new(random, level)
-	elseif chosen == "Faces" then
-		item.faces = Disarm.newFaces(random, level)
-	elseif chosen == "Pump" then
-		item.pump = newPump(level)
-	elseif chosen == "Shaft" then
-		item.shaft = newShaft(level)
-	elseif DUO_RULES[chosen] then
-		item.duo = DUO_RULES[chosen].new(item.seed, level, now())
-	end
-	shareDuo(item)
-	publish()
-	setPrompts()
-	return item
-end
-
-local function pickFronts(phase: number, crew: number)
-	frontPhase, frontCrew, crewSteadyAt = phase, crew, now()
-	fronts = Base.pickAreas(crew, random, lastFronts)
-	lastFronts = fronts
-	shareFronts()
-	-- It said it would go somewhere it has just left.
-	if nextSite and not table.find(fronts, nextSite.area) then
-		aim()
-	end
-end
-
--- EON moves on with each phase of a fight, and when there are more or fewer to
--- fight it. One who died is back in a moment: that moves nothing.
-local function watchFronts(current: Rules)
-	local crew = #ready()
-	local phase = math.max(1, (round:GetAttribute("Phase") or 1) :: number)
-	if #fronts == 0 then
-		-- No strikes of its own, no fight: the first easy console of a game.
-		if current.gap < math.huge then
-			pickFronts(phase, crew)
-		end
-		return
-	end
-	if Base.areaCount(crew) == Base.areaCount(frontCrew) then
-		crewSteadyAt = now()
-	end
-	local isSettled = now() - crewSteadyAt >= CREW_SETTLES
-	if phase ~= frontPhase or isSettled then
-		pickFronts(phase, if isSettled then crew else frontCrew)
-	end
 end
 
 local function find(id: unknown): Live?
@@ -1010,130 +480,6 @@ local function find(id: unknown): Live?
 		end
 	end
 	return nil
-end
-
--- THE TWO-PERSON GAMES THAT MOVE ----------------------------------------------
-
-local function pressPad(item: Live, faces: Disarm.Faces, pad: unknown, player: Player)
-	local clock = os.clock()
-	if type(pad) ~= "number" or clock - faces.pressedAt < PAD_REST then
-		return
-	end
-	faces.pressedAt = clock
-	local isRight = faces.page[faces.order[faces.at]].pad == pad
-	-- Right or wrong, a new face comes up, so trying every pad is no use.
-	faces.at = faces.at % #faces.order + 1
-	if isRight then
-		faces.done += 1
-		if faces.done >= faces.need then
-			clear(item, player)
-			return
-		end
-	else
-		faces.wrong += 1
-		if faces.wrong >= WRONG_PADS then
-			fail(item)
-			return
-		end
-		item.endsAt -= WRONG_PAD_SECONDS
-	end
-	shareDuo(item)
-	publish()
-end
-
-local function pullPump(item: Live, pump: Pump, side: number, player: Player)
-	-- Their end is already down.
-	if pump.up ~= side then
-		return
-	end
-	local clock = os.clock()
-	-- Still shaking from the last jam: hammering at it does nothing more.
-	if clock - pump.jammedAt < SWING_SECONDS then
-		return
-	end
-	local isJam = clock - pump.at < SWING_SECONDS
-	pump.at = clock
-	if isJam then
-		pump.jammedAt = clock
-		pump.jams += 1
-		pump.strokes = math.max(0, pump.strokes - JAM_STROKES)
-		item.endsAt -= JAM_SECONDS
-		publish()
-	else
-		pump.up = 3 - side
-		pump.strokes += 1
-		if pump.strokes >= pump.need then
-			clear(item, player)
-			return
-		end
-	end
-	shareDuo(item)
-end
-
-local function stepPump(item: Live, pump: Pump, isAlone: boolean)
-	pump.need = if isAlone then PUMP_ALONE else pump.full
-	if pump.strokes >= pump.need then
-		clear(item, nil)
-		return
-	end
-	local clock = os.clock()
-	local raised = if pump.up == 1 then item.site else item.partner
-	local lowered = if pump.up == 1 then item.partner else item.site
-	local rest = clock - pump.at
-	if rest >= RETURN_SECONDS and not isManned(item, raised) and isManned(item, lowered) then
-		-- One pair of hands. It works, at half the speed.
-		pump.up = 3 - pump.up
-		pump.at = clock
-	elseif rest >= LEAK_AFTER and clock >= pump.leakAt then
-		pump.leakAt = clock + LEAK_GAP
-		pump.strokes = math.max(0, pump.strokes - 1)
-	end
-	shareDuo(item)
-end
-
--- The middle of the shaft at a depth.
-local function middleAt(track: { number }, depth: number): number
-	local index = math.clamp(math.floor(depth), 0, #track - 2)
-	local part = math.clamp(depth - index, 0, 1)
-	return track[index + 1] + (track[index + 2] - track[index + 1]) * part
-end
-
-local function stepShaft(item: Live, shaft: Shaft)
-	local clock = os.clock()
-	local dt = math.min(clock - shaft.steppedAt, 0.3)
-	shaft.steppedAt = clock
-	shaft.isFalling = false
-	if clock >= shaft.stuckUntil then
-		if clock - shaft.steerAt < STEER_LAPSE then
-			shaft.x = math.clamp(shaft.x + shaft.steer * STEER_SPEED * dt, 0, 1)
-		end
-		local speed = 0
-		if isManned(item, item.partner) then
-			speed = if clock - shaft.feedAt < FEED_LAPSE then FALL_SPEED else 0
-		elseif isManned(item, item.site) then
-			-- Nobody at the picture: it creeps down, and the one steering gets
-			-- a poor picture (client/MiniGames/Shaft.luau).
-			speed = FALL_ALONE
-		end
-		shaft.isFalling = speed > 0
-		shaft.depth += speed * dt
-		if shaft.depth >= #shaft.track - 1 then
-			clear(item, nil)
-			return
-		end
-		local off = shaft.x - middleAt(shaft.track, shaft.depth)
-		if math.abs(off) > shaft.half then
-			shaft.knocks += 1
-			shaft.side = if off < 0 then -1 else 1
-			shaft.depth = math.max(0, shaft.depth - KNOCK_BACK)
-			shaft.x = middleAt(shaft.track, shaft.depth)
-			shaft.stuckUntil = clock + KNOCK_REST
-			shaft.isFalling = false
-			item.endsAt -= KNOCK_SECONDS
-			publish()
-		end
-	end
-	shareDuo(item)
 end
 
 -- After anything happened in a game from DUO_RULES: what it cost, whether it is
@@ -1183,29 +529,17 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 		return
 	end
 
-	if item.isGhost then
-		-- Opening it was enough to see that nothing is wrong.
-		return
-	elseif action == "Dump" then
-		local system = systemOf(item)
-		if system and not item.isRetake and not item.isFinal then
-			round:SetAttribute(system.price, now() + system.seconds)
-			round:SetAttribute("Dumped", HttpService:JSONEncode({ site = item.site.name, at = now() }))
-			showTarget()
-			clear(item, player)
-		end
-	elseif action == "Slip" then
+	if action == "Slip" then
 		if item.isRetake or item.partner then
 			return
 		end
 		if os.clock() - (lastSlip[player] or 0) > 0.3 then
 			lastSlip[player] = os.clock()
-			local isRationed = ((round:GetAttribute("Ration") or 0) :: number) > now()
-			item.endsAt -= SLIP_SECONDS * (if isRationed then RATION_SLIP else 1)
+			item.endsAt -= SLIP_SECONDS
 			publish()
 		end
 	elseif action == "Win" then
-		if item.partner or os.clock() - opened < (if rules and rules.isHunt then QUICKEST_SHORT else QUICKEST) then
+		if item.partner or os.clock() - opened < QUICKEST then
 			return
 		end
 		clear(item, player)
@@ -1218,77 +552,14 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 		if site then
 			item.held[site.name] = os.clock()
 		end
-	elseif action == "Pad" and item.faces and atSite then
-		pressPad(item, item.faces, extra, player)
-	elseif action == "Pull" and item.pump then
-		pullPump(item, item.pump, if atSite then 1 else 2, player)
-	elseif action == "Steer" and item.shaft and atSite then
-		-- The last test is for a number that is not one.
-		if type(extra) == "number" and extra == extra then
-			item.shaft.steer = math.clamp(extra, -1, 1)
-			item.shaft.steerAt = os.clock()
-		end
-	elseif action == "Feed" and item.shaft and atPartner then
-		item.shaft.feedAt = if extra == true then os.clock() else 0
-	elseif action == "Cut" and item.puzzle and atSite then
-		local puzzle = item.puzzle
-		if type(extra) ~= "number" or not puzzle.device.wires[extra] or table.find(item.cut, extra) then
-			return
-		end
-		table.insert(item.cut, extra)
-		if extra == puzzle.answer then
-			clear(item, player)
-		elseif #item.cut >= 2 then
-			fail(item)
-		else
-			item.endsAt -= WRONG_CUT_SECONDS
-			publish()
-		end
 	end
 end
 
--- Call often while EON is attacking.
+-- Call often while there can be alarms.
 function Crisis.step()
 	local current = rules
 	if not current then
 		return
-	end
-	if Config.BiggerBase then
-		watchFronts(current)
-	end
-	local clockNow = now()
-	-- Heat eats the base slowly.
-	local passed = math.min(clockNow - drained, 1)
-	if passed >= 0.5 then
-		drained = clockNow
-		local rate = (if (round:GetAttribute("Heat") :: number) > clockNow then HEAT_DRAIN else 0)
-			+ (if owned.WATER then HELD_DRAIN else 0)
-		if rate > 0 and current.onDrain then
-			current.onDrain(rate * passed)
-		end
-	end
-	-- Whoever holds the silos holds the alarms.
-	if owned.SILOS and clockNow >= ghostAt then
-		ghostAt = clockNow + GHOST_GAP
-		local free = openSites(false)
-		local site = free[1]
-		-- Never in the way of a real one.
-		if site and roomAt(free) > current.atOnce - Crisis.count() then
-			addStrike(site, soloKind(), current.level, 0, false, true)
-			publish()
-			setPrompts()
-		end
-	end
-	-- Whoever holds the skies sends drones in, though not in a lull or the last wave.
-	if owned.AVIATION and clockNow >= flightAt and current.gap < math.huge and not isHeldForTest then
-		flightAt = clockNow + FLIGHT_GAP
-		Hazards.force("Drones")
-	end
-	-- The flights are back up: show the next target again.
-	local isGrounded = ((round:GetAttribute("Grounded") or 0) :: number) > clockNow
-	if isGrounded ~= wasGrounded then
-		wasGrounded = isGrounded
-		showTarget()
 	end
 	local crew = #ready()
 	local isAlone = crew <= 1
@@ -1318,24 +589,14 @@ function Crisis.step()
 				clear(item, nil)
 				continue
 			end
-			-- Someone left. Nobody can be in two places.
-			if crew < 2 then
+			-- Somebody has left the game. Nobody can be in two places.
+			if #Players:GetPlayers() < 2 then
 				drop(item)
+				if current.onDrop then
+					current.onDrop(item.site.name)
+				end
 				continue
 			end
-		elseif item.faces then
-			if isAlone and item.faces.need > 1 then
-				item.faces.need = 1
-				if item.faces.done >= 1 then
-					clear(item, nil)
-					continue
-				end
-				shareDuo(item)
-			end
-		elseif item.pump then
-			stepPump(item, item.pump, isAlone)
-		elseif item.shaft then
-			stepShaft(item, item.shaft)
 		elseif item.duo then
 			local isChanged = DUO_RULES[item.kind].step(item.duo, now(), isManned(item, item.site), isManned(item, item.partner))
 			settleDuo(item, isChanged, nil)
@@ -1348,142 +609,61 @@ function Crisis.step()
 			fail(item)
 		end
 	end
-	-- In a big crew a strike for two counts as two, or there would be more to do
-	-- than there are hands.
-	local load = Crisis.count()
-	if crew >= BIG_CREW then
-		for _, item in live do
-			load += if item.partner then 1 else 0
-		end
-	end
-	-- A drone that sees what the crew is doing lets EON move sooner.
-	nextAt -= Hazards.hurry()
-	if not isHeldForTest and current.gap < math.huge and now() >= nextAt and load < current.atOnce then
-		local item = strike(current.level, nil, nil, current.atOnce - load - 1)
-		aim()
-		nextAt = now() + current.gap * (0.8 + 0.4 * random:NextNumber())
-		if not item and Config.BiggerBase then
-			nextAt = now() + FULL_REST
-		end
-	end
 end
 
--- EON starts hitting the base. The first strike comes after `first` seconds.
-function Crisis.start(new: Rules, first: number)
+-- From now on there can be alarms. `held` are the systems EON has already.
+function Crisis.start(new: Rules, held: { string }?)
 	rules = new
-	nextAt = now() + first
-	drained = now()
-	if new.isHunt then
-		return
-	end
-	if Config.BiggerBase then
-		fronts = {}
-		watchFronts(new)
-	end
-	aim()
-end
-
-function Crisis.setPace(level: number, gap: number, atOnce: number)
-	local current = rules
-	if current then
-		current.level, current.gap, current.atOnce = level, gap, atOnce
-	end
-end
-
--- One strike for everybody, all at the same moment, as far as there are consoles.
--- In a big crew some of them pair up.
-function Crisis.surge(level: number, count: number, extra: number)
-	round:SetAttribute("NextTarget", "")
-	round:SetAttribute("LaterTarget", "")
-	local isBig = count >= BIG_CREW
-	local left = count
-	while left > 0 do
-		nextSite = nil
-		local kind = if (isBig and left >= 2) or left == count then nil else soloKind()
-		local item = strike(level, kind, extra, if isBig then left - 2 else 0, true)
-		if not item then
-			break
+	for _, name in held or {} do
+		for _, site in freeSites() do
+			if site.name == name and SYSTEMS[name] then
+				take(site, 1)
+			end
 		end
-		left -= if isBig and item.partner then 2 else 1
 	end
 end
 
--- The crew won Dead air: through the next assault it sees two targets ahead. Call
--- it after `start`. It ends with `stop`.
-function Crisis.foresee()
-	isForeseen = true
-	aim()
-end
-
--- Holds everything for a while: every clock, and the next strike.
+-- Holds everything for a while: every clock.
 function Crisis.stall(seconds: number)
 	for _, item in live do
-		if not item.isRetake and not item.isGhost then
+		if not item.isRetake then
 			item.endsAt += seconds
 		end
 	end
-	nextAt = math.max(nextAt, now()) + seconds
 	publish()
 end
 
--- A strike the crew has to answer: used to shut EON out once it is found.
--- Gives back its number.
-function Crisis.order(siteName: string, level: number, seconds: number): number?
-	for _, site in sites do
+-- One alarm of this kind at this console. Nil if it is busy, or if it takes two
+-- and there is nowhere for the second. `quick` is the share of its time left that
+-- counts as quick.
+function Crisis.strikeAt(siteName: string, kind: string, level: number, seconds: number, quick: number): number?
+	local free = freeSites()
+	for _, site in free do
 		if site.name == siteName then
-			for _, item in table.clone(live) do
-				if item.site == site or item.partner == site then
-					drop(item)
+			local partner = nil
+			if isForTwo(kind) then
+				partner = partnerFor(site, kind, free)
+				if not partner then
+					return nil
 				end
 			end
-			local system = SYSTEMS[siteName]
-			local item = addStrike(site, if system then system.kind else soloKind(), level, 0, false, false)
-			item.endsAt = now() + seconds
-			item.seconds = seconds
-			item.isFinal = true
+			local item = addStrike(site, kind, level, seconds, quick, false, partner)
+			if DUO_RULES[kind] then
+				item.duo = DUO_RULES[kind].new(item.seed, level, now())
+			end
+			shareDuo(item)
 			publish()
 			setPrompts()
 			return item.id
 		end
 	end
 	return nil
-end
-
--- One strike of this kind at this console, for a hunting day. Nil if it is busy.
-function Crisis.strikeAt(siteName: string, kind: string, level: number, seconds: number, quick: number): number?
-	for _, site in freeSites() do
-		if site.name == siteName then
-			local item = addStrike(site, kind, level, 0, false, false)
-			-- Its seconds were picked for one hall. Further away, the rest of the
-			-- run comes on top, and a quick win stays as hard as it was.
-			local way = if Config.BiggerBase then math.max(0, runTo(site) - HALL_RUN) else 0
-			item.way = way
-			item.seconds = seconds + way
-			item.endsAt = now() + item.seconds
-			item.quick = quick
-			publish()
-			setPrompts()
-			return item.id
-		end
-	end
-	return nil
-end
-
--- When the last of the live strikes runs out.
-function Crisis.lastEnd(): number
-	local last = now()
-	for _, item in live do
-		if not item.isGhost then
-			last = math.max(last, item.endsAt)
-		end
-	end
-	return last
 end
 
 function Crisis.count(): number
 	local count = 0
 	for _, item in live do
-		count += if item.isRetake or item.isGhost then 0 else 1
+		count += if item.isRetake then 0 else 1
 	end
 	return count
 end
@@ -1492,55 +672,35 @@ function Crisis.wasCleared(id: number): boolean
 	return clearedId == id
 end
 
--- EON takes one of the systems outright.
-function Crisis.seize()
-	for _, site in freeSites() do
-		local system = SYSTEMS[site.name]
-		if system then
-			local item = addStrike(site, system.kind, if rules then rules.level else 1, 0, false, false)
-			fail(item)
-			return
-		end
-	end
-end
-
 function Crisis.isLive(id: number): boolean
 	return find(id) ~= nil
 end
 
+function Crisis.isRunning(): boolean
+	return rules ~= nil
+end
+
 function Crisis.stop()
 	rules = nil
+	for _, item in live do
+		clearDuo(item.site)
+	end
 	table.clear(live)
-	-- What EON still held is given back broken, not as good as new.
-	for name in owned do
-		scars[name] = true
-	end
-	shareScars()
 	table.clear(owned)
-	clearDuos()
-	nextSite, laterSite, isForeseen = nil, nil, false
-	for _, name in { "Blackout", "Heat", "Blind", "Ration", "Grounded" } do
-		round:SetAttribute(name, 0)
-	end
-	wasGrounded = false
-	round:SetAttribute("NextTarget", "")
-	round:SetAttribute("LaterTarget", "")
-	fronts = {}
-	shareFronts()
-	shareOwned()
+	shareSet("Owned", owned)
 	publish()
 	setPrompts()
 end
 
--- In Studio: the live strikes, with their answers, for the tests.
+-- A new game makes the base whole again.
+function Crisis.heal()
+	table.clear(scars)
+	shareSet("Scarred", scars)
+end
+
+-- In Studio: the live alarms, with their answers, for the tests.
 function Crisis.peek(): { Live }
 	return live
-end
-function Crisis.isRunning(): boolean
-	return rules ~= nil
-end
-function Crisis.force(kind: string, level: number): Live?
-	return strike(level, kind, nil, nil, true)
 end
 
 -- BUILDING -------------------------------------------------------------------
@@ -1685,40 +845,24 @@ function Crisis.build(room: Model, newRound: Instance)
 			end
 		end
 	end)
-	round:SetAttribute("Blackout", 0)
-	round:SetAttribute("Heat", 0)
-	round:SetAttribute("Blind", 0)
-	round:SetAttribute("Ration", 0)
-	round:SetAttribute("Grounded", 0)
-	round:SetAttribute("Dumped", "")
-	round:SetAttribute("NextTarget", "")
-	round:SetAttribute("LaterTarget", "")
-	shareFronts()
-	shareScars()
-	-- Only a new game makes the base whole again.
-	for _, name in { "Wins", "Losses" } do
-		round:GetAttributeChangedSignal(name):Connect(function()
-			if round:GetAttribute("Wins") == 0 and round:GetAttribute("Losses") == 0 then
-				table.clear(scars)
-				shareScars()
-			end
-		end)
-	end
-	shareOwned()
 	round:SetAttribute("Struck", "")
-	-- In Studio, setting Strike on Workspace to a kind starts that one now, and
-	-- "Hold" stops new ones from coming by themselves.
+	shareSet("Scarred", scars)
+	shareSet("Owned", owned)
+	-- In Studio, setting Strike on Workspace to a kind starts that one now.
 	if RunService:IsStudio() then
 		Workspace:GetAttributeChangedSignal("Strike"):Connect(function()
 			local kind = Workspace:GetAttribute("Strike")
-			if kind == "Hold" then
-				isHeldForTest = true
-				table.clear(live)
-				clearDuos()
-				publish()
-				setPrompts()
-			elseif type(kind) == "string" and KINDS[kind] then
-				strike(Workspace:GetAttribute("StrikeLevel") or 1, kind, 60, nil, true)
+			if type(kind) == "string" and KINDS[kind] then
+				local wanted: string? = nil
+				for name, own in SYSTEMS do
+					wanted = if own == kind then name else wanted
+				end
+				for _, site in freeSites() do
+					if not wanted or site.name == wanted then
+						Crisis.strikeAt(site.name, kind, Workspace:GetAttribute("StrikeLevel") or 1, 90, 0.5)
+						return
+					end
+				end
 			end
 		end)
 	end
