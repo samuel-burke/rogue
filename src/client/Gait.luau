@@ -231,6 +231,13 @@ function Gait.footfalls(character: Model): number?
 	return if walker and walker.isOn then walker.state.steps else nil
 end
 
+-- Whether it is up, how fast it came down and the rest, nil if not walked here. Only to
+-- be read (BodySounds.luau).
+function Gait.stateOf(character: Model): GaitPose.State?
+	local walker = walkers[character]
+	return if walker and walker.isOn then walker.state else nil
+end
+
 local function standAll(dt: number)
 	dt = math.min(dt, SLOWEST)
 	for model, figure in figures do

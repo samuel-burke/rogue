@@ -20,13 +20,17 @@ local PARTS: { [string]: { string } } = {
 	StepConcrete = { "StepConcrete1", "StepConcrete2", "StepConcrete3" },
 	StepMetal = { "StepMetal1", "StepMetal2", "StepMetal3" },
 	StepGround = { "StepGround1", "StepGround2" },
+	Fall = { "Land" },
 	Whine = { "CarWhine" },
 	Click = { "Tap" },
 	-- Only while the recordings are not here.
 	Slide = { "Wind" },
 	Rush = { "Wind" },
+	Water = { "WaterFlow" },
 }
 -- The order they load in.
+local BodySounds = require(script.Parent.BodySounds)
+local Fallen = require(script.Parent.Fallen)
 local Foley = require(script.Parent.Foley)
 local Gait = require(script.Parent.Gait)
 local Loads = require(script.Parent.Loads)
@@ -36,7 +40,7 @@ local SoundSwap = require(script.Parent.SoundSwap)
 
 local ORDER = {
 	"Wind", "StepConcrete", "StepMetal", "StepGround", "Whine", "Jet", "Rush", "Slide", "Rumble",
-	"Hiss", "Thunk", "Click", "Torch", "PickUp", "Drop",
+	"Hiss", "Thunk", "Click", "Torch", "PickUp", "Drop", "Fall", "Water",
 }
 
 -- Library recordings in place of ours. `gain` is times our volume, `cut` stops
@@ -53,11 +57,18 @@ local RECORDED: { [string]: { ids: { number }, gain: number, cut: number? } } = 
 	Slide = { ids = { 9119186021 }, gain = 0.8 },
 	-- Water Wake Constant 2: a hissing roar and deep wind, the air past the car
 	Rush = { ids = { 9120610374 }, gain = 0.7 },
+	-- The same: a body going into the water, and through it
+	Water = { ids = { 9120610374 }, gain = 0.7 },
 	StepGround = { ids = { 9118688017, 9118686201, 9118687051 }, gain = 0.6, cut = 0.35 }, -- Rocks Dirt Impacts In Ground 46, 23, 34
 }
 local STEP_FAR = 60 -- other people's steps are left out beyond this
 
 local STEP_VOLUME = 0.35
+local LANDING = 1.35 -- both feet at once, in steps
+local PUSH_OFF = 0.55
+local RUNG = 0.6
+local SPLASH, STROKE = 0.4, 0.12
+local FALL_VOLUME = 0.7 -- a body's own weight on the floor
 local CAR_VOLUME = 0.5
 local SLIDE_VOLUME = 0.55
 local RUSH_VOLUME = 0.5
@@ -251,6 +262,8 @@ function WorldSounds.start(_room: Instance)
 	local thunk = pool("Thunk", 4, 14, 250)
 	local pickUp = pool("PickUp", 2, 8, 60)
 	local drop = pool("Drop", 2, 8, 80)
+	local fall = pool("Fall", 3, 8, 90)
+	local water = pool("Water", 2, 8, 70)
 	local click = flat("Click", 0.25)
 	local torch = flat("Torch", 0.3)
 	local wind = loop("Wind", Mix.bus("Room"))
@@ -281,9 +294,9 @@ function WorldSounds.start(_room: Instance)
 
 	---------------------------------------------------------------- feet
 
-	-- Roblox's own running sound would play on top of ours.
+	-- Roblox's own sounds for a body would play on top of ours.
 	local function mute(item: Instance)
-		if item.Name ~= "Running" then
+		if not BodySounds.MUTED[item.Name] then
 			return
 		end
 		if item:IsA("Sound") or item:IsA("AudioPlayer") then
@@ -307,12 +320,14 @@ function WorldSounds.start(_room: Instance)
 	local walked: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 	local footfalls: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
-	local function step(character: Model, root: BasePart, speed: number)
+	-- `share` is times the volume of a step, `further` how much more there may be under
+	-- the feet.
+	local function step(character: Model, root: BasePart, speed: number, share: number?, pitch: number?, further: number?)
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
 		if not humanoid then
 			return
 		end
-		local reach = root.Size.Y / 2 + humanoid.HipHeight + 1.2
+		local reach = root.Size.Y / 2 + humanoid.HipHeight + 1.2 + (further or 0)
 		local hit = cast(root.Position, Vector3.new(0, -reach, 0))
 		if not hit then
 			return -- in the air
@@ -342,13 +357,45 @@ function WorldSounds.start(_room: Instance)
 		if surface == concrete and not concrete.voices[1].player.IsReady then
 			surface = ground
 		end
-		local pitch = 1
 		local camera = Workspace.CurrentCamera
 		if camera and (camera.CFrame.Position - hit.Position).Magnitude > STEP_FAR then
 			return
 		end
 		local loud = if speed > 15 then STEP_VOLUME * 1.3 else STEP_VOLUME
-		playAt(surface, hit.Position, loud, pitch * (0.92 + math.random() * 0.16), 0.25)
+		playAt(surface, hit.Position, loud * (share or 1), (pitch or 1) * (0.92 + math.random() * 0.16), 0.25)
+	end
+
+	-- Everything but walking. True if it was heard in place of a step.
+	local function act(character: Model, humanoid: Humanoid, root: BasePart): boolean
+		local what, hard = BodySounds.read(character, humanoid, root.AssemblyLinearVelocity)
+		if not what then
+			return false
+		end
+		local camera = Workspace.CurrentCamera
+		if camera and (camera.CFrame.Position - root.Position).Magnitude > STEP_FAR then
+			return true
+		end
+		if what == "Jump" then
+			step(character, root, 0, PUSH_OFF, 0.86, 1.5)
+		elseif what == "Rung" then
+			playAt(metal, root.Position, STEP_VOLUME * RUNG, 0.8 + math.random() * 0.12, 0.25)
+		elseif what == "Splash" then
+			playAt(water, root.Position, SPLASH, 1.15, 0.9)
+		elseif what == "Stroke" then
+			playAt(water, root.Position, STROKE, 1.25 + math.random() * 0.15, 0.6)
+		else
+			step(character, root, 0, LANDING, 0.9)
+			if hard > 0 then
+				playAt(fall, root.Position - Vector3.new(0, 2.5, 0), FALL_VOLUME * (0.35 + 0.65 * hard), 1.05 - 0.15 * hard)
+			end
+		end
+		return true
+	end
+
+	-- A body comes down for good (Fallen.luau): the weight of it, and cloth.
+	Fallen.onThud = function(position: Vector3, hard: number)
+		playAt(fall, position, FALL_VOLUME * (0.6 + 0.4 * hard), 0.8 + math.random() * 0.06)
+		Foley.at("Lift", position, 0.8)
 	end
 
 	local function feet(dt: number)
@@ -373,6 +420,11 @@ function WorldSounds.start(_room: Instance)
 			local count = Gait.footfalls(character)
 			local last = footfalls[character]
 			footfalls[character] = count :: any
+			if act(character, humanoid, root) then
+				continue
+			elseif not count and humanoid:GetState() == Enum.HumanoidStateType.Swimming then
+				continue -- no feet on the bottom
+			end
 			if count then
 				if last and count > last and speed < 40 then
 					step(character, root, speed)
