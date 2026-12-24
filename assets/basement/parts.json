@@ -1,0 +1,1718 @@
+{
+ "convention": "Same as assets/props/parts.json. Studs, Roblox axes: +X right, +Y up, the front faces -Z. Origin on the floor under the middle, or for wall props the middle of the back at the prop's own foot, unless 'note' says otherwise. A mesh goes at propCFrame * CFrame.new(center). Each GLB holds every mesh about its own prop's origin, so the props overlap there. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]]. 'place' says where a prop goes in terms of the current game code. 'moving' lists the pieces that move: turn or slide those meshes about 'pivot' along 'axis', both from the prop's origin.",
+ "totalTriangles": 19830,
+ "props": {
+  "CoolantTank": {
+   "file": "basement.glb",
+   "triangles": 3196,
+   "size": [
+    6.8,
+    11.995,
+    6.8
+   ],
+   "low": [
+    -3.4,
+    0.0,
+    -3.4
+   ],
+   "high": [
+    3.4,
+    11.995,
+    3.4
+   ],
+   "game": "src/server/Basement.luau dressCooling",
+   "replaces": [
+    "CoolantTank",
+    "TankFoot",
+    "TankBand"
+   ],
+   "place": "CFrame.new(3.2, DOWN, z) for z in -9.5, 1",
+   "note": "Glow is the level glass on the front. The game's upright pipe (1.3 across) goes into the neck, 1.4 across, open from y 11.4 to 12.",
+   "meshes": {
+    "CoolantTank_Metal": {
+     "triangles": 1532,
+     "size": [
+      6.8,
+      11.995,
+      6.8
+     ],
+     "center": [
+      0.0,
+      5.9975,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "CoolantTank_Dark": {
+     "triangles": 972,
+     "size": [
+      6.578,
+      11.8,
+      6.2884
+     ],
+     "center": [
+      -0.009,
+      6.04,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "CoolantTank_Body": {
+     "triangles": 582,
+     "size": [
+      6.6702,
+      10.3,
+      6.14
+     ],
+     "center": [
+      0.015,
+      6.15,
+      0.07
+     ],
+     "material": "Metal",
+     "color": [
+      62,
+      84,
+      86
+     ]
+    },
+    "CoolantTank_Glow": {
+     "triangles": 12,
+     "size": [
+      0.26,
+      5.2,
+      0.2219
+     ],
+     "center": [
+      0.0,
+      5.65,
+      -3.239
+     ],
+     "material": "Neon",
+     "color": [
+      60,
+      205,
+      200
+     ]
+    },
+    "CoolantTank_Accent": {
+     "triangles": 74,
+     "size": [
+      5.4129,
+      7.075,
+      2.0363
+     ],
+     "center": [
+      0.3757,
+      5.1225,
+      -2.2719
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "CoolantTank_Rubber": {
+     "triangles": 24,
+     "size": [
+      0.2248,
+      6.35,
+      0.5264
+     ],
+     "center": [
+      -3.0427,
+      3.275,
+      0.8153
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  "RackBayA": {
+   "file": "basement.glb",
+   "triangles": 1656,
+   "size": [
+    4.6,
+    9.0,
+    2.6
+   ],
+   "low": [
+    -2.3,
+    0.0,
+    -1.3
+   ],
+   "high": [
+    2.3,
+    9.0,
+    1.3
+   ],
+   "note": "Middle of the bay: bays stand every 4.6, their end posts are half as wide and meet. Shelf tops at y 0.5, 3.5 and 6.5. Canvas is labels and tape.",
+   "game": "src/server/Basement.luau shelves",
+   "replaces": [
+    "ShelfPost",
+    "Shelf",
+    "Stores"
+   ],
+   "place": "CFrame.new(x0 + 2.3 + 4.6 * i, DOWN, z), kinds A, B, C in turn; turn every second one half round for more variety",
+   "meshes": {
+    "RackBayA_Body": {
+     "triangles": 256,
+     "size": [
+      4.6,
+      8.98,
+      2.56
+     ],
+     "center": [
+      0.0,
+      4.51,
+      -0.0
+     ],
+     "material": "Metal",
+     "color": [
+      72,
+      77,
+      80
+     ]
+    },
+    "RackBayA_Dark": {
+     "triangles": 164,
+     "size": [
+      4.56,
+      8.66,
+      2.6
+     ],
+     "center": [
+      0.0,
+      4.33,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "RackBayA_Metal": {
+     "triangles": 468,
+     "size": [
+      4.33,
+      7.16,
+      2.3439
+     ],
+     "center": [
+      0.0,
+      3.64,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "RackBayA_Accent": {
+     "triangles": 394,
+     "size": [
+      3.9943,
+      7.7,
+      1.9329
+     ],
+     "center": [
+      0.082,
+      4.35,
+      0.0305
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      126,
+      102,
+      72
+     ]
+    },
+    "RackBayA_Canvas": {
+     "triangles": 374,
+     "size": [
+      3.8587,
+      7.6,
+      1.9814
+     ],
+     "center": [
+      0.075,
+      4.42,
+      0.0493
+     ],
+     "material": "Fabric",
+     "color": [
+      168,
+      158,
+      128
+     ]
+    }
+   }
+  },
+  "RackBayB": {
+   "file": "basement.glb",
+   "triangles": 1790,
+   "size": [
+    4.6,
+    9.0,
+    2.6
+   ],
+   "low": [
+    -2.3,
+    0.0,
+    -1.3
+   ],
+   "high": [
+    2.3,
+    9.0,
+    1.3
+   ],
+   "note": "Middle of the bay: bays stand every 4.6, their end posts are half as wide and meet. Shelf tops at y 0.5, 3.5 and 6.5. Accent is the water drum and the print on the sacks.",
+   "game": "src/server/Basement.luau shelves",
+   "replaces": [
+    "ShelfPost",
+    "Shelf",
+    "Stores"
+   ],
+   "place": "CFrame.new(x0 + 2.3 + 4.6 * i, DOWN, z), kinds A, B, C in turn; turn every second one half round for more variety",
+   "meshes": {
+    "RackBayB_Body": {
+     "triangles": 256,
+     "size": [
+      4.6,
+      8.98,
+      2.56
+     ],
+     "center": [
+      0.0,
+      4.51,
+      -0.0
+     ],
+     "material": "Metal",
+     "color": [
+      72,
+      77,
+      80
+     ]
+    },
+    "RackBayB_Dark": {
+     "triangles": 298,
+     "size": [
+      4.56,
+      8.66,
+      2.6
+     ],
+     "center": [
+      0.0,
+      4.33,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "RackBayB_Metal": {
+     "triangles": 136,
+     "size": [
+      4.33,
+      7.6696,
+      2.3971
+     ],
+     "center": [
+      0.0,
+      3.8948,
+      -0.0266
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "RackBayB_Accent": {
+     "triangles": 492,
+     "size": [
+      3.2957,
+      7.1871,
+      2.04
+     ],
+     "center": [
+      0.2771,
+      4.1103,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      58,
+      82,
+      96
+     ]
+    },
+    "RackBayB_Canvas": {
+     "triangles": 608,
+     "size": [
+      4.1919,
+      7.1871,
+      1.7809
+     ],
+     "center": [
+      -0.0014,
+      4.1103,
+      0.0
+     ],
+     "material": "Fabric",
+     "color": [
+      134,
+      122,
+      96
+     ]
+    }
+   }
+  },
+  "RackBayC": {
+   "file": "basement.glb",
+   "triangles": 1707,
+   "size": [
+    4.6,
+    9.0,
+    2.6
+   ],
+   "low": [
+    -2.3,
+    0.0,
+    -1.3
+   ],
+   "high": [
+    2.3,
+    9.0,
+    1.3
+   ],
+   "note": "Middle of the bay: bays stand every 4.6, their end posts are half as wide and meet. Shelf tops at y 0.5, 3.5 and 6.5. Accent is the crates, Cans the jerry cans.",
+   "game": "src/server/Basement.luau shelves",
+   "replaces": [
+    "ShelfPost",
+    "Shelf",
+    "Stores"
+   ],
+   "place": "CFrame.new(x0 + 2.3 + 4.6 * i, DOWN, z), kinds A, B, C in turn; turn every second one half round for more variety",
+   "meshes": {
+    "RackBayC_Body": {
+     "triangles": 256,
+     "size": [
+      4.6,
+      8.98,
+      2.56
+     ],
+     "center": [
+      0.0,
+      4.51,
+      -0.0
+     ],
+     "material": "Metal",
+     "color": [
+      72,
+      77,
+      80
+     ]
+    },
+    "RackBayC_Dark": {
+     "triangles": 372,
+     "size": [
+      4.56,
+      8.66,
+      2.6
+     ],
+     "center": [
+      0.0,
+      4.33,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "RackBayC_Metal": {
+     "triangles": 168,
+     "size": [
+      4.33,
+      7.36,
+      2.3439
+     ],
+     "center": [
+      0.0,
+      3.74,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "RackBayC_Accent": {
+     "triangles": 271,
+     "size": [
+      4.1526,
+      7.0,
+      1.9248
+     ],
+     "center": [
+      0.0049,
+      4.0,
+      -0.0048
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      60
+     ]
+    },
+    "RackBayC_Cans": {
+     "triangles": 640,
+     "size": [
+      3.5368,
+      4.4186,
+      1.1201
+     ],
+     "center": [
+      0.269,
+      5.7093,
+      -0.2487
+     ],
+     "material": "Metal",
+     "color": [
+      94,
+      86,
+      64
+     ]
+    }
+   }
+  },
+  "Freezer": {
+   "file": "basement.glb",
+   "triangles": 1792,
+   "size": [
+    6.0,
+    9.0,
+    4.0
+   ],
+   "low": [
+    -3.0,
+    0.0,
+    -2.0
+   ],
+   "high": [
+    3.0,
+    9.0,
+    2.0
+   ],
+   "game": "src/server/Basement.luau dressFood",
+   "replaces": [
+    "Freezer",
+    "FreezerDoor",
+    "FreezerHandle"
+   ],
+   "place": "CFrame.new(x, DOWN, box.z0 + 2) * CFrame.Angles(0, pi, 0) for x in -32.4, -13: the front looks into the room",
+   "note": "Glow is the thermometer beside the door. Door is shut and does not move. Keep the old Freezer block unseen to bump into.",
+   "meshes": {
+    "Freezer_Dark": {
+     "triangles": 458,
+     "size": [
+      5.84,
+      8.86,
+      3.89
+     ],
+     "center": [
+      0.0,
+      4.43,
+      -0.025
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Freezer_Body": {
+     "triangles": 364,
+     "size": [
+      6.0,
+      8.68,
+      3.86
+     ],
+     "center": [
+      0.0,
+      4.64,
+      0.07
+     ],
+     "material": "Metal",
+     "color": [
+      132,
+      140,
+      141
+     ]
+    },
+    "Freezer_Metal": {
+     "triangles": 796,
+     "size": [
+      6.0,
+      8.72,
+      3.9
+     ],
+     "center": [
+      0.0,
+      4.64,
+      -0.05
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Freezer_Rubber": {
+     "triangles": 152,
+     "size": [
+      4.6262,
+      8.28,
+      3.11
+     ],
+     "center": [
+      -0.5331,
+      4.58,
+      -0.445
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "Freezer_Glow": {
+     "triangles": 10,
+     "size": [
+      0.56,
+      0.18,
+      0.02
+     ],
+     "center": [
+      -2.42,
+      5.45,
+      -1.91
+     ],
+     "material": "Neon",
+     "color": [
+      150,
+      205,
+      235
+     ]
+    },
+    "Freezer_Accent": {
+     "triangles": 12,
+     "size": [
+      3.3,
+      0.61,
+      0.045
+     ],
+     "center": [
+      -1.05,
+      5.445,
+      -1.9025
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  },
+  "AirDuct": {
+   "file": "basement.glb",
+   "triangles": 614,
+   "size": [
+    6.75,
+    2.314,
+    2.2
+   ],
+   "low": [
+    -3.375,
+    -0.914,
+    -1.1
+   ],
+   "high": [
+    3.375,
+    1.4,
+    1.1
+   ],
+   "game": "src/server/Basement.luau dressFood",
+   "replaces": [
+    "Duct"
+   ],
+   "place": "CFrame.new(box.x0 + 3.375 + 6.75 * i, LID - 1.4, -17.5), flange to flange",
+   "note": "The outlet's slats look down. The rods go up 1.4 from the middle, to the ceiling.",
+   "meshes": {
+    "AirDuct_Body": {
+     "triangles": 92,
+     "size": [
+      6.6,
+      1.65,
+      2.14
+     ],
+     "center": [
+      0.0,
+      0.025,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      112,
+      116,
+      116
+     ]
+    },
+    "AirDuct_Metal": {
+     "triangles": 360,
+     "size": [
+      6.75,
+      2.3,
+      2.2
+     ],
+     "center": [
+      0.0,
+      0.25,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "AirDuct_Dark": {
+     "triangles": 162,
+     "size": [
+      4.38,
+      1.8242,
+      2.2
+     ],
+     "center": [
+      0.0,
+      -0.0021,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    }
+   }
+  },
+  "CableBox": {
+   "file": "basement.glb",
+   "triangles": 895,
+   "size": [
+    1.44,
+    2.998,
+    2.65
+   ],
+   "low": [
+    -0.71,
+    0.0,
+    -1.35
+   ],
+   "high": [
+    0.73,
+    2.998,
+    1.3
+   ],
+   "game": "src/server/SystemsDecor.luau buildPower",
+   "replaces": [
+    "CableBox"
+   ],
+   "place": "base * CFrame.new(-5.1, 0, -0.85)",
+   "note": "The three glands are at game -X, y 2.3, z -0.75, 0 and 0.75: the ends of the three PowerCables go into them. The big cover is at game +X, towards the console. Glow is the lamp.",
+   "meshes": {
+    "CableBox_Dark": {
+     "triangles": 110,
+     "size": [
+      1.351,
+      2.84,
+      2.58
+     ],
+     "center": [
+      0.0255,
+      1.42,
+      -0.04
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "CableBox_Body": {
+     "triangles": 340,
+     "size": [
+      1.2921,
+      2.6976,
+      2.625
+     ],
+     "center": [
+      0.0261,
+      1.6488,
+      -0.0125
+     ],
+     "material": "Metal",
+     "color": [
+      72,
+      77,
+      80
+     ]
+    },
+    "CableBox_Accent": {
+     "triangles": 93,
+     "size": [
+      0.97,
+      1.63,
+      1.62
+     ],
+     "center": [
+      0.245,
+      1.495,
+      -0.51
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "CableBox_Metal": {
+     "triangles": 342,
+     "size": [
+      1.41,
+      2.3353,
+      2.565
+     ],
+     "center": [
+      -0.005,
+      1.54,
+      -0.0625
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "CableBox_Glow": {
+     "triangles": 10,
+     "size": [
+      0.34,
+      0.16,
+      0.03
+     ],
+     "center": [
+      0.03,
+      2.3,
+      -1.335
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ]
+    }
+   }
+  },
+  "BayLamp": {
+   "file": "basement.glb",
+   "triangles": 306,
+   "size": [
+    9.0,
+    1.595,
+    1.4
+   ],
+   "low": [
+    -4.5,
+    -1.595,
+    -0.7
+   ],
+   "high": [
+    4.5,
+    0.0,
+    0.7
+   ],
+   "game": "src/server/Basement.luau lamp",
+   "replaces": [
+    "LampTray",
+    "LampRod",
+    "Lamp"
+   ],
+   "place": "CFrame.new(x, ceiling, z), turned a quarter where the lamp runs along z; for lengths other than 9 scale X",
+   "note": "Glow is the tube, 8.4 long: the SurfaceLight goes there, on its Bottom.",
+   "meshes": {
+    "BayLamp_Body": {
+     "triangles": 16,
+     "size": [
+      8.8,
+      0.32,
+      1.4
+     ],
+     "center": [
+      0.0,
+      -1.3,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      72,
+      77,
+      80
+     ]
+    },
+    "BayLamp_Dark": {
+     "triangles": 144,
+     "size": [
+      9.0,
+      1.595,
+      1.4
+     ],
+     "center": [
+      0.0,
+      -0.7975,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "BayLamp_Metal": {
+     "triangles": 122,
+     "size": [
+      8.76,
+      1.543,
+      1.2165
+     ],
+     "center": [
+      0.0,
+      -0.8215,
+      0.0003
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "BayLamp_Glow": {
+     "triangles": 16,
+     "size": [
+      8.4,
+      0.26,
+      0.26
+     ],
+     "center": [
+      0.0,
+      -1.44,
+      0.0
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      240,
+      214
+     ]
+    },
+    "BayLamp_Rubber": {
+     "triangles": 8,
+     "size": [
+      0.08,
+      1.0,
+      0.08
+     ],
+     "center": [
+      -0.3,
+      -0.5,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  "DoorFrame": {
+   "file": "basement.glb",
+   "triangles": 1082,
+   "size": [
+    7.96,
+    9.34,
+    1.59
+   ],
+   "low": [
+    -3.98,
+    0.0,
+    -0.795
+   ],
+   "high": [
+    3.98,
+    9.34,
+    0.795
+   ],
+   "game": "src/server/Basement.luau buildDoorways",
+   "replaces": [
+    "Jamb",
+    "Lintel"
+   ],
+   "place": "CFrame.new(middle), turned a quarter where the way runs along x",
+   "note": "For walls 1 thick: the frame grips them, 0.3 proud on each side. The way through stays 6.4 wide and 8.6 high.",
+   "meshes": {
+    "DoorFrame_Body": {
+     "triangles": 100,
+     "size": [
+      7.88,
+      9.3,
+      1.48
+     ],
+     "center": [
+      0.0,
+      4.65,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      72,
+      77,
+      80
+     ]
+    },
+    "DoorFrame_Rubber": {
+     "triangles": 34,
+     "size": [
+      6.54,
+      8.6,
+      0.24
+     ],
+     "center": [
+      0.0,
+      4.4,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "DoorFrame_Dark": {
+     "triangles": 312,
+     "size": [
+      7.96,
+      9.24,
+      1.56
+     ],
+     "center": [
+      0.0,
+      4.72,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "DoorFrame_Metal": {
+     "triangles": 516,
+     "size": [
+      7.96,
+      9.2266,
+      1.59
+     ],
+     "center": [
+      0.0,
+      4.6333,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "DoorFrame_Accent": {
+     "triangles": 120,
+     "size": [
+      7.84,
+      1.84,
+      1.52
+     ],
+     "center": [
+      0.0,
+      1.92,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      160,
+      124,
+      48
+     ]
+    }
+   }
+  },
+  "PoleBase": {
+   "file": "basement.glb",
+   "triangles": 592,
+   "size": [
+    5.0,
+    0.5,
+    5.0
+   ],
+   "low": [
+    -2.5,
+    0.0,
+    -2.5
+   ],
+   "high": [
+    2.5,
+    0.5,
+    2.5
+   ],
+   "game": "src/server/Basement.luau buildPole",
+   "replaces": [
+    "PoleFoot"
+   ],
+   "place": "CFrame.new(pole.x, pole.foot, pole.z)",
+   "note": "The pole (0.5 across) stands in the collar.",
+   "meshes": {
+    "PoleBase_Metal": {
+     "triangles": 288,
+     "size": [
+      5.0,
+      0.5,
+      5.0
+     ],
+     "center": [
+      0.0,
+      0.25,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "PoleBase_Dark": {
+     "triangles": 64,
+     "size": [
+      4.6,
+      0.16,
+      4.6
+     ],
+     "center": [
+      0.0,
+      0.26,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "PoleBase_Rubber": {
+     "triangles": 240,
+     "size": [
+      4.3581,
+      0.22,
+      4.4003
+     ],
+     "center": [
+      0.0,
+      0.27,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  "GaleFan": {
+   "file": "basement.glb",
+   "triangles": 2638,
+   "size": [
+    7.8,
+    8.51,
+    1.38
+   ],
+   "low": [
+    -3.9,
+    -4.61,
+    -1.39
+   ],
+   "high": [
+    3.9,
+    3.9,
+    -0.01
+   ],
+   "game": "src/server/MoreHazards.luau buildFan",
+   "replaces": [
+    "Duct",
+    "Housing",
+    "Guard",
+    "Beacon",
+    "Boss",
+    "Blade"
+   ],
+   "place": "FAN (looks along -Z, as the model's front)",
+   "note": "Origin: middle of the fan, on the wall. Glow is the beacon under the fan: keep its PointLight.",
+   "moving": {
+    "Rotor": {
+     "meshes": [
+      "GaleFan_RotorMetal",
+      "GaleFan_RotorDark"
+     ],
+     "pivot": [
+      0,
+      0,
+      -0.6
+     ],
+     "axis": [
+      0,
+      0,
+      -1
+     ],
+     "motion": "turns about Z behind the guard, 0.6 in front of the wall"
+    }
+   },
+   "meshes": {
+    "GaleFan_Body": {
+     "triangles": 384,
+     "size": [
+      7.8,
+      7.8,
+      1.08
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.56
+     ],
+     "material": "Metal",
+     "color": [
+      84,
+      88,
+      84
+     ]
+    },
+    "GaleFan_Metal": {
+     "triangles": 628,
+     "size": [
+      7.8,
+      8.4863,
+      1.19
+     ],
+     "center": [
+      0.0,
+      -0.3432,
+      -0.795
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "GaleFan_Rubber": {
+     "triangles": 32,
+     "size": [
+      6.92,
+      6.92,
+      0.0
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.06
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "GaleFan_Dark": {
+     "triangles": 1164,
+     "size": [
+      7.488,
+      8.354,
+      1.3746
+     ],
+     "center": [
+      0.0,
+      -0.433,
+      -0.6973
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "GaleFan_Glow": {
+     "triangles": 40,
+     "size": [
+      1.4,
+      0.4,
+      0.4
+     ],
+     "center": [
+      0.0,
+      -4.3,
+      -0.42
+     ],
+     "material": "Neon",
+     "color": [
+      190,
+      44,
+      32
+     ]
+    },
+    "GaleFan_RotorMetal": {
+     "triangles": 230,
+     "size": [
+      6.5295,
+      6.2099,
+      0.8708
+     ],
+     "center": [
+      0.0,
+      0.0951,
+      -0.6446
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "GaleFan_RotorDark": {
+     "triangles": 160,
+     "size": [
+      1.3,
+      1.3,
+      0.78
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.71
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    }
+   }
+  },
+  "Searchlight": {
+   "file": "basement.glb",
+   "triangles": 1626,
+   "size": [
+    2.7,
+    2.7,
+    2.68
+   ],
+   "low": [
+    -1.35,
+    -1.35,
+    -1.48
+   ],
+   "high": [
+    1.35,
+    1.35,
+    1.2
+   ],
+   "game": "src/server/MoreHazards.luau buildEye",
+   "replaces": [
+    "Housing",
+    "Rim",
+    "Fin",
+    "Lens",
+    "Yoke"
+   ],
+   "place": "the Head's frame: at = CFrame.lookAt(from, aim); weld or put it in Head, which the client turns",
+   "note": "Origin: the middle the head turns about. Glow is the lens, its face at game z -1.48.",
+   "meshes": {
+    "Searchlight_Body": {
+     "triangles": 212,
+     "size": [
+      2.24,
+      2.24,
+      2.04
+     ],
+     "center": [
+      0.0,
+      0.0,
+      0.07
+     ],
+     "material": "Metal",
+     "color": [
+      70,
+      74,
+      72
+     ]
+    },
+    "Searchlight_Dark": {
+     "triangles": 1088,
+     "size": [
+      2.7,
+      2.7,
+      2.61
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.175
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Searchlight_Glow": {
+     "triangles": 100,
+     "size": [
+      2.1,
+      2.1,
+      0.15
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -1.335
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      176,
+      60
+     ]
+    },
+    "Searchlight_Metal": {
+     "triangles": 210,
+     "size": [
+      2.7,
+      2.7,
+      2.64
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.14
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Searchlight_Rubber": {
+     "triangles": 16,
+     "size": [
+      0.2,
+      0.1732,
+      0.04
+     ],
+     "center": [
+      0.0,
+      0.0,
+      1.18
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  "SearchlightMount": {
+   "file": "basement.glb",
+   "triangles": 494,
+   "size": [
+    4.2,
+    5.0,
+    2.4
+   ],
+   "low": [
+    -2.1,
+    -0.2,
+    -1.2
+   ],
+   "high": [
+    2.1,
+    4.8,
+    1.2
+   ],
+   "game": "src/server/MoreHazards.luau buildEye",
+   "replaces": [
+    "Mount",
+    "MountPlate"
+   ],
+   "place": "CFrame.new(from): origin at the lamp's middle, ceiling at 4.8",
+   "note": "Stands still while the lamp turns: nothing of it is nearer than 1.6 to the origin.",
+   "meshes": {
+    "SearchlightMount_Dark": {
+     "triangles": 146,
+     "size": [
+      2.4,
+      2.18,
+      2.4
+     ],
+     "center": [
+      0.0,
+      3.71,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "SearchlightMount_Metal": {
+     "triangles": 168,
+     "size": [
+      4.2,
+      4.6299,
+      2.0252
+     ],
+     "center": [
+      0.0,
+      2.185,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "SearchlightMount_Body": {
+     "triangles": 150,
+     "size": [
+      4.08,
+      4.72,
+      1.32
+     ],
+     "center": [
+      0.0,
+      2.16,
+      0.36
+     ],
+     "material": "Metal",
+     "color": [
+      70,
+      74,
+      72
+     ]
+    },
+    "SearchlightMount_Rubber": {
+     "triangles": 30,
+     "size": [
+      0.1926,
+      1.3308,
+      0.4392
+     ],
+     "center": [
+      -0.3485,
+      3.8453,
+      0.6764
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  "Loudspeaker": {
+   "file": "basement.glb",
+   "triangles": 1442,
+   "size": [
+    8.0,
+    5.0,
+    0.85
+   ],
+   "low": [
+    -4.0,
+    -2.5,
+    -0.85
+   ],
+   "high": [
+    4.0,
+    2.5,
+    0.0
+   ],
+   "game": "src/server/Decor.luau (SpeakerPlate) and src/server/Room.luau (Speaker)",
+   "replaces": [
+    "SpeakerPlate"
+   ],
+   "place": "CFrame.new(0, 16, halfZ - 0.5): its front looks into the hall",
+   "note": "The part Speaker in Room.luau carries EON's voice: keep it, unseen (Transparency 1), for the client looks for it.",
+   "meshes": {
+    "Loudspeaker_Dark": {
+     "triangles": 584,
+     "size": [
+      8.0,
+      5.0,
+      0.85
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.425
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "Loudspeaker_Metal": {
+     "triangles": 270,
+     "size": [
+      7.64,
+      4.8039,
+      0.47
+     ],
+     "center": [
+      0.0,
+      0.098,
+      -0.365
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "Loudspeaker_Body": {
+     "triangles": 508,
+     "size": [
+      7.64,
+      4.04,
+      0.66
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.47
+     ],
+     "material": "Metal",
+     "color": [
+      80,
+      84,
+      72
+     ]
+    },
+    "Loudspeaker_Rubber": {
+     "triangles": 80,
+     "size": [
+      1.5166,
+      1.3087,
+      0.1983
+     ],
+     "center": [
+      0.0,
+      -1.2043,
+      -0.3191
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    }
+   }
+  }
+ }
+}

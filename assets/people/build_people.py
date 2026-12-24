@@ -14,6 +14,7 @@ shade like the detailed shape.
 import bpy, sys, math, os, json
 import numpy as np
 from mathutils import Vector as V, Matrix as M
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat  # Blender 3 to 5
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(ARGS[0]) if ARGS else os.path.dirname(os.path.abspath(__file__))
@@ -476,7 +477,7 @@ scene = bpy.context.scene; MAT = {}
 srgb = lambda c: tuple(((v/255+.055)/1.055)**2.4 for v in c)
 def material(k, c, rough):
     m = bpy.data.materials.new(k); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (*srgb(c), 1); b.inputs["Roughness"].default_value = rough; b.inputs["Specular"].default_value = .35; m.diffuse_color = (*srgb(c), 1); return m
+    b.inputs["Base Color"].default_value = (*srgb(c), 1); b.inputs["Roughness"].default_value = rough; compat.plug(b, "Specular").default_value = .35; m.diffuse_color = (*srgb(c), 1); return m
 for k, c in COL.items(): MAT[k] = material(k, c, dict(Skin=.52, Eyes=.15, Iris=.12, Pupil=.08, Hair=.55, Brow=.7, Boots=.7, Gear=.5, Card=.5).get(k, .9))
 pieces = bpy.data.collections.new("Pieces"); scene.collection.children.link(pieces)
 info = {}
@@ -485,7 +486,7 @@ for name in sorted(PIECES):
     G = PIECES[name]; me = bpy.data.meshes.new(name)
     me.from_pydata([to_bl(p) for p in G.v], [], G.f); me.update()
     bad = sum(1 for f in me.polygons if f.normal.dot(sum((to_bl(G.n[i]) for i in f.vertices), V())) < -.2 * len(f.vertices))
-    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.use_auto_smooth = True; me.auto_smooth_angle = PI
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); compat.auto_smooth(me)
     me.normals_split_custom_set_from_vertices([to_bl(n).normalized() for n in G.n])
     bm = bmesh.new(); bm.from_mesh(me); op = sum(1 for e in bm.edges if not e.is_manifold); vol = bm.calc_volume(signed=True); bm.free()
     me.materials.append(MAT[layer(name)]); pieces.objects.link(bpy.data.objects.new(name, me))
@@ -563,7 +564,7 @@ try:
     for dv in pr.devices: dv.use = True
     scene.cycles.device = "GPU"
 except Exception as e: print("cpu render", e)
-scene.view_settings.view_transform = "Filmic"; scene.view_settings.look = "Medium High Contrast"; scene.view_settings.exposure = .35
+compat.filmic(scene, .35)
 R = scene.render; R.resolution_x, R.resolution_y = (640, 1000) if quick else (900, 1400)
 SHOTS = dict(front=("Stand", (0, 3.1, -17), (0, 2.85, 0), 90), back=("Stand", (0, 3.4, 17), (0, 2.85, 0), 90), quarter=("Stand", (9.5, 4, -14), (0, 2.85, 0), 90), side=("Stand", (17, 3.1, 0), (0, 2.85, 0), 90),
     game_view=("Long", (3, 8.0, 10), (0, 3.3, 0), 70), face=("Stand", (1.6, 5.35, -5.5), (0, 5.1, 0), 170), face_front=("Stand", (0, 5.2, -6), (0, 5.1, 0), 190), profile=("Stand", (6, 5.2, -.3), (0, 5.1, 0), 175),

@@ -10,6 +10,7 @@
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -254,6 +255,26 @@ function MoveProps.hold(character: Model, tool: string): Instance?
 	end
 	-- Two grips in the fist, two short jaws out in front.
 	local grip = CFrame.new(0, -0.15, -0.1)
+	local shared = ReplicatedStorage:FindFirstChild("HandModels")
+	local made = shared and shared:FindFirstChild("CuttersProp")
+	if made then
+		for _, mesh in made:GetChildren() do
+			if mesh:IsA("BasePart") then
+				local p = mesh:Clone()
+				p.Anchored = false
+				p.Massless = true
+				p.CFrame = hand.CFrame * grip * mesh.CFrame
+				local joint = Instance.new("Weld")
+				joint.Part0 = hand
+				joint.Part1 = p
+				joint.C0 = grip * mesh.CFrame
+				joint.Parent = p
+				p.Parent = model
+			end
+		end
+		model.Parent = world()
+		return model
+	end
 	for _, side in { -1, 1 } do
 		add(Vector3.new(0.1, 0.12, 0.8), grip * CFrame.Angles(0, math.rad(side * 9), 0) * CFrame.new(side * 0.06, 0, 0.1), HANDLE, Enum.Material.SmoothPlastic)
 		add(Vector3.new(0.1, 0.1, 0.4), grip * CFrame.Angles(0, math.rad(side * -10), 0) * CFrame.new(side * 0.02, 0, -0.5), STEEL, Enum.Material.Metal)

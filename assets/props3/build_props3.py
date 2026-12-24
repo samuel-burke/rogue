@@ -19,6 +19,7 @@ import bpy, bmesh, sys, math, os, json
 from collections import defaultdict
 from contextlib import contextmanager
 from mathutils import Vector as V, Matrix as M
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat  # Blender 3 to 5
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.dirname(os.path.abspath(__file__))
@@ -692,7 +693,7 @@ def mat(name, prop):
     m = bpy.data.materials.new(prop + name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
     c = [(v / 255) ** 2.2 for v in look[1]]
     b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Metallic"].default_value = me; b.inputs["Roughness"].default_value = ro
-    if look[0] == "Neon": b.inputs["Emission"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = 3
+    if look[0] == "Neon": compat.plug(b, "Emission").default_value = (*c, 1); b.inputs["Emission Strength"].default_value = 3
     if name in CLEAR: b.inputs["Alpha"].default_value = 1 - CLEAR[name]
     return m, look
 info, total = {}, 0
@@ -718,7 +719,7 @@ for prop in ORDER:
                 if len(g) > 2: F.append(g)
         name = f"{prop}_{layer}"; me = bpy.data.meshes.new(name); me.from_pydata([to_bl(p) for p in P], [], F); me.update()
         bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method="BEAUTY", ngon_method="BEAUTY"); bm.to_mesh(me); bm.free()
-        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.use_auto_smooth = True; me.auto_smooth_angle = PI
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); compat.auto_smooth(me)
         me.normals_split_custom_set_from_vertices([to_bl(n) for n in N])
         bad = sum(1 for f in me.polygons if f.area > 1e-6 and f.normal.dot(sum((to_bl(N[i]) for i in f.vertices), V())) < 0)
         m, look = mat(layer, prop); me.materials.append(m)
@@ -771,7 +772,7 @@ try:
     for dv in pr.devices: dv.use = True
     scene.cycles.device = "GPU"
 except Exception as e: print("cpu render", e)
-scene.view_settings.view_transform = "Filmic"; scene.view_settings.look = "Medium High Contrast"; scene.view_settings.exposure = .55
+compat.filmic(scene, .55)
 R = scene.render; RX, RY = (1050, 900) if quick else (1050, 900); R.resolution_x, R.resolution_y = RX, RY
 ANG = dict(front=(24, 14), back=(205, 22), flat=(0, 4), top=(12, 48), side=(80, 10), low=(-32, -4), close=(35, 25), under=(28, -38))
 os.makedirs(os.path.join(OUT, "renders"), exist_ok=True)

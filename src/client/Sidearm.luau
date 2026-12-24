@@ -403,7 +403,7 @@ local function fire(remote: RemoteEvent, camera: Camera)
 	for _ = 1, 6 do
 		wall.FilterDescendantsInstances = ignore
 		blocked = Workspace:Raycast(eye, shot * Gunplay.RANGE, wall)
-		if not blocked or not blocked.Instance:IsA("BasePart") or Gunplay.isWall(blocked.Instance.Size, blocked.Instance.Transparency) then
+		if not blocked or not blocked.Instance:IsA("BasePart") or Gunplay.isWall(blocked.Instance.Size, if blocked.Instance:GetAttribute("Modelled") then 0 else blocked.Instance.Transparency) then
 			break
 		end
 		table.insert(ignore, blocked.Instance)

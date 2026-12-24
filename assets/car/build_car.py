@@ -6,6 +6,7 @@ Blender gets (x, -z, y), so exporting with Y up and -Z forward gives them back.
 """
 import bpy, bmesh, sys, math, os
 from mathutils import Vector as V
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat  # Blender 3 to 5
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "out"
 
 # ---------------------------------------------------------------- helpers
@@ -521,10 +522,10 @@ def wheel(w):
 
 # ---------------------------------------------------------------- materials and objects
 def mat(name, col, metal=0, rough=.4, emit=0, alpha=1, coat=0):
-    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"].inputs
+    m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree.nodes["Principled BSDF"]; b = n.inputs
     b["Base Color"].default_value = (*col, 1); b["Metallic"].default_value = metal; b["Roughness"].default_value = rough
-    b["Clearcoat"].default_value = coat; b["Clearcoat Roughness"].default_value = .03
-    if emit: b["Emission"].default_value = (*col, 1); b["Emission Strength"].default_value = emit
+    compat.plug(n, "Clearcoat").default_value = coat; compat.plug(n, "Clearcoat Roughness").default_value = .03
+    if emit: compat.plug(n, "Emission").default_value = (*col, 1); b["Emission Strength"].default_value = emit
     if alpha < 1: b["Alpha"].default_value = alpha; m.blend_method = "BLEND"
     m.diffuse_color = (*col, alpha); return m
 M = dict(
@@ -538,7 +539,7 @@ def finish(name, bm, m, loc=(0,0,0), angle=30, fix=False, wn=False):
     if fix: bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for p in me.polygons: p.use_smooth = True
-    me.use_auto_smooth = True; me.auto_smooth_angle = math.radians(angle)
+    compat.auto_smooth(me, math.radians(angle))
     me.materials.append(m); ob = link(name, me); ob.location = to_bl(loc)
     if wn:
         q = ob.modifiers.new("wn", "WEIGHTED_NORMAL"); q.mode = "FACE_AREA"; q.weight = 80; q.keep_sharp = True

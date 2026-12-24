@@ -384,7 +384,13 @@ function Sites.build(): (Folder, { Site })
 	for _, item in if outside then outside:GetChildren() else {} do
 		-- And the old checkpoint stood where the new road blocks go.
 		local isOld = item.Name == "Roadblock" or item.Name == "RoadblockStripe" or item.Name == "RoadblockLamp" or item.Name == "Cone"
-		if isOld and item:IsA("BasePart") and item.Position.X < -70 then
+		-- Its models too (Props.luau), or they stand in the way of the jump.
+		local body: Instance? = item
+		if item.Name == "SawhorseProp" or item.Name == "TrafficConeProp" then
+			isOld = true
+			body = item:FindFirstChildWhichIsA("BasePart")
+		end
+		if isOld and body and body:IsA("BasePart") and body.Position.X < -70 then
 			item:Destroy()
 		elseif (item.Name == "SignPost" or item.Name == "RoadSign") and item:IsA("BasePart") and math.abs(item.Position.X + 92) < 1 then
 			item.CFrame += Vector3.new(40, 0, 4)

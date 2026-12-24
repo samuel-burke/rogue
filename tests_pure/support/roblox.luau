@@ -9,6 +9,7 @@
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local process = require("@lune/process")
 local serde = require("@lune/serde")
 local roblox = require("@lune/roblox")
 
@@ -24,7 +25,7 @@ end
 
 -- What a new one starts with, where the code relies on it.
 local DEFAULTS = {
-	Part = { AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
+	Part = { CFrame = roblox.CFrame.identity, AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
 	Frame = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0 },
 	TextLabel = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
 	TextButton = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
@@ -73,6 +74,7 @@ local function newSignal(world)
 end
 
 local function newWorld(root: string)
+	-- `world.seed`, set before a module is loaded, is for a Random.new() with none.
 	local world = { clock = 1000, queue = {}, isStudio = true }
 
 	-- TIME ---------------------------------------------------------------------
@@ -168,6 +170,9 @@ local function newWorld(root: string)
 		if key == "AbsoluteSize" then
 			local size = own.props.Size
 			return roblox.Vector2.new(if size then size.X.Offset else 0, if size then size.Y.Offset else 0)
+		elseif key == "TextBounds" then
+			-- About right for the game's font.
+			return roblox.Vector2.new(#(own.props.Text or "") * (own.props.TextSize or 14) * 0.55, own.props.TextSize or 14)
 		elseif key == "AbsolutePosition" then
 			return roblox.Vector2.new(0, 0)
 		elseif key == "Position" and own.props.CFrame then
@@ -209,8 +214,8 @@ local function newWorld(root: string)
 	function METHODS:IsA(class)
 		local own = raw(self).props.ClassName
 		return own == class
-			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "Model")
-			or (class == "BasePart" and (own == "Part" or own == "MeshPart" or own == "WedgePart"))
+			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "WedgePart" or own == "TrussPart" or own == "Model")
+			or (class == "BasePart" and (own == "Part" or own == "MeshPart" or own == "WedgePart" or own == "TrussPart"))
 			or (class == "Light" and (own == "PointLight" or own == "SpotLight" or own == "SurfaceLight"))
 			or (class == "GuiObject" and (own == "Frame" or own == "TextLabel" or own == "TextButton"))
 	end
@@ -265,6 +270,17 @@ local function newWorld(root: string)
 		end
 		return false
 	end
+	-- With what is in it, and its attributes, but not its place or its links.
+	function METHODS:Clone()
+		local own = raw(self)
+		local copy = new(own.props.ClassName)
+		raw(copy).props = table.clone(own.props)
+		raw(copy).attrs = table.clone(own.attrs)
+		for _, child in own.children do
+			child:Clone().Parent = copy
+		end
+		return copy
+	end
 	function METHODS:Destroy()
 		for _, child in table.clone(raw(self).children) do
 			child:Destroy()
@@ -313,10 +329,25 @@ local function newWorld(root: string)
 		end
 		return roblox.CFrame.new(0, 0, 0)
 	end
+	function METHODS:PivotTo(goal)
+		local change = goal * self:GetPivot():Inverse()
+		if self.CFrame then
+			self.CFrame = change * self.CFrame
+		end
+		for _, child in self:GetDescendants() do
+			if child.CFrame then
+				child.CFrame = change * child.CFrame
+			end
+		end
+	end
 	function METHODS:FireServer(...)
 		self.OnServerEvent:Fire(world.localPlayer, ...)
 	end
-	function METHODS:FireClient(_, ...)
+	-- To one player. Everyone's screens are the one pretend client here, so what was
+	-- sent to whom is also kept in `world.toClients`.
+	world.toClients = {}
+	function METHODS:FireClient(player, ...)
+		table.insert(world.toClients, { player = player, args = { ... } })
 		self.OnClientEvent:Fire(...)
 	end
 	function METHODS:Fire(...)
@@ -358,7 +389,7 @@ local function newWorld(root: string)
 	-- SERVICES -----------------------------------------------------------------
 	local services = {}
 	world.services = services
-	for _, name in { "Players", "ReplicatedStorage", "RunService", "Workspace", "GuiService", "UserInputService", "SoundService", "ServerScriptService", "CollectionService" } do
+	for _, name in { "Players", "ReplicatedStorage", "RunService", "Workspace", "GuiService", "UserInputService", "SoundService", "ServerScriptService", "CollectionService", "ProximityPromptService" } do
 		services[name] = new(name, name)
 	end
 	local function method(service, name, fn)
@@ -367,6 +398,10 @@ local function newWorld(root: string)
 	method(services.RunService, "IsStudio", function()
 		return world.isStudio
 	end)
+	method(services.RunService, "BindToRenderStep", function(_, _, _, fn)
+		services.RunService.RenderStepped:Connect(fn)
+	end)
+	method(services.RunService, "UnbindFromRenderStep", function() end)
 	method(services.Workspace, "GetServerTimeNow", function()
 		return world.clock
 	end)
@@ -384,6 +419,9 @@ local function newWorld(root: string)
 	end)
 	method(services.UserInputService, "IsGamepadButtonDown", function()
 		return false
+	end)
+	method(services.UserInputService, "GetFocusedTextBox", function()
+		return nil
 	end)
 	-- Things with a tag, and a signal for new ones (world.tag).
 	local tagSignals = {}
@@ -455,6 +493,8 @@ local function newWorld(root: string)
 	-- What stands beside the scripts and is not one, by its place in src: a folder
 	-- of models, for a test that needs it.
 	world.places = {}
+	-- Instances that stand where a script or a model file would, by path.
+	world.files = {}
 	local scriptMeta = {}
 	local function scriptAt(path)
 		return setmetatable({ _path = path }, scriptMeta)
@@ -465,10 +505,49 @@ local function newWorld(root: string)
 			return scriptAt((string.gsub(path, "/[^/]+$", "")))
 		elseif key == "WaitForChild" or key == "FindFirstChild" then
 			return function(_, name)
-				return scriptAt(`{path}/{name}`)
+				local file = world.files[`{path}/{name}`]
+				-- A model that no test asked for has not been uploaded either.
+				if not file and key == "FindFirstChild" and string.find(path, "/Models$") then
+					return nil
+				end
+				return file or scriptAt(`{path}/{name}`)
 			end
 		end
-		return world.places[`{path}/{key}`] or scriptAt(`{path}/{key}`)
+		return world.places[`{path}/{key}`] or world.files[`{path}/{key}`] or scriptAt(`{path}/{key}`)
+	end
+	-- Reads one of src/server/Models: the real meshes, with their sizes and places.
+	-- ROGUE_MODELS names a folder with other ones (tools/make_models.py --pretend).
+	function world.useModels(name)
+		local function make(item)
+			local inst = new(item.ClassName, item.Name)
+			for key, value in item.Properties or {} do
+				if key == "CFrame" then
+					local at, turn = value.CFrame.position, value.CFrame.orientation
+					inst.CFrame = roblox.CFrame.new(
+						at[1], at[2], at[3],
+						turn[1][1], turn[1][2], turn[1][3],
+						turn[2][1], turn[2][2], turn[2][3],
+						turn[3][1], turn[3][2], turn[3][3]
+					)
+				elseif key == "Size" then
+					inst.Size = roblox.Vector3.new(value[1], value[2], value[3])
+				elseif key == "Color" then
+					inst.Color = roblox.Color3.new(value[1], value[2], value[3])
+				elseif key == "Material" then
+					inst.Material = roblox.Enum.Material[value]
+				elseif type(value) ~= "table" then
+					inst[key] = value
+				end
+			end
+			for _, child in item.Children or {} do
+				make(child).Parent = inst
+			end
+			return inst
+		end
+		local path = `src/server/Models/{name}`
+		local folder = make(serde.decode("json", fs.readFile(if process.env.ROGUE_MODELS then `{process.env.ROGUE_MODELS}/{name}.model.json` else `{root}/{path}.model.json`)))
+		folder.Name = name
+		world.files[path] = folder
 	end
 	raw(services.ReplicatedStorage).props.Shared = scriptAt("src/shared")
 
@@ -491,7 +570,7 @@ local function newWorld(root: string)
 		},
 		Random = {
 			new = function(seed)
-				local state = math.floor(seed or 12345) % 2147483646 + 1
+				local state = math.floor(seed or world.seed or 12345) % 2147483646 + 1
 				local random = {}
 				function random:NextNumber(low, high)
 					state = (state * 48271) % 2147483647

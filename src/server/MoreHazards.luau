@@ -337,8 +337,10 @@ local function buildEye(x: number): (Model, Vector3)
 	local from = Vector3.new(x, 21.2, 10.2)
 	local model = Instance.new("Model")
 	model.Name = "EonEye"
-	Kit.metal(Kit.rod(model, "Mount", Vector3.new(x, 26, 10.2), from, 0.55, STEEL))
-	Kit.metal(Kit.box(model, "MountPlate", x, 25.8, 10.2, 2.4, 0.4, 2.4, BLACK))
+	Props.stand("SearchlightMount", model, CFrame.new(from), {
+		Kit.metal(Kit.rod(model, "Mount", Vector3.new(x, 26, 10.2), from, 0.55, STEEL)),
+		Kit.metal(Kit.box(model, "MountPlate", x, 25.8, 10.2, 2.4, 0.4, 2.4, BLACK)),
+	})
 
 	-- Looks along its -Z. The client turns the whole head about the middle.
 	local head = Instance.new("Model")
@@ -350,14 +352,20 @@ local function buildEye(x: number): (Model, Vector3)
 		p.Shape = Enum.PartType.Cylinder
 		return p
 	end
-	round("Housing", 0, 2.4, 2.3, STEEL)
-	round("Rim", -1.25, 0.5, 2.7, BLACK)
+	local blocks = { round("Housing", 0, 2.4, 2.3, STEEL), round("Rim", -1.25, 0.5, 2.7, BLACK) }
 	for index = 0, 2 do
-		round("Fin", 0.4 + index * 0.45, 0.14, 2.8, BLACK)
+		table.insert(blocks, round("Fin", 0.4 + index * 0.45, 0.14, 2.8, BLACK))
 	end
-	Kit.neon(round("Lens", -1.48, 0.1, 2.1, AMBER))
+	local lens = Kit.neon(round("Lens", -1.48, 0.1, 2.1, AMBER))
+	table.insert(blocks, lens)
 	for _, side in { -1.3, 1.3 } do
-		Kit.metal(Kit.part(head, "Yoke", Vector3.new(0.25, 0.7, 2), at * CFrame.new(side, 0, 0.2), BLACK))
+		table.insert(blocks, Kit.metal(Kit.part(head, "Yoke", Vector3.new(0.25, 0.7, 2), at * CFrame.new(side, 0, 0.2), BLACK)))
+	end
+	local glass = Props.layer(Props.stand("Searchlight", head, at, blocks, AMBER), "Glow")
+	if glass then
+		-- The client looks for it by this name, right under the head.
+		glass.Name = lens.Name
+		glass.Parent = head
 	end
 	local source = Kit.part(head, "Source", Vector3.one * 0.4, at, AMBER)
 	source.Name = "Source"
@@ -608,11 +616,15 @@ local function buildCable(index: number): Cable
 	end
 	local head = round("Head", 0, 1.9, 0.95, BLACK)
 	head.Name = "Head"
-	Kit.metal(round("Collar", 0.8, 0.5, 1.25, STEEL))
-	round("Band", -0.4, 0.35, 1.05, Kit.CABLE)
-	for prong = 0, 2 do
-		local turn = CFrame.Angles(prong * math.pi * 2 / 3, 0, 0)
-		Kit.metal(Kit.part(model, "Prong", Vector3.new(0.9, 0.16, 0.16), at * turn * CFrame.new(1.4, 0.32, 0), COPPER))
+	if Props.fit("PowerPlug", head, CFrame.identity) then
+		head.Transparency = 1
+	else
+		Kit.metal(round("Collar", 0.8, 0.5, 1.25, STEEL))
+		round("Band", -0.4, 0.35, 1.05, Kit.CABLE)
+		for prong = 0, 2 do
+			local turn = CFrame.Angles(prong * math.pi * 2 / 3, 0, 0)
+			Kit.metal(Kit.part(model, "Prong", Vector3.new(0.9, 0.16, 0.16), at * turn * CFrame.new(1.4, 0.32, 0), COPPER))
+		end
 	end
 	for _, item in model:GetChildren() do
 		if item:IsA("BasePart") and item ~= mount and item ~= head and item.Name ~= "DecorTray" then
@@ -918,9 +930,11 @@ local function buildFan(parent: Instance)
 	local lie = CFrame.Angles(0, math.rad(90), 0)
 	local back = Kit.part(model, "Duct", Vector3.new(0.2, 7.2, 7.2), FAN * CFrame.new(0, 0, 0.05) * lie, BLACK)
 	back.Shape = Enum.PartType.Cylinder
+	-- The model has no back plate, so the dark one stays. These go: still, turning.
+	local still: { BasePart }, turning: { BasePart } = {}, {}
 	for index = 0, 9 do
 		local at = FAN * CFrame.Angles(0, 0, index * math.pi / 5) * CFrame.new(0, 3.6, -0.6)
-		Kit.metal(Kit.part(model, "Housing", Vector3.new(2.5, 0.45, 1.4), at, STEEL))
+		table.insert(still, Kit.metal(Kit.part(model, "Housing", Vector3.new(2.5, 0.45, 1.4), at, STEEL)))
 	end
 	local rotor = Instance.new("Model")
 	rotor.Name = "Rotor"
@@ -930,16 +944,29 @@ local function buildFan(parent: Instance)
 	rotor.PrimaryPart = axle
 	local hub = Kit.metal(Kit.part(rotor, "Boss", Vector3.new(0.8, 1.3, 1.3), middle * lie, BLACK))
 	hub.Shape = Enum.PartType.Cylinder
+	table.insert(turning, hub)
 	for index = 0, 4 do
 		local at = middle * CFrame.Angles(0, 0, index * math.pi * 2 / 5) * CFrame.new(0, 1.9, 0) * CFrame.Angles(0, math.rad(28), 0)
-		Kit.metal(Kit.part(rotor, "Blade", Vector3.new(1.3, 2.7, 0.12), at, Kit.METAL))
+		table.insert(turning, Kit.metal(Kit.part(rotor, "Blade", Vector3.new(1.3, 2.7, 0.12), at, Kit.METAL)))
 	end
 	rotor.Parent = model
 	for _, y in { -2, 0, 2 } do
 		local wide = 2 * math.sqrt(3.5 ^ 2 - y ^ 2)
-		Kit.metal(Kit.part(model, "Guard", Vector3.new(wide, 0.14, 0.14), FAN * CFrame.new(0, y, -1.25), BLACK))
+		table.insert(still, Kit.metal(Kit.part(model, "Guard", Vector3.new(wide, 0.14, 0.14), FAN * CFrame.new(0, y, -1.25), BLACK)))
 	end
-	local lamp = Kit.neon(Kit.part(model, "Beacon", Vector3.new(1.4, 0.4, 0.4), FAN * CFrame.new(0, -4.3, -0.4), Kit.RED_GLOW))
+	local lamp: BasePart = Kit.neon(Kit.part(model, "Beacon", Vector3.new(1.4, 0.4, 0.4), FAN * CFrame.new(0, -4.3, -0.4), Kit.RED_GLOW))
+	table.insert(still, lamp)
+	local whole = Props.stand("GaleFan", model, FAN, still, Kit.RED_GLOW)
+	if whole then
+		Props.hide(turning)
+		for _, name in { "RotorMetal", "RotorDark" } do
+			local mesh = Props.layer(whole, name)
+			if mesh then
+				mesh.Parent = rotor
+			end
+		end
+		lamp = Props.layer(whole, "Glow") or lamp
+	end
 	beacon = Instance.new("PointLight")
 	beacon.Color = RED
 	beacon.Range = 26

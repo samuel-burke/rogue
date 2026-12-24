@@ -33,7 +33,7 @@ export type Body = { model: Model, body: Part, align: AlignPosition, hits: numbe
 export type Hooks = {
 	folder: Folder,
 	round: Instance,
-	make: (start: Vector3, parent: Instance) -> Body,
+	make: (start: Vector3, parent: Instance, look: string?) -> Body,
 	drop: (drone: Body) -> (), -- it falls, smoking
 	aimed: (drone: Body, onHit: (player: Player) -> ()) -> (), -- it can be shot from now on
 	lost: (drone: Body) -> (), -- and now it cannot
@@ -56,6 +56,7 @@ type Bomber = {
 	seed: number,
 	line: Beam,
 	mark: Part,
+	onBomb: (() -> ())?, -- instead of the usual damage
 }
 type Spy = { drone: Body, look: Vector3, beam: Beam, lamp: SpotLight, far: Attachment, index: number }
 
@@ -73,6 +74,7 @@ local handlers: { [Body]: (player: Player) -> () } = {}
 local watches: { [Player]: DroneRules.Watch } = {}
 local spies: { Spy } = {}
 local isSpied = false
+local goal: { target: DroneRules.Target, onBomb: () -> () }? = nil
 local sight = RaycastParams.new()
 sight.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -169,28 +171,30 @@ end
 
 local function makeBomber(target: DroneRules.Target, delay: number, aim: number): Bomber
 	local from = DroneRules.FROM[random:NextInteger(1, #DroneRules.FROM)]
-	local drone = hooks.make(from, hooks.folder)
+	local drone = hooks.make(from, hooks.folder, "BomberDrone")
 	drone.model:SetAttribute("Kind", "Bomber")
 	drone.model:ScaleTo(1.7)
 	drone.align.MaxVelocity = 260
 	drone.align.Responsiveness = 45
-	-- Something slung under it, or it is only a drone.
-	local bomb = Instance.new("Part")
-	bomb.Name = "Bomb"
-	bomb.Shape = Enum.PartType.Cylinder
-	bomb.Size = Vector3.new(2.6, 1, 1)
-	bomb.Color = Color3.fromRGB(150, 40, 28)
-	bomb.Material = Enum.Material.Metal
-	bomb.CanCollide = false
-	bomb.CanQuery = false
-	bomb.CanTouch = false
-	bomb.Massless = true
-	bomb.CFrame = drone.body.CFrame * CFrame.new(0, -1.1, 0) * CFrame.Angles(0, math.rad(90), 0)
-	bomb.Parent = drone.model
-	local joint = Instance.new("WeldConstraint")
-	joint.Part0 = drone.body
-	joint.Part1 = bomb
-	joint.Parent = bomb
+	-- Something slung under it, or it is only a drone. Its own model has one.
+	if not drone.model:FindFirstChild("Bomb", true) then
+		local bomb = Instance.new("Part")
+		bomb.Name = "Bomb"
+		bomb.Shape = Enum.PartType.Cylinder
+		bomb.Size = Vector3.new(2.6, 1, 1)
+		bomb.Color = Color3.fromRGB(150, 40, 28)
+		bomb.Material = Enum.Material.Metal
+		bomb.CanCollide = false
+		bomb.CanQuery = false
+		bomb.CanTouch = false
+		bomb.Massless = true
+		bomb.CFrame = drone.body.CFrame * CFrame.new(0, -1.1, 0) * CFrame.Angles(0, math.rad(90), 0)
+		bomb.Parent = drone.model
+		local joint = Instance.new("WeldConstraint")
+		joint.Part0 = drone.body
+		joint.Part1 = bomb
+		joint.Parent = bomb
+	end
 
 	-- What it is going for, seen from the yard and from the drone.
 	local mark = Instance.new("Part")
@@ -215,14 +219,17 @@ local function makeBomber(target: DroneRules.Target, delay: number, aim: number)
 end
 
 local function startBombers(item: Item, crew: number)
-	local wanted = DroneRules.bombers(crew)
+	local mission = goal
+	local wanted = if mission then 1 else DroneRules.bombers(crew)
 	local used: { [string]: boolean } = {}
 	local list: { Bomber } = {}
 	local aim = DroneRules.aimSeconds(crew, hooks.isEasy())
 	for index = 1, wanted do
-		local target = DroneRules.pickTarget(random:NextNumber(), used)
+		local target = if mission then mission.target else DroneRules.pickTarget(random:NextNumber(), used)
 		used[target.name] = true
-		table.insert(list, makeBomber(target, (index - 1) * DroneRules.STAGGER, aim))
+		local bomber = makeBomber(target, (index - 1) * DroneRules.STAGGER, aim)
+		bomber.onBomb = if mission then mission.onBomb else nil
+		table.insert(list, bomber)
 	end
 	local function remove(bomber: Bomber)
 		local at = table.find(list, bomber)
@@ -274,6 +281,10 @@ local function startBombers(item: Item, crew: number)
 				remove(bomber)
 				drone.model:Destroy()
 				boom(bomber.target.at)
+				if bomber.onBomb then
+					bomber.onBomb()
+					continue
+				end
 				hooks.damage(DroneRules.BOMB_DAMAGE, "Bomb")
 				if hooks.isOn() then
 					hooks.struck(bomber.target.name, bomber.target.at)
@@ -345,7 +356,7 @@ end
 
 local function makeSpy(index: number): Spy
 	local from = DroneRules.FROM[random:NextInteger(1, #DroneRules.FROM)]
-	local drone = hooks.make(from, hooks.folder)
+	local drone = hooks.make(from, hooks.folder, "SpyDrone")
 	drone.model:SetAttribute("Kind", "Spy")
 	drone.align.MaxVelocity = 60
 	drone.align.Responsiveness = 8
@@ -450,6 +461,12 @@ local function startSpies(item: Item, crew: number)
 				local color = if isSpied then RED else PALE
 				spy.beam.Color = ColorSequence.new(color)
 				spy.lamp.Color = color
+				-- The ring round the lens of its own model.
+				local look = spy.drone.model:FindFirstChild("SpyDroneProp", true)
+				local lens = look and look:FindFirstChild("Glow")
+				if lens and lens:IsA("BasePart") then
+					lens.Color = color
+				end
 			end
 		end
 		local first = spies[1]
@@ -474,6 +491,12 @@ end
 -- Seconds to take off the wait for the next strike.
 function Drones.hurry(dt: number): number
 	return DroneRules.hurry(dt, isSpied)
+end
+
+-- From now on bombers come one at a time and go for this, for a mission away from
+-- the base. With nothing, they are back to the base.
+function Drones.goFor(target: DroneRules.Target?, onBomb: (() -> ())?)
+	goal = if target and onBomb then { target = target, onBomb = onBomb } else nil
 end
 
 function Drones.begin(kind: string, item: Item, crew: number): boolean

@@ -219,7 +219,8 @@ local function buildRoof(room: Model)
 	local dish = part(roof, "Dish", Vector3.new(1, 11, 11), CFrame.new(mast + Vector3.new(0, 13, 0)) * CFrame.Angles(0, 0, math.rad(35)), DISH)
 	dish.Shape = Enum.PartType.Cylinder
 
-	for _, x in { -30, panel.X, 30 } do
+	-- The third would stand in the control room.
+	for _, x in if Config.BiggerBase then { -30, panel.X } else { -30, panel.X, 30 } do
 		Props.place("Bollard", roof, CFrame.new(x, top, panel.Z + 12), AMBER)
 		local lamp = part(roof, "RoofLamp", Vector3.new(0.4, 0.2, 0.4), CFrame.new(x, top + 3.1, panel.Z + 12), AMBER)
 		lamp.Material = Enum.Material.Neon

@@ -1,9 +1,14 @@
 --!strict
 -- The map wall: system levels on the left, the world in the middle, status on
 -- the right. The map is built once and only recoloured after that.
+--
+-- In the bigger base the wave at the bottom right gives way, in an assault, to
+-- the base itself seen from the side: the rooms EON is going for are lit.
 
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
 local WorldMap = require(ReplicatedStorage.Shared.WorldMap)
 local Kit = require(script.Parent.ScreenKit)
@@ -49,6 +54,18 @@ local WAVE_X, WAVE_Y, WAVE_POINTS, WAVE_FRAMES = 1262, 378, 49, 24
 -- clear of the columns, the clock and the news line (StoryScreens.luau).
 local FEED_X, FEED_Y, FEED_W, FEED_H = 455, 14, 780, 402
 
+-- The base in three rows, as it stands: x, y, width and height, letter size.
+-- Under the one line of the note, over the caption.
+local ROOMS: { [Base.Area]: { number } } = {
+	CONTROL = { 1454, 260, 191, 48, 28 },
+	COMMAND = { 1260, 312, 385, 48, 28 },
+	FOOD = { 1260, 364, 93, 56, 21 },
+	COOLING = { 1357, 364, 94, 56, 21 },
+	WATER = { 1455, 364, 93, 56, 21 },
+	POWER = { 1552, 364, 93, 56, 21 },
+}
+local LIT = Color3.fromRGB(205, 28, 20)
+
 local MapWall = {}
 MapWall.FeedSize = Vector2.new(FEED_W, FEED_H)
 
@@ -82,6 +99,8 @@ export type Wall = {
 	-- progress is nil when the world is fine, else 0 to 1 through an attack.
 	setAttack: (self: Wall, progress: number?) -> number,
 	animate: (self: Wall) -> (),
+	-- The rooms EON is going for. None puts the picture away.
+	setFronts: (self: Wall, areas: { string }) -> (),
 }
 
 -- Every waveform pose is made once, so animating it creates nothing.
@@ -218,7 +237,8 @@ function MapWall.new(target: BasePart): Wall
 	wave.Color3 = Kit.CYAN
 	wave.Thickness = 2.5
 	wave:SetControlPoints(calm[1])
-	wave.Parent = Kit.layer(back, W, H, 3)
+	local waveLayer = Kit.layer(back, W, H, 3)
+	wave.Parent = waveLayer
 
 	local isDark = false
 	local darkCount, dimCount = -1, -1
@@ -320,6 +340,59 @@ function MapWall.new(target: BasePart): Wall
 	function wall.animate(_: any)
 		pose = pose % WAVE_FRAMES + 1
 		wave:SetControlPoints((if isDark then jagged else calm)[pose])
+	end
+
+	local plan: Frame? = nil
+	local rooms: { [string]: { frame: Frame, label: TextLabel } } = {}
+	if Config.BiggerBase then
+		local layer = Kit.layer(back, W, H, 3)
+		layer.Name = "Fronts"
+		layer.Visible = false
+		Kit.text(layer, 1260, 222, 385, 34, 28, Kit.WHITE).Text = "EON IS GOING FOR"
+		for area, spot in ROOMS do
+			local f = Kit.frame(layer, spot[1], spot[2], spot[3], spot[4], Kit.ROW)
+			f.Name = area
+			local label = Kit.centered(f, 3, 0, spot[3] - 6, spot[4], spot[5], Kit.DIM)
+			label.Text = area
+			label.TextWrapped = false
+			Kit.fit(label)
+			rooms[area] = { frame = f, label = label }
+		end
+		plan = layer
+	end
+
+	function wall.setFronts(_: any, areas: { string })
+		local count = 0
+		for area, one in rooms do
+			local isLit = table.find(areas, area) ~= nil
+			count += if isLit then 1 else 0
+			one.frame.BackgroundColor3 = if isLit then LIT else Kit.ROW
+			one.label.TextColor3 = if isLit then Kit.WHITE else Kit.DIM
+		end
+		if plan then
+			plan.Visible = count > 0
+			waveLayer.Visible = count == 0
+		end
+	end
+
+	if Config.BiggerBase then
+		local round = ReplicatedStorage:WaitForChild("Round")
+		local function read()
+			local areas: { string } = {}
+			-- In a case the note above it needs the room.
+			if round:GetAttribute("State") == "Assault" then
+				local ok, list = pcall(function()
+					return HttpService:JSONDecode(round:GetAttribute("Fronts") :: string)
+				end)
+				if ok and type(list) == "table" then
+					areas = list :: any
+				end
+			end
+			wall:setFronts(areas)
+		end
+		round:GetAttributeChangedSignal("Fronts"):Connect(read)
+		round:GetAttributeChangedSignal("State"):Connect(read)
+		read()
 	end
 
 	return wall :: any

@@ -4,6 +4,8 @@
 
 local Workspace = game:GetService("Workspace")
 
+local Props = require(script.Parent.Props)
+
 local GROUND_TOP = -0.1
 local ROAD_WIDTH = 22
 
@@ -53,7 +55,7 @@ local function paint(parent: Instance, name: string, width: number, depth: numbe
 	return p
 end
 
-local function glow(p: Part, range: number, brightness: number, color: Color3)
+local function glow(p: BasePart, range: number, brightness: number, color: Color3)
 	p.Material = Enum.Material.Neon
 	local light = Instance.new("PointLight")
 	light.Range = range
@@ -223,8 +225,13 @@ local function buildLamps(site: Model)
 		Vector3.new(-48, 0, 312),
 	}
 	for _, spot in spots do
-		part(site, "LampPost", Vector3.new(0.8, 18, 0.8), CFrame.new(spot + Vector3.new(0, 9, 0)), DARK)
-		local head = part(site, "LampHead", Vector3.new(2.4, 0.6, 2.4), CFrame.new(spot + Vector3.new(0, 18.3, 0)), LAMP)
+		local post = part(site, "LampPost", Vector3.new(0.8, 18, 0.8), CFrame.new(spot + Vector3.new(0, 9, 0)), DARK)
+		local head: BasePart = part(site, "LampHead", Vector3.new(2.4, 0.6, 2.4), CFrame.new(spot + Vector3.new(0, 18.3, 0)), LAMP)
+		-- Over the middle of the ground, and taller than the road's.
+		local at = CFrame.lookAlong(spot, Vector3.new(-spot.X, 0, 291 - spot.Z))
+		local prop = Props.stand("RoadLamp", site, at, { post, head }, LAMP)
+		Props.stretch(prop, at, Vector3.one * 18 / 14)
+		head = Props.layer(prop, "Glow") or head
 		glow(head, 48, 0.9, LAMP)
 	end
 end

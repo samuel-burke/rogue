@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ScenePlan = require(ReplicatedStorage.Shared.ScenePlan)
+local Props = require(script.Parent.Props)
 
 export type Piece = {
 	id: string,
@@ -616,11 +617,19 @@ end
 local function buildPiece(parent: Instance, piece: Piece, spot: CFrame): Part
 	if piece.kind == "Log" then
 		local tablet = part(parent, "LoreTablet", Vector3.new(1, 0.08, 0.72), spot * CFrame.new(0, 0.04, 0), TABLET)
-		part(parent, "LoreGlow", Vector3.new(0.84, 0.02, 0.56), spot * CFrame.new(0, 0.09, 0), CYAN).Material = Enum.Material.Neon
+		local screen = part(parent, "LoreGlow", Vector3.new(0.84, 0.02, 0.56), spot * CFrame.new(0, 0.09, 0), CYAN)
+		screen.Material = Enum.Material.Neon
+		if Props.stand("LoreTablet", parent, spot, { screen }, CYAN) then
+			tablet.Transparency = 1
+		end
 		return tablet
 	elseif piece.kind == "Voice" then
 		local recorder = part(parent, "LoreRecorder", Vector3.new(0.46, 0.2, 0.8), spot * CFrame.new(0, 0.1, 0), RECORDER)
-		part(parent, "LoreLight", Vector3.new(0.09, 0.04, 0.09), spot * CFrame.new(0.12, 0.21, -0.28), RED).Material = Enum.Material.Neon
+		local lamp = part(parent, "LoreLight", Vector3.new(0.09, 0.04, 0.09), spot * CFrame.new(0.12, 0.21, -0.28), RED)
+		lamp.Material = Enum.Material.Neon
+		if Props.stand("LoreRecorder", parent, spot, { lamp }, RED) then
+			recorder.Transparency = 1
+		end
 		return recorder
 	elseif piece.kind == "News" then
 		return part(parent, "LoreNews", Vector3.new(1.1, 0.04, 1.4), spot * CFrame.new(0, 0.02, 0), NEWSPRINT)

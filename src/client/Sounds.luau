@@ -95,6 +95,7 @@ local MIX: { [string]: { [string]: number } } = {
 	Launch = { Hum = 0.15, Ascent = 0.7 },
 	Finale = { Finale = 0.75, Alarm = 0.12 },
 	Satellite = { Finale = 0.65, Alarm = 0.12 },
+	Tower = { Hum = 0.15, Drone = 0.25, Mission = 0.65 },
 	Trap = { Hum = 0.2, Drone = 0.4, Mission = 0.65 },
 	Silence = {},
 	Result = {},

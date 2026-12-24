@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local Hands = require(script.Parent.Hands)
+local Props = require(script.Parent.Props)
 
 type Target = { model: Model, body: BasePart, radius: number, onHit: (player: Player) -> () }
 type Shooter = { rate: Gunplay.Rate, gun: Model?, awayAt: number }
@@ -66,6 +67,15 @@ local function build(): Model
 	model.Name = "Sidearm"
 	local grip = piece(model, "Grip", Vector3.new(0.2, 0.62, 0.34), CFrame.new(), DARK, Enum.Material.SmoothPlastic)
 	model.PrimaryPart = grip
+	if Props.wear("Sidearm", grip, CFrame.identity) then
+		-- The model, and the unseen end of its barrel for the flash and the line.
+		grip.Transparency = 1
+		local tip = Instance.new("Attachment")
+		tip.Name = "Tip"
+		tip.Position = Vector3.new(0, 0.47, -1.18)
+		tip.Parent = grip
+		return model
+	end
 	piece(model, "Slide", Vector3.new(0.24, 0.27, 1.32), CFrame.new(0, 0.45, -0.38), STEEL, Enum.Material.Metal, grip)
 	piece(model, "Frame", Vector3.new(0.22, 0.14, 1.05), CFrame.new(0, 0.26, -0.33), DARK, Enum.Material.SmoothPlastic, grip)
 	piece(model, "Guard", Vector3.new(0.08, 0.06, 0.36), CFrame.new(0, 0.02, -0.35), DARK, Enum.Material.SmoothPlastic, grip)
@@ -159,7 +169,7 @@ local function isClear(from: Vector3, to: Vector3): boolean
 		local hit = Workspace:Raycast(from, to - from, wall)
 		if not hit then
 			return true
-		elseif not hit.Instance:IsA("BasePart") or Gunplay.isWall(hit.Instance.Size, hit.Instance.Transparency) then
+		elseif not hit.Instance:IsA("BasePart") or Gunplay.isWall(hit.Instance.Size, if hit.Instance:GetAttribute("Modelled") then 0 else hit.Instance.Transparency) then
 			return false
 		end
 		table.insert(ignore, hit.Instance)

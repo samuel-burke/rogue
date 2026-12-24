@@ -19,6 +19,13 @@ local DayFilms = require(script.DayFilms)
 local Decor = require(script.Decor)
 local SystemsDecor = require(script.SystemsDecor)
 local WaterRoom = require(script.WaterRoom)
+local Basement = require(script.Basement)
+local CommsTower = require(script.CommsTower)
+local ControlRoom = require(script.ControlRoom)
+local DeadAir = require(script.DeadAir)
+local Drones = require(script.Drones)
+local DroneRules = require(ReplicatedStorage.Shared.DroneRules)
+local TowerRules = require(ReplicatedStorage.Shared.DeadAir).RULES
 local Credits = require(script.Credits)
 local Crew = require(script.Crew)
 local Crisis = require(script.Crisis)
@@ -132,6 +139,9 @@ local requestTrap = newRequest("RequestTrap")
 Story.setup(round)
 DayFilms.setup(round)
 Opening.setup(round)
+if Config.BiggerBase then
+	DeadAir.setup(round)
+end
 
 -- What is happening now. The answers stay here until each part is over.
 local case: Case.Case? = nil
@@ -386,6 +396,11 @@ SystemsDecor.build(room)
 Outside.build()
 PowerPlant.build()
 LaunchSite.build()
+if Config.BiggerBase then
+	Basement.build(room)
+	ControlRoom.build(room)
+	CommsTower.build(Workspace)
+end
 local rocket = Rocket.new(Workspace, LaunchSite.Pad, LaunchSite.Landing)
 Items.build()
 Doors.build(room)
@@ -776,6 +791,9 @@ local function tuned(name: string, usual: number): number
 	return if type(set) == "number" then set else usual
 end
 
+-- What Dead air left behind for the next assault, and whether it has been played.
+local strikeSooner, isTwoAhead, towerDone = 0, false, false
+
 local function runAssault(level: number): boolean
 	local crew = math.clamp(countReady(), 1, #ASSAULT)
 	local threat = Ranks.threat()
@@ -829,7 +847,11 @@ local function runAssault(level: number): boolean
 		onAllTaken = function()
 			outcome = outcome or "Lose"
 		end,
-	}, Config.AssaultFirstSeconds + 6 + Errands.takeWarning())
+	}, math.max(3, Config.AssaultFirstSeconds + 6 + Errands.takeWarning() - strikeSooner))
+	if isTwoAhead then
+		Crisis.foresee()
+	end
+	strikeSooner, isTwoAhead = 0, false
 	-- The room goes first: the twist should be seen before any screen.
 	local trouble = HAZARDS[crew]
 	Hazards.start({
@@ -1091,6 +1113,54 @@ local function runPlant(): boolean
 end
 
 -- The end of the game. Gives back true if the players shut the core down.
+-- Dead air: comms are out, one goes to the roof's desk and one to the tower.
+-- Once a game, after the first win. It costs no loss; what it leaves behind is a
+-- better or a worse start to the next assault.
+local EASY = { "SILOS", "WATER", "FOOD" } -- not where the mission itself is played
+local function runDeadAir()
+	share({ State = "Tower", Brief = "Comms are out. One to the roof desk, one to the tower." })
+	-- Nothing strikes by itself while it runs.
+	Crisis.start({
+		level = 1,
+		gap = math.huge,
+		atOnce = 0,
+		onFail = function() end,
+		onClear = function() end,
+	}, math.huge)
+	-- The same for accidents. The two drones only come when the mission sends them.
+	Hazards.start({ gap = math.huge, atOnce = 0, crew = math.max(1, countReady()), onDamage = function() end }, math.huge)
+	Drones.goFor(DroneRules.TOWER, DeadAir.bombed)
+	DeadAir.start({
+		works = CommsTower.works(),
+		desk = ControlRoom.desk(),
+		drone = function(kind)
+			Hazards.force(kind)
+		end,
+		strike = function()
+			if Crisis.count() == 0 then
+				Crisis.order(EASY[random:NextInteger(1, #EASY)], 1, 45)
+			end
+		end,
+		onEnd = function(isWin)
+			isTwoAhead = isWin
+			strikeSooner = if isWin then 0 else TowerRules.FIRST_STRIKE_SOONER
+		end,
+	})
+	while DeadAir.result() == "" do
+		DeadAir.step()
+		Crisis.step()
+		Hazards.step()
+		task.wait(0.1)
+	end
+	Crisis.stop()
+	Hazards.stop()
+	Drones.goFor()
+	task.wait(Config.ResultSeconds / 2)
+	DeadAir.stop()
+	clearRound()
+	share({ State = "Quiet" })
+end
+
 local function runFinale(): boolean
 	local new = Finale.new(random)
 	local screens = {}
@@ -1363,7 +1433,7 @@ local function showEnding(coreCut: boolean, copyDestroyed: boolean): boolean
 	return ending.isWin
 end
 
--- In Studio, setting SkipTo on Workspace to "Plant", "Trap", "Finale" or "Launch"
+-- In Studio, setting SkipTo on Workspace to "Plant", "Tower", "Trap", "Finale" or "Launch"
 -- jumps there after the quiet part ("Case" and "Assault" pick the next round), so each can be tested on its own.
 local function takeSkip(): string?
 	local skip = if RunService:IsStudio() then Workspace:GetAttribute("SkipTo") else nil
@@ -1482,6 +1552,12 @@ while true do
 	Errands.rest()
 
 	local skip = takeSkip()
+	local isTowerDue = not towerDone and attacksRun > 0 and wins >= TowerRules.AFTER_WINS and not skip
+	if Config.BiggerBase and (isTowerDue or skip == "Tower") then
+		towerDone = true
+		runDeadAir()
+		skip = nil
+	end
 	local isPlantNext = skip == "Plant" or (not plantDone and wins == Config.PlantAfterWins and canRunPlant())
 
 	-- The case is a talking puzzle, so it needs people to talk to.
@@ -1576,6 +1652,7 @@ while true do
 		DayFilms.stop()
 		attacksRun, wins, losses = 0, 0, 0
 		plantDone = false
+		towerDone, strikeSooner, isTwoAhead = false, 0, false
 		assaultNext = true
 		assaultsRun = 0
 		casesRun = 0
