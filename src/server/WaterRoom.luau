@@ -40,6 +40,7 @@ WaterRoom.CONSOLE = WaterRoom.MACHINE * CFrame.new(0, 0, -0.6) * CFrame.Angles(0
 
 -- Just inside the door, where a flood goes out.
 WaterRoom.DOORWAY = Vector3.new(50, 3, 5) + SHIFT
+WaterRoom.OUT = Vector3.new(-1, 0, 0) -- through the door, from in here
 
 type Wheel = { at: Vector3, prompt: ProximityPrompt, turn: (share: number) -> () }
 type Works = {

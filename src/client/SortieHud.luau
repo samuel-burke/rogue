@@ -490,6 +490,14 @@ function SortieHud.start(round: Instance)
 					way = (if way.Magnitude < 1 then Vector2.yAxis else way.Unit) * view.Magnitude
 				end
 				local put = DutyHud.place(way, Vector2.new(wide + 4, high + 4) * markerScale.Scale, view)
+				-- Not behind the box with the time. It goes under it.
+				local size = Vector2.new(wide, high) * markerScale.Scale / 2
+				local from, to = strip.AbsolutePosition, strip.AbsolutePosition + strip.AbsoluteSize
+				local at0 = marker.AbsolutePosition - Vector2.new(marker.Position.X.Offset, marker.Position.Y.Offset) + size
+				local spot = put + at0
+				if strip.Visible and spot.X - size.X < to.X and spot.X + size.X > from.X and spot.Y - size.Y < to.Y and spot.Y + size.Y > from.Y then
+					put += Vector2.new(0, to.Y + size.Y + 8 - spot.Y)
+				end
 				marker.Position = UDim2.fromOffset(put.X, put.Y)
 			end
 
