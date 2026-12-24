@@ -15,6 +15,7 @@ local EonLines = require(ReplicatedStorage.Shared.EonLines)
 local Mood = require(ReplicatedStorage.Shared.Mood)
 local Dread = require(script.Parent.Dread)
 local EonVoice = require(script.Parent.EonVoice)
+local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local Pack = require(script.Parent.Pack)
 local SoundSwap = require(script.Parent.SoundSwap)
@@ -174,7 +175,7 @@ function Sounds.start(room: Instance, round: Instance)
 
 		local function try(asset: string): boolean
 			p.Asset = ""
-			p.Asset = asset
+			Loads.set(p, asset)
 			local giveUp = os.clock() + LOAD_SECONDS
 			while not p.IsReady and os.clock() < giveUp do
 				task.wait(0.25)
@@ -538,6 +539,8 @@ function Sounds.start(room: Instance, round: Instance)
 		if round:GetAttribute("State") == "Assault" and ((round:GetAttribute("Integrity") or 100) :: number) < 25 then
 			rise = math.max(rise, 0.4)
 		end
+		-- Just before something lands it races too (Countdown.luau).
+		rise = math.max(rise, Soundtrack.near())
 		loops.Pulse.PlaybackSpeed = (60 + 60 * rise) / PULSE_BPM
 		loops.Strings.PlaybackSpeed = 1 + 0.35 * rise
 	end)

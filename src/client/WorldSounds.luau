@@ -25,6 +25,7 @@ local PARTS: { [string]: { string } } = {
 }
 -- The order they load in.
 local Foley = require(script.Parent.Foley)
+local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
@@ -120,7 +121,7 @@ function WorldSounds.start(_room: Instance)
 		isRecorded[p] = true
 		p.PlaybackRegion = WHOLE
 		p.LoopRegion = WHOLE
-		p.Asset = SoundSwap.asset(recording.ids[takes % #recording.ids + 1])
+		task.spawn(Loads.set, p, SoundSwap.asset(recording.ids[takes % #recording.ids + 1]))
 	end
 	local function gainOf(p: AudioPlayer): number
 		return if isRecorded[p] then RECORDED[p.Name].gain else 1
@@ -654,7 +655,7 @@ function WorldSounds.start(_room: Instance)
 			for _, p in users[name] or {} do
 				if not p.IsReady then
 					p.Asset = ""
-					p.Asset = asset
+					Loads.set(p, asset)
 				end
 			end
 			task.wait(LOAD_WAIT)

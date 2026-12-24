@@ -2,7 +2,8 @@
 -- The last seconds before something lands. Every light in the hall sinks with
 -- each beat, the edges of the picture close in red, and the lens creeps nearer.
 -- The beats come faster until it lands, or until somebody stops it, and then it
--- all lets go at once. The sound of it is the music's (Soundtrack.luau).
+-- all lets go at once. The sound of it is the music's (Soundtrack.luau), with a
+-- heartbeat that rises and races along.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -13,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Cinema = require(script.Parent.Cinema)
 local Lights = require(script.Parent.Lights)
 local Moments = require(script.Parent.Moments)
+local Soundtrack = require(script.Parent.Soundtrack)
 
 local YARD, AWAY = Vector3.new(0, 0, 50), 70
 local FROM = 8 -- seconds left when it starts
@@ -98,6 +100,7 @@ function Countdown.start(round: Instance)
 		if not seconds or seconds > FROM then
 			if isOn then
 				isOn = false
+				Soundtrack.race(0)
 				setEdges(1, 0.5)
 				task.delay(0.55, function()
 					gui.Enabled = isOn
@@ -114,6 +117,7 @@ function Countdown.start(round: Instance)
 			return
 		end
 		local near = 1 - math.clamp(seconds / FROM, 0, 1)
+		Soundtrack.race(near)
 		local gap = SLOW + (FAST - SLOW) * near
 		beatAt = clock + gap
 		if GuiService.ReducedMotionEnabled then

@@ -55,16 +55,19 @@ end
 -- lost under what came of it.
 local lines: { string } = {}
 local toneNow = "Plain"
-local function say(text: string, tone: string)
+local cueNow: string? = nil -- the first that comes with it, for the ears
+local function say(text: string, tone: string, cue: string?)
 	if #lines == 0 or toneNow == "Plain" then
 		toneNow = tone
 	end
+	cueNow = cueNow or cue
 	table.insert(lines, text)
 end
 local function tellNews()
 	if #lines > 0 then
 		news += 1
-		share("HuntSay", { n = news, text = table.concat(lines, " "), tone = toneNow })
+		share("HuntSay", { n = news, text = table.concat(lines, " "), tone = toneNow, cue = cueNow })
+		cueNow = nil
 		table.clear(lines)
 	end
 end
@@ -208,12 +211,12 @@ function Hunt.run(count: () -> number): boolean
 				Sortie.wake()
 			elseif effect.kind == "Hurt" then
 				local names = table.concat(effect.plugs, " and ")
-				say(`{names} {if #effect.plugs == 1 then "is" else "are"} gone for good. {#current.plugs} left.`, "Good")
+				say(`{names} {if #effect.plugs == 1 then "is" else "are"} gone for good. {#current.plugs} left.`, "Good", "CoreHome")
 				-- The whole building feels it.
 				round:SetAttribute("Surge", Workspace:GetServerTimeNow())
 				round:SetAttribute("EonLine", HURT[effect.plugs[#effect.plugs]])
 			elseif effect.kind == "Say" then
-				say(effect.text, effect.tone)
+				say(effect.text, effect.tone, effect.cue)
 			elseif effect.kind == "Over" then
 				result = effect.isWin
 				seconds = current.clock
@@ -240,7 +243,8 @@ function Hunt.run(count: () -> number): boolean
 	round:SetAttribute("Outcome", if isWin then "Win" else "Lose")
 	say(
 		if isWin then "EON is dark. All of it." elseif current.base <= 0 then "The base is gone." else "It is dark. EON has the night.",
-		if isWin then "Good" else "Bad"
+		if isWin then "Good" else "Bad",
+		if isWin then "Won" elseif current.base <= 0 then "Gone" else "Dark"
 	)
 	tellNews()
 	task.wait(END_SECONDS)

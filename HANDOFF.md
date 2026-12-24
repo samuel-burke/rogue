@@ -1,3 +1,73 @@
+# Sound for the hunting day, branch `cloud/hunt-sound` (Dec 23, 2026, about 10:45 PM ET)
+
+On top of `cloud/hunt-models` (5e93075). Samuel asked for sound for the hunt, and then: "We already have so much good music". So **no new music**, only tracks he kept, and new effects for what was silent or borrowed. **Not published, and he has not said yes to publishing it.** Nothing has been heard. Every level is a first guess.
+
+## What to check in Studio, with the sound on
+
+1. `Hunt` = true, then Play. Drive out: the music changes when you leave the yard, again past the trench, again once you carry the core, and to Hero when it is home. Each change should come within about two seconds.
+2. Stay home while a second player drives (`test.project.json`): the one at home keeps the base's music.
+3. Stand in a guard's line: a whine, then a low clunk, then the shot. **Can you tell them apart with your eyes shut?** That is the warning to take cover.
+4. `HuntCall` = `Fake`, then `True`: ring, then a broken-up signal for EON, a heavy switch for command.
+5. Pull a plug: creak, power going down, a zap. The machine's hum gets quieter with each.
+6. Last 8 seconds of an alarm: the heartbeat comes up. In a normal game too. If it is too much, lower `RACE_SHARE` in `Soundtrack.luau`.
+7. Output: are there still "too many requests" lines for sounds at the start? All sounds but short loops now wait in one line (`Loads.luau`, one new file every 0.25 s). Raise `Loads.GAP` if there are.
+
+## Listen to these
+
+Every sound and track below is by Pro Sound Effects or APM Music, in Roblox's own library. **The new ones were picked by title and description only. Nobody has heard them yet.** The number is the asset id, the link its page with a play button.
+
+**Music: nothing new, all tracks he had kept.**
+
+| Where | Track | Listen |
+|---|---|---|
+| Drive out | Mission Top Secret | [1848109123](https://create.roblox.com/store/asset/1848109123) |
+| Drive out | Night Fight 1 | [107651138576223](https://create.roblox.com/store/asset/107651138576223) |
+| The strike | The Final Combat | [1839238027](https://create.roblox.com/store/asset/1839238027) |
+| The strike | Taiko Thunderstorm (ALT. 1) | [9046674561](https://create.roblox.com/store/asset/9046674561) |
+| The strike | Thumped Out (Alternate Version) | [1843034048](https://create.roblox.com/store/asset/1843034048) |
+| Escape home | Escape Recursion (a edit 1) | [9044846256](https://create.roblox.com/store/asset/9044846256) |
+| Escape home | Beyond Surrender (Underscore Version) | [139561832987558](https://create.roblox.com/store/asset/139561832987558) |
+| Escape home | Epic Modern Trailer | [1839498813](https://create.roblox.com/store/asset/1839498813) |
+
+The rest of the day also uses what was there: the base while tracing (the Phase 1 set, then the Phase 4 set once two plugs are ready), EON winning (Doom, when the base is low or the night is nearly over), a core home and a win (Hero), the base gone (Dread), going dark (Uneasy).
+
+**Sounds**
+
+| When | Sound | Listen | |
+|---|---|---|---|
+| Call rings | German Phone Rings, Constant Ringing 5 | [9114566172](https://create.roblox.com/store/asset/9114566172) | kept already |
+| The call was command, and you trusted it | Switch Impact On Flip Up Large Metal 2 | [9119727134](https://create.roblox.com/store/asset/9119727134) | kept already |
+| The call was EON | Transmission Breakup, Sonar Or Tracker Tones 3 | [9126138210](https://create.roblox.com/store/asset/9126138210) | new |
+| Nobody answered, or you cut off real command | Phones Hang Up Small Group 3 | [9117307194](https://create.roblox.com/store/asset/9117307194) | new |
+| The trace moves closer | Spaceship Sonar, Low And High Pitch Tonal Throbs 4 | [9125981410](https://create.roblox.com/store/asset/9125981410) | new |
+| The trace slips back | Transmission Breakup, shorter take | [9126138070](https://create.roblox.com/store/asset/9126138070) | new |
+| FOUND IT | Spaceship Sonar, Low And High Pitch Tonal Throbs 16 | [9125982245](https://create.roblox.com/store/asset/9125982245) | new |
+| The board turns over, a place is crossed out | Relay Clicks 15 | [9118138693](https://create.roblox.com/store/asset/9118138693) | kept already |
+| A guard's line follows you | Robot Servo 3 (short whine) | [9118327718](https://create.roblox.com/store/asset/9118327718) | new |
+| The same, second take | Robot Servo 2 | [9118365353](https://create.roblox.com/store/asset/9118365353) | new |
+| The guard locks on, and fires next | Robot Servo 25 (low clunk) | [9118348761](https://create.roblox.com/store/asset/9118348761) | new |
+| The same, second take | Robot Servo 3 (low clunk) | [9118358110](https://create.roblox.com/store/asset/9118358110) | new |
+| The guard fires | Lightning Flashes, Quick Electrical Bursts 13 | [9116275998](https://create.roblox.com/store/asset/9116275998) | new |
+| The same, second take | Quick Electrical Bursts 21 | [9116276946](https://create.roblox.com/store/asset/9116276946) | new |
+| The same, third take | Quick Electrical Bursts 11 | [9116276051](https://create.roblox.com/store/asset/9116276051) | new |
+| It misses you | Stun Gun Ricochets 5 | [9119651975](https://create.roblox.com/store/asset/9119651975) | new |
+| It hits you | Zaps Sharp Attack 1 | [9120985853](https://create.roblox.com/store/asset/9120985853) | kept already |
+| You hit a guard | Robot Debris, Metal Parts 2, short | [9118201324](https://create.roblox.com/store/asset/9118201324) | kept already |
+| A guard is smashed | Robot Debris, Metal Parts 2, long | [9118201896](https://create.roblox.com/store/asset/9118201896) | kept already |
+| Pulling a plug | Power Down 2 | [9117873333](https://create.roblox.com/store/asset/9117873333) | new |
+| Pulling the last plug | Power Down 4 | [9117873396](https://create.roblox.com/store/asset/9117873396) | new |
+| EON's machine humming | Command Room Tone, Deep Air Conditioning Hum | [9125446564](https://create.roblox.com/store/asset/9125446564) | new |
+
+Also reused: the win sound when EON goes dark, the power going down when the night is lost, a low sting when EON fools you or the core is lost, the creak of prying while a plug is held, the power coming back when a core is home, and the heartbeat, which now rises in the last 8 seconds before something lands.
+
+**Where it is:** `HuntMusic.luau` (which list, only rules), `Soundtrack.luau` (Drive, Strike, Escape), `HuntSound.luau` (trace, calls, plugs, ends), the entries under THE HUNTING DAY in `SoundSwap.luau` and `Foley.luau`, the guards in `SortieHud.luau`. `HuntSay` has a new field `cue` that says what the line is about, so the sound does not depend on its words. The hunt's effects are only fetched once a hunting day starts.
+
+**Not found, third search:** a drone sound better than ours, and steps on concrete (the library only has robot steps on concrete). Both stay as they were.
+
+**Checks:** TESTLINE
+
+---
+
 # Version 11: the hunting day and the 50 models, branch `cloud/hunt-models` (Dec 23, 2026, about 10 PM ET)
 
 `cloud/hunt-day` with `cloud/models` (8adbd62, uploaded and seen in Studio) merged in, straight on top of `cbb90f4`. Samuel, 9:37 PM: "Publish it" (the hunting day), 9:42 PM: "The 50 models can be added". **`Config.BiggerBase` stays `false`:** the bigger base comes along as code only, nobody has walked it and he has not said yes to it.

@@ -18,6 +18,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local SoundSwap = require(script.Parent.SoundSwap)
 
@@ -37,6 +38,7 @@ type Entry = {
 	gap: number?,
 	with: string?,
 	hold: number?,
+	hunt: boolean?, -- only fetched once a hunting day starts (Foley.loadHunt)
 }
 local SOUNDS: { [string]: Entry } = {
 	-- DOORS
@@ -106,6 +108,21 @@ local SOUNDS: { [string]: Entry } = {
 	Burn = { ids = { 9116495977 }, volume = 0.35, cut = 1.2 },
 	-- Water Hose Gun 3: a pipe bursts
 	WaterBurst = { ids = { 9120560453 }, volume = 0.9, cut = 3, near = 18, far = 120 },
+
+	-- THE HUNTING DAY (SortieHud.luau, HuntSound.luau)
+	-- Robot Servo 3 and 2, short high whines: a guard's line is on you
+	GuardAim = { ids = { 9118327718, 9118365353 }, volume = 0.55, cut = 1, near = 25, far = 180, gap = 0.3, hunt = true },
+	-- Robot Servo 25 and 3, big low clunks: it has stopped, now it fires
+	GuardLock = { ids = { 9118348761, 9118358110 }, volume = 0.75, cut = 0.6, near = 25, far = 180, gap = 0.2, hunt = true },
+	-- Lightning Flashes Quick Electrical Bursts 13, 21, 11
+	GuardShot = { ids = { 9116275998, 9116276946, 9116276051 }, volume = 0.7, cut = 1, near = 18, far = 140, hunt = true },
+	-- Stun Gun Ricochets 5: it hit what you stand behind
+	GuardMiss = { ids = { 9119651975 }, volume = 0.45, cut = 1.3, far = 60, hunt = true },
+	-- Power Down 2 and 4: a plug comes out, and the last one
+	PlugOut = { ids = { 9117873333 }, volume = 0.9, cut = 3.6, near = 20, far = 180, hold = 0.6, with = "Shock", hunt = true },
+	PlugLast = { ids = { 9117873396 }, volume = 1, cut = 5, near = 25, far = 220, hold = 1, with = "Shock", hunt = true },
+	-- Relay Clicks 15, 14: the board over the table turns over
+	BoardFlip = { ids = { 9118138693, 9118138684 }, volume = 0.5, far = 60, gap = 0.5, hunt = true },
 }
 Foley.SOUNDS = SOUNDS
 -- What loads first is what a player meets first.
@@ -113,6 +130,7 @@ local ORDER = {
 	"DoorOpen", "Air", "DoorShut", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
 	"DroneSmash", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "MotorDish", "MotorGate",
+	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "PlugOut", "BoardFlip", "PlugLast",
 }
 
 local NEAR, FAR = 9, 80
@@ -124,6 +142,7 @@ local PRY_FRESH = 0.6 -- a door that opens this soon after a heave was forced
 
 type Voice = { player: AudioPlayer, spot: Part, emitter: AudioEmitter, turn: number }
 local voices: { [number]: Voice } = {}
+local waiting: { { player: AudioPlayer, id: number } } = {} -- for a hunting day
 local started = false
 
 local function pick(ids: { number }): Voice?
@@ -226,11 +245,21 @@ local function makeVoices()
 			wire.TargetInstance = emitter
 			wire.Parent = emitter
 			voices[id] = { player = p, spot = spot, emitter = emitter, turn = 0 }
-			task.delay(LOAD_AFTER + count * LOAD_GAP, function()
-				p.Asset = SoundSwap.asset(id)
-			end)
+			if SOUNDS[name].hunt then
+				table.insert(waiting, { player = p, id = id })
+				continue
+			end
+			task.delay(LOAD_AFTER + count * LOAD_GAP, Loads.set, p, SoundSwap.asset(id))
 			count += 1
 		end
+	end
+end
+
+function Foley.loadHunt()
+	local list = waiting
+	waiting = {}
+	for _, item in list do
+		task.spawn(Loads.set, item.player, SoundSwap.asset(item.id)) -- each waits its turn
 	end
 end
 
