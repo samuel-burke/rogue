@@ -37,7 +37,7 @@ return function(t)
 	end)
 
 	t.test("foam while it smokes stops it for good", function()
-		local state = Fires.smoulder("Server", 1)
+		local state = Fires.smoulder("Surge", 1)
 		local turn
 		for _ = 1, 8 do
 			turn = Fires.step(state, 0.1, 1)
@@ -46,7 +46,7 @@ return function(t)
 	end)
 
 	t.test("foam at the last moment still counts", function()
-		local state = Fires.smoulder("Server", 1)
+		local state = Fires.smoulder("Surge", 1)
 		while state.left > 0.15 do
 			t.eq(Fires.step(state, 0.1, 0), "Smoking")
 		end

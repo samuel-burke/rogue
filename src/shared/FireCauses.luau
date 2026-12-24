@@ -11,7 +11,7 @@
 --
 -- No `game` in here, so tests_pure/fires.spec.luau can check it all.
 
-export type Cause = "Surge" | "Server" | "Short" | "Overheat" | "Blast"
+export type Cause = "Surge" | "Blast"
 export type Box = { x0: number, x1: number, z0: number, z1: number }
 type Look = {
 	title: string, -- two words at most, for the marker
@@ -22,9 +22,6 @@ local FireCauses = {}
 
 FireCauses.LOOKS = {
 	Surge = { title = "POWER SURGE", isSudden = false },
-	Server = { title = "FRIED SERVER", isSudden = false },
-	Short = { title = "SHORT CIRCUIT", isSudden = false },
-	Overheat = { title = "OVERHEATED", isSudden = false },
 	Blast = { title = "BLAST FIRE", isSudden = true },
 } :: { [Cause]: Look }
 

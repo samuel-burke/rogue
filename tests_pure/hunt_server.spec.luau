@@ -9,14 +9,21 @@ local Pretend = require("./support/roblox")
 
 local function setup(count)
 	local world = Pretend.new(".")
-	local s = { world = world, forced = {}, ranked = 0, ways = 0, help = 0, wake = 0 }
+	local s = { world = world, forced = {}, answered = {}, ways = 0, help = 0, wake = 0, credits = {} }
 	local hazardRules
 	world.stubs["src/server/Hazards"] = {
 		start = function(rules) hazardRules = rules end,
 		step = function() end,
 		stop = function() hazardRules = nil end,
 		hurry = function() return 0 end,
-		force = function(kind) table.insert(s.forced, kind) end,
+		count = function() return 0 end,
+		force = function(kind)
+			if s.isRefused then
+				return false
+			end
+			table.insert(s.forced, kind)
+			return true
+		end,
 	}
 	world.stubs["src/server/Sortie"] = {
 		hunt = function(options) s.way, s.ways = options, s.ways + 1 end,
@@ -27,8 +34,17 @@ local function setup(count)
 		wake = function() s.wake += 1 end,
 	}
 	world.stubs["src/server/Props"] = { place = function() return false end }
-	world.stubs["src/server/Ranks"] = { cleared = function() s.ranked += 1 end }
+	world.stubs["src/server/Ranks"] = {
+		cleared = function() end,
+		answered = function(player, isFake, isTrusted) table.insert(s.answered, { player = player, isFake = isFake, isTrusted = isTrusted }) end,
+	}
 	world.stubs["src/server/Upgrades"] = { has = function() return false end }
+	world.stubs["src/server/Credits"] = { add = function(player, name) s.credits[name] = (s.credits[name] or 0) + 1 end }
+	world.stubs["src/server/Drones"] = { goFor = function() end }
+	-- The way without the tower. deadair.spec.luau has the other one.
+	local config = table.clone(world.load("src/shared/Config"))
+	config.BiggerBase = false
+	world.stubs["src/shared/Config"] = config
 	world.stubs["src/server/WaterRoom"] = { CONSOLE = roblox.CFrame.new(-60, 0, 20) }
 	s.crew = {}
 	for index = 1, count do
@@ -43,7 +59,7 @@ local function setup(count)
 	Crisis.build(room, round)
 	local Hunt = world.load("src/server/Hunt")
 	Hunt.setup(round, room)
-	s.round, s.Hunt, s.Crisis = round, Hunt, Crisis
+	s.round, s.Hunt, s.Crisis, s.room = round, Hunt, Crisis, room
 	function s.read(name)
 		local text = round:GetAttribute(name)
 		return if text and text ~= "" then serde.decode("json", text) else nil
@@ -51,9 +67,10 @@ local function setup(count)
 	function s.ask(player, action, id)
 		round.RequestCrisis.OnServerEvent:Fire(player, action, id)
 	end
-	function s.go()
+	function s.go(options)
 		world.spawn(function()
-			s.isWin = Hunt.run(function() return count end)
+			s.result = Hunt.run(function() return count end, options)
+			s.isWin = s.result.isWin
 			s.isOver = true
 		end)
 	end
@@ -67,7 +84,7 @@ local function setup(count)
 		world.run(0.2, 0.1)
 	end
 	function s.shootBomber()
-		if s.forced[1] then
+		if s.forced[1] == "Bomber" then
 			table.clear(s.forced)
 			hazardRules.onClear("Bomber")
 		end
@@ -77,6 +94,15 @@ local function setup(count)
 		table.clear(s.forced)
 		hazardRules.onDamage(12, "Bomb")
 		hazardRules.onClear("Bomber")
+	end
+	-- What went wrong with the building has done this much, and is over.
+	function s.trouble(amount)
+		local kind = table.remove(s.forced)
+		if amount > 0 then
+			hazardRules.onDamage(amount, kind)
+		end
+		hazardRules.onClear(kind)
+		return kind
 	end
 	function s.board()
 		return s.read("HuntBoard")
@@ -106,11 +132,10 @@ return function(t)
 				s.world.run(0.5, 0.1)
 				s.shootBomber()
 				s.judge()
-				s.sawDawn = s.sawDawn or s.round:GetAttribute("Dawn")
 				local list, hunt = s.read("Crises"), s.read("Hunt")
 				if list and list[1] then
 					local item = list[1]
-					t.ok(item.hunt == true and item.quickAt < item.endsAt, "marked as a hunt alarm")
+					t.ok(item.quickAt < item.endsAt, "it can be beaten quickly")
 					s.beat(s.crew[1], item, 6)
 				elseif hunt and hunt.stage == "Hold" and hunt.ready >= math.min(wanted, #hunt.plugs) and s.way then
 					local way = s.way
@@ -127,21 +152,19 @@ return function(t)
 			end
 			t.ok(s.isOver, "it ends")
 			t.eq(s.isWin, true)
-			t.eq(s.sawDawn, true, "the sun came up first")
-			t.eq(s.round:GetAttribute("Dawn"), nil, "and the night can come again")
-			local ending = s.read("HuntEnd")
+			local ending = s.result
 			t.eq(ending.left, 0)
+			t.eq(#ending.held, 0)
+			t.ok(ending.base > 0 and ending.seconds > 60, "how it went")
 			t.eq(ending.stats.fooled, 0, "whoever looks is never fooled")
-			t.ok(ending.stats.right == ending.stats.lies or ending.stats.right > ending.stats.lies)
-			t.eq(s.ranked, 0, "nothing of this counts for ranks")
-			t.eq(s.round:GetAttribute("State"), "Quiet")
+			t.eq(#s.answered, ending.stats.right, "each answer is told, for the ranks")
+			t.ok(s.credits.Alarm >= 3)
+			s.Hunt.clear()
 			t.eq(s.round:GetAttribute("Hunt"), "")
 			t.eq(s.round:GetAttribute("Owned"), "[]")
 			t.eq(s.way, nil, "the way is shut")
 			-- And straight into another one, with the last time to beat.
 			s.isOver = false
-			s.Hunt.clear()
-			t.eq(s.round:GetAttribute("HuntEnd"), "")
 			s.go()
 			s.world.run(1, 0.1)
 			t.eq(s.read("Hunt").trace, 0)
@@ -152,13 +175,23 @@ return function(t)
 	t.test("somebody who does nothing loses the base", function()
 		local s = setup(1)
 		s.go()
-		s.world.run(500, 0.1)
+		for _ = 1, 1000 do
+			if s.isOver then
+				break
+			end
+			s.world.run(0.5, 0.1)
+			for _, name in s.read("Owned") or {} do
+				s.taken = name
+			end
+		end
 		t.ok(s.isOver)
 		t.eq(s.isWin, false)
-		local ending = s.read("HuntEnd")
+		local ending = s.result
 		t.eq(ending.base, 0)
 		t.eq(ending.grade, "F")
-		t.eq(s.round:GetAttribute("Owned"), "[]", "no console is taken on this day")
+		t.ok(s.taken, "EON takes systems on the way")
+		t.ok(#ending.held > 0, "and keeps them for the next day")
+		t.eq(s.round:GetAttribute("Owned"), "[]", "the screens are clear once it is over")
 	end)
 
 	t.test("a bomber that gets through costs the base and gives no dot", function()
@@ -215,7 +248,7 @@ return function(t)
 		t.eq(s.read("HuntSay").tone, "Bad")
 	end)
 
-	t.test("no two alarms at one console, and only the six games", function()
+	t.test("no two alarms at one console, and always the same one there", function()
 		local s = setup(4)
 		s.go()
 		local games = {}
@@ -261,6 +294,145 @@ return function(t)
 			s.round.HuntAnswer.OnServerEvent:Fire(s.crew[1], order.id, true)
 			s.world.run(0.5, 0.1)
 			t.eq(s.read("HuntOrder"), nil)
+		end
+	end)
+
+	t.test("the day the line is cut: nothing is traced until both boxes are held", function()
+		for crew = 1, 2 do
+			local s = setup(crew)
+			s.go({ kind = "Silence", number = 2 })
+			s.world.run(3, 0.1)
+			t.eq(s.read("Hunt").silent, true)
+			local job = s.read("LineJob")
+			t.ok(job and job.places.Roof and job.places.Yard, "two places to go to")
+			local boxes = s.room.LineBoxes
+			local function hold(player, name, seconds)
+				local at = job.places[name]
+				local prompt = boxes:FindFirstChild(name):FindFirstChildWhichIsA("ProximityPrompt", true)
+				t.ok(prompt.Enabled, name)
+				player.Character.HumanoidRootPart.Position = roblox.Vector3.new(at.x, at.y, at.z)
+				prompt.PromptButtonHoldBegan:Fire(player)
+				if seconds then
+					s.world.run(seconds, 0.1)
+					prompt.PromptButtonHoldEnded:Fire(player)
+				end
+			end
+			-- An alarm beaten now gives nothing.
+			for _, item in s.read("Crises") or {} do
+				s.beat(s.crew[1], item, 2)
+			end
+			t.eq(s.read("Hunt").trace, 0)
+			if crew == 1 then
+				hold(s.crew[1], "Roof", 7)
+				s.world.run(12, 0.1)
+				hold(s.crew[1], "Yard", 7)
+			else
+				hold(s.crew[1], "Roof", 7)
+				s.world.run(5, 0.1)
+				hold(s.crew[2], "Yard", 7)
+				t.eq(s.read("Hunt").silent, true, "with two it takes both at once")
+				hold(s.crew[1], "Roof")
+				hold(s.crew[2], "Yard", 7)
+			end
+			s.world.run(0.5, 0.1)
+			t.ok(not s.read("Hunt").silent, `mended with {crew}`)
+			t.eq(s.round:GetAttribute("LineJob"), "")
+			t.ok(s.read("Hunt").trace >= 2, "and there is something on it at once")
+		end
+	end)
+
+	t.test("the line left alone comes back by itself, later, and it costs the base", function()
+		local s = setup(1)
+		s.go({ kind = "Silence", number = 2 })
+		for _ = 1, 260 do
+			s.world.run(0.5, 0.1)
+			for _, item in s.read("Crises") or {} do
+				s.beat(s.crew[1], item, 2)
+			end
+			if s.round:GetAttribute("LineJob") == "" and s.world.clock > 20 then
+				break
+			end
+		end
+		s.world.run(0.5, 0.1)
+		t.ok(not s.read("Hunt").silent)
+		t.ok(s.round:GetAttribute("Integrity") < 100)
+	end)
+
+	t.test("the day it moves: it says when, and the way shuts behind it", function()
+		local s = setup(1)
+		s.go({ kind = "Runner", number = 2 })
+		s.world.run(1, 0.1)
+		s.world.services.Workspace:SetAttribute("HuntTrace", 4)
+		s.world.run(0.5, 0.1)
+		local hunt = s.read("Hunt")
+		t.ok(s.way, "found")
+		t.ok(hunt.movesAt and hunt.movesAt > s.world.services.Workspace:GetServerTimeNow() + 30, "told when")
+		local place = s.way.part
+		for _ = 1, 240 do
+			s.world.run(0.5, 0.1)
+			if not s.way then
+				break
+			end
+		end
+		t.eq(s.way, nil, "gone")
+		s.world.services.Workspace:SetAttribute("HuntTrace", 4)
+		s.world.run(0.5, 0.1)
+		t.ok(s.way.part ~= place, "and somewhere else")
+	end)
+
+	t.test("the day it comes to you: what is held shows where it is, what is not costs the base", function()
+		for _, isHeld in { true, false } do
+			local s = setup(2)
+			s.go({ kind = "Siege", number = 2 })
+			local before
+			for _ = 1, 400 do
+				s.world.run(0.25, 0.1)
+				local kind = s.forced[#s.forced]
+				if kind and kind ~= "Bomber" and kind ~= "Spy" then
+					break
+				end
+				table.clear(s.forced)
+				for _, item in s.read("Crises") or {} do
+					s.beat(s.crew[1], item, 2)
+				end
+			end
+			t.ok(#s.forced > 0, "something goes wrong with the building")
+			before = { trace = s.read("Hunt").trace, base = s.round:GetAttribute("Integrity") }
+			s.trouble(if isHeld then 0 else 25)
+			s.world.run(0.3, 0.1)
+			t.eq(s.read("Hunt").trace > before.trace, isHeld)
+			t.eq(s.round:GetAttribute("Integrity") < before.base, not isHeld)
+		end
+	end)
+
+	t.test("trouble that cannot come now does not hold up the day", function()
+		local s = setup(1)
+		s.isRefused = true
+		s.go({ kind = "Siege", number = 2 })
+		local seen = {}
+		for _ = 1, 240 do
+			s.world.run(0.5, 0.1)
+			for _, item in s.read("Crises") or {} do
+				seen[item.id] = true
+				s.beat(s.crew[1], item, 2)
+			end
+		end
+		local count = 0
+		for _ in seen do
+			count += 1
+		end
+		t.ok(count >= 5, `only {count} alarms`)
+	end)
+
+	t.test("in Studio a day can be ended at once", function()
+		for _, how in { "Win", "Lose" } do
+			local s = setup(1)
+			s.go()
+			s.world.run(1, 0.1)
+			s.world.services.Workspace:SetAttribute("HuntSkip", how)
+			s.world.run(8, 0.1)
+			t.ok(s.isOver, how)
+			t.eq(s.isWin, how == "Win")
 		end
 	end)
 end
