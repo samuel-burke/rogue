@@ -207,6 +207,43 @@ return function(t)
 		t.ok(s.camera.CFrame.LookVector:Dot(to) >= before:Dot(to) - 1e-3)
 	end)
 
+	t.test("with a thumb: the slot lights up, a tap fires, holding aims, and it loads by itself", function()
+		local s = setup(Enum.PreferredInput.Touch, false)
+		s.load()
+		s.frames(20)
+		local button = s.me.PlayerGui.SidearmFire.Trigger
+		t.eq(button.Visible, false)
+		t.eq(s.me:GetAttribute("GunWanted"), true, "a drone, and the gun is on the belt")
+		s.hold("Sidearm")
+		s.frames(30)
+		t.eq(s.me:GetAttribute("GunWanted"), nil)
+		t.eq(button.Visible, true)
+		local input = s.world.services.UserInputService
+		local thumb = { UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(600, 260, 0) }
+		local function tap()
+			button.InputBegan:Fire(thumb)
+			s.frames(3)
+			input.InputEnded:Fire(thumb)
+			s.frames(9)
+		end
+		for _ = 1, 9 do
+			tap()
+		end
+		t.eq(#s.sent, 9)
+		t.ok(s.camera.FieldOfView > 69, "a tap does not aim")
+		button.InputBegan:Fire(thumb)
+		s.frames(40)
+		t.ok(s.camera.FieldOfView < 55, "holding does")
+		input.InputEnded:Fire(thumb)
+		s.frames(60)
+		t.ok(s.camera.FieldOfView > 69, "and lets go again")
+		local fired = #s.sent
+		t.ok(fired < 16)
+		s.frames(60 * 4)
+		t.eq(s.me.PlayerGui.GunCounter.TextLabel.Text, "16", "full again")
+		t.eq(#s.sent, fired)
+	end)
+
 	t.test("sliding the thumb that fires turns the view", function()
 		local s = setup(Enum.PreferredInput.Touch)
 		s.load()

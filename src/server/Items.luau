@@ -1,8 +1,8 @@
 --!strict
 -- The things players find, carry and use. The server decides everything.
 --
--- A player has five slots, and starts with a flashlight in the first and a sidearm
--- in the second. At most one thing is in the hand and the rest hang
+-- A player has five slots. The first two are for the flashlight and the sidearm, which
+-- everybody has and nobody can drop (Items.issue). At most one thing is in the hand and the rest hang
 -- on the belt, where they work just as well. What is in the hand can be put away
 -- at any time (Hands.luau, which also covers the extinguisher and heavy loads).
 -- A thing keeps its slot until it is dropped or used up. Every kind has a use, and says so (client/ItemsHud.luau, which also
@@ -253,7 +253,7 @@ end
 local function share(player: Player)
 	local names = {}
 	for _, item in held[player] or {} do
-		table.insert(names, { kind = item.kind, title = title(item), use = KINDS[item.kind].use, slot = item.slot, hand = inHand[player] == item })
+		table.insert(names, { kind = item.kind, title = title(item), use = KINDS[item.kind].use, slot = item.slot, hand = inHand[player] == item, own = table.find(issued, item.kind) ~= nil })
 	end
 	player:SetAttribute("Carrying", HttpService:JSONEncode(names))
 end
@@ -418,30 +418,29 @@ pickUp = function(player: Player, item: Item)
 	end
 	local list = held[player] or {}
 	held[player] = list
-	-- With every slot full, what is in the hand is swapped for the new thing.
-	-- Nothing leaves the belt unasked.
-	local wasOut = inHand[player]
-	if #list >= MAX_CARRIED then
-		if not wasOut then
-			Items.tell(player, "Your slots are full. Take out what you want to swap.")
-			return
+	-- The first slots are kept for what everybody has.
+	local free: number? = nil
+	for slot = MAX_CARRIED, #issued + 1, -1 do
+		local isFree = true
+		for _, other in list do
+			isFree = isFree and other.slot ~= slot
 		end
+		free = if isFree then slot else free
+	end
+	-- With every slot full, what is in the hand is swapped for the new thing.
+	-- Nothing leaves the belt unasked, and what everybody has never does.
+	local wasOut = inHand[player]
+	if free then
+		item.slot = free
+	elseif not wasOut or table.find(issued, wasOut.kind) then
+		Items.tell(player, "Your slots are full. Take out what you want to swap.")
+		return
+	else
 		local old = table.remove(list, table.find(list, wasOut) :: number) :: Item
 		release(player, old)
 		item.slot = old.slot
 		old.slot = nil
 		lay(old, body.CFrame * KINDS[item.kind].pieces[1].at:Inverse())
-	else
-		for slot = 1, MAX_CARRIED do
-			local isFree = true
-			for _, other in list do
-				isFree = isFree and other.slot ~= slot
-			end
-			if isFree then
-				item.slot = slot
-				break
-			end
-		end
 	end
 	item.holder = player
 	-- An empty hand takes it. Otherwise it goes on the belt.
@@ -539,6 +538,10 @@ local function dropOne(player: Player)
 	local root = rootOf(player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if not list or not item or not root or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
+		return
+	end
+	if table.find(issued, item.kind) then
+		Hands.away(player) -- theirs for good: it only goes back on the belt
 		return
 	end
 	local rest = landing(root.CFrame, 2.2, 0)
