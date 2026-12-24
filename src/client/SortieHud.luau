@@ -40,6 +40,7 @@ type Data = {
 	mission: Hideouts.View?,
 	fight: string?,
 	isFree: boolean?,
+	isLost: boolean?, -- `at` is only the middle of the circle on the wall
 	box: Spot?,
 }
 
@@ -47,7 +48,7 @@ local HOME = Vector3.new(0, 0, 50)
 local AWAY = 70
 local DOOR = Vector3.new(0, 3, 34) -- the garage
 local BY_DOOR = 30
-local BY_BOX, BY_MACHINE = 24, 46
+local BY_BOX, BY_MACHINE, BY_MIDDLE = 24, 46, 70
 local WIDE = 176 -- the marker
 local COLD = Color3.fromRGB(190, 226, 255)
 local DULL = Color3.fromRGB(34, 44, 56)
@@ -323,7 +324,8 @@ function SortieHud.start(round: Instance)
 				isOut = isFar,
 				fight = current.fight,
 				isFree = current.isFree,
-				isClose = flat(root.Position, Vector3.new((current.box or current.at).x, 0, (current.box or current.at).z)) < (if current.box then BY_BOX else BY_MACHINE),
+				isLost = current.isLost,
+				isClose = flat(root.Position, Vector3.new((current.box or current.at).x, 0, (current.box or current.at).z)) < (if current.isLost then BY_MIDDLE elseif current.box then BY_BOX else BY_MACHINE),
 				isByDoor = not isIndoors(root.Position) or (root.Position - DOOR).Magnitude < BY_DOOR,
 			})
 			if where == "Car" then

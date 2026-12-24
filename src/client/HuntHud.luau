@@ -21,6 +21,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local Search = require(ReplicatedStorage.Shared.Search)
 local HuntWall = require(script.Parent.HuntWall)
 local Kit = require(script.Parent.ScreenKit)
 local MapWall = require(script.Parent.MapWall)
@@ -38,6 +39,9 @@ export type View = {
 	pulled: { string },
 	isSilent: boolean?, -- the line is cut: nothing can be traced
 	prep: HuntWall.Prep?, -- what EON has ready, once it is found
+	isNet: boolean?, -- it moves between all the places of shared/Search.luau
+	fix: HuntWall.Fix?, -- and is somewhere in this circle
+	heard: string?, -- what was heard there
 }
 type Order = { id: number, name: string, word: string, place: string?, endsAt: number, seconds: number }
 
@@ -113,6 +117,9 @@ function HuntHud.view(value: unknown): View?
 		pulled = list(data.pulled),
 		isSilent = data.silent == true,
 		prep = if type(data.prep) == "table" then data.prep else nil,
+		isNet = data.net == true,
+		fix = if type(data.fix) == "table" and type(data.fix.x) == "number" and type(data.fix.z) == "number" and type(data.fix.r) == "number" then data.fix else nil,
+		heard = if type(data.heard) == "string" and Search.SOUNDS[data.heard] then data.heard else nil,
 	}
 end
 
@@ -125,6 +132,8 @@ function HuntHud.word(view: View): string
 		return "NO LINE, NO TRACE"
 	elseif view.place and view.ready > 0 then
 		return `{view.place}: {plugs}`
+	elseif view.isNet and view.ready > 0 then
+		return `GO LOOK: {plugs}`
 	end
 	return "TRACING"
 end
@@ -155,10 +164,11 @@ end
 
 export type Mark = { name: string, mark: "Unknown" | "Out" | "Here" }
 
--- The three places on the wall.
+-- The three places on the wall, or all twelve.
 function HuntHud.marks(view: View?): { Mark }
 	local marks: { Mark } = {}
-	for _, site in HuntDay.SITES do
+	local sites: { { name: string } } = if view and view.isNet then Search.SITES :: any else HuntDay.SITES :: any
+	for _, site in sites do
 		local mark: "Unknown" | "Out" | "Here" = "Unknown"
 		if view and view.place == site.name then
 			mark = "Here"
@@ -681,6 +691,9 @@ local function startWall(round: Instance)
 			word = tostring(data.word or ""),
 			names = list(data.names),
 			prep = view.prep,
+			isNet = view.isNet,
+			fix = view.fix,
+			heard = view.heard,
 		}, lastShift ~= nil and lastShift ~= shift)
 		lastShift = shift
 		sheet.Visible = true

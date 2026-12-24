@@ -7,6 +7,8 @@ local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Pretend = require("./support/roblox")
 
+local IS_WIDE = require("@lune/process").env.ROGUE_WIDE == "1"
+
 local function setup(count)
 	local world = Pretend.new(".")
 	local s = { world = world, forced = {}, answered = {}, ways = 0, help = 0, wake = 0, credits = {} }
@@ -27,6 +29,7 @@ local function setup(count)
 	}
 	world.stubs["src/server/Sortie"] = {
 		hunt = function(options) s.way, s.ways = options, s.ways + 1 end,
+		follow = function(options) s.way, s.follows = options, (s.follows or 0) + 1 end,
 		endHunt = function() s.way = nil end,
 		ease = function() return 1 end,
 		isOutAlone = function() return s.isEmpty == true end,
@@ -367,12 +370,20 @@ return function(t)
 		local hunt = s.read("Hunt")
 		t.ok(s.way, "found")
 		t.ok(hunt.movesAt and hunt.movesAt > s.world.services.Workspace:GetServerTimeNow() + 30, "told when")
-		local place = s.way.part
+		local way, ways = s.way, s.ways
+		local place = way.part
 		for _ = 1, 240 do
 			s.world.run(0.5, 0.1)
-			if not s.way then
+			if s.way ~= way then
 				break
 			end
+		end
+		if IS_WIDE then
+			-- The trail is still warm, and there is a way to the new one at once.
+			t.ok(s.way ~= way and s.ways > ways, "somewhere else")
+			t.ok(s.way.small ~= way.small or s.way.part ~= place)
+			t.ok(s.read("Hunt").fix or s.read("Hunt").place, "a circle again")
+			return
 		end
 		t.eq(s.way, nil, "gone")
 		s.world.services.Workspace:SetAttribute("HuntTrace", 4)
@@ -391,7 +402,8 @@ return function(t)
 		s.world.run(0.3, 0.1)
 		t.eq(s.way.locked, "COMMS")
 		t.eq(s.round:GetAttribute("EonLine"), "You will not have my comms first this time.")
-		t.eq(s.read("Hunt").prep.count, 2)
+		-- With only a circle to go by nothing is said about the roads.
+		t.ok(s.read("Hunt").place == nil and s.read("Hunt").prep == nil or s.read("Hunt").prep.count == 2)
 		s.world.services.Workspace:SetAttribute("HuntTrace", 8)
 		s.world.run(0.3, 0.1)
 		t.ok(string.find(s.round:GetAttribute("EonLine"), "Always two", 1, true))
@@ -399,6 +411,37 @@ return function(t)
 		s.world.run(0.3, 0.1)
 		t.eq(s.way, nil)
 		t.eq(s.read("Hunt").stage, "Hold")
+	end)
+
+	t.test("the wide map: it runs before they can stop it, and they go straight on after it", function()
+		if not IS_WIDE then
+			return
+		end
+		local s = setup(1)
+		s.world.services.Workspace:SetAttribute("HuntPlace", "PUMPS")
+		s.go({})
+		s.world.run(1, 0.1)
+		s.world.services.Workspace:SetAttribute("HuntTrace", 4)
+		s.world.run(0.5, 0.1)
+		t.ok(s.way and s.way.small and s.way.part == "NEAR", "a small place on this side")
+		t.eq(s.read("Hunt").place, nil, "but they do not know which")
+		t.ok(s.read("Hunt").fix, "only a circle")
+		t.eq(s.way.isKnown(), false)
+		t.ok(s.way.onLeave())
+		s.crew[1].Character.HumanoidRootPart.Position = roblox.Vector3.new(170, 3, 170)
+		s.world.run(0.5, 0.1)
+		t.eq(s.read("Hunt").place, "PUMPS", "its red lights")
+		t.eq(s.way.allowed(), 1)
+		s.way.onRan()
+		s.world.run(0.5, 0.1)
+		t.eq(s.follows, 1)
+		t.ok(s.way.small and s.way.part == "NEAR" and s.way.runs == 1)
+		t.ok(s.read("Hunt").place ~= "PUMPS" and s.read("Hunt").place, "they saw where to")
+		t.ok(s.way.onPull("RADAR"))
+		t.ok(not s.way.onPull("COMMS"), "one is all there is")
+		s.way.onHome()
+		s.world.run(0.5, 0.1)
+		t.eq(#s.read("Hunt").plugs, 2)
 	end)
 
 	t.test("the day it comes to you: what is held shows where it is, what is not costs the base", function()

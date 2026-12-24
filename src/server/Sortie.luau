@@ -15,8 +15,9 @@
 -- closer you cut it, the more boost there is to get away with.
 --
 -- What it takes to get at the machine is a mission of its own at each place
--- (Mission.luau): Sneak.luau, HoldOut.luau and Convoy.luau. Only on the wide map, and
--- only if the one who opens the strike asks for it.
+-- (Mission.luau): Sneak.luau, HoldOut.luau and Convoy.luau, and Catch.luau at the small
+-- places of HideSites.luau. Only on the wide map, and only if the one who opens the
+-- strike asks for it.
 --
 -- Alone it is gentler: fewer drones, one blow each, and the base mostly waits.
 -- The ground, the trenches and the ramps are in SortieSites.luau. The truck can
@@ -34,16 +35,20 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
+local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
+local PlugHide = require(ReplicatedStorage.Shared.PlugHide)
 local RoadBlocks = require(ReplicatedStorage.Shared.RoadBlocks)
 local Car = require(script.Parent.Car)
+local Catch = require(script.Parent.Catch)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
 local EonReady = require(script.Parent.EonReady)
 local Hands = require(script.Parent.Hands)
 local Hazards = require(script.Parent.Hazards)
 local Convoy = require(script.Parent.Convoy)
+local HideSites = require(script.Parent.HideSites)
 local HoldOut = require(script.Parent.HoldOut)
 local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
@@ -78,6 +83,12 @@ export type Hunt = {
 	-- Over the water by this way, or seen by the block on it. Gives back how many more
 	-- guards that brings
 	onRoad: ((way: Habits.Way, isSeen: boolean) -> number)?,
+	-- On the wide map EON moves about (docs/EON_MOVES.md).
+	small: number?, -- it is in this one of HidePlaces.LIST. `part` is the way there, or "NEAR"
+	runs: number?, -- how often it has got away from there on this trip
+	onRan: (() -> ())?, -- and once more. What follows is Sortie.follow
+	isKnown: (() -> boolean)?, -- false while they have only a circle to go by
+	middle: (() -> { x: number, z: number }?)?, -- of that circle
 }
 type HuntState = {
 	options: Hunt,
@@ -93,6 +104,8 @@ type HuntState = {
 	riders: { Vector3 },
 	road: EonReady.Road,
 	clamp: Model?, -- on the plug that is locked
+	hooks: Nest.Hooks,
+	hasBegun: boolean, -- the mission runs: not before they know where they are
 }
 
 type Site = Sites.Site
@@ -149,6 +162,7 @@ local THROW_SECONDS = 0.7 -- of drifting, for each drone it throws off
 local ALONE_DAMAGE = 0.25
 local GONE_SECONDS = 3 -- with nobody left out there a strike is over
 local CHASERS_MOST = 5
+local AT_SMALL = 110 -- nearer than this to a small place is there
 local UNDER_ROOF = 8 -- how high the drones fly through the tunnel
 
 local RED = Color3.fromRGB(255, 50, 30)
@@ -160,6 +174,7 @@ local Sortie = {}
 local round: Instance
 local car: Car.Car
 local sites: { Site } = {}
+local nearSite: Site -- for a small place on this side of the water
 local swarm: Folder
 local signal: RemoteEvent
 local random = Random.new()
@@ -183,6 +198,36 @@ end
 
 local function carRoot(): BasePart
 	return car.model.PrimaryPart :: BasePart
+end
+
+-- Whether they know where it is, or only have a circle.
+local function isKnown(hunt: HuntState): boolean
+	return hunt.options.isKnown == nil or hunt.options.isKnown()
+end
+
+-- At the place, or at least on its side of the water.
+local function isAtPlace(current: Run, at: Vector3): boolean
+	if current.hunt.options.small then
+		return flat(at, current.hunt.nest.frame.Position) < AT_SMALL
+	end
+	return Sites.isIn(current.site.island, at)
+end
+
+-- Where a car starts again that has been lost near a small place: on the road by it.
+local function roadBy(at: Vector3): CFrame
+	local best, least = CFrame.new(HOME), math.huge
+	for _, road in MapPlan.ROADS do
+		local points = MapPlan.smooth(road.points, road.bend or 0, 20)
+		for index = 2, #points do
+			local a, b = points[index - 1], points[index]
+			local spot = Vector3.new(b.x, TOP, b.z)
+			local away = math.abs(flat(spot, at) - 60)
+			if away < least and not MapPlan.isWater(a.x, a.z) and not MapPlan.isWater(b.x, b.z) and not MapPlan.isCovered(b.x, b.z) then
+				best, least = CFrame.lookAt(spot, Vector3.new(2 * b.x - a.x, TOP, 2 * b.z - a.z)), away
+			end
+		end
+	end
+	return best
 end
 
 local function carrierOf(place: Place): BasePart?
@@ -217,12 +262,11 @@ end
 
 -- THE CASE ---------------------------------------------------------------------
 
-local function makeCase(site: Site): (Part, ProximityPrompt)
+local function makeCase(): (Part, ProximityPrompt)
 	local tall = 2.4
 	local body = Instance.new("Part")
 	body.Name = "SortieCase"
 	body.Size = Vector3.new(2, tall, 2)
-	body.CFrame = CFrame.new(site.case + Vector3.new(0, tall / 2, 0))
 	body.Transparency = 1
 	body.Anchored = true
 	body.CanCollide = false
@@ -289,7 +333,7 @@ end
 -- One more plug: some left to pull, and the core still there. Nest.luau sees to the
 -- guards and to the boxes.
 local function mayPull(current: Run, hunt: HuntState): boolean
-	if hunt.mission and not hunt.mission.mayPull(#hunt.pulled) then
+	if hunt.mission and not (hunt.hasBegun and hunt.mission.mayPull(#hunt.pulled)) then
 		return false
 	end
 	return current.hasLeft and not hunt.isCut and #hunt.pulled < hunt.allowed
@@ -691,7 +735,8 @@ local function publish()
 	local isWrongSide = if isAtSite then not isFar else isFar
 	local hunt = current.hunt
 	local at = if isAtSite then current.case.Position else HOME
-	local view = if hunt.mission then hunt.mission.view() else nil
+	local isLost = isAtSite and not isKnown(hunt)
+	local view = if hunt.mission and hunt.hasBegun and not isLost then hunt.mission.view() else nil
 	if isAtSite then
 		-- It may have been dropped on the way, on either side.
 		isWrongSide = Sites.isIn(site.island, at) ~= isFar
@@ -702,12 +747,32 @@ local function publish()
 			end
 		end
 	end
-	local ramp = (if isFar then site.farRamp else site.nearRamp).spot
-	local shut = hunt.road.shut
-	if shut == "JUMP" then
-		local bridge = RoadBlocks.SPOTS[site.part].ROUND
-		local mouth = if isFar then bridge.far else bridge.near
-		ramp = Vector3.new(mouth.x, 4, mouth.z)
+	local over = site
+	if Config.WideMap then
+		-- The west bank is one piece, and so is this side.
+		local here = carRoot().Position
+		local bank = HidePlaces.bank(here.X, here.Z)
+		isWrongSide = bank ~= HidePlaces.bank(at.X, at.Z)
+		isFar = bank ~= "Near"
+		for _, other in sites do
+			if isFar and other ~= site and Sites.isIn(other.island, here) then
+				over = other
+			end
+		end
+	end
+	local shut = if isLost then nil else hunt.road.shut
+	local ramp: Vector3? = nil
+	if isWrongSide and not isLost and over.part ~= "NEAR" then
+		ramp = (if isFar then over.farRamp else over.nearRamp).spot
+		if shut == "JUMP" then
+			local bridge = RoadBlocks.SPOTS[over.part].ROUND
+			local mouth = if isFar then bridge.far else bridge.near
+			ramp = Vector3.new(mouth.x, 4, mouth.z)
+		end
+	end
+	if isLost then
+		local middle = if hunt.options.middle then hunt.options.middle() else nil
+		at = if middle then Vector3.new(middle.x, 0, middle.z) else HOME
 	end
 	local latched = 0
 	for _, chaser in current.chasers do
@@ -725,12 +790,13 @@ local function publish()
 	local fight, box, isFree = Nest.fighting(hunt.nest)
 	local text = HttpService:JSONEncode({
 		id = current.id,
-		part = site.part,
-		mode = site.mode,
+		part = if isLost then "NEAR" else site.part,
+		mode = if isLost then nil else site.mode,
+		isLost = if isLost then true else nil,
 		stage = if isAtSite then "Fetch" elseif current.place == "Hand" then "Carry" else "Home",
 		condition = math.ceil(current.condition),
 		at = vector(at),
-		ramp = if isWrongSide then vector(ramp) else nil,
+		ramp = if ramp then vector(ramp) else nil,
 		shut = shut,
 		riders = riders,
 		carrier = if current.carrier then current.carrier.UserId else 0,
@@ -771,8 +837,10 @@ local function clear(current: Run, isWon: boolean, isBlown: boolean)
 	end
 	current.case:Destroy()
 	car.model:SetAttribute("Drag", nil)
-	if current.site.bridge then
-		Sites.setBridge(current.site.bridge, true)
+	for _, site in sites do
+		if site.bridge then
+			Sites.setBridge(site.bridge, true)
+		end
 	end
 	if current.hunt.mission then
 		current.hunt.mission.close()
@@ -792,8 +860,12 @@ end
 
 -- The car goes back to the side it jumped from.
 local function putBack(site: Site)
-	car:placeAt(if site.side == "far" then site.far else site.near)
 	local current = run
+	if current and current.site == site and current.hunt.options.small and (site == nearSite or site.side == "far") then
+		car:placeAt(roadBy(current.hunt.nest.frame.Position))
+	else
+		car:placeAt(if site.side == "far" then site.far else site.near)
+	end
 	if current and current.site == site then
 		current.safeAt = os.clock() + 0.6
 	end
@@ -820,18 +892,19 @@ local function recallCar(isForced: boolean): boolean
 	return not isEmpty
 end
 
--- And whoever is on foot over there.
-local function recallPeople()
+-- And whoever is on foot over there. `out`: those who went, wherever that is.
+local function recallPeople(out: { [Player]: boolean }?)
 	for index, player in Players:GetPlayers() do
 		local root, humanoid = rootOf(player)
 		if not root or not humanoid or humanoid.SeatPart then
 			continue
 		end
+		local isLeft = out ~= nil and out[player] == true and flat(root.Position, HOME) > AWAY
 		for _, site in sites do
-			if Sites.isIn(site.island, root.Position) or Sites.isIn(site.pits, root.Position) then
-				(player.Character :: Model):PivotTo(CFrame.new((index - 4) * 3, 3.2, 46))
-				break
-			end
+			isLeft = isLeft or Sites.isIn(site.island, root.Position) or Sites.isIn(site.pits, root.Position)
+		end
+		if isLeft then
+			(player.Character :: Model):PivotTo(CFrame.new((index - 4) * 3, 3.2, 46))
 		end
 	end
 end
@@ -850,8 +923,8 @@ local function settle(current: Run, hunt: HuntState, isHome: boolean)
 	publish()
 	if isHome then
 		-- Somebody may have been left behind without a car.
-		if not Sites.isIn(current.site.island, carRoot().Position) then
-			recallPeople()
+		if not isAtPlace(current, carRoot().Position) then
+			recallPeople(if hunt.options.small then hunt.out else nil)
 		end
 		hunt.options.onHome()
 	else
@@ -886,10 +959,18 @@ local function takePlug(current: Run, hunt: HuntState, plug: string, player: Pla
 	end
 end
 
+-- The mission starts once they know where they are.
+local function begin(hunt: HuntState)
+	if hunt.mission and not hunt.hasBegun and isKnown(hunt) then
+		hunt.hasBegun = true
+		hunt.mission.leave()
+	end
+end
+
 local function leave(current: Run, hunt: HuntState)
 	local clock = os.clock()
 	-- Somebody who was already driving about when this opened has not left for it.
-	if clock < hunt.askAt or not (hunt.isArmed or Sites.isIn(current.site.island, carRoot().Position)) then
+	if clock < hunt.askAt or not (hunt.isArmed or isAtPlace(current, carRoot().Position)) then
 		return
 	end
 	if not hunt.options.onLeave() then
@@ -906,7 +987,8 @@ local function leave(current: Run, hunt: HuntState)
 	Nest.allow(hunt.nest, hunt.allowed)
 	hunt.nest.fury = if hunt.options.fury then hunt.options.fury() else 0
 	if hunt.mission then
-		hunt.mission.leave()
+		hunt.hasBegun = false
+		begin(hunt)
 	else
 		Nest.send(hunt.nest, hunt.options.guards(), 0)
 	end
@@ -916,7 +998,6 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 	if not current.hasLeft then
 		return
 	end
-	local site = current.site
 	for _, player in car:getSeated() do
 		local root = rootOf(player)
 		if root and isFarOff(root.Position) then
@@ -939,7 +1020,7 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 			continue
 		end
 		isAnyoneOut = isAnyoneOut or isFarOff(root.Position)
-		if Sites.isIn(site.island, root.Position) then
+		if isAtPlace(current, root.Position) then
 			isThere = true
 			if not hunt.mission then
 				Nest.wake(hunt.nest)
@@ -951,7 +1032,8 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 			table.insert(hunt.riders, root.Position)
 		end
 	end
-	if hunt.mission then
+	begin(hunt)
+	if hunt.mission and hunt.hasBegun then
 		hunt.mission.step(dt, { people = people, riders = hunt.riders, isThere = isThere })
 		if run ~= current then
 			return
@@ -1064,7 +1146,10 @@ local function stepRun(current: Run, dt: number)
 	if way and hunt.options.onRoad then
 		local more = hunt.options.onRoad(way, isSeen)
 		if hunt.mission then
-			hunt.mission.posted(more, isSeen)
+			-- Before it has begun, `guards` counts them already.
+			if hunt.hasBegun then
+				hunt.mission.posted(more, isSeen)
+			end
 		else
 			Nest.send(hunt.nest, more, 0)
 		end
@@ -1075,7 +1160,7 @@ local function stepRun(current: Run, dt: number)
 	if isEmpty then
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)
-			if root and ((root.Position - chassis.Position).Magnitude < 60 or Sites.isIn(current.site.island, root.Position)) then
+			if root and ((root.Position - chassis.Position).Magnitude < 60 or isAtPlace(current, root.Position)) then
 				isEmpty = false
 				break
 			end
@@ -1180,9 +1265,10 @@ local function stepRamps()
 	end
 	for _, site in sites do
 		local isOpen = not site.bridge or not site.bridge.isUp
-		local isLive = run ~= nil and run.site == site
+		-- While they are looking for it every way over is open: a ramp gives nothing away.
+		local isLive = run ~= nil and (run.site == site or not isKnown((run :: Run).hunt))
 		-- Where EON has blocked the jump there is none, from either side.
-		local isShut = isLive and (run :: Run).hunt.road.shut == "JUMP"
+		local isShut = isLive and (run :: Run).site == site and (run :: Run).hunt.road.shut == "JUMP"
 		local wantsNear = isOpen and isLive and not isShut and site.side == "near"
 		local wantsFar = isOpen and not isShut and site.side == "far"
 		if not wantsNear or isClear(site.nearRamp) then
@@ -1302,21 +1388,99 @@ local function strikeOf(current: Run, hunt: HuntState, hooks: Nest.Hooks): Missi
 	}
 end
 
+local function siteOf(part: string): Site?
+	for _, site in sites do
+		if site.part == part then
+			return site
+		end
+	end
+	return if part == "NEAR" then nearSite else nil
+end
+
+-- The machine where the options say, with its mission and the block on the road.
+local function buildPlace(options: Hunt, hooks: Nest.Hooks): (Nest.Nest, EonReady.Road)
+	local folder = swarm.Parent :: Instance
+	local small = if options.small then HidePlaces.LIST[options.small] else nil
+	local nest = if small
+		-- Its low walls are there already.
+		then Nest.build(folder, swarm, options.part, options.plugs(), hooks, { x = small.x, z = small.z, degrees = small.degrees, covers = {} }, PlugHide.SMALL)
+		else Nest.build(folder, swarm, options.part, options.plugs(), hooks)
+	return nest, EonReady.open(folder, options.part, if options.part == "NEAR" then nil else options.shut)
+end
+
+local function startMission(current: Run, hunt: HuntState)
+	local options = hunt.options
+	hunt.hasBegun = false
+	hunt.mission = nil
+	if not Config.WideMap then
+		return
+	end
+	local small = options.small
+	if small then
+		hunt.mission = Catch.start(strikeOf(current, hunt, hunt.hooks), small, options.runs or 0, function()
+			if options.onRan then
+				options.onRan()
+			end
+		end)
+		return
+	end
+	local start = if options.mission then MISSIONS[options.mission] else nil
+	if start then
+		if options.mission == "Convoy" then
+			hunt.nest.model.Parent = nil -- it is on the road, shut up in a trailer
+		end
+		hunt.mission = start(strikeOf(current, hunt, hunt.hooks))
+	end
+end
+
+local function breakBridges(current: Run)
+	for _, site in sites do
+		if site.bridge and (site == current.site or not isKnown(current.hunt)) then
+			Sites.setBridge(site.bridge, false)
+		end
+	end
+end
+
+-- It is somewhere else, and they are out there already: they go straight on. Without a
+-- strike that is on, or with a plug in hand, the same as Sortie.hunt.
+function Sortie.follow(options: Hunt)
+	local current = run
+	local site = siteOf(options.part)
+	if not current or not current.hasLeft or #current.hunt.pulled > 0 or not site then
+		Sortie.hunt(options)
+		return
+	end
+	local hunt = current.hunt
+	callOff(current)
+	if hunt.mission then
+		hunt.mission.close()
+	end
+	EonReady.close(hunt.road)
+	Nest.close(hunt.nest)
+	hunt.options = options
+	hunt.clamp = nil
+	current.site = site
+	hunt.nest, hunt.road = buildPlace(options, hunt.hooks)
+	Nest.allow(hunt.nest, hunt.allowed)
+	hunt.nest.fury = if options.fury then options.fury() else 0
+	lock(hunt)
+	current.stand = hunt.nest.frame * NestRules.CORE
+	setDown(current, nil)
+	startMission(current, hunt)
+	breakBridges(current)
+	publish()
+end
+
 -- Opens the way to the machine. It stays open until the core is home or lost, or
 -- Sortie.endHunt. A run that is on is over.
 function Sortie.hunt(options: Hunt)
 	finish()
-	local site: Site? = nil
-	for _, other in sites do
-		if other.part == options.part then
-			site = other
-		end
-	end
+	local site = siteOf(options.part)
 	if not site then
 		return
 	end
 	nextId += 1
-	local case, prompt = makeCase(site)
+	local case, prompt = makeCase()
 	local current: Run
 	local hunt: HuntState
 	local hooks: Nest.Hooks = {
@@ -1336,9 +1500,10 @@ function Sortie.hunt(options: Hunt)
 			return car.model.PrimaryPart
 		end,
 	}
+	local nest, road = buildPlace(options, hooks)
 	hunt = {
 		options = options,
-		nest = Nest.build(swarm.Parent :: Instance, swarm, options.part, options.plugs(), hooks),
+		nest = nest,
 		pulled = {},
 		allowed = 0,
 		isCut = false,
@@ -1348,8 +1513,10 @@ function Sortie.hunt(options: Hunt)
 		askAt = 0,
 		mission = nil,
 		riders = {},
-		road = EonReady.open(swarm.Parent :: Instance, options.part, options.shut),
+		road = road,
 		clamp = nil,
+		hooks = hooks,
+		hasBegun = false,
 	}
 	lock(hunt)
 	current = {
@@ -1358,7 +1525,7 @@ function Sortie.hunt(options: Hunt)
 		isAlone = #Players:GetPlayers() <= 1,
 		hasLeft = false,
 		case = case,
-		stand = site.case,
+		stand = if options.small then nest.frame * NestRules.CORE else site.case,
 		prompt = prompt,
 		place = "Stand",
 		carrier = nil,
@@ -1379,19 +1546,12 @@ function Sortie.hunt(options: Hunt)
 		hunt = hunt,
 	}
 	run = current
+	setDown(current, nil)
 	prompt.Triggered:Connect(function(player: Player)
 		lift(current, player)
 	end)
-	local start = if Config.WideMap and options.mission then MISSIONS[options.mission] else nil
-	if start then
-		if options.mission == "Convoy" then
-			hunt.nest.model.Parent = nil -- it is on the road, shut up in a trailer
-		end
-		hunt.mission = start(strikeOf(current, hunt, hooks))
-	end
-	if site.bridge then
-		Sites.setBridge(site.bridge, false)
-	end
+	startMission(current, hunt)
+	breakBridges(current)
 	publish()
 end
 
@@ -1399,11 +1559,12 @@ end
 -- at any time. `isKept`: a car on this side of the water stays where it is.
 function Sortie.endHunt(isKept: boolean?)
 	local current = run
+	local out = if current and current.hunt.options.small and not isKept then current.hunt.out else nil
 	finish()
 	if recallCar(not isKept and current ~= nil and flat(carRoot().Position, HOME) > AWAY) then
-		task.delay(0.3, recallPeople) -- letting go of a seat takes a moment
+		task.delay(0.3, recallPeople, out) -- letting go of a seat takes a moment
 	else
-		recallPeople()
+		recallPeople(out)
 	end
 end
 
@@ -1464,7 +1625,21 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 	if Config.WideMap then
 		Sneak.build(folder)
 		Convoy.build(folder)
+		HideSites.build(folder)
 	end
+	nearSite = {
+		part = "NEAR",
+		mode = "Swarm" :: Sites.Mode,
+		pits = {},
+		island = {},
+		near = CFrame.new(HOME),
+		far = CFrame.new(HOME),
+		nearRamp = nil :: any, -- no water on the way
+		farRamp = nil :: any,
+		case = HOME,
+		bridge = nil,
+		side = "near" :: Sites.Side,
+	}
 	RocketParts.build(rocket, round)
 	round:SetAttribute("Sortie", "")
 

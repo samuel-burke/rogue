@@ -23,7 +23,7 @@
 
 local MapPlan = require("./MapPlan")
 
-export type Kind = "Sneak" | "Hold" | "Convoy"
+export type Kind = "Sneak" | "Hold" | "Convoy" | "Catch"
 export type Spot = MapPlan.Spot
 
 local Hideouts = {}
@@ -35,6 +35,7 @@ Hideouts.BRIEF = {
 	Sneak = "The station listens. Go slowly, and keep out of the light.",
 	Hold = "It has shut itself in. Throw the breaker, then hold the yard.",
 	Convoy = "It is on wheels. Run it down before it is gone.",
+	Catch = "It will run when it sees you. Watch the mast.",
 } :: { [Kind]: string }
 
 local FLAT = Vector3.new(1, 0, 1)
@@ -516,7 +517,7 @@ end
 
 export type View = {
 	kind: Kind,
-	step: string, -- Sneak: "Dark", "Seen" or "Alarm". Hold: "Shut", "Hold", "Jammed" or "Open". Convoy: a Stage
+	step: string, -- Sneak: "Dark", "Seen" or "Alarm". Hold: "Shut", "Hold", "Jammed" or "Open". Convoy: a Stage. Catch: Catch.Stage
 	n: number?, -- seconds, or wheels
 	at: { x: number, y: number, z: number }?, -- if it is not the machine
 }
@@ -558,6 +559,12 @@ function Hideouts.words(view: View, look: Look): (string?, string, string?)
 				return "Car", "TO THE CAR", nil
 			end
 			return "At", if look.isPassenger then `SHOOT ITS WHEELS {view.n or 0}` else `RAM ITS WHEELS {view.n or 0}`, nil
+		end
+	elseif view.kind == "Catch" then
+		if view.step == "Sends" then
+			return "At", `BREAK THE MAST {view.n or 0}`, nil
+		elseif view.step == "Gone" then
+			return "Machine", "IT IS GETTING OUT", nil
 		end
 	end
 	return nil, "", nil

@@ -3,10 +3,10 @@
 -- the road, at those and at the big ones (docs/EON_MOVES.md).
 --
 --   HideSites.build(parent)     all of them, once, with the ground. Dark and shut
---   HideSites.show(site, look)  EON is at that one of Search.SITES. "Lit": red windows, a
---                               red lamp that blinks high up and smoke, but the shutter is
---                               down. "Open": it is up, and the machine stands behind it
---                               (Nest.luau). Nil: all of them dark
+--   HideSites.show(site)        EON is at that one of Search.SITES: red windows, a red
+--                               lamp that blinks high up and smoke, but the shutter is
+--                               down. Nil: all of them dark
+--   HideSites.open(isOpen)      the shutter there: the machine stands behind it (Nest.luau)
 --   HideSites.beam(from, to)    it moves: a red line across the sky, for some seconds
 --   HideSites.isSeen(site)      somebody out there is near enough to see it
 --   HideSites.mast(index)       the mast it gets out by (Catch.luau), standing again
@@ -417,7 +417,7 @@ local function buildMast(folder: Instance, foot: Vector3, toward: Vector3): (Mas
 	end
 	local dish = part(model, "MastDish", Vector3.new(0.8, 5, 5), at * CFrame.new(0, MAST_TALL - 2.4, -0.9) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(0, 0, math.rad(12)), PALE, M.Metal)
 	dish.Shape = Enum.PartType.Cylinder
-	local head = part(model, "MastHead", Vector3.new(1.5, 1.5, 1.5), at * CFrame.new(0, MAST_TALL - 2.2, -1.9), DULL)
+	local head = part(model, "Body", Vector3.new(2, 2, 2), at * CFrame.new(0, MAST_TALL - 2.2, -1.9), DULL)
 	head.Shape = Enum.PartType.Ball
 	lampOn(head, 34, 4)
 	model.PrimaryPart = head
@@ -477,7 +477,7 @@ end
 
 function HideSites.build(parent: Instance)
 	table.clear(made)
-	shown, look = nil, ""
+	shown = nil
 	local folder = Instance.new("Folder")
 	folder.Name = "HidePlaces"
 	folder.Parent = parent
@@ -530,17 +530,22 @@ local function dress(one: Made, isHere: boolean, isOpen: boolean)
 	end
 end
 
-function HideSites.show(site: number?, newLook: string?)
-	local wanted = newLook or "Lit"
-	if #made == 0 or (site == shown and wanted == look) then
+function HideSites.show(site: number?)
+	if #made == 0 or site == shown then
 		return
 	end
-	if shown and shown ~= site then
+	if shown then
 		dress(made[shown], false, false)
 	end
-	shown, look = site, wanted
+	shown = site
 	if site then
-		dress(made[site], true, wanted == "Open")
+		dress(made[site], true, false)
+	end
+end
+
+function HideSites.open(isOpen: boolean)
+	if shown and made[shown] then
+		dress(made[shown], true, isOpen)
 	end
 end
 
@@ -589,7 +594,8 @@ function HideSites.isSeen(site: number): boolean
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
-			if (root.Position.X - info.x) ^ 2 + (root.Position.Z - info.z) ^ 2 < reach * reach then
+			-- Whoever is at home only sees the roofs of it.
+			if not MapPlan.isIn({ MapPlan.YARD }, root.Position.X, root.Position.Z) and (root.Position.X - info.x) ^ 2 + (root.Position.Z - info.z) ^ 2 < reach * reach then
 				return true
 			end
 		end

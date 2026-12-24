@@ -464,6 +464,9 @@ local function move(day: Day, to: number, isOut: boolean)
 	day.been[from] = (day.been[from] or 0) + 1
 	settleIn(day, to)
 	day.fix = Search.widen(day.random, fix, to)
+	if day.prep and Search.SITES[to].part == "NEAR" then
+		day.prep.shut, day.prep.watched = nil, nil -- one road, and no water
+	end
 	table.insert(day.effects, { kind = "Moved", from = from, to = to, isOut = isOut })
 end
 

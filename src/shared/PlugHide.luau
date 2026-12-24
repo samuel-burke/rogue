@@ -100,6 +100,13 @@ for _, at in AT do
 end
 PlugHide.YARD = { spots = yard, gap = 12, hasCar = true, hasSky = true, isQuiet = false, from = Vector3.new(-8.5, 0, -3) } :: Site
 
+-- The ground of a small place (HidePlaces.luau): round its low walls.
+local small: { Spot } = {}
+for _, at in { { -14, -11 }, { 14, -11 }, { 1, -30 }, { -13, -28 }, { 14, -28 }, { -13, -40 }, { 4, -42 }, { 15, -43 }, { -20, -19 }, { 21, -20 } } do
+	table.insert(small, { x = at[1], z = at[2], turn = PlugHide.facing(at[1], at[2], Vector3.new(0, 0, -19)), room = 14 })
+end
+PlugHide.SMALL = { spots = small, gap = 11, hasCar = true, hasSky = true, isQuiet = false, from = Vector3.new(-8.5, 0, -3) } :: Site
+
 function PlugHide.frame(spot: Spot): CFrame
 	return CFrame.new(spot.x, 0, spot.z) * CFrame.Angles(0, math.rad(spot.turn), 0)
 end

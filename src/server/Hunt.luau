@@ -20,9 +20,11 @@ local Habits = require(ReplicatedStorage.Shared.Habits)
 local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
+local Search = require(ReplicatedStorage.Shared.Search)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
+local HideSites = require(script.Parent.HideSites)
 local HuntNews = require(script.Parent.HuntNews)
 local HuntTable = require(script.Parent.HuntTable)
 local Line = require(script.Parent.Line)
@@ -93,9 +95,21 @@ end
 
 local say = HuntNews.say
 
+-- What the place asks for, once on every trip, and not before they know which it is.
+local isBriefed = false
+local function brief(current: HuntDay.Day)
+	if isBriefed or not Config.WideMap or not current.isKnown then
+		return
+	end
+	isBriefed = true
+	say(Hideouts.BRIEF[if HuntDay.isSmall(current) then "Catch" else Hideouts.KINDS[current.sites[current.site].part]], "Plain")
+end
+
 -- The way out to where EON is, and what comes back from there.
-local function openWay(current: HuntDay.Day, place: string)
-	Sortie.hunt({
+local function wayTo(current: HuntDay.Day): Sortie.Hunt
+	local place = current.sites[current.site].part
+	local small = if current.isNet then Search.SITES[current.site].small else nil
+	return {
 		part = place,
 		plugs = function()
 			return current.plugs :: { string }
@@ -117,8 +131,9 @@ local function openWay(current: HuntDay.Day, place: string)
 		end,
 		onLeave = function()
 			local isStrike = HuntDay.leave(current)
-			if isStrike and Config.WideMap then
-				say(Hideouts.BRIEF[Hideouts.KINDS[place]], "Plain")
+			isBriefed = false
+			if isStrike and not current.isKnown then
+				say("It is in the circle. Look for red lights.", "Plain")
 			end
 			return isStrike
 		end,
@@ -131,7 +146,18 @@ local function openWay(current: HuntDay.Day, place: string)
 		onLost = function()
 			HuntDay.coreLost(current)
 		end,
-		mission = Hideouts.KINDS[place],
+		mission = if small then nil else Hideouts.KINDS[place],
+		small = small,
+		runs = current.runs,
+		onRan = function()
+			HuntDay.ran(current)
+		end,
+		isKnown = function()
+			return current.isKnown
+		end,
+		middle = function()
+			return current.fix
+		end,
 		level = HuntDay.place(current),
 		say = say,
 		onGone = function()
@@ -142,13 +168,14 @@ local function openWay(current: HuntDay.Day, place: string)
 		onRoad = function(way: Habits.Way, isSeen: boolean)
 			return HuntDay.road(current, way, isSeen)
 		end,
-	})
+	}
 end
 
 -- `count` says how many are in the game now. Without options it is a first day.
 function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	local set: HuntDay.Options = table.clone(options or {})
 	set.hasRoads = Config.WideMap
+	set.net = Config.WideMap
 	local current = HuntDay.new(random, count(), set)
 	day = current
 	local harm = current.harm
@@ -306,7 +333,17 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 			elseif effect.kind == "Board" then
 				share("HuntBoard", effect.board :: any)
 			elseif effect.kind == "Found" then
-				openWay(current, effect.place)
+				Sortie.hunt(wayTo(current))
+			elseif effect.kind == "Moved" then
+				if current.trace > 0 then
+					HideSites.beam(effect.from, effect.to)
+				end
+				HideSites.show(current.site)
+				if effect.isOut then
+					Sortie.follow(wayTo(current))
+				elseif current.isFound and current.stage == "Hold" then
+					Sortie.hunt(wayTo(current))
+				end
 			elseif effect.kind == "Lost" then
 				Sortie.endHunt(effect.isKept)
 			elseif effect.kind == "Help" then
@@ -331,6 +368,15 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 				result = effect.isWin
 			end
 		end
+		if current.isNet and result == nil then
+			HideSites.show(current.site)
+			if HideSites.isSeen(current.site) then
+				HuntDay.seen(current)
+			end
+			if current.stage == "Strike" then
+				brief(current)
+			end
+		end
 		HuntNews.tell()
 		shareDay()
 		local base = math.ceil(current.base)
@@ -350,6 +396,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	Hazards.stop()
 	Line.stop()
 	Sortie.endHunt()
+	HideSites.show(nil)
 	share("HuntOrder", nil)
 	say(
 		if isWin then "EON is dark. All of it." elseif current.base <= 0 then "The base is gone." else "It is dark. EON has the night.",
@@ -395,8 +442,9 @@ function Hunt.mend(amount: number): boolean
 	return true
 end
 
--- In Studio, on Workspace: HuntPlace = "FUEL" (the convoy), "GUIDANCE" (the sneak) or
--- "KEYS" (the hold) says where EON is, before it is found. HuntTrace = a number of dots
+-- In Studio, on Workspace: HuntPlace = "FUEL" (the convoy), "GUIDANCE" (the sneak),
+-- "KEYS" (the hold) or the name of a small place (HidePlaces.LIST) says where EON is,
+-- before it is found. HuntMove = true makes it move now. HuntTrace = a number of dots
 -- sets the trace now, HuntCall = "True" or "Fake" makes the phone ring, HuntBase sets
 -- the base, HuntHabits = "JUMP JUMP 3 HANDS" is what EON has learned for the next place
 -- it is found at (Habits.read), and HuntSkip = "Win" or "Lose" ends the day.
@@ -415,6 +463,10 @@ function Hunt.shortcuts(current: HuntDay.Day)
 	local place = Workspace:GetAttribute("HuntPlace")
 	if type(place) == "string" and not current.isFound then
 		HuntDay.setPlace(current, place)
+	end
+	if Workspace:GetAttribute("HuntMove") == true then
+		Workspace:SetAttribute("HuntMove", nil)
+		HuntDay.setMoving(current)
 	end
 	if type(dots) == "number" then
 		Workspace:SetAttribute("HuntTrace", nil)

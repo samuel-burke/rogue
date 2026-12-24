@@ -42,9 +42,10 @@ HidePlaces.spot = spot
 -- Low walls, from the edge of the ground to the plugs, never far apart.
 local WALLS = { { -11, 20, 0 }, { 5, 23, 0 }, { -4, 34, 0 }, { 12, 35, 0 } }
 
-local function place(name: string, look: string, hear: string, x: number, z: number, degrees: number, mast: { number }): Place
+local function place(name: string, look: string, hear: string, x: number, z: number, degrees: number, mast: { number }, last: { number }?): Place
 	local covers: { Cover } = {}
-	for _, info in WALLS do
+	-- `last` is the outer wall, where a road leaves less room.
+	for _, info in { WALLS[1], WALLS[2], WALLS[3], last or WALLS[4] } do
 		local cx, cz = spot(x, z, degrees, info[1], info[2])
 		table.insert(covers, { x = cx, z = cz, wide = 8, tall = 5, deep = 1.6, degrees = degrees + info[3] })
 	end
@@ -56,7 +57,7 @@ HidePlaces.LIST = {
 	-- On this side of the water: no jump.
 	place("TOWN HALL", "Hall", "BELLS", -256, 21, 180, { -20, 27 }),
 	place("PUMPS", "Pumps", "WATER", 136, 122, 90, { -20, 24 }),
-	place("LOOKOUT", "Lookout", "WIND", -254, 268, 270, { -20, 26 }),
+	place("LOOKOUT", "Lookout", "WIND", -254, 268, 270, { -20, 26 }, { 12, 29, 0 }),
 	place("TUNNEL", "Tunnel", "WIND", 236, 232, 90, { 20, 28 }),
 	place("SOLAR", "Solar", "HUM", 582, 252, 90, { -20, 28 }),
 	-- Over the river.

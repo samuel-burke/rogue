@@ -4,7 +4,8 @@
 --
 --   TOP     how far the trace is, a notch for every plug still in, and how many
 --           plugs that puts in reach. Up here no desk stands in front of it
---   MAP     the three places. One that is out goes dim, and where EON is there is
+--   MAP     the three places, and nine small ones that EON slips away to. The red circle
+--           is as near as the trace has come: it is somewhere in it. One that is out goes dim, and where EON is there is
 --           the only red on the wall, with the road to it. A road that EON has blocked
 --           has a cross on it, one that it only watches a ring, and the line goes the
 --           other way
@@ -22,9 +23,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local HuntMap = require(ReplicatedStorage.Shared.HuntMap)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
+local Search = require(ReplicatedStorage.Shared.Search)
 local Kit = require(script.Parent.ScreenKit)
 
 local W, H = 1680, 480
@@ -56,7 +59,11 @@ export type State = {
 	word: string,
 	names: { string },
 	prep: Prep?, -- what EON has ready where it is
+	isNet: boolean?, -- with the small places of shared/HidePlaces.luau
+	fix: Fix?, -- the circle it is in
+	heard: string?, -- what was heard there: a key of Search.SOUNDS
 }
+export type Fix = { x: number, z: number, r: number }
 export type Prep = { watched: string?, shut: string?, count: number?, how: string?, locked: string? }
 export type Wall = { draw: (state: State, isNews: boolean) -> (), forget: () -> () }
 
@@ -228,6 +235,36 @@ function HuntWall.new(page: Frame): Wall
 		places[mark.name] = { ways = ways, name = name, ring = ring, edge = edge, here = here, halo = halo, tag = tag, last = "" }
 	end
 
+	-- The small ones: a dot, and the name under it.
+	local others = Kit.layer(top, W, H)
+	others.Name = "Others"
+	others.Visible = false
+	for _, info in if Config.WideMap then HidePlaces.LIST else {} do
+		local x, y = HuntMap.toWall(info.x, info.z)
+		local ring = disc(others, x, y, 6, INK)
+		local edge = Kit.stroke(ring, PAPER, 0, 2.5)
+		local name = Kit.centered(others, x - 90, y + 9, 180, 28, 25, PAPER)
+		name.Name = info.name
+		name.TextWrapped = false
+		name.Text = info.name
+		local here = Kit.layer(red, W, H)
+		here.Name = `Here{info.name}`
+		here.Visible = false
+		local halo = disc(here, x, y, 23, RED, 0.75)
+		disc(here, x, y, 11, RED)
+		local wide = 28 + 21 * #info.name
+		local tag = Kit.frame(here, math.min(x - wide / 2, RIGHT_X - wide - 12), y - 28 - TAG_H, wide, TAG_H, RED)
+		local label = Kit.centered(tag, 6, 0, wide - 12, TAG_H, 46, INK)
+		Kit.fit(label)
+		label.Text = info.name
+		places[info.name] = { ways = {}, name = name, ring = ring, edge = edge, here = here, halo = halo, tag = tag, last = "" }
+	end
+	-- As near as the trace has come.
+	local circle = disc(top, 0, 0, 10, RED, 0.9)
+	circle.Name = "Circle"
+	circle.Visible = false
+	Kit.stroke(circle, RED, 0, 5)
+
 	Kit.text(top, BAR_X, 22, 300, 36, 30, QUIET).Text = "TRACE"
 	local reach = Kit.text(top, BAR_X + BAR_W - 520, 20, 520, 38, 36, PAPER)
 	reach.Name = "Reach"
@@ -282,6 +319,7 @@ function HuntWall.new(page: Frame): Wall
 	end
 
 	local lastTrace, lastMost = -1, -1
+	local wasFixed = false
 	local function write(label: TextLabel, text: string, isNews: boolean)
 		if label.Text ~= text then
 			label.Text = text
@@ -304,7 +342,7 @@ function HuntWall.new(page: Frame): Wall
 			one.strike.Visible = not isIn
 			one.lock.Visible = isIn and prep ~= nil and prep.locked == plug
 		end
-		warning.Text = HuntWall.warning(prep)
+		warning.Text = if state.heard and not prep then `HEARD: {string.upper((string.gsub(Search.SOUNDS[state.heard], "%.$", "")))}` else HuntWall.warning(prep)
 
 		reach.Text = HuntWall.reach(state.ready, state.isSilent)
 		reach.TextColor3 = if state.ready > 0 then PAPER else QUIET
@@ -335,6 +373,26 @@ function HuntWall.new(page: Frame): Wall
 			warning.TextXAlignment = if isLast then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 			warning.Position = UDim2.fromOffset(if isLast then BAR_X + BAR_W - 400 else first[1], BAR_Y + BAR_H + 5)
 		end
+
+		if not first then
+			warning.TextXAlignment = Enum.TextXAlignment.Left
+			warning.Position = UDim2.fromOffset(BAR_X, BAR_Y + BAR_H + 5)
+		end
+
+		others.Visible = state.isNet == true
+		local fix = state.fix
+		circle.Visible = fix ~= nil
+		if fix then
+			local x, y = HuntMap.toWall(fix.x, fix.z)
+			local r = fix.r * HuntMap.SCALE
+			local goal = { Position = UDim2.fromOffset(x - r, y - r), Size = UDim2.fromOffset(r * 2, r * 2) }
+			if wasFixed and not isReduced() then
+				TweenService:Create(circle, TweenInfo.new(0.8, Enum.EasingStyle.Quad), goal):Play()
+			else
+				circle.Position, circle.Size = goal.Position, goal.Size
+			end
+		end
+		wasFixed = fix ~= nil
 
 		for _, info in state.places do
 			local place = places[info.name]

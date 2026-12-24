@@ -148,6 +148,7 @@ export type Look = {
 	isByDoor: boolean, -- outside, or about to be
 	fight: string?, -- the plug whose box is being opened (PlugBoxes.luau)
 	isFree: boolean?, -- it is open: somebody only has to take it
+	isLost: boolean?, -- nobody knows where in the circle it is
 	isClose: boolean?, -- a few steps from that box, or from the ground where they are hidden
 }
 
@@ -159,6 +160,12 @@ function NestRules.words(look: Look): (string?, string, string?)
 			return "Car", "TO THE CAR", nil
 		end
 		return "Home", "GET HOME", nil
+	elseif look.isLost and look.hasLeft and (look.isRiding or look.isOut) and not look.isSeated then
+		-- Only a circle to go by. In the middle of it their eyes have to do.
+		if look.isClose then
+			return nil, "", nil
+		end
+		return "Machine", "FIND ITS RED LIGHTS", nil
 	elseif look.isRiding and look.hasJump then
 		return "Jump", "TAKE THE JUMP", nil
 	elseif not look.hasLeft then
