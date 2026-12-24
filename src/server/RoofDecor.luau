@@ -151,7 +151,10 @@ function RoofDecor.build(parent: Instance, room: Model)
 	dressUplink(parent, top)
 	dressWalkway(parent, top)
 	dressEdges(parent, top)
-	dressCity(parent)
+	-- With the wide map there are hills right behind the base (World.luau has the city).
+	if not Config.WideMap then
+		dressCity(parent)
+	end
 end
 
 return RoofDecor

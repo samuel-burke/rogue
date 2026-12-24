@@ -44,6 +44,15 @@ local function rgb(color)
 	return { color.R, color.G, color.B }
 end
 
+-- Air: far things go toward the colour of the sky, roughly as the game's haze does.
+local Vector3 = roblox.Vector3
+local AIR = { 0.30, 0.38, 0.52 }
+local function haze(color, position)
+	local far = math.max(Vector3.new(position.X + 30, 0, position.Z - 205).Magnitude - 250, 0)
+	local much = 1 - math.exp(-far / 900)
+	return { color.R + (AIR[1] - color.R) * much, color.G + (AIR[2] - color.G) * much, color.B + (AIR[3] - color.B) * much }
+end
+
 local parts, lights = {}, {}
 for _, item in workspace:GetDescendants() do
 	if item:IsA("BasePart") and (item.Transparency or 0) < 0.99 and item.Size then
@@ -60,7 +69,7 @@ for _, item in workspace:GetDescendants() do
 			mesh = item.MeshId,
 			size = { item.Size.X, item.Size.Y, item.Size.Z },
 			at = numbers(item.CFrame),
-			color = rgb(item.Color or roblox.Color3.new(0.6, 0.6, 0.6)),
+			color = if item.Material == roblox.Enum.Material.Neon then rgb(item.Color) else haze(item.Color or roblox.Color3.new(0.6, 0.6, 0.6), item.Position),
 			material = if item.Material then item.Material.Name else "SmoothPlastic",
 			clear = item.Transparency or 0,
 			text = if #texts > 0 then texts else nil,
@@ -99,6 +108,9 @@ local shots = {
 	gapSide = { { -352, 8, 104 }, { -372, -4, 70 }, 20, -0.8, 1.1 },
 	blown = { { 124, 9, 82 }, { 178, 0, 70 }, 20, -0.8, 1.1 },
 	above = { { -40, 620, 760 }, { -40, 0, 190 }, 24, 0.9, 0.3 },
+	skyline = { { -240, 6, 73 }, { -420, 14, 74 }, 24, -0.8, 1.1 },
+	overHills = { { -318, 40, 222 }, { -372, 40, 100 }, 18, -0.8, 1.1 },
+	launch = { { -120, 7, 205 }, { -112, 2, 250 }, 20, -0.8, 1.1 },
 	town = { { -92, 11, 78 }, { -250, 8, 66 }, 22, -0.8, 1.1 },
 	depot = { { -402, 10, 80 }, { -500, 5, 28 }, 19, -0.8, 1.1 },
 	train = { { -524, 18, 57 }, { -482, 4, 2 }, 19, -0.8, 1.1 },

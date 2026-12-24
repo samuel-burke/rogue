@@ -42,6 +42,7 @@ local Rocket = require(script.Rocket)
 local Room = require(script.Room)
 local Sidearm = require(script.Sidearm)
 local Sortie = require(script.Sortie)
+local Surfaces = require(script.Surfaces)
 local Story = require(script.Story)
 local Truck = require(script.Truck)
 local Upgrades = require(script.Upgrades)
@@ -110,6 +111,7 @@ local carLimits = if Config.WideMap
 local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0), carLimits)
 Truck.start()
 Sortie.build(round, car, rocket.model)
+Surfaces.dress(Workspace) -- after everything that builds
 local door = room:FindFirstChild("Door", true) :: BasePart
 local closedDoor = door.CFrame
 

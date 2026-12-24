@@ -17,6 +17,7 @@ local LOW, HIGH = -8, 104
 -- Over the tunnel the hill starts here: the roof is under it.
 local ROOF = 20
 local WATER_LOW, WATER_HIGH = -12, -8
+local BANK_CLEAR = 24 -- from the middle of the road, where it breaks off
 
 local Land = {}
 
@@ -76,6 +77,57 @@ local function fillWater(terrain: Terrain)
 	end
 end
 
+-- Loose rock down the sides of the pits, so they are river banks and no clean cut in
+-- the ground. All of it is below the ground a car drives on, and there is none where
+-- the road breaks off: BrokenRoad.luau has that part.
+function Land.banks(): { { at: Vector3, radius: number } }
+	local random = Random.new(31)
+	local list = {}
+	local function isPit(pits: { MapPlan.Rect }, x: number, z: number): boolean
+		for _, r in pits do
+			if x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1 then
+				return true
+			end
+		end
+		return false
+	end
+	local function isClear(x: number, z: number): boolean
+		for _, jump in MapPlan.JUMPS do
+			local low, high = math.min(jump.near.x, jump.far.x), math.max(jump.near.x, jump.far.x)
+			if x > low - 12 and x < high + 12 and math.abs(z - jump.near.z) < BANK_CLEAR then
+				return false
+			end
+		end
+		return true
+	end
+	for _, pits in MapPlan.PITS do
+		for _, r in pits do
+			-- Each side: where it starts, which way it runs, how long, and which way is out.
+			local sides = {
+				{ r.x0, r.z0, 0, 1, r.z1 - r.z0, -1, 0 },
+				{ r.x1, r.z0, 0, 1, r.z1 - r.z0, 1, 0 },
+				{ r.x0, r.z0, 1, 0, r.x1 - r.x0, 0, -1 },
+				{ r.x0, r.z1, 1, 0, r.x1 - r.x0, 0, 1 },
+			}
+			for _, side in sides do
+				local along = random:NextNumber(0, 5)
+				while along < side[5] do
+					local x, z = side[1] + side[3] * along, side[2] + side[4] * along
+					-- Not where two pieces of one pit meet.
+					if not isPit(pits, x + side[6], z + side[7]) and isClear(x, z) then
+						local radius = random:NextNumber(4.5, 8)
+						local into = radius * random:NextNumber(0.1, 0.45)
+						local top = random:NextNumber(-5, -1.6)
+						table.insert(list, { at = Vector3.new(x - side[6] * into, top - radius, z - side[7] * into), radius = radius })
+					end
+					along += random:NextNumber(5, 9)
+				end
+			end
+		end
+	end
+	return list
+end
+
 -- Takes a second or so, spread over a few frames, before anybody is out there.
 function Land.build()
 	local terrain = Workspace:FindFirstChildOfClass("Terrain") :: Terrain?
@@ -91,6 +143,9 @@ function Land.build()
 	terrain:SetMaterialColor(GROUND, Color3.fromRGB(84, 80, 70))
 	terrain:SetMaterialColor(ROCK, Color3.fromRGB(92, 96, 100))
 	fillWater(terrain)
+	for index, lump in Land.banks() do
+		terrain:FillBall(lump.at, lump.radius, if index % 3 == 0 then GROUND else ROCK)
+	end
 	task.spawn(writeHills, terrain)
 end
 

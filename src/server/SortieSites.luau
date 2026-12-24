@@ -49,7 +49,7 @@ local DEPTH = 12 -- shallow enough that a hovering car stays level with the road
 local RAMP_WIDTH, RAMP_LENGTH = 16, 24
 local RUN_UP = 64 -- full speed takes 60
 
-local ROAD = Color3.fromRGB(104, 110, 120)
+local ROAD = Color3.fromRGB(74, 76, 80)
 local DARK = Color3.fromRGB(46, 50, 56)
 local EARTH = Color3.fromRGB(74, 76, 78)
 local STEEL = Color3.fromRGB(120, 128, 138)

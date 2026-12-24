@@ -13,7 +13,8 @@ local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Props = require(script.Parent.Props)
 
 local TOP = MapPlan.TOP
-local ROAD = Color3.fromRGB(104, 110, 120)
+local POST = Color3.fromRGB(104, 110, 120)
+local ROAD = Color3.fromRGB(74, 76, 80)
 local DIRT = Color3.fromRGB(116, 104, 88)
 local EDGE = Color3.fromRGB(160, 168, 174)
 local LINE = Color3.fromRGB(190, 145, 70)
@@ -175,7 +176,7 @@ end
 
 -- The base's own street lamp. `toward` is the side its arm reaches out to.
 local function streetLamp(parent: Instance, x: number, z: number, toward: Vector3, isLit: boolean)
-	local post = solid(box(parent, "LampPost", x, 0, z, 0.6, 14, 0.6, ROAD, M.Metal))
+	local post = solid(box(parent, "LampPost", x, 0, z, 0.6, 14, 0.6, POST, M.Metal))
 	local head: BasePart = box(parent, "RoadLamp", x, 13.9, z, 2, 0.3, 2, DARK)
 	local prop = Props.stand("RoadLamp", parent, CFrame.lookAlong(Vector3.new(x, 0, z), toward), { post, head }, if isLit then LAMP else DARK)
 	head = Props.layer(prop, "Glow") or head

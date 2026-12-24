@@ -16,7 +16,8 @@ local World = require(script.Parent.World)
 local SIGN = Font.new("rbxasset://fonts/families/HighwayGothic.json")
 local GROUND = Color3.fromRGB(150, 160, 160)
 local FIELD = Color3.fromRGB(74, 86, 68) -- the wide map's grass
-local ROAD = Color3.fromRGB(104, 110, 120)
+local POST = Color3.fromRGB(104, 110, 120)
+local ROAD = Color3.fromRGB(74, 76, 80)
 local CONCRETE = Color3.fromRGB(102, 108, 114)
 local LINE = Color3.fromRGB(190, 145, 70)
 local EDGE = Color3.fromRGB(160, 168, 174)
@@ -99,15 +100,15 @@ end
 local function buildRoads(outside: Instance)
 	-- Out of the garage, then east to the plant, west toward the hills, or on
 	-- south to the launch site.
-	flat(outside, "Road", -9, 9, 35, SOUTH, 0.03, ROAD)
-	flat(outside, "Road", 9, 240, 64, 82, 0.03, ROAD)
-	flat(outside, "Road", 222, 240, -9, 64, 0.03, ROAD)
-	flat(outside, "Road", 240, 260, -9, 9, 0.03, ROAD)
+	flat(outside, "Road", -9, 9, 35, SOUTH, 0.03, ROAD).Material = Enum.Material.Asphalt
+	flat(outside, "Road", 9, 240, 64, 82, 0.03, ROAD).Material = Enum.Material.Asphalt
+	flat(outside, "Road", 222, 240, -9, 64, 0.03, ROAD).Material = Enum.Material.Asphalt
+	flat(outside, "Road", 240, 260, -9, 9, 0.03, ROAD).Material = Enum.Material.Asphalt
 	-- With the wide map everything west of here is its own (Country.luau).
 	local isWide = Config.WideMap
 	if not isWide then
-		flat(outside, "Road", -168, -9, 64, 82, 0.03, ROAD)
-		flat(outside, "RoadStub", -168, -152, 52, 64, 0.03, ROAD)
+		flat(outside, "Road", -168, -9, 64, 82, 0.03, ROAD).Material = Enum.Material.Asphalt
+		flat(outside, "RoadStub", -168, -152, 52, 64, 0.03, ROAD).Material = Enum.Material.Asphalt
 	end
 
 	local edges = {
@@ -204,7 +205,7 @@ local function buildSigns(outside: Instance)
 end
 
 local function streetLamp(outside: Instance, x: number, z: number, working: boolean): (BasePart, PointLight?)
-	local post = box(outside, "LampPost", x, 7, z, 0.6, 14, 0.6, ROAD)
+	local post = box(outside, "LampPost", x, 7, z, 0.6, 14, 0.6, POST)
 	local head: BasePart = box(outside, "RoadLamp", x, 14, z, 2, 0.3, 2, if working then LAMP else DARK)
 	if working then
 		solid(post)

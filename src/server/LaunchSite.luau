@@ -6,13 +6,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BrokenRoad = require(script.Parent.BrokenRoad)
 local Props = require(script.Parent.Props)
 
 local GROUND_TOP = -0.1
 local ROAD_WIDTH = 22
 
 local GROUND = Color3.fromRGB(150, 160, 160)
-local ROAD = Color3.fromRGB(104, 110, 120)
+local ROAD = Color3.fromRGB(74, 76, 80)
 local PAINT = Color3.fromRGB(150, 150, 135)
 local STEEL = Color3.fromRGB(120, 128, 138)
 local DARK = Color3.fromRGB(58, 64, 72)
@@ -93,12 +94,12 @@ end
 local function buildRoad(site: Model)
 	-- The loop's centre line runs from x -170 to 170 and z 175 to 405.
 	local width = 340 + ROAD_WIDTH
-	paint(site, "Road", width, ROAD_WIDTH, 0, 175, 0.02, ROAD)
-	paint(site, "Road", width, ROAD_WIDTH, 0, 405, 0.02, ROAD)
-	paint(site, "Road", ROAD_WIDTH, 230 - ROAD_WIDTH, -170, 290, 0.02, ROAD)
-	paint(site, "Road", ROAD_WIDTH, 230 - ROAD_WIDTH, 170, 290, 0.02, ROAD)
+	paint(site, "Road", width, ROAD_WIDTH, 0, 175, 0.02, ROAD).Material = Enum.Material.Asphalt
+	paint(site, "Road", width, ROAD_WIDTH, 0, 405, 0.02, ROAD).Material = Enum.Material.Asphalt
+	paint(site, "Road", ROAD_WIDTH, 230 - ROAD_WIDTH, -170, 290, 0.02, ROAD).Material = Enum.Material.Asphalt
+	paint(site, "Road", ROAD_WIDTH, 230 - ROAD_WIDTH, 170, 290, 0.02, ROAD).Material = Enum.Material.Asphalt
 	-- From the near edge to the loop.
-	paint(site, "Road", ROAD_WIDTH, 54, 0, 137, 0.02, ROAD)
+	paint(site, "Road", ROAD_WIDTH, 54, 0, 137, 0.02, ROAD).Material = Enum.Material.Asphalt
 
 	for x = -140, 140, 70 do
 		paint(site, "Dash", 14, 0.8, x, 175, 0.04, PAINT)
@@ -122,10 +123,10 @@ local function ramp(site: Model, x: number, z: number, turn: number, width: numb
 	w.CastShadow = false
 	w.Parent = site
 
-	-- A lit lip so it can be seen in the dark.
-	local lip = part(site, "RampLip", Vector3.new(width, 0.2, 0.4), w.CFrame * CFrame.new(0, height / 2, length / 2 - 0.2), LAMP)
-	lip.Material = Enum.Material.Neon
-	lip.CanCollide = false
+	-- What the car drives on. What is seen is the same steel ramp as at the gaps in the
+	-- road, with two small lamps to find it by in the dark.
+	w.Transparency = 1
+	BrokenRoad.ramp(site, w.CFrame, width, height, length)
 end
 
 local function buildRamps(site: Model)

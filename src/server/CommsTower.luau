@@ -33,7 +33,7 @@ export type Rect = { x0: number, x1: number, z0: number, z1: number }
 local GROUND = -0.1 -- as in LaunchSite.luau, whose flat ground this stands on
 local PAD = 0.2 -- the top of the concrete: low enough to walk onto
 
-local ROAD = Color3.fromRGB(104, 110, 120)
+local ROAD = Color3.fromRGB(74, 76, 80)
 local EDGE = Color3.fromRGB(160, 168, 174)
 local CONCRETE = Color3.fromRGB(102, 108, 114)
 local STEEL = Color3.fromRGB(120, 128, 138)
@@ -153,8 +153,8 @@ end
 
 -- THE GROUND -----------------------------------------------------------------------
 
-local function flat(parent: Instance, name: string, r: Rect, lift: number, color: Color3)
-	Kit.box(parent, name, (r.x0 + r.x1) / 2, GROUND - 0.05 + lift, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.1, r.z1 - r.z0, color)
+local function flat(parent: Instance, name: string, r: Rect, lift: number, color: Color3): Part
+	return Kit.box(parent, name, (r.x0 + r.x1) / 2, GROUND - 0.05 + lift, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.1, r.z1 - r.z0, color)
 end
 
 local function rect(x0: number, x1: number, z0: number, z1: number): Rect
@@ -163,9 +163,9 @@ end
 
 local function buildRoad(parent: Instance)
 	local road, by = CommsTower.ROAD, CommsTower.LAYBY
-	flat(parent, "Road", road, 0.02, ROAD)
-	flat(parent, "Road", rect(by.x0, by.x1, by.z0, road.z0), 0.02, ROAD)
-	flat(parent, "Road", rect(by.x0, by.x1, road.z1, by.z1), 0.02, ROAD)
+	flat(parent, "Road", road, 0.02, ROAD).Material = Enum.Material.Asphalt
+	flat(parent, "Road", rect(by.x0, by.x1, by.z0, road.z0), 0.02, ROAD).Material = Enum.Material.Asphalt
+	flat(parent, "Road", rect(by.x0, by.x1, road.z1, by.z1), 0.02, ROAD).Material = Enum.Material.Asphalt
 	for _, z in { road.z0 + 0.8, road.z1 - 0.8 } do
 		flat(parent, "EdgeLine", rect(road.x0 + 1, by.x0, z - 0.2, z + 0.2), 0.05, EDGE)
 	end
