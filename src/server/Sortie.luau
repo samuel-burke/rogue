@@ -1134,6 +1134,18 @@ local function isOutAlone(): boolean
 		return false
 	end
 	local list = Players:GetPlayers()
+	if current.hunt then
+		-- Everybody who is up is out there, however many they are.
+		local out = 0
+		for _, player in list do
+			local body = rootOf(player)
+			if body and flat(body.Position, HOME) <= HOME_REACH + 10 then
+				return false
+			end
+			out += if body then 1 else 0
+		end
+		return out > 0
+	end
 	local root = if #list == 1 then rootOf(list[1]) else nil
 	return root ~= nil and flat(root.Position, HOME) > HOME_REACH + 10
 end

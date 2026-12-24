@@ -1361,6 +1361,9 @@ function Hazards.build(room: Model, newRound: Instance)
 	end
 	-- What a lost strike did (Crisis.luau).
 	round:GetAttributeChangedSignal("Struck"):Connect(function()
+		if (round:GetAttribute("Hunt") or "") ~= "" then
+			return -- on a hunting day only a bomb starts one (Hunt.luau)
+		end
 		local ok, struck = pcall(function()
 			return HttpService:JSONDecode((round:GetAttribute("Struck") or "") :: string)
 		end)

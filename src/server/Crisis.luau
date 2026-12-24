@@ -54,6 +54,7 @@ local HOLD_LAPSE = 0.7 -- a key counts as let go after this long unheard
 local BLACKOUT_SECONDS = 14
 -- Nobody finishes a mini game faster than this.
 local QUICKEST = 2.5
+local QUICKEST_SHORT = 1 -- on a hunting day the games are short
 local OPEN_REST = 0.15 -- between two panels opened by one player
 local PUBLISH_REST = 0.1 -- panels opened and closed are told together
 -- The bomb with a face.
@@ -1008,7 +1009,7 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 			publish()
 		end
 	elseif action == "Win" then
-		if item.partner or os.clock() - opened < QUICKEST then
+		if item.partner or os.clock() - opened < (if rules and rules.isHunt then QUICKEST_SHORT else QUICKEST) then
 			return
 		end
 		clear(item, player)

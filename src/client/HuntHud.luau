@@ -15,6 +15,7 @@ local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -414,7 +415,8 @@ local function startNews(round: Instance)
 			Sounds.play(data.tone)
 		end
 		-- It gives way to a message, a scene or a mini game.
-		local ends = os.clock() + SAY_SECONDS
+		-- Two lines take longer to read than one.
+		local ends = os.clock() + SAY_SECONDS + math.clamp((#data.text - 40) * 0.05, 0, 2)
 		while os.clock() < ends do
 			task.wait(0.1)
 			if mine ~= version then
@@ -779,6 +781,23 @@ local function startBoard(room: Instance, round: Instance)
 	draw()
 end
 
+-- The guards shoot back, so on this day Roblox's own health bar is allowed. It
+-- only shows on somebody who is hurt.
+local function startHealth(round: Instance)
+	local isShown = false
+	local function read()
+		local isOn = (round:GetAttribute("Hunt") or "") ~= ""
+		if isOn ~= isShown then
+			isShown = isOn
+			pcall(function()
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, isOn)
+			end)
+		end
+	end
+	round:GetAttributeChangedSignal("Hunt"):Connect(read)
+	task.delay(3, read) -- after Hud.luau has put all of them away
+end
+
 local started = false
 function HuntHud.start(room: Instance, round: Instance)
 	if started then
@@ -789,6 +808,7 @@ function HuntHud.start(room: Instance, round: Instance)
 	startNews(round)
 	startCall(round)
 	startBoard(room, round)
+	startHealth(round)
 end
 
 return HuntHud

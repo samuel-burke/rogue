@@ -55,6 +55,7 @@ local KEEP_OPEN_SECONDS = 0.7
 -- panel, or two rows under it. The panel is in the middle, so both sides count.
 local CALL_COLUMN, CALL_ROWS = 97, 116
 local HOLD_BEAT = 0.2
+local HOME, AWAY = Vector3.new(0, 0, 20), 110 -- the hall and the yard. Further than this is not the base
 -- One row for every console there is. Past this many live, the rows get thinner.
 local ROWS = 10
 local CROWDED = 5
@@ -628,6 +629,9 @@ function CrisisHud.start(room: Instance, round: Instance)
 		local from = if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then root.Position else nil
 		local _, name, others = CrisisHud.split(items, spots, from, if panel then panel.id else nil)
 		nearName, far = name, others
+		if from and ((from - HOME) * Vector3.new(1, 0, 1)).Magnitude > AWAY then
+			far = {} -- out on a strike there is enough to look at
+		end
 		PhaseHud.reserve("Alarms", if #far > 0 then LINE_H else 0)
 		putLine()
 		local time = now()

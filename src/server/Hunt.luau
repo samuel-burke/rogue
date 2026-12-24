@@ -51,9 +51,22 @@ local function share(name: string, value: { [string]: any }?)
 	end
 end
 
+-- What is said in one step is one line, so that the reason for something is not
+-- lost under what came of it.
+local lines: { string } = {}
+local toneNow = "Plain"
 local function say(text: string, tone: string)
-	news += 1
-	share("HuntSay", { n = news, text = text, tone = tone })
+	if #lines == 0 or toneNow == "Plain" then
+		toneNow = tone
+	end
+	table.insert(lines, text)
+end
+local function tellNews()
+	if #lines > 0 then
+		news += 1
+		share("HuntSay", { n = news, text = table.concat(lines, " "), tone = toneNow })
+		table.clear(lines)
+	end
 end
 
 -- The way out to where EON is, and what comes back from there.
@@ -104,6 +117,7 @@ function Hunt.run(count: () -> number): boolean
 	round:SetAttribute("EndsAt", startedAt + HuntDay.SECONDS)
 	round:SetAttribute("Phase", 1)
 	round:SetAttribute("Outcome", "")
+	round:SetAttribute("EonLine", "")
 	share("HuntEnd", nil)
 	share("HuntOrder", nil)
 	share("Hunt", HuntDay.view(current))
@@ -127,7 +141,7 @@ function Hunt.run(count: () -> number): boolean
 		crew = current.crew,
 		isEasy = true,
 		onDamage = function(amount: number, kind: string)
-			if kind == "Bomber" then
+			if kind == "Bomb" then
 				-- The rules know what a bomb costs.
 				isBombed = true
 			else
@@ -160,7 +174,7 @@ function Hunt.run(count: () -> number): boolean
 		end
 		Crisis.step()
 		Hazards.step()
-		for _, effect in HuntDay.step(current, dt) do
+		for _, effect in HuntDay.step(current, dt, Sortie.isOutAlone()) do
 			if effect.kind == "Alarm" then
 				if not Crisis.strikeAt(effect.site, effect.game, effect.level, effect.seconds, HuntDay.quick(effect.level)) then
 					HuntDay.cancel(current, effect.site)
@@ -205,6 +219,7 @@ function Hunt.run(count: () -> number): boolean
 				seconds = current.clock
 			end
 		end
+		tellNews()
 		share("Hunt", HuntDay.view(current))
 		local base = math.ceil(current.base)
 		if round:GetAttribute("Integrity") ~= base then
@@ -227,6 +242,7 @@ function Hunt.run(count: () -> number): boolean
 		if isWin then "EON is dark. All of it." elseif current.base <= 0 then "The base is gone." else "It is dark. EON has the night.",
 		if isWin then "Good" else "Bad"
 	)
+	tellNews()
 	task.wait(END_SECONDS)
 	local grade = HuntDay.grade(current, isWin)
 	local before = best

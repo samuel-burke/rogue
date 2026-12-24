@@ -449,6 +449,10 @@ function EonVoice.start(room: Instance, round: Instance)
 	end
 	round:GetAttributeChangedSignal("EonLine"):Connect(function()
 		EonVoice.prepare(lineNow())
+		-- On a hunting day it speaks as it loses something, at once.
+		if (round:GetAttribute("Hunt") or "") ~= "" and lineNow() ~= "" then
+			EonVoice.say(lineNow(), { key = "Line", within = 4 })
+		end
 	end)
 	EonVoice.prepare(lineNow())
 	round:GetAttributeChangedSignal("State"):Connect(function()

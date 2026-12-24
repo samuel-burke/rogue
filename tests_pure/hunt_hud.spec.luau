@@ -11,10 +11,10 @@ local Vector3, Vector2, CFrame, Enum = roblox.Vector3, roblox.Vector2, roblox.CF
 local SPOTS = {
 	POWER = Vector3.new(-30, 4, 0),
 	WATER = Vector3.new(30, 4, 0),
-	SILOS = Vector3.new(-30, 4, -100),
-	AVIATION = Vector3.new(30, 4, -100),
-	RELAY = Vector3.new(60, 4, -100),
-	FUSES = Vector3.new(90, 4, -100),
+	SILOS = Vector3.new(-30, 4, -80),
+	AVIATION = Vector3.new(30, 4, -80),
+	RELAY = Vector3.new(60, 4, -80),
+	FUSES = Vector3.new(90, 4, -80),
 }
 
 local function setup(view)
@@ -208,13 +208,28 @@ return function(t)
 		t.eq(s.list, nil)
 	end)
 
+	t.test("every corner of the hall and the yard still shows the far alarms, a strike does not", function()
+		local s = setup()
+		s.set("Hunt", HUNT)
+		s.start()
+		s.set("Crises", { s.alarm(1, "RELAY", 24) })
+		for _, at in { { -36, -29 }, { 36, -29 }, { -36, 29 }, { 36, 29 }, { 0, 110 }, { -30, 100 } } do
+			s.walk(Vector3.new(at[1], 4, at[2]))
+			s.run(0.3)
+			t.eq(#s.line() + #s.markers(), 1, `at {at[1]}, {at[2]}`)
+		end
+		s.walk(Vector3.new(0, 4, 260))
+		s.run(0.3)
+		t.eq(#s.line(), 0, "out on a strike")
+	end)
+
 	t.test("walking close to one moves it out of the line and onto its marker, never both", function()
 		local s = setup()
 		s.set("Hunt", HUNT)
 		s.start()
 		s.walk(Vector3.new(0, 4, 60))
 		s.set("Crises", { s.alarm(1, "POWER", 24), s.alarm(2, "SILOS", 28) })
-		for z = 60, -100, -4 do
+		for z = 60, -80, -4 do
 			s.walk(Vector3.new(-30, 4, z))
 			s.run(0.15)
 			local line, markers = s.line(), s.markers()
@@ -224,7 +239,7 @@ return function(t)
 					t.ok(not string.find(words, name), `{name} is there twice at {z}`)
 				end
 			end
-			local isNear = math.abs(z) <= 26 or math.abs(z + 100) <= 26
+			local isNear = math.abs(z) <= 26 or math.abs(z + 80) <= 26
 			t.eq(#markers, if isNear then 1 else 0, `markers at {z}`)
 		end
 		s.walk(Vector3.new(-30, 4, 10))

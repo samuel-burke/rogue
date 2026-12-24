@@ -22,6 +22,7 @@ local function setup(count)
 		hunt = function(options) s.way, s.ways = options, s.ways + 1 end,
 		endHunt = function() s.way = nil end,
 		ease = function() return 1 end,
+		isOutAlone = function() return s.isEmpty == true end,
 		help = function() s.help += 1 end,
 		wake = function() s.wake += 1 end,
 	}
@@ -70,6 +71,12 @@ local function setup(count)
 			table.clear(s.forced)
 			hazardRules.onClear("Bomber")
 		end
+	end
+	-- It gets through: first what it breaks, then it is over (Drones.luau).
+	function s.missBomber()
+		table.clear(s.forced)
+		hazardRules.onDamage(12, "Bomb")
+		hazardRules.onClear("Bomber")
 	end
 	function s.board()
 		return s.read("HuntBoard")
@@ -149,6 +156,60 @@ return function(t)
 		t.eq(ending.base, 0)
 		t.eq(ending.grade, "F")
 		t.eq(s.round:GetAttribute("Owned"), "[]", "no console is taken on this day")
+	end)
+
+	t.test("a bomber that gets through costs the base and gives no dot", function()
+		local s = setup(1)
+		s.go()
+		s.world.run(1, 0.1)
+		s.world.services.Workspace:SetAttribute("HuntTrace", 5)
+		s.world.run(1, 0.1)
+		for _ = 1, 400 do
+			if #s.forced > 0 then
+				break
+			end
+			s.world.run(0.5, 0.1)
+			for _, item in s.read("Crises") or {} do
+				s.beat(s.crew[1], item, 2.6)
+				break
+			end
+		end
+		t.ok(#s.forced > 0, "one comes")
+		local trace, base = s.read("Hunt").trace, s.round:GetAttribute("Integrity")
+		s.missBomber()
+		s.world.run(0.3, 0.1)
+		t.eq(s.read("Hunt").trace, trace)
+		t.eq(s.round:GetAttribute("Integrity"), base - 10)
+	end)
+
+	t.test("two who both go leave nothing at home to be hit", function()
+		for _, isEmpty in { true, false } do
+			local s = setup(2)
+			s.go()
+			s.world.run(1, 0.1)
+			s.world.services.Workspace:SetAttribute("HuntTrace", 4)
+			s.world.run(0.5, 0.1)
+			t.ok(s.way, "the way is open")
+			s.way.onLeave()
+			s.isEmpty = isEmpty
+			s.world.run(40, 0.1)
+			t.eq(#s.read("Crises") == 0 and s.round:GetAttribute("Integrity") == 100, isEmpty)
+		end
+	end)
+
+	t.test("what was wrong about a call is said together with what it cost", function()
+		local s = setup(1)
+		s.go()
+		s.world.run(1, 0.1)
+		s.world.services.Workspace:SetAttribute("HuntTrace", 8)
+		s.world.run(0.3, 0.1)
+		s.world.services.Workspace:SetAttribute("HuntCall", "Fake")
+		s.world.run(0.3, 0.1)
+		s.round.HuntAnswer.OnServerEvent:Fire(s.crew[1], s.read("HuntOrder").id, true)
+		s.world.run(0.3, 0.1)
+		local text = s.read("HuntSay").text
+		t.ok(string.find(text, "That was EON") and string.find(text, "slipped"), text)
+		t.eq(s.read("HuntSay").tone, "Bad")
 	end)
 
 	t.test("no two alarms at one console, and only the six games", function()

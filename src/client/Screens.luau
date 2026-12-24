@@ -624,7 +624,7 @@ function Screens.start(room: Instance, round: Instance)
 				then (if last == "Won" then "You shut EON down. It will try again." else "EON won. Try to take it back.")
 				else `Cases solved: {get("Wins")} of {Config.WinsNeeded}. Systems lost: {get("Losses")} of {Config.LossesAllowed}.`
 		elseif state == "Assault" then
-			wallTitle.Text = if get("LastWave") then "LAST WAVE" else (({ "IT IS LOOKING FOR A WAY IN", "IT IS INSIDE", "IT IS TAKING CONTROL", "LAST CHANCE" })[(round:GetAttribute("Phase") or 1) :: number] or "EON IS BREAKING IN")
+			wallTitle.Text = if (get("Hunt") or "") ~= "" then "HUNTING EON" elseif get("LastWave") then "LAST WAVE" else (({ "IT IS LOOKING FOR A WAY IN", "IT IS INSIDE", "IT IS TAKING CONTROL", "LAST CHANCE" })[(round:GetAttribute("Phase") or 1) :: number] or "EON IS BREAKING IN")
 			-- What it wants next, and how far it has got (refresh).
 		elseif state == "Launch" then
 			wallTitle.Text = "EON LEFT A COPY IN ORBIT"

@@ -84,7 +84,7 @@ function SystemEffects.start(round: Instance)
 	end)
 	note(AVIATION, function(time)
 		local left = leftOf("Grounded", time)
-		return if left > 0 then `FLIGHTS GROUNDED: NO NEXT TARGET  {math.ceil(left)}` else nil
+		return if left > 0 and (round:GetAttribute("Hunt") or "") == "" then `FLIGHTS GROUNDED: NO NEXT TARGET  {math.ceil(left)}` else nil
 	end)
 	note(Kit.RED, function(_, owned)
 		return if owned.FOOD then "EON HOLDS FOOD: EVERY LOSS HURTS MORE" else nil

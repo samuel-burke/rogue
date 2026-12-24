@@ -76,6 +76,7 @@ Set these attributes on Workspace:
 - `Twist`: for example `SIEGE` or `HIGH WATER`, before an assault
 - `Sortie`: 1, 2 or 3 starts that drive now (fuel, guidance, keys)
 - `RocketParts`: 0 to 3 puts that many parts aboard the rocket
+- `Hunt`: true before play goes straight to the hunting day (`docs/HUNT_DAY.md`). During it: `HuntTrace` = 4, 8 or 12 dots, `HuntCall` = `True` or `Fake`, `HuntBase` = 1 to 100
 
 The car, rocket, crew, prop and material sources are in `assets/`.
 

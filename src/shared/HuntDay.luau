@@ -215,6 +215,7 @@ local function trace(day: Day, dots: number)
 				table.insert(day.out, index)
 			end
 		end
+		day.quiet = 0 -- no call in this breath: there is something to decide
 		table.insert(day.effects, { kind = "Found", place = HuntDay.SITES[day.site].part })
 		say(day, `FOUND IT. EON is at the {HuntDay.name(day.site)}. Go now, or stay for more.`, "Good")
 		return
@@ -381,12 +382,12 @@ local function hangUp(day: Day)
 	end
 end
 
--- Call often. `dt` in seconds. Gives back what has to happen, oldest first.
-function HuntDay.step(day: Day, dt: number): { Effect }
+-- Call often. `dt` in seconds, `isEmpty` when nobody at all is home. Gives back what has to happen, oldest first.
+function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 	if day.stage ~= "Over" then
 		day.clock += dt
 		local isOut = day.stage == "Strike"
-		if isOut and day.crew == 1 then
+		if isOut and (day.crew == 1 or isEmpty) then
 			-- Nobody home: EON has eyes only for the one who is coming.
 			if day.nextAt < math.huge then
 				day.nextAt += dt

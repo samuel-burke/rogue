@@ -415,6 +415,9 @@ local function newWorld(root: string)
 		end,
 	}
 	-- A tween is over at once: what matters here is where it ends.
+	services.StarterGui = {
+		SetCoreGuiEnabled = function() end,
+	}
 	services.TweenService = {
 		Create = function(_, target, _, goals)
 			return {

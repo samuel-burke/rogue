@@ -14,6 +14,7 @@ local Cinema = require(script.Parent.Cinema)
 local Lights = require(script.Parent.Lights)
 local Moments = require(script.Parent.Moments)
 
+local YARD, AWAY = Vector3.new(0, 0, 50), 70
 local FROM = 8 -- seconds left when it starts
 local SLOW, FAST = 0.95, 0.3 -- between beats, at the start and at the end
 local RED = Color3.fromRGB(190, 12, 8)
@@ -71,6 +72,13 @@ function Countdown.start(round: Instance)
 			return nil
 		end
 		local strike = Moments.landing()
+		if strike and (round:GetAttribute("Hunt") or "") ~= "" then
+			-- Out on a strike, what runs at the base is not over their head.
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") and ((root.Position - YARD) * Vector3.new(1, 0, 1)).Magnitude > AWAY then
+				strike = nil
+			end
+		end
 		local whole = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
 		if whole > 0 and (not strike or whole < strike) then
 			return whole

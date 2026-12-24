@@ -1,3 +1,52 @@
+# The hunting day (Dec 24, 2026), branch `cloud/hunt-day`
+
+Samuel: "It does not feel fun at all", then "Yes, build one day" to hunting EON instead of only fixing alarms. One rough day to find out **if it is fun**. It is on top of `cbb90f4` (version 10) and the normal game still runs from START. The plan and every number: `docs/HUNT_DAY.md`. **No OK to publish yet.** Not inside: `cloud/models`, `cloud/bigger-base`, and the day scene fixes on `cloud/two-player-wip`.
+
+**Nobody has seen or heard this in Studio.** The tests pass and both places build. There is no type checker in the cloud, so look at the script analysis first.
+
+## Jump straight to it
+
+1. `git fetch`, check out `cloud/hunt-day`, build `default.project.json`, open it.
+2. Set `Hunt` = true on Workspace, then Play. No menu, straight into the day.
+3. In a published place it is the **HUNT EON** button beside START.
+
+Shortcuts on Workspace during play: `HuntTrace` = 4, 8 or 12 (one, two or three plugs ready now), `HuntCall` = `True` or `Fake`, `HuntBase` = 1 to 100.
+
+## Play it in this order, phone size and touch first
+
+1. **Start.** No red errors. The board over the table shows today's word, two names and three places, and reads from the consoles.
+2. **First alarms.** One at a time, a quiet gap after each. A quick win lights two dots, a slow one one. Each alarm shows once: in the line at the top, or on its marker when you are close.
+3. **A call.** `HuntCall` = `Fake`: one of its three facts does not match the board. TRUST and CUT IT are easy to hit by thumb. Then `True`.
+4. **FOUND IT** at four dots. The line says where, the way there opens, the car is in the yard.
+5. **The car.** One prompt for each seat, the doors move, GET OUT is always there, also while driving slowly.
+6. **The strike.** Over the jump, then the guards. Their red line follows you, stops, then fires: is there time to get behind something? Is it clear that you are hurt?
+7. **The plugs.** Hold to pull. After one, leave or go for the next if you waited for more.
+8. **Home.** Drones on the road. The core counts in the yard. That plug is dark on the screens and that trick is gone.
+9. **Again.** EON is at a new place and the board has changed.
+10. **A bomber** over the yard at two notches (`HuntTrace` = 8). Shoot it down once, let one through once.
+11. **The end.** Win, lose (`HuntBase` = 5, then lose an alarm) and dark. The card shows, AGAIN starts a new day.
+12. **Two players** (`test.project.json`): one drives out, one stays. An alarm beaten at home takes a drone off the road, a lost one adds one. Both out: the base is left alone.
+13. **START** still plays the normal game: 19 mini games, menu, duties, days.
+
+Write what you find in `docs/PLAYTEST_NOTES.md`.
+
+## Only a person can judge
+
+- Is it fun, and do you want another day right after?
+- Is leaving early or staying a real choice, or is one always right?
+- Is the call card readable in time, or a coin flip?
+- Do the guards feel fair, and does shooting them feel good?
+- Is the top of a phone screen too full with an alarm, a call and news at once?
+- The sound of it. Nothing new was made, only sounds that were already there.
+
+## Known limits
+
+- The truck can probably carry the core home too, but only the car is tested.
+- Of the four things from the version 9 play test, this has the car doors (in the normal game too) and the alarms that show once (hunting day only). The pole in the car scene is untouched.
+- `Sortie`, `Crisis`, `Hazards`, `Duty`, `Car`, `CrisisHud`, `PhaseHud`, `Screens` and `Menu` have small edits behind a hunting day check, so expect to look at `PhaseHud` when `cloud/models` is merged.
+
+---
+
 # Handoff: cloud/cyber-systems
 
 Built on Dec 23, 2026 by a cloud Claude session while the Mac session was out of usage.
