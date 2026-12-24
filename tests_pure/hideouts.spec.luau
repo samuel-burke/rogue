@@ -728,6 +728,132 @@ return function(t)
 		t.eq(s.mission().step, "Rolling")
 	end)
 
+	-- WITH WHAT EON HAS LEARNED (shared/Habits.luau) ---------------------------------------------
+
+	local function route(part, way)
+		return MapPlan.smooth(MapPlan.ROUTES[part][if way == "JUMP" then 1 else 2], 30, 12)
+	end
+	-- Drives all of it, or all of it back. `placed` in support/strike.luau is for the old map.
+	local function along(s, points, isBack)
+		local from, to, step = 1, #points, 1
+		if isBack then
+			from, to, step = #points, 1, -1
+		end
+		for index = from, to, step do
+			s.root.CFrame = CFrame.new(points[index].x, 3, points[index].z)
+			for _, player in s.seated do
+				s.at(player, s.root.CFrame)
+			end
+			s.world.run(0.1)
+		end
+	end
+
+	t.test("the depot: with either road blocked, the convoy is reached by the other one, stopped, and the core gets home", function()
+		for _, shut in { "JUMP", "ROUND" } do
+			local open = if shut == "JUMP" then "ROUND" else "JUMP"
+			local s = Strike.setup(1, { isWide = true })
+			s.shut, s.locked, s.guards, s.allowed = shut, "HANDS", 1, 2
+			s.hunt("FUEL", "Convoy")
+			s.root = s.car.model.PrimaryPart
+			function s.mission()
+				return s.data().mission
+			end
+			function s.find(name)
+				return s.world.services.Workspace.Sorties:FindFirstChild(name, true)
+			end
+			s.world.run(0.5)
+			t.ok(s.find("RoadBlock"), shut)
+			s.sit(s.players[1])
+			local points = route("FUEL", open)
+			along(s, points)
+			t.eq(s.logged(true), `leave, road {open}`, "and it never saw them")
+			s.world.run(4)
+			t.eq(s.mission().step, "Rolling", shut)
+			while s.mission().step == "Rolling" do
+				ramOnce(s, 10)
+			end
+			s.world.run(18)
+			t.eq(s.mission().step, "Stopped", shut)
+			s.frame = s.nest().Lines.CFrame
+			t.ok(s.nest():FindFirstChild("PlugClamp"), "the clamp went along")
+			s.leaveCar(s.players[1])
+			s.players[1].Character.Humanoid.TakeDamage = function() end
+			s.shootAll()
+			t.ok(not s.pull("HANDS"), "that one is locked")
+			t.ok(s.pull("EYES"))
+			t.eq(s.nest():FindFirstChild("PlugClamp"), nil)
+			s.world.run(3)
+			s.shootAll()
+			t.ok(s.pull("HANDS"))
+			t.ok(s.take())
+			s.root.CFrame = CFrame.new(s.frame * Vector3.new(-20, 3, -20))
+			s.loadCar()
+			s.sit(s.players[1])
+			along(s, points, true)
+			s.drive(Vector3.new(0, 3, 50))
+			s.world.run(1)
+			t.eq(s.logged(), "leave, pull EYES, pull HANDS, home", shut)
+			t.eq(s.find("RoadBlock"), nil)
+		end
+	end)
+
+	t.test("the depot: neither block stands on the convoy's way, and it stops at neither", function()
+		local RoadBlocks = world.load("src/shared/RoadBlocks")
+		for way, spot in RoadBlocks.SPOTS.FUEL do
+			local convoy = Hideouts.newConvoy(1)
+			for at = 0, Hideouts.LOOP, 4 do
+				local p = Hideouts.onRoad(convoy, at).Position
+				t.ok(math.sqrt((p.X - spot.x) ^ 2 + (p.Z - spot.z) ^ 2) > spot.reach + 20, way)
+			end
+			-- The mouth of the other way is free of a hauler that stands.
+			for _, stand in Hideouts.STANDS do
+				for _, back in { Hideouts.CONVOY.TAIL, 0, Hideouts.CONVOY.LEAD } do
+					local p = Hideouts.onRoad(convoy, stand.along + back).Position
+					t.ok(math.sqrt((p.X - spot.far.x) ^ 2 + (p.Z - spot.far.z) ^ 2) > 24, `{way} {stand.name}`)
+				end
+			end
+		end
+	end)
+
+	t.test("the station: with the bridge blocked, a jump and the brakes do not wake it", function()
+		t.ok(Hideouts.carNoise(120, "ROUND") < Hideouts.carNoise(120) / 2)
+		t.eq(Hideouts.carNoise(120, "JUMP"), Hideouts.carNoise(120))
+		do
+			local s = Strike.setup(1, { isWide = true })
+			s.shut = "ROUND"
+			s.hunt("GUIDANCE", "Sneak")
+			s.world.services.Workspace.Raycast = function()
+				return { Position = Vector3.zero }
+			end
+			s.world.run(0.5)
+			s.sit(s.players[1])
+			local root = s.car.model.PrimaryPart
+			-- Off the lip at full speed, and a second and a half of braking.
+			root.AssemblyLinearVelocity = Vector3.new(-120, 0, 0)
+			for x = -300, -500, -12 do
+				root.CFrame = CFrame.new(x, 3, 330)
+				s.at(s.players[1], root.CFrame)
+				s.world.run(0.1)
+			end
+			for speed = 120, 40, -8 do
+				root.AssemblyLinearVelocity = Vector3.new(-speed, 0, 0)
+				s.world.run(0.1)
+			end
+			t.eq(s.data().mission.step, "Dark")
+		end
+	end)
+
+	t.test("the station: warned by its block it is uneasy, with more asleep, and can still be fooled", function()
+		local s = there("GUIDANCE", 1, Vector3.new(-250, 3, 214), { shut = "ROUND", more = 2, guards = 1 })
+		s.root.CFrame = CFrame.new(-300, 3, 214)
+		s.at(s.players[1], s.root.CFrame)
+		s.world.run(0.3)
+		t.eq(s.logged(true), "leave, road ROUND seen")
+		s.world.run(2)
+		t.eq(s.data().guards, 3)
+		t.eq(s.mission().step, "Dark")
+	end)
+
 	t.test("called off in the middle of each, and nothing is left", function()
 		for part, at in { FUEL = Vector3.new(-470, 3, 73), GUIDANCE = Vector3.new(-489, 3, 330), KEYS = Vector3.new(430, 3, 60) } do
 			local s = there(part, 2, at)
