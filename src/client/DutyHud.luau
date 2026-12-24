@@ -8,9 +8,9 @@
 --
 -- Also the voice of command: a line of text, warm where EON's are red.
 --
--- An alarm or a fire that is on the screen already (CrisisHud.luau) is not said
--- again: the chip is away then, and DutyHud.mark() tells which one is this
--- player's, to stand out there.
+-- One thing at a time: while the line of alarms is up, or what this player was
+-- sent to has its marker (CrisisHud.luau), the chip is away. DutyHud.mark() says
+-- which alarm is this player's.
 -- DutyHud.place(...) puts a floating marker on the screen, or on its edge, clear
 -- of everything that has a fixed place there.
 
@@ -140,7 +140,8 @@ end
 
 local player = Players.LocalPlayer
 local current: Duty? = nil
-local shown: { [string]: boolean } = {} -- the marks that are on the screen without the chip
+local isLineUp = false
+local marked: string? = nil -- what has the one marker
 
 local DutyHud = {}
 
@@ -150,9 +151,14 @@ function DutyHud.mark(): string?
 	return if duty and (duty.kind == "Alarm" or duty.kind == "Hazard") then duty.mark else nil
 end
 
--- What the line at the top and the marker show now (CrisisHud.luau).
-function DutyHud.setShown(marks: { [string]: boolean })
-	shown = marks
+-- Sent to something that is no alarm.
+function DutyHud.hasJob(): boolean
+	return current ~= nil and DutyHud.mark() == nil
+end
+
+-- Whether the line of alarms is up, and what has the marker (CrisisHud.luau).
+function DutyHud.setShown(isLine: boolean, mark: string?)
+	isLineUp, marked = isLine, mark
 end
 
 -- WHERE A MARKER MAY GO, on the whole picture. Read ten times a second at most.
@@ -748,7 +754,8 @@ function DutyHud.start(round: Instance)
 		-- Inside the hall a name is enough.
 		label.Text = if not isHere and not isThere then `{duty.title}  {math.round(away / 5) * 5}` else duty.title
 		local hasRoom = put(26 + math.ceil(label.TextBounds.X) + 9)
-		gui.Enabled = hasRoom and shown[DutyHud.mark() or ""] ~= true
+		local mark = DutyHud.mark()
+		gui.Enabled = hasRoom and not isLineUp and (mark == nil or mark ~= marked)
 
 		local root = rootPart()
 		local clock = os.clock()

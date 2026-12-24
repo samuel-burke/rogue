@@ -1,6 +1,6 @@
 --!strict
--- The hotbar: three slots with a picture of what is in each, and a fourth for the
--- extinguisher while you have one. A number key or a tap takes that one out, and
+-- The hotbar: a picture of each thing you carry, and one for the extinguisher
+-- while you have it. Empty slots are not shown. A number key or a tap takes that one out, and
 -- the same again puts it away. PUT AWAY does it for whatever is in the hands, a
 -- crate or a fuel cell too. Also what a thing is for, and where the one in the
 -- hand goes. Nothing here runs every frame.
@@ -74,7 +74,7 @@ function ItemsHud.start()
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = 2
 
-	-- The slots. An empty one stays in its place, so a number never moves.
+	-- The slots. Each shows its own number, so hiding the empty ones moves no key.
 	type Slot = { button: TextButton, stroke: UIStroke, view: ViewportFrame, kind: string }
 	local bar = Instance.new("Frame")
 	bar.Name = "Hotbar"
@@ -256,7 +256,7 @@ function ItemsHud.start()
 			end
 		end
 	end
-	press("Drop", { Enum.KeyCode.X, Enum.KeyCode.DPadDown }, function()
+	press("Drop", { Enum.KeyCode.Backspace, Enum.KeyCode.DPadDown }, function()
 		if not isFree() then
 			return
 		elseif player:GetAttribute("Load") then
@@ -282,7 +282,7 @@ function ItemsHud.start()
 			putAway()
 		end
 	end, awayButton)
-	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four } do
+	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five } do
 		press("Slot" .. index, { key }, function()
 			choose(index)
 		end)
@@ -412,9 +412,8 @@ function ItemsHud.start()
 		local base = if isTouch then 6 else 12
 		bar.Visible = isUp
 		bar.Position = UDim2.new(0.5, 0, 1, -base)
-		bar.Size = UDim2.fromOffset((if can ~= nil then CAN else ItemKinds.Slots) * (SLOT + GAP) - GAP, SLOT)
-		slots[CAN].button.Visible = can ~= nil
 		gauge.Size = UDim2.fromOffset((SLOT - 12) * (if type(can) == "number" then can else 0), 4)
+		local shown = 0
 		for index, slot in slots do
 			local mine = if index == CAN and can ~= nil then "Extinguisher" else ""
 			for _, thing in names do
@@ -423,11 +422,17 @@ function ItemsHud.start()
 				end
 			end
 			picture(slot, mine)
+			slot.button.Visible = mine ~= ""
+			if mine ~= "" then
+				slot.button.Position = UDim2.fromOffset(shown * (SLOT + GAP), 0)
+				shown += 1
+			end
 			local isHeld = index == place
 			slot.stroke.Thickness = if isHeld then 2.5 else 1
 			slot.stroke.Transparency = if isHeld then 0 elseif mine ~= "" then 0.45 else 0.8
 			slot.button.BackgroundTransparency = if isHeld then 0.15 elseif mine ~= "" then 0.4 else 0.7
 		end
+		bar.Size = UDim2.fromOffset(math.max(shown * (SLOT + GAP) - GAP, 0), SLOT)
 		name.Visible = isUp and isNew
 		use.Visible = isUp and isNew
 		if newest then
@@ -446,8 +451,13 @@ function ItemsHud.start()
 		hint.Position = if isUp
 			then UDim2.new(0.5, bar.Size.X.Offset / 2 + 10, 1, -base - SLOT / 2 + 16)
 			else UDim2.new(0.5, -30, 1, -base)
-		hint.Text = `{if isPad then "UP" else "Z"}  {step or ""}`
-			.. (if mayDrop then `\n{if isPad then "DOWN" else "X"}  {if place == CAN then "PUT BACK" else "DROP"}` else "")
+		-- A thing's own number takes it out and puts it away. Z is for a load.
+		local awayKey = if isPad then "UP" elseif mayDrop then tostring(place) else "Z"
+		hint.Text = `{awayKey}  {step or ""}`
+			.. (if mayDrop then `\n{if isPad then "DOWN" else "BACKSPACE"}  {if place == CAN then "PUT BACK" else "DROP"}` else "")
+		if step == "TAKE OUT" and not isPad then
+			hint.Visible = false -- the numbers are on the slots
+		end
 		notice.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 44)
 	end
 

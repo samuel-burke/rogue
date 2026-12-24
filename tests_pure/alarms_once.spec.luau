@@ -129,15 +129,17 @@ local function setup(crew, view)
 		end
 		return table.concat(found, " | ")
 	end
-	function s.bright()
-		local found = {}
-		for index = 1, 3 do
-			local entry = gui.HuntAlarms.Frame["Alarm" .. index]
-			if entry.Visible and entry.Words.TextTransparency == 0 then
-				table.insert(found, entry.Words.Text)
+	-- The whole line, with what it counts.
+	function s.all()
+		for _, inst in gui.HuntAlarms.Frame:GetChildren() do
+			if inst.ClassName == "TextLabel" and inst.Visible and string.find(inst.Text, "^%+") then
+				return `{s.line()} {inst.Text}`
 			end
 		end
-		return table.concat(found, " | ")
+		return s.line()
+	end
+	function s.clock()
+		return gui.PhaseHud.Enabled
 	end
 	function s.markers()
 		local found = {}
@@ -176,35 +178,39 @@ local function setup(crew, view)
 end
 
 return function(t)
-	t.test("far from all of it: every alarm once in the line, no marker and no list", function()
+	t.test("far from all of it: one alarm in the clock's place, how many more, no marker and no list", function()
 		local s = setup()
+		t.eq(s.clock(), true)
 		s.set("Crises", { s.alarm(1, "POWER", 30), s.alarm(2, "SILOS", 18) })
 		s.run(0.3)
-		t.eq(s.line(), "SILOS 0:18 | POWER 0:30")
+		t.eq(s.all(), "SILOS 0:18 +1")
 		t.eq(s.markers(), "")
+		t.eq(s.clock(), false)
 		t.eq(s.me.PlayerGui:FindFirstChild("CrisisList"), nil)
+		s.set("Crises", "[]")
+		s.run(0.3)
+		t.eq(s.all(), "")
+		t.eq(s.clock(), true)
 	end)
 
-	t.test("walking past all of them: one marker at most, only close by, never the same alarm twice", function()
+	t.test("walking past all of them: one marker at most, only close by, and never the same alarm twice", function()
 		for _, crew in { 1, 3 } do
 			local s = setup(crew)
 			s.set("Crises", { s.alarm(1, "POWER", 60), s.alarm(2, "SILOS", 61), s.alarm(3, "AVIATION", 62) })
 			for _, way in { { Vector3.new(-30, 4, 60), Vector3.new(-30, 4, -80) }, { Vector3.new(-30, 4, -80), Vector3.new(30, 4, -80) } } do
 				for step = 0, 30 do
-					s.walk(way[1]:Lerp(way[2], step / 30))
+					local at = way[1]:Lerp(way[2], step / 30)
+					s.walk(at)
 					s.run(0.15)
-					local _, count = s.markers()
-					local entries = #string.split(s.line(), " | ")
-					t.eq(entries + count, 3, `step {step}: {s.line()} and {s.markers()}`)
-					t.ok(count <= 1)
+					local marker, count = s.markers()
 					local nearest = math.huge
 					for _, name in { "POWER", "SILOS", "AVIATION" } do
-						nearest = math.min(nearest, (SPOTS[name] - way[1]:Lerp(way[2], step / 30)).Magnitude)
-						local inLine = string.find(s.line(), name) ~= nil
-						local onMark = string.find(s.markers(), name) ~= nil
-						t.ok(inLine ~= onMark, `{name} at step {step}`)
+						nearest = math.min(nearest, (SPOTS[name] - at).Magnitude)
+						t.ok(not (string.find(s.line(), name) and string.find(marker, name)), `{name} is there twice at step {step}`)
 					end
 					t.eq(count, if nearest <= 26 then 1 else 0, `step {step}`)
+					local more = tonumber(string.match(s.all(), "%+(%d+)$"))
+					t.eq(1 + more + count, 3, `all three are told, step {step}`)
 				end
 			end
 		end
@@ -239,21 +245,24 @@ return function(t)
 		t.ok(string.find(s.markers(), "REMOTE LAUNCH"))
 	end)
 
-	t.test("a fire and an alarm share the one marker, and the rest is in the line", function()
+	t.test("fires, drones and alarms share the one marker and the one line", function()
 		local s = setup()
 		s.set("Crises", { s.alarm(1, "POWER", 30) })
 		s.set("Hazards", { s.trouble(1, "Fire", Vector3.new(-30, 0, 30)), s.trouble(2, "Fire", Vector3.new(30, 0, -40)), s.trouble(3, "Bomber", Vector3.new(0, 30, 200), 20) })
 		s.run(0.3)
 		t.eq(s.markers(), "")
-		t.eq(s.line(), "BOMBER 0:20 | POWER 0:30 | FIRE x2")
+		t.eq(s.all(), "BOMBER 0:20 +2")
 		s.walk(Vector3.new(-30, 4, 25))
 		s.run(0.3)
 		t.eq(s.markers(), "FIRE, SPRAY IT")
-		t.eq(s.line(), "BOMBER 0:20 | POWER 0:30 | FIRE")
+		t.eq(s.all(), "BOMBER 0:20 +2")
 		s.walk(Vector3.new(-30, 4, 5))
 		s.run(0.3)
 		t.ok(string.find(s.markers(), "POWER"))
-		t.eq(s.line(), "BOMBER 0:20 | FIRE x2")
+		t.eq(s.all(), "BOMBER 0:20 +1")
+		s.set("Hazards", { s.trouble(1, "Fire", Vector3.new(-30, 0, 90)), s.trouble(2, "Fire", Vector3.new(30, 0, -40)) })
+		s.run(0.3)
+		t.eq(s.all(), "FIRE x2")
 		s.set("Crises", "[]")
 		s.set("Hazards", "[]")
 		s.run(0.3)
@@ -272,28 +281,43 @@ return function(t)
 		t.eq(s.line(), "POWER 0:30")
 	end)
 
-	t.test("the chip does not say an alarm again, and yours stands out in the line", function()
+	t.test("the line has yours before a more urgent one, and the chip does not say it again", function()
 		local s = setup(2)
 		s.set("Crises", { s.alarm(1, "POWER", 30), s.alarm(2, "SILOS", 18) })
 		s.duty("Alarm", "POWER", "POWER", SPOTS.POWER)
 		s.run(0.5)
 		t.eq(s.chip(), "")
-		t.eq(s.bright(), "POWER 0:30")
-		-- A job that is nowhere else on the screen keeps its chip.
-		s.duty("Job", "FUSES IS DEAD", "", SPOTS.FUSES)
+		t.eq(s.all(), "POWER 0:30 +1")
+		s.walk(SPOTS.POWER)
+		s.set("Crises", { s.alarm(1, "POWER", 30) })
 		s.run(0.5)
-		t.ok(string.find(s.chip(), "FUSES IS DEAD"))
-		-- So does the place that is hit next, which is no alarm yet.
-		s.duty("Alarm", "WATER", "WATER", SPOTS.WATER)
-		s.run(0.5)
-		t.ok(string.find(s.chip(), "WATER"))
+		t.eq(s.chip() .. s.line(), "", "it has the marker")
 		-- In a mini game on a phone all of it is away.
 		s.me:SetAttribute("InPanel", true)
 		s.run(0.5)
 		t.eq(s.chip() .. s.line(), "")
 	end)
 
-	t.test("with six alarms the line has three, yours is one of them, and it fits", function()
+	t.test("in a crew, a job of your own comes before somebody else's alarm, until that gets close", function()
+		local s = setup(2)
+		s.duty("Job", "FUSES IS DEAD", "", SPOTS.FUSES)
+		s.set("Crises", { s.alarm(1, "SILOS", 14) })
+		s.run(0.5)
+		t.ok(string.find(s.chip(), "FUSES IS DEAD"))
+		t.eq(s.line(), "")
+		s.run(4)
+		t.eq(s.line(), "SILOS 0:10")
+		t.eq(s.chip(), "")
+		-- Alone there is nobody else to hear it.
+		s = setup(1)
+		s.duty("Job", "FUSES IS DEAD", "", SPOTS.FUSES)
+		s.set("Crises", { s.alarm(1, "SILOS", 30) })
+		s.run(0.5)
+		t.eq(s.line(), "SILOS 0:30")
+		t.eq(s.chip(), "")
+	end)
+
+	t.test("with six alarms the line has one, and it is the one you were sent to", function()
 		local s = setup(3)
 		local list = {}
 		for index, name in { "POWER", "WATER", "SILOS", "AVIATION", "RELAY", "FUSES" } do
@@ -302,12 +326,15 @@ return function(t)
 		s.set("Crises", list)
 		s.duty("Alarm", "FUSES", "FUSES", SPOTS.FUSES)
 		s.run(0.5)
-		t.eq(s.line(), "POWER 0:21 | WATER 0:22 | FUSES 0:26")
-		local isCounted = false
-		for _, inst in s.me.PlayerGui.HuntAlarms:GetDescendants() do
-			isCounted = isCounted or (inst.Text == "+3" and inst.Visible)
-		end
-		t.ok(isCounted, "+3")
+		t.eq(s.all(), "FUSES 0:26 +5")
+	end)
+
+	t.test("what somebody else has in hand is left out", function()
+		local s = setup(2)
+		s.walk(SPOTS.POWER, 2)
+		s.set("Crises", { s.alarm(1, "POWER", 18, { users = { 2 } }), s.alarm(2, "SILOS", 30) })
+		s.run(0.3)
+		t.eq(s.all(), "SILOS 0:30")
 	end)
 
 	t.test("a strike for two names both places, then the one that still needs somebody", function()
@@ -321,7 +348,6 @@ return function(t)
 		s.set("Crises", { item })
 		s.run(0.3)
 		t.eq(s.line(), "SILOS 0:30")
-		t.eq(s.bright(), "SILOS 0:30")
 		s.walk(SPOTS.SILOS + Vector3.new(0, 0, 20))
 		s.run(0.3)
 		t.ok(string.find(s.markers(), "NEEDS ONE MORE"), s.markers())
@@ -331,14 +357,7 @@ return function(t)
 		item.users = { 2, 3 }
 		s.set("Crises", { item })
 		s.run(0.3)
-		t.eq(s.bright(), "", "both are there")
-		-- Two of those fit, and a third one is counted.
-		local Hud = s.world.load("src/client/CrisisHud")
-		local most = Hud.room({ { "POWER", "SILOS" }, { "WATER" }, { "RELAY" } })
-		local slots = Hud.slots(3, most)
-		t.eq(#slots, 2)
-		t.ok(slots[2][1] + slots[2][2] <= 330 - 24)
-		t.ok(slots[1][2] >= 140, "too narrow for two names")
+		t.eq(s.line(), "", "both are there")
 	end)
 
 	t.test("sent to one end of it: that end is in the line, also while you pass the other", function()
@@ -354,11 +373,20 @@ return function(t)
 		t.ok(string.find(s.chip(), "SILOS"), "the chip says where the other end is")
 	end)
 
-	t.test("what EON has comes last, without a clock", function()
+	t.test("a system EON holds is on the wall and in the count, not in the line", function()
 		local s = setup()
-		s.set("Crises", { s.alarm(1, "SILOS", 9999, { retake = true }), s.alarm(2, "POWER", 30) })
+		s.set("Owned", { "SILOS" })
+		s.set("Crises", { s.alarm(1, "SILOS", 9999, { retake = true }) })
 		s.run(0.3)
-		t.eq(s.line(), "POWER 0:30 | SILOS LOST")
+		t.eq(s.line(), "")
+		t.eq(s.clock(), true)
+		local held = s.me.PlayerGui.PhaseHud.Frame.Held
+		t.eq(held.Visible, true)
+		t.ok(string.find(held.Text, "EON HAS 1/"))
+		t.ok(held.Position.X.Offset + held.Size.X.Offset <= s.me.PlayerGui.PhaseHud.Frame.Size.X.Offset)
+		s.walk(SPOTS.SILOS)
+		s.run(0.3)
+		t.ok(string.find(s.markers(), "TAKE IT BACK"))
 	end)
 
 	t.test("with the links cut there is one note, and nothing else", function()
@@ -374,7 +402,7 @@ return function(t)
 		s.run(5.2)
 		t.eq(s.me.PlayerGui.HuntAlarms.Frame.Blind.Visible, false)
 		t.ok(string.find(s.markers(), "POWER"))
-		t.eq(s.line(), "SILOS 0:56 | FIRE")
+		t.eq(s.all(), "SILOS 0:56 +1")
 	end)
 
 	t.test("the note goes away by itself when nothing is wrong", function()
@@ -384,6 +412,7 @@ return function(t)
 		t.eq(s.me.PlayerGui.HuntAlarms.Enabled, true)
 		s.run(2.2)
 		t.eq(s.me.PlayerGui.HuntAlarms.Enabled, false)
+		t.eq(s.clock(), true)
 	end)
 
 	t.test("an alarm outside an assault has its line too, but not over a scene or a result", function()
@@ -391,8 +420,10 @@ return function(t)
 		s.round:SetAttribute("Phase", 0)
 		s.round:SetAttribute("State", "Tower")
 		s.set("Crises", { s.alarm(1, "SILOS", 40) })
-		s.run(0.4)
+		s.duty("Alarm", "SILOS", "SILOS", SPOTS.SILOS)
+		s.run(0.5)
 		t.eq(s.line(), "SILOS 0:40")
+		t.eq(s.chip(), "")
 		s.me:SetAttribute("InScene", true)
 		s.run(0.3)
 		t.eq(s.line(), "")
@@ -412,12 +443,16 @@ return function(t)
 		t.eq(s.line(), "")
 	end)
 
-	t.test("a big screen has the same line", function()
-		local s = setup(1, Vector2.new(1600, 900))
-		s.set("Crises", { s.alarm(1, "POWER", 30), s.alarm(2, "SILOS", 18) })
-		s.run(0.3)
-		t.eq(s.line(), "SILOS 0:18 | POWER 0:30")
-		local _, count = s.markers()
-		t.eq(count, 0)
+	t.test("on a computer it is the same, and all of it fits", function()
+		for _, view in { Vector2.new(1280, 720), Vector2.new(1600, 900), Vector2.new(2560, 1440), Vector2.new(750, 381) } do
+			local s = setup(2, view)
+			s.set("Crises", { s.alarm(1, "AVIATION", 30, { partner = "SILOS", kind = "Shaft" }), s.alarm(2, "POWER", 40) })
+			s.run(0.3)
+			t.eq(s.all(), "AVIATION+SILOS 0:30 +1")
+			local line = s.me.PlayerGui.HuntAlarms.Frame
+			local plate = line.Frame
+			t.ok(plate.Position.X.Offset >= 0 and plate.Position.X.Offset + plate.Size.X.Offset <= 330, "off its place")
+			t.ok(line.Position.Y.Offset <= 6, "where the clock was")
+		end
 	end)
 end
