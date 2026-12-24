@@ -23,7 +23,12 @@ local CASING = Color3.fromRGB(112, 104, 92)
 local TEAL = Color3.fromRGB(20, 165, 160)
 local WHEEL_RED = Color3.fromRGB(205, 40, 30)
 local STEEL = Color3.fromRGB(150, 158, 168)
-local LAMP_OFF = Color3.fromRGB(72, 24, 22)
+local LAMP_OFF = Color3.fromRGB(58, 26, 24)
+local PAINTED = Color3.fromRGB(104, 110, 106)
+local DRAWER = Color3.fromRGB(126, 130, 126)
+local PRINT = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
+local BOARD_LEFT = { "ALERT", "WARHEAD ALARM", "LF DOWN", "SECURITY OUTER", "KEY OUT", "GUIDANCE FAULT", "FIRE", "SECURITY INNER", "AC POWER", "BATTERY", "BLAST DOOR", "TEST" }
+local BOARD_RIGHT = { "AC POWER", "MISSILE AWAY", "RADIO FAULT", "CABLE PRESSURE", "KEY OUT", "ENABLE", "FLOOD", "AIR", "ALERT", "INHIBIT", "TARGET CASE", "TEST" }
 
 local SystemsDecor = {}
 
@@ -180,60 +185,101 @@ local function buildWater(model: Model, base: CFrame)
 	wheel.Parent = model
 end
 
--- Half of a blast door. It is one model, so the client can slide it along its
--- own X axis. The slab is the part it turns about.
-local function buildJaw(model: Model, base: CFrame, side: number): Model
-	local jaw = Instance.new("Model")
-	jaw.Name = "Jaw"
-	jaw:SetAttribute("Side", side)
-	-- The outer end comes forward, as the side monitors do.
-	local at = base * CFrame.new(side * 10.4, 2.8, -1.95) * CFrame.Angles(0, -side * 0.35, 0)
-
-	-- Unseen: the thing to bump into, and what the jaw turns about.
-	local slab = unseen(solid(Kit.part(jaw, "Slab", Vector3.new(4.7, 5, 1.6), at, STEEL)))
-	local name = if side < 0 then "BlastJawLeft" else "BlastJawRight"
-	local prop = Props.place(name, jaw, at * CFrame.new(0, -2.8, 0) * ROUND)
-	for _, letter in { "A", "B", "C" } do
-		local lamp = layer(prop, "Warn" .. letter)
-		if lamp then
-			lamp.Name = "WarnLamp"
-			lamp.Color = LAMP_OFF
-		end
+-- One of the two launch cabinets. A launch takes both keys, too far apart for one
+-- person, as in a real control centre. Plain steel, small lamps, printed plates.
+-- The client works "WarnLamp", "Beacon", "Key" and "KeyMetal" (client/Machines.luau).
+local function buildCabinet(model: Model, base: CFrame, side: number)
+	local cabinet = Instance.new("Model")
+	cabinet.Name = "Cabinet"
+	cabinet:SetAttribute("Side", side)
+	-- Beside the desk, turned a little to whoever sits there.
+	local at = base * CFrame.new(side * 8.9, 0, -1.3) * CFrame.Angles(0, -side * 0.42, 0)
+	local function piece(name: string, size: Vector3, x: number, y: number, z: number, color: Color3): Part
+		return metal(Kit.part(cabinet, name, size, at * CFrame.new(x, y, z), color))
+	end
+	local case = solid(piece("CabinetCase", Vector3.new(4.4, 7, 2), 0, 3.7, 0, PAINTED))
+	case.MaterialVariant = "ArmorPaint"
+	piece("CabinetFoot", Vector3.new(4.2, 0.3, 1.8), 0, 0.15, 0, BLACK)
+	piece("CabinetCap", Vector3.new(4.56, 0.16, 2.16), 0, 7.24, 0, DARK)
+	for _, x in { -2.06, 2.06 } do
+		piece("CabinetRail", Vector3.new(0.2, 6.7, 0.14), x, 3.7, 1.03, DARK)
 	end
 
-	jaw.PrimaryPart = slab
-	jaw.Parent = model
-	return jaw
+	-- Lamps with words on them, as on any plant's alarm board. All but two are dark.
+	local board = Kit.part(cabinet, "AlarmBoard", Vector3.new(3.8, 1.6, 0.12), at * CFrame.new(0, 6.15, 1.04), Color3.fromRGB(20, 22, 24))
+	local face = Kit.face(board, Enum.NormalId.Back, 60, 0.15)
+	for index, words in if side < 0 then BOARD_LEFT else BOARD_RIGHT do
+		local column, row = (index - 1) % 4, (index - 1) // 4
+		local isLit = words == "ALERT" or words == "AC POWER"
+		local tile = Kit.rect(face, 5 + column * 55, 5 + row * 29, 51, 26, if isLit then Color3.fromRGB(196, 190, 160) else Color3.fromRGB(46, 49, 50))
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.FontFace = PRINT
+		label.TextSize = 9
+		label.TextWrapped = true
+		label.TextColor3 = if isLit then Color3.fromRGB(24, 24, 22) else Color3.fromRGB(128, 130, 126)
+		label.Text = words
+		label.Parent = tile
+	end
+
+	-- A drawer of electronics: two handles and a row of small lamps.
+	for _, y in { 4.78, 1.68 } do
+		piece("Drawer", Vector3.new(3.8, 0.84, 0.12), 0, y, 1.04, DRAWER)
+		for _, x in { -1.6, 1.6 } do
+			piece("DrawerGrip", Vector3.new(0.12, 0.6, 0.12), x, y, 1.24, METAL)
+		end
+		piece("DrawerSlot", Vector3.new(1.1, 0.34, 0.02), 0.72, y, 1.11, BLACK)
+	end
+	for index = 0, 5 do
+		local lamp = Kit.part(cabinet, "WarnLamp", Vector3.new(0.06, 0.17, 0.17), at * CFrame.new(-1.2 + index * 0.26, 4.86, 1.12) * CFrame.Angles(0, math.rad(90), 0), LAMP_OFF)
+		lamp.Shape = Enum.PartType.Cylinder
+		lamp.Name = "WarnLamp"
+	end
+	-- Air out at the bottom.
+	for index = 0, 4 do
+		piece("Louvre", Vector3.new(3.4, 0.07, 0.1), 0, 0.62 + index * 0.17, 1.02, BLACK)
+	end
+
+	-- The key, and a printed plate beside it.
+	local lock = Props.place("KeyBox", cabinet, at * CFrame.new(0, 3.24, 1) * ROUND)
+	for _, mesh in if lock then lock:GetChildren() else {} do
+		if mesh.Name == "Key" or mesh.Name == "KeyMetal" then
+			mesh:SetAttribute("Turns", true)
+		end
+	end
+	local plate = piece("KeyPlate", Vector3.new(0.9, 0.62, 0.04), -1.5, 3.86, 1.02, BLACK)
+	local print = Kit.face(plate, Enum.NormalId.Back, 80, 0.4)
+	Kit.lettering(print, "LAUNCH", 0.06, 0.42, Kit.PALE)
+	Kit.lettering(print, if side < 0 then "KEY 1" else "KEY 2", 0.5, 0.42, Kit.PALE)
+
+	-- Two cables out of the side, down to the desk.
+	for index = 0, 1 do
+		local from = at * Vector3.new(-side * 2.1, 1.2 + index * 0.4, -0.3 - index * 0.3)
+		local low = base * Vector3.new(side * 6.3, 0.14, -1.2 - index * 0.3)
+		Kit.rod(cabinet, "Cable", from, low, 0.2, BLACK)
+	end
+
+	local lamp = Props.place("WarnBeacon", cabinet, at * CFrame.new(side * 1.5, 7.32, -0.3), LAMP_OFF)
+	Props.stretch(lamp, at * CFrame.new(side * 1.5, 7.32, -0.3), Vector3.one * 0.62)
+	local glow = layer(lamp, "Glow")
+	if glow then
+		glow.Name = "Beacon"
+	end
+	cabinet.PrimaryPart = case
+	cabinet.Parent = model
 end
 
--- Two blast door jaws beside the desk, with missiles showing behind them.
+-- The launch desk. Samuel, Dec 24: "The silo computer in the office" looked like
+-- Roblox. It had toy missiles with red noses standing round it, and two blast doors
+-- that opened on nothing.
 local function buildSilos(model: Model, base: CFrame)
 	local kit = kitFor(model, base)
-	for side = -1, 1, 2 do
-		local jaw = buildJaw(model, base, side)
-		-- The ram that pushes the jaw. It slides into the slab.
-		local towards = CFrame.Angles(0, math.atan2(2.12, -side * 5.8), 0)
-		local ram = Props.place("JawRam", model, base * CFrame.new(side * 15.7, 0, -0.03) * towards)
-		unseen(solid(kit.piece("RamPost", Vector3.new(1.6, 3.8, 1.8), CFrame.new(side * 15.7, 1.9, -0.03), DARK)))
-		local rod = layer(ram, "RodMetal")
-		if rod then
-			rod.Parent = jaw
-		end
-		-- Not solid: this is the way in to the floor behind the desk.
-		for _, x in { 7.2, 11 } do
-			Props.place("Missile", model, base * CFrame.new(side * x, 0, -5) * ROUND)
-		end
-	end
-
-	-- A slit in the floor behind the jaws, for the red light and the smoke.
-	local pit = kit.piece("Pit", Vector3.new(25, 0.16, 1.2), CFrame.new(0, 0.08, -5), BLACK)
-	pit.Name = "Pit"
-	-- Higher than the slit, so the light reaches over the desk.
-	local above = Instance.new("Attachment")
-	above.Name = "LightPoint"
-	above.Position = Vector3.new(0, 4.5, 0)
-	above.Parent = pit
-	systemLight(above, 28, 0.5, STEEL)
+	buildCabinet(model, base, -1)
+	buildCabinet(model, base, 1)
+	-- Over the desk, so its colour falls on whoever works there.
+	local above = unseen(kit.piece("LightHolder", Vector3.one * 0.2, CFrame.new(0, 7.2, 1.4), BLACK))
+	systemLight(above, 20, 0.35, STEEL)
 end
 
 local BUILDERS: { [string]: (Model, CFrame) -> () } = {

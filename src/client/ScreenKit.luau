@@ -16,10 +16,16 @@ Kit.INK = Color3.fromRGB(10, 10, 12)
 Kit.ROW = Color3.fromRGB(14, 30, 42)
 Kit.BACK = Color3.fromRGB(3, 8, 12)
 
--- A built-in face close to Inter. Change it here for every screen.
-local FAMILY = "rbxasset://fonts/families/BuilderSans.json"
+-- Change it here for every screen. Not Builder Sans or Gotham: those are the letters of
+-- Roblox's own menus, and a screen written in them reads as Roblox. This one is on
+-- instrument panels and road works everywhere. It is a little narrower, so whatever
+-- fitted still fits.
+local FAMILY = "rbxasset://fonts/families/RobotoCondensed.json"
 Kit.BOLD = Font.new(FAMILY, Enum.FontWeight.Bold)
 Kit.MEDIUM = Font.new(FAMILY, Enum.FontWeight.Medium)
+Kit.PRINT = Kit.MEDIUM -- small print on a working screen
+-- The big wall keeps the letters Samuel picked it with (Dec 24).
+Kit.WALL = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
 
 -- One flat screen. Positions and sizes inside it are in pixels.
 function Kit.screen(target: BasePart, pixelsPerStud: number): SurfaceGui

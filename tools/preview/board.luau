@@ -139,6 +139,7 @@ local function flatten(top, w0, h0)
 				item.alignX = if inst.TextXAlignment then inst.TextXAlignment.Name else "Center"
 				item.alignY = if inst.TextYAlignment then inst.TextYAlignment.Name else "Center"
 				item.wrap, item.fit = inst.TextWrapped == true, inst.TextScaled == true
+				item.isWall = inst.FontFace ~= nil and string.find(tostring(inst.FontFace.Family), "BuilderSans") ~= nil
 				item.isMedium = inst.FontFace ~= nil and string.find(tostring(inst.FontFace.Weight), "Medium") ~= nil
 			end
 			table.insert(list, item)
@@ -177,8 +178,15 @@ end
 local ACROSS = { Front = "X", Back = "X", Left = "Z", Right = "Z", Top = "X", Bottom = "X" }
 local UPWARD = { Front = "Y", Back = "Y", Left = "Y", Right = "Y", Top = "Z", Bottom = "Z" }
 local guis = {}
-for _, item in gui:GetChildren() do
-	local on = item.Adornee
+local all = gui:GetChildren()
+-- And what the server painted straight onto a part.
+for _, item in workspace:GetDescendants() do
+	if item.ClassName == "SurfaceGui" then
+		table.insert(all, item)
+	end
+end
+for _, item in all do
+	local on = item.Adornee or item.Parent
 	if item.ClassName == "SurfaceGui" and item.Enabled ~= false and on and on.Size then
 		local face = if item.Face then item.Face.Name else "Front"
 		local w, h = on.Size[ACROSS[face]] * (item.PixelsPerStud or 50), on.Size[UPWARD[face]] * (item.PixelsPerStud or 50)
@@ -209,6 +217,7 @@ for _, item in workspace:GetDescendants() do
 end
 -- Eye height, from where people stand: at the door, at the table, at a console.
 local shots = {
+	silos = { { 4, 6.6, -10 }, { 0, 5, -27 }, 22, 0.35, 0.7 },
 	door = { { 3, 7, 26 }, { 0, 8.6, -10 }, 19, 0.35, 0.7 },
 	fuses = { { 34, 6.5, 12 }, { 2, 8.5, -14 }, 20, 0.35, 0.7 },
 	near = { { 0, 10.5, -6.5 }, { 0, 11.5, -33 }, 17, 0.35, 0.7 },

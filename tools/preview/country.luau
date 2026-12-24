@@ -95,6 +95,9 @@ for _, pits in Plan.PITS do
 end
 -- eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
 local shots = {
+	gap = { { -322, 9, 81 }, { -376, 1, 70 }, 20, -0.8, 1.1 },
+	gapSide = { { -352, 8, 104 }, { -372, -4, 70 }, 20, -0.8, 1.1 },
+	blown = { { 124, 9, 82 }, { 178, 0, 70 }, 20, -0.8, 1.1 },
 	above = { { -40, 620, 760 }, { -40, 0, 190 }, 24, 0.9, 0.3 },
 	town = { { -92, 11, 78 }, { -250, 8, 66 }, 22, -0.8, 1.1 },
 	depot = { { -402, 10, 80 }, { -500, 5, 28 }, 19, -0.8, 1.1 },

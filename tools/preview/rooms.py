@@ -198,7 +198,7 @@ if WORLD.get("land"):
         scene.collection.objects.link(bpy.data.objects.new("Water", me))
 
 # What the screens show, painted by board.py: a glowing sheet just off its part.
-SHEET = {"Front": ((-1, 0, 0), (0, 1, 0), (0, 0, -1)), "Back": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "Top": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "Left": ((0, 0, 1), (0, 1, 0), (-1, 0, 0)), "Right": ((0, 0, -1), (0, 1, 0), (1, 0, 0))}
+SHEET = {"Bottom": ((1, 0, 0), (0, 0, 1), (0, -1, 0)), "Front": ((-1, 0, 0), (0, 1, 0), (0, 0, -1)), "Back": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "Top": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "Left": ((0, 0, 1), (0, 1, 0), (-1, 0, 0)), "Right": ((0, 0, -1), (0, 1, 0), (1, 0, 0))}
 for g in WORLD.get("guis", []):
     right, up, out = (V(v) for v in SHEET[g["face"]]); half = V(g["size"]) / 2
     w, h, off = abs(right.dot(half)), abs(up.dot(half)), abs(out.dot(half)) + .03

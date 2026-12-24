@@ -77,7 +77,7 @@ local function dressStation(parent: Instance, info: Config.Station)
 		return part(parent, name, size, base * offset, color)
 	end
 
-	local console = Props.place("StationConsole", parent, base * CFrame.Angles(0, math.pi, 0), info.color)
+	local console = Props.place("StationConsole", parent, base * CFrame.Angles(0, math.pi, 0), info.color:Lerp(BLACK, 0.62))
 	if console then
 		-- Its lights go by the same name as the plain desk's, so they are worked
 		-- the same way (client/Lights.luau).

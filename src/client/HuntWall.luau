@@ -231,6 +231,12 @@ function HuntWall.new(page: Frame): Wall
 		names[index] = label
 	end
 
+	for _, item in page:GetDescendants() do
+		if item:IsA("TextLabel") then
+			item.FontFace = Kit.WALL
+		end
+	end
+
 	local lastTrace, lastMost = -1, -1
 	local function write(label: TextLabel, text: string, isNews: boolean)
 		if label.Text ~= text then

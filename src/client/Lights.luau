@@ -41,6 +41,7 @@ local WORN_AIR = Color3.new(0.41, 0.29, 0.27)
 local STEP_SECONDS = 4 -- to sink one step, and from a result back into the round
 local RELIEF = 1.2 -- the lamps after a win
 -- A system won back is weak: its lamp and its panel burn low and sputter.
+local STRIP_DIM = 0.62 -- the strip along a desk: a tired tube, not a bright line
 local WEAK_LAMP, WEAK_PANEL = 0.55, 0.8
 local TRIM = {
 	DecorPlatformEdge = true,
@@ -347,7 +348,7 @@ function Lights.start(room: Instance, round: Instance)
 			set(lamp, if isTaken then RED elseif isOn then info.color else OFF, if isTaken then 3 elseif isOn then own else 0, 0.3)
 			for _, leg in legs do
 				if leg:GetAttribute("Station") == info.name then
-					set(leg, if isTaken then RED elseif isOn then info.color else OFF, if isTaken then 2 elseif isOn then 1 else 0, 0.3)
+					set(leg, if isTaken then RED elseif isOn then info.color:Lerp(OFF, STRIP_DIM) else OFF, if isTaken then 2 elseif isOn then 1 else 0, 0.3)
 				end
 			end
 		end

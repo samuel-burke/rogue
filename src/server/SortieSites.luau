@@ -22,11 +22,12 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
+local BrokenRoad = require(script.Parent.BrokenRoad)
 local Props = require(script.Parent.Props)
 
 export type Rect = { x0: number, x1: number, z0: number, z1: number }
 export type Side = "near" | "far"
-export type Ramp = { wedge: WedgePart, lip: Part, up: CFrame, lipUp: CFrame, height: number, spot: Vector3, middle: Vector3, isUp: boolean }
+export type Ramp = { wedge: WedgePart, lip: Part, up: CFrame, lipUp: CFrame, height: number, spot: Vector3, middle: Vector3, isUp: boolean, pieces: { BrokenRoad.Piece } }
 export type Bridge = { deck: Part, broken: { Part }, lane: Rect, isUp: boolean }
 export type Mode = "Swarm" | "Bombs" | "Ram"
 export type Site = {
@@ -155,16 +156,17 @@ local function ramp(folder: Instance, edge: Vector3, way: Vector3, height: numbe
 	wedge.CastShadow = false
 	wedge.Size = Vector3.new(RAMP_WIDTH, height, RAMP_LENGTH)
 	wedge.CFrame = up
-	wedge.Color = STEEL
-	wedge.Material = Enum.Material.DiamondPlate
+	-- What the car drives on. What is seen is the engineers' ramp (BrokenRoad.luau).
+	wedge.Transparency = 1
 	wedge.Parent = folder
 	local lipUp = up * CFrame.new(0, height / 2, RAMP_LENGTH / 2 - 0.2)
-	local lip = part(folder, "SortieLip", Vector3.new(RAMP_WIDTH, 0.25, 0.4), lipUp, AMBER, false)
-	lip.Material = Enum.Material.Neon
+	-- Only carries the light of the two marker lamps.
+	local lip = part(folder, "SortieLip", Vector3.new(RAMP_WIDTH, 0.25, 0.4), lipUp, DARK, false)
+	lip.Transparency = 1
 	local light = Instance.new("PointLight")
 	light.Color = AMBER
-	light.Range = 30
-	light.Brightness = 2
+	light.Range = 26
+	light.Brightness = 1.4
 	light.Shadows = false
 	light.Parent = lip
 	local made: Ramp = {
@@ -176,6 +178,7 @@ local function ramp(folder: Instance, edge: Vector3, way: Vector3, height: numbe
 		spot = lipUp.Position,
 		middle = middle,
 		isUp = true,
+		pieces = BrokenRoad.ramp(folder, up, RAMP_WIDTH, height, RAMP_LENGTH),
 	}
 	return made
 end
@@ -192,6 +195,9 @@ function Sites.setRamp(it: Ramp, isUp: boolean)
 	it.wedge.CanQuery = isUp
 	TweenService:Create(it.wedge, info, { CFrame = if isUp then it.up else it.up * sunk }):Play()
 	TweenService:Create(it.lip, info, { CFrame = if isUp then it.lipUp else it.lipUp * sunk }):Play()
+	for _, piece in it.pieces do
+		TweenService:Create(piece.part, info, { CFrame = if isUp then piece.up else piece.down }):Play()
+	end
 end
 
 function Sites.setBridge(it: Bridge, isUp: boolean)
@@ -388,6 +394,30 @@ local function buildBridge(folder: Instance): Bridge
 	return { deck = deck, broken = broken, lane = lane, isUp = true }
 end
 
+-- What a gap looks like: both torn ends, what lies in it, and the banks beside it. With
+-- a bridge that still stands, the ends are not torn yet.
+local function tear(folder: Instance, near: Vector3, far: Vector3, bridge: Bridge?, seed: number)
+	local ground = Vector3.new(0, TOP, 0)
+	local way = (far - near).Unit
+	near, far = near * Vector3.new(1, 0, 1) + ground, far * Vector3.new(1, 0, 1) + ground
+	BrokenRoad.bank(folder, near, way, 36, seed + 1)
+	BrokenRoad.bank(folder, far, -way, 36, seed + 2)
+	local torn = Instance.new("Folder")
+	torn.Name = "BrokenBridge"
+	torn.Parent = folder
+	BrokenRoad.edge(torn, near, way, seed + 3)
+	BrokenRoad.edge(torn, far, -way, seed + 4)
+	BrokenRoad.pit(torn, near, far, TOP - DEPTH, seed + 5)
+	if bridge then
+		for _, item in torn:GetChildren() do
+			if item:IsA("Part") then
+				item.Transparency = if bridge.isUp then 1 else 0
+				table.insert(bridge.broken, item)
+			end
+		end
+	end
+end
+
 local WIDE: { { part: string, mode: Mode } } = {
 	{ part = "FUEL", mode = "Swarm" },
 	{ part = "GUIDANCE", mode = "Bombs" },
@@ -400,7 +430,7 @@ local function wideSites(folder: Instance): { Site }
 	end
 	local put, block = dresser(folder)
 	local list: { Site } = {}
-	for _, info in WIDE do
+	for index, info in WIDE do
 		local name = info.part
 		local jump = MapPlan.JUMPS[name]
 		local near, far = Vector3.new(jump.near.x, 0, jump.near.z), Vector3.new(jump.far.x, 0, jump.far.z)
@@ -412,6 +442,8 @@ local function wideSites(folder: Instance): { Site }
 		local frame = NestRules.frame(nest)
 		local lamp = frame * Vector3.new(11, 0, 5)
 		mast(put, block, lamp.X, lamp.Z, nest.degrees)
+		local bridge = if name == "KEYS" then buildBridge(folder) else nil
+		tear(folder, near, far, bridge, index * 10)
 		table.insert(list, {
 			part = name,
 			mode = info.mode,
@@ -422,7 +454,7 @@ local function wideSites(folder: Instance): { Site }
 			nearRamp = ramp(folder, near, way, jump.tall),
 			farRamp = ramp(folder, far, -way, jump.tall),
 			case = frame * NestRules.CORE,
-			bridge = if name == "KEYS" then buildBridge(folder) else nil,
+			bridge = bridge,
 			side = "near" :: Side,
 		})
 	end
@@ -434,6 +466,9 @@ function Sites.build(): (Folder, { Site })
 	folder.Name = "Sorties"
 	local isWide = Config.WideMap
 	local sites = if isWide then wideSites(folder) else { depot(folder), station(folder), plant(folder) }
+	for index, site in if isWide then {} else sites do
+		tear(folder, site.nearRamp.spot, site.farRamp.spot, site.bridge, index * 10)
+	end
 
 	-- The sign to the west stood where the trench is now.
 	local outside = Workspace:FindFirstChild("Outside")
