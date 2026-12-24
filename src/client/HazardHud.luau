@@ -1,6 +1,8 @@
 --!strict
 -- Trouble in the room (server/Hazards.luau): where it is, what to do about it
--- in two or three words, the action button, and the sounds it makes.
+-- in two or three words, the action button, and the sounds it makes. It has its
+-- marker once it is the nearest thing to do and the player is close (Nearest.luau).
+-- Until then it is in the line at the top (CrisisHud.luau).
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -13,7 +15,9 @@ local Cinema = require(script.Parent.Cinema)
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
 local More = require(script.Parent.MoreHazardsHud)
+local Nearest = require(script.Parent.Nearest)
 local Pack = require(script.Parent.Pack)
+local PhaseHud = require(script.Parent.PhaseHud)
 local Sounds = require(script.Parent.Sounds)
 
 type Item = { id: number, kind: string, x: number, y: number, z: number, endsAt: number, level: number, what: string? }
@@ -30,6 +34,20 @@ local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
 	Gale = { title = "GALE", note = "STOP THE FAN", color = Color3.fromRGB(214, 206, 184) },
 	Cell = { title = "FUEL CELL", note = "GET IT OUTSIDE", color = Color3.fromRGB(255, 190, 70) },
 }
+-- Short names for the line at the top.
+local NAMES: { [string]: string } = {
+	Fire = "FIRE",
+	Bomber = "BOMBER",
+	Spy = "SPY",
+	Siege = "DOOR",
+	Flood = "FLOOD",
+	Eye = "EYE",
+	Cable = "CABLE",
+	Gale = "FAN",
+	Cell = "FUEL CELL",
+}
+-- From how far off each has its marker. A drone is shot at from further away.
+local NEAR, NEAR_DRONE = 26, 60
 local OUTSIDE = Vector3.new(0, 4, 43)
 local BANGS = { "rbxassetid://9113432336", "rbxassetid://9113431774", "rbxassetid://9113431334" }
 local CRACKLE = "rbxassetid://9112747580"
@@ -340,13 +358,14 @@ function HazardHud.start(room: Instance, round: Instance)
 				end
 			end
 		end
+		local isHunt = PhaseHud.isHunt(round)
+		local wrong: { Nearest.Hazard } = {}
 		for _, item in items do
 			local marker = markers[item.kind]
 			local info = LOOKS[item.kind]
 			if not marker then
 				continue
 			end
-			seen[item.kind] = true
 			-- A drone has its brackets round it (Sidearm.luau).
 			local isDrone = item.kind == "Bomber" or item.kind == "Spy"
 			local spot = Vector3.new(item.x, item.y + (if isDrone then 6 else 3.5), item.z)
@@ -358,9 +377,26 @@ function HazardHud.start(room: Instance, round: Instance)
 			-- Some move on as the job does, and differ for each player.
 			local moreSpot, moreNote = More.mark(item.kind)
 			spot = moreSpot or spot
+			if not isHunt then
+				table.insert(wrong, {
+					id = item.id,
+					kind = item.kind,
+					name = NAMES[item.kind],
+					at = spot,
+					near = if isDrone then NEAR_DRONE else NEAR,
+					isMine = (item.kind == "Cell" and held ~= nil) or moreNote ~= nil and (moreNote == "PLUG IT IN" or player:GetAttribute("Grip") == true),
+					endsAt = item.endsAt,
+					level = item.level,
+					color = info.color,
+				})
+				if Nearest.hazard ~= item.id then
+					continue
+				end
+			end
+			seen[item.kind] = true
 			marker.frame.Visible = not isBusy and not isBlind
 			-- On a phone the note still comes out at 12 pixels or more.
-			marker.scale.Scale = (if isSmall then 0.85 else 1) * DutyHud.size(item.kind)
+			marker.scale.Scale = if isSmall then 0.85 else 1
 			marker.note.TextSize = if isSmall then 15 else 13
 			local at = camera:WorldToViewportPoint(spot)
 			local away = Vector2.new(at.X, at.Y) - middle
@@ -395,6 +431,7 @@ function HazardHud.start(room: Instance, round: Instance)
 				else moreNote or info.note
 			marker.bar.Size = UDim2.fromOffset(158 * math.clamp(item.level, 0, 1), 4)
 		end
+		Nearest.hazards = wrong
 		for kind, marker in markers do
 			if not seen[kind] then
 				marker.frame.Visible = false

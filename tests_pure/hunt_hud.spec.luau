@@ -71,15 +71,12 @@ local function setup(view)
 		return no
 	end }
 	world.stubs["src/client/DutyHud"] = {
-		size = function()
-			return 1
-		end,
+		mark = no,
+		hasJob = no,
+		setShown = no,
 		place = function(way)
 			table.insert(s.placed, way)
 			return view / 2 + way
-		end,
-		setList = function(rect)
-			s.list = rect
 		end,
 	}
 	-- The panels have their own tests. This one is won when the test says so.
@@ -163,15 +160,6 @@ local function setup(view)
 		end
 		return found
 	end
-	function s.rows()
-		local count = 0
-		for _, row in gui.CrisisList.Frame:GetChildren() do
-			if row.ClassName == "Frame" and row.Visible then
-				count += 1
-			end
-		end
-		return count
-	end
 	function s.alarm(id, site, left, more)
 		local item = { id = id, kind = "Breakers", title = "OVERLOAD", site = site, level = 1, seed = 1, endsAt = world.clock + left, seconds = 30, users = {}, hunt = true, quickAt = world.clock + left - 16.5 }
 		for key, value in more or {} do
@@ -204,8 +192,6 @@ return function(t)
 		t.eq(line[1], "SILOS 0:18")
 		t.eq(line[2], "POWER 0:24")
 		t.eq(#s.markers(), 0)
-		t.eq(s.rows(), 0, "no list")
-		t.eq(s.list, nil)
 	end)
 
 	t.test("every corner of the hall and the yard still shows the far alarms, a strike does not", function()
@@ -315,6 +301,8 @@ return function(t)
 		t.ok(math.abs(slow - 0.55) < 1e-6 and quick < 1e-6)
 		slow, quick = Hud.bar(item, 125)
 		t.ok(slow < 0.17 and quick == 0)
+		slow, quick = Hud.bar({ id = 1, endsAt = 130, seconds = 30 }, 115)
+		t.ok(math.abs(slow - 0.5) < 1e-6 and quick == 0, "nothing pays double on a normal day")
 		t.eq(Hud.won(item, HUNT, 110), "TRACED +2")
 		t.eq(Hud.won(item, HUNT, 120), "TRACED +1")
 		t.eq(Hud.won(item, nil, 110), "TRACED +2")
@@ -352,7 +340,7 @@ return function(t)
 		t.ok(not words.STOPPED)
 	end)
 
-	t.test("a normal strike is as it was: the list, a marker for each, a way to give up", function()
+	t.test("a normal strike: once on the screen too, and a way to give up", function()
 		local s = setup()
 		s.start()
 		s.walk(Vector3.new(0, 4, 60))
@@ -361,10 +349,9 @@ return function(t)
 			s.alarm(2, "SILOS", 18, { hunt = false, quickAt = 0 }),
 		})
 		s.run(0.3)
-		t.eq(s.rows(), 2)
-		t.ok(s.list ~= nil)
-		t.eq(#s.line(), 0)
-		t.eq(#s.markers(), 2)
+		t.eq(s.line()[1], "SILOS 0:18")
+		t.eq(#s.line(), 1)
+		t.eq(#s.markers(), 0)
 		t.eq(s.me.PlayerGui.HuntHud.Enabled, false)
 		t.eq(s.me.PlayerGui.HuntCall.Enabled, false)
 		s.consoles.POWER.CrisisPrompt.Triggered:Fire()
@@ -456,10 +443,10 @@ return function(t)
 			free = y
 		end)
 		s.start()
-		t.eq(free, 48, "as it was without them")
+		t.eq(free, 36, "the box alone")
 		s.set("Hunt", HUNT)
 		s.run(0.3)
-		t.eq(free, 36, "a smaller box, and no strip")
+		t.eq(free, 36, "no strip yet")
 		s.set("Hunt", with({ trace = 6 }))
 		s.run(0.3)
 		t.eq(free, 36 + 20 + 4)
@@ -481,7 +468,7 @@ return function(t)
 		s.set("Crises", "[]")
 		s.set("Hunt", "")
 		s.run(0.3)
-		t.eq(free, 48)
+		t.eq(free, 36)
 	end)
 
 	t.test("the box: only the clock and the base, no days held, and no card for a step", function()

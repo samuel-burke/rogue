@@ -550,8 +550,8 @@ end
 local function startMessages(round: Instance)
 	local remote = round:WaitForChild("TeamMessage") :: RemoteEvent
 	local gui = layer("StoryMessage", 40)
-	-- It hangs under the box at the top (PhaseHud.luau), narrow enough to
-	-- stay clear of the alarm list. The step card opens below it.
+	-- It hangs under the box at the top (PhaseHud.luau), and is
+	-- narrow. The step card opens below it.
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	local card = box(gui, UDim2.new(0.5, 0, 0, 72), UDim2.new(0.86, 0, 0, 66), Kit.INK, 0.12)
 	card.AnchorPoint = Vector2.new(0.5, 0)

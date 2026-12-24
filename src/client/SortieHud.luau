@@ -188,7 +188,7 @@ function SortieHud.start(round: Instance)
 		local car = Workspace:WaitForChild("Car") :: Model
 		local data: Data? = nil
 
-		-- THE STRIP: at the side the list of strikes is not on.
+		-- THE STRIP: on the left, and on a phone on the right.
 		local gui = layer("SortieHud", 6, Enum.ScreenInsets.DeviceSafeInsets)
 		gui.Enabled = false
 		local strip = Kit.frame(gui, 0, 0, 176, 50, Kit.INK, 0.25)
@@ -447,7 +447,6 @@ function SortieHud.start(round: Instance)
 			local view = camera.ViewportSize
 			local isSmall = view.Y < 500
 			stripScale.Scale = if isSmall then 0.8 else 1
-			-- On a phone the list of strikes has the left side.
 			strip.AnchorPoint = Vector2.new(if isSmall then 1 else 0, 0.5)
 			strip.Position = UDim2.new(if isSmall then 1 else 0, if isSmall then -10 else 10, 0.3, 0)
 			markerScale.Scale = if isSmall then 0.75 else 1

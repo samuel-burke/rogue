@@ -1,3 +1,38 @@
+# Leftover fixes in the normal game, branch `cloud/fixes-v9` (Dec 23, 2026, about 10:25 PM ET)
+
+Three things from Samuel's play test of version 9 (end of `docs/PLAYTEST_NOTES.md`), for **START**. On top of `cloud/hunt-models` (5e93075), with `hunt-publish` (9c2a8fd) merged in, and the same rule as there: PC first, one thing at a time at the top. **Not seen in Studio. Samuel has not said yes to publishing these.** `Config.BiggerBase` stays `false`.
+
+| What he saw | What it was | What it is now |
+|---|---|---|
+| "The actions like launch silos seems to show up on the screen twice" | One alarm was in the list, on its marker and in the duty chip, and close by on its button too | Once. The list is gone |
+| "It should only show me the nearest one and when I'm close to it" | Every console, fire and drone had a marker of its own, all of them always up | One marker for all of them: the nearest, within 26 studs (a drone 60) |
+| "There is a poll in one of the roadsters scenes", "With all the cars" | The dead street lamp at x 140, z 85 stood inside a car of the morning picture Dawn4 | Out of sight while that picture is on |
+
+- **A far alarm** is one short line where the clock was: an arrow that turns to it, the place, the time left, and `+2` for how many more. It is the one this player was sent to, or else the most urgent. What somebody else has in hand is left out. The sound and the red light at the console are as before.
+- **The box at the top** is the hunting day's small one: clock and base, and `EON HAS 1/3` only while it holds something. It is away while an alarm's line is up. The day and the steps of an assault are on the wall only.
+- **The chip** is away while that line is up, or when what it says has the marker.
+- In a crew, somebody with a job of their own (a dead system, supplies) sees another's alarm only in its last 10 seconds.
+- The hunting day keeps its own rules: up to three in the line, fires and drones as they were.
+- New: `src/client/Nearest.luau` (what is wrong in the rooms), `Sets.clear` (hides what stands in a piece of the road). Tests: `alarms_once.spec.luau`, one more in `days_film.spec.luau`.
+- Merge of `hunt-publish`: `ItemKinds.luau` has its four slots and the models' names. `PhaseHud.luau` has one small box for both kinds of day.
+
+## Play this first, on PC
+
+1. START, alone. `Strike` = `Lockout` on Workspace, from the far end of the hall: `SILOS` and its time with an arrow at the top, the clock away, nothing else about it. Does the arrow turn the right way?
+2. Walk to it. Within 26 studs the line goes and the marker comes. At the console the button comes, and the marker over it is only the clock. Do the two touch?
+3. A second one (`Strike` = `Breakers`) and `Hazard` = `Fire`: still one line and one marker. Stand between two: it must not jump.
+4. A mini game, then leave it. Nothing stays behind, and the clock is back once all is quiet.
+5. Give SILOS up (hold the button in its mini game): one red note, `NO TELEMETRY`, and nothing else until it is over.
+6. Let EON take a system: `EON HAS 1/3` fits in the box, and only its own console says TAKE IT BACK, close by.
+7. Two players: a strike for two says both places, then the one that still needs somebody.
+8. The morning with the ten cars, from the client command bar in a quiet: `game.ReplicatedStorage.Round:SetAttribute("DayFilm", game.HttpService:JSONEncode({ kind = "Morning", day = 2, id = "test", startsAt = workspace:GetServerTimeNow(), dead = {}, shots = { { picture = "Dawn4", seconds = 6, title = "DAY 3", words = "" }, { picture = "Calm3", seconds = 3, words = "" } } }))`. No lamp among the cars, and it is back in the yard afterwards.
+9. HUNT EON for a minute: as it was in `hunt-publish`.
+10. A phone later. The tests ran at 750 x 381 as well.
+
+**Ask Samuel:** with an alarm nearly always live, he sees the clock and the base less. Is the wall enough?
+
+---
+
 # Version 11: the hunting day and the 50 models, branch `cloud/hunt-models` (Dec 23, 2026, about 10 PM ET)
 
 `cloud/hunt-day` with `cloud/models` (8adbd62, uploaded and seen in Studio) merged in, straight on top of `cbb90f4`. Samuel, 9:37 PM: "Publish it" (the hunting day), 9:42 PM: "The 50 models can be added". **`Config.BiggerBase` stays `false`:** the bigger base comes along as code only, nobody has walked it and he has not said yes to it.

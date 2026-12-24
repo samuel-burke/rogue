@@ -1,16 +1,17 @@
 --!strict
 -- The main screen's numbers, in one short row at the top: how long to hold on,
--- what is left of the base, the day, and how many systems EON holds once it
--- holds any. The rest is on the wall in the control room (Screens.luau). Each
+-- what is left of the base, and how many systems EON holds once it holds any.
+-- The rest is on the wall in the control room (Screens.luau). One thing at a
+-- time: while a far alarm is live, its line takes the place of the numbers. Each
 -- step of an assault also closes in on the picture.
 --
 -- Everything else near the top keeps clear of the box through PhaseHud.follow
 -- and PhaseHud.rect.
 --
--- On a hunting day (shared/HuntDay.luau) the clock is the daylight that is left,
--- and up to three thin rows hang under the box: the trace, the alarms that are
--- far off, and what has just happened. Whoever draws one asks for its place with
--- PhaseHud.reserve and reads it with PhaseHud.row.
+-- Up to three thin rows hang under the box: the alarms that are far off, and on
+-- a hunting day (shared/HuntDay.luau) also the trace and what has just happened.
+-- Whoever draws one asks for its place with PhaseHud.reserve and reads it with
+-- PhaseHud.row. On a hunting day the clock is the daylight that is left.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -35,52 +36,15 @@ local CARDS = { "IT IS LOOKING", "IT IS IN", "IT IS TAKING OVER", "LAST CHANCE" 
 local HEAT = Color3.fromRGB(255, 110, 20)
 local LOSE_AT = math.min(Config.SystemsToLose, if Config.FiveSystems then 5 else 3)
 
--- Where things go in the box: x, y, width, height and letter size.
+-- What the box holds, as x, y, width, height and letter size. The wall in the
+-- control room has the rest (Samuel, Dec 23: less clutter).
 type Spot = { number }
-type Look = {
-	w: number,
-	h: number,
-	phase: Spot,
-	clock: Spot,
-	base: Spot,
-	percent: Spot,
-	bar: Spot,
-	day: Spot,
-	held: Spot,
-}
-local WIDE: Look = {
-	w = 420, h = 50,
-	phase = { 10, 4, 400, 3 },
-	clock = { 12, 12, 96, 32, 31 },
-	base = { 116, 11, 80, 20, 17 },
-	percent = { 196, 9, 104, 24, 25 },
-	bar = { 116, 36, 184, 8 },
-	day = { 316, 10, 94, 18, 17 },
-	held = { 316, 29, 94, 16, 14 },
-}
--- A phone on its side, or a very narrow window.
-local TIGHT: Look = {
-	w = 330, h = 38,
-	phase = { 8, 3, 314, 2 },
-	clock = { 8, 9, 74, 24, 23 },
-	base = { 88, 8, 60, 14, 13 },
-	percent = { 150, 7, 84, 17, 18 },
-	bar = { 88, 27, 146, 5 },
-	day = { 246, 8, 78, 14, 14 },
-	held = { 246, 22, 78, 13, 12 },
-}
--- On a hunting day only the daylight and the base, small and without a box. The
--- wall and the board over the table have the rest (Samuel, Dec 23: less clutter).
-local HUNT: Look = {
-	w = 172, h = 26,
-	phase = { 0, 0, 1, 1 },
-	clock = { 8, 1, 60, 24, 21 },
-	base = { 74, 6, 40, 15, 12 },
-	percent = { 110, 2, 54, 22, 18 },
-	bar = { 0, 0, 1, 1 },
-	day = { 0, 0, 1, 1, 14 },
-	held = { 0, 0, 1, 1, 14 },
-}
+local BOX_H = 26
+local CLOCK: Spot = { 8, 1, 60, 24, 21 }
+local BASE: Spot = { 74, 6, 40, 15, 12 }
+local PERCENT: Spot = { 110, 2, 54, 22, 18 }
+local HELD: Spot = { 176, 5, 84, 16, 14 }
+local BOX_W, BOX_W_HELD = 172, 268 -- while EON holds something, that is in it too
 local TOP = 4 -- from the edge of the screen
 local FREE_BELOW = 72 -- where the next thing hangs while the box is away
 local CARD_BELOW = 72 -- the step card leaves room for a message above it
@@ -195,19 +159,6 @@ local function names(value: unknown): { [string]: boolean }
 	return found
 end
 
-local function lay(target: GuiObject, spot: Spot)
-	target.Position = UDim2.fromOffset(spot[1], spot[2])
-	target.Size = UDim2.fromOffset(spot[3], spot[4])
-	if target:IsA("TextLabel") and spot[5] then
-		local limit = target:FindFirstChildOfClass("UITextSizeConstraint")
-		if limit then
-			limit.MaxTextSize = spot[5]
-		else
-			target.TextSize = spot[5]
-		end
-	end
-end
-
 local function round_(target: Instance, radius: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius)
@@ -233,7 +184,7 @@ function PhaseHud.start(round: Instance)
 	started = true
 
 	local gui = layer("PhaseHud", 6, Enum.ScreenInsets.DeviceSafeInsets)
-	local box = Kit.frame(gui, 0, 0, WIDE.w, WIDE.h, Kit.INK, 0.2)
+	local box = Kit.frame(gui, 0, 0, BOX_W, BOX_H, Kit.INK, 0.55)
 	box.AnchorPoint = Vector2.new(0.5, 0)
 	box.Position = UDim2.new(0.5, 0, 0, TOP)
 	box.ClipsDescendants = true
@@ -242,85 +193,34 @@ function PhaseHud.start(round: Instance)
 	scale.Parent = box
 	barGui, barBox = gui, box
 
-	local steps: { Frame } = {}
-	for index in RoundState.Phases do
-		steps[index] = Kit.frame(box, 0, 0, 1, 1, Kit.ROW)
-	end
-	local function label(size: number, color: Color3, isFit: boolean?): TextLabel
-		local new = Kit.text(box, 0, 0, 1, 1, size, color)
+	local function label(spot: Spot, color: Color3): TextLabel
+		local new = Kit.text(box, spot[1], spot[2], spot[3], spot[4], spot[5], color)
 		new.TextWrapped = false
-		if isFit then
-			Kit.fit(new)
-		end
 		return new
 	end
-	local clockLabel = label(31, Kit.WHITE)
-	local baseLabel = label(19, Kit.WHITE)
-	baseLabel.Text = "BASE"
-	local percentLabel = label(33, Kit.GREEN)
+	local clockLabel = label(CLOCK, Kit.WHITE)
+	label(BASE, Kit.WHITE).Text = "BASE"
+	local percentLabel = label(PERCENT, Kit.GREEN)
 	percentLabel.TextXAlignment = Enum.TextXAlignment.Right
-	local baseBack = Kit.frame(box, 0, 0, 1, 1, Kit.ROW)
-	round_(baseBack, 3)
-	local baseFill = Kit.frame(baseBack, 0, 0, 0, 0, Kit.GREEN)
-	baseFill.Size = UDim2.fromScale(1, 1)
-	round_(baseFill, 3)
-	local dayLabel = label(17, Kit.WHITE, true)
-	local heldLabel = label(14, Kit.AMBER, true)
-
-	local look = WIDE
-	local held = 0
-	-- The day sits in the middle of the row until EON holds something.
-	local function layDay()
-		local day = look.day
-		dayLabel.Visible = look ~= HUNT
-		if look == HUNT then
-			heldLabel.Visible = false
-			return
-		end
-		lay(dayLabel, if held > 0 then day else { day[1], (look.h - day[4]) / 2 + 2, day[3], day[4], day[5] })
-		lay(heldLabel, look.held)
-		heldLabel.Visible = held > 0
-	end
-
-	local function arrange(new: Look)
-		look = new
-		local wide = (new.phase[3] - 9) / #steps
-		for index, f in steps do
-			lay(f, { new.phase[1] + (index - 1) * (wide + 3), new.phase[2], math.max(1, wide), new.phase[4] })
-			f.Visible = new ~= HUNT
-		end
-		lay(clockLabel, new.clock)
-		lay(baseLabel, new.base)
-		lay(percentLabel, new.percent)
-		lay(baseBack, new.bar)
-		baseBack.Visible = new ~= HUNT
-		box.BackgroundTransparency = if new == HUNT then 0.55 else 0.2
-		layDay()
-	end
-	arrange(WIDE)
+	local heldLabel = label(HELD, Kit.AMBER)
+	heldLabel.Name = "Held"
+	Kit.fit(heldLabel)
 
 	local function drawHeld()
-		held = 0
+		local held = 0
 		for _ in names(round:GetAttribute("Owned")) do
 			held += 1
 		end
 		heldLabel.Text = `EON HAS {held}/{LOSE_AT}`
 		heldLabel.TextColor3 = if held >= LOSE_AT - 1 then Kit.RED else Kit.AMBER
-		layDay()
+		-- Losing that many ends it. Not on a hunting day.
+		heldLabel.Visible = held > 0 and not PhaseHud.isHunt(round)
 	end
 
 	local function drawBase()
 		local left = math.clamp((round:GetAttribute("Integrity") or 100) :: number, 0, 100)
-		local color = if left > 50 then Kit.GREEN elseif left > 25 then Kit.AMBER else Kit.RED
 		percentLabel.Text = `{left}%`
-		percentLabel.TextColor3 = color
-		baseFill.BackgroundColor3 = color
-		TweenService:Create(baseFill, TweenInfo.new(0.3), { Size = UDim2.fromScale(left / 100, 1) }):Play()
-	end
-
-	local function drawDay()
-		local day = (round:GetAttribute("Day") or 0) :: number
-		dayLabel.Text = if day > 0 then `DAY {day}` else `HELD {round:GetAttribute("Wins") or 0}/{Config.WinsNeeded}`
+		percentLabel.TextColor3 = if left > 50 then Kit.GREEN elseif left > 25 then Kit.AMBER else Kit.RED
 	end
 
 	-- The edges of the picture close in.
@@ -364,7 +264,7 @@ function PhaseHud.start(round: Instance)
 	cardNote.Size = UDim2.new(1, 0, 0, 26)
 	cardNote.TextXAlignment = Enum.TextXAlignment.Center
 
-	-- Between the alarm list and the thumb buttons. Returns its full size.
+	-- Clear of the thumb buttons. Returns its full size.
 	local function fitCard(): UDim2
 		local camera = Workspace.CurrentCamera
 		local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
@@ -438,47 +338,42 @@ function PhaseHud.start(round: Instance)
 	-- The box steps aside for a scene and for the result. Over a mini game it
 	-- stays if it fits above the panel.
 	local function place(phase: number)
-		local isUp = phase > 0 and round:GetAttribute("State") ~= "Result" and not player:GetAttribute("InScene")
+		local isFree = round:GetAttribute("State") ~= "Result" and not player:GetAttribute("InScene")
+		local isUp = phase > 0 and isFree
 		local camera = Workspace.CurrentCamera
-		local tall = look.h
+		local wide = if heldLabel.Visible then BOX_W_HELD else BOX_W
 		local free = math.huge
 		if camera then
 			local view = camera.ViewportSize
 			local room = gui.AbsoluteSize.X - 16
-			local isTight = view.Y < 500 or room < WIDE.w
-			local new = if PhaseHud.isHunt(round)
-				then HUNT
-				else (if isTight then TIGHT else WIDE)
-			if new ~= look then
-				arrange(new)
-			end
 			-- Never smaller than drawn, or the letters get too small, unless the
 			-- screen is narrower than the box. A big screen gets a bigger one.
 			local size = math.clamp(math.min(view.Y / 900, view.X / 1100), 1, 1.2)
-			size = math.max(0.5, math.min(size, room / new.w))
+			size = math.max(0.5, math.min(size, room / wide))
 			scale.Scale = size
-			tall = new.h
 			if player:GetAttribute("InPanel") then
 				free = (view.Y - math.min(PANEL_TALL, view.Y - 12)) / 2 - TOP - 4
-				isUp = isUp and tall * size <= free
+				isUp = isUp and BOX_H * size <= free
 			end
 		end
-		box.Size = UDim2.fromOffset(look.w, tall)
+		box.Size = UDim2.fromOffset(wide, BOX_H)
 		if player:GetAttribute("InPanel") then
 			cardGui.Enabled = false
 		end
-		-- On a hunting day a far alarm takes the place of the clock: one thing at a
-		-- time, and nothing over the board. The wall has the clock too.
-		-- And there is nothing left to count once the day is won.
-		local isGivenUp = look == HUNT and ((rowTall.Alarms or 0) > 0 or round:GetAttribute("Dawn") == true)
+		-- A far alarm takes the place of the clock: one thing at a time, and nothing
+		-- over the board of a hunting day. The wall has the clock too.
+		-- And there is nothing left to count once a hunting day is won.
+		local isGivenUp = (rowTall.Alarms or 0) > 0 or round:GetAttribute("Dawn") == true
 		gui.Enabled = isUp and not isGivenUp
 		-- The rows go with the box, and never down to an open mini game.
 		local rows = 0
 		for _, height in rowTall do
 			rows += if height > 0 then math.ceil(height * scale.Scale) + ROW_GAP else 0
 		end
-		local y = if isUp and isGivenUp then TOP elseif isUp then math.ceil(TOP + tall * scale.Scale + 6) else FREE_BELOW
-		local hasRows = isUp and y + rows <= free + TOP + 4
+		-- An alarm can come while there is no assault, and no box.
+		local isAlone = rows > 0 and phase == 0 and isFree and not player:GetAttribute("InPanel") and not PhaseHud.isHunt(round)
+		local y = if isAlone or (isUp and isGivenUp) then TOP elseif isUp then math.ceil(TOP + BOX_H * scale.Scale + 6) else FREE_BELOW
+		local hasRows = isAlone or (isUp and y + rows <= free + TOP + 4)
 		local isNew = y ~= boxBelow or hasRows ~= areRowsUp or rowScale ~= scale.Scale
 		boxBelow, areRowsUp, rowScale = y, hasRows, scale.Scale
 		tell(isNew)
@@ -488,10 +383,6 @@ function PhaseHud.start(round: Instance)
 		local phase = (round:GetAttribute("Phase") or 0) :: number
 		place(phase)
 		over.Enabled = phase > 0
-		for index, step in steps do
-			step.BackgroundColor3 = if index <= phase then COLORS[phase] else Kit.ROW
-			step.BackgroundTransparency = if index < phase then 0.45 else 0
-		end
 		setEdges(math.max(phase, 1))
 		-- The first step has the opening scene to itself (Cinema.luau).
 		-- On a hunting day the news line says it (HuntHud.luau).
@@ -503,11 +394,16 @@ function PhaseHud.start(round: Instance)
 
 	local tickAt, tearAt = 0, 0
 	RunService.Heartbeat:Connect(function()
-		if shown == 0 or os.clock() < tickAt then
+		if os.clock() < tickAt then
 			return
 		end
 		tickAt = os.clock() + 0.1
-		place(shown)
+		if shown > 0 or next(rowTall) ~= nil then
+			place(shown)
+		end
+		if shown == 0 then
+			return
+		end
 		local time = Workspace:GetServerTimeNow()
 		local left = math.max(0, (round:GetAttribute("EndsAt") :: number) - time)
 		local frozen = ((round:GetAttribute("StallUntil") or 0) :: number) - time
@@ -538,15 +434,12 @@ function PhaseHud.start(round: Instance)
 	end
 	round:GetAttributeChangedSignal("Owned"):Connect(drawHeld)
 	round:GetAttributeChangedSignal("Integrity"):Connect(drawBase)
-	round:GetAttributeChangedSignal("Wins"):Connect(drawDay)
-	round:GetAttributeChangedSignal("Day"):Connect(drawDay)
 	round:GetAttributeChangedSignal("Hunt"):Connect(function()
-		drawDay()
+		drawHeld()
 		place(shown)
 	end)
 	drawHeld()
 	drawBase()
-	drawDay()
 	round:GetAttributeChangedSignal("Heat"):Connect(function()
 		task.delay(math.max(0, (round:GetAttribute("Heat") :: number) - Workspace:GetServerTimeNow()) + 0.1, draw)
 	end)

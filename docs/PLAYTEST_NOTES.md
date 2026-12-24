@@ -220,6 +220,8 @@ He said "Feel free to delegate anything to duet". The Mac side has started none 
 3. **"The car doors don't work."** He was on a phone, probably in version 9. Not looked into yet. The new door models are not uploaded, so this is about the doors that are in the game now.
 4. **A pole in the car scene.** "There is a poll in one of the roadsters scenes." "With all the cars." Read as a pole standing in the way in the scene with all the cars. Which scene was not checked.
 
+**Dec 23, 10:25 PM ET, from the cloud side:** 1, 2 and 4 are done on `cloud/fixes-v9`, 3 on `cloud/hunt-day`. The pole was the dead street lamp by the bridge, inside a car of Dawn4. What to look at is at the top of `HANDOFF.md`.
+
 ## Dec 23, 2026, night: the hunting day, first run in Studio (branch `hunt-publish`)
 
 **Not published and not merged into `setup/rojo-starter`.** Samuel went away and asked to hold everything that needs an OK. The live version is still 10.
