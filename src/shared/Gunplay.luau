@@ -57,8 +57,8 @@ Gunplay.GUNS = {
 		kickUp = 32, kickSide = 9, bloomEach = 0.36, bloomMost = 2, bloomBack = 1.5, cone = 0, view = 48, walk = 10, burst = 4,
 	},
 	Shotgun = {
-		kind = "Shotgun", clip = 6, gap = 0.85, heldGap = 0.85, reload = 0.46, emptyReload = 0.75, isByShell = true, range = 62,
-		kickUp = 100, kickSide = 16, bloomEach = 0, bloomMost = 0, bloomBack = 5, cone = 4.5, view = 56, walk = 9, burst = 2,
+		kind = "Shotgun", clip = 6, gap = 0.95, heldGap = 0.95, reload = 0.46, emptyReload = 0.75, isByShell = true, range = 62,
+		kickUp = 100, kickSide = 16, bloomEach = 0, bloomMost = 0, bloomBack = 5, cone = 3.4, view = 56, walk = 9, burst = 2,
 	},
 } :: { [string]: Gun }
 local AIMED = 0.45 -- what is left of the spread when aimed
@@ -127,7 +127,7 @@ end
 -- AIM ---------------------------------------------------------------------------
 
 -- How far from the middle a target may be, in degrees, and still be hit.
-Gunplay.ASSIST = { Touch = 7, Gamepad = 5, Mouse = 0.9 } :: { [Input]: number }
+Gunplay.ASSIST = { Touch = 7, Gamepad = 5, Mouse = 1.3 } :: { [Input]: number }
 
 local function angle(a: Vector3, b: Vector3): number
 	return math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1)))

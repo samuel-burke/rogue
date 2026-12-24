@@ -230,19 +230,32 @@ return function(t)
 		t.ok(last.Z < -0.9, "in front of whoever stands at the plugs")
 	end)
 
-	t.test("a hit spoils an aim that follows, only the eye or a blast one that has locked", function()
+	t.test("the eye or a blast spoils an aim, any other hit holds it up", function()
 		local function after(mood, much, isWeak)
 			local aim = Rules.newAim(0)
 			aim.mood = mood
 			local isSpoilt = Rules.flinch(aim, much, isWeak)
 			return isSpoilt, aim.mood
 		end
-		t.eq(after("Follow", 1, false), true)
+		t.eq(after("Follow", 1, false), false)
+		t.eq(after("Follow", 2, true), true)
+		t.eq(after("Follow", 3.5, false), true)
 		t.eq(after("Lock", 1, false), false)
 		t.eq(after("Lock", 2, true), true)
 		t.eq(after("Lock", 3.5, false), true)
 		t.eq(after("Rest", 4, false), false)
-		t.eq(select(2, after("Follow", 1, false)), "Rest")
+		t.eq(select(2, after("Follow", 2, true)), "Rest")
+		-- A body hit buys time, and never more than a whole new line would take.
+		local aim = Rules.newAim(0)
+		Rules.follow(aim)
+		aim.left = 0.2
+		Rules.flinch(aim, 1, false)
+		t.eq(aim.mood, "Follow")
+		t.ok(math.abs(aim.left - 0.2 - Rules.JOLT) < 1e-6)
+		for _ = 1, 9 do
+			Rules.flinch(aim, 1, false)
+		end
+		t.eq(aim.left, Rules.FOLLOW)
 	end)
 
 	local folder, list = sites()

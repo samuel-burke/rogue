@@ -649,7 +649,7 @@ return function(t)
 		t.eq(s.health(s.players[1]), left, "down again, and nobody sees them")
 	end)
 
-	t.test("a hit spoils the aim of the one that has you", function()
+	t.test("a bullet in the eye spoils the aim of the one that has you", function()
 		local s = setup()
 		s.guards = 1
 		s.hunt()
@@ -669,7 +669,7 @@ return function(t)
 		end
 		t.ok(untilAim("Follow"))
 		onHit(s.players[1], BULLET)
-		t.eq(model:GetAttribute("Aim"), nil, "a line that follows goes")
+		t.eq(model:GetAttribute("Aim"), "Follow", "a body hit only holds it up")
 		t.ok(untilAim("Lock"))
 		onHit(s.players[1], BULLET)
 		t.eq(model:GetAttribute("Aim"), "Lock", "one that has locked stays")

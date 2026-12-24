@@ -426,6 +426,12 @@ local function hit(nest: Nest, guard: Guard, player: Player, blow: Gunplay.Blow)
 		guard.target = nil
 		setLine(guard, nil)
 		nest.aimAt = math.max(nest.aimAt, os.clock() + NestRules.BREATH)
+	elseif guard.aim.mood == "Follow" then
+		-- Its line swings wide, and has to find them again.
+		local across = (guard.spot - drone.body.Position):Cross(Vector3.yAxis)
+		if across.Magnitude > 0.1 then
+			guard.spot += across.Unit * (if drone.hits % 2 < 1 then 4 else -4)
+		end
 	end
 	-- Knocked back, and off its balance, so a hit is seen.
 	local way = drone.body.Position - blow.from

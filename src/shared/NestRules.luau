@@ -11,9 +11,9 @@
 -- Alone there is never more than one line at a time.
 --
 -- And how it is beaten with a gun:
---   a hit while its line follows you spoils its aim
---   once it has locked only its eye does, or a blast from the shotgun
---   its eye counts double
+--   a hit while its line follows you throws the line off for a moment
+--   its eye counts double, and a hit there makes it give up its aim, as a blast
+--   from the shotgun does. Even once it has locked
 --   behind a wall it cannot see you. Shoot over the top and it sees your head,
 --   for a moment
 -- They keep in front of whoever is nearest, a good way off and low enough to aim
@@ -40,6 +40,7 @@ NestRules.BREATH = 0.5 -- between one guard's shot and the next one's line
 NestRules.BLIND = 0.35 -- out of sight this long and it gives up
 NestRules.BLIND_REST = 0.8
 NestRules.FLINCH = 1.3 -- the same after a hit that spoilt its aim
+NestRules.JOLT = 0.4 -- any other hit gives its line this much longer to go
 NestRules.PEEK = 0.8 -- this long after a shot a head over a wall can be seen
 NestRules.HEAD = 2.4 -- that much over the middle of the body
 NestRules.DAMAGE = 18
@@ -97,14 +98,20 @@ function NestRules.step(aim: Aim, dt: number, isSeen: boolean, ping: number): ("
 	return nil
 end
 
--- A shot has hit it. True if that spoilt its aim.
+-- A shot has hit it. True if that spoilt its aim: a hit in the eye, or a blast.
+-- Any other only holds its line up. If each of them spoilt it, nobody who keeps
+-- the trigger down would ever be shot at (tools/simulate_fight.luau).
 function NestRules.flinch(aim: Aim, much: number, isWeak: boolean): boolean
-	if aim.mood == "Rest" or (aim.mood == "Lock" and not isWeak and much < 2) then
+	if aim.mood == "Rest" then
 		return false
+	elseif isWeak or much >= 2 then
+		aim.mood = "Rest"
+		aim.left = NestRules.FLINCH
+		return true
+	elseif aim.mood == "Follow" then
+		aim.left = math.min(NestRules.FOLLOW, aim.left + NestRules.JOLT * much)
 	end
-	aim.mood = "Rest"
-	aim.left = NestRules.FLINCH
-	return true
+	return false
 end
 
 -- Where the line points next, while it follows.

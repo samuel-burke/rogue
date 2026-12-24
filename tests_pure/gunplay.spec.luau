@@ -228,7 +228,7 @@ return function(t)
 			return { at = Vector3.new(math.sin(a), 0, -math.cos(a)) * 17, radius = 1.3 }
 		end
 		t.ok(Gun.spray(eye, way, at(0)) > 3.5)
-		local edge = Gun.spray(eye, way, at(8))
+		local edge = Gun.spray(eye, way, at(7))
 		t.ok(edge > 0 and edge < Gun.spray(eye, way, at(0)))
 		t.eq(Gun.spray(eye, way, at(15)), 0)
 		for index = 1, Gun.PELLETS do
