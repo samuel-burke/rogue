@@ -21,6 +21,7 @@ A file has one owner. The other side only makes the small, listed edits in the "
 | Lights | Claude Code | `src/client/Lights.luau`, `src/client/Cinema.luau` |
 | Items, hands, crew faces | Cloud (since Dec 23) | `src/server/Items.luau`, `src/server/Hands.luau`, `src/shared/ItemKinds.luau`, `src/client/ItemsHud.luau`, `src/server/Crew.luau`, `src/server/CrewFace.luau` |
 | Drones, shooting, hazards | Cloud (since Dec 23) | `src/server/Drones.luau`, `src/server/Sidearm.luau`, `src/client/Sidearm.luau`, `src/client/DroneFx.luau`, `src/shared/DroneRules.luau`, `src/shared/Gunplay.luau`, `src/shared/FireCauses.luau`, `src/server/Hazards.luau`, `src/client/HazardHud.luau`, `src/server/Sortie.luau`, `src/client/SortieHud.luau` |
+| The three hideout missions | Cloud (since Dec 24) | `src/shared/Hideouts.luau`, `src/server/Mission.luau`, `src/server/Sneak.luau`, `src/server/HoldOut.luau`, `src/server/Convoy.luau`, `src/client/HideoutFx.luau` |
 | Playtesting and Studio-only checks | Claude Code | `tests/` (Studio checks), `docs/PLAYTEST_NOTES.md` |
 | Mini games (solo and two-player) | Cloud | `src/client/MiniGames/*`, `src/shared/Cyber/*`, `tests_pure/*` |
 | Strikes and systems | Cloud | `src/server/Crisis.luau`, `src/server/Disarm.luau`, `src/client/SystemEffects.luau`, `src/client/Compromise.luau` |

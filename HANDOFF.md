@@ -1,3 +1,25 @@
+# Three hideouts, three missions: branch `cloud/hideouts` (Dec 24, 2026)
+
+Samuel, 10:52 AM: "Is this just too easy and repeatable to win the day that way?" 10:59 AM: "Do all three", the third being that each hideout plays differently. Built on `cloud/hunt-only` f9b32a0, on the wide map only. What each one is: "Three hideouts, three missions" in `docs/HUNT_DAY.md`.
+
+**Never run in Studio. Nobody has seen, heard or felt any of this in Roblox. No OK to publish.** Nothing was uploaded and nothing needs to be. The fights for the plugs (`cloud/plug-fights`) and EON learning (`cloud/eon-learns`) are not in here yet; they get joined here.
+
+**Play this, on PC, sound on.** On Workspace, before Play: `Hunt` = true and `HuntPlace` = `GUIDANCE` (sneak), `KEYS` (hold) or `FUEL` (convoy). While it runs: `HuntTrace` = 4, 8 or 12 dots finds EON, then drive out.
+
+1. **Sneak, alone.** Take the road round, stop short, walk in behind the walls. Can you see where the light is and where it goes next? Does a second and a half in it feel fair? Pull one plug unseen, take the core, leave.
+2. **Sneak, loud.** Jump the river instead, or shoot out a lamp. Everything wakes: is it clear why?
+3. **Hold, alone.** The breaker, 18 seconds in the yard, the screen drops, one plug, the screen comes up. Is the yard's edge clear without a ring on the ground? Can you find the drone that sits on the breaker?
+4. **Convoy, alone.** Everything hangs on physics here, so look at it first. The trucks keep to their lane and do not shake or tip. Drive at the hauler's wheels: does a hit feel like a hit, does the car bounce off, not climb it or stick? Two hits and it rolls to a stand, the side falls open, the machine is inside and the plugs can be pulled.
+5. **Convoy, let it go.** Stay behind it for 95 seconds: it drives off, and home hears why.
+6. **Two players:** `ExecuteMultiplayerTestAsync(2, ...)` or by hand. One drives, one shoots the wheels. One carries out of the station while the other stands guard. Two in the yard.
+7. **Frame rate** beside the convoy, and at the station with three lamps on.
+
+**Samuel's to judge:** which of the three he likes least, whether the convoy is fair alone, and the sound of the lamps and trucks, which are made from recordings he already has.
+
+**Numbers to tune:** the tops of the three parts in `src/shared/Hideouts.luau`. Whole games won in the simulator on the wide map, going for one, two or three plugs: new and alone 43 / 10 / 6%, new and two together 46 / 33 / 0%, used to it and alone 100 / 90 / 80%, good 100%. **Still weak: good players always win.** That is for the three changes together.
+
+---
+
 # Rogue is the hunt: branch `cloud/hunt-only` (Dec 24, 2026)
 
 Samuel, 9:21 AM: "The hunt version is already feeling better. We can just remove the old game and the whole new game is hunt version."

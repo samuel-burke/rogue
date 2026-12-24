@@ -73,6 +73,27 @@ A player who knows the consoles. Times are from the simulator, not from play.
 - One reads the wall out loud while the other has the phone.
 - More guards, and more drones on the car.
 
+## Three hideouts, three missions
+
+Samuel, Dec 24: "Is this just too easy and repeatable to win the day that way?" Then "Do all three" to: EON fights for each plug, EON learns, and each hideout plays differently. This is the third. On the wide map only. The rules and numbers are at the top of each part of `src/shared/Hideouts.luau`.
+
+EON never hides at the same place twice in a row, and has been to all three before one comes back, from day to day as well.
+
+| Place | Mission | How it goes | What going wrong costs |
+|---|---|---|---|
+| **STATION** | **Sneak** (`Sneak.luau`) | Three search lamps go round, and the guards sleep. Keep behind the walls and every plug comes out without a shot. The road round is quiet, the jump is heard. A lamp can be shot out, but a shot is heard as well | A second and a half in the light, three shots or a car at full speed: everything wakes, with one more guard. Then it is the fight it was |
+| **PLANT** | **Hold** (`HoldOut.luau`) | A blast screen stands before the plugs. Throw the breaker, then stay in the yard, 18 seconds for each plug, while waves come. Every other wave, one drone sits on the breaker and nothing moves until it is shot. The screen drops, pull any one plug, it comes up again | Leaving the yard loses time. Going down: it is shut again |
+| **DEPOT** | **Convoy** (`Convoy.luau`) | The machine is in a trailer that runs as soon as somebody is over the river, with a truck before it that sends drones and one behind that drops charges. Ram its wheels, or shoot them from the other seat: two alone and three together on the first day, one more later. It rolls to one of two stands, its side falls open, and there is the machine | After 95 seconds (79 on later days) it drives off over the hills. The trail is still warm: two dots |
+
+- **All three work alone.** The driver has no gun, so ramming is enough by itself. It fills the boost, too.
+- **All three end the same:** pull what may be pulled, take the core, drive it home. Never seen at the station: nothing follows the car for nine more seconds.
+- **More guards** (`HuntDay.guards`) means larger waves at the plant and more drones from the convoy. Each one shot on the chase is one less at the machine.
+- **The day is a minute longer** (540 seconds), because a strike takes 60 to 100 seconds now.
+- **One marker, as before.** Its words come from `Hideouts.words`. Nothing new is on the screen.
+- **IT KEEPS MOVING** is still a day of its own: there the machine packs up at any place if nobody comes. A convoy runs once somebody has.
+
+`lune run tools/simulate_hideouts` plays each of them. `ROGUE_WIDE=1 lune run tools/simulate_hunt` sends the pretend players on them from a whole day.
+
 ## Against the four points
 
 | A game is fun when | Where it is here | What was cut because it failed |

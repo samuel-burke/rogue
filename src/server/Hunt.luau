@@ -384,7 +384,8 @@ function Hunt.mend(amount: number): boolean
 	return true
 end
 
--- In Studio, on Workspace: HuntTrace = a number of dots sets the trace now,
+-- In Studio, on Workspace: HuntPlace = "FUEL" (the convoy), "GUIDANCE" (the sneak) or
+-- "KEYS" (the hold) says where EON is, before it is found. HuntTrace = a number of dots sets the trace now,
 -- HuntCall = "True" or "Fake" makes the phone ring, HuntBase sets the base, and
 -- HuntSkip = "Win" or "Lose" ends the day.
 function Hunt.shortcuts(current: HuntDay.Day)
@@ -394,6 +395,10 @@ function Hunt.shortcuts(current: HuntDay.Day)
 		HuntDay.finish(current, skip == "Win")
 	end
 	local dots, call, base = Workspace:GetAttribute("HuntTrace"), Workspace:GetAttribute("HuntCall"), Workspace:GetAttribute("HuntBase")
+	local place = Workspace:GetAttribute("HuntPlace")
+	if type(place) == "string" and not current.isFound then
+		HuntDay.setPlace(current, place)
+	end
 	if type(dots) == "number" then
 		Workspace:SetAttribute("HuntTrace", nil)
 		HuntDay.setTrace(current, dots)

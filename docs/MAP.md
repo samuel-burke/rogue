@@ -57,6 +57,13 @@ To see it: `lune run tools/preview/map_plan /tmp/plan.json` and `python tools/pr
 
 The ordinary rocket part runs get 25 seconds more (95, 110, 100).
 
+## For the three missions (Dec 24, `docs/HUNT_DAY.md`)
+
+- **The depot road goes round now.** Its west end was a dead end by the sheds. It runs on to x = -654 and back along a new **Yard road** at x = -424, so a truck can keep going: `MapPlan.CONVOY` is that ring. One container moved for it.
+- **`MapPlan.STANDS`:** the two places the hauler can stop, with walls of their own. The wall at the car's side is left out until it stands.
+- **`MapPlan.LAMPS` and `LAMP_MASTS`:** the three search lamps at the station and the walls' shade between them.
+- `tests_pure/map.spec.luau` checks that nothing solid stands on the convoy's lane, at the stands or under a mast.
+
 ## Not made, worth asking for
 
 - **One new model, `PineTree`** (`assets/country/country.glb`, 328 triangles, key `RogueCountry`). It needs an upload. Until then trees are four plain wedges each, about 1,100 parts more. Nothing else needs an upload.

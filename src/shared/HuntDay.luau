@@ -921,6 +921,15 @@ function HuntDay.finish(day: Day, isWin: boolean)
 	end
 	over(day, isWin)
 end
+-- Before it has been found: "FUEL", "GUIDANCE" or "KEYS".
+function HuntDay.setPlace(day: Day, part: string)
+	for index, info in HuntDay.SITES do
+		if info.part == part and not day.isFound then
+			day.site = index
+			day.out = {}
+		end
+	end
+end
 function HuntDay.setTrace(day: Day, dots: number)
 	trace(day, dots - day.trace)
 end
