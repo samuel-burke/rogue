@@ -267,7 +267,7 @@ Played alone at PC size, on a muted Mac. Samuel said PC first, mobile later. Mos
 
 ## Dec 23, 2026, about 11 PM ET: the hunting day with the 50 models (`cloud/hunt-models` merged into `hunt-publish`)
 
-Samuel: "The 50 models can be added". Still **not published and not merged into `setup/rojo-starter`**. The bigger base is off. 681 tests pass. The only clash was `ItemKinds.luau`: four slots, and the model names.
+Samuel: "The 50 models can be added". **Published as version 12** on Dec 24, 2026, 8:18 AM ET, from commit `85b71a6`, after Samuel said yes. Same private place, still private. The bigger base is off. 681 tests pass. The only clash was `ItemKinds.luau`: four slots, and the model names.
 
 ### Seen in Studio, alone, PC size, muted
 
@@ -291,3 +291,7 @@ Samuel: "The 50 models can be added". Still **not published and not merged into 
 
 - "It is morning" shows about two seconds before the sky is light.
 - A guard can hover almost straight overhead, which is hard to aim at.
+
+### The published copy (version 12)
+
+Opened fresh from Roblox in Studio: its scripts match the commit in count and size, the menu shows START and HUNT EON, and HUNT EON starts the day without errors. Not joined through the Roblox app.
