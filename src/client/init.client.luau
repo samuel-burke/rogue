@@ -56,6 +56,7 @@ require(script.SortieHud).start(round)
 require(script.GoalHud).start(round)
 require(script.Moves).start(room, round)
 require(script.CarDoors).start()
+require(script.Hurt).start()
 if require(ReplicatedStorage.Shared.Config).BiggerBase then
 	require(script.PoleSlide).start()
 	require(script.DeadAirHud).start(round)

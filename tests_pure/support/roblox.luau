@@ -18,7 +18,7 @@ for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
 	"Triggered", "PromptTriggered", "TeleportInitFailed", "PromptShown", "PromptHidden", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
-	"AttributeChanged", "FocusLost", "WindowFocusReleased", "Destroying", "Completed", "DescendantAdded", "DescendantRemoving", "PromptShown", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed", "Released", "TextBoxFocused", "TextBoxFocusReleased",
+	"AttributeChanged", "FocusLost", "WindowFocusReleased", "Destroying", "Completed", "DescendantAdded", "DescendantRemoving", "PromptShown", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "HealthChanged", "Pressed", "Released", "TextBoxFocused", "TextBoxFocusReleased",
 } do
 	EVENTS[name] = true
 end
