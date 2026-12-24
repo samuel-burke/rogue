@@ -121,6 +121,14 @@ function GunPose.chest(kind: string, pitch: number, since: number): CFrame
 	return CFrame.Angles(pitch * 0.4 + math.rad(3) * back, math.rad(-HELD[kind].twist), 0)
 end
 
+-- What the waist has to do for that when the hips are turned to where the legs go
+-- (GaitPose.luau): the turn is taken out, their lean is not.
+function GunPose.over(hips: CFrame, chest: CFrame): CFrame
+	local turn = hips.Rotation
+	local ahead = turn.LookVector
+	return turn:Inverse() * CFrame.Angles(0, -math.atan2(-ahead.X, -ahead.Z), 0) * turn * chest
+end
+
 -- Two bones from `from` to `to`, the elbow towards `pole`. Gives back which way each
 -- of them points. Out of reach they are straight.
 function GunPose.bend(from: Vector3, to: Vector3, upper: number, lower: number, pole: Vector3): (Vector3, Vector3)

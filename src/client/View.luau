@@ -19,6 +19,10 @@ local RUN_SPEED = 24
 local START_SPEED = 6 -- speed on the first step, before building up
 local SPEED_UP = 45 -- studs a second, each second
 local JUMP_HEIGHT = 3
+local EASE_DOWN = 70 -- letting go for a moment does not start all over again
+local LAND_WAIT = 0.35 -- after a landing, before another jump
+local LAND_SOFT, LAND_HARD = 20, 95 -- falling speeds: nothing, and as slow as it gets
+local LAND_SLOW = 0.7 -- of the speed, after the hardest
 
 local FIELD_OF_VIEW = 70
 local RUN_FIELD_OF_VIEW = 80
@@ -322,6 +326,7 @@ function View.start()
 	local footDistance = FOOT_DISTANCE -- what the player last chose on foot
 	local easing = true
 	local speed = START_SPEED
+	local falling, landWait = 0, 0
 	local phase = 0
 	local weight = 0
 	local elapsed = 0
@@ -520,7 +525,26 @@ function View.start()
 			local goal = (if running then RUN_SPEED * ((player:GetAttribute("RunBoost") or 1) :: number) else WALK_SPEED) * burden
 			speed = if speed < goal then math.min(speed + SPEED_UP * dt, goal) else math.max(speed - SPEED_UP * dt, goal)
 		else
-			speed = START_SPEED
+			speed = math.max(speed - EASE_DOWN * dt, START_SPEED)
+		end
+		-- A landing takes the pace out of you, the more the higher it was, and there is
+		-- no hopping on from it. Only the wish to jump is dropped: JumpHeight is the
+		-- car's, the truck's and the rocket's to change.
+		landWait -= dt
+		if seated or humanoid.Sit then
+			falling, landWait = 0, 0
+		elseif humanoid.FloorMaterial == Enum.Material.Air then
+			falling = math.max(falling, -root.AssemblyLinearVelocity.Y)
+		elseif falling > 0 then
+			local hard = math.clamp((falling - LAND_SOFT) / (LAND_HARD - LAND_SOFT), 0, 1)
+			if hard > 0 then
+				speed = math.max(speed * (1 - LAND_SLOW * hard), START_SPEED)
+				landWait = LAND_WAIT
+			end
+			falling = 0
+		end
+		if landWait > 0 then
+			humanoid.Jump = false
 		end
 		if not seated then
 			if math.abs(humanoid.WalkSpeed - speed) > 0.05 then

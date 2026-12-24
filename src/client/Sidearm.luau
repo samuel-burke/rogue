@@ -615,7 +615,13 @@ local function holdGun(who: Player, kind: string, way: Vector3, since: number, r
 		return
 	end
 	local pitch = math.asin(math.clamp(way.Unit.Y, -1, 1))
-	waist.motor.Transform = GunPose.chest(kind, pitch, since)
+	-- The hips turn to where the legs go (Gait.luau). The chest stays with the gun.
+	local under = boneOf(character, "LowerTorso")
+	local chest = GunPose.chest(kind, pitch, since)
+	if under and under.motor.Transform then
+		chest = GunPose.over(under.motor.Transform, chest)
+	end
+	waist.motor.Transform = chest
 	local torso = hips.CFrame * waist.c0 * waist.motor.Transform * waist.c1:Inverse()
 	local middle = (torso * shoulderR.c0.Position + torso * shoulderL.c0.Position) / 2
 	local eye = CFrame.lookAt(middle, middle + way, if math.abs(way.Unit.Y) > 0.97 then hips.CFrame.LookVector else Vector3.yAxis)
