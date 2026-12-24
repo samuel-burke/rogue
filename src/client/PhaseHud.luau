@@ -413,7 +413,7 @@ function PhaseHud.start(round: Instance)
 		clockLabel.TextColor3 = if frozen > 0 then Kit.CYAN else COLORS[shown]
 
 		-- Now and then the picture breaks for a moment, more as it goes on.
-		local gap = TEAR_GAP[shown] or 0
+		local gap = if PhaseHud.isHunt(round) then 0 else TEAR_GAP[shown] or 0
 		if gap > 0 and not GuiService.ReducedMotionEnabled and os.clock() > tearAt then
 			tearAt = os.clock() + gap * (0.6 + math.random() * 0.8)
 			for _, f in tears do

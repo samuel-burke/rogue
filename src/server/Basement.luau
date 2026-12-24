@@ -393,7 +393,7 @@ local function buildLamps(parent: Instance)
 	end
 	lamp(parent, 55, 18, 4.75, 12, true, 1)
 	lamp(parent, 55, 18, 15, 12, true, 1)
-	lamp(parent, 50, HALF - 1, 4.75, 5, true, 0.6)
+	lamp(parent, 44.5, -1, 4.75, 5, false, 0.8) -- under the top landing
 	lamp(parent, -38, 11, -40, 7, false, 0.9)
 	lamp(parent, -27, 11, -40, 7, false, 0.9)
 	lamp(parent, -9, LID, -40, 7, false, 0.9)

@@ -378,7 +378,7 @@ return function(t)
 		local function reach()
 			local most = 0
 			for _, edge in s.me.PlayerGui.PhaseEdges:GetChildren() do
-				if edge.ClassName == "Frame" and edge.Size.X.Scale == 1 then
+				if edge.ClassName == "Frame" and edge.Size and edge.Size.X.Scale == 1 then
 					most = math.max(most, edge.Size.Y.Scale)
 				end
 			end
