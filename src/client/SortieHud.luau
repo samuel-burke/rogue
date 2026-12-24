@@ -37,6 +37,7 @@ type Data = {
 	allowed: number?,
 	pulled: number?,
 	mission: Hideouts.View?,
+	fight: string?,
 }
 
 local HOME = Vector3.new(0, 0, 50)
@@ -280,7 +281,7 @@ function SortieHud.start(round: Instance)
 			local mission = current.mission
 			local isFar = flat(root.Position, HOME) > AWAY and not isIndoors(root.Position)
 			-- What this place asks for comes first, for whoever is on it.
-			if mission and current.hasLeft and current.stage == "Fetch" and current.place == "Stand" and (isRiding or (isFar and humanoid.SeatPart == nil)) then
+			if mission and not current.fight and current.hasLeft and current.stage == "Fetch" and current.place == "Stand" and (isRiding or (isFar and humanoid.SeatPart == nil)) then
 				local machine = Vector3.new(current.at.x, current.at.y, current.at.z)
 				local way, line, spare = Hideouts.words(mission, {
 					isRiding = isRiding,
@@ -314,6 +315,8 @@ function SortieHud.start(round: Instance)
 				isRiding = isRiding,
 				isSeated = humanoid.SeatPart ~= nil and not isRiding,
 				isOut = isFar,
+				fight = current.fight,
+				isClose = flat(root.Position, Vector3.new(current.at.x, 0, current.at.z)) < 24,
 				isByDoor = not isIndoors(root.Position) or (root.Position - DOOR).Magnitude < BY_DOOR,
 			})
 			if where == "Car" then

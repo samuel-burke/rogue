@@ -38,6 +38,7 @@
 -- game itself. No `game` in here.
 
 local Habits = require("./Habits")
+local Nerve = require("./Nerve")
 local HuntOrder = require("./HuntOrder")
 
 export type Plug = "HANDS" | "EYES" | "VOICE"
@@ -53,6 +54,7 @@ export type Options = {
 	gap: number?, -- how hard the crew wants it: times the quiet between waves
 	harm: number?, -- and times what the base loses
 	been: { [number]: number }?, -- `been` of the day before
+	nerve: Nerve.Nerve?, -- how seriously it takes them. Goes on from day to day
 	mind: Habits.Mind?, -- what EON has learned so far. Goes on learning
 	hasRoads: boolean?, -- there are two ways to every place
 }
@@ -114,6 +116,7 @@ export type Day = {
 	streak: number, -- alarms beaten quickly, one after the other, or below zero lost
 	effects: { Effect },
 	mind: Habits.Mind,
+	nerve: Nerve.Nerve,
 	hasRoads: boolean,
 	prep: Habits.Prep?, -- what it has ready where it was found
 	trip: Habits.Trip, -- what they have done on this strike
@@ -128,6 +131,7 @@ local HuntDay = {}
 -- NUMBERS. Everything there is to tune about the day is here --------------------
 
 HuntDay.SECONDS = 540 -- of daylight
+HuntDay.ALONE = 90 -- more of it for one person, who has to do everything
 HuntDay.OVERTIME = 75 -- for a strike that is out when it gets dark
 HuntDay.DOTS = 4 -- in a notch
 -- This much of an alarm's time left when it is beaten, by level: two dots.
@@ -224,13 +228,13 @@ end
 function HuntDay.level(day: Day): number
 	local gone = #HuntDay.PLUGS - #day.plugs
 	local late = if day.number >= 3 then 1 else 0
-	return math.clamp(1 + late + HuntDay.ready(day) + gone + math.clamp(day.streak // 2, -1, 2) - (if has(day, "HANDS") then 0 else 1), 1, 5)
+	return math.clamp(1 + late + Nerve.step(day.nerve) + HuntDay.ready(day) + gone + math.clamp(day.streak // 2, -1, 2) - (if has(day, "HANDS") then 0 else 1), 1, 5)
 end
 
 -- Guards at the machine when the crew gets there.
 function HuntDay.guards(day: Day): number
 	local late = if day.number >= 3 then 1 else 0
-	return math.max(1, 1 + late + day.allowed + math.min(3, day.crew - 1) - (if has(day, "EYES") then 0 else 1)) + day.posted
+	return math.max(1, 1 + late + Nerve.step(day.nerve) + day.allowed + math.min(3, day.crew - 1) - (if has(day, "EYES") then 0 else 1)) + day.posted
 end
 
 -- And after each plug but the last.
@@ -238,9 +242,18 @@ function HuntDay.wakes(day: Day): number
 	return if day.crew >= 3 then 2 else 1
 end
 
+-- How far the place itself has got ready, 0 to 3 (Hideouts.luau), and how much harder than
+-- usual it fights for its plugs (PlugRules.luau).
+function HuntDay.place(day: Day): number
+	return math.clamp(math.max(day.number - 1, Nerve.step(day.nerve)), 0, 3)
+end
+function HuntDay.fury(day: Day): number
+	return (if day.number >= 3 then 1 else 0) + Nerve.step(day.nerve)
+end
+
 -- What hangs on behind the car.
 function HuntDay.chasers(day: Day): number
-	return math.clamp(#day.pulled + (if day.crew >= 3 then 1 else 0) - (if has(day, "EYES") then 0 else 1), 1, 4)
+	return math.clamp(#day.pulled + (if day.crew >= 3 then 1 else 0) + math.max(0, Nerve.step(day.nerve) - 1) - (if has(day, "EYES") then 0 else 1), 1, 4)
 end
 
 local function liveCount(day: Day): number
@@ -281,7 +294,7 @@ local function over(day: Day, isWin: boolean)
 end
 
 local function hurt(day: Day, amount: number)
-	day.base = math.clamp(day.base - amount * day.harm * HARM[math.min(day.crew, #HARM)], 0, 100)
+	day.base = math.clamp(day.base - amount * day.harm * HARM[math.min(day.crew, #HARM)] * Nerve.HARM[Nerve.step(day.nerve)], 0, 100)
 	if day.base <= 0 then
 		over(day, false)
 	end
@@ -382,7 +395,7 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		gap = set.gap or 1,
 		harm = set.harm or 1,
 		clock = 0,
-		endsAt = HuntDay.SECONDS + (if kind == "Silence" then SILENCE_SECONDS else 0),
+		endsAt = HuntDay.SECONDS + (if crew <= 1 then HuntDay.ALONE else 0) - (if set.nerve then math.max(0, Nerve.step(set.nerve)) * Nerve.DAYLIGHT else 0) + (if kind == "Silence" then SILENCE_SECONDS else 0),
 		base = math.clamp(set.base or 100, 1, 100),
 		stage = "Hold",
 		trace = 0,
@@ -414,6 +427,7 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		streak = 0,
 		effects = {},
 		mind = set.mind or Habits.new(),
+		nerve = set.nerve or Nerve.new(),
 		hasRoads = set.hasRoads == true,
 		prep = nil,
 		trip = {},
@@ -422,6 +436,10 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		stats = { calls = 0, right = 0, alarms = 0, quick = 0, lost = 0, lies = 0, fooled = 0, strikes = 0, coresLost = 0, moved = 0, held = 0, taken = 0, caught = 0 },
 	}
 	table.insert(day.effects, { kind = "Board", board = day.board })
+	local line = Nerve.line(Nerve.step(day.nerve))
+	if line then
+		table.insert(day.effects, { kind = "Eon", text = line })
+	end
 	if day.isSilent then
 		table.insert(day.effects, { kind = "Link" })
 	end
@@ -482,7 +500,7 @@ local function alarm(day: Day, info: Game, level: number, isDuo: boolean)
 		site = info.site,
 		game = if isDuo then info.duo :: string else info.game,
 		level = level,
-		seconds = math.round(HuntDay.seconds(info, level, day.crew, isDuo) * HuntDay.pace(day.streak)),
+		seconds = math.round(HuntDay.seconds(info, level, day.crew, isDuo) * HuntDay.pace(day.streak) * Nerve.ALARM[Nerve.step(day.nerve)]),
 		isDuo = isDuo,
 	})
 end
@@ -497,6 +515,9 @@ function HuntDay.waveSize(day: Day): number
 	local size = 1
 	if has(day, "HANDS") and (notches >= 2 or (notches == 1 and day.waves % 2 == 0)) then
 		size = 2
+	end
+	if Nerve.step(day.nerve) >= Nerve.CROWDED then
+		size += 1
 	end
 	if day.stage == "Strike" then
 		-- Fewer hands at home, so one console, and one more for every two of them.
@@ -687,7 +708,8 @@ function HuntDay.cleared(day: Day, site: string, left: number)
 		table.insert(day.effects, { kind = "Help" })
 		say(day, "Stopped. One drone less out there.", "Good")
 	else
-		trace(day, (if isQuick then 2 else 1) + (if isDuo then 1 else 0))
+		local step = Nerve.step(day.nerve)
+		trace(day, (if isQuick and step < Nerve.COVERED then 2 else 1) + (if isDuo then 1 else 0) + (if step <= Nerve.TRAIL and day.crew == 1 then 1 else 0))
 	end
 	settle(day)
 end
@@ -700,6 +722,7 @@ function HuntDay.failed(day: Day, site: string)
 	day.duos[site] = nil
 	day.stats.lost += 1
 	day.streak = math.min(day.streak, 0) - 1
+	Nerve.failed(day.nerve)
 	hurt(day, DAMAGE[HuntDay.ready(day)])
 	local isTaken = HuntDay.SYSTEMS[site] == true
 	if isTaken then
@@ -941,6 +964,7 @@ function HuntDay.home(day: Day)
 	if Habits.isWorthIt(day.base, day.clock - began, #day.pulled) then
 		Habits.learn(day.mind, day.trip)
 	end
+	Nerve.home(day.nerve, #day.pulled, day.base, day.clock - began)
 	for _, plug in day.pulled do
 		local at = table.find(day.plugs, plug)
 		if at then
@@ -974,6 +998,7 @@ function HuntDay.coreLost(day: Day)
 	end
 	day.stats.coresLost += 1
 	Habits.forget(day.mind)
+	Nerve.coreLost(day.nerve)
 	day.pulled = {}
 	day.stage = "Hold"
 	hide(day)

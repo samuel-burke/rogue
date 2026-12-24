@@ -83,7 +83,7 @@ return function(t)
 		for _, mesh in meshes do
 			for _, p in stands do
 				if touch(mesh, p) then
-					t.ok(false, `{mesh.Parent.Name} {mesh.Name} in {p.Name} at {p.CFrame.Position}`)
+					t.ok(false, `{mesh.Parent.Name} {mesh.Name} at {mesh.CFrame.Position} in {p.Name} at {p.CFrame.Position}`)
 				end
 			end
 		end

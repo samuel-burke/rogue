@@ -44,6 +44,8 @@ One copy of EON is left, in one of five satellites. The state is `Launch`, then 
 
 EON runs from a machine hidden at one of three places. Every alarm you beat traces it. Once you know where it is you choose: go now and pull one plug, or stay under fire until you can pull two or three. Then you drive out, shoot your way in, pull the plugs and carry the core home. Pull all three before dark.
 
+Each plug is a fight of its own: `docs/PLUG_FIGHTS.md`.
+
 EON's three plugs are three things it can do. You pick which goes first.
 
 | Plug | While it is in | Once it is out |
@@ -66,7 +68,7 @@ A player who knows the consoles. Times are from the simulator, not from play.
 | the strike, about 1:15 | Alone, the base is left in peace. Over the trench, guards with a red line that stops before it fires, then the machine | Which plug first? Shoot, or hide behind the crates? Pull the last one, or run? | Your life there, and the core | A plug comes out: the building's lights jump, EON's lamp goes dark on every screen |
 | the drive home | Drones on the car, more for each plug you took | Hop, boost, or stop and shoot | The core: 100% down to 0 on the way | It counts only at home. The base heals 10% a plug |
 | after | EON hides somewhere new. New word, new people. It is angrier, and it has one trick less | The same choice, with less daylight | | The next hour is easier in the way you picked |
-| dark at 8:00 | The clock is the daylight. A strike that is out may still finish | One more, or hold? | The day | |
+| dark at 8:30 | The clock is the daylight. A strike that is out may still finish | One more, or hold? | The day | |
 
 ## More players
 
@@ -90,9 +92,45 @@ EON never hides at the same place twice in a row, and has been to all three befo
 - **All three work alone.** The driver has no gun, so ramming is enough by itself. It fills the boost, too.
 - **All three end the same:** pull what may be pulled, take the core, drive it home. Never seen at the station: nothing follows the car for nine more seconds.
 - **More guards** (`HuntDay.guards`) means larger waves at the plant and more drones from the convoy. Each one shot on the chase is one less at the machine.
-- **The day is a minute longer** (540 seconds), because a strike takes 60 to 100 seconds now.
+- **The day is a minute longer** (540 seconds, 630 for somebody alone), because a strike takes 80 to 120 seconds now.
 - **One marker, as before.** Its words come from `Hideouts.words`. Nothing new is on the screen.
 - **IT KEEPS MOVING** is still a day of its own: there the machine packs up at any place if nobody comes. A convoy runs once somebody has.
+
+**With the other two changes**
+
+- **The plugs:** at the station the machine is half asleep until the alarm, so its fights are a level easier, and when it calls for guards nobody comes, but it is heard. At the plant the yard stands still while a plug is being fought for. In the convoy it all begins at the stand.
+- **What EON has learned:** a block never leaves a crew without a way. With the bridge shut the station listens there, so a jump does not wake it (`SNEAK.DEAF`). The clamp goes along on the convoy. The guards of a warned road count in the waves and with the trucks.
+
+## How seriously EON takes a crew
+
+`src/shared/Nerve.luau`. Good players won every game, whatever was added, so this is the part that is for them. Every two plugs that come home quickly, to a base that is well, are a step up, three at most, and it goes on from day to day and into the last night. A lost core or day takes one step back.
+
+| Step | What is different |
+|---|---|
+| 1 to 3 | A guard more, harder fights for the plugs, alarms with less time that cost more, a readier hideout, 40 seconds less daylight |
+| 2 and 3 | One more alarm at once, one more drone behind the car, and a quick answer shows one dot, not two |
+| -1 and -2 | After alarms, cores and days that were lost: a guard less, longer alarms, hits that cost less. Alone, one more dot for each alarm beaten |
+
+EON says it in the morning, in one line: "You again. I will not need the whole day this time."
+
+`ROGUE_WIDE=1 lune run tools/simulate_hunt 1 all` (or 2, 3, 4) is the table this was tuned by.
+
+Whole games won, of 300, going out for one, two or three plugs. Before is `cloud/hunt-only`. *Same* jumps every time, waits for as many plugs every time, and reads nothing. *Reads* looks at the wall and changes.
+
+| | alone: before | same | reads | 2 people: before | same | reads |
+|---|---|---|---|---|---|---|
+| New | 36 / 12 / 2 | 41 / 38 / 19 | 42 / 41 / 20 | 34 / 28 / 0 | 45 / 62 / 52 | 56 / 79 / 57 |
+| Used to it | 98 / 95 / 74 | 83 / 87 / 96 | 91 / 92 / 97 | 99 / 100 / 88 | 43 / 57 / 83 | 71 / 80 / 93 |
+| Good | 100 / 100 / 99 | 32 / 90 / 89 | 83 / 93 / 90 | 100 / 100 / 99 | 12 / 49 / 47 | 68 / 82 / 90 |
+
+| | 3 people: before | same | reads | 4 people: before | same | reads |
+|---|---|---|---|---|---|---|
+| New | 48 / 44 / 9 | 50 / 64 / 75 | 63 / 78 / 85 | 40 / 24 / 0 | 67 / 74 / 80 | 79 / 90 / 84 |
+| Used to it | 99 / 100 / 98 | 48 / 62 / 65 | 77 / 88 / 95 | 99 / 100 / 86 | 35 / 59 / 61 | 65 / 76 / 95 |
+| Good | 100 | 20 / 54 / 41 | 90 / 89 / 86 | 100 | 35 / 57 / 41 | 74 / 77 / 90 |
+
+- The players are guesses, and so is what a guard or a harder fight costs them. Read it for the shape, then play it.
+- **To watch:** new crews of three and four may have it too easy now, and somebody good who lost no day before loses about one in six.
 
 `lune run tools/simulate_hideouts` plays each of them. `ROGUE_WIDE=1 lune run tools/simulate_hunt` sends the pretend players on them from a whole day.
 

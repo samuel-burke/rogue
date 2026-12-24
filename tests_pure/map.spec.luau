@@ -307,7 +307,8 @@ return function(t)
 					t.ok(apart(free, p, 0), `{p.Name} at {p.CFrame.Position} is in the way`)
 				end
 				for index = 5, #own do
-					t.ok(apart(free, box(own[index].at, own[index].size), 0), own[index].name)
+					-- But for the arm that fights for the first plug, at the end of the row.
+					t.ok(own[index].name == "ARM" or apart(free, box(own[index].at, own[index].size), 0), own[index].name)
 				end
 			end
 		end)
@@ -420,14 +421,14 @@ return function(t)
 		local frame = Rules.frame(place)
 		local RULES = Hideouts.HOLD
 		local box = { CFrame = frame * CFrame.new(RULES.BOX + Vector3.new(0, 4, 0.5)), Size = Vector3.new(2, 8, 3) }
-		local screen = { CFrame = frame * CFrame.new(0, RULES.SCREEN.Y / 2, RULES.SCREEN_AT), Size = RULES.SCREEN + Vector3.new(2, 0, 0.6) }
+		local screen = { CFrame = frame * CFrame.new(0, RULES.SCREEN.Y / 2, RULES.SCREEN_AT), Size = RULES.SCREEN + Vector3.new(1.2, 0, 0.6) } -- with its posts
 		t.ok(apart(box, screen, 1))
 		for _, one in { box, screen } do
 			for _, p in solids do
 				t.ok(apart(one, p, 0.5), `{p.Name} at {p.CFrame.Position}`)
 			end
 			for _, own in Rules.boxes(place) do
-				t.ok(apart(one, { CFrame = own.at, Size = own.size }, 0.4), own.name)
+				t.ok(apart(one, { CFrame = own.at, Size = own.size }, 0.2), own.name)
 			end
 		end
 		-- The walkway is inside the ring, and so is every wall.

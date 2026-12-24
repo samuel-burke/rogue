@@ -169,6 +169,38 @@ for g in WORLD.get("guis", []):
     nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(t.outputs[1], mix.inputs[0]); nt.links.new(clear.outputs[0], mix.inputs[1]); nt.links.new(e.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], o.inputs[0])
     me.materials.append(m); sheet = bpy.data.objects.new("Sheet", me); scene.collection.objects.link(sheet); sheet.matrix_world = AX @ matrix(g["at"])
 
+# The crew, in a pose: the meshes of assets/boxy2 on their joints. RS is the right
+# shoulder, in degrees, and so on, as in shared/MoveData.luau.
+if WORLD.get("people"):
+    crew = json.load(open(os.path.join(A, "boxy2", "parts.json"))); J = crew["joints"]
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(A, "boxy2", "crew2.glb")); body = {}
+    for o in set(bpy.data.objects) - before:
+        if o.type == "MESH":
+            me = o.data.copy(); me.transform(AX.inverted() @ o.matrix_world); me.materials.clear(); body[o.name] = me
+        bpy.data.objects.remove(o)
+    turn = lambda d: M.Rotation(math.radians(d[1]), 4, "Y") @ M.Rotation(math.radians(d[2]), 4, "Z") @ M.Rotation(math.radians(d[0]), 4, "X")
+    CHAIN = [("Waist", "W", "LowerTorso", "UpperTorso"), ("Neck", "N", "UpperTorso", "Head")] + [(s + j, s[0] + k, (s if a in ("UpperArm", "LowerArm", "UpperLeg", "LowerLeg") else "") + a, s + b) for s in ("Right", "Left") for j, k, a, b in (("Shoulder", "S", "UpperTorso", "UpperArm"), ("Elbow", "E", "UpperArm", "LowerArm"), ("Wrist", "I", "LowerArm", "Hand"), ("Hip", "H", "LowerTorso", "UpperLeg"), ("Knee", "K", "UpperLeg", "LowerLeg"), ("Ankle", "A", "LowerLeg", "Foot"))]
+    for one in WORLD["people"]:
+        at = {"LowerTorso": matrix(one["at"]) @ M.Translation(V((0, 2.18, 0)))}
+        for joint, key, a, b in CHAIN:
+            left = joint.startswith("Left"); info = J[joint.replace("Left", "Right")]; flip = V((-1, 1, 1)) if left else V((1, 1, 1))
+            c0, c1 = (V([v * f for v, f in zip(info[n.replace("Left", "Right")], flip)]) for n in (a, b))
+            at[b] = at[a] @ M.Translation(c0) @ turn(one["pose"].get(key, (0, 0, 0))) @ M.Translation(-c1)
+        for name, color in crew["people"][one["slot"] - 1]["meshes"].items():
+            limb = name.split("_")[0]
+            for n in ([limb] if limb in at else ["Right" + limb, "Left" + limb]):
+                put(name, body[name], list(at[n].translation) + [v for r in at[n].to_3x3() for v in r], (1, 1, 1), material({"color": [v / 255 for v in color], "material": "Fabric", "clear": 0}))
+
+# Light that can be seen in the air (a Beam): a faint cone.
+for g in WORLD.get("beams", []):
+    a, b = to_bl(g["a"]), to_bl(g["b"]); way = b - a
+    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=g["w0"] / 2, radius2=g["w1"] / 2, depth=way.length, end_fill_type="NOTHING"); o = bpy.context.object
+    o.matrix_world = M.Translation((a + b) / 2) @ way.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    m = bpy.data.materials.new("Cone"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (*[c ** 2.2 for c in g["color"]], 1); e.inputs[1].default_value = .55
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent"); mix = nt.nodes.new("ShaderNodeMixShader"); mix.inputs[0].default_value = .13; out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(clear.outputs[0], mix.inputs[1]); nt.links.new(e.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs[0]); o.data.materials.append(m); o.visible_shadow = False
+
 FACE = {"Bottom": (0, -1, 0), "Top": (0, 1, 0), "Front": (0, 0, -1), "Back": (0, 0, 1), "Left": (-1, 0, 0), "Right": (1, 0, 0)}
 for l in WORLD["lights"]:
     at = matrix(l["at"]); where = at.translation; color = [c ** 2.2 for c in l["color"]]

@@ -117,6 +117,9 @@ local function openWay(current: HuntDay.Day, place: string)
 		chasers = function()
 			return HuntDay.chasers(current)
 		end,
+		fury = function()
+			return HuntDay.fury(current)
+		end,
 		onLeave = function()
 			local isStrike = HuntDay.leave(current)
 			if isStrike and Config.WideMap then
@@ -134,7 +137,7 @@ local function openWay(current: HuntDay.Day, place: string)
 			HuntDay.coreLost(current)
 		end,
 		mission = Hideouts.KINDS[place],
-		level = math.clamp(current.number - 1, 0, 2),
+		level = HuntDay.place(current),
 		say = say,
 		onGone = function()
 			HuntDay.gone(current)
