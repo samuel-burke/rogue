@@ -12,10 +12,12 @@ local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Callouts = require(script.Parent.Callouts)
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
@@ -675,7 +677,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		light.Color = RED_LIGHT
 		light.Range = 18
 		light.Brightness = 0
-		light.Shadows = false
+		light.Shadows = Config.BiggerBase -- or an alarm shines through the floor
 		light.Parent = marker
 		beacons[marker.Name] = light
 		local model = consoles:FindFirstChild(marker.Name .. "Console")

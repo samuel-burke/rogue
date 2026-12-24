@@ -253,12 +253,13 @@ local function buildLamps(parent: Instance)
 		local light = Instance.new("SurfaceLight")
 		light.Face = Enum.NormalId.Bottom
 		light.Angle = 120
-		light.Range = 17
+		light.Range = 24
 		-- Dimmer by the window, so the night outside stays readable.
-		light.Brightness = if z > 20 then 0.55 else 0.8
+		light.Brightness = if z > 20 then 1.4 else 2.1
 		light.Color = WHITE
 		light.Shadows = true
 		light.Parent = lamp
+		lamp:SetAttribute("RoomLamp", true) -- goes out with the power (client/Lights.luau)
 	end
 end
 

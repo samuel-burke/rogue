@@ -362,11 +362,19 @@ local function lamp(parent: Instance, x: number, ceiling: number, z: number, len
 	local light = Instance.new("SurfaceLight")
 	light.Face = Enum.NormalId.Bottom
 	light.Angle = 130
-	light.Range = 30
-	light.Brightness = strength
+	light.Range = 34
+	light.Brightness = strength * 1.9
 	light.Color = WHITE
 	light.Shadows = false
 	light.Parent = glow
+	-- And a little all round, or the ceiling over the lamps is black.
+	local around = Instance.new("PointLight")
+	around.Range = 17
+	around.Brightness = 0.55
+	around.Color = WHITE
+	around.Shadows = false
+	around.Parent = glow
+	glow:SetAttribute("RoomLamp", true) -- goes out with the power (client/Lights.luau)
 end
 
 local function buildLamps(parent: Instance)

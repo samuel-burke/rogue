@@ -208,7 +208,8 @@ local function buildRoof(room: Model)
 	ladder.CFrame = CFrame.new(Config.LadderPosition + Vector3.new(0, top / 2, 0))
 	ladder.Color = LADDER
 	ladder.Parent = roof
-	part(roof, "LadderSign", Vector3.new(5, 1.4, 0.3), CFrame.new(Config.LadderPosition + Vector3.new(-4, 9, 0)), BLACK)
+	local sign = part(roof, "LadderSign", Vector3.new(5, 1.4, 0.3), CFrame.new(Config.LadderPosition + Vector3.new(-4, 9, 0)), BLACK)
+	sign.CanCollide = false -- it hangs in the way of whoever climbs that side
 
 	local panel = Config.RoofPanelPosition
 	part(roof, "PanelPost", Vector3.new(1, 3, 1), CFrame.new(panel.X, top + 1.5, panel.Z), DARK)
@@ -255,7 +256,7 @@ local function buildServerRoom(room: Model)
 		end
 	end
 	for _, x in { x0 + 10, x0 + 26 } do
-		pointLight(part(server, "Lamp", Vector3.new(4, 0.3, 2), CFrame.new(x, height - 0.2, z), RED), 28, 1.5, RED)
+		pointLight(part(server, "Lamp", Vector3.new(4, 0.3, 2), CFrame.new(x, height - 0.2, z), RED), 28, 1.5, RED).Shadows = Config.BiggerBase -- the stairs are next door
 	end
 
 	local core = disc(server, "Core", 2.5, 12, Vector3.new(77, 0.5, z), Color3.fromRGB(255, 225, 215))

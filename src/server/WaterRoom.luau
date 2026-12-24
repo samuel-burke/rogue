@@ -175,12 +175,17 @@ function WaterRoom.build(room: Model)
 		light.Color = LAMP
 		light.Shadows = x > 55
 		light.Parent = lamp
+		lamp:SetAttribute("RoomLamp", true) -- goes out with the power (client/Lights.luau)
 		-- Two lengths of the model. The light stays on the long lamp, now unseen.
 		for index = 0, 1 do
 			local at = CFrame.new(x, HEIGHT - 0.95, MIDDLE.Z - 4.1 + index * 8.2) * CFrame.Angles(0, math.pi / 2, 0)
 			local prop = Props.stand("BayLamp", model, at, if index == 0 then { tray } else {}, LAMP)
 			Props.stretch(prop, at, Vector3.new(8.2 / 9, 1, 1))
 			lamp.Transparency = if prop then 1 else 0
+			local glow = Props.layer(prop, "Glow")
+			if glow then
+				glow:SetAttribute("RoomLamp", true)
+			end
 		end
 	end
 

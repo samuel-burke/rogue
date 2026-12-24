@@ -58,6 +58,7 @@ local PULSES: { [string]: { to: number, hold: number, back: number } } = {
 	LastWave = { to = 0.1, hold = 0.5, back = 1.5 },
 }
 local PULSE_REST = 1
+local ROOMS_LOW = 0.22 -- the other rooms' lamps in a blackout, red
 
 local Lights = {}
 
@@ -300,6 +301,39 @@ function Lights.start(room: Instance, round: Instance)
 		end
 	end
 
+	-- The rooms under the hall and on its roof (only in the bigger base). Their
+	-- lamps are just on, on the emergency supply, or off.
+	local rooms: { { part: BasePart, color: Color3, lights: { [Light]: number } } } = {}
+	for _, part in room:GetDescendants() do
+		if part:IsA("BasePart") and part:GetAttribute("RoomLamp") then
+			local lights = {}
+			for _, light in part:GetChildren() do
+				if light:IsA("Light") then
+					lights[light] = light.Brightness
+				end
+			end
+			table.insert(rooms, { part = part, color = part.Color, lights = lights })
+		end
+	end
+	local roomsMode = "On"
+	local function setRooms(mode: "On" | "Low" | "Off")
+		if mode == roomsMode then
+			return
+		end
+		roomsMode = mode
+		local info = TweenInfo.new(if mode == "On" then 0.5 else 0.1)
+		local share = if mode == "On" then 1 elseif mode == "Low" then ROOMS_LOW else 0
+		for _, lamp in rooms do
+			local color = if mode == "On" then lamp.color elseif mode == "Low" then RED else OFF
+			lamp.part.Material = if mode == "Off" then Enum.Material.SmoothPlastic else Enum.Material.Neon
+			TweenService:Create(lamp.part, info, { Color = if mode == "Low" then OFF:Lerp(RED, 0.5) else color }):Play()
+			for light, full in lamp.lights do
+				goals[light] = full * share
+				TweenService:Create(light, info, { Color = color, Brightness = full * share }):Play()
+			end
+		end
+	end
+
 	-- Every station glows in its own color, unless it is the one under attack.
 	local function setLamps(hitColor: Color3?, hitBrightness: number, othersOn: boolean)
 		local hit = round:GetAttribute("Station")
@@ -359,6 +393,7 @@ function Lights.start(room: Instance, round: Instance)
 				end
 				setBank(index, false, 0.08)
 				if index == #Defeat.DARK_AT then
+					setRooms("Off")
 					setTrim("Off")
 					setLamps(OFF, 0, false)
 				end
@@ -391,6 +426,7 @@ function Lights.start(room: Instance, round: Instance)
 			local phase = math.clamp((round:GetAttribute("Phase") or 1) :: number, 1, 4)
 			local dark = (round:GetAttribute("Blackout") or 0) - Workspace:GetServerTimeNow()
 			local isDark = dark > 0
+			setRooms(if isDark then "Low" else "On")
 			setStrips(isDark or phase >= 3)
 			setTrim(if isDark then "Red" elseif phase == 1 then "White" elseif phase == 2 then "Amber" else "Red")
 			setLamps(nil, 0, not isDark)
@@ -415,6 +451,7 @@ function Lights.start(room: Instance, round: Instance)
 			lose()
 			return
 		end
+		setRooms(if state == "Silence" then "Off" else "On")
 		setStrips(state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap")
 		if state == "Hunt" or state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap" then
 			setTrim("Red")
@@ -640,6 +677,10 @@ function Lights.start(room: Instance, round: Instance)
 				local isInHall = math.abs(at.X) < half.X and math.abs(at.Z) < half.Z and at.Y < half.Y * 2
 				-- The server room and the water room, off the right wall.
 				local isInSide = at.X >= half.X and at.X < 84 and math.abs(at.Z) < 24 and at.Y < 18
+				if Config.BiggerBase and not isInSide then
+					-- All of the basement, and the back stairs down to it.
+					isInSide = at.Y < 0 or (at.X > -42 and at.X < 3 and at.Z < -34 and at.Z > -45 and at.Y < 11)
+				end
 				for _, light in roofLights do
 					light.Enabled = not (isInHall or isInSide)
 				end

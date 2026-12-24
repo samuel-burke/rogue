@@ -47,7 +47,7 @@ return table.freeze({
 	-- The base on three levels (shared/Base.luau). Turn on in the same change that
 	-- builds the rooms: EON then goes for a few areas at a time, by the size of
 	-- the crew, and the consoles stand where Base says. Off, nothing changes.
-	BiggerBase = false,
+	BiggerBase = true,
 	-- The assault is lost once EON holds this many systems, any of them. With
 	-- three systems that was all of them. With five it stays at three, so two
 	-- more systems mean more to defend, not a softer loss rule.
