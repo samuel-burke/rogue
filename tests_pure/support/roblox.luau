@@ -18,7 +18,7 @@ for _, name in {
 	"Activated", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave",
 	"Triggered", "PromptTriggered", "TeleportInitFailed", "PromptShown", "PromptHidden", "OnServerEvent", "OnClientEvent", "PlayerRemoving", "PlayerAdded", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation",
 	"Ended", "Event", "CharacterRemoving", "CharacterAdded", "SelectionGained", "SelectionLost", "Changed", "ChildAdded",
-	"AttributeChanged", "FocusLost", "WindowFocusReleased", "Destroying", "Completed", "DescendantAdded", "DescendantRemoving", "PromptShown", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed", "Released", "TextBoxFocused", "TextBoxFocusReleased",
+	"AttributeChanged", "FocusLost", "WindowFocusReleased", "WindowFocused", "Destroying", "Completed", "DescendantAdded", "DescendantRemoving", "PromptShown", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Died", "Pressed", "Released", "TextBoxFocused", "TextBoxFocusReleased",
 } do
 	EVENTS[name] = true
 end
@@ -189,10 +189,25 @@ local function newWorld(root: string)
 		end
 		return nil
 	end
+	-- A player's screens hear of what is put on them. Nothing else here does.
+	local function tellGui(inst, parent, name)
+		local at = parent
+		while at and raw(at).props.ClassName ~= "PlayerGui" do
+			at = raw(at).parent
+		end
+		local signal = at and raw(at).signals[name]
+		if signal then
+			signal:Fire(inst)
+			for _, item in inst:GetDescendants() do
+				signal:Fire(item)
+			end
+		end
+	end
 	function meta.__newindex(inst, key, value)
 		local own = rawget(inst, "_")
 		if key == "Parent" then
 			local old = own.parent
+			tellGui(inst, old, "DescendantRemoving")
 			if old then
 				local list = raw(old).children
 				table.remove(list, table.find(list, inst))
@@ -201,6 +216,7 @@ local function newWorld(root: string)
 			if value then
 				table.insert(raw(value).children, inst)
 			end
+			tellGui(inst, value, "DescendantAdded")
 			return
 		end
 		if own.props[key] ~= value then
@@ -466,6 +482,12 @@ local function newWorld(root: string)
 	method(services.UserInputService, "IsGamepadButtonDown", function()
 		return false
 	end)
+	method(services.UserInputService, "GetMouseLocation", function()
+		return roblox.Vector2.new(640, 360)
+	end)
+	method(services.UserInputService, "GetMouseDelta", function()
+		return roblox.Vector2.new(0, 0)
+	end)
 	method(services.UserInputService, "GetFocusedTextBox", function()
 		return nil
 	end)
@@ -517,7 +539,14 @@ local function newWorld(root: string)
 	-- A tween is over at once: what matters here is where it ends.
 	services.StarterGui = {
 		SetCoreGuiEnabled = function() end,
+		GetCore = function()
+			return false
+		end,
 	}
+	services.TextChatService = new("TextChatService")
+	for _, name in { "ChatWindowConfiguration", "ChatInputBarConfiguration", "BubbleChatConfiguration" } do
+		new(name).Parent = services.TextChatService
+	end
 	services.TweenService = {
 		Create = function(_, target, _, goals)
 			return {
@@ -624,7 +653,7 @@ local function newWorld(root: string)
 			end,
 			BindToClose = function() end,
 			IsLoaded = function()
-				return true
+				return world.isLoaded == nil or world.isLoaded()
 			end,
 			PrivateServerId = "",
 			PrivateServerOwnerId = 0,

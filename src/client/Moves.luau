@@ -25,7 +25,6 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
@@ -595,8 +594,9 @@ local function face(body: Body, dt: number, clock: number, walking: boolean)
 	if walking or humanoid.Sit or humanoid.PlatformStand or root.Anchored then
 		return
 	end
-	if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
-		return -- the camera turns it
+	local camera = Workspace.CurrentCamera
+	if own:GetAttribute("Firing") or (camera and camera.Focus and (camera.CFrame.Position - camera.Focus.Position).Magnitude < 1) then
+		return -- a gun or first person turns it
 	end
 	local play = body.plays[#body.plays]
 	local target = play and play.target

@@ -525,6 +525,7 @@ local function startCall(round: Instance)
 			answer(name == "Trust")
 		end)
 		button.Name = name
+		button:SetAttribute("Keyed", true) -- T and C, so the view keeps the mouse (Pointer.luau)
 		button.BackgroundTransparency = 0
 		corner(button, 6)
 		buttons[name] = { button = button, stroke = stroke }
