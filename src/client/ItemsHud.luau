@@ -28,6 +28,8 @@ local USE_SECONDS = 6 -- how long a new thing says what it is for
 local player = Players.LocalPlayer
 
 local ItemsHud = {}
+-- Drinks from the mug in the hand. Set by Comforts.luau.
+ItemsHud.sip = nil :: (() -> ())?
 
 local function dress(target: GuiObject, radius: UDim)
 	target.BackgroundColor3 = INK
@@ -224,6 +226,8 @@ function ItemsHud.start()
 	local function nextStep(): string?
 		if player:GetAttribute("Load") then
 			return "PUT DOWN"
+		elseif player:GetAttribute("InHand") == "Mug" then
+			return "PUT DOWN"
 		elseif player:GetAttribute("InHand") then
 			return "PUT AWAY"
 		elseif #names > 0 or isFull(CAN) then
@@ -261,6 +265,10 @@ function ItemsHud.start()
 			return
 		elseif player:GetAttribute("Load") then
 			putAway()
+		elseif player:GetAttribute("InHand") == "Mug" then
+			if ItemsHud.sip then
+				ItemsHud.sip()
+			end
 		elseif placeInHand() == CAN then
 			askHazards("PutBack")
 		elseif placeInHand() > 0 then
@@ -440,13 +448,17 @@ function ItemsHud.start()
 		local mayDrop = step == "PUT AWAY" and place > 0
 		awayButton.Visible = isTouch and isFree() and step ~= nil
 		awayButton.Text = string.gsub(step or "", " ", "\n")
-		dropButton.Visible = isTouch and isFree() and mayDrop
+		-- A mug has nothing to drop, so the button drinks from it (Comforts.luau).
+		local maySip = player:GetAttribute("InHand") == "Mug"
+		dropButton.Visible = isTouch and isFree() and (mayDrop or maySip)
+		dropButton.Text = if maySip then "SIP" else "DROP"
 		local isPad = preferred == Enum.PreferredInput.Gamepad
 		hint.Visible = not isTouch and isFree() and step ~= nil
 		hint.Position = if isUp
 			then UDim2.new(0.5, bar.Size.X.Offset / 2 + 10, 1, -base - SLOT / 2 + 16)
 			else UDim2.new(0.5, -30, 1, -base)
 		hint.Text = `{if isPad then "UP" else "Z"}  {step or ""}`
+			.. (if maySip then `\n{if isPad then "DOWN" else "X"}  SIP` else "")
 			.. (if mayDrop then `\n{if isPad then "DOWN" else "X"}  {if place == CAN then "PUT BACK" else "DROP"}` else "")
 		notice.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 44)
 	end

@@ -104,6 +104,8 @@ local function handOf(player: Player): (BasePart?, BasePart?, BasePart?)
 	local seat = humanoid.SeatPart
 	if seat and seat:IsA("VehicleSeat") then
 		return nil, nil, nil
+	elseif seat and seat.Name == "ChairSeat" then
+		seat = nil -- as good as on foot: something can be in the hand there
 	end
 	if player:GetAttribute("Tool") or player:GetAttribute("Burden") or player:GetAttribute("HeldSince") then
 		return nil, nil, nil

@@ -447,6 +447,9 @@ function View.start()
 		local reduced = GuiService.ReducedMotionEnabled
 
 		local seat = humanoid.SeatPart
+		if seat and seat.Name == "ChairSeat" then
+			seat = nil -- a chair in the hall: the same camera as on foot
+		end
 		if seat then
 			standingFor = 0
 			local rocket = seat.Name == "CrewSeat"

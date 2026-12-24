@@ -1,3 +1,38 @@
+# The small things that work: mugs, a radio, chairs, switches, lockers (Dec 23, 2026, about 11 PM ET), branch `cloud/props`
+
+Samuel: "it might be cool if almost every prop worked. It didn't need to be useful but like picking up a coffee cup and taking a sip. But this might be goofy." and, at 9:47 PM, "All three" to the list this was on. So: serious, small, no jokes. On top of `cloud/hunt-models` (5e93075). **He has given no OK to publish a version with this in it.** `Config.BiggerBase` is still `false`; with it on, the control room's own chair, radio and mug work too.
+
+708 tests pass (30 new), both places build. **Nobody has seen or heard it in Studio.** Still pictures were drawn from the parts the server builds, with the real models and a posed crew member.
+
+| Thing | Where | What it does |
+|---|---|---|
+| Four mugs | two by the coffee urn, one on the POWER desk, one on AVIATION | E picks it up. Left click or X takes a sip, five to a mug. Z puts it down, on a desk if there is one at hand |
+| Coffee urn | on the cupboards behind WATER, left wall | E fills the mug in your hand |
+| Field radio | beside the urn | E: music, then only static, then off. Everybody near it hears it |
+| Desk chairs | every desk in the hall | E sits down, walking gets you up |
+| Two light switches | left wall, and the front wall by the garage | E: one row of ceiling lamps off or on, for everybody |
+| Four lockers | VANCE and LINDQVIST behind WATER, MERCER and an empty one by the garage | E opens and closes them. A coat and boots, a blanket and a picture of hills, a helmet and a bag, nothing |
+
+**Never in the way.** The server says when it is quiet (`Calm` on the round): between rounds, and on a hunting day with no alarm and no phone call. The moment that ends, the prompts go, mugs are put down, everybody stands up, the radio is off and the lamps are on. A prop's prompt also hides while any other prompt is in reach. A mug counts as an empty hand for everything with a use. Nothing new is on the screen but the prompts and, with a mug in hand, "X  SIP" in the hint that is already there.
+
+## Play this, PC first (`Hunt` = true, then once without)
+
+1. No red errors. Wait two quiet seconds, walk behind WATER. The prompts come one at a time.
+2. **Mug.** Pick it up. Is it the right size, upright, with the handle in the hand? Sip in third person, from the side: the rim should reach the mouth. Six sips, the last says it is empty. Fill it. Put it down on a desk, on the floor, and walk away: it is back in its place after 40 seconds.
+3. **Chair.** Do the hips rest on the cushion (`SEAT_TOP` in `src/shared/Comforts.luau`)? Feet through the floor? The camera stays as it was. W gets you up, without a hop onto the desk. Sip while seated.
+4. **Radio, by ear.** Music at a table's distance, soft over by POWER. The score steps back near it. Volumes are at the top of `src/client/Comforts.luau`.
+5. **Switches.** Each does its own row, both off is dim but you can still walk.
+6. **Lockers.** The door swings without cutting its corner, what is inside is not through the door.
+7. **An alarm** with a mug in hand, seated, radio on, lamps off: all of it is undone at once, and the alarm's own prompt is there straight away. Then answer the phone on a hunting day the same way.
+8. **Two players:** the other one sees the mug, the sip, the chair, the open locker, the dark row, and hears the radio.
+9. The extinguisher by the garage next to the MERCER locker: its prompt wins.
+
+**Clash to expect:** the flashlight work on the Mac touches `Items`, `ItemKinds`, `ItemsHud` and `View`. Here `ItemsHud.luau` has one hook (`ItemsHud.sip`) and the words for a mug, `View.luau` three lines so that a desk chair keeps the walking camera. `ItemKinds` and `Items` are untouched.
+
+**Sounds missing.** The switch, dial, lockers and mug borrow sounds the game has. These would be better: a sip, a mug set down on steel, coffee running into a mug, a chair's creak, a rocker switch, a dial, and a talking radio broadcast.
+
+---
+
 # Version 11: the hunting day and the 50 models, branch `cloud/hunt-models` (Dec 23, 2026, about 10 PM ET)
 
 `cloud/hunt-day` with `cloud/models` (8adbd62, uploaded and seen in Studio) merged in, straight on top of `cbb90f4`. Samuel, 9:37 PM: "Publish it" (the hunting day), 9:42 PM: "The 50 models can be added". **`Config.BiggerBase` stays `false`:** the bigger base comes along as code only, nobody has walked it and he has not said yes to it.

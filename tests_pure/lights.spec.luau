@@ -110,6 +110,28 @@ return function(t)
 		t.eq(s.strip.Light.Brightness, 0)
 	end)
 
+	t.test("a switch takes its own row out, and the round's own light still has the say", function()
+		local s = setup()
+		local function row(bank)
+			return s.panels[bank][2].Light.Brightness
+		end
+		s.set({ LightsOff = "3" })
+		t.eq(row(3), 0)
+		t.ok(row(1) > 0 and row(2) > 0)
+		s.set({ LightsOff = "13" })
+		t.eq(row(1), 0)
+		t.ok(row(2) > 0, "the middle row has no switch")
+		s.set({ LightsOff = "" })
+		t.ok(math.abs(s.total() - 9 * 0.8) < 0.001, "all as before")
+		-- A row the round has put out does not come on by it.
+		s.set({ State = "Losing" })
+		s.world.run(1)
+		local before = s.total()
+		s.set({ LightsOff = "1" })
+		s.set({ LightsOff = "" })
+		t.eq(s.total(), before)
+	end)
+
 	t.test("a stage taken in a fight dims what burns and lights nothing", function()
 		local s = setup()
 		s.set({ State = "Assault", Phase = 2 })

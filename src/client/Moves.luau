@@ -380,7 +380,10 @@ local function stanceOf(body: Body): (string?, Vector3?)
 	end
 	local at = body.root.Position
 	if body.humanoid.Sit then
-		return if drivers[player.UserId] then "Drive" else nil, nil
+		if drivers[player.UserId] then
+			return "Drive", nil
+		end
+		return if player:GetAttribute("InHand") == "Mug" then "HoldMug" else nil, nil
 	elseif player:GetAttribute("HeldSince") ~= nil or player:GetAttribute("Burden") ~= nil then
 		return "CarryHeavy", nil
 	elseif player:GetAttribute("Tool") == "Extinguisher" then
@@ -402,6 +405,9 @@ local function stanceOf(body: Body): (string?, Vector3?)
 		if (flame - at).Magnitude < HOT then
 			return "HotFace", nil
 		end
+	end
+	if player:GetAttribute("InHand") == "Mug" then
+		return "HoldMug", nil
 	end
 	return nil, nil
 end

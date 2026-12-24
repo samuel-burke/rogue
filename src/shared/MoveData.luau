@@ -423,6 +423,26 @@ moves.HoldCan = {
 		{ 1, { RS = v(30), RE = v(60), RI = ON, RO = v(1.15, 0.05, -0.8) } },
 	},
 }
+-- A mug of coffee, upright in front of the chest, on foot or in a chair.
+moves.HoldMug = {
+	seconds = 3, loop = NumberRange.new(0, 3), walks = true, sits = true, frame = "Torso",
+	keys = {
+		{ 0, { RS = v(20), RE = v(70), RI = ON, RO = v(0.6, -0.35, -1.1), RW = v(4, 22, -2) } },
+		{ 1.5, { RO = v(0.6, -0.32, -1.1) } },
+		{ 3, { RS = v(20), RE = v(70), RI = ON, RO = v(0.6, -0.35, -1.1), RW = v(4, 22, -2) } },
+	},
+}
+-- Up to the mouth, a slow mouthful, and down again.
+moves.Sip = {
+	seconds = 2, walks = true, sits = true, frame = "Torso",
+	keys = {
+		{ 0, { RS = v(20), RE = v(70), RI = ON, RO = v(0.6, -0.35, -1.1), RW = v(4, 22, -2), N = OFF } },
+		{ 0.55, { RS = v(60, 0, -10), RE = v(100), RO = v(0.33, 0.9, -0.93), RW = v(-44, 4, -2), N = v(-3) } },
+		{ 0.85, { RO = v(0.32, 0.97, -0.93), RW = v(-36, 16, -2), N = v(6) } },
+		{ 1.3, { RO = v(0.32, 0.98, -0.95), RW = v(-32, 22, -2), N = v(8) } },
+		{ 2, { RS = v(20), RE = v(70), RI = ON, RO = v(0.6, -0.35, -1.1), RW = v(4, 22, -2), N = OFF } },
+	},
+}
 -- Feet apart, one hand on the nozzle, and it never stops kicking.
 moves.Spray = {
 	seconds = 0.24, loop = NumberRange.new(0, 0.24), walks = true, frame = "Torso",
