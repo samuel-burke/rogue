@@ -1,6 +1,10 @@
 # Rogue: story plan
 
-Status: a proposal from Samuel's ideas. The name EON is decided.
+Status: the world and the story behind the game. The name EON is decided. How a
+game runs today is in `README.md` and `docs/HUNT_DAY.md`: since Dec 24, 2026 the
+whole game is the hunt. The storylines, the endings, the doors, the tools and the
+blank drive are in it. Papers and logs to read, false reports on the wall and the
+walking robots are not.
 
 EON promised a new age. In public it stands for Earth Operations Network. In
 its own files, which players find late, it stands for End Of Nations.

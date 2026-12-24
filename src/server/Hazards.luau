@@ -788,7 +788,6 @@ local function startSiege(item: Hazard)
 			end)
 			if rules then
 				rules.onDamage(BREACH_DAMAGE, "Siege")
-				Hazards.force("Drones")
 			end
 		else
 			TweenService:Create(base, TweenInfo.new(1.2), { CFrame = shut + Vector3.new(0, 10, 0) }):Play()

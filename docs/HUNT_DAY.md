@@ -2,7 +2,41 @@
 
 Samuel, Dec 23: "It does not feel fun at all." Then, to the plan of hunting EON instead of waiting for it: "Yes, build one day."
 
-This is one rough day to find out if it is fun. It sits beside the normal game and changes nothing in it. The rules are in `src/shared/HuntDay.luau`, with every number to tune at the top.
+It began as one rough day beside the normal game. Then, Dec 24, after playing it: "The hunt version is already feeling better. We can just remove the old game and the whole new game is hunt version." So now a game is a run of these days. The rules are in `src/shared/HuntDay.luau` (a day), `LastNight.luau` and `Campaign.luau` (a game), with every number to tune at the top of each.
+
+## A whole game
+
+Three days won: the rocket has fuel, guidance and keys, and the last night begins. Two lost: EON has the base. So a game is two to four days, 17 to 34 minutes. The first day is always the plain hunt. The other three kinds come once each, shuffled.
+
+| Day | What is different | Why it plays differently |
+|---|---|---|
+| THE HUNT (`First`) | Nothing. The day below | It teaches the rules |
+| DEAD AIR (`Silence`) | The line is cut. Nothing is traced until two people have mended it from two places. More of the calls are lies | It starts away from the consoles, and the wall matters more |
+| IT KEEPS MOVING (`Runner`) | Found, it stays 70 seconds and a bit, then packs up. Two dots are left of the trail | Holding out has an end |
+| IT COMES TO YOU (`Siege`) | The garage door, a flood, a fuel cell, a live cable, the fan, the eye. No bombers | The trouble is in the building, not only at consoles |
+
+**From day to day:** systems EON still holds (each costs 8% of the base in the morning, and 0.09% a second until it is taken back), how worn the base is, the rocket's parts, a reward after each win, and how far EON's takeover is. Systems won back stay weak until a new game.
+
+**From day 2 on:** FOOD joins the consoles, one alarm in a while takes two people at two places, and a spy shows up. **From day 3:** COOLANT.
+
+**EON reads the crew:** three alarms beaten quickly in a row and the clocks get shorter, up to a quarter. Lose some and they get longer, up to 45%, and the next alarms are a level easier.
+
+## The last night
+
+One copy of EON is left, in one of five satellites. The state is `Launch`, then `Satellite`, then maybe `Switch`.
+
+1. **Count, 100 seconds.** The rocket leaves with whoever sits in it. Every alarm beaten at home rules a satellite out, two at the most before the ship is up.
+2. **Climb.** Nothing hits the base while everybody watches.
+3. **Orbit, 55 seconds.** The ship's screen shuts one satellite off. Guess now, or wait for home to rule out one more. One wrong guess costs 12 seconds, a second one ends it.
+4. **Switch, 40 seconds.** If it gets away, or nobody was aboard: three seconds on the main switch in the server room turns off everything, everywhere.
+
+| How it went | Ending |
+|---|---|
+| The copy is shut off, and somebody carries the blank drive | TRAPPED |
+| The copy is shut off | SHUT DOWN |
+| The main switch | BLACKOUT |
+| It got away | IT LET YOU WIN, which counts as lost |
+| The base fell, or two days were lost | OVERRUN, or THE LAST WAR if two or more of EON's calls were believed |
 
 ## The day in one breath
 
@@ -48,20 +82,28 @@ A player who knows the consoles. Times are from the simulator, not from play.
 | Winning changes something | Dots, a crossed out place, a plug that takes one of its tricks away | Credits for an alarm |
 | Pressure comes and goes | Waves with a breath after each. A calm drive out, a loud one home | Alarms on a fixed timer. Case, errands, duties, siege, flood, cell: all off on this day |
 
-## The six games
+## The games
 
-POWER breakers, WATER valves, SILOS launch cables, AVIATION ghost flights, RELAY firewall, FUSES worm. Shorter than in the normal game, five steps of hard. Three are hands on machines and three are real security work: block the intrusion, spot the spoofed flight, cut the worm off.
+| Console | Alone | For two |
+|---|---|---|
+| POWER | Breakers | |
+| WATER | Valves | ValvesTwo |
+| SILOS | Lockout | Keys |
+| AVIATION | Radar | RadarTwo |
+| RELAY | Firewall | |
+| FUSES | Isolate | IsolateTwo |
+| FOOD, from day 2 | Manifest | |
+| COOLANT, from day 3 | Pressure | |
+
+Always the same game at the same place, so they can be learned. Five steps of hard.
 
 ## What the simulator says
 
-`lune run tools/simulate_hunt` (or with a crew size) plays 800 days for each kind of player. The players are guesses, so read it for the shape.
+`lune run tools/simulate_hunt 2` plays each kind of day, the last night and whole games with a crew of that size, in about 15 seconds. The players are guesses, so read it for the shape. The table of whole games is in `HANDOFF.md`.
 
-The last run is at the end of this file. What it shows:
-
-- **A day runs about 4 to 8 minutes.** The first strike leaves after about one minute if you go for one plug, four if you wait for three.
-- **Early is safest and slowest, two is the middle, three is fastest and risky.** Somebody new who waits for three wins 23% of days, against 56% for one.
-- **For the best players waiting nearly always pays.** They win almost every day either way and are faster. If real players get that good, raise `DAMAGE` for three notches, or shorten the breath there.
-- **Four new players who wait lose nearly always** (0 to 15%). If that is so in play, lower the number of alarms for a big crew.
+- **A day runs about 4 to 8 minutes.**
+- **Early is safest and slowest, two is the middle, three is fastest and risky.** New players who wait for three nearly always lose the game.
+- **For the best players waiting nearly always pays.** They win either way. The harder steps on the menu (`Ranks.threat`) are for them.
 
 ## For whoever builds on this: who sets what
 
@@ -69,68 +111,24 @@ All on `ReplicatedStorage.Round`. JSON unless it says otherwise, and `""` when t
 
 | Name | Set by | What |
 |---|---|---|
-| `Hunt` | Hunt.luau | `HuntDay.view`: `{ stage, trace, most, ready, place?, out, plugs, pulled }`. `""` outside a hunting day, so it is also the switch |
+| `Hunt` | Hunt.luau | `HuntDay.view`: `{ stage, trace, most, ready, place?, out, plugs, pulled, day, silent?, movesAt? }`. `""` outside a hunting day, so it is also the switch |
 | `HuntBoard` | Hunt.luau | `{ word, names, shift }` |
 | `HuntOrder` | Hunt.luau | `{ id, name, word, place?, endsAt, seconds }`. Never says whether it is a lie |
 | `HuntSay` | Hunt.luau | `{ n, text, tone }`, tone is Good, Bad or Plain. One line of news. `n` goes up |
-| `HuntEnd` | Hunt.luau | `{ isWin, grade, left, seconds, base, stats, best? }` once the day is over |
-| `Sortie` | Sortie.luau | as before, and for a strike also `hunt = true`, `guards`, `allowed`, `pulled`. `part` says which place |
-| `Crises` | Crisis.luau | as before. Items of a hunting day have `hunt = true` and `quickAt`, the server time up to which beating it is quick |
-| `State`, `Phase`, `EndsAt`, `Integrity` (plain) | Hunt.luau | `Assault`, 1 to 4 (one more than the notches), when it gets dark, the base |
+| `LastNight` | LastNight.luau | `LastNight.view`: the stage, the satellites and which are ruled out, never which one it is. `""` outside the last night |
+| `State` (plain) | Game, Hunt, LastNight | `Quiet`, `Assault` (a day), `Result`, `Launch`, `Satellite`, `Switch` |
+| `Wins`, `Losses`, `Mood`, `TakeoverStage` (plain) | Game.luau | the score, and how far EON is |
+| `Twist` | Game.luau | `{ name, line }` of today's kind of day |
+| `Break`, `DayFilm`, `Scene` | Break, DayFilms, Story | the card between two days, the film of a night or morning, the opening or an ending |
+| `GameEnd` | Game.luau | `{ title, isWin, days, won, seconds, best?, stats }` for the card at the end |
+| `Sortie` | Sortie.luau | the way out: `guards`, `allowed`, `pulled`. `part` says which place |
+| `Crises` | Crisis.luau | the live alarms, with their clocks. `quickAt` is the server time up to which beating it is quick |
+| `Phase`, `EndsAt`, `Integrity` (plain) | Hunt.luau | 1 to 4 (one more than the notches), when it gets dark, the base |
 
 - Remote `HuntAnswer` on the round, from a client: `(id: number, isTrusted: boolean)`.
 - What there is to read is on the map wall: `client/HuntWall.luau` draws a page over it (`MapWall.huntPage`), from `shared/HuntMap.luau`, which takes the country from `shared/MapPlan.luau`. The part `HuntBoard` is gone. The round's attribute of that name is still where the word and the names are.
 - During a hunt a low table stands in for the one with a screen, which would hide the wall (`server/HuntTable.luau`).
 - The way out: `Sortie.hunt(options)`, `Sortie.endHunt()`, `Sortie.help()`, `Sortie.wake()`. The guards and the machine are in `src/server/Nest.luau`.
-
-## The last run
-
-800 days for each line. "Goes at" is how many plugs the player waits for. "Lost" is alarms, "S A B" the share of days with that grade.
-
-Alone:
-
-```
-player      goes at    win  length  won in   base  plugs   lost  calls strikes   first
-new         1          56%    467s    451s     98   2.49    0.0    2.3     3.0     88s  S0 A0 B56
-new         2          58%    455s    431s     81   2.27    1.5    2.7     2.0    215s  S0 A0 B57
-new         3          23%    471s    435s     39   1.71    3.5    2.9     1.5    305s  S0 A1 B22
-used to it  1          97%    377s    373s    100   2.96    0.0    1.7     3.2     57s  S0 A36 B60
-used to it  2          92%    356s    344s     98   2.88    0.5    1.9     2.2    131s  S8 A42 B40
-used to it  3          83%    350s    322s     79   2.70    2.1    2.2     1.3    223s  S11 A42 B29
-good        1         100%    305s    305s    100   3.00    0.0    1.3     3.1     39s  S15 A70 B14
-good        2         100%    268s    268s    100   3.00    0.1    1.3     2.1     90s  S64 A23 B10
-good        3          99%    232s    229s    100   2.98    0.3    1.3     1.1    141s  S84 A7 B7
-```
-
-Two players:
-
-```
-player      goes at    win  length  won in   base  plugs   lost  calls strikes   first
-new         1          62%    468s    454s     74   2.59    2.6    2.0     3.1     70s  S0 A0 B62
-new         2          62%    424s    398s     43   2.41    4.5    2.2     2.1    150s  S0 A5 B57
-new         3          10%    358s    394s      8   0.85    5.3    2.3     1.4    221s  S0 A1 B7
-used to it  1          98%    368s    365s     99   2.98    0.1    1.4     3.3     48s  S0 A46 B51
-used to it  2          98%    309s    306s     99   2.98    0.2    1.4     2.2     90s  S24 A52 B21
-used to it  3          87%    280s    254s     72   2.78    2.4    1.7     1.3    147s  S49 A27 B10
-good        1         100%    294s    294s    100   3.00    0.0    0.5     3.1     33s  S23 A65 B10
-good        2         100%    240s    240s    100   3.00    0.0    0.7     2.1     64s  S88 A5 B6
-good        3         100%    196s    196s     99   3.00    0.4    0.9     1.1    104s  S90 A1 B7
-```
-
-Four players:
-
-```
-player      goes at    win  length  won in   base  plugs   lost  calls strikes   first
-new         1          55%    462s    442s     39   2.51    5.6    1.0     3.2     59s  S0 A0 B54
-new         2          15%    317s    351s      6   1.33    6.8    0.8     1.7    115s  S0 A0 B14
-new         3           0%    248s    474s      0   0.19    5.9    1.3     1.0    177s  S0 A0 B0
-used to it  1          98%    364s    361s     99   2.98    0.2    0.3     3.3     40s  S0 A54 B43
-used to it  2          98%    303s    300s     98   2.98    0.5    0.3     2.2     72s  S25 A55 B17
-used to it  3          68%    240s    226s     46   2.13    3.5    0.6     1.2    107s  S52 A11 B3
-good        1         100%    275s    274s    100   3.00    0.0    0.0     2.9     26s  S32 A58 B9
-good        2         100%    236s    236s    100   3.00    0.0    0.1     2.1     52s  S89 A3 B7
-good        3         100%    180s    179s    100   2.99    0.2    0.1     1.1     76s  S91 A3 B5
-```
 
 ## Sound
 

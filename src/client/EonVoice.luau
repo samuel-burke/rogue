@@ -233,11 +233,6 @@ function EonVoice.speaker(kind: string)
 	end
 end
 
--- True while EON is speaking.
-function EonVoice.isSpeaking(): boolean
-	return speaking ~= nil
-end
-
 -- The takeover moved a step, so the lines kept ready are in the wrong voice.
 -- They are let go and made again when wanted, but not one that is about to be
 -- said: late is worse than a little too high.

@@ -129,17 +129,6 @@ function PhaseHud.rect(): Rect?
 	return Rect.new(at, at + box.AbsoluteSize + Vector2.new(0, below - boxBelow))
 end
 
--- True on a hunting day and on the last night.
-function PhaseHud.isHunt(round: Instance): boolean
-	for _, name in { "Hunt", "LastNight" } do
-		local value = round:GetAttribute(name)
-		if type(value) == "string" and value ~= "" then
-			return true
-		end
-	end
-	return false
-end
-
 local function round_(target: Instance, radius: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius)

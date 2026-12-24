@@ -20,9 +20,4 @@ function RoundState.isFight(state: unknown): boolean
 	return type(state) == "string" and FIGHTS[state] == true
 end
 
--- The last night, all of it.
-function RoundState.isNight(state: unknown): boolean
-	return state == "Launch" or state == "Satellite" or state == "Switch"
-end
-
 return RoundState

@@ -25,7 +25,9 @@ Written on Dec 23, 2026 for Samuel ("Think also about opening cutscenes ending c
 - **Skipping.** `SceneSounds` stops when `StoryScreens` hides its Skip button. If you replace that screen, call `SceneSounds.stop()` yourself.
 - **Off switch:** `SceneSounds.ENABLED = false`.
 
-## What exists today
+## What existed when these were drawn
+
+All eight are built since then. This is what was there before.
 
 | Moment | Scene today |
 |---|---|
@@ -163,18 +165,19 @@ Samuel, Dec 23, 5:36 PM ET: "Yes, do days". Each round is a day, with a short sc
 
 **All of it comes from `src/shared/Days.luau`**: which pictures, in what order, how long, and the words. Do not type the words again anywhere. What is heard with each picture is in `SceneCues.PICTURES`. Nothing new to load: every sound is one the game has already.
 
-### How a day fits the round
+### How a day fits the game
 
 | Moment | What happens |
 |---|---|
-| The opening | As now. It is the night before day 1, which starts just before sunrise |
-| The day | One round: an assault, the quiet case (with its antenna order first), or the trip to the plant. The plant counts as a day of its own already, since it adds a win or a loss |
-| Result | As now: IT HELD or IT GOT THROUGH, and who did what |
+| The opening | The night before day 1 |
+| The day | One hunting day (`docs/HUNT_DAY.md`) |
+| Result | IT HELD or IT GOT THROUGH, and who did what |
 | Night | `Days.night`, 6.5 to 8 s. Then the reward after a win, and the card with the score and READY |
 | Morning | `Days.morning`, 6.5 to 7 s, once everybody is ready. The day starts as soon as it ends or everybody has skipped it |
-| After the last day | No film. `Days.hasNext` is false, and the finale or an ending follows at once, still the same night. The satellite is part of that finale, so it never sits between two days |
+| After the third day won | The night film and the rest, then the last night at once: THE LAST WAY UP is its launch |
+| After the second day lost | No film. The ending follows at once |
 
-A game has 3 to 6 days: 4 wins or 3 losses end it, so day 6 is always the last.
+A game has two to four days: 3 wins or 2 losses end it.
 
 **Nothing heals overnight.** A system won back stays weak (`Scarred`), and a dead one stays dead until somebody starts it by hand. Samuel settled this on Dec 23. The wall shows weak ones in amber.
 
@@ -188,16 +191,16 @@ A game has 3 to 6 days: 4 wins or 3 losses end it, so day 6 is always the last.
 | `Scenes/DaysOut.luau`, `Scenes/DaysIn.luau` | The pictures themselves, outside and inside. `DayKit.luau` has the skies, `Build.luau` the small helpers the endings use too |
 | `src/client/DaySky.luau` | The time of day while the crew plays |
 
-These calls in `init.server.luau`, in this order:
+These calls in `src/server/Game.luau`, in this order:
 
 | Call | Where |
 |---|---|
 | `DayFilms.setup(round)` | with the other setups |
-| `DayFilms.newGame()` | in `startGame` |
+| `DayFilms.newGame()` | as a game begins |
 | `DayFilms.night()` | first thing after `State = "Quiet"`, so before the card with READY on it |
 | `Break.run(...)` | the card: DAY 2 HELD, the score, DAY 3 IN 20, READY |
 | `DayFilms.morning()` | right after it. It turns `Day` to the next number and shows "DAY 3" |
-| `DayFilms.finish({...})` | right after a round is counted |
+| `DayFilms.finish({...})` | right after a day is counted |
 | `DayFilms.stop()` | when the game is over |
 
 The two waits are nothing at all when there is no film, so they can always be called. The morning took the place of the big "ROUND 3" that the break used to end with.
@@ -206,7 +209,7 @@ The crew in the pictures are copies of what each player has on at that moment (`
 
 Round attributes: `Day` (from 1, 0 between games) and `DayFilm` (JSON of the film with an `id` and a `startsAt`, or `""`). Skipping goes through the `SkipScene` remote with that `id`.
 
-To see one in Studio without playing a round, from the client command bar during a quiet:
+To see one in Studio without playing a day, from the client command bar during a quiet:
 
 ```lua
 local Days = require(game.ReplicatedStorage.Shared.Days)

@@ -775,7 +775,7 @@ function Items.bringBack(kind: string, at: Vector3, reach: number)
 	end
 end
 
--- What is lying about, and where (Duty.luau).
+-- What is lying about, and where (Comforts.luau).
 function Items.lying(): { { kind: string, at: Vector3 } }
 	local result = {}
 	for _, item in all do
@@ -866,11 +866,6 @@ function Items.remove(kind: string)
 			table.remove(all, index)
 		end
 	end
-end
-
--- Everything a player carries falls where they were taken.
-function Items.dropEverything(player: Player, at: Vector3)
-	dropAll(player, CFrame.new(at + Vector3.new(0, 3, 0)))
 end
 
 return Items

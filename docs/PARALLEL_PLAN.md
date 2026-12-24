@@ -1,5 +1,7 @@
 # Parallel plan: cloud Claude and Claude Code
 
+**Dec 24, 2026: the game is only the hunt now** (`HANDOFF.md`, `docs/HUNT_DAY.md`). Who owns what still holds. Everything here about cases, the plant, the finale, duties, errands, `SkipTo` and `SkipCase` is about the old game.
+
 Two builders work on Rogue at the same time:
 
 - **Cloud Claude** (Samuel's roblox channel in Claude Duet). It cannot run Roblox Studio. It builds self-contained modules with tests and preview pictures.
