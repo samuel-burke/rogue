@@ -1,6 +1,6 @@
 """Pictures of the rooms as the server builds them, with the real meshes in place.
 
-    python tools/preview/rooms.py -- world.json <out folder> [shot,shot] [spp=40] [wide=1440]
+    python tools/preview/rooms.py -- world.json <out folder> [shot,shot] [spp=40] [wide=1440] [plain]
 
 world.json comes from tools/preview/world.luau. Needs Blender or the bpy package.
 Sizes, places and colours are the game's. The light is close, not exact, and
@@ -18,7 +18,7 @@ from mathutils import Matrix as M, Vector as V
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 WORLD, OUT = json.load(open(ARGS[0])), ARGS[1]
 SPP = int(next((a[4:] for a in ARGS if a.startswith("spp=")), 40))
-WANT = next((a.split(",") for a in ARGS[2:] if "=" not in a), None)
+WANT = next((a.split(",") for a in ARGS[2:] if "=" not in a and a != "plain"), None)
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets")
 FILES = {"RogueCar": "car/car.glb", "RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
          "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb", "RogueCountry": "country/country.glb"}
@@ -155,6 +155,20 @@ if WORLD.get("land"):
         me = bpy.data.meshes.new("Water"); me.from_pydata([(r["x0"], -r["z0"], -8), (r["x1"], -r["z0"], -8), (r["x1"], -r["z1"], -8), (r["x0"], -r["z1"], -8)], [], [(3, 2, 1, 0)]); me.materials.append(m)
         scene.collection.objects.link(bpy.data.objects.new("Water", me))
 
+# What the screens show, painted by board.py: a glowing sheet just off its part.
+SHEET = {"Front": ((-1, 0, 0), (0, 1, 0), (0, 0, -1)), "Back": ((1, 0, 0), (0, 1, 0), (0, 0, 1)), "Top": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "Left": ((0, 0, 1), (0, 1, 0), (-1, 0, 0)), "Right": ((0, 0, -1), (0, 1, 0), (1, 0, 0))}
+for g in WORLD.get("guis", []):
+    right, up, out = (V(v) for v in SHEET[g["face"]]); half = V(g["size"]) / 2
+    w, h, off = abs(right.dot(half)), abs(up.dot(half)), abs(out.dot(half)) + .03
+    me = bpy.data.meshes.new("Sheet"); me.from_pydata([out * off + right * w * a + up * h * b for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new()
+    for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = c
+    m = bpy.data.materials.new("Sheet"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(g["image"]); t.extension = "EXTEND"
+    e = nt.nodes.new("ShaderNodeEmission"); e.inputs["Strength"].default_value = .75 if "plain" in ARGS else 1.5; clear = nt.nodes.new("ShaderNodeBsdfTransparent"); mix = nt.nodes.new("ShaderNodeMixShader"); o = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(t.outputs[1], mix.inputs[0]); nt.links.new(clear.outputs[0], mix.inputs[1]); nt.links.new(e.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], o.inputs[0])
+    me.materials.append(m); sheet = bpy.data.objects.new("Sheet", me); scene.collection.objects.link(sheet); sheet.matrix_world = AX @ matrix(g["at"])
+
 FACE = {"Bottom": (0, -1, 0), "Top": (0, 1, 0), "Front": (0, 0, -1), "Back": (0, 0, 1), "Left": (-1, 0, 0), "Right": (1, 0, 0)}
 for l in WORLD["lights"]:
     at = matrix(l["at"]); where = at.translation; color = [c ** 2.2 for c in l["color"]]
@@ -181,7 +195,7 @@ cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); scene.collection
 cam.data.clip_end = 3000
 R = scene.render; R.engine = "CYCLES"; scene.cycles.samples = SPP; scene.cycles.use_denoising = True; scene.cycles.max_bounces = 5
 W = int(next((a[5:] for a in ARGS if a.startswith("wide=")), 1440)); R.resolution_x, R.resolution_y = W, W * 9 // 16; R.use_persistent_data = True
-scene.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in type(scene.view_settings).bl_rna.properties["view_transform"].enum_items] else "Filmic"
+scene.view_settings.view_transform = "Standard" if "plain" in ARGS else "AgX" if "AgX" in [i.identifier for i in type(scene.view_settings).bl_rna.properties["view_transform"].enum_items] else "Filmic"
 os.makedirs(OUT, exist_ok=True)
 for name, (eye, to, lens, bright, exposure) in SHOTS.items():
     if WANT and name not in WANT: continue
