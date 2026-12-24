@@ -228,6 +228,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 		mayPull = function(count: number)
 			return hold.open > count and #jammers == 0
 		end,
+		posted = function() end, -- its waves and its drones ask `guards`
 		isQuiet = function()
 			return false
 		end,

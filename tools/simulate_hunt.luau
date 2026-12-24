@@ -5,6 +5,9 @@
 --   lune run tools/simulate_hunt          alone
 --   lune run tools/simulate_hunt 3        a crew of three
 --   lune run tools/simulate_hunt 3 games  only whole games
+--   lune run tools/simulate_hunt 3 learns only what EON learns: whole games of a crew
+--                                         that does the same every trip and of one that
+--                                         looks at the wall and changes (Habits.luau)
 --
 -- It runs the real rules (src/shared/HuntDay.luau, LastNight.luau, Campaign.luau).
 -- The players are a guess: how fast they are at a console, how often they shoot a
@@ -13,6 +16,7 @@
 -- three missions, which are played on their own rules (tools/hideout_players.luau).
 
 local process = require("@lune/process")
+local Habits = require("../src/shared/Habits")
 local HuntDay = require("../src/shared/HuntDay")
 local LastNight = require("../src/shared/LastNight")
 local Pretend = require("../tests_pure/support/roblox")
@@ -105,10 +109,31 @@ end
 
 local STEP = 0.25
 local IS_WIDE = process.env.ROGUE_WIDE == "1"
+-- The bridge is this much longer than the jump, out and back, and this is what it
+-- costs to find the way shut and turn round. In seconds.
+local ROUND_SECONDS, TURN_SECONDS = 12, 14
+
+-- Somebody who looks at the wall: not the number it expects.
+local function another(goal, prep, plugs)
+	if not prep or prep.count ~= goal or #plugs < 2 then
+		return goal
+	end
+	return if goal > 1 then goal - 1 else 2
+end
+
 -- `goal` is how many plugs they wait for. `options` are the day's (HuntDay.Options).
-local function play(seed, crew, who, goal, options)
+-- With `habits` they have two roads: "Repeat" always jumps and always waits for as
+-- many, "Change" goes the way and the number EON is not ready for. "Forget" is
+-- "Repeat" against an EON that learns nothing.
+local function play(seed, crew, who, goal, options, habits)
 	local random = newRandom(seed)
+	options = table.clone(options or {})
+	options.hasRoads = habits ~= nil
+	if not habits or habits == "Forget" then
+		options.mind = nil
+	end
 	local day = HuntDay.new(random, crew, options)
+	local trips = { warned = 0, sealed = 0, posted = 0, gone = 0 }
 	local alarms, hands = {}, {}
 	for site in day.held do
 		table.insert(alarms, { site = site, level = 1, seconds = 60, endsAt = math.huge, isRetake = true })
@@ -124,6 +149,10 @@ local function play(seed, crew, who, goal, options)
 		table.insert(jobs, { at = day.clock + seconds, fn = fn })
 	end
 	while result == nil do
+		if not habits or habits == "Forget" then
+			table.clear(day.mind)
+			day.prep = nil
+		end
 		for _, e in HuntDay.step(day, STEP) do
 			if e.kind == "Alarm" then
 				table.insert(alarms, { site = e.site, level = e.level, seconds = e.seconds, endsAt = day.clock + e.seconds, isDuo = e.isDuo })
@@ -196,23 +225,50 @@ local function play(seed, crew, who, goal, options)
 		end
 		-- Go?
 		local ready = HuntDay.ready(day)
-		local wanted = math.min(goal, #day.plugs)
+		local wanted = math.min(if habits == "Change" then another(goal, day.prep, day.plugs) else goal, #day.plugs)
 		if not out and pressing == 0 and ready >= 1 and (ready >= wanted or day.isWarned or day.base <= 30 or day.endsAt - day.clock < 85) and hands[1].freeAt <= day.clock then
-			HuntDay.leave(day)
+			if not HuntDay.leave(day) then
+				trips.gone += 1
+				continue
+			end
 			firstStrike = firstStrike or day.clock
 			local plugs = {}
-			for index = 1, day.allowed do
-				table.insert(plugs, day.plugs[index])
+			local locked = HuntDay.locked(day)
+			for _, plug in day.plugs do
+				if #plugs < day.allowed and plug ~= locked then
+					table.insert(plugs, plug)
+				end
 			end
+			if locked and #plugs < day.allowed then
+				table.insert(plugs, locked)
+			end
+			trips.sealed += if day.allowed < ready then 1 else 0
+			-- Which way, and what that brings.
+			local extra = 0
+			local prep = day.prep
+			if habits then
+				if prep and prep.shut == "JUMP" and habits ~= "Change" then
+					HuntDay.road(day, "JUMP", true)
+					trips.warned += 1
+					extra = TURN_SECONDS + ROUND_SECONDS
+				elseif habits == "Change" and prep and (prep.shut == "JUMP" or prep.watched == "JUMP") then
+					HuntDay.road(day, "ROUND", false)
+					extra = ROUND_SECONDS
+				else
+					HuntDay.road(day, "JUMP", false)
+				end
+			end
+			trips.posted += day.posted
 			-- On the wide map (ROGUE_WIDE=1) the road is longer, out and back.
 			local seconds = (if IS_WIDE then 8 else 0) + 10 + 13 + HuntDay.guards(day) * who.guard + #plugs * 2.5 + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
-			local isLost = random:NextNumber() < who.loss + who.risk * #plugs
+			local isLost = random:NextNumber() < who.loss + who.risk * (#plugs + day.posted / 2) -- a plug is two guards
 			local isGone = false
 			if Sim then
 				local result
 				seconds, result = strike(random, day, who, Sim.PLAYERS[table.find(PLAYERS, who)], #plugs)
 				isLost, isGone = result == "Lost", result == "Gone"
 			end
+			seconds += extra
 			out = day.clock + seconds * random:NextNumber(0.85, 1.25)
 			hands[1].freeAt = out
 			local size = #plugs
@@ -295,7 +351,7 @@ local function play(seed, crew, who, goal, options)
 			end
 		end
 	end
-	return { isWin = result, seconds = day.clock, base = day.base, left = #day.plugs, grade = HuntDay.grade(day, result), first = firstStrike or day.clock, stats = day.stats, calm = isCalm / day.clock, held = HuntDay.heldList(day) }
+	return { isWin = result, seconds = day.clock, base = day.base, left = #day.plugs, grade = HuntDay.grade(day, result), first = firstStrike or day.clock, stats = day.stats, calm = isCalm / day.clock, held = HuntDay.heldList(day), trips = trips }
 end
 
 -- The last night. The first one flies, the rest hold the base. Somebody who waits
@@ -377,27 +433,59 @@ end
 
 -- From START to the ending. The rests, films and results between are about 70 s a day,
 -- the opening 60 if nobody skips.
-local function playGame(seed, crew, who, goal)
+local function playGame(seed, crew, who, goal, habits)
 	local game_ = Campaign.new(newRandom(seed))
 	local seconds, days = 60, 0
+	local trips = { warned = 0, sealed = 0, posted = 0, gone = 0, strikes = 0, inDays = 0 }
 	while true do
 		local kind = Campaign.nextDay(game_)
 		days += 1
-		local r = play(seed * 31 + days * 977, crew, who, goal, { kind = kind, number = game_.day, held = game_.held, base = Campaign.base(game_, crew), been = game_.been })
+		local r = play(seed * 31 + days * 977, crew, who, goal, { kind = kind, number = game_.day, held = game_.held, base = Campaign.base(game_, crew), been = game_.been, mind = game_.mind }, habits)
 		seconds += r.seconds + 70
-		Campaign.finish(game_, r.isWin, r.base, r.held, r.stats.fooled, crew)
+		trips.inDays += r.seconds
+		trips.strikes += r.stats.strikes
+		for name, much in r.trips do
+			trips[name] += much
+		end
+		Campaign.finish(game_, r.isWin, r.base, r.held, r.stats.fooled, crew, r.stats.caught)
 		if Campaign.isLost(game_) then
-			return { result = "Lost", seconds = seconds, days = days }
+			return { result = "Lost", seconds = seconds, days = days, trips = trips }
 		elseif Campaign.isReady(game_) then
 			break
 		end
 	end
 	local n = playNight(seed * 13 + 5, crew, who, 2, { held = game_.held, base = Campaign.base(game_, crew) })
-	return { result = n.result, seconds = seconds + n.seconds, days = days }
+	return { result = n.result, seconds = seconds + n.seconds, days = days, trips = trips }
 end
 
 local crew = tonumber(process.args[1] or "1") or 1
 local RUNS = if Sim then 60 else 300
+
+if process.args[2] == "learns" then
+	print(`\nWhat EON learns: whole games of a crew of {crew}`)
+	print("the same plan every trip, before and after, and a crew that looks at the wall and changes")
+	for _, who in PLAYERS do
+		for goal = 1, 3 do
+			local line = string.format("%-11s %d", who.name, goal)
+			for _, habits in { "Forget", "Repeat", "Change" } do
+				local won, lost, seconds, days, trips = 0, 0, 0, 0, { warned = 0, sealed = 0, posted = 0, gone = 0, strikes = 0 }
+				for run = 1, RUNS do
+					local r = playGame(run * 7919 + goal, crew, who, goal, habits)
+					won += if r.result == "Copy" or r.result == "Switch" then 1 else 0
+					lost += if r.result == "Lost" then 1 else 0
+					seconds += r.trips.inDays
+					days += r.days
+					for name in trips do
+						trips[name] += r.trips[name]
+					end
+				end
+				line ..= string.format("  | %s won %3d%%, a day %3.0f s, %3.1f trips, %4.1f guards, %3.1f blocks, %3.1f sealed, %3.1f gone", habits, won * 100 // RUNS, seconds / days, trips.strikes / days, trips.posted / RUNS, trips.warned / RUNS, trips.sealed / RUNS, trips.gone / RUNS)
+			end
+			print(line)
+		end
+	end
+	return
+end
 
 if process.args[2] ~= "games" then
 	for _, info in { { "First", 1 }, { "Silence", 2 }, { "Runner", 3 }, { "Siege", 3 } } do

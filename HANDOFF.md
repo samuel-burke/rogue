@@ -19,6 +19,9 @@ Samuel, 10:52 AM: "Is this just too easy and repeatable to win the day that way?
 **Numbers to tune:** the tops of the three parts in `src/shared/Hideouts.luau`. Whole games won in the simulator on the wide map, going for one, two or three plugs: new and alone 43 / 10 / 6%, new and two together 46 / 33 / 0%, used to it and alone 100 / 90 / 80%, good 100%. **Still weak: good players always win.** That is for the three changes together.
 
 ---
+# EON learns: branch `cloud/eon-learns` (Dec 24, 2026)
+
+On top of `cloud/hunt-only`, below. EON gets ready for whatever the crew did last time: it blocks a road taken twice, seals a plug or runs when they always come with as many, and locks the plug they always pull first. It all shows on the big wall before anybody drives out. **What it does, what to play and how the other two branches join it: `docs/EON_LEARNS.md`.** Never run in Studio, no OK to publish, nothing to upload.
 
 # Rogue is the hunt: branch `cloud/hunt-only` (Dec 24, 2026)
 

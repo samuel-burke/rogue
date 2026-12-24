@@ -143,8 +143,9 @@ local function playDay(game_: Campaign.Game): Hunt.Result
 		gap = tier.gap,
 		harm = tier.damage,
 		been = game_.been,
+		mind = game_.mind,
 	})
-	Campaign.finish(game_, result.isWin, result.base, result.held, result.stats.fooled, crew)
+	Campaign.finish(game_, result.isWin, result.base, result.held, result.stats.fooled, crew, result.stats.caught)
 	-- First, so that nothing of it comes in the middle of the picture.
 	share({ Wins = game_.wins, Losses = game_.losses, Mood = game_.mood })
 	if game_.stage >= DENIED_FROM then

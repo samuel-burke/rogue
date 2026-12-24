@@ -192,7 +192,7 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 		if not watch.isAlarm and now.isThere then
 			-- What it hears: the car, and every shot.
 			if (car.Position - nest.frame.Position).Magnitude < RULES.HEARD and #now.riders > 0 then
-				local loud = Hideouts.carNoise((car.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude)
+				local loud = Hideouts.carNoise((car.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude, strike.shut)
 				if loud > 0 then
 					isSure = Hideouts.noise(watch, loud * dt) or isSure
 				end
@@ -223,6 +223,12 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 		step = step,
 		mayPull = function()
 			return true
+		end,
+		posted = function(more: number, isSeen: boolean)
+			Nest.send(strike.nest(), more, 0)
+			if isSeen and Hideouts.noise(watch, 0, RULES.WARNED_STAYS) then
+				alarm()
+			end
 		end,
 		isQuiet = function()
 			return not watch.isAlarm

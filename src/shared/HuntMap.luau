@@ -7,9 +7,10 @@
 -- country is. Studs, x east and z south, as there. A line is x, z, x, z and so on.
 
 local MapPlan = require("./MapPlan")
+local RoadBlocks = require("./RoadBlocks")
 
 export type Line = { points: { number }, isStrong: boolean }
-export type Mark = { name: string, part: string, x: number, z: number, isNameLeft: boolean }
+export type Mark = { name: string, part: string, x: number, z: number, isNameLeft: boolean, lift: number? }
 export type Box = { x: number, z: number, wide: number, deep: number }
 
 local HuntMap = {}
@@ -26,9 +27,10 @@ local STEP = 16
 local LEVELS = { 3, 8, 13, 18, 24, 32, 42, 54, 68 }
 
 -- The names are HuntDay.SITES'. Next to where the machine stands, on the side that
--- keeps the name clear of the desks in front of the wall.
+-- keeps the name clear of the desks in front of the wall. `lift`, in pixels, keeps the
+-- red tag off the road beside it, where a block may be marked.
 HuntMap.MARKS = {
-	{ name = "DEPOT", part = "FUEL", x = -560, z = 30, isNameLeft = false },
+	{ name = "DEPOT", part = "FUEL", x = -560, z = 30, isNameLeft = false, lift = 14 },
 	{ name = "STATION", part = "GUIDANCE", x = -560, z = 366, isNameLeft = true },
 	{ name = "PLANT", part = "KEYS", x = 500, z = 10, isNameLeft = true },
 } :: { Mark }
@@ -209,15 +211,24 @@ function HuntMap.roads(): { { number } }
 	return list
 end
 
--- From the garage to the mark, the short way.
-function HuntMap.route(mark: Mark): { number }
-	local points = table.clone(MapPlan.ROUTES[mark.part][1])
+-- From the garage to the mark: the jump, or the way round.
+function HuntMap.route(mark: Mark, isRound: boolean?): { number }
+	local points = table.clone(MapPlan.ROUTES[mark.part][if isRound then 2 else 1])
 	local last = points[#points]
 	if math.abs(last.x - mark.x) > 1 then
 		table.insert(points, { x = mark.x, z = last.z })
 	end
 	table.insert(points, { x = mark.x, z = mark.z })
 	return flat(MapPlan.smooth(points, 30, 60))
+end
+
+-- Where a road goes over the water, and a cross there, as two lines, for one that is shut.
+function HuntMap.crossing(mark: Mark, way: string): MapPlan.Spot
+	local spot = RoadBlocks.SPOTS[mark.part][way]
+	return { x = spot.x, z = spot.z }
+end
+function HuntMap.cross(at: MapPlan.Spot, size: number): { { number } }
+	return { { at.x - size, at.z - size, at.x + size, at.z + size }, { at.x - size, at.z + size, at.x + size, at.z - size } }
 end
 
 -- The water runs on past the edge of the map.

@@ -491,6 +491,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 		mayPull = function()
 			return convoy.stage == "Stopped"
 		end,
+		posted = function() end, -- its waves and its drones ask `guards`
 		isQuiet = function()
 			return false
 		end,

@@ -16,6 +16,7 @@ export type Strike = {
 	car: () -> BasePart,
 	crew: () -> number,
 	level: number, -- 0 to 2, how far the game is
+	shut: string?, -- the way over the water that EON has blocked, "JUMP" or "ROUND"
 	nest: () -> Nest.Nest,
 	move: (place: MapPlan.Place) -> (), -- the machine stands there now
 	guards: () -> number, -- what the day posts at a machine
@@ -38,6 +39,7 @@ export type Mission = {
 	leave: () -> (), -- somebody has driven out
 	step: (dt: number, now: Now) -> (),
 	mayPull: (pulled: number) -> boolean,
+	posted: (more: number, isSeen: boolean) -> (), -- it knew they would come this way (HuntDay.road). `guards` counts them already
 	isQuiet: () -> boolean, -- the guards that are up do not know
 	pulled: (count: number) -> (), -- one more plug is out. More guards are its business
 	cut: () -> (), -- the core has been lifted

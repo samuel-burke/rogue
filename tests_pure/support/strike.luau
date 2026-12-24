@@ -296,6 +296,13 @@ local function setup(crew, options)
 			level = s.level,
 			say = function(text) table.insert(s.said, text) end,
 			onGone = function() note("gone") end,
+			shut = s.shut,
+			locked = s.locked,
+			onRoad = function(way, isSeen)
+				note(`road {way}{if isSeen then " seen" else ""}`)
+				s.guards += s.more or 0 -- as HuntDay.guards counts them
+				return s.more or 0
+			end,
 		})
 		s.place = s.Rules.PLACES[part or "FUEL"]
 		s.frame = s.Rules.frame(s.place)
@@ -317,8 +324,15 @@ local function setup(crew, options)
 		local text = round:GetAttribute("Sortie")
 		return if text == "" then nil else serde.decode("json", text)
 	end
-	function s.logged()
-		return table.concat(s.log, ", ")
+	-- What the road brought is only of interest where EON has something ready.
+	function s.logged(withRoads)
+		local list = {}
+		for _, what in s.log do
+			if withRoads or not string.find(what, "^road") then
+				table.insert(list, what)
+			end
+		end
+		return table.concat(list, ", ")
 	end
 	function s.flying()
 		local count = 0

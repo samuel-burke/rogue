@@ -59,6 +59,8 @@ Hideouts.SNEAK = {
 	-- It never quite forgets these.
 	PLUG_STAYS = 0.08,
 	LAMP_STAYS = 0.25,
+	WARNED_STAYS = 0.3, -- a block on the road has told it
+	DEAF = 0.3, -- of a car, where it has shut the quiet road and listens there
 	GUARDS = 1, -- more of them once it knows, and one more from three people on
 	HEAD_START = 9, -- seconds more on the way home if it never knew
 }
@@ -134,9 +136,10 @@ function Hideouts.noise(watch: Watch, much: number, stays: number?): boolean
 	return false
 end
 
--- How much a car is heard, a second.
-function Hideouts.carNoise(speed: number): number
-	return math.max(0, speed - SNEAK.LOUD) * SNEAK.CAR
+-- How much a car is heard, a second. `shut` is the way EON has blocked (Habits.luau): with
+-- the bridge gone there is only the jump, so that one may be made without waking it.
+function Hideouts.carNoise(speed: number, shut: string?): number
+	return math.max(0, speed - SNEAK.LOUD) * SNEAK.CAR * (if shut == "ROUND" then SNEAK.DEAF else 1)
 end
 
 function Hideouts.isLit(lamp: Lamp, at: Vector3): boolean
@@ -512,12 +515,14 @@ export type View = {
 	n: number?, -- seconds, or wheels
 	at: { x: number, y: number, z: number }?, -- if it is not the machine
 }
-export type Look = { isRiding: boolean, isPassenger: boolean, isIn: boolean, hasJump: boolean, guards: number, pulled: number, allowed: number }
+export type Look = { isRiding: boolean, isPassenger: boolean, isIn: boolean, hasJump: boolean, shut: string?, guards: number, pulled: number, allowed: number }
 
 -- As NestRules.words: where to go, and why. Nothing where that one says it already.
 function Hideouts.words(view: View, look: Look): (string?, string, string?)
 	if view.kind == "Sneak" and view.step ~= "Alarm" then
-		if look.hasJump then
+		if look.hasJump and look.shut then
+			return "Jump", if look.shut == "JUMP" then "BLOCKED, GO ROUND" else "JUMP, THEN BRAKE", nil
+		elseif look.hasJump then
 			return "Jump", "A JUMP IS LOUD", "THE ROAD ROUND IS QUIET"
 		elseif view.step == "Seen" then
 			return "Machine", "OUT OF THE LIGHT", nil

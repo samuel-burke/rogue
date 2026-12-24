@@ -38,6 +38,7 @@ export type View = {
 	plugs: { string },
 	pulled: { string },
 	isSilent: boolean?, -- the line is cut: nothing can be traced
+	prep: HuntWall.Prep?, -- what EON has ready, once it is found
 }
 type Order = { id: number, name: string, word: string, place: string?, endsAt: number, seconds: number }
 
@@ -112,6 +113,7 @@ function HuntHud.view(value: unknown): View?
 		plugs = plugs,
 		pulled = list(data.pulled),
 		isSilent = data.silent == true,
+		prep = if type(data.prep) == "table" then data.prep else nil,
 	}
 end
 
@@ -678,6 +680,7 @@ local function startWall(round: Instance)
 			hasPlug = hasPlug,
 			word = tostring(data.word or ""),
 			names = list(data.names),
+			prep = view.prep,
 		}, lastShift ~= nil and lastShift ~= shift)
 		lastShift = shift
 		sheet.Visible = true
