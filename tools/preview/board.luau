@@ -34,6 +34,7 @@ local room = world.load("src/server/Room").build()
 world.load("src/server/WaterRoom").build(room)
 world.load("src/server/Decor").build(room)
 world.load("src/server/SystemsDecor").build(room)
+world.load("src/server/StationDecor").build(room)
 local round = world.new("Folder", "Round")
 round.Parent = world.services.ReplicatedStorage
 world.load("src/server/Crisis").build(room, round)
@@ -217,10 +218,10 @@ for _, item in workspace:GetDescendants() do
 end
 -- Eye height, from where people stand: at the door, at the table, at a console.
 local shots = {
-	power = { { -13, 7, 21 }, { -16, 5, 5 }, 21, 0.35, 0.7 },
-	water = { { -19, 7, 3 }, { -25, 5, -13 }, 21, 0.35, 0.7 },
-	food = { { 13, 7, 21 }, { 16, 5, 5 }, 21, 0.35, 0.7 },
-	aviation = { { 19, 7, 3 }, { 25, 5, -13 }, 21, 0.35, 0.7 },
+	power = { { -17, 7, 21 }, { -20, 4.6, 5 }, 21, 0.35, 0.7 },
+	water = { { -22, 7, 4 }, { -29, 4.6, -11 }, 21, 0.35, 0.7 },
+	food = { { 17, 7, 21 }, { 20, 4.6, 5 }, 21, 0.35, 0.7 },
+	aviation = { { 15, 7, 3 }, { 21, 4.6, -13 }, 21, 0.35, 0.7 },
 	silos = { { 4, 6.6, -10 }, { 0, 5, -27 }, 22, 0.35, 0.7 },
 	door = { { 3, 7, 26 }, { 0, 8.6, -10 }, 19, 0.35, 0.7 },
 	fuses = { { 34, 6.5, 12 }, { 2, 8.5, -14 }, 20, 0.35, 0.7 },
