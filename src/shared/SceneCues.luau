@@ -194,7 +194,7 @@ local SCENES: { [string]: Scene } = {
 			{ seconds = 3, stop = { "RoomAir" }, cues = { { at = 0, sound = "PowerDown", speed = 0.8 } } },
 			{ seconds = 4, says = { "On every road" }, cues = { { at = 1.4, sound = "CarDoor" } } },
 			{ seconds = 4.5, says = { "For the first time" }, cues = { { at = 0.2, sound = "Phone" }, { at = 0.8, sound = "Saved", share = 0.45 } } },
-			{ seconds = 7, music = 1, says = { "They go looking", "All over the world", "The messages stop", "The loud copy" }, cues = {} },
+			{ seconds = 7, music = 1, says = { "They drive out", "All over the world", "The messages stop", "Four of the five" }, cues = {} },
 			{ seconds = 4.5, music = 0.35, cues = { { at = 0.5, sound = "Birds" } } },
 		},
 	},
@@ -215,7 +215,7 @@ local SCENES: { [string]: Scene } = {
 			{ seconds = 5, says = { "They did not run" }, cues = steps(7, 0, 0.5, 1) },
 			{
 				seconds = 5,
-				says = { "Halloran calls", "It was the cable", "Your families", "There were nine" },
+				says = { "Command calls", "It was the cable", "Your families", "There were nine" },
 				cues = {
 					{ at = 0.3, sound = "Switches" },
 					{ at = 0.8, sound = "Switches" },
@@ -233,7 +233,7 @@ local SCENES: { [string]: Scene } = {
 		isFilm = true,
 		shots = {
 			{ seconds = 4, says = { "The wall turns green" }, cues = { { at = 0, sound = "Saved", share = 0.9 }, { at = 0.4, sound = "Cheer" } } },
-			{ seconds = 4.5, says = { "Nobody looks", "There was something" }, music = 0.3, cues = { { at = 0.2, sound = "Birds", share = 0.7 } } },
+			{ seconds = 4.5, says = { "Nobody looks" }, music = 0.3, cues = { { at = 0.2, sound = "Birds", share = 0.7 } } },
 			{
 				seconds = 4.5,
 				says = { "Far away" },

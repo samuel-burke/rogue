@@ -1,7 +1,7 @@
 --!strict
 -- EON's spoken voice. Everything EON says out loud comes through here:
---   the round's line (EonLine, written on the server by EonMind.luau), read
---     out when a case's hunt starts, as the wall shows it
+--   the round's line (EonLine): what it says as it loses something, or as a rest
+--     begins, as the wall shows it
 --   the short lines in Sounds.luau (phases, systems taken, win and loss), many
 --     of them from shared/EonLines.luau, bolder as the takeover grows
 --   EON's own lines in the story scenes (voice "Eon" in Story.luau)
@@ -446,29 +446,16 @@ function EonVoice.start(room: Instance, round: Instance)
 	end
 	follow()
 
-	-- The round's line: made early, spoken when the hunt starts.
-	local function lineNow(): string
+	-- The round's line, as soon as it is written.
+	local function sayLine()
 		local line = round:GetAttribute("EonLine")
-		return if type(line) == "string" then line else ""
+		if type(line) == "string" and line ~= "" then
+			EonVoice.say(line, { key = "Line", within = 4 })
+		else
+			EonVoice.stop("Line")
+		end
 	end
-	round:GetAttributeChangedSignal("EonLine"):Connect(function()
-		EonVoice.prepare(lineNow())
-		-- On a hunting day it speaks as it loses something, at once.
-		if (round:GetAttribute("Hunt") or "") ~= "" and lineNow() ~= "" then
-			EonVoice.say(lineNow(), { key = "Line", within = 4 })
-		end
-	end)
-	EonVoice.prepare(lineNow())
-	round:GetAttributeChangedSignal("State"):Connect(function()
-		local state = round:GetAttribute("State")
-		if state == "Hunt" then
-			EonVoice.stop("Line")
-			EonVoice.say(lineNow(), { key = "Line", within = 4 })
-		elseif state ~= "Losing" then
-			-- Leaving the hunt cuts off what EON was saying in it.
-			EonVoice.stop("Line")
-		end
-	end)
+	round:GetAttributeChangedSignal("EonLine"):Connect(sayLine)
 
 	-- EON's lines in the story scenes, each when it shows on the screen.
 	round:GetAttributeChangedSignal("Scene"):Connect(function()

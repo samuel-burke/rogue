@@ -22,18 +22,10 @@ type Tune = {
 	surge: number,
 	slack: { number }, -- turns a second that a wheel nobody holds runs back
 }
-local NORMAL: Tune = {
-	counts = { 2, 2, 3, 3, 3 },
-	turns = { 2, 2.6, 2, 2.4, 2.8 },
-	calm = { 3.4, 3, 2.8, 2.4, 2 },
-	first = { 3, 4.5 },
-	surge = 0.8,
-	slack = { 0, 0, 0, 0, 0 },
-}
--- A hunting day. Each level adds one thing: surges, a third wheel, more to
+-- Each level adds one thing: surges, a third wheel, more to
 -- wind, then wheels that run back when you leave them half shut. There is
 -- always another wheel to go to when one surges, but for the last.
-local SHORT: Tune = {
+local TUNE: Tune = {
 	counts = { 2, 2, 3, 3, 3 },
 	turns = { 2.4, 2.8, 2.3, 2.9, 3.1 },
 	calm = { math.huge, 2.8, 2.6, 2.3, 2 },
@@ -70,9 +62,7 @@ end
 
 local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
 	local rng = Random.new(seed)
-	local isShort = api.isShort == true
-	local tune = if isShort then SHORT else NORMAL
-	local count, needed = tune.counts[level], tune.turns[level]
+	local count, needed = TUNE.counts[level], TUNE.turns[level]
 	local wheels: { Wheel } = {}
 	local grabbed: Wheel? = nil
 	local grabInput: InputObject? = nil
@@ -129,7 +119,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			lamp = lamp,
 			turned = 0,
 			mode = "Calm",
-			modeEnds = if tune.calm[level] == math.huge then math.huge else rng:NextNumber(tune.first[1], tune.first[2]),
+			modeEnds = if TUNE.calm[level] == math.huge then math.huge else rng:NextNumber(TUNE.first[1], TUNE.first[2]),
 			kicked = false,
 			shake = 0,
 		}
@@ -151,7 +141,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	-- The first level shows what to do: a dot that goes round the first wheel,
 	-- the way it winds shut, until a hand is on one.
 	local hint: Frame? = nil
-	if isShort and level == 1 then
+	if level == 1 then
 		local dot = Kit.frame(area, wheels[1].x, CENTRE_Y - RADIUS, 30, 30, Kit.WHITE, 0.25)
 		dot.AnchorPoint = Vector2.new(0.5, 0.5)
 		dot.ZIndex = 7
@@ -230,9 +220,9 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 							api.sound("Hiss")
 						end
 					elseif wheel.mode == "Warn" then
-						wheel.mode, wheel.modeEnds, wheel.kicked = "Surge", clock + tune.surge, false
+						wheel.mode, wheel.modeEnds, wheel.kicked = "Surge", clock + TUNE.surge, false
 					else
-						wheel.mode, wheel.modeEnds = "Calm", clock + tune.calm[level] * rng:NextNumber(0.75, 1.3)
+						wheel.mode, wheel.modeEnds = "Calm", clock + TUNE.calm[level] * rng:NextNumber(0.75, 1.3)
 					end
 				end
 				if wheel == held then
@@ -251,8 +241,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 							api.sound("Tick")
 						end
 					end
-				elseif tune.slack[level] > 0 then
-					wheel.turned = math.max(0, wheel.turned - tune.slack[level] * dt)
+				elseif TUNE.slack[level] > 0 then
+					wheel.turned = math.max(0, wheel.turned - TUNE.slack[level] * dt)
 				end
 				if wheel.turned >= needed then
 					wheel.mode = "Shut"

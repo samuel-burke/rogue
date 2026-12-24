@@ -272,10 +272,8 @@ end
 -- WHAT EVERYONE IS BUSY WITH -----------------------------------------------------
 
 local STANCES: { [string]: string } = {
-	Valves = "TurnDial", ValvesTwo = "TurnDial", Pressure = "TurnDial", Shaft = "TurnDial",
-	Breakers = "WorkLevers", Override = "WorkLevers", OverrideTwo = "WorkLevers",
-	Splice = "WorkWires", Disarm = "WorkWires",
-	Lockout = "WorkPlugs", Keys = "HoldKey", Pump = "Pump",
+	Valves = "TurnDial", ValvesTwo = "TurnDial", Pressure = "TurnDial",
+	Breakers = "WorkLevers", Lockout = "WorkPlugs", Keys = "HoldKey",
 }
 
 local function rootOf(userId: number): BasePart?
@@ -287,7 +285,6 @@ end
 
 local function watchConsoles(room: Instance, round: Instance)
 	local consoles = room:WaitForChild("Consoles")
-	local cuts: { [number]: number } = {}
 	local function place(name: unknown): Vector3?
 		local part = if type(name) == "string" then consoles:FindFirstChild(name) else nil
 		return if part and part:IsA("BasePart") then part.Position else nil
@@ -301,36 +298,20 @@ local function watchConsoles(room: Instance, round: Instance)
 		if not ok or type(list) ~= "table" then
 			return
 		end
-		local still: { [number]: number } = {}
 		for _, item in list :: { any } do
 			local at, second = place(item.site), place(item.partner)
 			if not at or type(item.users) ~= "table" then
 				continue
 			end
-			local cut = if type(item.cut) == "table" then #item.cut else 0
-			still[item.id] = cut
-			local isCut = cut > (cuts[item.id] or cut)
 			for _, id in item.users :: { number } do
 				local root = rootOf(id)
 				if not root then
 					continue
 				end
 				local isSecond = second ~= nil and (root.Position - second).Magnitude < (root.Position - at).Magnitude
-				local stance = STANCES[item.kind] or "Type"
-				if isSecond and (item.kind == "Disarm" or item.kind == "Faces") then
-					stance = "Read"
-				end
-				works[id] = { stance = stance, at = if isSecond and second then second else at }
-				if isCut and not isSecond then
-					local character = root.Parent
-					local body = if character and character:IsA("Model") then bodies[character] else nil
-					if body then
-						add(body, "Cut", at, 0, false)
-					end
-				end
+				works[id] = { stance = STANCES[item.kind] or "Type", at = if isSecond and second then second else at }
 			end
 		end
-		cuts = still
 	end
 	round:GetAttributeChangedSignal("Crises"):Connect(read)
 	read()

@@ -154,7 +154,7 @@ local FOOLED_DOTS = 2
 local FOOLED_DAMAGE = 8
 local MEND = 10 -- for each plug, once home
 local CORE_LOST_TRACE = 1
-local BLEED = 0.09 -- of the base, a second, for each system EON has
+HuntDay.BLEED = 0.09 -- of the base, a second, for each system EON has
 -- For two people. From the second day on, and one at a time.
 HuntDay.DUO_SECONDS = { 50, 47, 44, 41, 38 } -- by level
 HuntDay.DUO_FROM = 2
@@ -397,6 +397,11 @@ local function infoOf(site: string): Game?
 	return nil
 end
 
+-- What an alarm gets on its clock.
+function HuntDay.seconds(info: Game, level: number, crew: number, isDuo: boolean?): number
+	return if isDuo then HuntDay.DUO_SECONDS[level] else ALARM_SECONDS[level] + (info.extra or 0) + (if crew == 1 then 4 else 0)
+end
+
 local function alarm(day: Day, info: Game, level: number, isDuo: boolean)
 	day.live[info.site] = level
 	day.duos[info.site] = if isDuo then true else nil
@@ -405,7 +410,7 @@ local function alarm(day: Day, info: Game, level: number, isDuo: boolean)
 		site = info.site,
 		game = if isDuo then info.duo :: string else info.game,
 		level = level,
-		seconds = if isDuo then HuntDay.DUO_SECONDS[level] else ALARM_SECONDS[level] + (info.extra or 0) + (if day.crew == 1 then 4 else 0),
+		seconds = HuntDay.seconds(info, level, day.crew, isDuo),
 		isDuo = isDuo,
 	})
 end
@@ -553,7 +558,7 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 				held += 1
 			end
 			if held > 0 then
-				hurt(day, BLEED * held * dt)
+				hurt(day, HuntDay.BLEED * held * dt)
 			end
 			if day.order then
 				if day.clock >= day.orderEnds then
@@ -690,6 +695,12 @@ function HuntDay.troubleOver(day: Day, isHeld: boolean)
 	else
 		hurt(day, TROUBLE_DAMAGE)
 	end
+	settle(day)
+end
+
+-- It could not come after all.
+function HuntDay.noTrouble(day: Day)
+	day.trouble = nil
 	settle(day)
 end
 
@@ -851,6 +862,12 @@ function HuntDay.cancel(day: Day, site: string)
 end
 
 -- For trying things in Studio.
+function HuntDay.finish(day: Day, isWin: boolean)
+	if isWin then
+		day.plugs = {}
+	end
+	over(day, isWin)
+end
 function HuntDay.setTrace(day: Day, dots: number)
 	trace(day, dots - day.trace)
 end

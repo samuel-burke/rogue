@@ -1,33 +1,28 @@
 --!strict
--- The states one attack moves through. Lights, sound and music follow these.
+-- What the server is doing, shared as State on the round. Lights, sound and music
+-- follow it.
+--
+--   Quiet      between days, and before a game
+--   Assault    a hunting day (server/Hunt.luau)
+--   Launch     the last night: the rocket counts down and climbs (server/LastNight.luau)
+--   Satellite  the crew is in orbit, looking for the copy
+--   Switch     it is getting away: the main switch
+--   Result     how the day or the last night went
 
-export type State = "Quiet" | "Order" | "Assault" | "Plant" | "Finale" | "Launch" | "Satellite" | "Trap" | "Tower" | "Alert" | "Hunt" | "Losing" | "Silence" | "Result"
+export type State = "Quiet" | "Assault" | "Launch" | "Satellite" | "Switch" | "Result"
 
 local RoundState = {}
 
--- How far EON has come in this attack. Everyone can see it: the lights, the
--- hum, the screens and the bar at the top all follow it.
-RoundState.Phases = table.freeze({ "PROBE", "PIVOT", "OVERRIDE", "LOCKOUT" })
+local FIGHTS: { [string]: boolean } = { Assault = true, Launch = true, Satellite = true, Switch = true }
 
--- `done` is the share of the clock that has run, 0 to 1.
-function RoundState.phase(done: number): number
-	return if done < 0.28 then 1 elseif done < 0.6 then 2 elseif done < 0.88 then 3 else 4
+-- The base can be hit in this one, and there is a clock.
+function RoundState.isFight(state: unknown): boolean
+	return type(state) == "string" and FIGHTS[state] == true
 end
 
--- Which state a running attack is in, given the seconds left on the clock.
--- "Quiet" and "Order" come before an attack.
--- "Assault", "Plant", "Finale", "Launch", "Satellite", "Trap" and "Tower" have their own clocks, so the server sets those directly.
-function RoundState.fromSecondsLeft(secondsLeft: number): State
-	if secondsLeft <= 0 then
-		return "Result"
-	elseif secondsLeft <= 3 then
-		return "Silence"
-	elseif secondsLeft <= 15 then
-		return "Losing"
-	elseif secondsLeft <= 45 then
-		return "Hunt"
-	end
-	return "Alert"
+-- The last night, all of it.
+function RoundState.isNight(state: unknown): boolean
+	return state == "Launch" or state == "Satellite" or state == "Switch"
 end
 
 return RoundState

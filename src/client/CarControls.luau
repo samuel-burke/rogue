@@ -231,10 +231,8 @@ end
 -- The end of a round, or a scene: the screen is not ours then.
 local function isElsewhere(): boolean
 	local round = ReplicatedStorage:FindFirstChild("Round")
-	local ending = round and round:GetAttribute("HuntEnd")
 	return player:GetAttribute("InScene") == true
 		or (round ~= nil and round:GetAttribute("State") == "Result")
-		or (type(ending) == "string" and ending ~= "")
 end
 
 local started = false

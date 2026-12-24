@@ -12,18 +12,15 @@ export type Now = {
 	phase: number,
 	integrity: number,
 	doomBelow: number,
-	left: number, -- seconds of night left
+	left: number, -- seconds of daylight left
 	sinceHome: number, -- since a core came home
 	isFound: boolean,
-	outcome: string,
-	sinceOver: number,
-	ending: { isWin: boolean, base: number }?, -- the card at the end is up
+	isOver: boolean, -- the day is won or lost
 }
 
 local HuntMusic = {}
 HuntMusic.HERO_SECONDS = 40 -- after a core is home
 HuntMusic.CLOSING = 40 -- the night is nearly over, and EON still stands
-HuntMusic.WIN_AT = 6 -- after the sound of winning
 
 -- These do not wait for the list before to have had its time.
 HuntMusic.AT_ONCE = { [""] = true, Drive = true, Strike = true, Escape = true, Hero = true } :: { [string]: boolean }
@@ -40,14 +37,8 @@ end
 
 -- The name of the list. "" is no music.
 function HuntMusic.list(now: Now): string
-	local ending = now.ending
-	if ending then
-		if ending.isWin then
-			return if now.sinceOver < HuntMusic.WIN_AT then "" else "Hero"
-		end
-		return if ending.base <= 0 then "Dread" else "Uneasy"
-	elseif now.outcome ~= "" then
-		return "" -- it is over, and that is heard on its own
+	if now.isOver then
+		return "" -- that is heard on its own
 	end
 	local away = out(now)
 	if away then
@@ -64,7 +55,7 @@ end
 
 -- What is likely next, so that its first track is there when it is wanted.
 function HuntMusic.next(now: Now): string?
-	if now.ending or now.outcome ~= "" then
+	if now.isOver then
 		return nil
 	end
 	local away = out(now)

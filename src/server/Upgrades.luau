@@ -4,7 +4,6 @@
 --
 -- Upgrades.offer(room, seconds)   waits for the choice, gives back its name
 -- Upgrades.has(id)                for whatever the upgrade changes
--- Upgrades.lend(id, isOn)         one for a while (Errands.luau). Not shown as owned
 -- Upgrades.reset()                a new game
 
 local HttpService = game:GetService("HttpService")
@@ -18,7 +17,7 @@ local ALL: { Upgrade } = {
 	{ id = "Legs", name = "EXO BRACES", line = "Everyone runs faster", color = Color3.fromRGB(120, 230, 120) },
 	{ id = "Gloves", name = "HEAT GLOVES", line = "Hold a fuel cell twice as long", color = Color3.fromRGB(255, 195, 70) },
 	{ id = "Door", name = "DOOR JACKS", line = "The garage door takes half the force", color = Color3.fromRGB(205, 205, 215) },
-	{ id = "Clock", name = "SPARE PROCESSORS", line = "Every console gives you six more seconds", color = Color3.fromRGB(110, 210, 255) },
+	{ id = "Clock", name = "SPARE PROCESSORS", line = "Every console gives you four more seconds", color = Color3.fromRGB(110, 210, 255) },
 	{ id = "Shock", name = "HEAVY ROUNDS", line = "One shot takes down a drone", color = Color3.fromRGB(190, 130, 255) },
 	{ id = "Medic", name = "REPAIR UNIT", line = "The base mends when nothing is wrong", color = Color3.fromRGB(100, 255, 170) },
 }
@@ -29,7 +28,6 @@ local AGREE_SECONDS = 2.5 -- everyone on one pad for this long settles it
 local Upgrades = {}
 local random = Random.new()
 local owned: { [string]: boolean } = {}
-local lent: { [string]: boolean } = {}
 local round: Instance
 
 local function share()
@@ -52,16 +50,11 @@ function Upgrades.start(newRound: Instance)
 end
 
 function Upgrades.has(id: string): boolean
-	return owned[id] == true or lent[id] == true
-end
-
-function Upgrades.lend(id: string, isOn: boolean)
-	lent[id] = if isOn then true else nil
+	return owned[id] == true
 end
 
 function Upgrades.reset()
 	table.clear(owned)
-	table.clear(lent)
 	share()
 end
 

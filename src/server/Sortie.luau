@@ -1,9 +1,9 @@
 --!strict
--- Sorties: in the middle of an assault something far down the road is worth
--- fetching, and only the car can get there. A driver and a passenger go, the
--- rest hold the base. Somebody lifts the case into the car by hand, and EON's
--- drones follow it home. Each case is a part of the rocket (RocketParts.luau),
--- and the last flight is as good as what was brought (Sortie.flight).
+-- The strike out of the base. EON's machine stands at one of three places far down
+-- the road, and only the car can get there. A driver and a passenger go, the rest
+-- hold the base. They shoot the guards, pull the plugs (Nest.luau), lift the core
+-- into the car by hand, and EON's drones follow it home. Everything it leads to is
+-- up to whoever opened it (Hunt.luau).
 --
 --   FUEL      drones cling to the car: slower, and the case leaks. Shoot them,
 --             hop, or throw them off in a drift
@@ -18,16 +18,9 @@
 -- The ground, the trenches and the ramps are in SortieSites.luau. The truck can
 -- take a case over from the car on the home side: slow, but it is armoured.
 --
--- On a hunting day (docs/HUNT_DAY.md) the same places, trenches and drive home
--- serve a strike: Sortie.hunt opens the way to the machine EON runs from
--- (Nest.luau), and what is carried home is its core. It has no clock, gives no
--- rocket part, and everything it leads to is up to whoever opened it (Hunt).
+-- Shared as "Sortie" on the round, "" or JSON (client/SortieHud.luau).
 --
--- Shared as "Sortie" on the round ("" or JSON; Duty.luau reads `at` and
--- `riders`), and "SortieEnd" once it is over.
---
--- In Studio, on Workspace: Sortie = 1, 2 or 3 starts that run now, and
--- RocketParts = 0 to 3 puts that many aboard.
+-- In Studio, on Workspace: RocketParts = 0 to 3 puts that many aboard the rocket.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -81,12 +74,9 @@ type Place = "Stand" | "Ground" | "Hand" | "Car" | "Truck"
 type Mood = "Chase" | "Latched" | "Above" | "Beside" | "Charge"
 type Chaser = { drone: Hazards.Drone, mood: Mood, since: number, slot: number, joint: Weld?, nextAt: number, aim: Vector3, nearest: number }
 type Mark = { part: Part, at: Vector3, blowAt: number }
-type Result = "ABOARD" | "LOST" | "LEFT" | "TIME"
 type Run = {
 	id: number,
 	site: Site,
-	startedAt: number, -- os.clock
-	endsAt: number, -- server time
 	isAlone: boolean,
 	hasLeft: boolean, -- somebody went
 	case: Part,
@@ -107,7 +97,7 @@ type Run = {
 	homeFor: number,
 	emptyFor: number,
 	safeAt: number, -- not delivered before this
-	hunt: HuntState?, -- if it is a strike
+	hunt: HuntState,
 }
 
 local TOP = -0.1
@@ -118,7 +108,6 @@ local AWAY = 70
 local REACH = 14 -- to lift the case
 local LOAD_REACH = 11
 local HEAVY = 0.62 -- how fast its carrier moves
-local MISS_SECONDS = 6 -- what a missed jump costs
 local EMPTY_SECONDS = 5
 local WAVE_SECONDS = 7
 local LEAK = 2.2 -- a second, for each drone hanging on
@@ -129,20 +118,12 @@ local CLOSE = 13 -- studs past the edge of a hit that still count as a near miss
 local CLOSE_SPEED = 55 -- standing still there is nothing to it
 local CLOSE_GAP = 0.8
 local THROW_SECONDS = 0.7 -- of drifting, for each drone it throws off
-local FIRST_AT, NEXT_AFTER, SHORTEST = 20, 12, 50 -- seconds
-local LEFT_DAMAGE = 12
 local ALONE_DAMAGE = 0.25
-local FOREVER = 1e6 -- a strike has no clock of its own
 local GONE_SECONDS = 3 -- with nobody left out there a strike is over
 local CHASERS_MOST = 5
 local UNDER_ROOF = 8 -- how high the drones fly through the tunnel
 
 local RED = Color3.fromRGB(255, 50, 30)
-local GLOW: { [string]: Color3 } = {
-	FUEL = Color3.fromRGB(140, 215, 255),
-	GUIDANCE = Color3.fromRGB(120, 255, 170),
-	KEYS = Color3.fromRGB(255, 180, 70),
-}
 -- Where they hang on, from the chassis.
 local SLOTS = { Vector3.new(-2, 3.4, -1.4), Vector3.new(2, 3.4, -1.4), Vector3.new(-2.6, 3, 2.6), Vector3.new(2.6, 3, 2.6) }
 
@@ -156,19 +137,7 @@ local signal: RemoteEvent
 local random = Random.new()
 local run: Run? = nil
 local nextId = 0
-local lastTried = ""
 local carWas = Vector3.zero
-
--- The assault it is part of.
-local onDamage: ((amount: number) -> ())? = nil
-local assaults = 0
-local opened = 0
-local nextOpen = 0
-local length = 0
-
-local function now(): number
-	return Workspace:GetServerTimeNow()
-end
 
 local function rootOf(player: Player?): (BasePart?, Humanoid?)
 	local character = player and player.Character
@@ -190,11 +159,6 @@ end
 
 local function carrierOf(place: Place): BasePart?
 	return if place == "Car" then carRoot() elseif place == "Truck" then Truck.root() else nil
-end
-
-local function isSiege(): boolean
-	local list = round:GetAttribute("Hazards")
-	return type(list) == "string" and string.find(list, '"Siege"', 1, true) ~= nil
 end
 
 -- LETTING GO ----------------------------------------------------------------
@@ -225,10 +189,8 @@ end
 
 -- THE CASE ---------------------------------------------------------------------
 
-local function makeCase(site: Site, isCore: boolean): (Part, ProximityPrompt)
-	local isTall = isCore or site.part == "FUEL"
-	local glow = if isCore then RED else GLOW[site.part]
-	local tall = if isTall then 2.4 else 1.25
+local function makeCase(site: Site): (Part, ProximityPrompt)
+	local tall = 2.4
 	local body = Instance.new("Part")
 	body.Name = "SortieCase"
 	body.Size = Vector3.new(2, tall, 2)
@@ -239,25 +201,24 @@ local function makeCase(site: Site, isCore: boolean): (Part, ProximityPrompt)
 	body.CanQuery = false
 	body.CanTouch = false
 	body.Massless = true
-	Props.fit(if isTall then "FuelCell" else "SupplyCrateSmall", body, CFrame.new(0, -tall / 2, 0), glow)
+	Props.fit("FuelCell", body, CFrame.new(0, -tall / 2, 0), RED)
 	local light = Instance.new("PointLight")
-	light.Color = glow
-	light.Range = if isCore then 24 else 18
-	light.Brightness = if isCore then 5 else 3
+	light.Color = RED
+	light.Range = 24
+	light.Brightness = 5
 	light.Shadows = false
 	light.Parent = body
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = if isCore then "Take the core" else "Take it"
-	prompt.ObjectText = if isCore then "EON" else site.part
+	prompt.ActionText = "Take the core"
+	prompt.ObjectText = "EON"
 	prompt.HoldDuration = 1
 	-- Lifting the core ends the pulling, and it stands next to the last plug: only
 	-- somebody who walked over to it is asked.
-	prompt.MaxActivationDistance = if isCore then 4.5 else 9
+	prompt.MaxActivationDistance = 4.5
 	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
 	prompt.Parent = body
-	-- The core is inside the machine until the first plug is out.
-	body.Parent = if isCore then nil else swarm.Parent
-	prompt.Enabled = not isCore
+	-- Without a parent: the core is inside the machine until the first plug is out.
 	return body, prompt
 end
 
@@ -323,11 +284,7 @@ local function lift(current: Run, player: Player)
 		return
 	end
 	local hunt = current.hunt
-	if hunt and not mayTake(current, hunt) then
-		return
-	end
-	-- Nobody gets to it without the car.
-	if not hunt and current.place == "Stand" and (os.clock() - current.startedAt < 4 or flat(carRoot().Position, current.site.case) > 130) then
+	if not mayTake(current, hunt) then
 		return
 	end
 	local from = current.place
@@ -339,11 +296,11 @@ local function lift(current: Run, player: Player)
 	letGo(current)
 	current.from = from
 	current.fromAt = os.clock()
-	if hunt and not hunt.isCut then
+	if not hunt.isCut then
 		hunt.isCut = true
 		Nest.blind(hunt.nest)
 	end
-	Hands.load(player, if hunt then "EON'S CORE" else "ROCKET PART", function()
+	Hands.load(player, "EON'S CORE", function()
 		if current.carrier == player then
 			drop(current)
 		end
@@ -420,7 +377,7 @@ local function launch(current: Run, target: BasePart)
 	drone.align.MaxVelocity = 140
 	drone.align.Responsiveness = 28
 	-- Two of the kind this road has. In a strike there can be more, and those cling.
-	local mode: Sites.Mode = if current.hunt and slot > 2 then "Swarm" else current.site.mode
+	local mode: Sites.Mode = if slot > 2 then "Swarm" else current.site.mode
 	local chaser: Chaser = {
 		drone = drone,
 		mood = if mode == "Swarm" then "Chase" elseif mode == "Bombs" then "Above" else "Beside",
@@ -588,13 +545,7 @@ end
 
 local function stepPursuit(current: Run, target: BasePart, dt: number)
 	local clock = os.clock()
-	local crew = #Players:GetPlayers()
-	local most = if current.site.mode == "Swarm"
-		then (if current.isAlone then 2 elseif crew <= 3 then 3 else 4)
-		else (if current.isAlone then 1 else 2)
-	if current.hunt then
-		most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
-	end
+	local most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
 	-- No new ones under a roof: they would start inside the hill.
 	if clock >= current.nextWave and not isUnderRoof(target.Position) then
 		current.nextWave = clock + WAVE_SECONDS
@@ -673,7 +624,7 @@ local function publish()
 	local isWrongSide = if isAtSite then not isFar else isFar
 	local hunt = current.hunt
 	local at = if isAtSite then current.case.Position else HOME
-	if hunt and isAtSite then
+	if isAtSite then
 		-- It may have been dropped on the way, on either side.
 		isWrongSide = Sites.isIn(site.island, at) ~= isFar
 		if #hunt.pulled == 0 then
@@ -697,11 +648,8 @@ local function publish()
 	local text = HttpService:JSONEncode({
 		id = current.id,
 		part = site.part,
-		title = if hunt then "STRIKE" else site.title,
 		mode = site.mode,
 		stage = if isAtSite then "Fetch" elseif current.place == "Hand" then "Carry" else "Home",
-		endsAt = math.round(current.endsAt * 10) / 10,
-		seconds = site.seconds,
 		condition = math.ceil(current.condition),
 		at = vector(at),
 		ramp = if isWrongSide then vector(ramp.spot) else nil,
@@ -711,10 +659,9 @@ local function publish()
 		drones = #current.chasers,
 		latched = latched,
 		hasLeft = current.hasLeft,
-		hunt = if hunt then true else nil,
-		guards = if hunt then (Nest.count(hunt.nest)) else nil,
-		allowed = if hunt then hunt.allowed else nil,
-		pulled = if hunt then #hunt.pulled else nil,
+		guards = (Nest.count(hunt.nest)),
+		allowed = hunt.allowed,
+		pulled = #hunt.pulled,
 	})
 	if text ~= round:GetAttribute("Sortie") then
 		round:SetAttribute("Sortie", text)
@@ -744,93 +691,23 @@ local function clear(current: Run, isWon: boolean, isBlown: boolean)
 	if current.site.bridge then
 		Sites.setBridge(current.site.bridge, true)
 	end
-	if current.hunt then
-		Nest.close(current.hunt.nest)
-	end
+	Nest.close(current.hunt.nest)
 end
 
-local function finish(result: Result)
+-- Called off. Nobody is told.
+local function finish()
 	local current = run
-	if not current then
-		return
-	end
-	clear(current, result == "ABOARD", result == "LOST" and current.condition <= 0)
-	if current.hunt then
+	if current then
+		clear(current, false, false)
 		publish()
-		return -- called off. Nobody is told
-	end
-	if result == "ABOARD" then
-		RocketParts.add(current.site.part)
-	end
-	round:SetAttribute("SortieEnd", HttpService:JSONEncode({
-		id = current.id,
-		part = current.site.part,
-		result = result,
-		count = RocketParts.count(),
-	}))
-	nextOpen = math.huge -- set again by Sortie.step
-	publish()
-	if result == "LEFT" and onDamage then
-		onDamage(if current.isAlone then LEFT_DAMAGE / 2 else LEFT_DAMAGE)
 	end
 end
 
-local function begin(site: Site, limit: number?, options: Hunt?): Run?
-	if run then
-		return nil
-	end
-	nextId += 1
-	if not options then
-		lastTried = site.part
-	end
-	local case, prompt = makeCase(site, options ~= nil)
-	local clock = os.clock()
-	local current: Run = {
-		id = nextId,
-		site = site,
-		startedAt = clock,
-		endsAt = now() + (if options then FOREVER else math.min(site.seconds, limit or math.huge)),
-		isAlone = #Players:GetPlayers() <= 1,
-		hasLeft = false,
-		case = case,
-		prompt = prompt,
-		place = "Stand",
-		carrier = nil,
-		grip = nil,
-		from = nil,
-		fromAt = 0,
-		condition = 100,
-		chasers = {},
-		marks = {},
-		nextWave = math.huge,
-		dragUntil = 0,
-		isHopping = false,
-		driftFor = 0,
-		closeAt = 0,
-		homeFor = 0,
-		emptyFor = 0,
-		safeAt = 0,
-		hunt = nil,
-	}
-	run = current
-	prompt.Triggered:Connect(function(player: Player)
-		lift(current, player)
-	end)
-	if site.bridge then
-		Sites.setBridge(site.bridge, false)
-	end
-	if not options then
-		publish()
-	end
-	return current
-end
-
--- The car goes back to the side it jumped from, and it costs time.
+-- The car goes back to the side it jumped from.
 local function putBack(site: Site)
 	car:placeAt(if site.side == "far" then site.far else site.near)
 	local current = run
 	if current and current.site == site then
-		current.endsAt -= MISS_SECONDS
 		current.safeAt = os.clock() + 0.6
 	end
 	for _, player in car:getSeated() do
@@ -896,11 +773,7 @@ local function settle(current: Run, hunt: HuntState, isHome: boolean)
 end
 
 local function arrive(current: Run)
-	if current.hunt then
-		settle(current, current.hunt, true)
-	else
-		finish("ABOARD")
-	end
+	settle(current, current.hunt, true)
 end
 
 local function takePlug(current: Run, hunt: HuntState, plug: string, player: Player)
@@ -1009,9 +882,7 @@ local function stepCase(current: Run)
 	local truckRoot = Truck.root()
 	local isStill = current.place == "Car" and carRoot().AssemblyLinearVelocity.Magnitude < 4
 	local isLoose = current.place == "Stand" or current.place == "Ground"
-	if current.hunt then
-		isLoose = isLoose and mayTake(current, current.hunt)
-	end
+	isLoose = isLoose and mayTake(current, current.hunt)
 	current.prompt.Enabled = isLoose
 		or (isStill and truckRoot ~= nil and (truckRoot.Position - carRoot().Position).Magnitude < 40)
 	if current.place ~= "Hand" then
@@ -1046,22 +917,12 @@ local function stepRun(current: Run, dt: number)
 	local chassis = carRoot()
 	local isAway = flat(chassis.Position, HOME) > AWAY
 	local hunt = current.hunt
-	if hunt then
-		hunt.isArmed = hunt.isArmed or not isAway
-	end
+	hunt.isArmed = hunt.isArmed or not isAway
 	if isAway and isRidden() and not current.hasLeft then
-		if hunt then
-			leave(current, hunt)
-		else
-			current.hasLeft = true
-		end
+		leave(current, hunt)
 		if run ~= current then
 			return
 		end
-	end
-	-- Nobody can go while the garage is shut.
-	if not current.hasLeft and isSiege() then
-		current.endsAt += dt
 	end
 
 	-- Left somewhere by itself: home it goes, without the case.
@@ -1069,7 +930,7 @@ local function stepRun(current: Run, dt: number)
 	if isEmpty then
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)
-			if root and ((root.Position - chassis.Position).Magnitude < 60 or (hunt and Sites.isIn(current.site.island, root.Position))) then
+			if root and ((root.Position - chassis.Position).Magnitude < 60 or Sites.isIn(current.site.island, root.Position)) then
 				isEmpty = false
 				break
 			end
@@ -1088,11 +949,9 @@ local function stepRun(current: Run, dt: number)
 	if run ~= current then
 		return
 	end
-	if hunt then
-		stepHunt(current, hunt, dt)
-		if run ~= current then
-			return
-		end
+	stepHunt(current, hunt, dt)
+	if run ~= current then
+		return
 	end
 	local vehicle = carrierOf(current.place)
 	if vehicle then
@@ -1100,7 +959,7 @@ local function stepRun(current: Run, dt: number)
 		local isHome = flat(vehicle.Position, HOME) < HOME_REACH and vehicle.Position.Y < 12 and clock > current.safeAt
 		current.homeFor = if isHome then current.homeFor + dt else 0
 		-- With EON's core on it, going past at full speed is home as well.
-		if current.homeFor > 0.4 or (isHome and hunt and vehicle.AssemblyLinearVelocity.Magnitude > FAST) then
+		if current.homeFor > 0.4 or (isHome and vehicle.AssemblyLinearVelocity.Magnitude > FAST) then
 			arrive(current)
 			return
 		end
@@ -1123,14 +982,8 @@ local function stepRun(current: Run, dt: number)
 		car.model:SetAttribute("Drag", shown)
 	end
 
-	if hunt then
-		if current.condition <= 0 then
-			settle(current, hunt, false)
-		end
-	elseif current.condition <= 0 then
-		finish("LOST")
-	elseif now() >= current.endsAt then
-		finish(if current.hasLeft then "TIME" else "LEFT")
+	if current.condition <= 0 then
+		settle(current, hunt, false)
 	end
 end
 
@@ -1208,26 +1061,18 @@ local function isOutAlone(): boolean
 	if not current or not current.hasLeft then
 		return false
 	end
-	local list = Players:GetPlayers()
-	if current.hunt then
-		-- Everybody who is up is out there, however many they are.
-		local out = 0
-		for _, player in list do
-			local body = rootOf(player)
-			if body and flat(body.Position, HOME) <= HOME_REACH + 10 then
-				return false
-			end
-			out += if body then 1 else 0
+	-- Everybody who is up is out there, however many they are.
+	local out = 0
+	for _, player in Players:GetPlayers() do
+		local body = rootOf(player)
+		if body and flat(body.Position, HOME) <= HOME_REACH + 10 then
+			return false
 		end
-		return out > 0
+		out += if body then 1 else 0
 	end
-	local root = if #list == 1 then rootOf(list[1]) else nil
-	return root ~= nil and flat(root.Position, HOME) > HOME_REACH + 10
+	return out > 0
 end
 
-function Sortie.isOn(): boolean
-	return run ~= nil
-end
 Sortie.isOutAlone = isOutAlone
 
 -- How much of the damage to the base counts right now.
@@ -1235,77 +1080,22 @@ function Sortie.ease(): number
 	return if isOutAlone() then ALONE_DAMAGE else 1
 end
 
--- An assault begins.
-function Sortie.start(seconds: number, hurtBase: (amount: number) -> ())
-	onDamage = hurtBase
-	length = seconds
-	assaults += 1
-	opened = 0
-	-- The first assault is for finding your feet.
-	nextOpen = if assaults == 1 then seconds / 2 else FIRST_AT
-end
-
--- Every turn of the assault, until its last wave. `left` in seconds.
-function Sortie.step(left: number)
-	if run then
-		return
-	end
-	local ran = length - left
-	if nextOpen == math.huge then
-		nextOpen = ran + NEXT_AFTER
-	end
-	if opened >= (if assaults == 1 then 1 else 2) or ran < nextOpen or left < SHORTEST or isSiege() then
-		return
-	end
-	local missing: { Site } = {}
-	local others: { Site } = {}
-	for _, site in sites do
-		if not RocketParts.has(site.part) then
-			table.insert(missing, site)
-			if site.part ~= lastTried then
-				table.insert(others, site)
-			end
-		end
-	end
-	local from = if #others > 0 then others else missing
-	if #from == 0 then
-		return
-	end
-	opened += 1
-	-- Alone, it is never out there for the last wave.
-	begin(from[random:NextInteger(1, #from)], if #Players:GetPlayers() <= 1 then left - 4 else nil)
-end
-
--- The assault is over. A case already on its way home counts if it was won.
-function Sortie.stop(isWin: boolean)
-	local current = run
-	if current then
-		local isLoaded = current.place == "Car" or current.place == "Truck"
-		finish(if isWin and isLoaded then "ABOARD" else "LOST")
-	end
-	onDamage = nil
-	if recallCar(current ~= nil and flat(carRoot().Position, HOME) > AWAY) then
-		task.wait(0.3) -- letting go of a seat takes a moment
-	end
-	recallPeople()
-end
-
--- FOR A HUNTING DAY ----------------------------------------------------------------------
-
 -- Opens the way to the machine. It stays open until the core is home or lost, or
 -- Sortie.endHunt. A run that is on is over.
 function Sortie.hunt(options: Hunt)
-	finish("LOST")
+	finish()
 	local site: Site? = nil
 	for _, other in sites do
 		if other.part == options.part then
 			site = other
 		end
 	end
-	local current = if site then begin(site, nil, options) else nil
-	if not current then
+	if not site then
 		return
 	end
+	nextId += 1
+	local case, prompt = makeCase(site)
+	local current: Run
 	local hunt: HuntState
 	hunt = {
 		options = options,
@@ -1325,7 +1115,38 @@ function Sortie.hunt(options: Hunt)
 		isArmed = false,
 		askAt = 0,
 	}
-	current.hunt = hunt
+	current = {
+		id = nextId,
+		site = site,
+		isAlone = #Players:GetPlayers() <= 1,
+		hasLeft = false,
+		case = case,
+		prompt = prompt,
+		place = "Stand",
+		carrier = nil,
+		grip = nil,
+		from = nil,
+		fromAt = 0,
+		condition = 100,
+		chasers = {},
+		marks = {},
+		nextWave = math.huge,
+		dragUntil = 0,
+		isHopping = false,
+		driftFor = 0,
+		closeAt = 0,
+		homeFor = 0,
+		emptyFor = 0,
+		safeAt = 0,
+		hunt = hunt,
+	}
+	run = current
+	prompt.Triggered:Connect(function(player: Player)
+		lift(current, player)
+	end)
+	if site.bridge then
+		Sites.setBridge(site.bridge, false)
+	end
 	publish()
 end
 
@@ -1333,10 +1154,7 @@ end
 -- at any time.
 function Sortie.endHunt()
 	local current = run
-	if current and not current.hunt then
-		return
-	end
-	finish("LOST")
+	finish()
 	if recallCar(current ~= nil and flat(carRoot().Position, HOME) > AWAY) then
 		task.delay(0.3, recallPeople) -- letting go of a seat takes a moment
 	else
@@ -1347,10 +1165,10 @@ end
 -- The crew at home beat an alarm: one drone less out there.
 function Sortie.help()
 	local current = run
-	local hunt = current and current.hunt
-	if not current or not hunt or not current.hasLeft then
+	if not current or not current.hasLeft then
 		return
 	end
+	local hunt = current.hunt
 	local chaser = current.chasers[#current.chasers]
 	if carrierOf(current.place) then
 		if chaser then
@@ -1366,10 +1184,10 @@ end
 -- They lost one: one more.
 function Sortie.wake()
 	local current = run
-	local hunt = current and current.hunt
-	if not current or not hunt or not current.hasLeft then
+	if not current or not current.hasLeft then
 		return
 	end
+	local hunt = current.hunt
 	local vehicle = carrierOf(current.place)
 	if not vehicle then
 		Nest.send(hunt.nest, 1, 0)
@@ -1378,26 +1196,10 @@ function Sortie.wake()
 	end
 end
 
--- What the last flight has: seconds in orbit, mistakes allowed, and whether it
--- shakes. Two parts are as the mission was made; three buy a mistake more.
-function Sortie.flight(seconds: number, mistakes: number): (number, number, boolean)
-	local count = RocketParts.count()
-	if count >= 3 then
-		return seconds, mistakes + 1, false
-	elseif count == 2 then
-		return seconds, mistakes, false
-	end
-	return math.round(seconds * (if count == 1 then 0.8 else 0.62)), mistakes, true
-end
-
 -- A new game. After the rocket is back on its pad.
 function Sortie.reset()
-	finish("LOST")
-	assaults = 0
-	opened = 0
-	lastTried = ""
+	finish()
 	RocketParts.set(0)
-	round:SetAttribute("SortieEnd", "")
 end
 
 -- After the car, the truck, the rocket and all of the ground.
@@ -1411,7 +1213,6 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 	swarm.Parent = folder
 	RocketParts.build(rocket, round)
 	round:SetAttribute("Sortie", "")
-	round:SetAttribute("SortieEnd", "")
 
 	signal = Instance.new("RemoteEvent")
 	signal.Name = "SortieAction"
@@ -1446,25 +1247,14 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 	end)
 
 	if RunService:IsStudio() then
-		local function readRun()
-			local index = Workspace:GetAttribute("Sortie")
-			local site = if type(index) == "number" then sites[index] else nil
-			if site then
-				Workspace:SetAttribute("Sortie", nil)
-				finish("LOST")
-				begin(site)
-			end
-		end
 		local function readParts()
 			local count = Workspace:GetAttribute("RocketParts")
 			if type(count) == "number" then
 				RocketParts.set(count)
 			end
 		end
-		Workspace:GetAttributeChangedSignal("Sortie"):Connect(readRun)
 		Workspace:GetAttributeChangedSignal("RocketParts"):Connect(readParts)
 		readParts()
-		task.delay(10, readRun)
 	end
 end
 

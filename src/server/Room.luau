@@ -144,13 +144,6 @@ local function buildShell(room: Model)
 	part(room, "MapWall", Vector3.new(57.4, 16.4, 0.6), CFrame.new(0, 12.8, -halfZ + 1), BLACK)
 	-- EON talks from here, behind anyone facing the map.
 	part(room, "Speaker", Vector3.new(3, 2, 0.6), CFrame.new(0, 16, halfZ - 0.8), BLACK)
-	part(
-		room,
-		"Directory",
-		Vector3.new(12, 7, 0.4),
-		CFrame.new(-halfX + 0.8, 6, Config.DirectoryPosition.Z) * CFrame.Angles(0, math.rad(90), 0),
-		BLACK
-	)
 end
 
 local function buildTable(room: Model)

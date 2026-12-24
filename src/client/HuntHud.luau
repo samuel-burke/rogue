@@ -34,6 +34,7 @@ export type View = {
 	out: { string },
 	plugs: { string },
 	pulled: { string },
+	isSilent: boolean?, -- the line is cut: nothing can be traced
 }
 type Order = { id: number, name: string, word: string, place: string?, endsAt: number, seconds: number }
 type Board = { word: string, names: { string }, shift: number }
@@ -112,6 +113,7 @@ function HuntHud.view(value: unknown): View?
 		out = list(data.out),
 		plugs = plugs,
 		pulled = list(data.pulled),
+		isSilent = data.silent == true,
 	}
 end
 
@@ -120,6 +122,8 @@ function HuntHud.word(view: View): string
 	local plugs = if view.ready == 1 then "1 PLUG" else `{view.ready} PLUGS`
 	if view.stage == "Strike" then
 		return `STRIKE: {plugs}`
+	elseif view.isSilent then
+		return "NO LINE, NO TRACE"
 	elseif view.place and view.ready > 0 then
 		return `{view.place}: {plugs}`
 	end
@@ -379,7 +383,7 @@ local function startNews(round: Instance)
 		scale.Scale = size
 	end)
 	local function isTaken(): boolean
-		return isBusy() or isOn("StoryMessage") or isOn("CommandVoice")
+		return isBusy() or isOn("StoryMessage")
 	end
 	local version = 0
 	local function hide()
@@ -834,7 +838,7 @@ local function startBoard(room: Instance, round: Instance)
 	draw()
 end
 
--- The guards shoot back, so on this day Roblox's own health bar is allowed. It
+-- The guards shoot back, so on a day Roblox's own health bar is allowed. It
 -- only shows on somebody who is hurt.
 local function startHealth(round: Instance)
 	local isShown = false

@@ -20,16 +20,9 @@ type Tune = {
 	hold: number,
 	shifts: { number }, -- how often the load moves once it is balanced
 }
-local NORMAL: Tune = {
-	counts = { 4, 5, 5, 6, 6 },
-	slack = { 1, 1, 0, 0, 0 },
-	meddle = { 0, 0, 7, 6, 5 },
-	hold = 1.1,
-	shifts = { 0, 0, 0, 0, 0 },
-}
--- A hunting day. Balanced once, the load shifts, and again. Each level adds one
+-- Balanced once, the load shifts, and again. Each level adds one
 -- thing: a tight line, a fifth breaker, EON's hand on them, then a sixth.
-local SHORT: Tune = {
+local TUNE: Tune = {
 	counts = { 4, 4, 5, 5, 6 },
 	slack = { 1, 0, 0, 0, 0 },
 	meddle = { 0, 0, 0, 5, 4 },
@@ -96,10 +89,8 @@ local function throwsLeft(loads: { number }, isUp: { boolean }, total: number, l
 end
 
 local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
-	local isShort = api.isShort == true
-	local tune = if isShort then SHORT else NORMAL
 	local rng = Random.new(seed)
-	local count = tune.counts[level]
+	local count = TUNE.counts[level]
 	local loads: { number } = {}
 	local total = 0
 	local isUp: { boolean } = {}
@@ -111,23 +102,21 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 	end
 	deal()
-	if isShort then
-		-- Two throws at the least, so there is something to do. A row of four
-		-- offers that about every other time.
-		for _ = 1, 40 do
-			for index = 1, count do
-				isUp[index] = true
-			end
-			isUp[rng:NextInteger(1, count)] = false
-			if throwsLeft(loads, isUp, total, bestSplit(loads, total) + tune.slack[level]) >= 2 then
-				break
-			end
-			deal()
+	-- Two throws at the least, so there is something to do. A row of four offers that
+	-- about every other time.
+	for _ = 1, 40 do
+		for index = 1, count do
+			isUp[index] = true
 		end
+		isUp[rng:NextInteger(1, count)] = false
+		if throwsLeft(loads, isUp, total, bestSplit(loads, total) + TUNE.slack[level]) >= 2 then
+			break
+		end
+		deal()
 	end
-	local limit = bestSplit(loads, total) + tune.slack[level]
+	local limit = bestSplit(loads, total) + TUNE.slack[level]
 	local most = total -- a bar as long as this would carry everything
-	local shiftsLeft = tune.shifts[level]
+	local shiftsLeft = TUNE.shifts[level]
 
 	local function sums(): (number, number)
 		local up = 0
@@ -135,12 +124,6 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			up += if isUp[index] then loads[index] else 0
 		end
 		return up, total - up
-	end
-	if not isShort then
-		for index = 1, count do
-			isUp[index] = true
-		end
-		isUp[rng:NextInteger(1, count)] = false
 	end
 	local a, b = sums()
 	if a <= limit and b <= limit then
@@ -215,7 +198,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		shownAt[index] = lever.Position.Y.Offset
 		-- Its load, as blocks.
 		blocks[index] = {}
-		for block = 1, if isShort then MOST_LOAD else loads[index] do
+		for block = 1, MOST_LOAD do
 			local piece = Kit.frame(plate, 46, 130 - block * 24, 18, 19, AMBER, 0.1)
 			round(piece, 3)
 			if block > loads[index] then
@@ -247,7 +230,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 					end
 					loads[from] -= much
 					loads[to] += much
-					local throws = throwsLeft(loads, isUp, total, bestSplit(loads, total) + tune.slack[level])
+					local throws = throwsLeft(loads, isUp, total, bestSplit(loads, total) + TUNE.slack[level])
 					loads[from] += much
 					loads[to] -= much
 					if throws >= 1 and throws <= 2 then
@@ -267,7 +250,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			local index = rng:NextInteger(1, count)
 			isUp[index] = not isUp[index]
 		end
-		limit = bestSplit(loads, total) + tune.slack[level]
+		limit = bestSplit(loads, total) + TUNE.slack[level]
 		for index, column in blocks do
 			for block, piece in column do
 				local isThere = block <= loads[index]
@@ -283,7 +266,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		api.sound("Tick")
 	end
 
-	local clock, meddleAt = 0, tune.meddle[level]
+	local clock, meddleAt = 0, TUNE.meddle[level]
 	local shownA, shownB = 0, 0
 	local step = RunService.RenderStepped:Connect(function(dt)
 		if won then
@@ -310,21 +293,19 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			levers[index].BackgroundColor3 = levers[index].BackgroundColor3:Lerp(AMBER, math.min(1, dt * 2))
 			wires[index][1].BackgroundColor3 = if isUp[index] then AMBER else IRON
 			wires[index][2].BackgroundColor3 = if isUp[index] then IRON else AMBER
-			if isShort then
-				for _, piece in blocks[index] do
-					piece.BackgroundColor3 = piece.BackgroundColor3:Lerp(AMBER, math.min(1, dt * 1.5))
-				end
+			for _, piece in blocks[index] do
+				piece.BackgroundColor3 = piece.BackgroundColor3:Lerp(AMBER, math.min(1, dt * 1.5))
 			end
 		end
 		if upLoad <= limit and downLoad <= limit then
 			held += dt
-			if held >= tune.hold and shiftsLeft > 0 then
-				lamps[tune.shifts[level] + 1 - shiftsLeft].BackgroundColor3 = Kit.GREEN
+			if held >= TUNE.hold and shiftsLeft > 0 then
+				lamps[TUNE.shifts[level] + 1 - shiftsLeft].BackgroundColor3 = Kit.GREEN
 				shiftsLeft -= 1
 				held = 0
 				api.sound("Good")
 				shift()
-			elseif held >= tune.hold then
+			elseif held >= TUNE.hold then
 				won = true
 				for _, lamp in lamps do
 					lamp.BackgroundColor3 = Kit.GREEN
@@ -335,8 +316,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			return
 		end
 		held = 0
-		if tune.meddle[level] > 0 and clock >= meddleAt then
-			meddleAt = clock + tune.meddle[level]
+		if TUNE.meddle[level] > 0 and clock >= meddleAt then
+			meddleAt = clock + TUNE.meddle[level]
 			throw(rng:NextInteger(1, count), true)
 		end
 	end)

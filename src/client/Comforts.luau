@@ -156,7 +156,7 @@ local function watchPrompts(round: Instance)
 		showPrompts(round)
 	end
 	-- An alarm does not wait for the next look.
-	for _, name in { "Calm", "Crises", "Hazards", "Blind", "State", "HuntOrder" } do
+	for _, name in { "Calm", "Crises", "Hazards", "State", "HuntOrder" } do
 		round:GetAttributeChangedSignal(name):Connect(now)
 	end
 	for _, name in { "InHand", "Sips", "Load", "InPanel", "InScene" } do

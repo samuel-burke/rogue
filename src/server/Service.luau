@@ -96,23 +96,22 @@ end
 
 -- Secret ones have no name until they are earned.
 Service.Medals = {
-	{ id = "FirstWatch", name = "FIRST WATCH", line = "Hold the base" },
-	{ id = "Untouched", name = "BARELY A SCRATCH", line = "Hold it with 95% left" },
-	{ id = "ByAThread", name = "BY A THREAD", line = "Hold it with 10% left or less" },
+	{ id = "FirstWatch", name = "FIRST WATCH", line = "Win a hunting day" },
+	{ id = "Untouched", name = "BARELY A SCRATCH", line = "Win a day with 95% of the base left" },
+	{ id = "ByAThread", name = "BY A THREAD", line = "Win a day with 10% left or less" },
 	{ id = "QuickDraw", name = "QUICK DRAW", line = "Beat a console in 8 seconds" },
 	{ id = "LastSecond", name = "DOWN TO THE WIRE", line = "Beat an alarm in its last second" },
-	{ id = "Switchboard", name = "SWITCHBOARD", line = "Beat 8 alarms in one round" },
-	{ id = "ColdCase", name = "OPEN AND SHUT", line = "Close a case without a mistake" },
-	{ id = "CleanSheet", name = "CLEAN SHEET", line = "Win a game without losing a round" },
+	{ id = "Switchboard", name = "SWITCHBOARD", line = "Beat 8 alarms in one day" },
+	{ id = "CleanSheet", name = "CLEAN SHEET", line = "Win a game without losing a day" },
 	{ id = "DeepEnd", name = "THE DEEP END", line = "Win a game at DEFCON 1" },
 	{ id = "TwoKeys", name = "TWO-MAN RULE", line = "Turn two keys together" },
-	{ id = "SteadyVoice", name = "STEADY VOICE", line = "Take a device apart as a team" },
-	{ id = "AllHands", name = "ALL HANDS", line = "Hold it with nobody idle, three or more" },
+	{ id = "SteadyVoice", name = "STEADY VOICE", line = "Beat a console for two as a team" },
+	{ id = "AllHands", name = "ALL HANDS", line = "Win a day with nobody idle, three or more" },
 	{ id = "Shoulder", name = "SHOULDER TO SHOULDER", line = "Three of you brace one door" },
-	{ id = "HotPotato", name = "HOT POTATO", line = "Three of you carry in one round" },
+	{ id = "HotPotato", name = "HOT POTATO", line = "Three of you carry in one day" },
 	{ id = "TakenBack", name = "OURS AGAIN", line = "Take a system back" },
 	{ id = "StandingOrders", name = "STANDING ORDERS", line = "Finish every order of a day" },
-	{ id = "Butterfingers", name = "BUTTERFINGERS", line = "Burnt three times in one round", isSecret = true },
+	{ id = "Butterfingers", name = "BUTTERFINGERS", line = "Burnt three times in one day", isSecret = true },
 	{ id = "MoralSupport", name = "SUPERVISOR", line = "Won it without lifting a finger", isSecret = true },
 	{ id = "YesSir", name = "SIR, YES SIR", line = "Obeyed the wrong voice", isSecret = true },
 	{ id = "WrongNumber", name = "WRONG NUMBER", line = "Hung up on a friend", isSecret = true },
@@ -156,23 +155,18 @@ local DAILY: { Order } = {
 	{ id = "Cell", kind = "Cell", text = "CARRY FUEL FOR 20 SECONDS", need = 20 },
 	{ id = "Wheel", kind = "Wheel", text = "40 SECONDS ON THE WHEELS", need = 40 },
 	{ id = "Kit", kind = "Kit", text = "FIT A REPAIR KIT", need = 1 },
-	{ id = "Hold", kind = "Hold", text = "HOLD THE BASE 3 TIMES", need = 3 },
-	{ id = "Case", kind = "Case", text = "CLOSE A CASE", need = 1 },
+	{ id = "Hold", kind = "Hold", text = "WIN 3 HUNTING DAYS", need = 3 },
 }
 local WEEKLY: { Order } = {
-	{ id = "Hold", kind = "Hold", text = "HOLD THE BASE 15 TIMES", need = 15 },
+	{ id = "Hold", kind = "Hold", text = "WIN 12 HUNTING DAYS", need = 12 },
 	{ id = "Alarm", kind = "Alarm", text = "BEAT 120 ALARMS", need = 120 },
 	{ id = "Game", kind = "Game", text = "WIN 3 GAMES", need = 3 },
-	{ id = "Case", kind = "Case", text = "CLOSE 4 CASES", need = 4 },
 	{ id = "Swat", kind = "Swat", text = "HIT DRONES 120 TIMES", need = 120 },
 }
 Service.DailyXp = 150
 Service.WeeklyXp = 1000
 
--- The names in TWISTS (init.server.luau).
-local TWISTS = { "FIRESTORM", "THE SWARM", "SIEGE", "MELTDOWN", "HIGH WATER", "LIGHTS OUT" }
-
-export type Daily = { day: number, week: number, twist: string, orders: { Order }, weekly: Order }
+export type Daily = { day: number, week: number, orders: { Order }, weekly: Order }
 
 -- The same for every server in the world, all day.
 function Service.daily(): Daily
@@ -184,7 +178,6 @@ function Service.daily(): Daily
 	return {
 		day = day,
 		week = week,
-		twist = TWISTS[random:NextInteger(1, #TWISTS)],
 		orders = { pool[1], pool[2], pool[3] },
 		weekly = WEEKLY[Random.new(week):NextInteger(1, #WEEKLY)],
 	}

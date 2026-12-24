@@ -49,7 +49,7 @@ function BreakHud.start(round: Instance)
 	local edge = Kit.stroke(card, Kit.GREEN, 0.2, 2)
 	local title = Kit.centered(card, 10, 10, W - 20, 34, 28, Kit.GREEN)
 	Kit.fit(title)
-	-- One light for each round won, and one for each lost.
+	-- One light for each day won, and one for each lost.
 	local held = Kit.text(card, 18, 50, 70, 22, 15, Kit.WHITE)
 	held.Text = "HELD"
 	local lost = Kit.text(card, 184, 50, 70, 22, 15, Kit.WHITE)
@@ -122,7 +122,7 @@ function BreakHud.start(round: Instance)
 					GuiService.SelectedObject = ready
 				end
 				clock.Text = if now.endsAt > 0
-					then `DAY {now.number + 1} IN {math.max(0, math.ceil(now.endsAt - Workspace:GetServerTimeNow()))}`
+					then `{if now.wins >= now.need then "THE LAST NIGHT" else `DAY {now.number + 1}`} IN {math.max(0, math.ceil(now.endsAt - Workspace:GetServerTimeNow()))}`
 					else "CHOOSE ONE TOGETHER"
 			end
 			task.wait(0.2)

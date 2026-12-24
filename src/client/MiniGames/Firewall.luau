@@ -40,20 +40,11 @@ type Tune = {
 	most: { number }, -- intruders at once
 	turns: { number }, -- the share of friends that turn out not to be
 }
-local NORMAL: Tune = {
-	needed = { 10, 12, 14, 17, 20 },
-	life = { 1.65 - 0.11, 1.65 - 2 * 0.11, 1.65 - 3 * 0.11, 1.65 - 4 * 0.11, 1.65 - 5 * 0.11 },
-	slowGap = { 1.0 - 0.07, 1.0 - 2 * 0.07, 1.0 - 3 * 0.07, 1.0 - 4 * 0.07, 1.0 - 5 * 0.07 },
-	fastGap = { 0.72 - 0.06, 0.72 - 2 * 0.06, 0.72 - 3 * 0.06, 0.72 - 4 * 0.06, 0.72 - 5 * 0.06 },
-	friends = { 0.2 + 0.02, 0.2 + 2 * 0.02, 0.2 + 3 * 0.02, 0.2 + 4 * 0.02, 0.2 + 5 * 0.02 },
-	most = { 3, 3, 3, 4, 4 },
-	turns = { 0, 0, 0, 0, 0 },
-}
--- A hunting day. The next one comes as soon as the wall is clean, so a fast
+-- The next one comes as soon as the wall is clean, so a fast
 -- hand is done sooner. Each level adds one thing: blue ones to leave alone,
 -- several at once, less time, then blue ones that turn red. One that gets
 -- through costs no ground here: it is time lost, and the alarm has little.
-local SHORT: Tune = {
+local TUNE: Tune = {
 	needed = { 8, 9, 12, 15, 18 },
 	life = { 1.8, 1.7, 1.6, 1.35, 1.35 },
 	slowGap = { 0.95, 0.85, 0.6, 0.55, 0.5 },
@@ -62,7 +53,7 @@ local SHORT: Tune = {
 	most = { 1, 2, 3, 3, 4 },
 	turns = { 0, 0, 0, 0, 0.4 },
 }
-local CLEAN_GAP = 0.12 -- short game: how soon after the wall is clean
+local CLEAN_GAP = 0.12 -- how soon after the wall is clean
 local TURN_AT = 0.5 -- the part of its time a false friend stays blue
 
 local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
@@ -78,14 +69,12 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local connections: { RBXScriptConnection } = {}
 	local stopped, won = false, false
 
-	local isShort = api.isShort == true
-	local tune = if isShort then SHORT else NORMAL
-	local needed = tune.needed[tier]
-	local life = tune.life[tier]
-	local slowGap = tune.slowGap[tier]
-	local fastGap = tune.fastGap[tier]
-	local friendShare = tune.friends[tier]
-	local mostIntruders = tune.most[tier]
+	local needed = TUNE.needed[tier]
+	local life = TUNE.life[tier]
+	local slowGap = TUNE.slowGap[tier]
+	local fastGap = TUNE.fastGap[tier]
+	local friendShare = TUNE.friends[tier]
+	local mostIntruders = TUNE.most[tier]
 	-- Moving a highlight across the wall takes longer than pointing.
 	if api.isGamepad then
 		life *= 1.7
@@ -150,7 +139,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 
 	local hits = 0
 	local clock = 0
-	local spawnIn = if isShort then 0.3 else 0.5
+	local spawnIn = 0.3
 	local lastTile = 0
 	local spawned = 0
 	local barFlash = 0
@@ -271,7 +260,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		local tile = tiles[index]
 		if friendly then
 			set(tile, "Friend", life * 1.1)
-			tile.isFalse = tune.turns[tier] > 0 and rng:NextNumber() < tune.turns[tier]
+			tile.isFalse = TUNE.turns[tier] > 0 and rng:NextNumber() < TUNE.turns[tier]
 		else
 			set(tile, "Intruder", life * (1 - 0.15 * hits / needed))
 			sound("Tick")
@@ -329,7 +318,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				end
 			end
 			spawnIn -= dt
-			if isShort and spawnIn > CLEAN_GAP then
+			if spawnIn > CLEAN_GAP then
 				local isClean = true
 				for _, tile in tiles do
 					isClean = isClean and tile.state ~= "Intruder"
@@ -354,13 +343,9 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		bar.BackgroundColor3 = (if won then Kit.GREEN else Kit.CYAN):Lerp(barColor, barFlash)
 		trackStroke.Color = Kit.CYAN:Lerp(barColor, barFlash)
 
-		-- One getting through costs ground, not the clock: the clock is enough.
+		-- One getting through costs nothing but its time.
 		if through > 0 and not stopped then
-			if isShort then
-				sound("Bad")
-			else
-				loseOne()
-			end
+			sound("Bad")
 		end
 	end))
 

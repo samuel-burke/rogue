@@ -7,18 +7,20 @@
 --   Freed    a system was won back (its name)
 --   Struck   any other strike got through
 --   Low      the base dropped under 25 percent
---   Steady   it is back over that, or the assault is over
+--   Steady   it is back over that, or the fight is over
 --   Last     ten seconds left on the clock that matters now
 --   Second   5, 4, 3, 2, 1
---   LastWave everything comes at once
---   Lost     the round is lost
+--   Lost     the day or the game is lost
 --
 -- In Studio, setting Moment on Workspace to one of the names plays that one.
 -- Only the look and sound of it: nothing in the round changes.
 
 local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+
+local RoundState = require(ReplicatedStorage.Shared.RoundState)
 
 local LOW = 25
 local STEADY = 30 -- a little higher, so it does not flicker between the two
@@ -29,8 +31,7 @@ local LAST_AT = 10
 local COUNT_AT = 5
 
 -- States with a clock that ends in something bad.
-local TIMED: { [string]: boolean } = { Assault = true, Losing = true, Plant = true, Finale = true, Trap = true, Satellite = true }
-local PEACE: { [string]: boolean } = { Quiet = true, Order = true, Launch = true, Result = true }
+local TIMED: { [string]: boolean } = { Assault = true, Satellite = true, Switch = true }
 -- Trouble in the room that ends in a bang. The rest end well, or have no clock.
 local BLOWS: { [string]: boolean } = { Cell = true, Flood = true }
 
@@ -38,15 +39,14 @@ local Moments = {}
 local happened = Instance.new("BindableEvent")
 Moments.Happened = happened.Event
 
-local ends: { [string]: { number } } = { Crises = {}, Hazards = {}, Wave = {} }
+local ends: { [string]: { number } } = { Crises = {}, Hazards = {} }
 local isLow = false
 
 function Moments.isLow(): boolean
 	return isLow
 end
 
--- Seconds until the next strike lands, or nil. A false alarm counts: nobody
--- should hear which ones are false.
+-- Seconds until the next strike lands, or nil.
 function Moments.landing(): number?
 	local now = Workspace:GetServerTimeNow()
 	local soonest: number? = nil
@@ -76,7 +76,7 @@ function Moments.start(round: Instance)
 	end
 	-- The fight is on, and nobody has won or lost it yet.
 	local function isOn(): boolean
-		return round:GetAttribute("Outcome") == "" and not PEACE[round:GetAttribute("State") :: string]
+		return round:GetAttribute("Outcome") == "" and RoundState.isFight(round:GetAttribute("State"))
 	end
 
 	local function readOwned(): { [string]: boolean }
@@ -125,20 +125,15 @@ function Moments.start(round: Instance)
 	round:GetAttributeChangedSignal("Integrity"):Connect(function()
 		task.wait(SETTLE)
 		local left = (round:GetAttribute("Integrity") or 100) :: number
-		if round:GetAttribute("State") == "Assault" and isOn() and left < LOW then
+		if isOn() and left < LOW then
 			setLow(true)
 		elseif left >= STEADY then
 			setLow(false)
 		end
 	end)
-	round:GetAttributeChangedSignal("LastWave"):Connect(function()
-		if round:GetAttribute("LastWave") == true then
-			happened:Fire("LastWave")
-		end
-	end)
 	round:GetAttributeChangedSignal("State"):Connect(function()
 		local state = round:GetAttribute("State")
-		if state ~= "Assault" then
+		if not RoundState.isFight(state) then
 			setLow(false)
 		end
 		if state == "Result" and round:GetAttribute("Outcome") ~= "Win" then
@@ -146,15 +141,6 @@ function Moments.start(round: Instance)
 		end
 	end)
 
-	-- The end of an assault's clock is when everything comes at once.
-	local function noteWave()
-		local isComing = round:GetAttribute("State") == "Assault" and round:GetAttribute("LastWave") ~= true
-		ends.Wave = if isComing then { round:GetAttribute("EndsAt") :: number } else {}
-	end
-	for _, name in { "State", "LastWave", "EndsAt" } do
-		round:GetAttributeChangedSignal(name):Connect(noteWave)
-	end
-	noteWave()
 	for _, name in { "Crises", "Hazards" } do
 		local function note()
 			local list: { number } = {}

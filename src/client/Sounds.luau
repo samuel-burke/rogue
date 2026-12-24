@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local EonLines = require(ReplicatedStorage.Shared.EonLines)
 local Mood = require(ReplicatedStorage.Shared.Mood)
+local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Dread = require(script.Parent.Dread)
 local EonVoice = require(script.Parent.EonVoice)
 local Loads = require(script.Parent.Loads)
@@ -27,8 +28,6 @@ local ASSETS = {
 	Pulse = "rbxassetid://9043365842",
 	Strings = "rbxassetid://9041782890",
 	Alarm = "rbxassetid://9113087540",
-	Phone = "rbxassetid://9117305259",
-	Breath = "rbxassetid://9113586144",
 	Breaker = "rbxassetid://9119727134",
 	Click = "rbxassetid://9119717523",
 	Win = "rbxassetid://9042047008",
@@ -38,22 +37,17 @@ local ASSETS = {
 -- The numbers are printed by tools/render_audio.py.
 local EFFECTS = "rbxassetid://134570844653697"
 local MUSIC = "rbxassetid://122098288275674"
-local SCORE = "rbxassetid://102507167632546"
 type Clip = { asset: string, part: NumberRange }
 local OWN: { [string]: Clip } = {
 	Hum = { asset = EFFECTS, part = NumberRange.new(0, 10) },
-	Phone = { asset = EFFECTS, part = NumberRange.new(10.5, 16.1) },
-	Breath = { asset = EFFECTS, part = NumberRange.new(16.6, 18.2) },
 	Breaker = { asset = EFFECTS, part = NumberRange.new(18.7, 23.1) },
 	Win = { asset = EFFECTS, part = NumberRange.new(23.6, 32.2) },
 	LightsOut = { asset = EFFECTS, part = NumberRange.new(32.7, 36.7) },
 	WrongBlock = { asset = EFFECTS, part = NumberRange.new(37.2, 38.9) },
-	FrontDoor = { asset = EFFECTS, part = NumberRange.new(39.4, 46.6) },
 	Watch = { asset = MUSIC, part = NumberRange.new(0, 48) },
 	Mission = { asset = MUSIC, part = NumberRange.new(48.5, 96.5) },
 	Finale = { asset = MUSIC, part = NumberRange.new(97, 145) },
 	Ascent = { asset = MUSIC, part = NumberRange.new(145.5, 193.5) },
-	Score = { asset = SCORE, part = NumberRange.new(0, 57) },
 }
 -- What EON says when something changes. Never a hint: only the server knows
 -- the answers, and these are the same for every game. EonVoice.luau speaks them.
@@ -63,42 +57,26 @@ local LINES: { [string]: { string } } = {
 	Phase2 = { "There you are.", "One of your doors was never locked." },
 	Phase3 = { "I am in the walls now.", "Your machines like me better." },
 	Phase4 = { "This is the part where people pray.", "Almost home." },
-	Plant = { "I turned off the lights in eleven cities last night. I kept yours for last." },
 	Launch = { "Look up. I am already there." },
 	Satellite = { "It is so quiet up here. Stay a while." },
-	Finale = { "You came all this way to meet me. How polite." },
-	Losing = { "Hush now. It is almost over.", "You are so very tired. Let go." },
+	Switch = { "Hush now. It is almost over." },
 	Win = { "You have only taught me something.", "Enjoy the light. I gave it to you." },
 	Lose = { "That was never yours to keep.", "One more window goes dark." },
 }
--- The score is written to the clock: its first second is 1:00 left.
-local SCORE_SECONDS = 60
-local SCORE_VOLUME = 0.9
 local LOAD_SECONDS = 12 -- then try the sound again
--- The score has its own versions of these, so they stay quiet under it.
-local IN_SCORE = { Drone = true, Pulse = true, Strings = true, Mission = true }
-
 -- The heartbeat recording runs at this many beats a minute.
 local PULSE_BPM = 96
 
 -- How loud each loop is in each state. Anything missing is silent.
 local MIX: { [string]: { [string]: number } } = {
 	Quiet = { Hum = 0.3, Watch = 0.55 },
-	Order = { Hum = 0.3, Watch = 0.55, Drone = 0.15 },
-	Alert = { Hum = 0.4, Drone = 0.45 },
-	Hunt = { Hum = 0.2, Drone = 0.3, Mission = 0.6 },
-	Losing = { Drone = 0.5, Pulse = 0.8, Strings = 0.4, Alarm = 0.35 },
 	Assault = { Drone = 0.25, Mission = 0.75, Pulse = 0.25, Alarm = 0.12 },
 	Assault2 = { Drone = 0.3, Mission = 0.8, Pulse = 0.4, Alarm = 0.12 },
 	Assault3 = { Drone = 0.35, Mission = 0.8, Pulse = 0.6, Strings = 0.3, Alarm = 0.2 },
 	Assault4 = { Drone = 0.4, Finale = 0.8, Pulse = 0.7, Strings = 0.45, Alarm = 0.3 },
-	Plant = { Hum = 0.15, Drone = 0.25, Mission = 0.65 },
 	Launch = { Hum = 0.15, Ascent = 0.7 },
-	Finale = { Finale = 0.75, Alarm = 0.12 },
 	Satellite = { Finale = 0.65, Alarm = 0.12 },
-	Tower = { Hum = 0.15, Drone = 0.25, Mission = 0.65 },
-	Trap = { Hum = 0.2, Drone = 0.4, Mission = 0.65 },
-	Silence = {},
+	Switch = { Drone = 0.5, Pulse = 0.8, Strings = 0.4, Alarm = 0.35 },
 	Result = {},
 }
 
@@ -110,7 +88,7 @@ local GROUP = "Rogue"
 
 local Sounds = {}
 
--- Short sounds for the assault (CrisisHud.luau): which player, how loud, how
+-- Short sounds for the fight (CrisisHud.luau): which player, how loud, how
 -- fast. They borrow the clips above until they have their own.
 local SHORT: { [string]: { from: string, volume: number, speed: number } } = {
 	Tap = { from = "Click", volume = 0.6, speed = 1.3 },
@@ -163,7 +141,6 @@ function Sounds.start(room: Instance, round: Instance)
 		return emitter
 	end
 
-	local isOwn: { [string]: boolean } = {} -- set once our own version has loaded
 	local loading = 0
 	local function player(name: string, target: Instance, looping: boolean, volume: number): AudioPlayer
 		local p = Instance.new("AudioPlayer")
@@ -188,7 +165,6 @@ function Sounds.start(room: Instance, round: Instance)
 			-- A library sound in place of ours, the whole file (SoundSwap.luau).
 			local swap = SoundSwap.clip(name)
 			if swap and try(SoundSwap.asset(swap)) then
-				isOwn[name] = true
 				return
 			end
 			local own = OWN[name]
@@ -199,7 +175,6 @@ function Sounds.start(room: Instance, round: Instance)
 				p.PlaybackRegion = own.part
 				p.LoopRegion = own.part
 				if try(own.asset) then
-					isOwn[name] = true
 					return
 				end
 			end
@@ -223,10 +198,6 @@ function Sounds.start(room: Instance, round: Instance)
 		p.TimePosition = p.PlaybackRegion.Min
 	end
 
-	local speaker = emitterOn(room:WaitForChild("Speaker"), "RogueVoice")
-	local stations = room:WaitForChild("Stations")
-	-- The phone moves to whichever station is hit.
-	local phoneSpot = emitterOn(room:WaitForChild("TableScreen"))
 	local wall = emitterOn(room:WaitForChild("MapWall"), "RogueAlarm")
 
 	local loops: { [string]: AudioPlayer } = {
@@ -240,31 +211,11 @@ function Sounds.start(room: Instance, round: Instance)
 		Finale = player("Finale", music, true, 0),
 		Ascent = player("Ascent", music, true, 0),
 	}
-	local phone = player("Phone", phoneSpot, false, 0.8)
-	local breath = player("Breath", effects, false, 1)
 	local breaker = player("Breaker", hits, false, 1.5)
 	local click = player("Click", small, false, 1)
 	local win = player("Win", music, false, 0.9)
-	local score = player("Score", music, false, SCORE_VOLUME)
 	local lightsOut = player("LightsOut", hits, false, 1)
 	local wrongBlock = player("WrongBlock", effects, false, 1)
-	local frontDoor = player("FrontDoor", speaker, false, 1.5)
-
-	-- EON comes out of the ceiling, and faintly over everyone's suit radio, so
-	-- it can still be heard outside.
-	local radio = Instance.new("AudioFader")
-	radio.Name = "SuitRadio"
-	radio.Volume = 0.4
-	radio.Parent = folder
-	wire(radio, Mix.bus("Voice"))
-	wire(frontDoor, radio)
-
-	-- EON's spoken lines have their own voice and room (EonVoice.luau).
-	local TAUNT = "Thank you for the satellite."
-	-- After everything else, so it does not hit the loading limit.
-	task.delay(9, function()
-		EonVoice.prepare(TAUNT)
-	end)
 
 	local function playOnce(p: AudioPlayer)
 		p:Stop()
@@ -343,10 +294,9 @@ function Sounds.start(room: Instance, round: Instance)
 	mix = function()
 		local state = round:GetAttribute("State") :: string
 		-- Silence has to be sudden. Everything else can blend.
-		local seconds = if state == "Silence" or state == "Result" then 0 else 1.5
+		local seconds = if state == "Result" then 0 else 1.5
 		local phase = (round:GetAttribute("Phase") or 0) :: number
 		local levels = (state == "Assault" and MIX[`Assault{phase}`]) or MIX[state]
-		Soundtrack.duck(score.IsPlaying)
 		for name in loops do
 			local volume = (levels and levels[name]) or 0
 			if OLD_MUSIC[name] and Soundtrack.isOn() then
@@ -360,9 +310,7 @@ function Sounds.start(room: Instance, round: Instance)
 				-- Soundtrack.luau brings it up when the base is nearly gone.
 				volume *= PULSE_SHARE
 			end
-			-- The score has its own drone and beat.
-			local isOver = name == "Alarm" and os.clock() >= alarmUntil
-			if isOver or score.IsPlaying and IN_SCORE[name] and (state == "Hunt" or state == "Losing") then
+			if name == "Alarm" and os.clock() >= alarmUntil then
 				volume = 0
 			end
 			fade(name, volume, seconds)
@@ -386,31 +334,13 @@ function Sounds.start(room: Instance, round: Instance)
 				-- Nothing while the quiet is still quiet.
 				sayBold(EonLines.BETWEEN, 5)
 			elseif LINES[state] then
-				say(state, if state == "Losing" then 0.5 else 3)
+				say(state, if state == "Switch" then 0.5 else 3)
 			end
 			last = state
 		end
 
-		if state ~= "Alert" then
-			phone:Stop()
-		end
-		if state ~= "Silence" then
-			breath:Stop()
-		end
-
-		if state == "Quiet" or state == "Order" then
+		if state == "Quiet" then
 			TweenService:Create(loops.Hum, TweenInfo.new(1), { PlaybackSpeed = 1 }):Play()
-		elseif state == "Alert" then
-			-- The hum drops a note.
-			TweenService:Create(loops.Hum, TweenInfo.new(1), { PlaybackSpeed = 0.84 }):Play()
-			phoneSpot.Parent = stations:WaitForChild(round:GetAttribute("Station") :: string)
-				:WaitForChild("Lamp")
-			playOnce(phone)
-			if isOwn.LightsOut then
-				playOnce(lightsOut)
-			end
-		elseif state == "Silence" then
-			playOnce(breath)
 		elseif state == "Result" then
 			if round:GetAttribute("Outcome") == "Win" then
 				loops.Hum.PlaybackSpeed = 1
@@ -424,34 +354,7 @@ function Sounds.start(room: Instance, round: Instance)
 		end
 	end
 
-	-- The round's own line (EonLine) is spoken by EonVoice.luau when the hunt starts.
 	round:GetAttributeChangedSignal("State"):Connect(apply)
-	round:GetAttributeChangedSignal("OrderResult"):Connect(function()
-		local result = round:GetAttribute("OrderResult")
-		if result == "" or result == "Missed" then
-			return
-		end
-		playOnce(click)
-		if result == "Fooled" then
-			EonVoice.say(TAUNT, { key = "Taunt" })
-		end
-	end)
-	round:GetAttributeChangedSignal("Blocked"):Connect(function()
-		if round:GetAttribute("Blocked") ~= "[]" then
-			playOnce(click)
-		end
-	end)
-	round:GetAttributeChangedSignal("WrongBlocks"):Connect(function()
-		-- The first mistake gets an answer from EON. The second ends it.
-		if round:GetAttribute("WrongBlocks") == 1 then
-			if isOwn.WrongBlock then
-				playOnce(wrongBlock)
-			end
-			if isOwn.FrontDoor then
-				playOnce(frontDoor)
-			end
-		end
-	end)
 	-- EON has something to say about each step, and about what it takes.
 	round:GetAttributeChangedSignal("Phase"):Connect(function()
 		soundAlarm()
@@ -482,7 +385,7 @@ function Sounds.start(room: Instance, round: Instance)
 			end
 		end
 		-- A round that is over gives everything back at once: nothing to say.
-		if round:GetAttribute("State") == "Assault" and round:GetAttribute("Outcome") == "" then
+		if RoundState.isFight(round:GetAttribute("State")) and round:GetAttribute("Outcome") == "" then
 			for name in before do
 				if not owned[name] then
 					sayBold(EonLines.FREED, 3)
@@ -506,37 +409,12 @@ function Sounds.start(room: Instance, round: Instance)
 	apply()
 	say("Start", 12)
 
-	-- Keeps the score on the clock, even when a mistake takes time away.
-	local function followScore(left: number)
-		local state = round:GetAttribute("State")
-		local at = SCORE_SECONDS - left
-		local isOn = isOwn.Score
-			and (state == "Alert" or state == "Hunt" or state == "Losing")
-			and at >= 0
-			and at < SCORE_SECONDS - 3
-		if not isOn then
-			if score.IsPlaying then
-				score:Stop()
-				mix()
-			end
-		elseif score.IsReady then
-			if not score.IsPlaying then
-				score.TimePosition = at
-				score:Play()
-				mix()
-			elseif math.abs(score.TimePosition - at) > 0.5 then
-				score.TimePosition = at
-			end
-		end
-	end
-
 	-- The pulse holds at 60 beats a minute, then climbs to 120 at the end.
 	RunService.Heartbeat:Connect(function()
 		local left = (round:GetAttribute("EndsAt") :: number) - Workspace:GetServerTimeNow()
-		followScore(left)
 		-- EndsAt is old or zero between attacks, so only follow it near the end.
 		local rise = if left > 0 then math.clamp((15 - left) / 12, 0, 1) else 0
-		if round:GetAttribute("State") == "Assault" and ((round:GetAttribute("Integrity") or 100) :: number) < 25 then
+		if RoundState.isFight(round:GetAttribute("State")) and ((round:GetAttribute("Integrity") or 100) :: number) < 25 then
 			rise = math.max(rise, 0.4)
 		end
 		-- Just before something lands it races too (Countdown.luau).

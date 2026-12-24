@@ -33,7 +33,7 @@ local SMOKE = "rbxasset://textures/particles/smoke_main.dds" -- ships with Roblo
 -- "Cut" is the crew's own doing: the load shed, the main shut, the links cut.
 type Mode = "Calm" | "Strike" | "Cut" | "Taken"
 type Update = (mode: Mode, clock: number, dt: number, isReduced: boolean) -> ()
-type Machine = { name: string, price: string, update: Update }
+type Machine = { name: string, update: Update }
 
 local Machines = {}
 
@@ -510,10 +510,10 @@ local function spinner(prop: Instance, names: { string }, axis: Vector3): (turn:
 	end
 end
 
-local BUILDERS: { { name: string, price: string, build: (Instance) -> Update } } = {
-	{ name = "POWER", price = "Blackout", build = power },
-	{ name = "WATER", price = "Heat", build = water },
-	{ name = "SILOS", price = "Blind", build = silos },
+local BUILDERS: { { name: string, build: (Instance) -> Update } } = {
+	{ name = "POWER", build = power },
+	{ name = "WATER", build = water },
+	{ name = "SILOS", build = silos },
 }
 
 function Machines.start(room: Instance, round: Instance)
@@ -523,7 +523,6 @@ function Machines.start(room: Instance, round: Instance)
 	started = true
 
 	local owned: { [string]: boolean } = {}
-	local dead: { [string]: boolean } = {}
 	local struck: { [string]: boolean } = {}
 
 	local function read(name: string): { any }
@@ -540,18 +539,10 @@ function Machines.start(room: Instance, round: Instance)
 		end
 	end
 
-	local function readDead()
-		table.clear(dead)
-		for _, name in read("Broken") do
-			dead[name] = true
-		end
-	end
-
 	local function readStrikes()
 		table.clear(struck)
 		for _, item in read("Crises") do
-			-- EON's false alarms leave the machines calm. That is how to tell.
-			if type(item) == "table" and item.site and not item.ghost and not item.retake then
+			if type(item) == "table" and item.site and not item.retake then
 				struck[item.site] = true
 			end
 		end
@@ -560,9 +551,7 @@ function Machines.start(room: Instance, round: Instance)
 	local function modeOf(machine: Machine, now: number): Mode
 		if owned[machine.name] then
 			return "Taken"
-		elseif dead[machine.name] then
-			return "Cut"
-		elseif ((round:GetAttribute(machine.price) or 0) :: number) > now then
+		elseif machine.name == "POWER" and ((round:GetAttribute("Blackout") or 0) :: number) > now then
 			return "Cut"
 		elseif struck[machine.name] then
 			return "Strike"
@@ -578,7 +567,7 @@ function Machines.start(room: Instance, round: Instance)
 		local folder = room:WaitForChild("Machines")
 		local machines: { Machine } = {}
 		for _, info in BUILDERS do
-			table.insert(machines, { name = info.name, price = info.price, update = info.build(folder:WaitForChild(info.name)) })
+			table.insert(machines, { name = info.name, update = info.build(folder:WaitForChild(info.name)) })
 		end
 
 		local pumpProp = folder:WaitForChild("WATER"):WaitForChild("PumpUnitProp", 10)
@@ -595,9 +584,7 @@ function Machines.start(room: Instance, round: Instance)
 
 		round:GetAttributeChangedSignal("Owned"):Connect(readOwned)
 		round:GetAttributeChangedSignal("Crises"):Connect(readStrikes)
-		round:GetAttributeChangedSignal("Broken"):Connect(readDead)
 		readOwned()
-		readDead()
 		readStrikes()
 
 		local waited = 0

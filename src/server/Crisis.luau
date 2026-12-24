@@ -122,6 +122,9 @@ export type Rules = {
 
 local Crisis = {}
 
+-- For Crisis.strikeAt, where there is nothing to trace and quick pays nothing.
+Crisis.NEVER_QUICK = 2
+
 local round: Instance
 local random = Random.new()
 local sites: { Site } = {}

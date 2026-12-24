@@ -2,7 +2,7 @@
 -- Lights follow the round state, as in the lights and sound plan. A system
 -- falling or coming back pulls every light down or up once, and a lost round
 -- takes the hall one bank at a time (Defeat.luau has the times). The panel over a
--- system that EON holds, or that nobody has started again, is out.
+-- system that EON holds is out.
 --
 -- Under all of that the hall gets darker for the whole game: each step of the
 -- round's `Mood` dims the white lights and turns them redder, and they stay there
@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Decline = require(ReplicatedStorage.Shared.Decline)
+local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local DaySky = require(script.Parent.DaySky)
 local Defeat = require(script.Parent.Defeat)
 local Moments = require(script.Parent.Moments)
@@ -55,7 +56,6 @@ local PULSES: { [string]: { to: number, hold: number, back: number } } = {
 	Taken = { to = 0.2, hold = 0.25, back = 0.9 },
 	Freed = { to = 1.5, hold = 0.1, back = 1.3 },
 	Low = { to = 0.15, hold = 0.45, back = 1.4 },
-	LastWave = { to = 0.1, hold = 0.5, back = 1.5 },
 }
 local PULSE_REST = 1
 local ROOMS_LOW = 0.22 -- the other rooms' lamps in a blackout, red
@@ -200,13 +200,11 @@ function Lights.start(room: Instance, round: Instance)
 	local down: { [string]: boolean } = {}
 	local function readDown(): { [string]: boolean }
 		local set: { [string]: boolean } = {}
-		for _, name in { "Owned", "Broken" } do
-			local ok, list = pcall(function()
-				return HttpService:JSONDecode((round:GetAttribute(name) or "[]") :: string)
-			end)
-			for _, station in if ok and type(list) == "table" then list else {} do
-				set[station] = true
-			end
+		local ok, list = pcall(function()
+			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
+		end)
+		for _, station in if ok and type(list) == "table" then list else {} do
+			set[station] = true
 		end
 		return set
 	end
@@ -278,7 +276,7 @@ function Lights.start(room: Instance, round: Instance)
 	local function setStrips(on: boolean, seconds: number?)
 		isStrips = on
 		local state = round:GetAttribute("State")
-		local low = if state == "Result" or state == "Silence" then 0 else look.strips
+		local low = if state == "Result" then 0 else look.strips
 		local brightness = if on then 2 else low
 		local color = if on then RED elseif low > 0 then OFF:Lerp(RED, 0.5) else OFF
 		for _, strip in strips:GetChildren() do
@@ -339,46 +337,17 @@ function Lights.start(room: Instance, round: Instance)
 		end
 	end
 
-	-- Every station glows in its own color, unless it is the one under attack.
-	local function setLamps(hitColor: Color3?, hitBrightness: number, othersOn: boolean)
-		local hit = round:GetAttribute("Station")
+	-- Every station glows in its own color, unless EON has it.
+	local function setLamps(isOn: boolean)
 		for _, info in Config.Stations do
 			local lamp = stations:WaitForChild(info.name):WaitForChild("Lamp") :: BasePart
 			-- A station EON holds burns red whatever the rest of the room does.
-			if string.find((round:GetAttribute("Owned") or "") :: string, `"{info.name}"`, 1, true) then
-				set(lamp, RED, 3, 0.2)
-				for _, leg in legs do
-					if leg:GetAttribute("Station") == info.name then
-						set(leg, RED, 2, 0.3)
-					end
-				end
-				continue
-			end
-			-- A dead one has only a dull red pilot light to find it by.
-			if down[info.name] and not (info.name == hit and hitColor) then
-				set(lamp, RED, 0.7, 0.3)
-				for _, leg in legs do
-					if leg:GetAttribute("Station") == info.name then
-						set(leg, OFF, 0, 0.3)
-					end
-				end
-				continue
-			end
-			if info.name == hit and hitColor then
-				set(lamp, hitColor, hitBrightness, 0.2)
-			else
-				local own = if weak[info.name] then WEAK_LAMP else 1
-				set(lamp, if othersOn then info.color else OFF, if othersOn then own else 0, 0.3)
-			end
-			local isHit = info.name == hit and hitColor ~= nil
+			local isTaken = down[info.name] == true
+			local own = if weak[info.name] then WEAK_LAMP else 1
+			set(lamp, if isTaken then RED elseif isOn then info.color else OFF, if isTaken then 3 elseif isOn then own else 0, 0.3)
 			for _, leg in legs do
 				if leg:GetAttribute("Station") == info.name then
-					set(
-						leg,
-						if isHit then hitColor :: Color3 elseif othersOn then info.color else OFF,
-						if isHit then hitBrightness elseif othersOn then 1 else 0,
-						0.3
-					)
+					set(leg, if isTaken then RED elseif isOn then info.color else OFF, if isTaken then 2 elseif isOn then 1 else 0, 0.3)
 				end
 			end
 		end
@@ -390,7 +359,7 @@ function Lights.start(room: Instance, round: Instance)
 		local mine = version
 		setStrips(false)
 		allBanks(true)
-		setLamps(nil, 0, true)
+		setLamps(true)
 		for index, seconds in Defeat.DARK_AT do
 			task.delay(seconds, function()
 				if version ~= mine then
@@ -400,7 +369,7 @@ function Lights.start(room: Instance, round: Instance)
 				if index == #Defeat.DARK_AT then
 					setRooms("Off")
 					setTrim("Off")
-					setLamps(OFF, 0, false)
+					setLamps(false)
 				end
 			end)
 		end
@@ -425,7 +394,7 @@ function Lights.start(room: Instance, round: Instance)
 		local settle = if settledAt - os.clock() > 0.5 then settledAt - os.clock() else nil
 		readLook()
 		setAir(settle or 0.7)
-		if state == "Assault" then
+		if RoundState.isFight(state) then
 			-- The room follows EON's phases: calm white, warm, red, then nearly
 			-- dark. When the power goes, only the red emergency strips stay on.
 			local phase = math.clamp((round:GetAttribute("Phase") or 1) :: number, 1, 4)
@@ -434,7 +403,7 @@ function Lights.start(room: Instance, round: Instance)
 			setRooms(if isDark then "Low" else "On")
 			setStrips(isDark or phase >= 3)
 			setTrim(if isDark then "Red" elseif phase == 1 then "White" elseif phase == 2 then "Amber" else "Red")
-			setLamps(nil, 0, not isDark)
+			setLamps(not isDark)
 			allBanks(not isDark and phase == 1)
 			if isDark then
 				local mine = version
@@ -456,56 +425,14 @@ function Lights.start(room: Instance, round: Instance)
 			lose()
 			return
 		end
-		setRooms(if state == "Silence" then "Off" else "On")
-		setStrips(state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap")
-		if state == "Hunt" or state == "Losing" or state == "Finale" or state == "Satellite" or state == "Trap" then
-			setTrim("Red")
-		elseif state == "Silence" then
-			setTrim("Off")
-		else
-			setTrim("White", settle)
-		end
-		if state == "Quiet" or state == "Order" or state == "Launch" then
-			allBanks(true, settle)
-			setLamps(nil, 0, true)
-		elseif state == "Alert" then
-			allBanks(true)
-			local mine = version
-			task.spawn(function()
-				for _ = 1, 3 do
-					if version ~= mine then
-						return
-					end
-					setLamps(OFF, 0, true)
-					task.wait(0.3)
-					if version ~= mine then
-						return
-					end
-					setLamps(AMBER, 2, true)
-					task.wait(0.4)
-				end
-			end)
-		elseif state == "Hunt" then
-			setLamps(AMBER, 2, true)
-			sweepBanks(false, 5)
-		elseif state == "Losing" then
-			allBanks(false)
-			setAlarm()
-			setLamps(RED, 2, true)
-		elseif state == "Plant" then
-			allBanks(false)
-			setBank(2, true, 0.2)
-			setLamps(nil, 0, true)
-		elseif state == "Finale" or state == "Satellite" or state == "Trap" then
-			allBanks(false)
-			setAlarm()
-			setLamps(nil, 0, true)
-		elseif state == "Silence" then
-			allBanks(false)
-			setLamps(RED, 2, false)
-		elseif state == "Result" then
-			setLamps(nil, 0, true)
+		setRooms("On")
+		setStrips(false)
+		setTrim("White", settle)
+		setLamps(true)
+		if state == "Result" then
 			sweepBanks(true, 0.6)
+		else
+			allBanks(true, settle)
 		end
 	end
 
@@ -580,12 +507,10 @@ function Lights.start(room: Instance, round: Instance)
 			end
 		end
 	end
-	for _, name in { "Owned", "Broken" } do
-		round:GetAttributeChangedSignal(name):Connect(readChange)
-	end
+	round:GetAttributeChangedSignal("Owned"):Connect(readChange)
 	for _, name in { "Blackout", "Phase" } do
 		round:GetAttributeChangedSignal(name):Connect(function()
-			if round:GetAttribute("State") == "Assault" then
+			if RoundState.isFight(round:GetAttribute("State")) then
 				apply()
 			end
 		end)

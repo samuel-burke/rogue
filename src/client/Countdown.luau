@@ -20,7 +20,7 @@ local YARD, AWAY = Vector3.new(0, 0, 50), 70
 local FROM = 8 -- seconds left when it starts
 local SLOW, FAST = 0.95, 0.3 -- between beats, at the start and at the end
 local RED = Color3.fromRGB(190, 12, 8)
-local TIMED: { [string]: boolean } = { Assault = true, Losing = true, Plant = true, Finale = true, Trap = true, Satellite = true }
+local TIMED: { [string]: boolean } = { Assault = true, Launch = true, Satellite = true, Switch = true }
 
 local player = Players.LocalPlayer
 local Countdown = {}
@@ -74,7 +74,7 @@ function Countdown.start(round: Instance)
 			return nil
 		end
 		local strike = Moments.landing()
-		if strike and (round:GetAttribute("Hunt") or "") ~= "" then
+		if strike then
 			-- Out on a strike, what runs at the base is not over their head.
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") and ((root.Position - YARD) * Vector3.new(1, 0, 1)).Magnitude > AWAY then
@@ -82,7 +82,8 @@ function Countdown.start(round: Instance)
 			end
 		end
 		local whole = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
-		if whole > 0 and (not strike or whole < strike) then
+		-- The rocket leaving is not a bad thing, and it has a film.
+		if round:GetAttribute("State") ~= "Launch" and whole > 0 and (not strike or whole < strike) then
 			return whole
 		end
 		return strike

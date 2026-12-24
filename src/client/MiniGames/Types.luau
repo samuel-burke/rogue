@@ -12,9 +12,6 @@ export type Api = {
 	sound: (name: string) -> (),
 	isTouch: boolean,
 	isGamepad: boolean,
-	-- True on a hunting day (docs/HUNT_DAY.md): the short version, made for
-	-- thumbs. When it is not there, the game is what it always was.
-	isShort: boolean?,
 }
 
 -- One go at a game that has several, one after the other (see inRounds).

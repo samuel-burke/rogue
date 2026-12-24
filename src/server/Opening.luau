@@ -1,10 +1,10 @@
 --!strict
 -- The first minute of a new game. The base commander talks for about twenty
 -- seconds while everyone can already walk about, then one easy console goes
--- wrong, and then the first assault breaks in. The calm is meant to feel wrong.
+-- wrong, and then the first hunting day begins. The calm is meant to feel wrong.
 --
 -- To change what is said, edit the lines below. To put something else in its
--- place, change the one call to Opening.run in init.server.luau.
+-- place, change the one call to Opening.run in Game.luau.
 --
 -- Shared on the round folder, so whoever joins late is in the same moment:
 --   Briefing   JSON of what command is saying now: { number, lines, startsAt,
@@ -18,7 +18,6 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Crisis = require(script.Parent.Crisis)
-local Outage = require(script.Parent.Outage)
 
 -- cue: what the base does as the line starts. "Lights" hesitate, a far "Thud",
 -- one screen has a "Glitch", or everything goes "Dark". No text is a silence.
@@ -51,26 +50,14 @@ local BREAK: { Line } = {
 	{ text = "", seconds = 1.3, cue = "Dark" },
 }
 
--- The easy job is the first of these that is not dead already.
-local JOBS = if Config.BiggerBase
-	then {
-		-- The one in sight of where everybody wakes up. Nobody starts by getting lost.
-		{ site = "SILOS", kind = "Lockout" },
-		{ site = "POWER", kind = "Breakers" },
-		{ site = "FOOD", kind = "Manifest" },
-		{ site = "WATER", kind = "Valves" },
-	}
-	else {
-		{ site = "POWER", kind = "Breakers" },
-		{ site = "SILOS", kind = "Lockout" },
-		{ site = "FOOD", kind = "Manifest" },
-		{ site = "WATER", kind = "Valves" },
-	}
+-- The easy job. In the bigger base the one in sight of where everybody wakes up:
+-- nobody starts by getting lost.
+local JOB = if Config.BiggerBase then { site = "SILOS", kind = "Lockout" } else { site = "POWER", kind = "Breakers" }
 -- While somebody is working on it, its clock waits for them, up to this long.
 local PATIENCE_SECONDS, PATIENCE_STEP = 30, 5
 local NEARLY_OUT = 1.5
--- When an assault's own strikes start, after it opens (init.server.luau).
-local ASSAULT_LEAD = Config.AssaultFirstSeconds + 6
+-- When a day's own alarms start, after it opens (HuntDay.luau).
+local DAY_LEAD = 10
 
 local Opening = {}
 
@@ -128,23 +115,19 @@ end
 
 -- One strike that cannot hurt anyone. Gives back whether the crew stopped it.
 local function runJob(round: Instance, site: string, kind: string): boolean
-	-- No strikes of its own, and nothing to lose.
+	-- Nothing to lose.
 	Crisis.start({
-		level = 1,
-		gap = math.huge,
-		atOnce = 0,
 		onFail = function() end,
 		onClear = function() end,
-	}, math.huge)
-	local item = Crisis.force(kind, 1)
+	})
+	local id = Crisis.strikeAt(site, kind, 1, Config.FirstJobSeconds, Crisis.NEVER_QUICK)
+	local item = nil
+	for _, live in Crisis.peek() do
+		item = if live.id == id then live else item
+	end
 	local isHeld = false
 	if item then
-		item.seconds = Config.FirstJobSeconds
-		item.endsAt = Workspace:GetServerTimeNow() + Config.FirstJobSeconds
-		Crisis.stall(0) -- shares the new clock
 		round:SetAttribute("FirstJob", site)
-		-- The console's own prompt comes before a dead system's.
-		Outage.setBusy({ [site] = true })
 		local patience = PATIENCE_SECONDS
 		while Crisis.isLive(item.id) do
 			-- Looked at before every step, so it never gets to run out and take
@@ -162,22 +145,15 @@ local function runJob(round: Instance, site: string, kind: string): boolean
 		end
 		isHeld = Crisis.wasCleared(item.id)
 		round:SetAttribute("FirstJob", "")
-		Outage.setBusy({})
 	end
 	-- Also takes back what giving the system up would have cost.
 	Crisis.stop()
 	return isHeld
 end
 
--- `broken` are the systems that are dead. Returns when the assault should start.
-function Opening.run(round: Instance, broken: { string })
-	local job = JOBS[1]
-	for _, other in JOBS do
-		if not table.find(broken, other.site) then
-			job = other
-			break
-		end
-	end
+-- Returns when the first day should begin.
+function Opening.run(round: Instance)
+	local job = JOB
 
 	local lines: { Line } = {}
 	for index, line in BRIEFING do
@@ -186,7 +162,7 @@ function Opening.run(round: Instance, broken: { string })
 	end
 	talk(round, lines, true)
 
-	local breakAt = os.clock() + Config.FirstStrikeSeconds - ASSAULT_LEAD - lengthOf(BREAK)
+	local breakAt = os.clock() + Config.FirstStrikeSeconds - DAY_LEAD - lengthOf(BREAK)
 	local isHeld = runJob(round, job.site, job.kind)
 	talk(round, if isHeld then HELD else MISSED, false)
 	-- A quick crew gets to stand in the silence.

@@ -1,7 +1,7 @@
 --!strict
 -- The sky goes through a day while the crew fights through it: first light when
 -- a day begins, dusk as EON gets close, dark by the end. How late it is comes
--- from Days.hour. Between days, in the finale and in every story scene it is the
+-- from Days.hour. Between days, on the last night and in every story scene it is the
 -- night this game has always had.
 --
 -- This sets the sun, the haze and how bright the sun is. How far the picture
@@ -13,8 +13,8 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local Days = require(ReplicatedStorage.Shared.Days)
+local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 
 local DaySky = { ENABLED = true }
 
@@ -41,13 +41,10 @@ local KEYS: { { at: number, look: Look } } = {
 	{ at = 20.4, look = NIGHT },
 }
 
-local FIGHTS = { Assault = true, Plant = true, Alert = true, Hunt = true, Losing = true, Silence = true }
-local MORNING_HOUR = 7 -- after a hunting day that was won (server/Hunt.luau)
--- One long night, from the last fight to the ending.
-local LAST = { Finale = true, Launch = true, Satellite = true, Trap = true }
+-- One long night, from the rocket to the ending.
+local LAST = { Launch = true, Satellite = true, Switch = true }
 local BEAT = 0.2
 local RATE = 1.5 -- hours a second, when the sky has some catching up to do
-local DAWN_SECONDS = 6 -- from whatever hour it was won to the morning
 local TOLD_AFTER = 0.15 -- Lights hears of it this often, in hours
 
 function DaySky.at(hour: number): Look
@@ -112,8 +109,7 @@ function DaySky.start(round: Instance)
 
 	local over = 0 -- the last day that has had its result
 	local wasLast = false
-	local fightDay, total = 0, 0
-	local sawQuiet = false
+	local dayNow, total = 0, 0
 
 	local function filled(name: string): boolean
 		local value = round:GetAttribute(name)
@@ -125,25 +121,20 @@ function DaySky.start(round: Instance)
 		if state ~= "Result" then
 			wasLast = LAST[state] == true
 		end
-		if round:GetAttribute("Dawn") == true then
-			return MORNING_HOUR
-		elseif day < 1 or wasLast or filled("Scene") then
-			sawQuiet = sawQuiet or day < 1
+		if day < 1 or wasLast or filled("Scene") then
 			return NIGHT_HOUR
 		elseif state == "Result" then
 			over = day
 			return Days.hour(day, 1)
-		elseif FIGHTS[state] then
+		elseif state == "Assault" then
 			local left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
-			if fightDay ~= day then
-				fightDay = day
+			if dayNow ~= day then
+				dayNow = day
 				-- Whoever joins in the middle only knows how long it usually is.
-				local usual = if state == "Assault" then Config.AssaultSeconds elseif state == "Plant" then Config.PlantSeconds else Config.AttackSeconds
-				total = math.max(if sawQuiet then left else usual, 1)
+				total = math.max(left, HuntDay.SECONDS)
 			end
-			return Days.hour(day, if round:GetAttribute("LastWave") == true then 1 else 1 - left / total)
+			return Days.hour(day, 1 - left / total)
 		end
-		sawQuiet = true
 		return if over == day then NIGHT_HOUR else Days.hour(day, 0)
 	end
 
@@ -162,20 +153,10 @@ function DaySky.start(round: Instance)
 			end
 		end
 	end
-	local dawnRate: number? = nil -- hours a second
 	task.spawn(function()
 		while true do
 			local to = goal()
-			local new
-			if round:GetAttribute("Dawn") == true then
-				-- All the way round, however early it was won.
-				dawnRate = dawnRate or ((to - now) % 24) / DAWN_SECONDS
-				local ahead = (to - now) % 24
-				new = if ahead <= dawnRate * BEAT then to else (now + dawnRate * BEAT) % 24
-			else
-				dawnRate = nil
-				new = DaySky.step(now, to, BEAT, filled("DayFilm") or filled("Scene"))
-			end
+			local new = DaySky.step(now, to, BEAT, filled("DayFilm") or filled("Scene"))
 			if new ~= now then
 				now = new
 				apply()

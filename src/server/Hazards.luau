@@ -3,7 +3,7 @@
 -- and carry. The server owns all of it. client/HazardHud.luau shows where it
 -- is and sends the action button.
 --
---   Fire    something has failed: a lost strike, a power surge or a blast
+--   Fire    something has failed: a power surge or a blast
 --           (shared/FireCauses.luau). It sparks and smokes first, and foam on it
 --           then is the end of it. After that it burns, and spreads until
 --           someone sprays it with an extinguisher
@@ -16,7 +16,7 @@
 --   Eye, Cable, Gale   in MoreHazards.luau
 --
 -- Hazards.build(room, round)   once
--- Hazards.start(rules)         begin, for an assault
+-- Hazards.start(rules)         begin. Nothing comes until it is sent
 -- Hazards.step()               call often
 -- Hazards.force(kind)          one, now, whatever else is going on
 -- Hazards.burn(cause, at)      something there has failed, and will burn
@@ -42,11 +42,7 @@ local Upgrades = require(script.Parent.Upgrades)
 local WaterRoom = require(script.Parent.WaterRoom)
 
 export type Kind = "Fire" | "Bomber" | "Spy" | "Siege" | "Cell" | "Flood" | "Eye" | "Cable" | "Gale"
-export type Favourite = Kind | { Kind }
 export type Rules = {
-	gap: number, -- seconds between hazards
-	atOnce: number,
-	favourite: Favourite?, -- what this round is about, one kind or a few
 	crew: number,
 	isEasy: boolean?, -- the first one of a game
 	onDamage: (amount: number, kind: string) -> (),
@@ -66,9 +62,6 @@ type Hazard = {
 	step: (dt: number) -> boolean, -- true once it is over
 	finish: () -> (),
 }
-
--- What can turn up by itself. Not a fire: that needs a reason.
-local KINDS: { Kind } = { "Bomber", "Spy", "Siege", "Cell", "Flood", "Eye", "Cable", "Gale" }
 
 local FLAMES_MAX = 9 -- for a big crew, all fires together
 local SPREAD_SECONDS = 7
@@ -95,7 +88,7 @@ local TURN_SECONDS = 5 -- to turn one wheel shut
 local UNWIND_SECONDS = 26 -- for it to creep open again. Alone, you can just make it
 
 local GARAGE_Z = 34
-local LINE_SECONDS, DISH_SECONDS = 12, 22 -- what a bomb puts out, and for how long
+local LINE_SECONDS = 12 -- the lights are out, after a bomb on the transformers
 local CELL_SPOTS = { Vector3.new(36, 0, 14), Vector3.new(36, 0, -4), Vector3.new(-36, 0, -4), Vector3.new(-13, 0, -19) }
 -- Where the extinguishers hang, and which way they face.
 local STANDS = {
@@ -116,15 +109,11 @@ local random = Random.new()
 local rules: Rules? = nil
 local live: { Hazard } = {}
 local nextId = 0
-local nextAt = 0
 local lastStep = 0
 local sharedAt = 0
-local lastKind: Kind? = nil
 local flames: { Flame } = {}
 local sources: { Source } = {}
 local machines: { [string]: { at: Vector3, floor: Vector3 } } = {} -- what can burn, by its console
-local lastSurge: string? = nil
-local lastDrone: Kind? = nil
 local hurriedAt = 0
 local lastSpray: { [Player]: number } = {}
 
@@ -1097,36 +1086,11 @@ local function crewSize(): number
 	return if rules then rules.crew else math.max(#Players:GetPlayers(), 1)
 end
 
--- The next machine that a power surge blows.
-local function surge(): boolean
-	local busy: { [string]: boolean } = {}
-	for name in machines do
-		for _, source in sources do
-			busy[name] = busy[name] or source.site == name
-		end
-		for _, flame in flames do
-			busy[name] = busy[name] or (flame.part.Position - machines[name].floor).Magnitude < 10
-		end
-	end
-	local name = FireCauses.pickSite(random:NextNumber(), busy, lastSurge)
-	local machine = if name then machines[name] else nil
-	if not name or not machine then
+-- True if it came.
+local function begin(kind: Kind): boolean
+	-- Nothing burns by itself.
+	if isLive(kind) or isBlocked(kind) or (kind == "Fire" and #sources == 0) then
 		return false
-	end
-	lastSurge = name
-	fail("Surge", machine.at, machine.floor, name, crewSize())
-	-- The lights dip with it, unless they are out already.
-	round:SetAttribute("Surge", now())
-	return true
-end
-
-local function begin(kind: Kind)
-	if isLive(kind) or isBlocked(kind) then
-		return
-	end
-	-- Nothing has failed yet, so something does now.
-	if kind == "Fire" and #sources == 0 and not surge() then
-		return
 	end
 	nextId += 1
 	local item: Hazard = {
@@ -1150,58 +1114,22 @@ local function begin(kind: Kind)
 	elseif not Drones.begin(kind, item, crew) and not MoreHazards.begin(kind, item, crew) then
 		startCell(item)
 	end
-	lastKind = kind
-	if kind == "Bomber" or kind == "Spy" then
-		lastDrone = kind
-	end
 	table.insert(live, item)
 	publish()
-end
-
-local function pickFavourite(favourite: Favourite?): Kind?
-	if type(favourite) == "table" then
-		return favourite[random:NextInteger(1, #favourite)]
-	end
-	return favourite
-end
-
-local function choose(): Kind?
-	local current = rules
-	if not current then
-		return nil
-	end
-	local favourite = pickFavourite(current.favourite)
-	if favourite and favourite ~= lastKind and not isLive(favourite) and not isBlocked(favourite) and random:NextNumber() < 0.75 then
-		return favourite
-	end
-	local free: { Kind } = {}
-	for _, kind in KINDS do
-		if not isLive(kind) and not isBlocked(kind) and kind ~= lastKind and kind ~= favourite then
-			table.insert(free, kind)
-		end
-	end
-	return if #free > 0 then free[random:NextInteger(1, #free)] else nil
+	return true
 end
 
 Hazards.makeDrone = makeDrone
 Hazards.dropDrone = dropDrone
 
--- Does nothing unless a round is running. "Drones" is whichever of the two was
--- not sent last.
-function Hazards.force(kind: Kind | "Drones")
-	if not rules then
-		return
-	end
-	if kind == "Drones" then
-		local first: Kind = if lastDrone == "Bomber" then "Spy" else "Bomber"
-		begin(if isLive(first) then (if first == "Spy" then "Bomber" else "Spy") else first)
-	else
-		begin(kind :: Kind)
-	end
+-- One of these, now. False if it could not come: there is one already, or it would
+-- not be fair beside what is on.
+function Hazards.force(kind: Kind): boolean
+	return rules ~= nil and begin(kind)
 end
 
 -- Seconds that a drone watching the crew has saved EON since the last call.
--- Crisis.luau takes them off the wait for its next strike.
+-- Hunt.luau takes them off the wait for the next wave.
 function Hazards.hurry(): number
 	local clock = os.clock()
 	local dt = math.min(clock - hurriedAt, 0.5)
@@ -1235,12 +1163,11 @@ local function bombed(name: string, at: Vector3)
 		if machine then
 			Hazards.burn("Surge", machine.floor, "POWER")
 		end
-	elseif name == "DISH" then
-		-- Nobody can tell where EON goes next.
-		round:SetAttribute("Grounded", math.max((round:GetAttribute("Grounded") or 0) :: number, now() + DISH_SECONDS))
 	else
 		round:SetAttribute("Bang", now())
-		Hazards.burn("Blast", Vector3.new(at.X, 0, GARAGE_Z - 4))
+		if name ~= "DISH" then -- up on the roof there is nothing to burn
+			Hazards.burn("Blast", Vector3.new(at.X, 0, GARAGE_Z - 4))
+		end
 	end
 end
 
@@ -1248,32 +1175,9 @@ function Hazards.count(): number
 	return #live
 end
 
-function Hazards.start(new: Rules, first: number)
+function Hazards.start(new: Rules)
 	rules = new
 	lastStep = os.clock()
-	lastKind = nil
-	nextAt = now() + first
-end
-
--- The first one, which is what the round is about.
-function Hazards.open()
-	local current = rules
-	if current then
-		begin(pickFavourite(current.favourite) or KINDS[random:NextInteger(1, #KINDS)])
-		nextAt = now() + current.gap
-	end
-end
-
--- Not another one for this many seconds.
-function Hazards.rest(seconds: number)
-	if nextAt < math.huge then
-		nextAt = math.max(nextAt, now() + seconds)
-	end
-end
-
--- No more new ones. What is burning goes on burning.
-function Hazards.hold()
-	nextAt = math.huge
 end
 
 function Hazards.step()
@@ -1319,18 +1223,7 @@ function Hazards.step()
 	local wanted = if RunService:IsStudio() then Workspace:GetAttribute("Hazard") else nil
 	if wanted then
 		Workspace:SetAttribute("Hazard", nil)
-		if wanted == "Hold" then
-			Hazards.hold()
-		else
-			begin(wanted :: Kind)
-		end
-	end
-	if now() >= nextAt and #live < current.atOnce then
-		local kind = choose()
-		if kind then
-			begin(kind)
-		end
-		nextAt = now() + current.gap * random:NextNumber(0.8, 1.2)
+		begin(wanted :: Kind)
 	end
 	if isChanged or clock - sharedAt > 0.4 and #live > 0 then
 		publish()
@@ -1363,8 +1256,8 @@ function Hazards.build(room: Model, newRound: Instance)
 	folder.Parent = room
 	floorRay.FilterDescendantsInstances = { folder }
 
-	-- What a lost strike or a surge can set fire to: the machine at each console,
-	-- and the floor in front of it.
+	-- What a surge can set fire to: the machine at each console, and the floor in
+	-- front of it.
 	local Base = if (Config :: any).BiggerBase then require(ReplicatedStorage.Shared:FindFirstChild("Base") :: any) :: any else nil
 	for _, marker in (room:FindFirstChild("Consoles") :: Instance):GetChildren() do
 		if marker:IsA("BasePart") and FireCauses.canBurn(marker.Name) then
@@ -1377,24 +1270,6 @@ function Hazards.build(room: Model, newRound: Instance)
 			}
 		end
 	end
-	-- What a lost strike did (Crisis.luau).
-	round:GetAttributeChangedSignal("Struck"):Connect(function()
-		if (round:GetAttribute("Hunt") or "") ~= "" then
-			return -- on a hunting day only a bomb starts one (Hunt.luau)
-		end
-		local ok, struck = pcall(function()
-			return HttpService:JSONDecode((round:GetAttribute("Struck") or "") :: string)
-		end)
-		if not ok or type(struck) ~= "table" then
-			return
-		end
-		local cause = FireCauses.ofStrike(tostring(struck.kind))
-		local machine = machines[tostring(struck.site)]
-		if cause and machine then
-			Hazards.burn(cause, machine.floor, tostring(struck.site))
-		end
-	end)
-
 	for _, at in STANDS do
 		local stand = Instance.new("Model")
 		stand.Name = "ExtinguisherStand"

@@ -3,12 +3,11 @@
 -- track every time, stepping up with each phase. Over it go the stings: hits,
 -- risers and stabs on the moments that matter (Moments.luau), and the music
 -- drops out just before the big ones. No track runs a minute without a change.
--- During an assault the fight itself can take over: Doom when EON is winning,
--- Hero when the team is (see mood() and the numbers by LEVEL). Between rounds
--- it is Calm only at first: as the whole takeover grows it is Uneasy, then
--- Dread, and does not go back (shared/Mood.luau).
--- A hunting day has sets of its own for the drive out, the strike and the
--- escape, for each player where they are (HuntMusic.luau).
+-- A hunting day has sets of its own for the drive out, the strike and the escape,
+-- for each player where they are, with Doom when EON is winning and Hero when a core
+-- has come home (HuntMusic.luau). Between days it is Calm only at first: as the
+-- whole takeover grows it is Uneasy, then Dread, and does not go back
+-- (shared/Mood.luau).
 --
 -- Every track was measured, and `loud` is its usual level, so they all play
 -- equally loud whatever the recording.
@@ -31,7 +30,7 @@ local Pack = require(script.Parent.Pack)
 local SoundSwap = require(script.Parent.SoundSwap)
 
 local Soundtrack = {}
--- Set to false to keep the plain phase lists during an assault, and Calm after a win.
+-- Set to false for Calm between days and after a win, however far EON has got.
 Soundtrack.MOOD_MUSIC = true
 
 type Track = { id: number, loud: number, from: number?, part: NumberRange? }
@@ -56,13 +55,6 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 9043585865, loud = 0.1 }, -- The Monster in You (b), 2:41: "you are being watched", growling low strings
 		{ id = 9043585698, loud = 0.1 }, -- Guilty (b), 3:35: deep strings, solo cello, far thumps
 	},
-	Think = {
-		{ id = 1835899617, loud = 0.11 },
-		{ id = 1839847752, loud = 0.09 },
-		{ id = 9045232427, loud = 0.19 },
-		{ id = 1843943906, loud = 0.05 },
-	},
-	-- Its own tense tracks, not Think's, so the first phase is no longer calm.
 	-- The three trailer tracks are unmeasured, tune: 0.08 is the list's median.
 	-- Trailer music is usually mastered hot, so if they come in too loud, raise
 	-- `loud` toward 0.17 (the Rise4 and Climax median).
@@ -71,17 +63,6 @@ local LISTS: { [string]: { Track } } = {
 		{ id = 9044580204, loud = 0.08 }, -- Attack Formation (END) (Epic Score), 1:53: unmeasured, tune
 		{ id = 1837824826, loud = 0.08 }, -- Ultimate Travesty (A) (Epic Score, Film Score), 1:37: unmeasured, tune
 		{ id = 9042039434, loud = 0.08 }, -- Blindsided (Kosinus), 2:46: unmeasured, tune
-	},
-	Rise2 = {
-		{ id = 107651138576223, loud = 0.095 },
-		{ id = 1839238027, loud = 0.115 },
-		{ id = 1848109123, loud = 0.175 },
-	},
-	Rise3 = {
-		{ id = 9046674561, loud = 0.13 },
-		{ id = 139561832987558, loud = 0.19 },
-		{ id = 1843034048, loud = 0.2 },
-		{ id = 9044846256, loud = 0.19 }, -- Escape Recursion (a edit 1) (KPM Trailers), 37 s: unmeasured, tune
 	},
 	Rise4 = {
 		{ id = 1839260841, loud = 0.24 },
@@ -130,20 +111,13 @@ local LISTS: { [string]: { Track } } = {
 }
 local FOR_STATE: { [string]: string } = {
 	Quiet = "Calm",
-	Order = "Calm",
-	Alert = "Think",
-	Hunt = "Think",
-	Plant = "Rise2",
-	Tower = "Rise2",
-	Trap = "Think",
-	Finale = "Climax",
 	Launch = "Climax",
 	Satellite = "Climax",
+	Switch = "Rise4",
 }
 -- What the quieter lists turn into, by how far the takeover has got.
 local BY_TIER: { [string]: { string } } = {
 	Calm = { "Calm", "Uneasy", "Dread" },
-	Think = { "Think", "Think", "Dread" },
 }
 -- About 1.6 times what it was (Calm 0.055 up to Climax 0.13): the music was
 -- buried 10 to 17 dB under the effects.
@@ -151,10 +125,7 @@ local LEVEL: { [string]: number } = {
 	Calm = 0.088,
 	Uneasy = 0.1,
 	Dread = 0.125,
-	Think = 0.12,
 	Rise1 = 0.085,
-	Rise2 = 0.1,
-	Rise3 = 0.115,
 	Rise4 = 0.13,
 	Climax = 0.15,
 	Hero = 0.208,
@@ -178,10 +149,7 @@ local COUNTDOWN: "Thump" | "Tick" | "Off" = "Thump"
 -- phase's own Rise list. A list chosen this way plays at least MOOD_HOLD
 -- seconds, so the music never flips back and forth.
 local DOOM_SLACK = 5 -- Doom only lifts once the base is this much over the line again
-local HERO_FROM = 60
-local CLOSING_SECONDS = 40 -- the closing stretch: this much left on the clock, or the last wave
 local MOOD_HOLD = 25
-local DAWN_MUSIC_AT = 2.4 -- after a hunting day is won, when the lights are back
 local WIN_MUSIC_AT = 6 -- seconds into a win before Hero comes in, after the win sound
 
 -- Our own effects file: the parts are the ones in Sounds.luau.
@@ -239,7 +207,6 @@ local RISER_GAP = 16
 local RISER_SHARE = 0.6
 local HUSH = 0.04
 local HUSH_GAP = 12 -- the music only stops for a landing this often, not for every one
-local DUCKED = 0.35 -- under the case score: still heard on a phone, where the score's bass is not
 local NEAR_END = 12 -- the next track is asked for this long before a short one ends
 local STING_WAIT = 0.15 -- time for an alarm about the same thing to start
 local HEART = 0.8 -- the loudest the heartbeat ever gets in Sounds.luau
@@ -263,7 +230,6 @@ local wantedList = ""
 local lastId: { [string]: number } = {}
 local leftAt: { [number]: number } = {}
 local request = 0
-local isDucked = false -- the case score, on the clock, has the floor
 local isYielding = false -- a cutscene has its own music
 local isAside = false -- a radio in the room is on
 
@@ -412,31 +378,21 @@ end
 
 -- How loud the music is when nothing is fading it.
 local function level(): number
-	return if isYielding or isAside then 0 elseif isDucked then DUCKED else 1
-end
-
-function Soundtrack.duck(value: boolean)
-	if isDucked ~= value and musicBus then
-		isDucked = value
-		if isYielding or isAside then
-			return
-		end
-		TweenService:Create(musicBus, TweenInfo.new(1), { Volume = if value then DUCKED else 1 }):Play()
-	end
+	return if isYielding or isAside then 0 else 1
 end
 
 -- Making room for EON and the alarms is the master mix's job (Mix.luau).
 local dips = 0
 -- The music stops dead for a moment, so that what comes next is heard.
 function Soundtrack.hush(seconds: number)
-	if isDucked or isYielding or isAside or not musicBus then
+	if isYielding or isAside or not musicBus then
 		return
 	end
 	dips += 1
 	local mine = dips
 	TweenService:Create(musicBus, TweenInfo.new(0.12), { Volume = HUSH }):Play()
 	task.delay(seconds, function()
-		if mine == dips and not isDucked and not isYielding and not isAside then
+		if mine == dips and not isYielding and not isAside then
 			TweenService:Create(musicBus, TweenInfo.new(0.35), { Volume = 1 }):Play()
 		end
 	end)
@@ -539,17 +495,6 @@ function Soundtrack.start(round: Instance)
 	musicBus.Parent = folder
 	wire(musicBus, output)
 
-	-- How many systems EON holds right now (the Owned list).
-	local ownedCount = 0
-	local function countOwned()
-		local ok, list = pcall(function()
-			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
-		end)
-		ownedCount = if ok and type(list) == "table" then #list else 0
-	end
-	round:GetAttributeChangedSignal("Owned"):Connect(countOwned)
-	countOwned()
-
 	-- How far the whole takeover has got, for the whole game and not one round.
 	local reach = 0
 	local tier = 1
@@ -558,26 +503,6 @@ function Soundtrack.start(round: Instance)
 		tier = Mood.tier(reach, tier)
 	end
 	readReach()
-
-	local freedAt = -100 -- when a system was last won back in this assault
-	local moodNow = "" -- "Hero", "Doom", or "" for the phase's own list
-	local moodAt = -100 -- when moodNow last changed
-
-	-- Which way the assault is going, as a list name. Doom wins over Hero.
-	local function mood(clock: number): string
-		local integrity = (round:GetAttribute("Integrity") or 100) :: number
-		local floor = Mood.doomBelow(reach) + (if moodNow == "Doom" then DOOM_SLACK else 0)
-		if ownedCount >= Mood.doomSystems(reach) or integrity < floor then
-			return "Doom"
-		end
-		local left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
-		local isClosing = round:GetAttribute("LastWave") == true or (left > 0 and left <= CLOSING_SECONDS)
-		local isComeback = clock - freedAt < Mood.heroSeconds(reach) and ownedCount <= 1
-		if isComeback or (isClosing and ownedCount == 0 and integrity >= HERO_FROM) then
-			return "Hero"
-		end
-		return ""
-	end
 
 	-- A HUNTING DAY: what this player is in the middle of.
 	local function read(name: string): any
@@ -591,11 +516,11 @@ function Soundtrack.start(round: Instance)
 		return if ok and type(data) == "table" then data else nil
 	end
 	local huntList, huntAt = "", -100
-	local homeAt, overAt = -100, -100
+	local homeAt = -100
 	local isAway = false
 	local function huntNow(clock: number): HuntMusic.Now?
-		local hunt, ending = read("Hunt"), read("HuntEnd")
-		if not hunt and not ending then
+		local hunt = read("Hunt")
+		if not hunt or round:GetAttribute("State") ~= "Assault" then
 			return nil
 		end
 		local character = Players.LocalPlayer.Character
@@ -609,7 +534,7 @@ function Soundtrack.start(round: Instance)
 		local floor = Mood.doomBelow(reach) + (if huntList == "Doom" then DOOM_SLACK else 0)
 		return {
 			isAway = isAway,
-			sortie = if sortie and sortie.hunt
+			sortie = if sortie
 				then { stage = sortie.stage, hasLeft = sortie.hasLeft == true, isOver = sortie.ramp == nil }
 				else nil,
 			phase = (round:GetAttribute("Phase") or 1) :: number,
@@ -617,10 +542,8 @@ function Soundtrack.start(round: Instance)
 			doomBelow = floor,
 			left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow(),
 			sinceHome = clock - homeAt,
-			isFound = hunt ~= nil and hunt.place ~= nil,
-			outcome = (round:GetAttribute("Outcome") or "") :: string,
-			sinceOver = clock - overAt,
-			ending = if ending then { isWin = ending.isWin == true, base = ending.base or 0 } else nil,
+			isFound = hunt.place ~= nil,
+			isOver = hunt.stage == "Over",
 		}
 	end
 	round:GetAttributeChangedSignal("Surge"):Connect(function()
@@ -653,25 +576,6 @@ function Soundtrack.start(round: Instance)
 		if Soundtrack.MOOD_MUSIC and BY_TIER[list] then
 			list = BY_TIER[list][tier]
 		end
-		if state == "Assault" then
-			list = `Rise{math.clamp((round:GetAttribute("Phase") or 1) :: number, 1, 4)}`
-			if Soundtrack.MOOD_MUSIC and round:GetAttribute("Outcome") == "" then
-				local clock = os.clock()
-				local wanted = mood(clock)
-				if wanted ~= moodNow and clock - moodAt >= MOOD_HOLD then
-					moodNow, moodAt = wanted, clock
-				end
-			end
-			if moodNow ~= "" then
-				list = moodNow
-			end
-		else
-			-- Each assault starts from the phase lists again.
-			moodNow, moodAt, freedAt = "", -100, -100
-			if state == "Losing" then
-				list = "Rise4"
-			end
-		end
 		if isAfterRound then
 			rest(list)
 		elseif list ~= wantedList then
@@ -702,31 +606,13 @@ function Soundtrack.start(round: Instance)
 			Soundtrack.sting("Stage")
 		end
 	end)
-	round:GetAttributeChangedSignal("Outcome"):Connect(function()
-		if round:GetAttribute("Outcome") ~= "" then
-			overAt = os.clock()
-		end
-		if read("Hunt") then
-			follow()
-		end
-	end)
-	for _, name in { "Hunt", "HuntEnd", "Sortie" } do
+	for _, name in { "Hunt", "Sortie" } do
 		round:GetAttributeChangedSignal(name):Connect(function()
-			if huntList ~= "" or read("Hunt") or read("HuntEnd") then
+			if huntList ~= "" or read("Hunt") then
 				follow()
 			end
 		end)
 	end
-	-- A hunting day is won: not a sound in the dark, and then the sun comes up.
-	round:GetAttributeChangedSignal("Dawn"):Connect(function()
-		if round:GetAttribute("Dawn") == true then
-			Soundtrack.hush(DAWN_MUSIC_AT)
-			task.wait(DAWN_MUSIC_AT)
-			if round:GetAttribute("Dawn") == true then
-				play(if Soundtrack.MOOD_MUSIC then "Hero" else "Calm")
-			end
-		end
-	end)
 	round:GetAttributeChangedSignal("State"):Connect(function()
 		follow()
 		local state = round:GetAttribute("State")
@@ -781,23 +667,15 @@ function Soundtrack.start(round: Instance)
 		elseif name == "Struck" then
 			Soundtrack.sting("Fear")
 		elseif name == "Freed" then
-			if round:GetAttribute("State") == "Assault" then
-				freedAt = os.clock()
-			end
 			Soundtrack.sting("Freed")
 		elseif name == "Low" then
 			-- After the hit that did it.
 			task.wait(1)
 			Soundtrack.hush(1.4)
 			Soundtrack.sting("Low")
-		elseif name == "LastWave" then
-			Soundtrack.sting("Big")
-			-- The one alarm of the night that goes on.
-			Pack.play("Siren")
 		elseif name == "Last" then
-			-- An assault has its riser, and the case score is written to the clock.
-			local state = round:GetAttribute("State")
-			if state ~= "Assault" and state ~= "Losing" then
+			-- A day has its riser.
+			if round:GetAttribute("State") ~= "Assault" then
 				Soundtrack.sting("Build")
 			end
 		elseif name == "Second" then
@@ -912,12 +790,12 @@ function Soundtrack.start(round: Instance)
 		beat()
 		climb(clock)
 		-- The mood follows the fight, checked twice a second.
-		if clock >= moodCheckAt and Soundtrack.MOOD_MUSIC and (round:GetAttribute("State") == "Assault" or huntList ~= "" or read("HuntEnd")) then
+		if clock >= moodCheckAt and huntList ~= "" then
 			moodCheckAt = clock + 0.5
 			follow()
 		end
 		local playing = current
-		if playing and not isDucked and playing.list == wantedList then
+		if playing and playing.list == wantedList then
 			-- A short track asks for the next a little before its end, so they
 			-- cross over instead of going round.
 			local p = playing.p

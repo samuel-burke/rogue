@@ -1,9 +1,8 @@
 --!strict
 -- The sound under everything that never goes back to clear. As EON's takeover
 -- grows, a deep machine drone comes up from nothing and stays, through the
--- quiet, the assault and a win, and the building starts to groan. It only goes
--- silent where the whole game does: the Silence before the end of a case, and
--- the cut to black after a loss. How loud comes from shared/Mood.luau.
+-- quiet, the fight and a win, and the building starts to groan. It only goes
+-- silent where the whole game does: after a loss. How loud comes from shared/Mood.luau.
 --
 -- Both are recordings from Pro Sound Effects, as in SoundSwap.luau.
 
@@ -13,6 +12,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Mood = require(ReplicatedStorage.Shared.Mood)
+local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local SoundSwap = require(script.Parent.SoundSwap)
@@ -32,8 +32,7 @@ local GROAN_SECONDS = 6
 local GROAN_VOLUME = 0.3 -- at its loudest. Tune by ear
 local GROAN_CUT = 0.35 -- seconds to get out of the way of EON or an alarm
 -- The building only speaks when little else does.
-local CALM: { [string]: boolean } = { Quiet = true, Order = true }
-local FIGHT_SHARE = 0.5 -- how much of the drone is left under an assault's music
+local FIGHT_SHARE = 0.5 -- how much of the drone is left under the music of a fight
 local BED_GAIN = 1 -- times the volume from Mood.bed. Tune by ear
 local RISE_SECONDS, FALL_SECONDS = 6, 10 -- it comes up faster than it goes
 local LOAD_AFTER = 22 -- after the sounds that are needed first
@@ -79,7 +78,7 @@ function Dread.start(round: Instance)
 	-- Where the game itself goes silent.
 	local function isSilent(): boolean
 		local state = round:GetAttribute("State")
-		return state == "Silence" or (state == "Result" and round:GetAttribute("Outcome") ~= "Win")
+		return state == "Result" and round:GetAttribute("Outcome") ~= "Win"
 	end
 
 	local function set(volume: number, seconds: number)
@@ -133,8 +132,8 @@ function Dread.start(round: Instance)
 			return
 		end
 		local mood = moodNow()
-		local state = round:GetAttribute("State") :: string
-		local volume = Mood.bed(mood) * BED_GAIN * (if CALM[state] or state == "Result" then 1 else FIGHT_SHARE)
+		local state = round:GetAttribute("State")
+		local volume = Mood.bed(mood) * BED_GAIN * (if RoundState.isFight(state) then FIGHT_SHARE else 1)
 		if bed.IsReady and volume > 0 and not bed.IsPlaying then
 			bed:Play()
 		end
@@ -142,7 +141,7 @@ function Dread.start(round: Instance)
 			set(volume, if volume > goal then RISE_SECONDS else FALL_SECONDS)
 		end
 		local every = Mood.groanEvery(mood)
-		local canGroan = CALM[state] and not Mix.isBusy()
+		local canGroan = state == "Quiet" and not Mix.isBusy()
 		if groan.IsPlaying and not canGroan then
 			hushGroan()
 		elseif every and canGroan and clock >= groanAt and groan.IsReady and Mix.allow("Groan", "Room", GROAN_SECONDS) then

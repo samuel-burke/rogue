@@ -497,15 +497,13 @@ local function hide(stage: Types.Stage, parts: { BasePart })
 	end
 end
 
--- Inside, with the door shut. The red alarm of a rough flight keeps its lamp.
+-- Inside, with the door shut.
 local function goInside(stage: Types.Stage, color: Color3): (Color3) -> ()
 	hide(stage, { made.button })
 	for _, light in made.yardLights do
 		stage.force(light, "Enabled", false)
 	end
-	if not stage.round:GetAttribute("FlightRough") then
-		stage.force(made.lampLight, "Brightness", 0.2)
-	end
+	stage.force(made.lampLight, "Brightness", 0.2)
 	return air(stage, color, INDOORS)
 end
 

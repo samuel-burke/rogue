@@ -31,8 +31,6 @@ export type Bridge = { deck: Part, broken: { Part }, lane: Rect, isUp: boolean }
 export type Mode = "Swarm" | "Bombs" | "Ram"
 export type Site = {
 	part: string,
-	title: string,
-	seconds: number,
 	mode: Mode,
 	pits: { Rect },
 	island: { Rect }, -- the ground past the trench
@@ -292,8 +290,6 @@ local function depot(folder: Instance): Site
 	mast(put, block, -160, 9, 180)
 	return {
 		part = "FUEL",
-		title = "FUEL RUN",
-		seconds = 70,
 		mode = "Swarm",
 		pits = pits,
 		island = { rect(-222, -124, -62, 104) },
@@ -326,8 +322,6 @@ local function station(folder: Instance): Site
 	mast(put, block, -150, 397, 180)
 	return {
 		part = "GUIDANCE",
-		title = "GUIDANCE RUN",
-		seconds = 85,
 		mode = "Bombs",
 		pits = pits,
 		island = { rect(-222, -120, 320, 432) },
@@ -366,8 +360,6 @@ local function plant(folder: Instance): Site
 	mast(put, block, 250, 34, 0)
 	return {
 		part = "KEYS",
-		title = "KEY RUN",
-		seconds = 75,
 		mode = "Ram",
 		pits = pits,
 		island = { rect(204, 382, -62, 98), rect(220, 382, 97, 112) },
@@ -396,10 +388,10 @@ local function buildBridge(folder: Instance): Bridge
 	return { deck = deck, broken = broken, lane = lane, isUp = true }
 end
 
-local WIDE: { { part: string, title: string, seconds: number, mode: Mode } } = {
-	{ part = "FUEL", title = "FUEL RUN", seconds = 95, mode = "Swarm" },
-	{ part = "GUIDANCE", title = "GUIDANCE RUN", seconds = 110, mode = "Bombs" },
-	{ part = "KEYS", title = "KEY RUN", seconds = 100, mode = "Ram" },
+local WIDE: { { part: string, mode: Mode } } = {
+	{ part = "FUEL", mode = "Swarm" },
+	{ part = "GUIDANCE", mode = "Bombs" },
+	{ part = "KEYS", mode = "Ram" },
 }
 
 local function wideSites(folder: Instance): { Site }
@@ -422,8 +414,6 @@ local function wideSites(folder: Instance): { Site }
 		mast(put, block, lamp.X, lamp.Z, nest.degrees)
 		table.insert(list, {
 			part = name,
-			title = info.title,
-			seconds = info.seconds,
 			mode = info.mode,
 			pits = MapPlan.PITS[name],
 			island = MapPlan.ISLANDS[name],

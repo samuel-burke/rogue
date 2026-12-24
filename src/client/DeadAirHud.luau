@@ -17,8 +17,8 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DeadAir = require(ReplicatedStorage.Shared.DeadAir)
-local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
+local Markers = require(script.Parent.Markers)
 local Sounds = require(script.Parent.Sounds)
 
 type Picture = { [string]: any }
@@ -902,7 +902,7 @@ function DeadAirHud.start(round: Instance)
 						way = -way
 						way = (if way.Magnitude < 1 then Vector2.yAxis else way.Unit) * view.Magnitude
 					end
-					local put = DutyHud.place(way, Vector2.new(154, 46) * marker.scale.Scale, view)
+					local put = Markers.place(way, Vector2.new(154, 46) * marker.scale.Scale, view)
 					marker.frame.Position = UDim2.fromOffset(put.X, put.Y)
 				end
 			end

@@ -18,7 +18,7 @@ local Sounds = require(script.Parent.Sounds)
 type Line = { text: string, seconds: number, cue: string? }
 type Talk = { number: number, lines: { Line }, startsAt: number, canSkip: boolean }
 
--- As the voice of command in DutyHud.luau: warm, where EON is red.
+-- As the news of a day (HuntHud.luau): warm, where EON is red.
 local WARM = Color3.fromRGB(255, 226, 178)
 local FADE = 0.3
 local CUE_LATE = 0.6 -- somebody who joins later than this into a line misses its cue
@@ -48,10 +48,8 @@ local glitches: { [string]: { gui: SurfaceGui, bars: { Frame }, word: TextLabel 
 
 local function glitch(room: Instance, round: Instance)
 	local dead: { [string]: boolean } = {}
-	for _, attribute in { "Broken", "Owned" } do
-		for _, name in decode(round, attribute) or {} do
-			dead[name] = true
-		end
+	for _, name in decode(round, "Owned") or {} do
+		dead[name] = true
 	end
 	local name: string? = nil
 	for _, other in GLITCH_AT do

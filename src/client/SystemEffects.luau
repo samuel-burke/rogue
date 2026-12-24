@@ -1,14 +1,8 @@
 --!strict
--- What FOOD and AVIATION do to the crew, as short notes near the bottom of the
--- screen. The server (server/Crisis.luau) does the real work: these only say
--- what is going on, so nobody wonders why a clock jumped or the next target
--- went blank. Off unless Config.FiveSystems is on.
---
---   Ration     FOOD given up: every mistake in a mini game costs triple
---   Grounded   AVIATION given up: nobody is told where EON goes next
---   Owned      FOOD held: each lost strike hurts the base more.
---              AVIATION held: drones come again and again.
---   Scarred    won back but weak until a new game: strikes there have less time
+-- One short note near the bottom of the screen while EON holds a system: which one,
+-- and that it costs the base until somebody takes it back (server/Hunt.luau does the
+-- real work). Gone while a mini game or a scene is up, and for whoever is out on a
+-- strike.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -16,24 +10,29 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage.Shared.Config)
+local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Kit = require(script.Parent.ScreenKit)
 
-local FOOD = Color3.fromRGB(110, 235, 150)
-local AVIATION = Color3.fromRGB(190, 150, 255)
 local NOTE_W, NOTE_H = 400, 22
-local TICK = 0.2
--- Below this screen height an open mini game panel reaches down to the notes.
-local SHORT_SCREEN = 800
-
-type Note = { label: TextLabel, show: (time: number, owned: { [string]: boolean }) -> string? }
+local TICK = 0.25
+local BASE = 110 -- studs from the middle of the hall that count as home
 
 local player = Players.LocalPlayer
 local SystemEffects = {}
 local started = false
 
+-- "" when EON has nothing.
+function SystemEffects.words(owned: { string }): string
+	if #owned == 0 then
+		return ""
+	elseif #owned == 1 then
+		return `EON HAS {owned[1]}. TAKE IT BACK`
+	end
+	return `EON HAS {table.concat(owned, " AND ")}. TAKE THEM BACK`
+end
+
 function SystemEffects.start(round: Instance)
-	if started or not Config.FiveSystems then
+	if started then
 		return
 	end
 	started = true
@@ -43,83 +42,26 @@ function SystemEffects.start(round: Instance)
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	gui.DisplayOrder = 5
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
+	-- Above the hazard hints (HazardHud.luau).
+	local label = Kit.centered(gui, 0, 0, NOTE_W, NOTE_H, 15, Kit.RED)
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.Position = UDim2.new(0.5, 0, 1, -158)
+	label.BackgroundColor3 = Kit.INK
+	label.BackgroundTransparency = 0.3
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 4)
+	corner.Parent = label
 
-	-- Above the hazard hints (HazardHud.luau), growing upwards.
-	local holder = Instance.new("Frame")
-	holder.BackgroundTransparency = 1
-	holder.AnchorPoint = Vector2.new(0.5, 1)
-	holder.Position = UDim2.new(0.5, 0, 1, -150)
-	holder.Size = UDim2.fromOffset(NOTE_W, NOTE_H * 5 + 16)
-	holder.Parent = gui
-	local list = Instance.new("UIListLayout")
-	list.FillDirection = Enum.FillDirection.Vertical
-	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	list.Padding = UDim.new(0, 4)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = holder
-
-	local function leftOf(name: string, time: number): number
-		return ((round:GetAttribute(name) or 0) :: number) - time
-	end
-
-	local notes: { Note } = {}
-	local function note(color: Color3, show: (time: number, owned: { [string]: boolean }) -> string?)
-		local label = Kit.centered(holder, 0, 0, NOTE_W, NOTE_H, 15, color)
-		label.BackgroundColor3 = Kit.INK
-		label.BackgroundTransparency = 0.3
-		label.LayoutOrder = #notes + 1
-		label.Visible = false
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 4)
-		corner.Parent = label
-		table.insert(notes, { label = label, show = show })
-	end
-	note(FOOD, function(time)
-		local left = leftOf("Ration", time)
-		return if left > 0 then `SHORT RATIONS: MISTAKES COST TRIPLE  {math.ceil(left)}` else nil
-	end)
-	note(AVIATION, function(time)
-		local left = leftOf("Grounded", time)
-		return if left > 0 and (round:GetAttribute("Hunt") or "") == "" then `FLIGHTS GROUNDED: NO NEXT TARGET  {math.ceil(left)}` else nil
-	end)
-	note(Kit.RED, function(_, owned)
-		return if owned.FOOD then "EON HOLDS FOOD: EVERY LOSS HURTS MORE" else nil
-	end)
-	note(Kit.RED, function(_, owned)
-		return if owned.AVIATION then "EON HOLDS AVIATION: MORE DRONES" else nil
-	end)
-
-	note(Kit.AMBER, function()
-		if round:GetAttribute("State") ~= "Assault" then
-			return nil
-		end
-		local ok, scars = pcall(function()
-			return HttpService:JSONDecode((round:GetAttribute("Scarred") or "[]") :: string)
-		end)
-		local isAny = ok and type(scars) == "table" and #scars > 0
-		return if isAny then `WEAKENED, LESS TIME THERE: {table.concat(scars, ", ")}` else nil
-	end)
-
-	local owned: { [string]: boolean } = {}
-	local function readOwned()
-		table.clear(owned)
-		local ok, value = pcall(function()
+	local function read()
+		local ok, list = pcall(function()
 			return HttpService:JSONDecode((round:GetAttribute("Owned") or "[]") :: string)
 		end)
-		if ok and type(value) == "table" then
-			for _, name in value do
-				if type(name) == "string" then
-					owned[name] = true
-				end
-			end
-		end
+		label.Text = SystemEffects.words(if ok and type(list) == "table" then list else {})
 	end
-	round:GetAttributeChangedSignal("Owned"):Connect(readOwned)
-	readOwned()
+	round:GetAttributeChangedSignal("Owned"):Connect(read)
+	read()
 
 	local tickAt = 0
 	RunService.Heartbeat:Connect(function()
@@ -129,21 +71,12 @@ function SystemEffects.start(round: Instance)
 		end
 		tickAt = clock + TICK
 		local camera = Workspace.CurrentCamera
-		local isShort = camera ~= nil and camera.ViewportSize.Y < SHORT_SCREEN
-		local isHidden = player:GetAttribute("InScene") == true
-			or round:GetAttribute("State") == "Result"
-			or (isShort and player:GetAttribute("InPanel") == true)
-		local time = Workspace:GetServerTimeNow()
-		local isAny = false
-		for _, each in notes do
-			local text = each.show(time, owned)
-			each.label.Visible = text ~= nil
-			if text then
-				each.label.Text = text
-				isAny = true
-			end
-		end
-		gui.Enabled = isAny and not isHidden
+		gui.Enabled = label.Text ~= ""
+			and RoundState.isFight(round:GetAttribute("State"))
+			and not player:GetAttribute("InPanel")
+			and not player:GetAttribute("InScene")
+			and camera ~= nil
+			and (camera.CFrame.Position * Vector3.new(1, 0, 1)).Magnitude < BASE
 	end)
 end
 

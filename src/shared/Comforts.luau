@@ -108,10 +108,7 @@ end
 -- alarms, and not while the phone rings. `time` is the server's. Whatever puts a line
 -- at the top of the screen (client/CrisisHud.luau) ends the quiet.
 function Comforts.isQuiet(get: (name: string) -> unknown, time: number): boolean
-	local blind = get("Blind")
 	if not isEmpty(get("Crises")) or not isEmpty(get("Hazards")) or not isEmpty(get("Outcome")) then
-		return false
-	elseif type(blind) == "number" and blind > time then
 		return false
 	elseif not isEmpty(get("Hunt")) then
 		return isEmpty(get("HuntOrder"))

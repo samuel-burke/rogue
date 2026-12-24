@@ -9,7 +9,7 @@
 --   Ranks.cleared(strike)             from Crisis.luau, for each strike beaten
 --   Ranks.ending(id, isWin)           when a game is over
 --   Ranks.chooseThreat(room, seconds), Ranks.threat()   how hard, see Threat.luau
---   Ranks.daily()                     today's twist and orders
+--   Ranks.daily()                     today's orders
 --
 -- On each player: Rank, RankName, RankShort, RankTitle, Xp, NextXp (0 at the top),
 -- Streak, GamesPlayed, Service (JSON for the board) and XpCard (JSON for the card).
@@ -32,7 +32,7 @@ type Own = SaveStore.Own
 local DEEDS: { [string]: number } = { Alarm = 10, Foam = 1.2, Swat = 3, Brace = 4, Cell = 2.5, Wheel = 2, Kit = 20, Switch = 2, Plug = 20, Gale = 2.5 }
 local DEED_CAP = 60 -- from one kind in one round, so doing a bit of everything is best
 local DUTY_XP = 20
-local ROUND_XP: { [string]: number } = { Assault = 60, Case = 60, Plant = 80, Finale = 100, Satellite = 120, Trap = 120 }
+local ROUND_XP: { [string]: number } = { Assault = 100, Launch = 80, Satellite = 160, Switch = 120 }
 local GAME_XP, LOSS_XP = 250, 80
 local STREAK_XP, STREAK_CAP = 40, 5
 local MEDAL_XP, PATCH_XP = 60, 60
@@ -48,13 +48,11 @@ local WORK: { [string]: { string } } = {
 }
 -- Strikes for two, and the medal for each.
 local TEAM: { [string]: string } = {
-	Keys = "TwoKeys", Pump = "TwoKeys",
-	Disarm = "SteadyVoice", Faces = "SteadyVoice", Shaft = "SteadyVoice",
+	Keys = "TwoKeys",
 }
 -- These can also be beaten alone, and then count as any other console.
-local TEAM_OF_TWO = { RadarTwo = true, IsolateTwo = true, OverrideTwo = true, DecryptTwo = true, BackupTwo = true, ValvesTwo = true }
-local IDLE = { Quiet = true, Order = true, Result = true }
-local CASE = { Alert = true, Hunt = true, Losing = true, Silence = true }
+local TEAM_OF_TWO = { RadarTwo = true, IsolateTwo = true, ValvesTwo = true }
+local IDLE = { Quiet = true, Result = true }
 
 local Ranks = {}
 
@@ -68,7 +66,6 @@ local tally: { [Player]: { [string]: number } } = {}
 -- Medals earned since the last card, so that each is shown once.
 local news: { [Player]: { string } } = {}
 local cardNumber = 0
-local lastDump: unknown = nil
 local crew = { day = 0, week = 0, daily = {} :: { [string]: number }, weekly = {} :: { [string]: number } }
 
 local function ownOf(player: Player): Own?
@@ -155,6 +152,15 @@ local function award(player: Player, id: string)
 	table.insert(fresh, id)
 end
 
+-- Somebody answered one of the calls (Hunt.luau): believed EON, or hung up on command.
+function Ranks.answered(player: Player, wasFake: boolean, isTrusted: boolean)
+	if wasFake and isTrusted then
+		award(player, "YesSir")
+	elseif not wasFake and not isTrusted then
+		award(player, "WrongNumber")
+	end
+end
+
 export type Strike = {
 	kind: string,
 	player: Player?, -- who beat it
@@ -167,13 +173,9 @@ function Ranks.cleared(strike: Strike)
 	if not roundKind then
 		return
 	end
-	-- Giving a system up is quick, and also comes through here.
-	local dump = attribute("Dumped")
-	local isDump = dump ~= lastDump and dump ~= ""
-	lastDump = dump
 	local player = strike.player
 	local medal = TEAM[strike.kind]
-	if TEAM_OF_TWO[strike.kind] and not isDump then
+	if TEAM_OF_TWO[strike.kind] then
 		local first = next(strike.users)
 		if first and next(strike.users, first) then
 			medal = "SteadyVoice"
@@ -189,9 +191,6 @@ function Ranks.cleared(strike: Strike)
 		end
 		return
 	elseif not player then
-		return
-	elseif isDump then
-		note(player, "NotConsole", 1)
 		return
 	end
 	if strike.isRetake then
@@ -285,7 +284,7 @@ local function shareCrew()
 		fast = fast,
 		streak = streak,
 		threat = threat,
-		twist = daily.twist,
+		twist = "", -- the corner of the board that used to name the day (RecordScreens.luau)
 		orders = orders,
 		weekly = orderLine(daily.weekly, crew.weekly),
 	}))
@@ -461,7 +460,6 @@ local function finish(kind: string, isWin: boolean)
 	local tier = Threat.get()
 	local length = Workspace:GetServerTimeNow() - roundAt
 	local integrity = (attribute("Integrity") or 100) :: number
-	local isDefence = kind == "Assault" or kind == "Case"
 	local people, idle = 0, 0
 	for player in here do
 		people += 1
@@ -471,8 +469,6 @@ local function finish(kind: string, isWin: boolean)
 	end
 	if isWin and kind == "Assault" then
 		count("Hold", 1)
-	elseif isWin and kind == "Case" then
-		count("Case", 1)
 	end
 	local isShoulder, isPotato = shareOfCrew("Brace", 1) >= 3, shareOfCrew("Cell", 0.5) >= 3
 	for player in here do
@@ -532,11 +528,9 @@ local function finish(kind: string, isWin: boolean)
 					award(player, "AllHands")
 				end
 			end
-		elseif kind == "Case" and isWin and attribute("WrongBlocks") == 0 then
-			award(player, "ColdCase")
 		elseif kind == "Satellite" and isWin then
 			award(player, "HighGround")
-		elseif kind == "Launch" and not isWin then
+		elseif kind == "Switch" and attribute("Missed") == true then
 			award(player, "MissedTheBus")
 		end
 		if (deeds.Alarm or 0) >= 8 then
@@ -551,7 +545,7 @@ local function finish(kind: string, isWin: boolean)
 		if isPotato and did(player, "Cell") >= 0.5 then
 			award(player, "HotPotato")
 		end
-		if isDefence and isWin and not tally[player] and people > 1 then
+		if kind == "Assault" and isWin and not tally[player] and people > 1 then
 			award(player, "MoralSupport")
 		end
 		pay(player, before, lines)
@@ -677,7 +671,7 @@ local function onState()
 	elseif type(state) ~= "string" or IDLE[state] then
 		roundKind = nil
 	elseif not roundKind then
-		roundKind = if CASE[state] then "Case" else state
+		roundKind = state
 		roundAt = Workspace:GetServerTimeNow()
 		if gameAt == 0 then
 			gameAt = roundAt
@@ -689,7 +683,7 @@ local function onState()
 		end
 	else
 		-- One long part can lead straight into the next: the launch, then orbit.
-		roundKind = if CASE[state] then "Case" else state
+		roundKind = state
 	end
 end
 
@@ -747,15 +741,6 @@ function Ranks.start(newRound: Instance, room: Instance)
 		shareCrew()
 	end)
 	newRound:GetAttributeChangedSignal("State"):Connect(onState)
-	newRound:GetAttributeChangedSignal("OrderResult"):Connect(function()
-		local result = attribute("OrderResult")
-		local medal = if result == "Fooled" then "YesSir" elseif result == "CutFriend" then "WrongNumber" else nil
-		if medal then
-			for _, player in Players:GetPlayers() do
-				award(player, medal)
-			end
-		end
-	end)
 	shareCrew()
 	-- The orders change at midnight, whether or not anyone is playing.
 	task.spawn(function()

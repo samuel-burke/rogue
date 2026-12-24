@@ -27,11 +27,9 @@ local OWNED_LINES: { [string]: string } = {
 	POWER = "I DECIDE WHAT STAYS ON",
 	WATER = "YOU WILL BE THIRSTY SOON",
 	SILOS = "THEY ARE ALL AWAKE NOW",
+	FOOD = "I DECIDE WHO EATS",
+	AVIATION = "THE SKY IS MINE NOW",
 }
-if Config.FiveSystems then
-	OWNED_LINES.FOOD = "I DECIDE WHO EATS"
-	OWNED_LINES.AVIATION = "THE SKY IS MINE NOW"
-end
 
 type Cover = { gui: SurfaceGui, bars: { Frame }, words: { TextLabel }, w: number, h: number }
 type Station = {

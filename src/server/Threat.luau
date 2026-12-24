@@ -12,20 +12,18 @@ export type Tier = {
 	level: number, -- DEFCON
 	word: string,
 	color: Color3,
-	gap: number, -- times the seconds between strikes, and between hazards
-	extra: number, -- more strikes at once
+	gap: number, -- times the quiet between two waves
 	damage: number, -- times what the base loses
-	seconds: number, -- times the clock of a case
 	xp: number,
 }
 
 -- The words and colours are the real ones.
 local TIERS: { Tier } = {
-	{ level = 5, word = "FADE OUT", color = Color3.fromRGB(80, 150, 255), gap = 1, extra = 0, damage = 1, seconds = 1, xp = 1 },
-	{ level = 4, word = "DOUBLE TAKE", color = Color3.fromRGB(90, 215, 120), gap = 0.92, extra = 0, damage = 1.1, seconds = 0.95, xp = 1.25 },
-	{ level = 3, word = "ROUND HOUSE", color = Color3.fromRGB(250, 210, 70), gap = 0.84, extra = 1, damage = 1.2, seconds = 0.9, xp = 1.5 },
-	{ level = 2, word = "FAST PACE", color = Color3.fromRGB(255, 80, 55), gap = 0.76, extra = 1, damage = 1.35, seconds = 0.85, xp = 1.9 },
-	{ level = 1, word = "COCKED PISTOL", color = Color3.fromRGB(240, 242, 246), gap = 0.68, extra = 2, damage = 1.5, seconds = 0.8, xp = 2.4 },
+	{ level = 5, word = "FADE OUT", color = Color3.fromRGB(80, 150, 255), gap = 1, damage = 1, xp = 1 },
+	{ level = 4, word = "DOUBLE TAKE", color = Color3.fromRGB(90, 215, 120), gap = 0.92, damage = 1.1, xp = 1.25 },
+	{ level = 3, word = "ROUND HOUSE", color = Color3.fromRGB(250, 210, 70), gap = 0.84, damage = 1.2, xp = 1.5 },
+	{ level = 2, word = "FAST PACE", color = Color3.fromRGB(255, 80, 55), gap = 0.76, damage = 1.35, xp = 1.9 },
+	{ level = 1, word = "COCKED PISTOL", color = Color3.fromRGB(240, 242, 246), gap = 0.68, damage = 1.5, xp = 2.4 },
 }
 local GAP, ROW_Z = 8, 19
 local RADIUS = 3.4

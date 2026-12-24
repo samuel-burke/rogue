@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local Regions = require(script.Parent.PackRegions)
@@ -30,7 +31,6 @@ local SCAR_AFTER = 1.3 -- seconds after the sound of a system coming back
 local LEVEL: { [string]: number } = { Tap = 0.5, Tick = 0.35, Open = 0.6, Phase = 1.2, Taken = 1.2, Strike = 1.1, Launch = 0.5, Splash = 0.7, Count = 0.4 }
 local SWAP_WAIT = 12 -- seconds a library loop gets to load before our own plays
 -- What turns each console's bed off: its price paid (server/Crisis.luau).
-local OFF: { [string]: string } = { POWER = "Blackout", WATER = "Heat", SILOS = "Blind", FOOD = "Ration", AVIATION = "Grounded" }
 
 local Pack = {}
 local voices: { AudioPlayer } = {}
@@ -212,17 +212,15 @@ function Pack.start(room: Instance, round: Instance)
 			noise = player(emitter, "Static", true),
 		}
 	end
-	-- FOOD and AVIATION have beds of their own once they are systems too.
-	if Config.FiveSystems then
-		for site, info in SoundSwap.beds() do
-			local console = consoles:WaitForChild(site, 2) -- made with the others, so a short wait
-			if console then
-				local emitter = emitterOn(console)
-				beds[site] = {
-					bed = player(emitter, info.spare, true, { id = info.id, gain = info.gain }, info.spareGain),
-					noise = player(emitter, "Static", true),
-				}
-			end
+	-- FOOD and AVIATION have beds of their own.
+	for site, info in SoundSwap.beds() do
+		local console = consoles:WaitForChild(site, 2) -- made with the others, so a short wait
+		if console then
+			local emitter = emitterOn(console)
+			beds[site] = {
+				bed = player(emitter, info.spare, true, { id = info.id, gain = info.gain }, info.spareGain),
+				noise = player(emitter, "Static", true),
+			}
 		end
 	end
 	local hums: { AudioPlayer } = {}
@@ -235,16 +233,15 @@ function Pack.start(room: Instance, round: Instance)
 	local scars: { [string]: boolean } = {}
 	local function mix()
 		local state = round:GetAttribute("State")
-		local isSilent = state == "Silence" or state == "Result"
-		local phase = if state == "Assault" then (round:GetAttribute("Phase") or 0) :: number else 0
+		local isSilent = state == "Result"
+		local phase = if RoundState.isFight(state) then (round:GetAttribute("Phase") or 0) :: number else 0
 		local now = Workspace:GetServerTimeNow()
 		for index, p in hums do
 			fade(p, if index == phase then HUM_VOLUME[index] else 0, 1.5)
 		end
 		for site, bed in beds do
-			-- No power, no hum; no water, no flow; no links, no relays.
-			local off = OFF[site] or "Blind"
-			local isOff = ((round:GetAttribute(off) or 0) :: number) > now
+			-- No power, no hum.
+			local isOff = site == "POWER" and ((round:GetAttribute("Blackout") or 0) :: number) > now
 			local isOwned = owned[site] == true
 			fade(bed.bed, if isSilent or isOff or isOwned then 0 else BED_VOLUME, 0.6)
 			-- It never goes quite clean again.
@@ -289,23 +286,16 @@ function Pack.start(room: Instance, round: Instance)
 		end
 		mix()
 	end)
-	round:GetAttributeChangedSignal("StallUntil"):Connect(function()
-		if ((round:GetAttribute("StallUntil") or 0) :: number) > Workspace:GetServerTimeNow() then
-			Pack.play("Stall")
-		end
-	end)
 	for _, name in { "State", "Phase" } do
 		round:GetAttributeChangedSignal(name):Connect(mix)
 	end
-	for _, name in { "Blackout", "Heat", "Blind", "Ration", "Grounded" } do
-		round:GetAttributeChangedSignal(name):Connect(function()
-			mix()
-			local left = ((round:GetAttribute(name) or 0) :: number) - Workspace:GetServerTimeNow()
-			if left > 0 then
-				task.delay(left + 0.1, mix)
-			end
-		end)
-	end
+	round:GetAttributeChangedSignal("Blackout"):Connect(function()
+		mix()
+		local left = ((round:GetAttribute("Blackout") or 0) :: number) - Workspace:GetServerTimeNow()
+		if left > 0 then
+			task.delay(left + 0.1, mix)
+		end
+	end)
 	remix = mix
 	-- The beds need their file first.
 	task.delay(FIRST_LOAD + loads * LOAD_GAP + 2, mix)

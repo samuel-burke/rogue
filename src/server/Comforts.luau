@@ -749,7 +749,7 @@ function Comforts.build(room: Instance, newRound: Instance)
 	end)
 
 	-- Trouble counts at once. Calm is looked for a few times a second.
-	for _, name in { "Crises", "Hazards", "Blind", "State", "Outcome", "HuntOrder" } do
+	for _, name in { "Crises", "Hazards", "State", "Outcome", "HuntOrder" } do
 		round:GetAttributeChangedSignal(name):Connect(look)
 	end
 	task.spawn(function()

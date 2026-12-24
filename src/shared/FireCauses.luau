@@ -3,8 +3,7 @@
 -- can see has failed first. It sparks, then it smokes, and only then it burns,
 -- and foam on it before that is the end of it.
 --
---   a lost strike     its own console shorts out or its server fries
---   a power surge     FIRESTORM, or a drone hitting the transformers outside
+--   a power surge     a drone hitting the transformers outside
 --   a blast           a fuel cell or a drone's bomb, where it went off
 --
 -- server/Hazards.luau lights them, client/HazardHud.luau says which it is.
@@ -29,28 +28,9 @@ FireCauses.LOOKS = {
 	Blast = { title = "BLAST FIRE", isSudden = true },
 } :: { [Cause]: Look }
 
--- What losing each strike does to the machine it was on. The rest cost what
--- they always did, and nothing burns: a phishing mail sets fire to nothing.
-local STRIKES: { [string]: Cause } = {
-	Breakers = "Surge",
-	Router = "Surge",
-	Splice = "Short",
-	Override = "Server",
-	OverrideTwo = "Server",
-	Reboot = "Server",
-	Flood = "Overheat", -- the DDOS, not the water
-	Pressure = "Overheat", -- no coolant
-	Faces = "Blast",
-	Disarm = "Blast",
-}
-
 -- The consoles with something behind them that can burn. Not the water room,
 -- and not the radar desk: the same list as Base.Burns.
 FireCauses.SITES = { "POWER", "FUSES", "COOLANT", "FOOD", "AIR", "RELAY", "SILOS", "DOORS" }
-
-function FireCauses.ofStrike(kind: string): Cause?
-	return STRIKES[kind]
-end
 
 function FireCauses.canBurn(site: string): boolean
 	return table.find(FireCauses.SITES, site) ~= nil
@@ -72,18 +52,6 @@ end
 -- How many flames it starts with, and how many it can grow to.
 function FireCauses.size(crew: number): (number, number)
 	return math.clamp(crew, 1, 4), math.min(9, 3 + crew)
-end
-
--- The next machine to go in a surge: never one that is burning or was last.
--- `roll` is from 0 to 1.
-function FireCauses.pickSite(roll: number, busy: { [string]: boolean }, last: string?): string?
-	local free = {}
-	for _, name in FireCauses.SITES do
-		if not busy[name] and name ~= last then
-			table.insert(free, name)
-		end
-	end
-	return if #free > 0 then free[math.clamp(math.floor(roll * #free) + 1, 1, #free)] else nil
 end
 
 -- FOAM ------------------------------------------------------------------------

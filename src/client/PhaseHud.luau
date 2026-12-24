@@ -1,30 +1,25 @@
 --!strict
--- The main screen's numbers, in one short row at the top: how long to hold on,
--- what is left of the base, and how many systems EON holds once it holds any.
--- The rest is on the wall in the control room (Screens.luau). One thing at a
--- time: while a far alarm is live, its line takes the place of the numbers. Each
--- step of an assault also closes in on the picture.
+-- The main screen's numbers, in one short row at the top: the time that is left
+-- and what is left of the base. The rest is on the wall in the control room
+-- (Screens.luau). One thing at a time: while a far alarm is live, its line takes the
+-- place of the numbers. Each notch of the trace also closes in on the picture.
 --
 -- Everything else near the top keeps clear of the box through PhaseHud.follow
 -- and PhaseHud.rect.
 --
--- Up to three thin rows hang under the box: the alarms that are far off, and on
--- a hunting day (shared/HuntDay.luau) also the trace and what has just happened.
--- Whoever draws one asks for its place with PhaseHud.reserve and reads it with
--- PhaseHud.row. On a hunting day the clock is the daylight that is left.
+-- Up to three thin rows hang under the box: the alarms that are far off, the trace,
+-- and what has just happened. Whoever draws one asks for its place with
+-- PhaseHud.reserve and reads it with PhaseHud.row. The clock is the daylight that is
+-- left (shared/HuntDay.luau), and on the last night what the rules say
+-- (shared/LastNight.luau).
 
 local GuiService = game:GetService("GuiService")
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.ScreenKit)
-local RoundState = require(ReplicatedStorage.Shared.RoundState)
-local Sounds = require(script.Parent.Sounds)
 
 local COLORS = {
 	Color3.fromRGB(90, 217, 255),
@@ -32,10 +27,6 @@ local COLORS = {
 	Color3.fromRGB(255, 125, 45),
 	Color3.fromRGB(255, 45, 32),
 }
-local CARDS = { "IT IS LOOKING", "IT IS IN", "IT IS TAKING OVER", "LAST CHANCE" }
-local HEAT = Color3.fromRGB(255, 110, 20)
-local LOSE_AT = math.min(Config.SystemsToLose, if Config.FiveSystems then 5 else 3)
-
 -- What the box holds, as x, y, width, height and letter size. The wall in the
 -- control room has the rest (Samuel, Dec 23: less clutter).
 type Spot = { number }
@@ -43,22 +34,20 @@ local BOX_H = 26
 local CLOCK: Spot = { 8, 1, 60, 24, 21 }
 local BASE: Spot = { 74, 6, 40, 15, 12 }
 local PERCENT: Spot = { 110, 2, 54, 22, 18 }
-local HELD: Spot = { 176, 5, 84, 16, 14 }
-local BOX_W, BOX_W_HELD = 172, 268 -- while EON holds something, that is in it too
+local BOX_W = 172
 local TOP = 4 -- from the edge of the screen
 local FREE_BELOW = 72 -- where the next thing hangs while the box is away
-local CARD_BELOW = 72 -- the step card leaves room for a message above it
 -- The tallest mini game panel at its largest (CrisisHud.luau).
 local PANEL_TALL = 540
 -- How far in from the edge the picture darkens, and how solid it gets.
 local EDGE = { 0, 0.07, 0.1, 0.14 }
 local EDGE_CLEAR = { 1, 0.8, 0.68, 0.55 }
-local HIT_SECONDS = 0.8 -- into the phase sound
 local TEAR_GAP = { 0, 11, 6, 3.2 } -- seconds between breaks in the picture
 
 local player = Players.LocalPlayer
 local PhaseHud = {}
 local started = false
+local shown = 0 -- the round's Phase as drawn. 0 is no fight, and no box
 local below = FREE_BELOW
 -- The rows under the box, top to bottom, and how tall each one is just now.
 local ROWS = { "Trace", "Alarms", "Say" }
@@ -140,23 +129,15 @@ function PhaseHud.rect(): Rect?
 	return Rect.new(at, at + box.AbsoluteSize + Vector2.new(0, below - boxBelow))
 end
 
--- True on a hunting day.
+-- True on a hunting day and on the last night.
 function PhaseHud.isHunt(round: Instance): boolean
-	local hunt = round:GetAttribute("Hunt")
-	return type(hunt) == "string" and hunt ~= ""
-end
-
-local function names(value: unknown): { [string]: boolean }
-	local found: { [string]: boolean } = {}
-	local ok, list = pcall(function()
-		return HttpService:JSONDecode(value :: string)
-	end)
-	if ok and type(list) == "table" then
-		for _, name in list do
-			found[name] = true
+	for _, name in { "Hunt", "LastNight" } do
+		local value = round:GetAttribute(name)
+		if type(value) == "string" and value ~= "" then
+			return true
 		end
 	end
-	return found
+	return false
 end
 
 local function round_(target: Instance, radius: number)
@@ -202,21 +183,6 @@ function PhaseHud.start(round: Instance)
 	label(BASE, Kit.WHITE).Text = "BASE"
 	local percentLabel = label(PERCENT, Kit.GREEN)
 	percentLabel.TextXAlignment = Enum.TextXAlignment.Right
-	local heldLabel = label(HELD, Kit.AMBER)
-	heldLabel.Name = "Held"
-	Kit.fit(heldLabel)
-
-	local function drawHeld()
-		local held = 0
-		for _ in names(round:GetAttribute("Owned")) do
-			held += 1
-		end
-		heldLabel.Text = `EON HAS {held}/{LOSE_AT}`
-		heldLabel.TextColor3 = if held >= LOSE_AT - 1 then Kit.RED else Kit.AMBER
-		-- Losing that many ends it. Not on a hunting day.
-		heldLabel.Visible = held > 0 and not PhaseHud.isHunt(round)
-	end
-
 	local function drawBase()
 		local left = math.clamp((round:GetAttribute("Integrity") or 100) :: number, 0, 100)
 		percentLabel.Text = `{left}%`
@@ -248,76 +214,8 @@ function PhaseHud.start(round: Instance)
 		tears[index] = f
 	end
 
-	-- The card that announces a step.
-	local cardGui = layer("PhaseCard", 45, Enum.ScreenInsets.DeviceSafeInsets)
-	local card = Kit.frame(cardGui, 0, 0, 10, 104, Kit.INK, 0.2)
-	card.AnchorPoint = Vector2.new(0.5, 0)
-	PhaseHud.follow(function(y)
-		card.Position = UDim2.new(0.5, 0, 0, y + CARD_BELOW) -- under a message (StoryScreens.luau)
-	end)
-	local cardLine = Kit.frame(card, 0, 0, 10, 3, COLORS[1])
-	cardLine.Size = UDim2.new(1, 0, 0, 3)
-	local cardTitle = Kit.text(card, 0, 8, 10, 58, 56, COLORS[1])
-	cardTitle.Size = UDim2.new(1, 0, 0, 58)
-	cardTitle.TextXAlignment = Enum.TextXAlignment.Center
-	local cardNote = Kit.text(card, 0, 66, 10, 26, 21, Kit.WHITE)
-	cardNote.Size = UDim2.new(1, 0, 0, 26)
-	cardNote.TextXAlignment = Enum.TextXAlignment.Center
-
-	-- Clear of the thumb buttons. Returns its full size.
-	local function fitCard(): UDim2
-		local camera = Workspace.CurrentCamera
-		local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
-		local isSmall = view.Y < 500
-		cardTitle.Position = UDim2.fromOffset(0, if isSmall then 5 else 8)
-		cardTitle.Size = UDim2.new(1, 0, 0, if isSmall then 42 else 58)
-		cardTitle.TextSize = if isSmall then 42 else 56
-		cardNote.Position = UDim2.fromOffset(0, if isSmall then 46 else 68)
-		cardNote.Size = UDim2.new(1, 0, 0, if isSmall then 20 else 26)
-		cardNote.TextSize = if isSmall then 17 else 21
-		return UDim2.fromOffset(math.clamp(view.X - 552, 300, 640), if isSmall then 72 else 104)
-	end
-
-	local shown = 0
-	local cards = 0
-	local function announce(phase: number)
-		cards += 1
-		local mine = cards
-		local color = COLORS[phase]
-		Sounds.play("Phase")
-		-- The sound rises first. The card lands on its hit.
-		task.delay(HIT_SECONDS, function()
-			if mine ~= cards or round:GetAttribute("State") == "Result" or player:GetAttribute("InPanel") then
-				return
-			end
-			cardTitle.Text = RoundState.Phases[phase]
-			cardTitle.TextColor3 = color
-			cardLine.BackgroundColor3 = color
-			cardNote.Text = CARDS[phase]
-			local full = fitCard()
-			local flat = UDim2.fromOffset(full.X.Offset, 0)
-			card.Size = flat
-			card.ClipsDescendants = true
-			cardGui.Enabled = true
-			TweenService:Create(card, TweenInfo.new(0.12), { Size = full }):Play()
-			task.wait(2)
-			if mine ~= cards then
-				return
-			end
-			TweenService:Create(card, TweenInfo.new(0.2), { Size = flat }):Play()
-			task.wait(0.22)
-			if mine == cards then
-				cardGui.Enabled = false
-			end
-		end)
-	end
-
 	local function setEdges(phase: number)
 		local reach = EDGE[phase] or 0
-		local isHot = ((round:GetAttribute("Heat") or 0) :: number) > Workspace:GetServerTimeNow()
-		if isHot then
-			reach = math.max(reach, 0.16)
-		end
 		local info = TweenInfo.new(1.2)
 		local sizes = {
 			{ UDim2.fromScale(0, 0), UDim2.fromScale(1, reach) },
@@ -329,8 +227,8 @@ function PhaseHud.start(round: Instance)
 			f.Position = sizes[index][1]
 			f.Size = sizes[index][2]
 			TweenService:Create(f, info, {
-				BackgroundTransparency = if isHot then 0.45 else EDGE_CLEAR[phase] or 1,
-				BackgroundColor3 = if isHot then HEAT else COLORS[math.max(phase, 3)] or COLORS[4],
+				BackgroundTransparency = EDGE_CLEAR[phase] or 1,
+				BackgroundColor3 = COLORS[math.max(phase, 3)] or COLORS[4],
 			}):Play()
 		end
 	end
@@ -341,7 +239,7 @@ function PhaseHud.start(round: Instance)
 		local isFree = round:GetAttribute("State") ~= "Result" and not player:GetAttribute("InScene")
 		local isUp = phase > 0 and isFree
 		local camera = Workspace.CurrentCamera
-		local wide = if heldLabel.Visible then BOX_W_HELD else BOX_W
+		local wide = BOX_W
 		local free = math.huge
 		if camera then
 			local view = camera.ViewportSize
@@ -357,13 +255,9 @@ function PhaseHud.start(round: Instance)
 			end
 		end
 		box.Size = UDim2.fromOffset(wide, BOX_H)
-		if player:GetAttribute("InPanel") then
-			cardGui.Enabled = false
-		end
 		-- A far alarm takes the place of the clock: one thing at a time, and nothing
-		-- over the board of a hunting day. The wall has the clock too.
-		-- And there is nothing left to count once the day is won.
-		local isGivenUp = (rowTall.Alarms or 0) > 0 or round:GetAttribute("Dawn") == true
+		-- over the board. The wall has the clock too.
+		local isGivenUp = (rowTall.Alarms or 0) > 0
 		gui.Enabled = isUp and not isGivenUp
 		-- The rows go with the box, and never down to an open mini game.
 		local rows = 0
@@ -371,7 +265,7 @@ function PhaseHud.start(round: Instance)
 			rows += if height > 0 then math.ceil(height * scale.Scale) + ROW_GAP else 0
 		end
 		-- An alarm can come while there is no assault, and no box.
-		local isAlone = rows > 0 and phase == 0 and isFree and not player:GetAttribute("InPanel") and not PhaseHud.isHunt(round)
+		local isAlone = rows > 0 and phase == 0 and isFree and not player:GetAttribute("InPanel")
 		local y = if isAlone or (isUp and isGivenUp) then TOP elseif isUp then math.ceil(TOP + BOX_H * scale.Scale + 6) else FREE_BELOW
 		local hasRows = isAlone or (isUp and y + rows <= free + TOP + 4)
 		local isNew = y ~= boxBelow or hasRows ~= areRowsUp or rowScale ~= scale.Scale
@@ -384,11 +278,6 @@ function PhaseHud.start(round: Instance)
 		place(phase)
 		over.Enabled = phase > 0
 		setEdges(math.max(phase, 1))
-		-- The first step has the opening scene to itself (Cinema.luau).
-		-- On a hunting day the news line says it (HuntHud.luau).
-		if phase > shown and phase > 1 and not PhaseHud.isHunt(round) then
-			announce(phase)
-		end
 		shown = phase
 	end
 
@@ -406,9 +295,8 @@ function PhaseHud.start(round: Instance)
 		end
 		local time = Workspace:GetServerTimeNow()
 		local left = math.max(0, (round:GetAttribute("EndsAt") :: number) - time)
-		local frozen = ((round:GetAttribute("StallUntil") or 0) :: number) - time
 		clockLabel.Text = string.format("%d:%02d", left // 60, left % 60)
-		clockLabel.TextColor3 = if frozen > 0 then Kit.CYAN else COLORS[shown]
+		clockLabel.TextColor3 = COLORS[shown]
 
 		-- Now and then the picture breaks for a moment, more as it goes on.
 		local gap = TEAR_GAP[shown] or 0
@@ -429,20 +317,9 @@ function PhaseHud.start(round: Instance)
 		end
 	end)
 
-	for _, name in { "Phase", "Heat" } do
-		round:GetAttributeChangedSignal(name):Connect(draw)
-	end
-	round:GetAttributeChangedSignal("Owned"):Connect(drawHeld)
+	round:GetAttributeChangedSignal("Phase"):Connect(draw)
 	round:GetAttributeChangedSignal("Integrity"):Connect(drawBase)
-	round:GetAttributeChangedSignal("Hunt"):Connect(function()
-		drawHeld()
-		place(shown)
-	end)
-	drawHeld()
 	drawBase()
-	round:GetAttributeChangedSignal("Heat"):Connect(function()
-		task.delay(math.max(0, (round:GetAttribute("Heat") :: number) - Workspace:GetServerTimeNow()) + 0.1, draw)
-	end)
 	draw()
 end
 

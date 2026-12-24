@@ -46,7 +46,7 @@ local Lobby = {}
 local mode: Mode = "Menu"
 if RunService:IsStudio() then
 	local isTest = Workspace:GetAttribute("FastTest") == true and Workspace:GetAttribute("Menu") ~= true
-	-- Hunt = true on Workspace: straight into a hunting day, without the menu.
+	-- Hunt = true on Workspace: straight into a game, without the menu.
 	mode = if isTest or Workspace:GetAttribute("Hunt") == true then "Skip" else "Here"
 elseif game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0 then
 	mode = "Crew"
@@ -62,7 +62,6 @@ local toldCode: { [Player]: string } = {}
 local askedAt: { [Player]: number } = {}
 local codeAt: { [Player]: number } = {}
 local begun: Crews.Crew? = nil -- "Here": the crew whose game this is
-local isHunt = RunService:IsStudio() and Workspace:GetAttribute("Hunt") == true
 local expected, level = 0, 1 -- "Crew": who is coming, and how hard they want it
 local crewCode = ""
 local again: { [Player]: boolean } = {}
@@ -199,7 +198,6 @@ local function share()
 			most = most,
 			leavesAt = crew.leavesAt,
 			gone = crew.isGone,
-			hunt = crew.isHunt,
 		})
 		for _, member in crew.members do
 			local player = Players:GetPlayerByUserId(member.id)
@@ -343,7 +341,6 @@ local function goTogether(crew: Crews.Crew)
 	share()
 	if mode == "Here" then
 		begun = crew
-		isHunt = crew.isHunt
 		return
 	end
 	-- Somebody who was left behind goes after the rest, not to a server of their own.
@@ -351,7 +348,7 @@ local function goTogether(crew: Crews.Crew)
 	local own = crew.own or HttpService:GenerateGUID(false)
 	crew.own = own
 	local code = crew.code
-	local isGoing = send(players, { crew = code, size = #players, level = crew.level, hunt = crew.isHunt, looks = looksOf(players) }, function(options)
+	local isGoing = send(players, { crew = code, size = #players, level = crew.level, looks = looksOf(players) }, function(options)
 		options.ReservedServerId = own
 	end, function(player)
 		if player.Parent == Players then
@@ -522,9 +519,6 @@ local function welcome(player: Player)
 		if type(data.level) == "number" and data.level % 1 == 0 then
 			level = math.clamp(data.level, 1, 5)
 		end
-		if data.hunt == true and (type(data.size) == "number" and data.size > 0) then
-			isHunt = true
-		end
 		local code = Crews.read(data.crew)
 		if code then
 			crewCode = code
@@ -665,11 +659,6 @@ function Lobby.home(players: { Player })
 	end)
 end
 
--- Whether this crew came for a hunting day. Known once Lobby.wait returns.
-function Lobby.isHunt(): boolean
-	return isHunt
-end
-
 -- For the two-player test.
 function Lobby.codeOf(player: Player): string
 	return toldCode[player] or ""
@@ -763,7 +752,7 @@ end
 -- to are the ones who are left.
 function Lobby.over(result: string)
 	local current = round
-	if (mode == "Skip" and not isHunt) or not current then
+	if (mode == "Skip" and Workspace:GetAttribute("Hunt") ~= true) or not current then
 		return
 	end
 	table.clear(again)
