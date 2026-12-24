@@ -6,6 +6,11 @@
 --
 -- Everything else near the top keeps clear of the box through PhaseHud.follow
 -- and PhaseHud.rect.
+--
+-- On a hunting day (shared/HuntDay.luau) the clock is the daylight that is left,
+-- and up to three thin rows hang under the box: the trace, the alarms that are
+-- far off, and what has just happened. Whoever draws one asks for its place with
+-- PhaseHud.reserve and reads it with PhaseHud.row.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -64,6 +69,27 @@ local TIGHT: Look = {
 	day = { 246, 8, 78, 14, 14 },
 	held = { 246, 22, 78, 13, 12 },
 }
+-- On a hunting day the words come before the clock, and nothing after the base.
+local HUNT_WIDE: Look = {
+	w = 420, h = 50,
+	phase = { 10, 4, 400, 3 },
+	clock = { 88, 12, 84, 32, 31 },
+	base = { 190, 11, 80, 20, 17 },
+	percent = { 300, 9, 108, 24, 25 },
+	bar = { 190, 36, 218, 8 },
+	day = { 12, 19, 74, 18, 17 },
+	held = { 0, 0, 1, 1, 14 },
+}
+local HUNT_TIGHT: Look = {
+	w = 330, h = 38,
+	phase = { 8, 3, 314, 2 },
+	clock = { 68, 9, 66, 24, 23 },
+	base = { 148, 8, 60, 14, 13 },
+	percent = { 238, 7, 84, 17, 18 },
+	bar = { 148, 27, 174, 5 },
+	day = { 8, 14, 58, 14, 13 },
+	held = { 0, 0, 1, 1, 12 },
+}
 local TOP = 4 -- from the edge of the screen
 local FREE_BELOW = 72 -- where the next thing hangs while the box is away
 local CARD_BELOW = 72 -- the step card leaves room for a message above it
@@ -79,6 +105,13 @@ local player = Players.LocalPlayer
 local PhaseHud = {}
 local started = false
 local below = FREE_BELOW
+-- The rows under the box, top to bottom, and how tall each one is just now.
+local ROWS = { "Trace", "Alarms", "Say" }
+local ROW_GAP = 4
+local rowTall: { [string]: number } = {}
+local boxBelow = FREE_BELOW -- the first free line without the rows
+local rowScale = 1
+local areRowsUp = false
 local followers: { (y: number) -> () } = {}
 local barGui: ScreenGui? = nil
 local barBox: Frame? = nil
@@ -91,20 +124,71 @@ function PhaseHud.follow(put: (y: number) -> ())
 	put(below)
 end
 
+-- Works out the first free line again, and tells everybody if it has moved.
+local function tell(isForced: boolean?)
+	local y = boxBelow
+	if areRowsUp then
+		for _, name in ROWS do
+			local tall = rowTall[name] or 0
+			if tall > 0 then
+				y += math.ceil(tall * rowScale) + ROW_GAP
+			end
+		end
+	end
+	if y ~= below or isForced then
+		below = y
+		for _, put in followers do
+			put(y)
+		end
+	end
+end
+
+-- Asks for a row of this height under the box, as drawn for a phone. 0 gives it
+-- back.
+function PhaseHud.reserve(name: string, height: number)
+	if (rowTall[name] or 0) ~= height then
+		rowTall[name] = height
+		tell(true)
+	end
+end
+
+-- Where that row starts, from the top of the screen's safe area, how much bigger
+-- than on a phone it is drawn, and if there is room for the rows at all.
+function PhaseHud.row(name: string): (number, number, boolean)
+	local y = boxBelow
+	for _, other in ROWS do
+		if other == name then
+			break
+		end
+		local tall = rowTall[other] or 0
+		if tall > 0 then
+			y += math.ceil(tall * rowScale) + ROW_GAP
+		end
+	end
+	return y, rowScale, areRowsUp
+end
+
 -- The true corner of the screen, for turning an AbsolutePosition into a place on
 -- the whole picture.
 function PhaseHud.origin(): Vector2
 	return if fullGui then fullGui.AbsolutePosition else Vector2.zero
 end
 
--- Where the box is on the whole picture, or nil while it is away.
+-- Where the box is on the whole picture, with the rows under it, or nil while it
+-- is away.
 function PhaseHud.rect(): Rect?
 	local box = barBox
 	if not box or not barGui or not barGui.Enabled then
 		return nil
 	end
 	local at = box.AbsolutePosition - PhaseHud.origin()
-	return Rect.new(at, at + box.AbsoluteSize)
+	return Rect.new(at, at + box.AbsoluteSize + Vector2.new(0, below - boxBelow))
+end
+
+-- True on a hunting day.
+function PhaseHud.isHunt(round: Instance): boolean
+	local hunt = round:GetAttribute("Hunt")
+	return type(hunt) == "string" and hunt ~= ""
 end
 
 local function names(value: unknown): { [string]: boolean }
@@ -197,6 +281,11 @@ function PhaseHud.start(round: Instance)
 	-- The day sits in the middle of the row until EON holds something.
 	local function layDay()
 		local day = look.day
+		if look == HUNT_WIDE or look == HUNT_TIGHT then
+			lay(dayLabel, day)
+			heldLabel.Visible = false
+			return
+		end
 		lay(dayLabel, if held > 0 then day else { day[1], (look.h - day[4]) / 2 + 2, day[3], day[4], day[5] })
 		lay(heldLabel, look.held)
 		heldLabel.Visible = held > 0
@@ -236,6 +325,10 @@ function PhaseHud.start(round: Instance)
 	end
 
 	local function drawDay()
+		if PhaseHud.isHunt(round) then
+			dayLabel.Text = "DARK IN"
+			return
+		end
 		local day = (round:GetAttribute("Day") or 0) :: number
 		dayLabel.Text = if day > 0 then `DAY {day}` else `HELD {round:GetAttribute("Wins") or 0}/{Config.WinsNeeded}`
 	end
@@ -358,10 +451,14 @@ function PhaseHud.start(round: Instance)
 		local isUp = phase > 0 and round:GetAttribute("State") ~= "Result" and not player:GetAttribute("InScene")
 		local camera = Workspace.CurrentCamera
 		local tall = look.h
+		local free = math.huge
 		if camera then
 			local view = camera.ViewportSize
 			local room = gui.AbsoluteSize.X - 16
-			local new = if view.Y < 500 or room < WIDE.w then TIGHT else WIDE
+			local isTight = view.Y < 500 or room < WIDE.w
+			local new = if PhaseHud.isHunt(round)
+				then (if isTight then HUNT_TIGHT else HUNT_WIDE)
+				else (if isTight then TIGHT else WIDE)
 			if new ~= look then
 				arrange(new)
 			end
@@ -372,7 +469,7 @@ function PhaseHud.start(round: Instance)
 			scale.Scale = size
 			tall = new.h
 			if player:GetAttribute("InPanel") then
-				local free = (view.Y - math.min(PANEL_TALL, view.Y - 12)) / 2 - TOP - 4
+				free = (view.Y - math.min(PANEL_TALL, view.Y - 12)) / 2 - TOP - 4
 				isUp = isUp and tall * size <= free
 			end
 		end
@@ -381,13 +478,16 @@ function PhaseHud.start(round: Instance)
 			cardGui.Enabled = false
 		end
 		gui.Enabled = isUp
-		local y = if isUp then math.ceil(TOP + tall * scale.Scale + 6) else FREE_BELOW
-		if y ~= below then
-			below = y
-			for _, put in followers do
-				put(y)
-			end
+		-- The rows go with the box, and never down to an open mini game.
+		local rows = 0
+		for _, height in rowTall do
+			rows += if height > 0 then math.ceil(height * scale.Scale) + ROW_GAP else 0
 		end
+		local y = if isUp then math.ceil(TOP + tall * scale.Scale + 6) else FREE_BELOW
+		local hasRows = isUp and y + rows <= free + TOP + 4
+		local isNew = y ~= boxBelow or hasRows ~= areRowsUp or rowScale ~= scale.Scale
+		boxBelow, areRowsUp, rowScale = y, hasRows, scale.Scale
+		tell(isNew)
 	end
 
 	local function draw()
@@ -400,7 +500,8 @@ function PhaseHud.start(round: Instance)
 		end
 		setEdges(math.max(phase, 1))
 		-- The first step has the opening scene to itself (Cinema.luau).
-		if phase > shown and phase > 1 then
+		-- On a hunting day the news line says it (HuntHud.luau).
+		if phase > shown and phase > 1 and not PhaseHud.isHunt(round) then
 			announce(phase)
 		end
 		shown = phase
@@ -445,6 +546,10 @@ function PhaseHud.start(round: Instance)
 	round:GetAttributeChangedSignal("Integrity"):Connect(drawBase)
 	round:GetAttributeChangedSignal("Wins"):Connect(drawDay)
 	round:GetAttributeChangedSignal("Day"):Connect(drawDay)
+	round:GetAttributeChangedSignal("Hunt"):Connect(function()
+		drawDay()
+		place(shown)
+	end)
 	drawHeld()
 	drawBase()
 	drawDay()

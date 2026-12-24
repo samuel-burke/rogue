@@ -38,6 +38,10 @@ local REFILL = 30 -- a second, on the ground
 
 local BOOST, LIFT = 1, 2
 
+local STOPPED = 5 -- studs a second. The server lets nobody out over 6
+local ASK_AGAIN = 0.25 -- the server sees the car stop a moment after we do
+local TOO_FAST = 10 -- to get in
+
 local PANEL = Color3.fromRGB(12, 14, 18)
 local TEXT = Color3.fromRGB(215, 235, 255)
 local AMBER = Color3.fromRGB(255, 175, 70)
@@ -289,6 +293,11 @@ function CarControls.start()
 	local hopWanted = false
 	local hopTime = 0
 	local thrust = 0
+	-- GET OUT was pressed, and it happens as soon as the car stands still. The
+	-- driver's car brakes for it.
+	local isLeaving = false
+	local askedAt = 0
+	local rides: { [Model]: boolean } = {} -- the prompt a car shows us: "Ride", not "Drive"
 
 	local function send(message: string, value: number?)
 		local remote = car and car:FindFirstChild("Remote")
@@ -311,6 +320,7 @@ function CarControls.start()
 		end
 		car = nil
 		isDriver = false
+		isLeaving = false
 		driving.Enabled = false
 		riding.Enabled = false
 		gui.screen.Enabled = false
@@ -328,6 +338,7 @@ function CarControls.start()
 		hopWanted = false
 		hopTime = 0
 		thrust = 0
+		isLeaving = false
 		driving.Enabled = driver
 		riding.Enabled = not driver
 		gui.screen.Enabled = true
@@ -344,13 +355,60 @@ function CarControls.start()
 
 	actions.Hop.Pressed:Connect(function()
 		hopWanted = true
+		isLeaving = false
 	end)
-	actions.Exit.Pressed:Connect(function()
+	-- Stepping on it again means staying.
+	for _, name in { "Gas", "Boost" } do
+		actions[name].Pressed:Connect(function()
+			isLeaving = false
+		end)
+	end
+	local function askOut()
+		askedAt = os.clock()
 		send("Exit")
-	end)
-	riderExit.Pressed:Connect(function()
-		send("Exit")
-	end)
+	end
+	-- Pressed at speed it used to do nothing at all. Now it says what it waits
+	-- for. A driver stays by stepping on it, a passenger by pressing again.
+	local function wantOut()
+		isLeaving = isDriver or not isLeaving
+		if isLeaving then
+			askOut()
+		end
+	end
+	actions.Exit.Pressed:Connect(wantOut)
+	riderExit.Pressed:Connect(wantOut)
+
+	-- One prompt for the whole car, whichever side we come from. The wheel comes
+	-- first. "Ride" is for when somebody has it, and in company also for the
+	-- passenger's side. Alone there is nobody to ride with.
+	local function showPrompts(model: Model, driverId: any, passengerId: any)
+		local root = model.PrimaryPart
+		local wayIn = root and root:FindFirstChild("WayIn")
+		if not root or not wayIn then
+			return
+		end
+		local aboard = driverId == player.UserId or passengerId == player.UserId
+		local own = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if #Players:GetPlayers() < 2 then
+			rides[model] = nil
+		elseif own and own:IsA("BasePart") then
+			-- Some room in the middle, or it would flicker behind the car.
+			local across = root.CFrame:PointToObjectSpace(own.Position).X
+			if across > 2 then
+				rides[model] = true
+			elseif across < 0.5 then
+				rides[model] = nil
+			end
+		end
+		local isRide = driverId ~= 0 or (rides[model] == true and passengerId == 0)
+		local canBoard = not aboard and root.AssemblyLinearVelocity.Magnitude < TOO_FAST
+		for name, isShown in { Drive = driverId == 0 and not isRide, Ride = passengerId == 0 and isRide } do
+			local prompt = wayIn:FindFirstChild(name)
+			if prompt and prompt:IsA("ProximityPrompt") then
+				prompt.Enabled = canBoard and isShown
+			end
+		end
+	end
 
 	-- Which car and seat the server says we are in.
 	local function watchSeat()
@@ -367,15 +425,7 @@ function CarControls.start()
 			elseif passengerId == player.UserId then
 				found = model
 			end
-			-- No "Drive" or "Ride" prompts for a taken seat, or while aboard.
-			local aboard = driverId == player.UserId or passengerId == player.UserId
-			for name, id in { DriverSeat = driverId, PassengerSeat = passengerId } do
-				local seat = model:FindFirstChild(name)
-				local prompt = seat and seat:FindFirstChildOfClass("ProximityPrompt")
-				if prompt then
-					prompt.Enabled = id == 0 and not aboard
-				end
-			end
+			showPrompts(model, driverId, passengerId)
 		end
 		if found ~= car or driver ~= isDriver then
 			local wasIn = car ~= nil
@@ -403,13 +453,20 @@ function CarControls.start()
 		gui.touch.Visible = touch and isDriver
 		gui.help.Visible = isDriver and not touch and os.clock() < helpUntil
 		gui.help.Text = if preferred == Enum.PreferredInput.Gamepad then HELP.gamepad else HELP.keyboard
-		-- Faint until the car has stopped.
-		gui.exit.TextTransparency = if parked then 0 else 0.6
-		gui.exit.BackgroundTransparency = if parked then 0.35 else 0.75
-		gui.exit.Text = if touch
-			then "GET OUT"
+		-- A driver can always press it: the car stops first. Faint for a passenger
+		-- until it has.
+		local isReady = parked or isDriver or isLeaving
+		gui.exit.TextTransparency = if isReady then 0 else 0.6
+		gui.exit.BackgroundTransparency = if isReady then 0.35 else 0.75
+		gui.exit.TextColor3 = if isLeaving then AMBER else TEXT
+		gui.exit.Text = if isLeaving
+			then (if isDriver then "STOPPING" else "AT THE STOP")
+			elseif touch then "GET OUT"
 			elseif preferred == Enum.PreferredInput.Gamepad then "B  GET OUT"
 			else "G  GET OUT"
+		if isLeaving and root.AssemblyLinearVelocity.Magnitude < STOPPED and os.clock() - askedAt >= ASK_AGAIN then
+			askOut()
+		end
 		gui.fill.Size = UDim2.fromScale(gas / GAS_FULL, 1)
 
 		-- A passenger may jump out only when parked.
@@ -442,8 +499,8 @@ function CarControls.start()
 		local hit = Workspace:Raycast(position, Vector3.new(0, -300, 0), groundParams(model))
 		local height = if hit then position.Y - hit.Position.Y - ride else math.huge
 		hopTime = math.max(hopTime - dt, 0)
-		local hovering = held(actions, "Hover") and gas > 0
-		local boosting = held(actions, "Boost") and gas > 0
+		local hovering = held(actions, "Hover") and gas > 0 and not isLeaving
+		local boosting = held(actions, "Boost") and gas > 0 and not isLeaving
 		local grounded = height < 0.8 and cframe.UpVector.Y > 0.7 and velocity.Y < 8 and hopTime == 0 and not hovering
 
 		local stickValue = actions.Stick:GetState()
@@ -451,8 +508,8 @@ function CarControls.start()
 		local steer = axis(actions, "Right", "Left", stick.X)
 		local pitch = axis(actions, "PitchDown", "PitchUp", stick.Y)
 		local roll = axis(actions, "RollRight", "RollLeft", 0)
-		local go = held(actions, "Gas")
-		local brake = held(actions, "Brake")
+		local go = held(actions, "Gas") and not isLeaving
+		local brake = held(actions, "Brake") and not isLeaving
 
 		local heading = cframe.LookVector * Vector3.new(1, 0, 1)
 		heading = if heading.Magnitude > 0.05 then heading.Unit else cframe.UpVector * Vector3.new(1, 0, 1)
@@ -473,6 +530,8 @@ function CarControls.start()
 				-- Drones hanging on slow it down (server/Sortie.luau). The boost still pulls.
 				local drag = math.clamp((model:GetAttribute("Drag") or 1) :: number, 0.5, 1)
 				forward = approach(forward, TOP_SPEED * drag, (if forward < 0 then BRAKING else ACCELERATION) * dt)
+			elseif isLeaving then
+				forward = approach(forward, 0, BRAKING * dt)
 			elseif brake then
 				forward = if forward > 2
 					then approach(forward, 0, BRAKING * dt)

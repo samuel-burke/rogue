@@ -30,6 +30,10 @@ local WINDOW_DISTANCE = 260 -- honest top speed covers about 95 in a window
 local FLIPPED_SECONDS = 3
 local PARKED_SPEED = 6
 local RESEAT_SECONDS = 0.2
+local OUT_SECONDS = 0.5 -- a seat can still name who left it for a moment
+local REACH = 12 -- of the prompt, from the middle: beside, behind and in front
+local BOARD_SPEED = 12 -- nobody jumps in faster than this
+local SEAT_TRIES = 4 -- a seat does not always take somebody the first time
 local AUTOLAND_FALL = 16
 local AUTOLAND_BRAKE = 60
 
@@ -69,7 +73,9 @@ type Data = {
 	_windowTime: number,
 	_flipped: number,
 	_holdUntil: number, -- ownership goes back to the driver after this
-	_exiting: { [Player]: boolean },
+	_exiting: { [Player]: {} }, -- a new table for each time out
+	_boarding: { [Player]: {} },
+	_lamps: { [string]: PointLight },
 }
 
 local Car = {}
@@ -133,6 +139,20 @@ end
 local function groundBelow(self: Car, position: Vector3): number?
 	local hit = Workspace:Raycast(position + Vector3.new(0, 1, 0), Vector3.new(0, -300, 0), rayParams(self.model))
 	return if hit then hit.Position.Y else nil
+end
+
+-- Slow and near the ground is enough to get out, tilted or not. If the car is
+-- still up a little, it sets itself down after.
+local function mayLeave(self: Car): boolean
+	local root = self._root
+	if root.Anchored then
+		return true
+	end
+	if root.AssemblyLinearVelocity.Magnitude > PARKED_SPEED then
+		return false
+	end
+	local ground = groundBelow(self, root.Position)
+	return ground ~= nil and root.Position.Y - ground < RIDE_HEIGHT + 4
 end
 
 local function isParked(self: Car): boolean
@@ -227,6 +247,24 @@ local function setLocked(rider: Rider, locked: boolean)
 	rider.humanoid.JumpHeight = 0
 end
 
+-- They stay out: the seat may go on naming them for a moment.
+local function keepOut(self: Car, player: Player)
+	local mine = {}
+	self._exiting[player] = mine
+	task.delay(OUT_SECONDS, function()
+		if self._exiting[player] == mine then
+			self._exiting[player] = nil
+		end
+	end)
+end
+
+local function unweld(seat: BasePart)
+	local joint = seat:FindFirstChild("SeatWeld")
+	if joint then
+		joint:Destroy()
+	end
+end
+
 -- Keeps track of who sits where. The driver can only leave through "Exit"; a
 -- passenger is also held whenever the car is not parked.
 local function updateRiders(self: Car, parked: boolean)
@@ -244,12 +282,14 @@ local function updateRiders(self: Car, parked: boolean)
 				release(rider)
 				self._riders[seat] = nil
 				changed = true
+				-- Somebody who died at the wheel would keep the seat until they
+				-- are back, and the prompt would do nothing for the others.
+				if occupant == humanoid and humanoid.Health <= 0 then
+					unweld(seat)
+				end
 			elseif occupant ~= humanoid and now >= rider.nextReseat then
 				rider.nextReseat = now + RESEAT_SECONDS
-				local stale = seat:FindFirstChild("SeatWeld")
-				if stale then
-					stale:Destroy()
-				end
+				unweld(seat)
 				local character = humanoid.Parent :: Model
 				character:PivotTo(seat.CFrame * CFrame.new(0, 2, 0));
 				(seat :: any):Sit(humanoid)
@@ -298,20 +338,88 @@ end
 -- The door on this seat's side stands open for a moment (client/CarDoors.luau).
 local DOOR_OPEN = 1.15
 local shutAt: { [string]: number } = {}
-local function openDoor(model: Model, seat: BasePart)
+local function openDoor(self: Car, seat: BasePart)
+	local model = self.model
 	local name = if seat.Name == "DriverSeat" then "DoorL" else "DoorR"
 	local at = os.clock() + DOOR_OPEN
+	local lamp = self._lamps[name]
 	shutAt[name] = at
 	model:SetAttribute(name, true)
+	lamp.Enabled = true -- light falls out on the ground
 	task.delay(DOOR_OPEN, function()
 		if shutAt[name] == at then
 			model:SetAttribute(name, false)
+			lamp.Enabled = false
 		end
 	end)
 end
 
+-- The seat they asked for, or else the other one. Nil when both are taken.
+local function freeSeat(self: Car, wanted: BasePart): BasePart?
+	local other: BasePart = if wanted == self._driverSeat then self._passengerSeat else self._driverSeat
+	for _, seat in { wanted, other } do
+		local occupant = (seat :: any).Occupant :: Humanoid?
+		if self._riders[seat] == nil and (occupant == nil or occupant.Health <= 0) then
+			return seat
+		end
+	end
+	return nil
+end
+
+-- Into the car. A phone on a bad line can still be walking or falling when it
+-- is told to sit, and then the seat lets go again, so this looks and tries once
+-- more.
+local function board(self: Car, player: Player, wanted: BasePart)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart or self._boarding[player] then
+		return
+	end
+	local seat = freeSeat(self, wanted)
+	if not seat or self._root.AssemblyLinearVelocity.Magnitude > BOARD_SPEED then
+		return
+	end
+	local mine = {}
+	self._boarding[player] = mine
+	self._exiting[player] = nil
+	openDoor(self, seat)
+	for _ = 1, SEAT_TRIES do
+		local before = (seat :: any).Occupant :: Humanoid?
+		if before and before.Health <= 0 then
+			unweld(seat)
+		end
+		-- Bring them to the seat first, or the car can jump to them.
+		character:PivotTo(seat.CFrame * CFrame.new(0, 2, 0))
+		task.wait(0.1)
+		-- Sent home, or gone, in the meantime.
+		if self._boarding[player] ~= mine or not character.Parent or humanoid.Health <= 0 or humanoid.SeatPart then
+			break
+		end
+		-- Seated for a moment: updateRiders has them, and sees to it.
+		local driver, passenger = self._riders[self._driverSeat], self._riders[self._passengerSeat]
+		if (driver and driver.player == player) or (passenger and passenger.player == player) then
+			break
+		end
+		local free = freeSeat(self, seat)
+		if not free then
+			character:PivotTo(exitSpot(self, 1))
+			break
+		elseif free == seat then
+			(seat :: any):Sit(humanoid)
+			task.wait(0.15)
+			if humanoid.SeatPart or self._boarding[player] ~= mine then
+				break
+			end
+		end
+		seat = free
+	end
+	if self._boarding[player] == mine then
+		self._boarding[player] = nil
+	end
+end
+
 local function exit(self: Car, player: Player)
-	if not isParked(self) then
+	if not mayLeave(self) then
 		return
 	end
 	for seat, rider in self._riders do
@@ -319,22 +427,18 @@ local function exit(self: Car, player: Player)
 			continue
 		end
 		local spot = exitSpot(self, if seat == self._driverSeat then -1 else 1)
-		openDoor(self.model, seat)
-		self._exiting[player] = true
+		openDoor(self, seat)
+		keepOut(self, player)
 		release(rider)
 		self._riders[seat] = nil
 		publishSeats(self)
-		local joint = seat:FindFirstChild("SeatWeld")
-		if joint then
-			joint:Destroy()
-		end
+		unweld(seat)
 		rider.humanoid.Sit = false
 		task.delay(0.1, function()
 			local character = player.Character
 			if character and rider.humanoid.Parent == character and rider.humanoid.Health > 0 then
 				character:PivotTo(spot)
 			end
-			self._exiting[player] = nil
 		end)
 		return
 	end
@@ -475,7 +579,50 @@ local function step(self: Car, dt: number)
 	end
 end
 
-local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { ParticleEmitter }, { ParticleEmitter })
+-- SIMPLE DOORS --------------------------------------------------------------------
+
+-- The car's body has its doors drawn on. Until the shell with real ones is here
+-- (CarShell), a door is two plates of the car's own paint and a pane, lying on
+-- the drawn one. Shut, none of it shows, so the car looks as it always did. Open,
+-- client/CarDoors.luau shows the plates, swings them up, and leaves a dark
+-- opening behind them.
+--
+-- Measured on the mesh (assets/car): the side is flat to 0.07 between these
+-- lines. x is from the middle of the car out, for the right side.
+type Plate = { x0: number, y0: number, x1: number, y1: number, from: number, to0: number, to1: number }
+local SIDE: { Plate } = {
+	{ x0 = 3.81, y0 = -0.6, x1 = 3.81, y1 = 0.6, from = -2.95, to0 = 0.58, to1 = 0.93 },
+	{ x0 = 3.81, y0 = 0.6, x1 = 3.62, y1 = 1.3, from = -2.95, to0 = 0.93, to1 = 1.13 },
+}
+local PANE: Plate = { x0 = 3.52, y0 = 1.4, x1 = 2.76, y1 = 2.3, from = -2.3, to0 = 0.9, to1 = 0.9 }
+local PLATE_THICK = 0.06
+
+-- The box of a plate, and the wedge that gives it the slant of the door's back
+-- edge. `out` is how far off the car.
+local function layPlate(plate: Plate, side: number, out: number, lay: (isWedge: boolean, size: Vector3, at: CFrame) -> ())
+	local dx, dy = (plate.x1 - plate.x0) * side, plate.y1 - plate.y0
+	local tall = math.sqrt(dx * dx + dy * dy)
+	local plane = CFrame.new((plate.x0 + plate.x1) / 2 * side, (plate.y0 + plate.y1) / 2, 0)
+		* CFrame.Angles(0, 0, math.atan2(-dx, dy))
+		* CFrame.new(out * side, 0, 0)
+	lay(false, Vector3.new(PLATE_THICK, tall, plate.to0 - plate.from), plane * CFrame.new(0, 0, (plate.from + plate.to0) / 2))
+	local more = plate.to1 - plate.to0
+	if more > 0 then
+		-- A wedge is full at its bottom and back. Turned over: at its top and front.
+		lay(true, Vector3.new(PLATE_THICK, tall, more), plane * CFrame.new(0, 0, plate.to0 + more / 2) * CFrame.Angles(math.pi, 0, 0))
+	end
+end
+
+type Built = {
+	root: Part,
+	driverSeat: VehicleSeat,
+	passengerSeat: Seat,
+	down: { ParticleEmitter },
+	rear: { ParticleEmitter },
+	lamps: { [string]: PointLight },
+}
+
+local function build(model: Model, origin: CFrame): Built
 	local function at(x: number, y: number, z: number): CFrame
 		return origin * CFrame.new(x, y, z)
 	end
@@ -525,9 +672,8 @@ local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { 
 			end
 		end
 	end
-	if doorPieces > 0 then
-		model:SetAttribute("DoorPieces", doorPieces) -- in each door
-	end
+	-- Without a shell: two plates of two pieces, and a pane.
+	model:SetAttribute("DoorPieces", if doorPieces > 0 then doorPieces else #SIDE * 2 + 1) -- in each door
 	for _, source in models.Car:GetChildren() do
 		if not replaced[source.Name] then
 			wear(source :: MeshPart, source.Name)
@@ -540,6 +686,39 @@ local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { 
 		p.Transparency = 1
 		p.CastShadow = false
 		return p
+	end
+
+	-- One that shows only while its door is open (client/CarDoors.luau). The
+	-- number is how clear it is then.
+	local function veiled(name: string, color: Color3, clear: number)
+		return function(isWedge: boolean, size: Vector3, at_: CFrame)
+			local p: BasePart = if isWedge then Instance.new("WedgePart") else Instance.new("Part")
+			add(p, name, size, origin * at_, color)
+			p.CanQuery = false
+			p.Transparency = 1
+			p.CastShadow = false
+			p:SetAttribute("Shown", clear)
+		end
+	end
+	local lamps: { [string]: PointLight } = {}
+	for name, side in { DoorL = -1, DoorR = 1 } do
+		if doorPieces == 0 then
+			local paint = (models.Car:FindFirstChild("Body") :: MeshPart).Color
+			local glass = (models.Car:FindFirstChild("Glass") :: MeshPart).Color
+			for _, plate in SIDE do
+				layPlate(plate, side, 0, veiled("Doorway" .. string.sub(name, 5), Color3.fromRGB(12, 13, 15), 0))
+				layPlate(plate, side, PLATE_THICK, veiled(name .. "_Plate", paint, 0))
+			end
+			layPlate(PANE, side, PLATE_THICK, veiled(name .. "_Pane", glass, 0.35))
+		end
+		local lamp = Instance.new("PointLight")
+		lamp.Color = Color3.fromRGB(255, 226, 180)
+		lamp.Range = 11
+		lamp.Brightness = 2.5
+		lamp.Shadows = false
+		lamp.Enabled = false
+		lamp.Parent = hidden("SillLamp", Vector3.new(0.2, 0.2, 0.2), at(side * 4.3, 0.3, -0.8))
+		lamps[name] = lamp
 	end
 
 	for _, side in { -1, 1 } do
@@ -584,15 +763,23 @@ local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { 
 		end
 	end
 
+	-- Both prompts are in one place, over the middle of the car and as high as a
+	-- chest, so that they can be reached from any side and nothing hides them.
+	-- Each player's client shows them one of the two (client/CarControls.luau).
+	local wayIn = Instance.new("Attachment")
+	wayIn.Name = "WayIn"
+	wayIn.Position = Vector3.new(0, 1.5, 0.6)
+	wayIn.Parent = root
 	local function seat(p: BasePart, name: string, x: number, action: string)
 		add(p, name, Vector3.new(1.9, 0.4, 2), at(x, -1.15, 1), DARK)
 		p.Transparency = 1
 		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = action
 		prompt.ActionText = action
 		prompt.ObjectText = "Thruster car"
-		prompt.MaxActivationDistance = 9
+		prompt.MaxActivationDistance = REACH
 		prompt.RequiresLineOfSight = false
-		prompt.Parent = p
+		prompt.Parent = wayIn
 	end
 	local driverSeat = Instance.new("VehicleSeat")
 	driverSeat.HeadsUpDisplay = false
@@ -600,7 +787,7 @@ local function build(model: Model, origin: CFrame): (Part, VehicleSeat, Seat, { 
 	local passengerSeat = Instance.new("Seat")
 	seat(passengerSeat, "PassengerSeat", 1.35, "Ride")
 
-	return root, driverSeat, passengerSeat, down, rear
+	return { root = root, driverSeat = driverSeat, passengerSeat = passengerSeat, down = down, rear = rear, lamps = lamps }
 end
 
 -- `limits` is the box the car may be in. Going below min.Y counts as falling.
@@ -611,7 +798,8 @@ function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 	local origin = CFrame.new((start * CFrame.new(0, RIDE_HEIGHT, 0)).Position) * CFrame.Angles(0, yawOf(start), 0)
-	local root, driverSeat, passengerSeat, downJets, rearJets = build(model, origin)
+	local built = build(model, origin)
+	local root, driverSeat, passengerSeat = built.root, built.driverSeat, built.passengerSeat
 
 	local attachment = Instance.new("Attachment")
 	attachment.Parent = root
@@ -654,31 +842,23 @@ function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
 		_position = position,
 		_orientation = orientation,
 		_landing = nil,
-		_downJets = downJets,
-		_rearJets = rearJets,
+		_downJets = built.down,
+		_rearJets = built.rear,
 		_windowStart = root.Position,
 		_windowTime = os.clock(),
 		_flipped = 0,
 		_holdUntil = 0,
 		_exiting = {},
+		_boarding = {},
+		_lamps = built.lamps,
 	}
 	local self = setmetatable(data, Car)
 
-	for _, seat in { driverSeat :: BasePart, passengerSeat :: BasePart } do
-		local prompt = seat:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
+	local wayIn = root:FindFirstChild("WayIn") :: Attachment
+	for name, seat in { Drive = driverSeat :: BasePart, Ride = passengerSeat :: BasePart } do
+		local prompt = wayIn:FindFirstChild(name) :: ProximityPrompt
 		prompt.Triggered:Connect(function(player: Player)
-			local character = player.Character
-			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			if humanoid and humanoid.Health > 0 and not humanoid.SeatPart and not (seat :: any).Occupant then
-				openDoor(model, seat);
-				-- Bring them to the seat first, or the car can jump to them.
-				(character :: Model):PivotTo(seat.CFrame * CFrame.new(0, 2, 0))
-				task.wait(0.1)
-				if humanoid.SeatPart or (seat :: any).Occupant then
-					return
-				end
-				(seat :: any):Sit(humanoid)
-			end
+			board(self, player, seat)
 		end)
 	end
 
@@ -732,6 +912,7 @@ end
 -- unseated and set down beside it. Does not fire Recovered.
 function Car.reset(self: Car)
 	local aboard: { Model } = {}
+	table.clear(self._boarding) -- nobody is on the way in any more
 	for _, seat in { self._driverSeat :: BasePart, self._passengerSeat :: BasePart } do
 		local occupant = (seat :: any).Occupant :: Humanoid?
 		local rider = self._riders[seat]
@@ -739,20 +920,14 @@ function Car.reset(self: Car)
 			release(rider)
 			self._riders[seat] = nil
 		end
-		local joint = seat:FindFirstChild("SeatWeld")
-		if joint then
-			joint:Destroy()
-		end
+		unweld(seat)
 		if occupant and occupant.Parent then
 			occupant.Sit = false
 			table.insert(aboard, occupant.Parent :: Model)
 			-- The seat can still name them for a moment. Do not take them back.
 			local player = Players:GetPlayerFromCharacter(occupant.Parent :: Model)
 			if player then
-				self._exiting[player] = true
-				task.delay(0.5, function()
-					self._exiting[player] = nil
-				end)
+				keepOut(self, player)
 			end
 		end
 	end

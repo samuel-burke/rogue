@@ -2,6 +2,10 @@
 -- What a player sees while EON hits the base: the alarms and their clocks,
 -- markers that point to them, and the panel a mini game is played in. The
 -- server (server/Crisis.luau) decides what is hit and what counts.
+--
+-- On a hunting day (shared/HuntDay.luau) every alarm is on the screen once: the
+-- nearest one over its console when the player is close to it, and the others in
+-- one thin line under the trace. There is no list then.
 
 local GuiService = game:GetService("GuiService")
 local CollectionService = game:GetService("CollectionService")
@@ -56,6 +60,12 @@ local ROWS = 10
 local CROWDED = 5
 -- On a phone the car's buttons start below the fourth.
 local PHONE_ROWS = 4
+-- On a hunting day: from where an alarm has its marker, how many the line holds,
+-- how big the line is, and when a clock turns red.
+local NEAR = 26
+local LINE_MOST = 3
+local LINE_W, LINE_H = 330, 22
+local LINE_HURRY = 8
 
 local WIRES: { [string]: Color3 } = {
 	RED = Color3.fromRGB(235, 60, 50),
@@ -86,8 +96,11 @@ type Item = {
 	retake: boolean?,
 	ghost: boolean?,
 	final: boolean?,
+	hunt: boolean?,
+	quickAt: number?,
 }
-type Marker = { frame: Frame, title: TextLabel, time: TextLabel, arrow: TextLabel, stroke: UIStroke, scale: UIScale }
+type Bar = { back: Frame, slow: Frame, quick: Frame }
+type Marker = { frame: Frame, title: TextLabel, time: TextLabel, arrow: TextLabel, stroke: UIStroke, scale: UIScale, bar: Bar }
 type Panel = {
 	id: number,
 	kind: string,
@@ -97,6 +110,7 @@ type Panel = {
 	area: Frame,
 	bar: Frame,
 	time: TextLabel,
+	double: TextLabel?,
 	scale: UIScale,
 	height: number,
 	hasCalls: boolean,
@@ -135,6 +149,113 @@ local function layer(name: string, order: number, insets: Enum.ScreenInsets): Sc
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 	return gui
+end
+
+-- A HUNTING DAY, AS PLAIN RULES (tests_pure/hunt_hud.spec.luau) -----------------
+
+-- Which alarm has its marker, and which ones are in the line, the most urgent
+-- first. An alarm is never in both. `spots` are the consoles, `from` is where the
+-- player is, `playing` the id of the one whose panel is open: that is on the
+-- screen already, and then there are no markers.
+function CrisisHud.split(items: { Item }, spots: { [string]: Vector3 }, from: Vector3?, playing: number?): (Item?, string?, { Item })
+	local near: Item?, name: string?, best = nil, nil, math.huge
+	if from and not playing then
+		for _, item in items do
+			for _, site in { item.site, item.partner or item.site } do
+				local spot = spots[site]
+				local away = if item.hunt and spot then (spot - from).Magnitude else math.huge
+				if away < best then
+					near, name, best = item, site, away
+				end
+			end
+		end
+	end
+	if best > NEAR then
+		near, name = nil, nil
+	end
+	local far: { Item } = {}
+	for _, item in items do
+		if item.hunt and item ~= near and item.id ~= playing then
+			table.insert(far, item)
+		end
+	end
+	table.sort(far, function(a, b)
+		if a.endsAt ~= b.endsAt then
+			return a.endsAt < b.endsAt
+		end
+		return a.id < b.id
+	end)
+	return near, name, far
+end
+
+-- What is left of the clock as two shares of the whole bar, one after the other:
+-- the slow part, and past it the part in which beating it still counts double.
+function CrisisHud.bar(item: Item, time: number): (number, number)
+	local whole = math.max(1, item.seconds or 1)
+	local left = math.clamp((item.endsAt - time) / whole, 0, 1)
+	local slow = math.clamp((item.endsAt - (item.quickAt or item.endsAt)) / whole, 0, 1)
+	return math.min(left, slow), math.max(0, left - slow)
+end
+
+function CrisisHud.isQuick(item: Item, time: number): boolean
+	return item.quickAt ~= nil and time <= item.quickAt
+end
+
+-- What a panel says when it is won. `hunt` is the round's Hunt, read.
+function CrisisHud.won(item: Item, hunt: any, time: number): string
+	-- While somebody is out there the trace stands still.
+	if not item.hunt or (type(hunt) == "table" and hunt.stage == "Strike") then
+		return "STOPPED"
+	end
+	local dots = if CrisisHud.isQuick(item, time) then 2 else 1
+	if type(hunt) == "table" and type(hunt.most) == "number" and type(hunt.trace) == "number" then
+		dots = math.min(dots, hunt.most - hunt.trace)
+	end
+	return if dots > 0 then `TRACED +{dots}` else "STOPPED"
+end
+
+function CrisisHud.lineClock(left: number): string
+	local whole = math.max(0, math.ceil(left))
+	return string.format("%d:%02d", whole // 60, whole % 60)
+end
+
+-- The place of each entry in the line: x and width. What does not fit is counted
+-- at the end.
+function CrisisHud.slots(count: number): { { number } }
+	local shown = math.min(count, LINE_MOST)
+	local room = LINE_W - 12 - (if count > shown then 24 else 0)
+	-- One or two are not spread out, so that each is read as one thing.
+	local wide = math.min(150, room / math.max(1, shown))
+	local from = if count > shown then 6 else (LINE_W - wide * shown) / 2
+	local slots = {}
+	for index = 1, shown do
+		slots[index] = { from + (index - 1) * wide, wide }
+	end
+	return slots
+end
+
+-- How far to turn an arrow that points up: 0 is straight ahead, 90 to the right.
+function CrisisHud.turn(view: CFrame, at: Vector3): number
+	local flat = Vector3.new(1, 0, 1)
+	local look, right = view.LookVector * flat, view.RightVector * flat
+	local way = (at - view.Position) * flat
+	return math.deg(math.atan2(way:Dot(right), way:Dot(look)))
+end
+
+-- A thin bar in two colours.
+local function makeBar(parent: Instance, x: number, y: number, w: number, h: number): Bar
+	local back = Kit.frame(parent, x, y, w, h, Kit.ROW)
+	local slow = Kit.frame(back, 0, 0, 0, h, Kit.AMBER)
+	local quick = Kit.frame(back, 0, 0, 0, h, Kit.CYAN)
+	return { back = back, slow = slow, quick = quick }
+end
+
+local function drawBar(bar: Bar, item: Item, time: number, color: Color3)
+	local slow, quick = CrisisHud.bar(item, time)
+	bar.slow.BackgroundColor3 = color
+	bar.slow.Size = UDim2.fromScale(slow, 1)
+	bar.quick.Position = UDim2.fromScale(slow, 0)
+	bar.quick.Size = UDim2.fromScale(quick, 1)
 end
 
 -- THE TWO KEYS --------------------------------------------------------------
@@ -310,6 +431,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 	local remote = round:WaitForChild("RequestCrisis") :: RemoteEvent
 	local consoles = room:WaitForChild("Consoles")
 	local items: { Item } = {}
+	local listing: { Item } = {} -- those that are in the list: not on a hunting day
 	local markers: { [string]: Marker } = {}
 	local beacons: { [string]: PointLight } = {}
 	local panel: Panel? = nil
@@ -344,10 +466,10 @@ function CrisisHud.start(room: Instance, round: Instance)
 	local listed = 0
 	local most = ROWS
 	local function rowPitch(): number
-		return if not isPhone() and #items > CROWDED then 26 else 36
+		return if not isPhone() and #listing > CROWDED then 26 else 36
 	end
 	local function layRows()
-		listed = if #items > most then most - 1 else #items
+		listed = if #listing > most then most - 1 else #listing
 		local pitch = rowPitch()
 		local tall = if pitch < 36 then 24 else 32
 		for index, row in rows do
@@ -356,8 +478,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 			row.title.Size = UDim2.fromOffset(200, tall - 3)
 			row.time.Size = UDim2.fromOffset(40, tall - 3)
 			row.fill.Position = UDim2.fromOffset(0, tall - 3)
-			local item = if index <= listed then items[index] else nil
-			local isCount = index == listed + 1 and #items > listed
+			local item = if index <= listed then listing[index] else nil
+			local isCount = index == listed + 1 and #listing > listed
 			row.frame.Visible = item ~= nil or isCount
 			row.fill.Visible = item ~= nil
 			if item then
@@ -367,7 +489,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 					elseif item.partner then `{item.site} + {item.partner}  {item.title}`
 					else `{item.title}  {item.site}`
 			elseif isCount then
-				row.title.Text = `+{#items - listed} MORE`
+				row.title.Text = `+{#listing - listed} MORE`
 				row.time.Text = ""
 			end
 		end
@@ -411,7 +533,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			most = new
 			layRows()
 		end
-		local count = math.min(#items, listed + 1)
+		local count = math.min(#listing, listed + 1)
 		DutyHud.setList(if count > 0 then Rect.new(left, top, right, top + count * pitch) else nil)
 	end
 
@@ -439,9 +561,104 @@ function CrisisHud.start(room: Instance, round: Instance)
 		local arrow = Kit.text(f, 8, 21, 118, 17, 15, Kit.DIM)
 		local time = Kit.text(f, 120, 0, 38, 40, 23, Kit.AMBER)
 		time.TextXAlignment = Enum.TextXAlignment.Right
-		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke, scale = markerScale }
+		local bar = makeBar(f, 8, 36, 148, 3)
+		bar.back.Visible = false
+		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke, scale = markerScale, bar = bar }
 		markers[name] = new
 		return new
+	end
+
+	-- THE LINE under the trace, on a hunting day.
+	local spots: { [string]: Vector3 } = {}
+	for _, marker in consoles:GetChildren() do
+		if marker:IsA("BasePart") then
+			spots[marker.Name] = marker.Position
+		end
+	end
+	local lineGui = layer("HuntAlarms", 6, Enum.ScreenInsets.DeviceSafeInsets)
+	lineGui.Enabled = false
+	local line = Kit.frame(lineGui, 0, 0, LINE_W, LINE_H, Kit.INK, 1)
+	line.AnchorPoint = Vector2.new(0.5, 0)
+	-- As wide as what is in it.
+	local plate = Kit.frame(line, 0, 0, LINE_W, LINE_H, Kit.INK, 0.2)
+	corner(plate, 4)
+	local lineScale = Instance.new("UIScale")
+	lineScale.Parent = line
+	type Entry = { frame: Frame, arrow: Frame, label: TextLabel, bar: Bar, dot: TextLabel, heads: { Frame } }
+	local entries: { Entry } = {}
+	for index = 1, LINE_MOST do
+		local f = Kit.frame(line, 0, 0, 10, LINE_H, Kit.INK, 1)
+		f.Name = `Alarm{index}`
+		f.Visible = false
+		-- An arrow head of two bars. It turns as one.
+		local arrow = Kit.frame(f, 5, 3, 14, 14, Kit.INK, 1)
+		local heads = {}
+		for side = -1, 1, 2 do
+			local head = Kit.frame(arrow, 0, 0, 3, 11, Kit.AMBER)
+			head.AnchorPoint = Vector2.new(0.5, 0.5)
+			head.Position = UDim2.fromOffset(7 + side * 3, 7)
+			head.Rotation = -side * 40
+			table.insert(heads, head)
+		end
+		local label = Kit.text(f, 23, 0, 10, 18, 16, Kit.WHITE)
+		label.Name = "Words"
+		label.TextWrapped = false
+		Kit.fit(label)
+		local dot = Kit.centered(f, -5, 0, 10, 18, 16, Kit.DIM)
+		dot.Text = "·"
+		entries[index] = { frame = f, arrow = arrow, label = label, bar = makeBar(f, 5, LINE_H - 4, 10, 2), dot = dot, heads = heads }
+	end
+	local moreLabel = Kit.centered(line, LINE_W - 28, 0, 24, LINE_H - 3, 14, Kit.WHITE)
+	local nearName: string? = nil
+	local far: { Item } = {}
+
+	local function putLine()
+		local y, size, isUp = PhaseHud.row("Alarms")
+		line.Position = UDim2.new(0.5, 0, 0, y)
+		lineScale.Scale = size
+		lineGui.Enabled = isUp and #far > 0
+	end
+	PhaseHud.follow(putLine)
+
+	-- Who has the marker and who is in the line. Ten times a second at most.
+	local function sortOut()
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local from = if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then root.Position else nil
+		local _, name, others = CrisisHud.split(items, spots, from, if panel then panel.id else nil)
+		nearName, far = name, others
+		PhaseHud.reserve("Alarms", if #far > 0 then LINE_H else 0)
+		putLine()
+		local time = now()
+		local slots = CrisisHud.slots(#far)
+		local first, last = slots[1], slots[#slots]
+		if first and last then
+			plate.Position = UDim2.fromOffset(first[1], 0)
+			plate.Size = UDim2.fromOffset(last[1] + last[2] - first[1] + (if #far > #slots then 26 else 0), LINE_H)
+		end
+		for index, entry in entries do
+			local item, slot = far[index], slots[index]
+			entry.frame.Visible = item ~= nil
+			if not item or not slot then
+				continue
+			end
+			entry.frame.Position = UDim2.fromOffset(slot[1], 0)
+			entry.frame.Size = UDim2.fromOffset(slot[2], LINE_H)
+			entry.label.Size = UDim2.fromOffset(slot[2] - 28, 18)
+			entry.bar.back.Size = UDim2.fromOffset(slot[2] - 10, 2)
+			entry.dot.Visible = index > 1
+			local left = item.endsAt - time
+			local color = if left <= LINE_HURRY then Kit.RED else Kit.AMBER
+			entry.label.Text = `{item.site} {CrisisHud.lineClock(left)}`
+			entry.label.TextColor3 = if left <= LINE_HURRY then Kit.RED else Kit.WHITE
+			for _, head in entry.heads do
+				head.BackgroundColor3 = color
+			end
+			drawBar(entry.bar, item, time, color)
+		end
+		moreLabel.Visible = #far > LINE_MOST
+		moreLabel.Text = `+{#far - LINE_MOST}`
 	end
 
 	-- Every wall console has a screen of its own.
@@ -571,7 +788,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 
 	local function open(item: Item, site: string)
 		close(true)
-		local dump = if item.retake or item.final or item.ghost then nil else DUMPS[item.kind]
+		local dump = if item.retake or item.final or item.ghost or item.hunt then nil else DUMPS[item.kind]
 		local height = if dump then H + DUMP_H else H
 		local gui = layer("CrisisPanel", 50, Enum.ScreenInsets.DeviceSafeInsets)
 		local frame = Kit.frame(gui, 0, 0, W, height, Kit.BACK, 0.04)
@@ -587,6 +804,18 @@ function CrisisHud.start(room: Instance, round: Instance)
 		Kit.fit(title)
 		local time = Kit.text(bar, 372, 0, 90, BAR_H, 26, Kit.INK)
 		time.TextXAlignment = Enum.TextXAlignment.Right
+		local double: TextLabel? = nil
+		if item.hunt then
+			-- Out once it does not pay double any more.
+			local badge = Kit.centered(bar, 380, 9, 36, BAR_H - 18, 20, Kit.CYAN)
+			badge.Name = "Double"
+			badge.BackgroundColor3 = Kit.INK
+			badge.BackgroundTransparency = 0
+			badge.Text = "x2"
+			badge.Visible = CrisisHud.isQuick(item, now())
+			corner(badge, 4)
+			double = badge
+		end
 		local leave = Kit.button(bar, W - 76, 0, 76, BAR_H, 16, function()
 			close(true)
 		end)
@@ -611,6 +840,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			area = area,
 			bar = bar,
 			time = time,
+			double = double,
 			scale = scale,
 			height = height,
 			hasCalls = item.partner ~= nil and not item.ghost and not GAMES[item.kind],
@@ -681,9 +911,16 @@ function CrisisHud.start(room: Instance, round: Instance)
 			goal.Text = game_.goal
 			p.stop = game_.start(area, item.level, item.seed, {
 				win = function()
+					local words = "STOPPED"
+					if item.hunt then
+						local ok, hunt = pcall(function()
+							return HttpService:JSONDecode(round:GetAttribute("Hunt") :: string)
+						end)
+						words = CrisisHud.won(item, if ok then hunt else nil, now())
+					end
 					send("Win")
 					stopGame(p)
-					finish(p, "STOPPED", Kit.GREEN)
+					finish(p, words, Kit.GREEN)
 				end,
 				slip = function()
 					send("Slip")
@@ -692,6 +929,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 				sound = Sounds.play,
 				isTouch = preferred == Enum.PreferredInput.Touch,
 				isGamepad = preferred == Enum.PreferredInput.Gamepad,
+				isShort = item.hunt == true,
 			})
 		elseif DUOS[item.kind] and item.partner then
 			local isFirst = site == item.site
@@ -957,8 +1195,15 @@ function CrisisHud.start(room: Instance, round: Instance)
 			return a.id < b.id
 		end)
 
+		listing = {}
+		for _, item in items do
+			if not item.hunt then
+				table.insert(listing, item)
+			end
+		end
 		local isAssault = round:GetAttribute("State") == "Assault"
 		hud.Enabled = isAssault or #items > 0
+		sortOut()
 
 		local touched: { [string]: Item } = {}
 		layRows()
@@ -973,8 +1218,9 @@ function CrisisHud.start(room: Instance, round: Instance)
 		for name in beacons do
 			local item = touched[name]
 			local marker = markerFor(name)
-			marker.frame.Visible = item ~= nil
+			marker.frame.Visible = item ~= nil and (not item.hunt or name == nearName)
 			if item then
+				marker.bar.back.Visible = item.hunt == true
 				marker.title.Text = if item.retake then "TAKE IT BACK" elseif item.final then "SHUT IT OUT" else item.title
 				marker.arrow.Text = crewLine(item, name)
 			end
@@ -1059,6 +1305,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 				layRows()
 			end
 			putList()
+			sortOut()
 			for name, marker in markers do
 				marker.scale.Scale = (if isSmall then 0.8 else 1) * DutyHud.size(name)
 			end
@@ -1071,13 +1318,24 @@ function CrisisHud.start(room: Instance, round: Instance)
 		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
 		blindNote.Visible = isBlind
 		for index, row in rows do
-			row.frame.Visible = not isBlind and index <= math.min(#items, listed + 1)
+			row.frame.Visible = not isBlind and index <= math.min(#listing, listed + 1)
 		end
-		for index, item in items do
+		for index, entry in entries do
+			local item = far[index]
+			local spot = if item then spots[item.site] else nil
+			if spot then
+				entry.arrow.Rotation = CrisisHud.turn(camera.CFrame, spot)
+			end
+		end
+		local index = 0
+		for _, item in items do
 			local left = item.endsAt - time
-			local isHurry = left < HURRY_SECONDS
+			local isHurry = left < (if item.hunt then LINE_HURRY else HURRY_SECONDS)
 			local color = if isHurry or item.retake then Kit.RED else Kit.AMBER
-			local row = if index <= listed then rows[index] else nil
+			if not item.hunt then
+				index += 1
+			end
+			local row = if not item.hunt and index <= listed then rows[index] else nil
 			if row and isTextDue then
 				row.time.Text = if item.retake then "" else clock(left)
 				row.time.TextColor3 = color
@@ -1097,6 +1355,10 @@ function CrisisHud.start(room: Instance, round: Instance)
 				-- A slow swell, never a flash.
 				beacons[name].Color = RED_LIGHT
 				beacons[name].Brightness = if isReduced() then 1.6 else 1.6 + math.sin(time * 4) * 0.9
+				if item.hunt and name ~= nearName then
+					marker.frame.Visible = false
+					continue
+				end
 				marker.frame.Visible = p == nil and not isBlind
 				local at = camera:WorldToViewportPoint(spot.Position + Vector3.new(0, 3.2, 0))
 				local away = Vector2.new(at.X, at.Y) - middle
@@ -1114,11 +1376,17 @@ function CrisisHud.start(room: Instance, round: Instance)
 					marker.time.Text = if item.retake then "!" else clock(left)
 					marker.time.TextColor3 = color
 					marker.stroke.Color = color
+					if item.hunt then
+						drawBar(marker.bar, item, time, color)
+					end
 				end
 			end
 			if p and p.id == item.id and not p.isOver and isTextDue then
 				p.time.Text = if item.retake then "" else clock(left)
 				p.bar.BackgroundColor3 = color
+				if p.double then
+					p.double.Visible = CrisisHud.isQuick(item, time)
+				end
 			end
 		end
 		glowNext(lit)

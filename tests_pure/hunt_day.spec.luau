@@ -1,0 +1,341 @@
+--!nocheck
+-- The rules of a hunting day and the calls that lie (src/shared/HuntDay.luau,
+-- src/shared/HuntOrder.luau). How long a day runs is in tools/simulate_hunt.luau.
+
+local HuntDay = require("../src/shared/HuntDay")
+local HuntOrder = require("../src/shared/HuntOrder")
+local Pretend = require("./support/random")
+
+return function(t)
+	local function newDay(crew, seed)
+		return HuntDay.new(Pretend(seed or 7), crew or 1)
+	end
+	-- Runs the clock and gives back every effect, by kind.
+	local function run(day, seconds, onEffect)
+		local seen = {}
+		for _ = 1, math.ceil(seconds / 0.1) do
+			for _, e in HuntDay.step(day, 0.1) do
+				seen[e.kind] = seen[e.kind] or {}
+				table.insert(seen[e.kind], e)
+				if onEffect then
+					onEffect(e)
+				end
+			end
+		end
+		return seen
+	end
+	local function liveSite(day)
+		return (next(day.live))
+	end
+	-- Beats alarms at once until the trace has this many dots.
+	local function traceTo(day, dots)
+		for _ = 1, 4000 do
+			if day.trace >= dots then
+				return
+			end
+			run(day, 0.1)
+			local site = liveSite(day)
+			if site then
+				HuntDay.cleared(day, site, 0.2)
+			end
+			if day.hasBomber then
+				HuntDay.bomberOver(day, true)
+			end
+		end
+		error("the trace never got there")
+	end
+	local N = HuntDay.DOTS
+
+	t.test("every alarm beaten is a dot, a quick one two, a lost one takes one away", function()
+		local day = newDay()
+		run(day, 11)
+		HuntDay.cleared(day, liveSite(day), 0.2)
+		t.eq(day.trace, 1)
+		run(day, 40)
+		t.ok(liveSite(day), "there is a next one")
+		HuntDay.cleared(day, liveSite(day), 0.9)
+		t.eq(day.trace, 3)
+		local base = day.base
+		day.nextAt = day.clock
+		HuntDay.answer(day, day.order and day.order.id or 0, false)
+		local before = day.trace
+		run(day, 40)
+		HuntDay.failed(day, liveSite(day))
+		t.eq(day.trace, before - 1)
+		t.ok(day.base < base, "and it hurts")
+	end)
+
+	t.test("one dot crosses out a wrong place, a notch finds it, and found stays found", function()
+		for seed = 1, 60 do
+			local day = newDay(1, seed)
+			traceTo(day, 1)
+			t.eq(#day.out, 1)
+			t.ok(day.out[1] ~= day.site, "never the right one")
+			traceTo(day, N)
+			t.ok(day.isFound, "found")
+			t.eq(#day.out, 2)
+			t.eq(HuntDay.ready(day), 1)
+			for _ = 1, 3 do
+				day.live = { POWER = 1 }
+				HuntDay.failed(day, "POWER")
+			end
+			t.eq(HuntDay.ready(day), 1, "it does not get lost again")
+		end
+	end)
+
+	t.test("holding out is a bet: a miss takes the second plug out of reach", function()
+		local day = newDay()
+		traceTo(day, 2 * N)
+		t.eq(day.trace, 2 * N, "just in reach")
+		t.eq(HuntDay.ready(day), 2)
+		day.live = { POWER = 1 }
+		HuntDay.failed(day, "POWER")
+		t.eq(HuntDay.ready(day), 1)
+	end)
+
+	t.test("EON gets harder with every notch", function()
+		local day = newDay()
+		local last = HuntDay.level(day)
+		for notch = 1, 3 do
+			traceTo(day, notch * N)
+			day.streak = 0
+			t.ok(HuntDay.level(day) > last, `notch {notch}`)
+			last = HuntDay.level(day)
+		end
+	end)
+
+	t.test("a strike: only what was in reach, it counts at home, and EON moves", function()
+		for seed = 1, 40 do
+			local day = newDay(1, seed)
+			t.eq(HuntDay.leave(day), false, "nowhere to go yet")
+			traceTo(day, 2 * N)
+			local was = day.site
+			t.ok(HuntDay.leave(day))
+			t.eq(HuntDay.leave(day), false, "once")
+			t.ok(HuntDay.pull(day, "EYES"))
+			t.eq(HuntDay.pull(day, "EYES"), false, "it is out")
+			t.ok(HuntDay.pull(day, "HANDS"))
+			t.eq(HuntDay.pull(day, "VOICE"), false, "only two in reach")
+			t.eq(#day.plugs, 3, "not before it is home")
+			day.base = 50
+			local shift = day.board.shift
+			HuntDay.home(day)
+			t.eq(#day.plugs, 1)
+			t.eq(day.plugs[1], "VOICE")
+			t.ok(day.base > 50, "the base breathes")
+			t.eq(day.trace, 0)
+			t.ok(day.site ~= was, "it hides somewhere else")
+			t.eq(day.isFound, false)
+			t.eq(day.board.shift, shift + 1, "a new shift")
+			t.eq(day.stage, "Hold")
+		end
+	end)
+
+	t.test("all three plugs home is the day", function()
+		local day = newDay()
+		traceTo(day, 3 * N)
+		HuntDay.leave(day)
+		for _, plug in { "HANDS", "EYES", "VOICE" } do
+			t.ok(HuntDay.pull(day, plug))
+		end
+		HuntDay.home(day)
+		local seen = run(day, 0.1)
+		t.eq(seen.Over[1].isWin, true)
+		t.eq(seen.Hurt[1].plugs[3], "VOICE")
+	end)
+
+	t.test("a lost core costs the trace, not the day. Home with nothing costs nothing", function()
+		local day = newDay()
+		traceTo(day, N)
+		HuntDay.leave(day)
+		HuntDay.home(day)
+		t.eq(day.stage, "Hold")
+		t.ok(day.isFound and HuntDay.ready(day) == 1, "still there")
+		HuntDay.leave(day)
+		HuntDay.pull(day, "HANDS")
+		HuntDay.coreLost(day)
+		t.eq(#day.plugs, 3)
+		t.eq(day.isFound, false)
+		t.ok(day.trace < N)
+	end)
+
+	t.test("alone, nothing happens at home while they are out", function()
+		local day = newDay()
+		traceTo(day, N)
+		HuntDay.leave(day)
+		local seen = run(day, 90)
+		t.eq(seen.Alarm, nil)
+		t.eq(seen.Bomber, nil)
+		t.eq(seen.Order, nil)
+	end)
+
+	t.test("with more, the ones at home help the ones outside, or do not", function()
+		local day = newDay(3)
+		traceTo(day, N)
+		HuntDay.leave(day)
+		local seen = run(day, 15)
+		t.ok(seen.Alarm, "home is still hit")
+		HuntDay.cleared(day, liveSite(day), 0.9)
+		t.ok(run(day, 0.1).Help, "one drone less")
+		run(day, 30)
+		HuntDay.failed(day, liveSite(day))
+		t.ok(run(day, 0.1).Wake, "one drone more")
+	end)
+
+	t.test("each plug takes its own trick away", function()
+		-- HANDS: alone, never two at once again.
+		for seed = 1, 30 do
+			local day = newDay(1, seed)
+			day.plugs = { "EYES", "VOICE" }
+			day.isFound, day.trace = true, 2 * N
+			for wave = 1, 12 do
+				day.waves = wave
+				t.eq(HuntDay.waveSize(day), 1)
+			end
+			-- EYES: no bombers, one guard less.
+			day.plugs = { "HANDS", "EYES", "VOICE" }
+			day.allowed = 2
+			local guards = HuntDay.guards(day)
+			day.plugs = { "HANDS", "VOICE" }
+			t.eq(HuntDay.guards(day), guards - 1)
+			local seen = run(day, 150, function(e)
+				if e.kind == "Alarm" then
+					HuntDay.cleared(day, e.site, 0.1)
+				end
+			end)
+			t.eq(seen.Bomber, nil)
+		end
+		-- VOICE: every call is true.
+		for seed = 1, 60 do
+			local day = newDay(1, seed)
+			day.plugs = { "HANDS", "EYES" }
+			local seen = run(day, 200, function(e)
+				if e.kind == "Alarm" then
+					HuntDay.cleared(day, e.site, 0.1)
+				elseif e.kind == "Bomber" then
+					HuntDay.bomberOver(day, true)
+				elseif e.kind == "Order" then
+					HuntDay.answer(day, e.order.id, true)
+				end
+			end)
+			for _, e in seen.Order or {} do
+				t.eq(e.order.isFake, false)
+			end
+			t.eq(day.stats.fooled, 0)
+		end
+	end)
+
+	t.test("a call never comes on top of an alarm, and holds the next wave back", function()
+		for seed = 1, 60 do
+			for _, crew in { 1, 2, 4 } do
+				local day = newDay(crew, seed)
+				run(day, 240, function(e)
+					if e.kind == "Order" then
+						t.eq(liveSite(day), nil, "quiet when it rings")
+					elseif e.kind == "Alarm" then
+						t.eq(day.order, nil, "and nothing until it is over")
+						HuntDay.cleared(day, e.site, 0.1)
+					elseif e.kind == "Bomber" then
+						HuntDay.bomberOver(day, true)
+					end
+				end)
+			end
+		end
+	end)
+
+	t.test("right is worth the same for a true call and a lie. Wrong costs", function()
+		for _, isFake in { true, false } do
+			for _, isTrusted in { true, false } do
+				local day = newDay()
+				traceTo(day, 2)
+				day.order = nil
+				local before, base = day.trace, day.base
+				HuntDay.ring(day, isFake)
+				t.eq(HuntDay.answer(day, day.order.id + 1, isTrusted), false, "another call")
+				t.ok(HuntDay.answer(day, day.order.id, isTrusted))
+				if isFake ~= isTrusted then
+					t.ok(day.trace > before)
+				elseif isFake then
+					t.ok(day.trace < before and day.base < base)
+				else
+					t.eq(day.trace, before)
+				end
+			end
+		end
+	end)
+
+	t.test("a call can always be judged by looking at the board", function()
+		local lies = {}
+		for seed = 1, 2000 do
+			local random = Pretend(seed)
+			local board = HuntOrder.board(random, nil)
+			local out = if seed % 3 == 0 then {} elseif seed % 3 == 1 then { "DEPOT" } else { "DEPOT", "PLANT" }
+			local left = if seed % 3 == 0 then { "DEPOT", "STATION", "PLANT" } elseif seed % 3 == 1 then { "STATION", "PLANT" } else { "STATION" }
+			local isFake = seed % 2 == 0
+			local order = HuntOrder.new(random, 1, board, isFake, seed % 5 == 0, out, left)
+			t.eq(HuntOrder.check(order, board, out), not isFake, `seed {seed}`)
+			if isFake then
+				lies[order.lie] = (lies[order.lie] or 0) + 1
+				local wrong = (if order.word ~= board.word then 1 else 0) + (if table.find(board.names, order.name) then 0 else 1) + (if order.place and not table.find(out, order.place) then 1 else 0)
+				t.eq(wrong, 1, "one thing, and only one")
+			end
+		end
+		t.ok(lies.Word > 100 and lies.Name > 100 and lies.Place > 100, "all three kinds")
+	end)
+
+	t.test("no word or name on the lists is its own look-alike, or another one's", function()
+		for _, list in { HuntOrder.WORDS, HuntOrder.NAMES } do
+			local seen = {}
+			for _, pair in list do
+				for _, word in pair do
+					t.ok(not seen[word], word)
+					seen[word] = true
+				end
+			end
+		end
+	end)
+
+	t.test("the day always ends, whatever the crew does", function()
+		for crew = 1, 8 do
+			for seed = 1, 15 do
+				local day = newDay(crew, seed)
+				local over = 0
+				local pretend = Pretend(seed * 31)
+				run(day, HuntDay.SECONDS + HuntDay.OVERTIME + 5, function(e)
+					if e.kind == "Over" then
+						over += 1
+					elseif e.kind == "Alarm" then
+						if pretend:NextNumber() < 0.7 then
+							HuntDay.cleared(day, e.site, pretend:NextNumber())
+						else
+							HuntDay.failed(day, e.site)
+						end
+					elseif e.kind == "Bomber" then
+						HuntDay.bomberOver(day, pretend:NextNumber() < 0.5)
+					end
+				end)
+				t.eq(over, 1, `crew {crew}, seed {seed}`)
+			end
+		end
+	end)
+
+	t.test("nobody waits long for the next thing, and there is a breath after each wave", function()
+		for seed = 1, 30 do
+			local day = newDay(1, seed)
+			local last, isWithBomber = 0, false
+			run(day, 200, function(e)
+				if e.kind == "Alarm" then
+					t.ok(day.clock - last < 32, `{day.clock - last} seconds of nothing`)
+					t.ok(day.waves <= 1 or isWithBomber or day.clock - last > 4, "no breath")
+					last, isWithBomber = day.clock, false
+					HuntDay.cleared(day, e.site, 0.1)
+				elseif e.kind == "Order" or e.kind == "Bomber" then
+					last, isWithBomber = day.clock, e.kind == "Bomber"
+					if e.kind == "Bomber" then
+						HuntDay.bomberOver(day, true)
+					end
+				end
+			end)
+		end
+	end)
+end

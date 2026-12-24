@@ -14,6 +14,11 @@
 -- The ground, the trenches and the ramps are in SortieSites.luau. The truck can
 -- take a case over from the car on the home side: slow, but it is armoured.
 --
+-- On a hunting day (docs/HUNT_DAY.md) the same places, trenches and drive home
+-- serve a strike: Sortie.hunt opens the way to the machine EON runs from
+-- (Nest.luau), and what is carried home is its core. It has no clock, gives no
+-- rocket part, and everything it leads to is up to whoever opened it (Hunt).
+--
 -- Shared as "Sortie" on the round ("" or JSON; Duty.luau reads `at` and
 -- `riders`), and "SortieEnd" once it is over.
 --
@@ -22,20 +27,48 @@
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Car = require(script.Parent.Car)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
 local Hands = require(script.Parent.Hands)
 local Hazards = require(script.Parent.Hazards)
+local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
 local RocketParts = require(script.Parent.RocketParts)
 local Sidearm = require(script.Parent.Sidearm)
 local Sites = require(script.Parent.SortieSites)
 local Truck = require(script.Parent.Truck)
 local Upgrades = require(script.Parent.Upgrades)
+
+-- What a strike asks of the one who opened it, and tells them.
+export type Hunt = {
+	part: string, -- "FUEL", "GUIDANCE" or "KEYS": which place
+	plugs: () -> { string }, -- still in EON
+	allowed: () -> number, -- how many may be pulled this time. Read after onLeave
+	guards: () -> number, -- at the machine when they get there. Read after onLeave
+	wakes: () -> number, -- more after each plug but the last
+	chasers: () -> number, -- most drones on the car on the way home
+	onLeave: () -> boolean, -- somebody drove out. False: it is not a strike
+	onPull: (plug: string, player: Player) -> boolean, -- true if it came out
+	onHome: () -> (), -- the core is home, or they came back with nothing pulled
+	onLost: () -> (), -- the core is gone, or everybody who went is
+}
+type HuntState = {
+	options: Hunt,
+	nest: Nest.Nest,
+	pulled: { string },
+	allowed: number,
+	isCut: boolean, -- the core has been lifted: no more plugs
+	out: { [Player]: boolean }, -- who went, and is still alive
+	goneFor: number, -- how long none of them is out there
+	isArmed: boolean, -- the car has been home since this opened
+	askAt: number,
+}
 
 type Site = Sites.Site
 type Place = "Stand" | "Ground" | "Hand" | "Car" | "Truck"
@@ -66,6 +99,7 @@ type Run = {
 	homeFor: number,
 	emptyFor: number,
 	safeAt: number, -- not delivered before this
+	hunt: HuntState?, -- if it is a strike
 }
 
 local TOP = -0.1
@@ -84,6 +118,9 @@ local RAM_COST = 14
 local FIRST_AT, NEXT_AFTER, SHORTEST = 20, 12, 50 -- seconds
 local LEFT_DAMAGE = 12
 local ALONE_DAMAGE = 0.25
+local FOREVER = 1e6 -- a strike has no clock of its own
+local GONE_SECONDS = 3 -- with nobody left out there a strike is over
+local CHASERS_MOST = 5
 
 local RED = Color3.fromRGB(255, 50, 30)
 local GLOW: { [string]: Color3 } = {
@@ -173,8 +210,9 @@ end
 
 -- THE CASE ---------------------------------------------------------------------
 
-local function makeCase(site: Site): (Part, ProximityPrompt)
-	local isTall = site.part == "FUEL"
+local function makeCase(site: Site, isCore: boolean): (Part, ProximityPrompt)
+	local isTall = isCore or site.part == "FUEL"
+	local glow = if isCore then RED else GLOW[site.part]
 	local tall = if isTall then 2.4 else 1.25
 	local body = Instance.new("Part")
 	body.Name = "SortieCase"
@@ -186,21 +224,23 @@ local function makeCase(site: Site): (Part, ProximityPrompt)
 	body.CanQuery = false
 	body.CanTouch = false
 	body.Massless = true
-	Props.fit(if isTall then "FuelCell" else "SupplyCrateSmall", body, CFrame.new(0, -tall / 2, 0), GLOW[site.part])
+	Props.fit(if isTall then "FuelCell" else "SupplyCrateSmall", body, CFrame.new(0, -tall / 2, 0), glow)
 	local light = Instance.new("PointLight")
-	light.Color = GLOW[site.part]
-	light.Range = 18
-	light.Brightness = 3
+	light.Color = glow
+	light.Range = if isCore then 24 else 18
+	light.Brightness = if isCore then 5 else 3
 	light.Shadows = false
 	light.Parent = body
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Take it"
-	prompt.ObjectText = site.part
+	prompt.ActionText = if isCore then "Take the core" else "Take it"
+	prompt.ObjectText = if isCore then "EON" else site.part
 	prompt.HoldDuration = 1
-	prompt.MaxActivationDistance = 9
+	prompt.MaxActivationDistance = if isCore then 7 else 9
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = body
-	body.Parent = swarm.Parent
+	-- The core is inside the machine until the first plug is out.
+	body.Parent = if isCore then nil else swarm.Parent
+	prompt.Enabled = not isCore
 	return body, prompt
 end
 
@@ -240,6 +280,18 @@ local function hold(current: Run, target: BasePart, offset: CFrame)
 	current.case.Anchored = false
 end
 
+-- One more plug: nobody shooting, some left to pull, and the core still there.
+local function mayPull(current: Run, hunt: HuntState): boolean
+	local guards, coming = Nest.count(hunt.nest)
+	return current.hasLeft and not hunt.isCut and #hunt.pulled < hunt.allowed and guards == 0 and coming == 0
+end
+
+-- Or run with what is out. Once it has been lifted it can be picked up again
+-- under fire.
+local function mayTake(current: Run, hunt: HuntState): boolean
+	return current.hasLeft and #hunt.pulled > 0 and (hunt.isCut or Nest.count(hunt.nest) == 0)
+end
+
 local function lift(current: Run, player: Player)
 	local root, humanoid = rootOf(player)
 	local torso = player.Character and (player.Character :: Model):FindFirstChild("UpperTorso")
@@ -253,8 +305,12 @@ local function lift(current: Run, player: Player)
 	if vehicle and vehicle.AssemblyLinearVelocity.Magnitude > 4 then
 		return
 	end
+	local hunt = current.hunt
+	if hunt and not mayTake(current, hunt) then
+		return
+	end
 	-- Nobody gets to it without the car.
-	if current.place == "Stand" and (os.clock() - current.startedAt < 4 or flat(carRoot().Position, current.site.case) > 130) then
+	if not hunt and current.place == "Stand" and (os.clock() - current.startedAt < 4 or flat(carRoot().Position, current.site.case) > 130) then
 		return
 	end
 	local from = current.place
@@ -266,7 +322,11 @@ local function lift(current: Run, player: Player)
 	letGo(current)
 	current.from = from
 	current.fromAt = os.clock()
-	Hands.load(player, "ROCKET PART", function()
+	if hunt and not hunt.isCut then
+		hunt.isCut = true
+		Nest.blind(hunt.nest)
+	end
+	Hands.load(player, if hunt then "EON'S CORE" else "ROCKET PART", function()
 		if current.carrier == player then
 			drop(current)
 		end
@@ -342,7 +402,8 @@ local function launch(current: Run, target: BasePart)
 	local drone = Hazards.makeDrone(target.Position + Vector3.new(math.cos(turn) * 75, 26, math.sin(turn) * 75), swarm)
 	drone.align.MaxVelocity = 140
 	drone.align.Responsiveness = 28
-	local mode = current.site.mode
+	-- Two of the kind this road has. In a strike there can be more, and those cling.
+	local mode: Sites.Mode = if current.hunt and slot > 2 then "Swarm" else current.site.mode
 	local chaser: Chaser = {
 		drone = drone,
 		mood = if mode == "Swarm" then "Chase" elseif mode == "Bombs" then "Above" else "Beside",
@@ -474,6 +535,9 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 	local most = if current.site.mode == "Swarm"
 		then (if current.isAlone then 2 elseif crew <= 3 then 3 else 4)
 		else (if current.isAlone then 1 else 2)
+	if current.hunt then
+		most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
+	end
 	if clock >= current.nextWave then
 		current.nextWave = clock + WAVE_SECONDS
 		for _ = #current.chasers + 1, most do
@@ -535,6 +599,15 @@ local function publish()
 	local isAtSite = current.place == "Stand" or current.place == "Ground"
 	-- The ramp to take next, while the car is on the wrong side of the trench.
 	local isWrongSide = if isAtSite then not isFar else isFar
+	local hunt = current.hunt
+	local at = if isAtSite then current.case.Position else HOME
+	if hunt and isAtSite then
+		-- It may have been dropped on the way, on either side.
+		isWrongSide = Sites.isIn(site.island, at) ~= isFar
+		if #hunt.pulled == 0 then
+			at = hunt.nest.frame.Position
+		end
+	end
 	local ramp = if isFar then site.farRamp else site.nearRamp
 	local latched = 0
 	for _, chaser in current.chasers do
@@ -552,13 +625,13 @@ local function publish()
 	local text = HttpService:JSONEncode({
 		id = current.id,
 		part = site.part,
-		title = site.title,
+		title = if hunt then "STRIKE" else site.title,
 		mode = site.mode,
 		stage = if isAtSite then "Fetch" elseif current.place == "Hand" then "Carry" else "Home",
 		endsAt = math.round(current.endsAt * 10) / 10,
 		seconds = site.seconds,
 		condition = math.ceil(current.condition),
-		at = vector(if isAtSite then current.case.Position else HOME),
+		at = vector(at),
 		ramp = if isWrongSide then vector(ramp.spot) else nil,
 		riders = riders,
 		carrier = if current.carrier then current.carrier.UserId else 0,
@@ -566,21 +639,22 @@ local function publish()
 		drones = #current.chasers,
 		latched = latched,
 		hasLeft = current.hasLeft,
+		hunt = if hunt then true else nil,
+		guards = if hunt then (Nest.count(hunt.nest)) else nil,
+		allowed = if hunt then hunt.allowed else nil,
+		pulled = if hunt then #hunt.pulled else nil,
 	})
 	if text ~= round:GetAttribute("Sortie") then
 		round:SetAttribute("Sortie", text)
 	end
 end
 
-local function finish(result: Result)
-	local current = run
-	if not current then
-		return
-	end
+-- Everything there is of a run, gone. `isWon`: what still flies falls down.
+local function clear(current: Run, isWon: boolean, isBlown: boolean)
 	run = nil
 	letGo(current)
 	for _, chaser in table.clone(current.chasers) do
-		if result == "ABOARD" then
+		if isWon then
 			kill(current, chaser)
 		else
 			Sidearm.drop(chaser.drone.model)
@@ -590,13 +664,28 @@ local function finish(result: Result)
 	for _, mark in current.marks do
 		mark.part:Destroy()
 	end
-	if result == "LOST" and current.condition <= 0 then
+	if isBlown then
 		blast(current.case.Position)
 	end
 	current.case:Destroy()
 	car.model:SetAttribute("Drag", nil)
 	if current.site.bridge then
 		Sites.setBridge(current.site.bridge, true)
+	end
+	if current.hunt then
+		Nest.close(current.hunt.nest)
+	end
+end
+
+local function finish(result: Result)
+	local current = run
+	if not current then
+		return
+	end
+	clear(current, result == "ABOARD", result == "LOST" and current.condition <= 0)
+	if current.hunt then
+		publish()
+		return -- called off. Nobody is told
 	end
 	if result == "ABOARD" then
 		RocketParts.add(current.site.part)
@@ -614,19 +703,21 @@ local function finish(result: Result)
 	end
 end
 
-local function begin(site: Site, limit: number?)
+local function begin(site: Site, limit: number?, options: Hunt?): Run?
 	if run then
-		return
+		return nil
 	end
 	nextId += 1
-	lastTried = site.part
-	local case, prompt = makeCase(site)
+	if not options then
+		lastTried = site.part
+	end
+	local case, prompt = makeCase(site, options ~= nil)
 	local clock = os.clock()
 	local current: Run = {
 		id = nextId,
 		site = site,
 		startedAt = clock,
-		endsAt = now() + math.min(site.seconds, limit or math.huge),
+		endsAt = now() + (if options then FOREVER else math.min(site.seconds, limit or math.huge)),
 		isAlone = #Players:GetPlayers() <= 1,
 		hasLeft = false,
 		case = case,
@@ -645,6 +736,7 @@ local function begin(site: Site, limit: number?)
 		homeFor = 0,
 		emptyFor = 0,
 		safeAt = 0,
+		hunt = nil,
 	}
 	run = current
 	prompt.Triggered:Connect(function(player: Player)
@@ -653,7 +745,10 @@ local function begin(site: Site, limit: number?)
 	if site.bridge then
 		Sites.setBridge(site.bridge, false)
 	end
-	publish()
+	if not options then
+		publish()
+	end
+	return current
 end
 
 -- The car goes back to the side it jumped from, and it costs time.
@@ -669,14 +764,181 @@ local function putBack(site: Site)
 	end
 end
 
+-- THE WAY BACK ------------------------------------------------------------------------
+
+-- The car, if it is beyond a trench, or wherever it is when `isForced`. True if
+-- there was somebody in it.
+local function recallCar(isForced: boolean): boolean
+	local chassis = carRoot()
+	local isStranded = isForced
+	for _, site in sites do
+		isStranded = isStranded or Sites.isIn(site.island, chassis.Position) or Sites.isIn(site.pits, chassis.Position)
+	end
+	if not isStranded then
+		return false
+	end
+	local isEmpty = #car:getSeated() == 0
+	car:reset()
+	return not isEmpty
+end
+
+-- And whoever is on foot over there.
+local function recallPeople()
+	for index, player in Players:GetPlayers() do
+		local root, humanoid = rootOf(player)
+		if not root or not humanoid or humanoid.SeatPart then
+			continue
+		end
+		for _, site in sites do
+			if Sites.isIn(site.island, root.Position) or Sites.isIn(site.pits, root.Position) then
+				(player.Character :: Model):PivotTo(CFrame.new((index - 4) * 3, 3.2, 46))
+				break
+			end
+		end
+	end
+end
+
+-- A STRIKE --------------------------------------------------------------------------------
+
+local function isFarOff(at: Vector3): boolean
+	-- The far end of the hall is no way out.
+	return flat(at, HOME) > AWAY and not (math.abs(at.X) < 86 and math.abs(at.Z) < 35)
+end
+
+-- The core is home, or it is gone. The one who opened it hears about it last, so
+-- they can open the next one at once.
+local function settle(current: Run, hunt: HuntState, isHome: boolean)
+	clear(current, isHome, not isHome)
+	publish()
+	if isHome then
+		-- Somebody may have been left behind without a car.
+		if not Sites.isIn(current.site.island, carRoot().Position) then
+			recallPeople()
+		end
+		hunt.options.onHome()
+	else
+		hunt.options.onLost()
+	end
+end
+
+local function arrive(current: Run)
+	if current.hunt then
+		settle(current, current.hunt, true)
+	else
+		finish("ABOARD")
+	end
+end
+
+local function takePlug(current: Run, hunt: HuntState, plug: string, player: Player)
+	local root, humanoid = rootOf(player)
+	if run ~= current or not mayPull(current, hunt) or table.find(hunt.pulled, plug) or not root or not humanoid or humanoid.SeatPart then
+		return
+	end
+	if flat(root.Position, hunt.nest.frame.Position) > 20 or not hunt.options.onPull(plug, player) or run ~= current then
+		return
+	end
+	table.insert(hunt.pulled, plug)
+	Nest.pull(hunt.nest, plug)
+	current.case.Parent = swarm.Parent
+	if #hunt.pulled < hunt.allowed then
+		Nest.send(hunt.nest, hunt.options.wakes(), NestRules.MORE_AFTER)
+	end
+end
+
+local function leave(current: Run, hunt: HuntState)
+	local clock = os.clock()
+	-- Somebody who was already driving about when this opened has not left for it.
+	if clock < hunt.askAt or not (hunt.isArmed or Sites.isIn(current.site.island, carRoot().Position)) then
+		return
+	end
+	if not hunt.options.onLeave() then
+		hunt.askAt = clock + 1
+		return
+	end
+	if run ~= current then
+		return
+	end
+	current.hasLeft = true
+	current.isAlone = #Players:GetPlayers() <= 1
+	hunt.allowed = hunt.options.allowed()
+	hunt.goneFor = 0
+	Nest.allow(hunt.nest, hunt.allowed)
+	Nest.send(hunt.nest, hunt.options.guards(), 0)
+end
+
+local function stepHunt(current: Run, hunt: HuntState, dt: number)
+	if not current.hasLeft then
+		return
+	end
+	local site = current.site
+	for _, player in car:getSeated() do
+		local root = rootOf(player)
+		if root and isFarOff(root.Position) then
+			hunt.out[player] = true
+		end
+	end
+	if current.carrier then
+		hunt.out[current.carrier] = true
+	end
+	for _, player in if current.place == "Truck" then Truck.getSeated() else {} do
+		hunt.out[player] = true
+	end
+	local people: { Nest.Person } = {}
+	local isAnyoneOut = false
+	for player in hunt.out do
+		local root, humanoid = rootOf(player)
+		if not root or not humanoid then
+			hunt.out[player] = nil -- back at base, if at all
+			continue
+		end
+		isAnyoneOut = isAnyoneOut or isFarOff(root.Position)
+		if Sites.isIn(site.island, root.Position) then
+			Nest.wake(hunt.nest)
+		end
+		if not humanoid.SeatPart then
+			table.insert(people, { player = player, root = root, humanoid = humanoid })
+		end
+	end
+	Nest.step(hunt.nest, dt, people, #Players:GetPlayers())
+	Nest.setPrompts(hunt.nest, mayPull(current, hunt))
+
+	-- The core close to home is as good as somebody out there: it can be fetched.
+	local isNear = current.place ~= "Stand" and not isFarOff(current.case.Position)
+	hunt.goneFor = if isAnyoneOut or isNear then 0 else hunt.goneFor + dt
+	if hunt.goneFor < GONE_SECONDS then
+		return
+	end
+	local isCarOut = flat(carRoot().Position, HOME) > AWAY
+	if #hunt.pulled > 0 then
+		clear(current, false, false)
+		recallCar(isCarOut)
+		publish()
+		hunt.options.onLost()
+		return
+	end
+	-- They looked and came back. It is still there, and so is the way.
+	current.hasLeft = false
+	hunt.allowed = 0
+	table.clear(hunt.out)
+	Nest.calm(hunt.nest)
+	Nest.allow(hunt.nest, 0)
+	Nest.setPrompts(hunt.nest, false)
+	recallCar(isCarOut)
+	publish()
+	hunt.options.onHome()
+end
+
 local function stepCase(current: Run)
 	local clock = os.clock()
 	local player = current.carrier
 	-- It can change hands from the car to the truck, on the home side.
 	local truckRoot = Truck.root()
 	local isStill = current.place == "Car" and carRoot().AssemblyLinearVelocity.Magnitude < 4
-	current.prompt.Enabled = current.place == "Stand"
-		or current.place == "Ground"
+	local isLoose = current.place == "Stand" or current.place == "Ground"
+	if current.hunt then
+		isLoose = isLoose and mayTake(current, current.hunt)
+	end
+	current.prompt.Enabled = isLoose
 		or (isStill and truckRoot ~= nil and (truckRoot.Position - carRoot().Position).Magnitude < 40)
 	if current.place ~= "Hand" then
 		return
@@ -687,7 +949,7 @@ local function stepCase(current: Run)
 		return
 	end
 	if flat(root.Position, HOME) < HOME_REACH then
-		finish("ABOARD")
+		arrive(current)
 		return
 	end
 	local function mayLoad(place: Place): boolean
@@ -709,8 +971,19 @@ local function stepRun(current: Run, dt: number)
 	local clock = os.clock()
 	local chassis = carRoot()
 	local isAway = flat(chassis.Position, HOME) > AWAY
-	if isAway and isRidden() then
-		current.hasLeft = true
+	local hunt = current.hunt
+	if hunt then
+		hunt.isArmed = hunt.isArmed or not isAway
+	end
+	if isAway and isRidden() and not current.hasLeft then
+		if hunt then
+			leave(current, hunt)
+		else
+			current.hasLeft = true
+		end
+		if run ~= current then
+			return
+		end
 	end
 	-- Nobody can go while the garage is shut.
 	if not current.hasLeft and isSiege() then
@@ -722,7 +995,7 @@ local function stepRun(current: Run, dt: number)
 	if isEmpty then
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)
-			if root and (root.Position - chassis.Position).Magnitude < 60 then
+			if root and ((root.Position - chassis.Position).Magnitude < 60 or (hunt and Sites.isIn(current.site.island, root.Position))) then
 				isEmpty = false
 				break
 			end
@@ -741,13 +1014,19 @@ local function stepRun(current: Run, dt: number)
 	if run ~= current then
 		return
 	end
+	if hunt then
+		stepHunt(current, hunt, dt)
+		if run ~= current then
+			return
+		end
+	end
 	local vehicle = carrierOf(current.place)
 	if vehicle then
 		stepPursuit(current, vehicle, dt)
 		local isHome = flat(vehicle.Position, HOME) < HOME_REACH and vehicle.Position.Y < 12 and clock > current.safeAt
 		current.homeFor = if isHome then current.homeFor + dt else 0
 		if current.homeFor > 0.4 then
-			finish("ABOARD")
+			arrive(current)
 			return
 		end
 	else
@@ -769,7 +1048,11 @@ local function stepRun(current: Run, dt: number)
 		car.model:SetAttribute("Drag", shown)
 	end
 
-	if current.condition <= 0 then
+	if hunt then
+		if current.condition <= 0 then
+			settle(current, hunt, false)
+		end
+	elseif current.condition <= 0 then
 		finish("LOST")
 	elseif now() >= current.endsAt then
 		finish(if current.hasLeft then "TIME" else "LEFT")
@@ -914,29 +1197,97 @@ function Sortie.stop(isWin: boolean)
 		finish(if isWin and isLoaded then "ABOARD" else "LOST")
 	end
 	onDamage = nil
-	local chassis = carRoot()
-	local isStranded = false
-	for _, site in sites do
-		isStranded = isStranded or Sites.isIn(site.island, chassis.Position) or Sites.isIn(site.pits, chassis.Position)
+	if recallCar(current ~= nil and flat(carRoot().Position, HOME) > AWAY) then
+		task.wait(0.3) -- letting go of a seat takes a moment
 	end
-	if isStranded or (current and flat(chassis.Position, HOME) > AWAY) then
-		local isEmpty = #car:getSeated() == 0
-		car:reset()
-		if not isEmpty then
-			task.wait(0.3) -- letting go of a seat takes a moment
+	recallPeople()
+end
+
+-- FOR A HUNTING DAY ----------------------------------------------------------------------
+
+-- Opens the way to the machine. It stays open until the core is home or lost, or
+-- Sortie.endHunt. A run that is on is over.
+function Sortie.hunt(options: Hunt)
+	finish("LOST")
+	local site: Site? = nil
+	for _, other in sites do
+		if other.part == options.part then
+			site = other
 		end
 	end
-	for index, player in Players:GetPlayers() do
-		local root, humanoid = rootOf(player)
-		if not root or not humanoid or humanoid.SeatPart then
-			continue
+	local current = if site then begin(site, nil, options) else nil
+	if not current then
+		return
+	end
+	local hunt: HuntState
+	hunt = {
+		options = options,
+		nest = Nest.build(swarm.Parent :: Instance, swarm, options.part, options.plugs(), {
+			onPull = function(plug: string, player: Player)
+				takePlug(current, hunt, plug, player)
+			end,
+			onShot = function(player: Player)
+				signal:FireClient(player, "Shot")
+			end,
+		}),
+		pulled = {},
+		allowed = 0,
+		isCut = false,
+		out = {},
+		goneFor = 0,
+		isArmed = false,
+		askAt = 0,
+	}
+	current.hunt = hunt
+	publish()
+end
+
+-- Shuts it without a word to anybody, and brings back whoever is out there. Safe
+-- at any time.
+function Sortie.endHunt()
+	local current = run
+	if current and not current.hunt then
+		return
+	end
+	finish("LOST")
+	if recallCar(current ~= nil and flat(carRoot().Position, HOME) > AWAY) then
+		task.delay(0.3, recallPeople) -- letting go of a seat takes a moment
+	else
+		recallPeople()
+	end
+end
+
+-- The crew at home beat an alarm: one drone less out there.
+function Sortie.help()
+	local current = run
+	local hunt = current and current.hunt
+	if not current or not hunt or not current.hasLeft then
+		return
+	end
+	local chaser = current.chasers[#current.chasers]
+	if carrierOf(current.place) then
+		if chaser then
+			kill(current, chaser)
+		else
+			current.nextWave += WAVE_SECONDS
 		end
-		for _, site in sites do
-			if Sites.isIn(site.island, root.Position) or Sites.isIn(site.pits, root.Position) then
-				(player.Character :: Model):PivotTo(CFrame.new((index - 4) * 3, 3.2, 46))
-				break
-			end
-		end
+	elseif not Nest.dropOne(hunt.nest) and chaser then
+		kill(current, chaser)
+	end
+end
+
+-- They lost one: one more.
+function Sortie.wake()
+	local current = run
+	local hunt = current and current.hunt
+	if not current or not hunt or not current.hasLeft then
+		return
+	end
+	local vehicle = carrierOf(current.place)
+	if not vehicle then
+		Nest.send(hunt.nest, 1, 0)
+	elseif #current.chasers < CHASERS_MOST then
+		launch(current, vehicle)
 	end
 end
 

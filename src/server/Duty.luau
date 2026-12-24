@@ -729,7 +729,9 @@ local function clearAll()
 end
 
 local function step()
-	if RunService:IsStudio() and Workspace:GetAttribute("Duty") == "Off" then
+	-- A hunting day says what to do in one place of its own (Hunt.luau).
+	local isHunt = (round:GetAttribute("Hunt") or "") ~= ""
+	if isHunt or (RunService:IsStudio() and Workspace:GetAttribute("Duty") == "Off") then
 		clearAll()
 		return
 	end

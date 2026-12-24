@@ -33,6 +33,23 @@ local ABORT_NOTE_SECONDS = 1.1
 local TRAIL_DOTS = 4
 local FLAME = Color3.fromRGB(255, 170, 70)
 
+-- A hunting day: small skies one after the other, drawn big. The sweep has just
+-- been round when each one comes up, so there is nothing to wait for. Each level
+-- adds one thing: returns in the wrong place, a second ghost, ghosts that hop, then
+-- a fourth sky that fades fast.
+type Short = { skies: number, sky: Puzzle.Sky, sweep: number, echo: number }
+local SHORT: { Short } = {
+	{ skies = 2, sky = { flights = 4, ghosts = 1, tricks = { "Silent" }, space = 0.62, sweeps = 8 }, sweep = 1.5, echo = 5 },
+	{ skies = 2, sky = { flights = 5, ghosts = 1, tricks = { "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.5, echo = 3.5 },
+	{ skies = 3, sky = { flights = 5, ghosts = 2, tricks = { "Silent", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.4, echo = 2.4 },
+	{ skies = 3, sky = { flights = 6, ghosts = 2, tricks = { "Jump", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.3, echo = 1.8 },
+	{ skies = 4, sky = { flights = 6, ghosts = 2, tricks = { "Jump", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.2, echo = 1.4 },
+}
+local LOOKS = 6 -- skies to choose from, for the one with the most room
+local SHORT_MISSILE = 0.3
+local PRESS = 60 -- how near a thumb must come to a flight
+local HINT_AFTER = 4
+
 type Blip = {
 	flight: Puzzle.Flight,
 	button: TextButton,
@@ -90,7 +107,35 @@ local function crossed(before: number, now: number, at: number): boolean
 	return math.floor(before - at) < math.floor(now - at)
 end
 
-local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
+-- The nearest any two flights ever come.
+local function room(puzzle: Puzzle.Puzzle, sweeps: number): number
+	local least = math.huge
+	for k = 0, sweeps do
+		for index, flight in puzzle.flights do
+			local ax, ay = Puzzle.at(flight, k)
+			for other = index + 1, #puzzle.flights do
+				local bx, by = Puzzle.at(puzzle.flights[other], k)
+				least = math.min(least, (ax - bx) ^ 2 + (ay - by) ^ 2)
+			end
+		end
+	end
+	return least
+end
+
+local function roomy(seed: number, tier: number, sky: Puzzle.Sky): Puzzle.Puzzle
+	local best, bestRoom = Puzzle.generate(seed, tier, sky), 0
+	bestRoom = room(best, sky.sweeps)
+	for look = 2, LOOKS do
+		local puzzle = Puzzle.generate(seed + look * 131, tier, sky)
+		local around = room(puzzle, sky.sweeps)
+		if around > bestRoom then
+			best, bestRoom = puzzle, around
+		end
+	end
+	return best
+end
+
+local function play(area: Frame, level: number, seed: number, api: Types.Api, round_: number, rounds: number): () -> ()
 	local old = area:FindFirstChild("MiniGame")
 	if old then
 		old:Destroy()
@@ -99,13 +144,17 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	root.Name = "MiniGame"
 
 	local tier = math.clamp(math.floor(level), 1, 5)
-	local puzzle = Puzzle.generate(seed, tier)
+	local short = if api.isShort then SHORT[tier] else nil
+	local puzzle = if short then roomy(seed, tier, short.sky) else Puzzle.generate(seed, tier)
+	local lastSweep = if short then short.sky.sweeps else Puzzle.MAX_SWEEP
+	local missileSeconds = if short then SHORT_MISSILE else MISSILE_SECONDS
+	local echoSize = if short then 34 else 12
 	local connections: { RBXScriptConnection } = {}
 	local stopped, won = false, false
 	local dropped: { [number]: boolean } = {}
 	local blips: { Blip } = {}
-	local turnSeconds = SWEEP_SECONDS[tier]
-	local echoSeconds = ECHO_SECONDS[tier]
+	local turnSeconds = if short then short.sweep else SWEEP_SECONDS[tier]
+	local echoSeconds = if short then short.echo else ECHO_SECONDS[tier]
 	-- Moving a highlight between moving tags takes longer than pointing.
 	if api.isGamepad then
 		turnSeconds *= 1.25
@@ -146,15 +195,34 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	end
 
 	-- The key, on the left.
-	local keyMark = Kit.frame(root, 14, 26, 9, 9, Kit.WHITE)
-	keyMark.AnchorPoint = Vector2.new(0.5, 0.5)
-	keyMark.Rotation = 45
-	local keyText = Kit.text(root, 26, 12, 150, 30, 12, Kit.WHITE)
-	keyText.Text = "WHERE IT SAYS IT IS"
-	local keyEcho = Kit.frame(root, 7, 60, 14, 14, PHOSPHOR, 0.2)
-	round(keyEcho, 7)
-	local echoText = Kit.text(root, 26, 52, 150, 30, 12, PHOSPHOR)
-	echoText.Text = "WHAT RADAR SEES"
+	if short then
+		-- Drawn as they look: a plane has its return round it, a ghost has not.
+		for index, look in { { "PLANE", Kit.GREEN }, { "GHOST", Kit.RED } } do
+			local y = index * 52 - 26
+			if index == 1 then
+				local glow = Kit.frame(root, 8, y - 17, 34, 34, PHOSPHOR, 0.35)
+				round(glow, 17)
+			end
+			local mark = Kit.frame(root, 25, y, 15, 15, Kit.WHITE)
+			mark.AnchorPoint = Vector2.new(0.5, 0.5)
+			mark.Rotation = 45
+			mark.ZIndex = 2
+			Kit.text(root, 50, y - 14, 80, 28, 20, look[2] :: Color3).Text = look[1] :: string
+		end
+		local skyText = Kit.text(root, 404, 6, 112, 26, 20, Kit.WHITE)
+		skyText.TextXAlignment = Enum.TextXAlignment.Right
+		skyText.Text = `SKY {round_} / {rounds}`
+	else
+		local keyMark = Kit.frame(root, 14, 26, 9, 9, Kit.WHITE)
+		keyMark.AnchorPoint = Vector2.new(0.5, 0.5)
+		keyMark.Rotation = 45
+		local keyText = Kit.text(root, 26, 12, 150, 30, 12, Kit.WHITE)
+		keyText.Text = "WHERE IT SAYS IT IS"
+		local keyEcho = Kit.frame(root, 7, 60, 14, 14, PHOSPHOR, 0.2)
+		round(keyEcho, 7)
+		local echoText = Kit.text(root, 26, 52, 150, 30, 12, PHOSPHOR)
+		echoText.Text = "WHAT RADAR SEES"
+	end
 
 	-- The count, on the right.
 	local countTitle = Kit.text(root, 404, 206, 112, 18, 12, Kit.DIM)
@@ -293,7 +361,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				continue
 			end
 			missile.age += dt
-			local progress = math.clamp(missile.age / MISSILE_SECONDS, 0, 1)
+			local progress = math.clamp(missile.age / missileSeconds, 0, 1)
 			-- Slow off the rail, then fast. It homes on where the tag is now.
 			local eased = progress ^ 1.4
 			local tx, ty = markAt(missile.blip)
@@ -369,7 +437,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			local e = Kit.frame(root, 0, 0, 16, 16, PHOSPHOR, 1)
 			e.AnchorPoint = Vector2.new(0.5, 0.5)
 			e.ZIndex = 3
-			round(e, 8)
+			round(e, if short then 20 else 8)
 			echo = e
 		end
 
@@ -391,6 +459,11 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		label.TextWrapped = false
 		label.ZIndex = 7
 		label.Text = flight.callsign
+		if short then
+			-- On a phone the mark is what counts, and a name only covers others.
+			marker.Size = UDim2.fromOffset(15, 15)
+			label.Text = ""
+		end
 		local strike = Kit.frame(button, 2, TAG_H / 2 - 1, TAG_W - 4, 3, Kit.RED)
 		strike.ZIndex = 8
 		strike.Visible = false
@@ -413,19 +486,66 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		}
 		blips[index] = blip
 		place(blip)
-		table.insert(connections, button.Activated:Connect(function()
-			drop(blip, index)
+		if short and echo then
+			-- The sweep has just been over it.
+			local ex, ey = Puzzle.echo(flight, 0)
+			local sx, sy = toScreen(ex :: number, ey :: number)
+			echo.Position = UDim2.fromOffset(sx, sy)
+			blip.glow = 1
+		end
+		table.insert(connections, button.Activated:Connect(function(input: InputObject)
+			local kind = input and input.UserInputType
+			-- In the short game fingers and mice go through the sheet on top.
+			if not short or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) then
+				drop(blip, index)
+			end
+		end))
+	end
+
+	-- A thumb takes the flight nearest to it, so it needs no aim.
+	if short then
+		local sheet = Instance.new("TextButton")
+		sheet.Name = "Sheet"
+		sheet.Position = UDim2.fromOffset(CX - R - 10, 0)
+		sheet.Size = UDim2.fromOffset(R * 2 + 20, H)
+		sheet.BackgroundTransparency = 1
+		sheet.BorderSizePixel = 0
+		sheet.AutoButtonColor = false
+		sheet.Selectable = false
+		sheet.Text = ""
+		sheet.ZIndex = 10
+		sheet.Parent = root
+		table.insert(connections, sheet.InputBegan:Connect(function(input: InputObject)
+			local kind = input.UserInputType
+			if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+				return
+			end
+			local scale = math.max(root.AbsoluteSize.X / W, 0.01)
+			local x = (input.Position.X - root.AbsolutePosition.X) / scale
+			local y = (input.Position.Y - root.AbsolutePosition.Y) / scale
+			local best, bestGap = 0, PRESS
+			for index, blip in blips do
+				local bx, by = markAt(blip)
+				local gap = math.sqrt((bx - x) ^ 2 + (by - y) ^ 2)
+				if not blip.dropped and gap < bestGap then
+					best, bestGap = index, gap
+				end
+			end
+			if best > 0 then
+				drop(blips[best], best)
+			end
 		end))
 	end
 
 	local turns = 0
+	local shownFor = 0
 	local function draw(blip: Blip, dt: number)
 		blip.flash = math.max(0, blip.flash - dt * 2.5)
 		blip.glow = math.max(0, blip.glow - dt / echoSeconds)
 		local echo = blip.echo
 		if echo then
 			echo.BackgroundTransparency = 1 - 0.8 * blip.glow ^ 1.5
-			echo.Size = UDim2.fromOffset(12 + 6 * blip.glow, 12 + 6 * blip.glow)
+			echo.Size = UDim2.fromOffset(echoSize + 6 * blip.glow, echoSize + 6 * blip.glow)
 		end
 		if blip.dropped then
 			blip.dropAge += dt
@@ -449,6 +569,10 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			end
 		end
 		local ink = if blip.dropped then Kit.RED else Kit.WHITE
+		-- The first level gives itself away after a while.
+		if short and tier == 1 and shownFor > HINT_AFTER and blip.flight.isGhost and not blip.dropped then
+			ink = Kit.WHITE:Lerp(Kit.RED, 0.5 + 0.5 * math.sin(shownFor * 9))
+		end
 		blip.label.TextColor3 = ink:Lerp(blip.flashColor, blip.flash)
 		blip.marker.BackgroundColor3 = ink:Lerp(blip.flashColor, blip.flash)
 	end
@@ -457,6 +581,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		local dt = math.min(delta, 0.1)
 		local before = turns
 		turns += dt / turnSeconds
+		shownFor += dt
 		for index, beam in beams do
 			beam.Rotation = -90 + (turns % 1) * 360 - (index - 1) * 4
 		end
@@ -467,7 +592,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				local x, y = toScreen(Puzzle.at(blip.flight, blip.sweep))
 				if crossed(before, turns, turnAt(x, y)) and turns - blip.movedAt >= 0.5 then
 					blip.movedAt = turns
-					blip.sweep = math.min(blip.sweep + 1, Puzzle.MAX_SWEEP)
+					blip.sweep = math.min(blip.sweep + 1, lastSweep)
 					place(blip)
 				end
 				-- And the radar's own return, wherever it really is.
@@ -506,6 +631,13 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			GuiService.SelectedObject = nil
 		end
 	end
+end
+
+local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
+	if api.isShort then
+		return Types.inRounds(play, SHORT[math.clamp(math.floor(level), 1, 5)].skies, area, level, seed, api)
+	end
+	return play(area, level, seed, api, 1, 1)
 end
 
 local Radar: Types.Game = {

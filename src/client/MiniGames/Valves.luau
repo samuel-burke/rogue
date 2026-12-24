@@ -14,11 +14,34 @@ local TEAL = Color3.fromRGB(40, 205, 205)
 local DEEP = Color3.fromRGB(9, 44, 50)
 local PIPE = Color3.fromRGB(28, 74, 82)
 local HOT = Color3.fromRGB(255, 90, 60)
-local COUNTS = { 2, 2, 3, 3, 3 }
-local TURNS = { 2, 2.6, 2, 2.4, 2.8 }
-local CALM = { 3.4, 3, 2.8, 2.4, 2 } -- seconds between surges, about
+type Tune = {
+	counts: { number },
+	turns: { number },
+	calm: { number }, -- seconds between surges, about
+	first: { number }, -- the first one, from and to
+	surge: number,
+	slack: { number }, -- turns a second that a wheel nobody holds runs back
+}
+local NORMAL: Tune = {
+	counts = { 2, 2, 3, 3, 3 },
+	turns = { 2, 2.6, 2, 2.4, 2.8 },
+	calm = { 3.4, 3, 2.8, 2.4, 2 },
+	first = { 3, 4.5 },
+	surge = 0.8,
+	slack = { 0, 0, 0, 0, 0 },
+}
+-- A hunting day. Each level adds one thing: surges, a third wheel, more to
+-- wind, then wheels that run back when you leave them half shut. There is
+-- always another wheel to go to when one surges, but for the last.
+local SHORT: Tune = {
+	counts = { 2, 2, 3, 3, 3 },
+	turns = { 2.4, 2.8, 2.3, 2.9, 3.1 },
+	calm = { math.huge, 2.8, 2.6, 2.3, 2 },
+	first = { 1.6, 3.4 },
+	surge = 0.5,
+	slack = { 0, 0, 0, 0, 0.12 },
+}
 local WARN_SECONDS = 0.55
-local SURGE_SECONDS = 0.8
 local FASTEST = 1.7 -- turns a second
 local STEADY = 0.45 -- just holding on, without dragging
 local KEY_SPEED = 0.8
@@ -47,7 +70,9 @@ end
 
 local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
 	local rng = Random.new(seed)
-	local count, needed = COUNTS[level], TURNS[level]
+	local isShort = api.isShort == true
+	local tune = if isShort then SHORT else NORMAL
+	local count, needed = tune.counts[level], tune.turns[level]
 	local wheels: { Wheel } = {}
 	local grabbed: Wheel? = nil
 	local grabInput: InputObject? = nil
@@ -104,7 +129,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			lamp = lamp,
 			turned = 0,
 			mode = "Calm",
-			modeEnds = rng:NextNumber(3, 4.5),
+			modeEnds = if tune.calm[level] == math.huge then math.huge else rng:NextNumber(tune.first[1], tune.first[2]),
 			kicked = false,
 			shake = 0,
 		}
@@ -121,6 +146,17 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				api.sound("Tap")
 			end
 		end)
+	end
+
+	-- The first level shows what to do: a dot that goes round the first wheel,
+	-- the way it winds shut, until a hand is on one.
+	local hint: Frame? = nil
+	if isShort and level == 1 then
+		local dot = Kit.frame(area, wheels[1].x, CENTRE_Y - RADIUS, 30, 30, Kit.WHITE, 0.25)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.ZIndex = 7
+		round(dot, 15)
+		hint = dot
 	end
 
 	local moved = UserInputService.InputChanged:Connect(function(input)
@@ -147,6 +183,15 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			return
 		end
 		clock += dt
+
+		if hint then
+			local angle = clock * math.pi * 1.4 - math.pi / 2
+			hint.Position = UDim2.fromOffset(wheels[1].x + math.cos(angle) * RADIUS, CENTRE_Y + math.sin(angle) * RADIUS)
+			if grabbed or isKeyDown then
+				hint:Destroy()
+				hint = nil
+			end
+		end
 
 		-- How far the hand has moved the wheel this frame, in turns.
 		local held = grabbed
@@ -185,9 +230,9 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 							api.sound("Hiss")
 						end
 					elseif wheel.mode == "Warn" then
-						wheel.mode, wheel.modeEnds, wheel.kicked = "Surge", clock + SURGE_SECONDS, false
+						wheel.mode, wheel.modeEnds, wheel.kicked = "Surge", clock + tune.surge, false
 					else
-						wheel.mode, wheel.modeEnds = "Calm", clock + CALM[level] * rng:NextNumber(0.75, 1.3)
+						wheel.mode, wheel.modeEnds = "Calm", clock + tune.calm[level] * rng:NextNumber(0.75, 1.3)
 					end
 				end
 				if wheel == held then
@@ -206,6 +251,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 							api.sound("Tick")
 						end
 					end
+				elseif tune.slack[level] > 0 then
+					wheel.turned = math.max(0, wheel.turned - tune.slack[level] * dt)
 				end
 				if wheel.turned >= needed then
 					wheel.mode = "Shut"

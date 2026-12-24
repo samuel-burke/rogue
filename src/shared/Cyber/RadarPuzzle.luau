@@ -52,6 +52,11 @@ export type Puzzle = {
 	ghosts: number,
 }
 
+-- A smaller sky, laid out for thumbs, for the short game (MiniGames/
+-- Radar.luau). `space` is how far apart the flights try to be. That holds for
+-- `sweeps` sweeps, and the game lets them move no longer than that.
+export type Sky = { flights: number, ghosts: number, tricks: { Trick }, space: number, sweeps: number }
+
 local Radar = {}
 
 -- After this many sweeps everything holds still, so a slow round stays tidy.
@@ -122,8 +127,8 @@ local function fits(x: number, y: number): boolean
 end
 
 -- Every spot it uses, sweep by sweep, stays on the scope.
-local function staysOn(flight: Flight): boolean
-	for k = 0, Radar.MAX_SWEEP do
+local function staysOn(flight: Flight, sweeps: number?): boolean
+	for k = 0, sweeps or Radar.MAX_SWEEP do
 		local x, y = Radar.at(flight, k)
 		if not fits(x, y) then
 			return false
@@ -138,23 +143,24 @@ end
 
 -- Far enough from the others at every sweep that the labels can be read: two
 -- on the same height need more room side to side, for the callsign.
-local function clear(flight: Flight, others: { Flight }, space: number, skip: number): boolean
+local function clear(flight: Flight, others: { Flight }, space: number, skip: number, sweeps: number?): boolean
+	local strayRoom = if sweeps then space / 2 else space
 	for index, other in others do
 		if index ~= skip then
-			for k = 0, Radar.MAX_SWEEP do
+			for k = 0, sweeps or Radar.MAX_SWEEP do
 				local ax, ay = Radar.at(flight, k)
 				local bx, by = Radar.at(other, k)
 				local dx, dy = math.abs(ax - bx), math.abs(ay - by)
-				if length(dx, dy) < space or (dy < space * 0.55 and dx < space * 2) then
+				if length(dx, dy) < space or (not sweeps and dy < space * 0.55 and dx < space * 2) then
 					return false
 				end
 				-- A stray return must not sit under someone else.
 				local ex, ey = Radar.echo(flight, k)
-				if ex and ey and flight.trick == "Stray" and length(ex - bx, ey - by) < space then
+				if ex and ey and flight.trick == "Stray" and length(ex - bx, ey - by) < strayRoom then
 					return false
 				end
 				local ox, oy = Radar.echo(other, k)
-				if ox and oy and other.trick == "Stray" and length(ox - ax, oy - ay) < space then
+				if ox and oy and other.trick == "Stray" and length(ox - ax, oy - ay) < strayRoom then
 					return false
 				end
 			end
@@ -169,8 +175,8 @@ local function pickSpot(rng: any, reach: number): (number, number)
 	return math.cos(angle) * r, math.sin(angle) * r
 end
 
-local function newFlight(rng: any, callsign: string, trick: Trick): Flight
-	local x, y = pickSpot(rng, EDGE - 0.15)
+local function newFlight(rng: any, callsign: string, trick: Trick, reach: number?): Flight
+	local x, y = pickSpot(rng, reach or EDGE - 0.15)
 	local heading = rng.next() * math.pi * 2
 	local speed = 0.006 + rng.next() * 0.006
 	return {
@@ -196,11 +202,14 @@ local function shuffle<T>(list: { T }, rng: any)
 	end
 end
 
-function Radar.generate(seed: number, level: number): Puzzle
+function Radar.generate(seed: number, level: number, sky: Sky?): Puzzle
 	local tier = math.clamp(math.floor(level), 1, 5)
 	local rng = newRng(seed)
 	local count, ghosts = Radar.FLIGHTS[tier], Radar.GHOSTS[tier]
 	local tricks = TRICKS[tier]
+	if sky then
+		count, ghosts, tricks = sky.flights, sky.ghosts, sky.tricks
+	end
 
 	local used: { [string]: boolean } = {}
 	local function callsign(): string
@@ -222,12 +231,14 @@ function Radar.generate(seed: number, level: number): Puzzle
 	end
 
 	local flights: { Flight } = {}
-	local space = SPACE
+	local space = if sky then sky.space else SPACE
+	local sweeps = if sky then sky.sweeps else nil
+	local reach = if sky then EDGE - 0.03 else EDGE - 0.15
 	local index = 1
 	local tries = 0
 	while index <= #plan do
 		local trick = plan[index]
-		local flight = newFlight(rng, callsign(), trick)
+		local flight = newFlight(rng, callsign(), trick, reach)
 		local skip = 0
 		if trick == "Shadow" then
 			-- Right above or below a real flight, flying with it.
@@ -246,7 +257,7 @@ function Radar.generate(seed: number, level: number): Puzzle
 			-- Three spots far apart. It shows up at the next one each sweep.
 			local hops: { { number } } = { { flight.x, flight.y } }
 			for _ = 1, 20 do
-				local hx, hy = pickSpot(rng, EDGE - 0.15)
+				local hx, hy = pickSpot(rng, reach)
 				local isFar = true
 				for _, hop in hops do
 					if length(hx - hop[1], hy - hop[2]) < HOP_GAP then
@@ -255,7 +266,7 @@ function Radar.generate(seed: number, level: number): Puzzle
 				end
 				if isFar then
 					table.insert(hops, { hx, hy })
-					if #hops == 3 then
+					if #hops == (if sky then 2 else 3) then
 						break
 					end
 				end
@@ -265,7 +276,7 @@ function Radar.generate(seed: number, level: number): Puzzle
 			flight.vy *= 0.5
 		end
 
-		local isOk = staysOn(flight) and clear(flight, flights, space, skip) and (trick ~= "Jump" or #flight.hops >= 2)
+		local isOk = staysOn(flight, sweeps) and clear(flight, flights, space, skip, sweeps) and (trick ~= "Jump" or #flight.hops >= 2)
 		if isOk and trick == "Shadow" then
 			-- Its partner is the only one it may crowd.
 			local mate = flights[flight.partner]

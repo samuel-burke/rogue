@@ -222,6 +222,7 @@ type Live = {
 	cut: { number },
 	isRetake: boolean, -- no clock: EON has it, and the crew wants it back
 	isGhost: boolean, -- a false alarm made by EON
+	quick: number?, -- on a hunting day: this share left counts as quick
 	isFinal: boolean, -- EON was found: this shuts it out, and cannot be dumped
 }
 
@@ -229,10 +230,14 @@ export type Rules = {
 	level: number, -- 1 to 5
 	gap: number, -- seconds between strikes
 	atOnce: number,
-	onFail: (kind: string) -> (),
-	onClear: (kind: string, player: Player?) -> (),
+	onFail: (kind: string, site: string) -> (),
+	-- `left` is the share of its time that was left.
+	onClear: (kind: string, player: Player?, site: string, left: number) -> (),
 	onDrain: ((percent: number) -> ())?,
 	onAllTaken: (() -> ())?,
+	-- A hunting day (Hunt.luau): it names every strike itself, and a lost one is
+	-- over with. Nothing is taken, nothing is dumped, nobody is ranked.
+	isHunt: boolean?,
 }
 
 local Crisis = {}
@@ -403,6 +408,8 @@ local function publish()
 			retake = if item.isRetake then true else nil,
 			final = if item.isFinal then true else nil,
 			ghost = if item.isGhost then true else nil,
+			hunt = if item.quick then true else nil,
+			quickAt = if item.quick then item.endsAt - item.seconds * item.quick else nil,
 		}
 		if item.kind == "Keys" then
 			info.holding = item.holding
@@ -511,13 +518,17 @@ local function clear(item: Live, player: Player?)
 	if not current then
 		return
 	end
+	local left = if item.isRetake then 1 else math.clamp((item.endsAt - now()) / item.seconds, 0, 1)
 	if item.partner and next(item.users) then
 		-- It took both of them, so both are thanked.
 		for user in item.users do
-			current.onClear(item.kind, user)
+			current.onClear(item.kind, user, item.site.name, left)
 		end
 	else
-		current.onClear(item.kind, player)
+		current.onClear(item.kind, player, item.site.name, left)
+	end
+	if current.isHunt then
+		return
 	end
 	Ranks.cleared({
 		kind = item.kind,
@@ -531,6 +542,12 @@ end
 local function fail(item: Live)
 	drop(item)
 	if item.isGhost or item.isFinal then
+		return
+	end
+	local before = rules
+	if before and before.isHunt then
+		round:SetAttribute("Struck", HttpService:JSONEncode({ kind = item.kind, hits = "Shock", site = item.site.name, at = now() }))
+		before.onFail(item.kind, item.site.name)
 		return
 	end
 	-- Spoiled stores: while EON holds the food, every loss hurts the base more.
@@ -554,7 +571,7 @@ local function fail(item: Live)
 	round:SetAttribute("Struck", HttpService:JSONEncode({ kind = item.kind, hits = hits, site = item.site.name, at = now() }))
 	local current = rules
 	if current then
-		current.onFail(item.kind)
+		current.onFail(item.kind, item.site.name)
 		if isFoodHeld and current.onDrain then
 			current.onDrain(SPOILED_FOOD)
 		end
@@ -625,6 +642,7 @@ function addStrike(site: Site, kind: string, level: number, extra: number, isRet
 		isRetake = isRetake,
 		isGhost = isGhost,
 		isFinal = false,
+		quick = nil,
 	}
 	table.insert(live, item)
 	return item
@@ -1152,7 +1170,9 @@ function Crisis.start(new: Rules, first: number)
 	rules = new
 	nextAt = now() + first
 	drained = now()
-	aim()
+	if not new.isHunt then
+		aim()
+	end
 end
 
 function Crisis.setPace(level: number, gap: number, atOnce: number)
@@ -1205,6 +1225,22 @@ function Crisis.order(siteName: string, level: number, seconds: number): number?
 			item.endsAt = now() + seconds
 			item.seconds = seconds
 			item.isFinal = true
+			publish()
+			setPrompts()
+			return item.id
+		end
+	end
+	return nil
+end
+
+-- One strike of this kind at this console, for a hunting day. Nil if it is busy.
+function Crisis.strikeAt(siteName: string, kind: string, level: number, seconds: number, quick: number): number?
+	for _, site in freeSites() do
+		if site.name == siteName then
+			local item = addStrike(site, kind, level, 0, false, false)
+			item.seconds = seconds
+			item.endsAt = now() + seconds
+			item.quick = quick
 			publish()
 			setPrompts()
 			return item.id

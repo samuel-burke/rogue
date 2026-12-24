@@ -21,6 +21,7 @@ type Tile = {
 	life: number,
 	flash: number,
 	flashColor: Color3,
+	isFalse: boolean, -- a friend that is about to turn
 }
 
 local W, H = 520, 270
@@ -29,7 +30,40 @@ local TILE_W, TILE_H = 98, 72
 local GAP = 6
 local TOP = 40
 local BLUE = Color3.fromRGB(70, 150, 255)
-local NEEDED = { 10, 12, 14, 17, 20 }
+
+type Tune = {
+	needed: { number },
+	life: { number }, -- seconds an intruder shows
+	slowGap: { number }, -- between two of them, at first and at the end
+	fastGap: { number },
+	friends: { number }, -- the share that must be left alone
+	most: { number }, -- intruders at once
+	turns: { number }, -- the share of friends that turn out not to be
+}
+local NORMAL: Tune = {
+	needed = { 10, 12, 14, 17, 20 },
+	life = { 1.65 - 0.11, 1.65 - 2 * 0.11, 1.65 - 3 * 0.11, 1.65 - 4 * 0.11, 1.65 - 5 * 0.11 },
+	slowGap = { 1.0 - 0.07, 1.0 - 2 * 0.07, 1.0 - 3 * 0.07, 1.0 - 4 * 0.07, 1.0 - 5 * 0.07 },
+	fastGap = { 0.72 - 0.06, 0.72 - 2 * 0.06, 0.72 - 3 * 0.06, 0.72 - 4 * 0.06, 0.72 - 5 * 0.06 },
+	friends = { 0.2 + 0.02, 0.2 + 2 * 0.02, 0.2 + 3 * 0.02, 0.2 + 4 * 0.02, 0.2 + 5 * 0.02 },
+	most = { 3, 3, 3, 4, 4 },
+	turns = { 0, 0, 0, 0, 0 },
+}
+-- A hunting day. The next one comes as soon as the wall is clean, so a fast
+-- hand is done sooner. Each level adds one thing: blue ones to leave alone,
+-- several at once, less time, then blue ones that turn red. One that gets
+-- through costs no ground here: it is time lost, and the alarm has little.
+local SHORT: Tune = {
+	needed = { 8, 9, 12, 15, 18 },
+	life = { 1.8, 1.7, 1.6, 1.35, 1.35 },
+	slowGap = { 0.95, 0.85, 0.6, 0.55, 0.5 },
+	fastGap = { 0.8, 0.7, 0.48, 0.44, 0.4 },
+	friends = { 0, 0.25, 0.25, 0.25, 0.3 },
+	most = { 1, 2, 3, 3, 4 },
+	turns = { 0, 0, 0, 0, 0.4 },
+}
+local CLEAN_GAP = 0.12 -- short game: how soon after the wall is clean
+local TURN_AT = 0.5 -- the part of its time a false friend stays blue
 
 local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
 	local old = area:FindFirstChild("MiniGame")
@@ -44,12 +78,14 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local connections: { RBXScriptConnection } = {}
 	local stopped, won = false, false
 
-	local needed = NEEDED[tier]
-	local life = 1.65 - tier * 0.11
-	local slowGap = 1.0 - tier * 0.07
-	local fastGap = 0.72 - tier * 0.06
-	local friendShare = 0.2 + tier * 0.02
-	local mostIntruders = if tier >= 4 then 4 else 3
+	local isShort = api.isShort == true
+	local tune = if isShort then SHORT else NORMAL
+	local needed = tune.needed[tier]
+	local life = tune.life[tier]
+	local slowGap = tune.slowGap[tier]
+	local fastGap = tune.fastGap[tier]
+	local friendShare = tune.friends[tier]
+	local mostIntruders = tune.most[tier]
 	-- Moving a highlight across the wall takes longer than pointing.
 	if api.isGamepad then
 		life *= 1.7
@@ -107,13 +143,14 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				life = 1,
 				flash = 0,
 				flashColor = Kit.CYAN,
+				isFalse = false,
 			})
 		end
 	end
 
 	local hits = 0
 	local clock = 0
-	local spawnIn = 0.5
+	local spawnIn = if isShort then 0.3 else 0.5
 	local lastTile = 0
 	local spawned = 0
 	local barFlash = 0
@@ -127,6 +164,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 
 	local function set(tile: Tile, state: State, seconds: number)
 		tile.state = state
+		tile.isFalse = false
 		tile.left = seconds
 		tile.life = math.max(seconds, 0.01)
 		tile.button.Text = if state == "Intruder" then "!" else ""
@@ -233,6 +271,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		local tile = tiles[index]
 		if friendly then
 			set(tile, "Friend", life * 1.1)
+			tile.isFalse = tune.turns[tier] > 0 and rng:NextNumber() < tune.turns[tier]
 		else
 			set(tile, "Intruder", life * (1 - 0.15 * hits / needed))
 			sound("Tick")
@@ -274,7 +313,11 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			for _, tile in tiles do
 				if tile.state ~= "Idle" then
 					tile.left -= dt
-					if tile.left <= 0 then
+					if tile.isFalse and tile.left <= tile.life * TURN_AT then
+						-- It was never one of ours.
+						set(tile, "Intruder", life)
+						sound("Tick")
+					elseif tile.left <= 0 then
 						if tile.state == "Intruder" then
 							through += 1
 							set(tile, "Cooling", 0.4)
@@ -286,6 +329,15 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				end
 			end
 			spawnIn -= dt
+			if isShort and spawnIn > CLEAN_GAP then
+				local isClean = true
+				for _, tile in tiles do
+					isClean = isClean and tile.state ~= "Intruder"
+				end
+				if isClean then
+					spawnIn = CLEAN_GAP
+				end
+			end
 			if spawnIn <= 0 then
 				spawnIn = slowGap + (fastGap - slowGap) * hits / needed
 				spawnOne()
@@ -304,7 +356,11 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 
 		-- One getting through costs ground, not the clock: the clock is enough.
 		if through > 0 and not stopped then
-			loseOne()
+			if isShort then
+				sound("Bad")
+			else
+				loseOne()
+			end
 		end
 	end))
 

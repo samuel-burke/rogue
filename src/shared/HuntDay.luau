@@ -59,7 +59,7 @@ export type Day = {
 	orderEnds: number,
 	calls: number,
 	quiet: number, -- breaths since the last call
-	live: { [string]: number }, -- alarms on now, and when each began
+	live: { [string]: number }, -- alarms on now, and how hard each one is
 	hasBomber: boolean,
 	waves: number,
 	nextAt: number, -- of the next wave, or math.huge while one is on
@@ -68,7 +68,7 @@ export type Day = {
 	streak: number, -- alarms beaten quickly, one after the other
 	effects: { Effect },
 	-- For the card at the end.
-	stats: { alarms: number, quick: number, lost: number, lies: number, fooled: number, strikes: number, coresLost: number },
+	stats: { calls: number, right: number, alarms: number, quick: number, lost: number, lies: number, fooled: number, strikes: number, coresLost: number },
 }
 
 local HuntDay = {}
@@ -78,7 +78,8 @@ local HuntDay = {}
 HuntDay.SECONDS = 480 -- of daylight
 HuntDay.OVERTIME = 75 -- for a strike that is out when it gets dark
 HuntDay.DOTS = 4 -- in a notch
-HuntDay.QUICK = 0.55 -- of an alarm's time left when it is beaten: two dots
+-- This much of an alarm's time left when it is beaten, by level: two dots.
+HuntDay.QUICK = { 0.55, 0.52, 0.46, 0.4, 0.34 }
 HuntDay.SITES = {
 	{ part = "FUEL", name = "DEPOT", way = "WEST" },
 	{ part = "GUIDANCE", name = "STATION", way = "NORTH" },
@@ -97,11 +98,11 @@ HuntDay.GAMES = {
 -- By notches: 0 none yet, 1 to 3 that many.
 local BREATH = { [0] = 8, 8, 6, 4 }
 local ALARM_SECONDS = { 32, 29, 26, 23, 21 } -- by level
-local DAMAGE = { [0] = 10, 14, 18, 22 }
+local DAMAGE = { [0] = 13, 15, 18, 22 }
 local BOMB_DAMAGE = 10
 local SECOND_AFTER = 5 -- a wave of two does not land all at once
-local FIRST_AT = 6
-local CALL_CHANCE = { [0] = 0, 0.45, 1 } -- by breaths since the last one
+local FIRST_AT = 10
+local CALL_CHANCE = { [0] = 0, 0.7, 1 } -- by breaths since the last one
 local FAKE_SHARE = 0.5
 local CALL_DOTS = 2 -- for a true call kept open, or a liar cut off
 local FOOLED_DOTS = 2
@@ -256,7 +257,7 @@ function HuntDay.new(random: Random, crew: number): Day
 		bag = {},
 		streak = 0,
 		effects = {},
-		stats = { alarms = 0, quick = 0, lost = 0, lies = 0, fooled = 0, strikes = 0, coresLost = 0 },
+		stats = { calls = 0, right = 0, alarms = 0, quick = 0, lost = 0, lies = 0, fooled = 0, strikes = 0, coresLost = 0 },
 	}
 	table.insert(day.effects, { kind = "Board", board = day.board })
 	return day
@@ -287,9 +288,13 @@ local function pick(day: Day): (string?, string?)
 end
 
 local function alarm(day: Day, site: string, kind: string, level: number)
-	day.live[site] = day.clock
+	day.live[site] = level
 	local seconds = ALARM_SECONDS[level] + (if day.crew == 1 then 4 else 0)
 	table.insert(day.effects, { kind = "Alarm", site = site, game = kind, level = level, seconds = seconds })
+end
+
+function HuntDay.quick(level: number): number
+	return HuntDay.QUICK[math.clamp(level, 1, #HuntDay.QUICK)]
 end
 
 -- How many consoles a wave goes for.
@@ -335,16 +340,19 @@ local function wave(day: Day)
 	end
 end
 
-local function call(day: Day)
+local function call(day: Day, wanted: boolean?)
 	day.calls += 1
+	day.stats.calls += 1
 	day.quiet = 0
 	local out, left = {}, {}
 	for index, info in HuntDay.SITES do
 		table.insert(if table.find(day.out, index) then out else left, info.name)
 	end
 	-- The first one is true and the second is EON, so both are seen once early.
-	local isFake = has(day, "VOICE")
-		and (if day.calls == 1 then false elseif day.calls == 2 then true else day.random:NextNumber() < FAKE_SHARE)
+	local isFake = if wanted ~= nil
+		then wanted
+		else has(day, "VOICE")
+			and (if day.calls == 1 then false elseif day.calls == 2 then true else day.random:NextNumber() < FAKE_SHARE)
 	local order = HuntOrder.new(day.random, day.calls, day.board, isFake, day.calls > 3, out, left)
 	day.order = order
 	day.orderEnds = day.clock + order.seconds
@@ -383,9 +391,6 @@ function HuntDay.step(day: Day, dt: number): { Effect }
 			if day.nextAt < math.huge then
 				day.nextAt += dt
 			end
-			for site, at in day.live do
-				day.live[site] = at + dt
-			end
 			if day.second then
 				day.second.at += dt
 			end
@@ -417,12 +422,13 @@ end
 
 -- An alarm was beaten with this share of its time left.
 function HuntDay.cleared(day: Day, site: string, left: number)
-	if not day.live[site] then
+	local level = day.live[site]
+	if not level then
 		return
 	end
 	day.live[site] = nil
 	day.stats.alarms += 1
-	local isQuick = left >= HuntDay.QUICK
+	local isQuick = left >= HuntDay.quick(level)
 	if isQuick then
 		day.stats.quick += 1
 		day.streak += 1
@@ -482,9 +488,11 @@ function HuntDay.answer(day: Day, id: number, isTrusted: boolean): boolean
 		trace(day, -FOOLED_DOTS)
 	elseif order.isFake then
 		day.stats.lies += 1
+		day.stats.right += 1
 		say(day, "It was EON. Its own call gave it away.", "Good")
 		trace(day, CALL_DOTS)
 	elseif isTrusted then
+		day.stats.right += 1
 		say(day, "Command has the line. Good trace.", "Good")
 		trace(day, CALL_DOTS)
 	else
@@ -570,6 +578,27 @@ function HuntDay.coreLost(day: Day)
 	trace(day, CORE_LOST_TRACE)
 	if day.nextAt < math.huge then
 		day.nextAt = day.clock + 9
+	end
+end
+
+-- What burns takes from the base, whoever lit it.
+function HuntDay.burn(day: Day, amount: number)
+	hurt(day, amount)
+end
+
+-- An alarm that could not be raised after all.
+function HuntDay.cancel(day: Day, site: string)
+	day.live[site] = nil
+	settle(day)
+end
+
+-- For trying things in Studio.
+function HuntDay.setTrace(day: Day, dots: number)
+	trace(day, dots - day.trace)
+end
+function HuntDay.ring(day: Day, isFake: boolean)
+	if day.stage == "Hold" and not day.order then
+		call(day, isFake)
 	end
 end
 

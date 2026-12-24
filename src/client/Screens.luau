@@ -767,7 +767,9 @@ function Screens.start(room: Instance, round: Instance)
 		if attacking or state == "Assault" or isOrder or isFinale or isPlant or isSatellite or state == "Launch" then
 			wallClock.Text = left
 		end
-		if state == "Assault" then
+		if state == "Assault" and (get("Hunt") or "") ~= "" then
+			wallNote.Text = `BASE: {get("Integrity") or 100}%`
+		elseif state == "Assault" then
 			-- These used to be over everyone's picture. Now somebody has to look.
 			local time = Workspace:GetServerTimeNow()
 			local target = get("NextTarget")
@@ -826,8 +828,12 @@ function Screens.start(room: Instance, round: Instance)
 			elseif attacking then "WHERE IS IT HIDING?"
 			else "ALL QUIET"
 		tableBar.time.Text = if atTable and attacking then left else ""
-		stallButton.Visible = state == "Assault"
-		if state == "Assault" then
+		-- On a hunting day the table freezes nothing.
+		local isHunt = (get("Hunt") or "") ~= ""
+		stallButton.Visible = state == "Assault" and not isHunt
+		if state == "Assault" and isHunt then
+			tableBar.title.Text = "LOOK UP: THE BOARD"
+		elseif state == "Assault" then
 			local time = Workspace:GetServerTimeNow()
 			local held = ((round:GetAttribute("StallUntil") or 0) :: number) - time
 			local rest = ((round:GetAttribute("StallRest") or 0) :: number) - time

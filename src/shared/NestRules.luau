@@ -1,0 +1,222 @@
+--!strict
+-- The machine EON runs from and the drones that guard it, in numbers. The
+-- server (server/Nest.luau) builds and flies them, and tests_pure/nest.spec.luau
+-- checks all of this. No `game` in here.
+--
+-- How a guard fights, so that it can be read and beaten with a thumb:
+--   FOLLOW   a thin red line on you. It moves with you
+--   LOCK     the line goes bright and stands still. It will fire along it
+--   FIRE     whoever is still on the line is hit. A step sideways or a crate in
+--            between and it is not you
+-- Alone there is never more than one line at a time.
+--
+-- The machine is three racks side by side with a plug in each, and the core in
+-- its cradle at one end. In its own space the front faces -Z, like every prop.
+
+export type Cover = { x: number, z: number, wide: number, tall: number, deep: number, degrees: number }
+export type Place = { x: number, z: number, degrees: number, covers: { Cover } }
+export type Mood = "Rest" | "Follow" | "Lock"
+export type Aim = { mood: Mood, left: number, blind: number }
+export type Box = { name: string, at: CFrame, size: Vector3 }
+
+local NestRules = {}
+
+-- THE FIGHT -------------------------------------------------------------------------
+
+NestRules.FOLLOW = 1.1 -- seconds the line follows
+NestRules.LOCK = 0.45 -- and stands still before it fires
+NestRules.LAG_MOST = 0.2 -- a slow connection sees the lock later, so it gets that back
+NestRules.REST = 2.4 -- between a guard's own shots
+NestRules.BREATH = 0.5 -- between one guard's shot and the next one's line
+NestRules.BLIND = 0.35 -- out of sight this long and it gives up
+NestRules.BLIND_REST = 0.8
+NestRules.DAMAGE = 18
+NestRules.WIDTH = 2.5 -- studs from the line that still count
+NestRules.RANGE = 70
+NestRules.WAKE = 2.5 -- after somebody lands
+NestRules.ARRIVE = 1.4 -- a new one flies in before it aims
+NestRules.MORE_AFTER = 1.8 -- from a plug to the next guards: time to take the core and run
+NestRules.MOST = 7 -- in the air at once
+local CATCH_UP = 11 -- how fast the line follows
+
+function NestRules.hits(crew: number): number
+	return if crew >= 3 then 4 else 3
+end
+
+-- How many may aim at once at this many people.
+function NestRules.aimers(people: number): number
+	return math.max(1, math.ceil(people / 2))
+end
+
+function NestRules.lockSeconds(ping: number): number
+	return NestRules.LOCK + math.clamp(ping, 0, NestRules.LAG_MOST)
+end
+
+function NestRules.newAim(wait: number): Aim
+	return { mood = "Rest", left = wait, blind = 0 }
+end
+
+function NestRules.follow(aim: Aim)
+	aim.mood = "Follow"
+	aim.left = NestRules.FOLLOW
+	aim.blind = 0
+end
+
+-- Gives back "Lock" and "Fire" at the moment they happen, and "Lost" when it
+-- gives up on somebody it cannot see.
+function NestRules.step(aim: Aim, dt: number, isSeen: boolean, ping: number): ("Lock" | "Fire" | "Lost")?
+	aim.left -= dt
+	if aim.mood == "Follow" then
+		aim.blind = if isSeen then 0 else aim.blind + dt
+		if aim.blind > NestRules.BLIND then
+			aim.mood = "Rest"
+			aim.left = NestRules.BLIND_REST
+			return "Lost"
+		elseif aim.left <= 0 then
+			aim.mood = "Lock"
+			aim.left = NestRules.lockSeconds(ping)
+			return "Lock"
+		end
+	elseif aim.mood == "Lock" and aim.left <= 0 then
+		aim.mood = "Rest"
+		aim.left = NestRules.REST
+		return "Fire"
+	end
+	return nil
+end
+
+-- Where the line points next, while it follows.
+function NestRules.chase(from: Vector3, to: Vector3, dt: number): Vector3
+	return from:Lerp(to, 1 - math.exp(-CATCH_UP * dt))
+end
+
+-- Whether somebody at `at` is on the line, which runs a little past its end.
+function NestRules.isOnLine(at: Vector3, from: Vector3, to: Vector3): boolean
+	local way = to - from
+	if way.Magnitude < 0.01 then
+		return false
+	end
+	local along = math.clamp((at - from):Dot(way.Unit), 0, way.Magnitude + NestRules.WIDTH)
+	return (from + way.Unit * along - at).Magnitude <= NestRules.WIDTH
+end
+
+-- WHAT TO DO NEXT, for the one marker of whoever is on it (client/SortieHud.luau) --
+
+export type Look = {
+	hasLeft: boolean, -- somebody has driven out
+	stage: string, -- as in Sortie: "Fetch", "Carry" or "Home"
+	isLoose: boolean, -- the core was dropped somewhere
+	guards: number,
+	pulled: number,
+	allowed: number,
+	hasJump: boolean, -- the car is on the wrong side
+	isCarrier: boolean,
+	isRiding: boolean, -- in the car, or in the truck with the core on it
+	isSeated: boolean, -- in any other seat
+	isOut: boolean,
+	isByDoor: boolean, -- outside, or about to be
+}
+
+-- Where the marker goes ("Car", "Jump", "Machine" or "Home"), what it says, and
+-- the other choice, if there is one. Nothing if this is not for them.
+function NestRules.words(look: Look): (string?, string, string?)
+	if look.isCarrier then
+		if look.isOut then
+			return "Car", "TO THE CAR", nil
+		end
+		return "Home", "GET HOME", nil
+	elseif look.isRiding and look.hasJump then
+		return "Jump", "TAKE THE JUMP", nil
+	elseif not look.hasLeft then
+		if look.isByDoor and not look.isRiding and not look.isSeated then
+			return "Car", "STRIKE", nil
+		end
+		return nil, "", nil
+	elseif look.isSeated or not (look.isOut or look.isRiding) then
+		return nil, "", nil
+	elseif look.stage == "Home" then
+		return if look.isRiding then "Home" else "Car", if look.isRiding then "GET HOME" else "TO THE CAR", nil
+	elseif look.stage == "Carry" then
+		return "Car", "TO THE CAR", nil
+	elseif look.isLoose then
+		return "Machine", "TAKE THE CORE", nil
+	elseif look.guards > 0 then
+		return "Machine", `SHOOT THE GUARDS {look.guards}`, nil
+	elseif look.pulled == 0 then
+		return "Machine", "PULL A PLUG", nil
+	end
+	return "Machine", "TAKE THE CORE", if look.pulled < look.allowed then "OR ONE MORE PLUG" else nil
+end
+
+-- WHERE THEY FLY ------------------------------------------------------------------------
+
+-- They swing from side to side in front of the machine, each in its own part.
+local LANES = { -4, 5, 0, -7, 7, -2, 3 }
+local HIGH = { 0.4, -0.6, 1.2, 0, -1, 0.8, -0.2 }
+local SWING, DEEP, DEPTH = 6, 3.5, 9.5
+
+-- In the machine's own space, from the floor.
+function NestRules.pose(slot: number, clock: number): Vector3
+	local index = (slot - 1) % #LANES + 1
+	local phase = slot * 2.4
+	return Vector3.new(
+		LANES[index] + SWING * math.sin(clock * 1.35 + phase),
+		11 + HIGH[index] + 1.4 * math.sin(clock * 2.1 + phase),
+		-DEPTH - DEEP * math.sin(clock * 0.9 + phase * 1.7)
+	)
+end
+
+-- And where a new one comes from: left, right, over the top, in turn.
+local FROM = { Vector3.new(34, 24, 4), Vector3.new(-34, 24, 4), Vector3.new(6, 30, 30) }
+function NestRules.from(turn: number): Vector3
+	return FROM[(turn - 1) % #FROM + 1]
+end
+
+-- THE PLACES --------------------------------------------------------------------------------
+
+NestRules.TOP = -0.1 -- the ground
+-- From the middle of the machine. The plugs from left to right as you face it.
+NestRules.PLUGS = { "HANDS", "EYES", "VOICE" }
+NestRules.PLUG_X = { HANDS = 4.1, EYES = 0, VOICE = -4.1 } :: { [string]: number }
+NestRules.PLUG_HIGH = 4.2
+NestRules.FACE = -1.5 -- the front of the racks
+NestRules.CORE = Vector3.new(-8.5, 0, -1.5) -- the site's own stand for the case
+local RACK, CRADLE = Vector3.new(4, 12, 3), Vector3.new(3, 3.2, 3)
+NestRules.RACK, NestRules.CRADLE = RACK, CRADLE
+
+local function wall(x: number, z: number, degrees: number): Cover
+	return { x = x, z = z, wide = 9, tall = 5, deep = 1.6, degrees = degrees }
+end
+
+NestRules.PLACES = {
+	-- The depot, facing the road the car comes in by.
+	FUEL = { x = -168.5, z = 20.5, degrees = 180, covers = { wall(-177, 49, 0), wall(-160, 44, 0), wall(-143.5, 47, 50) } },
+	-- The station, facing the trench.
+	GUIDANCE = { x = -141.5, z = 385.5, degrees = 0, covers = { wall(-151.5, 356, 0), wall(-133, 357, 0), wall(-157.1, 369, 90) } },
+	-- The plant, facing the road past its gate.
+	KEYS = { x = 251.5, z = 15.5, degrees = 90, covers = { wall(246, 44, 0), wall(219, 37, -48), wall(218.5, 14, 90) } },
+} :: { [string]: Place }
+
+function NestRules.frame(place: Place): CFrame
+	return CFrame.new(place.x, NestRules.TOP, place.z) * CFrame.Angles(0, math.rad(place.degrees), 0)
+end
+
+function NestRules.coverFrame(cover: Cover): CFrame
+	return CFrame.new(cover.x, NestRules.TOP + cover.tall / 2, cover.z) * CFrame.Angles(0, math.rad(cover.degrees), 0)
+end
+
+-- Everything solid at one place.
+function NestRules.boxes(place: Place): { Box }
+	local frame = NestRules.frame(place)
+	local list: { Box } = {}
+	for _, plug in NestRules.PLUGS do
+		table.insert(list, { name = plug, at = frame * CFrame.new(NestRules.PLUG_X[plug], RACK.Y / 2, 0), size = RACK })
+	end
+	table.insert(list, { name = "CORE", at = frame * CFrame.new(NestRules.CORE + Vector3.new(0, CRADLE.Y / 2, 0)), size = CRADLE })
+	for index, cover in place.covers do
+		table.insert(list, { name = `COVER {index}`, at = NestRules.coverFrame(cover), size = Vector3.new(cover.wide, cover.tall, cover.deep) })
+	end
+	return list
+end
+
+return NestRules

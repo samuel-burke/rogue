@@ -4,12 +4,16 @@
 -- themselves once it drives.
 --
 -- It is only for looks, like CarWheels.luau: every client turns its own copy
--- of the door's welds. A car with no door meshes is left alone.
+-- of the door's welds.
 --
 -- A door is every part of the car whose name begins with DoorL or DoorR. They
 -- may carry the attributes Hinge (Vector3, from the middle of the chassis),
 -- Axis (Vector3) and Angle (radians), as the truck's do. If not, those below
 -- are used. The car's attribute DoorPieces says how many parts are in a door.
+--
+-- Pieces with the attribute Shown are there only while the door is open, and it
+-- is how clear they are then. So are the parts called DoorwayL and DoorwayR, the
+-- dark opening behind such a door (server/Car.luau, SIMPLE DOORS).
 
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -30,7 +34,8 @@ local DEFAULTS: { [string]: Info } = {
 }
 
 type Piece = { joint: Weld, rest: CFrame }
-type Door = { name: string, pieces: { Piece }, hinge: CFrame, axis: Vector3, angle: number, share: number, isOpening: boolean }
+type Veil = { part: BasePart, shown: number }
+type Door = { name: string, pieces: { Piece }, veils: { Veil }, hinge: CFrame, axis: Vector3, angle: number, share: number, isOpening: boolean }
 type Car = { doors: { Door }, lookAt: number }
 
 local CarDoors = {}
@@ -39,8 +44,18 @@ local function readDoor(model: Model, name: string): Door?
 	local info = DEFAULTS[name]
 	local hinge, axis, angle = info.hinge, info.axis, info.angle
 	local pieces: { Piece } = {}
+	local veils: { Veil } = {}
+	local opening = "Doorway" .. string.sub(name, 5)
 	for _, part in model:GetDescendants() do
-		if not part:IsA("BasePart") or string.sub(part.Name, 1, #name) ~= name then
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local isDoor = string.sub(part.Name, 1, #name) == name
+		local shown = part:GetAttribute("Shown")
+		if type(shown) == "number" and (isDoor or part.Name == opening) then
+			table.insert(veils, { part = part, shown = shown })
+		end
+		if not isDoor then
 			continue
 		end
 		local joint = part:FindFirstChildOfClass("Weld")
@@ -64,6 +79,7 @@ local function readDoor(model: Model, name: string): Door?
 	return {
 		name = name,
 		pieces = pieces,
+		veils = veils,
 		hinge = CFrame.new(hinge),
 		axis = axis.Unit,
 		angle = angle,
@@ -88,6 +104,11 @@ local function moveDoor(model: Model, root: BasePart, door: Door, dt: number)
 		-- in or out, so there is no second thud here.
 		Foley.at("Air", (root.CFrame * door.hinge).Position)
 	end
+	if door.share <= 0 then
+		for _, veil in door.veils do
+			veil.part.Transparency = veil.shown
+		end
+	end
 	door.isOpening = isOpen
 	door.share = math.clamp(door.share + (if isOpen then dt / UP_SECONDS else -dt / DOWN_SECONDS), 0, 1)
 	-- Up with a spring in it. The same back again falls faster and faster, and
@@ -96,6 +117,11 @@ local function moveDoor(model: Model, root: BasePart, door: Door, dt: number)
 	local swing = door.hinge * CFrame.fromAxisAngle(door.axis, door.angle * turn) * door.hinge:Inverse()
 	for _, item in door.pieces do
 		item.joint.C0 = swing * item.rest
+	end
+	if door.share <= 0 then
+		for _, veil in door.veils do
+			veil.part.Transparency = 1
+		end
 	end
 end
 

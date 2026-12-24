@@ -3,12 +3,18 @@
 -- clock and the state of the case, one marker for whoever is on it, the swing at
 -- the drones, and a card once it is over. Also the lights up the launch tower,
 -- and what a flight with too few parts feels like from inside.
+--
+-- On a hunting day it is a strike (`hunt` in the data): no clock and no card, the
+-- strip only once the core is on its way, and the marker's words are in
+-- shared/NestRules.luau.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Cinema = require(script.Parent.Cinema)
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
@@ -29,11 +35,17 @@ type Data = {
 	place: string,
 	drones: number,
 	hasLeft: boolean,
+	hunt: boolean?,
+	guards: number?,
+	allowed: number?,
+	pulled: number?,
 }
 
 local HOME = Vector3.new(0, 0, 50)
 local AWAY = 70
 local HURRY = 10
+local DOOR = Vector3.new(0, 3, 34) -- the garage
+local BY_DOOR = 30
 local CARD_SECONDS = 3.5
 local COLD = Color3.fromRGB(190, 226, 255)
 local DULL = Color3.fromRGB(34, 44, 56)
@@ -80,6 +92,11 @@ end
 
 local function flat(a: Vector3, b: Vector3): number
 	return ((a - b) * Vector3.new(1, 0, 1)).Magnitude
+end
+
+-- In the hall, or in the water room and the server room beside it.
+local function isIndoors(at: Vector3): boolean
+	return (math.abs(at.X) < 42.5 and math.abs(at.Z) < 34.5) or (at.X > 42 and at.X < 85 and at.Z > -25 and at.Z < 24 and at.Y < 19)
 end
 
 -- THE LAST FLIGHT ---------------------------------------------------------------
@@ -202,6 +219,21 @@ function SortieHud.start(round: Instance)
 		note.TextWrapped = false
 		local distance = Kit.centered(marker, 4, 22, 142, 16, 14, Kit.CYAN)
 
+		-- A strike has no clock, and longer words.
+		local function dress(isHunt: boolean)
+			clock.Visible = not isHunt
+			caseLabel.Visible = not isHunt
+			strip.Size = UDim2.fromOffset(if isHunt then 150 else 176, if isHunt then 42 else 50)
+			bar.Position = UDim2.fromOffset(if isHunt then 10 else 52, if isHunt then 28 else 31)
+			bar.Size = UDim2.fromOffset(if isHunt then 130 else 114, 6)
+			title.Text = if isHunt then "CORE" else title.Text
+			title.TextColor3 = if isHunt then Kit.RED else Kit.CYAN
+			local wide = if isHunt then 176 else 150
+			marker.Size = UDim2.fromOffset(wide, 42)
+			note.Size = UDim2.fromOffset(wide - 8, 20)
+			distance.Size = UDim2.fromOffset(wide - 8, 16)
+		end
+
 		-- THE CARD
 		local cardGui = layer("SortieCard", 44, Enum.ScreenInsets.DeviceSafeInsets)
 		cardGui.Enabled = false
@@ -224,6 +256,21 @@ function SortieHud.start(round: Instance)
 			if not core then
 				return
 			end
+			-- A guard with its line on you (server/Nest.luau).
+			child:GetAttributeChangedSignal("Aim"):Connect(function()
+				local how = child:GetAttribute("Aim")
+				local isMine = child:GetAttribute("Target") == player.UserId
+				if how == "Follow" and isMine then
+					Sounds.play("Tick")
+				elseif how == "Lock" and isMine then
+					Sounds.play("Alert")
+				elseif how == "Fire" then
+					local root = body()
+					if root and core:IsA("BasePart") and (core.Position - root.Position).Magnitude < 90 then
+						Sounds.play("Bolt")
+					end
+				end
+			end)
 			local emitter = Instance.new("AudioEmitter")
 			emitter.AudioInteractionGroup = "Rogue"
 			emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
@@ -242,6 +289,12 @@ function SortieHud.start(round: Instance)
 				Sounds.play("Bad")
 				Cinema.flash(Color3.fromRGB(150, 160, 175), 0.7)
 				Cinema.shake(0.5)
+				return
+			end
+			if what == "Shot" then
+				Sounds.play("Strike")
+				Cinema.shake(0.6)
+				Cinema.flash(ALARM, 0.45)
 				return
 			end
 			local root = body()
@@ -270,10 +323,13 @@ function SortieHud.start(round: Instance)
 				return
 			end
 			title.Text = current.title
+			dress(current.hunt == true)
 			if current.id ~= lastId then
 				lastId = current.id
 				lastPlace = current.place
-				Sounds.play("Klaxon")
+				if not current.hunt then
+					Sounds.play("Klaxon")
+				end
 			elseif current.place ~= lastPlace then
 				lastPlace = current.place
 				Sounds.play(if current.place == "Hand" then "PickUp" elseif current.place == "Car" or current.place == "Truck" then "Good" else "Drop")
@@ -308,6 +364,40 @@ function SortieHud.start(round: Instance)
 				end
 			end)
 		end)
+
+		-- The same for a strike. The third is the other choice there is.
+		local function goalOfStrike(current: Data, root: BasePart, humanoid: Humanoid): (Vector3?, string, string?)
+			local truck = Workspace:FindFirstChild("Truck")
+			local isInCar = car:GetAttribute("DriverId") == player.UserId or car:GetAttribute("PassengerId") == player.UserId
+			local isInTruck = humanoid.SeatPart ~= nil and truck ~= nil and humanoid.SeatPart:IsDescendantOf(truck)
+			local isRiding = isInCar or (isInTruck and current.place == "Truck")
+			local ramp = current.ramp
+			local where, words, other = NestRules.words({
+				hasLeft = current.hasLeft,
+				stage = current.stage,
+				isLoose = current.place == "Ground",
+				guards = current.guards or 0,
+				pulled = current.pulled or 0,
+				allowed = current.allowed or 0,
+				hasJump = ramp ~= nil and isInCar and current.stage ~= "Carry",
+				isCarrier = current.carrier == player.UserId,
+				isRiding = isRiding,
+				isSeated = humanoid.SeatPart ~= nil and not isRiding,
+				isOut = flat(root.Position, HOME) > AWAY and not isIndoors(root.Position),
+				isByDoor = not isIndoors(root.Position) or (root.Position - DOOR).Magnitude < BY_DOOR,
+			})
+			if where == "Car" then
+				local isOnTruck = current.place == "Truck" and truck ~= nil and truck:IsA("PVInstance")
+				return if isOnTruck then (truck :: PVInstance):GetPivot().Position else car:GetPivot().Position, words, other
+			elseif where == "Jump" and ramp then
+				return Vector3.new(ramp.x, ramp.y, ramp.z), words, other
+			elseif where == "Machine" then
+				return Vector3.new(current.at.x, current.at.y, current.at.z), words, other
+			elseif where == "Home" then
+				return HOME, words, other
+			end
+			return nil, "", nil
+		end
 
 		-- Where this player should go, and in three words why.
 		local function goal(current: Data, root: BasePart, humanoid: Humanoid): (Vector3?, string)
@@ -347,7 +437,9 @@ function SortieHud.start(round: Instance)
 			local camera = Workspace.CurrentCamera
 			local root, humanoid = body()
 			local isShown = current ~= nil and not isBusy() and round:GetAttribute("State") ~= "Result"
-			gui.Enabled = isShown
+			local isHunt = current ~= nil and current.hunt == true
+			-- The strip of a strike waits until there is a core to look after.
+			gui.Enabled = isShown and not (isHunt and current ~= nil and current.stage == "Fetch")
 			if not current or not isShown or not camera then
 				marker.Visible = false
 				return
@@ -362,15 +454,20 @@ function SortieHud.start(round: Instance)
 
 			local left = math.max(0, math.ceil(current.endsAt - Workspace:GetServerTimeNow()))
 			clock.Text = string.format("%d:%02d", left // 60, left % 60)
-			local isHurry = left <= HURRY
+			local isHurry = left <= HURRY and not isHunt
 			clock.TextColor3 = if isHurry then Kit.RED else Kit.WHITE
 			local share = math.clamp(current.condition / 100, 0, 1)
 			fill.Size = UDim2.new(share, 0, 1, 0)
 			fill.BackgroundColor3 = if share > 0.6 then Kit.GREEN elseif share > 0.3 then Kit.AMBER else Kit.RED
 
 			local at: Vector3?, words = nil, ""
+			local other: string? = nil
 			if root and humanoid then
-				at, words = goal(current, root, humanoid)
+				if isHunt then
+					at, words, other = goalOfStrike(current, root, humanoid)
+				else
+					at, words = goal(current, root, humanoid)
+				end
 				-- Only those out there hear it run down.
 				if isHurry and left > 0 and left ~= ticked and flat(root.Position, HOME) > AWAY then
 					Sounds.play("Tick")
@@ -380,7 +477,12 @@ function SortieHud.start(round: Instance)
 			marker.Visible = at ~= nil
 			if at and root then
 				note.Text = words
-				distance.Text = tostring(math.round(flat(root.Position, at)))
+				local isPlain = isHunt and not current.hasLeft and words == "STRIKE"
+				local high = if isPlain then 26 else 42
+				local wide = if isHunt then 176 else 150
+				marker.Size = UDim2.fromOffset(wide, high)
+				distance.Visible = not isPlain
+				distance.Text = other or tostring(math.round(flat(root.Position, at)))
 				local middle = view / 2
 				local seen = camera:WorldToViewportPoint(at + Vector3.new(0, 6, 0))
 				local way = Vector2.new(seen.X, seen.Y) - middle
@@ -388,7 +490,7 @@ function SortieHud.start(round: Instance)
 					way = -way
 					way = (if way.Magnitude < 1 then Vector2.yAxis else way.Unit) * view.Magnitude
 				end
-				local put = DutyHud.place(way, Vector2.new(154, 46) * markerScale.Scale, view)
+				local put = DutyHud.place(way, Vector2.new(wide + 4, high + 4) * markerScale.Scale, view)
 				marker.Position = UDim2.fromOffset(put.X, put.Y)
 			end
 

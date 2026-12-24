@@ -210,7 +210,7 @@ local function newWorld(root: string)
 		local own = raw(self).props.ClassName
 		return own == class
 			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "Model")
-			or (class == "BasePart" and (own == "Part" or own == "MeshPart"))
+			or (class == "BasePart" and (own == "Part" or own == "MeshPart" or own == "WedgePart"))
 			or (class == "Light" and (own == "PointLight" or own == "SpotLight" or own == "SurfaceLight"))
 			or (class == "GuiObject" and (own == "Frame" or own == "TextLabel" or own == "TextButton"))
 	end
@@ -449,6 +449,9 @@ local function newWorld(root: string)
 	-- A stand-in for each script, by its place in src, so script.Parent.X works.
 	local loaded = {}
 	world.stubs = {}
+	-- What stands beside the scripts and is not one, by its place in src: a folder
+	-- of models, for a test that needs it.
+	world.places = {}
 	local scriptMeta = {}
 	local function scriptAt(path)
 		return setmetatable({ _path = path }, scriptMeta)
@@ -462,7 +465,7 @@ local function newWorld(root: string)
 				return scriptAt(`{path}/{name}`)
 			end
 		end
-		return scriptAt(`{path}/{key}`)
+		return world.places[`{path}/{key}`] or scriptAt(`{path}/{key}`)
 	end
 	raw(services.ReplicatedStorage).props.Shared = scriptAt("src/shared")
 
@@ -519,7 +522,7 @@ local function newWorld(root: string)
 			return { ... }
 		end },
 	}
-	for _, name in { "Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
+	for _, name in { "Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "PhysicalProperties", "Font", "Rect" } do
 		env[name] = roblox[name]
 	end
 	local function readPath(path)

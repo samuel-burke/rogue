@@ -53,6 +53,25 @@ local BREACH_SECONDS = 1
 local LINE = Color3.fromRGB(52, 128, 160)
 local WORM = Color3.fromRGB(120, 14, 12)
 
+-- A hunting day: a small network with its cut marks far apart, so a thumb takes
+-- the right one. Some links are steel and cannot be cut, those by the worm
+-- first, so the way to stop it has to be looked for. One worm comes after
+-- another. Each level adds one thing: steel, a bigger network, no cut to spare,
+-- then a third worm.
+type Short = { worms: number, steel: number, shape: IsolatePuzzle.Shape }
+local SMALL, BIG, GAP = { 2, 2 }, { 2, 2, 2 }, 0.36
+local SHORT: { Short } = {
+	{ worms = 2, steel = 0, shape = { columns = SMALL, gap = GAP, slack = 1, hop = 4.5 } },
+	{ worms = 2, steel = 2, shape = { columns = SMALL, gap = GAP, slack = 1, hop = 4.2 } },
+	{ worms = 2, steel = 2, shape = { columns = BIG, gap = GAP, slack = 1, hop = 4 } },
+	{ worms = 2, steel = 4, shape = { columns = BIG, gap = GAP, slack = 0, hop = 3.6 } },
+	{ worms = 3, steel = 3, shape = { columns = BIG, gap = GAP, slack = 0, hop = 3 } },
+}
+local PRESS = 62 -- how near a thumb must come to a cut mark
+local HINT_AFTER = 4 -- level 1 shows where to cut
+local MARK, MARK_SHORT = 10, 20
+local STEEL = Color3.fromRGB(150, 158, 168)
+
 local function round(target: GuiObject, radius: number)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, radius)
@@ -76,7 +95,76 @@ local function toSegment(px: number, py: number, link: Link): number
 	return math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy))
 end
 
-local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
+-- The fewest links that stop the worm where it is now, leaving the steel ones.
+-- Nil when more than three are needed, or steel is in the way.
+local function answer(puzzle: IsolatePuzzle.Puzzle, steel: IsolatePuzzle.Set, infected: IsolatePuzzle.Set): { number }?
+	local soft: { number } = {}
+	for index in puzzle.edges do
+		if not steel[index] then
+			table.insert(soft, index)
+		end
+	end
+	local function try(from: number, left: number, cut: IsolatePuzzle.Set): { number }?
+		if left == 0 then
+			if not IsolatePuzzle.isolated(puzzle, cut, infected) then
+				return nil
+			end
+			local found: { number } = {}
+			for index in cut do
+				table.insert(found, index)
+			end
+			return found
+		end
+		for at = from, #soft - left + 1 do
+			cut[soft[at]] = true
+			local found = try(at + 1, left - 1, cut)
+			if found then
+				return found
+			end
+			cut[soft[at]] = nil
+		end
+		return nil
+	end
+	for many = 1, 3 do
+		local found = try(1, many, {})
+		if found then
+			return found
+		end
+	end
+	return nil
+end
+
+-- Makes this many links steel, those at the worm first, and always leaves a way
+-- to stop it with the cuts there are.
+local function forge(puzzle: IsolatePuzzle.Puzzle, many: number, seed: number): IsolatePuzzle.Set
+	local steel: IsolatePuzzle.Set = {}
+	local order: { number } = {}
+	for index in puzzle.edges do
+		order[index] = index
+	end
+	Random.new(seed):Shuffle(order)
+	local function byWorm(index: number): boolean
+		local edge = puzzle.edges[index]
+		return edge.a == puzzle.start or edge.b == puzzle.start
+	end
+	local left = many
+	for _, isFirst in { true, false } do
+		for _, index in order do
+			if left > 0 and byWorm(index) == isFirst then
+				steel[index] = true
+				local found = answer(puzzle, steel, { [puzzle.start] = true })
+				if found and #found <= puzzle.minCut then
+					left -= 1
+				else
+					steel[index] = nil
+				end
+			end
+		end
+	end
+	return steel
+end
+
+local function play(area: Frame, level: number, seed: number, api: Types.Api, round_: number, rounds: number): () -> ()
 	local old = area:FindFirstChild("MiniGame")
 	if old then
 		old:Destroy()
@@ -85,7 +173,11 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	root.Name = "MiniGame"
 
 	local tier = math.clamp(math.floor(level), 1, 5)
-	local puzzle = IsolatePuzzle.generate(tier, seed)
+	local short = if api.isShort then SHORT[tier] else nil
+	local puzzle = IsolatePuzzle.generate(tier, seed, if short then short.shape else nil)
+	local steel: IsolatePuzzle.Set = if short then forge(puzzle, short.steel, seed) else {}
+	local budget = puzzle.budget
+	local markSize = if short then MARK_SHORT else MARK
 	local connections: { RBXScriptConnection } = {}
 	local stopped, won = false, false
 
@@ -99,7 +191,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 
 	local track = Kit.frame(root, 8, 6, W - 16, 26, Kit.ROW)
 	local trackStroke = Kit.stroke(track, Kit.CYAN, 0.5)
-	local cutsText = Kit.text(track, 10, 0, 200, 26, 15, Kit.WHITE)
+	local cutsText = Kit.text(track, 10, 0, if short then 240 else 200, 26, 15, Kit.WHITE)
 	local hopText = Kit.text(track, W - 16 - 250, 0, 240, 26, 15, Kit.AMBER)
 	hopText.TextXAlignment = Enum.TextXAlignment.Right
 
@@ -127,6 +219,9 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		local ux, uy = (bx - ax) / length, (by - ay) / length
 		local fromA, fromB = under(edge.a, ux, uy), length - under(edge.b, ux, uy)
 		local along = if fromB > fromA then (fromA + fromB) / 2 else length / 2
+		if edge.at then
+			along = length * edge.at
+		end
 		local mx, my = ax + ux * along, ay + uy * along
 		local function half(): Frame
 			local bar = Kit.frame(root, 0, 0, 1, THICK, LINE)
@@ -145,7 +240,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		knob.ZIndex = 4
 		knob.Parent = root
 		-- A small diamond marks where the link can be cut.
-		local mark = Kit.frame(knob, knobSize / 2, knobSize / 2, 10, 10, LINE)
+		local mark = Kit.frame(knob, knobSize / 2, knobSize / 2, markSize, markSize, LINE)
 		mark.AnchorPoint = Vector2.new(0.5, 0.5)
 		mark.Rotation = 45
 		mark.ZIndex = 5
@@ -231,7 +326,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	end
 
 	local function drawBar()
-		cutsText.Text = `CUTS  {cuts} / {puzzle.budget}`
+		cutsText.Text = if rounds > 1 then `WORM {round_} / {rounds}    CUTS {cuts} / {budget}` else `CUTS  {cuts} / {budget}`
 		if won then
 			hopText.Text = "CONTAINED"
 			hopText.TextColor3 = Kit.GREEN
@@ -265,7 +360,14 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			sound("Tap")
 			return
 		end
-		if cuts >= puzzle.budget then
+		if steel[index] then
+			-- It does not give. That costs nothing: the look of it is new.
+			link.flash = 1
+			link.flashColor = Kit.WHITE
+			sound("Bad")
+			return
+		end
+		if cuts >= budget then
 			-- Out of cuts: it opens for a moment and snaps back.
 			link.refused = 0.3
 			link.flash = 1
@@ -305,11 +407,20 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		table.clear(infected)
 		infected[puzzle.start] = true
 		hopIn = hopEvery * IsolatePuzzle.FIRST_HOP
+		budget = puzzle.budget
 		for _, node in nodes do
 			node.flash = 0.6
 		end
 		refresh()
 		drawBar()
+	end
+
+	local hinted: IsolatePuzzle.Set = {}
+	local function hint()
+		table.clear(hinted)
+		for _, index in answer(puzzle, steel, infected) or {} do
+			hinted[index] = true
+		end
 	end
 
 	local function hop()
@@ -321,7 +432,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		nodes[node].flash = 1
 		refresh()
 		if node == puzzle.target then
-			breach = BREACH_SECONDS
+			breach = if short then BREACH_SECONDS / 2 else BREACH_SECONDS
 			barFlash = 1
 			barColor = Kit.RED
 			sound("Bad")
@@ -330,6 +441,19 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			end
 		else
 			sound("Tick")
+			if short then
+				-- Past the place it could be stopped. There is always another: a
+				-- cut more, and if it takes that, the steel gives.
+				local found = answer(puzzle, steel, infected)
+				if not found then
+					steel = {}
+					found = answer(puzzle, steel, infected)
+				end
+				budget = math.max(budget, if found then #found else budget)
+				if next(hinted) then
+					hint()
+				end
+			end
 		end
 	end
 
@@ -339,9 +463,9 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			return
 		end
 		local x, y = toArea(input.Position)
-		local best, bestGap = 0, reach
+		local best, bestGap = 0, if short then PRESS else reach
 		for index, link in links do
-			local gap = toSegment(x, y, link)
+			local gap = if short then math.sqrt((x - link.mx) ^ 2 + (y - link.my) ^ 2) else toSegment(x, y, link)
 			if gap < bestGap then
 				best, bestGap = index, gap
 			end
@@ -388,6 +512,9 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			local rate = if hopIn < hopEvery * 0.4 then 22 else 8
 			color = LINE:Lerp(Kit.AMBER, 0.5 + 0.5 * math.sin(clock * rate))
 		end
+		if steel[index] and not crossed then
+			color = if color == LINE then STEEL else color
+		end
 		color = color:Lerp(link.flashColor, link.flash)
 		link.halfA.BackgroundColor3 = color
 		link.halfB.BackgroundColor3 = color
@@ -395,7 +522,15 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		link.halfB.BackgroundTransparency = clear * (1 - link.flash)
 		link.mark.BackgroundColor3 = if isCut then Kit.RED:Lerp(Kit.DIM, 0.4) else color
 		link.mark.BackgroundTransparency = if isCut then 0.3 else 0
-		link.mark.Size = UDim2.fromOffset(if isCut then 7 else 10, if isCut then 7 else 10)
+		link.mark.Size = UDim2.fromOffset(if isCut then markSize - 3 else markSize, if isCut then markSize - 3 else markSize)
+		if short then
+			-- Steel has a bar across it and no mark to cut.
+			link.mark.Rotation = if steel[index] then link.halfA.Rotation else 45
+			link.mark.Size = if steel[index] then UDim2.fromOffset(8, 18) else link.mark.Size
+			if hinted[index] and not isCut and not won then
+				link.mark.BackgroundColor3 = color:Lerp(Kit.WHITE, 0.5 + 0.5 * math.sin(clock * 9))
+			end
+		end
 	end
 
 	local function paint(dt: number)
@@ -433,7 +568,11 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 
 	table.insert(connections, RunService.RenderStepped:Connect(function(delta: number)
 		local dt = math.min(delta, 0.1)
+		local before = clock
 		clock += dt
+		if short and tier == 1 and before < HINT_AFTER and clock >= HINT_AFTER then
+			hint()
+		end
 		if not won then
 			if breach > 0 then
 				breach -= dt
@@ -490,6 +629,13 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			GuiService.SelectedObject = nil
 		end
 	end
+end
+
+local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
+	if api.isShort then
+		return Types.inRounds(play, SHORT[math.clamp(math.floor(level), 1, 5)].worms, area, level, seed, api)
+	end
+	return play(area, level, seed, api, 1, 1)
 end
 
 local Isolate: Types.Game = {

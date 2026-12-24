@@ -12,7 +12,13 @@ export type Api = {
 	sound: (name: string) -> (),
 	isTouch: boolean,
 	isGamepad: boolean,
+	-- True on a hunting day (docs/HUNT_DAY.md): the short version, made for
+	-- thumbs. When it is not there, the game is what it always was.
+	isShort: boolean?,
 }
+
+-- One go at a game that has several, one after the other (see inRounds).
+export type Play = (area: Frame, level: number, seed: number, api: Api, round: number, rounds: number) -> () -> ()
 
 export type Game = {
 	-- One short line shown under the title. A few plain words.
@@ -38,4 +44,38 @@ export type Duo = {
 	start: (area: Frame, side: number, api: DuoApi) -> DuoView,
 }
 
-return nil
+local Types = {}
+
+local BREATH = 0.25 -- between two rounds, to see that one is done
+
+-- Plays one puzzle after another in the same place, and wins after the last.
+function Types.inRounds(play: Play, rounds: number, area: Frame, level: number, seed: number, api: Api): () -> ()
+	local isStopped = false
+	local stopRound: (() -> ())? = nil
+	local function go(round: number)
+		local own = table.clone(api)
+		if round < rounds then
+			own.win = function()
+				task.delay(BREATH, function()
+					if isStopped then
+						return
+					end
+					if stopRound then
+						stopRound()
+					end
+					go(round + 1)
+				end)
+			end
+		end
+		stopRound = play(area, level, seed + (round - 1) * 977, own, round, rounds)
+	end
+	go(1)
+	return function()
+		isStopped = true
+		if stopRound then
+			stopRound()
+		end
+	end
+end
+
+return Types

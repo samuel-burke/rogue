@@ -29,6 +29,7 @@ local Errands = require(script.Errands)
 local Finale = require(script.Finale)
 local Break = require(script.Break)
 local Hazards = require(script.Hazards)
+local Hunt = require(script.Hunt)
 local Lobby = require(script.Lobby)
 local Items = require(script.Items)
 local LaunchSite = require(script.LaunchSite)
@@ -401,6 +402,7 @@ Upgrades.start(round)
 Ranks.start(round, room)
 Errands.build(room, round)
 Duty.start(room, round)
+Hunt.setup(round, room)
 
 requestSatellite.OnServerEvent:Connect(function(player: Player, step: unknown, first: unknown, second: unknown)
 	local current = satellite
@@ -1409,6 +1411,23 @@ local lastWin = false
 while true do
 	clearRound()
 	share({ State = "Quiet" })
+	-- A crew that chose HUNT EON plays that day, over and over (Hunt.luau).
+	-- Nothing of the usual game runs beside it.
+	if Lobby.isHunt() then
+		while not isAnyoneReady() do
+			task.wait(0.5)
+		end
+		task.wait(2)
+		share({ Day = 1 })
+		local isWin = Hunt.run(countReady)
+		share({ Day = 0 })
+		resetGame()
+		clearRound()
+		share({ State = "Quiet" })
+		Lobby.over(if isWin then "Won" else "Lost")
+		Hunt.clear()
+		continue
+	end
 	DayFilms.night() -- how the day ended, before the card with READY on it
 	local spareLine = EON_LINES[random:NextInteger(1, #EON_LINES)]
 	if attacksRun == 0 then

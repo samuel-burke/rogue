@@ -15,6 +15,7 @@ export type Crew = {
 	level: number, -- how hard, 1 is the easiest
 	leavesAt: number, -- when they go, or 0
 	isGone: boolean, -- on their way: nobody joins or leaves now
+	isHunt: boolean, -- they go hunting (server/Hunt.luau), not into the usual game
 	own: string?, -- the server they went to, for one who was left behind
 }
 export type Board = { crews: { Crew }, nextId: number }
@@ -119,6 +120,7 @@ local function found(board: Board, member: Member, code: string): Crew
 		level = 1,
 		leavesAt = 0,
 		isGone = false,
+		isHunt = false,
 	}
 	board.nextId += 1
 	table.insert(board.crews, crew)
@@ -196,6 +198,7 @@ function Crews.act(board: Board, user: number, action: string, value: unknown, c
 		return true
 	elseif action == "Start" and isLeader and crew.leavesAt == 0 then
 		crew.leavesAt = clock + Crews.LEAVE_SECONDS
+		crew.isHunt = value == "Hunt"
 		return true
 	elseif action == "Stop" and crew.leavesAt > 0 then
 		-- Anybody may ask for a moment.

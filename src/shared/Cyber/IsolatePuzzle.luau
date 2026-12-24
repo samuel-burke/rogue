@@ -26,7 +26,9 @@ type Rng = typeof(newRng(1))
 -- x and y run from 0 to 1 across the drawing. The drawing is twice as wide as
 -- it is tall, so x counts double when measuring.
 export type Node = { x: number, y: number }
-export type Edge = { a: number, b: number }
+-- `at` is where its cut mark sits, as a share of the way from a to b. The
+-- middle when there is none.
+export type Edge = { a: number, b: number, at: number? }
 export type Set = { [number]: boolean }
 export type Puzzle = {
 	nodes: { Node },
@@ -39,6 +41,10 @@ export type Puzzle = {
 	hop: number, -- seconds between the worm's hops
 	level: number,
 }
+-- A smaller network, laid out for thumbs, for the short game (MiniGames/
+-- Isolate.luau). `columns` is how many nodes stand in each column between the
+-- worm and the target. No two cut marks are nearer than `gap`, in heights.
+export type Shape = { columns: { number }, gap: number, slack: number, hop: number }
 
 local Isolate = {}
 
@@ -56,6 +62,7 @@ local REACH = 0.84 -- longest link, in heights
 local NODE_CLEAR = 0.13 -- a link keeps this far from every other node
 local MIDDLE_GAP = 0.15 -- the middles of two links, where the cut marks go
 local TRIES = 40
+local END_MARK = 0.7 -- short game: out here the links of an end node have spread
 
 local function clampLevel(level: number): number
 	return math.clamp(math.floor(level), 1, 5)
@@ -316,15 +323,18 @@ end
 
 -- Places the nodes: the worm far left, the target far right, the rest in
 -- columns of up to three between them. Gives back each node's column too.
-local function place(rng: Rng, count: number): ({ Node }, { number }, number)
+local function place(rng: Rng, count: number, shape: Shape?): ({ Node }, { number }, number)
 	local middle = count - 2
-	local columns = math.ceil(middle / 3)
+	local columns = if shape then #shape.columns else math.ceil(middle / 3)
 	local nodes: { Node } = { { x = 0, y = 0.3 + rng.next() * 0.4 } }
 	local column: { number } = { 0 }
 	-- The end columns get three each when they can, so neither the worm nor the
 	-- target is easy to wall in. The rest go to the columns between.
 	local sizes = table.create(columns, 0)
-	if columns == 2 then
+	if shape then
+		nodes[1].y = 0.5
+		sizes = shape.columns
+	elseif columns == 2 then
 		local full = rng.int(1, 2)
 		sizes[full] = 3
 		sizes[3 - full] = middle - 3
@@ -342,7 +352,9 @@ local function place(rng: Rng, count: number): ({ Node }, { number }, number)
 	end
 	for c = 1, columns do
 		local rows = { 0.08, 0.5, 0.92 }
-		if sizes[c] == 2 then
+		if shape and sizes[c] == 2 then
+			rows = { 0.12, 0.88 }
+		elseif sizes[c] == 2 then
 			table.remove(rows, rng.int(1, 3))
 		elseif sizes[c] == 1 then
 			rows = { 0.3 + rng.next() * 0.4 }
@@ -355,14 +367,15 @@ local function place(rng: Rng, count: number): ({ Node }, { number }, number)
 			table.insert(column, c)
 		end
 	end
-	table.insert(nodes, { x = 1, y = 0.3 + rng.next() * 0.4 })
+	table.insert(nodes, { x = 1, y = if shape then 0.5 else 0.3 + rng.next() * 0.4 })
 	table.insert(column, columns + 1)
 	return nodes, column, columns
 end
 
 -- Joins near nodes, shortest first, never crossing, never brushing a node,
 -- and never putting two cut marks on top of each other.
-local function join(nodes: { Node }): { Edge }
+local function join(nodes: { Node }, shape: Shape?): { Edge }
+	local middleGap = if shape then shape.gap else MIDDLE_GAP
 	local options: { { number } } = {}
 	local count = #nodes
 	for a = 1, count - 1 do
@@ -396,6 +409,12 @@ local function join(nodes: { Node }): { Edge }
 			end
 		end
 		local mid = { x = (na.x + nb.x) / 2, y = (na.y + nb.y) / 2 }
+		local at: number? = nil
+		if shape and (a == 1 or b == count) then
+			local share = if a == 1 then END_MARK else 1 - END_MARK
+			mid = { x = na.x + (nb.x - na.x) * share, y = na.y + (nb.y - na.y) * share }
+			at = share
+		end
 		if fits then
 			for other, node in nodes do
 				if other ~= a and other ~= b then
@@ -408,14 +427,14 @@ local function join(nodes: { Node }): { Edge }
 		end
 		if fits then
 			for _, other in middles do
-				if gap2(mid.x * ASPECT, mid.y, other.x * ASPECT, other.y) < MIDDLE_GAP * MIDDLE_GAP then
+				if gap2(mid.x * ASPECT, mid.y, other.x * ASPECT, other.y) < middleGap * middleGap then
 					fits = false
 					break
 				end
 			end
 		end
 		if fits then
-			table.insert(edges, { a = a, b = b })
+			table.insert(edges, { a = a, b = b, at = at })
 			table.insert(middles, mid)
 		end
 	end
@@ -447,10 +466,16 @@ end
 
 type Try = { nodes: { Node }, edges: { Edge }, minCut: number, score: number }
 
-local function attempt(rng: Rng, tier: number, want: number): Try?
+local function attempt(rng: Rng, tier: number, want: number, shape: Shape?): Try?
 	local count = Isolate.NODES[tier]
-	local nodes, column, columns = place(rng, count)
-	local edges = join(nodes)
+	if shape then
+		count = 2
+		for _, size in shape.columns do
+			count += size
+		end
+	end
+	local nodes, column, columns = place(rng, count, shape)
+	local edges = join(nodes, shape)
 	if not connected(count, edges) then
 		return nil
 	end
@@ -516,14 +541,15 @@ local function attempt(rng: Rng, tier: number, want: number): Try?
 	return { nodes = nodes, edges = edges, minCut = minCut, score = score }
 end
 
--- The same level and seed always make the same network.
-function Isolate.generate(level: number, seed: number): Puzzle
+-- The same level and seed always make the same network. With a shape, a small
+-- one of that shape.
+function Isolate.generate(level: number, seed: number, shape: Shape?): Puzzle
 	local tier = clampLevel(level)
 	local rng = newRng(seed + tier * 7919)
 	local want = WANT[tier]
 	local best: Try? = nil
 	for _ = 1, TRIES do
-		local try = attempt(rng, tier, want)
+		local try = attempt(rng, tier, want, shape)
 		if try and try.minCut >= 1 and (best == nil or try.score > best.score) then
 			best = try
 			if try.score >= 8 then
@@ -554,8 +580,8 @@ function Isolate.generate(level: number, seed: number): Puzzle
 		target = #chosen.nodes,
 		targetName = names[rng.int(1, #names)],
 		minCut = chosen.minCut,
-		budget = Isolate.budget(tier, chosen.minCut),
-		hop = Isolate.hopSeconds(tier),
+		budget = if shape then chosen.minCut + shape.slack else Isolate.budget(tier, chosen.minCut),
+		hop = if shape then shape.hop else Isolate.hopSeconds(tier),
 		level = tier,
 	}
 end

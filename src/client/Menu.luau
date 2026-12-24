@@ -436,6 +436,13 @@ local function build(room: Instance)
 	local under = Kit.text(area, X, 86, W, 20, 15, Kit.RED)
 	under.Text = "EON IS AWAKE"
 
+	-- One wide button, or two beside each other for whoever leads.
+	local HALF = (W - 8) / 2
+	local hunt = button(area, X + HALF + 8, 122, HALF, 56, 20, "HUNT EON", function()
+		if info and info.leavesAt == 0 then
+			send("Start", "Hunt")
+		end
+	end)
 	local go, goStroke = button(area, X, 122, W, 56, 26, "START", function()
 		local crew = info
 		if not crew then
@@ -697,6 +704,9 @@ local function build(room: Instance)
 		end
 		local color = if isGoing then Kit.RED elseif isLeader then Kit.AMBER elseif own.ready then Kit.GREEN else Kit.AMBER
 		go.Text = if isGoing then "WAIT" elseif isLeader then "START" elseif own.ready then "READY" else "READY?"
+		local isChoice = isLeader and not isGoing
+		hunt.Visible = isChoice
+		go.Size = UDim2.fromOffset(if isChoice then HALF else W, 56)
 		go.BackgroundColor3 = color
 		go.TextColor3 = Kit.INK
 		goStroke.Color = color
@@ -822,6 +832,43 @@ local function build(room: Instance)
 	end)
 end
 
+-- What the card at the end of a hunting day says (shared/HuntDay.luau). `ending`
+-- is the round's HuntEnd, read.
+function Menu.huntWords(ending: any): { headline: string, isWin: boolean, big: string, best: string, facts: string }
+	local function number(value: unknown): number
+		return if type(value) == "number" then value else 0
+	end
+	local function clock(seconds: unknown): string
+		local whole = math.max(0, math.floor(number(seconds)))
+		return string.format("%d:%02d", whole // 60, whole % 60)
+	end
+	local stats = if type(ending.stats) == "table" then ending.stats else {}
+	local isWin = ending.isWin == true
+	local left = if type(ending.left) == "number" then math.clamp(ending.left, 0, 3) else 3
+	local best = ending.best
+	-- Every fact is something that was done, out of all there was.
+	local quick, lies, fooled = number(stats.quick), number(stats.lies), number(stats.fooled)
+	local facts = { `QUICK {quick} OF {number(stats.alarms) + number(stats.lost)}` }
+	if type(stats.calls) == "number" and type(stats.right) == "number" then
+		table.insert(facts, `CALLS RIGHT {stats.right} OF {stats.calls}`)
+	else
+		table.insert(facts, `LIES CAUGHT {lies} OF {lies + fooled}`)
+	end
+	table.insert(facts, `CORES LOST {number(stats.coresLost)}`)
+	return {
+		headline = if isWin
+			then "EON IS UNPLUGGED"
+			elseif type(ending.base) == "number" and ending.base <= 0 then "THE BASE IS GONE"
+			else `{3 - left} OF 3 PLUGS. IT IS DARK.`,
+		isWin = isWin,
+		big = `{clock(ending.seconds)}  {if type(ending.grade) == "string" then ending.grade else ""}`,
+		best = if type(best) == "table" and type(best.seconds) == "number"
+			then `BEST {clock(best.seconds)}  {if type(best.grade) == "string" then best.grade else ""}`
+			else "",
+		facts = table.concat(facts, "  ·  "),
+	}
+end
+
 -- IN A GAME ------------------------------------------------------------------------
 
 local function buildInGame()
@@ -926,10 +973,27 @@ local function buildInGame()
 	end)
 	againButton.BackgroundTransparency = 0
 	againButton.TextColor3 = Kit.INK
-	button(holder, 40, 180, 280, 48, 19, "MAIN MENU", function()
+	local menuButton = button(holder, 40, 180, 280, 48, 19, "MAIN MENU", function()
 		ask:FireServer("Menu")
 	end)
+	-- Only after a hunting day.
+	local big = Kit.centered(holder, 0, 46, 360, 42, 40, Kit.WHITE)
+	local best = Kit.centered(holder, 0, 88, 360, 18, 16, Kit.AMBER)
+	local facts = Kit.centered(holder, 0, 107, 360, 18, 15, Kit.WHITE)
+	facts.TextWrapped = false
+	Kit.fit(facts)
 	local clock = Kit.centered(holder, 0, 240, 360, 24, 17, Kit.DIM)
+	local function arrange(isHunt: boolean)
+		big.Visible, best.Visible, facts.Visible = isHunt, isHunt, isHunt
+		headline.Size = UDim2.fromOffset(360, if isHunt then 44 else 60)
+		note.Position = UDim2.fromOffset(0, if isHunt then 126 else 62)
+		againButton.Position = UDim2.fromOffset(40, if isHunt then 154 else 108)
+		againButton.Size = UDim2.fromOffset(280, if isHunt then 54 else 60)
+		menuButton.Position = UDim2.fromOffset(40, if isHunt then 214 else 180)
+		menuButton.Size = UDim2.fromOffset(280, if isHunt then 44 else 48)
+		clock.Position = UDim2.fromOffset(0, if isHunt then 260 else 240)
+	end
+	arrange(false)
 	local endsAt = 0
 	local function drawOver()
 		local data = decode(round:GetAttribute("Over"))
@@ -962,7 +1026,19 @@ local function buildInGame()
 		againButton.BackgroundColor3 = if isIn then Kit.GREEN else Kit.AMBER
 		againButton.Text = if isIn then "WAITING" else "PLAY AGAIN"
 		note.Text = if #Players:GetPlayers() > 1 then `{#data.again} OF {#Players:GetPlayers()} GO AGAIN` else ""
+		local ending = decode(round:GetAttribute("HuntEnd"))
+		arrange(ending ~= nil)
+		if ending then
+			local words = Menu.huntWords(ending)
+			headline.Text = words.headline
+			headline.TextColor3 = if words.isWin then Kit.GREEN else Kit.RED
+			big.Text, best.Text, facts.Text = words.big, words.best, words.facts
+			if not isIn then
+				againButton.Text = "AGAIN"
+			end
+		end
 	end
+	round:GetAttributeChangedSignal("HuntEnd"):Connect(drawOver)
 	round:GetAttributeChangedSignal("Over"):Connect(drawOver)
 	drawOver()
 	task.spawn(function()
@@ -1003,7 +1079,9 @@ end
 function Menu.start(room: Instance, newRound: Instance)
 	round = newRound
 	local mode = round:GetAttribute("MenuMode")
-	if mode == nil or mode == "Skip" then
+	-- Straight into a hunting day in Studio: no menu, but its card at the end.
+	local isJump = mode == "Skip" and Workspace:GetAttribute("Hunt") == true
+	if mode == nil or (mode == "Skip" and not isJump) then
 		return
 	end
 	ask = round:WaitForChild("CrewAsk") :: RemoteEvent
@@ -1021,7 +1099,7 @@ function Menu.start(room: Instance, newRound: Instance)
 	end)
 	setTravelScreen()
 	buildInGame()
-	if mode == "Crew" or player:GetAttribute("InMenu") == false then
+	if mode == "Crew" or isJump or player:GetAttribute("InMenu") == false then
 		return
 	end
 	-- Only the buttons at the end belong to a game.

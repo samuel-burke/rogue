@@ -13,12 +13,38 @@ local STEEL = Color3.fromRGB(112, 118, 126)
 local DARK = Color3.fromRGB(24, 25, 28)
 local RED = Color3.fromRGB(255, 38, 28)
 local HAZARD = Color3.fromRGB(240, 190, 30)
-local COUNTS = { 5, 6, 7, 8, 8 }
-local HOT = { 2, 3, 3, 4, 5 }
-local PULSE_GAP = { 0.9, 1.1, 1.3, 1.6, 1.9 }
-local RECONNECT = { 0, 0, 7, 6, 5 }
+type Tune = {
+	counts: { number },
+	hot: { number },
+	gap: { number }, -- seconds between a cable's pulses
+	reconnect: { number }, -- seconds between EON plugging one back in
+	mostBack: number, -- how often it does that at most
+	tugs: { number }, -- to get one out
+	lock: number, -- seconds to hold the doors
+}
+local NORMAL: Tune = {
+	counts = { 5, 6, 7, 8, 8 },
+	hot = { 2, 3, 3, 4, 5 },
+	gap = { 0.9, 1.1, 1.3, 1.6, 1.9 },
+	reconnect = { 0, 0, 7, 6, 5 },
+	mostBack = math.huge,
+	tugs = { 1, 1, 1, 1, 1 },
+	lock = 0.9,
+}
+-- A hunting day. The pulses come thick and fast, so there is no waiting for
+-- one, and a cable has to be worked loose. Each level adds one thing: a
+-- sixth cable, a seventh, EON plugging them back in, then plugs that hold
+-- tighter. Seven cables is as many as a thumb can tell apart.
+local SHORT: Tune = {
+	counts = { 5, 6, 7, 7, 7 },
+	hot = { 3, 4, 5, 4, 4 },
+	gap = { 0.3, 0.35, 0.4, 0.5, 0.6 },
+	reconnect = { 0, 0, 0, 3.6, 3.6 },
+	mostBack = 2,
+	tugs = { 2, 2, 2, 2, 3 },
+	lock = 0.45,
+}
 local PULSE_SECONDS = 0.7
-local LOCK_SECONDS = 0.9
 local ROPE_TOP, ROPE_LONG, ROPE_SHORT = 30, 160, 46
 
 local KEYS = {
@@ -41,6 +67,8 @@ type Cable = {
 	length: number,
 	pulseAt: number,
 	outAt: number,
+	tugs: number,
+	tugAt: number,
 }
 
 local function round(target: Instance, radius: number)
@@ -51,7 +79,9 @@ end
 
 local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
 	local rng = Random.new(seed)
-	local count = COUNTS[level]
+	local isShort = api.isShort == true
+	local tune = if isShort then SHORT else NORMAL
+	local count, gap = tune.counts[level], tune.gap[level]
 	local cables: { Cable } = {}
 	local clock = 0
 	local locking = 0
@@ -70,7 +100,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 
 	local hot: { boolean } = {}
 	for index = 1, count do
-		hot[index] = index <= HOT[level]
+		hot[index] = index <= tune.hot[level]
 	end
 	rng:Shuffle(hot)
 
@@ -79,6 +109,13 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		if won or isReady or not cable or cable.isOut then
 			return
 		end
+		cable.tugs += 1
+		cable.tugAt = clock
+		if cable.isHot and cable.tugs < tune.tugs[level] then
+			api.sound("Tap") -- looser, but still in
+			return
+		end
+		cable.tugs = 0
 		cable.isOut = true
 		cable.outAt = clock
 		api.sound("Unplug")
@@ -111,8 +148,10 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			plug = plug,
 			pulse = pulse,
 			length = ROPE_LONG,
-			pulseAt = rng:NextNumber(0, PULSE_GAP[level]),
+			pulseAt = rng:NextNumber(0, gap),
 			outAt = 0,
+			tugs = 0,
+			tugAt = -1,
 		}
 		local button = Instance.new("TextButton")
 		button.Text = ""
@@ -175,7 +214,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 	end)
 
-	local reconnectAt = RECONNECT[level]
+	local reconnectAt, timesBack = tune.reconnect[level], 0
 	local step = RunService.RenderStepped:Connect(function(dt)
 		if won then
 			return
@@ -189,12 +228,13 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			if not cable.isHot and cable.isOut and clock - cable.outAt > 1 then
 				cable.isOut = false
 			end
-			local goal = if cable.isOut then ROPE_SHORT else ROPE_LONG
+			-- One that has been tugged hangs a little higher, and jerks.
+			local goal = if cable.isOut then ROPE_SHORT else ROPE_LONG - cable.tugs * 16 - math.max(0, 0.12 - (clock - cable.tugAt)) * 200
 			cable.length += (goal - cable.length) * (1 - math.exp(-16 * dt))
 			cable.rope.Size = UDim2.fromOffset(14, cable.length)
 			cable.plug.Position = UDim2.fromOffset(cable.plug.Position.X.Offset, ROPE_TOP + cable.length - 12)
 			-- Its signal runs down it now and then.
-			local t = (clock - cable.pulseAt) % (PULSE_SECONDS + PULSE_GAP[level])
+			local t = (clock - cable.pulseAt) % (PULSE_SECONDS + gap)
 			cable.pulse.Visible = not cable.isOut and t < PULSE_SECONDS
 			cable.pulse.Position = UDim2.fromOffset(0, -34 + (ROPE_LONG + 34) * t / PULSE_SECONDS)
 		end
@@ -205,19 +245,26 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			slam.BackgroundColor3 = Color3.fromRGB(150, 24, 18)
 			slamStroke.Color = RED
 			slamStroke.Transparency = 0
+			if isShort then
+				-- The cables are done with, so it can be as big as a hand.
+				slam.Position = UDim2.fromOffset(60, 168)
+				slam.Size = UDim2.fromOffset(400, 98)
+				slam.TextSize = 38
+			end
 			api.sound("Klaxon")
-		elseif not isReady and RECONNECT[level] > 0 and clock >= reconnectAt then
-			reconnectAt = clock + RECONNECT[level]
+		elseif not isReady and tune.reconnect[level] > 0 and timesBack < tune.mostBack and clock >= reconnectAt then
+			reconnectAt = clock + tune.reconnect[level]
 			for _, cable in cables do
 				if cable.isHot and cable.isOut then
 					cable.isOut = false
+					timesBack += 1
 					api.sound("Tick")
 					break
 				end
 			end
 		end
 
-		locking = if isHolding then locking + dt / LOCK_SECONDS else math.max(0, locking - dt * 3)
+		locking = if isHolding then locking + dt / tune.lock else math.max(0, locking - dt * 3)
 		local shut = math.clamp(locking, 0, 1) ^ 2
 		left.Position = UDim2.fromOffset(-270 + 270 * shut, 0)
 		right.Position = UDim2.fromOffset(W + 10 - 270 * shut, 0)
