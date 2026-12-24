@@ -445,7 +445,8 @@ local function setLine(guard: Guard, how: string?)
 		line.Width0, line.Width1 = 0.34, 0.34
 	elseif how == "Fire" then
 		line.Color = ColorSequence.new(Color3.fromRGB(255, 235, 225))
-		line.Width0, line.Width1 = 1, 1
+		-- Thin where it ends: that is right before the eyes of whoever it is for.
+		line.Width0, line.Width1 = 0.55, 0.2
 	end
 end
 

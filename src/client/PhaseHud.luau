@@ -13,7 +13,6 @@
 -- left (shared/HuntDay.luau), and on the last night what the rules say
 -- (shared/LastNight.luau).
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -42,7 +41,6 @@ local PANEL_TALL = 540
 -- How far in from the edge the picture darkens, and how solid it gets.
 local EDGE = { 0, 0.07, 0.1, 0.14 }
 local EDGE_CLEAR = { 1, 0.8, 0.68, 0.55 }
-local TEAR_GAP = { 0, 11, 6, 3.2 } -- seconds between breaks in the picture
 
 local player = Players.LocalPlayer
 local PhaseHud = {}
@@ -194,14 +192,6 @@ function PhaseHud.start(round: Instance)
 		f.Parent = over
 		edges[index] = f
 	end
-	local tears: { Frame } = {}
-	for index = 1, 5 do
-		local f = Instance.new("Frame")
-		f.BorderSizePixel = 0
-		f.Visible = false
-		f.Parent = over
-		tears[index] = f
-	end
 
 	local function setEdges(phase: number)
 		local reach = EDGE[phase] or 0
@@ -272,7 +262,7 @@ function PhaseHud.start(round: Instance)
 		shown = phase
 	end
 
-	local tickAt, tearAt = 0, 0
+	local tickAt = 0
 	RunService.Heartbeat:Connect(function()
 		if os.clock() < tickAt then
 			return
@@ -288,24 +278,6 @@ function PhaseHud.start(round: Instance)
 		local left = math.max(0, (round:GetAttribute("EndsAt") :: number) - time)
 		clockLabel.Text = string.format("%d:%02d", left // 60, left % 60)
 		clockLabel.TextColor3 = COLORS[shown]
-
-		-- Now and then the picture breaks for a moment, more as it goes on.
-		local gap = if PhaseHud.isHunt(round) then 0 else TEAR_GAP[shown] or 0
-		if gap > 0 and not GuiService.ReducedMotionEnabled and os.clock() > tearAt then
-			tearAt = os.clock() + gap * (0.6 + math.random() * 0.8)
-			for _, f in tears do
-				f.Visible = true
-				f.Position = UDim2.fromScale(math.random() * 0.6 - 0.1, math.random())
-				f.Size = UDim2.new(0.2 + math.random() * 0.6, 0, 0, math.random(2, 9))
-				f.BackgroundColor3 = if math.random() < 0.5 then COLORS[shown] else Kit.BACK
-				f.BackgroundTransparency = 0.35 + math.random() * 0.4
-			end
-			task.delay(0.13, function()
-				for _, f in tears do
-					f.Visible = false
-				end
-			end)
-		end
 	end)
 
 	round:GetAttributeChangedSignal("Phase"):Connect(draw)

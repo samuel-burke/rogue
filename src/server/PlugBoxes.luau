@@ -63,7 +63,7 @@ export type Now = {
 	fury: number,
 	level: number?, -- in place of what those two make (Studio)
 }
-type Stand = { model: Model, frame: CFrame, door: BasePart, lamps: { BasePart }, light: PointLight, prompt: ProximityPrompt, label: TextLabel, plug: { BasePart }, take: ProximityPrompt, look: string }
+type Stand = { model: Model, frame: CFrame, room: number, door: BasePart, lamps: { BasePart }, light: PointLight, prompt: ProximityPrompt, label: TextLabel, plug: { BasePart }, take: ProximityPrompt, look: string }
 type Piece = { gear: PlugWays.Gear, part: BasePart, model: Model?, prompt: ProximityPrompt? }
 export type Boxes = {
 	options: Options,
@@ -107,6 +107,7 @@ local HEAVY = 0.62 -- how fast somebody with a battery moves, and with the hook
 local ROPED = 0.85
 local LEFT_ALONE = 6 -- seconds with nobody there, and it waits
 local NEAR = 60
+local LEAST_ROOM = 6
 local COURIER_HIGH = 10.5
 local COURIER_HITS = 2
 local OUT = CFrame.Angles(0, math.rad(90), 0) -- a cylinder that lies along Z
@@ -208,6 +209,16 @@ end
 local onOpen: (boxes: Boxes, index: number, player: Player) -> ()
 local onTake: (boxes: Boxes, index: number, player: Player) -> ()
 
+-- Open ground before a door, as far as that. A wall, a mast or a car stops it, and then
+-- only a way that fits in there comes up (PlugWays.NEEDS).
+local function roomAt(boxes: Boxes, frame: CFrame, most: number): number
+	local room = LEAST_ROOM
+	while room < most and PlugBoxes.isClear(boxes, frame * CFrame.new(0, 2.8, FACE - room - 1), Vector3.new(5, 4, 1.8)) do
+		room += 2
+	end
+	return math.min(room, most)
+end
+
 local function buildStand(boxes: Boxes, index: number, spot: PlugHide.Spot, hasCable: boolean): Stand
 	local base = boxes.options.at()
 	local own = PlugHide.frame(spot)
@@ -268,6 +279,7 @@ local function buildStand(boxes: Boxes, index: number, spot: PlugHide.Spot, hasC
 	return {
 		model = model,
 		frame = frame,
+		room = roomAt(boxes, frame, spot.room),
 		door = door,
 		lamps = { lamp },
 		light = light,
@@ -609,17 +621,16 @@ local function begin(boxes: Boxes, index: number, plug: string)
 		return
 	end
 	local stand = boxes.stands[index]
-	local spot = hide.boxes[index].spot
 	local site = { hasCar = hide.site.hasCar and carOf(boxes) ~= nil, hasSky = hide.site.hasSky, isQuiet = now.isQuiet or hide.site.isQuiet }
 	-- In Studio, on Workspace: PlugWay = "Tow" and so on makes every box that one.
 	local forced = Workspace:GetAttribute("PlugWay")
 	local way = if type(forced) == "string" and table.find(PlugWays.ALL, forced)
 		then forced
 		else PlugHide.takeWay(boxes.options.bag, PlugWays.ALL, boxes.random, function(name: string): boolean
-			return PlugWays.fits(name, spot.room, site)
+			return PlugWays.fits(name, stand.room, site)
 		end) or "Liar"
 	local level = now.level or PlugHide.levelOf(now.pulled, now.fury, boxes.options.bag.form)
-	local fight = PlugWays.new(way, level, #now.people, spot.room, boxes.random, function(at: Vector3): boolean
+	local fight = PlugWays.new(way, level, #now.people, stand.room, boxes.random, function(at: Vector3): boolean
 		return PlugBoxes.isClear(boxes, stand.frame * CFrame.new(at + Vector3.new(0, 2.2, 0)), Vector3.new(2.2, 3.2, 2.2))
 	end)
 	boxes.open, boxes.plug, boxes.fight = index, plug, fight
@@ -717,6 +728,15 @@ local function openUp(boxes: Boxes, fight: PlugWays.Fight)
 	end
 	tie(boxes, nil, Vector3.zero, 0)
 	setDoor(stand, if fight.way == "Tow" then "Torn" else "Open")
+	-- What hung on the door goes with it.
+	local gear = boxes.folder:FindFirstChild("LockGear")
+	for _, name in { "Hook", "Coil", "Plate" } do
+		local item = gear and gear:FindFirstChild(name)
+		while item and gear do
+			item:Destroy()
+			item = gear:FindFirstChild(name)
+		end
+	end
 	local color = PlugNames.BY[boxes.plug :: string].color
 	stand.plug[1].Transparency, stand.plug[2].Transparency = 0, 0
 	stand.plug[1].Color = color

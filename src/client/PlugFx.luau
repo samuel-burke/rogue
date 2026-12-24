@@ -194,15 +194,27 @@ local function watchBox(model: Instance, links: { RBXScriptConnection })
 	end
 	local home = door.CFrame
 	local wide = door.Size.X / 2
+	-- Its number is painted on it, and goes with it.
+	local number = model:FindFirstChild("Number")
+	local painted = if number and number:IsA("BasePart") then home:ToObjectSpace(number.CFrame) else CFrame.identity
+	local function turn(info: TweenInfo, goal: CFrame)
+		TweenService:Create(door, info, { CFrame = goal }):Play()
+		if number and number:IsA("BasePart") then
+			TweenService:Create(number, info, { CFrame = goal * painted }):Play()
+		end
+	end
 	local function read()
 		local how = model:GetAttribute("Door")
 		if how == "Open" then
-			TweenService:Create(door, SWING, { CFrame = home * CFrame.new(-wide, 0, 0) * CFrame.Angles(0, math.rad(-112), 0) * CFrame.new(wide, 0, 0) }):Play()
+			turn(SWING, home * CFrame.new(-wide, 0, 0) * CFrame.Angles(0, math.rad(-112), 0) * CFrame.new(wide, 0, 0))
 		elseif how == "Torn" then
 			-- On its back, a few steps out.
-			TweenService:Create(door, FALL, { CFrame = frame.CFrame * CFrame.new(2.6, 0.35, -9) * CFrame.Angles(math.rad(90), 0, math.rad(24)) }):Play()
+			turn(FALL, frame.CFrame * CFrame.new(2.6, 0.35, -9) * CFrame.Angles(math.rad(90), 0, math.rad(24)))
 		else
 			door.CFrame = home
+			if number and number:IsA("BasePart") then
+				number.CFrame = home * painted
+			end
 		end
 	end
 	table.insert(links, model:GetAttributeChangedSignal("Door"):Connect(read))
@@ -443,6 +455,15 @@ local function watchNest(model: Instance)
 		if new.isFree then
 			cone.Enabled, spot.Enabled = false, false
 			pool.Transparency = 1
+			-- Whatever they were about to do, they hang now.
+			for _, arm in arms do
+				local old = arm.state
+				if old and old.mood ~= "Limp" then
+					local now = Workspace:GetServerTimeNow()
+					arm.last = arm.pose
+					arm.state = { mood = "Limp", from = now, ends = now + 1, x = old.x, z = old.z }
+				end
+			end
 			return
 		end
 		if new.way == "Arms" then
