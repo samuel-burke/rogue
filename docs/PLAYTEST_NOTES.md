@@ -253,6 +253,9 @@ Played alone at PC size, on a muted Mac. Samuel said PC first, mobile later. Mos
 - A whole day at normal speed without shortcuts, and if it is fun.
 - Any sound.
 - Two or more players.
+- Backspace with a real key press in Studio, and the item words in their new place left of the bar. Tests cover the keys.
+- START and the HUNT EON button were played on earlier builds tonight, not again on the last one.
+- The very last build was not opened in Studio. It differs from the one played only in hiding the clock after a win.
 - Touch: looked at once in a phone view before the last changes, not played.
 - Home at full speed with the core, in Studio (a test covers it). The clock going away after a win, also only in code.
 - The bomber was seen, but not shot down on purpose. Running out of daylight was not played.
