@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
+local HuntTable = require(script.Parent.HuntTable)
 local Sortie = require(script.Parent.Sortie)
 
 local BEAT = 0.1
@@ -27,10 +28,6 @@ local WIN_SECONDS = 10
 local WIN_DARK = 2.2
 local WIN_MORNING_AT = 4.5
 local ANSWER_REST = 0.3
--- Over the command table, so that a look up is enough from anywhere in the hall.
-local BOARD_SIZE = Vector3.new(13, 7.6, 0.3)
--- Low enough that the rows at the top of the screen do not cover it from the door.
-local BOARD_AT = Vector3.new(0, 12, -4)
 
 local OPENING = {
 	{ at = 0.5, text = "EON hides out there. Find it before dark." },
@@ -334,23 +331,8 @@ function Hunt.setup(newRound: Instance, room: Instance)
 		answeredAt[player] = nil
 	end)
 
-	local board = Instance.new("Part")
-	board.Name = "HuntBoard"
-	board.Anchored = true
-	board.CanCollide = false
-	board.CanQuery = false
-	board.CanTouch = false
-	board.CastShadow = false
-	board.Size = BOARD_SIZE
-	board.Position = BOARD_AT
-	board.Color = Color3.fromRGB(10, 12, 15)
-	board.Material = Enum.Material.SmoothPlastic
-	board.Transparency = 1
-	board.Parent = room
-	-- Only there on a hunting day.
-	round:GetAttributeChangedSignal("Hunt"):Connect(function()
-		board.Transparency = if round:GetAttribute("Hunt") ~= "" then 0 else 1
-	end)
+	-- What there is to read is on the big wall (client/HuntWall.luau).
+	HuntTable.setup(room, round)
 end
 
 return Hunt

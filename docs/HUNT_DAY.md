@@ -22,9 +22,9 @@ A player who knows the consoles. Times are from the simulator, not from play.
 
 | When | What happens | What you decide | What you can lose | What winning changes |
 |---|---|---|---|---|
-| 0:00 | The board over the table lights up: today's word, who is on duty, three places. One easy alarm | Read the board now, or run? | Nothing yet | You know the word when the phone rings |
+| 0:00 | The big wall lights up: a map of the country with three places, today's word and who is on duty. One easy alarm | Read the wall now, or run? | Nothing yet | You know the word when the phone rings |
 | 0:10 to 1:00 | Alarms, one at a time, about 10 quiet seconds between them | Rush for a quick win (two dots) or play it safe (one) | 13% of the base and a dot for each one lost | Dots light up. One place is crossed out |
-| second or third quiet moment | The first call. Command offers to help the trace | Trust it or cut the line. The board tells you | A wrong word believed: two dots and 8% | Two dots for getting it right, either way |
+| second or third quiet moment | The first call. Command offers to help the trace | Trust it or cut the line. The wall tells you | A wrong word believed: two dots and 8% | Two dots for getting it right, either way |
 | about 1:00 | FOUND IT. The road there opens and the car is in the yard | **Go now for one plug, or stay for two** | Going: a lost core. Staying: two alarms at once, bombers, a dot for every miss | One plug is safe and quick. Two save a whole drive |
 | 1:00 to 2:00, if you stay | Alarms in pairs. Time for one, maybe both. A bomber to shoot from the yard | Which console first? Leave now, before it slips? | 15 to 22% each, and the notch you just won | The second plug comes in reach |
 | the strike, about 1:15 | Alone, the base is left in peace. Over the trench, guards with a red line that stops before it fires, then the machine | Which plug first? Shoot, or hide behind the crates? Pull the last one, or run? | Your life there, and the core | A plug comes out: the building's lights jump, EON's lamp goes dark on every screen |
@@ -36,7 +36,7 @@ A player who knows the consoles. Times are from the simulator, not from play.
 
 - Two alarms can be taken at once, so EON sends more, by crew size.
 - When some drive out, the rest hold the base. **Each alarm beaten at home takes one drone off the ones outside. Each one lost sends one more.** So home matters while you are away.
-- One reads the board out loud while the other has the phone.
+- One reads the wall out loud while the other has the phone.
 - More guards, and more drones on the car.
 
 ## Against the four points
@@ -79,7 +79,8 @@ All on `ReplicatedStorage.Round`. JSON unless it says otherwise, and `""` when t
 | `State`, `Phase`, `EndsAt`, `Integrity` (plain) | Hunt.luau | `Assault`, 1 to 4 (one more than the notches), when it gets dark, the base |
 
 - Remote `HuntAnswer` on the round, from a client: `(id: number, isTrusted: boolean)`.
-- `Workspace.CommandRoom.HuntBoard`: a part, 13 x 7.6 x 0.3, over the table, its Front and Back faces for `client/HuntHud.luau` to draw on.
+- What there is to read is on the map wall: `client/HuntWall.luau` draws a page over it (`MapWall.huntPage`), from `shared/HuntMap.luau`, which takes the country from `shared/MapPlan.luau`. The part `HuntBoard` is gone. The round's attribute of that name is still where the word and the names are.
+- During a hunt a low table stands in for the one with a screen, which would hide the wall (`server/HuntTable.luau`).
 - The way out: `Sortie.hunt(options)`, `Sortie.endHunt()`, `Sortie.help()`, `Sortie.wake()`. The guards and the machine are in `src/server/Nest.luau`.
 
 ## The last run

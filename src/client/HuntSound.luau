@@ -183,14 +183,13 @@ function HuntSound.start(room: Instance, round: Instance)
 		end
 	end)
 
-	-- The board over the table turns over when the shift does, and when a place
-	-- is crossed out.
+	-- The big wall clicks over when the shift does, and when a place is crossed out.
 	local lastBoard = round:GetAttribute("HuntBoard")
 	local lastOut = -1
 	local function flip()
-		local board = room:FindFirstChild("HuntBoard")
-		if board and board:IsA("BasePart") then
-			Foley.at("BoardFlip", board.Position)
+		local wall = room:FindFirstChild("MapWall")
+		if wall and wall:IsA("BasePart") then
+			Foley.at("BoardFlip", wall.Position)
 		end
 	end
 	round:GetAttributeChangedSignal("HuntBoard"):Connect(function()

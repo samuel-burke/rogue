@@ -4,6 +4,8 @@
 --
 -- In the bigger base the wave at the bottom right gives way, in an assault, to
 -- the base itself seen from the side: the rooms EON is going for are lit.
+--
+-- On a hunting day another page lies over all of it (HuntWall.luau).
 
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -72,6 +74,7 @@ MapWall.FeedSize = Vector2.new(FEED_W, FEED_H)
 -- Set by the wall once it is up.
 local openFeed: (() -> Frame)? = nil
 local closeFeed: (() -> ())? = nil
+local huntPage: Frame? = nil
 
 -- Puts the world away and returns an empty frame in its place, or nil when there
 -- is no wall yet. One at a time: a second call throws the first one out.
@@ -84,6 +87,12 @@ function MapWall.closeFeed()
 	if closeFeed then
 		closeFeed()
 	end
+end
+
+-- An empty page as big as the wall, over everything but a picture. Nil until the
+-- wall is up. Whoever draws on it says when it shows.
+function MapWall.huntPage(): Frame?
+	return huntPage
 end
 
 export type Wall = {
@@ -240,6 +249,13 @@ function MapWall.new(target: BasePart): Wall
 	local waveLayer = Kit.layer(back, W, H, 3)
 	wave.Parent = waveLayer
 
+	local page = Kit.frame(back, 0, 0, W, H, Kit.BACK)
+	page.Name = "Hunt"
+	page.ZIndex = 6
+	page.Visible = false
+	page.ClipsDescendants = true
+	huntPage = page
+
 	local isDark = false
 	local darkCount, dimCount = -1, -1
 	local pose = 0
@@ -338,6 +354,9 @@ function MapWall.new(target: BasePart): Wall
 	end
 
 	function wall.animate(_: any)
+		if page.Visible then
+			return
+		end
 		pose = pose % WAVE_FRAMES + 1
 		wave:SetControlPoints((if isDark then jagged else calm)[pose])
 	end

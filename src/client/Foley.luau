@@ -160,8 +160,8 @@ local SOUNDS: { [string]: Entry } = {
 	-- Power Down 2 and 4: a plug comes out, and the last one
 	PlugOut = { ids = { 9117873333 }, volume = 0.9, cut = 3.6, near = 20, far = 180, hold = 0.6, with = "Shock", hunt = true },
 	PlugLast = { ids = { 9117873396 }, volume = 1, cut = 5, near = 25, far = 220, hold = 1, with = "Shock", hunt = true },
-	-- Relay Clicks 15, 14: the board over the table turns over
-	BoardFlip = { ids = { 9118138693, 9118138684 }, volume = 0.5, far = 60, gap = 0.5, hunt = true },
+	-- Relay Clicks 15, 14: the big wall clicks over on a hunting day
+	BoardFlip = { ids = { 9118138693, 9118138684 }, volume = 0.5, near = 20, far = 90, gap = 0.5, hunt = true },
 }
 Foley.SOUNDS = SOUNDS
 -- What loads first is what a player meets first.

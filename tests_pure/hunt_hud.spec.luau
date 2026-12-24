@@ -131,7 +131,7 @@ local function setup(view)
 	function s.start()
 		world.load("src/client/PhaseHud").start(round)
 		world.load("src/client/CrisisHud").start(room, round)
-		world.load("src/client/HuntHud").start(room, round)
+		world.load("src/client/HuntHud").start(round)
 		s.fill()
 		s.run(0.3)
 	end
@@ -647,44 +647,6 @@ return function(t)
 		s.me:SetAttribute("InScene", true)
 		s.run(0.2)
 		t.eq(gui.Enabled, false, "it gives way to a scene")
-	end)
-
-	t.test("the board: the word, the names and a mark for each place, on both sides", function()
-		local s = setup()
-		s.set("Hunt", { stage = "Hold", trace = 1, most = 12, ready = 0, out = { "PLANT" }, plugs = HUNT.plugs, pulled = {} })
-		s.set("HuntBoard", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 })
-		s.start()
-		local gui = s.me.PlayerGui
-		t.eq(gui.HuntBoardFront.Enabled, false, "there is no board yet")
-		local part = s.world.new("Part", "HuntBoard")
-		part.Parent = s.room
-		s.room.ChildAdded:Fire(part)
-		for _, name in { "HuntBoardFront", "HuntBoardBack" } do
-			local face = gui[name].Frame
-			t.eq(gui[name].Enabled, true)
-			t.eq(gui[name].Adornee, part)
-			t.eq(face.Word.Text, "HARBOR")
-			t.eq(face.Name1.Text .. face.Name2.Text, "REYESHOLT")
-			t.eq(face.Place1.Mark.Text, "?")
-			t.eq(face.Place3.Mark.Text, "X")
-			t.eq(face.Place3.Strike.Visible, true)
-			t.eq(face.Place1.Here.Visible, false)
-		end
-		s.set("Hunt", HUNT)
-		s.set("HuntBoard", { word = "WINTER", names = { "SATO", "HOLT" }, shift = 2 })
-		s.run(0.2)
-		local face = gui.HuntBoardBack.Frame
-		t.eq(face.Word.Text, "WINTER")
-		t.eq(face.Place1.Here.Visible, true)
-		t.eq(face.Place1.Here.Text, "EON IS HERE")
-		t.eq(face.Place2.Mark.Text, "X")
-		-- What has to be compared has one colour, here and on the card.
-		local hex = string.match(s.world.load("src/client/HuntHud").call(ORDER), 'color="#(%x+)"')
-		local color = face.Word.TextColor3
-		t.eq(hex, string.format("%02X%02X%02X", math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255)))
-		s.set("Hunt", "")
-		s.run(0.2)
-		t.eq(gui.HuntBoardBack.Enabled, false)
 	end)
 
 	t.test("the end card's words", function()

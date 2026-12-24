@@ -3,9 +3,9 @@
 -- the game's own code in a pretend Roblox. board.py paints the screens and
 -- rooms.py puts them in the room:
 --
---   lune run tools/preview/board /tmp/b/today.json [look]
---   python3 tools/preview/board.py /tmp/b/today.json
---   python tools/preview/rooms.py -- /tmp/b/today.json /tmp/b/today [shot,shot]
+--   lune run tools/preview/board /tmp/b/found.json [start, found, strike or later]
+--   python3 tools/preview/board.py /tmp/b/found.json
+--   python tools/preview/rooms.py -- /tmp/b/found.json /tmp/b/found [shot,shot] plain
 --
 -- With ROGUE_WIDE=1 for the new map, as the joined version has it.
 
@@ -16,9 +16,8 @@ local serde = require("@lune/serde")
 local Pretend = require("../../tests_pure/support/roblox")
 
 local V, CF, Enum = roblox.Vector3.new, roblox.CFrame, roblox.Enum
-local out, look = process.args[1], process.args[2] or "today"
+local out, moment = process.args[1], process.args[2] or "found"
 local world = Pretend.new(".")
-local moment = process.args[3] or "found"
 
 world.stubs["src/server/Hazards"] = { force = function() end }
 world.stubs["src/server/Ranks"] = { cleared = function() end }
@@ -54,6 +53,7 @@ end
 local HUNTS = {
 	start = { stage = "Hold", trace = 2, most = 12, ready = 0, out = {}, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {} },
 	found = { stage = "Hold", trace = 9, most = 12, ready = 2, place = "DEPOT", out = { "STATION", "PLANT" }, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {} },
+	strike = { stage = "Strike", trace = 9, most = 12, ready = 2, place = "STATION", out = { "DEPOT" }, plugs = { "HANDS", "EYES", "VOICE" }, pulled = { "EYES" } },
 	later = { stage = "Hold", trace = 5, most = 8, ready = 1, place = "PLANT", out = { "DEPOT" }, plugs = { "HANDS", "VOICE" }, pulled = {} },
 }
 local set = {
@@ -70,12 +70,6 @@ for name, value in set do
 end
 
 local gui = me.PlayerGui
-if look == "today" then
-	local part = world.new("Part", "HuntBoard")
-	part.Size, part.CFrame = V(13, 7.6, 0.3), CF.new(0, 12, -4)
-	part.Color, part.Material, part.Transparency = roblox.Color3.fromRGB(10, 12, 15), Enum.Material.SmoothPlastic, 0
-	part.Parent = room
-end
 world.stubs["src/client/Sounds"] = { play = function() end }
 world.stubs["src/client/PhaseHud"] = {
 	follow = function() end,
@@ -91,16 +85,12 @@ world.stubs["src/client/PhaseHud"] = {
 local ui = rawget(world.services.UserInputService, "_").props
 ui.PreferredInput = Enum.PreferredInput.KeyboardAndMouse
 world.load("src/client/Screens").start(room, round)
-if look == "today" then
-	local StarterGui = world.new("StarterGui", "StarterGui")
-	rawget(StarterGui, "_").props.SetCoreGuiEnabled = function() end
-	world.services.StarterGui = StarterGui
-	world.load("src/client/HuntHud").start(room, round)
-	world.run(3)
-else
-	world.run(3)
-	require("./board_looks")(look, { world = world, room = room, gui = gui, moment = HUNTS[moment], roblox = roblox })
-end
+local StarterGui = world.new("StarterGui", "StarterGui")
+rawget(StarterGui, "_").props.SetCoreGuiEnabled = function() end
+world.services.StarterGui = StarterGui
+world.load("src/server/HuntTable").setup(room, round)
+world.load("src/client/HuntHud").start(round)
+world.run(3)
 
 -- WHAT IS SEEN ------------------------------------------------------------------
 

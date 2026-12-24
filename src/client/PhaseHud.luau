@@ -361,7 +361,7 @@ function PhaseHud.start(round: Instance)
 			cardGui.Enabled = false
 		end
 		-- A far alarm takes the place of the clock: one thing at a time, and nothing
-		-- over the board of a hunting day. The wall has the clock too.
+		-- over the big wall on a hunting day, which has no clock of its own.
 		-- And there is nothing left to count once the day is won.
 		local isGivenUp = (rowTall.Alarms or 0) > 0 or round:GetAttribute("Dawn") == true
 		gui.Enabled = isUp and not isGivenUp
