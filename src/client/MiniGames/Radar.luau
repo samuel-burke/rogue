@@ -3,6 +3,10 @@
 -- where it says it is. As the sweep passes, the radar's own beam shows a faint
 -- return under each real plane. EON's ghosts have no return under them, a lone
 -- return somewhere else, or hop further than any plane could. Drop the ghosts.
+--
+-- EON fights back. It jams the scope just before a missile lands, and the ghost
+-- comes out of it in a real plane's place: look again. And it takes over another
+-- plane every so often, whose return then stops. So a slow hand gets more to do.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,19 +37,25 @@ local FLAME = Color3.fromRGB(255, 170, 70)
 
 -- Small skies one after the other, drawn big. The sweep has just
 -- been round when each one comes up, so there is nothing to wait for. Each level
--- adds one thing: returns in the wrong place, a second ghost, ghosts that hop, then
--- a fourth sky that fades fast.
+-- adds one thing: a second sky, a second ghost, ghosts that hop, then a third
+-- ghost in skies that fade fast.
 type Tune = { skies: number, sky: Puzzle.Sky, sweep: number, echo: number }
 local TUNES: { Tune } = {
-	{ skies = 2, sky = { flights = 4, ghosts = 1, tricks = { "Silent" }, space = 0.62, sweeps = 8 }, sweep = 1.5, echo = 5 },
-	{ skies = 2, sky = { flights = 5, ghosts = 1, tricks = { "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.5, echo = 3.5 },
-	{ skies = 3, sky = { flights = 5, ghosts = 2, tricks = { "Silent", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.4, echo = 2.4 },
-	{ skies = 3, sky = { flights = 6, ghosts = 2, tricks = { "Jump", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.3, echo = 1.8 },
-	{ skies = 4, sky = { flights = 6, ghosts = 2, tricks = { "Jump", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.2, echo = 1.4 },
+	{ skies = 1, sky = { flights = 5, ghosts = 1, tricks = { "Silent" }, space = 0.62, sweeps = 8 }, sweep = 1.5, echo = 2.6 },
+	{ skies = 2, sky = { flights = 5, ghosts = 1, tricks = { "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.5, echo = 2.3 },
+	{ skies = 2, sky = { flights = 5, ghosts = 2, tricks = { "Silent", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.4, echo = 2 },
+	{ skies = 2, sky = { flights = 6, ghosts = 2, tricks = { "Jump", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.3, echo = 1.7 },
+	{ skies = 2, sky = { flights = 6, ghosts = 3, tricks = { "Jump", "Stray", "Silent" }, space = 0.6, sweeps = 8 }, sweep = 1.2, echo = 1.4 },
 }
+-- How EON fights, by level. It saves one ghost from one shot, in the last sky,
+-- and every so often takes another plane, once a sky.
+local TAKE_EVERY = { 8, 7.5, 7, 8, 4 } -- seconds
+local JAM_SECONDS = 0.45
+local JAM_ROWS = 24
+local FEWEST_REAL = 2 -- planes EON never takes
 local LOOKS = 6 -- skies to choose from, for the one with the most room
 local PRESS = 60 -- how near a thumb must come to a flight
-local HINT_AFTER = 4
+local HINT_AFTER = 8
 
 type Blip = {
 	flight: Puzzle.Flight,
@@ -146,6 +156,10 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	local lastSweep = tune.sky.sweeps
 	local connections: { RBXScriptConnection } = {}
 	local stopped, won = false, false
+	local canDodge, canTake = round_ == rounds, true
+	local takeIn = TAKE_EVERY[tier]
+	local jam, alert = 0, 0
+	local looks = Random.new(seed)
 	local dropped: { [number]: boolean } = {}
 	local blips: { Blip } = {}
 	local turnSeconds = tune.sweep
@@ -205,7 +219,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	end
 	local skyText = Kit.text(root, 404, 6, 112, 26, 20, Kit.WHITE)
 	skyText.TextXAlignment = Enum.TextXAlignment.Right
-	skyText.Text = `SKY {round_} / {rounds}`
+	skyText.Text = if rounds > 1 then `SKY {round_} / {rounds}` else ""
 
 	-- The count, on the right.
 	local countTitle = Kit.text(root, 404, 206, 112, 18, 12, Kit.DIM)
@@ -289,6 +303,83 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		end
 	end
 
+	-- The static, one bar for each row of the scope.
+	local static = Kit.layer(root, W, H)
+	static.Name = "Static"
+	static.ZIndex = 11
+	static.Visible = false
+	local snow: { Frame } = {}
+	for row = 1, JAM_ROWS do
+		local tall = R * 2 / JAM_ROWS
+		local y = -R + (row - 0.5) * tall
+		local wide = math.sqrt(R * R - y * y)
+		local bar = Kit.frame(static, CX - wide, CY + y - tall / 2, wide * 2, tall + 1, PHOSPHOR)
+		bar.ZIndex = 11
+		snow[row] = bar
+	end
+	local jamText = Kit.centered(static, CX - 90, CY - 20, 180, 40, 30, Kit.RED)
+	jamText.Text = "JAMMED"
+	jamText.ZIndex = 12
+
+	-- EON saves a ghost: static, and it trades places with a real plane. The
+	-- returns are gone with it, so it takes a sweep to see who is who again.
+	local function dodge(blip: Blip): boolean
+		local real: { Blip } = {}
+		for _, other in blips do
+			if not other.flight.isGhost and not other.dropped and not other.targeted then
+				table.insert(real, other)
+			end
+		end
+		if not canDodge or #real == 0 then
+			return false
+		end
+		canDodge = false
+		local other = real[looks:NextInteger(1, #real)]
+		local a, b = blip.flight, other.flight
+		local ax, ay = Puzzle.at(a, blip.sweep)
+		-- Its tricks were laid out for where it was, so from here it is a silent one.
+		a.trick = "Silent"
+		a.x, a.y = Puzzle.at(b, other.sweep)
+		b.x, b.y = ax, ay
+		a.vx, a.vy, b.vx, b.vy = b.vx, b.vy, a.vx, a.vy
+		-- Both paths count from here on.
+		a.x -= a.vx * blip.sweep
+		a.y -= a.vy * blip.sweep
+		b.x -= b.vx * other.sweep
+		b.y -= b.vy * other.sweep
+		blip.targeted = false
+		place(blip)
+		place(other)
+		for _, each in blips do
+			each.glow = 0
+		end
+		jam = JAM_SECONDS
+		static.Visible = true
+		sound("Bad")
+		return true
+	end
+
+	-- It takes over a real plane. The return under it stops, and that is all
+	-- there is to see, apart from the count.
+	local function take()
+		local real: { Blip } = {}
+		for _, each in blips do
+			if not each.flight.isGhost and not each.targeted then
+				table.insert(real, each)
+			end
+		end
+		if #real <= FEWEST_REAL then
+			return
+		end
+		canTake = false
+		local flight = real[looks:NextInteger(1, #real)].flight
+		flight.isGhost = true
+		flight.trick = "Silent"
+		alert = 1
+		drawCount()
+		sound("Tick")
+	end
+
 	local function recall(missile: Missile, x: number, y: number)
 		local blip = missile.blip
 		blip.targeted = false
@@ -308,7 +399,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	end
 
 	local function drop(blip: Blip, index: number)
-		if stopped or won or blip.dropped or blip.targeted then
+		if stopped or won or jam > 0 or blip.dropped or blip.targeted then
 			return
 		end
 		blip.targeted = true
@@ -365,6 +456,9 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			local isOver = false
 			if not missile.isGhost and progress >= ABORT_AT then
 				recall(missile, x, y)
+				isOver = true
+			elseif missile.isGhost and progress >= ABORT_AT and dodge(missile.blip) then
+				burst(x, y, Kit.DIM, 4, 16, PUFF_SECONDS)
 				isOver = true
 			elseif progress >= 1 then
 				if not missile.blip.dropped then
@@ -560,6 +654,26 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		local before = turns
 		turns += dt / turnSeconds
 		shownFor += dt
+		if jam > 0 then
+			jam -= dt
+			shownFor = 0
+			static.Visible = jam > 0
+			for _, bar in snow do
+				bar.BackgroundColor3 = SCOPE:Lerp(PHOSPHOR, looks:NextNumber() ^ 2)
+			end
+		elseif not won and canTake then
+			takeIn -= dt
+			if takeIn <= 0 then
+				takeIn = TAKE_EVERY[tier]
+				take()
+			end
+		end
+		if alert > 0 then
+			alert = math.max(0, alert - dt * 1.2)
+			if not won then
+				countText.TextColor3 = Kit.WHITE:Lerp(Kit.RED, alert)
+			end
+		end
 		for index, beam in beams do
 			beam.Rotation = -90 + (turns % 1) * 360 - (index - 1) * 4
 		end

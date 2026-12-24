@@ -13,7 +13,7 @@ local CONSOLES = {
 	RELAY = Vector3.new(-27, 5.6, 32.6), DOORS = Vector3.new(27, 5.6, 32.6),
 }
 
-local function setup(count, favourite)
+local function setup(count)
 	local world = Pretend.new(".")
 	-- The hall as it was, whatever the switch says. The bigger base has its own checks.
 	local config = table.clone(world.load("src/shared/Config"))
@@ -65,9 +65,9 @@ local function setup(count, favourite)
 	Hazards.build(room, round)
 	local s = { world = world, round = round, crew = crew, Hazards = Hazards, shots = shots, hurt = {}, space = space, folder = room.Hazards }
 	function s.start()
-		Hazards.start({ gap = 1e6, atOnce = 0, favourite = favourite, crew = count, onDamage = function(amount, kind)
+		Hazards.start({ crew = count, onDamage = function(amount, kind)
 			s.hurt[kind] = (s.hurt[kind] or 0) + amount
-		end }, math.huge)
+		end })
 	end
 	function s.run(seconds, each)
 		for _ = 1, math.ceil(seconds * 10) do
@@ -102,8 +102,9 @@ local function setup(count, favourite)
 		end
 		return n
 	end
-	function s.lose(kind, site)
-		round:SetAttribute("Struck", serde.encode("json", { kind = kind, hits = "x", site = site, at = world.clock }))
+	-- Something at a console has failed.
+	function s.lose(cause, site)
+		Hazards.burn(cause, CONSOLES[site], site)
 	end
 	-- The can on the wall, then hold the button.
 	function s.spray(player, at)

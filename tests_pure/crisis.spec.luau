@@ -10,20 +10,6 @@ local Radar = require("../src/shared/Cyber/RadarPuzzle")
 
 local function setup(count: number)
 	local world = Pretend.new(".")
-	local forced = {}
-	world.stubs["src/server/Hazards"] = {
-		force = function(kind)
-			table.insert(forced, kind)
-		end,
-		hurry = function()
-			return 0
-		end,
-	}
-	world.stubs["src/server/Props"] = {
-		place = function()
-			return false
-		end,
-	}
 	world.stubs["src/server/Ranks"] = { cleared = function() end }
 	world.stubs["src/server/Upgrades"] = {
 		has = function()
@@ -41,28 +27,35 @@ local function setup(count: number)
 	local room = world.new("Model", "CommandRoom")
 	local Crisis = world.load("src/server/Crisis")
 	Crisis.build(room, round)
-	local s = { world = world, round = round, crew = crew, Crisis = Crisis, forced = forced, failed = {}, cleared = {}, drained = 0 }
+	local s = { world = world, round = round, crew = crew, Crisis = Crisis, failed = {}, cleared = {}, dropped = {}, retaken = {} }
 	function s.read(name)
 		return serde.decode("json", round:GetAttribute(name))
 	end
-	function s.start()
+	-- One alarm, with plenty of time.
+	function s.strike(site, kind, level, seconds)
+		local id = Crisis.strikeAt(site, kind, level or 3, seconds or 60, 0.5)
+		for _, item in Crisis.peek() do
+			if item.id == id then
+				return item
+			end
+		end
+		return nil
+	end
+	function s.start(held)
 		Crisis.start({
-			level = 3,
-			gap = 1e6,
-			atOnce = 0,
-			onFail = function(kind)
-				table.insert(s.failed, kind)
+			onFail = function(kind, site)
+				table.insert(s.failed, { kind = kind, site = site })
 			end,
-			onClear = function(kind, player)
-				table.insert(s.cleared, { kind = kind, player = player })
+			onClear = function(kind, players, site, left)
+				table.insert(s.cleared, { kind = kind, players = players, site = site, left = left })
 			end,
-			onDrain = function(amount)
-				s.drained += amount
+			onDrop = function(site)
+				table.insert(s.dropped, site)
 			end,
-			onAllTaken = function()
-				s.isLost = true
+			onRetake = function(site, player)
+				table.insert(s.retaken, { site = site, player = player })
 			end,
-		}, 1e6)
+		}, held)
 	end
 	function s.run(seconds)
 		for _ = 1, math.ceil(seconds / 0.1) do
@@ -108,7 +101,7 @@ end
 return function(t)
 	t.test("Ghost flights for two: lock, fire, all down, both thanked", function()
 		local s = setup(2)
-		local item = s.Crisis.force("RadarTwo", 3)
+		local item = s.strike("AVIATION", "RadarTwo", 3)
 		t.eq(item.kind, "RadarTwo")
 		t.eq(item.site.name, "AVIATION", "at the radar")
 		t.ok(item.partner, "a second console")
@@ -128,13 +121,16 @@ return function(t)
 			end
 		end
 		t.eq(s.Crisis.count(), 0, "over")
-		t.eq(#s.cleared, 2, "both thanked")
+		t.eq(#s.cleared, 1)
+		t.eq(#s.cleared[1].players, 2, "both thanked")
+		t.eq(s.cleared[1].site, "AVIATION")
+		t.ok(s.cleared[1].left > 0 and s.cleared[1].left < 1, "the share of its time that was left")
 		t.eq(s.round:GetAttribute("Owned"), "[]")
 	end)
 
 	t.test("shooting at a real plane takes time off the clock", function()
 		local s = setup(2)
-		local item = s.Crisis.force("RadarTwo", 3)
+		local item = s.strike("AVIATION", "RadarTwo", 3)
 		s.man(item)
 		local before = item.endsAt
 		for index in item.duo.puzzle.flights do
@@ -152,7 +148,7 @@ return function(t)
 
 	t.test("nobody can say they won a two-player game, or play it from afar", function()
 		local s = setup(2)
-		local item = s.Crisis.force("RadarTwo", 1)
+		local item = s.strike("AVIATION", "RadarTwo", 1)
 		s.man(item)
 		s.run(5)
 		s.ask(s.crew[1], "Win", item.id)
@@ -165,11 +161,11 @@ return function(t)
 
 	t.test("lost, AVIATION falls, and one player can take it back, scarred", function()
 		local s = setup(2)
-		local item = s.Crisis.force("RadarTwo", 3)
+		local item = s.strike("AVIATION", "RadarTwo", 3)
 		s.run(70)
-		t.eq(s.failed[1], "RadarTwo")
+		t.eq(s.failed[1].kind, "RadarTwo")
+		t.eq(s.failed[1].site, "AVIATION")
 		t.eq(s.read("Owned")[1], "AVIATION")
-		t.eq(s.forced[1], "Drones")
 		local back = s.Crisis.peek()[1]
 		t.eq(back.kind, "Radar", "the one-player game")
 		t.ok(back.isRetake and not back.partner, "alone")
@@ -180,22 +176,15 @@ return function(t)
 		s.ask(s.crew[1], "Win", back.id)
 		t.eq(s.round:GetAttribute("Owned"), "[]")
 		t.eq(s.read("Scarred")[1], "AVIATION", "scarred")
+		t.eq(s.retaken[1].site, "AVIATION")
+		t.eq(s.retaken[1].player, s.crew[1])
+		t.eq(#s.cleared, 0, "a system won back is no beaten alarm")
 		t.ok(item.id ~= back.id)
-	end)
-
-	t.test("grounding the flights works from the two-player game", function()
-		local s = setup(2)
-		local item = s.Crisis.force("RadarTwo", 3)
-		s.man(item)
-		s.ask(s.crew[1], "Dump", item.id)
-		t.eq(s.Crisis.count(), 0)
-		t.ok(s.round:GetAttribute("Grounded") > s.world.clock)
-		t.eq(s.round:GetAttribute("Owned"), "[]")
 	end)
 
 	t.test("Worm for two: both cut the same gap", function()
 		local s = setup(2)
-		local item = s.Crisis.force("IsolateTwo", 5)
+		local item = s.strike("RELAY", "IsolateTwo", 5)
 		t.ok(item.partner, "a second console")
 		s.man(item)
 		local gate = gateLinks(item.duo)
@@ -207,12 +196,12 @@ return function(t)
 		t.ok(s.Crisis.isLive(item.id))
 		s.ask(s.crew[2], "Link", item.id, gate[2])
 		t.ok(not s.Crisis.isLive(item.id), "contained")
-		t.eq(#s.cleared, 2)
+		t.eq(#s.cleared[1].players, 2)
 	end)
 
 	t.test("Worm for two: a breach costs time and starts over", function()
 		local s = setup(2)
-		local item = s.Crisis.force("IsolateTwo", 3)
+		local item = s.strike("RELAY", "IsolateTwo", 3)
 		item.endsAt += 100
 		local before = item.endsAt
 		s.man(item)
@@ -228,7 +217,7 @@ return function(t)
 
 	t.test("the partner leaves: the one who stays can finish it", function()
 		local s = setup(2)
-		local item = s.Crisis.force("IsolateTwo", 5)
+		local item = s.strike("RELAY", "IsolateTwo", 5)
 		s.man(item)
 		s.ask(s.crew[2], "Close", item.id)
 		s.run(0.3)
@@ -239,164 +228,126 @@ return function(t)
 		t.ok(not s.Crisis.isLive(item.id))
 	end)
 
-	t.test("a lone player is never sent a two-player game", function()
-		local s = setup(1)
-		for _ = 1, 40 do
-			s.Crisis.surge(3, 3, 0)
-			for _, item in s.Crisis.peek() do
-				t.ok(not item.partner, item.kind)
-			end
-			s.Crisis.stop()
-			s.start()
-		end
-	end)
-
-	t.test("with two players, AVIATION is a two-player game", function()
+	t.test("the pressure at WATER takes two, and one can win it back", function()
 		local s = setup(2)
-		local seen = {}
-		for _ = 1, 80 do
-			s.Crisis.surge(3, 2, 0)
-			for _, item in s.Crisis.peek() do
-				seen[item.kind] = (seen[item.kind] or 0) + 1
-			end
-			s.Crisis.stop()
-			s.start()
-		end
-		t.ok((seen.RadarTwo or 0) > 0, "never came up")
-		t.ok((seen.IsolateTwo or 0) > 0, "worm for two never came up")
-	end)
-
-	t.test("what EON holds when a round ends comes back scarred, with less time", function()
-		local s = setup(2)
-		s.round:SetAttribute("TakeoverStage", 3)
-		local plain = s.Crisis.force("Breakers", 3).seconds
-		s.Crisis.stop()
-		s.start()
-		s.Crisis.seize()
-		local held = s.read("Owned")[1]
-		s.Crisis.stop()
-		t.eq(s.round:GetAttribute("Owned"), "[]")
-		t.eq(s.read("Scarred")[1], held)
-		-- The next round of the same game keeps it, however long that takes.
-		s.start()
-		s.run(300)
-		t.eq(s.read("Scarred")[1], held, "forgotten")
-		s.Crisis.stop()
-		s.start()
-		if held == "POWER" then
-			t.ok(math.abs(s.Crisis.force("Breakers", 3).seconds - plain * 0.85) < 0.01, "same time")
-		end
-	end)
-
-	t.test("the pressure at WATER takes two when there are two, and one when there is one", function()
-		local s = setup(2)
-		local item = s.Crisis.force("ValvesTwo", 3)
+		local item = s.strike("WATER", "ValvesTwo", 3)
 		t.eq(item.site.name, "WATER")
 		t.ok(item.partner)
 		s.man(item)
 		s.ask(s.crew[1], "Wind", item.id, 0.1)
 		s.run(0.3)
 		t.ok(s.duo(item).wheels[1].turned > 0, "nothing turned")
-		s.ask(s.crew[1], "Dump", item.id)
-		t.ok(s.round:GetAttribute("Heat") > s.world.clock, "not given up")
-		t.eq(s.Crisis.count(), 0)
-		-- Lost, it is EON's, and one player takes it back with the old game.
-		s.Crisis.force("ValvesTwo", 3)
+		s.Crisis.stop()
+		s.start()
+		-- Lost, it is EON's, and one player takes it back with the game for one.
+		s.strike("WATER", "ValvesTwo", 3)
 		s.run(70)
 		t.eq(s.read("Owned")[1], "WATER")
 		t.eq(s.Crisis.peek()[1].kind, "Valves")
-		local alone = setup(1)
-		t.eq(alone.Crisis.force("ValvesTwo", 3).partner ~= nil, true, "forced in Studio, it still has a second end")
 	end)
 
-	t.test("override, code lock and ransomware for two run on the server from start to end", function()
+	t.test("one for two is not sent where there is no second console, or to a busy one", function()
 		local s = setup(2)
-		local item = s.Crisis.force("OverrideTwo", 1)
-		s.man(item)
-		s.run(0.6)
-		local Override = require("../src/shared/Cyber/OverrideDuo")
-		for round = 1, 3 do
-			local side = 3 - Override.watcher(round)
-			for _, key in Override.code(item.seed, 1, round) do
-				s.ask(s.crew[side], "Key", item.id, key)
-			end
-			s.run(1.8)
+		t.ok(s.strike("POWER", "Breakers"))
+		t.eq(s.strike("POWER", "Breakers"), nil, "one at a time")
+		for _, name in { "WATER", "FOOD", "AVIATION", "SILOS", "FUSES", "COOLANT", "AIR", "RELAY", "DOORS" } do
+			t.ok(s.strike(name, "Firewall"), name)
 		end
-		t.eq(s.Crisis.count(), 0, "override")
-		t.eq(#s.cleared, 2, "both thanked")
+		s.Crisis.stop()
+		s.start()
+		local item = s.strike("SILOS", "Keys")
+		t.eq(s.strike(item.partner.name, "Firewall"), nil, "the second key's console is taken")
+	end)
 
-		item = s.Crisis.force("BackupTwo", 3)
+	t.test("two keys: held together, and dropped when one of the two leaves the game", function()
+		local s = setup(2)
+		local item = s.strike("SILOS", "Keys")
 		s.man(item)
-		for round = 1, 2 do
-			for side = 1, 2 do
-				s.ask(s.crew[side], "Sign", item.id, item.duo.servers[round].answer)
-			end
-			s.run(1.3)
+		for _ = 1, 16 do
+			s.ask(s.crew[1], "Hold", item.id)
+			s.ask(s.crew[2], "Hold", item.id)
+			s.run(0.2)
 		end
-		t.eq(s.Crisis.count(), 0, "ransomware")
+		t.ok(not s.Crisis.isLive(item.id), "turned")
+		t.eq(s.cleared[1].kind, "Keys")
+		item = s.strike("SILOS", "Keys")
+		local Players = s.world.services.Players
+		local both = Players.GetPlayers
+		Players.GetPlayers = function()
+			return { s.crew[1] }
+		end
+		s.run(0.3)
+		Players.GetPlayers = both
+		t.ok(not s.Crisis.isLive(item.id))
+		t.eq(s.dropped[1], "SILOS")
+		t.eq(#s.failed, 0, "nobody is blamed")
+	end)
 
-		item = s.Crisis.force("DecryptTwo", 3)
-		s.man(item)
+	t.test("what EON has already is there from the start of the day", function()
+		local s = setup(2)
+		s.Crisis.stop()
+		s.start({ "WATER", "SILOS" })
+		t.eq(s.round:GetAttribute("Owned"), '["SILOS","WATER"]')
+		t.eq(s.Crisis.count(), 0, "not alarms")
+		t.eq(#s.Crisis.peek(), 2)
+		s.run(300)
+		t.eq(#s.failed, 0, "they wait")
+	end)
+
+	t.test("a slip costs time, and a pause gives it back", function()
+		local s = setup(1)
+		local item = s.strike("POWER", "Breakers")
+		s.goTo(s.crew[1], "POWER")
+		s.ask(s.crew[1], "Open", item.id)
+		s.run(0.5)
 		local before = item.endsAt
-		s.ask(s.crew[1], "Stop", item.id, 301)
-		t.eq(item.endsAt, before, "the partner's wheel")
+		s.ask(s.crew[1], "Slip", item.id)
+		s.ask(s.crew[1], "Slip", item.id)
+		t.ok(math.abs(before - item.endsAt - 2) < 0.01, "once, however often it is said")
+		s.Crisis.stall(5)
+		t.ok(math.abs(item.endsAt - before - 3) < 0.01)
+		s.ask(s.crew[1], "Win", item.id)
+		t.ok(s.Crisis.isLive(item.id), "nobody is that fast")
 		s.run(1)
-		t.eq(#s.duo(item).stopped, 4)
+		s.ask(s.crew[1], "Win", item.id)
+		t.ok(s.Crisis.wasCleared(item.id))
 	end)
 
 	t.test("a callout reaches the partner: only words from the list, not too fast, gone with the strike", function()
 		local s = setup(2)
-		local item = s.Crisis.force("OverrideTwo", 1)
+		local item = s.strike("AVIATION", "RadarTwo", 1)
 		local marker = s.world.services.HttpService and item.site.part
-		s.ask(s.crew[1], "Call", item.id, "7")
+		s.ask(s.crew[1], "Call", item.id, "FIRE")
 		t.eq(marker:GetAttribute("Call1"), nil, "before opening the panel")
 		s.man(item)
-		s.ask(s.crew[1], "Call", item.id, "7")
+		s.ask(s.crew[1], "Call", item.id, "FIRE")
 		local said = serde.decode("json", marker:GetAttribute("Call1"))
-		t.eq(said.word, "7")
+		t.eq(said.word, "FIRE")
 		t.eq(said.id, item.id)
-		s.ask(s.crew[1], "Call", item.id, "8")
-		t.eq(serde.decode("json", marker:GetAttribute("Call1")).word, "7", "too fast")
+		s.ask(s.crew[1], "Call", item.id, "WAIT")
+		t.eq(serde.decode("json", marker:GetAttribute("Call1")).word, "FIRE", "too fast")
 		s.run(1)
-		for _, bad in { 0, 3, "10", "hello", "", {} } do
+		for _, bad in { 0, 3, "FIRE", "hello", "", {} } do
 			s.ask(s.crew[2], "Call", item.id, bad)
 		end
 		t.eq(marker:GetAttribute("Call2"), nil, "something that is not a word")
-		s.ask(s.crew[2], "Call", item.id, "3")
-		t.eq(serde.decode("json", marker:GetAttribute("Call2")).word, "3")
+		s.ask(s.crew[2], "Call", item.id, "LOCK ONE")
+		t.eq(serde.decode("json", marker:GetAttribute("Call2")).word, "LOCK ONE")
 		s.Crisis.stop()
 		t.eq(marker:GetAttribute("Call1"), nil)
 		-- A game for one has nobody to call.
 		s.start()
-		local one = s.Crisis.force("Splice", 1)
+		local one = s.strike("POWER", "Breakers", 1)
 		s.goTo(s.crew[1], one.site.name)
 		s.ask(s.crew[1], "Open", one.id)
 		s.run(1)
-		s.ask(s.crew[1], "Call", one.id, "1")
+		s.ask(s.crew[1], "Call", one.id, "FIRE")
 		t.eq(one.site.part:GetAttribute("Call1"), nil)
-	end)
-
-	t.test("a callout that is no longer true is dropped, never swapped for another", function()
-		local s = setup(2)
-		local item = s.Crisis.force("DecryptTwo", 3)
-		s.man(item)
-		s.run(1)
-		local Callouts = require("../src/shared/Callouts")
-		local Decrypt = require("../src/shared/Cyber/DecryptDuo")
-		local before = Callouts.words("DecryptTwo", 1, Decrypt.share(item.duo))
-		local wheel = item.duo.wheels[3]
-		wheel.target = wheel.target % #wheel.letters + 1
-		local after = Callouts.words("DecryptTwo", 1, Decrypt.share(item.duo))
-		t.ok(before[1] ~= after[1])
-		s.ask(s.crew[1], "Call", item.id, before[1])
-		t.eq(item.site.part:GetAttribute("Call1"), nil, "an old letter")
-		s.ask(s.crew[1], "Call", item.id, after[1])
-		t.eq(serde.decode("json", item.site.part:GetAttribute("Call1")).word, after[1])
 	end)
 
 	t.test("a dead player works nothing, and nobody waits for them", function()
 		local s = setup(2)
-		local item = s.Crisis.force("RadarTwo", 3)
+		local item = s.strike("AVIATION", "RadarTwo", 3)
 		s.man(item)
 		local ghost
 		for index in item.duo.puzzle.flights do
@@ -422,7 +373,7 @@ return function(t)
 		-- The same for the older games for two: a dead hand turns no key.
 		s.Crisis.stop()
 		s.start()
-		local keys = s.Crisis.force("Keys", 3)
+		local keys = s.strike("SILOS", "Keys", 3)
 		s.man(keys)
 		s.crew[2].Character.Humanoid.Health = 0
 		s.ask(s.crew[2], "Hold", keys.id)
@@ -431,7 +382,7 @@ return function(t)
 
 	t.test("the second console asks for a partner only when there can be one", function()
 		local s = setup(2)
-		local item = s.Crisis.force("RadarTwo", 3)
+		local item = s.strike("AVIATION", "RadarTwo", 3)
 		s.run(0.2)
 		t.eq(item.partner.prompt.ActionText, "Man the launcher")
 		s.crew[2].Character.Humanoid.Health = 0
@@ -440,15 +391,5 @@ return function(t)
 		s.crew[2].Character.Humanoid.Health = 100
 		s.run(0.2)
 		t.eq(item.partner.prompt.ActionText, "Man the launcher")
-	end)
-
-	t.test("a new game starts whole", function()
-		local s = setup(2)
-		s.Crisis.seize()
-		s.Crisis.stop()
-		t.ok(next(s.read("Scarred")) ~= nil)
-		s.round:SetAttribute("Wins", 0)
-		s.start()
-		t.eq(next(s.read("Scarred")), nil)
 	end)
 end

@@ -246,7 +246,9 @@ function HazardHud.start(room: Instance, round: Instance)
 		Cinema.flash(Color3.fromRGB(255, 170, 110), 0.8)
 		Cinema.kick(6)
 	end)
-	push.OnClientEvent:Connect(function(from: Vector3, strength: number)
+	-- `seconds` makes it a current that keeps hold of you, not one shove: feet
+	-- on the floor stop a shove within a few steps.
+	push.OnClientEvent:Connect(function(from: Vector3, strength: number, seconds: number?)
 		local root = rootPart()
 		if not root then
 			return
@@ -254,6 +256,21 @@ function HazardHud.start(room: Instance, round: Instance)
 		local away = (root.Position - from) * Vector3.new(1, 0, 1)
 		local way = if away.Magnitude > 0.5 then away.Unit else -root.CFrame.LookVector
 		root.AssemblyLinearVelocity = way * strength + Vector3.new(0, strength * 0.35, 0)
+		if seconds then
+			local hold = Instance.new("Attachment")
+			hold.Name = "Current"
+			hold.Parent = root
+			local current = Instance.new("LinearVelocity")
+			current.Attachment0 = hold
+			current.RelativeTo = Enum.ActuatorRelativeTo.World
+			current.VectorVelocity = way * strength
+			current.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+			current.MaxAxesForce = Vector3.new(1, 0, 1) * root.AssemblyMass * 1500
+			current.Parent = hold
+			task.delay(seconds, function()
+				hold:Destroy()
+			end)
+		end
 		Cinema.shake(math.clamp(strength / 90, 0.2, 0.8))
 		if strength > 45 then
 			Cinema.blur(20, 0.9)

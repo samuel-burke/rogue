@@ -13,10 +13,6 @@ local function setup()
 	local config = table.clone(world.load("src/shared/Config"))
 	config.BiggerBase = false
 	world.stubs["src/shared/Config"] = config
-	world.stubs["src/server/Hazards"] = { force = function() end, hurry = function() return 0 end }
-	world.stubs["src/server/Props"] = { place = function()
-		return false
-	end }
 	world.stubs["src/server/Ranks"] = { cleared = function() end }
 	world.stubs["src/server/Upgrades"] = { has = function()
 		return false
@@ -31,8 +27,17 @@ local function setup()
 	local Crisis = world.load("src/server/Crisis")
 	Crisis.build(room, round)
 	local s = { world = world, round = round, Crisis = Crisis }
-	function s.start()
-		Crisis.start({ level = 3, gap = 1e6, atOnce = 0, onFail = function() end, onClear = function() end }, 1e6)
+	function s.start(held)
+		Crisis.start({ onFail = function() end, onClear = function() end }, held)
+	end
+	function s.strike(site, kind)
+		local id = Crisis.strikeAt(site, kind, 3, 40, 0.5)
+		for _, item in Crisis.peek() do
+			if item.id == id then
+				return item
+			end
+		end
+		return nil
 	end
 	function s.run(seconds)
 		for _ = 1, math.ceil(seconds / 0.1) do
@@ -57,7 +62,7 @@ end
 return function(t)
 	t.test("a system won back is weak, and does not heal", function()
 		local s = setup()
-		local plain = s.Crisis.force("Breakers", 3)
+		local plain = s.strike("POWER", "Breakers")
 		local whole = plain.seconds
 		s.run(plain.seconds + 1)
 		t.eq(s.round:GetAttribute("Owned"), '["POWER"]')
@@ -65,60 +70,49 @@ return function(t)
 		s.win(s.Crisis.peek()[1])
 		t.eq(s.round:GetAttribute("Owned"), "[]")
 		t.eq(s.scars(), '["POWER"]')
-		local weak = s.Crisis.force("Breakers", 3)
+		local weak = s.strike("POWER", "Breakers")
 		t.ok(math.abs(weak.seconds - whole * 0.85) < 0.01, `{weak.seconds} of {whole}`)
 		s.win(weak)
 		s.run(900)
 		t.eq(s.scars(), '["POWER"]', "a quarter of an hour later")
-		t.ok(math.abs(s.Crisis.force("Breakers", 3).seconds - whole * 0.85) < 0.01, "still weak")
+		t.ok(math.abs(s.strike("POWER", "Breakers").seconds - whole * 0.85) < 0.01, "still weak")
 	end)
 
 	t.test("losing it twice does not make it weaker still", function()
 		local s = setup()
-		local whole = s.Crisis.force("Breakers", 3).seconds
+		local whole = s.strike("POWER", "Breakers").seconds
 		for _ = 1, 2 do
 			s.run(whole + 1)
 			s.win(s.Crisis.peek()[1])
-			local item = s.Crisis.force("Breakers", 3)
+			local item = s.strike("POWER", "Breakers")
 			t.ok(math.abs(item.seconds - whole * 0.85) < 0.01, `{item.seconds} of {whole}`)
 		end
 	end)
 
 	t.test("other consoles keep their usual time", function()
 		local s = setup()
-		local before = s.Crisis.force("Valves", 3)
+		local before = s.strike("WATER", "Valves")
 		local whole = before.seconds
 		s.win(before)
-		local lost = s.Crisis.force("Breakers", 3)
+		local lost = s.strike("POWER", "Breakers")
 		s.run(lost.seconds + 1)
 		s.win(s.Crisis.peek()[1])
-		t.eq(s.Crisis.force("Valves", 3).seconds, whole)
+		t.eq(s.strike("WATER", "Valves").seconds, whole)
 	end)
 
-	t.test("what EON holds when a round ends stays weak through the next rounds", function()
+	t.test("weak from one day to the next, and whole in a new game", function()
 		local s = setup()
-		s.Crisis.seize()
-		local held = serde.decode("json", s.round:GetAttribute("Owned"))[1]
 		s.Crisis.stop()
-		t.eq(s.round:GetAttribute("Owned"), "[]")
-		for wins = 2, 4 do
-			t.eq(s.scars(), `["{held}"]`)
-			s.round:SetAttribute("Wins", wins)
+		s.start({ "WATER" })
+		s.win(s.Crisis.peek()[1])
+		for _ = 1, 3 do
+			s.Crisis.stop()
+			t.eq(s.scars(), '["WATER"]')
 			s.start()
 			s.run(150)
-			s.Crisis.stop()
 		end
-		t.eq(s.scars(), `["{held}"]`)
-	end)
-
-	t.test("a new game starts whole", function()
-		local s = setup()
-		s.Crisis.seize()
 		s.Crisis.stop()
-		t.ok(s.scars() ~= "[]")
-		s.round:SetAttribute("Wins", 0)
-		t.eq(s.scars(), "[]", "at once, not at the first assault")
-		s.start()
+		s.Crisis.heal()
 		t.eq(s.scars(), "[]")
 	end)
 end

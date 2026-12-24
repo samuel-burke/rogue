@@ -84,6 +84,7 @@ local BLAST_DAMAGE = 30
 
 local FLOOD_SECONDS = 36
 local FLOOD_DAMAGE = 25
+local FLOOD_CURRENT = 46 -- studs a second, on the way out through the door
 local TURN_SECONDS = 5 -- to turn one wheel shut
 local UNWIND_SECONDS = 26 -- for it to creep open again. Alone, you can just make it
 
@@ -1038,7 +1039,7 @@ local function startFlood(item: Hazard)
 					local out = (WaterRoom.DOORWAY - root.Position) * Vector3.new(1, 0, 1)
 					local way = if out.Magnitude > 3 then out.Unit else WaterRoom.OUT
 					local behind = root.Position - way * 6
-					push:FireClient(player, behind, 90)
+					push:FireClient(player, behind, FLOOD_CURRENT, math.clamp((out.Magnitude + 8) / FLOOD_CURRENT, 0.3, 0.9))
 					Moves.hit(player, behind, 90)
 				elseif root and (root.Position - WaterRoom.DOORWAY).Magnitude < 20 then
 					push:FireClient(player, WaterRoom.DOORWAY, 60)
