@@ -5,6 +5,7 @@
 # pad: the bottom of the booster's engines.
 import bpy, bmesh, math, os, sys, json
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))); import compat  # Blender 3 to 5
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import textures as T
 
@@ -115,7 +116,7 @@ class Mesh:
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
         bm.to_mesh(me); bm.free()
         me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
-        me.use_auto_smooth = True; me.auto_smooth_angle = rad(self.smooth)
+        compat.auto_smooth(me, rad(self.smooth))
         me.materials.append(MATS[self.mat])
         ob = bpy.data.objects.new(self.name, me)
         ob.location = (o[0], -o[2], o[1])

@@ -12,6 +12,7 @@ import bpy, sys, os, math, random, re
 import numpy as np
 from mathutils import Vector as V, Matrix as M, Euler, noise as mnoise
 from mathutils.bvhtree import BVHTree
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat  # Blender 3 to 5
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 opt = lambda k, d: next((a[len(k)+1:] for a in ARGS if a.startswith(k + "=")), d)
@@ -30,8 +31,8 @@ RED, HOT, CYAN, BLUE, AMBER = (1, .035, .015), (1, .32, .16), (.10, .75, 1), (.1
 def mat(name, col=(.5, .5, .5), rough=.6, metal=0, emit=None, power=0, bump=0, bscale=8, sss=0, alpha=1, **kw):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*col[:3], 1); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
-    if emit: b.inputs["Emission"].default_value = (*emit, 1); b.inputs["Emission Strength"].default_value = power
-    if sss: b.inputs["Subsurface"].default_value = sss; b.inputs["Subsurface Color"].default_value = (.8, .25, .15, 1); b.inputs["Subsurface Radius"].default_value = (.12, .05, .03)
+    if emit: compat.plug(b, "Emission").default_value = (*emit, 1); b.inputs["Emission Strength"].default_value = power
+    if sss: compat.plug(b, "Subsurface").default_value = sss; compat.old_plug(b, "Subsurface Color", (.8, .25, .15, 1)); b.inputs["Subsurface Radius"].default_value = (.12, .05, .03)
     if alpha < 1: b.inputs["Alpha"].default_value = alpha
     for k, v in kw.items(): b.inputs[k.replace("_", " ")].default_value = v
     if bump:
@@ -71,7 +72,7 @@ def box(c, s, m, rot=(0, 0, 0), bevel=.03, mw=None):
     x, y, z = (v/2 for v in s); vs = [(a*x, b*y, d*z) for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)]
     o = obj("box", vs, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], m)
     q = M.Translation(c) @ Euler([D(a) for a in rot]).to_matrix().to_4x4(); o.matrix_world = (mw @ q) if mw is not None else q
-    if bevel: b = o.modifiers.new("b", "BEVEL"); b.width = bevel; b.segments = 3; o.data.use_auto_smooth = True; o.data.polygons.foreach_set("use_smooth", [True]*6)
+    if bevel: b = o.modifiers.new("b", "BEVEL"); b.width = bevel; b.segments = 3; compat.auto_smooth(o.data, math.radians(30)); o.data.polygons.foreach_set("use_smooth", [True]*6)
     return o
 def tubes(name, lines, m, seg=6, mw=None):
     """lines: [(points, radii)], one mesh of tapered tubes."""

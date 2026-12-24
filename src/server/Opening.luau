@@ -52,12 +52,20 @@ local BREAK: { Line } = {
 }
 
 -- The easy job is the first of these that is not dead already.
-local JOBS = {
-	{ site = "POWER", kind = "Breakers" },
-	{ site = "SILOS", kind = "Lockout" },
-	{ site = "FOOD", kind = "Manifest" },
-	{ site = "WATER", kind = "Valves" },
-}
+local JOBS = if Config.BiggerBase
+	then {
+		-- The one in sight of where everybody wakes up. Nobody starts by getting lost.
+		{ site = "SILOS", kind = "Lockout" },
+		{ site = "POWER", kind = "Breakers" },
+		{ site = "FOOD", kind = "Manifest" },
+		{ site = "WATER", kind = "Valves" },
+	}
+	else {
+		{ site = "POWER", kind = "Breakers" },
+		{ site = "SILOS", kind = "Lockout" },
+		{ site = "FOOD", kind = "Manifest" },
+		{ site = "WATER", kind = "Valves" },
+	}
 -- While somebody is working on it, its clock waits for them, up to this long.
 local PATIENCE_SECONDS, PATIENCE_STEP = 30, 5
 local NEARLY_OUT = 1.5

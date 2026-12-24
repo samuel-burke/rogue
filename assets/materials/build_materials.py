@@ -10,6 +10,7 @@ Arrays are [row, column] with row 0 at the BOTTOM, so +row is up and normal maps
 Heights are in millimetres; each set knows how many millimetres a pixel covers.
 """
 import bpy, numpy as np, os, sys, json, zlib, struct, hashlib, tempfile, math
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat  # Blender 3 to 5
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REND = os.path.join(HERE, "renders")
@@ -580,7 +581,7 @@ def scene_render(name, studs, color):
             b = o.modifiers.new("b", "BEVEL"); b.width, b.segments = bevel, 5
             bpy.ops.object.modifier_apply(modifier="b")
             bpy.ops.object.shade_smooth()
-            o.data.use_auto_smooth = True
+            compat.auto_smooth(o.data, math.radians(30))
         uv = o.data.uv_layers.active.data
         for p in o.data.polygons:            # projected from the sides, as the engine does
             k = int(np.argmax(np.abs(p.normal)))

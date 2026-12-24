@@ -15,6 +15,10 @@ local CONSOLES = {
 
 local function setup(count, favourite)
 	local world = Pretend.new(".")
+	-- The hall as it was, whatever the switch says. The bigger base has its own checks.
+	local config = table.clone(world.load("src/shared/Config"))
+	config.BiggerBase = false
+	world.stubs["src/shared/Config"] = config
 	local function no() end
 	local shots = {}
 	world.stubs["src/server/Sidearm"] = {
@@ -29,7 +33,7 @@ local function setup(count, favourite)
 	world.stubs["src/server/Credits"] = { add = no }
 	world.stubs["src/server/Moves"] = { hit = no }
 	world.stubs["src/server/Hands"] = { take = function() return true end, free = no, load = no }
-	world.stubs["src/server/Props"] = { has = function() return false end, place = no, fit = no }
+	world.stubs["src/server/Props"] = { has = function() return false end, place = no, fit = no, wear = no }
 	world.stubs["src/server/Upgrades"] = { has = function() return false end }
 	world.stubs["src/server/WaterRoom"] = { works = no }
 	local space = rawget(world.services.Workspace, "_").props

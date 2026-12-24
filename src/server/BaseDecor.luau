@@ -250,7 +250,8 @@ local function dressFloor(parent: Instance)
 		Kit.lettering(plate(base * CFrame.new(-3.2, 0.02, 5.4), 4, 3), string.format("%02d", index), 0, 1, PAINT)
 	end
 	-- A box in front of each wall console: x, z and turn, as in Crisis.luau.
-	for _, spot in { { -40.6, -4, -90 }, { 40.6, 14, 90 }, { 40.6, -4, 90 }, { -27, 32.6, 0 }, { 27, 32.6, 0 } } do
+	-- In the bigger base only DOORS is still in here.
+	for _, spot in if Config.BiggerBase then { { 27, 32.6, 0 } } else { { -40.6, -4, -90 }, { 40.6, 14, 90 }, { 40.6, -4, 90 }, { -27, 32.6, 0 }, { 27, 32.6, 0 } } do
 		local base = CFrame.new(spot[1], 0, spot[2]) * CFrame.Angles(0, math.rad(spot[3]), 0)
 		-- Turned about, so it reads for someone walking up to the console.
 		local gui = plate(base * CFrame.new(0, 0.02, -3.8) * CFrame.Angles(0, math.pi, 0), 6.4, 4.4)
@@ -286,7 +287,7 @@ local function dressSigns(parent: Instance)
 		{ spot = Vector3.new(-27, 15.6, wallZ), toward = -Vector3.zAxis, text = "BAY 1" },
 		{ spot = Vector3.new(27, 15.6, wallZ), toward = -Vector3.zAxis, text = "BAY 2" },
 		{ spot = Vector3.new(-wallX, 15.6, -14.25), toward = Vector3.xAxis, text = "ZONE A" },
-		{ spot = Vector3.new(wallX, 15.6, 4.75), toward = -Vector3.xAxis, text = "WATER" },
+		{ spot = Vector3.new(wallX, 15.6, 4.75), toward = -Vector3.xAxis, text = if Config.BiggerBase then "LEVEL B" else "WATER" },
 	}
 	for _, mark in marks do
 		local middle = mark.spot + mark.toward * 0.04

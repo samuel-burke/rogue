@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Items = require(script.Parent.Items)
+local Props = require(script.Parent.Props)
 
 local WALL = Color3.fromRGB(96, 104, 116)
 local ROOFING = Color3.fromRGB(58, 64, 72)
@@ -88,6 +89,7 @@ type Lock = {
 	-- Where a plate that is on the door ends up when the door swings.
 	panelSwung: CFrame?,
 	fuse: BasePart,
+	fuseModel: Model?, -- shown in its place, if it has been uploaded
 	fuseRest: CFrame,
 	status: TextLabel,
 	line: TextLabel,
@@ -224,6 +226,16 @@ local function open(lock: Lock, player: Player, how: string)
 	end
 end
 
+local function showFuse(lock: Lock, isIn: boolean)
+	local clear = if isIn then 0 else 1
+	lock.fuse.Transparency = if lock.fuseModel then 1 else clear
+	for _, mesh in if lock.fuseModel then lock.fuseModel:GetChildren() else {} do
+		if mesh:IsA("BasePart") then
+			mesh.Transparency = clear
+		end
+	end
+end
+
 local function isTooSoon(player: Player): boolean
 	local now = os.clock()
 	if now - (lastRequest[player] or 0) < COOLDOWN then
@@ -296,6 +308,10 @@ local function install(model: Instance, design: Design)
 	end
 
 	local reader = part(model, "CardReader", Vector3.new(1.1, 1.4, 0.25), facing(design.reader, out), DARK)
+	-- The writing stays on the block, which is unseen behind the model's frame.
+	if Props.place("CardReader", model, reader.CFrame) then
+		reader.Transparency = 1
+	end
 	local screen = surface(reader, Enum.NormalId.Front, 110, 140, 0)
 	local status = text(screen, 0.08, 0.3, AMBER, Enum.Font.GothamBold)
 	local line = text(screen, 0.45, 0.48, RED, Enum.Font.Code)
@@ -309,6 +325,9 @@ local function install(model: Instance, design: Design)
 	local fuseBox = part(model, "FuseBox", Vector3.new(1.2, 1.6, 0.5), fuseAt, ROOFING)
 	local fuseRest = fuseAt * CFrame.new(0, 0, -0.33)
 	local fuse = part(model, "FuseInBox", Vector3.new(0.34, 0.8, 0.2), fuseRest, FUSE)
+	if Props.place("FuseBox", model, fuseAt) then
+		fuseBox.Transparency = 1
+	end
 
 	local paper = part(model, "Paper", Vector3.new(1.1, 0.04, 1.4), design.paper, PAPER)
 	paper.Material = Enum.Material.SmoothPlastic
@@ -333,6 +352,7 @@ local function install(model: Instance, design: Design)
 		panelFallen = CFrame.new(design.panelAt.X + out.X * 0.9, design.leafAt.Y - design.leafSize.Y / 2 + 0.1, design.panelAt.Z + out.Z * 0.9)
 			* CFrame.Angles(math.rad(90), 0, math.rad(25)),
 		fuse = fuse,
+		fuseModel = Props.fit("Fuse", fuse, CFrame.identity),
 		fuseRest = fuseRest,
 		status = status,
 		line = line,
@@ -348,6 +368,7 @@ local function install(model: Instance, design: Design)
 	lock.uses = { reader, handle, panel }
 	mark(lock)
 	showIdle(lock)
+	showFuse(lock, true)
 
 	local function mayUse(player: Player, target: BasePart, normal: Vector3): boolean
 		return not lock.isOpen and not isTooSoon(player) and Items.canReach(player, target.Position + normal * 0.45, REACH)
@@ -409,7 +430,7 @@ local function install(model: Instance, design: Design)
 		if not mayUse(player, fuseBox, design.fuseFacing) then
 			return
 		end
-		fuse.Transparency = 1
+		showFuse(lock, false)
 		lock.restore = lock.darken()
 		open(lock, player, "Fuse")
 	end)
@@ -677,7 +698,7 @@ function Doors.reset(random: Random)
 		lock.leaf.CanCollide = true
 		lock.leaf.CanQuery = true
 		TweenService:Create(lock.panel, TweenInfo.new(0), { CFrame = lock.panelHome }):Play()
-		lock.fuse.Transparency = 0
+		showFuse(lock, true)
 		if lock.restore then
 			lock.restore()
 			lock.restore = nil

@@ -218,7 +218,14 @@ local function run()
 	end
 	local function goTo(player: Player, site: string)
 		local marker = consoles:FindFirstChild(site) :: BasePart
-		ask:InvokeClient(player, "Move", nil, CFrame.new(marker.Position + Vector3.new(0, 0, 2)))
+		local Shared = ReplicatedStorage:WaitForChild("Shared")
+		local spot = marker.Position + Vector3.new(0, 0, 2)
+		if (require(Shared:WaitForChild("Config")) :: any).BiggerBase then
+			-- The other one is inside a wall for half of them.
+			local Base = require(Shared:WaitForChild("Base")) :: any
+			spot = Base.standAt(Base.Consoles[site])
+		end
+		ask:InvokeClient(player, "Move", nil, CFrame.new(spot))
 		task.wait(0.6)
 	end
 	-- Starts one kind alone and gives it back.

@@ -1,6 +1,28 @@
+# Version 11: the hunting day and the 50 models, branch `cloud/hunt-models` (Dec 23, 2026, about 10 PM ET)
+
+`cloud/hunt-day` with `cloud/models` (8adbd62, uploaded and seen in Studio) merged in, straight on top of `cbb90f4`. Samuel, 9:37 PM: "Publish it" (the hunting day), 9:42 PM: "The 50 models can be added". **`Config.BiggerBase` stays `false`:** the bigger base comes along as code only, nobody has walked it and he has not said yes to it.
+
+676 tests came over from the two branches and 2 are new. All pass with the models and without them, and both places build. The models were seen in Studio on their own branch ("Uploaded and seen in Studio" below). **The hunting day, and the two together, were not.**
+
+**How the clashes were settled:** `PhaseHud` is the hunting day's. `WaterRoom` turns clockwise and has the shift. `Crisis.start` skips the areas on a hunting day. The ids are all of both. One fault came from putting them together: the saw horse model stayed behind at the west jump when its block was taken away. Fixed in `SortieSites.luau`, and the cones there go too. No model stands in EON's machine, its walls, the car, the board or the way to any of the three places (`tests_pure/hunt_models.spec.luau`).
+
+## Play this first
+
+1. The hunting day, the 13 steps below, with `Hunt` = true. In it, look at: the pistol in the hand and its flash at the muzzle, the bomber (`HuntTrace` = 8), the west jump clear of the old road block, the street lamps along the road, the drive to all three places.
+2. START, one normal assault: card readers and fuse boxes by the doors, the lamps in the water room, the loudspeaker over the garage, a spy (`Hazard = Spy`), the search lamp (`Hazard = Eye`), the plug (`Cable`) and the fan (`Gale`).
+3. Pick up, hold, put away and drop the crowbar, screwdriver, key card and repair kit: right size, right way round, also in the hotbar.
+4. The frame rate on a phone-sized view, in the yard and on the drive.
+
+## Which models show
+
+- **Now, 24:** RoadLamp, Sawhorse, Loudspeaker, BayLamp, CardReader, FuseBox, Fuse. In the hand: Sidearm, Crowbar, Screwdriver, KeyCard, RepairKit, TrapDrive, Cutters, ExtinguisherNozzle. Only when they come up: BomberDrone, SpyDrone, Searchlight, SearchlightMount, PowerPlug, GaleFan, LeverBox, LoreTablet, LoreRecorder. A hunting day itself has no spy, search lamp, plug, fan, errands or story.
+- **Waiting for the bigger base, 26:** CoolantTank, RackBayA, RackBayB, RackBayC, Freezer, AirDuct, CableBox, DoorFrame, PoleBase, ControlDoor, Cupboard, FieldRadio, RelayHousing, MapRoll, Mug, FlushLamp, TowerMast, TowerDeck, DishDrive, WarnBeacon, MastLamp, ControlBoard, KeyBox, RadioHut, PersonGate, MastCabinet.
+
+---
+
 # The hunting day (Dec 24, 2026), branch `cloud/hunt-day`
 
-Samuel: "It does not feel fun at all", then "Yes, build one day" to hunting EON instead of only fixing alarms. One rough day to find out **if it is fun**. It is on top of `cbb90f4` (version 10) and the normal game still runs from START. The plan and every number: `docs/HUNT_DAY.md`. **To publish as version 11**, after the Studio run below: Samuel wrote "Publish it" on Dec 23 at 9:37 PM ET, and the coordinator passes on his own message. Not inside: `cloud/models`, `cloud/bigger-base`, and the day scene fixes on `cloud/two-player-wip`.
+Samuel: "It does not feel fun at all", then "Yes, build one day" to hunting EON instead of only fixing alarms. One rough day to find out **if it is fun**. It is on top of `cbb90f4` (version 10) and the normal game still runs from START. The plan and every number: `docs/HUNT_DAY.md`. **To publish as version 11**, after the Studio run below: Samuel wrote "Publish it" on Dec 23 at 9:37 PM ET, and the coordinator passes on his own message. The day scene fixes on `cloud/two-player-wip` are not inside.
 
 **Played in Studio on Dec 23, on branch `hunt-publish`, not published yet:** it works from start to finish alone on a PC. What was fixed and what was not checked is at the end of `docs/PLAYTEST_NOTES.md`. Nobody has heard it, and the script analysis is still to do.
 
@@ -43,7 +65,7 @@ Write what you find in `docs/PLAYTEST_NOTES.md`.
 
 - The truck can probably carry the core home too, but only the car is tested.
 - Of the four things from the version 9 play test, this has the car doors (in the normal game too) and the alarms that show once (hunting day only). The pole in the car scene is untouched.
-- `Sortie`, `Crisis`, `Hazards`, `Duty`, `Car`, `CrisisHud`, `PhaseHud`, `Screens` and `Menu` have small edits behind a hunting day check, so expect to look at `PhaseHud` when `cloud/models` is merged.
+- `Sortie`, `Crisis`, `Hazards`, `Duty`, `Car`, `CrisisHud`, `PhaseHud`, `Screens` and `Menu` have small edits behind a hunting day check.
 
 ---
 
@@ -93,6 +115,71 @@ Set the volume so EON's voice is comfortable, then do not touch it again. Listen
 
 Measured: the loudness of the older music tracks (the ones without "unmeasured" beside them). Everything else is an estimate.
 
+## Models (Dec 23, about 8 PM ET), branch `cloud/models`: 50 models in place of blocks
+
+Samuel: "Can you build all the blender stuff?" The branch sits on `cloud/bigger-base` (52aac89). The list, the sizes and what stays blocks on purpose are in `docs/MODELS.md`.
+
+| Set | Models | Meshes | Triangles | Key in `roblox_ids.json` |
+|---|---|---|---|---|
+| `assets/basement/basement.glb` | 14 | 68 | 19,830 | RogueBasement |
+| `assets/tower/tower.glb` | 20 | 90 | 27,558 | RogueTower |
+| `assets/gear/gear.glb` | 16 | 66 | 16,413 | RogueGear |
+
+- **Nothing is uploaded, and the branch is safe to merge without it.** Every place that wears a model keeps its blocks, and shows them until that model's ids are there. A model comes in whole or not at all.
+- Under a model the blocks are still what you bump into. They are unseen and carry the attribute `Modelled`, which shots and the sidearm treat as a wall.
+- The hands, the floor and the hotbar all show the same item models (`ItemKinds.Models`, `Props.share`).
+- Two crates in the food store stood in each other. They stand side by side now, with or without models.
+- **Blender:** the build scripts run on Blender 3 to 5 (`assets/compat.py`). The older props come out the same, piece for piece. `assets/car/build_car.py` still needs the old Blender.
+- **Pictures without Studio:** `tools/preview/world.luau` and `tools/preview/rooms.py` draw the base with the models in it. How is at the top of each.
+- **Merging on version 10:** two small clashes, both from the bigger base and not the models. `WaterRoom.luau`: `CFrame.Angles(0, 0, share * math.pi * 5) + SHIFT` (your clockwise turn, our shift). `PhaseHud.luau`: keep yours. A trial merge done that way passes all 533 tests, with and without the models.
+- Checks: 533 passed, 0 failed, with and without pretend models (`ROGUE_MODELS`); both rojo builds; selene 0 errors. **Not seen in Studio.**
+
+### Uploading them (Samuel said "Upload them", Dec 23, 9:13 PM ET)
+
+That covers uploading these 50 to his account and checking them in Studio. It is not an OK to publish. Work on `cloud/models` itself: no merge into `setup/rojo-starter` for this, since the rest of Rogue was paused at 8:25 PM apart from the hunting day.
+
+1. Import the three `.glb` files in Studio to his account, like `boxy2.glb`.
+2. For each import, print `Name|meshId|x,y,z` for every MeshPart, and feed the lines to `python3 tools/add_ids.py RogueBasement assets/basement/parts.json` (then `RogueTower` with `assets/tower/parts.json`, `RogueGear` with `assets/gear/parts.json`). Each must say nothing is missing and no size is different.
+3. `python3 tools/make_models.py`, then the tests and both builds.
+4. Look, with `Config.BiggerBase = true`:
+   - the search lamp tilted far down: do its sides stay clear of the pins of its mount?
+   - bomber and spy at the far end of the yard: easy to tell apart?
+   - the sidearm in the hand, and each item in the hand, on the floor and in the hotbar: right size, right way round?
+   - the intake fan turns, the key and the breaker lever move, the lamps go out in a blackout and come back
+   - the mast and the fence from the hall on a phone-sized view: does thin steel flicker?
+   - the frame rate in the yard with the tower in view
+5. Send Samuel pictures.
+
+### Uploaded and seen in Studio (Dec 23, 9:45 PM ET). Not published
+
+Account assets, all approved: RogueBasement `88199618771194`, RogueTower `128009627934491`, RogueGear `99575127696283`. All 224 mesh ids are in `assets/roblox_ids.json`: none missing, no size different, every one loads. 533 tests pass, both builds work.
+
+Seen with `Config.BiggerBase = true` (switched on in a test copy only, it is still false here):
+
+- 45 of the 50 stand in the world at the start. The search lamp, its mount, the power plug, the spy and the sidearm came in during play. The bomber was only seen standing still, and the extinguisher's nozzle in a line-up, not in use.
+- Search lamp: clear of its mount, by eye, tilted 75 and 90 degrees down.
+- Bomber and spy: clearly different outlines from 110 studs.
+- Sidearm and crowbar in the hand: right size, right way round. The crowbar's hotbar picture is right. The other items were seen in a line-up only.
+- The intake fan turns in a gale. **The key and the breaker lever were not seen moving.**
+- **Blackout: the basement, water room and control room lamps stay lit.** `client/Lights.luau` only knows the hall's `CeilingLights`. This is the bigger base's wiring, not the models.
+- Frame rate on this Mac, one player: yard with the tower 60, hall 60, cooling hall 57.
+- **Not checked:** flicker of thin steel on a phone-sized view, a real phone, more than one player.
+- Samuel, seeing the pictures: "The ui is way too cluttered". This branch still has the old top bar; version 10 has the short one, so keep that `PhaseHud` when merging.
+
+Open Cloud only took the files from inside `~/projects/rogue`, not from another checkout.
+
+An idea, not built: the pistol's slide is its own piece (`Slide`) and could kick back 0.24 studs on a shot.
+
+## Round 12 (Dec 23, about 6:40 PM ET): the bigger base, all of it
+
+On `cloud/bigger-base`, with your `91d0087` merged in. Samuel said "Build it" to a base on three levels, and wants the cloud to write as much as possible. **Nothing in the game changes while `Config.BiggerBase` is off.**
+
+- The basement with two stairs and the pole, the systems and the flood down there, the control room, the comms tower, EON's live areas, arrows, new shots, and Dead air after the first win.
+- Your part is **CC15** in `docs/PARALLEL_PLAN.md`: merge, walk it, fix what looks wrong, show Samuel. The traps are in `docs/BIGGER_BASE.md`.
+- `cloud/drones-fires` (days, items, drones, shooting, fires) is merged in, so this is one version to walk and play. A fire starts at the thing that failed in the room it stands in, and in Dead air the bomber goes for the tower.
+- 533 tests pass, with the switch off and on.
+- **Not part of version 9.**
+- Not an OK to publish.
 ## Drones, shooting and fires (Dec 23, about 6:45 PM ET), branch `cloud/drones-fires`
 
 Samuel: drones only outside, a bomber that rams things and blows up and a spy that makes EON faster while it watches you. Shooting must feel good. A fire only starts when something failed that you can see. Your menu, crews, break and gun model are kept. No OK to publish.

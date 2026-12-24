@@ -52,6 +52,17 @@ return function(t)
 		end
 	end)
 
+	t.test("in Dead air one goes for the tower, in sight and range of its board", function()
+		local target, board = Rules.TOWER, Vector3.new(70, 3, 135)
+		t.ok((target.hold - board).Magnitude < 60)
+		-- It hits over their heads, too far up to throw them.
+		t.eq(Rules.push((target.at - board).Magnitude), 0)
+		for clock = 0, Rules.hitsAfter(12), 0.03 do
+			local at = Rules.bomberAt(target, Rules.FROM[3], clock, 12, 1)
+			t.ok(at.Y > 15 and not isInside(at), `{clock}: {at}`)
+		end
+	end)
+
 	t.test("there is time to run out and shoot it", function()
 		for crew = 1, 8 do
 			-- 5 seconds from the far end of the hall, 4 hits, 2 misses each.

@@ -13,7 +13,7 @@
 -- No `game` in here, so tests_pure/drones.spec.luau can check it all.
 
 export type Phase = "In" | "Aim" | "Dive" | "Gone"
-export type TargetName = "POWER" | "DISH" | "DOOR"
+export type TargetName = "POWER" | "DISH" | "DOOR" | "TOWER"
 export type Target = {
 	name: TargetName,
 	title: string, -- for the marker
@@ -39,6 +39,10 @@ DroneRules.TARGETS = {
 	{ name = "DISH", title = "THE DISH", at = Vector3.new(-6, 39, -8), hold = Vector3.new(-22, 36, 60) },
 	{ name = "DOOR", title = "THE GARAGE", at = Vector3.new(0, 6, 37), hold = Vector3.new(4, 24, 78) },
 } :: { Target }
+
+-- Only in Dead air (server/DeadAir.luau): the comms tower's mast, over the heads of
+-- whoever works at its foot, and lined up from the side they stand on.
+DroneRules.TOWER = { name = "TOWER", title = "THE TOWER", at = Vector3.new(78, 22, 135), hold = Vector3.new(38, 30, 128) } :: Target
 
 -- Where they come from: out of the dark, past the road.
 DroneRules.FROM = { Vector3.new(-70, 60, 175), Vector3.new(0, 66, 190), Vector3.new(70, 60, 175) }
@@ -163,7 +167,7 @@ local BLOCKS: { Block } = {
 	{ x0 = -47, x1 = 47, z0 = -42, z1 = 42, top = 34 },
 	{ x0 = 40, x1 = 89, z0 = -29, z1 = 28, top = 23 },
 }
-local OVER = 38 -- clear of everything on the way across
+local OVER = 44 -- clear of everything on the way across
 
 local function isIn(b: Block, at: Vector3): boolean
 	return at.X > b.x0 and at.X < b.x1 and at.Z > b.z0 and at.Z < b.z1 and at.Y < b.top

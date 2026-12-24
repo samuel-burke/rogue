@@ -80,6 +80,8 @@ local function withHazards()
 			return false
 		end,
 		fit = function() end,
+		wear = function() end,
+		share = function() end,
 	}
 	world.stubs["src/server/Upgrades"] = {
 		has = function()

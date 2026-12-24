@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Hands = require(script.Parent.Hands)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
+local Props = require(script.Parent.Props)
 
 local MAX_CARRIED = ItemKinds.Slots
 local PROMPT_DISTANCE = 7
@@ -148,11 +149,25 @@ local function makePart(spec: Piece): Part
 	return p
 end
 
+-- With a model, the first block is there alone, unseen, and carries it.
 local function build(item: Item): (Model, { Part })
 	local model = Instance.new("Model")
 	model.Name = item.kind
 	local parts = {}
-	for index, spec in KINDS[item.kind].pieces do
+	local pieces = KINDS[item.kind].pieces
+	local name = ItemKinds.Models[item.kind] or item.kind
+	if Props.has(name) then
+		local body = makePart(pieces[1])
+		body.Name = "Body"
+		body.Parent = model
+		-- The kit's latches are at its front, and the blocks had them at the back.
+		local turn = CFrame.Angles(0, if item.kind == "RepairKit" then math.pi else 0, 0)
+		Props.wear(name, body, pieces[1].at:Inverse() * turn)
+		body.Transparency = 1
+		model.PrimaryPart = body
+		return model, { body }
+	end
+	for index, spec in pieces do
 		local p = makePart(spec)
 		p.Name = if index == 1 then "Body" else "Piece"
 		p.Parent = model
@@ -226,9 +241,9 @@ local function lay(item: Item, cframe: CFrame)
 	clearModel(item)
 	item.holder = nil
 	local model, parts = build(item)
-	for index, spec in KINDS[item.kind].pieces do
-		parts[index].Anchored = true
-		parts[index].CFrame = cframe * spec.at
+	for index, p in parts do
+		p.Anchored = true
+		p.CFrame = cframe * KINDS[item.kind].pieces[index].at
 	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt:AddTag("SmallPrompt")
@@ -283,9 +298,8 @@ local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left"
 	end
 
 	local model, parts = build(item)
-	for index, spec in KINDS[item.kind].pieces do
-		local p = parts[index]
-		local offset = grip * spec.at
+	for index, p in parts do
+		local offset = grip * KINDS[item.kind].pieces[index].at
 		p.Anchored = false
 		p.CFrame = limb.CFrame * offset
 		local joint = Instance.new("Weld")
@@ -541,6 +555,8 @@ end
 local started = false
 
 function Items.build()
+	-- For the hotbar's pictures and the cutters (client/ItemsHud.luau, MoveProps.luau).
+	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters" })
 	if started then
 		return
 	end

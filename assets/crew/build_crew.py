@@ -16,6 +16,7 @@ import bpy, sys, math, os, json
 from bisect import bisect_right
 from mathutils import Vector as V, Matrix as M
 from mathutils.geometry import delaunay_2d_cdt
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat  # Blender 3 to 5
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(ARGS[0]) if ARGS else os.path.dirname(os.path.abspath(__file__))
@@ -470,7 +471,7 @@ MAT = {}
 for k, (c, me, ro) in COL.items():
     m = bpy.data.materials.new(k); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Metallic"].default_value = me; b.inputs["Roughness"].default_value = ro
-    if k == "Glow": b.inputs["Emission"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = 2.5
+    if k == "Glow": compat.plug(b, "Emission").default_value = (*c, 1); b.inputs["Emission Strength"].default_value = 2.5
     m.diffuse_color = (*c, 1); MAT[k] = m
 pieces = bpy.data.collections.new("Pieces"); scene.collection.children.link(pieces)
 info, total = {}, 0
@@ -479,7 +480,7 @@ for name in sorted(PIECES):
     G = PIECES[name]; me = bpy.data.meshes.new(name)
     me.from_pydata([to_bl(p) for p in G.v], [], G.f); me.update()
     bad = sum(1 for f in me.polygons if f.index not in G.under and f.normal.dot(sum((to_bl(G.n[i]) for i in f.vertices), V())) < -.2 * len(f.vertices))
-    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.use_auto_smooth = True; me.auto_smooth_angle = PI
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); compat.auto_smooth(me)
     me.normals_split_custom_set_from_vertices([to_bl(n).normalized() for n in G.n])
     bm = bmesh.new(); bm.from_mesh(me); op = sum(1 for e in bm.edges if not e.is_manifold); vol = bm.calc_volume(signed=True); bm.free()
     kind = name.split("_")[1]; me.materials.append(MAT[kind])
@@ -556,7 +557,7 @@ try:
     for dv in pr.devices: dv.use = True
     scene.cycles.device = "GPU"
 except Exception as e: print("cpu render", e)
-scene.view_settings.view_transform = "Filmic"; scene.view_settings.look = "Medium High Contrast"; scene.view_settings.exposure = .3
+compat.filmic(scene, .3)
 R = scene.render; R.resolution_x, R.resolution_y = (640, 1000) if quick else (900, 1400)
 only = [a[5:] for a in ARGS if a.startswith("only=")]; only = only[0].split(",") if only else None
 SHOTS = dict(front=((0, 3.1, -17), (0, 2.95, 0), 85), back=((0, 3.4, 17), (0, 2.95, 0), 85), side=((17, 3.1, 0), (0, 2.95, 0), 85), quarter=((9.5, 4.0, -14), (0, 2.95, 0), 85),

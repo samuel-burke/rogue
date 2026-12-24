@@ -3,7 +3,9 @@
 -- the launch site, and what was left behind on them. The drive area stays flat
 -- and open. The land and city past the barriers are in World.luau.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local Config = require(ReplicatedStorage.Shared.Config)
 local Props = require(script.Parent.Props)
 local World = require(script.Parent.World)
 
@@ -180,14 +182,24 @@ local function buildSigns(outside: Instance)
 	roadSign(outside, -92, 88, Vector3.new(1, 0, 0), { "^ HOLLIS RIDGE" })
 end
 
-local function streetLamp(outside: Instance, x: number, z: number, working: boolean): (Part, PointLight?)
+local function streetLamp(outside: Instance, x: number, z: number, working: boolean): (BasePart, PointLight?)
 	local post = box(outside, "LampPost", x, 7, z, 0.6, 14, 0.6, ROAD)
-	local head = box(outside, "RoadLamp", x, 14, z, 2, 0.3, 2, if working then LAMP else DARK)
+	local head: BasePart = box(outside, "RoadLamp", x, 14, z, 2, 0.3, 2, if working then LAMP else DARK)
+	if working then
+		solid(post)
+	end
+	-- The model reaches out over the road: the east road for the two beside it, and
+	-- the long one, which runs along x at 73, for the others.
+	local toRoad = if x > 200 then Vector3.new(231 - x, 0, 0) else Vector3.new(0, 0, 73 - z)
+	if z < 55 and x < 200 then
+		toRoad = Vector3.new(-x, 0, 0) -- the drive
+	end
+	local glass = Props.layer(Props.stand("RoadLamp", outside, CFrame.lookAlong(Vector3.new(x, 0, z), toRoad), { post, head }, if working then LAMP else DARK), "Glow")
+	head = glass or head
+	head.Material = if working then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	if not working then
 		return head, nil
 	end
-	solid(post)
-	neon(head)
 	return head, pointLight(head, 36, 1.4, LAMP)
 end
 
@@ -360,13 +372,17 @@ local function buildYard(yard: Instance)
 	container(yard, -58, -4, math.pi, OLIVE)
 	container(yard, 68, -44, math.pi / 2, STEEL)
 
-	-- Pipes and cable runs behind the building.
+	-- Pipes and cable runs behind the building. In the bigger base the back
+	-- stairs stand behind its left half (Basement.luau).
+	local west = if Config.BiggerBase then -17 else -42
 	for _, info in { { -36.4, 1.6, RUST }, { -38.2, 3, STEEL } } do
-		local pipe = box(yard, "Pipe", 0, info[2] :: number, info[1] :: number, 84, 1.1, 1.1, info[3] :: Color3)
+		local pipe = box(yard, "Pipe", (west + 42) / 2, info[2] :: number, info[1] :: number, 42 - west, 1.1, 1.1, info[3] :: Color3)
 		pipe.Shape = Enum.PartType.Cylinder
 	end
 	for _, x in { -36, -12, 12, 36 } do
-		box(yard, "PipeBracket", x, 1.5, -37.3, 0.6, 3, 2.8, DARK)
+		if x > west then
+			box(yard, "PipeBracket", x, 1.5, -37.3, 0.6, 3, 2.8, DARK)
+		end
 	end
 	box(yard, "CableTray", 20, 0.3, -38.5, 1.6, 0.6, 7.6, DARK)
 	local run = box(yard, "Pipe", 63, 2, -26, 40, 1.4, 1.4, RUST)
@@ -414,13 +430,16 @@ end
 -- A checkpoint on the west road, shoved onto the shoulder and left there.
 local function buildRoadblock(outside: Instance)
 	local function sawhorse(cframe: CFrame)
-		part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), cframe, PALE)
-		part(outside, "RoadblockStripe", Vector3.new(3, 1.7, 0.7), cframe, RUST)
+		Props.stand("Sawhorse", outside, cframe, {
+			part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), cframe, PALE),
+			part(outside, "RoadblockStripe", Vector3.new(3, 1.7, 0.7), cframe, RUST),
+		})
 	end
 	sawhorse(CFrame.new(-76, 2.2, 87) * CFrame.Angles(0, math.rad(18), 0))
 	sawhorse(CFrame.new(-68, 2.2, 59) * CFrame.Angles(0, math.rad(-32), 0))
 	-- Knocked over.
-	part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), CFrame.new(-64, 0.3, 86) * CFrame.Angles(math.rad(90), math.rad(-25), 0), PALE)
+	local fallen = CFrame.new(-64, 0.3, 86) * CFrame.Angles(math.rad(90), math.rad(-25), 0)
+	Props.stand("Sawhorse", outside, fallen, { part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), fallen, PALE) })
 	for _, spot in { Vector3.new(-72, 1, 84), Vector3.new(-60, 1, 90), Vector3.new(-73, 1, 62) } do
 		Props.place("TrafficCone", outside, CFrame.new(spot.X, TOP, spot.Z))
 	end

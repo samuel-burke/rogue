@@ -33,6 +33,7 @@ A file has one owner. The other side only makes the small, listed edits in the "
 
 - `setup/rojo-starter`: the integration branch for now, where the game is played. Only Claude Code pushes here, after a playtest.
 - `cloud/cyber-systems`: cloud Claude's branch. `cloud/two-player-wip`: the same plus the two-player games, until CC5 has checked them. Cloud pushes to these only, never to `setup/rojo-starter` or `main`, never force-pushes.
+- `cloud/bigger-base`: a second cloud session's branch, started from `cloud/two-player-wip`, for the basement, the control room and the tower mission (`docs/BIGGER_BASE.md`). Safe to merge at any time while `Config.BiggerBase` is off.
 - `mac/<task>`: Claude Code's working branches, one per queue task, each in its own git worktree (see section 5).
 - `main`: Samuel decides when it moves.
 
@@ -81,6 +82,11 @@ Read-only for the side that does not own them.
 | `Mood` (new) | number 0 to 1 | Claude Code | how dark the base should feel, from `TakeoverStage`, `Losses` and `Integrity`. Lights, music and EON's voice all read it |
 
 `Mood` is the one number behind "a takeover that builds". Claude Code computes it in round flow and sets it on the round folder. Cloud's sound reads it; Claude Code's lights read it. Until it exists, cloud code falls back to `TakeoverStage / 6`.
+
+### 3.2a The base's rooms (`src/shared/Base.luau`)
+
+- Every room, doorway, stair, console and running time. Whoever moves a wall changes it there, runs `lune run tests_pure/run base`, and says so in the commit.
+- `Fronts` (new, JSON list of `Base.Area`, owner Cloud, `Crisis.luau`): the areas EON goes for now. `[]` outside a fight.
 
 ### 3.25 Hands (`src/server/Hands.luau`, cloud)
 
@@ -178,6 +184,25 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - The three "EON takes another piece" scenes from CC11 are News3 to News5 here, so do not build them again.
 - Done when: a whole game reads as days and the notes have a line for each of the five.
 
+**CC15 to CC20 are written in the cloud** (Samuel, Dec 23: "I want as much as possible done in duet to keep Claude code running fast."). All of it is on `cloud/bigger-base`. What is left for Claude Code is one task:
+
+**CC15. Walk the bigger base** (approved by Samuel, "Build it". After the work you have now)
+- Merge `cloud/bigger-base` and set `Config.BiggerBase = true`. Off, nothing changes.
+- Walk it in Studio, in this order, and fix what looks or feels wrong:
+  1. Down the pole from the roof and from the hall, up the main stairs, down the back stairs, through all four rooms. Step off the pole in the hall by steering for the table.
+  2. Each of the ten consoles: its alarm, its prompt, its mini game. FUSES may be in reach from the stairs' foot, POWER from the water room and FOOD from the back stairs: if a prompt shows through a wall, say so.
+  3. HIGH WATER: it fills, both wheels turn, it drains, and a full one pushes you out of the door.
+  4. The control room: getting off the ladder, the view of the tower, the light at night.
+  5. `SkipTo = "Tower"` on Workspace starts Dead air. With one player and with two (`tests_play`).
+- Look for lamps shining through floors, signs that read backwards, and the camera getting stuck on the stairs.
+- Time the slide, the ladder and a run to each room. The guesses are in `Base.Doors` (`studs`).
+- Then **show Samuel the grey basement**: he wants to see things as they are made. Leave the switch off in what is published until he has played it and said yes.
+
+**CC21. The 50 models** (with or after CC15)
+- Merge `cloud/models` in place of `cloud/bigger-base`: it has all of it. Without ids the blocks show, so this can go in any time.
+- **Samuel said yes to uploading these 50** (Dec 23, 9:13 PM). That can be done first, on `cloud/models`, before any merge. The steps and what to look at are under "Models" in `HANDOFF.md`.
+- Done when: every model is seen in Studio, the looks in the list are answered in `docs/PLAYTEST_NOTES.md`, and Samuel has pictures.
+
 **CC6. Damage list for the newer games**
 - `init.server.luau`'s `onFail` keeps its own list of shock kinds, so Manifest, Patch and Flood do normal strike damage. Decide per kind (see `KINDS` hits in `Crisis.luau`) and update the list.
 - Samuel kept all eight mini games on the board (Ghost flights, Worm, DDoS, Ransomware, Spoofed, Stolen login, Zero day, Tampered food).
@@ -270,6 +295,16 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 **C5c. Cutscene storyboards.** Samuel kept all eight on Dec 23. The sound for every shot is written (`SceneCues.luau`, `SceneSounds.luau`) and waits for ears. The pictures are CC3 and CC9 to CC11.
 
 **C5d. The days.** Which film, its words and its sound: `src/shared/Days.luau`, `SceneCues.PICTURES`, `SceneSounds.day`. Tested, not heard or seen. Samuel kept the storyboards as drawn on Dec 23. The pictures are built too; CC14 is the look in Studio.
+
+**C7. The base in one list.** Done: `src/shared/Base.luau`, `Places.luau` with levels, `Config.BiggerBase`, on `cloud/bigger-base`.
+
+**C8. EON spreads out.** Done, same branch: `Crisis.luau` puts the consoles where Base says, goes for a few areas at a time by crew size (`Fronts`), keeps to two things in a room, and adds the run to each clock.
+
+**C9. Dead air.** Done, same branch: `shared/DeadAir.luau` (rules, and the `Tower` attribute at its top), `server/DeadAir.luau`, `client/DeadAirHud.luau`, `runDeadAir` in `init.server.luau`. The bomber goes for the tower through `Drones.goFor`.
+
+**C10. The rooms and the ways.** Done, same branch: `server/Basement.luau`, `server/Cut.luau`, `server/ControlRoom.luau`, `server/CommsTower.luau`, `client/PoleSlide.luau`, the arrows in `DutyHud.luau`, the live rooms on `MapWall.luau`, new shots in `Cinema.luau`. `tests_pure/basement.spec.luau` builds the base and walks a body through it.
+
+**C11. What is left**: sounds for the new rooms, the final look.
 
 **C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
 

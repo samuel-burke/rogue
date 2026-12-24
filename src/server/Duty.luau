@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Places = require(ReplicatedStorage.Shared.Places)
 local Crisis = require(script.Parent.Crisis)
@@ -69,11 +70,11 @@ local LIFT = (LaunchSite.Pad * CFrame.new(-15, -6.4, 10)).Position
 local CAR_HOME = Vector3.new(18, 0, 56)
 local CAR_REACH = 45
 -- In front of each locked store's door.
-local STORES: { { name: string, place: string, at: Vector3 } } = {
-	{ name = "Storage", place = "YARD", at = Vector3.new(-46, 3, 14) },
-	{ name = "Comms", place = "YARD", at = Vector3.new(-45.5, 3, -12) },
-	{ name = "Locker", place = "HALL", at = Vector3.new(36.5, 3, 23.7) },
-	{ name = "GuardHut", place = "YARD", at = Vector3.new(89, 3, 31) },
+local STORES: { { name: string, at: Vector3 } } = {
+	{ name = "Storage", at = Vector3.new(-46, 3, 14) },
+	{ name = "Comms", at = Vector3.new(-45.5, 3, -12) },
+	{ name = "Locker", at = Vector3.new(36.5, 3, 23.7) },
+	{ name = "GuardHut", at = Vector3.new(89, 3, 31) },
 }
 -- States with something to read at every station.
 local READING: { [string]: string } = {
@@ -93,6 +94,18 @@ local ZONE_NAMES: { [Places.Zone]: string } = {
 	ROOF = "ROOF",
 	OUTSIDE = "YARD",
 }
+-- Down in the basement, by the names above.
+local BELOW: { [string]: boolean } = {}
+if Config.BiggerBase then
+	ZONE_NAMES.HALL = "COMMAND"
+	ZONE_NAMES.CONTROL = "CONTROL ROOM"
+	ZONE_NAMES.POWER = "POWER HOUSE"
+	ZONE_NAMES.COOLING = "COOLING HALL"
+	ZONE_NAMES.FOOD = "FOOD STORE"
+	ZONE_NAMES.STAIRS = "STAIRS"
+	ZONE_NAMES.BACKSTAIRS = "STAIRS"
+	BELOW = { ["POWER HOUSE"] = true, ["COOLING HALL"] = true, ["WATER ROOM"] = true, ["FOOD STORE"] = true }
+end
 
 local VOICE_MOST = 5
 local VOICE_GAP = 12
@@ -141,6 +154,29 @@ end
 
 local function placeOf(at: Vector3): string
 	return ZONE_NAMES[Places.zone(at)]
+end
+
+-- With rooms side by side and one over the other, near is not always with. The
+-- garage door is one place, inside and out.
+local function isWallBetween(a: Vector3, b: Vector3): boolean
+	if not Config.BiggerBase then
+		return false
+	end
+	local one, other = Places.zone(a), Places.zone(b)
+	return one ~= other and not ((one == "HALL" and other == "OUTSIDE") or (one == "OUTSIDE" and other == "HALL"))
+end
+
+-- Where to stand for a drone. In the bigger base they stay outside: on the ground
+-- under it, or on the roof.
+local function underDrone(at: Vector3): Vector3
+	if not Config.BiggerBase or Places.zone(at) == "HALL" then
+		return Vector3.new(at.X, 3, math.min(at.Z, 30))
+	end
+	local ground, roof = Vector3.new(at.X, 3, at.Z), Vector3.new(at.X, Base.UP + 3, at.Z)
+	if Places.zone(ground) == "OUTSIDE" then
+		return ground
+	end
+	return if Places.zone(roof) == "ROOF" then roof else OUTSIDE_DOOR
 end
 
 local function newJob(key: string, kind: Kind, title: string, at: Vector3, rank: number): Job
@@ -227,9 +263,11 @@ local function addHazards(jobs: { Job }, crew: number): boolean
 			job.need = if crew >= 6 then 2 else 1
 			table.insert(list, job)
 		elseif kind == "Bomber" or kind == "Spy" then
-			-- Out in front, where it can be seen. It never comes in.
+			-- Out in front, where it can be seen. It never comes in. In Dead air it is
+			-- after the tower.
 			local isBomb = kind == "Bomber"
-			local job = newJob(`{kind}{item.id}`, "Hazard", if isBomb then "BOMBER" else "SPY", OUTSIDE_DOOR, if isBomb then 76 else 58)
+			local spot = if round:GetAttribute("State") == "Tower" then underDrone(at) else OUTSIDE_DOOR
+			local job = newJob(`{kind}{item.id}`, "Hazard", if isBomb then "BOMBER" else "SPY", spot, if isBomb then 76 else 58)
 			job.need = if isBomb and crew >= 4 then 2 else 1
 			table.insert(list, job)
 		end
@@ -417,7 +455,6 @@ local function addSmall(jobs: { Job }, state: string, crew: { Player })
 			end
 			if best then
 				local job = newJob(`Store{best.name}.{player.UserId}`, "Job", "LOCKED STORE", best.at, 25)
-				job.place = best.place
 				job.only = player
 				table.insert(jobs, job)
 			end
@@ -555,7 +592,7 @@ local function assign(jobs: { Job }, crew: { Player }, isShut: boolean): { [stri
 				break
 			end
 			local distance = (job.at - from).Magnitude
-			if distance < nearest then
+			if distance < nearest and not isWallBetween(from, job.at) then
 				here, nearest = job, distance
 			end
 		end
@@ -663,7 +700,16 @@ end
 -- THE VOICE OF COMMAND -----------------------------------------------------------------
 
 -- A name for the moment, and at most eight words.
-local function lineFor(job: Job): (string?, string)
+local function lineFor(job: Job, from: Vector3?): (string?, string)
+	if Config.BiggerBase and job.urgency >= 2 and from then
+		if BELOW[job.place] and from.Y > Base.LID then
+			return "Down", "That is downstairs. Take the pole or stairs."
+		elseif job.place == "WATER ROOM" then
+			return "Water", "The water room. Through the cooling hall."
+		elseif job.place == "CONTROL ROOM" and Places.zone(from) ~= "CONTROL" then
+			return "Up", "Up the ladder. The glass room."
+		end
+	end
 	if job.place == "WATER ROOM" and job.urgency >= 2 then
 		return "Water", "The water room. Door on the right wall."
 	elseif job.place == "GARAGE" and job.kind == "Hazard" then
@@ -705,7 +751,8 @@ local function speak(state: string, byKey: { [string]: Job })
 		if isLast then
 			name, text = "Last", "Last push. Pick a console and stand there."
 		elseif job then
-			name, text = lineFor(job)
+			local root = rootOf(player)
+			name, text = lineFor(job, root and root.Position)
 		end
 		-- One is kept back for the end.
 		local most = if isLast then VOICE_MOST else VOICE_MOST - 1
