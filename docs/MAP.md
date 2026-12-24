@@ -57,8 +57,18 @@ To see it: `lune run tools/preview/map_plan /tmp/plan.json` and `python tools/pr
 
 The ordinary rocket part runs get 25 seconds more (95, 110, 100).
 
+## How it is made to look
+
+The whole look is parts in `Country.luau`, 3,977 of them (3,292 before the houses, cars and trees were made real; the limit in the tests is 3,992). With the eleven models it is about 3,270.
+
+- **Houses:** one box round the whole house makes a course on all four sides, one pier serves all floors, and the ends have few windows. So depth costs little. A window is a frame and two panes, or boards. Shops have a glass front between posts, sheds have shutters and a low gable.
+- **Trees:** a `CornerWedgePart` is a pyramid with its point over one corner. Stood up, it is a tier of boughs. Five tiers by a road, three on a hill, and every ninth tree is dead.
+- **Cars:** two unseen blocks to bump into, and a saloon, a pickup or a van round them.
+- **Painted steel** uses `ArmorPaint`, the surface the props have.
+- What is solid is checked against a sum in `tests_pure/map.spec.luau`, so the look can change and the drive cannot.
+
 ## Not made, worth asking for
 
-- **One new model, `PineTree`** (`assets/country/country.glb`, 328 triangles, key `RogueCountry`). It needs an upload. Until then trees are four plain wedges each, about 1,100 parts more. Nothing else needs an upload.
+- **Eleven models** (`assets/country/country.glb`, key `RogueCountry`, list in `docs/MODELS.md`). They need an upload. Until then `Country.luau` and `World.luau` build the same things from parts, and take each model by its name as soon as it is there.
 - **Drones should let go under a roof.** `MapPlan.isCovered(x, z)` says where. The chase in `Sortie.luau` belongs to the driving work and does not ask it yet.
 - River and wind sounds. There are none for the new places.

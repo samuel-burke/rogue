@@ -69,7 +69,44 @@ return function(t)
 	end
 	t.test("it is not too much to draw", function()
 		local own = #outside.Country:GetDescendants()
-		t.ok(own < 5600, `{own} things in the country`)
+		t.ok(own < 4200, `{own} things in the country`)
+		-- 3292 before the houses, cars and trees were made real, and 700 more at the most.
+		local parts, shadows = 0, 0
+		for _, p in outside.Country:GetDescendants() do
+			if p:IsA("BasePart") then
+				parts += 1
+				shadows += if p.ClassName ~= "MeshPart" and p.CastShadow then 1 else 0
+				-- What cannot be bumped into costs nothing else either.
+				t.ok(p.CanCollide or p.ClassName == "TrussPart" or not (p.CanQuery or p.CanTouch), `{p.Name} can be hit`)
+			end
+		end
+		t.ok(parts <= 3992, `{parts} parts in the country`)
+		t.ok(shadows < 60, `{shadows} parts with a shadow`)
+	end)
+
+	t.test("everything solid in the country is where it always was", function()
+		-- The look may change, what a car or a body bumps into may not: jumps, guards and
+		-- films were set by it. With models or without. If a place is changed on purpose,
+		-- put the new number here.
+		local list = {}
+		for _, p in outside.Country:GetDescendants() do
+			if p:IsA("BasePart") and (p.CanCollide or p.ClassName == "TrussPart") then
+				local numbers = { p.Size.X, p.Size.Y, p.Size.Z, p.CFrame:GetComponents() }
+				for index, number in numbers do
+					numbers[index] = string.format("%.2f", number + 0.0001)
+				end
+				table.insert(list, `{p.Name} {table.concat(numbers, " ")}`)
+			end
+		end
+		table.sort(list)
+		local sum = 0
+		for _, line in list do
+			for index = 1, #line do
+				sum = (sum * 31 + string.byte(line, index)) % 2147483647
+			end
+		end
+		t.eq(#list, 554)
+		t.eq(sum, 1396846677, "the sum of all solid things")
 	end)
 
 	t.test("a way round is longer than the jump, and both are a real drive", function()

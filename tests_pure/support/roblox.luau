@@ -214,8 +214,8 @@ local function newWorld(root: string)
 	function METHODS:IsA(class)
 		local own = raw(self).props.ClassName
 		return own == class
-			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "WedgePart" or own == "TrussPart" or own == "Model")
-			or (class == "BasePart" and (own == "Part" or own == "MeshPart" or own == "WedgePart" or own == "TrussPart"))
+			or class == "PVInstance" and (own == "Part" or own == "MeshPart" or own == "WedgePart" or own == "CornerWedgePart" or own == "TrussPart" or own == "Model")
+			or (class == "BasePart" and (own == "Part" or own == "MeshPart" or own == "WedgePart" or own == "CornerWedgePart" or own == "TrussPart"))
 			or (class == "Light" and (own == "PointLight" or own == "SpotLight" or own == "SurfaceLight"))
 			or (class == "GuiObject" and (own == "Frame" or own == "TextLabel" or own == "TextButton"))
 	end
