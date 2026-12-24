@@ -1,3 +1,33 @@
+# The next version, all joined: branch `cloud/next` (Dec 24, 2026)
+
+The new guns (`cloud/guns`), driving (`cloud/driving`) and map (`cloud/map`), on top of version 12 and what was waiting here already: the props, the hunt's sound and the fixes. **Never run in Studio. Nobody has felt, seen or heard it. Samuel has given no OK to publish any of it, and none to upload the pine tree.**
+
+- **The new map is on:** `WideMap` = true in the Workspace attributes of `default.project.json` and `test.project.json`. **To turn it off,** delete that line in both, or untick `WideMap` on Workspace in Studio before Play. The guns and the driving work on the old map too.
+- **The large base is off** (`Config.BiggerBase`). The tests pass with it on as well, with the new map and without.
+- **Tests:** 833 pass in each of six setups: old map and new, each without the 50 models and with them, and the large base with the models and with the new map. Both places build.
+
+## Play this, on PC, sound on (`Hunt` = true)
+
+`Rogue next.rbxl` starts on the hunting day. `HuntTrace` (a number, on Workspace) fills the trace at once.
+
+1. **It starts.** No red errors. How long does Play take, and what is the frame rate at the garage, in the town and in the forest? The map adds about 4,800 parts.
+2. **The gun in the hall.** The sidearm's number takes it out: both hands on it, and the mouse turns the view. Right click aims. Ten taps at a wall, then hold it. The number again, and the pointer is back.
+3. **The shotgun** from the rack left of the garage. It goes on the back, is pumped after each shot, and loads shell by shell.
+4. **Drive out.** Squat, wider view, wheels on the ground. Drift with S in a fast turn, boost with Shift, C looks back. The camera is Roblox's own again when you get out.
+5. **DEPOT by the jump:** down the main street, off the ramp with the boost, and there is ground to land on. Get out: is the mouse free, then the gun's?
+6. **The fight.** Guards about 17 studs off, never overhead. A hit in the red eye makes one give up, a wall hides you, and firing over it shows your head for a moment. Fair alone? Still tense? Then once with the shotgun: too easy?
+7. **Home with the core.** Drones on the car: a drift or a hop throws them off, a near miss fills the boost.
+8. **PLANT by the tunnel,** and home the same way. The drones should come in behind the car, stay inside the walls, and strike again outside. Does the hill come through the roof?
+9. **Two players.** The passenger clicks to draw and right clicks to aim, at 120 and on the boost: does the view stay with the car, and do shots land? The driver never gets a gun.
+10. **START,** the normal game: one alarm, one run for a rocket part, one bomber in the yard, one morning film.
+11. **By ear:** guns, motor, tyres, wind, crashes, the mugs and the radio. All were picked by title. Nothing louder than the alarm.
+
+The longer lists are below: guns, driving, map, then what was here before. What clashed is settled: `Foley.luau`, `Nest.luau`, `rooms.py`, two tests and this file.
+
+**New in the joining:** `MapPlan.through` and `Sortie.luau` take the drones through the tunnel and over the mill bridge. Before, they would have flown through the hill and dropped charges through the roof.
+
+---
+
 # The guns: branch `cloud/guns` (Dec 24, 2026)
 
 Samuel: "Let's also work on the guns and driving experience." On top of `cloud/next` (c62dd84) and version 12 (40dd6c7). 787 tests pass, with the 50 models and without them, and both places build. **Never run in Studio. Nobody has felt it, seen it or heard it. He has given no OK to publish it.** No new uploads: both guns are made of parts.
@@ -33,12 +63,6 @@ Samuel: "Let's also work on the guns and driving experience." On top of `cloud/n
 
 `lune run tools/simulate_fight` plays pretend fights in a second. Standing in the open with the sidearm, a first timer beats two guards 9 times in 10, three about 4 in 10 and five never. Somebody who plays shooters beats them all in 6 to 15 seconds. With the shotgun even a first timer nearly always wins. It is a guess: it knows no walls and no fear.
 
-## For whoever joins the branches
-
-- `cloud/map` (8923e76): one clash in the `require` lines of `Nest.luau`, keep both. Joined like that, all 809 tests pass.
-- `cloud/driving` (4e63d30): clashes in `Foley.luau` and `tests_pure/support/roblox.luau`, not tried here. Chasers need no change: `onHit` is called once for each bullet's worth. A passenger who aims locks the mouse, so check it against the new chase camera.
-- New files: `src/shared/GunPose.luau`, `src/server/GunRack.luau`, `src/client/GunSound.luau`, `GunFx.luau`, `GunView.luau`.
-
 ---
 
 # Driving: the car and the truck, branch `cloud/driving` (Dec 24, 2026)
@@ -64,7 +88,7 @@ If one number has to change by feel, start with `TOP`, `BOOST` and `GRAVITY` at 
 
 # The map: the country around the base, branch `cloud/map` (Dec 24, 2026)
 
-Samuel: "Can you start working on the map?" On top of `cloud/next` (c62dd84) with `hunt-publish` (40dd6c7) merged in. Everything about it is in `docs/MAP.md`. **Switched off** (`Config.WideMap`), so the game as it is does not change. **Never run in Roblox. Samuel has not said yes to publishing it.**
+Samuel: "Can you start working on the map?" On top of `cloud/next` (c62dd84) with `hunt-publish` (40dd6c7) merged in. Everything about it is in `docs/MAP.md`. A switch, `Config.WideMap`: off on that branch, on in the joined version. **Never run in Roblox. Samuel has not said yes to publishing it.**
 
 **To play it:** open `Rogue wide map.rbxl` (WideMap and Hunt are set in it), or set both attributes to true on Workspace before Play. `HuntTrace` and `HuntBase` still work.
 
@@ -83,16 +107,9 @@ Samuel: "Can you start working on the map?" On top of `cloud/next` (c62dd84) wit
 
 **Pine tree:** `assets/country/country.glb`, key `RogueCountry`, one model of two meshes. Import, `python3 tools/add_ids.py RogueCountry assets/country/parts.json`, `python3 tools/make_models.py`. It then takes the place of the plain trees by itself. **Only if Samuel says yes to the upload.**
 
-**What clashes with the others,** from a trial merge of `cloud/map`, `cloud/guns` (6600bbd) and `cloud/driving` (4e63d30) together:
-
-- `src/server/Nest.luau`: keep all three `require` lines (Config, MapPlan, Gunplay).
-- `tools/preview/rooms.py`: keep both (`RogueCar` in FILES, both `SHOTS.update` lines).
-- `src/client/Foley.luau` and `tests_pure/support/roblox.luau` clash between guns and driving, not with the map.
-- `tests_pure/hunt_sortie.spec.luau`, "a bullet in the eye spoils the aim": the player stands at (-168, 3, 58), which is right only on today's map. Write `if IS_WIDE then Vector3.new(-471, 3, 50) else Vector3.new(-168, 3, 58)`, as the wall test does. With that, every test passes on the wide map with all three in.
-
 ---
 
-# The next version, all joined: branch `cloud/next` (Dec 23, 2026, about 10:30 PM ET)
+# The joined version of the evening before (Dec 23, 2026, about 10:30 PM ET)
 
 `cloud/props`, `cloud/hunt-sound` (92fd131), `cloud/fixes-v9` (3f85a7c) and `hunt-publish` (2c77fcc) in one. `Config.BiggerBase` is `false`. 748 tests pass, with the 50 models and without them, and both places build. **Not played in Studio, nothing heard. Samuel said yes to publishing the hunting day with the 50 models. He has not said yes to the props, the fixes or the sound, so publish nothing from here before he does.**
 

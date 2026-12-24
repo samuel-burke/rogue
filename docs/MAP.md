@@ -2,7 +2,7 @@
 
 Samuel, Dec 24, 2026: "Can you start working on the map?" Read as the world outside the base, where the hunting day drives through.
 
-**Off until it has been tried:** `Config.WideMap`. It turns itself on in a place file that has the attribute `WideMap` = true on Workspace, so nothing in the code has to change to play it. With it off, the outside is exactly what it was. It does not touch the inside of the base and works with `Config.BiggerBase` on or off.
+**On in the joined version** (`WideMap` in `default.project.json`), off without it: `Config.WideMap`. It turns itself on in a place file that has the attribute `WideMap` = true on Workspace, so nothing in the code has to change to play it. With it off, the outside is exactly what it was. It does not touch the inside of the base and works with `Config.BiggerBase` on or off.
 
 **Nobody has seen it in Roblox.** The pictures are drawn in Blender from the parts the server builds.
 
