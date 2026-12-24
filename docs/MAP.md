@@ -59,7 +59,7 @@ The ordinary rocket part runs get 25 seconds more (95, 110, 100).
 
 ## How it is made to look
 
-The whole look is parts in `Country.luau`, 3,977 of them (3,292 before the houses, cars and trees were made real; the limit in the tests is 3,992). With the eleven models it is about 3,270.
+The whole look is parts in `Country.luau`, 3,859 of them (3,292 before the houses, cars and trees were made real; the limit in the tests is 3,992). With the eleven models it is 3,268, and 24 fewer in all than before.
 
 - **Houses:** one box round the whole house makes a course on all four sides, one pier serves all floors, and the ends have few windows. So depth costs little. A window is a frame and two panes, or boards. Shops have a glass front between posts, sheds have shutters and a low gable.
 - **Trees:** a `CornerWedgePart` is a pyramid with its point over one corner. Stood up, it is a tier of boughs. Five tiers by a road, three on a hill, and every ninth tree is dead.

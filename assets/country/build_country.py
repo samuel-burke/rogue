@@ -135,8 +135,8 @@ def under(z0, z1, low=.7):
 def seams(zs, y0, y1, x=2.95, handle=None):
     """The gaps round the doors, and the handles."""
     for _ in both():
-        for z in zs: pl("Dark", "r", x - .02, (-z - .025, y0, -z + .025, y1), .035, 0)
-        for z in handle or []: pl("Dark", "r", x, (-z - .3, y1 - .42, -z + .3, y1 - .26), .07, .02)
+        for z in zs: pl("Dark", "r", x - .02, (z - .025, y0, z + .025, y1), .035, 0)
+        for z in handle or []: pl("Dark", "r", x, (z - .3, y1 - .42, z + .3, y1 - .26), .07, .02)
 def lamps(z, y, w=1.15, h=.5, x=2.75):
     """Dead lamps left and right, a grille and a plate. z is the face of the front."""
     for _ in both():
@@ -209,9 +209,9 @@ solid("Body", [(s * 2.93, 3.1, z) for s in (-1, 1) for z in (-6.43, 1.55)] + [(s
 solid("Glass", [(s * 2.8, 3.12, z) for s in (-1, 1) for z in (1.3, 4.1)] + [(s * 2.44, 5.74, z) for s in (-1, 1) for z in (.9, 2.1)], 0)
 solid("Body", [(s * 2.52, 5.62, z) for s in (-1, 1) for z in (.7, 2.3)] + [(s * 2.3, TOPY - .02, z) for s in (-1, 1) for z in (.5, 1.1)] + [(s * 2.45, 6.1, z) for s in (-1, 1) for z in (.6, 1.85)], .04)
 post((3.86, 3.16), (2.0, 5.7), .28, .3, 2.8, 2.44)
-seams([3.5, 1.35, -2.1], 1.4, 3.15, handle=[1.9, .9])
+seams([3.5, 1.35, -2.1], 1.4, 3.15, handle=[1.95, .85])
 for _ in both():
-    pl("Dark", "r", W - .01, (-3.4, 1.7, 2.4, 1.92), .05, .015); pl("Dark", "r", W - .02, (-3.6, 3.0, 6.2, 3.08), .05, .01)
+    pl("Dark", "r", W - .01, (-2.35, 1.7, 2.8, 1.92), .05, .015); pl("Dark", "r", W - .02, (-6.2, 3.0, 3.6, 3.08), .05, .01)
 for s in (-1, 1): pl("Glass", "b", -6.36, (s * 1.25 - .85, 3.7, s * 1.25 + .85, 5.2), .09, .02)
 pl("Dark", "b", -6.44, (-.03, 1.4, .03, 5.9), .05, 0); pl("Metal", "b", -6.44, (-1.0, 2.1, -.15, 2.5), .06, .01)
 lamps(6.32, 2.3, 1.0, .62); tails(-6.44, 2.75, .36, 1.3, 2.86); bumper(6.32, 1, 1.45, .7); bumper(-6.4, -1, 1.4, .5)
