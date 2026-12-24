@@ -196,3 +196,10 @@ One player at phone size (iPhone 17 Pro), then the two test runs: TwoPlayers 78 
 4. Sky: first light and full morning look good through the yard. Dusk and the frame rate not checked.
 
 **Still to check:** how shooting feels by hand on a real phone, aiming by dragging, reload, shooting from the car, THE SWARM and FIRESTORM, sounds by ear.
+
+## Dec 23, 2026, 7:16 PM ET: version 9 is live (private)
+
+- Published from `mac/v9` at `8345cc4`: `3ae5d8b` + `cloud/two-player-wip` (`607520b`) + the eight new people. As Samuel was told: menu, crews, days, items, and still the indoor drones. Before publishing: 346 pure tests, TwoPlayers 78 of 78, Crews 21 of 21, and the script hash in the place was the same as the build.
+- **The eight new people are in** (`Models/Staff`, 85 meshes, model asset 129512222312470). `crew2.glb` and `parts.json` now come from the finished 1 PM build of the same people; the one on GitHub was an older run of the script. Your change (nobody wears the stubble) is kept. All eight face the right way and look stern, seen in a row in the hall and one in the menu.
+- Not checked: the new people in a day film, and crews moving between live servers.
+- `setup/rojo-starter` is ahead of version 9: it also has the outside drones, shooting and fires, for version 10. No OK for that yet.
