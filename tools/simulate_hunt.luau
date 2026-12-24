@@ -18,6 +18,7 @@
 local process = require("@lune/process")
 local Habits = require("../src/shared/Habits")
 local HuntDay = require("../src/shared/HuntDay")
+local Nerve = require("../src/shared/Nerve")
 local LastNight = require("../src/shared/LastNight")
 local Pretend = require("../tests_pure/support/roblox")
 local Campaign = Pretend.new(".").load("src/shared/Campaign")
@@ -46,11 +47,12 @@ end
 
 -- `game` seconds at a console at level 1, and more for each level. `call` how
 -- often a call is judged right. `loss` how often a strike fails, and more for
--- each plug it goes for.
+-- each plug it goes for. `pull` is how long the fight for a plug takes them by its
+-- level, from tools/simulate_plugs.luau, with the guards that it calls.
 local PLAYERS = {
-	{ name = "new", game = 15, more = 2.1, walk = 5.5, bomber = 0.5, call = 0.65, guard = 6.5, loss = 0.08, risk = 0.09 },
-	{ name = "used to it", game = 10.5, more = 1.6, walk = 4.5, bomber = 0.8, call = 0.85, guard = 4.5, loss = 0.03, risk = 0.05 },
-	{ name = "good", game = 7.5, more = 1.2, walk = 4, bomber = 0.93, call = 0.95, guard = 3, loss = 0.01, risk = 0.025 },
+	{ name = "new", game = 15, more = 2.1, walk = 5.5, bomber = 0.5, call = 0.65, guard = 6.5, loss = 0.08, risk = 0.11, pull = { 14.5, 17.5, 19, 23 } },
+	{ name = "used to it", game = 10.5, more = 1.6, walk = 4.5, bomber = 0.8, call = 0.85, guard = 4.5, loss = 0.03, risk = 0.055, pull = { 9.4, 10, 10.4, 11 } },
+	{ name = "good", game = 7.5, more = 1.2, walk = 4, bomber = 0.93, call = 0.95, guard = 3, loss = 0.01, risk = 0.027, pull = { 8.1, 8.3, 8.4, 8.6 } },
 }
 
 local Hideouts, Sim = nil, nil
@@ -61,29 +63,43 @@ end
 -- A strike on one of the three missions: seconds, and what came of it ("Won", "Lost" with
 -- the core or somebody down, "Gone" for a convoy that got away). The fights that are left
 -- are the plain ones, with the numbers of PLAYERS.
+-- What it takes to win the fights for so many plugs. `ease` is for a machine half asleep.
+local function pulling(day, who, size, ease)
+	local seconds = 0
+	for index = 1, size do
+		seconds += who.pull[math.clamp(index + HuntDay.fury(day) - ease, 1, 4)] * (if day.crew > 1 then 0.75 else 1)
+	end
+	return seconds
+end
+-- A guard more than there would be is half of what a plug is, and so is a harder fight.
+local function harder(day)
+	return day.posted / 2 + Nerve.step(day.nerve) * 0.8
+end
 local missions = { count = {}, seconds = {}, bad = {} }
 local function strike(random, day, who, skill, size)
 	local seed = random:NextInteger(1, 1000000)
-	local level = math.clamp(day.number - 1, 0, 2)
+	local level = HuntDay.place(day)
 	local kind = Hideouts.KINDS[HuntDay.SITES[day.site].part]
 	local base, wakes = HuntDay.guards(day), HuntDay.wakes(day)
 	local function fight(guards)
-		return guards * who.guard + size * 2.5 + (size - 1) * wakes * who.guard + 7
+		return guards * who.guard + pulling(day, who, size, 0) + (size - 1) * wakes * who.guard + 7
 	end
 	-- The road there and back, and the core on it.
 	local seconds, result = 31, "Won"
-	local risk = who.loss + who.risk * size * 0.5
+	local risk = who.loss + who.risk * (size * 0.5 + harder(day))
 	if kind == "Sneak" then
 		-- Going round is quiet and longer.
 		seconds += 9
-		local r = Sim.sneak(seed, skill, if random:NextNumber() < 0.5 then "jump" else "round", size, level)
+		local r = Sim.sneak(seed, skill, if random:NextNumber() < 0.5 then "jump" else "round", size, level, who, HuntDay.fury(day), day.crew)
 		seconds += r.seconds
 		if r.isSeen then
+			-- What came out before is out.
+			size = math.max(1, size - r.pulled)
 			seconds += fight(base + 1)
 			risk += who.risk * size * 0.5
 		end
 	elseif kind == "Hold" then
-		local r = Sim.hold(seed, skill, size, base, day.crew)
+		local r = Sim.hold(seed, skill, size, base, day.crew, who, HuntDay.fury(day))
 		seconds += r.seconds + 7
 		if r.isLost then
 			result = "Lost"
@@ -259,14 +275,14 @@ local function play(seed, crew, who, goal, options, habits)
 				end
 			end
 			trips.posted += day.posted
-			-- On the wide map (ROGUE_WIDE=1) the road is longer, out and back.
-			local seconds = (if IS_WIDE then 8 else 0) + 10 + 13 + HuntDay.guards(day) * who.guard + #plugs * 2.5 + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
-			local isLost = random:NextNumber() < who.loss + who.risk * (#plugs + day.posted / 2) -- a plug is two guards
-			local isGone = false
+			local seconds, isLost, isGone
 			if Sim then
 				local result
 				seconds, result = strike(random, day, who, Sim.PLAYERS[table.find(PLAYERS, who)], #plugs)
 				isLost, isGone = result == "Lost", result == "Gone"
+			else
+				seconds = 10 + 13 + HuntDay.guards(day) * who.guard + pulling(day, who, #plugs, 0) + (#plugs - 1) * HuntDay.wakes(day) * who.guard + 7 + 15
+				isLost = random:NextNumber() < who.loss + who.risk * (#plugs + harder(day))
 			end
 			seconds += extra
 			out = day.clock + seconds * random:NextNumber(0.85, 1.25)
@@ -440,7 +456,7 @@ local function playGame(seed, crew, who, goal, habits)
 	while true do
 		local kind = Campaign.nextDay(game_)
 		days += 1
-		local r = play(seed * 31 + days * 977, crew, who, goal, { kind = kind, number = game_.day, held = game_.held, base = Campaign.base(game_, crew), been = game_.been, mind = game_.mind }, habits)
+		local r = play(seed * 31 + days * 977, crew, who, goal, { kind = kind, number = game_.day, held = game_.held, base = Campaign.base(game_, crew), been = game_.been, mind = game_.mind, nerve = game_.nerve }, habits)
 		seconds += r.seconds + 70
 		trips.inDays += r.seconds
 		trips.strikes += r.stats.strikes
@@ -454,12 +470,35 @@ local function playGame(seed, crew, who, goal, habits)
 			break
 		end
 	end
-	local n = playNight(seed * 13 + 5, crew, who, 2, { held = game_.held, base = Campaign.base(game_, crew) })
+	local n = playNight(seed * 13 + 5, crew, who, 2, { held = game_.held, base = Campaign.base(game_, crew), nerve = game_.nerve })
 	return { result = n.result, seconds = seconds + n.seconds, days = days, trips = trips }
 end
 
 local crew = tonumber(process.args[1] or "1") or 1
-local RUNS = if Sim then 60 else 300
+local RUNS = tonumber(process.env.RUNS) or (if Sim then 60 else 300)
+
+-- Everything at once, short: whole games won by a crew that always does the same, and by
+-- one that reads the wall.
+if process.args[2] == "all" then
+	for _, who in PLAYERS do
+		local line = string.format("%d %-11s", crew, who.name)
+		for goal = 1, 3 do
+			for _, habits in { "Repeat", "Change" } do
+				local won, daysLost, days, seconds = 0, 0, 0, 0
+				for run = 1, RUNS do
+					local r = playGame(run * 7919 + goal, crew, who, goal, habits)
+					won += if r.result == "Copy" or r.result == "Switch" then 1 else 0
+					daysLost += if r.result == "Lost" then 2 else r.days - 3
+					days += r.days
+					seconds += r.trips.inDays
+				end
+				line ..= string.format(" | %d %s %3d%% (%2d%% days lost, %3.0f s)", goal, habits, won * 100 // RUNS, daysLost * 100 // days, seconds / days)
+			end
+		end
+		print(line)
+	end
+	return
+end
 
 if process.args[2] == "learns" then
 	print(`\nWhat EON learns: whole games of a crew of {crew}`)

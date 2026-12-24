@@ -97,7 +97,18 @@ local function looksFree(watch, a, b, who, random)
 	return true
 end
 
-function Sim.sneak(seed, who, way, plugs, level)
+-- How often a fight makes the machine shout for guards, and what it costs in health, by
+-- how hard it is (tools/simulate_plugs.luau).
+Sim.CALLS = { new = { 0.6, 0.85, 1, 1.5 }, ["used to it"] = { 0.15, 0.15, 0.2, 0.3 }, good = { 0.05, 0.05, 0.05, 0.1 } }
+Sim.HURTS = { new = { 14, 19, 21, 25 }, ["used to it"] = { 3, 4, 5, 7 }, good = { 1, 1, 1, 3 } }
+
+local function pullOf(fighter, index, fury, crew)
+	local level = math.clamp(index + fury, 1, 4)
+	return if fighter then fighter.pull[level] * (if crew > 1 then 0.75 else 1) else 2.5, level
+end
+
+-- `fighter` is that player in simulate_hunt.luau, with what a fight takes them.
+function Sim.sneak(seed, who, way, plugs, level, fighter, fury, crew)
 	local random = newRandom(seed)
 	local watch = Hideouts.newWatch(level)
 	for _ = 1, math.floor(random(0, 40) / 0.1) do
@@ -144,7 +155,12 @@ function Sim.sneak(seed, who, way, plugs, level)
 				continue
 			end
 			holdFor += DT
-			if holdFor >= 1.2 + 0.5 then
+			-- Half asleep, so a level easier.
+			local need, hard = pullOf(fighter, pulled + 1, (fury or 0) - 1, crew or 1)
+			if random() < Sim.CALLS[who.name][hard] / need * DT and Hideouts.noise(watch, Hideouts.SNEAK.CALL, Hideouts.SNEAK.CALL_STAYS) then
+				return { isSeen = true, seconds = clock, pulled = pulled }
+			end
+			if holdFor >= need + 0.5 then
 				holdFor = 0
 				pulled += 1
 				watch.pulled = pulled
@@ -153,9 +169,9 @@ function Sim.sneak(seed, who, way, plugs, level)
 				elseif pulled >= plugs then
 					return { isSeen = false, seconds = clock + 3, pulled = pulled }
 				end
-			elseif not looksFree(watch, at, at, who, random) and holdFor < 0.9 then
-				-- Back behind the racks' corner until it has passed.
-				holdFor = 0
+			elseif not looksFree(watch, at, at, who, random) and holdFor < need - 0.8 then
+				-- Back behind the racks' corner until it has passed. What is loose stays so.
+				holdFor *= 0.9
 				goal, step = behind(2), #route.steps - 1
 			end
 		else
@@ -174,7 +190,7 @@ end
 
 -- HOLD: shoot what comes, the ones on the breaker first ---------------------------------
 
-function Sim.hold(seed, who, plugs, guards, crew)
+function Sim.hold(seed, who, plugs, guards, crew, fighter, fury)
 	local random = newRandom(seed)
 	local hold = Hideouts.newHold(plugs)
 	Hideouts.throwBreaker(hold)
@@ -184,7 +200,7 @@ function Sim.hold(seed, who, plugs, guards, crew)
 	local DT = 0.1
 	while clock < 240 do
 		clock += DT
-		for _, event in Hideouts.stepHold(hold, DT, { inside = 1, up = up, jams = jams, pulled = pulled, guards = guards, crew = crew }) do
+		for _, event in Hideouts.stepHold(hold, DT, { inside = 1, up = up, jams = jams, pulled = pulled, guards = guards, crew = crew, isBusy = pulling > 0 }) do
 			if event.kind == "Wave" then
 				up = math.min(NestRules.MOST, up + event.size)
 				jams += if event.jams then 1 else 0
@@ -213,9 +229,16 @@ function Sim.hold(seed, who, plugs, guards, crew)
 		else
 			health = math.min(100 * here, health + DT) -- the body mends itself
 		end
-		if hold.open > pulled and up + jams == 0 then
+		if hold.open > pulled and (up + jams == 0 or pulling > 0) then
 			pulling += DT
-			if pulling >= 2.5 then
+			local need, hard = pullOf(fighter, pulled + 1, fury or 0, here)
+			health -= (if fighter then Sim.HURTS[who.name][hard] else 0) / need * DT * random(0, 2)
+			if random() < Sim.CALLS[who.name][hard] / need * DT then
+				up = math.min(up + 1, 1 + here)
+			end
+			if health <= 0 then
+				return { isLost = true, seconds = clock, pulled = pulled }
+			elseif pulling >= need then
 				pulling = 0
 				pulled += 1
 				if pulled >= plugs then

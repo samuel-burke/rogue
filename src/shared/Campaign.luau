@@ -20,6 +20,7 @@ local Days = require("./Days")
 local Decline = require("./Decline")
 local Habits = require("./Habits")
 local HuntDay = require("./HuntDay")
+local Nerve = require("./Nerve")
 
 export type Game = {
 	random: Random,
@@ -36,6 +37,7 @@ export type Game = {
 	wear: number,
 	mood: number,
 	mind: Habits.Mind, -- what EON has learned from the trips so far
+	nerve: Nerve.Nerve, -- and how seriously it takes them
 }
 
 local Campaign = {}
@@ -70,6 +72,7 @@ function Campaign.new(random: Random): Game
 		wear = 0,
 		mood = 0,
 		mind = Habits.new(),
+		nerve = Nerve.new(),
 	}
 end
 
@@ -103,6 +106,7 @@ function Campaign.finish(game: Game, isWin: boolean, base: number, held: { strin
 		game.wins += 1
 	else
 		game.losses += 1
+		Nerve.dayLost(game.nerve)
 		-- It is sure of itself again, unless it won by knowing how they come.
 		if (caught or 0) == 0 then
 			table.clear(game.mind)

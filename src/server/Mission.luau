@@ -15,7 +15,7 @@ export type Strike = {
 	swarm: Instance, -- what is not in the way of a shot or a look
 	car: () -> BasePart,
 	crew: () -> number,
-	level: number, -- 0 to 2, how far the game is
+	level: number, -- 0 to 3, how ready the place is (HuntDay.place)
 	shut: string?, -- the way over the water that EON has blocked, "JUMP" or "ROUND"
 	nest: () -> Nest.Nest,
 	move: (place: MapPlan.Place) -> (), -- the machine stands there now
@@ -41,6 +41,7 @@ export type Mission = {
 	mayPull: (pulled: number) -> boolean,
 	posted: (more: number, isSeen: boolean) -> (), -- it knew they would come this way (HuntDay.road). `guards` counts them already
 	isQuiet: () -> boolean, -- the guards that are up do not know
+	called: (count: number) -> boolean, -- the machine wants guards while it fights for a plug. True: it has none to call
 	pulled: (count: number) -> (), -- one more plug is out. More guards are its business
 	cut: () -> (), -- the core has been lifted
 	headStart: () -> number, -- seconds before anything follows it home

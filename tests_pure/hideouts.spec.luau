@@ -307,6 +307,13 @@ return function(t)
 		t.eq(next(s.targets), nil)
 	end)
 
+	t.test("the station: the machine shouts, and nobody comes until it has been heard too often", function()
+		local watch = Hideouts.newWatch(0)
+		t.ok(not Hideouts.noise(watch, Hideouts.SNEAK.CALL, Hideouts.SNEAK.CALL_STAYS))
+		t.ok(not Hideouts.noise(watch, Hideouts.SNEAK.CALL, Hideouts.SNEAK.CALL_STAYS))
+		t.ok(Hideouts.noise(watch, Hideouts.SNEAK.CALL, Hideouts.SNEAK.CALL_STAYS), "the third in a row")
+	end)
+
 	-- HOLD, THE RULES --------------------------------------------------------------------
 
 	t.test("hold: it takes its time for each plug, and stands still with nobody there", function()
@@ -350,6 +357,22 @@ return function(t)
 		run(30)
 		t.eq(waves, count, "and then no more of them")
 		t.ok(waves >= 3, `{waves} waves`)
+	end)
+
+	t.test("hold: everything waits while the machine fights for a plug", function()
+		local hold = Hideouts.newHold(2)
+		Hideouts.throwBreaker(hold)
+		local now = { inside = 1, up = 0, jams = 0, pulled = 0, guards = 2, crew = 1, isBusy = true }
+		for _ = 1, 300 do
+			t.eq(#Hideouts.stepHold(hold, 0.1, now), 0)
+		end
+		t.eq(hold.done, 0)
+		now.isBusy = false
+		local count = 0
+		for _ = 1, 30 do
+			count += #Hideouts.stepHold(hold, 0.1, now)
+		end
+		t.ok(count >= 1)
 	end)
 
 	t.test("hold: waves grow, with the day and with the crew, up to an end", function()

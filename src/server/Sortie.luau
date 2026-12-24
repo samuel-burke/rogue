@@ -63,11 +63,12 @@ export type Hunt = {
 	guards: () -> number, -- at the machine when they get there. Read after onLeave
 	wakes: () -> number, -- more after each plug but the last
 	chasers: () -> number, -- most drones on the car on the way home
+	fury: (() -> number)?, -- how much harder the plugs are fought for, 0 or more. Read after onLeave
 	onLeave: () -> boolean, -- somebody drove out. False: it is not a strike
 	onPull: (plug: string, player: Player) -> boolean, -- true if it came out
 	onHome: () -> (), -- the core is home, or they came back with nothing pulled
 	onLost: () -> (), -- the core is gone, or everybody who went is
-	level: number?, -- how hard that is, 0 to 2
+	level: number?, -- how hard that is, 0 to 3
 	mission: string?, -- "Sneak", "Hold" or "Convoy" (shared/Hideouts.luau)
 	say: ((text: string, tone: string) -> ())?,
 	onGone: (() -> ())?, -- the machine has got away
@@ -284,15 +285,13 @@ local function hold(current: Run, target: BasePart, offset: CFrame)
 	current.case.Anchored = false
 end
 
--- One more plug: nobody shooting, some left to pull, and the core still there.
+-- One more plug: some left to pull, and the core still there. Nest.luau sees to the
+-- guards and the fight for it.
 local function mayPull(current: Run, hunt: HuntState): boolean
-	local guards, coming = Nest.count(hunt.nest)
-	local mission = hunt.mission
-	if mission and not mission.mayPull(#hunt.pulled) then
+	if hunt.mission and not hunt.mission.mayPull(#hunt.pulled) then
 		return false
 	end
-	local isFree = guards + coming == 0 or (mission ~= nil and mission.isQuiet())
-	return current.hasLeft and not hunt.isCut and #hunt.pulled < hunt.allowed and isFree
+	return current.hasLeft and not hunt.isCut and #hunt.pulled < hunt.allowed
 end
 
 -- Or run with what is out. Once it has been lifted it can be picked up again
@@ -741,6 +740,7 @@ local function publish()
 		allowed = hunt.allowed,
 		pulled = #hunt.pulled,
 		mission = view,
+		fight = Nest.fighting(hunt.nest),
 	})
 	if text ~= round:GetAttribute("Sortie") then
 		round:SetAttribute("Sortie", text)
@@ -864,7 +864,7 @@ local function takePlug(current: Run, hunt: HuntState, plug: string, player: Pla
 	if run ~= current or not mayPull(current, hunt) or table.find(hunt.pulled, plug) or not root or not humanoid or humanoid.SeatPart then
 		return
 	end
-	if flat(root.Position, hunt.nest.frame.Position) > 20 or not hunt.options.onPull(plug, player) or run ~= current then
+	if flat(root.Position, hunt.nest.frame.Position) > 28 or not hunt.options.onPull(plug, player) or run ~= current then
 		return
 	end
 	table.insert(hunt.pulled, plug)
@@ -900,6 +900,7 @@ local function leave(current: Run, hunt: HuntState)
 	hunt.allowed = hunt.options.allowed()
 	hunt.goneFor = 0
 	Nest.allow(hunt.nest, hunt.allowed)
+	hunt.nest.fury = if hunt.options.fury then hunt.options.fury() else 0
 	if hunt.mission then
 		hunt.mission.leave()
 	else
@@ -952,8 +953,11 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 			return
 		end
 	end
+	Nest.offer(hunt.nest, mayPull(current, hunt), hunt.mission ~= nil and hunt.mission.isQuiet())
 	Nest.step(hunt.nest, dt, people, #Players:GetPlayers())
-	Nest.setPrompts(hunt.nest, mayPull(current, hunt))
+	if run ~= current then
+		return
+	end
 
 	-- The core close to home is as good as somebody out there: it can be fetched.
 	local isNear = current.place ~= "Stand" and not isFarOff(current.case.Position)
@@ -980,7 +984,7 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 		hunt.mission.calm()
 	end
 	Nest.allow(hunt.nest, 0)
-	Nest.setPrompts(hunt.nest, false)
+	Nest.offer(hunt.nest, false)
 	recallCar(isCarOut)
 	publish()
 	hunt.options.onHome()
@@ -1242,11 +1246,12 @@ local function strikeOf(current: Run, hunt: HuntState, hooks: Nest.Hooks): Missi
 			return hunt.nest
 		end,
 		move = function(place: MapPlan.Place)
-			local isAllowed = hunt.allowed
+			local isAllowed, fury = hunt.allowed, hunt.nest.fury
 			Nest.close(hunt.nest)
 			-- Its walls are there already.
 			hunt.nest = Nest.build(folder, swarm, hunt.options.part, hunt.options.plugs(), hooks, { x = place.x, z = place.z, degrees = place.degrees, covers = {} })
 			Nest.allow(hunt.nest, isAllowed)
+			hunt.nest.fury = fury
 			lock(hunt)
 			current.stand = hunt.nest.frame * NestRules.CORE
 			setDown(current, nil)
@@ -1315,6 +1320,12 @@ function Sortie.hunt(options: Hunt)
 		end,
 		onShot = function(player: Player)
 			signal:FireClient(player, "Shot")
+		end,
+		onKnock = function(player: Player, way: Vector3)
+			signal:FireClient(player, "Knock", way)
+		end,
+		onCall = function(count: number)
+			return hunt.mission ~= nil and hunt.mission.called(count)
 		end,
 	}
 	hunt = {

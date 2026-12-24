@@ -144,6 +144,7 @@ local function playDay(game_: Campaign.Game): Hunt.Result
 		harm = tier.damage,
 		been = game_.been,
 		mind = game_.mind,
+		nerve = game_.nerve,
 	})
 	Campaign.finish(game_, result.isWin, result.base, result.held, result.stats.fooled, crew, result.stats.caught)
 	-- First, so that nothing of it comes in the middle of the picture.
@@ -263,7 +264,7 @@ local function play(): boolean
 		clearRound(base)
 		RocketParts.set(#Campaign.PARTS)
 		Credits.reset()
-		local night = LastNight.run(parts.count, { held = game_.held, base = base, gap = tier.gap, harm = tier.damage }, parts.openServerRoom)
+		local night = LastNight.run(parts.count, { held = game_.held, base = base, gap = tier.gap, harm = tier.damage, nerve = game_.nerve }, parts.openServerRoom)
 		for name in totals do
 			totals[name] += night.stats[name] or 0
 		end

@@ -10,6 +10,9 @@
 -- cannot be shot at, until somebody is over the trench. A hit can spoil the aim of
 -- one, and its eye counts double (Sidearm.luau, NestRules.flinch).
 --
+-- Each plug is fought for: PlugFights.luau, which builds its own arms, light and
+-- cables on the model here and says when one has come out.
+--
 -- Shared: the model has the tag Nest and the attributes Guards (in the air),
 -- Allowed and Pulled (JSON, the plugs that are out). A guard has Aim ("Follow",
 -- "Lock" or "Fire") and Target (a UserId) while it has a line on somebody.
@@ -17,22 +20,27 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
+local PlugRules = require(ReplicatedStorage.Shared.PlugRules)
 local Credits = require(script.Parent.Credits)
 local Hazards = require(script.Parent.Hazards)
+local PlugFights = require(script.Parent.PlugFights)
 local Props = require(script.Parent.Props)
 local Sidearm = require(script.Parent.Sidearm)
 local Upgrades = require(script.Parent.Upgrades)
 
 export type Person = { player: Player, root: BasePart, humanoid: Humanoid }
 export type Hooks = {
-	onPull: (plug: string, player: Player) -> (), -- held long enough
-	onShot: (player: Player) -> (), -- a guard got them
+	onPull: (plug: string, player: Player) -> (), -- the fight for it is won
+	onShot: (player: Player) -> (), -- a guard got them, or the machine did
+	onKnock: ((player: Player, way: Vector3) -> ())?, -- and they fly that way
+	onCall: ((count: number) -> boolean)?, -- the machine wants guards. True: that has been seen to
 }
 type Plug = { name: string, socket: Part, body: Part, handle: Part, prompt: ProximityPrompt, cable: { Part }, light: PointLight, glow: BasePart?, isOut: boolean }
 type Guard = {
@@ -66,6 +74,11 @@ export type Nest = {
 	eyeLight: PointLight,
 	hooks: Hooks,
 	crew: number,
+	people: number, -- those out there, on foot
+	fights: PlugFights.Fights,
+	mayGoOn: boolean, -- one more plug may come out
+	isQuiet: boolean, -- and may be begun with guards about
+	fury: number, -- how much harder than usual the fights are, below 0 easier
 }
 
 local DARK = Color3.fromRGB(30, 32, 36)
@@ -172,6 +185,8 @@ local function buildPlug(model: Model, frame: CFrame, index: number, name: strin
 	local body = part(model, "Plug", Vector3.new(1.3, 1.6, 1.6), rack * CFrame.new(0, high, face - 0.9) * out, color, Enum.Material.Neon)
 	body.Shape = Enum.PartType.Cylinder
 	local handle = part(model, "Handle", Vector3.new(1.9, 0.4, 0.4), rack * CFrame.new(0, high, face - 1.75), DARK, Enum.Material.Metal)
+	body:SetAttribute("PlugOf", name)
+	handle:SetAttribute("PlugOf", name)
 	sign(model, name, rack * CFrame.new(0, high + 2.3, face - 0.25), color)
 
 	-- Down to the floor, and along it to the core.
@@ -184,8 +199,6 @@ local function buildPlug(model: Model, frame: CFrame, index: number, name: strin
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Pull it"
 	prompt.ObjectText = name
-	prompt.HoldDuration = 1.2
-	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
 	prompt.Parent = body
@@ -286,12 +299,38 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 		eyeLight = glowing(eye, RED, 50, 3),
 		hooks = hooks,
 		crew = 1,
-	}
-	for plugName, plug in made do
-		plug.prompt.Triggered:Connect(function(player: Player)
-			hooks.onPull(plugName, player)
-		end)
-	end
+		people = 0,
+		mayGoOn = false,
+		isQuiet = false,
+		fury = 0,
+	} :: any
+	nest.fights = PlugFights.build({
+		model = model,
+		at = function()
+			return nest.frame
+		end,
+		plugs = made,
+		eye = eye,
+		hooks = {
+			onOut = function(plug: string, player: Player)
+				hooks.onPull(plug, player)
+			end,
+			onCall = function(count: number)
+				if not (hooks.onCall and hooks.onCall(count)) then
+					Nest.call(nest, count)
+				end
+			end,
+			onHurt = function(player: Player, way: Vector3)
+				hooks.onShot(player)
+				if hooks.onKnock then
+					hooks.onKnock(player, way)
+				end
+			end,
+			isBlocked = function(from: Vector3, to: Vector3): boolean
+				return Workspace:Raycast(from, to - from, wall) ~= nil
+			end,
+		},
+	})
 	share(nest)
 	model.Parent = parent
 	return nest
@@ -299,14 +338,20 @@ end
 
 -- What it looks like from here on ------------------------------------------------------
 
-function Nest.setPrompts(nest: Nest, isOn: boolean)
-	local locked = nest.model:GetAttribute("Locked") -- not the first to come out (Sortie.luau)
-	for name, plug in nest.plugs do
-		local shown = isOn and not plug.isOut and name ~= locked
-		if plug.prompt.Enabled ~= shown then
-			plug.prompt.Enabled = shown
-		end
+-- Whether one more plug may come out. A fight for one begins only with no guards in
+-- the air, and goes on with whatever it calls in. `isQuiet`: those in the air are no
+-- reason to wait, as where nobody has seen the crew yet.
+function Nest.offer(nest: Nest, isOn: boolean, isQuiet: boolean?)
+	if nest.mayGoOn and not isOn then
+		PlugFights.stop(nest.fights)
 	end
+	nest.mayGoOn = isOn
+	nest.isQuiet = isQuiet == true
+end
+
+-- The plug that is being fought for.
+function Nest.fighting(nest: Nest): string?
+	return PlugFights.current(nest.fights)
 end
 
 -- The first plug opens the cradle.
@@ -325,6 +370,7 @@ function Nest.pull(nest: Nest, name: string)
 		return
 	end
 	darken(plug)
+	PlugFights.took(nest.fights, name)
 	table.insert(nest.pulled, name)
 	local spark = Instance.new("ParticleEmitter")
 	spark.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -511,6 +557,15 @@ function Nest.send(nest: Nest, count: number, after: number)
 	end
 end
 
+-- The machine calls for them itself. Never more at once than those who fight it can
+-- take: two for somebody alone.
+function Nest.call(nest: Nest, count: number)
+	local room = 1 + math.max(1, nest.people) - #nest.guards - #nest.coming
+	if room > 0 then
+		Nest.send(nest, math.min(count, room), 0.5)
+	end
+end
+
 -- One less, wherever it is. False if there was none.
 function Nest.dropOne(nest: Nest): boolean
 	local guard = nest.guards[#nest.guards]
@@ -536,6 +591,7 @@ end
 -- No guards at all, and asleep.
 function Nest.calm(nest: Nest)
 	table.clear(nest.coming)
+	PlugFights.stop(nest.fights)
 	nest.isAwake = false
 	for _, guard in table.clone(nest.guards) do
 		remove(nest, guard)
@@ -659,9 +715,7 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 			add(nest)
 		end
 	end
-	if #nest.guards == 0 then
-		return
-	end
+	nest.people = #people
 	if nest.isAwake then
 		local ignore: { Instance } = { nest.swarm }
 		for _, player in Players:GetPlayers() do
@@ -670,6 +724,17 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 			end
 		end
 		wall.FilterDescendantsInstances = ignore
+	end
+	-- In Studio, on Workspace: PlugLevel = 1 to 4 makes every fight that hard.
+	local forced = if RunService:IsStudio() then Workspace:GetAttribute("PlugLevel") else nil
+	PlugFights.step(nest.fights, dt, people, {
+		goOn = nest.mayGoOn,
+		locked = nest.model:GetAttribute("Locked") :: any, -- not the first to come out (Sortie.luau)
+		start = nest.isQuiet or (#nest.guards == 0 and #nest.coming == 0),
+		level = if type(forced) == "number" then math.clamp(math.floor(forced), 1, 4) else PlugRules.levelOf(#nest.pulled, nest.fury - (if nest.isQuiet then 1 else 0)),
+	})
+	if #nest.guards == 0 then
+		return
 	end
 	local byPlayer: { [Player]: Person } = {}
 	local least = math.huge
@@ -717,6 +782,7 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 end
 
 function Nest.close(nest: Nest)
+	nest.mayGoOn = false
 	Nest.calm(nest)
 	nest.model:Destroy()
 end

@@ -21,6 +21,7 @@
 -- `game` in here, so tests and tools/simulate_hunt.luau can run it too.
 
 local HuntDay = require("./HuntDay")
+local Nerve = require("./Nerve")
 
 export type Stage = "Count" | "Climb" | "Orbit" | "Switch" | "Over"
 export type Result = "Copy" | "Switch" | "Gone" | "Base"
@@ -38,6 +39,7 @@ export type Options = {
 	base: number?,
 	gap: number?,
 	harm: number?,
+	nerve: Nerve.Nerve?, -- how seriously it takes them, from the days before
 }
 export type Crew = { home: number, aboard: number } -- who is where, right now
 export type Night = {
@@ -45,6 +47,7 @@ export type Night = {
 	crew: number,
 	gap: number,
 	harm: number,
+	nerve: number, -- a step of Nerve.luau
 	base: number,
 	clock: number,
 	stage: Stage,
@@ -98,6 +101,7 @@ function LastNight.new(random: Random, crew: number, options: Options?): Night
 		crew = math.max(1, crew),
 		gap = set.gap or 1,
 		harm = set.harm or 1,
+		nerve = if set.nerve then Nerve.step(set.nerve) else 0,
 		base = math.clamp(set.base or 100, 1, 100),
 		clock = 0,
 		stage = "Count",
@@ -128,7 +132,7 @@ local function hurt(night: Night, amount: number)
 	if night.stage == "Over" then
 		return
 	end
-	night.base = math.clamp(night.base - amount * night.harm * (if night.crew >= BIG_CREW then BIG_CREW_HARM else 1), 0, 100)
+	night.base = math.clamp(night.base - amount * night.harm * Nerve.HARM[night.nerve] * (if night.crew >= BIG_CREW then BIG_CREW_HARM else 1), 0, 100)
 	if night.base <= 0 then
 		over(night, "Base")
 	end
@@ -203,7 +207,7 @@ end
 
 local function wave(night: Night, home: number)
 	-- One for every two at home, and never more than somebody could get to.
-	local level = if night.crew == 1 then LEVEL_ALONE else LEVEL
+	local level = math.clamp((if night.crew == 1 then LEVEL_ALONE else LEVEL) + night.nerve, 1, 5)
 	for _ = 1, math.clamp((math.max(home, 1) + 1) // 2, 1, 4) do
 		local info = pick(night)
 		if info then
@@ -213,7 +217,7 @@ local function wave(night: Night, home: number)
 				site = info.site,
 				game = info.game,
 				level = level,
-				seconds = HuntDay.seconds(info, level, night.crew),
+				seconds = math.round(HuntDay.seconds(info, level, night.crew) * Nerve.ALARM[night.nerve]),
 			})
 		end
 	end

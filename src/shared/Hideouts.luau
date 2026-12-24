@@ -59,6 +59,8 @@ Hideouts.SNEAK = {
 	-- It never quite forgets these.
 	PLUG_STAYS = 0.08,
 	LAMP_STAYS = 0.25,
+	CALL = 0.3, -- the machine shouts for its guards in the fight for a plug
+	CALL_STAYS = 0.12,
 	WARNED_STAYS = 0.3, -- a block on the road has told it
 	DEAF = 0.3, -- of a car, where it has shut the quiet road and listens there
 	GUARDS = 1, -- more of them once it knows, and one more from three people on
@@ -76,7 +78,7 @@ export type Lamp = {
 	emptyFor: number,
 	isOut: boolean,
 }
--- `level` is 0 on the first day of a game, 1 on the second and 2 from there on.
+-- `level` is 0 on the first day of a game and up to 3 (HuntDay.place).
 export type Watch = { level: number, lamps: { Lamp }, alert: number, stays: number, isAlarm: boolean, pulled: number }
 
 local function roundLength(round: { Vector3 }): number
@@ -198,7 +200,7 @@ end
 -- HOLD ----------------------------------------------------------------------------------
 
 Hideouts.HOLD = {
-	BOX = Vector3.new(11, 0, -9), -- the breaker, in the machine's own space
+	BOX = Vector3.new(15.5, 0, -11.5), -- the breaker, in the machine's own space
 	MIDDLE = Vector3.new(0, 0, -16), -- of the yard that has to be held
 	RING = 37, -- and how far it goes. The walkway is in it
 	STEP = 18, -- seconds for each plug
@@ -206,10 +208,10 @@ Hideouts.HOLD = {
 	FIRST = 1.5, -- the first wave
 	GAP = 2.5, -- after the last one of a wave is down
 	LONG = 11, -- or this long after the one before
-	BREATH = 8, -- once the screen drops, to pull it
+	BREATH = 12, -- once the screen drops, to clear them out and begin on a plug
 	JAM_FROM = 2, -- from this wave on one of them goes for the breaker, every other time
 	JAM_HITS = 2,
-	SCREEN = Vector3.new(13.4, 9, 0.7), -- across all three plugs
+	SCREEN = Vector3.new(13, 9, 0.7), -- across all three plugs
 	SCREEN_AT = -4.1,
 }
 local HOLD = Hideouts.HOLD
@@ -247,11 +249,14 @@ function Hideouts.isHeld(hold: Hold): boolean
 end
 
 -- `inside` people in the ring, `up` guards in the air or on their way, `jams` drones on
--- the breaker, `pulled` plugs that are out.
-function Hideouts.stepHold(hold: Hold, dt: number, now: { inside: number, up: number, jams: number, pulled: number, guards: number, crew: number }): { HoldEvent }
+-- the breaker, `pulled` plugs that are out. `isBusy`: the machine is fighting for a plug
+-- (PlugRules.luau), so everything else waits.
+function Hideouts.stepHold(hold: Hold, dt: number, now: { inside: number, up: number, jams: number, pulled: number, guards: number, crew: number, isBusy: boolean? }): { HoldEvent }
 	local events: { HoldEvent } = {}
-	hold.clock += dt
-	if not hold.isOn or Hideouts.isHeld(hold) then
+	if not now.isBusy then
+		hold.clock += dt
+	end
+	if not hold.isOn or now.isBusy or Hideouts.isHeld(hold) then
 		return events
 	end
 	if now.jams == 0 then
@@ -296,7 +301,7 @@ Hideouts.CONVOY = {
 	STAYS = 95, -- seconds it can be chased
 	LEVEL = 8, -- fewer of those with each level
 	WARNS = 22, -- before that
-	WHEELS = 3, -- it can lose, and one more after the first day
+	WHEELS = 3, -- it can lose, one more after the first day, and one more at level 3
 	WHEELS_ALONE = 2, -- a driver has no gun
 	HITS = 5, -- bullets for a wheel
 	-- The trailer in the machine's own space, whose x is the way it drives.
@@ -392,7 +397,7 @@ function Hideouts.newConvoy(crew: number, level: number?): Convoy
 		along = STARTS,
 		speed = 0,
 		lost = 0,
-		wheels = (if crew <= 1 then CONVOY.WHEELS_ALONE else CONVOY.WHEELS) + math.min(level or 0, 1),
+		wheels = (if crew <= 1 then CONVOY.WHEELS_ALONE else CONVOY.WHEELS) + (if (level or 0) >= 1 then 1 else 0) + (if (level or 0) >= 3 then 1 else 0),
 		clock = 0,
 		stays = CONVOY.STAYS - CONVOY.LEVEL * (level or 0),
 		isWarned = false,

@@ -7,6 +7,7 @@
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Pretend = require("./roblox")
+local Puller = require("./puller")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
 local HOME = CFrame.new(0, 3, 50)
@@ -348,22 +349,9 @@ local function setup(crew, options)
 			end
 		end
 	end
-	-- Beside the plug, holding the button.
+	-- Wins the fight for it (support/puller.luau).
 	function s.pull(plug, player)
-		player = player or s.players[1]
-		s.at(player, s.frame * CFrame.new(s.Rules.PLUG_X[plug], 3, -5))
-		world.run(0.05)
-		for _, item in s.nest():GetChildren() do
-			local prompt = item:FindFirstChild("ProximityPrompt")
-			if prompt and prompt.ObjectText == plug then
-				if prompt.Enabled then
-					prompt.Triggered:Fire(player)
-					return true
-				end
-				return false
-			end
-		end
-		return false
+		return Puller.pull(world, s.nest(), s.frame, player or s.players[1], plug)
 	end
 	function s.take(player)
 		player = player or s.players[1]

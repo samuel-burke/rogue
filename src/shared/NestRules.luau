@@ -22,6 +22,8 @@
 -- The machine is three racks side by side with a plug in each, and the core in
 -- its cradle at one end. In its own space the front faces -Z, like every prop.
 
+local PlugRules = require("./PlugRules")
+
 export type Cover = { x: number, z: number, wide: number, tall: number, deep: number, degrees: number }
 export type Place = { x: number, z: number, degrees: number, covers: { Cover } }
 export type Mood = "Rest" | "Follow" | "Lock"
@@ -144,6 +146,8 @@ export type Look = {
 	isSeated: boolean, -- in any other seat
 	isOut: boolean,
 	isByDoor: boolean, -- outside, or about to be
+	fight: string?, -- the plug that is being fought for (PlugRules.luau)
+	isClose: boolean?, -- a few steps from the machine
 }
 
 -- Where the marker goes ("Car", "Jump", "Machine" or "Home"), what it says, and
@@ -169,6 +173,12 @@ function NestRules.words(look: Look): (string?, string, string?)
 		return "Car", "TO THE CAR", nil
 	elseif look.isLoose then
 		return "Machine", "TAKE THE CORE", nil
+	elseif look.fight then
+		-- Whoever is in it has enough to look at.
+		if look.isClose then
+			return nil, "", nil
+		end
+		return "Machine", "COVER THE PLUG", nil
 	elseif look.guards > 0 then
 		return "Machine", `SHOOT THE GUARDS {look.guards}`, nil
 	elseif look.pulled == 0 then
@@ -276,7 +286,8 @@ function NestRules.coverFrame(cover: Cover): CFrame
 	return CFrame.new(cover.x, NestRules.TOP + cover.tall / 2, cover.z) * CFrame.Angles(0, math.rad(cover.degrees), 0)
 end
 
--- Everything solid at one place.
+-- Everything that stands on the ground at one place: the racks, the core, the walls,
+-- then what the plug fights need.
 function NestRules.boxes(place: Place): { Box }
 	local frame = NestRules.frame(place)
 	local list: { Box } = {}
@@ -287,6 +298,11 @@ function NestRules.boxes(place: Place): { Box }
 	for index, cover in place.covers do
 		table.insert(list, { name = `COVER {index}`, at = NestRules.coverFrame(cover), size = Vector3.new(cover.wide, cover.tall, cover.deep) })
 	end
+	for index, spot in PlugRules.CABLES do
+		local size = PlugRules.POST
+		table.insert(list, { name = `CABLE {index}`, at = frame * CFrame.new(spot + Vector3.new(0, size.Y / 2, 0)), size = size })
+	end
+	table.insert(list, { name = "ARM", at = frame * CFrame.new(PlugRules.LOW_ARM + Vector3.new(0, 1, 0)), size = Vector3.new(2, 2, 2) })
 	return list
 end
 

@@ -233,6 +233,16 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 		isQuiet = function()
 			return not watch.isAlarm
 		end,
+		called = function()
+			if watch.isAlarm then
+				return false
+			end
+			-- Nobody is awake to come. But it is heard.
+			if Hideouts.noise(watch, RULES.CALL, RULES.CALL_STAYS) then
+				alarm()
+			end
+			return true
+		end,
 		pulled = function(count: number)
 			watch.pulled = count
 			if watch.isAlarm then

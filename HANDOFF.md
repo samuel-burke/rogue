@@ -1,27 +1,32 @@
-# Three hideouts, three missions: branch `cloud/hideouts` (Dec 24, 2026)
+# All three changes to the strikes: branch `cloud/hideouts` (Dec 24, 2026)
 
-Samuel, 10:52 AM: "Is this just too easy and repeatable to win the day that way?" 10:59 AM: "Do all three", the third being that each hideout plays differently. Built on `cloud/hunt-only` f9b32a0, on the wide map only. What each one is: "Three hideouts, three missions" in `docs/HUNT_DAY.md`.
+**Paused by Samuel at 12:03 PM and handed to Claude Code. What is joined, half done and next: `docs/HIDEOUTS_HANDOFF.md`.**
 
-**Never run in Studio. Nobody has seen, heard or felt any of this in Roblox. No OK to publish.** Nothing was uploaded and nothing needs to be. The fights for the plugs (`cloud/plug-fights`) and EON learning (`cloud/eon-learns`) are not in here yet; they get joined here.
+Samuel, 10:52 AM: "Is this just too easy and repeatable to win the day that way?" 10:59 AM: "Do all three." On top of `cloud/hunt-only` f9b32a0, and all in here now:
+
+1. **EON fights for each plug** (`cloud/plug-fights` 52c76fa): `docs/PLUG_FIGHTS.md`. **Being replaced.** Samuel, 11:41 AM: "I don't like the idea of hands eye voice." 11:43 AM: "Finding and getting plugs needs to be hard and different each time. Not just holding e." The new ones come on `cloud/plug-fights`.
+2. **EON learns** (`cloud/eon-learns` c74bc8c): `docs/EON_LEARNS.md`.
+3. **Three hideouts, three missions**: `docs/HUNT_DAY.md`. On the wide map only.
+4. **And how seriously it takes a crew** (`src/shared/Nerve.luau`, `docs/HUNT_DAY.md`), so that the difficulty lands on those who are good at it.
+
+**Never run in Studio. Nobody has seen, heard or felt any of this in Roblox. No OK to publish.** Nothing was uploaded and nothing needs to be.
 
 **Play this, on PC, sound on.** On Workspace, before Play: `Hunt` = true and `HuntPlace` = `GUIDANCE` (sneak), `KEYS` (hold) or `FUEL` (convoy). While it runs: `HuntTrace` = 4, 8 or 12 dots finds EON, then drive out.
 
-1. **Sneak, alone.** Take the road round, stop short, walk in behind the walls. Can you see where the light is and where it goes next? Does a second and a half in it feel fair? Pull one plug unseen, take the core, leave.
-2. **Sneak, loud.** Jump the river instead, or shoot out a lamp. Everything wakes: is it clear why?
-3. **Hold, alone.** The breaker, 18 seconds in the yard, the screen drops, one plug, the screen comes up. Is the yard's edge clear without a ring on the ground? Can you find the drone that sits on the breaker?
-4. **Convoy, alone.** Everything hangs on physics here, so look at it first. The trucks keep to their lane and do not shake or tip. Drive at the hauler's wheels: does a hit feel like a hit, does the car bounce off, not climb it or stick? Two hits and it rolls to a stand, the side falls open, the machine is inside and the plugs can be pulled.
-5. **Convoy, let it go.** Stay behind it for 95 seconds: it drives off, and home hears why.
-6. **Two players:** `ExecuteMultiplayerTestAsync(2, ...)` or by hand. One drives, one shoots the wheels. One carries out of the station while the other stands guard. Two in the yard.
-7. **Frame rate** beside the convoy, and at the station with three lamps on.
+1. **Holding on to a plug while jumping and stepping aside.** Does Roblox keep the button held through a jump, and 4 studs to the side? If not, raise `PlugRules.REACH`. The rest of that list is in `docs/PLUG_FIGHTS.md`.
+2. **Convoy, alone.** Everything hangs on physics here. The trucks keep to their lane and do not shake or tip. Drive at the hauler's wheels: does a hit feel like a hit, does the car bounce off, not climb it or stick? Two hits and it rolls to a stand, the side falls open, the machine is inside, and there is room to fight for the plugs.
+3. **Convoy, let it go.** Stay behind it for 95 seconds: it drives off, and home hears why.
+4. **Sneak, alone.** Take the road round, stop short, walk in behind the walls. Can you see where the light is and where it goes next? Does a second and a half in it feel fair? A plug takes a while now: is it fun to let go, hide and come back, or only a nuisance?
+5. **Sneak, loud.** Jump the river instead, or shoot out a lamp. Everything wakes: is it clear why?
+6. **Hold, alone.** The breaker, 18 seconds in the yard, the screen drops, one plug, the screen comes up. Is the yard's edge clear without a ring on the ground? Can you find the drone that sits on the breaker?
+7. **A blocked road and the convoy:** `HuntHabits` = `JUMP JUMP`, then `ROUND ROUND`, with `HuntPlace` = `FUEL`. The other way leads to it, and home again. At the station with the bridge blocked, a jump and the brakes do not wake it.
+8. **The rest of what it learns:** the list in `docs/EON_LEARNS.md`.
+9. **Two players:** one drives, one shoots the wheels. One carries out of the station while the other stands guard. Two in the yard.
+10. **Frame rate** beside the convoy, and at the station with three lamps on.
 
-**Samuel's to judge:** which of the three he likes least, whether the convoy is fair alone, and the sound of the lamps and trucks, which are made from recordings he already has.
-
-**Numbers to tune:** the tops of the three parts in `src/shared/Hideouts.luau`. Whole games won in the simulator on the wide map, going for one, two or three plugs: new and alone 43 / 10 / 6%, new and two together 46 / 33 / 0%, used to it and alone 100 / 90 / 80%, good 100%. **Still weak: good players always win.** That is for the three changes together.
+**Samuel's to judge:** which of the three missions he likes least, whether the convoy is fair alone, whether it is fair that a day gets shorter after a clean win, and the sound of the lamps and trucks, which are made from recordings he already has.
 
 ---
-# EON learns: branch `cloud/eon-learns` (Dec 24, 2026)
-
-On top of `cloud/hunt-only`, below. EON gets ready for whatever the crew did last time: it blocks a road taken twice, seals a plug or runs when they always come with as many, and locks the plug they always pull first. It all shows on the big wall before anybody drives out. **What it does, what to play and how the other two branches join it: `docs/EON_LEARNS.md`.** Never run in Studio, no OK to publish, nothing to upload.
 
 # Rogue is the hunt: branch `cloud/hunt-only` (Dec 24, 2026)
 
@@ -92,12 +97,14 @@ All at the top of `src/shared/HuntDay.luau`, `LastNight.luau` and `Campaign.luau
 
 | | alone | 2 | 3 | 4 |
 |---|---|---|---|---|
-| New, goes out for one plug | 46% | 46% | 59% | 58% |
-| New, waits for two | 15% | 33% | 48% | 31% |
-| New, waits for all three | 2% | 0% | 11% | 1% |
-| Used to it, one or two | 96 to 99% | 100% | 99 to 100% | 100% |
-| Used to it, waits for three | 76% | 89% | 98% | 92% |
-| Good | 99 to 100% | 100% | 100% | 100% |
+| New, goes out for one plug | 34% | 31% | 42% | 31% |
+| New, waits for two | 12% | 13% | 37% | 10% |
+| New, waits for all three | 2% | 0% | 2% | 0% |
+| Used to it, one or two | 96 to 99% | 99 to 100% | 100% | 98 to 100% |
+| Used to it, waits for three | 77% | 86% | 96% | 80% |
+| Good | 100% | 99 to 100% | 100% | 100% |
+
+(With the plug fights. Before them the first row was 46, 46, 59 and 58%. Here one person always pulls alone, so with a friend along it is better than this.)
 
 - The players are guesses, so read it for the shape.
 - EON eases off a crew that keeps losing alarms and speeds up on one that keeps winning (`HuntDay.pace`). Before that, four new players won 2% of games.

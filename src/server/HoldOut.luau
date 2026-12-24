@@ -60,7 +60,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 		end
 	end
 	for _, side in { -1, 1 } do
-		Mission.solid(Mission.part(model, "ScreenPost", Vector3.new(0.9, size.Y + 0.8, 1.2), upright * CFrame.new(side * (size.X / 2 + 0.45), size.Y / 2 + 0.4, 0), STEEL))
+		Mission.solid(Mission.part(model, "ScreenPost", Vector3.new(0.6, size.Y + 0.8, 1.2), upright * CFrame.new(side * (size.X / 2 + 0.3), size.Y / 2 + 0.4, 0), STEEL))
 	end
 	local isUp = true
 	local function setScreen(wantsUp: boolean)
@@ -194,7 +194,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 			end
 		end
 		local up, coming = Nest.count(strike.nest())
-		for _, event in Hideouts.stepHold(hold, dt, { inside = inside, up = up + coming, jams = jams, pulled = pulled, guards = strike.guards(), crew = strike.crew() }) do
+		for _, event in Hideouts.stepHold(hold, dt, { inside = inside, up = up + coming, jams = jams, pulled = pulled, guards = strike.guards(), crew = strike.crew(), isBusy = Nest.fighting(strike.nest()) ~= nil }) do
 			if event.kind == "Wave" then
 				Nest.send(strike.nest(), event.size, 0)
 				if event.jams then
@@ -227,6 +227,9 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 		step = step,
 		mayPull = function(count: number)
 			return hold.open > count and #jammers == 0
+		end,
+		called = function()
+			return false
 		end,
 		posted = function() end, -- its waves and its drones ask `guards`
 		isQuiet = function()

@@ -160,6 +160,24 @@ local SOUNDS: { [string]: Entry } = {
 	-- Power Down 2 and 4: a plug comes out, and the last one
 	PlugOut = { ids = { 9117873333 }, volume = 0.9, cut = 3.6, near = 20, far = 180, hold = 0.6, with = "Shock", hunt = true },
 	PlugLast = { ids = { 9117873396 }, volume = 1, cut = 5, near = 25, far = 220, hold = 1, with = "Shock", hunt = true },
+	-- THE FIGHT FOR A PLUG (PlugFx.luau). The same recordings as above, at other speeds.
+	-- Robot Servo 3 and 2, slow: an arm takes aim
+	ArmWind = { ids = { 9118327718, 9118365353 }, volume = 0.75, cut = 1, speed = 0.55, near = 18, far = 120, gap = 0.2, hunt = true },
+	-- Fast Whoosh Bys Air Mass Pass Bys 1, Airy Whooshes Windy 4: the low one comes round
+	ArmSweep = { ids = { 9114377713, 9114373678 }, volume = 0.7, cut = 1.1, speed = 0.8, near = 16, far = 110, gap = 0.3 },
+	-- Metal Crash 4, slow: the high one hits the ground
+	ArmSlam = { ids = { 9116546593 }, volume = 0.9, cut = 1.4, speed = 0.7, near = 18, far = 150, gap = 0.3 },
+	-- Robot Debris Metal Parts Target Drone 2: shot limp
+	ArmLimp = { ids = { 9118201896 }, volume = 0.5, cut = 2, speed = 0.8, near = 16, far = 120, gap = 0.3 },
+	-- Switch Impact On Flip Up Large Metal 2: the light goes out, and on again on you
+	EyeDark = { ids = { 9119727134 }, volume = 0.8, speed = 0.6, near = 22, far = 140 },
+	EyeOpen = { ids = { 9119727134 }, volume = 0.9, speed = 0.95, near = 22, far = 140 },
+	-- Alarm Buzzer 3, low: seen
+	EyeSeen = { ids = { 9113085665 }, volume = 0.45, cut = 0.9, speed = 0.7, near = 22, far = 160 },
+	-- Metal Impacts 7: through a cable
+	CableCut = { ids = { 9116699396 }, volume = 0.5, cut = 1.2, speed = 1.3, near = 14, far = 100 },
+	-- Old Radio Click On Off Tuning Buzz 1: it opens its mouth
+	VoiceHiss = { ids = { 9117158538 }, volume = 0.3, cut = 0.8, speed = 0.8, near = 14, far = 90 },
 	-- Relay Clicks 15, 14: the big wall clicks over on a hunting day
 	BoardFlip = { ids = { 9118138693, 9118138684 }, volume = 0.5, near = 20, far = 90, gap = 0.5, hunt = true },
 }
@@ -170,7 +188,7 @@ local ORDER = {
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "RadioDial",
-	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "PlugOut", "BoardFlip", "PlugLast",
+	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "PlugOut", "BoardFlip", "PlugLast",
 }
 
 local NEAR, FAR = 9, 80
