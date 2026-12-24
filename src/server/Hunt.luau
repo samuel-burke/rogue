@@ -15,6 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
@@ -115,7 +117,11 @@ local function openWay(current: HuntDay.Day, place: string)
 			return HuntDay.chasers(current)
 		end,
 		onLeave = function()
-			return HuntDay.leave(current)
+			local isStrike = HuntDay.leave(current)
+			if isStrike and Config.WideMap then
+				say(Hideouts.BRIEF[Hideouts.KINDS[place]], "Plain")
+			end
+			return isStrike
 		end,
 		onPull = function(plug: string, _player: Player)
 			return HuntDay.pull(current, plug :: any)
@@ -125,6 +131,12 @@ local function openWay(current: HuntDay.Day, place: string)
 		end,
 		onLost = function()
 			HuntDay.coreLost(current)
+		end,
+		mission = Hideouts.KINDS[place],
+		level = math.clamp(current.number - 1, 0, 2),
+		say = say,
+		onGone = function()
+			HuntDay.gone(current)
 		end,
 	})
 end

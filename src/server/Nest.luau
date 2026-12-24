@@ -224,9 +224,10 @@ local function share(nest: Nest)
 	nest.model:SetAttribute("Pulled", HttpService:JSONEncode(nest.pulled))
 end
 
--- `plugs` are the ones still in.
-function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { string }, hooks: Hooks): Nest
-	local place = (if Config.WideMap then MapPlan.PLACES else NestRules.PLACES)[name]
+-- `plugs` are the ones still in. `stand` is where it is if it is not at its usual
+-- place (Convoy.luau).
+function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { string }, hooks: Hooks, stand: NestRules.Place?): Nest
+	local place = stand or (if Config.WideMap then MapPlan.PLACES else NestRules.PLACES)[name]
 	local frame = NestRules.frame(place)
 	local model = Instance.new("Model")
 	model.Name = "Nest"

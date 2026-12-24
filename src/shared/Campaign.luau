@@ -30,6 +30,7 @@ export type Game = {
 	stageBefore: number,
 	fooled: number, -- lies believed, all days together
 	held: { string }, -- systems EON has
+	been: { [number]: number }, -- how often EON has hidden at each place (HuntDay.luau)
 	wear: number,
 	mood: number,
 }
@@ -62,6 +63,7 @@ function Campaign.new(random: Random): Game
 		stageBefore = 0,
 		fooled = 0,
 		held = {},
+		been = {},
 		wear = 0,
 		mood = 0,
 	}

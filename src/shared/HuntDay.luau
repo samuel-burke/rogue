@@ -48,6 +48,7 @@ export type Options = {
 	base: number?, -- what the base starts with
 	gap: number?, -- how hard the crew wants it: times the quiet between waves
 	harm: number?, -- and times what the base loses
+	been: { [number]: number }?, -- `been` of the day before
 }
 export type Effect =
 	{ kind: "Alarm", site: string, game: string, level: number, seconds: number, isDuo: boolean }
@@ -81,6 +82,7 @@ export type Day = {
 	isFound: boolean,
 	site: number, -- where it is, an index in SITES
 	out: { number }, -- places it is not at, as the crew knows
+	been: { [number]: number }, -- how often it has left each. Goes on from day to day
 	plugs: { Plug }, -- still in
 	pulled: { Plug }, -- in the core that is on its way home
 	allowed: number, -- how many may be pulled on this strike
@@ -237,9 +239,16 @@ local function liveCount(day: Day): number
 end
 
 local function hide(day: Day)
-	local places = {}
+	-- Never the same place twice in a row, and all of them before one comes back:
+	-- each is a mission of its own (Hideouts.luau).
+	day.been[day.site] = (day.been[day.site] or 0) + 1
+	local places, least = {}, math.huge
 	for index in HuntDay.SITES do
-		if index ~= day.site then
+		local been = day.been[index] or 0
+		if index ~= day.site and been <= least then
+			if been < least then
+				places, least = {}, been
+			end
 			table.insert(places, index)
 		end
 	end
@@ -312,6 +321,21 @@ end
 
 -- A NEW DAY ------------------------------------------------------------------------
 
+-- Where it is in the morning: a place it has been to least.
+local function first(random: Random, been: { [number]: number }?): number
+	local places, least = {}, math.huge
+	for index in HuntDay.SITES do
+		local count = been and been[index] or 0
+		if count < least then
+			places, least = {}, count
+		end
+		if count == least then
+			table.insert(places, index)
+		end
+	end
+	return places[random:NextInteger(1, #places)]
+end
+
 function HuntDay.new(random: Random, crew: number, options: Options?): Day
 	local set: Options = options or {}
 	local kind: Kind = set.kind or "First"
@@ -332,8 +356,9 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		stage = "Hold",
 		trace = 0,
 		isFound = false,
-		site = random:NextInteger(1, #HuntDay.SITES),
+		site = first(random, set.been),
 		out = {},
+		been = set.been or {},
 		plugs = table.clone(HuntDay.PLUGS),
 		pulled = {},
 		allowed = 0,
@@ -827,6 +852,7 @@ function HuntDay.home(day: Day)
 	day.base = math.min(100, day.base + MEND * #pulled)
 	table.insert(day.effects, { kind = "Hurt", plugs = pulled })
 	if #day.plugs == 0 then
+		day.been[day.site] = (day.been[day.site] or 0) + 1
 		over(day, true)
 		return
 	end
@@ -854,6 +880,23 @@ function HuntDay.coreLost(day: Day)
 	table.insert(day.effects, { kind = "Lost" })
 	say(day, "The core is gone. EON plugs itself in somewhere else.", "Bad", "CoreLost")
 	trace(day, CORE_LOST_TRACE)
+	if day.nextAt < math.huge then
+		day.nextAt = day.clock + 9
+	end
+end
+
+-- The machine got away from the ones who went for it: like one that has moved.
+function HuntDay.gone(day: Day)
+	if day.stage ~= "Strike" then
+		return
+	end
+	day.stats.moved += 1
+	day.pulled = {}
+	day.stage = "Hold"
+	hide(day)
+	day.trace = 0
+	table.insert(day.effects, { kind = "Lost" })
+	trace(day, MOVED_DOTS)
 	if day.nextAt < math.huge then
 		day.nextAt = day.clock + 9
 	end

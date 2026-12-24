@@ -554,7 +554,7 @@ local function buildDepot(country: Instance)
 	box(depot, "CraneHook", -516, 16, crane.z, 5, 2, 5, DARK, M.Metal)
 	glow(box(depot, "CraneLight", crane.x1 + 4, crane.tall + 1.4, crane.z, 1, 1, 1, RED), RED, 26, 1.5)
 
-	for _, info in { { -416, 100, 78, RUST }, { -414, 52, 90, STEEL }, { -500, 98, 80, OLIVE }, { -478, 100, 95, RUST }, { -446, 102, 88, STEEL } } :: { { any } } do
+	for _, info in { { -404, 108, 5, RUST }, { -414, 52, 90, STEEL }, { -500, 98, 80, OLIVE }, { -478, 100, 95, RUST }, { -446, 102, 88, STEEL } } :: { { any } } do
 		local at = CFrame.new(info[1], TOP, info[2]) * CFrame.Angles(0, math.rad(info[3]), 0)
 		local prop = Props.place("Container", depot, at)
 		local body = Props.layer(prop, "Body")

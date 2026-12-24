@@ -1,0 +1,770 @@
+--!nocheck
+-- The three missions of the hunting day: their rules (src/shared/Hideouts.luau), and
+-- each of them played on the strike server (Sneak, HoldOut and Convoy.luau).
+
+local roblox = require("@lune/roblox")
+local Pretend = require("./support/roblox")
+local Strike = require("./support/strike")
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+local BULLET = Strike.BULLET
+
+local world = Pretend.new(".")
+world.services.Workspace:SetAttribute("WideMap", true)
+local Hideouts = world.load("src/shared/Hideouts")
+local MapPlan = world.load("src/shared/MapPlan")
+local NestRules = world.load("src/shared/NestRules")
+
+local function always()
+	return true
+end
+
+-- At the place, with a mission on, `crew` in the car at `at`.
+local function there(part, crew, at, options)
+	local s = Strike.setup(crew, { isWide = true })
+	for name, value in options or {} do
+		s[name] = value
+	end
+	s.hunt(part, Hideouts.KINDS[part])
+	s.world.run(0.5)
+	for index = 1, math.min(crew or 1, 2) do
+		s.sit(s.players[index])
+	end
+	s.drive(if part == "KEYS" then Vector3.new(80, 3, 73) else Vector3.new(-90, 3, 73))
+	s.drive(at)
+	s.root = s.car.model.PrimaryPart
+	function s.mission()
+		return s.data().mission
+	end
+	function s.find(name)
+		return s.world.services.Workspace.Sorties:FindFirstChild(name, true)
+	end
+	return s
+end
+
+-- A shot that is heard, whatever it hits.
+local function bang(s, player)
+	s.fired[player or s.players[1]] = s.world.clock
+end
+
+return function(t)
+	-- SNEAK, THE RULES ---------------------------------------------------------------
+
+	t.test("sneak: in the light for a second and a half is enough, less is not", function()
+		local watch = Hideouts.newWatch()
+		local seen, alarmAt = 0, nil
+		for step = 1, 40 do
+			local event = Hideouts.stepWatch(watch, 0.1, { watch.lamps[1].spot }, always)
+			seen += if event == "Seen" then 1 else 0
+			if event == "Alarm" then
+				alarmAt = step * 0.1
+				break
+			end
+		end
+		t.eq(seen, 1, "it is said once")
+		t.ok(alarmAt and alarmAt > 1.3 and alarmAt < 1.8, `after {alarmAt} seconds`)
+	end)
+
+	t.test("sneak: it forgets, but not what it has lost", function()
+		local watch = Hideouts.newWatch()
+		t.ok(not Hideouts.noise(watch, 0.6))
+		for _ = 1, 150 do
+			Hideouts.stepWatch(watch, 0.1, {}, always)
+		end
+		t.eq(watch.alert, 0)
+		Hideouts.noise(watch, 0.25, 0.3)
+		for _ = 1, 150 do
+			Hideouts.stepWatch(watch, 0.1, {}, always)
+		end
+		t.eq(watch.alert, 0.3)
+		-- Three shots, one after the other, are too many.
+		watch = Hideouts.newWatch()
+		t.ok(not Hideouts.noise(watch, Hideouts.SNEAK.SHOT))
+		t.ok(not Hideouts.noise(watch, Hideouts.SNEAK.SHOT))
+		t.ok(Hideouts.noise(watch, Hideouts.SNEAK.SHOT))
+	end)
+
+	t.test("sneak: a light that follows can be outrun, and gives up", function()
+		local watch = Hideouts.newWatch()
+		local lamp = watch.lamps[1]
+		local at = lamp.spot
+		for _ = 1, 12 do
+			at += Vector3.new(24 * 0.1, 0, 0)
+			Hideouts.stepWatch(watch, 0.1, { at }, always)
+		end
+		t.ok(not watch.isAlarm)
+		t.ok(not Hideouts.isLit(lamp, at), "out of it in little more than a second")
+		for _ = 1, 25 do
+			Hideouts.stepWatch(watch, 0.1, {}, always)
+		end
+		t.ok(not lamp.isWatching)
+		for _ = 1, 100 do
+			Hideouts.stepWatch(watch, 0.1, {}, always)
+		end
+		local least = math.huge
+		for _, p in lamp.round do
+			least = math.min(least, (p - lamp.spot).Magnitude)
+		end
+		t.ok(least < 40, "back on its round")
+	end)
+
+	t.test("sneak: nobody behind a wall is seen, and a quiet drive is not heard", function()
+		local watch = Hideouts.newWatch()
+		for _ = 1, 60 do
+			Hideouts.stepWatch(watch, 0.1, { watch.lamps[2].spot }, function()
+				return false
+			end)
+		end
+		t.eq(watch.alert, 0)
+		t.eq(Hideouts.carNoise(45), 0)
+		-- A landing at top speed and the brakes, by docs/DRIVING.md: about 0.7 seconds.
+		local loud = 0
+		for step = 0, 6 do
+			loud += Hideouts.carNoise(120 - step * 17) * 0.1
+		end
+		t.ok(loud > 0.1 and loud < 0.5, `{loud}`)
+		t.ok(Hideouts.carNoise(120) * 3 > 1, "but three seconds of it is an alarm")
+	end)
+
+	t.test("sneak: there is always a way in, from the road and from behind", function()
+		-- The best there is: anywhere at any time, as fast as somebody runs, never lit.
+		local place = MapPlan.PLACES.GUIDANCE
+		local frame = NestRules.frame(place)
+		local Sim = require("../tools/hideout_players")
+		local GRID, STEP = 3, 0.15
+		for name, way in Sim.WAYS do
+			for _, late in { 0, 6, 13 } do
+				local watch = Hideouts.newWatch(2)
+				for _ = 1, late / STEP do
+					Hideouts.stepWatch(watch, STEP, {}, always)
+				end
+				local goal = frame * Vector3.new(0, 0, -5)
+				local here = { [`{math.round(way.start.X / GRID)},{math.round(way.start.Z / GRID)}`] = true }
+				local took = nil
+				for step = 1, 300 do
+					Hideouts.stepWatch(watch, STEP, {}, always)
+					local nextOnes = {}
+					for key in here do
+						local parts = string.split(key, ",")
+						local x, z = tonumber(parts[1]), tonumber(parts[2])
+						for dx = -1, 1 do
+							for dz = -1, 1 do
+								local text = `{x + dx},{z + dz}`
+								if nextOnes[text] == nil then
+									local at = Vector3.new((x + dx) * GRID, 3, (z + dz) * GRID)
+									local isLit = math.abs(at.X + 500) > 70 or at.Z < 320 or at.Z > 455
+									for _, lamp in watch.lamps do
+										isLit = isLit or (Hideouts.isLit(lamp, at) and Sim.clear(lamp.from, at))
+									end
+									nextOnes[text] = not isLit
+								end
+							end
+						end
+					end
+					here = {}
+					for key, isFree in nextOnes do
+						here[key] = if isFree then true else nil
+					end
+					if here[`{math.round(goal.X / GRID)},{math.round(goal.Z / GRID)}`] then
+						took = step * STEP
+						break
+					end
+				end
+				t.ok(took and took < 16, `{name}, {late} s in: {took}`)
+			end
+		end
+	end)
+
+	t.test("sneak: every light goes over ground, and none stays on the plugs", function()
+		local watch = Hideouts.newWatch()
+		local front = NestRules.frame(MapPlan.PLACES.GUIDANCE) * Vector3.new(0, 0, -5)
+		local dark, longest = 0, 0
+		for _ = 1, 2000 do
+			Hideouts.stepWatch(watch, 0.1, {}, always)
+			local isLit = false
+			for _, lamp in watch.lamps do
+				isLit = isLit or Hideouts.isLit(lamp, front)
+				t.ok(not MapPlan.isWater(lamp.spot.X, lamp.spot.Z))
+			end
+			dark = if isLit then 0 else dark + 0.1
+			longest = math.max(longest, dark)
+		end
+		t.ok(longest > 5 and longest < 40, `dark for {longest} s at most`)
+	end)
+
+	-- SNEAK, ON THE SERVER -------------------------------------------------------------
+
+	t.test("the station: a quiet way in, all plugs, and nobody wakes", function()
+		local s = there("GUIDANCE", 1, Vector3.new(-540, 3, 452), { allowed = 3, guards = 3 })
+		t.eq(s.mission().kind, "Sneak")
+		s.world.run(1)
+		t.eq(s.data().guards, 3)
+		t.eq(next(s.targets) ~= nil, true, "the lamps can be shot")
+		s.leaveCar(s.players[1])
+		-- Whatever the lights do, a wall is in between.
+		s.world.services.Workspace.Raycast = function()
+			return { Position = Vector3.zero }
+		end
+		for _, plug in { "HANDS", "VOICE", "EYES" } do
+			t.ok(s.pull(plug), plug)
+			s.world.run(6)
+			t.eq(s.data().guards, 3, "no more of them")
+		end
+		t.eq(s.mission().step, "Dark")
+		t.eq(s.health(s.players[1]), 100)
+		t.ok(s.take())
+		s.world.run(2)
+		for _, drone in s.drones do
+			t.eq(drone.model:GetAttribute("Asleep"), true)
+		end
+		s.loadCar()
+		s.sit(s.players[1])
+		s.drive(Vector3.new(-600, 3, 330))
+		s.world.run(5)
+		t.eq(s.data().drones, 0, "a head start")
+		s.world.run(6)
+		t.ok(s.data().drones > 0)
+		s.drive(Vector3.new(0, 3, 50))
+		s.world.run(1)
+		t.eq(s.logged(), "leave, pull HANDS, pull VOICE, pull EYES, home")
+	end)
+
+	t.test("the station: seen, and it is a fight with one more of them", function()
+		local s = there("GUIDANCE", 1, Vector3.new(-489, 3, 330), { allowed = 1, guards = 2 })
+		s.leaveCar(s.players[1])
+		s.walls = {}
+		local lamp = s.find("SearchLamp")
+		for _ = 1, 60 do
+			s.at(s.players[1], lamp:GetAttribute("Spot") + Vector3.new(0, 3, 0))
+			s.world.run(0.05)
+			if s.mission().step == "Alarm" then
+				break
+			end
+		end
+		t.eq(s.mission().step, "Alarm")
+		t.eq(lamp:GetAttribute("Look"), "Alarm")
+		s.world.run(2)
+		t.eq(s.data().guards, 3)
+		t.ok(not s.pull("HANDS"), "not under their eyes")
+		s.shootAll()
+		t.ok(s.pull("HANDS"))
+		t.ok(s.take())
+		t.eq(lamp:GetAttribute("Look"), "Off")
+	end)
+
+	t.test("the station: shots are heard, a lamp can be put out, three are too many", function()
+		local s = there("GUIDANCE", 1, Vector3.new(-540, 3, 452), { guards = 1 })
+		s.leaveCar(s.players[1])
+		s.world.services.Workspace.Raycast = function()
+			return { Position = Vector3.zero }
+		end
+		s.world.run(0.2)
+		local lamps = {}
+		for model in s.targets do
+			table.insert(lamps, model)
+		end
+		t.eq(#lamps, 3)
+		bang(s)
+		s.world.run(0.1)
+		bang(s)
+		s.targets[lamps[1]](s.players[1], BULLET)
+		s.world.run(0.1)
+		t.eq(lamps[1]:GetAttribute("Look"), "Off")
+		t.eq(s.targets[lamps[1]], nil)
+		t.eq(s.mission().step, "Dark")
+		s.world.run(20)
+		bang(s)
+		s.targets[lamps[2]](s.players[1], BULLET)
+		s.world.run(0.1)
+		t.eq(s.mission().step, "Dark")
+		bang(s)
+		s.world.run(0.1)
+		t.eq(s.mission().step, "Alarm")
+	end)
+
+	t.test("the station: a car at full speed wakes it, a slow one does not", function()
+		for speed, step in { [40] = "Dark", [120] = "Alarm" } do
+			local s = there("GUIDANCE", 1, Vector3.new(-600, 3, 330))
+			s.world.services.Workspace.Raycast = function()
+				return { Position = Vector3.zero }
+			end
+			s.root.AssemblyLinearVelocity = Vector3.new(speed, 0, 0)
+			s.world.run(4)
+			t.eq(s.mission().step, step, `{speed}`)
+		end
+	end)
+
+	t.test("the station: back with nothing, and it sleeps again", function()
+		local s = there("GUIDANCE", 1, Vector3.new(-489, 3, 330), { guards = 2 })
+		s.root.AssemblyLinearVelocity = Vector3.new(120, 0, 0)
+		s.world.run(4)
+		t.eq(s.mission().step, "Alarm")
+		s.root.AssemblyLinearVelocity = Vector3.zero
+		s.drive(Vector3.new(0, 3, 50))
+		s.world.run(4)
+		t.eq(s.logged(), "leave, home")
+		t.eq(s.mission().step, "Dark")
+		t.eq(s.find("SearchLamp"):GetAttribute("Look"), "Off")
+		t.eq(next(s.targets), nil)
+	end)
+
+	-- HOLD, THE RULES --------------------------------------------------------------------
+
+	t.test("hold: it takes its time for each plug, and stands still with nobody there", function()
+		local RULES = Hideouts.HOLD
+		local hold = Hideouts.newHold(2)
+		local now = { inside = 1, up = 0, jams = 0, pulled = 0, guards = 2, crew = 1 }
+		for _ = 1, 100 do
+			t.eq(#Hideouts.stepHold(hold, 0.1, now), 0, "not before the breaker")
+		end
+		Hideouts.throwBreaker(hold)
+		local opens, waves = {}, 0
+		local clock = 0
+		local function run(seconds)
+			for _ = 1, math.round(seconds / 0.1) do
+				clock += 0.1
+				for _, event in Hideouts.stepHold(hold, 0.1, now) do
+					if event.kind == "Open" then
+						table.insert(opens, clock)
+					else
+						waves += 1
+					end
+				end
+			end
+		end
+		run(10)
+		local before = hold.done
+		now.inside = 0
+		run(5)
+		t.ok(hold.done < before, "it slips")
+		now.inside, now.jams = 1, 1
+		local jammed = hold.done
+		run(5)
+		t.eq(hold.done, jammed, "one on the breaker, and nothing moves")
+		now.jams = 0
+		run(60)
+		t.eq(#opens, 2)
+		t.ok(opens[1] > RULES.STEP + 9 and opens[1] < RULES.STEP + 14, `{opens[1]}`)
+		t.ok(math.abs(opens[2] - opens[1] - RULES.STEP) < 0.3)
+		t.ok(Hideouts.isHeld(hold))
+		local count = waves
+		run(30)
+		t.eq(waves, count, "and then no more of them")
+		t.ok(waves >= 3, `{waves} waves`)
+	end)
+
+	t.test("hold: waves grow, with the day and with the crew, up to an end", function()
+		t.eq(Hideouts.waveSize(1, 2, 1), 1)
+		for index = 1, 12 do
+			t.ok(Hideouts.waveSize(index, 6, 1) <= 3)
+			t.ok(Hideouts.waveSize(index, 6, 4) <= 5)
+			t.ok(Hideouts.waveSize(index, 4, 3) >= Hideouts.waveSize(index, 2, 3))
+		end
+		t.ok(Hideouts.waveSize(7, 2, 1) > Hideouts.waveSize(1, 2, 1))
+	end)
+
+	-- HOLD, ON THE SERVER ------------------------------------------------------------------
+
+	local function atPlant(crew, options)
+		local s = there("KEYS", crew, Vector3.new(430, 3, 60), options)
+		for index = 1, math.min(crew or 1, 2) do
+			s.leaveCar(s.players[index])
+		end
+		s.inYard = s.frame * CFrame.new(0, 3, -14)
+		s.at(s.players[1], s.inYard)
+		s.world.run(0.2)
+		function s.throw()
+			local box = s.find("BreakerBox")
+			s.at(s.players[1], s.frame * CFrame.new(11, 3, -13))
+			box.ProximityPrompt.Triggered:Fire(s.players[1])
+			s.world.run(0.2)
+		end
+		-- Stays, and shoots whatever comes at once.
+		function s.stand(seconds)
+			for _ = 1, seconds do
+				s.players[1].Character.Humanoid.Health = 100
+				s.world.run(1)
+				s.shootAll()
+			end
+		end
+		return s
+	end
+
+	t.test("the plant: shut until the breaker is thrown", function()
+		local s = atPlant(1, { allowed = 2, guards = 2 })
+		t.eq(s.mission().kind, "Hold")
+		t.eq(s.mission().step, "Shut")
+		t.eq(s.data().guards, 0)
+		t.ok(not s.pull("HANDS"))
+		t.eq(s.find("Screen").CanCollide, true)
+		s.world.run(20)
+		t.eq(s.data().guards, 0, "it waits for them")
+		s.throw()
+		t.eq(s.mission().step, "Hold")
+		s.world.run(2)
+		t.ok(s.data().guards >= 1)
+	end)
+
+	t.test("the plant: hold, pull one, hold again, pull the other", function()
+		local s = atPlant(1, { allowed = 2, guards = 2 })
+		s.throw()
+		s.stand(16)
+		t.ok(not s.pull("HANDS"), "not yet")
+		s.at(s.players[1], s.inYard)
+		s.stand(4)
+		t.eq(s.find("Screen").CanCollide, false)
+		t.eq(s.mission().step, "Open")
+		t.ok(s.pull("EYES"))
+		s.world.run(2)
+		t.eq(s.find("Screen").CanCollide, true, "up again")
+		t.ok(not s.pull("HANDS"))
+		s.at(s.players[1], s.inYard)
+		s.stand(20)
+		t.ok(s.pull("HANDS"))
+		s.world.run(5)
+		t.eq(s.data().guards, 0, "held: nothing more comes")
+		t.ok(s.take())
+		t.eq(s.logged(), "leave, pull EYES, pull HANDS")
+	end)
+
+	t.test("the plant: with one plug out they may go, or hold on", function()
+		local s = atPlant(1, { allowed = 3, guards = 2 })
+		s.throw()
+		s.stand(20)
+		t.ok(s.pull("VOICE"))
+		s.shootAll()
+		s.world.run(0.1)
+		t.ok(s.take(), "enough")
+		s.world.run(30)
+		t.eq(s.data().guards, 0, "and the waves are over")
+	end)
+
+	t.test("the plant: one of them sits on the breaker, and until it is shot nothing moves", function()
+		local s = atPlant(1, { allowed = 1, guards = 1 })
+		s.throw()
+		s.at(s.players[1], s.inYard)
+		local jammedAt = nil
+		for _ = 1, 40 do
+			s.players[1].Character.Humanoid.Health = 100
+			s.world.run(0.5)
+			for model, onHit in table.clone(s.targets) do
+				if model:GetAttribute("Weak") == nil and model.Parent and model:GetAttribute("Hits") == nil and s.mission().step ~= "Jammed" then
+					for _ = 1, 5 do
+						onHit(s.players[1], BULLET)
+					end
+				end
+			end
+			if s.mission().step == "Jammed" then
+				jammedAt = s.mission().n
+				break
+			end
+		end
+		if not jammedAt then
+			return -- shot on its way there: that is allowed too
+		end
+		s.world.run(3)
+		t.eq(s.mission().n, jammedAt)
+		s.shootAll()
+		s.world.run(2)
+		t.ok(s.mission().n < jammedAt)
+	end)
+
+	t.test("the plant: down in the yard, and it is shut again for the next try", function()
+		local s = atPlant(1, { allowed = 1, guards = 2 })
+		s.throw()
+		s.world.run(6)
+		s.die(s.players[1])
+		s.world.run(4)
+		t.eq(s.logged(), "leave, home")
+		t.eq(s.mission().step, "Shut")
+		t.eq(s.flying(), 0)
+	end)
+
+	-- CONVOY, THE RULES ----------------------------------------------------------------------
+
+	t.test("convoy: the loop is one road, and the two stands are on it, off the jump", function()
+		t.ok(Hideouts.LOOP > 560 and Hideouts.LOOP < 720, `{Hideouts.LOOP}`)
+		local convoy = Hideouts.newConvoy(1)
+		for along = 0, Hideouts.LOOP * 1.5, 3 do
+			local a, b = Hideouts.onRoad(convoy, along), Hideouts.onRoad(convoy, along + 1)
+			t.ok((a.Position - b.Position).Magnitude < 1.3, `a jump at {along}`)
+			t.ok(a.RightVector:Dot((b.Position - a.Position).Unit) > 0.98, "it drives to its own x")
+			t.ok(MapPlan.toRoad(a.X, a.Z) < 9, `off the road at {a.Position}`)
+		end
+		t.eq(#Hideouts.STANDS, 2)
+		for _, stand in Hideouts.STANDS do
+			local at = Hideouts.onRoad(convoy, stand.along)
+			local place = NestRules.frame(stand.place)
+			t.ok((at.Position - place.Position).Magnitude < 0.6, `{stand.name}: {at.Position}`)
+			t.ok(at.LookVector:Dot(place.LookVector) > 0.999, `{stand.name} looks the wrong way`)
+			for _, r in MapPlan.runways() do
+				t.ok(place.X < r.x0 or place.X > r.x1 or place.Z + 30 < r.z0 or place.Z - 30 > r.z1, `{stand.name} is in the way of the jump`)
+			end
+		end
+	end)
+
+	t.test("convoy: it waits, runs, and is gone when nobody stops it", function()
+		local convoy = Hideouts.newConvoy(1)
+		for _ = 1, 100 do
+			t.eq(Hideouts.stepConvoy(convoy, 0.1), nil)
+		end
+		t.eq(convoy.speed, 0)
+		Hideouts.hear(convoy)
+		local events, clock = {}, 0
+		while convoy.stage ~= "Gone" and clock < 200 do
+			clock += 0.05
+			local event = Hideouts.stepConvoy(convoy, 0.05)
+			if event then
+				table.insert(events, `{event}`)
+			end
+			t.ok(convoy.speed <= 50)
+		end
+		t.eq(table.concat(events, " "), "Rolls Warns Gone")
+		t.ok(clock > Hideouts.CONVOY.STAYS and clock < Hideouts.CONVOY.STAYS + 24, `{clock}`)
+		local out = Hideouts.onRoad(convoy, convoy.along)
+		t.ok(out.X < -640 and math.abs(out.Z - 73) < 2, `{out.Position}`)
+	end)
+
+	t.test("convoy: each wheel slows it, and wherever it breaks it stops at a stand", function()
+		for crew, wheels in { [1] = 3, [2] = 4 } do
+			for wait = 2, 26, 1.7 do
+				local convoy = Hideouts.newConvoy(crew)
+				Hideouts.hear(convoy)
+				for _ = 1, wait * 20 do
+					Hideouts.stepConvoy(convoy, 0.05)
+				end
+				for index = 1, wheels do
+					t.eq(Hideouts.breakWheel(convoy), index == wheels)
+				end
+				local from, clock, stopped = convoy.along, 0, false
+				while not stopped and clock < 60 do
+					clock += 0.05
+					stopped = Hideouts.stepConvoy(convoy, 0.05) == "Stops"
+				end
+				t.ok(stopped and clock < 18, `{clock} s`)
+				local stand = Hideouts.STANDS[convoy.stand]
+				local at = Hideouts.onRoad(convoy, convoy.along).Position
+				t.ok((at - Vector3.new(stand.place.x, at.Y, stand.place.z)).Magnitude < 0.6, `{at}`)
+				t.ok(convoy.along - from < Hideouts.LOOP)
+			end
+		end
+	end)
+
+	t.test("convoy: a ram is into its side or its back, hard, and never away from it", function()
+		local RULES = Hideouts.CONVOY
+		local frame = CFrame.new(-612, -0.1, 150) * CFrame.Angles(0, math.rad(270), 0)
+		local along = frame.RightVector * 50
+		local function ram(x, z, vx, vz)
+			return Hideouts.isRam(frame, RULES.BACK, RULES.CAB, along, frame * Vector3.new(x, 2, z), frame:VectorToWorldSpace(Vector3.new(vx, 0, vz)))
+		end
+		t.ok(ram(0, 10, 50, -20))
+		t.ok(ram(0, -10, 50, 20))
+		t.ok(ram(18, 10, 60, -20), "the cab too")
+		t.ok(not ram(0, 10, 50, 0), "beside it")
+		t.ok(not ram(0, 10, 50, 20), "away from it")
+		t.ok(not ram(0, 25, 50, -40), "too far off")
+		t.ok(ram(RULES.BACK - 8, 0, 90, 0))
+		t.ok(not ram(RULES.BACK - 8, 0, 55, 0), "a nudge")
+	end)
+
+	-- CONVOY, ON THE SERVER ----------------------------------------------------------------------
+
+	-- Drives beside it, on `side` of it, that far off, and that fast towards it.
+	local function beside(s, z, toward)
+		local root = s.find("Hauler").Root
+		local frame = root.CFrame
+		s.root.CFrame = frame * CFrame.new(0, 1, z)
+		for _, player in s.seated do
+			s.at(player, s.root.CFrame)
+		end
+		local mission = s.mission()
+		s.root.AssemblyLinearVelocity = frame:VectorToWorldSpace(Vector3.new(46, 0, -math.sign(z) * toward))
+		return mission
+	end
+	local function ramOnce(s, z)
+		beside(s, z or 10, 25)
+		s.root.CFrame = s.find("Hauler").Root.CFrame * CFrame.new(0, 1, z or 10)
+		s.world.run(0.05)
+		s.root.AssemblyLinearVelocity = Vector3.zero
+		s.root.CFrame = s.find("Hauler").Root.CFrame * CFrame.new(-60, 1, 40)
+		s.world.run(1.3)
+	end
+
+	t.test("the depot: parked and shut until somebody is over the river", function()
+		local s = there("FUEL", 1, Vector3.new(-300, 3, 73), { guards = 2 })
+		t.eq(s.mission().kind, "Convoy")
+		t.eq(s.mission().step, "Parked")
+		t.eq(s.nest(), nil, "the machine is in the trailer")
+		local from = s.mission().at
+		s.world.run(8)
+		t.eq(s.mission().at.z, from.z)
+		s.drive(Vector3.new(-470, 3, 73))
+		s.world.run(5)
+		t.eq(s.mission().step, "Rolling")
+		t.ok(math.abs(s.mission().at.z - from.z) > 40)
+		t.eq(s.data().guards, 0)
+	end)
+
+	t.test("the depot: three rams alone, and the machine opens at a stand", function()
+		local s = there("FUEL", 1, Vector3.new(-470, 3, 73), { guards = 3, allowed = 2 })
+		s.world.run(2.2)
+		t.ok(s.data().drones >= 1, "the first truck has sent some")
+		s.world.run(4)
+		t.eq(s.mission().n, 3)
+		ramOnce(s, 10)
+		t.eq(s.mission().n, 2)
+		ramOnce(s, -10)
+		t.eq(s.mission().n, 1)
+		t.eq(s.data().condition, 100, "no core on the car yet")
+		ramOnce(s, 10)
+		t.eq(s.mission().step, "Coasting")
+		t.eq(s.data().drones, 0, "they let go")
+		s.world.run(18)
+		t.eq(s.mission().step, "Stopped")
+		local nest = s.nest()
+		t.ok(nest, "and there it is")
+		s.frame = nest.Lines.CFrame
+		local isAtStand = false
+		for _, stand in Hideouts.STANDS do
+			isAtStand = isAtStand or (s.frame.Position - NestRules.frame(stand.place).Position).Magnitude < 1
+		end
+		t.ok(isAtStand)
+		t.ok(s.data().guards >= 1)
+		t.eq(s.data().allowed, 2)
+		s.leaveCar(s.players[1])
+		s.players[1].Character.Humanoid.TakeDamage = function() end
+		s.shootAll()
+		t.ok(s.pull("HANDS"))
+		s.world.run(3)
+		t.eq(s.data().guards, 1, "a plug wakes one more")
+		s.shootAll()
+		t.ok(s.pull("EYES"))
+		t.ok(s.take())
+		s.root.CFrame = CFrame.new(s.frame * Vector3.new(-20, 3, -20))
+		s.loadCar()
+		s.sit(s.players[1])
+		s.drive(Vector3.new(0, 3, 50))
+		s.world.run(1)
+		t.eq(s.logged(), "leave, pull HANDS, pull EYES, home")
+		t.eq(s.find("Hauler"), nil, "nothing is left of it")
+		t.eq(s.find("ConvoyTruck"), nil)
+		t.eq(s.find("Wheel"), nil)
+		t.eq(s.flying(), 0)
+	end)
+
+	t.test("the depot: whoever sits beside the driver can shoot the wheels", function()
+		local s = there("FUEL", 2, Vector3.new(-470, 3, 73), { guards = 2 })
+		s.world.run(5)
+		t.eq(s.mission().n, 4)
+		local gone = 0
+		for model, onHit in table.clone(s.targets) do
+			if model.Name == "Wheel" then
+				for _ = 1, Hideouts.CONVOY.HITS do
+					onHit(s.players[2], BULLET)
+				end
+				gone += 1
+			end
+		end
+		t.eq(gone, 4)
+		t.eq(s.mission().step, "Coasting")
+	end)
+
+	t.test("the depot: the last truck drops charges until it is off the road", function()
+		local s = there("FUEL", 1, Vector3.new(-470, 3, 73), { guards = 1 })
+		local swarm = s.world.services.Workspace.Sorties.Swarm
+		local function charges(seconds)
+			local count, wasThere = 0, false
+			for _ = 1, seconds * 20 do
+				s.root.CFrame = s.find("Hauler").Root.CFrame * CFrame.new(-60, 1, 30)
+				s.world.run(0.05)
+				local isThere = swarm:FindFirstChild("ChargeMark") ~= nil
+				count += if isThere and not wasThere then 1 else 0
+				wasThere = isThere
+			end
+			return count
+		end
+		s.world.run(3)
+		t.ok(charges(8) >= 2)
+		for model, onHit in table.clone(s.targets) do
+			if model.Name == "ConvoyTruck" then
+				for _ = 1, Hideouts.CONVOY.TRUCK_HITS do
+					onHit(s.players[1], BULLET)
+				end
+			end
+		end
+		s.world.run(1.5)
+		t.eq(charges(8), 0)
+		t.eq(s.find("ConvoyTruck"), nil, "and they are cleared away")
+	end)
+
+	t.test("the depot: too slow, and it is gone", function()
+		local s = there("FUEL", 1, Vector3.new(-470, 3, 73), { guards = 1 })
+		s.car.model:SetAttribute("Close", 0)
+		for _ = 1, 130 do
+			if s.log[#s.log] == "gone" then
+				break
+			end
+			s.world.run(1)
+		end
+		t.eq(s.logged(), "leave, gone")
+		t.eq(s.data(), nil)
+		t.eq(s.find("Hauler"), nil)
+		t.eq(s.flying(), 0)
+	end)
+
+	t.test("the depot: home again with nothing, and it waits as before", function()
+		local s = there("FUEL", 1, Vector3.new(-470, 3, 73), { guards = 2 })
+		s.world.run(6)
+		ramOnce(s, 10)
+		s.drive(Vector3.new(0, 3, 50))
+		s.world.run(4)
+		t.eq(s.logged(), "leave, home")
+		t.eq(s.mission().step, "Parked")
+		t.eq(s.mission().n, 3)
+		t.eq(s.flying(), 0)
+		s.drive(Vector3.new(-90, 3, 73))
+		s.drive(Vector3.new(-470, 3, 73))
+		s.world.run(4)
+		t.eq(s.mission().step, "Rolling")
+	end)
+
+	t.test("called off in the middle of each, and nothing is left", function()
+		for part, at in { FUEL = Vector3.new(-470, 3, 73), GUIDANCE = Vector3.new(-489, 3, 330), KEYS = Vector3.new(430, 3, 60) } do
+			local s = there(part, 2, at)
+			s.world.run(4)
+			s.Sortie.endHunt()
+			s.world.run(1)
+			t.eq(s.data(), nil)
+			t.eq(next(s.targets), nil, part)
+			t.eq(s.flying(), 0)
+			for _, name in { "Hauler", "HoldOut", "ConvoyTruck", "Wheel", "Nest" } do
+				t.eq(s.find(name), nil, name)
+			end
+			s.Sortie.help()
+			s.Sortie.wake()
+		end
+	end)
+
+	-- THE MARKER -----------------------------------------------------------------------------------
+
+	t.test("what the marker says is short, and there is always something", function()
+		local views = {
+			{ kind = "Sneak", step = "Dark" }, { kind = "Sneak", step = "Seen" }, { kind = "Sneak", step = "Alarm" },
+			{ kind = "Hold", step = "Shut" }, { kind = "Hold", step = "Hold", n = 14 }, { kind = "Hold", step = "Jammed", n = 9 }, { kind = "Hold", step = "Open" },
+			{ kind = "Convoy", step = "Parked", n = 3 }, { kind = "Convoy", step = "Rolling", n = 2 }, { kind = "Convoy", step = "Coasting" }, { kind = "Convoy", step = "Stopped" },
+		}
+		for _, view in views do
+			for bits = 0, 31 do
+				local function bit(n)
+					return bits // n % 2 == 1
+				end
+				local look = { isRiding = bit(1), isPassenger = bit(1) and bit(2), isIn = bit(4), hasJump = bit(8), guards = 0, pulled = if bit(16) then 1 else 0, allowed = 2 }
+				local where, text, other = Hideouts.words(view, look)
+				t.ok(#text <= 19, text)
+				t.ok(other == nil or #other <= 24, other)
+				t.ok((where ~= nil) == (text ~= ""))
+			end
+		end
+		t.eq(select(2, Hideouts.words({ kind = "Sneak", step = "Dark" }, { hasJump = false, pulled = 0, allowed = 1 })), "KEEP TO THE DARK")
+		t.eq(select(2, Hideouts.words({ kind = "Convoy", step = "Rolling", n = 2 }, { isRiding = true, pulled = 0, allowed = 1 })), "RAM ITS WHEELS 2")
+	end)
+end

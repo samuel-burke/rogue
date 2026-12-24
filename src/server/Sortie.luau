@@ -14,6 +14,10 @@
 -- near miss (the car's attribute "Close" goes up), and that fills its tank: the
 -- closer you cut it, the more boost there is to get away with.
 --
+-- What it takes to get at the machine is a mission of its own at each place
+-- (Mission.luau): Sneak.luau, HoldOut.luau and Convoy.luau. Only on the wide map, and
+-- only if the one who opens the strike asks for it.
+--
 -- Alone it is gentler: fewer drones, one blow each, and the base mostly waits.
 -- The ground, the trenches and the ramps are in SortieSites.luau. The truck can
 -- take a case over from the car on the home side: slow, but it is armoured.
@@ -36,11 +40,15 @@ local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
 local Hands = require(script.Parent.Hands)
 local Hazards = require(script.Parent.Hazards)
+local Convoy = require(script.Parent.Convoy)
+local HoldOut = require(script.Parent.HoldOut)
+local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
 local RocketParts = require(script.Parent.RocketParts)
 local Sidearm = require(script.Parent.Sidearm)
 local Sites = require(script.Parent.SortieSites)
+local Sneak = require(script.Parent.Sneak)
 local Truck = require(script.Parent.Truck)
 local Upgrades = require(script.Parent.Upgrades)
 
@@ -56,6 +64,10 @@ export type Hunt = {
 	onPull: (plug: string, player: Player) -> boolean, -- true if it came out
 	onHome: () -> (), -- the core is home, or they came back with nothing pulled
 	onLost: () -> (), -- the core is gone, or everybody who went is
+	level: number?, -- how hard that is, 0 to 2
+	mission: string?, -- "Sneak", "Hold" or "Convoy" (shared/Hideouts.luau)
+	say: ((text: string, tone: string) -> ())?,
+	onGone: (() -> ())?, -- the machine has got away
 }
 type HuntState = {
 	options: Hunt,
@@ -67,6 +79,8 @@ type HuntState = {
 	goneFor: number, -- how long none of them is out there
 	isArmed: boolean, -- the car has been home since this opened
 	askAt: number,
+	mission: Mission.Mission?,
+	riders: { Vector3 },
 }
 
 type Site = Sites.Site
@@ -80,6 +94,7 @@ type Run = {
 	isAlone: boolean,
 	hasLeft: boolean, -- somebody went
 	case: Part,
+	stand: Vector3, -- where the core is while it is in the machine
 	prompt: ProximityPrompt,
 	place: Place,
 	carrier: Player?,
@@ -236,7 +251,7 @@ end
 
 local function setDown(current: Run, at: Vector3?)
 	letGo(current)
-	local spot = at or current.site.case
+	local spot = at or current.stand
 	current.place = if at then "Ground" else "Stand"
 	current.case.CFrame = CFrame.new(spot.X, TOP + current.case.Size.Y / 2, spot.Z)
 end
@@ -261,13 +276,19 @@ end
 -- One more plug: nobody shooting, some left to pull, and the core still there.
 local function mayPull(current: Run, hunt: HuntState): boolean
 	local guards, coming = Nest.count(hunt.nest)
-	return current.hasLeft and not hunt.isCut and #hunt.pulled < hunt.allowed and guards == 0 and coming == 0
+	local mission = hunt.mission
+	if mission and not mission.mayPull(#hunt.pulled) then
+		return false
+	end
+	local isFree = guards + coming == 0 or (mission ~= nil and mission.isQuiet())
+	return current.hasLeft and not hunt.isCut and #hunt.pulled < hunt.allowed and isFree
 end
 
 -- Or run with what is out. Once it has been lifted it can be picked up again
 -- under fire.
 local function mayTake(current: Run, hunt: HuntState): boolean
-	return current.hasLeft and #hunt.pulled > 0 and (hunt.isCut or Nest.count(hunt.nest) == 0)
+	local isFree = Nest.count(hunt.nest) == 0 or (hunt.mission ~= nil and hunt.mission.isQuiet())
+	return current.hasLeft and #hunt.pulled > 0 and (hunt.isCut or isFree)
 end
 
 local function lift(current: Run, player: Player)
@@ -299,6 +320,9 @@ local function lift(current: Run, player: Player)
 	if not hunt.isCut then
 		hunt.isCut = true
 		Nest.blind(hunt.nest)
+		if hunt.mission then
+			hunt.mission.cut()
+		end
 	end
 	Hands.load(player, "EON'S CORE", function()
 		if current.carrier == player then
@@ -322,7 +346,7 @@ local function load(current: Run, place: Place, target: BasePart)
 	hold(current, target, CFrame.new(offset))
 	current.homeFor = 0
 	if current.nextWave == math.huge then
-		current.nextWave = os.clock() + 1
+		current.nextWave = os.clock() + 1 + (if current.hunt.mission then current.hunt.mission.headStart() else 0)
 	end
 end
 
@@ -345,6 +369,22 @@ local function kill(current: Run, chaser: Chaser)
 	end)
 end
 
+-- They turn away: nothing is left of what was after the car.
+local function callOff(current: Run)
+	for _, chaser in table.clone(current.chasers) do
+		if chaser.joint then
+			unlatch(chaser)
+		end
+		Sidearm.drop(chaser.drone.model)
+		chaser.drone.model:Destroy()
+	end
+	table.clear(current.chasers)
+	for _, mark in current.marks do
+		mark.part:Destroy()
+	end
+	table.clear(current.marks)
+end
+
 -- Shot (Sidearm.luau).
 local function hit(current: Run, chaser: Chaser, player: Player)
 	Credits.add(player, "Swat", 1)
@@ -354,6 +394,9 @@ local function hit(current: Run, chaser: Chaser, player: Player)
 	if drone.hits >= needed or Upgrades.has("Shock") then
 		drone.model:SetAttribute("Hits", 2)
 		kill(current, chaser)
+		if current.hunt.mission then
+			current.hunt.mission.downed()
+		end
 	else
 		drone.model:SetAttribute("Hits", drone.hits / needed)
 		drone.model:SetAttribute("Health", 1 - drone.hits / needed)
@@ -363,7 +406,8 @@ local function hit(current: Run, chaser: Chaser, player: Player)
 	end
 end
 
-local function launch(current: Run, target: BasePart)
+-- `wanted` is what it does, where that is not up to the road.
+local function launch(current: Run, target: BasePart, wanted: Sites.Mode?)
 	local taken: { [number]: boolean } = {}
 	for _, chaser in current.chasers do
 		taken[chaser.slot] = true
@@ -377,7 +421,7 @@ local function launch(current: Run, target: BasePart)
 	drone.align.MaxVelocity = 140
 	drone.align.Responsiveness = 28
 	-- Two of the kind this road has. In a strike there can be more, and those cling.
-	local mode: Sites.Mode = if slot > 2 then "Swarm" else current.site.mode
+	local mode: Sites.Mode = wanted or (if slot > 2 then "Swarm" else current.site.mode)
 	local chaser: Chaser = {
 		drone = drone,
 		mood = if mode == "Swarm" then "Chase" elseif mode == "Bombs" then "Above" else "Beside",
@@ -397,6 +441,12 @@ local function launch(current: Run, target: BasePart)
 end
 
 local function hurt(current: Run, amount: number, at: Vector3)
+	if current.place == "Stand" then
+		-- After a convoy there is no core on it yet: it only slows the car.
+		current.dragUntil = os.clock() + 1.2
+		signal:FireAllClients("Hit", at)
+		return
+	end
 	if current.isAlone then
 		amount *= 0.65
 	end
@@ -411,7 +461,7 @@ end
 -- It was close. Only for the car: the truck has no tank to fill.
 local function nearMiss(current: Run, target: BasePart)
 	local clock = os.clock()
-	if current.place ~= "Car" or clock - current.closeAt < CLOSE_GAP then
+	if (current.place ~= "Car" and current.place ~= "Stand") or clock - current.closeAt < CLOSE_GAP then
 		return
 	end
 	if (target.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < CLOSE_SPEED then
@@ -543,16 +593,9 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 	end
 end
 
-local function stepPursuit(current: Run, target: BasePart, dt: number)
+-- Those in the air, and the charges on the ground.
+local function stepChasers(current: Run, target: BasePart, dt: number)
 	local clock = os.clock()
-	local most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
-	-- No new ones under a roof: they would start inside the hill.
-	if clock >= current.nextWave and not isUnderRoof(target.Position) then
-		current.nextWave = clock + WAVE_SECONDS
-		for _ = #current.chasers + 1, most do
-			launch(current, target)
-		end
-	end
 	for _, chaser in table.clone(current.chasers) do
 		stepChaser(current, chaser, target, dt)
 	end
@@ -571,6 +614,19 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 			end
 		end
 	end
+end
+
+local function stepPursuit(current: Run, target: BasePart, dt: number)
+	local clock = os.clock()
+	local most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
+	-- No new ones under a roof: they would start inside the hill.
+	if clock >= current.nextWave and not isUnderRoof(target.Position) then
+		current.nextWave = clock + WAVE_SECONDS
+		for _ = #current.chasers + 1, most do
+			launch(current, target)
+		end
+	end
+	stepChasers(current, target, dt)
 
 	-- A hop shakes one off. Alone, all of them.
 	local isUp = target.Position.Y > 7
@@ -624,11 +680,15 @@ local function publish()
 	local isWrongSide = if isAtSite then not isFar else isFar
 	local hunt = current.hunt
 	local at = if isAtSite then current.case.Position else HOME
+	local view = if hunt.mission then hunt.mission.view() else nil
 	if isAtSite then
 		-- It may have been dropped on the way, on either side.
 		isWrongSide = Sites.isIn(site.island, at) ~= isFar
 		if #hunt.pulled == 0 then
 			at = hunt.nest.frame.Position
+			if view and view.at and view.kind == "Convoy" then
+				at = Vector3.new(view.at.x, view.at.y, view.at.z)
+			end
 		end
 	end
 	local ramp = if isFar then site.farRamp else site.nearRamp
@@ -662,6 +722,7 @@ local function publish()
 		guards = (Nest.count(hunt.nest)),
 		allowed = hunt.allowed,
 		pulled = #hunt.pulled,
+		mission = view,
 	})
 	if text ~= round:GetAttribute("Sortie") then
 		round:SetAttribute("Sortie", text)
@@ -690,6 +751,9 @@ local function clear(current: Run, isWon: boolean, isBlown: boolean)
 	car.model:SetAttribute("Drag", nil)
 	if current.site.bridge then
 		Sites.setBridge(current.site.bridge, true)
+	end
+	if current.hunt.mission then
+		current.hunt.mission.close()
 	end
 	Nest.close(current.hunt.nest)
 end
@@ -787,7 +851,9 @@ local function takePlug(current: Run, hunt: HuntState, plug: string, player: Pla
 	table.insert(hunt.pulled, plug)
 	Nest.pull(hunt.nest, plug)
 	current.case.Parent = swarm.Parent
-	if #hunt.pulled < hunt.allowed then
+	if hunt.mission then
+		hunt.mission.pulled(#hunt.pulled)
+	elseif #hunt.pulled < hunt.allowed then
 		Nest.send(hunt.nest, hunt.options.wakes(), NestRules.MORE_AFTER)
 	end
 end
@@ -810,7 +876,11 @@ local function leave(current: Run, hunt: HuntState)
 	hunt.allowed = hunt.options.allowed()
 	hunt.goneFor = 0
 	Nest.allow(hunt.nest, hunt.allowed)
-	Nest.send(hunt.nest, hunt.options.guards(), 0)
+	if hunt.mission then
+		hunt.mission.leave()
+	else
+		Nest.send(hunt.nest, hunt.options.guards(), 0)
+	end
 end
 
 local function stepHunt(current: Run, hunt: HuntState, dt: number)
@@ -831,7 +901,8 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 		hunt.out[player] = true
 	end
 	local people: { Nest.Person } = {}
-	local isAnyoneOut = false
+	local isAnyoneOut, isThere = false, false
+	table.clear(hunt.riders)
 	for player in hunt.out do
 		local root, humanoid = rootOf(player)
 		if not root or not humanoid then
@@ -840,10 +911,21 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 		end
 		isAnyoneOut = isAnyoneOut or isFarOff(root.Position)
 		if Sites.isIn(site.island, root.Position) then
-			Nest.wake(hunt.nest)
+			isThere = true
+			if not hunt.mission then
+				Nest.wake(hunt.nest)
+			end
 		end
 		if not humanoid.SeatPart then
 			table.insert(people, { player = player, root = root, humanoid = humanoid })
+		else
+			table.insert(hunt.riders, root.Position)
+		end
+	end
+	if hunt.mission then
+		hunt.mission.step(dt, { people = people, riders = hunt.riders, isThere = isThere })
+		if run ~= current then
+			return
 		end
 	end
 	Nest.step(hunt.nest, dt, people, #Players:GetPlayers())
@@ -868,6 +950,10 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 	hunt.allowed = 0
 	table.clear(hunt.out)
 	Nest.calm(hunt.nest)
+	if hunt.mission then
+		callOff(current)
+		hunt.mission.calm()
+	end
 	Nest.allow(hunt.nest, 0)
 	Nest.setPrompts(hunt.nest, false)
 	recallCar(isCarOut)
@@ -954,7 +1040,10 @@ local function stepRun(current: Run, dt: number)
 		return
 	end
 	local vehicle = carrierOf(current.place)
-	if vehicle then
+	if current.place == "Stand" and #current.chasers + #current.marks > 0 then
+		-- What a convoy sends after the car, before there is a core on it.
+		stepChasers(current, chassis, dt)
+	elseif vehicle then
 		stepPursuit(current, vehicle, dt)
 		local isHome = flat(vehicle.Position, HOME) < HOME_REACH and vehicle.Position.Y < 12 and clock > current.safeAt
 		current.homeFor = if isHome then current.homeFor + dt else 0
@@ -1080,6 +1169,76 @@ function Sortie.ease(): number
 	return if isOutAlone() then ALONE_DAMAGE else 1
 end
 
+local MISSIONS: { [string]: (strike: Mission.Strike) -> Mission.Mission } = {
+	Sneak = Sneak.start,
+	Hold = HoldOut.start,
+	Convoy = Convoy.start,
+}
+
+-- What a mission may do with this strike.
+local function strikeOf(current: Run, hunt: HuntState, hooks: Nest.Hooks): Mission.Strike
+	local folder = swarm.Parent :: Instance
+	return {
+		folder = folder,
+		swarm = swarm,
+		car = carRoot,
+		crew = function()
+			return #Players:GetPlayers()
+		end,
+		level = hunt.options.level or 0,
+		nest = function()
+			return hunt.nest
+		end,
+		move = function(place: MapPlan.Place)
+			local isAllowed = hunt.allowed
+			Nest.close(hunt.nest)
+			-- Its walls are there already.
+			hunt.nest = Nest.build(folder, swarm, hunt.options.part, hunt.options.plugs(), hooks, { x = place.x, z = place.z, degrees = place.degrees, covers = {} })
+			Nest.allow(hunt.nest, isAllowed)
+			current.stand = hunt.nest.frame * NestRules.CORE
+			setDown(current, nil)
+		end,
+		guards = hunt.options.guards,
+		allowed = function()
+			return hunt.allowed
+		end,
+		chase = function()
+			if #current.chasers < CHASERS_MOST then
+				launch(current, carRoot(), "Ram")
+			end
+		end,
+		chasers = function()
+			return #current.chasers
+		end,
+		callOff = function()
+			callOff(current)
+		end,
+		charge = function(at: Vector3)
+			dropCharge(current, Vector3.new(at.X, TOP + 0.12, at.Z))
+		end,
+		near = function()
+			car.model:SetAttribute("Close", ((car.model:GetAttribute("Close") or 0) :: number) + 1)
+		end,
+		tell = function(what: string, at: Vector3?)
+			signal:FireAllClients(what, at)
+		end,
+		say = function(text: string, tone: string)
+			if hunt.options.say then
+				hunt.options.say(text, tone)
+			end
+		end,
+		gone = function()
+			clear(current, false, false)
+			publish()
+			if hunt.options.onGone then
+				hunt.options.onGone()
+			else
+				hunt.options.onLost()
+			end
+		end,
+	}
+end
+
 -- Opens the way to the machine. It stays open until the core is home or lost, or
 -- Sortie.endHunt. A run that is on is over.
 function Sortie.hunt(options: Hunt)
@@ -1097,16 +1256,17 @@ function Sortie.hunt(options: Hunt)
 	local case, prompt = makeCase(site)
 	local current: Run
 	local hunt: HuntState
+	local hooks: Nest.Hooks = {
+		onPull = function(plug: string, player: Player)
+			takePlug(current, hunt, plug, player)
+		end,
+		onShot = function(player: Player)
+			signal:FireClient(player, "Shot")
+		end,
+	}
 	hunt = {
 		options = options,
-		nest = Nest.build(swarm.Parent :: Instance, swarm, options.part, options.plugs(), {
-			onPull = function(plug: string, player: Player)
-				takePlug(current, hunt, plug, player)
-			end,
-			onShot = function(player: Player)
-				signal:FireClient(player, "Shot")
-			end,
-		}),
+		nest = Nest.build(swarm.Parent :: Instance, swarm, options.part, options.plugs(), hooks),
 		pulled = {},
 		allowed = 0,
 		isCut = false,
@@ -1114,6 +1274,8 @@ function Sortie.hunt(options: Hunt)
 		goneFor = 0,
 		isArmed = false,
 		askAt = 0,
+		mission = nil,
+		riders = {},
 	}
 	current = {
 		id = nextId,
@@ -1121,6 +1283,7 @@ function Sortie.hunt(options: Hunt)
 		isAlone = #Players:GetPlayers() <= 1,
 		hasLeft = false,
 		case = case,
+		stand = site.case,
 		prompt = prompt,
 		place = "Stand",
 		carrier = nil,
@@ -1144,6 +1307,13 @@ function Sortie.hunt(options: Hunt)
 	prompt.Triggered:Connect(function(player: Player)
 		lift(current, player)
 	end)
+	local start = if Config.WideMap and options.mission then MISSIONS[options.mission] else nil
+	if start then
+		if options.mission == "Convoy" then
+			hunt.nest.model.Parent = nil -- it is on the road, shut up in a trailer
+		end
+		hunt.mission = start(strikeOf(current, hunt, hooks))
+	end
 	if site.bridge then
 		Sites.setBridge(site.bridge, false)
 	end
@@ -1176,6 +1346,8 @@ function Sortie.help()
 		else
 			current.nextWave += WAVE_SECONDS
 		end
+	elseif hunt.mission and hunt.mission.help() then
+		return
 	elseif not Nest.dropOne(hunt.nest) and chaser then
 		kill(current, chaser)
 	end
@@ -1190,7 +1362,9 @@ function Sortie.wake()
 	local hunt = current.hunt
 	local vehicle = carrierOf(current.place)
 	if not vehicle then
-		Nest.send(hunt.nest, 1, 0)
+		if not (hunt.mission and hunt.mission.wake()) then
+			Nest.send(hunt.nest, 1, 0)
+		end
 	elseif #current.chasers < CHASERS_MOST then
 		launch(current, vehicle)
 	end
@@ -1211,6 +1385,10 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 	swarm = Instance.new("Folder")
 	swarm.Name = "Swarm"
 	swarm.Parent = folder
+	if Config.WideMap then
+		Sneak.build(folder)
+		Convoy.build(folder)
+	end
 	RocketParts.build(rocket, round)
 	round:SetAttribute("Sortie", "")
 

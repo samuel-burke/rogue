@@ -142,6 +142,7 @@ local function playDay(game_: Campaign.Game): Hunt.Result
 		base = Campaign.base(game_, crew),
 		gap = tier.gap,
 		harm = tier.damage,
+		been = game_.been,
 	})
 	Campaign.finish(game_, result.isWin, result.base, result.held, result.stats.fooled, crew)
 	-- First, so that nothing of it comes in the middle of the picture.

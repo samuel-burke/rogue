@@ -92,7 +92,9 @@ end
 MapPlan.ROADS = {
 	{ name = "West road", wide = 18, points = { at(-9, 73), at(-348, 73) } },
 	-- Over the track by the level crossing, so nobody who boosts lands in a train.
-	{ name = "Depot road", wide = 20, points = { at(-392, 73), at(-612, 73) } },
+	{ name = "Depot road", wide = 20, points = { at(-392, 73), at(-654, 73) } },
+	-- Closes the loop that the convoy drives (CONVOY).
+	{ name = "Yard road", wide = 20, isDirt = true, points = { at(-424, 73), at(-424, 214) } },
 	{ name = "Mill lane", wide = 22, bend = 48, points = { at(-262, 73), at(-262, 214), at(-446, 214) } },
 	{ name = "Rail road", wide = 20, isDirt = true, bend = 48, points = { at(-446, 214), at(-612, 214), at(-612, 0), at(-560, 0) } },
 	{ name = "Dish road", wide = 20, isDirt = true, bend = 48, points = { at(-580, 214), at(-634, 214), at(-634, 452), at(-540, 452) } },
@@ -406,6 +408,31 @@ MapPlan.PLACES = {
 	KEYS = walls({ x = 486, z = 26, degrees = 90 }, { { -14, 22, 0 }, { 3, 25, 0 }, { 19, 23, -35 }, { -6, 39, 0 }, { 13, 40, 0 }, { 24, 38, -20 } }),
 } :: { [string]: Place }
 
+-- The convoy (shared/Hideouts.luau, server/Convoy.luau) drives round and round here, the
+-- train in the middle, and stops at one of two stands, off the way of the jump. Each
+-- looks in over the loop, with walls of its own. It leaves by the west end of the road.
+MapPlan.CONVOY = {
+	bend = 40,
+	points = { at(-470, 73), at(-612, 73), at(-612, 214), at(-424, 214), at(-424, 73), at(-470, 73) },
+	starts = at(-612, 122),
+	leaves = at(-572, 73),
+	out = at(-652, 73),
+}
+MapPlan.STANDS = {
+	WEST = walls({ x = -612, z = 150, degrees = 270 }, { { -13, 23, 0 }, { 4, 26, 0 }, { 19, 24, -35 }, { -4, 39, 0 }, { 14, 41, 0 }, { -20, 38, 30 } }),
+	EAST = walls({ x = -424, z = 146, degrees = 90 }, { { -13, 23, 0 }, { 4, 26, 0 }, { 19, 24, -35 }, { -4, 39, 0 }, { 14, 41, 0 }, { -20, 38, 30 } }),
+} :: { [string]: Place }
+
+-- The search lamps of the station: where each hangs, and the round its light makes on
+-- the ground. The last one looks at the back of the machine.
+MapPlan.LAMPS = {
+	{ x = -464, y = 21, z = 409, round = { at(-476, 350), at(-486, 382), at(-512, 390), at(-496, 366) } },
+	{ x = -553, y = 21, z = 344, round = { at(-528, 342), at(-498, 342), at(-503, 367), at(-526, 384) } },
+	{ x = -497, y = 21, z = 446, round = { at(-536, 436), at(-506, 418), at(-474, 414), at(-474, 434) } },
+}
+-- Where a lamp has a mast of its own to hang on. The first is on the station's roof.
+MapPlan.LAMP_MASTS = { at(-553, 344), at(-497, 446) }
+
 -- Big solid things, for cover on the way and to be seen from far away. Country.luau
 -- dresses them. `low` is how high the bottom is.
 MapPlan.TANKS = {
@@ -490,6 +517,16 @@ function MapPlan.isBuilt(x: number, z: number, margin: number): boolean
 	end
 	for _, place in MapPlan.PLACES do
 		if math.abs(x - place.x) < 46 and math.abs(z - place.z) < 46 then
+			return true
+		end
+	end
+	for _, stand in MapPlan.STANDS do
+		if math.abs(x - stand.x) < 46 and math.abs(z - stand.z) < 46 then
+			return true
+		end
+	end
+	for _, mast in MapPlan.LAMP_MASTS do
+		if math.abs(x - mast.x) < 6 + margin and math.abs(z - mast.z) < 6 + margin then
 			return true
 		end
 	end
