@@ -707,7 +707,7 @@ local function build(room: Instance)
 			else `{crew.members[1].name} STARTS IT`
 		codeText.Text = crew.code
 		countText.Text = `{#crew.members}/{Crews.MOST}`
-		levelHolder.Visible = crew.most > 1
+		levelHolder.Visible = false -- the hunting day sets its own pace
 		levelText.Text = LEVELS[crew.level].text
 		levelText.TextColor3 = LEVELS[crew.level].color
 		easier.Visible = isLeader and crew.level > 1
