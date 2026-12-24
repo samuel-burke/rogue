@@ -24,7 +24,7 @@ local BED_VOLUME = 0.35
 local HUM_VOLUME = { 0.1, 0.14, 0.19, 0.24 }
 local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk", Scar = "Buzz", Siren = "Klaxon",
 	Ring = "Klaxon", CallTrue = "Good", CallFake = "Bad", LineDead = "Tap", TraceUp = "Good", TraceDown = "Bad", Found = "Clear", Shot = "Strike" }
-local LOOP_STAND_IN: { [string]: string } = { Spray = "Wind", Gale = "Wind", NestHum = "Hum3" }
+local LOOP_STAND_IN: { [string]: string } = { Spray = "Wind", Gale = "Wind", NestHum = "Hum3", RadioTalk = "Static" }
 local OWNED_NOISE, SCAR_NOISE = 0.4, 0.13 -- the crackle of a console EON has, and of one it had
 local SCAR_AFTER = 1.3 -- seconds after the sound of a system coming back
 local LEVEL: { [string]: number } = { Tap = 0.5, Tick = 0.35, Open = 0.6, Phase = 1.2, Taken = 1.2, Strike = 1.1, Launch = 0.5, Splash = 0.7, Count = 0.4 }

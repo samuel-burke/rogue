@@ -142,6 +142,9 @@ local LOOPS: { [string]: Loop } = {
 	Spray = { id = 9120561607, gain = 0.6 }, -- Water Hose Gun 3, a long burst
 	Gale = { id = 9120610374, gain = 0.8 }, -- Water Wake Constant 2: a hissing roar and deep wind
 	Hum4 = { id = 9114353374, gain = 0.8 }, -- Evil Drone Deep Unsettling Rumbly Keening 3, a little lower
+	-- Shortwave Radio Calls 3, 25 s: voices on the air, no word can be made out, so
+	-- no real news and no real names. The talking channel of the radio (Comforts.luau).
+	RadioTalk = { id = 9119106518, gain = 0.8 },
 	NestHum = { id = 9125446564, gain = 1 }, -- Command Room Tone Deep Air Conditioning Hum: EON's machine
 }
 -- Beds for the consoles that had none. `spare` is our own part to use if the

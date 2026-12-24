@@ -1,4 +1,4 @@
-# Sound for the hunting day, branch `cloud/hunt-sound` (Dec 23, 2026, about 10:45 PM ET)
+# Sound for the hunting day, branch `cloud/hunt-sound` (Dec 23, 2026, about 10:21 PM ET)
 
 On top of `cloud/hunt-models` (5e93075) with `hunt-publish` (9c2a8fd, the calm screen) merged in. Samuel asked for sound for the hunt, and then: "We already have so much good music". So **no new music**, only tracks he kept, and new effects for what was silent or borrowed. **Not published, and he has not said yes to publishing it.** Nothing has been heard. Every level is a first guess.
 
@@ -60,11 +60,26 @@ The rest of the day also uses what was there: the base while tracing (the Phase 
 
 Also reused: the win sound when EON goes dark, the power going down when the night is lost, a low sting when EON fools you or the core is lost, the creak of prying while a plug is held, the power coming back when a core is home, and the heartbeat, which now rises in the last 8 seconds before something lands.
 
+**For the small things that work (`cloud/props`)**
+
+| When | Sound | Listen | Name in the code |
+|---|---|---|---|
+| Sip from a mug | Sip Coffee 1 | [9119159035](https://create.roblox.com/store/asset/9119159035) | `MugSip` |
+| Mug set down | Mug Quieter At Tail 8 (on wood, none on steel was found) | [9117037749](https://create.roblox.com/store/asset/9117037749) | `MugDown` |
+| Coffee into a mug | Coffee Pot 6 | [9113846674](https://create.roblox.com/store/asset/9113846674) | `MugFill` |
+| Sitting down in a chair | Wood Chair Creak 2 | [9120806410](https://create.roblox.com/store/asset/9120806410) | `ChairCreak` |
+| The same, second take | Wood Chair Creak 1 | [9120806242](https://create.roblox.com/store/asset/9120806242) | `ChairCreak` |
+| Light switch | Wall Light Switch 2 | [9120484518](https://create.roblox.com/store/asset/9120484518) | `LightSwitch` |
+| Radio dial | Old Radio, Click On Off Tuning Buzz 1 | [9117158538](https://create.roblox.com/store/asset/9117158538) | `RadioDial` |
+| Radio, talking channel | Shortwave Radio Calls 3 (voices, no word can be made out) | [9119106518](https://create.roblox.com/store/asset/9119106518) | `RadioTalk` |
+
+Use them as `Foley.at("MugSip", position)` and so on, and `Pack.loop("RadioTalk", emitter, volume, 1)`. They are not wired to anything on this branch: `Comforts.luau` is on `cloud/props`.
+
 **Where it is:** `HuntMusic.luau` (which list, only rules), `Soundtrack.luau` (Drive, Strike, Escape), `HuntSound.luau` (trace, calls, plugs, ends), the entries under THE HUNTING DAY in `SoundSwap.luau` and `Foley.luau`, the guards in `SortieHud.luau`. `HuntSay` has a new field `cue` that says what the line is about, so the sound does not depend on its words. The hunt's effects are only fetched once a hunting day starts.
 
 **Not found, third search:** a drone sound better than ours, and steps on concrete (the library only has robot steps on concrete). Both stay as they were.
 
-**Checks:** TESTLINE
+**Checks:** 691 pure tests pass (12 new), with the models and without them. Both places build. selene has nothing new. No type checker in the cloud, so look at the script analysis first.
 
 ---
 

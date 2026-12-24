@@ -109,6 +109,21 @@ local SOUNDS: { [string]: Entry } = {
 	-- Water Hose Gun 3: a pipe bursts
 	WaterBurst = { ids = { 9120560453 }, volume = 0.9, cut = 3, near = 18, far = 120 },
 
+	-- SMALL THINGS THAT WORK (Comforts.luau on cloud/props). Quiet, and only heard
+	-- close by. Picked by title and description only.
+	-- Sip Coffee 1: a sip, a breath, two gulps
+	MugSip = { ids = { 9119159035 }, volume = 0.22, cut = 2.4, near = 4, far = 25 },
+	-- Mug Quieter At Tail 8: a full mug set down, on wood. None on steel was found
+	MugDown = { ids = { 9117037749 }, volume = 0.35, cut = 1.2, near = 5, far = 35 },
+	-- Coffee Pot 6: poured into a mug
+	MugFill = { ids = { 9113846674 }, volume = 0.3, cut = 4.2, near = 5, far = 35 },
+	-- Wood Chair Creak 2, 1: sitting down, the weight shifts
+	ChairCreak = { ids = { 9120806410, 9120806242 }, volume = 0.25, cut = 1, speed = 0.9, near = 5, far = 35 },
+	-- Wall Light Switch 2: one of its two clicks
+	LightSwitch = { ids = { 9120484518 }, volume = 0.45, cut = 0.35, near = 6, far = 45 },
+	-- Old Radio Click On Off Tuning Buzz 1: a click and the static finding its place
+	RadioDial = { ids = { 9117158538 }, volume = 0.3, cut = 1.6, near = 5, far = 35 },
+
 	-- THE HUNTING DAY (SortieHud.luau, HuntSound.luau)
 	-- Robot Servo 3 and 2, short high whines: a guard's line is on you
 	GuardAim = { ids = { 9118327718, 9118365353 }, volume = 0.55, cut = 1, near = 25, far = 180, gap = 0.3, hunt = true },
@@ -130,6 +145,7 @@ local ORDER = {
 	"DoorOpen", "Air", "DoorShut", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
 	"DroneSmash", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "MotorDish", "MotorGate",
+	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "RadioDial",
 	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "PlugOut", "BoardFlip", "PlugLast",
 }
 
