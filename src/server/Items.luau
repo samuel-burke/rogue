@@ -1,7 +1,8 @@
 --!strict
 -- The things players find, carry and use. The server decides everything.
 --
--- A player has four slots, and starts with a flashlight in the first. At most one thing is in the hand and the rest hang
+-- A player has five slots, and starts with a flashlight in the first and a sidearm
+-- in the second. At most one thing is in the hand and the rest hang
 -- on the belt, where they work just as well. What is in the hand can be put away
 -- at any time (Hands.luau, which also covers the extinguisher and heavy loads).
 -- A thing keeps its slot until it is dropped or used up. Every kind has a use, and says so (client/ItemsHud.luau, which also
@@ -108,10 +109,12 @@ local all: { Item } = {}
 local held: { [Player]: { Item } } = {}
 -- The one of those that is in the hand, if any.
 local inHand: { [Player]: Item } = {}
+-- Out without being in the hand: a passenger's sidearm (Items.brandish).
+local brandished: { [Player]: Item } = {}
 local lastRequest: { [Player]: number } = {}
 local lastSelect: { [Player]: number } = {}
 local lastPlace: { [Player]: CFrame } = {}
-local issued: string? = nil -- what everybody always has one of
+local issued: { string } = {} -- what everybody always has one of, in the order of their slots
 local folder: Folder? = nil
 local remote: RemoteEvent? = nil
 
@@ -156,6 +159,11 @@ local function build(item: Item): (Model, { Part })
 	local parts = {}
 	local pieces = KINDS[item.kind].pieces
 	local name = ItemKinds.Models[item.kind] or item.kind
+	local gun = KINDS[item.kind].gun
+	if gun then
+		-- So client/GunFx.luau knows it, whatever it is drawn with.
+		model:SetAttribute("Gun", item.kind)
+	end
 	if Props.has(name) then
 		local body = makePart(pieces[1])
 		body.Name = "Body"
@@ -165,11 +173,25 @@ local function build(item: Item): (Model, { Part })
 		Props.wear(name, body, pieces[1].at:Inverse() * turn)
 		body.Transparency = 1
 		model.PrimaryPart = body
+		for _, spec in if gun then pieces else {} do
+			-- The number on the back of a gun is the game's, whatever it is drawn with.
+			if spec.name == "Counter" then
+				local counter = makePart(spec)
+				counter.Name = "Counter"
+				counter.CFrame = body.CFrame * pieces[1].at:Inverse() * spec.at
+				local joint = Instance.new("Weld")
+				joint.Part0 = body
+				joint.Part1 = counter
+				joint.C0 = pieces[1].at:Inverse() * spec.at
+				joint.Parent = counter
+				counter.Parent = model
+			end
+		end
 		return model, { body }
 	end
 	for index, spec in pieces do
 		local p = makePart(spec)
-		p.Name = if index == 1 then "Body" else "Piece"
+		p.Name = if index == 1 then "Body" else spec.name or "Piece"
 		p.Parent = model
 		parts[index] = p
 	end
@@ -241,9 +263,18 @@ local function lay(item: Item, cframe: CFrame)
 	clearModel(item)
 	item.holder = nil
 	local model, parts = build(item)
+	local gun = KINDS[item.kind].gun
+	local rest = if gun then cframe * gun.rest else cframe
 	for index, p in parts do
 		p.Anchored = true
-		p.CFrame = cframe * KINDS[item.kind].pieces[index].at
+		p.CFrame = rest * KINDS[item.kind].pieces[index].at
+	end
+	-- What the model is tied to has moved: the joint holds only while it is loose.
+	for _, mesh in if gun then model:GetDescendants() else {} do
+		local joint = if mesh:IsA("BasePart") then mesh:FindFirstChildOfClass("Weld") else nil
+		if joint and joint.Part0 then
+			mesh.CFrame = joint.Part0.CFrame * joint.C0
+		end
 	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt:AddTag("SmallPrompt")
@@ -263,7 +294,7 @@ end
 
 -- Puts a carried thing in its holder's hand, or on the belt: at the right, the
 -- left or the back.
-local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left" | "Back")
+local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left" | "Back" | "Holster" | "Sling")
 	clearModel(item)
 	local character = player.Character
 	if not character then
@@ -284,6 +315,16 @@ local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left"
 			grip = CFrame.new(0, -1.15, 0)
 		end
 		grip *= CFrame.Angles(0, math.rad(90), 0)
+		if KINDS[item.kind].gun then
+			-- The arm is straight out when it aims, so along the hand's -Y is ahead.
+			grip = ItemKinds.hold(limb.Size)
+		end
+	elseif place == "Holster" then
+		-- Barrel down along the right thigh, the grip at the belt.
+		grip = CFrame.new(limb.Size.X / 2 + 0.17, 0.05, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, -0.4, 0.2)
+	elseif place == "Sling" then
+		-- Across the back, the stock over the right shoulder.
+		grip = CFrame.new(0.25, 1.35, limb.Size.Z / 2 + 0.42) * CFrame.Angles(0, 0, math.rad(-32)) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, 0, math.rad(90))
 	elseif place == "Back" then
 		-- Flat across the small of the back.
 		grip = CFrame.new(0, 0.05, limb.Size.Z / 2 + (if item.kind == "RepairKit" then 0.55 else 0.2))
@@ -313,11 +354,15 @@ local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left"
 end
 
 local function dress(player: Player)
-	local belt: { "Right" | "Left" | "Back" } = { "Right", "Left", "Back" }
+	local belt: { "Right" | "Left" | "Back" } = if Items.has(player, "Sidearm") then { "Left", "Back" } else { "Right", "Left", "Back" }
 	local used = 0
 	for _, item in held[player] or {} do
-		if inHand[player] == item then
+		if inHand[player] == item or brandished[player] == item then
 			wear(player, item, "Hand")
+		elseif item.kind == "Sidearm" then
+			wear(player, item, "Holster")
+		elseif item.kind == "Shotgun" then
+			wear(player, item, "Sling")
 		else
 			used += 1
 			wear(player, item, belt[math.min(used, #belt)])
@@ -447,9 +492,10 @@ local function dropAll(player: Player, from: CFrame?)
 		release(player, out)
 	end
 	held[player] = nil
+	brandished[player] = nil
 	for index, item in list do
 		item.slot = nil
-		if item.kind == issued then
+		if table.find(issued, item.kind) then
 			-- They get another with their next body, so none is left lying about.
 			clearModel(item)
 			table.remove(all, table.find(all, item) :: number)
@@ -460,25 +506,26 @@ local function dropAll(player: Player, from: CFrame?)
 	share(player)
 end
 
--- Gives this player the thing everybody has, unless they have it or are full.
+-- Gives this player the things everybody has, unless they have one or are full.
 local function equip(player: Player)
-	local kind = issued
-	if not kind or Items.has(player, kind) then
-		return
-	end
-	local list = held[player] or {}
-	for slot = 1, MAX_CARRIED do
-		local isFree = true
-		for _, other in list do
-			isFree = isFree and other.slot ~= slot
+	for _, kind in issued do
+		if Items.has(player, kind) then
+			continue
 		end
-		if isFree then
-			local item: Item = { kind = kind, home = CFrame.new(0, 0.7, -9), holder = player, slot = slot }
-			table.insert(all, item)
-			table.insert(list, item)
-			held[player] = list
-			share(player)
-			return
+		local list = held[player] or {}
+		for slot = 1, MAX_CARRIED do
+			local isFree = true
+			for _, other in list do
+				isFree = isFree and other.slot ~= slot
+			end
+			if isFree then
+				local item: Item = { kind = kind, home = CFrame.new(0, 0.7, -9), holder = player, slot = slot }
+				table.insert(all, item)
+				table.insert(list, item)
+				held[player] = list
+				share(player)
+				break
+			end
 		end
 	end
 end
@@ -556,7 +603,7 @@ local started = false
 
 function Items.build()
 	-- For the hotbar's pictures and the cutters (client/ItemsHud.luau, MoveProps.luau).
-	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters" })
+	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun" })
 	if started then
 		return
 	end
@@ -638,6 +685,7 @@ function Items.reset(random: Random)
 		table.insert(holders, player)
 	end
 	table.clear(held)
+	table.clear(brandished)
 	for _, player in holders do
 		share(player)
 	end
@@ -666,7 +714,9 @@ end
 -- From now on everybody has one of these, and gets another with a new body.
 function Items.issue(kind: string)
 	assert(KINDS[kind], "No item " .. kind)
-	issued = kind
+	if not table.find(issued, kind) then
+		table.insert(issued, kind)
+	end
 	for _, player in Players:GetPlayers() do
 		if player.Character then
 			equip(player)
@@ -682,6 +732,42 @@ function Items.has(player: Player, kind: string): boolean
 		end
 	end
 	return false
+end
+
+-- Shows a carried thing in the hand of somebody whose hands are not free for it, such
+-- as a passenger who fires. False if they have none. `nil` puts it back.
+function Items.brandish(player: Player, kind: string?): boolean
+	local wanted: Item? = nil
+	for _, item in if kind then held[player] or {} else {} do
+		if item.kind == kind then
+			wanted = item
+			break
+		end
+	end
+	if brandished[player] ~= wanted then
+		brandished[player] = wanted
+		dress(player)
+	end
+	return wanted ~= nil
+end
+
+-- One of this kind that has been left lying further than `reach` from `at`, with
+-- nobody near it, goes back to where it belongs.
+function Items.bringBack(kind: string, at: Vector3, reach: number)
+	for _, item in all do
+		local body = item.model and item.model.PrimaryPart
+		if item.kind ~= kind or item.holder or not body or (body.Position - at).Magnitude < reach then
+			continue
+		end
+		local isAlone = true
+		for _, player in Players:GetPlayers() do
+			local root = rootOf(player)
+			isAlone = isAlone and (root == nil or (root.Position - body.Position).Magnitude > 90)
+		end
+		if isAlone then
+			lay(item, item.home)
+		end
+	end
 end
 
 -- What is lying about, and where (Duty.luau).

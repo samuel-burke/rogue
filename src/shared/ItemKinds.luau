@@ -8,10 +8,29 @@ local DARK = Color3.fromRGB(36, 40, 48)
 local PALE = Color3.fromRGB(196, 200, 204)
 local OLIVE = Color3.fromRGB(78, 88, 66)
 
-export type Piece = { size: Vector3, at: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType? }
+export type Piece = { size: Vector3, at: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?, name: string? }
+-- What a gun has besides. It is measured from the middle of its grip and points
+-- along -Z, so `rest` is how it lies on the ground, on its left side.
+export type Gun = {
+	tip: Vector3, -- the end of the barrel
+	sight: number, -- how high its sights are over the grip
+	port: Vector3, -- where the empty ones come out
+	support: Vector3, -- where the other hand holds it
+	slides: { string }, -- the pieces that run back and home again
+	run: number, -- and how far
+	rest: CFrame,
+}
+export type Kind = { title: string, use: string, pieces: { Piece }, gun: Gun? }
 
 local function piece(sx: number, sy: number, sz: number, at: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Piece
 	return { size = Vector3.new(sx, sy, sz), at = at, color = color, material = material, shape = shape }
+end
+
+-- The same with a name, for a piece that moves or is lit.
+local function named(name: string, sx: number, sy: number, sz: number, at: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Piece
+	local made = piece(sx, sy, sz, at, color, material, shape)
+	made.name = name
+	return made
 end
 
 local METAL = Enum.Material.Metal
@@ -19,7 +38,77 @@ local ROUND = Enum.PartType.Cylinder
 
 -- Offsets are from the point the thing rests on. The first piece carries the
 -- pick-up prompt.
-local KINDS: { [string]: { title: string, use: string, pieces: { Piece } } } = {
+local BLACK = Color3.fromRGB(24, 26, 29)
+local GUNMETAL = Color3.fromRGB(70, 74, 80)
+local SLATE = Color3.fromRGB(44, 47, 52)
+local LENS = Color3.fromRGB(10, 22, 24)
+local ALONG = CFrame.Angles(0, math.rad(90), 0) -- a cylinder along the barrel
+local function side(high: number): CFrame
+	return CFrame.fromMatrix(Vector3.new(0, high, 0), Vector3.yAxis, -Vector3.zAxis, -Vector3.xAxis)
+end
+
+local KINDS: { [string]: Kind } = {
+	-- Everybody has one of these too, on the right hip (server/Sidearm.luau). Its
+	-- first piece is where the hand holds it. `Counter` shows what is left in it.
+	Sidearm = {
+		title = "SIDEARM",
+		use = "Exact, and it reaches. Aim for the red eye.",
+		gun = {
+			tip = Vector3.new(0, 0.47, -1.18), sight = 0.655, port = Vector3.new(0.14, 0.52, -0.3), support = Vector3.new(-0.1, -0.2, -0.12),
+			slides = { "Slide", "Sight", "Counter" }, run = 0.24, rest = side(0.13),
+		},
+		pieces = {
+			named("Grip", 0.2, 0.62, 0.34, CFrame.new(), BLACK),
+			named("Slide", 0.24, 0.27, 1.32, CFrame.new(0, 0.45, -0.38), GUNMETAL, METAL),
+			named("SlideCuts", 0.25, 0.17, 0.2, CFrame.new(0, 0.46, 0.14), SLATE, METAL),
+			named("SlidePort", 0.02, 0.12, 0.27, CFrame.new(0.115, 0.52, -0.3), BLACK, METAL),
+			piece(0.22, 0.14, 1.05, CFrame.new(0, 0.26, -0.33), BLACK),
+			piece(0.08, 0.06, 0.36, CFrame.new(0, 0.02, -0.35), BLACK),
+			piece(0.08, 0.2, 0.06, CFrame.new(0, 0.1, -0.52), BLACK),
+			piece(0.23, 0.08, 0.4, CFrame.new(0, -0.34, -0.02), GUNMETAL, METAL),
+			piece(0.14, 0.13, 0.3, CFrame.new(0, 0.12, -0.72), GUNMETAL, METAL),
+			named("Sight", 0.05, 0.07, 0.07, CFrame.new(0, 0.62, -0.98), Color3.fromRGB(110, 255, 150), Enum.Material.Neon),
+			piece(0.16, 0.13, 0.13, CFrame.new(0, 0.47, -1.08) * ALONG, BLACK, METAL, ROUND),
+			named("Counter", 0.17, 0.13, 0.02, CFrame.new(0, 0.44, 0.29), LENS),
+		},
+	},
+	-- Two of them stand in the rack by the garage (server/GunRack.luau).
+	Shotgun = {
+		title = "SHOTGUN",
+		use = "One blast up close. Knocks a guard off its aim.",
+		gun = {
+			tip = Vector3.new(0, 0.58, -2.12), sight = 0.775, port = Vector3.new(0.15, 0.54, -0.35), support = Vector3.new(-0.02, 0.24, -1.02),
+			slides = { "Pump" }, run = 0.32, rest = side(0.16),
+		},
+		pieces = {
+			named("Grip", 0.2, 0.62, 0.32, CFrame.new(0, 0, 0.02) * CFrame.Angles(math.rad(-14), 0, 0), BLACK),
+			piece(0.26, 0.42, 0.92, CFrame.new(0, 0.47, -0.2), GUNMETAL, METAL),
+			piece(0.2, 0.08, 0.78, CFrame.new(0, 0.71, -0.22), BLACK, METAL),
+			piece(0.02, 0.15, 0.34, CFrame.new(0.13, 0.54, -0.33), BLACK, METAL),
+			piece(1.44, 0.16, 0.16, CFrame.new(0, 0.58, -1.36) * ALONG, SLATE, METAL, ROUND),
+			piece(0.14, 0.21, 0.21, CFrame.new(0, 0.58, -2.05) * ALONG, BLACK, METAL, ROUND),
+			piece(1.1, 0.17, 0.17, CFrame.new(0, 0.39, -1.2) * ALONG, BLACK, METAL, ROUND),
+			piece(0.18, 0.4, 0.09, CFrame.new(0, 0.49, -1.68), BLACK, METAL),
+			named("Pump", 0.29, 0.27, 0.56, CFrame.new(0, 0.38, -1.02), BLACK),
+			named("PumpRib", 0.31, 0.2, 0.05, CFrame.new(0, 0.37, -1.18), SLATE),
+			named("PumpRib", 0.31, 0.2, 0.05, CFrame.new(0, 0.37, -1.02), SLATE),
+			named("PumpRib", 0.31, 0.2, 0.05, CFrame.new(0, 0.37, -0.86), SLATE),
+			piece(0.08, 0.06, 0.36, CFrame.new(0, 0.1, -0.32), BLACK),
+			piece(0.08, 0.2, 0.06, CFrame.new(0, 0.18, -0.49), BLACK),
+			piece(0.15, 0.24, 0.3, CFrame.new(0, 0.42, 0.36) * CFrame.Angles(math.rad(7), 0, 0), BLACK),
+			piece(0.17, 0.42, 0.16, CFrame.new(0, 0.31, 0.52), BLACK),
+			piece(0.18, 0.46, 0.07, CFrame.new(0, 0.3, 0.63), SLATE),
+			piece(0.3, 0.1, 0.1, CFrame.new(-0.18, 0.47, 0.1) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 44, 30), nil, ROUND),
+			piece(0.3, 0.1, 0.1, CFrame.new(-0.18, 0.47, -0.03) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 44, 30), nil, ROUND),
+			piece(0.3, 0.1, 0.1, CFrame.new(-0.18, 0.47, -0.16) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 44, 30), nil, ROUND),
+			piece(0.3, 0.1, 0.1, CFrame.new(-0.18, 0.47, -0.29) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 44, 30), nil, ROUND),
+			piece(0.03, 0.14, 0.05, CFrame.new(0.075, 0.79, 0.1), BLACK, METAL),
+			piece(0.03, 0.14, 0.05, CFrame.new(-0.075, 0.79, 0.1), BLACK, METAL),
+			piece(0.04, 0.1, 0.06, CFrame.new(0, 0.7, -1.98), BLACK, METAL),
+			piece(0.045, 0.045, 0.065, CFrame.new(0, 0.77, -1.98), Color3.fromRGB(110, 255, 150), Enum.Material.Neon),
+			named("Counter", 0.17, 0.13, 0.02, CFrame.new(0, 0.6, 0.27), LENS),
+		},
+	},
 	-- Everybody has one from the start (Items.issue). Lit while it is in the hand
 	-- (client/View.luau).
 	Flashlight = {
@@ -90,7 +179,7 @@ local KINDS: { [string]: { title: string, use: string, pieces: { Piece } } } = {
 
 -- Not found or kept like the rest: it comes off the wall (server/Hazards.luau).
 -- Here only for its picture beside the slots.
-local EXTINGUISHER: { title: string, use: string, pieces: { Piece } } = {
+local EXTINGUISHER: Kind = {
 	title = "EXTINGUISHER",
 	use = "Puts out fires. There is always one on the wall.",
 	pieces = {
@@ -105,4 +194,9 @@ local EXTINGUISHER: { title: string, use: string, pieces: { Piece } } = {
 -- The one whose model has another name (assets/gear). The others go by their kind.
 local MODELS: { [string]: string } = { BlankDrive = "TrapDrive" }
 
-return table.freeze({ Kinds = KINDS, Slots = 4, Extinguisher = EXTINGUISHER, Models = MODELS })
+-- A gun's grip in a hand of this size, from the hand. Straight on from the arm.
+local function hold(hand: Vector3): CFrame
+	return CFrame.new(0, -hand.Y * 0.35, -0.12) * CFrame.Angles(math.rad(-90), 0, 0)
+end
+
+return table.freeze({ hold = hold, Kinds = KINDS, Slots = 5, Extinguisher = EXTINGUISHER, Models = MODELS })

@@ -13,11 +13,13 @@ local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
 local HOME = CFrame.new(0, 3, 50)
 
+local BULLET = { much = 1, isWeak = false, kind = "Sidearm", from = Vector3.new(0, 3, 50) }
+
 local function setup(crew, options)
 	local world = Pretend.new(".")
 	world.isStudio = false
 	local services = world.services
-	local s = { world = world, log = {}, drones = {}, targets = {}, parts = {}, stalls = 0, shots = 0, seated = {}, solids = {} }
+	local s = { world = world, log = {}, drones = {}, targets = {}, fired = {}, parts = {}, stalls = 0, shots = 0, seated = {}, solids = {} }
 
 	-- PEOPLE -----------------------------------------------------------------------
 	local function body(player, at)
@@ -149,6 +151,9 @@ local function setup(crew, options)
 		drop = function(target)
 			s.targets[target] = nil
 		end,
+		firedAt = function(player)
+			return s.fired[player] or -math.huge
+		end,
 	}
 	world.stubs["src/server/Truck"] = {
 		root = function() return nil end,
@@ -276,7 +281,7 @@ local function setup(crew, options)
 	function s.shootAll(player)
 		for _ = 1, 12 do
 			for _, onHit in table.clone(s.targets) do
-				onHit(player or s.players[1])
+				onHit(player or s.players[1], BULLET)
 			end
 		end
 	end
@@ -625,8 +630,58 @@ return function(t)
 		t.ok(s.health(s.players[1]) < 100, "but out in the open they are")
 	end)
 
-	t.test("three hits bring one down alone, four with three or more", function()
-		for crew, needed in { [1] = 3, [3] = 4 } do
+	t.test("shooting over the wall shows a head, for a moment, and it can be hit", function()
+		local s = setup()
+		s.hunt()
+		s.world.run(0.5)
+		s.go()
+		s.leaveCar(s.players[1])
+		s.at(s.players[1], Vector3.new(-160, 3, 46))
+		for _ = 1, 60 do
+			s.fired[s.players[1]] = s.world.clock
+			s.world.run(0.25)
+		end
+		t.ok(s.health(s.players[1]) < 100, "firing all the time is no hiding")
+		local left = s.health(s.players[1])
+		s.world.run(3)
+		left = s.health(s.players[1])
+		s.world.run(15)
+		t.eq(s.health(s.players[1]), left, "down again, and nobody sees them")
+	end)
+
+	t.test("a hit spoils the aim of the one that has you", function()
+		local s = setup()
+		s.guards = 1
+		s.hunt()
+		s.world.run(0.5)
+		s.go()
+		s.leaveCar(s.players[1])
+		s.at(s.players[1], Vector3.new(-168, 3, 58))
+		local model, onHit = next(s.targets)
+		local function untilAim(how)
+			for _ = 1, 900 do
+				if model:GetAttribute("Aim") == how then
+					return true
+				end
+				s.world.run(1 / 60)
+			end
+			return false
+		end
+		t.ok(untilAim("Follow"))
+		onHit(s.players[1], BULLET)
+		t.eq(model:GetAttribute("Aim"), nil, "a line that follows goes")
+		t.ok(untilAim("Lock"))
+		onHit(s.players[1], BULLET)
+		t.eq(model:GetAttribute("Aim"), "Lock", "one that has locked stays")
+		local health = s.health(s.players[1])
+		onHit(s.players[1], { much = 1.5, isWeak = true, kind = "Sidearm", from = Vector3.zero })
+		t.eq(model:GetAttribute("Aim"), nil, "but not with a bullet in its eye")
+		s.world.run(0.6)
+		t.eq(s.health(s.players[1]), health, "and it never fired")
+	end)
+
+	t.test("four hits bring one down alone, five with three or more", function()
+		for crew, needed in { [1] = 4, [3] = 5 } do
 			local s = setup(crew)
 			s.guards = 1
 			s.hunt()
@@ -635,11 +690,11 @@ return function(t)
 			s.world.run(0.2)
 			local model, onHit = next(s.targets)
 			for _ = 1, needed - 1 do
-				onHit(s.players[1])
+				onHit(s.players[1], BULLET)
 				t.ok(model.Parent, "too soon")
 				t.ok(model:GetAttribute("Hits") < 1)
 			end
-			onHit(s.players[1])
+			onHit(s.players[1], BULLET)
 			t.eq(model.Parent, nil)
 			t.eq(s.data().guards, 0)
 		end

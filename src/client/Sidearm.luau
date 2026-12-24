@@ -1,69 +1,103 @@
 --!strict
--- Firing the sidearm, from this side. All of it happens on the frame of the
--- press: the kick, the flash, the line, the mark on what was hit. The server
--- (server/Sidearm.luau) hears about it and has the last word on what counts.
--- The numbers are in shared/Gunplay.luau.
+-- Firing the guns, from this side. All of it happens on the frame of the press: the
+-- kick, the flash, the line, the mark on what was hit. The server
+-- (server/Sidearm.luau) hears about it and has the last word on what counts. The
+-- numbers are in shared/Gunplay.luau, what a shot looks like in GunFx.luau, what it
+-- sounds like in GunSound.luau and the gun in first person in GunView.luau.
 --
+--   mouse     with a gun in the hand the mouse is the aim: it turns the view, as in
+--             any shooter. Left fires, a tap is quicker than holding it. Right aims:
+--             over the shoulder, or down the sights in first person. R loads
+--   gamepad   the right trigger fires, the left one aims, X loads
 --   touch     FIRE under the right thumb. Hold it to go on firing, and slide the
 --             thumb to go on aiming. A target near the middle is helped most
---   gamepad   the right trigger, with a little help
---   mouse     where it points, with next to none
 --
--- It is there only while something can be shot (the tag Shootable).
+-- A gun is a thing on the belt (ItemsHud.luau): its number takes it out and puts it
+-- away. With nothing in the hand and a drone near, a press draws the sidearm. A
+-- passenger has no hands free, so theirs is out only while they fire, and the mouse
+-- is only locked while they aim.
 
 local CollectionService = game:GetService("CollectionService")
-local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
-local Loads = require(script.Parent.Loads)
+local GunFx = require(script.Parent.GunFx)
+local GunPose = require(ReplicatedStorage.Shared.GunPose)
+local GunSound = require(script.Parent.GunSound)
+local GunView = require(script.Parent.GunView)
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
 local Kit = require(script.Parent.ScreenKit)
 local Mix = require(script.Parent.Mix)
 
-type Target = { model: Model, body: BasePart, at: Vector3, radius: number }
+type Target = { model: Model, body: BasePart, at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, weakPart: BasePart? }
+type Aim = { way: Vector3, at: number }
 
--- Soft, silenced shots (Creator Store). Quiet: they come six to the second.
-local SHOTS = { 138728682241099, 83499239189264, 128372311890958 }
-local SHOT_VOLUME = 0.16
--- Robot Debris Metal Parts Target Drone 2, the same as the drone's own, cut short
--- and high: the answer to a hit.
-local HIT, HIT_VOLUME, HIT_CUT = 9118201324, 0.22, 0.12
+local TAG = "Shootable"
 local FIRING = 0.7 -- the body faces the aim for this long after a shot
 local DRAG = 0.32 -- degrees of view for each pixel of a sliding thumb
 local PULL = 26 -- degrees a second at most, that a held trigger turns to its target
-local TRACER_SPEED = 900
+local AIM_SPEED = 11 -- how fast it comes up to the eye and goes down again
+local AIM_HELP = 0.5 -- what is left of the help when aimed
+local AIM_SLOW = 0.4 -- how much slower the mouse turns the view when aimed
+local CLOSE = 3.4 -- the camera never comes nearer than this over the shoulder
+local RUNNING = 15 -- studs a second. Faster than this and the gun is down
+local DRAW_SECONDS = 0.28
+local NEAR_ENOUGH = 120 -- a press with an empty hand draws only for something this near
+local LOW = 4 -- this few left and the number goes red
 local RED = Color3.fromRGB(255, 64, 44)
+local AMBER = Color3.fromRGB(255, 196, 90)
+local FLAT = Vector3.new(1, 0, 1)
 
 local player = Players.LocalPlayer
 local Sidearm = {}
 
 local recoil = Gunplay.newRecoil()
-local clip = Gunplay.newClip()
+local clips: { [string]: Gunplay.Clip } = {
+	Sidearm = Gunplay.newClip(Gunplay.GUNS.Sidearm),
+	Shotgun = Gunplay.newClip(Gunplay.GUNS.Shotgun),
+}
 local random = Random.new()
 local targets: { Target } = {}
 local aimed: Model? = nil
 local firedAt = -10
+local drawnAt = -10
 local isHeld = false
 local wants = false -- pressed since the last frame, even if it is let go by now
+local wantsAim = false
+local aim = 0 -- 0 to 1
 local drag = Vector2.zero
-local aims: { [Player]: { way: Vector3, at: number } } = {} -- where each one's arm points
+local aims: { [Player]: Aim } = {} -- where each one's gun points
 local pending: { [Model]: number } = {} -- hit a moment ago by this player
+local shotCount, aimCount = 0, 0 -- for the hint: enough once it is known
 
 local function inputKind(): Gunplay.Input
 	local preferred = UserInputService.PreferredInput
 	return if preferred == Enum.PreferredInput.Touch then "Touch" elseif preferred == Enum.PreferredInput.Gamepad then "Gamepad" else "Mouse"
 end
 
-local function canFire(): boolean
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+local function humanoidOf(who: Player): Humanoid?
+	local character = who.Character
+	return if character then character:FindFirstChildOfClass("Humanoid") else nil
+end
+
+-- In a seat with nothing to hold on to. A desk chair is as good as standing.
+local function isPassenger(): boolean
+	local humanoid = humanoidOf(player)
+	local seat = humanoid and humanoid.SeatPart
+	return seat ~= nil and seat.Name ~= "ChairSeat"
+end
+
+-- Free to use their hands at all.
+local function isFree(): boolean
+	local humanoid = humanoidOf(player)
 	if not humanoid or humanoid.Health <= 0 or (humanoid.SeatPart and humanoid.SeatPart:IsA("VehicleSeat")) then
 		return false
 	end
@@ -72,26 +106,82 @@ local function canFire(): boolean
 			return false
 		end
 	end
-	return #targets > 0
+	return true
 end
 
--- Only what is near enough: a drone after the car on the far road gives nobody
--- at the base a gun.
+-- The slot on the belt with this in it.
+local function slotOf(kind: string): number?
+	local shared = player:GetAttribute("Carrying")
+	if type(shared) ~= "string" then
+		return nil
+	end
+	local ok, list = pcall(function()
+		return HttpService:JSONDecode(shared)
+	end)
+	for _, thing in if ok and type(list) == "table" then list else {} do
+		if thing.kind == kind then
+			return thing.slot
+		end
+	end
+	return nil
+end
+
+-- What a press fires now, or nil.
+local function gunNow(): Gunplay.Gun?
+	if not isFree() then
+		return nil
+	elseif isPassenger() then
+		return if #targets > 0 and slotOf("Sidearm") then Gunplay.GUNS.Sidearm else nil
+	end
+	local inHand = player:GetAttribute("InHand")
+	return if type(inHand) == "string" then Gunplay.GUNS[inHand] else nil
+end
+
+-- Only what is near enough: a drone after the car on the far road is no business
+-- of anybody at the base.
 local SEEN_FROM = Gunplay.RANGE + 20
 
 local function look(camera: Camera)
 	table.clear(targets)
-	for _, model in CollectionService:GetTagged("Shootable") do
+	for _, model in CollectionService:GetTagged(TAG) do
 		local body = if model:IsA("Model") then model:FindFirstChild("Body") else nil
 		if body and body:IsA("BasePart") and model:GetAttribute("Hits") ~= 2 and (body.Position - camera.CFrame.Position).Magnitude < SEEN_FROM then
-			table.insert(targets, { model = model :: Model, body = body, at = body.Position, radius = math.max(body.Size.X, body.Size.Z) * 0.8 })
+			local name = model:GetAttribute("Weak")
+			local weak = if type(name) == "string" then model:FindFirstChild(name, true) else nil
+			local isPart = weak ~= nil and weak:IsA("BasePart")
+			table.insert(targets, {
+				model = model :: Model,
+				body = body,
+				at = body.Position,
+				radius = math.max(body.Size.X, body.Size.Z) * 0.8,
+				weakPart = if isPart then weak :: BasePart else nil,
+				-- A small eye gets a little more than its size.
+				weakRadius = if isPart then math.max(0.5, math.max((weak :: BasePart).Size.X, (weak :: BasePart).Size.Y) * 0.55) else nil,
+			})
 		end
 	end
 end
 
+-- Where all of them are on this frame, and which is the one it was on before.
+local function follow(): number?
+	local last: number? = nil
+	for index, target in targets do
+		target.at = target.body.Position
+		target.weak = if target.weakPart then target.weakPart.Position else nil
+		if target.model == aimed then
+			last = index
+		end
+	end
+	return last
+end
+
+-- The mouse turns the view: with a gun in the hand, and for a passenger who aims.
+local isLocked = false
+local isTyping = false
+
 -- Where the shot starts and where it points, before any help.
 local function sight(camera: Camera, kind: Gunplay.Input): (Vector3, Vector3)
-	if kind == "Mouse" and UserInputService.MouseIconEnabled then
+	if kind == "Mouse" and not isLocked and UserInputService.MouseIconEnabled then
 		local at = UserInputService:GetMouseLocation()
 		local ray = camera:ViewportPointToRay(at.X, at.Y)
 		return ray.Origin, ray.Direction
@@ -99,57 +189,7 @@ local function sight(camera: Camera, kind: Gunplay.Input): (Vector3, Vector3)
 	return camera.CFrame.Position, camera.CFrame.LookVector
 end
 
--- WHAT IT LOOKS AND SOUNDS LIKE ------------------------------------------------------
-
-local shotPlayers: { AudioPlayer } = {}
-local hitPlayer: AudioPlayer
-local shotTurn, hitTurn = 0, 0
-
-local function makeSounds()
-	local folder = Instance.new("Folder")
-	folder.Name = "SidearmSounds"
-	folder.Parent = SoundService
-	local function voice(id: number, bus: "Effect" | "Small"): AudioPlayer
-		local p = Instance.new("AudioPlayer")
-		task.spawn(Loads.set, p, `rbxassetid://{id}`)
-		p.Parent = folder
-		local w = Instance.new("Wire")
-		w.SourceInstance = p
-		w.TargetInstance = Mix.bus(bus)
-		w.Parent = p
-		return p
-	end
-	-- Two of each, so a shot never cuts off the one before.
-	for _ = 1, 2 do
-		for _, id in SHOTS do
-			table.insert(shotPlayers, voice(id, "Effect"))
-		end
-	end
-	hitPlayer = voice(HIT, "Small")
-end
-
-local function playShot(share: number)
-	shotTurn = shotTurn % #shotPlayers + 1
-	local p = shotPlayers[shotTurn]
-	p.Volume = SHOT_VOLUME * share
-	p.PlaybackSpeed = 0.95 + math.random() * 0.1
-	p.TimePosition = 0
-	p:Play()
-end
-
-local function playHit(health: number)
-	hitTurn += 1
-	local turn = hitTurn
-	hitPlayer.Volume = HIT_VOLUME
-	hitPlayer.PlaybackSpeed = 1.5 * Gunplay.pitch(health)
-	hitPlayer.TimePosition = 0
-	hitPlayer:Play()
-	task.delay(HIT_CUT, function()
-		if hitTurn == turn then
-			hitPlayer:Stop()
-		end
-	end)
-end
+-- WHAT IS IN THE HAND ------------------------------------------------------------------
 
 -- A tap in the hand, on whatever can give one.
 local tapSmall: Instance? = nil
@@ -174,92 +214,43 @@ local function tap(effect: Instance?)
 	end
 end
 
-local function muzzleOf(character: Model?): Vector3?
-	local gun = character and character:FindFirstChild("Sidearm")
-	local muzzle = gun and gun:FindFirstChild("Tip", true)
-	if muzzle and muzzle:IsA("Attachment") then
-		return muzzle.WorldPosition
+
+-- The gun that is in somebody's hand, not the one on their belt.
+local function modelOf(character: Model?, kind: unknown): Model?
+	local hand = character and character:FindFirstChild("RightHand")
+	if not character or not hand or type(kind) ~= "string" then
+		return nil
+	end
+	for _, item in character:GetChildren() do
+		if item:IsA("Model") and item:GetAttribute("Gun") == kind then
+			local grip = item.PrimaryPart
+			local joint = grip and grip:FindFirstChildOfClass("Weld")
+			if joint and joint.Part0 == hand then
+				return item
+			end
+		end
+	end
+	return nil
+end
+
+-- Its grip, as the hand holds it.
+local function gripOf(model: Model, kind: string): CFrame
+	local grip = model.PrimaryPart
+	return if grip then grip.CFrame * ItemKinds.Kinds[kind].pieces[1].at:Inverse() else CFrame.identity
+end
+
+local function muzzleOf(who: Player, kind: unknown): Vector3?
+	if who == player and GunView.isShown() then
+		return GunView.tip()
+	end
+	local character = who.Character
+	local model = modelOf(character, kind)
+	local info = if type(kind) == "string" then ItemKinds.Kinds[kind] else nil
+	if model and info and info.gun then
+		return gripOf(model, kind :: string) * info.gun.tip
 	end
 	local hand = character and character:FindFirstChild("RightHand")
 	return if hand and hand:IsA("BasePart") then hand.Position else nil
-end
-
-local flash: Part
-local function makeFlash()
-	flash = Instance.new("Part")
-	flash.Name = "MuzzleFlash"
-	flash.Shape = Enum.PartType.Ball
-	flash.Size = Vector3.one * 0.55
-	flash.Anchored = true
-	flash.CanCollide = false
-	flash.CanQuery = false
-	flash.CanTouch = false
-	flash.CastShadow = false
-	flash.Material = Enum.Material.Neon
-	flash.Color = Color3.fromRGB(255, 226, 170)
-	flash.Transparency = 1
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 200, 130)
-	light.Range = 14
-	light.Brightness = 0
-	light.Shadows = false
-	light.Parent = flash
-	flash.Parent = Workspace
-end
-
-local flashUntil = 0
-local function showFlash(at: Vector3)
-	flash.CFrame = CFrame.new(at)
-	flash.Size = Vector3.one * (0.4 + math.random() * 0.35)
-	flash.Transparency = 0.1;
-	(flash:FindFirstChildOfClass("PointLight") :: PointLight).Brightness = 4
-	flashUntil = os.clock() + 0.045
-end
-
--- One bright dash that flies there.
-type Tracer = { part: Part, from: Vector3, way: Vector3, far: number, ran: number }
-local tracers: { Tracer } = {}
-local spare: { Part } = {}
-local function trace(from: Vector3, to: Vector3)
-	local far = (to - from).Magnitude
-	if far < 4 or #tracers > 24 then
-		return
-	end
-	local p = table.remove(spare)
-	if not p then
-		p = Instance.new("Part")
-		p.Name = "Tracer"
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Material = Enum.Material.Neon
-		p.Color = Color3.fromRGB(255, 214, 140)
-		p.Size = Vector3.new(0.09, 0.09, 7)
-		p.Parent = Workspace
-	end
-	(p :: Part).Transparency = 0.15
-	table.insert(tracers, { part = p :: Part, from = from, way = (to - from).Unit, far = far, ran = 0 })
-end
-
-local function sparksAt(at: Vector3, isHit: boolean)
-	local spot = Instance.new("Attachment")
-	spot.WorldPosition = at
-	spot.Parent = Workspace.Terrain
-	Debris:AddItem(spot, 1)
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Enabled = false
-	e.Lifetime = NumberRange.new(0.15, 0.45)
-	e.Speed = NumberRange.new(10, 26)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Acceleration = Vector3.new(0, -50, 0)
-	e.Size = NumberSequence.new(if isHit then 0.5 else 0.25, 0)
-	e.LightEmission = 1
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 220, 150), Color3.fromRGB(255, 120, 50))
-	e.Parent = spot
-	e:Emit(if isHit then 14 else 5)
 end
 
 -- THE SCREEN -------------------------------------------------------------------------
@@ -267,11 +258,11 @@ end
 type Screen = {
 	gui: ScreenGui,
 	centre: Frame,
+	dot: Frame,
 	ticks: { Frame },
 	marks: { Frame },
 	bracket: Frame,
 	corners: { Frame },
-	health: Frame,
 	reload: Frame,
 	reloadFill: Frame,
 	button: TextButton,
@@ -287,11 +278,13 @@ local function makeScreen(): Screen
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local centre = Kit.frame(gui, 0, 0, 0, 0, Kit.WHITE, 1)
+	local dot = Kit.frame(centre, 0, 0, 3, 3, Kit.WHITE, 0.1)
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	Kit.stroke(dot, Kit.INK, 0.55, 1)
 	local ticks = {}
 	for index = 1, 4 do
-		local tick = Kit.frame(centre, 0, 0, if index <= 2 then 8 else 2, if index <= 2 then 2 else 8, Kit.WHITE, 0.15)
+		local tick = Kit.frame(centre, 0, 0, if index <= 2 then 6 else 2, if index <= 2 then 2 else 6, Kit.WHITE, 0.3)
 		tick.AnchorPoint = Vector2.new(0.5, 0.5)
-		Kit.stroke(tick, Kit.INK, 0.6, 1)
 		table.insert(ticks, tick)
 	end
 	-- An X that jumps out when a shot lands.
@@ -316,12 +309,7 @@ local function makeScreen(): Screen
 			end
 		end
 	end
-	local back = Kit.frame(bracket, 0, 0, 0, 3, Kit.INK, 0.35)
-	back.Position = UDim2.new(0, 0, 1, 5)
-	back.Size = UDim2.new(1, 0, 0, 3)
-	local health = Kit.frame(back, 0, 0, 0, 0, RED)
-	health.Size = UDim2.fromScale(1, 1)
-	local reload = Kit.frame(centre, 0, 26, 54, 4, Kit.INK, 0.35)
+	local reload = Kit.frame(centre, 0, 24, 40, 3, Kit.INK, 0.45)
 	reload.AnchorPoint = Vector2.new(0.5, 0)
 	reload.Visible = false
 	local reloadFill = Kit.frame(reload, 0, 0, 0, 0, Kit.WHITE)
@@ -352,14 +340,15 @@ local function makeScreen(): Screen
 	Kit.stroke(button, Kit.WHITE, 0.4, 2)
 	button.Parent = thumbs
 	return {
-		gui = gui, centre = centre, ticks = ticks, marks = marks, bracket = bracket, corners = corners, health = health,
+		gui = gui, centre = centre, dot = dot, ticks = ticks, marks = marks, bracket = bracket, corners = corners,
 		reload = reload, reloadFill = reloadFill, button = button, thumbs = thumbs,
 	}
 end
 
-local markAt, markBig = -10, false
-local function showMark(isBig: boolean)
-	markAt, markBig = os.clock(), isBig
+-- What the X is for: a hit, the weak spot, or down.
+local markAt, markKind = -10, "Hit"
+local function showMark(kind: string)
+	markAt, markKind = os.clock(), kind
 end
 
 -- FIRING -------------------------------------------------------------------------------
@@ -367,29 +356,22 @@ end
 local wall = RaycastParams.new()
 wall.FilterType = Enum.RaycastFilterType.Exclude
 
-local function fire(remote: RemoteEvent, camera: Camera)
-	local clock = os.clock()
-	if not Gunplay.shoot(clip, clock) then
-		return
-	end
-	local kind = inputKind()
-	local eye, way = sight(camera, kind)
-	local list, last = {}, nil
-	for index, target in targets do
-		target.at = target.body.Position
-		table.insert(list, { at = target.at, radius = target.radius })
-		if target.model == aimed then
-			last = index
+-- What stops a shot. The server's rule: only walls, roofs and floors do. `ignore`
+-- grows with what is flown through, so the next one costs less.
+local function blockedBy(eye: Vector3, way: Vector3, far: number, ignore: { Instance }): RaycastResult?
+	for _ = 1, 6 do
+		wall.FilterDescendantsInstances = ignore
+		local hit = Workspace:Raycast(eye, way * far, wall)
+		if not hit or not hit.Instance:IsA("BasePart") or Gunplay.isWall(hit.Instance.Size, if hit.Instance:GetAttribute("Modelled") then 0 else hit.Instance.Transparency) then
+			return hit
 		end
+		table.insert(ignore, hit.Instance)
 	end
-	local index = Gunplay.choose(eye, way, list, kind, last)
-	local target = if index then targets[index] else nil
-	-- With a target it goes there, and only a long burst misses it.
-	local off = Gunplay.kick(recoil, if GuiService.ReducedMotionEnabled then 0.35 else 1)
-	local straight = if target then target.at - eye else way
-	local shot = Gunplay.spread(straight, off, random:NextNumber(), random:NextNumber())
+	return nil
+end
 
-	local ignore: { Instance } = { player.Character :: Model, flash }
+local function ignored(): { Instance }
+	local ignore: { Instance } = { player.Character :: Model, GunFx.unseen() }
 	for _, other in targets do
 		table.insert(ignore, other.model)
 	end
@@ -398,79 +380,282 @@ local function fire(remote: RemoteEvent, camera: Camera)
 			table.insert(ignore, other.Character)
 		end
 	end
-	local ends = eye + shot * Gunplay.RANGE
-	-- The server's rule: only walls, roofs and floors stop it.
-	local blocked: RaycastResult? = nil
-	for _ = 1, 6 do
-		wall.FilterDescendantsInstances = ignore
-		blocked = Workspace:Raycast(eye, shot * Gunplay.RANGE, wall)
-		if not blocked or not blocked.Instance:IsA("BasePart") or Gunplay.isWall(blocked.Instance.Size, if blocked.Instance:GetAttribute("Modelled") then 0 else blocked.Instance.Transparency) then
-			break
+	return ignore
+end
+
+local function landed(hit: RaycastResult, isSmall: boolean?)
+	GunFx.land(hit.Position, hit.Normal, if hit.Instance:IsA("BasePart") then hit.Instance else nil, hit.Material, isSmall)
+end
+
+-- One bullet. Gives back what to tell the server, and where its line ends.
+local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunplay.Input): ({ any }, Vector3, Vector3)
+	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), 1 - (1 - AIM_HELP) * aim)
+	local target = if index then targets[index] else nil
+	local straight = way.Unit
+	-- Dead on already: then it goes where it points, and may find the eye. Otherwise
+	-- it is helped onto the middle.
+	if target and Gunplay.land(eye, way, target) == nil then
+		straight = (target.at - eye).Unit
+	end
+	local off = Gunplay.kick(recoil, gun, aim, if GuiService.ReducedMotionEnabled then 0.35 else 1)
+	local shot = Gunplay.spread(straight, off, random:NextNumber(), random:NextNumber())
+	local blocked = blockedBy(eye, shot, gun.range, ignored())
+	if target then
+		local how = Gunplay.land(eye, shot, target)
+		local along = (target.at - eye):Dot(shot)
+		if how and (not blocked or blocked.Distance > along - target.radius) then
+			local at = if how == "Weak" and target.weak then target.weak else eye + shot * math.max(along - target.radius * 0.6, 1)
+			local isWeak = how == "Weak"
+			pending[target.model] = os.clock()
+			GunFx.strike(at, eye, isWeak, 1)
+			GunSound.hit((target.model:GetAttribute("Health") or 1) :: number, isWeak)
+			showMark(if isWeak then "Weak" else "Hit")
+			return { { target.model, isWeak } }, at, shot
 		end
-		table.insert(ignore, blocked.Instance)
-		blocked = nil
 	end
 	if blocked then
-		ends = blocked.Position
+		landed(blocked)
+		return {}, blocked.Position, shot
 	end
-	local isHit = false
-	if target then
-		local along = (target.at - eye):Dot(shot)
-		local miss = (eye + shot * along - target.at).Magnitude
-		if miss <= target.radius + 0.6 and (not blocked or blocked.Distance > along - target.radius) then
-			isHit = true
-			ends = target.at
+	return {}, eye + shot * gun.range, shot
+end
+
+-- A blast: everything in the cone, the nearest to its middle first.
+local function blast(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunplay.Input, muzzle: Vector3): ({ any }, Vector3)
+	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), 1 - (1 - AIM_HELP) * aim)
+	local target = if index then targets[index] else nil
+	local shot = if target and Gunplay.land(eye, way, target) == nil then (target.at - eye).Unit else way.Unit
+	Gunplay.kick(recoil, gun, aim, if GuiService.ReducedMotionEnabled then 0.35 else 1)
+	local ignore = ignored()
+	local hits: { any } = {}
+	local found: { { target: Target, much: number } } = {}
+	for _, other in targets do
+		local much = Gunplay.spray(eye, shot, other)
+		if much > 0 then
+			table.insert(found, { target = other, much = much })
 		end
 	end
+	table.sort(found, function(a: { much: number }, b: { much: number })
+		return a.much > b.much
+	end)
+	for _, item in found do
+		if #hits >= 4 then
+			break
+		end
+		local to = item.target.at - eye
+		if blockedBy(eye, to.Unit, math.max(to.Magnitude - item.target.radius, 1), ignore) then
+			continue
+		end
+		table.insert(hits, { item.target.model, false })
+		pending[item.target.model] = os.clock()
+		GunFx.strike(item.target.at, eye, false, item.much)
+		if #hits == 1 then
+			GunSound.hit((item.target.model:GetAttribute("Health") or 1) :: number, item.much >= 3)
+			showMark(if item.much >= 3 then "Weak" else "Hit")
+		end
+	end
+	for pellet = 1, Gunplay.PELLETS do
+		local line = Gunplay.pellet(shot, pellet, random:NextNumber())
+		local blocked = blockedBy(eye, line, gun.range, ignore)
+		if blocked then
+			-- One of them is heard.
+			landed(blocked, pellet > 1)
+		end
+		if pellet % 2 == 1 then
+			GunFx.trace(muzzle, if blocked then blocked.Position else eye + line * gun.range, true)
+		end
+	end
+	return hits, shot
+end
 
+local lastPress = -10 -- a dry click for each press, not for each frame of one
+
+local function fire(remote: RemoteEvent, camera: Camera, gun: Gunplay.Gun, isFresh: boolean)
+	local clock = os.clock()
+	local clip = clips[gun.kind]
+	if clock - drawnAt < DRAW_SECONDS then
+		return
+	elseif not Gunplay.shoot(clip, clock, not isFresh) then
+		if isFresh and clip.left <= 0 and clock - lastPress > 0.2 then
+			lastPress = clock
+			GunSound.play("Click")
+		end
+		return
+	end
+	local kind = inputKind()
+	local eye, way = sight(camera, kind)
+	local muzzle = muzzleOf(player, gun.kind) or eye + way * 3
+	local hits, shot
+	if gun.cone > 0 then
+		hits, shot = blast(gun, eye, way, kind, muzzle)
+		Cinema.kick(if aim > 0.5 then 1.5 else 3.5)
+		Cinema.shake(0.24)
+		Mix.hold("Impact", 0.3)
+	else
+		local ends
+		hits, ends, shot = bullet(gun, eye, way, kind)
+		GunFx.trace(muzzle, ends)
+		Cinema.kick(if aim > 0.5 then 0.3 else 0.9)
+	end
+	shotCount += 1
 	firedAt = clock
 	aims[player] = { way = shot, at = clock }
-	remote:FireServer(eye, shot, if isHit and target then target.model else nil)
+	remote:FireServer(eye, shot, hits)
+	GunFx.flash(muzzle, shot, gun.kind)
+	GunSound.play(gun.kind)
+	tap(if gun.cone > 0 then tapBig else tapSmall)
 
-	-- Everything you feel, now.
-	local muzzle = muzzleOf(player.Character) or eye + shot * 3
-	showFlash(muzzle)
-	trace(muzzle, ends)
-	playShot(1)
-	tap(tapSmall)
-	if isHit and target then
-		pending[target.model] = clock
-		sparksAt(ends, true)
-		playHit((target.model:GetAttribute("Health") or 1) :: number)
-		showMark(false)
-	elseif blocked then
-		sparksAt(ends, false)
-	end
-	if clip.isReloading then
-		local root = player.Character and (player.Character :: Model):FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			Foley.at("FusePull", root.Position, 0.35)
+	-- The empty case: at once from a pistol, with the pump from a shotgun.
+	local function eject()
+		local port: CFrame? = nil
+		if GunView.isShown() then
+			port = GunView.port()
+		else
+			local model = modelOf(player.Character, gun.kind)
+			local info = ItemKinds.Kinds[gun.kind].gun
+			port = if model and info then gripOf(model, gun.kind) * CFrame.new(info.port) else nil
 		end
+		local root = player.Character and (player.Character :: Model):FindFirstChild("HumanoidRootPart")
+		if port and root and root:IsA("BasePart") then
+			GunFx.case(port, root.AssemblyLinearVelocity, gun.kind)
+		end
+	end
+	if gun.cone > 0 then
+		task.delay(0.22, function()
+			GunSound.play("Pump", 1, 0.94)
+			eject()
+		end)
+		task.delay(0.42, GunSound.play, "Pump", 0.9, 1.1)
+	else
+		eject()
 	end
 end
 
--- The arm points where the shot went. A joint is written after Roblox's own
--- animations and after client/Moves.luau.
-local function pointArm(character: Model, way: Vector3, up: number)
-	local function set(name: string, turn: (motor: any, from: BasePart) -> CFrame)
-		local limb = character:FindFirstChild(name)
-		local motor: any = limb and (limb:FindFirstChildOfClass("Motor6D") or limb:FindFirstChildOfClass("AnimationConstraint"))
-		local from = motor and (if motor:IsA("Motor6D") then motor.Part0 else motor.Attachment0 and motor.Attachment0.Parent)
-		if motor and from and from:IsA("BasePart") then
-			motor.Transform = turn(motor, from)
+-- The sounds of loading, as they come.
+local wasReloading = false
+local slideAt = math.huge
+local function hearReload(clip: Gunplay.Clip, what: ("Full" | "Shell")?, clock: number)
+	if clip.gun.isByShell then
+		if what then
+			GunSound.play("Shell", 1, if what == "Full" then 1.12 else 1)
+		end
+		wasReloading = clip.isReloading
+		return
+	end
+	if clip.isReloading and not wasReloading then
+		GunSound.play("MagOut")
+		slideAt = if clip.left <= 0 then clip.fullAt - 0.14 else math.huge
+		task.delay(0.72, function()
+			if clip.isReloading then
+				GunSound.play("MagIn")
+			end
+		end)
+	end
+	if clock >= slideAt then
+		slideAt = math.huge
+		GunSound.play("Rack")
+	end
+	wasReloading = clip.isReloading
+end
+
+-- THE BODY ---------------------------------------------------------------------------------
+
+type Bone = { motor: any, c0: CFrame, c1: CFrame }
+local function boneOf(character: Model, name: string): Bone?
+	local limb = character:FindFirstChild(name)
+	local motor: any = limb and (limb:FindFirstChildOfClass("Motor6D") or limb:FindFirstChildOfClass("AnimationConstraint"))
+	if not motor then
+		return nil
+	elseif motor:IsA("Motor6D") then
+		return { motor = motor, c0 = motor.C0 or CFrame.identity, c1 = motor.C1 or CFrame.identity }
+	elseif motor.Attachment0 and motor.Attachment1 then
+		return { motor = motor, c0 = motor.Attachment0.CFrame, c1 = motor.Attachment1.CFrame }
+	end
+	return nil
+end
+
+-- What a joint has to do so that the part on it is turned like `to`, on one that is
+-- turned like `from`.
+local function turn(bone: Bone, from: CFrame, to: CFrame)
+	bone.motor.Transform = (from.Rotation * bone.c0.Rotation):Inverse() * to.Rotation * bone.c1.Rotation
+end
+
+-- One arm: from the shoulder to `hand`, which is where and how the hand is to be. The
+-- joints are written after Roblox's own animations and after client/Moves.luau.
+local function setArm(character: Model, side: string, torso: CFrame, hand: CFrame, pole: Vector3)
+	local upper, lower, wrist = boneOf(character, side .. "UpperArm"), boneOf(character, side .. "LowerArm"), boneOf(character, side .. "Hand")
+	if not upper or not lower or not wrist then
+		return
+	end
+	local first, second = lower.c0.Position - upper.c1.Position, wrist.c0.Position - lower.c1.Position
+	local up, down = GunPose.bend(torso * upper.c0.Position, hand * wrist.c1.Position, first.Magnitude, second.Magnitude, pole)
+	local a, b = GunPose.limb(up, first), GunPose.limb(down, second)
+	turn(upper, torso, a)
+	turn(lower, a, b)
+	turn(wrist, b, hand)
+end
+
+-- Both hands on it, pointing along `way`, the chest and the head turned to it.
+local function holdGun(who: Player, kind: string, way: Vector3, since: number, reload: number, isEmpty: boolean)
+	local character = who.Character
+	local hips = character and character:FindFirstChild("LowerTorso")
+	local right = character and character:FindFirstChild("RightHand")
+	local left = character and character:FindFirstChild("LeftHand")
+	local info = ItemKinds.Kinds[kind].gun
+	if not character or not hips or not hips:IsA("BasePart") or not right or not right:IsA("BasePart") or not info then
+		return
+	end
+	local waist, shoulderR, shoulderL = boneOf(character, "UpperTorso"), boneOf(character, "RightUpperArm"), boneOf(character, "LeftUpperArm")
+	if not waist or not shoulderR or not shoulderL then
+		return
+	end
+	local pitch = math.asin(math.clamp(way.Unit.Y, -1, 1))
+	waist.motor.Transform = GunPose.chest(kind, pitch, since)
+	local torso = hips.CFrame * waist.c0 * waist.motor.Transform * waist.c1:Inverse()
+	local middle = (torso * shoulderR.c0.Position + torso * shoulderL.c0.Position) / 2
+	local eye = CFrame.lookAt(middle, middle + way, if math.abs(way.Unit.Y) > 0.97 then hips.CFrame.LookVector else Vector3.yAxis)
+	local neck = boneOf(character, "Head")
+	if neck then
+		turn(neck, torso, CFrame.lookAt(Vector3.zero, way) * CFrame.Angles(0, 0, math.rad(if kind == "Shotgun" then -6 else 0)))
+	end
+	local grip = eye * GunPose.held(kind, since)
+	if reload < 1 then
+		grip *= CFrame.Angles(math.rad(12), 0, math.rad(if kind == "Shotgun" then 25 else -22) * math.sin(math.pi * reload))
+	end
+	setArm(character, "Right", torso, grip * ItemKinds.hold(right.Size):Inverse(), eye:VectorToWorldSpace(Vector3.new(0.7, -1, 0.3)))
+	local slide = GunPose.slide(kind, since, isEmpty, reload)
+	if left and left:IsA("BasePart") then
+		local at = GunPose.support(kind, info.support, info.run, slide, reload)
+		setArm(character, "Left", torso, grip * CFrame.new(at) * GunPose.palm(kind), eye:VectorToWorldSpace(Vector3.new(-0.7, -1, 0.2)))
+	end
+	local model = modelOf(character, kind)
+	if model then
+		GunFx.slide(model, kind, slide)
+	end
+end
+
+-- What to press, while it is not known yet. ItemsHud.luau has the keys of the belt.
+local function hintFor(gun: Gunplay.Gun?, kind: Gunplay.Input): string?
+	local isPad = kind == "Gamepad"
+	if gun then
+		if clips[gun.kind].left <= LOW and not clips[gun.kind].isReloading and shotCount < 40 then
+			return `{if isPad then "X" else "R"}  RELOAD`
+		elseif #targets > 0 and (shotCount < 6 or aimCount < 2) then
+			return if isPad then "RT  SHOOT    LT  AIM" else "CLICK  SHOOT    RIGHT CLICK  AIM"
+		end
+		return nil
+	end
+	local slot = if #targets > 0 and isFree() and not isPassenger() then slotOf("Sidearm") else nil
+	if not slot then
+		return nil
+	end
+	local body = player.Character and (player.Character :: Model):FindFirstChild("HumanoidRootPart")
+	for _, target in if body and body:IsA("BasePart") then targets else {} do
+		if (target.at - (body :: BasePart).Position).Magnitude < NEAR_ENOUGH then
+			return if isPad then "RT  DRAW YOUR GUN" else `{slot}  DRAW YOUR GUN`
 		end
 	end
-	set("RightUpperArm", function(motor, from)
-		local c0: CFrame = if motor:IsA("Motor6D") then motor.C0 else motor.Attachment0.CFrame
-		local goal = CFrame.lookAt(Vector3.zero, way) * CFrame.Angles(math.rad(90 + up), 0, 0)
-		return (from.CFrame.Rotation * c0.Rotation):Inverse() * goal
-	end)
-	set("RightLowerArm", function()
-		return CFrame.identity
-	end)
-	set("RightHand", function()
-		return CFrame.identity
-	end)
+	return nil
 end
 
 local started = false
@@ -481,9 +666,9 @@ function Sidearm.start(round: Instance)
 	started = true
 	local remote = round:WaitForChild("Shoot") :: RemoteEvent
 	local seen = round:WaitForChild("ShotSeen") :: UnreliableRemoteEvent
-	makeSounds()
+	GunSound.start()
+	GunFx.start(TAG)
 	makeTaps()
-	makeFlash()
 	local screen = makeScreen()
 
 	-- INPUT
@@ -512,35 +697,101 @@ function Sidearm.start(round: Instance)
 			isHeld = false
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
 			isHeld = false
+		elseif input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
+			wantsAim = false
 		end
 	end)
+
+	-- An empty hand, and something in the air: out it comes. False if there is no
+	-- reason to.
+	local function drawFirst(): boolean
+		local root = player.Character and (player.Character :: Model):FindFirstChild("HumanoidRootPart")
+		local drop = ReplicatedStorage:FindFirstChild("ItemsDrop")
+		local slot = if isFree() and not isPassenger() and player:GetAttribute("InHand") == nil then slotOf("Sidearm") else nil
+		if not slot or not drop or not drop:IsA("RemoteEvent") or not root or not root:IsA("BasePart") then
+			return false
+		end
+		for _, target in targets do
+			if (target.body.Position - root.Position).Magnitude < NEAR_ENOUGH then
+				drop:FireServer(slot)
+				return true
+			end
+		end
+		return false
+	end
+
 	UserInputService.InputBegan:Connect(function(input, isHandled)
-		if isHandled then
+		if input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
+			-- Roblox's own camera takes this one as well, so it always counts.
+			wantsAim = true
+			return
+		elseif isHandled then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
-			isHeld, wants = true, true
-		elseif input.KeyCode == Enum.KeyCode.R and canFire() then
-			Gunplay.reload(clip, os.clock())
+			if gunNow() or not drawFirst() then
+				isHeld, wants = true, true
+			end
+		elseif input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonX then
+			local gun = gunNow()
+			if gun then
+				Gunplay.reload(clips[gun.kind], os.clock())
+			end
+		end
+	end)
+	UserInputService.TextBoxFocused:Connect(function()
+		isTyping = true
+	end)
+	UserInputService.TextBoxFocusReleased:Connect(function()
+		isTyping = false
+	end)
+	player:GetAttributeChangedSignal("InHand"):Connect(function()
+		drawnAt = os.clock()
+		isHeld, wants = false, false
+		for _, clip in clips do
+			Gunplay.stopReload(clip)
+		end
+		if Gunplay.GUNS[player:GetAttribute("InHand") :: any] then
+			GunSound.play("Rack", 0.7)
 		end
 	end)
 
-	seen.OnClientEvent:Connect(function(who: Player, to: Vector3)
-		local character = who.Character
-		local from = muzzleOf(character)
+	seen.OnClientEvent:Connect(function(who: Player, to: Vector3, kind: string)
+		local gun = Gunplay.GUNS[kind]
+		local from = if gun then muzzleOf(who, kind) else nil
 		if not from then
 			return
 		end
-		aims[who] = { way = (to - from).Unit, at = os.clock() }
-		trace(from, to)
-		local camera = Workspace.CurrentCamera
-		local far = if camera then (camera.CFrame.Position - from).Magnitude else 100
-		if far < 90 then
-			playShot(0.5 * (1 - far / 90))
+		local way = (to - from).Unit
+		aims[who] = { way = way, at = os.clock() }
+		if gun.cone > 0 then
+			for pellet = 1, Gunplay.PELLETS, 2 do
+				GunFx.trace(from, from + Gunplay.pellet(way, pellet, random:NextNumber()) * gun.range, true)
+			end
+		else
+			GunFx.trace(from, to)
 		end
+		GunFx.flash(from, way, kind)
+		Foley.at(if kind == "Shotgun" then "ShotgunFar" else "SidearmFar", from)
 	end)
 
+	-- What is left in it, on the back of the gun itself and nowhere else.
+	local number = Instance.new("SurfaceGui")
+	number.Name = "GunCounter"
+	number.Face = Enum.NormalId.Back
+	number.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	number.PixelsPerStud = 500
+	number.LightInfluence = 0
+	number.ResetOnSpawn = false
+	number.Enabled = false
+	number.Parent = player:WaitForChild("PlayerGui")
+	local digits = Kit.centered(number, 0, 0, 85, 65, 62, Kit.CYAN)
+
 	local lookAt = 0
+	local wideView = 70
+	local walkPhase, stepAmount, runAmount = 0, 0, 0
+	local lastLook = Vector3.new(0, 0, -1)
+	local isSlowed = false
 	RunService:BindToRenderStep("RogueSidearm", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
 		local camera = Workspace.CurrentCamera
 		if not camera then
@@ -551,49 +802,91 @@ function Sidearm.start(round: Instance)
 			lookAt = clock + 0.1
 			look(camera)
 		end
-		local can = canFire()
+		local gun = gunNow()
 		local kind = inputKind()
-		if not can then
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = humanoidOf(player)
+		local isRiding = isPassenger()
+		if not gun then
 			drag = Vector2.zero
 			if thumb and not screen.button.Visible then
 				thumb = nil
 				isHeld = false
 			end
 		end
-		if Gunplay.refill(clip, clock) then
-			local root = player.Character and (player.Character :: Model):FindFirstChild("HumanoidRootPart")
-			if root and root:IsA("BasePart") and can then
-				Foley.at("FusePull", root.Position, 0.5)
+		local clip = if gun then clips[gun.kind] else nil
+
+		-- AIMING. Not while it is being loaded: both hands are busy.
+		local isAiming = gun ~= nil and wantsAim and kind ~= "Touch" and not isTyping and not (clip and clip.isReloading and not gun.isByShell)
+		if isAiming and aim == 0 then
+			aimCount += 1
+		end
+		aim = math.clamp(aim + (if isAiming then dt else -dt) * AIM_SPEED / 1.6, 0, 1)
+		local eased = GunPose.smooth(aim)
+
+		-- THE MOUSE
+		local isMenu = GuiService.MenuIsOpen == true
+		local shouldLock = kind == "Mouse" and gun ~= nil and not isTyping and not isMenu and (not isRiding or isAiming)
+		if shouldLock then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+			UserInputService.MouseIconEnabled = false
+		elseif isLocked then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			UserInputService.MouseIconEnabled = true
+		end
+		isLocked = shouldLock
+		local slow = isLocked and aim > 0
+		if slow or isSlowed then
+			UserInputService.MouseDeltaSensitivity = if slow then 1 - AIM_SLOW * eased else 1
+			isSlowed = slow
+		end
+
+		-- THE CLIP
+		local isFirst = false
+		local focus = camera.Focus
+		local away = if focus then (camera.CFrame.Position - focus.Position).Magnitude else 10
+		if gun and clip then
+			hearReload(clip, Gunplay.refill(clip, clock), clock)
+			isFirst = away < 1 and not isRiding
+		end
+
+		-- OVER THE SHOULDER. The eye of the shot is where the camera is, so first.
+		if player:GetAttribute("InScene") ~= true then
+			if aim > 0 and gun then
+				camera.FieldOfView = wideView + (gun.view - wideView) * eased
+				if away > CLOSE then
+					camera.CFrame *= CFrame.new(0.45 * eased, 0.1 * eased, -math.min(away * 0.52, away - CLOSE) * eased)
+				end
+			else
+				wideView = math.clamp(camera.FieldOfView, 60, 90)
 			end
 		end
-		if can and (isHeld or wants) then
-			fire(remote, camera)
+
+		if gun and (isHeld or wants) and not isMenu then
+			fire(remote, camera, gun, wants)
 		end
 		wants = false
-		local shown = if can then true else nil
-		if player:GetAttribute("CanShoot") ~= shown then
-			player:SetAttribute("CanShoot", shown) -- for the hint (HazardHud.luau)
+
+		local hint = hintFor(gun, kind)
+		if player:GetAttribute("GunHint") ~= hint then
+			player:SetAttribute("GunHint", hint) -- shown by HazardHud.luau
 		end
-		player:SetAttribute("Firing", if clock - firedAt < FIRING and can then true else nil)
 
 		-- THE VIEW: the kick, a sliding thumb, and a slow pull to the target.
-		local up, side = Gunplay.settle(recoil, dt)
-		if can then
+		local up, side = Gunplay.settle(recoil, gun or Gunplay.GUNS.Sidearm, dt)
+		if gun then
 			up -= drag.Y * DRAG
 			side += drag.X * DRAG
 			drag = Vector2.zero
 		end
 		local eye, way = sight(camera, kind)
-		local list, last = {}, nil
-		for index, target in targets do
-			target.at = target.body.Position
-			table.insert(list, { at = target.at, radius = target.radius })
-			if target.model == aimed then
-				last = index
-			end
-		end
-		local index = if can then Gunplay.choose(eye, way, list, kind, last) else nil
+		local last = follow()
+		local index = if gun then Gunplay.choose(eye, way, targets :: any, kind, last, 1 - (1 - AIM_HELP) * aim) else nil
 		local target = if index then targets[index] else nil
+		if target and gun and (target.at - eye).Magnitude > gun.range then
+			target = nil
+		end
 		aimed = if target then target.model else nil
 		if target and isHeld and kind ~= "Mouse" then
 			local want = camera.CFrame:VectorToObjectSpace((target.at - eye).Unit)
@@ -608,101 +901,146 @@ function Sidearm.start(round: Instance)
 			camera.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, math.rad(-side), 0) * cf.Rotation * CFrame.Angles(math.rad(up), 0, 0)
 		end
 
-		-- The body turns to where it shoots.
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		local mine = aims[player]
-		if mine and clock - firedAt < FIRING and can and root and root:IsA("BasePart") and humanoid and not humanoid.SeatPart then
-			local flat = mine.way * Vector3.new(1, 0, 1)
+		-- The body turns to where it shoots, and walks sideways with the gun up. Only a
+		-- run is free of it.
+		local velocity = if root and root:IsA("BasePart") and root.AssemblyLinearVelocity then root.AssemblyLinearVelocity * FLAT else Vector3.zero
+		local speed = velocity.Magnitude
+		local isFiring = clock - firedAt < FIRING
+		local isRunning = speed > RUNNING and not isAiming and not isFiring
+		local isFacing = gun ~= nil and not isRiding and (isFiring or isAiming or (isLocked and not isRunning))
+		player:SetAttribute("Firing", if isFacing then true else nil)
+		if gun and not isRiding and (isFacing or isAiming) then
+			local old = aims[player]
+			aims[player] = { way = if isFiring and old and not isAiming and kind ~= "Mouse" then old.way else camera.CFrame.LookVector, at = clock }
+		end
+		if isFacing and root and root:IsA("BasePart") then
+			local flat = ((aims[player] :: Aim).way) * FLAT
 			if flat.Magnitude > 0.05 then
 				root.CFrame = root.CFrame:Lerp(CFrame.lookAt(root.Position, root.Position + flat), 1 - math.exp(-18 * dt))
 			end
 		end
+		if isAiming and gun and humanoid and not isRiding and (humanoid.WalkSpeed or 0) > gun.walk then
+			humanoid.WalkSpeed = gun.walk -- View.luau sets its own again next frame
+		end
+
+		-- IN FIRST PERSON
+		GunView.show(if isFirst and gun then modelOf(character, gun.kind) else nil, character)
+		local reload = if clip then Gunplay.reloaded(clip, clock) else 1
+		if GunView.isShown() and gun and clip then
+			local forward = camera.CFrame.LookVector
+			stepAmount += ((if speed > 2 then math.min(1, speed / 14) else 0) - stepAmount) * (1 - math.exp(-8 * dt))
+			runAmount += ((if isRunning then 1 else 0) - runAmount) * (1 - math.exp(-9 * dt))
+			walkPhase = (walkPhase + dt * speed * 0.55) % (math.pi * 2)
+			local swayX = math.atan2(lastLook:Cross(forward).Y, lastLook:Dot(forward))
+			local swayY = math.asin(math.clamp(forward.Y, -1, 1)) - math.asin(math.clamp(lastLook.Y, -1, 1))
+			lastLook = lastLook:Lerp(forward, 1 - math.exp(-14 * dt)).Unit
+			local still = GuiService.ReducedMotionEnabled
+			GunView.step(camera, gun.kind, {
+				aim = aim,
+				since = clock - firedAt,
+				draw = math.clamp((clock - drawnAt) / DRAW_SECONDS, 0, 1),
+				run = runAmount,
+				step = if still then 0 else stepAmount,
+				phase = walkPhase,
+				swayX = if still then 0 else -swayX,
+				swayY = if still then 0 else -swayY,
+				reload = reload,
+			}, clip.left <= 0)
+		else
+			lastLook = camera.CFrame.LookVector
+		end
+
+		-- THE NUMBER ON IT
+		local model = if gun then modelOf(character, gun.kind) else nil
+		local counter = GunView.counter() or (model and model:FindFirstChild("Counter"))
+		number.Enabled = clip ~= nil and counter ~= nil
+		if clip and counter and counter:IsA("BasePart") then
+			number.Adornee = counter
+			digits.Text = if clip.isReloading and not clip.gun.isByShell then "--" else tostring(clip.left)
+			digits.TextColor3 = if clip.left <= LOW and clip.left < clip.gun.clip / 2 then RED else Kit.CYAN
+		end
 
 		-- THE SCREEN
-		screen.gui.Enabled = can
-		screen.button.Visible = can and kind == "Touch"
+		local isPointed = kind == "Mouse" and not isLocked and UserInputService.MouseIconEnabled
+		screen.gui.Enabled = gun ~= nil and not isMenu
+		screen.button.Visible = gun ~= nil and kind == "Touch"
 		screen.button.Position = if math.min(camera.ViewportSize.X, camera.ViewportSize.Y) > 500 then UDim2.new(1, -230, 1, -150) else UDim2.new(1, -138, 1, -120)
 		screen.button.BackgroundTransparency = if isHeld then 0 else 0.25
-		if can then
+		if gun and clip then
 			-- A layer with DeviceSafeInsets is as big as the camera's picture, so a
 			-- place in one is the same place in the other.
 			local view = camera.ViewportSize
-			local centre = if kind == "Mouse" and UserInputService.MouseIconEnabled then UserInputService:GetMouseLocation() else view / 2
+			local centre = if isPointed then UserInputService:GetMouseLocation() else view / 2
 			screen.centre.Position = UDim2.fromOffset(centre.X, centre.Y)
-			local gap = 8 + recoil.bloom * 7
+			-- The ticks show how far off a shot may go. Aimed there is only the dot, and
+			-- down the sights not even that.
+			local pixels = view.Y / 2 / math.tan(math.rad(camera.FieldOfView / 2))
+			local spread = if gun.cone > 0 then math.tan(math.rad(gun.cone * 0.8)) * pixels else 6 + math.tan(math.rad(recoil.bloom)) * pixels * 0.6
+			local faint = math.clamp((if gun.cone > 0 then 0.35 else 0.3) + eased * (if gun.cone > 0 then 0.3 else 0.7), 0, 1)
+			if isRunning then
+				faint = 1
+			end
 			for i, tick in screen.ticks do
 				local way2 = if i == 1 then Vector2.new(-1, 0) elseif i == 2 then Vector2.new(1, 0) elseif i == 3 then Vector2.new(0, -1) else Vector2.new(0, 1)
-				tick.Position = UDim2.fromOffset(way2.X * gap, way2.Y * gap)
+				tick.Position = UDim2.fromOffset(way2.X * spread, way2.Y * spread)
+				tick.BackgroundTransparency = faint
 				tick.BackgroundColor3 = if target then RED else Kit.WHITE
 			end
+			screen.dot.BackgroundTransparency = if isFirst then 1 elseif isRunning then 0.6 else 0.1
+			screen.dot.BackgroundColor3 = if target then RED else Kit.WHITE
 			local age = clock - markAt
-			local length = if markBig then 0.4 else 0.16
+			local length = if markKind == "Down" then 0.42 else 0.17
 			for i, mark in screen.marks do
 				local turn = math.rad(45 + i * 90)
-				local out = (if markBig then 17 else 12) + 6 * math.max(0, 1 - age / 0.06)
+				local out = (if markKind == "Down" then 15 else 10) + 7 * math.max(0, 1 - age / 0.07)
 				mark.Position = UDim2.fromOffset(math.sin(turn) * out, -math.cos(turn) * out)
-				mark.BackgroundColor3 = if markBig then RED else Kit.WHITE
+				mark.Size = UDim2.fromOffset(2, if markKind == "Hit" then 8 else 12)
+				mark.BackgroundColor3 = if markKind == "Down" then RED elseif markKind == "Weak" then AMBER else Kit.WHITE
 				mark.BackgroundTransparency = math.clamp(age / length, 0, 1)
 			end
 			screen.reload.Visible = clip.isReloading
-			screen.reloadFill.Size = UDim2.fromScale(1 - math.clamp((clip.readyAt - clock) / Gunplay.RELOAD_SECONDS, 0, 1), 1)
-			local spot = if target then camera:WorldToViewportPoint(target.at) else nil
+			screen.reloadFill.Size = UDim2.fromScale(if clip.gun.isByShell then (clip.left + reload) / clip.gun.clip else reload, 1)
+			-- Whoever is helped onto a target sees which one. A mouse does its own aiming.
+			local spot = if target and kind ~= "Mouse" then camera:WorldToViewportPoint(target.at) else nil
 			screen.bracket.Visible = spot ~= nil and spot.Z > 0
 			if target and spot and spot.Z > 0 then
-				local pixels = target.radius / spot.Z * view.Y / math.tan(math.rad(camera.FieldOfView / 2))
-				local wide = math.clamp(pixels * 1.5, 30, 150)
+				local wide = math.clamp(target.radius / spot.Z * pixels * 1.5, 30, 150)
 				screen.bracket.Position = UDim2.fromOffset(spot.X, spot.Y)
 				screen.bracket.Size = UDim2.fromOffset(wide, wide)
-				screen.health.Size = UDim2.fromScale((target.model:GetAttribute("Health") or 1) :: number, 1)
 			end
 		end
 
 		-- Down, and it was yours.
-		for model, at in pending do
-			if model:GetAttribute("Hits") == 2 then
-				pending[model] = nil
-				showMark(true)
+		for model2, at in pending do
+			if model2:GetAttribute("Hits") == 2 then
+				pending[model2] = nil
+				showMark("Down")
+				GunSound.play("Down")
 				tap(tapBig)
-			elseif clock - at > 0.6 or model.Parent == nil then
-				pending[model] = nil
+			elseif clock - at > 0.6 or model2.Parent == nil then
+				pending[model2] = nil
 			end
 		end
-
-		-- FLASH AND LINES
-		if flash.Transparency < 1 and clock > flashUntil then
-			flash.Transparency = 1;
-			(flash:FindFirstChildOfClass("PointLight") :: PointLight).Brightness = 0
-		end
-		for i = #tracers, 1, -1 do
-			local t = tracers[i]
-			t.ran += TRACER_SPEED * dt
-			if t.ran >= t.far then
-				t.part.Transparency = 1
-				table.insert(spare, t.part)
-				table.remove(tracers, i)
-			else
-				local at = t.from + t.way * t.ran
-				t.part.CFrame = CFrame.lookAt(at, at + t.way)
-			end
-		end
+		GunFx.step(dt)
 	end)
 
 	RunService.PreSimulation:Connect(function()
 		local clock = os.clock()
 		for _, other in Players:GetPlayers() do
+			local kind = other:GetAttribute("Drawn")
 			local character = other.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if not character or not root or not root:IsA("BasePart") or not other:GetAttribute("Drawn") then
+			if type(kind) ~= "string" or not Gunplay.GUNS[kind] or not root or not root:IsA("BasePart") then
 				continue
 			end
-			local aim = aims[other]
-			local age = if aim then clock - aim.at else 10
+			local mine = aims[other]
+			local age = if mine then clock - mine.at else 10
 			local isUp = age < 1.2
 			-- Ready but low when nothing has been fired for a moment.
-			local way = if aim and isUp then aim.way else (root.CFrame.LookVector + Vector3.new(0, -0.9, 0)).Unit
-			pointArm(character, way, if age < 0.12 then 14 * (1 - age / 0.12) else 0)
+			local way = if mine and isUp then mine.way else (root.CFrame.LookVector + Vector3.new(0, -0.75, 0)).Unit
+			local clip = if other == player then clips[kind] else nil
+			local since = if other == player then clock - firedAt elseif mine then age else 10
+			holdGun(other, kind, way, since, if clip then Gunplay.reloaded(clip, clock) else 1, clip ~= nil and clip.left <= 0)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(other: Player)

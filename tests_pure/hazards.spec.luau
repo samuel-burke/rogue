@@ -234,13 +234,28 @@ return function(t)
 		s.Hazards.force("Bomber")
 		s.run(8)
 		local model, hit = next(s.shots)
-		for _ = 1, 4 do
-			hit(s.crew[1])
+		for _ = 1, 6 do
+			hit(s.crew[1], { much = 1, isWeak = false, kind = "Sidearm", from = Vector3.new(0, 3, 50) })
 		end
 		t.eq(model:GetAttribute("Hits"), 2)
 		s.run(20)
 		t.eq(s.hurt.Bomb, nil)
 		t.eq(#s.list(), 0)
+	end)
+
+	t.test("its bomb counts double, and a hit that is not the last shows", function()
+		local s = setup(1)
+		s.Hazards.force("Bomber")
+		s.run(8)
+		local model, hit = next(s.shots)
+		local seen = {}
+		for _ = 1, 2 do
+			hit(s.crew[1], { much = 2, isWeak = true, kind = "Sidearm", from = Vector3.new(0, 3, 50) })
+			table.insert(seen, model:GetAttribute("Hits"))
+		end
+		t.ok(seen[1] < seen[2] and seen[2] < 1, "each one is a change")
+		hit(s.crew[1], { much = 2, isWeak = true, kind = "Sidearm", from = Vector3.new(0, 3, 50) })
+		t.eq(model:GetAttribute("Hits"), 2)
 	end)
 
 	t.test("'Drones' sends one and then the other", function()
@@ -265,7 +280,7 @@ return function(t)
 		t.eq(s.crew[1]:GetAttribute("Spied"), true)
 		local _, hit = next(s.shots)
 		for _ = 1, 3 do
-			hit(s.crew[1])
+			hit(s.crew[1], { much = 1, isWeak = false, kind = "Sidearm", from = Vector3.new(0, 3, 50) })
 		end
 		s.run(1)
 		t.eq(s.round:GetAttribute("Spied"), false)

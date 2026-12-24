@@ -293,7 +293,7 @@ function ItemsHud.start()
 			putAway()
 		end
 	end, awayButton)
-	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five } do
+	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six } do
 		press("Slot" .. index, { key }, function()
 			choose(index)
 		end)
@@ -324,12 +324,16 @@ function ItemsHud.start()
 		local shared = ReplicatedStorage:FindFirstChild("HandModels")
 		local made = shared and shared:FindFirstChild((ItemKinds.Models[kind] or kind) .. "Prop")
 		if made then
-			made:Clone().Parent = model
+			local copy = made:Clone() :: Model
+			if info.gun then
+				copy:PivotTo(info.gun.rest * copy:GetPivot())
+			end
+			copy.Parent = model
 		end
 		for _, spec in if made then {} else info.pieces do
 			local p = Instance.new("Part")
 			p.Size = spec.size
-			p.CFrame = spec.at
+			p.CFrame = if info.gun then info.gun.rest * spec.at else spec.at
 			p.Color = spec.color
 			p.Material = Enum.Material.SmoothPlastic
 			if spec.shape then
@@ -487,7 +491,7 @@ function ItemsHud.start()
 	end
 
 	local function explain(thing: { title: string, use: string })
-		if thing.title == "FLASHLIGHT" then
+		if thing.title == "FLASHLIGHT" or thing.title == "SIDEARM" then
 			usesUntil = 0 -- everybody knows what it is for
 			return
 		end

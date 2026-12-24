@@ -1,20 +1,26 @@
 --!strict
--- Everybody's sidearm, for whatever flies outside. It is on the hip until it is
--- fired: the first shot draws it, and it goes back by itself a few seconds after
--- the last one. So it is never in the hand for no reason.
+-- The guns, on the server. They are things on the belt like any other
+-- (Items.luau): everybody has a sidearm, and the shotgun comes from the rack
+-- (GunRack.luau). One is fired while it is in the hand, and stays there until it is
+-- put away. A passenger's hands are not free for it, so theirs comes out with the
+-- first shot and goes back by itself a few seconds after the last one.
 --
 -- The client says what it fired at, and every shot is checked here against
 -- shared/Gunplay.luau before it counts: how fast they come, from where, in what
 -- direction, and whether there is a wall in between.
 --
--- Sidearm.track(model, body, onHit)   this can be shot from now on
--- Sidearm.drop(model)                 and now it cannot
--- Sidearm.holster(player)             puts it away now
+-- Sidearm.track(model, body, onHit, how)   this can be shot from now on. onHit gets
+--                                          the player, and with `takesBlow` how hard
+--                                          it was hit. Without, it is called once for
+--                                          each bullet's worth. `weak` is the name of
+--                                          the part that counts double
+-- Sidearm.drop(model)                      and now it cannot
+-- Sidearm.firedAt(player)                  os.clock() of their last shot
 -- Sidearm.start(round)
 --
--- Shared: the tag Shootable on what can be shot, the player attribute Drawn
--- while it is in the hand, and Health (0 to 1) on a target. The remote Shoot
--- comes from a client, ShotSeen goes to all the others.
+-- Shared: the tag Shootable on what can be shot, Health (0 to 1) and Weak (that
+-- name) on it, and the player attribute Drawn, the gun that is out. The remote
+-- Shoot comes from a client, ShotSeen goes to all the others.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,16 +28,17 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
-local Hands = require(script.Parent.Hands)
-local Props = require(script.Parent.Props)
+local Items = require(script.Parent.Items)
 
-type Target = { model: Model, body: BasePart, radius: number, onHit: (player: Player) -> () }
-type Shooter = { rate: Gunplay.Rate, gun: Model?, awayAt: number }
+export type How = { weak: string?, takesBlow: boolean? }
+type OnHit = (player: Player, blow: Gunplay.Blow) -> ()
+type Target = { model: Model, body: BasePart, radius: number, weak: BasePart?, onHit: OnHit, takesBlow: boolean }
+type Shooter = { rates: { [string]: Gunplay.Rate }, awayAt: number, firedAt: number }
 
 local TAG = "Shootable"
 local AWAY_SECONDS = 5
-local DARK = Color3.fromRGB(28, 30, 33)
-local STEEL = Color3.fromRGB(74, 78, 84)
+local MOST_HIT = 4 -- by one blast
+local HEARD = 260 -- further off than this nobody is told of a shot
 
 local Sidearm = {}
 local targets: { [Model]: Target } = {}
@@ -40,119 +47,48 @@ local seen: UnreliableRemoteEvent
 local wall = RaycastParams.new()
 wall.FilterType = Enum.RaycastFilterType.Exclude
 
-local function piece(parent: Instance, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, root: BasePart?): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.Color = color
-	p.Material = material
-	p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
-	p.Massless = true
-	p.CastShadow = false
-	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	if root then
-		local weld = Instance.new("Weld")
-		weld.Part0 = root
-		weld.Part1 = p
-		weld.C0 = offset
-		weld.Parent = p
-	end
-	p.Parent = parent
-	return p
-end
-
--- Pointing along -Z, held at the middle of the grip.
-local function build(): Model
-	local model = Instance.new("Model")
-	model.Name = "Sidearm"
-	local grip = piece(model, "Grip", Vector3.new(0.2, 0.62, 0.34), CFrame.new(), DARK, Enum.Material.SmoothPlastic)
-	model.PrimaryPart = grip
-	if Props.wear("Sidearm", grip, CFrame.identity) then
-		-- The model, and the unseen end of its barrel for the flash and the line.
-		grip.Transparency = 1
-		local tip = Instance.new("Attachment")
-		tip.Name = "Tip"
-		tip.Position = Vector3.new(0, 0.47, -1.18)
-		tip.Parent = grip
-		return model
-	end
-	piece(model, "Slide", Vector3.new(0.24, 0.27, 1.32), CFrame.new(0, 0.45, -0.38), STEEL, Enum.Material.Metal, grip)
-	piece(model, "Frame", Vector3.new(0.22, 0.14, 1.05), CFrame.new(0, 0.26, -0.33), DARK, Enum.Material.SmoothPlastic, grip)
-	piece(model, "Guard", Vector3.new(0.08, 0.06, 0.36), CFrame.new(0, 0.02, -0.35), DARK, Enum.Material.SmoothPlastic, grip)
-	piece(model, "GuardFront", Vector3.new(0.08, 0.2, 0.06), CFrame.new(0, 0.1, -0.52), DARK, Enum.Material.SmoothPlastic, grip)
-	piece(model, "Magazine", Vector3.new(0.23, 0.08, 0.4), CFrame.new(0, -0.34, -0.02), STEEL, Enum.Material.Metal, grip)
-	piece(model, "Light", Vector3.new(0.14, 0.13, 0.3), CFrame.new(0, 0.12, -0.72), STEEL, Enum.Material.Metal, grip)
-	piece(model, "Sight", Vector3.new(0.05, 0.07, 0.07), CFrame.new(0, 0.62, -0.98), Color3.fromRGB(110, 255, 150), Enum.Material.Neon, grip)
-	local muzzle = piece(model, "Muzzle", Vector3.new(0.13, 0.13, 0.12), CFrame.new(0, 0.47, -1.08), DARK, Enum.Material.Metal, grip)
-	local at = Instance.new("Attachment")
-	at.Name = "Tip"
-	at.Position = Vector3.new(0, 0, -0.1)
-	at.Parent = muzzle
-	return model
-end
-
 -- Whoever can use their hands: not the driver, nobody with a heavy load, and
--- nobody spraying. Gives back the hand, the root and the seat.
-local function handOf(player: Player): (BasePart?, BasePart?, BasePart?)
+-- nobody spraying. Gives back the root and the seat.
+local function bodyOf(player: Player): (BasePart?, BasePart?)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local hand = character and character:FindFirstChild("RightHand")
-	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") or not hand or not hand:IsA("BasePart") then
-		return nil, nil, nil
+	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
+		return nil, nil
 	end
 	local seat = humanoid.SeatPart
 	if seat and seat:IsA("VehicleSeat") then
-		return nil, nil, nil
+		return nil, nil
 	elseif seat and seat.Name == "ChairSeat" then
 		seat = nil -- as good as on foot: something can be in the hand there
 	end
 	if player:GetAttribute("Tool") or player:GetAttribute("Burden") or player:GetAttribute("HeldSince") then
-		return nil, nil, nil
+		return nil, nil
 	end
-	return hand, root, seat
+	return root, seat
 end
 
-local function removeGun(player: Player)
-	local shooter = shooters[player]
-	if shooter and shooter.gun then
-		shooter.gun:Destroy()
-		shooter.gun = nil
+-- What is out, for every screen.
+local function share(player: Player, seated: string?)
+	local inHand = player:GetAttribute("InHand")
+	local out = seated or (if type(inHand) == "string" and Gunplay.GUNS[inHand] then inHand else nil)
+	if player:GetAttribute("Drawn") ~= out then
+		player:SetAttribute("Drawn", out)
 	end
-	player:SetAttribute("Drawn", nil)
 end
 
-function Sidearm.holster(player: Player)
-	removeGun(player)
-	Hands.free(player, "Sidearm")
-end
-
--- Firing takes it out, and whatever else was in the hand goes to the belt.
-local function draw(player: Player, shooter: Shooter, hand: BasePart, seat: BasePart?): boolean
+-- The gun this shot comes from, or nil if none is out. A passenger draws the
+-- sidearm by firing it.
+local function gunOf(player: Player, shooter: Shooter, seat: BasePart?): Gunplay.Gun?
+	if not seat then
+		local inHand = player:GetAttribute("InHand")
+		return if type(inHand) == "string" then Gunplay.GUNS[inHand] else nil
+	elseif not Items.brandish(player, "Sidearm") then
+		return nil
+	end
 	shooter.awayAt = os.clock() + AWAY_SECONDS
-	if shooter.gun and shooter.gun.Parent == player.Character then
-		return true
-	end
-	removeGun(player)
-	-- In a seat the hands are empty already (Hands.luau sees to it).
-	if not seat and not Hands.take(player, "Sidearm", function()
-		removeGun(player)
-	end) then
-		return false
-	end
-	local gun = build()
-	local grip = gun.PrimaryPart :: BasePart
-	local weld = Instance.new("Weld")
-	weld.Name = "Hold"
-	weld.Part0 = hand
-	weld.Part1 = grip
-	-- The arm is straight out when it aims, so along the hand's -Y is ahead.
-	weld.C0 = CFrame.new(0, -hand.Size.Y * 0.35, -0.12) * CFrame.Angles(math.rad(-90), 0, 0)
-	weld.Parent = grip
-	gun.Parent = player.Character
-	shooter.gun = gun
-	player:SetAttribute("Drawn", true)
-	return true
+	share(player, "Sidearm")
+	return Gunplay.GUNS.Sidearm
 end
 
 -- Only walls, roofs and floors stop a shot.
@@ -179,58 +115,116 @@ local function isClear(from: Vector3, to: Vector3): boolean
 	return true
 end
 
-local function shoot(player: Player, eye: unknown, way: unknown, at: unknown)
+-- From the body, or over whatever the body stands behind: the camera counts too, but
+-- only where it can really be.
+local function hasLine(root: BasePart, eye: Vector3, spot: Vector3): boolean
+	local from = root.Position + Vector3.new(0, 1.8, 0)
+	return isClear(from, spot) or (isClear(from, eye) and isClear(eye, spot))
+end
+
+local function strike(player: Player, target: Target, blow: Gunplay.Blow)
+	if target.takesBlow then
+		target.onHit(player, blow)
+		return
+	end
+	for _ = 1, math.max(1, math.floor(blow.much + 0.5)) do
+		if targets[target.model] == target then
+			target.onHit(player, blow)
+		end
+	end
+end
+
+-- `hits` is a list of { model, isWeak }: one for a bullet, up to four for a blast.
+local function shoot(player: Player, eye: unknown, way: unknown, hits: unknown)
 	local shooter = shooters[player]
 	if not shooter or typeof(eye) ~= "Vector3" or typeof(way) ~= "Vector3" then
 		return
 	end
-	if not Gunplay.isNumber(eye) or not Gunplay.isNumber(way) or way.Magnitude < 0.5 or not Gunplay.allow(shooter.rate, os.clock()) then
+	if not Gunplay.isNumber(eye) or not Gunplay.isNumber(way) or way.Magnitude < 0.5 then
 		return
 	end
-	local hand, root, seat = handOf(player)
-	if not hand or not root then
+	local root, seat = bodyOf(player)
+	local gun = if root then gunOf(player, shooter, seat) else nil
+	if not root or not gun then
 		return
 	end
-	-- Nothing near to shoot at: nobody draws it on the rest of the crew.
-	local isNear = false
-	for _, target in targets do
-		isNear = isNear or (target.body.Position - root.Position).Magnitude < Gunplay.RANGE + 30
+	local clock = os.clock()
+	local rate = shooter.rates[gun.kind]
+	if not rate then
+		rate = Gunplay.newRate(gun, clock)
+		shooter.rates[gun.kind] = rate
 	end
-	if not isNear or not draw(player, shooter, hand, seat) then
+	if not Gunplay.allow(rate, gun, clock) then
 		return
 	end
+	shooter.firedAt = clock
 	for _, other in Players:GetPlayers() do
-		if other ~= player then
-			seen:FireClient(other, player, eye + way.Unit * Gunplay.RANGE)
+		local body = if other ~= player then bodyOf(other) else nil
+		if body and (body.Position - root.Position).Magnitude < HEARD then
+			seen:FireClient(other, player, eye + way.Unit * gun.range, gun.kind)
 		end
 	end
-	local target = if typeof(at) == "Instance" and at:IsA("Model") then targets[at] else nil
-	if not target then
+	if type(hits) ~= "table" then
 		return
 	end
-	local spot = target.body.Position
 	local ride = if seat then root.AssemblyLinearVelocity.Magnitude else nil
-	if not Gunplay.isHit(root.Position, eye, way, spot, target.radius, target.body.AssemblyLinearVelocity.Magnitude, player:GetNetworkPing() + 0.1, ride) then
-		return
-	end
-	-- From the body, or over whatever the body stands behind: the camera counts
-	-- too, but only where it can really be.
-	local from = root.Position + Vector3.new(0, 1.8, 0)
-	if isClear(from, spot) or (isClear(from, eye) and isClear(eye, spot)) then
-		target.onHit(player)
+	local lag = player:GetNetworkPing() + 0.1
+	local struck: { [Model]: boolean } = {}
+	for index = 1, if gun.cone > 0 then MOST_HIT else 1 do
+		local claim: any = (hits :: { any })[index]
+		local model = if type(claim) == "table" then claim[1] else nil
+		local target = if typeof(model) == "Instance" and model:IsA("Model") then targets[model] else nil
+		if not target or struck[target.model] then
+			continue
+		end
+		struck[target.model] = true
+		local spot = target.body.Position
+		local speed = target.body.AssemblyLinearVelocity.Magnitude
+		if (spot - root.Position).Magnitude > gun.range + 12
+			or not Gunplay.isHit(root.Position, eye, way, spot, target.radius, speed, lag, ride)
+			or not hasLine(root, eye, spot)
+		then
+			continue
+		end
+		local much, isWeak = 1, false
+		if gun.cone > 0 then
+			much = Gunplay.spray(eye, way, { at = spot, radius = target.radius }, Gunplay.SLACK + speed * lag)
+			if much <= 0 then
+				continue
+			end
+		elseif claim[2] == true and target.weak then
+			isWeak = Gunplay.isHit(root.Position, eye, way, target.weak.Position, 0.5, speed, lag, ride)
+			much = if isWeak then Gunplay.WEAK else 1
+		end
+		strike(player, target, { much = much, isWeak = isWeak, kind = gun.kind, from = root.Position })
 	end
 end
 
-function Sidearm.track(model: Model, body: BasePart, onHit: (player: Player) -> ())
+function Sidearm.track(model: Model, body: BasePart, onHit: OnHit, how: How?)
 	local size = model:GetExtentsSize()
-	targets[model] = { model = model, body = body, radius = math.max(1, math.max(size.X, size.Z) / 2), onHit = onHit }
+	local name = how and how.weak
+	local weak = if name then model:FindFirstChild(name, true) else nil
+	targets[model] = {
+		model = model,
+		body = body,
+		radius = math.max(1, math.max(size.X, size.Z) / 2),
+		weak = if weak and weak:IsA("BasePart") then weak else nil,
+		onHit = onHit,
+		takesBlow = how ~= nil and how.takesBlow == true,
+	}
 	model:SetAttribute("Health", 1)
+	model:SetAttribute("Weak", name)
 	model:AddTag(TAG)
 end
 
 function Sidearm.drop(model: Model)
 	targets[model] = nil
 	model:RemoveTag(TAG)
+end
+
+function Sidearm.firedAt(player: Player): number
+	local shooter = shooters[player]
+	return if shooter then shooter.firedAt else -math.huge
 end
 
 function Sidearm.start(round: Instance)
@@ -243,10 +237,11 @@ function Sidearm.start(round: Instance)
 	remote.OnServerEvent:Connect(shoot)
 
 	local function add(player: Player)
-		shooters[player] = { rate = Gunplay.newRate(os.clock()), gun = nil, awayAt = 0 }
-		player.CharacterRemoving:Connect(function()
-			Sidearm.holster(player)
+		shooters[player] = { rates = {}, awayAt = 0, firedAt = -math.huge }
+		player:GetAttributeChangedSignal("InHand"):Connect(function()
+			share(player)
 		end)
+		share(player)
 	end
 	Players.PlayerAdded:Connect(add)
 	for _, player in Players:GetPlayers() do
@@ -255,7 +250,6 @@ function Sidearm.start(round: Instance)
 		end
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
-		Sidearm.holster(player)
 		shooters[player] = nil
 	end)
 	local checkAt = 0
@@ -271,8 +265,13 @@ function Sidearm.start(round: Instance)
 			end
 		end
 		for player, shooter in shooters do
-			if shooter.gun and (clock > shooter.awayAt or not handOf(player)) then
-				Sidearm.holster(player)
+			if shooter.awayAt > 0 then
+				local _, seat = bodyOf(player)
+				if clock > shooter.awayAt or not seat then
+					shooter.awayAt = 0
+					Items.brandish(player, nil)
+					share(player)
+				end
 			end
 		end
 	end)

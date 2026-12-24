@@ -1,24 +1,26 @@
 --!nocheck
--- The sidearm's feel and the server's checks on it (src/shared/Gunplay.luau).
+-- How the two guns feel and the server's checks on them (src/shared/Gunplay.luau).
 
 local Vector3 = require("@lune/roblox").Vector3
 local Pretend = require("./support/roblox")
 
 return function(t)
 	local Gun = Pretend.new(".").load("src/shared/Gunplay")
+	local PISTOL, SHOTGUN = Gun.GUNS.Sidearm, Gun.GUNS.Shotgun
 
-	local function burst(shots, fps)
+	local function burst(shots, fps, gun, aim)
+		gun = gun or PISTOL
 		local r = Gun.newRecoil()
 		local pitch, yaw, most, wait = 0, 0, 0, 0
 		local spreads = {}
 		local dt = 1 / fps
-		for _ = 1, math.ceil((shots * Gun.GAP + 1.5) * fps) do
+		for _ = 1, math.ceil((shots * gun.gap + 1.5) * fps) do
 			wait -= dt
 			if wait <= 1e-9 and #spreads < shots then
-				table.insert(spreads, Gun.kick(r))
-				wait += Gun.GAP
+				table.insert(spreads, Gun.kick(r, gun, aim))
+				wait += gun.gap
 			end
-			local up, side = Gun.settle(r, dt)
+			local up, side = Gun.settle(r, gun, dt)
 			pitch += up
 			yaw += side
 			most = math.max(most, pitch)
@@ -28,8 +30,8 @@ return function(t)
 
 	t.test("one shot jumps at once, a little, and comes all the way back", function()
 		local r = Gun.newRecoil()
-		Gun.kick(r)
-		local first = Gun.settle(r, 1 / 60)
+		Gun.kick(r, PISTOL)
+		local first = Gun.settle(r, PISTOL, 1 / 60)
 		t.ok(first > 0.15, `the first frame moves {first}`)
 		local pitch, yaw, most = burst(1, 60)
 		t.ok(most > 0.5 and most < 1.5, `peak {most}`)
@@ -37,8 +39,8 @@ return function(t)
 	end)
 
 	t.test("a whole clip climbs, but never runs away", function()
-		local pitch, yaw, most = burst(Gun.CLIP, 60)
-		t.ok(most < 3, `peak {most}`)
+		local pitch, yaw, most = burst(PISTOL.clip, 60)
+		t.ok(most < 3.5, `peak {most}`)
 		t.ok(math.abs(pitch) < 0.02 and math.abs(yaw) < 0.02)
 	end)
 
@@ -53,10 +55,31 @@ return function(t)
 		t.eq(spreads[1], 0)
 		t.ok(spreads[10] >= 0 and spreads[10] <= 2)
 		local r = Gun.newRecoil()
-		Gun.kick(r)
-		Gun.settle(r, 0.1)
-		Gun.settle(r, 0.3)
-		t.eq(Gun.kick(r), 0)
+		Gun.kick(r, PISTOL)
+		Gun.settle(r, PISTOL, 0.1)
+		Gun.settle(r, PISTOL, 0.3)
+		t.eq(Gun.kick(r, PISTOL), 0)
+	end)
+
+	t.test("aiming closes the spread and calms the kick", function()
+		local _, _, high, wide = burst(12, 60)
+		local _, _, low, close = burst(12, 60, PISTOL, 1)
+		t.ok(low < high * 0.9, `{low} and {high}`)
+		t.ok(close[12] < wide[12] * 0.6 and close[12] >= 0, `{close[12]} and {wide[12]}`)
+	end)
+
+	t.test("the shotgun kicks far harder, and is still home before the next shot", function()
+		local pitch, _, most = burst(1, 60, SHOTGUN)
+		local _, _, small = burst(1, 60)
+		t.ok(most > small * 2.5 and most < 5, `peak {most}`)
+		t.ok(math.abs(pitch) < 0.05)
+		local r = Gun.newRecoil()
+		Gun.kick(r, SHOTGUN)
+		local up = 0
+		for _ = 1, math.floor(SHOTGUN.gap * 60) do
+			up += (Gun.settle(r, SHOTGUN, 1 / 60))
+		end
+		t.ok(math.abs(up) < 0.15, up)
 	end)
 
 	t.test("spread stays inside its angle", function()
@@ -88,33 +111,132 @@ return function(t)
 	end)
 
 	t.test("an empty clip reloads by itself", function()
-		local clip, clock, shots = Gun.newClip(), 0, 0
-		while clock < Gun.CLIP * Gun.GAP + Gun.RELOAD_SECONDS + 0.5 do
+		local clip, clock, shots = Gun.newClip(PISTOL), 0, 0
+		while clock < PISTOL.clip * PISTOL.heldGap + PISTOL.emptyReload + 0.5 do
 			Gun.refill(clip, clock)
-			if Gun.shoot(clip, clock) then
+			if Gun.shoot(clip, clock, true) then
 				shots += 1
 			end
 			clock += 1 / 60
 		end
-		t.ok(shots > Gun.CLIP and shots <= Gun.CLIP + 5, shots)
-		t.ok(not Gun.reload(Gun.newClip(), 0), "a full one does not")
+		t.ok(shots > PISTOL.clip and shots <= PISTOL.clip + 5, shots)
+		t.ok(not Gun.reload(Gun.newClip(PISTOL), 0), "a full one does not")
+	end)
+
+	t.test("a finger that taps is quicker than one that holds", function()
+		local function count(isHeld)
+			local clip, shots = Gun.newClip(PISTOL), 0
+			for frame = 0, 60 do
+				shots += if Gun.shoot(clip, frame / 60, isHeld) then 1 else 0
+			end
+			return shots
+		end
+		t.ok(count(false) >= count(true) + 2, `{count(false)} and {count(true)}`)
+	end)
+
+	t.test("a reload with some left is quicker, and can be put off", function()
+		local clip = Gun.newClip(PISTOL)
+		for index = 1, 5 do
+			t.ok(Gun.shoot(clip, index))
+		end
+		t.ok(Gun.reload(clip, 6))
+		t.eq(Gun.refill(clip, 6 + PISTOL.reload - 0.01), nil)
+		t.ok(not Gun.shoot(clip, 6.5), "both hands are busy")
+		t.eq(Gun.refill(clip, 6 + PISTOL.reload), "Full")
+		t.eq(clip.left, PISTOL.clip)
+		t.eq(Gun.reloaded(clip, 9), 1)
+	end)
+
+	t.test("shells go in one at a time, and a shot stops it", function()
+		local clip = Gun.newClip(SHOTGUN)
+		local clock = 0
+		for _ = 1, 4 do
+			t.ok(Gun.shoot(clip, clock))
+			t.ok(not Gun.shoot(clip, clock + 0.3), "it has to be pumped")
+			clock += 1
+		end
+		t.eq(clip.left, 2)
+		t.ok(Gun.reload(clip, clock))
+		local seen = {}
+		for frame = 1, 60 do
+			local what = Gun.refill(clip, clock + frame / 60)
+			if what then
+				table.insert(seen, what)
+			end
+		end
+		t.eq(#seen, 2)
+		t.eq(clip.left, 4)
+		t.ok(Gun.shoot(clip, clock + 1), "with one on its way in")
+		t.eq(clip.isReloading, false)
+		t.eq(clip.left, 3)
+		-- Left alone it fills up and says so once.
+		Gun.reload(clip, clock + 3)
+		local full = 0
+		for frame = 1, 300 do
+			full += if Gun.refill(clip, clock + 3 + frame / 60) == "Full" then 1 else 0
+		end
+		t.eq(full, 1)
+		t.eq(clip.left, SHOTGUN.clip)
 	end)
 
 	t.test("the server lets every honest shot through", function()
-		local rate = Gun.newRate(0)
-		for index = 1, 200 do
-			-- Bunched up by the network now and then.
-			local arrives = index * Gun.GAP + (if index % 7 < 3 then 0.2 else 0)
-			t.ok(Gun.allow(rate, math.max(arrives, rate.at)), `shot {index}`)
+		for _, gun in { PISTOL, SHOTGUN } do
+			local rate = Gun.newRate(gun, 0)
+			for index = 1, 200 do
+				-- Bunched up by the network now and then.
+				local arrives = index * gun.gap + (if index % 7 < 3 then 0.2 else 0)
+				t.ok(Gun.allow(rate, gun, math.max(arrives, rate.at)), `{gun.kind} shot {index}`)
+			end
 		end
 	end)
 
 	t.test("and nobody fires ten times as fast", function()
-		local rate, count = Gun.newRate(0), 0
-		for index = 1, 1000 do
-			count += if Gun.allow(rate, index * 0.015) then 1 else 0
+		for _, gun in { PISTOL, SHOTGUN } do
+			local rate, count = Gun.newRate(gun, 0), 0
+			for index = 1, 1000 do
+				count += if Gun.allow(rate, gun, index * 0.015) then 1 else 0
+			end
+			t.ok(count < 15 / gun.gap * 1.08 + 6, count)
 		end
-		t.ok(count < 15 / Gun.GAP * 1.08 + 6, count)
+	end)
+
+	t.test("the eye is hit by a shot at the eye, from the side it is on", function()
+		local eye = Vector3.new(0, 5, 20)
+		local drone = { at = Vector3.new(0, 8, 0), radius = 1.36, weak = Vector3.new(0, 7.9, 0.9), weakRadius = 0.5 }
+		t.eq(Gun.land(eye, drone.weak - eye, drone), "Weak")
+		t.eq(Gun.land(eye, Vector3.new(1.2, 8, 0) - eye, drone), "Body")
+		t.eq(Gun.land(eye, Vector3.new(4, 8, 0) - eye, drone), nil)
+		t.eq(Gun.land(eye, Vector3.new(0, 0, 1), drone), nil, "behind")
+		local back = Vector3.new(0, 8, -20)
+		t.eq(Gun.land(back, drone.weak - back, drone), "Body", "from behind there is no eye")
+	end)
+
+	t.test("one blast is enough up close, and only scratches far off", function()
+		t.eq(Gun.blast(10), Gun.BLAST)
+		t.ok(Gun.blast(17) >= 3.7, "where the guards hang")
+		t.ok(Gun.blast(45) < 1.6)
+		t.eq(Gun.blast(70), 0)
+		for far = 1, 61 do
+			t.ok(Gun.blast(far) >= Gun.blast(far + 1), far)
+		end
+	end)
+
+	t.test("a blast takes all in its cone, less at the edge", function()
+		local eye, way = Vector3.zero, Vector3.new(0, 0, -1)
+		local function at(degrees)
+			local a = math.rad(degrees)
+			return { at = Vector3.new(math.sin(a), 0, -math.cos(a)) * 17, radius = 1.3 }
+		end
+		t.ok(Gun.spray(eye, way, at(0)) > 3.5)
+		local edge = Gun.spray(eye, way, at(8))
+		t.ok(edge > 0 and edge < Gun.spray(eye, way, at(0)))
+		t.eq(Gun.spray(eye, way, at(15)), 0)
+		for index = 1, Gun.PELLETS do
+			for roll = 0, 1, 0.25 do
+				local off = math.deg(math.acos(math.clamp(Gun.pellet(way, index, roll):Dot(way), -1, 1)))
+				t.ok(off <= SHOTGUN.cone + 0.01, off)
+			end
+		end
 	end)
 
 	t.test("a helped shot counts, a wild one or a made up one does not", function()

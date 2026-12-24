@@ -454,8 +454,8 @@ function HazardHud.start(room: Instance, round: Instance)
 		elseif tool then
 			fill = (player:GetAttribute("Charge") or 1) :: number
 			text = if isTouch then "" else `HOLD {press}: SPRAY`
-		elseif player:GetAttribute("CanShoot") and not isTouch then
-			text = `HOLD {press}: SHOOT`
+		elseif not isTouch then
+			text = (player:GetAttribute("GunHint") or "") :: string -- Sidearm.luau
 		end
 		local warning = More.warning()
 		if warning and not held then

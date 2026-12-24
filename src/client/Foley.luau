@@ -97,6 +97,20 @@ local SOUNDS: { [string]: Entry } = {
 	-- Earthquake Explosion 3: the fuel cell goes
 	Blast = { ids = { 9114224432 }, volume = 1, cut = 5, near = 30, far = 300, hold = 1.4 },
 
+	-- GUNS (GunFx.luau, Sidearm.luau). Whoever fires hears their own from GunSound.luau.
+	-- Picked by title only.
+	-- Gun 9 Mm Beretta 102, 12 Gauge Shotgun 1: somebody else's
+	SidearmFar = { ids = { 9114692325 }, volume = 0.4, cut = 0.9, near = 16, far = 230, gap = 0.1 },
+	ShotgunFar = { ids = { 9112910429 }, volume = 0.6, cut = 1.6, near = 20, far = 260 },
+	-- Bullet Impact 9, and Metal Impact 3
+	BulletStone = { ids = { 9113632396 }, volume = 0.3, cut = 0.5, near = 10, far = 90, gap = 0.1 },
+	BulletMetal = { ids = { 9116669896 }, volume = 0.24, cut = 0.5, speed = 1.5, near = 10, far = 90, gap = 0.1 },
+	-- Bullet Casings Drop 4
+	CaseDrop = { ids = { 9113630798 }, volume = 0.14, cut = 0.7, near = 5, far = 25, gap = 0.45 },
+	ShellDrop = { ids = { 9113630798 }, volume = 0.18, cut = 0.7, speed = 0.75, near = 5, far = 25, gap = 0.4 },
+	-- Metal Crash 4: a drone hits the ground
+	DroneCrash = { ids = { 9116546593 }, volume = 0.5, cut = 1.6, near = 14, far = 170, gap = 0.3 },
+
 	-- HANDS
 	-- Wood Grab Muted Thuds 17, 15: hands and sleeves on something heavy
 	Lift = { ids = { 9120880314, 9120880067 }, volume = 0.45, far = 50 },
@@ -143,7 +157,7 @@ Foley.SOUNDS = SOUNDS
 -- What loads first is what a player meets first.
 local ORDER = {
 	"DoorOpen", "Air", "DoorShut", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
-	"DroneSmash", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
+	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "RadioDial",
 	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "PlugOut", "BoardFlip", "PlugLast",

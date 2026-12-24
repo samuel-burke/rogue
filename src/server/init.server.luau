@@ -36,6 +36,7 @@ local Errands = require(script.Errands)
 local Finale = require(script.Finale)
 local Break = require(script.Break)
 local Comforts = require(script.Comforts)
+local GunRack = require(script.GunRack)
 local Hazards = require(script.Hazards)
 local Hunt = require(script.Hunt)
 local Lobby = require(script.Lobby)
@@ -405,11 +406,14 @@ end
 local rocket = Rocket.new(Workspace, LaunchSite.Pad, LaunchSite.Landing)
 Items.build()
 Items.issue("Flashlight")
+Items.issue("Sidearm")
+GunRack.build(room)
 Doors.build(room)
 -- Items first: Doors.reset tucks two of them away inside.
 local function hideThings()
 	Items.reset(random)
 	Doors.reset(random)
+	GunRack.stock()
 end
 hideThings()
 

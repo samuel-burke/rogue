@@ -26,7 +26,7 @@ local DroneRules = {}
 
 -- THE BOMBER --------------------------------------------------------------------
 
-DroneRules.BOMBER_SHOTS = 4
+DroneRules.BOMBER_SHOTS = 6 -- its bomb counts double (shared/Gunplay.luau)
 DroneRules.BOMB_DAMAGE = 12 -- percent of the base
 DroneRules.BLAST_REACH = 18 -- people this near are thrown
 DroneRules.IN_SECONDS = 4.5
@@ -143,7 +143,7 @@ end
 
 -- THE SPY -----------------------------------------------------------------------
 
-DroneRules.SPY_SHOTS = 3
+DroneRules.SPY_SHOTS = 3 -- and so does its eye
 DroneRules.SPY_SECONDS = 45 -- then it has seen enough, and goes
 DroneRules.SPY_SPEED = 15 -- slower than somebody running
 DroneRules.SIGHT = 78
