@@ -7,10 +7,10 @@
 -- Everything else near the top keeps clear of the box through PhaseHud.follow
 -- and PhaseHud.rect.
 --
--- On a hunting day (shared/HuntDay.luau) the clock is the daylight that is left,
--- and up to three thin rows hang under the box: the trace, the alarms that are
--- far off, and what has just happened. Whoever draws one asks for its place with
--- PhaseHud.reserve and reads it with PhaseHud.row.
+-- Up to three thin rows hang under the box: the alarms that are far off, and on
+-- a hunting day (shared/HuntDay.luau) also the trace and what has just happened.
+-- Whoever draws one asks for its place with PhaseHud.reserve and reads it with
+-- PhaseHud.row. On a hunting day the clock is the daylight that is left.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -374,7 +374,7 @@ function PhaseHud.start(round: Instance)
 	cardNote.Size = UDim2.new(1, 0, 0, 26)
 	cardNote.TextXAlignment = Enum.TextXAlignment.Center
 
-	-- Between the alarm list and the thumb buttons. Returns its full size.
+	-- Clear of the thumb buttons. Returns its full size.
 	local function fitCard(): UDim2
 		local camera = Workspace.CurrentCamera
 		local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
@@ -448,7 +448,8 @@ function PhaseHud.start(round: Instance)
 	-- The box steps aside for a scene and for the result. Over a mini game it
 	-- stays if it fits above the panel.
 	local function place(phase: number)
-		local isUp = phase > 0 and round:GetAttribute("State") ~= "Result" and not player:GetAttribute("InScene")
+		local isFree = round:GetAttribute("State") ~= "Result" and not player:GetAttribute("InScene")
+		local isUp = phase > 0 and isFree
 		local camera = Workspace.CurrentCamera
 		local tall = look.h
 		local free = math.huge
@@ -484,7 +485,9 @@ function PhaseHud.start(round: Instance)
 			rows += if height > 0 then math.ceil(height * scale.Scale) + ROW_GAP else 0
 		end
 		local y = if isUp then math.ceil(TOP + tall * scale.Scale + 6) else FREE_BELOW
-		local hasRows = isUp and y + rows <= free + TOP + 4
+		-- An alarm can come while there is no assault, and no box.
+		local isAlone = isFree and phase == 0 and not player:GetAttribute("InPanel") and not PhaseHud.isHunt(round)
+		local hasRows = isAlone or (isUp and y + rows <= free + TOP + 4)
 		local isNew = y ~= boxBelow or hasRows ~= areRowsUp or rowScale ~= scale.Scale
 		boxBelow, areRowsUp, rowScale = y, hasRows, scale.Scale
 		tell(isNew)
@@ -509,11 +512,16 @@ function PhaseHud.start(round: Instance)
 
 	local tickAt, tearAt = 0, 0
 	RunService.Heartbeat:Connect(function()
-		if shown == 0 or os.clock() < tickAt then
+		if os.clock() < tickAt then
 			return
 		end
 		tickAt = os.clock() + 0.1
-		place(shown)
+		if shown > 0 or next(rowTall) ~= nil then
+			place(shown)
+		end
+		if shown == 0 then
+			return
+		end
 		local time = Workspace:GetServerTimeNow()
 		local left = math.max(0, (round:GetAttribute("EndsAt") :: number) - time)
 		local frozen = ((round:GetAttribute("StallUntil") or 0) :: number) - time

@@ -3,6 +3,8 @@
 -- with EON on it, and the small friendly screen EON started as. All of it is
 -- laid over the real base for this player only, and goes with its stage.
 
+local Workspace = game:GetService("Workspace")
+
 local Kit = require(script.Parent.Parent.ScreenKit)
 local Types = require(script.Parent.Types)
 
@@ -30,6 +32,22 @@ function Sets.dim(stage: Types.Stage, root: Instance, spare: Instance?): () -> (
 	return function()
 		for _, back in undo do
 			back()
+		end
+	end
+end
+
+-- Whatever stands in this piece of the yard or the road, like a street lamp, is
+-- out of sight for as long as `stage` lasts. The ground, the lines on the road and
+-- anything else that is low or wide stays.
+local STANDS, LIES = 8, 2 -- not wider, and higher up
+function Sets.clear(stage: Types.Stage, x0: number, x1: number, z0: number, z1: number)
+	local outside = Workspace:FindFirstChild("Outside")
+	for _, item in if outside then outside:GetDescendants() else {} do
+		if item:IsA("BasePart") and math.max(item.Size.X, item.Size.Z) <= STANDS then
+			local at = item.Position
+			if at.Y + item.Size.Y / 2 > LIES and at.X >= x0 and at.X <= x1 and at.Z >= z0 and at.Z <= z1 then
+				stage.force(item, "LocalTransparencyModifier", 1)
+			end
 		end
 	end
 end

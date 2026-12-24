@@ -93,6 +93,37 @@ return function(t)
 		end)
 	end
 
+	t.test("no lamp or post stands among the parked cars, and it is back afterwards", function()
+		local s = setup(1)
+		s.world.useModels("Props")
+		local outside = s.world.load("src/server/Outside").build()
+		-- With the real road there, not the bare stage.
+		local function posts()
+			local seen, all = {}, 0
+			for _, item in outside:GetDescendants() do
+				if item:IsA("BasePart") and item.Size and (item.Transparency or 0) < 0.99 and item.Position.Y + item.Size.Y / 2 > 2 then
+					local at = item.Position
+					-- The two rows of Dawn4, with the length and the width of a car around them.
+					if at.X > 127 and at.X < 166 and at.Z > 48 and at.Z < 100 then
+						all += 1
+						if (item.LocalTransparencyModifier or 0) < 1 then
+							table.insert(seen, item.Name)
+						end
+					end
+				end
+			end
+			return table.concat(seen, " "), all
+		end
+		local before, count = posts()
+		t.ok(count > 0, "the lamp has moved: this test looks in the wrong place")
+		s.show({ "Dawn4", "DeadWATER" })
+		s.run(1)
+		t.eq(table.concat(s.problems, "\n"), "")
+		t.eq((posts()), "", "in the picture")
+		s.run(3)
+		t.eq((posts()), before, "back again")
+	end)
+
 	t.test("the crew in a scene wears what the players have on at that moment", function()
 		-- The clothes come in the pieces of whichever set the server put on them
 		-- (server/Crew.luau): new faces and new people need no change here.

@@ -3,9 +3,12 @@
 -- markers that point to them, and the panel a mini game is played in. The
 -- server (server/Crisis.luau) decides what is hit and what counts.
 --
--- On a hunting day (shared/HuntDay.luau) every alarm is on the screen once: the
--- nearest one over its console when the player is close to it, and the others in
--- one thin line under the trace. There is no list then.
+-- Every alarm is on the screen once: the nearest one over its console when the
+-- player is close to it, and the others in one thin line under the box at the
+-- top, each with an arrow that turns to it. Fires, floods and drones
+-- (HazardHud.luau) are in the same line and take the same one mark
+-- (Nearest.luau). What this player was sent to (server/Duty.luau) stands out in
+-- the line, and the duty chip does not say it again.
 
 local GuiService = game:GetService("GuiService")
 local CollectionService = game:GetService("CollectionService")
@@ -19,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Callouts = require(script.Parent.Callouts)
 local DutyHud = require(script.Parent.DutyHud)
 local Kit = require(script.Parent.ScreenKit)
+local Nearest = require(script.Parent.Nearest)
 local PhaseHud = require(script.Parent.PhaseHud)
 local Sounds = require(script.Parent.Sounds)
 local Types = require(script.Parent.MiniGames.Types)
@@ -56,15 +60,12 @@ local KEEP_OPEN_SECONDS = 0.7
 local CALL_COLUMN, CALL_ROWS = 97, 116
 local HOLD_BEAT = 0.2
 local HOME, AWAY = Vector3.new(0, 0, 20), 110 -- the hall and the yard. Further than this is not the base
--- One row for every console there is. Past this many live, the rows get thinner.
-local ROWS = 10
-local CROWDED = 5
--- On a phone the car's buttons start below the fourth.
-local PHONE_ROWS = 4
--- On a hunting day: from where an alarm has its marker, how many the line holds,
--- how big the line is, and when a clock turns red.
+-- From where an alarm has its marker, how many the line holds, how big the line
+-- is, and when a clock turns red on a hunting day.
 local NEAR = 26
+local STICKY = 3 -- studs another one has to be nearer by to take the marker over
 local LINE_MOST = 3
+local LINE_WIDE_MOST = 2 -- while one of them names two places
 local LINE_W, LINE_H = 330, 22
 local LINE_HURRY = 8
 
@@ -99,9 +100,21 @@ type Item = {
 	final: boolean?,
 	hunt: boolean?,
 	quickAt: number?,
+	-- Only for a hazard in the line, which is an entry like any other.
+	hazard: Nearest.Hazard?,
+	count: number?, -- of that kind
 }
 type Bar = { back: Frame, slow: Frame, quick: Frame }
-type Marker = { frame: Frame, title: TextLabel, time: TextLabel, arrow: TextLabel, stroke: UIStroke, scale: UIScale, bar: Bar }
+type Marker = {
+	frame: Frame,
+	title: TextLabel,
+	time: TextLabel,
+	arrow: TextLabel,
+	stroke: UIStroke,
+	scale: UIScale,
+	bar: Bar,
+	size: Vector2, -- as laid out now, before the scale
+}
 type Panel = {
 	id: number,
 	kind: string,
@@ -152,41 +165,102 @@ local function layer(name: string, order: number, insets: Enum.ScreenInsets): Sc
 	return gui
 end
 
--- A HUNTING DAY, AS PLAIN RULES (tests_pure/hunt_hud.spec.luau) -----------------
+-- WHAT IS WHERE, AS PLAIN RULES (tests_pure/hunt_hud.spec.luau, alarms_once.spec.luau)
+
+-- What runs out first comes first, then what has no clock, then what EON has.
+local function rankOf(item: Item): number
+	return if item.retake then 2 elseif item.endsAt <= 0 then 1 else 0
+end
 
 -- Which alarm has its marker, and which ones are in the line, the most urgent
 -- first. An alarm is never in both. `spots` are the consoles, `from` is where the
 -- player is, `playing` the id of the one whose panel is open: that is on the
--- screen already, and then there are no markers.
-function CrisisHud.split(items: { Item }, spots: { [string]: Vector3 }, from: Vector3?, playing: number?): (Item?, string?, { Item })
+-- screen already, and then there are no markers. `last` is the console that has
+-- the marker now: it keeps it until another one is clearly nearer.
+function CrisisHud.split(items: { Item }, spots: { [string]: Vector3 }, from: Vector3?, playing: number?, last: string?): (Item?, string?, { Item })
 	local near: Item?, name: string?, best = nil, nil, math.huge
 	if from and not playing then
 		for _, item in items do
+			local hazard = item.hazard
 			for _, site in { item.site, item.partner or item.site } do
-				local spot = spots[site]
-				local away = if item.hunt and spot then (spot - from).Magnitude else math.huge
-				if away < best then
+				local spot = if hazard then hazard.at else spots[site]
+				local away = if hazard and hazard.isMine then -math.huge elseif spot then (spot - from).Magnitude else math.huge
+				if away > (if hazard then hazard.near else NEAR) then
+					continue
+				end
+				away -= if site == last then STICKY else 0
+				if away < best or not near then
 					near, name, best = item, site, away
 				end
 			end
 		end
 	end
-	if best > NEAR then
-		near, name = nil, nil
-	end
 	local far: { Item } = {}
 	for _, item in items do
-		if item.hunt and item ~= near and item.id ~= playing then
+		if item ~= near and item.id ~= playing then
 			table.insert(far, item)
 		end
 	end
 	table.sort(far, function(a, b)
-		if a.endsAt ~= b.endsAt then
+		local isA, isB = rankOf(a), rankOf(b)
+		if isA ~= isB then
+			return isA < isB
+		elseif a.endsAt ~= b.endsAt then
 			return a.endsAt < b.endsAt
 		end
 		return a.id < b.id
 	end)
 	return near, name, far
+end
+
+-- A second fire is not a second entry: one for each kind, that points to the
+-- nearest of them.
+function CrisisHud.gather(far: { Item }, from: Vector3?): { Item }
+	local list: { Item } = {}
+	local byKind: { [string]: Item } = {}
+	for _, item in far do
+		local hazard = item.hazard
+		local first = if hazard then byKind[hazard.kind] else nil
+		if not hazard then
+			table.insert(list, item)
+		elseif not first then
+			local entry = table.clone(item)
+			entry.count = 1
+			byKind[hazard.kind] = entry
+			table.insert(list, entry)
+		else
+			first.count = (first.count or 1) + 1
+			local other = first.hazard :: Nearest.Hazard
+			if from and (hazard.at - from).Magnitude < (other.at - from).Magnitude then
+				first.hazard = hazard
+			end
+		end
+	end
+	return list
+end
+
+-- How many entries of the line there is room for.
+function CrisisHud.room(places: { { string } }): number
+	for index = 1, math.min(#places, LINE_MOST) do
+		if #places[index] > 1 then
+			return LINE_WIDE_MOST
+		end
+	end
+	return LINE_MOST
+end
+
+-- What one entry of the line says. `places` is where help is wanted: both ends of
+-- a strike for two, while nobody is at either.
+function CrisisHud.words(item: Item, places: { string }, time: number): string
+	local name = table.concat(places, "+")
+	if item.retake then
+		return `{name} LOST`
+	elseif item.count and item.count > 1 then
+		return `{name} x{item.count}`
+	elseif item.endsAt <= 0 then
+		return name
+	end
+	return `{name} {CrisisHud.lineClock(item.endsAt - time)}`
 end
 
 -- What is left of the clock as two shares of the whole bar, one after the other:
@@ -222,11 +296,11 @@ end
 
 -- The place of each entry in the line: x and width. What does not fit is counted
 -- at the end.
-function CrisisHud.slots(count: number): { { number } }
-	local shown = math.min(count, LINE_MOST)
+function CrisisHud.slots(count: number, most: number?): { { number } }
+	local shown = math.min(count, most or LINE_MOST)
 	local room = LINE_W - 12 - (if count > shown then 24 else 0)
 	-- One or two are not spread out, so that each is read as one thing.
-	local wide = math.min(150, room / math.max(1, shown))
+	local wide = math.min(if most == LINE_WIDE_MOST then 230 else 150, room / math.max(1, shown))
 	local from = if count > shown then 6 else (LINE_W - wide * shown) / 2
 	local slots = {}
 	for index = 1, shown do
@@ -432,117 +506,16 @@ function CrisisHud.start(room: Instance, round: Instance)
 	local remote = round:WaitForChild("RequestCrisis") :: RemoteEvent
 	local consoles = room:WaitForChild("Consoles")
 	local items: { Item } = {}
-	local listing: { Item } = {} -- those that are in the list: not on a hunting day
 	local markers: { [string]: Marker } = {}
 	local beacons: { [string]: PointLight } = {}
 	local panel: Panel? = nil
-
-	-- The list. What is left of the base is in the box at the top (PhaseHud.luau).
-	local hud = layer("CrisisList", 5, Enum.ScreenInsets.CoreUISafeInsets)
-	hud.Enabled = false
-	local holder = Kit.frame(hud, 0, 0, 256, 260, Kit.BACK, 1)
-	holder.AnchorPoint = Vector2.new(1, 0)
-	holder.Position = UDim2.new(1, -10, 0, 6)
-	local holderScale = Instance.new("UIScale")
-	holderScale.Parent = holder
-	type Row = { frame: Frame, title: TextLabel, time: TextLabel, fill: Frame }
-	local rows: { Row } = {}
-	for index = 1, ROWS do
-		local f = Kit.frame(holder, 0, (index - 1) * 36, 256, 32, Kit.INK, 0.25)
-		corner(f, 4)
-		f.Visible = false
-		local title = Kit.text(f, 10, 0, 200, 28, 17, Kit.WHITE)
-		title.TextWrapped = false
-		title.TextTruncate = Enum.TextTruncate.AtEnd
-		local time = Kit.text(f, 206, 0, 40, 28, 19, Kit.AMBER)
-		time.TextXAlignment = Enum.TextXAlignment.Right
-		rows[index] = { frame = f, title = title, time = time, fill = Kit.frame(f, 0, 29, 256, 3, Kit.AMBER) }
-	end
 
 	local function isPhone(): boolean
 		local camera = Workspace.CurrentCamera
 		return camera ~= nil and camera.ViewportSize.Y < 500
 	end
-	-- How many rows show a strike. When there are more, the last row counts them.
-	local listed = 0
-	local most = ROWS
-	local function rowPitch(): number
-		return if not isPhone() and #listing > CROWDED then 26 else 36
-	end
-	local function layRows()
-		listed = if #listing > most then most - 1 else #listing
-		local pitch = rowPitch()
-		local tall = if pitch < 36 then 24 else 32
-		for index, row in rows do
-			row.frame.Position = UDim2.fromOffset(0, (index - 1) * pitch)
-			row.frame.Size = UDim2.fromOffset(256, tall)
-			row.title.Size = UDim2.fromOffset(200, tall - 3)
-			row.time.Size = UDim2.fromOffset(40, tall - 3)
-			row.fill.Position = UDim2.fromOffset(0, tall - 3)
-			local item = if index <= listed then listing[index] else nil
-			local isCount = index == listed + 1 and #listing > listed
-			row.frame.Visible = item ~= nil or isCount
-			row.fill.Visible = item ~= nil
-			if item then
-				row.title.Text = if item.retake
-					then `EON HAS {item.site}`
-					-- The places first: both do not fit after a long title.
-					elseif item.partner then `{item.site} + {item.partner}  {item.title}`
-					else `{item.title}  {item.site}`
-			elseif isCount then
-				row.title.Text = `+{#listing - listed} MORE`
-				row.time.Text = ""
-			end
-		end
-	end
 
-	-- Beside the box at the top, or under it where the two would meet, and never
-	-- down to an open mini game.
-	local function putList()
-		local isSmall = isPhone()
-		local size = if isSmall then 0.72 else 1
-		local origin = PhaseHud.origin()
-		local from = hud.AbsolutePosition - origin
-		local left = if isSmall then from.X + 6 else from.X + hud.AbsoluteSize.X - 10 - 256 * size
-		local right = left + 256 * size
-		local top = from.Y + 6
-		local bar = PhaseHud.rect()
-		if bar and bar.Min.X < right + 6 and bar.Max.X > left - 6 then
-			top = math.max(top, bar.Max.Y + 6)
-		end
-		local pitch = rowPitch() * size
-		local new = if isSmall then PHONE_ROWS else ROWS
-		if panel then
-			local taken: { Instance } = { panel.frame }
-			local calls = panel.gui:FindFirstChild("Callouts")
-			for _, button in if calls and calls:IsA("Frame") and calls.Visible then calls:GetChildren() else {} do
-				table.insert(taken, button)
-			end
-			for _, box in taken do
-				if box:IsA("GuiObject") then
-					local at = box.AbsolutePosition - origin
-					if at.X < right and at.X + box.AbsoluteSize.X > left then
-						new = math.clamp(math.floor((at.Y - 4 - top) / pitch), 0, new)
-					end
-				end
-			end
-		end
-		holderScale.Scale = size
-		holder.AnchorPoint = Vector2.new(if isSmall then 0 else 1, 0)
-		holder.Position = UDim2.new(if isSmall then 0 else 1, if isSmall then 6 else -10, 0, top - from.Y)
-		if new ~= most then
-			most = new
-			layRows()
-		end
-		local count = math.min(#listing, listed + 1)
-		DutyHud.setList(if count > 0 then Rect.new(left, top, right, top + count * pitch) else nil)
-	end
-
-	local blindNote = Kit.text(holder, 10, 4, 246, 24, 17, Kit.RED)
-	blindNote.Text = "NO TELEMETRY. USE YOUR EYES"
-	blindNote.Visible = false
-
-	-- Markers over the consoles. Off screen, they slide along the edge.
+	-- The markers of the consoles. Off screen, one slides along the edge.
 	local over = layer("CrisisMarkers", 4, Enum.ScreenInsets.None)
 	local function markerFor(name: string): Marker
 		local found = markers[name]
@@ -564,12 +537,29 @@ function CrisisHud.start(room: Instance, round: Instance)
 		time.TextXAlignment = Enum.TextXAlignment.Right
 		local bar = makeBar(f, 8, 36, 148, 3)
 		bar.back.Visible = false
-		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke, scale = markerScale, bar = bar }
+		local new = { frame = f, title = title, time = time, arrow = arrow, stroke = stroke, scale = markerScale, bar = bar, size = Vector2.new(168, 44) }
 		markers[name] = new
 		return new
 	end
 
-	-- THE LINE under the trace, on a hunting day.
+	-- Which consoles have their button up (Hud.luau). It says what and where, so the
+	-- marker over it keeps to the clock.
+	local prompted: { [string]: boolean } = {}
+	local function dressMarker(name: string, marker: Marker, item: Item)
+		local isShort = prompted[name] == true and not item.hunt
+		-- Who it needs is not on the button.
+		local hasNote = not isShort or marker.arrow.Text ~= name
+		marker.title.Visible = not isShort
+		marker.arrow.Visible = hasNote
+		marker.arrow.Position = UDim2.fromOffset(8, if isShort then 6 else 21)
+		local wide, tall = if hasNote then 164 else 54, if isShort then 30 else 40
+		marker.frame.Size = UDim2.fromOffset(wide, tall)
+		marker.time.Position = UDim2.fromOffset(wide - 44, 0)
+		marker.time.Size = UDim2.fromOffset(38, tall)
+		marker.size = Vector2.new(wide + 4, tall + 4)
+	end
+
+	-- THE LINE under the box, or under the trace on a hunting day.
 	local spots: { [string]: Vector3 } = {}
 	for _, marker in consoles:GetChildren() do
 		if marker:IsA("BasePart") then
@@ -610,40 +600,142 @@ function CrisisHud.start(room: Instance, round: Instance)
 		entries[index] = { frame = f, arrow = arrow, label = label, bar = makeBar(f, 5, LINE_H - 4, 10, 2), dot = dot, heads = heads }
 	end
 	local moreLabel = Kit.centered(line, LINE_W - 28, 0, 24, LINE_H - 3, 14, Kit.WHITE)
+	local blindNote = Kit.centered(line, 0, 0, LINE_W, LINE_H, 15, Kit.RED)
+	blindNote.Name = "Blind"
+	blindNote.Text = "NO TELEMETRY. USE YOUR EYES"
+	blindNote.Visible = false
 	local nearName: string? = nil
 	local far: { Item } = {}
+	local farSpots: { Vector3? } = {}
+
+	-- Trouble in the rooms, as entries of the line.
+	local function withHazards(): { Item }
+		local all = table.clone(items)
+		for _, hazard in Nearest.hazards do
+			table.insert(all, {
+				id = -hazard.id,
+				kind = hazard.kind,
+				title = hazard.name,
+				site = hazard.name,
+				level = 1,
+				seed = 0,
+				endsAt = hazard.endsAt,
+				seconds = 1,
+				users = {},
+				hazard = hazard,
+			} :: Item)
+		end
+		return all
+	end
+
+	-- How many others are at this end of it, and at the other one.
+	local function countAt(item: Item, name: string): (number, number)
+		local here, there = 0, 0
+		for _, id in item.users do
+			if id == player.UserId then
+				continue
+			end
+			local other = Players:GetPlayerByUserId(id)
+			local root = other and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			local mine, far_ = spots[name], spots[if name == item.site then item.partner or name else item.site]
+			if root and root:IsA("BasePart") and mine and far_ and (root.Position - far_).Magnitude < (root.Position - mine).Magnitude then
+				there += 1
+			else
+				here += 1
+			end
+		end
+		return here, there
+	end
+
+	-- Where a strike wants somebody: the end this player was sent to, or the one
+	-- with nobody at it. Alone, whichever is nearer.
+	local function placesOf(item: Item, mark: string?, from: Vector3?): { string }
+		local partner = item.partner
+		if not partner then
+			return { item.site }
+		elseif mark == item.site or mark == partner then
+			return { mark :: string }
+		end
+		local here, there = countAt(item, item.site)
+		if (here > 0) ~= (there > 0) then
+			return { if here > 0 then partner else item.site }
+		elseif #Players:GetPlayers() >= 2 then
+			return { item.site, partner }
+		end
+		local one, other = spots[item.site], spots[partner]
+		return { if from and one and other and (other - from).Magnitude < (one - from).Magnitude then partner else item.site }
+	end
+
+	-- Somebody else has it in hand, and it needs no more.
+	local function isTaken(item: Item): boolean
+		local here, there = countAt(item, item.site)
+		return if item.partner and #Players:GetPlayers() >= 2 then here > 0 and there > 0 else here > 0
+	end
 
 	local function putLine()
 		local y, size, isUp = PhaseHud.row("Alarms")
 		line.Position = UDim2.new(0.5, 0, 0, y)
 		lineScale.Scale = size
-		lineGui.Enabled = isUp and #far > 0
+		lineGui.Enabled = isUp and (#far > 0 or blindNote.Visible)
 	end
 	PhaseHud.follow(putLine)
 
 	-- Who has the marker and who is in the line. Ten times a second at most.
 	local function sortOut()
+		local isHunt = PhaseHud.isHunt(round)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local from = if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then root.Position else nil
-		local _, name, others = CrisisHud.split(items, spots, from, if panel then panel.id else nil)
-		nearName, far = name, others
-		if from and ((from - HOME) * Vector3.new(1, 0, 1)).Magnitude > AWAY then
+		local all = if isHunt then items else withHazards()
+		local near, name, others = CrisisHud.split(all, spots, from, if panel then panel.id else nil, if isHunt then nil else nearName)
+		local hazard = near and near.hazard
+		nearName, far = name, CrisisHud.gather(others, from)
+		Nearest.hazard = if hazard then hazard.id else nil
+		if isHunt and from and ((from - HOME) * Vector3.new(1, 0, 1)).Magnitude > AWAY then
 			far = {} -- out on a strike there is enough to look at
 		end
-		PhaseHud.reserve("Alarms", if #far > 0 then LINE_H else 0)
-		putLine()
 		local time = now()
-		local slots = CrisisHud.slots(#far)
+		-- The links are cut: nobody is told of anything until they are back.
+		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
+		if isBlind then
+			far = {}
+		end
+		blindNote.Visible = isBlind
+
+		-- What this player was sent to is always in the line.
+		local mark = DutyHud.mark()
+		local places: { { string } } = {}
+		local mine: number? = nil
+		for index, item in far do
+			places[index] = placesOf(item, mark, from)
+			local isMine = if item.hazard then item.hazard.kind == mark else table.find(places[index], mark or "") ~= nil
+			mine = if isMine and #places[index] == 1 then index else mine
+		end
+		local most = CrisisHud.room(places)
+		if mine and mine > most then
+			table.insert(far, most, table.remove(far, mine) :: Item)
+			table.insert(places, most, table.remove(places, mine) :: { string })
+			mine = most
+			most = CrisisHud.room(places)
+		end
+
+		PhaseHud.reserve("Alarms", if #far > 0 or isBlind then LINE_H else 0)
+		putLine()
+		local slots = CrisisHud.slots(#far, most)
 		local first, last = slots[1], slots[#slots]
 		if first and last then
 			plate.Position = UDim2.fromOffset(first[1], 0)
 			plate.Size = UDim2.fromOffset(last[1] + last[2] - first[1] + (if #far > #slots then 26 else 0), LINE_H)
+		elseif isBlind then
+			plate.Position = UDim2.fromOffset(40, 0)
+			plate.Size = UDim2.fromOffset(LINE_W - 80, LINE_H)
 		end
+		table.clear(farSpots)
+		local shown: { [string]: boolean } = {}
 		for index, entry in entries do
 			local item, slot = far[index], slots[index]
-			entry.frame.Visible = item ~= nil
+			entry.frame.Visible = item ~= nil and slot ~= nil
 			if not item or not slot then
 				continue
 			end
@@ -652,17 +744,45 @@ function CrisisHud.start(room: Instance, round: Instance)
 			entry.label.Size = UDim2.fromOffset(slot[2] - 28, 18)
 			entry.bar.back.Size = UDim2.fromOffset(slot[2] - 10, 2)
 			entry.dot.Visible = index > 1
+			local trouble = item.hazard
 			local left = item.endsAt - time
-			local color = if left <= LINE_HURRY then Kit.RED else Kit.AMBER
-			entry.label.Text = `{item.site} {CrisisHud.lineClock(left)}`
-			entry.label.TextColor3 = if left <= LINE_HURRY then Kit.RED else Kit.WHITE
+			local isHurry = item.endsAt > 0 and not item.retake and left <= (if item.hunt then LINE_HURRY else HURRY_SECONDS)
+			local color = if isHurry or item.retake then Kit.RED elseif trouble then trouble.color else Kit.AMBER
+			entry.label.Text = CrisisHud.words(item, places[index], time)
+			-- One of them is for this player. The others only have to be seen.
+			local isOther = (mine ~= nil and mine ~= index) or isTaken(item)
+			entry.label.TextColor3 = if isHurry then Kit.RED else Kit.WHITE
+			entry.label.TextTransparency = if isOther then 0.4 else 0
 			for _, head in entry.heads do
 				head.BackgroundColor3 = color
+				head.BackgroundTransparency = if isOther then 0.4 else 0
 			end
-			drawBar(entry.bar, item, time, color)
+			entry.bar.back.Visible = not item.retake
+			if trouble then
+				entry.bar.slow.BackgroundColor3 = color
+				entry.bar.slow.Size = UDim2.fromScale(math.clamp(trouble.level, 0, 1), 1)
+				entry.bar.quick.Size = UDim2.fromScale(0, 1)
+			else
+				drawBar(entry.bar, item, time, color)
+			end
+			farSpots[index] = if trouble then trouble.at else spots[places[index][1]]
+			if trouble then
+				shown[trouble.kind] = true
+			end
+			for _, place in places[index] do
+				shown[place] = true
+			end
 		end
-		moreLabel.Visible = #far > LINE_MOST
-		moreLabel.Text = `+{#far - LINE_MOST}`
+		moreLabel.Visible = #far > #slots
+		moreLabel.Text = `+{#far - #slots}`
+
+		if not lineGui.Enabled then
+			table.clear(shown)
+		end
+		if not panel and not isBlind and name then
+			shown[if hazard then hazard.kind else name] = true
+		end
+		DutyHud.setShown(shown)
 	end
 
 	-- Every wall console has a screen of its own.
@@ -1024,6 +1144,12 @@ function CrisisHud.start(room: Instance, round: Instance)
 					end
 				end
 			end)
+			prompt.PromptShown:Connect(function()
+				prompted[marker.Name] = true
+			end)
+			prompt.PromptHidden:Connect(function()
+				prompted[marker.Name] = nil
+			end)
 		end
 	end
 	UserInputService.InputBegan:Connect(function(input)
@@ -1124,28 +1250,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 	-- What a marker says about who is on it already, so that two people do not run
 	-- to one place, and the second end of a strike for two gets its second player.
 	local function crewLine(item: Item, name: string): string
-		local here, there = 0, 0
-		for _, id in item.users do
-			if id == player.UserId then
-				continue
-			end
-			local other = Players:GetPlayerByUserId(id)
-			local root = other and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-			local mine = consoles:FindFirstChild(name)
-			local far = consoles:FindFirstChild(if name == item.site then item.partner or name else item.site)
-			local isFar = root
-				and root:IsA("BasePart")
-				and mine
-				and mine:IsA("BasePart")
-				and far
-				and far:IsA("BasePart")
-				and (root.Position - far.Position).Magnitude < (root.Position - mine.Position).Magnitude
-			if isFar then
-				there += 1
-			else
-				here += 1
-			end
-		end
+		local here, there = countAt(item, name)
 		if here > 0 then
 			return "SOMEONE IS ON IT"
 		elseif not item.partner or #Players:GetPlayers() < 2 then
@@ -1188,30 +1293,9 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end)
 		end
 
-		-- The one that runs out first is on top. What EON already has comes last.
-		table.sort(items, function(a, b)
-			local isA, isB = a.retake == true, b.retake == true
-			if isA ~= isB then
-				return isB
-			elseif a.endsAt ~= b.endsAt then
-				return a.endsAt < b.endsAt
-			end
-			return a.id < b.id
-		end)
-
-		listing = {}
-		for _, item in items do
-			if not item.hunt then
-				table.insert(listing, item)
-			end
-		end
-		local isAssault = round:GetAttribute("State") == "Assault"
-		hud.Enabled = isAssault or #items > 0
 		sortOut()
 
 		local touched: { [string]: Item } = {}
-		layRows()
-		putList()
 		for _, item in items do
 			touched[item.site] = item
 			if item.partner then
@@ -1222,7 +1306,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		for name in beacons do
 			local item = touched[name]
 			local marker = markerFor(name)
-			marker.frame.Visible = item ~= nil and (not item.hunt or name == nearName)
+			marker.frame.Visible = item ~= nil and name == nearName
 			if item then
 				marker.bar.back.Visible = item.hunt == true
 				marker.title.Text = if item.retake then "TAKE IT BACK" elseif item.final then "SHUT IT OUT" else item.title
@@ -1288,9 +1372,12 @@ function CrisisHud.start(room: Instance, round: Instance)
 
 	-- The clocks, the lights and the markers.
 	local textAt = 0
-	local wasPhone = isPhone()
+	local isIdle = false -- nothing is wrong, and the line says so
 	RunService.RenderStepped:Connect(function()
-		if #items == 0 and not panel then
+		local time = now()
+		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
+		local isCalm = #items == 0 and #Nearest.hazards == 0 and not isBlind and not panel
+		if isCalm and isIdle then
 			glowNext({})
 			return
 		end
@@ -1298,54 +1385,31 @@ function CrisisHud.start(room: Instance, round: Instance)
 		if not camera then
 			return
 		end
-		local time = now()
 		local isTextDue = os.clock() - textAt > 0.1
 		if isTextDue then
 			textAt = os.clock()
 			-- On a phone the right side belongs to the thumb buttons.
-			local isSmall = isPhone()
-			if isSmall ~= wasPhone then
-				wasPhone = isSmall
-				layRows()
-			end
-			putList()
+			local scale = if isPhone() then 0.8 else 1
 			sortOut()
-			for name, marker in markers do
-				marker.scale.Scale = (if isSmall then 0.8 else 1) * DutyHud.size(name)
+			isIdle = isCalm
+			for _, marker in markers do
+				marker.scale.Scale = scale
 			end
 		end
 		local view = camera.ViewportSize
 		local middle = view / 2
 		local lit: { [string]: boolean } = {}
 		local p = panel
-		-- The links are cut: no list and no markers until they are back.
-		local isBlind = ((round:GetAttribute("Blind") or 0) :: number) > time
-		blindNote.Visible = isBlind
-		for index, row in rows do
-			row.frame.Visible = not isBlind and index <= math.min(#listing, listed + 1)
-		end
 		for index, entry in entries do
-			local item = far[index]
-			local spot = if item then spots[item.site] else nil
+			local spot = farSpots[index]
 			if spot then
 				entry.arrow.Rotation = CrisisHud.turn(camera.CFrame, spot)
 			end
 		end
-		local index = 0
 		for _, item in items do
 			local left = item.endsAt - time
 			local isHurry = left < (if item.hunt then LINE_HURRY else HURRY_SECONDS)
 			local color = if isHurry or item.retake then Kit.RED else Kit.AMBER
-			if not item.hunt then
-				index += 1
-			end
-			local row = if not item.hunt and index <= listed then rows[index] else nil
-			if row and isTextDue then
-				row.time.Text = if item.retake then "" else clock(left)
-				row.time.TextColor3 = color
-				row.fill.BackgroundColor3 = color
-				row.fill.Size = UDim2.fromOffset(if item.retake then 256 else 256 * math.clamp(left / item.seconds, 0, 1), 3)
-			end
 			for _, name in { item.site, item.partner or item.site } do
 				if lit[name] then
 					continue
@@ -1359,11 +1423,12 @@ function CrisisHud.start(room: Instance, round: Instance)
 				-- A slow swell, never a flash.
 				beacons[name].Color = RED_LIGHT
 				beacons[name].Brightness = if isReduced() then 1.6 else 1.6 + math.sin(time * 4) * 0.9
-				if item.hunt and name ~= nearName then
+				if name ~= nearName then
 					marker.frame.Visible = false
 					continue
 				end
 				marker.frame.Visible = p == nil and not isBlind
+				dressMarker(name, marker, item)
 				local at = camera:WorldToViewportPoint(spot.Position + Vector3.new(0, 3.2, 0))
 				local away = Vector2.new(at.X, at.Y) - middle
 				if at.Z < 0 then
@@ -1374,7 +1439,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 					end
 					away = away.Unit * view.Magnitude
 				end
-				local put = DutyHud.place(away, Vector2.new(168, 44) * marker.scale.Scale, view)
+				local put = DutyHud.place(away, marker.size * marker.scale.Scale, view)
 				marker.frame.Position = UDim2.fromOffset(put.X, put.Y)
 				if isTextDue then
 					marker.time.Text = if item.retake then "!" else clock(left)

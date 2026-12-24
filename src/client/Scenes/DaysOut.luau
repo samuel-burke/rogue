@@ -138,8 +138,10 @@ Out.Dawn4 = function(kit, set)
 			to = look(Vector3.new(182, 14, 94), Vector3.new(100, 6, 62)),
 			view = 50,
 		},
-		start = function()
+		start = function(stage)
 			kit.sky.set("White")
+			-- A street lamp stands where they parked, and went up through one of them.
+			Sets.clear(stage, 122, 172, 44, 104)
 			return nil
 		end,
 	}

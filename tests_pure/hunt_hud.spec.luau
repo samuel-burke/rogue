@@ -71,15 +71,11 @@ local function setup(view)
 		return no
 	end }
 	world.stubs["src/client/DutyHud"] = {
-		size = function()
-			return 1
-		end,
+		mark = no,
+		setShown = no,
 		place = function(way)
 			table.insert(s.placed, way)
 			return view / 2 + way
-		end,
-		setList = function(rect)
-			s.list = rect
 		end,
 	}
 	-- The panels have their own tests. This one is won when the test says so.
@@ -163,15 +159,6 @@ local function setup(view)
 		end
 		return found
 	end
-	function s.rows()
-		local count = 0
-		for _, row in gui.CrisisList.Frame:GetChildren() do
-			if row.ClassName == "Frame" and row.Visible then
-				count += 1
-			end
-		end
-		return count
-	end
 	function s.alarm(id, site, left, more)
 		local item = { id = id, kind = "Breakers", title = "OVERLOAD", site = site, level = 1, seed = 1, endsAt = world.clock + left, seconds = 30, users = {}, hunt = true, quickAt = world.clock + left - 16.5 }
 		for key, value in more or {} do
@@ -204,8 +191,6 @@ return function(t)
 		t.eq(line[1], "SILOS 0:18")
 		t.eq(line[2], "POWER 0:24")
 		t.eq(#s.markers(), 0)
-		t.eq(s.rows(), 0, "no list")
-		t.eq(s.list, nil)
 	end)
 
 	t.test("every corner of the hall and the yard still shows the far alarms, a strike does not", function()
@@ -352,7 +337,7 @@ return function(t)
 		t.ok(not words.STOPPED)
 	end)
 
-	t.test("a normal strike is as it was: the list, a marker for each, a way to give up", function()
+	t.test("a normal strike: once on the screen too, and a way to give up", function()
 		local s = setup()
 		s.start()
 		s.walk(Vector3.new(0, 4, 60))
@@ -361,10 +346,8 @@ return function(t)
 			s.alarm(2, "SILOS", 18, { hunt = false, quickAt = 0 }),
 		})
 		s.run(0.3)
-		t.eq(s.rows(), 2)
-		t.ok(s.list ~= nil)
-		t.eq(#s.line(), 0)
-		t.eq(#s.markers(), 2)
+		t.eq(#s.line(), 2)
+		t.eq(#s.markers(), 0)
 		t.eq(s.me.PlayerGui.HuntHud.Enabled, false)
 		t.eq(s.me.PlayerGui.HuntCall.Enabled, false)
 		s.consoles.POWER.CrisisPrompt.Triggered:Fire()
