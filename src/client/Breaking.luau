@@ -51,7 +51,7 @@ local function throw(model: Model, velocity: Vector3)
 	local parts: { BasePart } = {}
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") then
-			if not isFar and item.Transparency < 1 and #parts < 8 then
+			if not isFar and item.Transparency ~= 1 and #parts < 8 then
 				local copy = item:Clone()
 				copy:ClearAllChildren()
 				copy.LocalTransparencyModifier = 0

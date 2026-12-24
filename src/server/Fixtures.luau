@@ -194,7 +194,7 @@ local function lampBox(post: BasePart)
 				for _, item in items do
 					if item:IsA("Light") and item.Enabled then
 						table.insert(lights, item)
-					elseif item:IsA("BasePart") and item.Material == Enum.Material.Neon and item.Transparency < 1 then
+					elseif item:IsA("BasePart") and item.Material == Enum.Material.Neon and item.Transparency ~= 1 then
 						table.insert(glass, item)
 					end
 				end
@@ -431,7 +431,7 @@ function Fixtures.build()
 				found[item.Name] = list
 			end
 			table.insert(list, item)
-			if not item.CanCollide and item.Transparency < 1 and item.Size.Magnitude < 14 then
+			if not item.CanCollide and item.Transparency ~= 1 and math.max(item.Size.X, item.Size.Y, item.Size.Z) < 14 then
 				table.insert(decor, item.Position)
 			end
 		end

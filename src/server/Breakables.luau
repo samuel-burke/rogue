@@ -12,7 +12,6 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Breaks = require(ReplicatedStorage.Shared.Breaks)
@@ -214,7 +213,7 @@ local function step()
 		local entry = down[index]
 		if not entry.isAway and clock - entry.since > GONE_AFTER then
 			entry.isAway = true
-			entry.model.Parent = ServerStorage
+			entry.model.Parent = nil -- `down` still has it
 		elseif clock - entry.since > Breaks.BACK and not isSomebodyNear(entry.at) then
 			table.remove(down, index)
 			stand(entry)
