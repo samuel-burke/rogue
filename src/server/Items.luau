@@ -67,7 +67,9 @@ local SPOTS: { Spot } = {
 	{ name = "Behind the roof panel", zone = "roof", cframe = at(10, ROOF, -2.4) },
 	{ name = "By the west vent", zone = "roof", cframe = at(-28, ROOF, 12.5, 15) },
 
-	{ name = "Under the west truck", zone = "yard", cframe = at(-60.7, GROUND, 25, 90) },
+	-- Half out from under it, or the truck is in the way of anybody close, and
+	-- between its door and its tailgate, or E gets you a seat.
+	{ name = "Under the west truck", zone = "yard", cframe = at(-62.2, GROUND, 21.7, 90) },
 	{ name = "Behind the containers", zone = "yard", cframe = at(-65, GROUND, -30, 70) },
 	{ name = "Between the containers", zone = "yard", cframe = at(-57, GROUND, -16.8) },
 	{ name = "Between the transformers", zone = "yard", small = true, cframe = at(20, 0.1, -46, 90) },

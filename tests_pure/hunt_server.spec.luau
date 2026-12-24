@@ -106,6 +106,7 @@ return function(t)
 				s.world.run(0.5, 0.1)
 				s.shootBomber()
 				s.judge()
+				s.sawDawn = s.sawDawn or s.round:GetAttribute("Dawn")
 				local list, hunt = s.read("Crises"), s.read("Hunt")
 				if list and list[1] then
 					local item = list[1]
@@ -126,6 +127,8 @@ return function(t)
 			end
 			t.ok(s.isOver, "it ends")
 			t.eq(s.isWin, true)
+			t.eq(s.sawDawn, true, "the sun came up first")
+			t.eq(s.round:GetAttribute("Dawn"), nil, "and the night can come again")
 			local ending = s.read("HuntEnd")
 			t.eq(ending.left, 0)
 			t.eq(ending.stats.fooled, 0, "whoever looks is never fooled")

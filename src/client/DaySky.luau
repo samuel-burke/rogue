@@ -42,10 +42,12 @@ local KEYS: { { at: number, look: Look } } = {
 }
 
 local FIGHTS = { Assault = true, Plant = true, Alert = true, Hunt = true, Losing = true, Silence = true }
+local MORNING_HOUR = 7 -- after a hunting day that was won (server/Hunt.luau)
 -- One long night, from the last fight to the ending.
 local LAST = { Finale = true, Launch = true, Satellite = true, Trap = true }
 local BEAT = 0.2
 local RATE = 1.5 -- hours a second, when the sky has some catching up to do
+local DAWN_SECONDS = 6 -- from whatever hour it was won to the morning
 local TOLD_AFTER = 0.15 -- Lights hears of it this often, in hours
 
 function DaySky.at(hour: number): Look
@@ -123,7 +125,9 @@ function DaySky.start(round: Instance)
 		if state ~= "Result" then
 			wasLast = LAST[state] == true
 		end
-		if day < 1 or wasLast or filled("Scene") then
+		if round:GetAttribute("Dawn") == true then
+			return MORNING_HOUR
+		elseif day < 1 or wasLast or filled("Scene") then
 			sawQuiet = sawQuiet or day < 1
 			return NIGHT_HOUR
 		elseif state == "Result" then
@@ -158,9 +162,20 @@ function DaySky.start(round: Instance)
 			end
 		end
 	end
+	local dawnRate: number? = nil -- hours a second
 	task.spawn(function()
 		while true do
-			local new = DaySky.step(now, goal(), BEAT, filled("DayFilm") or filled("Scene"))
+			local to = goal()
+			local new
+			if round:GetAttribute("Dawn") == true then
+				-- All the way round, however early it was won.
+				dawnRate = dawnRate or ((to - now) % 24) / DAWN_SECONDS
+				local ahead = (to - now) % 24
+				new = if ahead <= dawnRate * BEAT then to else (now + dawnRate * BEAT) % 24
+			else
+				dawnRate = nil
+				new = DaySky.step(now, to, BEAT, filled("DayFilm") or filled("Scene"))
+			end
 			if new ~= now then
 				now = new
 				apply()
