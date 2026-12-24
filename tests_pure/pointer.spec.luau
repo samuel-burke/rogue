@@ -9,16 +9,32 @@ local Enum, UDim2, CFrame, Vector3 = roblox.Enum, roblox.UDim2, roblox.CFrame, r
 
 local LOCKED, FREE = Enum.MouseBehavior.LockCenter, Enum.MouseBehavior.Default
 
-local function setup(input)
+-- `hasFilms`: with the films as they come. Without them nothing takes the picture away
+-- while something else is looked at.
+local function setup(hasFilms)
 	local s = Server(1)
+	if not hasFilms then
+		local none = setmetatable({ BAR = 0.1 }, { __index = function()
+			return function()
+				return false
+			end
+		end })
+		for _, name in { "Cinema", "Scenes", "StoryScreens" } do
+			s.world.stubs["src/client/" .. name] = none
+		end
+	end
 	s.ui = s.services.UserInputService
-	s.ui.PreferredInput = input or Enum.PreferredInput.KeyboardAndMouse
+	s.ui.PreferredInput = Enum.PreferredInput.KeyboardAndMouse
 	s.startScreens()
 	s.me = s.crew[1]
 	s.gui = s.me.PlayerGui
 	s.camera = s.services.Workspace.CurrentCamera
 	s.camera.CameraType = Enum.CameraType.Custom
 	s.Pointer = s.world.load("src/client/Pointer")
+	-- Until every part of the client has started.
+	s.until_(60, function()
+		return s.me:GetAttribute("ClientUp") == true
+	end)
 	s.run(1)
 	function s.is(name)
 		return s.ui.MouseBehavior == (if name == "Look" then LOCKED else FREE) and s.ui.MouseIconEnabled == (name == "Point")
@@ -261,7 +277,7 @@ return function(t)
 	end)
 
 	t.test("over a whole game: nothing keeps the pointer that has no need of it, and the card at the end has it", function()
-		local g = setup()
+		local g = setup(true)
 		local last, since = "", 0
 		local out, all = 0, 0
 		local whys = {}
@@ -277,8 +293,9 @@ return function(t)
 			elseif at > 60 and at < 60.5 and state == "Launch" then
 				g.services.Workspace:SetAttribute("HuntSkip", "Copy")
 			end
-			local ready = g.gui.Break:FindFirstChild("Frame"):FindFirstChildOfClass("TextButton")
-			if not pressed and g.gui.Break.Enabled and ready.Visible and ready.Text == "ENTER  READY" then
+			local card = g.gui:FindFirstChild("Break") -- a film takes the screens away
+			local ready = card and card:FindFirstChild("Frame"):FindFirstChildOfClass("TextButton")
+			if not pressed and card and card.Enabled and ready.Visible and ready.Text == "ENTER  READY" then
 				g.key("Return")
 				pressed = ready.Text
 			end

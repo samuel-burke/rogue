@@ -718,6 +718,13 @@ local function newWorld(root: string)
 		env[name] = roblox[name]
 	end
 	local function readPath(path)
+		-- What was read before first: to look on the disk stops a coroutine of ours for
+		-- good, and that kept half the screens from ever starting (server.luau).
+		for _, try in { `{path}.luau`, `{path}/init.luau` } do
+			if sources[`{root}/{try}`] then
+				return try
+			end
+		end
 		for _, try in { `{path}.luau`, `{path}/init.luau` } do
 			local file = `{root}/{try}`
 			if sources[file] then
