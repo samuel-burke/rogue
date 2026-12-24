@@ -57,7 +57,7 @@ A way does not come back until all that fit the place have been used. After 100 
 
 1. Fix the five tests, rewrite `plugs.spec.luau` for the new files, run both maps (`ROGUE_WIDE=1` too).
 2. Play it in Studio. On Workspace, `PlugWay` ("Tow" and so on), `PlugTrail` ("Cables", "Courier", "Blackout") and `PlugLevel` (1 to 5, Studio only) pick what comes up. Look first at the rope on the car, whether boxes find free ground at all three places, and whether a drone's shot reaches the door in Crossfire.
-3. Rewrite the two simulators and tune. Target from before the plug fights: new players won 46, 46, 59 and 58% of days alone. With `52c76fa` it was 34, 31, 42 and 31%.
+3. Rewrite the two simulators and tune. Target, from before the plug fights: new players who go for one plug at a time won 46, 46, 59 and 58% of whole games, alone and in crews of two, three and four. With `52c76fa` it was 34, 31, 42 and 31%.
 4. Draw a picture of each trail and each way for Samuel.
 5. Join with `cloud/hideouts` and `cloud/eon-moves`.
 
