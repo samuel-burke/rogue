@@ -219,3 +219,47 @@ He said "Feel free to delegate anything to duet". The Mac side has started none 
 2. **Only the nearest task, and only close to it.** "Currently it shows me all the tasks to click. I think it should only show me the nearest one and when I'm close to it." So one marker or button at a time, near the player. My thought, not his: a far alarm still needs some way to be noticed, such as the one list, the wall, or sound.
 3. **"The car doors don't work."** He was on a phone, probably in version 9. Not looked into yet. The new door models are not uploaded, so this is about the doors that are in the game now.
 4. **A pole in the car scene.** "There is a poll in one of the roadsters scenes." "With all the cars." Read as a pole standing in the way in the scene with all the cars. Which scene was not checked.
+
+## Dec 23, 2026, night: the hunting day, first run in Studio (branch `hunt-publish`)
+
+**Not published and not merged into `setup/rojo-starter`.** Samuel went away and asked to hold everything that needs an OK. The live version is still 10.
+
+Played alone at PC size, on a muted Mac. Samuel said PC first, mobile later. Most of the travelling was done by moving the player and the car with test commands, the trace was filled with `HuntTrace` and the base kept up with `HuntBase`. So this says that the parts work, not how a whole day feels or how hard it is.
+
+### Works
+
+- HUNT EON next to START. The button started the day (checked on an earlier build tonight).
+- START: menu, opening scene, first alarm at POWER. Nothing of the hunting day shows there.
+- One real alarm (PRESSURE) opened with E and beaten with the keys. It gave a dot on the trace.
+- Calls: a false one cut with C gives two dots, a true one trusted helps too.
+- FOUND IT, the drive over the jump with boost (PLANT and STATION), guards shot with the mouse, plugs pulled with E, the core to the car, home. All three hideouts were used. Two plugs in one trip works.
+- Losing: down with nothing pulled, the car comes back and it goes on. Going home without the core loses it. Base at zero gives the losing card.
+- The win card, and AGAIN: a new day with a new word and names.
+- No script errors from the game. Images and sounds without permission still fill the console in Studio.
+
+### Fixed or changed
+
+- **Screen (Samuel: too much clutter, not realistic):** the trace and the plugs are on the wall board. On top there is only a small clock and the base, and a far alarm takes that place. The trace strip shows for 4 seconds when something changes.
+- **Keys:** a number takes its item out, the same number puts it away. Backspace drops.
+- **Flashlight** is an item in slot 1 for everybody, in both games. F still works. It is lit while it is held.
+- **The core next to the last plug:** E took the core instead of pulling VOICE, and that ended the strike. It is now only offered beside it.
+- **Item name and tip** sat under "WALK TO ...". They are left of the bar now.
+- **"..."** was sent to the voice service and refused. A line without letters is not sent any more.
+- **More fun:** a win ends with a sunrise, and going past home at full speed with the core counts. See `docs/HUNT_DAY.md`.
+
+### Not checked
+
+- Script analysis: there is no way to run it from here. Please look at the Script Analysis window once.
+- A whole day at normal speed without shortcuts, and if it is fun.
+- Any sound.
+- Two or more players.
+- Touch: looked at once in a phone view before the last changes, not played.
+- Home at full speed with the core, in Studio (a test covers it). The clock going away after a win, also only in code.
+- The bomber was seen, but not shot down on purpose. Running out of daylight was not played.
+- The published copy, because nothing was published.
+
+### Worth changing
+
+- With a full trace the guards are hard alone: standing in the open at the plugs put me down in about ten seconds.
+- The end card shows the car's key help dimly behind it if you were driving.
+- In the normal game one alarm shows three times: top middle, top right and on its marker.

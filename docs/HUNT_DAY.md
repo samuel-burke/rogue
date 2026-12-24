@@ -130,3 +130,9 @@ good        1         100%    275s    274s    100   3.00    0.0    0.0     2.9  
 good        2         100%    236s    236s    100   3.00    0.0    0.1     2.1     52s  S89 A3 B7
 good        3         100%    180s    179s    100   2.99    0.2    0.1     1.1     76s  S91 A3 B5
 ```
+
+## Added on the Mac after the first Studio run (Dec 23, 2026, not published)
+
+- **The win:** `Round.Dawn` = true for 10 seconds before the card. The building jolts, two seconds of dark, the sky goes round to 7 in the morning in 6 seconds, and the Hero music. The clock goes away.
+- **Home at speed:** a core on the car counts when it goes past the front door faster than 60, not only when it stops.
+- **The core** is offered from 4.5 studs (was 7), so nobody takes it by mistake in front of the last plug. Lifting it still ends the pulling.

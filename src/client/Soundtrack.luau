@@ -155,6 +155,7 @@ local DOOM_SLACK = 5 -- Doom only lifts once the base is this much over the line
 local HERO_FROM = 60
 local CLOSING_SECONDS = 40 -- the closing stretch: this much left on the clock, or the last wave
 local MOOD_HOLD = 25
+local DAWN_MUSIC_AT = 2.4 -- after a hunting day is won, when the lights are back
 local WIN_MUSIC_AT = 6 -- seconds into a win before Hero comes in, after the win sound
 
 -- Our own effects file: the parts are the ones in Sounds.luau.
@@ -549,6 +550,16 @@ function Soundtrack.start(round: Instance)
 		if isMore and round:GetAttribute("State") ~= "Result" then
 			Soundtrack.hush(1)
 			Soundtrack.sting("Stage")
+		end
+	end)
+	-- A hunting day is won: not a sound in the dark, and then the sun comes up.
+	round:GetAttributeChangedSignal("Dawn"):Connect(function()
+		if round:GetAttribute("Dawn") == true then
+			Soundtrack.hush(DAWN_MUSIC_AT)
+			task.wait(DAWN_MUSIC_AT)
+			if round:GetAttribute("Dawn") == true then
+				play(if Soundtrack.MOOD_MUSIC then "Hero" else "Calm")
+			end
 		end
 	end)
 	round:GetAttributeChangedSignal("State"):Connect(function()

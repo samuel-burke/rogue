@@ -21,6 +21,11 @@ local Sortie = require(script.Parent.Sortie)
 
 local BEAT = 0.1
 local END_SECONDS = 2.5 -- the last news stands for a moment before the card
+-- A win gets an ending first: everything goes dark, and then the sun comes up
+-- (client/DaySky.luau) with the music (client/Soundtrack.luau).
+local WIN_SECONDS = 10
+local WIN_DARK = 2.2
+local WIN_MORNING_AT = 4.5
 local ANSWER_REST = 0.3
 -- Over the command table, so that a look up is enough from anywhere in the hall.
 local BOARD_SIZE = Vector3.new(13, 7.6, 0.3)
@@ -244,7 +249,19 @@ function Hunt.run(count: () -> number): boolean
 		if isWin then "Good" else "Bad"
 	)
 	tellNews()
-	task.wait(END_SECONDS)
+	if isWin then
+		local clock = Workspace:GetServerTimeNow()
+		round:SetAttribute("Surge", clock)
+		round:SetAttribute("Blackout", clock + WIN_DARK)
+		round:SetAttribute("Dawn", true)
+		round:SetAttribute("Phase", 1) -- the lamps come back white, not red
+		task.wait(WIN_MORNING_AT)
+		say("It is morning. Nothing is watching you.", "Good")
+		tellNews()
+		task.wait(WIN_SECONDS - WIN_MORNING_AT)
+	else
+		task.wait(END_SECONDS)
+	end
 	local grade = HuntDay.grade(current, isWin)
 	local before = best
 	if isWin and (not before or seconds < before.seconds) then
@@ -260,6 +277,7 @@ function Hunt.run(count: () -> number): boolean
 		best = before,
 	})
 	round:SetAttribute("Phase", 0)
+	round:SetAttribute("Dawn", nil)
 	share("Hunt", nil)
 	share("HuntBoard", nil)
 	round:SetAttribute("State", "Quiet")
