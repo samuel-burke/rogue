@@ -221,3 +221,73 @@ He said "Feel free to delegate anything to duet". The Mac side has started none 
 4. **A pole in the car scene.** "There is a poll in one of the roadsters scenes." "With all the cars." Read as a pole standing in the way in the scene with all the cars. Which scene was not checked.
 
 **Dec 23, 10:25 PM ET, from the cloud side:** 1, 2 and 4 are done on `cloud/fixes-v9`, 3 on `cloud/hunt-day`. The pole was the dead street lamp by the bridge, inside a car of Dawn4. What to look at is at the top of `HANDOFF.md`.
+
+## Dec 23, 2026, night: the hunting day, first run in Studio (branch `hunt-publish`)
+
+**Not published and not merged into `setup/rojo-starter`.** Samuel went away and asked to hold everything that needs an OK. The live version is still 10.
+
+Played alone at PC size, on a muted Mac. Samuel said PC first, mobile later. Most of the travelling was done by moving the player and the car with test commands, the trace was filled with `HuntTrace` and the base kept up with `HuntBase`. So this says that the parts work, not how a whole day feels or how hard it is.
+
+### Works
+
+- HUNT EON next to START. The button started the day (checked on an earlier build tonight).
+- START: menu, opening scene, first alarm at POWER. Nothing of the hunting day shows there.
+- One real alarm (PRESSURE) opened with E and beaten with the keys. It gave a dot on the trace.
+- Calls: a false one cut with C gives two dots, a true one trusted helps too.
+- FOUND IT, the drive over the jump with boost (PLANT and STATION), guards shot with the mouse, plugs pulled with E, the core to the car, home. All three hideouts were used. Two plugs in one trip works.
+- Losing: down with nothing pulled, the car comes back and it goes on. Going home without the core loses it. Base at zero gives the losing card.
+- The win card, and AGAIN: a new day with a new word and names.
+- No script errors from the game. Images and sounds without permission still fill the console in Studio.
+
+### Fixed or changed
+
+- **Screen (Samuel: too much clutter, not realistic):** the trace and the plugs are on the wall board. On top there is only a small clock and the base, and a far alarm takes that place. The trace strip shows for 4 seconds when something changes.
+- **Keys:** a number takes its item out, the same number puts it away. Backspace drops.
+- **Flashlight** is an item in slot 1 for everybody, in both games. F still works. It is lit while it is held.
+- **The core next to the last plug:** E took the core instead of pulling VOICE, and that ended the strike. It is now only offered beside it.
+- **Item name and tip** sat under "WALK TO ...". They are left of the bar now.
+- **"..."** was sent to the voice service and refused. A line without letters is not sent any more.
+- **More fun:** a win ends with a sunrise, and going past home at full speed with the core counts. See `docs/HUNT_DAY.md`.
+
+### Not checked
+
+- Script analysis: there is no way to run it from here. Please look at the Script Analysis window once.
+- A whole day at normal speed without shortcuts, and if it is fun.
+- Any sound.
+- Two or more players.
+- Touch: looked at once in a phone view before the last changes, not played.
+- Running out of daylight.
+- The published copy, because nothing was published.
+
+### Worth changing
+
+- With a full trace the guards are hard alone: standing in the open at the plugs put me down in about ten seconds.
+- The end card shows the car's key help dimly behind it if you were driving.
+- In the normal game one alarm shows three times: top middle, top right and on its marker.
+
+## Dec 23, 2026, about 11 PM ET: the hunting day with the 50 models (`cloud/hunt-models` merged into `hunt-publish`)
+
+Samuel: "The 50 models can be added". Still **not published and not merged into `setup/rojo-starter`**. The bigger base is off. 681 tests pass. The only clash was `ItemKinds.luau`: four slots, and the model names.
+
+### Seen in Studio, alone, PC size, muted
+
+- The hunting day and START both begin without errors. START: menu with both buttons, opening, first alarm at POWER.
+- Street lamps, saw horses and the crowbar on the ground and in the hand. The west jump is clear.
+- The pistol in the hand, flash at the muzzle. The bomber: shot down in about three seconds, it falls and smokes.
+- Crowbar with real keys: E picks it up, 2 puts it away and takes it out, Backspace drops it. Its name and tip sit left of the bar.
+- One strike at the PLANT on the last build: four guards, all three plugs, the core in the car, past home at a speed of about 100. It counted. Clock gone, sunrise, win card.
+
+### Fixed
+
+- **The crowbar under the west truck** (also in version 10): from close by the prompt showed, but nothing happened, because the truck was in the way of the server's check. And E often got you a seat in the truck. It now lies half out, between the door and the tailgate. The other hiding places on the ground were measured and are fine. The ones on the roof were not.
+
+### Not checked
+
+- Spy drone, search lamp, power plug and gale fan together with the hunting day code. They only come later in an assault. They were seen on `cloud/models`.
+- Screwdriver, key card, repair kit and trap drive in the hand. Card readers, fuse boxes and lamps up close.
+- Frame rate, phone, sound, two players, script analysis.
+
+### Worth changing
+
+- "It is morning" shows about two seconds before the sky is light.
+- A guard can hover almost straight overhead, which is hard to aim at.

@@ -105,6 +105,7 @@ type Run = {
 local TOP = -0.1
 local HOME = Vector3.new(0, 0, 50)
 local HOME_REACH = 26
+local FAST = 60 -- studs a second, past the front door
 local AWAY = 70
 local REACH = 14 -- to lift the case
 local LOAD_REACH = 11
@@ -1027,7 +1028,8 @@ local function stepRun(current: Run, dt: number)
 		stepPursuit(current, vehicle, dt)
 		local isHome = flat(vehicle.Position, HOME) < HOME_REACH and vehicle.Position.Y < 12 and clock > current.safeAt
 		current.homeFor = if isHome then current.homeFor + dt else 0
-		if current.homeFor > 0.4 then
+		-- With EON's core on it, going past at full speed is home as well.
+		if current.homeFor > 0.4 or (isHome and hunt and vehicle.AssemblyLinearVelocity.Magnitude > FAST) then
 			arrive(current)
 			return
 		end

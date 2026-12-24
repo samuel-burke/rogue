@@ -182,7 +182,7 @@ Use them as `Foley.at("MugSip", position)` and so on, and `Pack.loop("RadioTalk"
 
 `cloud/hunt-day` with `cloud/models` (8adbd62, uploaded and seen in Studio) merged in, straight on top of `cbb90f4`. Samuel, 9:37 PM: "Publish it" (the hunting day), 9:42 PM: "The 50 models can be added". **`Config.BiggerBase` stays `false`:** the bigger base comes along as code only, nobody has walked it and he has not said yes to it.
 
-676 tests came over from the two branches and 2 are new. All pass with the models and without them, and both places build. The models were seen in Studio on their own branch ("Uploaded and seen in Studio" below). **The hunting day, and the two together, were not.**
+676 tests came over from the two branches and 2 are new. All pass with the models and without them, and both places build. The models were seen in Studio on their own branch ("Uploaded and seen in Studio" below). The two together were played on the Mac on branch `hunt-publish`, see the end of `docs/PLAYTEST_NOTES.md`. That branch has the fixes, the flashlight and the calmer screen: **build on `hunt-publish`.**
 
 **How the clashes were settled:** `PhaseHud` is the hunting day's. `WaterRoom` turns clockwise and has the shift. `Crisis.start` skips the areas on a hunting day. The ids are all of both. One fault came from putting them together: the saw horse model stayed behind at the west jump when its block was taken away. Fixed in `SortieSites.luau`, and the cones there go too. No model stands in EON's machine, its walls, the car, the board or the way to any of the three places (`tests_pure/hunt_models.spec.luau`).
 
@@ -204,7 +204,7 @@ Use them as `Foley.at("MugSip", position)` and so on, and `Pack.loop("RadioTalk"
 
 Samuel: "It does not feel fun at all", then "Yes, build one day" to hunting EON instead of only fixing alarms. One rough day to find out **if it is fun**. It is on top of `cbb90f4` (version 10) and the normal game still runs from START. The plan and every number: `docs/HUNT_DAY.md`. **To publish as version 11**, after the Studio run below: Samuel wrote "Publish it" on Dec 23 at 9:37 PM ET, and the coordinator passes on his own message. The day scene fixes on `cloud/two-player-wip` are not inside.
 
-**Nobody has seen or heard this in Studio.** The tests pass and both places build. There is no type checker in the cloud, so look at the script analysis first.
+**Played in Studio on Dec 23, on branch `hunt-publish`, not published yet:** it works from start to finish alone on a PC. What was fixed and what was not checked is at the end of `docs/PLAYTEST_NOTES.md`. Nobody has heard it, and the script analysis is still to do.
 
 ## Jump straight to it
 
