@@ -425,7 +425,7 @@ local function startNews(round: Instance)
 		gui.Enabled = true
 		TweenService:Create(line, TweenInfo.new(0.2), { TextTransparency = 0 }):Play()
 		TweenService:Create(edge, TweenInfo.new(0.2), { Transparency = 0.2 }):Play()
-		if data.tone == "Good" or data.tone == "Bad" then
+		if (data.tone == "Good" or data.tone == "Bad") and not data.cue then -- a cue is HuntSound.luau's
 			Sounds.play(data.tone)
 		end
 		-- It gives way to a message, a scene or a mini game.
@@ -583,7 +583,7 @@ local function startCall(round: Instance)
 		end
 		label()
 		refresh()
-		Sounds.play("Klaxon")
+		Sounds.play("Ring")
 		if not isReduced() then
 			edge.Transparency = 1
 			TweenService:Create(edge, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Transparency = 0.1 }):Play()

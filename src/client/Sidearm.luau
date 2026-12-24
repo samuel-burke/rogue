@@ -22,6 +22,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Foley = require(script.Parent.Foley)
+local Loads = require(script.Parent.Loads)
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local Kit = require(script.Parent.ScreenKit)
 local Mix = require(script.Parent.Mix)
@@ -110,7 +111,7 @@ local function makeSounds()
 	folder.Parent = SoundService
 	local function voice(id: number, bus: "Effect" | "Small"): AudioPlayer
 		local p = Instance.new("AudioPlayer")
-		p.Asset = `rbxassetid://{id}`
+		task.spawn(Loads.set, p, `rbxassetid://{id}`)
 		p.Parent = folder
 		local w = Instance.new("Wire")
 		w.SourceInstance = p

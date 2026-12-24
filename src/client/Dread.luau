@@ -13,6 +13,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Mood = require(ReplicatedStorage.Shared.Mood)
+local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local SoundSwap = require(script.Parent.SoundSwap)
 
@@ -61,7 +62,7 @@ function Dread.start(round: Instance)
 		wire.TargetInstance = output
 		wire.Parent = output
 		task.delay(after, function()
-			p.Asset = SoundSwap.asset(id)
+			Loads.set(p, SoundSwap.asset(id))
 		end)
 		return p
 	end

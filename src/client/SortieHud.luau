@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Cinema = require(script.Parent.Cinema)
 local DutyHud = require(script.Parent.DutyHud)
+local Foley = require(script.Parent.Foley)
 local Kit = require(script.Parent.ScreenKit)
 local Pack = require(script.Parent.Pack)
 local Sounds = require(script.Parent.Sounds)
@@ -250,25 +251,43 @@ function SortieHud.start(round: Instance)
 			return player:GetAttribute("InPanel") == true or player:GetAttribute("InScene") == true
 		end
 
-		-- What flies has a sound, and so does hitting it.
+		-- What flies has a sound, and so does hitting it. Each comes from where the
+		-- guard is, and the old one plays until the recording has loaded.
+		local shotAt = -100
+		local function from(core: Instance, name: string, spare: string)
+			if core:IsA("BasePart") and not Foley.at(name, core.Position) then
+				Sounds.play(spare)
+			end
+		end
 		swarm.ChildAdded:Connect(function(child: Instance)
 			local core = if child.Name == "Drone" then child:WaitForChild("Body", 5) else nil
 			if not core then
 				return
 			end
 			-- A guard with its line on you (server/Nest.luau).
+			local wasMine = false
 			child:GetAttributeChangedSignal("Aim"):Connect(function()
 				local how = child:GetAttribute("Aim")
 				local isMine = child:GetAttribute("Target") == player.UserId
 				if how == "Follow" and isMine then
-					Sounds.play("Tick")
+					from(core, "GuardAim", "Tick")
 				elseif how == "Lock" and isMine then
-					Sounds.play("Alert")
+					wasMine = true
+					from(core, "GuardLock", "Alert")
 				elseif how == "Fire" then
 					local root = body()
 					if root and core:IsA("BasePart") and (core.Position - root.Position).Magnitude < 90 then
-						Sounds.play("Bolt")
+						from(core, "GuardShot", "Bolt")
+						if wasMine then
+							-- Meant for you, and it hit something else.
+							task.delay(0.15, function()
+								if os.clock() - shotAt > 0.5 then
+									Foley.at("GuardMiss", root.Position)
+								end
+							end)
+						end
 					end
+					wasMine = false
 				end
 			end)
 			local emitter = Instance.new("AudioEmitter")
@@ -280,7 +299,7 @@ function SortieHud.start(round: Instance)
 			child:GetAttributeChangedSignal("Hits"):Connect(function()
 				local root = body()
 				if root and core:IsA("BasePart") and (core.Position - root.Position).Magnitude < 60 then
-					Sounds.play("Thunk")
+					from(core, if child:GetAttribute("Hits") == 2 then "DroneSmash" else "DroneHit", "Thunk")
 				end
 			end)
 		end)
@@ -292,7 +311,8 @@ function SortieHud.start(round: Instance)
 				return
 			end
 			if what == "Shot" then
-				Sounds.play("Strike")
+				shotAt = os.clock()
+				Sounds.play("Shot")
 				Cinema.shake(0.6)
 				Cinema.flash(ALARM, 0.45)
 				return

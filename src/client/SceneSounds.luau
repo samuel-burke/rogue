@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 
 local SceneCues = require(ReplicatedStorage.Shared.SceneCues)
 local EonVoice = require(script.Parent.EonVoice)
+local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local SoundSwap = require(script.Parent.SoundSwap)
 local Soundtrack = require(script.Parent.Soundtrack)
@@ -322,7 +323,7 @@ local function load()
 					late += 1
 				end
 				task.delay(at, function()
-					p.Asset = SoundSwap.asset(id)
+					Loads.set(p, SoundSwap.asset(id), index <= early)
 				end)
 			end
 		end

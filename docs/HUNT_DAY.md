@@ -130,3 +130,9 @@ good        1         100%    275s    274s    100   3.00    0.0    0.0     2.9  
 good        2         100%    236s    236s    100   3.00    0.0    0.1     2.1     52s  S89 A3 B7
 good        3         100%    180s    179s    100   2.99    0.2    0.1     1.1     76s  S91 A3 B5
 ```
+
+## Sound
+
+Music goes by player, not by round (`src/client/HuntMusic.luau`): out of the yard it is Drive until the car is past the trench, Strike at the place, Escape once the core moves. At the base it is Rise1, Rise4 from two plugs on, Doom when the base is low or 40 seconds are left, and Hero for 40 seconds after a core is home. All tracks were in the game before. The set that is likely next loads ahead.
+
+Effects read the round's attributes (`src/client/HuntSound.luau`). `HuntSay.cue` is one of True, Caught, Fooled, Refused, Dead, Trace, CoreHome, CoreLost, Won, Gone, Dark. A line without a cue has the sound of its tone.
