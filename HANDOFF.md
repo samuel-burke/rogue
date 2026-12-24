@@ -19,7 +19,12 @@ Samuel: "Can you start working on the map?" On top of `cloud/next` (c62dd84) wit
 
 **Pine tree:** `assets/country/country.glb`, key `RogueCountry`, one model of two meshes. Import, `python3 tools/add_ids.py RogueCountry assets/country/parts.json`, `python3 tools/make_models.py`. It then takes the place of the plain trees by itself. **Only if Samuel says yes to the upload.**
 
-**What clashes with the others:** a trial merge with `cloud/driving` (4e63d30) stops only at `tools/preview/rooms.py` (keep both: `RogueCar` in FILES, one of the two `SHOTS.update` lines).
+**What clashes with the others,** from a trial merge of `cloud/map`, `cloud/guns` (6600bbd) and `cloud/driving` (4e63d30) together:
+
+- `src/server/Nest.luau`: keep all three `require` lines (Config, MapPlan, Gunplay).
+- `tools/preview/rooms.py`: keep both (`RogueCar` in FILES, both `SHOTS.update` lines).
+- `src/client/Foley.luau` and `tests_pure/support/roblox.luau` clash between guns and driving, not with the map.
+- `tests_pure/hunt_sortie.spec.luau`, "a bullet in the eye spoils the aim": the player stands at (-168, 3, 58), which is right only on today's map. Write `if IS_WIDE then Vector3.new(-471, 3, 50) else Vector3.new(-168, 3, 58)`, as the wall test does. With that, every test passes on the wide map with all three in.
 
 ---
 
