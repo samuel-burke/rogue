@@ -168,7 +168,8 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 				lastAngle = angle
 				push = delta / (math.pi * 2)
 			end
-			return math.clamp(push, STEADY * dt, Rules.FASTEST * dt)
+			-- Clockwise tightens. The other way does nothing.
+			return if push < 0 then 0 else math.clamp(push, STEADY * dt, Rules.FASTEST * dt)
 		elseif isKeyDown then
 			return KEY_SPEED * dt
 		end

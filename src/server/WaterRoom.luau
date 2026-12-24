@@ -101,7 +101,7 @@ local function buildWheel(parent: Instance, at: CFrame): Wheel
 		at = middle.Position,
 		prompt = prompt,
 		turn = function(share: number)
-			wheel:PivotTo(middle * CFrame.Angles(0, 0, -share * math.pi * 5))
+			wheel:PivotTo(middle * CFrame.Angles(0, 0, share * math.pi * 5))
 		end,
 	}
 end

@@ -433,7 +433,7 @@ local function buildWheel(name: string, at: CFrame, foot: number, object: string
 		prompt = prompt,
 		lamp = lamp,
 		turn = function(share: number)
-			turns:PivotTo(middle * CFrame.Angles(0, 0, -share * math.pi * 5))
+			turns:PivotTo(middle * CFrame.Angles(0, 0, share * math.pi * 5))
 		end,
 	}
 end

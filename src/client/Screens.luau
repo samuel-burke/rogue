@@ -19,6 +19,8 @@ local AMBER, RED, GREEN = Kit.AMBER, Kit.RED, Kit.GREEN
 local screen, text, centered = Kit.screen, Kit.text, Kit.centered
 
 -- Seconds between checks of countdowns and range, and between waveform poses.
+-- What EON has taken of the world, a step at a time.
+local STAGES = { "NEWS", "MESSAGES", "LOCKS", "POWER", "MACHINES", "EVERYTHING" }
 local TICK = 0.1
 local WAVE_TICK = 1 / 12
 
@@ -623,7 +625,7 @@ function Screens.start(room: Instance, round: Instance)
 				else `Cases solved: {get("Wins")} of {Config.WinsNeeded}. Systems lost: {get("Losses")} of {Config.LossesAllowed}.`
 		elseif state == "Assault" then
 			wallTitle.Text = if get("LastWave") then "LAST WAVE" else (({ "IT IS LOOKING FOR A WAY IN", "IT IS INSIDE", "IT IS TAKING CONTROL", "LAST CHANCE" })[(round:GetAttribute("Phase") or 1) :: number] or "EON IS BREAKING IN")
-			wallNote.Text = `THE BASE: {get("Integrity")}%`
+			-- What it wants next, and how far it has got (refresh).
 		elseif state == "Launch" then
 			wallTitle.Text = "EON LEFT A COPY IN ORBIT"
 			wallNote.Text = get("Brief")
@@ -764,6 +766,15 @@ function Screens.start(room: Instance, round: Instance)
 		local isSatellite = state == "Satellite" or state == "Trap"
 		if attacking or state == "Assault" or isOrder or isFinale or isPlant or isSatellite or state == "Launch" then
 			wallClock.Text = left
+		end
+		if state == "Assault" then
+			-- These used to be over everyone's picture. Now somebody has to look.
+			local time = Workspace:GetServerTimeNow()
+			local target = get("NextTarget")
+			local isBlind = (get("Blind") or 0) > time or (get("Grounded") or 0) > time
+			local goal = if isBlind then "???" elseif type(target) == "string" and target ~= "" then target else "NOTHING YET"
+			local stage = math.clamp(get("TakeoverStage") or 0, 0, #STAGES)
+			wallNote.Text = `NEXT: {goal}\nWORLD LOST: {if stage > 0 then STAGES[stage] else "NOTHING"}\nROUNDS HELD: {get("Wins") or 0} OF {Config.WinsNeeded}\nBASE: {get("Integrity") or 100}%`
 		end
 
 		local camera = Workspace.CurrentCamera

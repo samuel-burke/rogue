@@ -203,3 +203,10 @@ One player at phone size (iPhone 17 Pro), then the two test runs: TwoPlayers 78 
 - **The eight new people are in** (`Models/Staff`, 85 meshes, model asset 129512222312470). `crew2.glb` and `parts.json` now come from the finished 1 PM build of the same people; the one on GitHub was an older run of the script. Your change (nobody wears the stubble) is kept. All eight face the right way and look stern, seen in a row in the hall and one in the menu.
 - Not checked: the new people in a day film, and crews moving between live servers.
 - `setup/rojo-starter` is ahead of version 9: it also has the outside drones, shooting and fires, for version 10. No OK for that yet.
+
+## Dec 23, 2026, 7:40 PM ET: version 10, and what Samuel said about version 9
+
+- **"Too much info on the screen with the header up top. Maybe some of this just needs to be in the control room."** The box is one short row now: clock, base, day, and a red `EON HAS 2/3` only while it holds something. The systems, NEXT, rounds held and the takeover steps are on the map wall (`PhaseHud.luau`, `Screens.luau`).
+- **"Water needs to be clockwise to tighten."** The wheels in the water room and on the errands turned anticlockwise. Now clockwise, measured in Studio. In the mini games, dragging backwards no longer tightens.
+- Tests: 412 pure, Crews 21 of 21, TwoPlayers 78 of 78. An earlier run of the same version, before these two changes, failed "both keys stop it" once; it passed on the next run, cause not found.
+- Still to do from him: alarms show twice (the list on the left and the marker), the car doors don't work, and a pole stands in the scene with all the cars.

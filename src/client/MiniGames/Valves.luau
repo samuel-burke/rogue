@@ -160,7 +160,10 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				lastAngle = angle
 				push = math.clamp(delta / (math.pi * 2), -FASTEST * dt, FASTEST * dt)
 			end
-			push = math.max(push, STEADY * dt)
+			-- Clockwise tightens. Going back the other way loosens it again.
+			if push >= 0 then
+				push = math.max(push, STEADY * dt)
+			end
 		elseif isKeyDown then
 			for _, wheel in wheels do
 				if wheel.mode ~= "Shut" then
