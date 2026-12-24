@@ -15,8 +15,8 @@ local Props = require(script.Parent.Props)
 
 local LAND = Color3.fromRGB(70, 78, 88)
 local HILL = Color3.fromRGB(62, 76, 92)
-local ROCK = Color3.fromRGB(94, 100, 110)
-local PINE = Color3.fromRGB(38, 58, 58)
+local ROCK = Color3.fromRGB(80, 82, 84)
+local PINE = Color3.fromRGB(32, 46, 42)
 local STEEL = Color3.fromRGB(116, 126, 140)
 local CABLE = Color3.fromRGB(48, 54, 66)
 local CITY = Color3.fromRGB(42, 50, 72)
@@ -156,23 +156,33 @@ local function buildLand(world: Instance)
 	end
 end
 
--- Two wedges back to back make a pointed silhouette, turned to face the play
--- area.
+-- Two or three pyramids, each with its point stood up over the middle (as in
+-- Country.luau), so it is a ragged tree and no flat board from wherever you look. Some are bare and dead once the models are there.
 local function pine(world: Instance, x: number, z: number, height: number)
-	local base = landHeight(x, z) - 1
-	if Config.WideMap and Props.has("PineTree") then
-		local at = CFrame.new(x, base, z) * CFrame.Angles(0, x + z, 0)
-		Props.stretch(Props.place("PineTree", world, at), at, Vector3.one * height / 26)
+	local at = CFrame.new(x, landHeight(x, z) - 1, z) * CFrame.Angles(0, x + z, 0)
+	-- From the place, so the trees and rocks after this one stay where they were.
+	local pick = math.abs(math.sin(x * 12.9 + z * 78.2))
+	local model = if pick < 0.08 then "DeadTree" elseif pick < 0.45 then "PineB" else "PineTree"
+	if Config.WideMap and Props.has(model) then
+		local prop = Props.place(model, world, at)
+		Props.stretch(prop, at, Vector3.one * height / 26)
+		for _, mesh in if prop then prop:GetChildren() else {} do
+			(mesh :: BasePart).CastShadow = false
+		end
 		return
 	end
-	local yaw = math.atan2(-(CITY_Z - z), CITY_X - x)
-	local middle = CFrame.new(x, base + height / 2, z) * CFrame.Angles(0, yaw, 0)
-	local half = height * 0.24
-	local size = Vector3.new(1.2, height, half)
-	local left = Instance.new("WedgePart")
-	setUp(left, world, "Pine", size, middle * CFrame.new(0, 0, -half / 2), PINE)
-	local right = Instance.new("WedgePart")
-	setUp(right, world, "Pine", size, middle * CFrame.new(0, 0, half / 2) * CFrame.Angles(0, math.pi, 0), PINE)
+	local tiers = if Config.WideMap and pick > 0.4 then 3 else 2
+	for tier = 1, tiers do
+		local low = (tier - 1) / tiers * 0.86 + 0.04
+		local wide = height * (0.36 + pick * 0.08) * (1 - low) ^ 0.8
+		local tall = if tier == tiers then height * (1 - low) else height / tiers * 1.7
+		local high = math.sqrt(math.max(tall ^ 2 - wide ^ 2 / 2, 1))
+		local way = Vector3.new(wide / 2, high, -wide / 2)
+		local lean = CFrame.fromAxisAngle(way:Cross(Vector3.yAxis).Unit, math.acos(high / way.Magnitude) * (0.5 + 0.5 * (tier / tiers) ^ 1.5))
+		local p = Instance.new("CornerWedgePart")
+		setUp(p, world, "Pine", Vector3.new(wide, high, wide), at * CFrame.new(0, height * low, 0) * CFrame.Angles(0, tier * 2.2 + pick * 3, 0) * lean * CFrame.new(0, high / 2, 0), PINE)
+		p.Material = Enum.Material.LeafyGrass
+	end
 end
 
 local function buildPinesAndRocks(world: Instance)
@@ -190,7 +200,19 @@ local function buildPinesAndRocks(world: Instance)
 			local at = spot(index, edge.rocks)
 			local size = Vector3.new(random:NextNumber(6, 14), random:NextNumber(4, 9), random:NextNumber(5, 12))
 			local turn = CFrame.Angles(random:NextNumber(-0.4, 0.4), random:NextNumber(0, 6.28), random:NextNumber(-0.4, 0.4))
-			part(world, "Rock", size, CFrame.new(at.X, landHeight(at.X, at.Z) + size.Y * 0.2, at.Z) * turn, ROCK)
+			local middle = CFrame.new(at.X, landHeight(at.X, at.Z) + size.Y * 0.2, at.Z) * turn
+			-- The model is 6 by 4 by 5, on the ground under its middle.
+			local foot = middle * CFrame.new(0, -size.Y / 2, 0)
+			local prop = Props.place("Boulder", world, foot)
+			Props.stretch(prop, foot, size / Vector3.new(6, 4, 5))
+			if not prop then
+				-- Two broken slabs in each other, so no side is a square.
+				local rock = part(world, "Rock", size * Vector3.new(0.9, 0.8, 0.8), middle, ROCK)
+				rock.Material = Enum.Material.Slate
+				local other = Instance.new("CornerWedgePart")
+				setUp(other, world, "Rock", size * Vector3.new(1, 1.15, 1.1), middle * CFrame.Angles(0.35, 0.9, 0.25), ROCK)
+				other.Material = Enum.Material.Slate
+			end
 		end
 	end
 end
