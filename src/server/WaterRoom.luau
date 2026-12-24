@@ -162,7 +162,7 @@ function WaterRoom.build(room: Model)
 		Kit.metal(Kit.box(model, "Beam", x, HEIGHT - 0.6, MIDDLE.Z, 0.9, 1.2, Z1 - Z0, Kit.DARK))
 	end
 	for _, x in { 52.2, 60.6 } do
-		Kit.metal(Kit.box(model, "LampTray", x, HEIGHT - 2.3, MIDDLE.Z, 1.4, 0.3, 16.4, Kit.DARK))
+		local tray = Kit.metal(Kit.box(model, "LampTray", x, HEIGHT - 2.3, MIDDLE.Z, 1.4, 0.3, 16.4, Kit.DARK))
 		for _, z in { MIDDLE.Z - 7, MIDDLE.Z + 7 } do
 			Kit.metal(Kit.box(model, "LampRod", x, HEIGHT - 1.2, z, 0.12, 2.2, 0.12, Kit.METAL))
 		end
@@ -175,6 +175,13 @@ function WaterRoom.build(room: Model)
 		light.Color = LAMP
 		light.Shadows = x > 55
 		light.Parent = lamp
+		-- Two lengths of the model. The light stays on the long lamp, now unseen.
+		for index = 0, 1 do
+			local at = CFrame.new(x, HEIGHT - 0.95, MIDDLE.Z - 4.1 + index * 8.2) * CFrame.Angles(0, math.pi / 2, 0)
+			local prop = Props.stand("BayLamp", model, at, if index == 0 then { tray } else {}, LAMP)
+			Props.stretch(prop, at, Vector3.new(8.2 / 9, 1, 1))
+			lamp.Transparency = if prop then 1 else 0
+		end
 	end
 
 	-- The pool under the floodgate, lit from below.

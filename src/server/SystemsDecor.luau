@@ -111,7 +111,8 @@ local function buildPower(model: Model, base: CFrame)
 
 	if Config.BiggerBase then
 		-- No desk down there for the cables to end at, so a junction box.
-		metal(solid(kit.piece("CableBox", Vector3.new(1.4, 3, 2.6), CFrame.new(-5.1, 1.5, -0.85), CASING)))
+		local case = metal(solid(kit.piece("CableBox", Vector3.new(1.4, 3, 2.6), CFrame.new(-5.1, 1.5, -0.85), CASING)))
+		Props.stand("CableBox", model, base * CFrame.new(-5.1, 0, -0.85), { case })
 	end
 	-- Cables sag from the transformer to the end of the desk.
 	for index = 0, 2 do

@@ -125,7 +125,8 @@ local function buildWalls(parent: Instance)
 	local tall = way.y1 - way.y0
 	local leaf = Kit.metal(Kit.solid(block(parent, "Door", room.x0 - WALL - 0.32, room.x0 - WALL - 0.08, 0.1, tall - 0.1, way.z1 + 0.1, way.z1 + 3.6, STEEL)))
 	leaf.CastShadow = false
-	block(parent, "DoorBar", room.x0 - WALL - 0.5, room.x0 - WALL - 0.32, 3.4, 3.7, way.z1 + 0.5, way.z1 + 3.2, Kit.METAL)
+	local bar = block(parent, "DoorBar", room.x0 - WALL - 0.5, room.x0 - WALL - 0.32, 3.4, 3.7, way.z1 + 0.5, way.z1 + 3.2, Kit.METAL)
+	Props.stand("ControlDoor", parent, CFrame.new(room.x0 - WALL - 0.2, room.y0 + 0.1, way.z1 + 1.85) * CFrame.Angles(0, math.pi / 2, 0), { leaf, bar })
 	Kit.neon(block(parent, "DoorLamp", room.x0 - WALL - 0.12, room.x0 - WALL, tall + 0.4, tall + 0.6, way.z0 + 0.5, way.z1 - 0.5, AMBER))
 end
 
@@ -149,12 +150,13 @@ local function buildRoof(parent: Instance)
 	-- The relay's rack is taller than the room. Its pipes end in this housing,
 	-- under two whip aerials.
 	local relay = Base.Consoles.RELAY.base.Position
-	Kit.metal(Kit.solid(block(parent, "Housing", relay.X - 3.4, relay.X + 3.4, top + ROOF, top + 2.2, room.z0 - 0.4, relay.Z + 2, STEEL)))
+	local housing = { Kit.metal(Kit.solid(block(parent, "Housing", relay.X - 3.4, relay.X + 3.4, top + ROOF, top + 2.2, room.z0 - 0.4, relay.Z + 2, STEEL))) }
 	for _, dx in { -2.4, 2.4 } do
 		local foot = Vector3.new(relay.X + dx, room.y1 + 2.2, relay.Z)
-		Kit.rod(parent, "Whip", foot, foot + Vector3.new(0, 7, 0), 0.16, Kit.METAL)
-		Kit.neon(Kit.box(parent, "WhipLamp", foot.X, foot.Y + 7.1, foot.Z, 0.35, 0.35, 0.35, BEACON))
+		table.insert(housing, Kit.rod(parent, "Whip", foot, foot + Vector3.new(0, 7, 0), 0.16, Kit.METAL))
+		table.insert(housing, Kit.neon(Kit.box(parent, "WhipLamp", foot.X, foot.Y + 7.1, foot.Z, 0.35, 0.35, 0.35, BEACON)))
 	end
+	Props.stand("RelayHousing", parent, CFrame.new(relay.X, room.y1 + ROOF, (room.z0 - 0.4 + relay.Z + 2) / 2), housing, BEACON)
 end
 
 -- The rest of a rectangle when some holes are taken out: strips from the north to
@@ -245,8 +247,9 @@ local function buildLamps(parent: Instance)
 	local top = room.y1 - room.y0
 	-- Only two. They cast shadows, so the floor keeps them out of the hall.
 	for _, z in { 14.2, 28.4 } do
-		Kit.metal(block(parent, "LampTray", 27.5, 34.5, top - 0.35, top, z - 0.8, z + 0.8, FRAME))
-		local lamp = Kit.neon(block(parent, "Lamp", 27.8, 34.2, top - 0.45, top - 0.35, z - 0.45, z + 0.45, WHITE))
+		local tray = Kit.metal(block(parent, "LampTray", 27.5, 34.5, top - 0.35, top, z - 0.8, z + 0.8, FRAME))
+		local lamp: BasePart = Kit.neon(block(parent, "Lamp", 27.8, 34.2, top - 0.45, top - 0.35, z - 0.45, z + 0.45, WHITE))
+		lamp = Props.layer(Props.stand("FlushLamp", parent, CFrame.new(31, room.y1, z), { tray, lamp }, WHITE), "Glow") or lamp
 		local light = Instance.new("SurfaceLight")
 		light.Face = Enum.NormalId.Bottom
 		light.Angle = 120
@@ -262,13 +265,23 @@ end
 -- A low steel cupboard under a window.
 local function cupboard(parent: Instance, x0: number, x1: number, z0: number, z1: number)
 	local tall = 2.7
-	Kit.metal(Kit.solid(block(parent, "Cupboard", x0, x1, LIFT, tall, z0, z1, STEEL)))
-	block(parent, "CupboardTop", x0 - 0.06, x1 + 0.06, tall, tall + 0.12, z0 - 0.06, z1 + 0.06, FRAME)
+	local blocks = {
+		Kit.metal(Kit.solid(block(parent, "Cupboard", x0, x1, LIFT, tall, z0, z1, STEEL))),
+		block(parent, "CupboardTop", x0 - 0.06, x1 + 0.06, tall, tall + 0.12, z0 - 0.06, z1 + 0.06, FRAME),
+	}
 	-- Doors on the long side that looks into the room.
 	local isWest = x0 < (room.x0 + room.x1) / 2
 	local face = if isWest then x1 else x0
 	local count = math.max(1, math.floor((z1 - z0) / 2))
 	local wide = (z1 - z0) / count
+	if Props.has("Cupboard") then
+		Props.hide(blocks)
+		for index = 1, count do
+			local at = CFrame.new((x0 + x1) / 2, room.y0, z0 + (index - 0.5) * wide) * CFrame.Angles(0, if isWest then -math.pi / 2 else math.pi / 2, 0)
+			Props.stretch(Props.place("Cupboard", parent, at), at, Vector3.new(wide / 2.4, 1, 1))
+		end
+		return
+	end
 	for index = 1, count do
 		local z = z0 + (index - 0.5) * wide
 		block(parent, "CupboardDoor", face - 0.05, face + 0.05, 0.4, tall - 0.25, z - wide / 2 + 0.1, z + wide / 2 - 0.1, Kit.DARK)
@@ -282,11 +295,16 @@ local function dress(parent: Instance)
 	cupboard(parent, room.x1 - 1.9, room.x1 - 0.1, 9.4, 14.4)
 	local top = 2.82
 	-- A field radio, a rolled map and a mug.
-	block(parent, "Radio", room.x0 + 0.5, room.x0 + 1.5, top, top + 0.9, 10.2, 11.9, Kit.BLACK)
-	Kit.neon(block(parent, "RadioLamp", room.x0 + 1.5, room.x0 + 1.54, top + 0.55, top + 0.65, 10.5, 10.7, AMBER))
-	Kit.rod(parent, "RadioAerial", Vector3.new(room.x0 + 0.7, room.y0 + top + 0.9, 10.4), Vector3.new(room.x0 + 0.7, room.y0 + top + 3, 10.4), 0.07, Kit.METAL)
-	Kit.rod(parent, "Map", Vector3.new(room.x0 + 0.9, room.y0 + top + 0.17, 13), Vector3.new(room.x0 + 1.2, room.y0 + top + 0.17, 15.4), 0.34, Kit.PALE)
-	Kit.disc(parent, "Mug", 0.32, 0.4, Vector3.new(room.x1 - 1.2, room.y0 + top, 13.4), Kit.PALE)
+	Props.stand("FieldRadio", parent, CFrame.new(room.x0 + 1, room.y0 + top, 11.05) * CFrame.Angles(0, -math.pi / 2, 0), {
+		block(parent, "Radio", room.x0 + 0.5, room.x0 + 1.5, top, top + 0.9, 10.2, 11.9, Kit.BLACK),
+		Kit.neon(block(parent, "RadioLamp", room.x0 + 1.5, room.x0 + 1.54, top + 0.55, top + 0.65, 10.5, 10.7, AMBER)),
+		Kit.rod(parent, "RadioAerial", Vector3.new(room.x0 + 0.7, room.y0 + top + 0.9, 10.4), Vector3.new(room.x0 + 0.7, room.y0 + top + 3, 10.4), 0.07, Kit.METAL),
+	}, AMBER)
+	Props.stand("MapRoll", parent, CFrame.new(room.x0 + 1.15, room.y0 + top + 0.012, 14.2) * CFrame.Angles(0, math.rad(7), 0), {
+		Kit.rod(parent, "Map", Vector3.new(room.x0 + 0.9, room.y0 + top + 0.17, 13), Vector3.new(room.x0 + 1.2, room.y0 + top + 0.17, 15.4), 0.34, Kit.PALE),
+	})
+	local mug = Vector3.new(room.x1 - 1.2, room.y0 + top, 13.4)
+	Props.stand("Mug", parent, CFrame.new(mug) * CFrame.Angles(0, math.rad(35), 0), { Kit.disc(parent, "Mug", 0.32, 0.4, mug, Kit.PALE) })
 	Props.place("SupplyCrateSmall", parent, CFrame.new(room.x1 - 1, room.y0 + top, 10.9) * CFrame.Angles(0, math.rad(84), 0))
 	-- Pushed back from the desk into the corner.
 	Props.place("Chair", parent, CFrame.new(39.5, room.y0 + LIFT, 25.9) * CFrame.Angles(0, math.rad(140), 0))

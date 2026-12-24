@@ -222,7 +222,7 @@ local function dressGarage(parent: Instance)
 	metal(rod(parent, "ShutterRoll", Vector3.new(-7.1, 12.5, halfZ - 1.3), Vector3.new(7.1, 12.5, halfZ - 1.3), 1.7, METAL))
 end
 
-local function dressEndWalls(parent: Instance)
+local function dressEndWalls(parent: Instance, room: Instance)
 	local halfX, halfZ = Config.RoomSize.X / 2, Config.RoomSize.Z / 2
 	local height = Config.RoomSize.Y
 
@@ -245,7 +245,15 @@ local function dressEndWalls(parent: Instance)
 		metal(box(parent, "Rib", x, height / 2, halfZ - 1, 1.4, height, 1, TRIM))
 		BaseDecor.strip(parent, "MapTrim", Vector3.new(x, 11.5, halfZ - 1.5), -Vector3.zAxis)
 	end
-	metal(box(parent, "SpeakerPlate", 0, 16, halfZ - 0.6, 8, 5, 0.2, DARK))
+	local plate = metal(box(parent, "SpeakerPlate", 0, 16, halfZ - 0.6, 8, 5, 0.2, DARK))
+	if Props.stand("Loudspeaker", parent, CFrame.new(0, 16, halfZ - 0.5), { plate }) then
+		-- EON's voice still comes out of the plain one (client/EonVoice.luau).
+		local speaker = room:FindFirstChild("Speaker")
+		if speaker and speaker:IsA("BasePart") then
+			speaker.Transparency = 1
+			speaker.CastShadow = false
+		end
+	end
 	dressGarage(parent)
 end
 
@@ -338,7 +346,7 @@ function Decor.build(room: Model)
 	BaseDecor.build(decor, room)
 	dressTable(decor)
 	dressSideWalls(decor)
-	dressEndWalls(decor)
+	dressEndWalls(decor, room)
 	dressCeiling(decor)
 	RoofDecor.build(decor, room)
 	dressServerRoom(decor)

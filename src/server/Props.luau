@@ -5,7 +5,11 @@
 --
 -- Props.place(name, parent, cframe, glow)   stands one in the world
 -- Props.fit(name, target, offset, glow)     welds one to a part that moves
--- Both give back the model, or nil if the prop has not been made yet.
+-- Props.wear(name, target, offset, glow)    the same with a joint that holds while the
+--                                          part itself is being put in a hand
+-- Props.stand(name, parent, cframe, blocks) puts one where plain blocks are
+-- All give back the model, or nil if the prop has not been uploaded yet: then the
+-- blocks are what you see.
 
 local Props = {}
 
@@ -71,6 +75,76 @@ function Props.fit(name: string, target: BasePart, offset: CFrame, glow: Color3?
 	return copy(name, target, target.CFrame * offset, glow, function(mesh)
 		Props.tie(mesh, target)
 	end)
+end
+
+function Props.wear(name: string, target: BasePart, offset: CFrame, glow: Color3?): Model?
+	if not byName[name] then
+		return nil
+	end
+	return copy(name, target, target.CFrame * offset, glow, function(mesh)
+		mesh.Anchored = false
+		mesh.Massless = true
+		local joint = Instance.new("Weld")
+		joint.Part0 = target
+		joint.Part1 = mesh
+		joint.C0 = target.CFrame:ToObjectSpace(mesh.CFrame)
+		joint.Parent = mesh
+	end)
+end
+
+-- Blocks that a model stands in for. What you can bump into stays, unseen, and
+-- still stops a shot (`Modelled`). The rest goes.
+function Props.hide(blocks: { BasePart })
+	for _, p in blocks do
+		if p.CanCollide then
+			p.Transparency = 1
+			p.CastShadow = false
+			p:SetAttribute("Modelled", true)
+		else
+			p:Destroy()
+		end
+	end
+end
+
+function Props.stand(name: string, parent: Instance, at: CFrame, blocks: { BasePart }, glow: Color3?): Model?
+	local model = Props.place(name, parent, at, glow)
+	if model then
+		Props.hide(blocks)
+	end
+	return model
+end
+
+-- Makes a placed one longer, taller or deeper, along its own axes.
+function Props.stretch(model: Model?, at: CFrame, by: Vector3)
+	for _, mesh in if model then model:GetChildren() else {} do
+		if mesh:IsA("BasePart") then
+			local from = at:ToObjectSpace(mesh.CFrame)
+			mesh.Size *= by
+			mesh.CFrame = at * (from.Rotation + from.Position * by)
+		end
+	end
+end
+
+-- One mesh of a prop, by its layer's name.
+function Props.layer(model: Model?, name: string): BasePart?
+	local mesh = model and model:FindFirstChild(name)
+	return if mesh and mesh:IsA("BasePart") then mesh else nil
+end
+
+-- For the client, which cannot see the models: copies in ReplicatedStorage, each
+-- mesh in its place from the prop's own origin.
+function Props.share(names: { string })
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local folder = Instance.new("Folder")
+	folder.Name = "HandModels"
+	for _, name in names do
+		if byName[name] then
+			copy(name, folder, CFrame.identity, nil, function(mesh)
+				mesh.Anchored = true
+			end)
+		end
+	end
+	folder.Parent = ReplicatedStorage
 end
 
 return Props

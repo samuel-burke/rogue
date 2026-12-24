@@ -309,7 +309,13 @@ function ItemsHud.start()
 			return
 		end
 		local model = Instance.new("Model")
-		for _, spec in info.pieces do
+		-- The model of it, if it has been uploaded (server/Props.luau).
+		local shared = ReplicatedStorage:FindFirstChild("HandModels")
+		local made = shared and shared:FindFirstChild((ItemKinds.Models[kind] or kind) .. "Prop")
+		if made then
+			made:Clone().Parent = model
+		end
+		for _, spec in if made then {} else info.pieces do
 			local p = Instance.new("Part")
 			p.Size = spec.size
 			p.CFrame = spec.at

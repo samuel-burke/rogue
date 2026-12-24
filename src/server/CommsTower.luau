@@ -191,8 +191,11 @@ local function buildRoad(parent: Instance)
 	Kit.lettering(Kit.face(board, Enum.NormalId.Front, 30, 0.3), "< COMMS TOWER", 0.12, 0.76, PALE)
 
 	-- One road lamp half way, on the town's power like the others.
-	Kit.solid(Kit.box(parent, "LampPost", 37, 7, 119.8, 0.6, 14, 0.6, DARK)).CastShadow = false
-	pointLight(Kit.neon(Kit.box(parent, "RoadLamp", 37, 14, 120.6, 1.8, 0.3, 2.2, LAMP)), 34, 1.2, LAMP)
+	local post = Kit.solid(Kit.box(parent, "LampPost", 37, 7, 119.8, 0.6, 14, 0.6, DARK))
+	post.CastShadow = false
+	local lamp: BasePart = Kit.neon(Kit.box(parent, "RoadLamp", 37, 14, 120.6, 1.8, 0.3, 2.2, LAMP))
+	lamp = layer(Props.stand("RoadLamp", parent, CFrame.new(37, 0, 119.8) * CFrame.Angles(0, math.pi, 0), { post, lamp }, LAMP), "Glow") or lamp
+	pointLight(lamp, 34, 1.2, LAMP)
 end
 
 -- Rods and razor wire along a line, facing out, with one unseen wall to bump into,
@@ -231,10 +234,11 @@ local function buildLot(parent: Instance, lamps: { Lamp })
 
 	-- A gate for people. The post in the middle keeps the car and the truck out,
 	-- so nobody drives into the board.
+	local frame = { Kit.metal(Kit.box(parent, "GateBeam", lot.x0, PAD + 10.2, (gate.z0 + gate.z1) / 2, 0.8, 0.7, gate.z1 - gate.z0 + 0.8, DARK)) }
 	for _, z in { gate.z0, gate.z1 } do
-		Kit.metal(Kit.solid(Kit.box(parent, "GatePost", lot.x0, PAD + 5, z, 0.8, 10, 0.8, STEEL)))
+		table.insert(frame, Kit.metal(Kit.solid(Kit.box(parent, "GatePost", lot.x0, PAD + 5, z, 0.8, 10, 0.8, STEEL))))
 	end
-	Kit.metal(Kit.box(parent, "GateBeam", lot.x0, PAD + 10.2, (gate.z0 + gate.z1) / 2, 0.8, 0.7, gate.z1 - gate.z0 + 0.8, DARK))
+	Props.stand("PersonGate", parent, CFrame.new(lot.x0, PAD, (gate.z0 + gate.z1) / 2) * CFrame.Angles(0, math.pi / 2, 0), frame)
 	local strip = Kit.box(parent, "GateLamp", lot.x0 - 0.45, PAD + 10.2, (gate.z0 + gate.z1) / 2, 0.12, 0.25, 6, AMBER)
 	lit(lamps, strip, AMBER, pointLight(strip, 18, 1.2, AMBER))
 	local middle = at(lot.x0, (gate.z0 + gate.z1) / 2)
@@ -258,6 +262,27 @@ end
 
 local CORNERS = { Vector3.new(1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1), Vector3.new(-1, 0, 1) }
 
+-- A lamp's block, or the lit glass of its model, standing on `foot`. It keeps the
+-- block's name, so whatever looks for it finds it.
+local function modelled(parent: Instance, block: Part, name: string, foot: Vector3, color: Color3, scale: number?): BasePart
+	local at = CFrame.new(foot)
+	local prop = Props.stand(name, parent, at, { block }, color)
+	Props.stretch(prop, at, Vector3.one * (scale or 1))
+	local glass = layer(prop, "Glow")
+	if glass then
+		glass.Name = block.Name
+	end
+	return glass or block
+end
+
+local function warnLamp(parent: Instance, block: Part, foot: Vector3, scale: number?): BasePart
+	return modelled(parent, Kit.neon(block), "WarnBeacon", foot, BEACON, scale)
+end
+
+local function whiteLamp(parent: Instance, block: Part, foot: Vector3): BasePart
+	return modelled(parent, block, "MastLamp", foot, LAMP)
+end
+
 local function buildMast(parent: Instance, lamps: { Lamp })
 	local function halfAt(height: number): number
 		return FOOT + (HEAD - FOOT) * height / LEVELS[#LEVELS]
@@ -265,48 +290,57 @@ local function buildMast(parent: Instance, lamps: { Lamp })
 	local function corner(index: number, height: number): Vector3
 		return MAST + CORNERS[(index - 1) % 4 + 1] * halfAt(height) + Vector3.new(0, height, 0)
 	end
+	-- What the models of the mast, the deck, the cabinet and the lamps stand in for.
+	local lattice: { BasePart }, top: { BasePart } = {}, {}
+	local function add(list: { BasePart }, p: Part): Part
+		table.insert(list, p)
+		return p
+	end
 	for index = 1, 4 do
 		local foot = corner(index, 0)
-		local base = Kit.solid(Kit.box(parent, "Footing", foot.X, PAD + 0.5, foot.Z, 2.2, 1, 2.2, CONCRETE))
+		local base = add(lattice, Kit.solid(Kit.box(parent, "Footing", foot.X, PAD + 0.5, foot.Z, 2.2, 1, 2.2, CONCRETE)))
 		base.Material = Enum.Material.Concrete
 		-- The legs are one bar each, and thinner higher up.
-		Kit.solid(Kit.metal(Kit.rod(parent, "Leg", foot, corner(index, LEVELS[3]), 0.8, STEEL)))
-		Kit.metal(Kit.rod(parent, "Leg", corner(index, LEVELS[3]), corner(index, DECK), 0.6, STEEL))
+		add(lattice, Kit.solid(Kit.metal(Kit.rod(parent, "Leg", foot, corner(index, LEVELS[3]), 0.8, STEEL))))
+		add(lattice, Kit.metal(Kit.rod(parent, "Leg", corner(index, LEVELS[3]), corner(index, DECK), 0.6, STEEL)))
 		for bay = 1, #LEVELS - 1 do
 			local low, high = LEVELS[bay], LEVELS[bay + 1]
-			Kit.metal(Kit.rod(parent, "Brace", corner(index, low), corner(index + 1, high), 0.3, STEEL))
-			Kit.metal(Kit.rod(parent, "Brace", corner(index + 1, low), corner(index, high), 0.3, STEEL))
-			Kit.metal(Kit.rod(parent, "Girt", corner(index, high), corner(index + 1, high), 0.36, DARK))
+			add(lattice, Kit.metal(Kit.rod(parent, "Brace", corner(index, low), corner(index + 1, high), 0.3, STEEL)))
+			add(lattice, Kit.metal(Kit.rod(parent, "Brace", corner(index + 1, low), corner(index, high), 0.3, STEEL)))
+			add(lattice, Kit.metal(Kit.rod(parent, "Girt", corner(index, high), corner(index + 1, high), 0.36, DARK)))
 		end
 	end
 
 	-- A ladder up the east face, and the cables beside it, from a box at the foot.
 	for _, dz in { -0.7, 0.7 } do
-		Kit.rod(parent, "LadderSide", MAST + Vector3.new(FOOT - 0.4, 1, dz), MAST + Vector3.new(HEAD - 0.3, DECK, dz), 0.18, PALE)
+		add(lattice, Kit.rod(parent, "LadderSide", MAST + Vector3.new(FOOT - 0.4, 1, dz), MAST + Vector3.new(HEAD - 0.3, DECK, dz), 0.18, PALE))
 	end
 	for index = 1, 22 do
 		local height = 1 + index * 2
 		local x = halfAt(height) - 0.36
-		Kit.rod(parent, "Rung", MAST + Vector3.new(x, height, -0.7), MAST + Vector3.new(x, height, 0.7), 0.14, PALE)
+		add(lattice, Kit.rod(parent, "Rung", MAST + Vector3.new(x, height, -0.7), MAST + Vector3.new(x, height, 0.7), 0.14, PALE))
 	end
-	Kit.solid(Kit.metal(Kit.box(parent, "Riser", MAST.X + 1, PAD + 2, MAST.Z, 2.4, 4, 3, OLIVE)))
+	local riser = Kit.solid(Kit.metal(Kit.box(parent, "Riser", MAST.X + 1, PAD + 2, MAST.Z, 2.4, 4, 3, OLIVE)))
+	Props.stand("MastCabinet", parent, CFrame.new(MAST + Vector3.new(1, 0, 0)), { riser })
 	for _, dz in { -0.5, 0, 0.5 } do
-		Kit.rod(parent, "Cable", MAST + Vector3.new(1, 4, dz), MAST + Vector3.new(0.3, DECK + 14, dz * 0.6), 0.24, if dz == 0 then Kit.CABLE else Kit.BLACK)
+		add(lattice, Kit.rod(parent, "Cable", MAST + Vector3.new(1, 4, dz), MAST + Vector3.new(0.3, DECK + 14, dz * 0.6), 0.24, if dz == 0 then Kit.CABLE else Kit.BLACK))
 	end
+	local isModelled = Props.stand("TowerMast", parent, CFrame.new(MAST), lattice) ~= nil
 
 	-- The deck under the dish, with a rail around it.
 	local wide = 9
-	local deck = Kit.metal(Kit.box(parent, "Deck", MAST.X, PAD + DECK + 0.2, MAST.Z, wide, 0.4, wide, DARK))
+	local deck = add(top, Kit.metal(Kit.box(parent, "Deck", MAST.X, PAD + DECK + 0.2, MAST.Z, wide, 0.4, wide, DARK)))
 	deck.Material = Enum.Material.DiamondPlate
 	for index = 1, 4 do
 		local from = MAST + CORNERS[index] * (wide / 2 - 0.15) + Vector3.new(0, DECK + 0.4, 0)
 		local to = MAST + CORNERS[index % 4 + 1] * (wide / 2 - 0.15) + Vector3.new(0, DECK + 0.4, 0)
 		for _, height in { 1.3, 2.6 } do
-			Kit.rod(parent, "DeckRail", from + Vector3.new(0, height, 0), to + Vector3.new(0, height, 0), 0.16, STEEL)
+			add(top, Kit.rod(parent, "DeckRail", from + Vector3.new(0, height, 0), to + Vector3.new(0, height, 0), 0.16, STEEL))
 		end
-		Kit.rod(parent, "DeckPost", from, from + Vector3.new(0, 3.2, 0), 0.24, STEEL)
-		-- The warning lamps, on their battery: at the deck's corners.
-		local red = Kit.neon(Kit.box(parent, "WarnLamp", from.X, from.Y + 3.7, from.Z, 1.2, 1.2, 1.2, BEACON))
+		add(top, Kit.rod(parent, "DeckPost", from, from + Vector3.new(0, 3.2, 0), 0.24, STEEL))
+		-- The warning lamps, on their battery: at the deck's corners. Low enough for
+		-- the dish's rim to pass over them.
+		local red = warnLamp(parent, Kit.box(parent, "WarnLamp", from.X, from.Y + 3.7, from.Z, 1.2, 1.2, 1.2, BEACON), MAST + CORNERS[index] * 4.18 + Vector3.new(0, DECK + 3.66, 0), 0.75)
 		if index % 2 == 1 then
 			pointLight(red, 30, 2, BEACON)
 		end
@@ -315,26 +349,36 @@ local function buildMast(parent: Instance, lamps: { Lamp })
 	for index = 1, 4 do
 		local at = (corner(index, 23) + corner(index + 1, 23)) / 2
 		local out = (at - MAST) * Vector3.new(1, 0, 1)
-		Kit.neon(Kit.box(parent, "WarnLamp", at.X + out.Unit.X * 0.5, at.Y, at.Z + out.Unit.Z * 0.5, 0.9, 0.9, 0.9, BEACON))
+		-- The model has a shelf for each. The one beside the ladder is moved along.
+		local shelf = MAST + out.Unit * 4.18 + Vector3.new(0, 23.42, if out.Unit.X > 0.5 then 2 else 0)
+		warnLamp(parent, Kit.box(parent, "WarnLamp", at.X + out.Unit.X * 0.5, at.Y, at.Z + out.Unit.Z * 0.5, 0.9, 0.9, 0.9, BEACON), if isModelled then shelf else at + out.Unit * 0.5 - Vector3.new(0, 0.6, 0))
 	end
 
 	-- White lamps on the legs, so the lattice can be made out from the base.
 	for index = 1, 4 do
 		local at = corner(index, 33)
-		local white = Kit.box(parent, "MastLamp", at.X, at.Y, at.Z, 1, 0.7, 1, LAMP)
+		local white: BasePart = Kit.box(parent, "MastLamp", at.X, at.Y, at.Z, 1, 0.7, 1, LAMP)
+		if isModelled then
+			white = whiteLamp(parent, white, MAST + CORNERS[index] * 3.454 + Vector3.new(0, 33.35, 0))
+		end
 		lit(lamps, white, LAMP, if index % 2 == 0 then pointLight(white, 26, 1.4, LAMP) else nil)
 	end
 	for _, side in { -1, 1 } do
 		-- Two lamps on the deck, aimed up at the dish.
-		local uplight = Kit.box(parent, "DishLamp", MAST.X + side * 3.2, PAD + DECK + 0.65, MAST.Z - side * 3.2, 1.1, 0.5, 1.1, LAMP)
+		local spot = MAST + Vector3.new(side * 3.2, DECK + 0.42, -side * 3.2)
+		local uplight = whiteLamp(parent, Kit.box(parent, "DishLamp", spot.X, PAD + DECK + 0.65, spot.Z, 1.1, 0.5, 1.1, LAMP), spot)
 		lit(lamps, uplight, LAMP, spotLight(uplight, Enum.NormalId.Top, 120, 36, 3))
 	end
 
 	-- The neck the dish sits on.
-	Kit.metal(Kit.box(parent, "Neck", MAST.X, PAD + (DECK + 61.6) / 2, MAST.Z, 1.7, 61.6 - DECK, 1.7, STEEL))
+	add(top, Kit.metal(Kit.box(parent, "Neck", MAST.X, PAD + (DECK + 61.6) / 2, MAST.Z, 1.7, 61.6 - DECK, 1.7, STEEL)))
 	for index = 1, 4 do
 		local at = CORNERS[index] * 2.6
-		Kit.metal(Kit.rod(parent, "NeckStay", MAST + at + Vector3.new(0, DECK + 0.4, 0), MAST + at * 0.25 + Vector3.new(0, 55, 0), 0.4, DARK))
+		add(top, Kit.metal(Kit.rod(parent, "NeckStay", MAST + at + Vector3.new(0, DECK + 0.4, 0), MAST + at * 0.25 + Vector3.new(0, 55, 0), 0.4, DARK)))
+	end
+	-- Its neck ends in the dish's drive, so it needs that one too.
+	if Props.has("DishDrive") then
+		Props.stand("TowerDeck", parent, CFrame.new(MAST + Vector3.new(0, DECK, 0)), top)
 	end
 end
 
@@ -348,11 +392,15 @@ local function buildDish(parent: Instance): (turn: number, tilt: number) -> ()
 	local tilting: { Piece } = {}
 
 	-- The motor housing goes round with it.
-	for _, p in {
+	local drive = {
 		Kit.metal(Kit.box(model, "Turntable", HINGE.X, HINGE.Y - 3.4, HINGE.Z, 3, 0.8, 3, DARK)),
 		Kit.metal(Kit.box(model, "Motor", HINGE.X, HINGE.Y - 2.2, HINGE.Z + 2.6, 1.8, 2.4, 2, OLIVE)),
-	} do
-		carry(turning, p, level)
+	}
+	local made = Props.stand("DishDrive", model, level, drive)
+	for _, p in if made then made:GetChildren() else drive do
+		if p:IsA("BasePart") then
+			carry(turning, p, level)
+		end
 	end
 
 	local prop = Props.place("DishHead", model, level, BEACON)
@@ -470,12 +518,16 @@ local function buildKey(parent: Instance): Breaker
 	local model = Instance.new("Model")
 	model.Name = "TowerKey"
 	local base = BOARD * CFrame.new(KEY_X, 3.9, 0)
-	Kit.metal(Kit.part(model, "Box", Vector3.new(2, 2.2, 0.8), base * CFrame.new(0, 0, -0.4), OLIVE))
+	local box = Kit.metal(Kit.part(model, "Box", Vector3.new(2, 2.2, 0.8), base * CFrame.new(0, 0, -0.4), OLIVE))
 	local face = base * CFrame.new(0, -0.2, -0.85)
-	Kit.metal(Kit.part(model, "Lock", Vector3.new(0.9, 0.9, 0.12), face, STEEL))
+	local lock = Kit.metal(Kit.part(model, "Lock", Vector3.new(0.9, 0.9, 0.12), face, STEEL))
 	local pieces: { Piece } = {}
-	carry(pieces, Kit.metal(Kit.part(model, "Blade", Vector3.new(0.12, 0.3, 0.5), face * CFrame.new(0, 0, -0.25), PALE)), face)
-	carry(pieces, Kit.metal(Kit.part(model, "Grip", Vector3.new(0.14, 0.9, 0.5), face * CFrame.new(0, 0, -0.7), Kit.PAINT)), face)
+	local blade = Kit.metal(Kit.part(model, "Blade", Vector3.new(0.12, 0.3, 0.5), face * CFrame.new(0, 0, -0.25), PALE))
+	local grip = Kit.metal(Kit.part(model, "Grip", Vector3.new(0.14, 0.9, 0.5), face * CFrame.new(0, 0, -0.7), Kit.PAINT))
+	local prop = Props.stand("KeyBox", model, base, { box, lock, blade, grip })
+	for _, p in if prop then { layer(prop, "Key"), layer(prop, "KeyMetal") } else { blade, grip } do
+		carry(pieces, p :: BasePart, face)
+	end
 	local lamp = Kit.neon(Kit.part(model, "KeyLamp", Vector3.new(0.4, 0.4, 0.2), base * CFrame.new(0, 0.75, -0.85), BEACON))
 	local hub = Kit.part(model, "Hub", Vector3.one * 0.4, face, STEEL)
 	hub.Transparency = 1
@@ -514,16 +566,20 @@ local function buildBoard(parent: Instance, lamps: { Lamp })
 	local function piece(name: string, size: Vector3, at: Vector3, color: Color3): Part
 		return Kit.metal(Kit.part(parent, name, size, BOARD * CFrame.new(at), color))
 	end
-	Kit.solid(piece("Board", Vector3.new(20, 8, 0.4), Vector3.new(0, 4.3, 0.2), DARK))
+	local blocks: { BasePart } = { Kit.solid(piece("Board", Vector3.new(20, 8, 0.4), Vector3.new(0, 4.3, 0.2), DARK)) }
 	for _, x in { -9.8, -5, 3, 9.9 } do
-		piece("BoardPost", Vector3.new(0.5, 10.4, 0.5), Vector3.new(x, 5.2, 0.6), STEEL)
+		table.insert(blocks, piece("BoardPost", Vector3.new(0.5, 10.4, 0.5), Vector3.new(x, 5.2, 0.6), STEEL))
 	end
-	piece("BoardRoof", Vector3.new(21, 0.3, 3.4), Vector3.new(0, 10.6, -0.7), STEEL)
-	local strip = piece("BoardLamp", Vector3.new(18, 0.16, 0.4), Vector3.new(0, 10.36, -1.9), LAMP)
+	table.insert(blocks, piece("BoardRoof", Vector3.new(21, 0.3, 3.4), Vector3.new(0, 10.6, -0.7), STEEL))
+	local strip: BasePart = piece("BoardLamp", Vector3.new(18, 0.16, 0.4), Vector3.new(0, 10.36, -1.9), LAMP)
+	table.insert(blocks, strip)
+	local prop = Props.stand("ControlBoard", parent, BOARD, blocks, LAMP)
+	strip = layer(prop, "Glow") or strip
 	-- Two lights, so both ends of the board can be read.
 	lit(lamps, strip, LAMP, nil)
 	for _, x in { -5, 5 } do
 		local holder = piece("BoardLight", Vector3.new(0.6, 0.12, 0.4), Vector3.new(x, 10.2, -1.9), LAMP)
+		holder.Transparency = if prop then 1 else 0
 		lit(lamps, holder, LAMP, pointLight(holder, 14, 1.4, LAMP))
 	end
 	-- Where to stand.
@@ -538,15 +594,19 @@ local function buildHut(parent: Instance, lamps: { Lamp })
 	local cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
 	local body = Kit.solid(Kit.box(parent, "Hut", cx, PAD + tall / 2, cz, x1 - x0, tall, z1 - z0, CONCRETE))
 	body.Material = Enum.Material.Concrete
-	Kit.metal(Kit.solid(Kit.box(parent, "HutRoof", cx, PAD + tall + 0.25, cz, x1 - x0 + 1, 0.5, z1 - z0 + 1, DARK)))
-	Kit.box(parent, "HutPlinth", cx, PAD + 0.3, cz, x1 - x0 + 0.3, 0.6, z1 - z0 + 0.3, DARK)
-	-- A shut door and slats on the west side, which looks at the gate.
-	Kit.metal(Kit.box(parent, "HutDoor", x0 - 0.06, PAD + 3.9, 121, 0.2, 7, 3.6, OLIVE))
-	Kit.box(parent, "HutGrip", x0 - 0.25, PAD + 3.8, 122.3, 0.2, 0.9, 0.16, PALE)
+	local blocks = {
+		body,
+		Kit.metal(Kit.solid(Kit.box(parent, "HutRoof", cx, PAD + tall + 0.25, cz, x1 - x0 + 1, 0.5, z1 - z0 + 1, DARK))),
+		Kit.box(parent, "HutPlinth", cx, PAD + 0.3, cz, x1 - x0 + 0.3, 0.6, z1 - z0 + 0.3, DARK),
+		-- A shut door and slats on the west side, which looks at the gate.
+		Kit.metal(Kit.box(parent, "HutDoor", x0 - 0.06, PAD + 3.9, 121, 0.2, 7, 3.6, OLIVE)),
+		Kit.box(parent, "HutGrip", x0 - 0.25, PAD + 3.8, 122.3, 0.2, 0.9, 0.16, PALE),
+		Kit.metal(Kit.box(parent, "HutCooler", cx + 2, PAD + tall + 1.3, cz, 3.4, 1.6, 3, STEEL)),
+	}
 	for row = 0, 5 do
-		Kit.box(parent, "HutSlat", x0 - 0.06, PAD + 4.2 + row * 0.45, 124.8, 0.16, 0.2, 2.6, DARK)
+		table.insert(blocks, Kit.box(parent, "HutSlat", x0 - 0.06, PAD + 4.2 + row * 0.45, 124.8, 0.16, 0.2, 2.6, DARK))
 	end
-	Kit.metal(Kit.box(parent, "HutCooler", cx + 2, PAD + tall + 1.3, cz, 3.4, 1.6, 3, STEEL))
+	Props.stand("RadioHut", parent, CFrame.new(cx, PAD, cz) * CFrame.Angles(0, math.pi / 2, 0), blocks)
 	local lamp = Kit.box(parent, "HutLamp", x0 - 0.25, PAD + 8, 121, 0.4, 0.3, 1.6, AMBER)
 	lit(lamps, lamp, AMBER, pointLight(lamp, 16, 1.2, AMBER))
 

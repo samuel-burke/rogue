@@ -182,14 +182,24 @@ local function buildSigns(outside: Instance)
 	roadSign(outside, -92, 88, Vector3.new(1, 0, 0), { "^ HOLLIS RIDGE" })
 end
 
-local function streetLamp(outside: Instance, x: number, z: number, working: boolean): (Part, PointLight?)
+local function streetLamp(outside: Instance, x: number, z: number, working: boolean): (BasePart, PointLight?)
 	local post = box(outside, "LampPost", x, 7, z, 0.6, 14, 0.6, ROAD)
-	local head = box(outside, "RoadLamp", x, 14, z, 2, 0.3, 2, if working then LAMP else DARK)
+	local head: BasePart = box(outside, "RoadLamp", x, 14, z, 2, 0.3, 2, if working then LAMP else DARK)
+	if working then
+		solid(post)
+	end
+	-- The model reaches out over the road: the east road for the two beside it, and
+	-- the long one, which runs along x at 73, for the others.
+	local toRoad = if x > 200 then Vector3.new(231 - x, 0, 0) else Vector3.new(0, 0, 73 - z)
+	if z < 55 and x < 200 then
+		toRoad = Vector3.new(-x, 0, 0) -- the drive
+	end
+	local glass = Props.layer(Props.stand("RoadLamp", outside, CFrame.lookAlong(Vector3.new(x, 0, z), toRoad), { post, head }, if working then LAMP else DARK), "Glow")
+	head = glass or head
+	head.Material = if working then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	if not working then
 		return head, nil
 	end
-	solid(post)
-	neon(head)
 	return head, pointLight(head, 36, 1.4, LAMP)
 end
 
@@ -420,13 +430,16 @@ end
 -- A checkpoint on the west road, shoved onto the shoulder and left there.
 local function buildRoadblock(outside: Instance)
 	local function sawhorse(cframe: CFrame)
-		part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), cframe, PALE)
-		part(outside, "RoadblockStripe", Vector3.new(3, 1.7, 0.7), cframe, RUST)
+		Props.stand("Sawhorse", outside, cframe, {
+			part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), cframe, PALE),
+			part(outside, "RoadblockStripe", Vector3.new(3, 1.7, 0.7), cframe, RUST),
+		})
 	end
 	sawhorse(CFrame.new(-76, 2.2, 87) * CFrame.Angles(0, math.rad(18), 0))
 	sawhorse(CFrame.new(-68, 2.2, 59) * CFrame.Angles(0, math.rad(-32), 0))
 	-- Knocked over.
-	part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), CFrame.new(-64, 0.3, 86) * CFrame.Angles(math.rad(90), math.rad(-25), 0), PALE)
+	local fallen = CFrame.new(-64, 0.3, 86) * CFrame.Angles(math.rad(90), math.rad(-25), 0)
+	Props.stand("Sawhorse", outside, fallen, { part(outside, "Roadblock", Vector3.new(9, 1.6, 0.6), fallen, PALE) })
 	for _, spot in { Vector3.new(-72, 1, 84), Vector3.new(-60, 1, 90), Vector3.new(-73, 1, 62) } do
 		Props.place("TrafficCone", outside, CFrame.new(spot.X, TOP, spot.Z))
 	end

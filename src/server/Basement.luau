@@ -13,6 +13,7 @@ local Base = require(ReplicatedStorage.Shared.Base)
 local Cut = require(script.Parent.Cut)
 local Kit = require(script.Parent.DecorKit)
 local Props = require(script.Parent.Props)
+local WaterRoom = require(script.Parent.WaterRoom)
 
 type Box = Base.Box
 
@@ -185,7 +186,7 @@ local function buildMainStairs(parent: Instance)
 	end
 	-- Mains that went to the water room run on down the shaft.
 	for _, x in { 50, 53.4, 56.8 } do
-		metal(Kit.rod(parent, "Pipe", Vector3.new(x, DOWN, box.z1 - 1.4), Vector3.new(x, box.y1, box.z1 - 1.4), 1.4, PIPE))
+		WaterRoom.pipe(parent, Vector3.new(x, DOWN, box.z1 - 1.4), Vector3.new(x, box.y1, box.z1 - 1.4))
 	end
 end
 
@@ -270,7 +271,8 @@ end
 local function buildPole(parent: Instance)
 	local pole = Base.Pole
 	metal(Kit.rod(parent, "Pole", Vector3.new(pole.x, pole.foot, pole.z), Vector3.new(pole.x, pole.top, pole.z), 0.5, BRASS)).Reflectance = 0.1
-	Kit.disc(parent, "PoleFoot", 5, 0.5, Vector3.new(pole.x, pole.foot, pole.z), Kit.DARK)
+	local foot = Vector3.new(pole.x, pole.foot, pole.z)
+	Props.stand("PoleBase", parent, CFrame.new(foot), { Kit.disc(parent, "PoleFoot", 5, 0.5, foot, Kit.DARK) })
 	-- Rails on three sides in the hall. The way in is from the north.
 	local hole = doors.Pole.hole
 	local x0, x1, z0, z1 = hole.x0 - 0.35, hole.x1 + 0.35, hole.z0, hole.z1 + 0.35
@@ -319,10 +321,18 @@ local function buildDoorways(parent: Instance)
 		if info.door ~= "Water" then
 			local wide = if isAlongX then hole.z1 - hole.z0 else hole.x1 - hole.x0
 			local base = CFrame.new(middle) * CFrame.Angles(0, if isAlongX then math.pi / 2 else 0, 0)
+			local blocks: { BasePart } = {}
 			for side = -1, 1, 2 do
-				metal(solid(Kit.part(parent, "Jamb", Vector3.new(0.5, height, thick + 0.6), base * CFrame.new(side * (wide / 2 - 0.05), height / 2, 0), Kit.TRIM)))
+				table.insert(blocks, metal(solid(Kit.part(parent, "Jamb", Vector3.new(0.5, height, thick + 0.6), base * CFrame.new(side * (wide / 2 - 0.05), height / 2, 0), Kit.TRIM))))
 			end
-			metal(Kit.part(parent, "Lintel", Vector3.new(wide, 0.5, thick + 0.6), base * CFrame.new(0, height - 0.15, 0), Kit.TRIM))
+			table.insert(blocks, metal(Kit.part(parent, "Lintel", Vector3.new(wide, 0.5, thick + 0.6), base * CFrame.new(0, height - 0.15, 0), Kit.TRIM)))
+			-- The model is for a wall one stud thick. A deep doorway has one at each end.
+			if thick > 2 then
+				Props.place("DoorFrame", parent, base * CFrame.new(0, 0, (thick - 1) / 2))
+				Props.stand("DoorFrame", parent, base * CFrame.new(0, 0, (1 - thick) / 2), blocks)
+			else
+				Props.stretch(Props.stand("DoorFrame", parent, base, blocks), base, Vector3.new(1, 1, (thick + 0.6) / 1.6))
+			end
 		end
 		local toNear = if isAlongX then Vector3.new(math.sign(door.near.X - middle.X), 0, 0) else Vector3.new(0, 0, math.sign(door.near.Z - middle.Z))
 		local over = middle + Vector3.new(0, height + 1.2, 0)
@@ -342,9 +352,13 @@ local function lamp(parent: Instance, x: number, ceiling: number, z: number, len
 	local function long(name: string, y: number, across: number, tall: number, run: number, color: Color3): Part
 		return Kit.box(parent, name, x, y, z, if isAlongX then run else across, tall, if isAlongX then across else run, color)
 	end
-	metal(long("LampTray", ceiling - 1.3, 1.4, 0.3, length + 0.4, Kit.DARK))
-	metal(long("LampRod", ceiling - 0.6, 0.2, 1.2, 0.2, Kit.METAL))
-	local glow = neon(long("Lamp", ceiling - 1.5, 0.7, 0.14, length, WHITE))
+	local tray = metal(long("LampTray", ceiling - 1.3, 1.4, 0.3, length + 0.4, Kit.DARK))
+	local rod = metal(long("LampRod", ceiling - 0.6, 0.2, 1.2, 0.2, Kit.METAL))
+	local glow: BasePart = neon(long("Lamp", ceiling - 1.5, 0.7, 0.14, length, WHITE))
+	local at = CFrame.new(x, ceiling, z) * CFrame.Angles(0, if isAlongX then 0 else math.pi / 2, 0)
+	local prop = Props.stand("BayLamp", parent, at, { tray, rod, glow }, WHITE)
+	Props.stretch(prop, at, Vector3.new((length + 0.4) / 9, 1, 1))
+	glow = Props.layer(prop, "Glow") or glow
 	local light = Instance.new("SurfaceLight")
 	light.Face = Enum.NormalId.Bottom
 	light.Angle = 130
@@ -397,9 +411,13 @@ local function dressPower(parent: Instance)
 		metal(Kit.box(parent, "Beam", (box.x0 + box.x1) / 2, LID - 0.7, z, box.x1 - box.x0, 1.4, 1, Kit.DARK))
 	end
 	-- Cable from the breakers to the machine, along the ceiling.
-	metal(Kit.box(parent, "Tray", 34.6, LID - 2, 12.5, 1.8, 0.2, 29, Kit.METAL))
+	local tray = { metal(Kit.box(parent, "Tray", 34.6, LID - 2, 12.5, 1.8, 0.2, 29, Kit.METAL)) }
 	for _, x in { 34.1, 35 } do
-		Kit.rod(parent, "Cable", Vector3.new(x, LID - 1.7, -2), Vector3.new(x, LID - 1.7, 27), 0.4, if x < 34.5 then Kit.CABLE else Kit.BLACK)
+		table.insert(tray, Kit.rod(parent, "Cable", Vector3.new(x, LID - 1.7, -2), Vector3.new(x, LID - 1.7, 27), 0.4, if x < 34.5 then Kit.CABLE else Kit.BLACK))
+	end
+	for index = 0, 4 do
+		local at = CFrame.new(34.6, LID - 2.1, -2 + 5.8 * (index + 0.5))
+		Props.stretch(Props.stand("CableTray", parent, at, if index == 0 then tray else {}), at, Vector3.new(1, 1, 5.8 / 6))
 	end
 	Kit.box(parent, "FloorPaint", 29, DOWN + 0.02, 5.6, 16, 0.04, 0.3, Kit.PAINT)
 end
@@ -410,13 +428,16 @@ local function dressCooling(parent: Instance)
 	for _, z in { -9.5, 1 } do
 		local tank = metal(solid(Kit.disc(parent, "CoolantTank", 6, 11, Vector3.new(3.2, DOWN + 0.6, z), Color3.fromRGB(112, 132, 138))))
 		tank.Reflectance = 0.05
-		Kit.disc(parent, "TankFoot", 6.8, 0.6, Vector3.new(3.2, DOWN, z), Kit.DARK)
+		local blocks = { tank, Kit.disc(parent, "TankFoot", 6.8, 0.6, Vector3.new(3.2, DOWN, z), Kit.DARK) }
 		for _, y in { 3, 9.6 } do
-			Kit.disc(parent, "TankBand", 6.2, 0.4, Vector3.new(3.2, DOWN + y, z), Kit.TRIM)
+			table.insert(blocks, Kit.disc(parent, "TankBand", 6.2, 0.4, Vector3.new(3.2, DOWN + y, z), Kit.TRIM))
 		end
+		-- Its level glass looks at the way in from the back stairs, and the other one's
+		-- at the way in from the power house.
+		Props.stand("CoolantTank", parent, CFrame.new(3.2, DOWN, z) * CFrame.Angles(0, if z < 0 then 0 else -math.pi * 0.7, 0), blocks)
 		metal(Kit.rod(parent, "Pipe", Vector3.new(3.2, DOWN + 11.4, z), Vector3.new(3.2, LID - 2.2, z), 1.3, PIPE))
 	end
-	metal(Kit.rod(parent, "Pipe", Vector3.new(3.2, LID - 2.2, box.z0), Vector3.new(3.2, LID - 2.2, box.z1), 1.6, PIPE))
+	WaterRoom.pipe(parent, Vector3.new(3.2, LID - 2.2, box.z0), Vector3.new(3.2, LID - 2.2, box.z1))
 	metal(Kit.rod(parent, "Pipe", Vector3.new(3.2, LID - 2.2, -4), Vector3.new(box.x0, LID - 2.2, -4), 1.1, PIPE))
 	machine(parent, "PumpUnit", CFrame.new(8.6, DOWN, box.z1 - 2.6), Vector3.new(8.6, 5, 4.4), 2.2)
 	for _, z in { -17, 16 } do
@@ -428,6 +449,18 @@ end
 local function shelves(parent: Instance, x0: number, x1: number, z: number, random: Random)
 	local depth, tall = 2.6, 9
 	unseen(solid(Kit.box(parent, "ShelfBody", (x0 + x1) / 2, DOWN + tall / 2, z, x1 - x0, tall, depth, Kit.DARK)))
+	local kinds = { "RackBayA", "RackBayB", "RackBayC" }
+	if Props.has(kinds[1]) and Props.has(kinds[2]) and Props.has(kinds[3]) then
+		local count = math.round((x1 - x0) / 4.6)
+		local wide = (x1 - x0) / count
+		local first = random:NextInteger(0, 2)
+		for index = 0, count - 1 do
+			local at = CFrame.new(x0 + (index + 0.5) * wide, DOWN, z) * CFrame.Angles(0, if index % 2 == 0 then 0 else math.pi, 0)
+			local bay = Props.place(kinds[(first + index) % 3 + 1], parent, at)
+			Props.stretch(bay, at, Vector3.new(wide / 4.6, 1, 1))
+		end
+		return
+	end
 	for index = 0, math.round((x1 - x0) / 5) do
 		local x = x0 + index * (x1 - x0) / math.round((x1 - x0) / 5)
 		for _, side in { -1, 1 } do
@@ -456,11 +489,18 @@ local function dressFood(parent: Instance)
 	for _, x in { -32.4, -13 } do
 		local cold = solid(Kit.box(parent, "Freezer", x, DOWN + 4.5, box.z0 + 2, 6, 9, 4, Color3.fromRGB(176, 184, 186)))
 		cold.Material = Enum.Material.Metal
-		Kit.box(parent, "FreezerDoor", x, DOWN + 4.2, box.z0 + 4.05, 4.4, 7.6, 0.14, Color3.fromRGB(196, 203, 205))
-		metal(Kit.box(parent, "FreezerHandle", x + 1.7, DOWN + 4.4, box.z0 + 4.25, 0.2, 1.6, 0.3, Kit.DARK))
+		local door = Kit.box(parent, "FreezerDoor", x, DOWN + 4.2, box.z0 + 4.05, 4.4, 7.6, 0.14, Color3.fromRGB(196, 203, 205))
+		local handle = metal(Kit.box(parent, "FreezerHandle", x + 1.7, DOWN + 4.4, box.z0 + 4.25, 0.2, 1.6, 0.3, Kit.DARK))
+		Props.stand("Freezer", parent, CFrame.new(x, DOWN, box.z0 + 2) * CFrame.Angles(0, math.pi, 0), { cold, door, handle })
 	end
 	-- The cold air's duct, to the fan's console.
-	metal(Kit.box(parent, "Duct", (box.x0 + box.x1) / 2, LID - 1.4, -17.5, box.x1 - box.x0, 1.8, 2.2, Kit.METAL))
+	local duct = metal(Kit.box(parent, "Duct", (box.x0 + box.x1) / 2, LID - 1.4, -17.5, box.x1 - box.x0, 1.8, 2.2, Kit.METAL))
+	local count = math.round((box.x1 - box.x0) / 6.75)
+	local length = (box.x1 - box.x0) / count
+	for index = 0, count - 1 do
+		local at = CFrame.new(box.x0 + length * (index + 0.5), LID - 1.4, -17.5)
+		Props.stretch(Props.stand("AirDuct", parent, at, if index == 0 then { duct } else {}), at, Vector3.new(length / 6.75, 1, 1))
+	end
 	for _, spot in { { -34, -20 }, { -34, -22.6 } } do
 		Props.place("SupplyCrateLarge", parent, CFrame.new(spot[1], DOWN, spot[2]) * CFrame.Angles(0, math.pi / 2, 0))
 	end

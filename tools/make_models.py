@@ -10,12 +10,33 @@ assets/doors and assets/boxy2, under the keys RogueDoors and RogueStaff. A set i
 written only when every mesh in it has an id: the game wears the older one until
 the new one's file is there.
 
+The basement, the tower and the gear (assets/basement, tower, gear) go to the
+other props, each prop once all of its meshes are there, so nothing is seen half.
+
 Run from the project folder: python3 tools/make_models.py
+
+    python3 tools/make_models.py --pretend /tmp/models
+
+writes there what it would write once those three sets are uploaded, with made-up
+ids, for the tests (ROGUE_MODELS=/tmp/models lune run tests_pure/run) and for
+tools/preview/rooms.py. Nothing in the project changes.
 """
 import json
 import math
+import os
+import sys
 
 IDS = json.load(open("assets/roblox_ids.json"))
+SETS = {"RogueBasement": "basement", "RogueTower": "tower", "RogueGear": "gear"}
+OUT = "src/server/Models"
+if "--pretend" in sys.argv:
+    OUT = sys.argv[sys.argv.index("--pretend") + 1]
+    os.makedirs(OUT, exist_ok=True)
+    for key, name in SETS.items():
+        IDS[key] = {
+            n: {"mesh": "rbxassetid://0", "size": i["size"], "maps": []}
+            for p in json.load(open(f"assets/{name}/parts.json"))["props"].values() for n, i in p["meshes"].items()
+        }
 CAR_STATS = {  # colour, material, reflectance, transparency
     "Body": ([158, 162, 168], "SmoothPlastic", 0.22, 0),
     "Trim": ([29, 30, 33], "SmoothPlastic", 0.04, 0),
@@ -33,6 +54,10 @@ CAR_STATS = {  # colour, material, reflectance, transparency
 TURNED = ("BoosterSteel", "BoosterEngines", "StagingRing", "GridFinF", "GridFinL", "GridFinR")
 HALF = [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]
 QUARTER = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]  # 180 then -90 about Y
+
+
+# Seen from far off, and mostly thin bars, which a simpler shape would lose.
+FAR = ("TowerMast", "TowerDeck")
 
 
 def mesh_part(name, info, turn, look):
@@ -94,7 +119,7 @@ def write(name, parts, attributes=None):
     model = {"ClassName": "Folder", "Children": parts}
     if attributes:
         model["attributes"] = attributes  # Rojo wants this one in small letters
-    json.dump(model, open(f"src/server/Models/{name}.model.json", "w"), indent=1)
+    json.dump(model, open(f"{OUT}/{name}.model.json", "w"), indent=1)
 
 
 def car_look(name):
@@ -190,7 +215,22 @@ for prop in truck_parts.values():
     for n, info in prop["meshes"].items():
         props.append(placed(n, IDS["RogueDoors"][n], info["center"],
                             (info["color"], info["material"], 0, info.get("transparency") or 0)))
+for key, name in SETS.items():
+    if key not in IDS:
+        continue
+    for prop_name, prop in json.load(open(f"assets/{name}/parts.json"))["props"].items():
+        if not whole(key, prop_name, prop["meshes"]):
+            continue
+        for n, info in prop["meshes"].items():
+            part = placed(n, IDS[key][n], info["center"],
+                          (info["color"], info["material"], 0, info.get("transparency") or 0))
+            if prop_name in FAR:
+                part["Properties"]["RenderFidelity"] = "Precise"
+            props.append(part)
 write("Props", props)
+
+if "--pretend" in sys.argv:
+    sys.exit()
 
 # The baked surfaces (assets/materials), one MaterialVariant each.
 for name, surface in IDS["Surfaces"].items():

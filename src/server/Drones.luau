@@ -33,7 +33,7 @@ export type Body = { model: Model, body: Part, align: AlignPosition, hits: numbe
 export type Hooks = {
 	folder: Folder,
 	round: Instance,
-	make: (start: Vector3, parent: Instance) -> Body,
+	make: (start: Vector3, parent: Instance, look: string?) -> Body,
 	drop: (drone: Body) -> (), -- it falls, smoking
 	aimed: (drone: Body, onHit: (player: Player) -> ()) -> (), -- it can be shot from now on
 	lost: (drone: Body) -> (), -- and now it cannot
@@ -171,28 +171,30 @@ end
 
 local function makeBomber(target: DroneRules.Target, delay: number, aim: number): Bomber
 	local from = DroneRules.FROM[random:NextInteger(1, #DroneRules.FROM)]
-	local drone = hooks.make(from, hooks.folder)
+	local drone = hooks.make(from, hooks.folder, "BomberDrone")
 	drone.model:SetAttribute("Kind", "Bomber")
 	drone.model:ScaleTo(1.7)
 	drone.align.MaxVelocity = 260
 	drone.align.Responsiveness = 45
-	-- Something slung under it, or it is only a drone.
-	local bomb = Instance.new("Part")
-	bomb.Name = "Bomb"
-	bomb.Shape = Enum.PartType.Cylinder
-	bomb.Size = Vector3.new(2.6, 1, 1)
-	bomb.Color = Color3.fromRGB(150, 40, 28)
-	bomb.Material = Enum.Material.Metal
-	bomb.CanCollide = false
-	bomb.CanQuery = false
-	bomb.CanTouch = false
-	bomb.Massless = true
-	bomb.CFrame = drone.body.CFrame * CFrame.new(0, -1.1, 0) * CFrame.Angles(0, math.rad(90), 0)
-	bomb.Parent = drone.model
-	local joint = Instance.new("WeldConstraint")
-	joint.Part0 = drone.body
-	joint.Part1 = bomb
-	joint.Parent = bomb
+	-- Something slung under it, or it is only a drone. Its own model has one.
+	if not drone.model:FindFirstChild("Bomb", true) then
+		local bomb = Instance.new("Part")
+		bomb.Name = "Bomb"
+		bomb.Shape = Enum.PartType.Cylinder
+		bomb.Size = Vector3.new(2.6, 1, 1)
+		bomb.Color = Color3.fromRGB(150, 40, 28)
+		bomb.Material = Enum.Material.Metal
+		bomb.CanCollide = false
+		bomb.CanQuery = false
+		bomb.CanTouch = false
+		bomb.Massless = true
+		bomb.CFrame = drone.body.CFrame * CFrame.new(0, -1.1, 0) * CFrame.Angles(0, math.rad(90), 0)
+		bomb.Parent = drone.model
+		local joint = Instance.new("WeldConstraint")
+		joint.Part0 = drone.body
+		joint.Part1 = bomb
+		joint.Parent = bomb
+	end
 
 	-- What it is going for, seen from the yard and from the drone.
 	local mark = Instance.new("Part")
@@ -354,7 +356,7 @@ end
 
 local function makeSpy(index: number): Spy
 	local from = DroneRules.FROM[random:NextInteger(1, #DroneRules.FROM)]
-	local drone = hooks.make(from, hooks.folder)
+	local drone = hooks.make(from, hooks.folder, "SpyDrone")
 	drone.model:SetAttribute("Kind", "Spy")
 	drone.align.MaxVelocity = 60
 	drone.align.Responsiveness = 8
@@ -459,6 +461,12 @@ local function startSpies(item: Item, crew: number)
 				local color = if isSpied then RED else PALE
 				spy.beam.Color = ColorSequence.new(color)
 				spy.lamp.Color = color
+				-- The ring round the lens of its own model.
+				local look = spy.drone.model:FindFirstChild("SpyDroneProp", true)
+				local lens = look and look:FindFirstChild("Glow")
+				if lens and lens:IsA("BasePart") then
+					lens.Color = color
+				end
 			end
 		end
 		local first = spies[1]

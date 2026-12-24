@@ -9,6 +9,7 @@
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local process = require("@lune/process")
 local serde = require("@lune/serde")
 local roblox = require("@lune/roblox")
 
@@ -24,7 +25,7 @@ end
 
 -- What a new one starts with, where the code relies on it.
 local DEFAULTS = {
-	Part = { AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
+	Part = { CFrame = roblox.CFrame.identity, AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
 	Frame = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0 },
 	TextLabel = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
 	TextButton = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
@@ -498,12 +499,18 @@ local function newWorld(root: string)
 			return scriptAt((string.gsub(path, "/[^/]+$", "")))
 		elseif key == "WaitForChild" or key == "FindFirstChild" then
 			return function(_, name)
-				return world.files[`{path}/{name}`] or scriptAt(`{path}/{name}`)
+				local file = world.files[`{path}/{name}`]
+				-- A model that no test asked for has not been uploaded either.
+				if not file and key == "FindFirstChild" and string.find(path, "/Models$") then
+					return nil
+				end
+				return file or scriptAt(`{path}/{name}`)
 			end
 		end
 		return world.files[`{path}/{key}`] or scriptAt(`{path}/{key}`)
 	end
 	-- Reads one of src/server/Models: the real meshes, with their sizes and places.
+	-- ROGUE_MODELS names a folder with other ones (tools/make_models.py --pretend).
 	function world.useModels(name)
 		local function make(item)
 			local inst = new(item.ClassName, item.Name)
@@ -532,7 +539,7 @@ local function newWorld(root: string)
 			return inst
 		end
 		local path = `src/server/Models/{name}`
-		local folder = make(serde.decode("json", fs.readFile(`{root}/{path}.model.json`)))
+		local folder = make(serde.decode("json", fs.readFile(if process.env.ROGUE_MODELS then `{process.env.ROGUE_MODELS}/{name}.model.json` else `{root}/{path}.model.json`)))
 		folder.Name = name
 		world.files[path] = folder
 	end

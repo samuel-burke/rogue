@@ -90,4 +90,7 @@ local EXTINGUISHER: { title: string, use: string, pieces: { Piece } } = {
 	},
 }
 
-return table.freeze({ Kinds = KINDS, Slots = 3, Extinguisher = EXTINGUISHER })
+-- The one whose model has another name (assets/gear). The others go by their kind.
+local MODELS: { [string]: string } = { BlankDrive = "TrapDrive" }
+
+return table.freeze({ Kinds = KINDS, Slots = 3, Extinguisher = EXTINGUISHER, Models = MODELS })

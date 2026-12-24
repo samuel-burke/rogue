@@ -1401,12 +1401,12 @@
     0.555
    ],
    "low": [
-    -1.84,
+    -1.75,
     0.0,
     -0.36
    ],
    "high": [
-    1.75,
+    1.84,
     7.8,
     0.195
    ],
@@ -1416,7 +1416,7 @@
     "DoorBar"
    ],
    "place": "against the outside of the west wall where the block stands: middle of the leaf's foot, this front away from the wall",
-   "note": "Leaf 0.24 thick about the origin; the bar stands 0.24 in front of it, and nothing behind it reaches further back than 0.2, where the wall is. Hinges at game -X.",
+   "note": "Leaf 0.24 thick about the origin; the bar stands 0.24 in front of it, and nothing behind it reaches further back than 0.2, where the wall is. Hinges at game +X.",
    "meshes": {
     "ControlDoor_Body": {
      "triangles": 166,
@@ -1445,7 +1445,7 @@
       0.425
      ],
      "center": [
-      0.025,
+      -0.025,
       5.41,
       -0.0675
      ],
@@ -1483,7 +1483,7 @@
       0.555
      ],
      "center": [
-      -0.145,
+      0.145,
       3.845,
       -0.0825
      ],

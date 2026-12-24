@@ -193,10 +193,23 @@ local function buildMasts()
 		model.Name = "MastBreaker"
 		-- Beside the mast, facing the base.
 		local at = mast + Vector3.new(2.2, 3.7, 0)
-		part(model, "Post", Vector3.new(0.4, 2.8, 0.4), CFrame.new(at - Vector3.new(0.2, 2.3, 0)), DARK)
+		local post = part(model, "Post", Vector3.new(0.4, 2.8, 0.4), CFrame.new(at - Vector3.new(0.2, 2.3, 0)), DARK)
 		local cabinet = part(model, "Cabinet", Vector3.new(0.8, 2, 1.5), CFrame.new(at), OLIVE)
 		local hinge = CFrame.new(at + Vector3.new(0.5, 0, 0))
-		local lever = part(model, "Lever", Vector3.new(0.2, 1, 0.3), hinge, RED)
+		-- Straight up, as the model has its own handle, which is tied to this one.
+		local lever = part(model, "Lever", Vector3.new(0.2, 1, 0.3), hinge * CFrame.new(0, 0.5, 0), RED)
+		local prop = Props.place("LeverBox", model, CFrame.new(at) * CFrame.Angles(0, -math.pi / 2, 0))
+		if prop then
+			for _, block in { post, cabinet, lever } do
+				block.Transparency = 1
+			end
+			for _, name in { "Lever", "LeverMetal" } do
+				local mesh = Props.layer(prop, name)
+				if mesh then
+					Props.tie(mesh, lever)
+				end
+			end
+		end
 		local function pull(isUp: boolean)
 			TweenService:Create(lever, TweenInfo.new(0.15), {
 				CFrame = hinge * CFrame.Angles(0, 0, math.rad(if isUp then -24 else -156)) * CFrame.new(0, 0.5, 0),

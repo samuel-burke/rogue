@@ -250,6 +250,9 @@ local function wearCan(character: Model, torso: BasePart, isOut: boolean): Model
 	model:ScaleTo(0.7)
 	if isOut then
 		local nozzle = part(model, "Nozzle", Vector3.new(0.2, 0.2, 0.7), torso.CFrame * CFrame.new(1.15, 0.35, -1.4), BLACK)
+		if Props.wear("ExtinguisherNozzle", nozzle, CFrame.identity) then
+			nozzle.Transparency = 1
+		end
 		local foam = Instance.new("ParticleEmitter")
 		foam.Name = "Foam"
 		foam.Enabled = false
@@ -592,12 +595,14 @@ end
 -- DRONES -----------------------------------------------------------------------
 
 -- Also flown by the ones that chase the car (Sortie.luau).
-local function makeDrone(start: Vector3, parent: Instance): Drone
+-- `look` is the model of its own that a kind has (Drones.luau).
+local function makeDrone(start: Vector3, parent: Instance, look: string?): Drone
 	local model = Instance.new("Model")
 	model.Name = "Drone"
 	local at = CFrame.new(start)
 	local body = part(model, "Body", Vector3.new(1.3, 0.5, 1.7), at, BLACK)
-	local modelled = Props.fit("Drone", body, CFrame.new(0, -0.82, 0))
+	local seat = CFrame.new(0, -0.82, 0)
+	local modelled = (look and Props.fit(look, body, seat)) or Props.fit("Drone", body, seat)
 	if modelled then
 		body.Transparency = 1
 		local blades = modelled:FindFirstChild("Blades") :: BasePart

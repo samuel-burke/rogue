@@ -346,19 +346,20 @@ for z in (-.75, .75): tube("Metal", [(1.12, .3, z), (1.12, 3.5, z)], .1, 6)
 for y in (1.1, 2.7): box("Dark", (1.12, y, 0), (.2, .14, 2.0), 0)
 
 # ================================================================ the control room
-start("ControlDoor", look=dict(Body=STEEL), views=["front", "back"], game=CR + "buildWalls", replaces=["Door", "DoorBar"], place="against the outside of the west wall where the block stands: middle of the leaf's foot, this front away from the wall", note="Leaf 0.24 thick about the origin; the bar stands 0.24 in front of it, and nothing behind it reaches further back than 0.2, where the wall is. Hinges at game -X.")
-box("Body", (0, 3.9, 0), (3.5, 7.8, .19), .02)
-for k in (1, -1):
-    kk = "f" if k > 0 else "b"; o = .095 * k
-    ring("Dark", kk, o, (-1.05, 5.05, 1.05, 7.15), (-.83, 5.27, .83, 6.93), .05, .015, .1, 0); pl("Glass", kk, o, (-.83, 5.27, .83, 6.93), .012, 0)
-    bolts(kk, .145 * k, [(x, y) for x in (-.94, .94) for y in (5.16, 7.04)], .045)
-    pl("Metal", kk, o, (-1.55, .15, 1.55, 1.15), .03, 0); pl("Body", kk, o, (-1.4, 1.45, 1.4, 3.0), .03, .02, .08)
-    plain("Dark", kk, .107 * k, (-.83, 6.07, .83, 6.13), .02)
-for x in (-1.32, 1.28): box("Dark", (x, 3.55, .19), (.3, .5, .18), 0)
-box("Dark", (0, 3.55, .15), (2.4, .3, .1), 0); box("Metal", (0, 3.55, .3), (2.55, .16, .12), .02)
-pl("Dark", "b", -.095, (-1.5, 3.2, -1.2, 3.95), .05, 0); cyl("Metal", "b", (-1.35, 3.7, -.14), .07, .05, 8, 0); box("Metal", (-1.12, 3.7, -.17), (.56, .09, .05), 0)
-for y in (.9, 3.9, 6.9): cyl("Metal", "t", (1.72, y - .25, 0), .12, .5, 5, 0)
-box("Dark", (.9, 7.5, .16), (1.1, .24, .14), 0); solid("Metal", [(.45, 7.46, .24), (.45, 7.54, .24), (.45, 7.46, .3), (.45, 7.54, .3), (-.3, 7.46, .2), (-.3, 7.54, .2), (-.3, 7.46, .26), (-.3, 7.54, .26)], 0); box("Dark", (-.3, 7.5, .16), (.2, .16, .14), 0)
+start("ControlDoor", look=dict(Body=STEEL), views=["front", "back"], game=CR + "buildWalls", replaces=["Door", "DoorBar"], place="against the outside of the west wall where the block stands: middle of the leaf's foot, this front away from the wall", note="Leaf 0.24 thick about the origin; the bar stands 0.24 in front of it, and nothing behind it reaches further back than 0.2, where the wall is. Hinges at game +X.")
+with at(MX):                                              # it stands open against the wall: the hinges are at the front's left
+    box("Body", (0, 3.9, 0), (3.5, 7.8, .19), .02)
+    for k in (1, -1):
+        kk = "f" if k > 0 else "b"; o = .095 * k
+        ring("Dark", kk, o, (-1.05, 5.05, 1.05, 7.15), (-.83, 5.27, .83, 6.93), .05, .015, .1, 0); pl("Glass", kk, o, (-.83, 5.27, .83, 6.93), .012, 0)
+        bolts(kk, .145 * k, [(x, y) for x in (-.94, .94) for y in (5.16, 7.04)], .045)
+        pl("Metal", kk, o, (-1.55, .15, 1.55, 1.15), .03, 0); pl("Body", kk, o, (-1.4, 1.45, 1.4, 3.0), .03, .02, .08)
+        plain("Dark", kk, .107 * k, (-.83, 6.07, .83, 6.13), .02)
+    for x in (-1.32, 1.28): box("Dark", (x, 3.55, .19), (.3, .5, .18), 0)
+    box("Dark", (0, 3.55, .15), (2.4, .3, .1), 0); box("Metal", (0, 3.55, .3), (2.55, .16, .12), .02)
+    pl("Dark", "b", -.095, (-1.5, 3.2, -1.2, 3.95), .05, 0); cyl("Metal", "b", (-1.35, 3.7, -.14), .07, .05, 8, 0); box("Metal", (-1.12, 3.7, -.17), (.56, .09, .05), 0)
+    for y in (.9, 3.9, 6.9): cyl("Metal", "t", (1.72, y - .25, 0), .12, .5, 5, 0)
+    box("Dark", (.9, 7.5, .16), (1.1, .24, .14), 0); solid("Metal", [(.45, 7.46, .24), (.45, 7.54, .24), (.45, 7.46, .3), (.45, 7.54, .3), (-.3, 7.46, .2), (-.3, 7.54, .2), (-.3, 7.46, .26), (-.3, 7.54, .26)], 0); box("Dark", (-.3, 7.5, .16), (.2, .16, .14), 0)
 
 start("Cupboard", look=dict(Body=STEEL), views=["front", "back"], game=CR + "cupboard", replaces=["Cupboard", "CupboardTop", "CupboardDoor", "CupboardGrip"], place="side by side along the wall, the front into the room", note="Top at 2.82, where the things on it stand.")
 box("Dark", (0, .2, -.06), (2.3, .4, 1.5), 0); box("Body", (0, 1.5, -.03), (2.38, 2.3, 1.68), 0)
