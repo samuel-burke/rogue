@@ -5,7 +5,10 @@
 --
 --   python3 tools/make_models.py --pretend /tmp/models
 --   ROGUE_MODELS=/tmp/models lune run tools/preview/world /tmp/world.json
---   python tools/preview/rooms.py -- /tmp/world.json <out folder> [shot,shot]
+--   python3 tools/preview/board.py /tmp/world.json
+--   python tools/preview/rooms.py -- /tmp/world.json <out folder> [shot,shot] [plain]
+--
+-- board.py paints the small print on plates and gauges. Without it they are bare.
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -105,5 +108,32 @@ for _, item in workspace:GetDescendants() do
 		})
 	end
 end
-fs.writeFile(process.args[1], serde.encode("json", { parts = parts, lights = lights }))
+local gui = {}
+for _, item in workspace:GetDescendants() do
+	if item.ClassName == "SurfaceGui" then
+		table.insert(gui, item)
+	end
+end
+local guis = require("./painted")(gui)
+-- Eye height, from where somebody would stand. rooms.py has the wide ones.
+local shots = {
+	powerDoor = { { 40, -13.5, 13 }, { 22, -15.6, 1 }, 21, 0.1, 0.9 }, -- in from the stairs
+	powerDesk = { { 31, -13.6, 14 }, { 30, -15.6, 0 }, 20, 0.1, 0.9 },
+	powerFar = { { 19, -13.6, 4 }, { 37, -15, 27 }, 21, 0.1, 0.9 },
+	coolingIn = { { 13, -13.6, 9.5 }, { -5, -15.4, -3 }, 20, 0.1, 0.9 },
+	coolingBack = { { 0, -13.6, -28 }, { 3, -15, 8 }, 20, 0.1, 0.9 },
+	coolingPump = { { -2, -13.6, 5 }, { 10, -16, 18 }, 21, 0.1, 0.9 },
+	waterIn = { { 17.6, -13.6, -22 }, { 34, -14.8, -17 }, 20, 0.1, 0.9 },
+	waterBack = { { 33, -13.6, -19 }, { 19, -16, -10 }, 20, 0.1, 0.9 },
+	foodIn = { { -10.5, -13.6, -22 }, { -30, -15.4, -20 }, 20, 0.1, 1 },
+	foodCold = { { -20, -13.6, -18 }, { -14, -15, -30 }, 22, 0.1, 1 },
+	foodShelf = { { -31, -13.6, -9.5 }, { -14, -15.6, -9 }, 22, 0.1, 1 },
+	stairsTop = { { 44, 6.5, 4.75 }, { 62, -4, 9 }, 19, 0.1, 0.9 },
+	stairsFoot = { { 50, -13.6, 14 }, { 66, -10, 8 }, 19, 0.1, 0.9 },
+	stairsBack = { { -40, 6.4, -41 }, { -20, -8, -40 }, 19, 0.1, 0.9 },
+	stairsBackFoot = { { 1, -13.6, -41 }, { -20, -9, -40 }, 19, 0.1, 0.9 },
+	server = { { 46, 6.4, -13 }, { 70, 5, -15 }, 19, 0.1, 0.9 },
+	serverSide = { { 52, 6.2, -16 }, { 58, 5, -8 }, 24, 0.1, 0.9 },
+}
+fs.writeFile(process.args[1], serde.encode("json", { parts = parts, lights = lights, guis = guis, shots = shots }))
 print(#parts, "parts", #lights, "lights")

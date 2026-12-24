@@ -4,6 +4,8 @@ Samuel, 10:10 AM: "Parts of the game still feel/look very robloxly. I don't want
 
 On top of `cloud/hunt-only` (f9b32a0). **Never run in Studio. No OK to publish, and nothing was uploaded.** Checks here: 787 pass on the old map, on the wide map, and on the wide map with pretend models. Both places build. The file to open is `Rogue own look.rbxl`.
 
+**Paused by Samuel on Dec 24, 12:03 PM, and handed to Claude Code. Start with `docs/OWN_LOOK.md`: what is done, half done and next.**
+
 ## What changed, and its off switch
 
 | What | Where | Off |
