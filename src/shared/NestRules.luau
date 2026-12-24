@@ -25,7 +25,7 @@
 local PlugNames = require("./PlugNames")
 
 export type Cover = { x: number, z: number, wide: number, tall: number, deep: number, degrees: number }
-export type Place = { x: number, z: number, degrees: number, covers: { Cover } }
+export type Place = { x: number, z: number, degrees: number, covers: { Cover }, core: Vector3? }
 export type Mood = "Rest" | "Follow" | "Lock"
 export type Aim = { mood: Mood, left: number, blind: number }
 export type Box = { name: string, at: CFrame, size: Vector3 }
@@ -147,6 +147,7 @@ export type Look = {
 	isOut: boolean,
 	isByDoor: boolean, -- outside, or about to be
 	fight: string?, -- the plug whose box is being opened (PlugBoxes.luau)
+	isFree: boolean?, -- it is open: somebody only has to take it
 	isClose: boolean?, -- a few steps from that box, or from the ground where they are hidden
 }
 
@@ -178,7 +179,7 @@ function NestRules.words(look: Look): (string?, string, string?)
 		if look.isClose then
 			return nil, "", nil
 		end
-		return "Box", "HELP AT THE BOX", nil
+		return "Box", if look.isFree then "TAKE THE PLUG" else "HELP AT THE BOX", nil
 	elseif look.guards > 0 then
 		return "Machine", `SHOOT THE GUARDS {look.guards}`, nil
 	elseif look.pulled == 0 then
@@ -270,6 +271,13 @@ end
 NestRules.PLUG_HIGH = 4.2
 NestRules.FACE = -1.5 -- the front of the racks
 NestRules.CORE = Vector3.new(-8.5, 0, -1.5) -- the site's own stand for the case
+NestRules.CORE_ROAD = Vector3.new(-7, 0, -8) -- beside a trailer: clear of its wheels, on the side that fell open
+
+-- Where the core is at that place, from the middle of the machine.
+function NestRules.coreOf(place: Place): Vector3
+	return place.core or NestRules.CORE
+end
+
 local RACK, CRADLE = Vector3.new(4, 12, 3), Vector3.new(3, 3.2, 3)
 NestRules.RACK, NestRules.CRADLE = RACK, CRADLE
 

@@ -153,8 +153,16 @@ function Kit.button(parent: Instance, x: number, y: number, w: number, h: number
 	return b, Kit.stroke(b, Kit.CYAN, 0.45)
 end
 
--- A thin line through x, y pairs. Path2D is one instance however long it is.
+local PATH_MOST = 100 -- points: Roblox draws nothing at all of a longer Path2D
+
+-- A thin line through x, y pairs. A long one is more than one Path2D, end to end; the
+-- first is given back.
 function Kit.path(parent: Instance, points: { number }, color: Color3, thickness: number): Path2D
+	if #points > PATH_MOST * 2 then
+		local first = Kit.path(parent, table.move(points, 1, PATH_MOST * 2, 1, {}), color, thickness)
+		Kit.path(parent, table.move(points, PATH_MOST * 2 - 1, #points, 1, {}), color, thickness)
+		return first
+	end
 	local controls = table.create(#points // 2)
 	for index = 1, #points, 2 do
 		table.insert(controls, Path2DControlPoint.new(UDim2.fromOffset(points[index], points[index + 1])))

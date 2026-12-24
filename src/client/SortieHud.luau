@@ -39,6 +39,7 @@ type Data = {
 	pulled: number?,
 	mission: Hideouts.View?,
 	fight: string?,
+	isFree: boolean?,
 	box: Spot?,
 }
 
@@ -321,6 +322,7 @@ function SortieHud.start(round: Instance)
 				isSeated = humanoid.SeatPart ~= nil and not isRiding,
 				isOut = isFar,
 				fight = current.fight,
+				isFree = current.isFree,
 				isClose = flat(root.Position, Vector3.new((current.box or current.at).x, 0, (current.box or current.at).z)) < (if current.box then BY_BOX else BY_MACHINE),
 				isByDoor = not isIndoors(root.Position) or (root.Position - DOOR).Magnitude < BY_DOOR,
 			})

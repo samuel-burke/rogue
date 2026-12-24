@@ -166,7 +166,7 @@ local function sign(parent: Instance, text: string, at: CFrame, color: Color3)
 	label.Parent = gui
 end
 
-local function buildPlug(model: Model, frame: CFrame, index: number, name: string): Plug
+local function buildPlug(model: Model, frame: CFrame, index: number, name: string, stand: Vector3): Plug
 	local x, high = NestRules.PLUG_X[name], NestRules.PLUG_HIGH
 	local face = NestRules.FACE
 	local color = PlugNames.BY[name].color
@@ -195,8 +195,8 @@ local function buildPlug(model: Model, frame: CFrame, index: number, name: strin
 	local ahead = face - 2.1 - index * 0.7
 	local from = rack * Vector3.new(0, high - 0.6, face - 1)
 	local foot = rack * Vector3.new(0, floor, ahead)
-	local last = frame * Vector3.new(NestRules.CORE.X + 1.2, floor, ahead)
-	local cradle = frame * (NestRules.CORE + Vector3.new(1.2, floor, 0))
+	local last = frame * Vector3.new(stand.X + 1.2, floor, ahead)
+	local cradle = frame * (stand + Vector3.new(1.2, floor, 0))
 	return {
 		name = name,
 		socket = socket,
@@ -235,6 +235,7 @@ end
 function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { string }, hooks: Hooks, stand: NestRules.Place?, site: PlugHide.Site?): Nest
 	local place = stand or (if Config.WideMap then MapPlan.PLACES else NestRules.PLACES)[name]
 	local frame = NestRules.frame(place)
+	local coreAt = NestRules.coreOf(place)
 	local model = Instance.new("Model")
 	model.Name = "Nest"
 	model:SetAttribute("Allowed", 0)
@@ -242,7 +243,7 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 
 	local made: { [string]: Plug } = {}
 	for index, plug in NestRules.PLUGS do
-		made[plug] = buildPlug(model, frame, index, plug)
+		made[plug] = buildPlug(model, frame, index, plug, coreAt)
 		if not table.find(plugs, plug) then
 			darken(made[plug])
 		end
@@ -255,7 +256,7 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 
 	-- The cradle: a shut box until the first plug is out.
 	local size = NestRules.CRADLE
-	local core = frame * CFrame.new(NestRules.CORE)
+	local core = frame * CFrame.new(coreAt)
 	local shell = {
 		solid(part(model, "Cradle", size, core * CFrame.new(0, size.Y / 2, 0), DARK, Enum.Material.Metal)),
 		part(model, "CradleSeam", Vector3.new(size.X + 0.1, 0.2, size.Z + 0.1), core * CFrame.new(0, size.Y * 0.7, 0), RED, Enum.Material.Neon),
@@ -361,8 +362,8 @@ function Nest.offer(nest: Nest, isOn: boolean, isQuiet: boolean?, isMoving: bool
 end
 
 -- The plug whose box is being opened, and where that stands.
-function Nest.fighting(nest: Nest): (string?, Vector3?)
-	return PlugBoxes.current(nest.boxes), PlugBoxes.at(nest.boxes)
+function Nest.fighting(nest: Nest): (string?, Vector3?, boolean)
+	return PlugBoxes.current(nest.boxes), PlugBoxes.at(nest.boxes), PlugBoxes.isFree(nest.boxes)
 end
 
 -- A new game: every way to hide and to open is new again.

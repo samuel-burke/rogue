@@ -437,6 +437,7 @@ local function newWorld(root: string)
 	end
 	function METHODS:ScaleTo() end
 	function METHODS:SetControlPoints(points)
+		assert(#points <= 100, "Path2D:SetControlPoints() only supports 100 control points.")
 		raw(self).points = points
 	end
 	function METHODS:GetControlPoints()

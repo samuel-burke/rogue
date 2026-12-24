@@ -1009,6 +1009,11 @@ function PlugBoxes.build(options: Options): Boxes
 	return boxes
 end
 
+-- Its door is open and the plug hangs there.
+function PlugBoxes.isFree(boxes: Boxes): boolean
+	return boxes.fight ~= nil and boxes.fight.isFree
+end
+
 function PlugBoxes.current(boxes: Boxes): string?
 	return if boxes.fight then boxes.plug else nil
 end

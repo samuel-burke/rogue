@@ -722,7 +722,7 @@ local function publish()
 	if current.carrier and not table.find(riders, current.carrier.UserId) then
 		table.insert(riders, current.carrier.UserId)
 	end
-	local fight, box = Nest.fighting(hunt.nest)
+	local fight, box, isFree = Nest.fighting(hunt.nest)
 	local text = HttpService:JSONEncode({
 		id = current.id,
 		part = site.part,
@@ -743,6 +743,7 @@ local function publish()
 		pulled = #hunt.pulled,
 		mission = view,
 		fight = fight,
+		isFree = if isFree then true else nil,
 		box = if box then vector(box) else nil,
 	})
 	if text ~= round:GetAttribute("Sortie") then
@@ -1253,11 +1254,11 @@ local function strikeOf(current: Run, hunt: HuntState, hooks: Nest.Hooks): Missi
 			local isAllowed, fury = hunt.allowed, hunt.nest.fury
 			Nest.close(hunt.nest)
 			-- Its walls are there already.
-			hunt.nest = Nest.build(folder, swarm, hunt.options.part, hunt.options.plugs(), hooks, { x = place.x, z = place.z, degrees = place.degrees, covers = {} })
+			hunt.nest = Nest.build(folder, swarm, hunt.options.part, hunt.options.plugs(), hooks, { x = place.x, z = place.z, degrees = place.degrees, covers = {}, core = NestRules.CORE_ROAD })
 			Nest.allow(hunt.nest, isAllowed)
 			hunt.nest.fury = fury
 			lock(hunt)
-			current.stand = hunt.nest.frame * NestRules.CORE
+			current.stand = hunt.nest.frame * NestRules.CORE_ROAD
 			setDown(current, nil)
 		end,
 		guards = hunt.options.guards,
