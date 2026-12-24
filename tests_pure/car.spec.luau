@@ -296,6 +296,12 @@ return function(t)
 			table.insert(s.sent, message)
 			s.model.Remote.OnServerEvent:Fire(s.one, message, value)
 		end
+		s.jolts = 0
+		local function jolt()
+			s.jolts += 1
+		end
+		s.world.stubs["src/client/Cinema"] = { shake = jolt, kick = jolt }
+		s.world.stubs["src/client/Foley"] = { at = function() end }
 		s.world.load("src/client/CarControls").start()
 		s.down = {}
 		for _, context in s.world.services.ReplicatedStorage:GetChildren() do

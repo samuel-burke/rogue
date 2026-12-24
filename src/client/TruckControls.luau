@@ -243,7 +243,7 @@ end
 ---------------------------------------------------------------- how it looks
 
 type Hinge = { joint: Weld, rest: CFrame, axis: Vector3, angle: number }
-type Wheel = { joint: Weld, rest: CFrame, radius: number, steers: boolean, spin: number }
+type Wheel = { joint: Weld, rest: CFrame, radius: number, steers: boolean, spin: number, most: number, out: number }
 type Look = {
 	root: BasePart,
 	engine: Engine,
@@ -311,11 +311,23 @@ local function wheelOf(model: Model, look: Look, name: string): Wheel?
 			radius = radius,
 			steers = part:GetAttribute("Steers") == true,
 			spin = 0,
+			most = (part:GetAttribute("Most") or MAX_STEER) :: number,
+			out = (part:GetAttribute("Out") or 0) :: number, -- how far it moves out on full lock
 		}
 		look.wheels[name] = wheel
 		return wheel
 	end
 	return nil
+end
+
+-- The parts of a plain door (server/Truck.luau) are only there while it is open.
+local function unveil(model: Model, name: string, isOpen: boolean)
+	for _, item in model:GetDescendants() do
+		local shown = item:GetAttribute("Shown")
+		if item:IsA("BasePart") and type(shown) == "number" and item:GetAttribute("Door") == name then
+			item.Transparency = if isOpen then shown else 1
+		end
+	end
 end
 
 local function moveDoors(model: Model, look: Look, dt: number)
@@ -326,8 +338,14 @@ local function moveDoors(model: Model, look: Look, dt: number)
 			continue
 		end
 		local step = dt / DOOR_SECONDS
+		if now == 0 then
+			unveil(model, name, true)
+		end
 		now = if goal > now then math.min(now + step, 1) else math.max(now - step, 0)
 		look.open[name] = now
+		if now == 0 then
+			unveil(model, name, false)
+		end
 		local hinge = hingeOf(model, look, name)
 		if hinge then
 			local eased = now * now * (3 - 2 * now)
@@ -359,8 +377,10 @@ local function turnWheels(model: Model, look: Look, forward: number, yawRate: nu
 		end
 		-- Negative about X rolls the top of the wheel forward.
 		wheel.spin = (wheel.spin - turned) % (math.pi * 2)
+		local angle = if wheel.steers then math.clamp(steer, -wheel.most, wheel.most) else 0
 		wheel.joint.C0 = wheel.rest
-			* CFrame.Angles(0, if wheel.steers then steer else 0, 0)
+			* CFrame.new(wheel.out * math.abs(angle) / wheel.most, 0, 0)
+			* CFrame.Angles(0, angle, 0)
 			* CFrame.Angles(wheel.spin, 0, 0)
 	end
 end

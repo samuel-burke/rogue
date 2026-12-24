@@ -61,12 +61,17 @@ local LAMP_OFF = Color3.fromRGB(196, 202, 208)
 local TAIL = Color3.fromRGB(150, 30, 24)
 local TAIL_BRAKE = Color3.fromRGB(255, 60, 40)
 local TAIL_OFF = Color3.fromRGB(92, 22, 18)
+local PAINT = Color3.fromRGB(82, 88, 66)
+local RUBBER = Color3.fromRGB(22, 23, 24)
+local BOLT = Color3.fromRGB(118, 120, 120)
+local PANE = Color3.fromRGB(44, 58, 64)
 
 ---------------------------------------------------------------- the model's parts
 
 -- Everything here is from the truck's own origin: the floor under its middle,
 -- front -Z. The body, doors and wheels come from assets/doors. Without them the
--- truck is the one from the yard, with doors and wheels that do not move.
+-- truck is the one from the yard, all in one piece, and its wheels and doors are
+-- put on it here from plain parts (PLAIN WHEELS and PLAIN DOORS).
 local HAS_OWN_BODY = Props.has("TruckBody")
 local BODY = if HAS_OWN_BODY then "TruckBody" else "ArmyTruck"
 local FITTINGS = { "TruckCab", "TruckBenches", "TruckBench" }
@@ -754,13 +759,8 @@ local function attach(root: BasePart, p: BasePart)
 	p.Anchored = false
 end
 
--- Puts a door or a wheel on an unseen part that turns at its pivot. Each client
--- turns its own copy of the joint (client/TruckControls.luau).
-local function hang(self: Data, floor: CFrame, name: string, prop: string, pivot: Vector3, placed: CFrame): (Part?, Model?)
-	local model = Props.place(prop, self.model, floor * placed)
-	if not model then
-		return nil, nil
-	end
+-- An unseen part that turns at its pivot, with nothing on it yet.
+local function newPivot(self: Data, floor: CFrame, name: string, pivot: Vector3): Part
 	local hinge = Instance.new("Part")
 	setUp(hinge, name, Vector3.new(0.2, 0.2, 0.2), floor * CFrame.new(pivot), DARK)
 	hinge.Transparency = 1
@@ -769,7 +769,17 @@ local function hang(self: Data, floor: CFrame, name: string, prop: string, pivot
 	hinge.CastShadow = false
 	attach(self.root, hinge)
 	hinge.Parent = self.model
-	return hinge, model
+	return hinge
+end
+
+-- Puts a door or a wheel on an unseen part that turns at its pivot. Each client
+-- turns its own copy of the joint (client/TruckControls.luau).
+local function hang(self: Data, floor: CFrame, name: string, prop: string, pivot: Vector3, placed: CFrame): (Part?, Model?)
+	local model = Props.place(prop, self.model, floor * placed)
+	if not model then
+		return nil, nil
+	end
+	return newPivot(self, floor, name, pivot), model
 end
 
 local function meshesOf(model: Model): { BasePart }
@@ -800,18 +810,131 @@ local function tieAll(meshes: { BasePart }, floor: CFrame, shift: Vector3, targe
 	end
 end
 
+-- One plain part on a hinge or a hub, placed from the truck's own origin.
+type Put = (name: string, size: Vector3, at: CFrame, color: Color3) -> Part
+local function putter(floor: CFrame, target: BasePart, parent: Instance): Put
+	return function(name: string, size: Vector3, at: CFrame, color: Color3): Part
+		local p = Instance.new("Part")
+		setUp(p, name, size, floor * at, color)
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CastShadow = false
+		Props.tie(p, target)
+		p.Parent = parent
+		return p
+	end
+end
+
+-- PLAIN DOORS. The yard truck has its doors drawn on. These lie on the drawn ones
+-- and show only while they are open, over a dark opening, like the car's
+-- (Car.luau, SIMPLE DOORS). `Shown` is how clear a part is then, `Door` which door
+-- it goes with. client/TruckControls.luau shows them.
+local function plainDoor(self: Data, floor: CFrame, name: string, info: DoorInfo): Part
+	local hinge = newPivot(self, floor, name, info.pivot)
+	local folder = Instance.new("Folder")
+	folder.Name = name .. "Plain"
+	folder.Parent = self.model
+	local onDoor, onTruck = putter(floor, hinge, folder), putter(floor, self.root, folder)
+	local function veil(p: Part, clear: number)
+		p.Transparency = 1
+		p:SetAttribute("Shown", clear)
+		p:SetAttribute("Door", name)
+	end
+	if name == "Tailgate" then
+		veil(onTruck("Opening", Vector3.new(7.1, 1.2, 0.04), CFrame.new(0, 3.92, 9.08), DARK), 0)
+		veil(onDoor("Gate", Vector3.new(7.2, 1.25, 0.14), CFrame.new(0, 3.925, 9.18), PAINT), 0)
+		for _, x in { -2.4, 0, 2.4 } do
+			veil(onDoor("Rib", Vector3.new(0.16, 1.2, 0.1), CFrame.new(x, 3.9, 9.3), DARK), 0)
+		end
+		return hinge
+	end
+	local side = if name == "DoorL" then -1 else 1
+	veil(onTruck("Opening", Vector3.new(0.05, 3.5, 3.6), CFrame.new(side * 3.7, 5.2, -6.35), DARK), 0)
+	local function plate(size: Vector3, y: number, z: number, color: Color3, clear: number)
+		veil(onDoor("Plate", size, CFrame.new(side * 3.79, y, z), color), clear)
+	end
+	plate(Vector3.new(0.1, 1.65, 3.7), 4.26, -6.35, PAINT, 0)
+	plate(Vector3.new(0.1, 1.86, 0.28), 6.02, -8.06, PAINT, 0)
+	plate(Vector3.new(0.1, 1.86, 0.28), 6.02, -4.64, PAINT, 0)
+	plate(Vector3.new(0.1, 0.24, 3.14), 6.83, -6.35, PAINT, 0)
+	plate(Vector3.new(0.04, 1.62, 3.14), 5.9, -6.35, PANE, 0.35)
+	return hinge
+end
+
+-- PLAIN WHEELS. The yard truck's tyres are one mesh with its window seals and mud
+-- flaps, so that one goes (dressPlain) and these stand in its place: a tyre with
+-- lugs, and a rim with holes and nuts, so that you can see it turn. The hubs are
+-- in the mesh of the body and cannot go. The rims cover them.
+local WHEEL_RADIUS, WHEEL_WIDTH = 1.5, 1.18
+local RIM = WHEEL_WIDTH / 2 + 0.05 -- its face, from the middle of the tyre
+local LUGS, HOLES = 10, 6
+local PLAIN_STEER = math.rad(20) -- more, and the hub of the body comes through
+local PLAIN_OUT = 0.16 -- and this far out at full lock
+
+local function plainWheel(self: Data, floor: CFrame, name: string, at: Vector3): Part
+	local hub = newPivot(self, floor, name, at)
+	local folder = Instance.new("Folder")
+	folder.Name = name .. "Plain"
+	folder.Parent = self.model
+	local put = putter(floor, hub, folder)
+	local side = math.sign(at.X)
+	local middle = CFrame.new(at)
+	local function disc(part: string, radius: number, face: number, thick: number, y: number, z: number, color: Color3): Part
+		local p = put(part, Vector3.new(thick, radius * 2, radius * 2), middle * CFrame.new(side * (face - thick / 2), y, z), color)
+		p.Shape = Enum.PartType.Cylinder
+		return p
+	end
+	disc("Tyre", WHEEL_RADIUS - 0.04, WHEEL_WIDTH / 2, WHEEL_WIDTH, 0, 0, RUBBER).CastShadow = true
+	for index = 1, LUGS do
+		local turn = CFrame.Angles(index / LUGS * math.pi * 2, 0, 0)
+		put("Lug", Vector3.new(WHEEL_WIDTH + 0.02, 0.14, 0.4), middle * turn * CFrame.new(0, WHEEL_RADIUS - 0.07, 0), RUBBER)
+	end
+	disc("Rim", 0.94, RIM, 0.2, 0, 0, PAINT).Material = Enum.Material.Metal
+	disc("Cap", 0.3, RIM + 0.1, 0.12, 0, 0, DARK)
+	for index = 1, HOLES do
+		local turn = index / HOLES * math.pi * 2
+		local y, z = math.cos(turn), math.sin(turn)
+		disc("Hole", 0.13, RIM + 0.01, 0.05, y * 0.7, z * 0.7, RUBBER)
+		local between = turn + math.pi / HOLES
+		disc("Nut", 0.06, RIM + 0.05, 0.06, math.cos(between) * 0.45, math.sin(between) * 0.45, BOLT)
+	end
+	hub:SetAttribute("Most", PLAIN_STEER)
+	hub:SetAttribute("Out", side * PLAIN_OUT)
+	return hub
+end
+
+-- What went with the yard truck's rubber, put back.
+local function dressPlain(self: Data, floor: CFrame, body: Model)
+	local rubber = body:FindFirstChild("Rubber")
+	if not rubber then
+		return
+	end
+	rubber:Destroy()
+	local put = putter(floor, self.root, body)
+	for _, side in { -1, 1 } do
+		put("Seal", Vector3.new(0.02, 1.62, 3.1), CFrame.new(side * 3.588, 5.9, -6.33), RUBBER)
+		put("MudFlap", Vector3.new(1.1, 1.3, 0.06), CFrame.new(side * 3.2, 1.55, 8.65), RUBBER)
+	end
+	local rake = CFrame.new(0, 4.75, -8.85) * CFrame.Angles(math.atan(0.5 / 2.25), 0, 0)
+	put("Seal", Vector3.new(6.3, 1.8, 0.03), rake * CFrame.new(0, 1.125, -0.015), RUBBER)
+end
+
 local function buildDoors(self: Data, floor: CFrame)
 	for name, info in DOORS do
 		local hinge, model = hang(self, floor, name, info.prop, info.pivot, CFrame.identity)
 		if not hinge or not model then
-			continue
+			if HAS_OWN_BODY then
+				continue -- it has an opening there already, and no door drawn on
+			end
+			hinge = plainDoor(self, floor, name, info)
+		else
+			local meshes = meshesOf(model)
+			-- A door can be drawn about its hinge or about the truck. Whichever it
+			-- is nearer to is the one.
+			local middle = middleOf(meshes, floor)
+			local shift = if middle.Magnitude < (middle - info.pivot).Magnitude then info.pivot else Vector3.zero
+			tieAll(meshes, floor, shift, hinge)
 		end
-		local meshes = meshesOf(model)
-		-- A door can be drawn about its hinge or about the truck. Whichever it
-		-- is nearer to is the one.
-		local middle = middleOf(meshes, floor)
-		local shift = if middle.Magnitude < (middle - info.pivot).Magnitude then info.pivot else Vector3.zero
-		tieAll(meshes, floor, shift, hinge)
 		hinge:SetAttribute("Axis", info.axis)
 		hinge:SetAttribute("Angle", math.rad(info.degrees))
 	end
@@ -830,6 +953,9 @@ local function buildWheels(self: Data, floor: CFrame)
 		end
 		local hub, model = hang(self, floor, `Wheel{wheel.name}`, prop, wheel.at, placed)
 		if not hub or not model then
+			hub = plainWheel(self, floor, `Wheel{wheel.name}`, wheel.at)
+			hub:SetAttribute("Radius", WHEEL_RADIUS)
+			hub:SetAttribute("Steers", string.sub(wheel.name, 1, 1) == "F")
 			continue
 		end
 		local meshes = meshesOf(model)
@@ -944,6 +1070,9 @@ local function build(): Data
 		elseif mesh.Name == "Tail" then
 			table.insert(self.tails, mesh)
 		end
+	end
+	if body and not HAS_OWN_BODY then
+		dressPlain(self, floor, body)
 	end
 	buildDoors(self, floor)
 	buildWheels(self, floor)

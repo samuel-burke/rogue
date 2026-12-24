@@ -20,7 +20,7 @@ WORLD, OUT = json.load(open(ARGS[0])), ARGS[1]
 SPP = int(next((a[4:] for a in ARGS if a.startswith("spp=")), 40))
 WANT = next((a.split(",") for a in ARGS[2:] if "=" not in a), None)
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets")
-FILES = {"RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
+FILES = {"RogueCar": "car/car.glb", "RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
          "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb"}
 # eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
 SHOTS = {
@@ -35,6 +35,7 @@ SHOTS = {
     "hut": ((77.5, 6.2, 117.2), (88.5, 4.6, 123.6), 21, -1.0, .9),
     "drones": ((37, 9, 127), (47, 9.9, 120.6), 28, -1.0, .9),
 }
+SHOTS.update({n: tuple(tuple(v) if isinstance(v, list) else v for v in s) for n, s in WORLD.get("shots", {}).items()})   # drive.luau brings its own
 to_bl = lambda p: V((p[0], -p[2], p[1]))
 AX = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))          # game axes to Blender's
 HALF = M.Diagonal(V((-1, 1, -1, 1)))

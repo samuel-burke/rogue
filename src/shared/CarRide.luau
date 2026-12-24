@@ -82,7 +82,8 @@ local BOOST_IN_AIR = 0.3 -- of its push
 local MOST_CLIMB = 34 -- off a ramp, or a boost would clear the map
 
 -- HITTING THINGS
-local CRASH, SCRAPE = 26, 7 -- studs a second lost in one frame
+local CRASH = 26 -- studs a second lost in one frame
+local SCRAPE = 0.015 -- radians that something turned it by
 local CRASH_SECONDS = 0.35 -- without power after it
 
 -- What a ray down found: how high, and which way it faces.
@@ -252,12 +253,14 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 			motion.pitchRate -= math.min(lost * 0.02, 1.6)
 			-- Off it again, so that it does not sit with its nose in the wall.
 			velocity -= before.Unit * math.min(lost * 0.12, 14)
-		elseif before.Magnitude > 30 and lost > SCRAPE then
-			note("Scrape", lost)
-		end
-		if lost > 1.5 and now.Magnitude > 20 then
-			-- Along the wall: the nose goes where the car goes.
-			scraping = math.atan2(before:Cross(now).Y, before:Dot(now))
+		elseif before.Magnitude > 20 and now.Magnitude > 20 then
+			-- Along a wall: something turned it, and the nose goes the same way, or
+			-- it would grind along pointing into it.
+			local by = math.atan2(before:Cross(now).Y, before:Dot(now))
+			if math.abs(by) > SCRAPE then
+				scraping = by
+				note("Scrape", math.abs(by))
+			end
 		end
 	end
 
@@ -371,7 +374,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 			local pull = SIDE_PULL * (if brake and forward > 2 then BRAKE_TURN else 1)
 			rate = -steer * math.sign(forward) * math.min(MOST_YAW, pull / math.max(quick, 1)) * math.min(quick / 18, 1)
 		end
-		rate += math.clamp(scraping * 6, -2.5, 2.5)
+		rate += math.clamp(scraping * 40, -2.5, 2.5)
 
 		-- THE ROAD
 		local flat = heading * forward + side * slide

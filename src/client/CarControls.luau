@@ -1,7 +1,8 @@
 --!strict
 -- Driving and flying the thruster car (server/Car.luau). The driver's client
--- runs the physics, using the Input Action System for keyboard, gamepad and
--- touch. A passenger only gets the "Get out" control.
+-- runs the physics (shared/CarRide.luau) and its own camera (CarCamera.luau),
+-- using the Input Action System for keyboard, gamepad and touch. A passenger only
+-- gets the "Get out" control.
 
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
@@ -11,32 +12,16 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
--- Speeds are studs a second.
-local TOP_SPEED = 115
-local ACCELERATION = 110
-local BOOST_SPEED = 175
-local BOOST_ACCELERATION = 190
-local REVERSE_SPEED = 35
-local BRAKING = 160
-local COASTING = 25
-local GRIP = 10
-local STEER_RATE = 2.3 -- radians a second
+local CarCamera = require(script.Parent.CarCamera)
+local CarRide = require(ReplicatedStorage.Shared.CarRide)
+local Cinema = require(script.Parent.Cinema)
+local Foley = require(script.Parent.Foley)
 
-local HOP_SPEED = 60
-local AIR_GRAVITY = 90
-local HOVER_HEIGHT = 14
-local AIR_PUSH = 40
-local PITCH_RATE = 6.5
-local ROLL_RATE = 7
-local YAW_RATE = 3
+local GAS_FULL = CarRide.GAS_FULL
+local REFILL = 30 -- a second, while nobody drives it
+local HOP_BUFFER = 0.15 -- pressed just before it lands still counts
 
-local GAS_FULL = 100
-local BOOST_COST = 22 -- a second
-local HOVER_COST = 20 -- a second: five seconds on a full tank
-local HOP_COST = 12
-local REFILL = 30 -- a second, on the ground
-
-local BOOST, LIFT = 1, 2
+local BOOST, LIFT, DRIFT, BRAKE = 1, 2, 4, 8 -- server/Car.luau
 
 local STOPPED = 5 -- studs a second. The server lets nobody out over 6
 local ASK_AGAIN = 0.25 -- the server sees the car stop a moment after we do
@@ -47,10 +32,11 @@ local TEXT = Color3.fromRGB(215, 235, 255)
 local AMBER = Color3.fromRGB(255, 175, 70)
 
 local HELP = {
-	keyboard = "WASD drive   SPACE hop   R boost   F hover\nUP/DOWN pitch   Q/E roll",
-	gamepad = "RT/LT drive   A hop   X boost   Y hover\nSTICK pitch   LB/RB roll",
+	keyboard = "WASD drive   SHIFT boost   SPACE hop   F hover\nS in a turn to drift   C look back",
+	gamepad = "RT/LT drive   X boost   A hop   Y hover\nLT in a turn to drift   RS look back",
 }
-local HELP_SECONDS = 10 -- then the road is all there is to look at
+local HELP_SECONDS = 9 -- then the road is all there is to look at
+local HELP_TIMES = 2 -- and after two drives they know
 
 local player = Players.LocalPlayer
 
@@ -93,40 +79,29 @@ local function makeGui(): Gui
 	screen.ResetOnSpawn = false
 	screen.Enabled = false
 
+	-- What is left in the tank: a thin line at the bottom, only there while it is
+	-- not full.
 	local panel = Instance.new("Frame")
-	-- The gas and the way out share one row at the bottom, between the thumbs.
+	panel.Name = "Gas"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.new(0.5, -59, 1, -30)
-	panel.Size = UDim2.fromOffset(170, 34)
+	panel.Position = UDim2.new(0.5, 0, 1, -22)
+	panel.Size = UDim2.fromOffset(180, 3)
 	panel.BackgroundColor3 = PANEL
-	panel.BackgroundTransparency = 0.3
+	panel.BackgroundTransparency = 0.35
+	panel.BorderSizePixel = 0
+	panel.Visible = false
 	panel.Parent = screen
-
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Position = UDim2.fromOffset(8, 0)
-	label.Size = UDim2.new(0, 40, 1, 0)
-	label.Text = "GAS"
-	label.TextColor3 = TEXT
-	label.TextSize = 14
-	label.Font = Enum.Font.GothamBold
-	label.Parent = panel
-
-	local bar = Instance.new("Frame")
-	bar.Position = UDim2.fromOffset(56, 11)
-	bar.Size = UDim2.new(1, -68, 0, 12)
-	bar.BackgroundColor3 = Color3.fromRGB(50, 56, 64)
-	bar.BorderSizePixel = 0
-	bar.Parent = panel
 	local fill = Instance.new("Frame")
+	fill.AnchorPoint = Vector2.new(0.5, 0)
+	fill.Position = UDim2.fromScale(0.5, 0)
 	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = AMBER
+	fill.BackgroundColor3 = TEXT
 	fill.BorderSizePixel = 0
-	fill.Parent = bar
+	fill.Parent = panel
 
 	local help = Instance.new("TextLabel")
 	help.AnchorPoint = Vector2.new(0.5, 1)
-	help.Position = UDim2.new(0.5, 0, 1, -58)
+	help.Position = UDim2.new(0.5, 0, 1, -62)
 	help.Size = UDim2.fromOffset(360, 36)
 	help.BackgroundColor3 = PANEL
 	help.BackgroundTransparency = 0.4
@@ -160,7 +135,7 @@ local function makeGui(): Gui
 	add("Hop", "Hop", UDim2.new(1, -122, 1, -127))
 	add("Hover", "Hover", UDim2.new(1, -194, 1, -55))
 
-	local exit = makeButton(screen, "GET OUT", UDim2.new(0.5, 89, 1, -30), UDim2.fromOffset(110, 44))
+	local exit = makeButton(screen, "GET OUT", UDim2.new(0.5, 0, 1, -54), UDim2.fromOffset(110, 44))
 	buttons.Exit = exit
 
 	screen.Parent = player:WaitForChild("PlayerGui")
@@ -207,13 +182,14 @@ local function makeDriving(context: InputContext, gui: Gui): Actions
 		RollLeft = { K.Q, K.Left, K.ButtonL1 },
 		RollRight = { K.E, K.Right, K.ButtonR1 },
 		Hop = { K.Space, K.ButtonA },
-		Boost = { K.R, K.ButtonX },
+		Boost = { K.LeftShift, K.R, K.ButtonX },
+		LookBack = { K.C, K.ButtonR3 },
 		Hover = { K.F, K.ButtonY },
 		Exit = { K.G, K.ButtonB },
 	}
 	local actions: Actions = {}
 	for name, list in keys do
-		actions[name] = makeAction(context, gui, name, list, true)
+		actions[name] = makeAction(context, gui, name, list, name ~= "LookBack")
 	end
 	local stick = Instance.new("InputAction")
 	stick.Name = "Stick"
@@ -238,13 +214,6 @@ local function axis(actions: Actions, positive: string, negative: string, analog
 	return value
 end
 
-local function approach(value: number, goal: number, step: number): number
-	if value < goal then
-		return math.min(value + step, goal)
-	end
-	return math.max(value - step, goal)
-end
-
 local function groundParams(car: Model): RaycastParams
 	local ignore: { Instance } = { car }
 	for _, other in Players:GetPlayers() do
@@ -259,15 +228,13 @@ local function groundParams(car: Model): RaycastParams
 	return params
 end
 
--- The turn that brings the roof back to the top.
-local function levelling(cframe: CFrame): Vector3
-	local up = cframe.UpVector
-	local around = up:Cross(Vector3.yAxis)
-	if around.Magnitude < 0.05 then
-		-- Exactly upside down: roll over.
-		return if up.Y < 0 then cframe.LookVector * math.pi else Vector3.zero
-	end
-	return around.Unit * math.acos(math.clamp(up.Y, -1, 1))
+-- The end of a round, or a scene: the screen is not ours then.
+local function isElsewhere(): boolean
+	local round = ReplicatedStorage:FindFirstChild("Round")
+	local ending = round and round:GetAttribute("HuntEnd")
+	return player:GetAttribute("InScene") == true
+		or (round ~= nil and round:GetAttribute("State") == "Result")
+		or (type(ending) == "string" and ending ~= "")
 end
 
 local started = false
@@ -287,11 +254,10 @@ function CarControls.start()
 	local car: Model? = nil
 	local isDriver = false
 	local jumpBlocked: Humanoid? = nil
-	local gas = GAS_FULL
-	local helpUntil = 0
+	local motion = CarRide.newMotion()
+	local helpUntil, helped = 0, 0
 	local leftAt = 0 -- when we last stopped driving
-	local hopWanted = false
-	local hopTime = 0
+	local hopUntil = 0
 	local thrust = 0
 	-- GET OUT was pressed, and it happens as soon as the car stands still. The
 	-- driver's car brakes for it.
@@ -321,6 +287,7 @@ function CarControls.start()
 		car = nil
 		isDriver = false
 		isLeaving = false
+		CarCamera.release()
 		driving.Enabled = false
 		riding.Enabled = false
 		gui.screen.Enabled = false
@@ -333,29 +300,34 @@ function CarControls.start()
 		isDriver = driver
 		if driver then
 			-- The tank kept filling while we were out.
-			gas = math.min(GAS_FULL, gas + (os.clock() - leftAt) * REFILL)
+			motion = CarRide.newMotion(math.min(GAS_FULL, motion.gas + (os.clock() - leftAt) * REFILL))
+			helped += 1
 		end
-		hopWanted = false
-		hopTime = 0
+		hopUntil = 0
 		thrust = 0
 		isLeaving = false
 		driving.Enabled = driver
 		riding.Enabled = not driver
 		gui.screen.Enabled = true
-		gui.panel.Visible = driver
+		gui.panel.Visible = false
 		gui.help.Visible = false
-		helpUntil = os.clock() + HELP_SECONDS
-		-- A passenger has no gas to watch, so the button takes the middle.
-		gui.exit.Position = UDim2.new(0.5, if driver then 89 else 0, 1, -30)
+		helpUntil = if helped <= HELP_TIMES then os.clock() + HELP_SECONDS else 0
 		player:SetAttribute("InCar", true) -- what is carried steps aside (ItemsHud.luau)
 		if driver then
 			GuiService.TouchControlsEnabled = false
+			CarCamera.follow(model, motion)
 		end
 	end
 
 	actions.Hop.Pressed:Connect(function()
-		hopWanted = true
+		hopUntil = os.clock() + HOP_BUFFER
 		isLeaving = false
+	end)
+	actions.LookBack.Pressed:Connect(function()
+		CarCamera.lookBack(true)
+	end)
+	actions.LookBack.Released:Connect(function()
+		CarCamera.lookBack(false)
 	end)
 	-- Stepping on it again means staying.
 	for _, name in { "Gas", "Boost" } do
@@ -450,12 +422,18 @@ function CarControls.start()
 		local parked = root.AssemblyLinearVelocity.Magnitude < 6
 		local preferred = UserInputService.PreferredInput
 		local touch = preferred == Enum.PreferredInput.Touch
+		local isAway = isElsewhere()
+		gui.screen.Enabled = not isAway
+		if isAway then
+			helpUntil = 0
+		end
 		gui.touch.Visible = touch and isDriver
 		gui.help.Visible = isDriver and not touch and os.clock() < helpUntil
 		gui.help.Text = if preferred == Enum.PreferredInput.Gamepad then HELP.gamepad else HELP.keyboard
-		-- A driver can always press it: the car stops first. Faint for a passenger
-		-- until it has.
+		-- A driver can always press it: the car stops first. With keys to press
+		-- there is no need to show it on the move. Faint for a thumb until it has.
 		local isReady = parked or isDriver or isLeaving
+		gui.exit.Visible = touch or parked or isLeaving
 		gui.exit.TextTransparency = if isReady then 0 else 0.6
 		gui.exit.BackgroundTransparency = if isReady then 0.35 else 0.75
 		gui.exit.TextColor3 = if isLeaving then AMBER else TEXT
@@ -467,7 +445,9 @@ function CarControls.start()
 		if isLeaving and root.AssemblyLinearVelocity.Magnitude < STOPPED and os.clock() - askedAt >= ASK_AGAIN then
 			askOut()
 		end
-		gui.fill.Size = UDim2.fromScale(gas / GAS_FULL, 1)
+		gui.panel.Visible = isDriver and motion.gas < GAS_FULL - 0.5
+		gui.fill.Size = UDim2.fromScale(motion.gas / GAS_FULL, 1)
+		gui.fill.BackgroundColor3 = if motion.gas < 25 then AMBER else TEXT
 
 		-- A passenger may jump out only when parked.
 		local character = player.Character
@@ -480,127 +460,76 @@ function CarControls.start()
 		end
 	end
 
+	-- What the driver feels of it. What everybody sees and hears is worked out from
+	-- how the car moves (CarFx.luau, WorldSounds.luau).
+	local function react(event: CarRide.Event)
+		if event.what == "Land" then
+			CarCamera.bump(event.much)
+			Cinema.shake(math.clamp((event.much - 22) / 70, 0, 0.5))
+		elseif event.what == "Crash" then
+			CarCamera.bump(event.much * 0.4)
+			Cinema.shake(math.clamp(event.much / 110, 0.25, 0.9))
+		elseif event.what == "Scrape" then
+			Cinema.shake(0.026) -- about what dies away in a frame
+			if car then
+				Foley.at("CarScrape", car:GetPivot().Position)
+			end
+		elseif event.what == "Kick" then
+			Cinema.kick(7)
+		end
+	end
+
 	local function drive(dt: number)
 		local model = car
 		local root = model and model.PrimaryPart
-		if not model or not root or not isDriver or root.Anchored then
-			hopWanted = false
+		if not model or not root or not isDriver then
 			return
 		end
-		dt = math.min(dt, 1 / 20)
-
-		local cframe = root.CFrame
-		local position = root.Position
-		local velocity = root.AssemblyLinearVelocity
-		local ride = (model:GetAttribute("RideHeight") :: number?) or 1.6
-		local low = model:GetAttribute("LimitMin") :: Vector3
-		local high = model:GetAttribute("LimitMax") :: Vector3
-
-		local hit = Workspace:Raycast(position, Vector3.new(0, -300, 0), groundParams(model))
-		local height = if hit then position.Y - hit.Position.Y - ride else math.huge
-		hopTime = math.max(hopTime - dt, 0)
-		local hovering = held(actions, "Hover") and gas > 0 and not isLeaving
-		local boosting = held(actions, "Boost") and gas > 0 and not isLeaving
-		local grounded = height < 0.8 and cframe.UpVector.Y > 0.7 and velocity.Y < 8 and hopTime == 0 and not hovering
+		if root.Anchored then
+			-- Parked, or just put down somewhere: nothing carries over.
+			CarRide.rest(motion)
+			hopUntil = 0
+			return
+		end
 
 		local stickValue = actions.Stick:GetState()
 		local stick = if typeof(stickValue) == "Vector2" then stickValue else Vector2.zero
-		local steer = axis(actions, "Right", "Left", stick.X)
-		local pitch = axis(actions, "PitchDown", "PitchUp", stick.Y)
-		local roll = axis(actions, "RollRight", "RollLeft", 0)
-		local go = held(actions, "Gas") and not isLeaving
-		local brake = held(actions, "Brake") and not isLeaving
-
-		local heading = cframe.LookVector * Vector3.new(1, 0, 1)
-		heading = if heading.Magnitude > 0.05 then heading.Unit else cframe.UpVector * Vector3.new(1, 0, 1)
-		heading = if heading.Magnitude > 0.05 then heading.Unit else -Vector3.zAxis
-		local side = heading:Cross(Vector3.yAxis)
-
-		local hopping = hopWanted and grounded and gas >= HOP_COST
-		hopWanted = false
-		local lifting = hovering or hopTime > 0
-		local turn: Vector3
-
-		if grounded then
-			local forward = velocity:Dot(heading)
-			local slide = velocity:Dot(side) * math.exp(-GRIP * dt)
-			if boosting then
-				forward = approach(forward, BOOST_SPEED, BOOST_ACCELERATION * dt)
-			elseif go then
-				-- Drones hanging on slow it down (server/Sortie.luau). The boost still pulls.
-				local drag = math.clamp((model:GetAttribute("Drag") or 1) :: number, 0.5, 1)
-				forward = approach(forward, TOP_SPEED * drag, (if forward < 0 then BRAKING else ACCELERATION) * dt)
-			elseif isLeaving then
-				forward = approach(forward, 0, BRAKING * dt)
-			elseif brake then
-				forward = if forward > 2
-					then approach(forward, 0, BRAKING * dt)
-					else approach(forward, -REVERSE_SPEED, ACCELERATION * 0.5 * dt)
-			else
-				forward = approach(forward, 0, COASTING * dt)
-			end
-			local rise = math.clamp(-height * 15, -20, 20)
-			velocity = heading * forward + side * slide + Vector3.new(0, rise, 0)
-
-			local rate = -steer * STEER_RATE * math.clamp(forward / 25, -1, 1)
-			turn = levelling(cframe) * 12 + Vector3.new(0, rate, 0)
-
-			if hopping then
-				gas -= HOP_COST
-				hopTime = 0.3
-				velocity = Vector3.new(velocity.X, HOP_SPEED, velocity.Z)
-			end
-		else
-			local vertical = velocity.Y
-			local flat = velocity * Vector3.new(1, 0, 1)
-			if go then
-				flat += heading * AIR_PUSH * dt
-			elseif brake then
-				flat -= heading * AIR_PUSH * dt
-			end
-			if hovering and hit then
-				local goal = hit.Position.Y + ride + HOVER_HEIGHT
-				vertical = approach(vertical, math.clamp((goal - position.Y) * 3, -15, 30), 150 * dt)
-				flat *= math.exp(-0.3 * dt)
-			else
-				vertical -= AIR_GRAVITY * dt
-			end
-			velocity = flat + Vector3.new(0, vertical, 0)
-			-- Boost pushes wherever the nose points.
-			if boosting then
-				velocity += cframe.LookVector * BOOST_ACCELERATION * dt
-			end
-
-			-- Soft landing: the closer the ground, the slower the fall.
-			local nearGround = height < 6 and velocity.Y <= 0 and hopTime == 0
-			if hit and velocity.Y < 0 then
-				local slowest = -(8 + math.max(height, 0) * 2.5)
-				if velocity.Y < slowest then
-					velocity = Vector3.new(velocity.X, slowest, velocity.Z)
-					lifting = true
-				end
-			end
-			-- Tipped over close to the ground: push up to make room to roll.
-			if height < 3 and cframe.UpVector.Y < 0.5 then
-				velocity = Vector3.new(velocity.X, math.max(velocity.Y, 14), velocity.Z)
-				nearGround = true
-			end
-
-			if not nearGround and (pitch ~= 0 or roll ~= 0) then
-				turn = cframe:VectorToWorldSpace(
-					Vector3.new(-pitch * PITCH_RATE, -steer * YAW_RATE, -roll * ROLL_RATE)
-				)
-			else
-				turn = levelling(cframe) * (if nearGround then 10 else 4) + Vector3.new(0, -steer * YAW_RATE, 0)
-			end
+		local input: CarRide.Input = {
+			go = held(actions, "Gas"),
+			brake = held(actions, "Brake"),
+			boost = held(actions, "Boost"),
+			hover = held(actions, "Hover"),
+			hop = os.clock() < hopUntil,
+			stop = isLeaving,
+			steer = axis(actions, "Right", "Left", stick.X),
+			pitch = axis(actions, "PitchDown", "PitchUp", stick.Y),
+			roll = axis(actions, "RollRight", "RollLeft", 0),
+			-- Drones hanging on slow it down (server/Sortie.luau).
+			drag = (model:GetAttribute("Drag") or 1) :: number,
+		}
+		local params = groundParams(model)
+		local function cast(from: Vector3, down: number): CarRide.Hit?
+			local hit = Workspace:Raycast(from, Vector3.new(0, -down, 0), params)
+			return if hit then { y = hit.Position.Y, normal = hit.Normal or Vector3.yAxis } else nil
+		end
+		local body: CarRide.Body = {
+			cframe = root.CFrame,
+			velocity = root.AssemblyLinearVelocity,
+			spin = root.AssemblyAngularVelocity,
+		}
+		local velocity, spin = CarRide.step(motion, body, input, cast, dt)
+		if motion.hopFor > 0 then
+			hopUntil = 0
+		end
+		for _, event in motion.events do
+			react(event)
 		end
 
 		-- Ease off before the edges of the site, and under the ceiling.
-		local flatSpeed = velocity * Vector3.new(1, 0, 1)
-		if flatSpeed.Magnitude > BOOST_SPEED then
-			flatSpeed = flatSpeed.Unit * BOOST_SPEED
-		end
-		local x, y, z = flatSpeed.X, math.min(velocity.Y, HOP_SPEED), flatSpeed.Z
+		local position = root.Position
+		local low = model:GetAttribute("LimitMin") :: Vector3
+		local high = model:GetAttribute("LimitMax") :: Vector3
+		local x, y, z = velocity.X, velocity.Y, velocity.Z
 		if (position.X < low.X + 10 and x < 0) or (position.X > high.X - 10 and x > 0) then
 			x = 0
 		end
@@ -610,27 +539,41 @@ function CarControls.start()
 		if position.Y > high.Y - 20 then
 			y = math.min(y, 0)
 		end
+		motion.last = Vector3.new(x, y, z)
 
 		-- The engine takes gravity off during this step, so add it back first.
-		root.AssemblyLinearVelocity = Vector3.new(x, y + Workspace.Gravity * dt, z)
-		root.AssemblyAngularVelocity = root.AssemblyAngularVelocity:Lerp(turn, 1 - math.exp(-14 * dt))
+		root.AssemblyLinearVelocity = Vector3.new(x, y + Workspace.Gravity * math.min(dt, 1 / 20), z)
+		root.AssemblyAngularVelocity = spin
 
-		if boosting then
-			gas -= BOOST_COST * dt
-		end
-		if hovering then
-			gas -= HOVER_COST * dt
-		end
-		if grounded and not boosting then
-			gas += REFILL * dt
-		end
-		gas = math.clamp(gas, 0, GAS_FULL)
-
-		local bits = (if boosting then BOOST else 0) + (if lifting then LIFT else 0)
+		local isBraking = (input.brake or input.stop) and motion.isGrounded and motion.push < -20
+		local bits = (if motion.isBoosting then BOOST else 0)
+			+ (if motion.isLifting then LIFT else 0)
+			+ (if motion.drift ~= 0 then DRIFT else 0)
+			+ (if isBraking then BRAKE else 0)
 		if bits ~= thrust then
 			thrust = bits
 			send("Thrust", bits)
 		end
+	end
+
+	-- A near miss fills the tank (server/Sortie.luau).
+	local function watchClose(item: Instance)
+		if not item:IsA("Model") then
+			return
+		end
+		item:GetAttributeChangedSignal("Close"):Connect(function()
+			if car == item then
+				if isDriver then
+					motion.gas = math.min(GAS_FULL, motion.gas + CarRide.CLOSE_GAS)
+				end
+				Cinema.kick(4)
+				Cinema.shake(0.2)
+			end
+		end)
+	end
+	CollectionService:GetInstanceAddedSignal("ThrusterCar"):Connect(watchClose)
+	for _, item in CollectionService:GetTagged("ThrusterCar") do
+		watchClose(item)
 	end
 
 	RunService.PreSimulation:Connect(drive)

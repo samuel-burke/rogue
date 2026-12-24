@@ -33,13 +33,13 @@ local BOX = { { -3.3, -6.5 }, { 3.3, -6.5 }, { -3.3, 6.5 }, { 3.3, 6.5 }, { 0, 0
 
 function Track.new(road, options)
 	options = options or {}
-	local world = Pretend.new(".")
+	local world = options.world or Pretend.new(".")
 	local Ride = world.load("src/shared/CarRide")
 	local car = {
 		Ride = Ride,
 		motion = Ride.newMotion(options.gas),
-		cframe = CFrame.new(0, 1.6, options.z or 0),
-		velocity = Vector3.new(0, 0, -(options.speed or 0)),
+		cframe = options.cframe or CFrame.new(0, 1.6, options.z or 0),
+		velocity = (options.cframe or CFrame.identity).LookVector * (options.speed or 0),
 		spin = Vector3.zero,
 		time = 0,
 		log = {},
@@ -74,7 +74,7 @@ function Track.new(road, options)
 		for _, spot in BOX do
 			local corner = position + rotation * Vector3.new(spot[1], -0.4, spot[2])
 			local y = road(corner.X, corner.Z)
-			if y and y - corner.Y < 3 then
+			if y and y - corner.Y < 1 then
 				lift = math.max(lift, y - corner.Y)
 			end
 		end
