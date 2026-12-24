@@ -1,0 +1,409 @@
+--!strict
+-- The country around the base, as numbers (docs/MAP.md). The server builds it
+-- (server/Country.luau, server/SortieSites.luau), tests_pure/map.spec.luau checks
+-- it, and tools/preview/map_plan.luau draws it, all from this one file. No `game`
+-- in here. It is only used with Config.WideMap on.
+--
+-- Every hideout has three ways to it:
+--   JUMP   the short road and the ramp. It lands right in front of the machine
+--   ROUND  a longer road over a bridge that always stands. It ends behind it
+--   HIGH   once there: something to climb, to shoot level with the guards
+--
+-- x is east, z is south, in studs. The base stands at 0, 0 and its door looks
+-- south. The ground is flat wherever a car can go.
+
+export type Rect = { x0: number, x1: number, z0: number, z1: number }
+export type Spot = { x: number, z: number }
+export type Road = { name: string, wide: number, isDirt: boolean?, bend: number?, points: { Spot } }
+export type House = { x: number, z: number, wide: number, deep: number, tall: number, look: string, face: number }
+export type Ridge = { from: Spot, to: Spot, reach: number, tall: number }
+export type Wood = { area: Rect, count: number }
+-- As in NestRules.luau, which needs more of Roblox than this file may.
+export type Cover = { x: number, z: number, wide: number, tall: number, deep: number, degrees: number }
+export type Place = { x: number, z: number, degrees: number, covers: { Cover } }
+export type Block = { x: number, z: number, wide: number, tall: number, deep: number, degrees: number, low: number? }
+
+local MapPlan = {}
+
+local function rect(x0: number, x1: number, z0: number, z1: number): Rect
+	return { x0 = x0, x1 = x1, z0 = z0, z1 = z1 }
+end
+local function at(x: number, z: number): Spot
+	return { x = x, z = z }
+end
+
+MapPlan.TOP = -0.1
+-- As far as anybody can go.
+MapPlan.BOUNDS = rect(-660, 600, -60, 470)
+-- The launch site has a ground of its own (LaunchSite.luau).
+MapPlan.SITE = rect(-220, 220, 110, 430)
+-- The base and its yard, which stay as they are.
+MapPlan.YARD = rect(-74, 106, -60, 112)
+
+-- WATER ---------------------------------------------------------------------------
+
+-- The river in the west, and the plant's canal with the lake it runs into.
+MapPlan.PITS = {
+	FUEL = { rect(-392, -348, -60, 130) },
+	GUIDANCE = { rect(-400, -340, 130, 470) },
+	KEYS = { rect(148, 204, -60, 156), rect(204, 330, 112, 156), rect(330, 600, 112, 200) },
+} :: { [string]: { Rect } }
+-- The ground past the water. The west bank is one piece, half for each place.
+MapPlan.ISLANDS = {
+	FUEL = { rect(-662, -392, -62, 236) },
+	GUIDANCE = { rect(-662, -400, 236, 472) },
+	KEYS = { rect(204, 602, -62, 112) },
+} :: { [string]: { Rect } }
+-- The bridges that always stand. The one at the plant (SortieSites) is blown.
+MapPlan.BRIDGES = {
+	{ name = "Mill bridge", lane = rect(-400, -340, 205, 223), isAlongX = true },
+	{ name = "Dam road", lane = rect(500, 518, 112, 200), isAlongX = false },
+}
+-- Where the car jumps: the middle of the near edge and of the far one.
+MapPlan.JUMPS = {
+	FUEL = { near = at(-348, 73), far = at(-392, 73), tall = 4 },
+	GUIDANCE = { near = at(-340, 330), far = at(-400, 330), tall = 6 },
+	KEYS = { near = at(148, 73), far = at(204, 73), tall = 6 },
+} :: { [string]: { near: Spot, far: Spot, tall: number } }
+-- From the lip: the ramp, and room to be at full speed.
+MapPlan.RUN = 88
+
+-- ROADS -----------------------------------------------------------------------------
+
+MapPlan.ROADS = {
+	{ name = "West road", wide = 18, points = { at(-9, 73), at(-348, 73) } },
+	{ name = "Depot road", wide = 18, points = { at(-392, 73), at(-496, 73) } },
+	{ name = "Mill lane", wide = 18, bend = 26, points = { at(-262, 73), at(-262, 214), at(-446, 214) } },
+	{ name = "Rail road", wide = 16, isDirt = true, bend = 34, points = { at(-446, 214), at(-612, 214), at(-612, 0), at(-560, 0) } },
+	{ name = "Dish road", wide = 16, isDirt = true, bend = 34, points = { at(-580, 214), at(-634, 214), at(-634, 446), at(-540, 446) } },
+	{ name = "Forest road", wide = 18, bend = 44, points = { at(-150, 73), at(-150, 124), at(-206, 196), at(-206, 330), at(-340, 330) } },
+	{ name = "Forest link", wide = 16, points = { at(-181, 262), at(-206, 262) } },
+	{ name = "Station road", wide = 18, points = { at(-400, 330), at(-500, 330) } },
+	{ name = "Plant road", wide = 18, bend = 30, points = { at(239, 73), at(430, 73), at(430, 40) } },
+	{ name = "Tunnel road", wide = 18, bend = 46, points = { at(181, 301), at(509, 301), at(509, 74), at(540, 74), at(540, 44) } },
+} :: { Road }
+
+-- The road goes through the ridge here, with a roof over it.
+MapPlan.TUNNEL = { lane = rect(256, 340, 290, 312), tall = 17 }
+
+-- What a crew drives, for the picture and the tests: from the garage to where they
+-- get out. The first of each is by the jump.
+MapPlan.ROUTES = {
+	FUEL = {
+		{ at(0, 50), at(0, 73), at(-496, 73) },
+		{ at(0, 50), at(0, 73), at(-262, 73), at(-262, 214), at(-612, 214), at(-612, 0), at(-560, 0) },
+	},
+	GUIDANCE = {
+		{ at(0, 50), at(0, 73), at(-150, 73), at(-150, 124), at(-206, 196), at(-206, 330), at(-500, 330) },
+		{ at(0, 50), at(0, 73), at(-262, 73), at(-262, 214), at(-634, 214), at(-634, 446), at(-540, 446) },
+	},
+	KEYS = {
+		{ at(0, 50), at(0, 73), at(430, 73), at(430, 40) },
+		{ at(0, 50), at(0, 175), at(170, 175), at(170, 301), at(509, 301), at(509, 74), at(540, 74), at(540, 44) },
+	},
+} :: { [string]: { { Spot } } }
+
+-- Corners cut round: points no further apart than `step`.
+function MapPlan.smooth(points: { Spot }, bend: number, step: number): { Spot }
+	local list: { Spot } = {}
+	local function add(x: number, z: number)
+		local last = list[#list]
+		if last then
+			local far = math.sqrt((x - last.x) ^ 2 + (z - last.z) ^ 2)
+			if far < 0.05 then
+				return
+			end
+			local count = math.ceil(far / step - 0.001)
+			for index = 1, count do
+				table.insert(list, at(last.x + (x - last.x) * index / count, last.z + (z - last.z) * index / count))
+			end
+		else
+			table.insert(list, at(x, z))
+		end
+	end
+	for index, p in points do
+		local before, after = points[index - 1], points[index + 1]
+		if not before or not after or bend <= 0 then
+			add(p.x, p.z)
+			continue
+		end
+		local toBefore = math.sqrt((before.x - p.x) ^ 2 + (before.z - p.z) ^ 2)
+		local toAfter = math.sqrt((after.x - p.x) ^ 2 + (after.z - p.z) ^ 2)
+		local cut = math.min(bend, toBefore / 2, toAfter / 2)
+		local a = at(p.x + (before.x - p.x) / toBefore * cut, p.z + (before.z - p.z) / toBefore * cut)
+		local b = at(p.x + (after.x - p.x) / toAfter * cut, p.z + (after.z - p.z) / toAfter * cut)
+		for part = 0, 8 do
+			local t = part / 8
+			local u = 1 - t
+			add(u * u * a.x + 2 * u * t * p.x + t * t * b.x, u * u * a.z + 2 * u * t * p.z + t * t * b.z)
+		end
+	end
+	return list
+end
+
+function MapPlan.length(points: { Spot }): number
+	local total = 0
+	for index = 2, #points do
+		total += math.sqrt((points[index].x - points[index - 1].x) ^ 2 + (points[index].z - points[index - 1].z) ^ 2)
+	end
+	return total
+end
+
+local function fromLine(x: number, z: number, a: Spot, b: Spot): number
+	local wx, wz = b.x - a.x, b.z - a.z
+	local long = wx * wx + wz * wz
+	local t = if long > 0 then math.clamp(((x - a.x) * wx + (z - a.z) * wz) / long, 0, 1) else 0
+	return math.sqrt((x - a.x - wx * t) ^ 2 + (z - a.z - wz * t) ^ 2)
+end
+
+-- How far from the edge of the nearest road, the launch site's loop included. Under
+-- 0 is on it.
+local LOOP = { at(-170, 175), at(170, 175), at(170, 405), at(-170, 405), at(-170, 175) }
+local lines: { { points: { Spot }, half: number } } = { { points = LOOP, half = 11 }, { points = { at(0, 35), at(0, 175) }, half = 11 }, { points = { at(9, 73), at(231, 73), at(231, 0), at(260, 0) }, half = 9 } }
+for _, road in MapPlan.ROADS do
+	table.insert(lines, { points = MapPlan.smooth(road.points, road.bend or 0, 60), half = road.wide / 2 })
+end
+function MapPlan.toRoad(x: number, z: number): number
+	local best = math.huge
+	for _, line in lines do
+		for index = 2, #line.points do
+			best = math.min(best, fromLine(x, z, line.points[index - 1], line.points[index]) - line.half)
+		end
+	end
+	return best
+end
+
+function MapPlan.isIn(rects: { Rect }, x: number, z: number, margin: number?): boolean
+	local m = margin or 0
+	for _, r in rects do
+		if x > r.x0 - m and x < r.x1 + m and z > r.z0 - m and z < r.z1 + m then
+			return true
+		end
+	end
+	return false
+end
+
+-- HILLS -------------------------------------------------------------------------------
+
+-- Long and round ones. Each falls to nothing at `reach` from its line.
+MapPlan.RIDGES = {
+	-- The ridge the east road goes through.
+	{ from = at(298, 226), to = at(298, 470), reach = 44, tall = 46 },
+	{ from = at(300, 330), to = at(330, 520), reach = 60, tall = 52 },
+	-- Between the town and the forest, and a rise in the forest.
+	{ from = at(-300, 262), to = at(-300, 280), reach = 34, tall = 26 },
+	{ from = at(-275, 420), to = at(-262, 500), reach = 58, tall = 44 },
+	-- Between the depot and the station.
+	{ from = at(-560, 262), to = at(-470, 256), reach = 28, tall = 22 },
+	-- All around, out of reach.
+	{ from = at(-760, -160), to = at(-420, -170), reach = 104, tall = 62 },
+	{ from = at(-420, -180), to = at(60, -200), reach = 120, tall = 40 },
+	{ from = at(60, -200), to = at(420, -190), reach = 118, tall = 46 },
+	{ from = at(420, -180), to = at(760, -140), reach = 112, tall = 66 },
+	{ from = at(-770, -140), to = at(-770, 560), reach = 106, tall = 74 },
+	{ from = at(-740, 590), to = at(-330, 590), reach = 116, tall = 70 },
+	{ from = at(-330, 600), to = at(200, 610), reach = 136, tall = 48 },
+	{ from = at(200, 600), to = at(720, 580), reach = 108, tall = 68 },
+	{ from = at(712, -120), to = at(712, 580), reach = 108, tall = 80 },
+} :: { Ridge }
+
+local function wave(x: number, z: number): number
+	return math.sin(x * 0.031 + 1.7) * math.sin(z * 0.027 + 0.4) * 0.6 + math.sin(x * 0.083 + z * 0.061) * 0.25 + math.sin(x * 0.17 - z * 0.13) * 0.15
+end
+
+-- How high the land stands there. 0 is the flat ground.
+function MapPlan.height(x: number, z: number): number
+	local high = 0
+	for _, ridge in MapPlan.RIDGES do
+		local far = fromLine(x, z, ridge.from, ridge.to) / ridge.reach
+		if far < 1 then
+			local rise = 1 - far * far
+			high = math.max(high, ridge.tall * rise * rise * (1 + 0.35 * wave(x, z)) + 2.4 * wave(z, x) * rise)
+		end
+	end
+	if high < 0.5 then
+		return 0
+	end
+	-- Never onto a road, into the water or into a place. The tunnel has its own roof.
+	if not MapPlan.isIn({ MapPlan.TUNNEL.lane }, x, z, 3) then
+		local away = MapPlan.toRoad(x, z)
+		if away < 14 then
+			high *= math.clamp((away - 3) / 11, 0, 1)
+		end
+	end
+	return if high < 0.5 or MapPlan.isWater(x, z) then 0 else high
+end
+
+function MapPlan.isWater(x: number, z: number): boolean
+	for _, pits in MapPlan.PITS do
+		if MapPlan.isIn(pits, x, z) then
+			return true
+		end
+	end
+	return false
+end
+
+-- THE TOWN -----------------------------------------------------------------------------
+
+-- Hollis, empty since the first day. `face` is where the front looks: 0 north, 90
+-- east, 180 south, 270 west.
+MapPlan.HOUSES = {
+	-- The north side of the street.
+	{ x = -108, z = 40, wide = 26, deep = 24, tall = 13, look = "Shop", face = 180 },
+	{ x = -146, z = 38, wide = 34, deep = 28, tall = 22, look = "Flats", face = 180 },
+	{ x = -184, z = 42, wide = 24, deep = 20, tall = 12, look = "Shop", face = 180 },
+	{ x = -215, z = 38, wide = 26, deep = 28, tall = 32, look = "Hotel", face = 180 },
+	{ x = -298, z = 40, wide = 30, deep = 24, tall = 18, look = "Flats", face = 180 },
+	-- The back lane.
+	{ x = -120, z = -14, wide = 30, deep = 22, tall = 12, look = "Hall", face = 180 },
+	{ x = -170, z = -20, wide = 40, deep = 26, tall = 15, look = "Hall", face = 180 },
+	{ x = -228, z = -16, wide = 28, deep = 24, tall = 20, look = "Flats", face = 180 },
+	{ x = -292, z = -18, wide = 36, deep = 26, tall = 14, look = "Hall", face = 180 },
+	-- The south side, and along the lane to the mill.
+	{ x = -190, z = 104, wide = 24, deep = 20, tall = 14, look = "Shop", face = 0 },
+	{ x = -224, z = 106, wide = 28, deep = 24, tall = 24, look = "Flats", face = 0 },
+	{ x = -296, z = 104, wide = 28, deep = 22, tall = 13, look = "Shop", face = 0 },
+	{ x = -231, z = 146, wide = 26, deep = 24, tall = 15, look = "Hall", face = 90 },
+	{ x = -298, z = 146, wide = 28, deep = 30, tall = 20, look = "Flats", face = 270 },
+	{ x = -304, z = 190, wide = 24, deep = 24, tall = 26, look = "Mill", face = 270 },
+} :: { House }
+
+-- PLACES ---------------------------------------------------------------------------------
+
+-- Walls to hide behind, from the machine: `x` to its right as it looks at you, `ahead`
+-- in front of it.
+local function walls(place: { x: number, z: number, degrees: number }, list: { { number } }): Place
+	local covers: { Cover } = {}
+	local turn = math.rad(place.degrees)
+	for _, info in list do
+		local lx, lz = info[1], -info[2]
+		table.insert(covers, {
+			x = place.x + math.cos(turn) * lx + math.sin(turn) * lz,
+			z = place.z - math.sin(turn) * lx + math.cos(turn) * lz,
+			wide = info[4] or 9,
+			tall = 5,
+			deep = 1.6,
+			degrees = place.degrees + (info[3] or 0),
+		})
+	end
+	return { x = place.x, z = place.z, degrees = place.degrees, covers = covers }
+end
+
+-- From the landing to the plugs there is always a next wall, 10 to 16 studs on.
+MapPlan.PLACES = {
+	FUEL = walls({ x = -466, z = 6, degrees = 180 }, { { -13, 22, 0 }, { 4, 25, 0 }, { 19, 24, -35 }, { -4, 38, 0 }, { 14, 40, 0 }, { -20, 37, 30 } }),
+	GUIDANCE = walls({ x = -500, z = 398, degrees = 0 }, { { -13, 23, 0 }, { 5, 24, 0 }, { 20, 25, -30 }, { -5, 38, 0 }, { 15, 39, 0 }, { -21, 37, 35 } }),
+	KEYS = walls({ x = 486, z = 26, degrees = 90 }, { { -14, 22, 0 }, { 3, 25, 0 }, { 19, 23, -35 }, { -6, 39, 0 }, { 13, 40, 0 }, { 24, 38, -20 } }),
+} :: { [string]: Place }
+
+-- Big solid things, for cover on the way and to be seen from far away. Country.luau
+-- dresses them. `low` is how high the bottom is.
+MapPlan.TANKS = {
+	{ x = -424, z = -26, wide = 30, tall = 17 },
+	{ x = -462, z = -40, wide = 26, tall = 14 },
+	{ x = -496, z = -38, wide = 26, tall = 14 },
+	{ x = -414, z = 24, wide = 18, tall = 12 },
+}
+-- The freight train on the depot's track, wagon by wagon, with a gap to walk through.
+MapPlan.TRAIN = { x = -524, from = -52, wide = 9, long = 34, gap = 7, tall = 11, count = 5 }
+-- The three dishes at the station: wide is across the rim.
+MapPlan.DISHES = {
+	{ x = -590, z = 306, wide = 46, tall = 34 },
+	{ x = -590, z = 368, wide = 46, tall = 34 },
+	{ x = -590, z = 428, wide = 34, tall = 26 },
+}
+MapPlan.STATION_HOUSE = { x = -452, z = 420, wide = 30, deep = 22, tall = 13 }
+-- The plant's cooling towers.
+MapPlan.TOWERS = {
+	{ x = 392, z = -18, wide = 40, tall = 62 },
+	{ x = 440, z = -34, wide = 34, tall = 54 },
+}
+-- Rows of transformers in the switchyard: cover, and what the gantry stands over.
+MapPlan.YARDS = {
+	{ x = 456, z = 84 }, { x = 474, z = 84 }, { x = 492, z = 84 },
+	{ x = 524, z = 10 }, { x = 524, z = -12 }, { x = 506, z = -30 }, { x = 486, z = -30 },
+}
+-- Solar panels, in rows, on the flat beyond the ridge.
+MapPlan.SOLAR = {
+	{ area = rect(352, 486, 214, 286), rows = 4 },
+	{ area = rect(352, 576, 322, 440), rows = 6 },
+	{ area = rect(530, 580, 214, 300), rows = 4 },
+}
+
+-- WOODS ------------------------------------------------------------------------------------
+
+MapPlan.WOODS = {
+	{ area = rect(-336, -186, 158, 468), count = 118 },
+	{ area = rect(-656, -404, 232, 292), count = 26 },
+	{ area = rect(-656, -624, -56, 200), count = 14 },
+	{ area = rect(-560, -406, 100, 200), count = 22 },
+	{ area = rect(-216, 216, 434, 468), count = 34 },
+	{ area = rect(206, 258, 164, 468), count = 34 },
+	{ area = rect(-336, -80, -58, -38), count = 14 },
+	{ area = rect(-140, -84, 100, 158), count = 5 },
+	{ area = rect(-656, -404, 452, 468), count = 14 },
+} :: { Wood }
+-- The films (client/Scenes) look from here. Nothing grows or stands in the way.
+MapPlan.CAMERAS = {
+	at(-160, 104), at(-176, 112), at(-58, 162), at(-66, 176), at(-90, 106), at(-98, 112), at(-112, 142),
+	at(-126, 72), at(-146, 79.6), at(-150, 88), at(-151, 81), at(-168, 196), at(-14, 100), at(15, 82),
+}
+
+function MapPlan.isBuilt(x: number, z: number, margin: number): boolean
+	for _, h in MapPlan.HOUSES do
+		if math.abs(x - h.x) < h.wide / 2 + margin and math.abs(z - h.z) < h.deep / 2 + margin then
+			return true
+		end
+	end
+	for _, place in MapPlan.PLACES do
+		if math.abs(x - place.x) < 46 and math.abs(z - place.z) < 46 then
+			return true
+		end
+	end
+	for _, list in { MapPlan.TANKS, MapPlan.DISHES, MapPlan.TOWERS } :: { any } do
+		for _, it in list do
+			if (x - it.x) ^ 2 + (z - it.z) ^ 2 < (it.wide / 2 + margin) ^ 2 then
+				return true
+			end
+		end
+	end
+	local train = MapPlan.TRAIN
+	return math.abs(x - train.x) < 12 + margin and z > train.from - 6 and z < train.from + train.count * (train.long + train.gap) + margin
+end
+
+export type Tree = { x: number, z: number, tall: number, foot: number }
+-- Always the same trees.
+function MapPlan.trees(): { Tree }
+	local seed = 41
+	local function random(): number
+		seed = (seed * 16807) % 2147483647
+		return seed / 2147483647
+	end
+	local list: { Tree } = {}
+	for _, wood in MapPlan.WOODS do
+		local r = wood.area
+		local left, tries = wood.count, wood.count * 14
+		while left > 0 and tries > 0 do
+			tries -= 1
+			local x, z = r.x0 + (r.x1 - r.x0) * random(), r.z0 + (r.z1 - r.z0) * random()
+			local tall = 17 + 17 * random()
+			local isFree = MapPlan.toRoad(x, z) > 7 and not MapPlan.isBuilt(x, z, 7)
+			for _, pits in MapPlan.PITS do
+				isFree = isFree and not MapPlan.isIn(pits, x, z, 5)
+			end
+			for _, eye in MapPlan.CAMERAS do
+				isFree = isFree and (x - eye.x) ^ 2 + (z - eye.z) ^ 2 > 24 ^ 2
+			end
+			for _, other in list do
+				isFree = isFree and (x - other.x) ^ 2 + (z - other.z) ^ 2 > 8.5 ^ 2
+			end
+			if isFree then
+				left -= 1
+				table.insert(list, { x = x, z = z, tall = tall, foot = MapPlan.height(x, z) })
+			end
+		end
+	end
+	return list
+end
+
+return MapPlan
