@@ -76,6 +76,7 @@ export type Nest = {
 	people: number, -- those out there, on foot
 	fights: PlugFights.Fights,
 	mayGoOn: boolean, -- one more plug may come out
+	isQuiet: boolean, -- and may be begun with guards about
 	fury: number, -- how much harder than usual the fights are, 0 or more
 }
 
@@ -298,6 +299,7 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 		crew = 1,
 		people = 0,
 		mayGoOn = false,
+		isQuiet = false,
 		fury = 0,
 	} :: any
 	nest.fights = PlugFights.build({
@@ -333,12 +335,14 @@ end
 -- What it looks like from here on ------------------------------------------------------
 
 -- Whether one more plug may come out. A fight for one begins only with no guards in
--- the air, and goes on with whatever it calls in.
-function Nest.offer(nest: Nest, isOn: boolean)
+-- the air, and goes on with whatever it calls in. `isQuiet`: those in the air are no
+-- reason to wait, as where nobody has seen the crew yet.
+function Nest.offer(nest: Nest, isOn: boolean, isQuiet: boolean?)
 	if nest.mayGoOn and not isOn then
 		PlugFights.stop(nest.fights)
 	end
 	nest.mayGoOn = isOn
+	nest.isQuiet = isQuiet == true
 end
 
 -- The plug that is being fought for.
@@ -721,7 +725,7 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 	local forced = if RunService:IsStudio() then Workspace:GetAttribute("PlugLevel") else nil
 	PlugFights.step(nest.fights, dt, people, {
 		goOn = nest.mayGoOn,
-		start = #nest.guards == 0 and #nest.coming == 0,
+		start = nest.isQuiet or (#nest.guards == 0 and #nest.coming == 0),
 		level = if type(forced) == "number" then math.clamp(math.floor(forced), 1, 4) else PlugRules.levelOf(#nest.pulled, nest.fury),
 	})
 	if #nest.guards == 0 then

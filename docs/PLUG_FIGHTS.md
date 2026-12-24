@@ -51,7 +51,7 @@ Small changes elsewhere: `Sortie.luau` (`mayPull` no longer looks at the guards,
 
 Same machine, another place: use `Nest.build` as now and there is nothing to do.
 
-- `Nest.offer(nest, isOn)` every frame, before `Nest.step`: whether one more plug may come out. It took the place of `Nest.setPrompts`.
+- `Nest.offer(nest, isOn, isQuiet)` every frame, before `Nest.step`: whether one more plug may come out. It took the place of `Nest.setPrompts`. `isQuiet` lets a fight begin with guards about.
 - `Nest.fighting(nest)` is the plug being fought for, or nil.
 - `nest.fury` = 0 or more makes every fight that many levels harder. `Sortie.hunt` takes it as `fury`, read once somebody has left.
 - `hooks.onPull` is called when a fight is won. Answer with `Nest.pull`.
@@ -61,6 +61,15 @@ Another machine: `PlugFights.build({ model, at, plugs, eye, hooks })` and `PlugF
 - **One that moves:** `at()` is where it is now, and everything is judged in its own space. Move the whole model with it, the part `FightFrame` too: the client hangs the arms, the light and the plugs on that. VOICE needs its cable posts 15 studs in front (`PlugRules.CABLES`), so on a convoy use it only when it has stopped.
 - **One held against waves:** guards do not stop a fight that has begun. To let one begin under fire, pass `start = true` in `may`.
 - **Room it needs:** 9.5 studs to the right as you face away from the racks, 16 in front. `NestRules.boxes` has all of it for the tests.
+
+**Joining `cloud/hideouts` (looked at e15cbcb).** A trial merge clashes in Sortie, SortieHud, HuntDay, simulate_hunt, hunt_sortie.spec and HANDOFF. Nest merges by itself.
+
+- `mayPull`: keep `mission.mayPull` and drop the guards from it. In `stepHunt`: `Nest.offer(hunt.nest, mayPull(current, hunt), mission ~= nil and mission.isQuiet())` before `Nest.step`. `mayTake` stays as it is there.
+- `takePlug`: 28 studs, not 20. The cables are out in front.
+- Daylight: 540 there already has more than the 510 here. Keep 540.
+- `s.pull` in the tests is `support/puller.luau` now, also in `support/strike.luau`.
+- `simulate_hunt`: the fights are `pull` by level in place of 2.5 seconds a plug.
+- To settle by playing: does being seen by the EYES light end a sneak? It calls guards. And has the convoy room for the cables where it stops?
 
 ## To try in Studio
 
