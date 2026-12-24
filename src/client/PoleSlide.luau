@@ -73,8 +73,24 @@ function PoleSlide.isAtTop(at: Vector3): boolean
 		and at.Z < ladder.z1
 end
 
+-- Whoever climbs from the west still holds the key that walks them east, back into
+-- the opening. Until they let go or turn, they wait at its edge: how far to put
+-- them back, or nil. Their speed alone will not do: walking wins it back at once.
+function PoleSlide.wait(at: Vector3): number?
+	local edge = ladder.x0 - 1.6
+	if at.X <= edge or at.X > ladder.x0 + 2 or at.Y < Base.UP + 1 or at.Z < ladder.z0 - 1 or at.Z > ladder.z1 + 1 then
+		return nil
+	end
+	return edge - at.X
+end
+
+function PoleSlide.isStillGoing(move: Vector3): boolean
+	return move.X > 0.3
+end
+
 function PoleSlide.start()
 	local from: Vector3? = nil
+	local isWaiting = false
 	local began = 0
 	RunService.Heartbeat:Connect(function()
 		local character = Players.LocalPlayer.Character
@@ -82,6 +98,7 @@ function PoleSlide.start()
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 or humanoid.Sit then
 			from = nil
+			isWaiting = false
 			return
 		end
 		local at = root.Position
@@ -96,6 +113,7 @@ function PoleSlide.start()
 			root.AssemblyAngularVelocity = Vector3.zero
 			if share >= 1 then
 				from = nil
+				isWaiting = true
 				humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
 				humanoid:ChangeState(Enum.HumanoidStateType.Running)
 			end
@@ -105,6 +123,16 @@ function PoleSlide.start()
 			from, began = at, os.clock()
 			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 			return
+		end
+		if isWaiting then
+			isWaiting = PoleSlide.isStillGoing(humanoid.MoveDirection)
+			local back = if isWaiting then PoleSlide.wait(at) else nil
+			if back then
+				local speed = root.AssemblyLinearVelocity
+				root.CFrame += Vector3.new(back, 0, 0)
+				root.AssemblyLinearVelocity = Vector3.new(0, speed.Y, speed.Z)
+				return
+			end
 		end
 		local speed = PoleSlide.pull(at, humanoid.MoveDirection)
 		if speed then
