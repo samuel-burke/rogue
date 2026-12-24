@@ -229,7 +229,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		end
 		local skyText = Kit.text(root, 404, 6, 112, 26, 20, Kit.WHITE)
 		skyText.TextXAlignment = Enum.TextXAlignment.Right
-		skyText.Text = `SKY {round_} / {rounds}`
+		skyText.Text = if rounds > 1 then `SKY {round_} / {rounds}` else ""
 	else
 		local keyMark = Kit.frame(root, 14, 26, 9, 9, Kit.WHITE)
 		keyMark.AnchorPoint = Vector2.new(0.5, 0.5)

@@ -683,6 +683,9 @@ return function(t)
 					local now = isLocked(wheel)
 					if was[index] and not now then
 						loose += 1
+						-- It cannot just be pressed again: it is still on its letter.
+						s.press(wheel)
+						t.ok(not isLocked(wheel), "locked again at once")
 					end
 					was[index] = now
 					if index < #wheels and not now and letterOf(wheel) == wants[index] then

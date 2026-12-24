@@ -335,7 +335,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				shaking = nil
 				loose.window.Rotation = 0
 				loose.locked = false
-				loose.jam = 0
+				loose.jam = loose.seconds + GRACE + 0.05 -- it has to roll off its letter first
 				locked -= 1
 				loose.color = Kit.RED
 				loose.glow = 1
