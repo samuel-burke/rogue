@@ -896,7 +896,7 @@ function DeadAirHud.start(round: Instance)
 					marker.note.Text = target.note
 					marker.distance.Text = tostring(math.round((root.Position - at).Magnitude))
 					local middle = view / 2
-					local seen = camera:WorldToViewportPoint(at + Vector3.new(0, 2, 0))
+					local seen = camera:WorldToViewportPoint(Markers.toward(root.Position, at) + Vector3.new(0, 2, 0))
 					local way = Vector2.new(seen.X, seen.Y) - middle
 					if seen.Z < 0 then
 						way = -way

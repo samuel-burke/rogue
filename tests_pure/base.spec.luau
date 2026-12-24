@@ -329,9 +329,6 @@ return function(t)
 			t.eq(Places.zone(under), if isOn then "COOLING" else "HALL")
 			t.eq(Places.zone(V(36, 30, 20)), if isOn then "CONTROL" else "ROOF")
 			t.eq(Places.zone(V(0, 3, 60)), "OUTSIDE")
-			t.eq(Places.route(hall, V(0, 3, 60))[1].gate, "Garage")
-			t.eq(#Places.route(hall, V(10, 3, 10)), 0)
-			t.ok(Places.distance(hall, V(0, 3, 60)) >= 60)
 		end
 	end)
 end

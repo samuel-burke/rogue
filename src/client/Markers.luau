@@ -4,11 +4,18 @@
 -- Used by the alarms (CrisisHud.luau), the trouble in the rooms (HazardHud.luau),
 -- the strike (SortieHud.luau), the line (DeadAirHud.luau) and the last night
 -- (GoalHud.luau).
+--
+-- In the bigger base what is wanted can be on another floor. Then a marker is where
+-- the way there goes on: at the next doorway, the pole or the stairs
+-- (Markers.toward), never through the floor.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Base = require(ReplicatedStorage.Shared.Base)
+local Config = require(ReplicatedStorage.Shared.Config)
 local PhaseHud = require(script.Parent.PhaseHud)
 
 local player = Players.LocalPlayer
@@ -115,6 +122,59 @@ function Markers.place(away: Vector2, size: Vector2, view: Vector2): Vector2
 	end
 	table.insert(placed, { at = put, half = half })
 	return put
+end
+
+-- THE WAY TO ANOTHER ROOM -----------------------------------------------------------
+
+local THROUGH = 7 -- studs from a doorway at which it is the far side that counts
+local WAY_REST = 0.2
+local BLOCK = 4 -- studs. What moves is not looked up again for every step it takes
+type Way = { at: number, spot: Vector3? }
+local ways: { [Vector3]: Way } = {}
+
+-- Where to go from here to get there: there itself, or the next doorway.
+function Markers.next(from: Vector3, to: Vector3): Vector3
+	if not Config.BiggerBase then
+		return to
+	end
+	local steps = Base.route(from, to)
+	local step = steps[1]
+	if not step then
+		return to
+	end
+	-- Up to a doorway, and once in front of it, through it: down the pole, up the ladder.
+	return if ((step.near - from) * Vector3.new(1, 0, 1)).Magnitude > THROUGH then step.near else step.far
+end
+
+-- The same, for every frame: the way is looked up a few times a second.
+function Markers.toward(from: Vector3?, to: Vector3): Vector3
+	if not Config.BiggerBase or not from then
+		return to
+	end
+	local clock = os.clock()
+	local key = (to / BLOCK):Floor()
+	local way = ways[key]
+	if not way or clock - way.at > WAY_REST then
+		-- What has moved on leaves nothing behind.
+		for other, old in ways do
+			if clock - old.at > 2 then
+				ways[other] = nil
+			end
+		end
+		local spot = Markers.next(from, to)
+		way = { at = clock, spot = if spot ~= to then spot else nil }
+		ways[key] = way
+	end
+	return (way :: Way).spot or to
+end
+
+-- How far it is to go, along the doorways.
+function Markers.studs(from: Vector3, to: Vector3): number
+	if not Config.BiggerBase then
+		return (to - from).Magnitude
+	end
+	local _, studs = Base.route(from, to)
+	return studs
 end
 
 return Markers

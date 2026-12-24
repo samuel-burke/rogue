@@ -378,7 +378,7 @@ function HazardHud.start(room: Instance, round: Instance)
 			-- On a phone the note still comes out at 12 pixels or more.
 			marker.scale.Scale = if isSmall then 0.85 else 1
 			marker.note.TextSize = if isSmall then 15 else 13
-			local at = camera:WorldToViewportPoint(spot)
+			local at = camera:WorldToViewportPoint(if isDrone then spot else Markers.toward(root and root.Position, spot))
 			local away = Vector2.new(at.X, at.Y) - middle
 			if at.Z < 0 then
 				away = -away

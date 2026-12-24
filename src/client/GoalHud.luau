@@ -154,7 +154,7 @@ function GoalHud.start(round: Instance)
 				marker.note.Text = studs
 			end
 			marker.fill.Size = UDim2.fromOffset(WIDE * math.clamp(goal.level or 0, 0, 1), 4)
-			local seen = camera:WorldToViewportPoint(goal.at + UP)
+			local seen = camera:WorldToViewportPoint(Markers.toward(root.Position, goal.at) + UP)
 			local way = Vector2.new(seen.X, seen.Y) - view / 2
 			if seen.Z < 0 then
 				way = -way

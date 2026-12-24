@@ -338,7 +338,7 @@ function SortieHud.start(round: Instance)
 				distance.Visible = not isPlain
 				distance.Text = other or tostring(math.round(flat(root.Position, at)))
 				local middle = view / 2
-				local seen = camera:WorldToViewportPoint(at + Vector3.new(0, 6, 0))
+				local seen = camera:WorldToViewportPoint(Markers.toward(root.Position, at) + Vector3.new(0, 6, 0))
 				local way = Vector2.new(seen.X, seen.Y) - middle
 				if seen.Z < 0 then
 					way = -way

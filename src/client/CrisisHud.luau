@@ -147,14 +147,14 @@ end
 -- first. An alarm is never in both. `spots` are the consoles, `from` is where the
 -- player is, `playing` the id of the one whose panel is open: that is on the
 -- screen already, and then there are no markers. `last` is the console that has
--- the marker now: it keeps it until another one is clearly nearer.
-function CrisisHud.split(items: { Item }, spots: { [string]: Vector3 }, from: Vector3?, playing: number?, last: string?): (Item?, string?, { Item })
+-- the marker now: it keeps it until another one is clearly nearer. `measure` says how far it is to go.
+function CrisisHud.split(items: { Item }, spots: { [string]: Vector3 }, from: Vector3?, playing: number?, last: string?, measure: ((from: Vector3, to: Vector3) -> number)?): (Item?, string?, { Item })
 	local near: Item?, name: string?, best = nil, nil, math.huge
 	if from and not playing then
 		for _, item in items do
 			for _, site in { item.site, item.partner or item.site } do
 				local spot = spots[site]
-				local away = if spot then (spot - from).Magnitude else math.huge
+				local away = if spot then (if measure then measure(from, spot) else (spot - from).Magnitude) else math.huge
 				if away > NEAR then
 					continue
 				end
@@ -471,7 +471,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			return { item.site, partner }
 		end
 		local one, other = spots[item.site], spots[partner]
-		return { if from and one and other and (other - from).Magnitude < (one - from).Magnitude then partner else item.site }
+		return { if from and one and other and Markers.studs(from, other) < Markers.studs(from, one) then partner else item.site }
 	end
 
 	local function putLine()
@@ -482,14 +482,16 @@ function CrisisHud.start(room: Instance, round: Instance)
 	end
 	PhaseHud.follow(putLine)
 
+	local myPlace: Vector3? = nil
 	-- Who has the marker and who is in the line. Ten times a second at most.
 	local function sortOut()
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local from = if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then root.Position else nil
-		local near, name, others = CrisisHud.split(items, spots, from, if panel then panel.id else nil, nearName)
+		local near, name, others = CrisisHud.split(items, spots, from, if panel then panel.id else nil, nearName, Markers.studs)
 		nearName, far = if near then name else nil, {}
+		myPlace = from
 		if not from or ((from - HOME) * Vector3.new(1, 0, 1)).Magnitude <= AWAY then
 			-- Out on a strike there is enough to look at.
 			for _, item in others do
@@ -530,7 +532,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 				head.BackgroundColor3 = color
 			end
 			drawBar(entry.bar, item, time, color)
-			farSpots[index] = spots[places[1]]
+			local spot = spots[places[1]]
+			farSpots[index] = if spot then Markers.toward(from, spot) else nil
 		end
 		moreLabel.Visible = #far > #slots
 		moreLabel.Text = `+{#far - #slots}`
@@ -1106,7 +1109,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 					continue
 				end
 				marker.frame.Visible = p == nil
-				local at = camera:WorldToViewportPoint(spot.Position + Vector3.new(0, 3.2, 0))
+				local at = camera:WorldToViewportPoint(Markers.toward(myPlace, spot.Position) + Vector3.new(0, 3.2, 0))
 				local away = Vector2.new(at.X, at.Y) - middle
 				if at.Z < 0 then
 					away = -away
