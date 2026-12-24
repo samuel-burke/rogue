@@ -715,7 +715,8 @@ local function step(dt: number)
 	local eye = camera.CFrame.Position
 	local clock = os.clock()
 	-- A scene has its own figures, and its own way with everyone's bodies.
-	local isScene = own:GetAttribute("InScene") == true or Cinema.isPlaying()
+	-- The short ones in the hall show the crew as it is.
+	local isScene = (own:GetAttribute("InScene") == true or Cinema.isPlaying()) and not Cinema.isShort()
 	for _, body in bodies do
 		-- The dead go down whole, wherever they are looked at from.
 		if
@@ -823,6 +824,27 @@ local function watchPrompts()
 	end)
 end
 
+-- A day is won: everyone lets go, each in their own way, and not all at once. Every
+-- client gives the same person the same one.
+local function easeUp()
+	local list: { Body } = {}
+	for _, body in bodies do
+		if body.player and body.humanoid.Health > 0 and not body.humanoid.Sit then
+			table.insert(list, body)
+		end
+	end
+	table.sort(list, function(a, b)
+		return (a.player :: Player).UserId < (b.player :: Player).UserId
+	end)
+	for index, body in list do
+		task.delay(0.3 + (index * 0.37) % 0.9, function()
+			if bodies[body.character] == body and body.humanoid.Health > 0 then
+				add(body, MoveData.RELIEF[(index - 1) % #MoveData.RELIEF + 1], nil, 0, false)
+			end
+		end)
+	end
+end
+
 local function watchTest()
 	Workspace:GetAttributeChangedSignal("Move"):Connect(function()
 		local name = Workspace:GetAttribute("Move")
@@ -850,6 +872,7 @@ function Moves.start(room: Instance, round: Instance)
 	end
 	started = true
 	watchPrompts()
+	Cinema.onWin = easeUp
 	if RunService:IsStudio() then
 		watchTest()
 	end

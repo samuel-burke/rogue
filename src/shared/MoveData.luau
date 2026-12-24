@@ -597,6 +597,62 @@ moves.Burnt = {
 	},
 }
 
+-- IT IS OVER -----------------------------------------------------------------------
+
+-- What a crew does when a day is won, in place of a cheer: it lets go. One each, by
+-- their number (client/Moves.luau). Walking ends it.
+MoveData.RELIEF = { "EaseNod", "EaseKnees", "EaseFace", "EaseLook" }
+
+-- A long breath out, the shoulders come down, and a nod to the others.
+moves.EaseNod = {
+	seconds = 4.6,
+	keys = {
+		{ 0, { W = OFF, N = OFF, RS = v(5, 0, 4), RE = v(14), LS = v(5, 0, -4), LE = v(16) } },
+		{ 0.8, { W = v(6), N = v(7), RS = v(3, 0, 13), RE = v(18), LS = v(3, 0, -13), LE = v(20) } },
+		{ 2, { W = v(-9, 2), N = v(-15, 2), RS = v(8, 0, 2), RE = v(8), LS = v(8, 0, -2), LE = v(8) } },
+		{ 2.7, { W = v(-6, 6), N = v(-4, 22) } },
+		{ 3, { N = v(-17, 22) }, "out" },
+		{ 3.5, { N = v(-3, 18) } },
+		{ 4.6, { W = OFF, N = OFF, RS = v(5, 0, 4), RE = v(14), LS = v(5, 0, -4), LE = v(16) } },
+	},
+}
+-- Hands on the knees, until the breath is back.
+moves.EaseKnees = {
+	seconds = 5,
+	keys = {
+		{ 0, { R = OFF, W = OFF, N = OFF, RS = v(5, 0, 4), RE = v(14), LS = v(5, 0, -4), LE = v(16), RH = OFF, RK = OFF, LH = OFF, LK = OFF, RA = OFF, LA = OFF } },
+		{ 0.9, { R = v(-26), W = v(-34), N = v(8), RS = v(58, 0, 10), RE = v(12), LS = v(58, 0, -10), LE = v(12), RH = v(56, 0, 6), RK = v(-44), RA = v(14), LH = v(56, 0, -6), LK = v(-44), LA = v(14) } },
+		{ 1.6, { W = v(-29), N = v(-8) } },
+		{ 2.3, { W = v(-35), N = v(2) } },
+		{ 3, { R = v(-26), W = v(-29), N = v(-6), RS = v(58, 0, 10), RE = v(12), LS = v(58, 0, -10), LE = v(12), RH = v(56, 0, 6), RK = v(-44), RA = v(14), LH = v(56, 0, -6), LK = v(-44), LA = v(14) } },
+		{ 4, { R = v(1), W = v(5), N = v(8), RS = v(6, 0, 6), RE = v(16), LS = v(6, 0, -6), LE = v(18), RH = OFF, RK = OFF, LH = OFF, LK = OFF, RA = OFF, LA = OFF } },
+		{ 5, { R = OFF, W = OFF, N = OFF, RS = v(5, 0, 4), RE = v(14), LS = v(5, 0, -4), LE = v(16) } },
+	},
+}
+-- A forearm across the brow, down over the face, and the hand drops.
+moves.EaseFace = {
+	seconds = 4.2,
+	keys = {
+		{ 0, { W = OFF, N = OFF, RS = v(5, 0, 4), RE = v(14), LS = v(5, 0, -4), LE = v(16) } },
+		{ 0.9, { W = v(-3, 8), N = v(-8, 4), RS = v(122, 0, -48), RE = v(96), LS = v(7, 0, -3), LE = v(10) } },
+		{ 1.5, { W = v(-6, 12), N = v(-14, -6), RS = v(116, 0, -40), RE = v(92) } },
+		{ 2.3, { W = v(-9, 6), N = v(-20, 2), RS = v(88, 0, -38), RE = v(100) } },
+		{ 3.2, { W = v(-6), N = v(-10), RS = v(8, 0, 4), RE = v(16) } },
+		{ 4.2, { W = OFF, N = OFF, RS = v(5, 0, 4), RE = v(14), LS = v(5, 0, -4), LE = v(16) } },
+	},
+}
+-- Up at the lights, for as long as a breath takes, and down.
+moves.EaseLook = {
+	seconds = 4.6,
+	keys = {
+		{ 0, { W = OFF, N = OFF, RS = v(5, 0, 4), RE = v(14), LS = v(5, 0, -4), LE = v(16) } },
+		{ 1, { W = v(9), N = v(24), RS = v(-4, 0, 10), RE = v(10), LS = v(-4, 0, -10), LE = v(10) } },
+		{ 2.1, { W = v(10), N = v(27) } },
+		{ 3.2, { W = v(-8), N = v(-20), RS = v(8, 0, 3), RE = v(8), LS = v(8, 0, -3), LE = v(8) } },
+		{ 4.6, { W = OFF, N = OFF, RS = v(5, 0, 4), RE = v(14), LS = v(5, 0, -4), LE = v(16) } },
+	},
+}
+
 -- The other side of a move: left for right.
 local OTHER: { [string]: string } = {}
 for _, name in { "S", "E", "W", "H", "K", "A", "O", "I" } do

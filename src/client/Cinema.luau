@@ -60,6 +60,7 @@ Cinema.BAR = BAR
 local trauma = 0
 local kick = 0
 local isPlaying = false
+local isShort = false
 local skip = false
 local skipFrom = 0
 
@@ -128,6 +129,12 @@ end
 
 function Cinema.isPlaying(): boolean
 	return isPlaying
+end
+
+-- One of the short scenes in the hall. They are about the crew itself, so everyone goes
+-- on standing the way they do in the game.
+function Cinema.isShort(): boolean
+	return isPlaying and isShort
 end
 
 -- Any key, button or tap. It skips every scene.
@@ -236,20 +243,9 @@ Cinema.OPENINGS = OPENINGS
 local LINE_Z = 7
 local LINE_GAP = 3.4
 local ROW, ROW_GAP = 4, 3.5 -- a big crew stands in two rows
-local CHEERS = { "cheer", "dance", "dance2", "dance3", "wave", "laugh" }
 
-local function celebrate()
-	local character = Players.LocalPlayer.Character
-	local animate = character and character:FindFirstChild("Animate")
-	local emote = animate and animate:FindFirstChild("PlayEmote")
-	if emote and emote:IsA("BindableFunction") then
-		task.delay(0.5, function()
-			pcall(function()
-				emote:Invoke(CHEERS[math.random(#CHEERS)])
-			end)
-		end)
-	end
-end
+-- Called when a day is won and the crew can let go (Moves.luau has what they do).
+Cinema.onWin = nil :: (() -> ())?
 
 local started = false
 function Cinema.start(room: Instance, round: Instance)
@@ -373,7 +369,7 @@ function Cinema.start(room: Instance, round: Instance)
 		end
 		scenes += 1
 		local mine = scenes
-		isPlaying, skip = true, false
+		isPlaying, isShort, skip = true, true, false
 		skipFrom = os.clock() + (scene.grace or 0.5)
 		-- A round that moves on takes its scene with it.
 		local state = round:GetAttribute("State")
@@ -425,7 +421,7 @@ function Cinema.start(room: Instance, round: Instance)
 			task.wait(0.35)
 			gui.Enabled = false
 		end
-		isPlaying = false
+		isPlaying, isShort = false, false
 	end
 
 	-- Every other screen waits outside PlayerGui, so its own code can go on
@@ -564,7 +560,10 @@ function Cinema.start(room: Instance, round: Instance)
 		if not root then
 			return
 		end
-		celebrate()
+		local onWin = Cinema.onWin
+		if onWin then
+			onWin()
+		end
 		local shots: { Shot }
 		if round:GetAttribute("Station") ~= "BASE" then
 			-- Nobody was lined up for this one, so it is about whoever is watching.
