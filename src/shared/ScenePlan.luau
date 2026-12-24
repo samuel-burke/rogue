@@ -7,6 +7,7 @@
 --
 -- No Roblox in here, so it can be tested outside Studio.
 
+local Days = require(script.Parent.Days)
 local SceneCues = require(script.Parent.SceneCues)
 
 local ScenePlan = {}
@@ -19,6 +20,17 @@ function ScenePlan.of(name: string, lines: { SceneCues.Line }): { SceneCues.Step
 	for index = (if last then last.shot else 0) + 1, #shots do
 		table.insert(steps, { shot = index, at = at, seconds = shots[index].seconds })
 		at += shots[index].seconds
+	end
+	return steps
+end
+
+-- The same for a night or a morning, whose list of shots is its own.
+function ScenePlan.day(film: Days.Film): { SceneCues.Step }
+	local steps: { SceneCues.Step } = {}
+	local at = 0
+	for index, shot in film.shots do
+		table.insert(steps, { shot = index, at = at, seconds = shot.seconds })
+		at += shot.seconds
 	end
 	return steps
 end

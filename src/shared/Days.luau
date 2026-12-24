@@ -21,7 +21,8 @@ export type Shot = {
 	words: string?, -- under the title, or low on the screen
 	eon: string?, -- EON says this one, and it is shown in EON's color
 }
-export type Film = { kind: "Night" | "Morning", day: number, shots: { Shot } }
+-- `dead` is for the wall in a night: the picture and its words count the same.
+export type Film = { kind: "Night" | "Morning", day: number, shots: { Shot }, dead: { string }? }
 
 -- How things stand at the end of a day, once the round is counted.
 export type Facts = {
@@ -131,7 +132,7 @@ function Days.night(facts: Facts, shown: Shown): Film
 		table.insert(shots, shot(shown, `Lost{index}`, LOST[index]))
 		table.insert(shots, shot(shown, `Lullaby{index}`, nil, GOOD_NIGHT[index]))
 	end
-	return { kind = "Night", day = facts.day, shots = shots }
+	return { kind = "Night", day = facts.day, shots = shots, dead = table.clone(facts.dead) }
 end
 
 -- What EON took since yesterday: a new stage of the takeover first, then a

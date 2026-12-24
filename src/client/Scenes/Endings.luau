@@ -5,7 +5,7 @@
 --
 -- Everything is built in `prepare`, lights too, and stands there for the whole
 -- film. A slow phone draws no lamps at all, so every shot also sets the air it
--- is seen by (newSky), and what matters most in it is Neon or a screen. Nobody's
+-- is seen by (Build.newSky), and what matters most in it is Neon or a screen. Nobody's
 -- real body is moved or filmed: the crew are copies (Figures.luau).
 
 local Lighting = game:GetService("Lighting")
@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cinema = require(script.Parent.Parent.Cinema)
 local Kit = require(script.Parent.Parent.ScreenKit)
+local Build = require(script.Parent.Build)
 local City = require(script.Parent.City)
 local Figures = require(script.Parent.Figures)
 local Sets = require(script.Parent.Sets)
@@ -45,65 +46,9 @@ local function look(from: Vector3, to: Vector3): CFrame
 	return CFrame.lookAt(from, to)
 end
 
--- 0 before `from`, 1 after `to`, soft at both ends.
-local function ramp(t: number, from: number, to: number): number
-	local x = math.clamp((t - from) / (to - from), 0, 1)
-	return x * x * (3 - 2 * x)
-end
-
-local function part(stage: Stage, name: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material?): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
-	p.Size = size
-	p.CFrame = at
-	p.Color = color
-	p.Material = material or Enum.Material.SmoothPlastic
-	p.Parent = stage.folder
-	return p
-end
-
-local function rod(stage: Stage, name: string, radius: number, long: number, at: CFrame, color: Color3): Part
-	local p = part(stage, name, Vector3.new(long, radius * 2, radius * 2), at, color)
-	p.Shape = Enum.PartType.Cylinder
-	return p
-end
-
-local function ball(stage: Stage, name: string, wide: number, at: Vector3, color: Color3): Part
-	local p = part(stage, name, Vector3.new(wide, wide, wide), CFrame.new(at), color, Enum.Material.Neon)
-	p.Shape = Enum.PartType.Ball
-	return p
-end
-
--- Both kinds of lamp start dark.
-local function lampAt(stage: Stage, at: CFrame): Part
-	local p = part(stage, "Lamp", Vector3.new(0.2, 0.2, 0.2), at, DARK)
-	p.Transparency = 1
-	return p
-end
-
-local function spot(stage: Stage, from: Vector3, to: Vector3, angle: number, range: number, color: Color3): SpotLight
-	local light = Instance.new("SpotLight")
-	light.Face = Enum.NormalId.Front
-	light.Angle, light.Range, light.Color = angle, range, color
-	light.Brightness, light.Shadows = 0, false
-	light.Parent = lampAt(stage, look(from, to))
-	return light
-end
-
-local function glow(stage: Stage, at: Vector3, range: number, color: Color3): PointLight
-	local light = Instance.new("PointLight")
-	light.Range, light.Color = range, color
-	light.Brightness, light.Shadows = 0, false
-	light.Parent = lampAt(stage, CFrame.new(at))
-	return light
-end
-
--- For a part that is only seen in some shots.
-local function show(item: BasePart, isShown: boolean)
-	item.Transparency = if isShown then 0 else 1
-end
+local ramp, part, rod, ball = Build.ramp, Build.part, Build.rod, Build.ball
+local spot, glow, show = Build.spot, Build.glow, Build.show
+local inRows, standRows, parkAll = Build.inRows, Build.standRows, Build.parkAll
 
 local function wallOf(stage: Stage): BasePart
 	local wall = stage.room:FindFirstChild("MapWall")
@@ -119,48 +64,13 @@ local function wake(set: Stage, eye: Sets.Eye)
 	end)
 end
 
--- THE CREW'S PLACES ------------------------------------------------------------------
-
-local ROW, GAP, ROW_GAP = 4, 2.7, 3.4
-
--- In rows of four around `front`, each row behind the one before.
-local function inRows(crew: { Figure }, index: number, front: CFrame): CFrame
-	local row = (index - 1) // ROW
-	local many = math.min(#crew - row * ROW, ROW)
-	local x = ((index - 1) % ROW - (many - 1) / 2) * GAP
-	if row > 0 and many % 2 == ROW % 2 then
-		x += GAP / 2 -- between the shoulders in front
-	end
-	return front * CFrame.new(x, 0, row * ROW_GAP)
-end
-
-local function standRows(crew: { Figure }, front: CFrame, up: number)
-	for index, one in crew do
-		Figures.put(one, inRows(crew, index, front), Figures.stand(up))
-	end
-end
-
-local function parkAll(list: { Figure })
-	for _, one in list do
-		Figures.park(one)
-	end
-end
-
 local BACK = CFrame.Angles(0, math.pi, 0)
 local TO_WALL = CFrame.new(0, 0, 12.5) -- on the floor behind the command table
 local TO_DOOR = TO_WALL * BACK
 
--- THE SKY AND THE AIR ----------------------------------------------------------------
+-- THE SKIES ------------------------------------------------------------------------
 
-type Look = { [string]: any }
-type Sky = {
-	-- One of SKIES, or "" for the game's own, until the next one.
-	set: (name: string) -> (),
-	-- What everything is seen by where there are no lamps. `outdoor` is the same
-	-- if it is not given. It may be called every frame.
-	air: (color: Color3, outdoor: Color3?) -> (),
-}
-local SKIES: { [string]: { air: Color3, outdoor: Color3, light: Look, haze: Look, grade: Look } } = {
+local SKIES: Build.Skies = {
 	-- The minutes around the sunrise.
 	Dawn = {
 		air = Color3.fromRGB(92, 88, 92),
@@ -185,57 +95,6 @@ local SKIES: { [string]: { air: Color3, outdoor: Color3, light: Look, haze: Look
 		grade = { Contrast = 0.1, Brightness = 0.01 },
 	},
 }
-
-local function newSky(stage: Stage): Sky
-	local now = ""
-	local undoSky: { () -> () } = {}
-	local undoAir: { () -> () } = {}
-	local shown: Color3? = nil
-	local function clear(undo: { () -> () })
-		for _, back in undo do
-			back()
-		end
-		table.clear(undo)
-	end
-	local function force(item: Instance?, wanted: Look)
-		if item then
-			for property, value in wanted do
-				table.insert(undoSky, stage.force(item, property, value))
-			end
-		end
-	end
-	local function air(color: Color3, outdoor: Color3?)
-		-- A fade goes in steps too small to see.
-		if shown and math.abs(shown.R - color.R) + math.abs(shown.G - color.G) + math.abs(shown.B - color.B) < 0.02 then
-			return
-		end
-		clear(undoAir)
-		shown = color
-		table.insert(undoAir, stage.force(Lighting, "Ambient", color))
-		table.insert(undoAir, stage.force(Lighting, "OutdoorAmbient", outdoor or color))
-	end
-	return {
-		air = air,
-		set = function(name: string)
-			if name ~= now then
-				now = name
-				clear(undoSky)
-				local sky = SKIES[name]
-				if sky then
-					force(Lighting, sky.light)
-					force(Lighting:FindFirstChildOfClass("Atmosphere"), sky.haze)
-					force(Lighting:FindFirstChild("Grade"), sky.grade)
-				end
-			end
-			clear(undoAir)
-			shown = nil
-			local sky = SKIES[name]
-			if sky then
-				air(sky.air, sky.outdoor)
-			end
-		end,
-	}
-end
 
 -- SHUT DOWN ==========================================================================
 
@@ -408,7 +267,7 @@ end
 
 type ShutDown = {
 	crew: { Figure },
-	sky: Sky,
+	sky: Build.Sky,
 	eye: Sets.Eye,
 	wallLight: SurfaceLight,
 	fill: PointLight,
@@ -440,7 +299,7 @@ local function prepareShutDown(stage: Stage)
 	end
 	shutDown = {
 		crew = Figures.crew(stage),
-		sky = newSky(stage),
+		sky = Build.newSky(stage, SKIES),
 		eye = eye,
 		wallLight = Sets.wallLight(stage, RED),
 		fill = glow(stage, Vector3.new(0, 14, 24), 46, WORK),
@@ -550,7 +409,7 @@ local shutDownShots: { [number]: Types.Picture } = {
 			local tint = Sets.tintWall(set, GREEN, true)
 			shutDown.wallLight.Color = GREEN
 			-- Whoever is nearest to us picks it up.
-			local which = math.min(#shutDown.crew, ROW)
+			local which = math.min(#shutDown.crew, Build.ROW)
 			local one = shutDown.crew[which]
 			return function(t)
 				local share = ramp(t, 0.3, seconds - 0.9)
@@ -632,7 +491,7 @@ local DOT = Vector2.new(1010, 150) -- on the map wall's canvas
 type Overrun = {
 	crew: { Figure },
 	machines: { Figure },
-	sky: Sky,
+	sky: Build.Sky,
 	eye: Sets.Eye,
 	wallLight: SurfaceLight,
 	fill: PointLight,
@@ -714,7 +573,7 @@ local function prepareOverrun(stage: Stage)
 	overrun = {
 		crew = Figures.crew(stage),
 		machines = machines,
-		sky = newSky(stage),
+		sky = Build.newSky(stage, SKIES),
 		eye = eye,
 		wallLight = Sets.wallLight(stage, RED),
 		fill = glow(stage, Vector3.new(4, 13, 14), 40, COLD),
@@ -974,7 +833,7 @@ local MACHINE_NEAR = look(Vector3.new(0.5, 0.45, 3.5), Vector3.new(0, 0.02, 0.9)
 
 type LetYouWin = {
 	crew: { Figure },
-	sky: Sky,
+	sky: Build.Sky,
 	wallLight: SurfaceLight,
 	fill: SpotLight,
 	machine: Machine,
@@ -992,7 +851,7 @@ local function prepareLetYouWin(stage: Stage)
 	friendly.setOn(false)
 	letYouWin = {
 		crew = Figures.crew(stage),
-		sky = newSky(stage),
+		sky = Build.newSky(stage, SKIES),
 		wallLight = Sets.wallLight(stage, GREEN),
 		fill = spot(stage, Vector3.new(-4, 12, 31), Vector3.new(0, 3, 12), 80, 40, WORK),
 		machine = buildMachine(stage),
@@ -1149,7 +1008,7 @@ local HALL = Color3.fromRGB(136, 128, 116) -- the air with the lights back on
 
 type Trapped = {
 	crew: { Figure },
-	sky: Sky,
+	sky: Build.Sky,
 	lightsOn: () -> (),
 	eye: Sets.Eye,
 	wallLight: SurfaceLight,
@@ -1206,7 +1065,7 @@ local function prepareTrapped(stage: Stage)
 	small.gui.Enabled = false
 	trapped = {
 		crew = crew,
-		sky = newSky(stage),
+		sky = Build.newSky(stage, SKIES),
 		lightsOn = lightsOn,
 		eye = eye,
 		wallLight = Sets.wallLight(stage, RED),
@@ -1492,7 +1351,7 @@ local TOWN = 6
 
 type Blackout = {
 	town: { Figure },
-	sky: Sky,
+	sky: Build.Sky,
 	switch: Switch,
 	city: City.City,
 	candle: Candle,
@@ -1542,7 +1401,7 @@ local function prepareBlackout(stage: Stage)
 	end
 	blackout = {
 		town = town,
-		sky = newSky(stage),
+		sky = Build.newSky(stage, SKIES),
 		switch = buildSwitch(stage),
 		city = city,
 		candle = buildCandle(stage, city.at),

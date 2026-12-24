@@ -138,7 +138,7 @@ local ok, message = pcall(function()
 		Workspace:SetAttribute("SkipCase", kind)
 	end
 	lose("Lose")
-	check("a break after round 1", waitUntil(25, function()
+	check("a break after round 1", waitUntil(35, function()
 		return round:GetAttribute("Break") ~= ""
 	end))
 	local text = HttpService:JSONDecode(round:GetAttribute("Break") :: string)

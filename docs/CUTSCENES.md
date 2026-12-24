@@ -159,7 +159,7 @@ Between rounds, at three of the six takeover stages. 4 s each. Short enough for 
 
 ## The days
 
-Samuel, Dec 23, 5:36 PM ET: "Yes, do days". Each round is a day, with a short scene at night and one in the morning. At 5:48 PM, about the storyboards: "Build them". So all three are kept as drawn, and nothing waits for his picks (task CC14).
+Samuel, Dec 23, 5:36 PM ET: "Yes, do days". Each round is a day, with a short scene at night and one in the morning. At 5:48 PM, about the storyboards: "Build them". So all three are kept as drawn. They are built (cloud side, evening of Dec 23) and nobody has seen them in the game yet: the check is CC14.
 
 **All of it comes from `src/shared/Days.luau`**: which pictures, in what order, how long, and the words. Do not type the words again anywhere. What is heard with each picture is in `SceneCues.PICTURES`. Nothing new to load: every sound is one the game has already.
 
@@ -170,41 +170,56 @@ Samuel, Dec 23, 5:36 PM ET: "Yes, do days". Each round is a day, with a short sc
 | The opening | As now. It is the night before day 1, which starts just before sunrise |
 | The day | One round: an assault, the quiet case (with its antenna order first), or the trip to the plant. The plant counts as a day of its own already, since it adds a win or a loss |
 | Result | As now: IT HELD or IT GOT THROUGH, and who did what |
-| Night | `Days.night`, 6.5 to 8 s. Then the break, the reward and the Ready button |
-| Morning | `Days.morning`, 6.5 to 7 s, inside the quiet that is there now, not on top of it |
+| Night | `Days.night`, 6.5 to 8 s. Then the reward after a win, and the card with the score and READY |
+| Morning | `Days.morning`, 6.5 to 7 s, once everybody is ready. The day starts as soon as it ends or everybody has skipped it |
 | After the last day | No film. `Days.hasNext` is false, and the finale or an ending follows at once, still the same night. The satellite is part of that finale, so it never sits between two days |
 
 A game has 3 to 6 days: 4 wins or 3 losses end it, so day 6 is always the last.
 
 **Nothing heals overnight.** A system won back stays weak (`Scarred`), and a dead one stays dead until somebody starts it by hand. Samuel settled this on Dec 23. The wall shows weak ones in amber.
 
-### Hooking it up
+### How it is wired
 
-On the server, once a round is counted (after `share({ Wins = wins, Losses = losses })`):
+| File | What it does |
+|---|---|
+| `src/server/DayFilms.luau` | Counts the days, picks both films once a round is counted, shares them, waits them out. Ends early once everybody has skipped |
+| `src/client/Scenes/init.luau`, `Scenes.day` | Plays a film the moment `DayFilm` is set |
+| `src/client/Scenes/Days.luau` | Builds the pictures of one film and puts everything back after it |
+| `Scenes/DaysOut.luau`, `Scenes/DaysIn.luau` | The pictures themselves, outside and inside. `DayKit.luau` has the skies, `Build.luau` the small helpers the endings use too |
+| `src/client/DaySky.luau` | The time of day while the crew plays |
+
+These calls in `init.server.luau`, in this order:
+
+| Call | Where |
+|---|---|
+| `DayFilms.setup(round)` | with the other setups |
+| `DayFilms.newGame()` | in `startGame` |
+| `DayFilms.night()` | first thing after `State = "Quiet"`, so before the card with READY on it |
+| `Break.run(...)` | the card: DAY 2 HELD, the score, DAY 3 IN 20, READY |
+| `DayFilms.morning()` | right after it. It turns `Day` to the next number and shows "DAY 3" |
+| `DayFilms.finish({...})` | right after a round is counted |
+| `DayFilms.stop()` | when the game is over |
+
+The two waits are nothing at all when there is no film, so they can always be called. The morning took the place of the big "ROUND 3" that the break used to end with.
+
+The crew in the pictures are copies of what each player has on at that moment (`Figures.luau`), so a new set of people shows up by itself. Tried here with the eight from `assets/boxy2`.
+
+Round attributes: `Day` (from 1, 0 between games) and `DayFilm` (JSON of the film with an `id` and a `startsAt`, or `""`). Skipping goes through the `SkipScene` remote with that `id`.
+
+To see one in Studio without playing a round, from the client command bar during a quiet:
 
 ```lua
-local facts = {
-	day = attacksRun, isWin = isWin, wins = wins, losses = losses,
-	stage = clock:getStage(), stageBefore = stageAtDawn, dead = brokenStations,
-}
-if Days.hasNext(facts) then
-	local night, morning = Days.night(facts, shown), Days.morning(facts, shown)
-	-- share DayFilm = night, run the break, then share DayFilm = morning
-end
+local Days = require(game.ReplicatedStorage.Shared.Days)
+local film = Days.morning({ day = 1, isWin = false, wins = 0, losses = 1, stage = 1, stageBefore = 0, dead = { "FOOD" } }, {}) :: any
+film.startsAt, film.id = workspace:GetServerTimeNow(), "test"
+game.ReplicatedStorage.Round:SetAttribute("DayFilm", game.HttpService:JSONEncode(film))
 ```
 
-- `shown` is an empty table for each new game. It is what keeps a picture from coming twice.
-- `stageAtDawn` is the takeover stage when the day began.
-- Ask for both films at once, before the break. Then the morning is about the day that ended, even if somebody mends a system in the break.
-- New round attributes: `Day` (number from 1) and `DayFilm` (JSON of the film, with a `startsAt`, or `""`). As long as `DayFilm` exists, the short sounds for takeover stages 3 to 5 wait for the morning instead of playing by themselves.
-
-On the client, for shot `n` of `film.shots`: `SceneSounds.day(film.shots, n)` as it begins, and `SceneSounds.stop()` at the end or on a skip. Pass the same table each time. The words are `title` (large, in the middle) and `words` or `eon` (low, EON's in red). EON says its own line, so do not call `EonVoice` for it.
-
-The rules at the top of this file hold: any press skips it, only for whoever pressed. With reduced motion it is cuts and words. No flashing.
+The rules at the top of this file hold: any press skips it, only for whoever pressed. With reduced motion it is cuts and words. No flashing. A picture that breaks shows its words on black, and the output says which one.
 
 ### The pictures
 
-| Picture | Seconds | What it shows | Easiest way |
+| Picture | Seconds | What it shows | Where it is |
 |---|---|---|---|
 | Dawn2 | 3 | The base from outside, clear pale sunrise | The far shot from the opening, new sky |
 | Dawn3 | 3 | Dust, weak sun, tire tracks past the gate | Same place, camera low at the gate |
@@ -227,32 +242,17 @@ The rules at the top of this file hold: any press skips it, only for whoever pre
 | Lost2 | 3 | Planks over the garage door | The garage door from inside |
 | Lullaby1, Lullaby2 | 2.5 | The crew asleep on the floor, the eye on the wall half open | `Defeat`'s eye, lids halfway |
 
-If time is short: Wall, the five Dawns and the five Dead ones give every day a night and a morning. For a picture that is not there yet, show its words on black, as the endings did.
+All 27 are built. Their framing was checked with a rough drawing of boxes and camera angles, so shapes and positions are about right, and light, color and brightness are guesses. Change a camera or a light in the picture's own block. The skies are in one table, `DayKit.SKIES`.
 
 ### The sky
 
-`Days.hour(day, done)` gives the time outside, 0 to 24, for how much of the day's clock has run (0 to 1). Morning until about a third, dusk near the end of phase 3, dark in phase 4 and the last wave. It is a starting point: the hall is lit for night, so look at the light through the doors and the roof before you keep it. If it costs too much, change the sky only at the start of each phase. The finale and the launch stay at night, so the sunrise in SHUT DOWN is still the first real morning.
+`DaySky.luau` asks `Days.hour(day, done)` for the time outside: morning for about a third of the round, dusk near the end of phase 3, dark in phase 4 and the last wave. Between days, in the finale, the launch and every story scene it is the night the game always had, so the sunrise in SHUT DOWN is still the first real morning. It never runs backwards.
 
-### Words that no longer fit
+The look at each hour is the `KEYS` table: sun, haze, and how far the picture opens up outside (`Lights.luau` asks for that one). The hall itself keeps its night light. Look through the garage door and from the roof at about 7, 12, 17 and 19 o'clock before you keep the numbers. `DaySky.ENABLED = false` turns it all off.
 
-Changed on the cloud side: `Sounds.luau` (the first hello and the plant line) and `EonLines.luau` ("You are slower than yesterday.").
+### Words that were changed
 
-Yours. The old notes count days from the night EON turned, so they would clash with DAY 2 on the screen. Counting nights fixes it.
-
-| File | Now | New |
-|---|---|---|
-| `Story.luau`, ShutDown | For the first time in fourteen days, someone calls the base, and it is a person. | For the first time in weeks, someone calls the base, and it is a person. |
-| `Story.luau`, FalseWar `row` | {FILE}: Day {VALUE}. | {FILE}: Night {VALUE}. |
-| `Story.luau`, Reread | On Day {VALUE} EON stopped everything for four minutes to read one old file. | On night {VALUE} EON stopped everything for four minutes to read one old file. |
-| `Story.luau`, Opened | Old files, and the day each one was first opened again. | Old files, and the night each one was first opened again. |
-| `Story.luau`, Harbor title | HARBOR NEWS, DAY 0 | HARBOR NEWS, THE FIRST NIGHT |
-| `Story.luau`, Fleet title | ORDER DESK, DAY 9 | ORDER DESK, NIGHT 9 |
-| `Doors.luau`, notes | DAY 0, DAY 2, DAY 5, DAY 9, DAY 12 | THE FIRST NIGHT, NIGHT 2, NIGHT 5, NIGHT 9, NIGHT 12 |
-| `Doors.luau`, EON | Not tonight. | Not today. |
-| `Takeover.luau`, false reports (two lines) | The base has lost 2 cases tonight. | The base has lost 2 days so far. (1 day) |
-| `Screens.luau` | Tonight's lines. | Today's lines. |
-| `PhaseHud.luau` | WON 1 OF 4 | DAY 2 · HELD 1 OF 4 |
-| `RecordScreens.luau` | TODAY | DAILY ORDERS. Those are real days, so the old word would mean two things |
+The old notes counted days from the night EON turned, which would clash with DAY 2 on the screen, so they count nights now ("NIGHT 5", "THE FIRST NIGHT") in `Story.luau` and `Doors.luau`. EON says "Not today." at a door, its false reports say "The base has lost 2 days so far.", the record screen says DAILY ORDERS, and the box at the top says "DAY 2 · HELD 1/4" in place of "WON 1 OF 4". `Sounds.luau` and `EonLines.luau` lost "tonight" and "yesterday" where they no longer fit.
 
 Read through and left alone, because they still work: the opening ("An hour ago, you plugged it in" is the night before day 1), all the storyline endings, Halloran's calls, the found letters and voice messages that say "tonight" about their own night, `Case.luau`'s day and night logs, the briefing, and the doors' other lines.
 

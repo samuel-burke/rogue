@@ -159,15 +159,17 @@ Do them in order unless marked as able to run alongside. Each task starts from t
 - Level 5, both consoles, at phone size. What to look for is in round 10 of `HANDOFF.md`. Look at the one-player radar at level 5 too, but do not change it.
 - Done when: the notes file says whether the lines can be seen and help.
 
-**CC14. Days between rounds** (with the break you are building now)
-- Samuel said yes to days on Dec 23: a round is a day, with a short scene at night and one in the morning. Read "The days" in `docs/CUTSCENES.md`. It has the hook-up, the pictures, the sky and the words to change.
-- Samuel kept the scenes as drawn ("Build them", 5:48 PM). Do not wait for more picks.
-- **First:** the `Day` and `DayFilm` attributes, "DAY 2" on the screen, the word changes in your files, and both films as words on black with their sound. That already works from start to end.
-- **Then the pictures.** Wall, the five Dawns and the five Dead ones first.
-- Keep the break skippable and do not make anybody wait twice: the night plays before the Ready button, the morning inside the quiet that is there now.
-- Nothing heals overnight (`Scarred` stays until a new game).
-- The three "EON takes another piece" scenes from CC11 become part of a morning, so build them once, as News3 to News5.
-- Done when: a whole game reads as days, no picture comes twice, and a crew that skips everything loses no more than a second or two.
+**CC14. Days between rounds: merge and look** (the building is done on the cloud side)
+- Samuel wants as much as possible done in the cloud (Dec 23, 6:05 PM), so this is no longer yours to build. Pictures, sky, words and the server part are on `cloud/two-player-wip`. "The days" in `docs/CUTSCENES.md` has how it is wired and how to play one film by hand.
+- **Merge** `origin/cloud/two-player-wip`. It has your `60341b9` in it, and the scenes are joined to your break, so nothing should clash.
+- **Look, in Studio**, with one and two players:
+  1. Win a day, lose a day. Night, the card with READY, morning, "DAY 2", and nobody waits twice. Your two-crew test too: its break comes a few seconds later now, after the night.
+  2. Every picture once, by hand (27). Is the camera inside a wall, is anything too dark, does anything stay behind afterwards?
+  3. Skip as one of two: only yours goes. Skip as both: the game moves on.
+  4. The sky at 7, 12, 17 and 19 o'clock through the garage door and from the roof, and the frame rate while it moves.
+  5. "DAY 2 · HELD 1/4" fits its box on a phone.
+- The three "EON takes another piece" scenes from CC11 are News3 to News5 here, so do not build them again.
+- Done when: a whole game reads as days and the notes have a line for each of the five.
 
 **CC6. Damage list for the newer games**
 - `init.server.luau`'s `onFail` keeps its own list of shock kinds, so Manifest, Patch and Flood do normal strike damage. Decide per kind (see `KINDS` hits in `Crisis.luau`) and update the list.
@@ -260,7 +262,7 @@ Cloud works top down on `cloud/cyber-systems` and adds a `HANDOFF.md` entry for 
 
 **C5c. Cutscene storyboards.** Samuel kept all eight on Dec 23. The sound for every shot is written (`SceneCues.luau`, `SceneSounds.luau`) and waits for ears. The pictures are CC3 and CC9 to CC11.
 
-**C5d. The days.** Which film, its words and its sound: `src/shared/Days.luau`, `SceneCues.PICTURES`, `SceneSounds.day`. Tested, not heard or seen. Samuel kept the storyboards as drawn on Dec 23. The rest is CC14.
+**C5d. The days.** Which film, its words and its sound: `src/shared/Days.luau`, `SceneCues.PICTURES`, `SceneSounds.day`. Tested, not heard or seen. Samuel kept the storyboards as drawn on Dec 23. The pictures are built too; CC14 is the look in Studio.
 
 **C6. Board upkeep**: add pictures and sounds for every new piece to the review board, and carry Samuel's Keep or Swap picks into the code.
 

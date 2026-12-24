@@ -1,11 +1,11 @@
 --!strict
--- Between rounds (server/Break.luau): one card with how it went, the score and
--- the clock to the next, and a READY button. Then the next round's number.
+-- Between days (server/Break.luau): one card with how it went, the score and the
+-- clock to the next, and a READY button. The scene of the morning comes after it,
+-- with the number of the new day (Scenes/Days.luau).
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -63,26 +63,12 @@ function BreakHud.start(round: Instance)
 	soft.CornerRadius = UDim.new(0, 5)
 	soft.Parent = ready
 
-	local big = Instance.new("ScreenGui")
-	big.Name = "RoundTitle"
-	big.ResetOnSpawn = false
-	big.ScreenInsets = Enum.ScreenInsets.None
-	big.DisplayOrder = 45
-	big.Parent = player.PlayerGui
-	local word = Kit.centered(big, 0, 0, 0, 80, 60, Kit.WHITE)
-	word.Size = UDim2.new(1, 0, 0, 80)
-	word.AnchorPoint = Vector2.new(0, 0.5)
-	word.Position = UDim2.fromScale(0, 0.36)
-	word.TextTransparency = 1
-	word.TextStrokeTransparency = 1
-
 	local info: Info? = nil
 	local function draw()
 		local text = round:GetAttribute("Break")
 		local ok, new = pcall(function()
 			return HttpService:JSONDecode(text :: string)
 		end)
-		local before = info
 		info = if text ~= "" and ok and type(new) == "table" then new else nil
 		local now = info
 		-- The loop below opens it.
@@ -91,18 +77,10 @@ function BreakHud.start(round: Instance)
 			if GuiService.SelectedObject == ready then
 				GuiService.SelectedObject = nil
 			end
-			if before then
-				word.Text = `ROUND {before.number + 1}`
-				word.TextTransparency, word.TextStrokeTransparency = 0, 0.5
-				TweenService:Create(word, TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.4), {
-					TextTransparency = 1,
-					TextStrokeTransparency = 1,
-				}):Play()
-			end
 			return
 		end
 		local color = if now.isWin then Kit.GREEN else Kit.RED
-		title.Text = `ROUND {now.number} {if now.isWin then "HELD" else "LOST"}`
+		title.Text = `DAY {now.number} {if now.isWin then "HELD" else "LOST"}`
 		title.TextColor3 = color
 		edge.Color = color
 		for _, light in lights do
@@ -144,7 +122,7 @@ function BreakHud.start(round: Instance)
 					GuiService.SelectedObject = ready
 				end
 				clock.Text = if now.endsAt > 0
-					then `ROUND {now.number + 1} IN {math.max(0, math.ceil(now.endsAt - Workspace:GetServerTimeNow()))}`
+					then `DAY {now.number + 1} IN {math.max(0, math.ceil(now.endsAt - Workspace:GetServerTimeNow()))}`
 					else "CHOOSE ONE TOGETHER"
 			end
 			task.wait(0.2)
