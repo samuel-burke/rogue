@@ -839,6 +839,10 @@ local function stepHounds(current: Run, chassis: BasePart)
 		current.outAt = if isThere then math.huge else clock + OUT_AFTER
 		return
 	end
+	if current.outAt == math.huge then
+		-- It has moved on, or they have turned round: on the road again.
+		current.outAt = clock + OUT_AFTER
+	end
 	if current.outLeft > 0 and clock >= current.outAt and not isUnderRoof(chassis.Position) then
 		current.outLeft -= 1
 		current.outAt = clock + WAVE_SECONDS
@@ -1329,6 +1333,12 @@ local function stepRun(current: Run, dt: number)
 	local vehicle = carrierOf(current.place)
 	if current.place == "Stand" and Config.WideMap then
 		stepHounds(current, chassis)
+	end
+	-- In Studio, on Workspace while it runs: HuntDrone = "Bombs", "Guns", "Swarm" or "Ram".
+	local wanted = if RunService:IsStudio() then Workspace:GetAttribute("HuntDrone") else nil
+	if type(wanted) == "string" then
+		Workspace:SetAttribute("HuntDrone", nil)
+		launch(current, chassis, wanted :: any)
 	end
 	if current.place == "Stand" and #current.chasers + #current.marks > 0 then
 		-- What a convoy sends after the car, before there is a core on it.

@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Breaking = require(script.Parent.Breaking)
 local CarCamera = require(script.Parent.CarCamera)
 local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
 local CarRide = require(ReplicatedStorage.Shared.CarRide)
@@ -518,9 +519,13 @@ function CarControls.start()
 			local hit = Workspace:Raycast(from, Vector3.new(0, -down, 0), params)
 			return if hit then { y = hit.Position.Y, normal = hit.Normal or Vector3.yAxis } else nil
 		end
+		local left = Breaking.ahead(root)
+		if left < 1 and motion.last then
+			motion.last *= left -- not a crash
+		end
 		local body: CarRide.Body = {
 			cframe = root.CFrame,
-			velocity = root.AssemblyLinearVelocity,
+			velocity = root.AssemblyLinearVelocity * left,
 			spin = root.AssemblyAngularVelocity,
 		}
 		local velocity, spin = CarRide.step(motion, body, input, cast, dt)

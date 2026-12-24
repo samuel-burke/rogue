@@ -12,7 +12,9 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local CarHurt = require(game:GetService("ReplicatedStorage").Shared.CarHurt)
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Breaks = require(Shared.Breaks)
+local CarHurt = require(Shared.CarHurt)
 local Credits = require(script.Parent.Credits)
 
 local HOME, HOME_REACH = Vector3.new(0, 0, 50), 45
@@ -51,6 +53,12 @@ function CarDamage.hit(amount: number): number
 	hull, rest = CarHurt.take(hull, amount)
 	publish()
 	return rest
+end
+
+-- Straight through a fence. That alone never breaks it.
+function CarDamage.scrape(kind: Breaks.Kind)
+	hull = Breaks.hull(hull, kind)
+	publish()
 end
 
 function CarDamage.reset()

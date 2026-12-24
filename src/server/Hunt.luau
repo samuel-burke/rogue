@@ -127,7 +127,9 @@ local function wayTo(current: HuntDay.Day): Sortie.Hunt
 			return HuntDay.chasers(current)
 		end,
 		hounds = function()
-			return HuntDay.hounds(current)
+			-- In Studio, on Workspace: HuntHounds = 2 sends that many.
+			local wanted = if RunService:IsStudio() then Workspace:GetAttribute("HuntHounds") else nil
+			return if type(wanted) == "number" then wanted else HuntDay.hounds(current)
 		end,
 		fury = function()
 			return HuntDay.fury(current)

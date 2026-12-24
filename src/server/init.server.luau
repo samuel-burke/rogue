@@ -16,6 +16,7 @@ local Decor = require(script.Decor)
 local SystemsDecor = require(script.SystemsDecor)
 local StationDecor = require(script.StationDecor)
 local WaterRoom = require(script.WaterRoom)
+local Breakables = require(script.Breakables)
 local Basement = require(script.Basement)
 local CommsTower = require(script.CommsTower)
 local ControlRoom = require(script.ControlRoom)
@@ -26,6 +27,7 @@ local Doors = require(script.Doors)
 local Fallen = require(script.Fallen)
 local Break = require(script.Break)
 local Comforts = require(script.Comforts)
+local Fixtures = require(script.Fixtures)
 local Game = require(script.Game)
 local GunRack = require(script.GunRack)
 local Hazards = require(script.Hazards)
@@ -114,6 +116,16 @@ local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.
 Truck.start()
 Sortie.build(round, car, rocket.model)
 Surfaces.dress(Workspace) -- after everything that builds
+do
+	local roots: { Instance } = {}
+	for _, name in { "Outside", "CommsTower", "LaunchSite" } do
+		table.insert(roots, Workspace:FindFirstChild(name))
+	end
+	task.spawn(function()
+		Fixtures.build()
+		Breakables.build(roots, car.model)
+	end)
+end
 local door = room:FindFirstChild("Door", true) :: BasePart
 local closedDoor = door.CFrame
 
@@ -178,6 +190,7 @@ local function lineUp()
 	-- Moving someone in a seat moves the car with them.
 	if #car:getSeated() + #Truck.getSeated() > 0 then
 		car:reset()
+		Breakables.reset()
 		Truck.reset()
 		-- Letting go of a seat takes a moment, more on a slow server.
 		local giveUp = os.clock() + 1.5
@@ -215,6 +228,7 @@ end
 local function resetGame()
 	hideThings()
 	car:reset()
+	Breakables.reset()
 	Truck.reset()
 	rocket:reset()
 	Sortie.reset()

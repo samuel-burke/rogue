@@ -46,6 +46,11 @@ local SOUNDS: { [string]: Entry } = {
 	DoorOpen = { ids = { 9119630175 }, volume = 0.5, cut = 1.3, with = "Air" },
 	-- Prison Door 2: it closes, and the latch goes home
 	DoorShut = { ids = { 9117911726 }, volume = 0.6, cut = 2.4 },
+	-- THROUGH IT WITH THE CAR (Breaking.luau)
+	-- Metal Crash 4, 2; Metal Bangs Large Aircraft Fuselage; Foot Stomp 3, slow
+	SmashFence = { ids = { 9116546593, 9116546326 }, volume = 0.35, cut = 0.9, near = 25, far = 260, gap = 0.1 },
+	SmashPole = { ids = { 9125661443, 9125661444 }, volume = 0.6, cut = 1.2, near = 25, far = 260, gap = 0.1 },
+	SmashWood = { ids = { 9114523345 }, volume = 0.7, cut = 0.8, speed = 0.7, near = 25, far = 260, gap = 0.1 },
 	-- File Cabinet Drawer 5: the wall locker is thin sheet metal
 	LockerOpen = { ids = { 9114408980 }, volume = 0.5, cut = 1.6 },
 	-- Phones Hang Up Small Group 3: the card reader says no, with a clunk
