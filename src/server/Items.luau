@@ -1,7 +1,7 @@
 --!strict
 -- The things players find, carry and use. The server decides everything.
 --
--- A player has three slots. At most one thing is in the hand and the rest hang
+-- A player has four slots, and starts with a flashlight in the first. At most one thing is in the hand and the rest hang
 -- on the belt, where they work just as well. What is in the hand can be put away
 -- at any time (Hands.luau, which also covers the extinguisher and heavy loads).
 -- A thing keeps its slot until it is dropped or used up. Every kind has a use, and says so (client/ItemsHud.luau, which also
@@ -111,6 +111,7 @@ local inHand: { [Player]: Item } = {}
 local lastRequest: { [Player]: number } = {}
 local lastSelect: { [Player]: number } = {}
 local lastPlace: { [Player]: CFrame } = {}
+local issued: string? = nil -- what everybody always has one of
 local folder: Folder? = nil
 local remote: RemoteEvent? = nil
 
@@ -448,9 +449,38 @@ local function dropAll(player: Player, from: CFrame?)
 	held[player] = nil
 	for index, item in list do
 		item.slot = nil
+		if item.kind == issued then
+			-- They get another with their next body, so none is left lying about.
+			clearModel(item)
+			table.remove(all, table.find(all, item) :: number)
+			continue
+		end
 		lay(item, (from and landing(from, 0, (index - 1.5) * 1.4, player.Character)) or item.home)
 	end
 	share(player)
+end
+
+-- Gives this player the thing everybody has, unless they have it or are full.
+local function equip(player: Player)
+	local kind = issued
+	if not kind or Items.has(player, kind) then
+		return
+	end
+	local list = held[player] or {}
+	for slot = 1, MAX_CARRIED do
+		local isFree = true
+		for _, other in list do
+			isFree = isFree and other.slot ~= slot
+		end
+		if isFree then
+			local item: Item = { kind = kind, home = CFrame.new(0, 0.7, -9), holder = player, slot = slot }
+			table.insert(all, item)
+			table.insert(list, item)
+			held[player] = list
+			share(player)
+			return
+		end
+	end
 end
 
 -- Lays down what is in the hand. The belt keeps the rest.
@@ -505,6 +535,7 @@ local function watch(player: Player)
 		character:WaitForChild("LowerTorso", 5)
 		task.wait()
 		if player.Character == character then
+			equip(player)
 			dress(player)
 		end
 	end
@@ -610,6 +641,12 @@ function Items.reset(random: Random)
 	for _, player in holders do
 		share(player)
 	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			equip(player)
+			dress(player)
+		end
+	end
 
 	local free = table.clone(SPOTS)
 	random:Shuffle(free)
@@ -622,6 +659,18 @@ function Items.reset(random: Random)
 			table.remove(free, index)
 			Items.spawn(wanted.kind, spot.cframe)
 			break
+		end
+	end
+end
+
+-- From now on everybody has one of these, and gets another with a new body.
+function Items.issue(kind: string)
+	assert(KINDS[kind], "No item " .. kind)
+	issued = kind
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			equip(player)
+			dress(player)
 		end
 	end
 end

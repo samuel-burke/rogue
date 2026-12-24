@@ -502,6 +502,42 @@ return function(t)
 		t.eq(s.gui.DROP.Text, "DROP", "back to what it was")
 	end)
 
+	t.test("on a keyboard a click drinks and the DROP key puts the mug down", function()
+		local s = withClient()
+		s.world.services.UserInputService.PreferredInput = roblox.Enum.PreferredInput.KeyboardAndMouse
+		s.use("Mug")
+		s.world.run(2.5)
+		local hint
+		for _, label in s.gui:GetChildren() do
+			if label:IsA("TextLabel") and string.find(label.Text or "", "PUT DOWN") then
+				hint = label
+			end
+		end
+		t.ok(hint and hint.Visible)
+		t.eq(hint.Text, "Z  PUT DOWN\nCLICK  SIP")
+		s.world.services.ReplicatedStorage.Items.Drop.Pressed:Fire()
+		t.eq(#s.played, 0, "not a sip")
+		t.eq(s.get("InHand"), nil)
+	end)
+
+	t.test("the flashlight and the mug take each other's place, and the light keeps slot 1", function()
+		local s = withClient()
+		s.world.load("src/server/Items").issue("Flashlight")
+		s.use("Mug")
+		t.eq(s.get("InHand"), "Mug")
+		t.eq(s.gui.Hotbar.Slot1.Visible, true)
+		s.world.run(1)
+		s.world.services.ReplicatedStorage.Items.Slot1.Pressed:Fire()
+		t.eq(s.get("InHand"), "Flashlight")
+		s.world.run(1)
+		s.use("Mug")
+		t.eq(s.get("InHand"), "Mug")
+		t.eq(s.gui.Hotbar.Slot1.Visible, true, "on the belt")
+		for index = 2, 5 do
+			t.eq(s.gui.Hotbar[`Slot{index}`].Visible, false, "a mug has no slot")
+		end
+	end)
+
 	t.test("pushing the stick gets you up, but not the push that brought you there", function()
 		local s = withClient()
 		local human = s.player.Character.Humanoid
