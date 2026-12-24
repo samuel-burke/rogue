@@ -12,6 +12,8 @@ local Land = require(script.Parent.Land)
 local Props = require(script.Parent.Props)
 local World = require(script.Parent.World)
 
+-- As on the wide map's own signs (Country.luau).
+local SIGN = Font.new("rbxasset://fonts/families/HighwayGothic.json")
 local GROUND = Color3.fromRGB(150, 160, 160)
 local FIELD = Color3.fromRGB(74, 86, 68) -- the wide map's grass
 local ROAD = Color3.fromRGB(104, 110, 120)
@@ -183,7 +185,7 @@ local function roadSign(outside: Instance, x: number, z: number, toward: Vector3
 		label.BackgroundTransparency = 1
 		label.Position = UDim2.fromScale(0.05, (index - 1) / #lines + 0.04)
 		label.Size = UDim2.fromScale(0.9, 1 / #lines - 0.08)
-		label.Font = Enum.Font.GothamBold
+		label.FontFace = SIGN
 		label.TextScaled = true
 		label.TextColor3 = PALE
 		label.Text = text

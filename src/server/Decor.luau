@@ -15,6 +15,7 @@ local GLOW, RED_GLOW, HAZARD = Kit.GLOW, Kit.RED_GLOW, Kit.HAZARD
 local part, box, solid, neon, metal = Kit.part, Kit.box, Kit.solid, Kit.neon, Kit.metal
 local rod, ring = Kit.rod, Kit.ring
 
+local PRINT = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 local CEILING = Color3.fromRGB(132, 131, 125)
 -- Dull insulation. The bright orange belongs to POWER.
 local WIRE = Color3.fromRGB(116, 98, 74)
@@ -60,7 +61,7 @@ local function readableKeys(parent: Instance, base: CFrame)
 			key.Size = UDim2.fromOffset(wide - 2, tall - 2)
 			key.BackgroundColor3 = if info[3] then KEY_ACCENT else KEY
 			key.BorderSizePixel = 0
-			key.Font = Enum.Font.GothamBold
+			key.FontFace = PRINT
 			key.Text = info[1]
 			key.TextSize = if #(info[1] :: string) > 1 then 8 else 12
 			key.TextColor3 = KEY_WORD

@@ -379,8 +379,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		local markerScale = Instance.new("UIScale")
 		markerScale.Parent = f
 		f.Visible = false
-		corner(f, 5)
-		local stroke = Kit.stroke(f, Kit.AMBER, 0.2, 2)
+		local stroke = Kit.stroke(f, Kit.AMBER, 0.5, 1)
 		local title = Kit.text(f, 8, 2, 122, 20, 16, Kit.WHITE)
 		title.TextWrapped = false
 		title.TextTruncate = Enum.TextTruncate.AtEnd

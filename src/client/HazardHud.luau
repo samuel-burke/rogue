@@ -73,7 +73,6 @@ function HazardHud.start(room: Instance, round: Instance)
 		local f = Kit.frame(over, 0, 0, 158, 46, Kit.INK, 0.2)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
 		f.Visible = false
-		corner(f, 5)
 		local scale = Instance.new("UIScale")
 		scale.Parent = f
 		local title = Kit.text(f, 10, 3, 140, 20, 18, info.color)
@@ -84,7 +83,7 @@ function HazardHud.start(room: Instance, round: Instance)
 			title = title,
 			note = note,
 			bar = Kit.frame(f, 0, 42, 158, 4, info.color),
-			stroke = Kit.stroke(f, info.color, 0.2, 2),
+			stroke = Kit.stroke(f, info.color, 0.5, 1),
 			scale = scale,
 		}
 	end
@@ -94,16 +93,15 @@ function HazardHud.start(room: Instance, round: Instance)
 	local hint = Kit.centered(hands, 0, 0, 340, 26, 18, Kit.WHITE)
 	hint.AnchorPoint = Vector2.new(0.5, 1)
 	hint.Position = UDim2.new(0.5, 0, 1, -128)
-	hint.TextStrokeTransparency = 0.4
+	hint.FontFace = Kit.MEDIUM
+	hint.TextStrokeTransparency = 0.85
 	hint.Visible = false
-	local gauge = Kit.frame(hands, 0, 0, 220, 10, Kit.INK, 0.25)
+	local gauge = Kit.frame(hands, 0, 0, 220, 3, Kit.INK, 0.45)
 	gauge.AnchorPoint = Vector2.new(0.5, 1)
 	gauge.Position = UDim2.new(0.5, 0, 1, -114)
 	gauge.Visible = false
-	corner(gauge, 5)
-	local gaugeFill = Kit.frame(gauge, 0, 0, 0, 0, Kit.CYAN)
+	local gaugeFill = Kit.frame(gauge, 0, 0, 0, 0, Kit.WHITE)
 	gaugeFill.Size = UDim2.fromScale(1, 1)
-	corner(gaugeFill, 5)
 	local button = Instance.new("TextButton")
 	button.Name = "Act"
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
