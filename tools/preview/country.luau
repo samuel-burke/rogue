@@ -50,7 +50,7 @@ for _, item in workspace:GetDescendants() do
 		local texts = {}
 		for _, child in item:GetDescendants() do
 			if child:IsA("TextLabel") and child.Text and child.Text ~= "" then
-				table.insert(texts, child.Text)
+				table.insert(texts, (string.gsub(child.Text, "<[^>]+>", "")))
 			end
 		end
 		table.insert(parts, {

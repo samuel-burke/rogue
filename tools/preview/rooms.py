@@ -68,7 +68,43 @@ for key, file in FILES.items():
             meshes[names[o.name]] = (me, hi - lo)
         bpy.data.objects.remove(o)
 
-LOOK = {"Metal": (.75, .42), "DiamondPlate": (.7, .45), "Concrete": (0, .92), "Ground": (0, .95), "Fabric": (0, .95), "Glass": (0, .08), "SmoothPlastic": (.05, .55), "Ice": (0, .2)}
+LOOK = {"Pavement": (0, .92), "Asphalt": (0, .9), "Brick": (0, .92), "Wood": (0, .8), "WoodPlanks": (0, .85), "Slate": (0, .85), "Pebble": (0, .95), "Rock": (0, .95), "Grass": (0, .95), "LeafyGrass": (0, .95), "Metal": (.3, .55), "DiamondPlate": (.7, .45), "Concrete": (0, .92), "Ground": (0, .95), "Fabric": (0, .95), "Glass": (0, .08), "SmoothPlastic": (.05, .55), "Ice": (0, .2)}
+# How strong the dark and light patches are, how fine, how bumpy.
+GRAIN = {"Pavement": (.45, .3, .2), "Concrete": (.5, .22, .1), "Ground": (.55, .3, .4), "Asphalt": (.45, .16, .25), "Brick": (.4, .2, .5), "Metal": (.35, .35, .05), "CorrodedMetal": (.75, .5, .25), "Wood": (.45, .6, .2), "WoodPlanks": (.5, .5, .3),
+         "Slate": (.5, .35, .7), "Pebble": (.5, 1.5, .8), "Rock": (.5, .3, .8), "Grass": (.4, .5, .3), "LeafyGrass": (.7, 1.6, .9), "Fabric": (.45, .5, .1), "DiamondPlate": (.3, .4, .2)}
+def grain(nt, b, c, kind):
+    """Wear in the world's own space: worn paint, bricks, planks, needles."""
+    new, link = nt.nodes.new, nt.links.new
+    def maths(op, a, k):
+        n = new("ShaderNodeMath"); n.operation = op; link(a, n.inputs[0])
+        if hasattr(k, "node"): link(k, n.inputs[1])
+        else: n.inputs[1].default_value = k
+        return n.outputs[0]
+    amount, fine, bump = GRAIN[kind]
+    g = new("ShaderNodeNewGeometry"); pos = g.outputs["Position"]
+    n = new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = fine; n.inputs["Detail"].default_value = 8; n.inputs["Roughness"].default_value = .62; link(pos, n.inputs["Vector"])
+    fleck = new("ShaderNodeTexNoise"); fleck.inputs["Scale"].default_value = fine * 9; fleck.inputs["Detail"].default_value = 4; link(pos, fleck.inputs["Vector"])
+    tone = maths("ADD", maths("MULTIPLY", n.outputs[0], 1.5), maths("MULTIPLY", fleck.outputs[0], .5))     # about 1 in the middle
+    tone = maths("ADD", maths("MULTIPLY", maths("SUBTRACT", tone, 1), 2 * amount), 1)
+    high = fleck.outputs[0]
+    if kind in ("Brick", "WoodPlanks"):                                      # laid along the wall, whichever way it looks
+        side = new("ShaderNodeVectorMath"); side.operation = "CROSS_PRODUCT"; side.inputs[1].default_value = (0, 0, 1); link(g.outputs["Normal"], side.inputs[0])
+        u = new("ShaderNodeVectorMath"); u.operation = "DOT_PRODUCT"; link(side.outputs[0], u.inputs[0]); link(pos, u.inputs[1])
+        xyz = new("ShaderNodeSeparateXYZ"); link(pos, xyz.inputs[0]); uv = new("ShaderNodeCombineXYZ"); link(u.outputs["Value"], uv.inputs[0]); link(xyz.outputs[2], uv.inputs[1])
+        t = new("ShaderNodeTexBrick"); link(uv.outputs[0], t.inputs["Vector"]); t.inputs["Scale"].default_value = 1
+        wide, tall, gap = (1.15, .42, .035) if kind == "Brick" else (9, .85, .05)
+        t.inputs["Brick Width"].default_value, t.inputs["Row Height"].default_value, t.inputs["Mortar Size"].default_value = wide, tall, gap
+        t.inputs["Color1"].default_value, t.inputs["Color2"].default_value, t.inputs["Mortar"].default_value = (.72,) * 3 + (1,), (1.15,) * 3 + (1,), ((1.1,) if kind == "Brick" else (.25,)) * 3 + (1,)
+        tone = maths("MULTIPLY", tone, t.outputs[0]); high = maths("SUBTRACT", high, maths("MULTIPLY", t.outputs[1], 1.0))
+    mul = new("ShaderNodeVectorMath"); mul.operation = "SCALE"; mul.inputs[0].default_value = c
+    link(tone, mul.inputs["Scale"]); out = mul.outputs[0]
+    if kind == "CorrodedMetal":                                             # rust comes through
+        r = new("ShaderNodeValToRGB"); r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = .5, .62; link(n.outputs[0], r.inputs[0])
+        m = new("ShaderNodeMixRGB"); link(r.outputs[0], m.inputs[0]); link(out, m.inputs[1]); m.inputs[2].default_value = (.09, .035, .016, 1); out = m.outputs[0]
+        b.inputs["Metallic"].default_value = .1; b.inputs["Roughness"].default_value = .85
+    link(out, b.inputs["Base Color"])
+    k = new("ShaderNodeBump"); k.inputs["Strength"].default_value = bump; k.inputs["Distance"].default_value = .12; link(high, k.inputs["Height"]); link(k.outputs[0], b.inputs["Normal"])
+
 mats = {}
 def material(p):
     key = (tuple(round(c, 3) for c in p["color"]), p["material"], round(p["clear"], 2))
@@ -81,10 +117,8 @@ def material(p):
     if p["material"] == "Neon":
         plug = "Emission Color" if "Emission Color" in b.inputs else "Emission"
         b.inputs[plug].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = 2.2
-    elif p["material"] in ("Concrete", "Ground"):                          # a little wear, so walls are not flat
-        t = nt.nodes.new("ShaderNodeTexCoord"); g = nt.nodes.new("ShaderNodeNewGeometry"); n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = .22; n.inputs["Detail"].default_value = 7
-        r = nt.nodes.new("ShaderNodeMixRGB"); r.blend_type = "MULTIPLY"; r.inputs[0].default_value = .5; r.inputs[1].default_value = (*c, 1)
-        nt.links.new(g.outputs["Position"], n.inputs["Vector"]); nt.links.new(n.outputs[0], r.inputs[2]); nt.links.new(r.outputs[0], b.inputs["Base Color"])
+    elif p["material"] in GRAIN:                                          # Roblox's own materials are not here: something like them
+        grain(nt, b, c, p["material"])
     if p["clear"] > 0:
         b.inputs["Alpha"].default_value = max(.06, 1 - p["clear"])
     mats[key] = m
@@ -101,8 +135,16 @@ def basic(kind):
     if kind == "Wedge":                                                    # high at the back (+Z), nothing at the front
         for v in me.vertices:
             if v.co.y > 0 and v.co.z < 0: v.co.y = -.5
+    if kind == "CornerWedge":                                              # one high corner: right and front
+        for v in me.vertices:
+            if v.co.y > 0 and not (v.co.x > 0 and v.co.z < 0): v.co.y = -.5
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(me)
+        top = [v.co.copy() for v in bm.verts]; bm.clear()
+        for co in {tuple(round(x, 3) for x in t) for t in top}: bm.verts.new(co)
+        bmesh.ops.convex_hull(bm, input=bm.verts); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     bpy.data.objects.remove(o); return me
-BASIC = {k: basic(k) for k in ("Block", "Cylinder", "Ball", "Wedge")}
+BASIC = {k: basic(k) for k in ("Block", "Cylinder", "Ball", "Wedge", "CornerWedge")}
 
 def matrix(at):
     x, y, z, *r = at
@@ -124,7 +166,7 @@ for p in WORLD["parts"]:
         me, size = made
         put(p["name"], me, p["at"], [a / max(b, 1e-4) for a, b in zip(p["size"], size)], mat)
     else:
-        put(p["name"], BASIC["Wedge" if p["class"] == "WedgePart" else p.get("shape") if p.get("shape") in BASIC else "Block"], p["at"], p["size"], mat)
+        put(p["name"], BASIC[p["class"][:-4] if p["class"] in ("WedgePart", "CornerWedgePart") else p.get("shape") if p.get("shape") in BASIC else "Block"], p["at"], p["size"], mat)
     if p.get("text") and ("Sign" in p["name"] or "NamePlate" in p["name"]):                              # words on signs, on the part's front
         cu = bpy.data.curves.new("t", "FONT"); cu.body = "\n".join(p["text"]); cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.size = min(p["size"][1] * .62 / len(p["text"]), p["size"][0] * 1.35 / max(map(len, p["text"])))
         o = bpy.data.objects.new("t", cu); scene.collection.objects.link(o)

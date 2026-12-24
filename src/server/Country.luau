@@ -19,14 +19,22 @@ local EDGE = Color3.fromRGB(160, 168, 174)
 local LINE = Color3.fromRGB(190, 145, 70)
 local CONCRETE = Color3.fromRGB(112, 116, 118)
 local DARK = Color3.fromRGB(52, 56, 62)
-local STEEL = Color3.fromRGB(120, 128, 138)
-local RUST = Color3.fromRGB(126, 80, 58)
-local OLIVE = Color3.fromRGB(88, 102, 80)
-local PALE = Color3.fromRGB(196, 202, 208)
+local STEEL = Color3.fromRGB(104, 109, 113)
+local RUST = Color3.fromRGB(108, 70, 54)
+local OLIVE = Color3.fromRGB(70, 80, 64)
+local PALE = Color3.fromRGB(182, 184, 180)
 local GLASS = Color3.fromRGB(26, 32, 40)
 local PANEL = Color3.fromRGB(24, 38, 70)
-local TRUNK = Color3.fromRGB(72, 58, 46)
-local PINE = Color3.fromRGB(44, 68, 54)
+local TRUNK = Color3.fromRGB(62, 52, 44)
+local PINE = Color3.fromRGB(34, 50, 40)
+local DEAD = Color3.fromRGB(84, 78, 72)
+local PLY = Color3.fromRGB(116, 98, 74)
+local TAR = Color3.fromRGB(38, 40, 44)
+local CRANE = Color3.fromRGB(150, 116, 58)
+local TANK = Color3.fromRGB(132, 132, 124)
+local HIGHWAY = Color3.fromRGB(32, 70, 52)
+local SIGN = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
+local ROAD_SIGN = Font.new("rbxasset://fonts/families/HighwayGothic.json")
 local LAMP = Color3.fromRGB(206, 228, 255)
 local WARM = Color3.fromRGB(255, 205, 130)
 local AMBER = Color3.fromRGB(255, 165, 70)
@@ -72,6 +80,30 @@ end
 local function unseen(p: Part): Part
 	p.Transparency = 1
 	return solid(p)
+end
+
+-- Steel under old paint, with the surface the props have.
+local function painted(p: Part): Part
+	p.Material = M.Metal
+	p.MaterialVariant = "ArmorPaint"
+	return p
+end
+
+-- A ramp, high at the back (+Z).
+local function wedge(parent: Instance, name: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material?): WedgePart
+	local p = Instance.new("WedgePart")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = at
+	p.Color = color
+	p.Material = material or M.Metal
+	p.Parent = parent
+	return p
 end
 
 -- Upright and round.
@@ -121,7 +153,7 @@ local function folder(parent: Instance, name: string): Folder
 	return f
 end
 
-local function words(target: Part, face: Enum.NormalId, text: string, color: Color3, isLit: boolean)
+local function words(target: Part, face: Enum.NormalId, text: string, color: Color3, isLit: boolean, font: Font?): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -133,11 +165,12 @@ local function words(target: Part, face: Enum.NormalId, text: string, color: Col
 	label.BackgroundTransparency = 1
 	label.Position = UDim2.fromScale(0.04, 0.08)
 	label.Size = UDim2.fromScale(0.92, 0.84)
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = font or SIGN
 	label.TextScaled = true
 	label.TextColor3 = color
 	label.Text = text
 	label.Parent = gui
+	return gui
 end
 
 -- The base's own street lamp. `toward` is the side its arm reaches out to.
@@ -213,15 +246,41 @@ local function buildRoads(country: Instance)
 	end
 end
 
+-- `lines` begin with <, ^ or >, which become arrows. Arimo has them for certain.
+local ARROWS = { ["<"] = "\u{2190}", ["^"] = "\u{2191}", [">"] = "\u{2192}" }
 local function sign(parent: Instance, x: number, z: number, toward: Vector3, lines: { string })
 	for side = -1, 1, 2 do
 		local across = toward:Cross(Vector3.yAxis) * side * 4
-		box(parent, "SignPost", x + across.X, 0, z + across.Z, 0.5, 6 + 1.5 * #lines, 0.5, STEEL, M.Metal)
+		box(parent, "SignPost", x + across.X, 0, z + across.Z, 0.35, 6 + 1.6 * #lines, 0.35, STEEL, M.Metal)
 	end
 	local tall = 1.6 * #lines + 0.4
 	local middle = Vector3.new(x, TOP + 6 + tall / 2, z)
-	local board = part(parent, "RoadSign", Vector3.new(11, tall, 0.4), CFrame.lookAt(middle, middle + toward) * CFrame.new(0, 0, -0.4), OLIVE)
-	words(board, Enum.NormalId.Front, table.concat(lines, "\n"), PALE, false)
+	local at = CFrame.lookAt(middle, middle + toward) * CFrame.new(0, 0, -0.35)
+	local board = part(parent, "RoadSign", Vector3.new(11, tall, 0.2), at, HIGHWAY, M.Metal)
+	local text = table.concat(lines, "\n"):gsub("[<^>]", function(way)
+		return `<font face="Arimo">{ARROWS[way]}</font>`
+	end)
+	local gui = words(board, Enum.NormalId.Front, text, PALE, false, ROAD_SIGN)
+	local label = gui:FindFirstChildOfClass("TextLabel")
+	if label then
+		label.RichText = true
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Position = UDim2.fromScale(0.07, 0.09)
+		label.Size = UDim2.fromScale(0.86, 0.82)
+	end
+	-- The white line round the edge that every highway sign has.
+	local rim = Instance.new("Frame")
+	rim.BackgroundTransparency = 1
+	rim.Position = UDim2.new(0, 7, 0, 7)
+	rim.Size = UDim2.new(1, -14, 1, -14)
+	rim.Parent = gui
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = PALE
+	stroke.Thickness = 3
+	stroke.Parent = rim
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = rim
 end
 
 local function buildSigns(country: Instance)
@@ -235,21 +294,167 @@ end
 
 -- THE TOWN -----------------------------------------------------------------------------------
 
-local LOOKS: { [string]: { color: Color3, material: Enum.Material } } = {
-	Shop = { color = Color3.fromRGB(138, 112, 96), material = M.Brick },
-	Flats = { color = Color3.fromRGB(128, 126, 130), material = M.Concrete },
-	Hotel = { color = Color3.fromRGB(150, 138, 126), material = M.Brick },
-	Hall = { color = Color3.fromRGB(104, 112, 116), material = M.Metal },
-	Mill = { color = Color3.fromRGB(128, 88, 72), material = M.Brick },
+-- Weathered brick, render and sheet steel. Each kind has a few, so no two neighbours match.
+local LOOKS: { [string]: { material: Enum.Material, coats: { Color3 } } } = {
+	Shop = { material = M.Brick, coats = { Color3.fromRGB(116, 82, 66), Color3.fromRGB(104, 92, 80), Color3.fromRGB(92, 62, 54) } },
+	Flats = { material = M.Concrete, coats = { Color3.fromRGB(112, 112, 108), Color3.fromRGB(94, 102, 104), Color3.fromRGB(122, 112, 96) } },
+	Hotel = { material = M.Brick, coats = { Color3.fromRGB(124, 104, 86) } },
+	Hall = { material = M.Metal, coats = { Color3.fromRGB(88, 98, 98), Color3.fromRGB(110, 104, 92), Color3.fromRGB(78, 88, 96) } },
+	Mill = { material = M.Brick, coats = { Color3.fromRGB(94, 58, 48) } },
 }
 local NAMES = { "DINER", "", "PHARMACY", "HOTEL HOLLIS", "", "SCHOOL HALL", "BUS GARAGE", "", "FIRE HOUSE", "MARKET", "", "LAUNDRY", "PUMP WORKS", "", "HOLLIS MILL" }
+-- What is painted: window frames, shop fronts, doors.
+local TRIMS = { Color3.fromRGB(134, 130, 118), Color3.fromRGB(66, 76, 70), Color3.fromRGB(104, 98, 88), Color3.fromRGB(72, 64, 58) }
+local FASCIAS = { Color3.fromRGB(40, 58, 50), Color3.fromRGB(78, 40, 36), Color3.fromRGB(38, 48, 62), Color3.fromRGB(94, 84, 66) }
+local PANES = { Color3.fromRGB(20, 26, 32), Color3.fromRGB(28, 34, 38), Color3.fromRGB(16, 20, 26) }
+local BLIND = Color3.fromRGB(104, 100, 88)
+local STONE = Color3.fromRGB(116, 112, 102)
+local LEFT_ON = Color3.fromRGB(196, 146, 84)
 
-local function buildHouse(town: Instance, house: MapPlan.House, name: string, random: Random)
-	local look = LOOKS[house.look]
+-- `face` is the middle of a wall on the ground, looking out along -Z. The back of
+-- each piece is sunk in the wall, and it stands `out` from it.
+local function fixed(model: Instance, name: string, face: CFrame, x: number, y: number, wide: number, tall: number, out: number, color: Color3, material: Enum.Material?): Part
+	return part(model, name, Vector3.new(wide, tall, out + 0.2), face * CFrame.new(x, y, 0.1 - out / 2), color, material)
+end
+
+-- A model that was made `wide` by `tall`, pulled to size. Its origin is the middle of its foot.
+local function fitted(name: string, parent: Instance, at: CFrame, by: Vector3): Model?
+	local prop = Props.place(name, parent, at)
+	Props.stretch(prop, at, by)
+	for _, mesh in if prop then prop:GetChildren() else {} do
+		(mesh :: BasePart).CastShadow = false
+	end
+	return prop
+end
+
+local function tint(prop: Model?, layer: string, color: Color3)
+	local mesh = Props.layer(prop, layer)
+	if mesh then
+		mesh.Color = color
+	end
+end
+
+-- An old sash window: a painted frame, and in it two panes with the rail between them.
+-- `kind`, from 0 to 1, says what became of it.
+local function window(model: Instance, face: CFrame, x: number, y: number, wide: number, tall: number, trim: Color3, kind: number, isPlain: boolean)
+	local glass = PANES[math.floor(kind * 97) % #PANES + 1]
+	local isBoarded, isLit = kind < 0.13, kind > 0.965
+	if Props.has("HouseWindow") then
+		local at = face * CFrame.new(x, y - tall / 2, 0)
+		local prop = fitted("HouseWindow", model, at, Vector3.new(wide / 3.2, tall / 4, 1))
+		tint(prop, "Body", trim)
+		tint(prop, "Glass", glass)
+		if isBoarded then
+			fixed(model, "Board", face, x, y, wide + 0.4, tall * 0.9, 0.34, PLY, M.WoodPlanks).CFrame *= CFrame.Angles(0, 0, math.rad(kind * 40 - 2))
+		elseif isLit then
+			glow(fixed(model, "HousePane", face, x, y - tall / 4, wide * 0.84, tall * 0.42, 0.06, LEFT_ON), LEFT_ON)
+		elseif kind > 0.6 then
+			-- A blind behind the bars of the upper sash, let down as far as it goes or not.
+			local high = tall * (0.2 + (kind * 7 % 1) * 0.24)
+			fixed(model, "Blind", face, x, y + tall * 0.46 - high / 2, wide * 0.84, high, 0.17, BLIND, M.Fabric)
+		end
+		return
+	end
+	if isBoarded then
+		fixed(model, "Board", face, x, y, wide + 0.5, tall + 0.4, 0.2, PLY, M.WoodPlanks).CFrame *= CFrame.Angles(0, 0, math.rad(kind * 30 - 2))
+		return
+	end
+	fixed(model, "WindowFrame", face, x, y, wide + 0.5, tall + 0.5, 0.1, trim, M.Wood)
+	local function pane(at: number, high: number, out: number, color: Color3, material: Enum.Material): Part
+		local p = fixed(model, "HousePane", face, x, at, wide - 0.1, high, out, color, material)
+		p.Reflectance = if material == M.Glass then 0.1 else 0
+		return p
+	end
+	if isPlain then
+		pane(y, tall, 0.14, glass, M.Glass)
+		return
+	end
+	local high = tall / 2 - 0.12
+	if kind > 0.6 then
+		pane(y + tall / 4, high, 0.18, BLIND, M.Fabric)
+	else
+		pane(y + tall / 4, high, 0.18, glass, M.Glass)
+	end
+	local low = pane(y - tall / 4, high, 0.14, glass, M.Glass)
+	if isLit then
+		glow(low, LEFT_ON)
+	end
+end
+
+-- A shop front: one long dark window between painted posts, over a low wall.
+local function shopFront(model: Instance, face: CFrame, across: number, trim: Color3, door: number, random: Random)
+	local wide = across - 2.6
+	local bays = math.max(2, math.round(wide / 5.6))
+	local step = wide / bays
+	local doorBay = math.clamp(math.floor((door + wide / 2) / step) + 1, 1, bays)
+	local doorAt = (doorBay - (bays + 1) / 2) * step
+	fixed(model, "ShopGlass", face, 0, 4.2, wide, 6.8, 0.06, PANES[3], M.Glass).Reflectance = 0.08
+	if Props.has("ShopWindow") then
+		for bay = 1, bays do
+			if bay ~= doorBay then
+				local prop = fitted("ShopWindow", model, face * CFrame.new((bay - (bays + 1) / 2) * step, 0.4, 0), Vector3.new(step / 5.6, 1, 1))
+				tint(prop, "Body", trim)
+			end
+		end
+		tint(fitted("HouseDoor", model, face * CFrame.new(doorAt, 0, 0), Vector3.new(step / 4, 1, 1)), "Body", trim)
+	else
+		for side = -1, 1, 2 do
+			-- The low wall left and right of the door.
+			local from, to = if side < 0 then -wide / 2 else doorAt + step / 2, if side < 0 then doorAt - step / 2 else wide / 2
+			if to - from > 1 then
+				fixed(model, "ShopWall", face, (from + to) / 2, 1.1, to - from, 1.5, 0.4, trim, M.WoodPlanks)
+			end
+		end
+		fixed(model, "ShopRail", face, 0, 6.3, wide, 0.3, 0.3, trim, M.Wood)
+		for bay = 0, bays do
+			fixed(model, "ShopPost", face, (bay - bays / 2) * step, 3.9, 0.45, 7.4, 0.42, trim, M.Wood)
+			if bay > 0 and bay ~= doorBay then
+				fixed(model, "ShopBar", face, (bay - (bays + 1) / 2) * step, 4.1, 0.14, 4.6, 0.22, trim, M.Wood)
+			end
+		end
+		fixed(model, "Door", face, doorAt, 3.2, 2.9, 6, 0.16, trim, M.Wood)
+		fixed(model, "DoorGlass", face, doorAt, 3.9, 2, 3.6, 0.2, PANES[1], M.Glass)
+	end
+	-- One bay is gone, and somebody nailed boards over it.
+	local broken = random:NextInteger(1, bays)
+	if broken ~= doorBay then
+		for index = 0, 1 do
+			fixed(model, "Board", face, (broken - (bays + 1) / 2) * step, 2.9 + index * 2.3, step * 0.98, 2.2, 0.5 + index * 0.06, PLY, M.WoodPlanks).CFrame *= CFrame.Angles(0, 0, math.rad(index * 3 - 1))
+		end
+	end
+end
+
+-- A big steel shutter between its rails, and one of them stuck half way.
+local function shutter(model: Instance, face: CFrame, x: number, color: Color3, isOpen: boolean)
+	local low = if isOpen then 2.6 else 0
+	if isOpen then
+		fixed(model, "ShutterDark", face, x, 1.5, 9, 3, 0.05, Color3.fromRGB(12, 14, 16))
+	end
+	painted(fixed(model, "Shutter", face, x, (8.6 + low) / 2, 9, 8.6 - low, 0.16, color))
+	for rib = 1, 4 do
+		local y = low + (8.6 - low) * rib / 5
+		fixed(model, "ShutterRib", face, x, y, 9, 0.16, 0.26, DARK, M.Metal)
+	end
+	fixed(model, "ShutterBox", face, x, 9.1, 10, 1, 0.7, STEEL, M.Metal)
+	for side = -1, 1, 2 do
+		fixed(model, "ShutterRail", face, x + side * 4.7, 4.3, 0.5, 8.6, 0.4, STEEL, M.Metal)
+	end
+end
+
+local function roofUnit(model: Instance, at: CFrame)
+	if fitted("RoofUnit", model, at, Vector3.one) then
+		return
+	end
+	part(model, "RoofBox", Vector3.new(5, 2.6, 3.6), at * CFrame.new(0, 1.7, 0), STEEL, M.CorrodedMetal)
+	part(model, "RoofFan", Vector3.new(0.3, 2.4, 2.4), at * CFrame.new(-1, 3.05, 0) * CFrame.Angles(0, 0, math.rad(90)), DARK, M.Metal).Shape = Enum.PartType.Cylinder
+end
+
+local function buildHouse(town: Instance, house: MapPlan.House, index: number, random: Random)
+	local look, name = LOOKS[house.look], NAMES[index] or ""
+	local coat, trim = look.coats[index % #look.coats + 1], TRIMS[index % #TRIMS + 1]
 	local wide, deep, tall = house.wide, house.deep, house.tall
 	-- Its own space: the front is at -Z, and `wide` runs along x of the map.
-	local turn = CFrame.Angles(0, math.rad(-house.face), 0)
-	local at = CFrame.new(house.x, TOP, house.z) * turn
+	local at = CFrame.new(house.x, TOP, house.z) * CFrame.Angles(0, math.rad(-house.face), 0)
 	local across, back = wide, deep
 	if house.face % 180 ~= 0 then
 		across, back = deep, wide
@@ -257,77 +462,244 @@ local function buildHouse(town: Instance, house: MapPlan.House, name: string, ra
 	local model = Instance.new("Model")
 	model.Name = "House"
 	model.Parent = town
-	shaded(part(model, "Walls", Vector3.new(across, tall, back), at * CFrame.new(0, tall / 2, 0), look.color, look.material))
-	part(model, "Roof", Vector3.new(across + 1, 1.2, back + 1), at * CFrame.new(0, tall + 0.3, 0), DARK, M.Concrete)
-	part(model, "Foot", Vector3.new(across + 0.5, 1.4, back + 0.5), at * CFrame.new(0, 0.7, 0), CONCRETE, M.Concrete)
-	part(model, "RoofBox", Vector3.new(5, 3, 4), at * CFrame.new(across * 0.2, tall + 2.2, back * 0.15), STEEL, M.Metal)
-
-	-- Front and back, and the ends of the big ones.
-	local floors = math.max(1, math.floor((tall - 2) / 9))
+	local walls = shaded(part(model, "Walls", Vector3.new(across, tall, back), at * CFrame.new(0, tall / 2, 0), coat, look.material))
+	-- One box round the whole house makes a course on all four sides.
+	local function course(name: string, y: number, high: number, out: number, color: Color3, material: Enum.Material?): Part
+		return part(model, name, Vector3.new(across + out * 2, high, back + out * 2), at * CFrame.new(0, y, 0), color, material)
+	end
 	local faces = { { 0, back / 2, across }, { 180, back / 2, across }, { 90, across / 2, back }, { 270, across / 2, back } }
-	for faceIndex, info in faces do
-		local side = at * CFrame.Angles(0, math.rad(info[1]), 0)
-		local count = math.floor(info[3] / 7)
+	local function wall(side: number): CFrame
+		return at * CFrame.Angles(0, math.rad(faces[side][1]), 0) * CFrame.new(0, 0, -faces[side][2])
+	end
+	local front = wall(1)
+	local isHall, isShop, isMill = house.look == "Hall", house.look == "Shop", house.look == "Mill"
+	local floors = math.max(1, math.floor((tall - 2) / 9))
+	-- Splashed and mossy at the foot.
+	course("Foot", 0.6, 1.2, 0.22, if isHall then CONCRETE else coat:Lerp(TAR, 0.55), M.Concrete)
+
+	-- THE TOP. Sheds have a low gable, the rest a parapet with a stone on it.
+	if isHall then
+		painted(walls)
+		for side = -1, 1, 2 do
+			local slope = at * CFrame.new(side * (across + 1.4) / 4, tall + 1.5, 0) * CFrame.Angles(0, math.rad(-90 * side), 0)
+			wedge(model, "Roof", Vector3.new(back + 1.4, 3, (across + 1.4) / 2), slope, TAR, M.CorrodedMetal)
+		end
+		course("Eaves", tall - 0.1, 0.5, 0.45, STEEL, M.Metal)
+		for rib = 1, 5 do
+			fixed(model, "Seam", front, (rib / 6 - 0.5) * across, tall / 2 + 0.6, 0.25, tall - 1.4, 0.12, coat:Lerp(TAR, 0.3), M.Metal)
+		end
+	else
+		course("Cornice", tall - 1, 0.7, 0.55, STONE, M.Concrete)
+		course("Parapet", tall + 0.4, 1.8, 0.08, coat, look.material)
+		course("Roof", tall + 1.45, 0.35, 0.35, TAR:Lerp(STONE, 0.4), M.Slate)
+		if isShop then
+			-- The shops carry their heads a little higher in the middle.
+			part(model, "Gable", Vector3.new(across * 0.42, 1.6, 0.9), front * CFrame.new(0, tall + 2.1, 0.4), coat, look.material)
+			part(model, "GableCap", Vector3.new(across * 0.42 + 0.6, 0.3, 1.4), front * CFrame.new(0, tall + 3, 0.4), STONE, M.Slate)
+		else
+			part(model, "Chimney", Vector3.new(2.2, 5, 1.8), at * CFrame.new(-across * 0.32, tall + 3, back * 0.3), coat:Lerp(TAR, 0.35), M.Brick)
+		end
+		roofUnit(model, at * CFrame.new(across * 0.2, tall + 1.5, back * 0.15))
+	end
+
+	-- THE FRONT
+	local count = math.floor(across / 7)
+	local function spot(index: number, count: number): number
+		return (index - (count + 1) / 2) * 6.4
+	end
+	local doorAt = spot((count + 1) // 2, count)
+	if isShop then
+		shopFront(model, front, across, trim, doorAt, random)
+	elseif isHall then
+		local door = if across > 28 then across * 0.36 else across * 0.3
+		shutter(model, front, -across * 0.24, coat:Lerp(RUST, 0.25), index % 2 == 0)
+		if across > 34 then
+			shutter(model, front, across * 0.06, coat:Lerp(RUST, 0.1), false)
+		end
+		painted(fixed(model, "Door", front, door, 3.6, 3.4, 7.2, 0.2, DARK))
+		window(model, front, door - 4.4, 6, 2.6, 2.4, trim, random:NextNumber() * 0.9, false)
+	else
+		-- Brick or concrete piers from the ground to the cornice, so the windows lie back.
+		for pier = 0, count do
+			local x = if pier == 0 then -across / 2 + 0.7 elseif pier == count then across / 2 - 0.7 else spot(pier + 0.5, count)
+			if isMill or pier == 0 or pier == count or house.look == "Hotel" then
+				fixed(model, "Pier", front, x, tall / 2 - 0.6, 1.4, tall - 1.4, 0.42, coat:Lerp(TAR, 0.08), look.material)
+			end
+		end
 		for floor = 1, floors do
 			for index = 1, count do
-				local x = (index - (count + 1) / 2) * 6.4
-				local isDoor = faceIndex == 1 and floor == 1 and index == (count + 1) // 2
-				if isDoor then
-					part(model, "Door", Vector3.new(4, 7.6, 0.5), side * CFrame.new(x, 3.8, -info[2]), DARK, M.Metal)
-					continue
+				local x = spot(index, count)
+				if floor > 1 or math.abs(x - doorAt) > 1 then
+					window(model, front, x, (floor - 1) * 9 + 5.6, 3.2, if isMill then 5 else 4, trim, random:NextNumber(), false)
 				end
-				local isShop = faceIndex == 1 and floor == 1 and house.look ~= "Hall"
-				local size = if isShop then Vector3.new(5.6, 5.4, 0.4) else Vector3.new(3.2, 4, 0.4)
-				local pane = part(model, "HousePane", size, side * CFrame.new(x, (floor - 1) * 9 + (if isShop then 4.2 else 5.6), -info[2] - 0.02), GLASS)
-				pane.Reflectance = 0.12
-				-- Somebody left the light on.
-				if random:NextNumber() < 0.05 then
-					glow(pane, WARM)
+			end
+		end
+		-- Two steps, a dark doorway and a slab over it.
+		fixed(model, "Step", front, doorAt, 0.35, 5.4, 0.7, 1.4, STONE, M.Concrete)
+		if fitted("HouseDoor", model, front * CFrame.new(doorAt, 0, 0), Vector3.one) then
+			tint(model:FindFirstChild("HouseDoorProp") :: Model, "Body", trim)
+		else
+			fixed(model, "DoorFrame", front, doorAt, 4.1, 4.4, 8, 0.24, trim, M.Wood)
+			fixed(model, "Door", front, doorAt, 3.7, 3.4, 6.4, 0.3, DARK, M.Wood)
+			fixed(model, "DoorGlass", front, doorAt, 7.5, 3.4, 0.8, 0.3, PANES[1], M.Glass)
+		end
+		fixed(model, "DoorSlab", front, doorAt, 8.4, 5.6, 0.4, 1.8, STONE, M.Concrete)
+	end
+	if not isHall then
+		for floor = 1, floors do
+			-- Shops have none on the ground, where the glass is.
+			if floor > 1 or not isShop then
+				local sill = (floor - 1) * 9 + (if isMill then 2.95 else 3.4)
+				course("Sill", sill, 0.35, 0.3, STONE, M.Concrete)
+			end
+			if floor > 1 then
+				course("Band", (floor - 1) * 9 - 0.2, 0.7, 0.2, coat:Lerp(STONE, 0.6), M.Concrete)
+			end
+		end
+	end
+
+	-- THE OTHER WALLS. Few windows on the ends: other houses stood there once.
+	for side = 2, 4 do
+		local face, long = wall(side), faces[side][3]
+		local many = math.floor(long / 7)
+		for floor = 1, floors do
+			for index = 1, many do
+				local kind = random:NextNumber()
+				local isLeftOut = (side > 2 and (index + floor + side) % 2 == 0) or (isHall and index % 2 == 0)
+				if not isLeftOut then
+					window(model, face, spot(index, many), (floor - 1) * 9 + (if isHall then tall - 4 else 5.6), if isHall then 4.4 else 3, if isHall then 2 else 4, trim, kind, true)
 				end
 			end
 		end
 	end
-	-- An awning over the shop front, and the ladder of iron on the flats.
-	if house.look == "Shop" then
-		part(model, "Awning", Vector3.new(across - 3, 0.3, 4), at * CFrame.new(0, 7.8, -back / 2 - 1.9) * CFrame.Angles(math.rad(-14), 0, 0), if random:NextNumber() < 0.5 then RUST else OLIVE, M.Fabric)
+	-- Rain water comes down at one corner, and has left its mark.
+	local gutter = front * CFrame.new(across / 2 - 0.45, 0, 0)
+	fixed(model, "DrainPipe", gutter, 0, tall / 2, 0.45, tall - 0.6, 0.7, TAR:Lerp(STEEL, 0.3), M.CorrodedMetal)
+
+	if isShop and index % 5 ~= 0 then
+		local cloth = if random:NextNumber() < 0.5 then Color3.fromRGB(88, 54, 44) else Color3.fromRGB(56, 66, 56)
+		local awning = front * CFrame.new(0, 7.8, -1.9) * CFrame.Angles(math.rad(-20), 0, 0)
+		part(model, "Awning", Vector3.new(across - 3, 0.15, 4), awning, cloth, M.Fabric)
+		part(model, "Awning", Vector3.new(across - 3, 0.9, 0.12), awning * CFrame.new(0, -0.35, -2) * CFrame.Angles(math.rad(20), 0, 0), cloth:Lerp(TAR, 0.25), M.Fabric)
 	elseif house.look == "Flats" or house.look == "Hotel" then
+		-- The fire escape, on the end wall.
 		for floor = 1, floors - 1 do
 			local side = at * CFrame.new(across / 2 + 1.4, floor * 9 + 1.4, 0)
-			part(model, "Landing", Vector3.new(2.8, 0.3, back * 0.6), side, DARK, M.DiamondPlate)
-			part(model, "LandingRail", Vector3.new(0.2, 3, back * 0.6), side * CFrame.new(1.3, 1.6, 0), DARK, M.Metal).Transparency = 0.35
-			part(model, "LandingStair", Vector3.new(1.6, 0.3, 11), side * CFrame.new(-0.2, -4.4, 0) * CFrame.Angles(math.rad(50), 0, 0), DARK, M.DiamondPlate)
+			local long = back * 0.6
+			part(model, "Landing", Vector3.new(2.8, 0.2, long), side, DARK, M.DiamondPlate)
+			for _, high in { 1.5, 3 } do
+				part(model, "LandingRail", Vector3.new(0.14, 0.14, long), side * CFrame.new(1.3, high, 0), RUST, M.CorrodedMetal)
+			end
+			for _, z in { -0.5, 0.5 } do
+				part(model, "LandingRail", Vector3.new(0.14, 3, 0.14), side * CFrame.new(1.3, 1.5, long * z), RUST, M.CorrodedMetal)
+			end
+			local stair = side * CFrame.new(-0.2, -4.4, 0) * CFrame.Angles(math.rad(50), 0, 0)
+			part(model, "LandingStair", Vector3.new(1.6, 0.2, 11), stair, DARK, M.DiamondPlate)
+			part(model, "LandingRail", Vector3.new(0.14, 0.14, 11), stair * CFrame.new(0.8, 2.4, 0), RUST, M.CorrodedMetal)
 		end
 	end
-	if name ~= "" then
+	if name ~= "" or isShop then
 		local isLit = name == "DINER" or name == "HOTEL HOLLIS"
-		local board = part(model, "ShopSign", Vector3.new(math.min(across * 0.7, 16), 2.4, 0.4), at * CFrame.new(0, 9.2, -back / 2 - 0.6), DARK, M.Metal)
-		words(board, Enum.NormalId.Front, name, if isLit then AMBER else PALE, isLit)
+		local long = if isShop then across - 2 else math.min(across * 0.7, 16)
+		local y = if isHall then tall - 1.7 else 9.2
+		local board = fixed(model, "ShopSign", front, 0, y, long, 2.2, 0.6, if isShop then FASCIAS[index % #FASCIAS + 1] else DARK, if isShop then M.Wood else M.Metal)
+		if name ~= "" then
+			words(board, Enum.NormalId.Front, name, if isLit then AMBER else Color3.fromRGB(150, 146, 134), isLit)
+		end
+		if isShop then
+			fixed(model, "ShopHead", front, 0, y + 1.2, across - 1.6, 0.3, 0.9, trim, M.Wood)
+		end
+	end
+	if house.look == "Hotel" then
+		-- The tall sign that hangs out over the street, dark now.
+		local blade = part(model, "BladeSign", Vector3.new(0.5, 13, 2.8), front * CFrame.new(-across / 2 + 1, tall - 10, -2), FASCIAS[2], M.Metal)
+		for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+			words(blade, face, "H\nO\nT\nE\nL", Color3.fromRGB(150, 140, 120), false)
+		end
 	end
 end
 
--- Left at the kerb, `degrees` from facing north.
-local COATS = { Color3.fromRGB(96, 104, 112), Color3.fromRGB(108, 62, 54), Color3.fromRGB(150, 152, 150), Color3.fromRGB(58, 72, 88), Color3.fromRGB(116, 108, 84) }
+-- Left at the kerb years ago, `degrees` from facing north. What you bump into is two
+-- blocks; the car round them is a saloon, a pickup or a van.
+local COATS = { Color3.fromRGB(88, 94, 98), Color3.fromRGB(84, 44, 38), Color3.fromRGB(118, 116, 108), Color3.fromRGB(46, 56, 66), Color3.fromRGB(92, 84, 64) }
+local CAR_MODELS = { "ParkedSedan", "ParkedPickup", "ParkedVan" }
+-- Where the cabin begins and ends, how high its roof is, and the slope of its screens.
+local SHAPES = {
+	{ from = -1.7, to = 3.3, roof = 4.75, screen = 2, rear = 1.7, tail = 0.16 },
+	{ from = -1.9, to = 1, roof = 5, screen = 1.6, rear = 0.3, tail = 0 },
+	{ from = -3.6, to = 6.1, roof = 6.3, screen = 1.7, rear = 0.2, tail = 0 },
+}
 local function leftCar(parent: Instance, x: number, z: number, degrees: number, index: number)
 	local at = CFrame.new(x, TOP, z) * CFrame.Angles(0, math.rad(-degrees), 0)
 	local coat = COATS[(index - 1) % #COATS + 1]
-	solid(part(parent, "CarBody", Vector3.new(6, 2.1, 13), at * CFrame.new(0, 1.9, 0), coat, M.Metal))
-	solid(part(parent, "CarCabin", Vector3.new(5.2, 1.7, 6.6), at * CFrame.new(0, 3.7, 0.7), GLASS, M.Glass))
-	part(parent, "CarRoof", Vector3.new(5, 0.25, 5.4), at * CFrame.new(0, 4.6, 0.8), coat, M.Metal)
-	for _, dz in { -4, 4 } do
-		local axle = part(parent, "CarWheel", Vector3.new(6.3, 2.2, 2.2), at * CFrame.new(0, 1.1, dz), DARK, M.SmoothPlastic)
-		axle.Shape = Enum.PartType.Cylinder
+	local kind = ({ 1, 1, 2, 3, 1 })[(index - 1) % 5 + 1]
+	unseen(part(parent, "CarBody", Vector3.new(6, 2.1, 13), at * CFrame.new(0, 1.9, 0), coat, M.Metal))
+	unseen(part(parent, "CarCabin", Vector3.new(5.2, 1.7, 6.6), at * CFrame.new(0, 3.7, 0.7), GLASS, M.Glass))
+	-- On two flat tyres it leans to one side.
+	local rest = at * CFrame.Angles(0, 0, math.rad(if index % 2 == 0 then 1.4 else -1.1))
+	local prop = Props.place(CAR_MODELS[kind], parent, rest)
+	if prop then
+		tint(prop, "Body", coat)
+		return
 	end
+	local shape = SHAPES[kind]
+	local function piece(name: string, x: number, y: number, z: number, wide: number, tall: number, long: number, color: Color3, material: Enum.Material?): Part
+		return part(parent, name, Vector3.new(wide, tall, long), rest * CFrame.new(x, y, z), color, material)
+	end
+	local belt, middle = 2.95, (shape.from + shape.to) / 2
+	painted(piece("CarSide", 0, 2.1, 0, 5.9, belt - 1.25, 12.6, coat)).CastShadow = true
+	piece("CarSill", 0, 1.15, 0, 5.5, 0.6, 12.9, TAR, M.Metal)
+	-- The bonnet falls towards the front, the boot a little to the back.
+	local hood = shape.from - shape.screen + 6.3
+	wedge(parent, "CarHood", Vector3.new(5.7, 0.35, hood), rest * CFrame.new(0, belt + 0.17, -6.3 + hood / 2), coat).MaterialVariant = "ArmorPaint"
+	if kind == 1 then
+		wedge(parent, "CarHood", Vector3.new(5.7, 0.2, 6.2 - shape.to), rest * CFrame.new(0, belt + 0.1, (6.2 + shape.to) / 2) * CFrame.Angles(0, math.pi, 0), coat).MaterialVariant = "ArmorPaint"
+	elseif kind == 2 then
+		-- The bed, empty but for leaves, between its two sides.
+		piece("CarBed", 0, belt - 0.02, (shape.to + 6.2) / 2 + 0.2, 4.7, 0.1, 6 - shape.to - 0.4, TAR, M.Ground)
+		for side = -1, 1, 2 do
+			painted(piece("CarBedSide", side * 2.65, belt + 0.3, (shape.to + 6.3) / 2, 0.6, 0.6, 6.3 - shape.to, coat))
+		end
+	end
+	local high = shape.roof - belt
+	wedge(parent, "CarScreen", Vector3.new(4.9, high, shape.screen), rest * CFrame.new(0, belt + high / 2, shape.from - shape.screen / 2), PANES[1], M.Glass)
+	wedge(parent, "CarScreen", Vector3.new(4.9, high, shape.rear), rest * CFrame.new(0, belt + high / 2, shape.to + shape.rear / 2) * CFrame.Angles(0, math.pi, 0), PANES[1], M.Glass)
+	if kind == 3 then
+		painted(piece("CarBox", 0, belt + high / 2, (shape.from + 1.9 + shape.to) / 2, 5.5, high, shape.to - shape.from - 1.9, coat))
+		piece("CarGlass", 0, belt + high / 2, shape.from + 0.95, 5.2, high * 0.9, 1.9, PANES[1], M.Glass)
+	else
+		piece("CarGlass", 0, belt + high / 2, middle, 5, high, shape.to - shape.from, PANES[1], M.Glass)
+		piece("CarPost", 0, belt + high / 2, middle + 0.2, 5.1, high, 0.4, coat, M.Metal)
+	end
+	painted(piece("CarRoof", 0, shape.roof + 0.05, middle, if kind == 3 then 5.5 else 5, 0.2, shape.to - shape.from + 0.3, coat))
+	for index, dz in { -4, 4 } do
+		piece("CarArch", 0, 1.25, dz, 5.93, 2.6, 2.6, Color3.fromRGB(12, 13, 15)).Shape = Enum.PartType.Cylinder
+		-- The hub sits low in a tyre with no air in it.
+		piece("CarWheel", 0, 1, dz, 5.96, 2.1 - index * 0.1, 2.1 - index * 0.1, Color3.fromRGB(26, 27, 29)).Shape = Enum.PartType.Cylinder
+		piece("CarHub", 0, 1, dz, 6, 1.1, 1.1, STEEL, M.CorrodedMetal).Shape = Enum.PartType.Cylinder
+	end
+	piece("CarBumper", 0, 1.55, 0, 5.8, 0.55, 13.2, Color3.fromRGB(48, 50, 52), M.Metal)
+	piece("CarGrille", 0, 2.35, -6.33, 5.4, 0.5, 0.1, Color3.fromRGB(86, 90, 92), M.Glass)
+	piece("CarGrille", 0, 2.35, -6.36, 2.9, 0.55, 0.1, TAR, M.Metal)
+	piece("CarTail", 0, 2.35, 6.33, 5.5, 0.45, 0.1, Color3.fromRGB(62, 20, 18), M.Glass)
 end
 
 local function buildTown(country: Instance)
 	local town = folder(country, "Hollis")
 	local random = Random.new(12)
 	for index, house in MapPlan.HOUSES do
-		buildHouse(town, house, NAMES[index] or "", random)
+		buildHouse(town, house, index, random)
 	end
 	-- Pavements either side of the main street.
 	for _, info in { { -334, -276, 55, 63.4 }, { -334, -276, 82.6, 92 }, { -248, -94, 55, 63.4 }, { -248, -164, 82.6, 92 } } do
-		box(town, "Pavement", (info[1] + info[2]) / 2, -0.12, (info[3] + info[4]) / 2, info[2] - info[1], 0.18, info[4] - info[3], CONCRETE, M.Concrete)
+		local x, long = (info[1] + info[2]) / 2, info[2] - info[1]
+		box(town, "Pavement", x, -0.12, (info[3] + info[4]) / 2, long, 0.18, info[4] - info[3], CONCRETE, M.Pavement)
+		-- The kerb. Low, because nothing stops a car at it.
+		box(town, "Kerb", x, -0.1, if info[3] < 73 then info[4] - 0.3 else info[3] + 0.3, long, 0.42, 0.6, STONE, M.Concrete)
+	end
+	-- Where the street was dug up and closed again.
+	for _, info in { { -118, 68, 9, 3.2 }, { -139, 78.4, 5, 4 }, { -171, 70, 14, 1.4 }, { -199, 76, 6, 5 }, { -236, 69, 11, 2.2 }, { -290, 77, 8, 3 }, { -316, 69.6, 5, 4.4 } } do
+		box(town, "Road", info[1], -0.045, info[2], info[3], 0.1, info[4], Color3.fromRGB(56, 58, 62), M.Asphalt)
 	end
 	for index, info in { { -128, 58.6, 90 }, { -166, 58.2, 90 }, { -206, 58.6, 270 }, { -288, 58.4, 90 }, { -212, 88, 270 }, { -310, 87.8, 270 }, { -276.6, 120, 0 }, { -246.6, 168, 180 }, { -146, 8, 70 }, { -250, 4, 105 } } do
 		leftCar(town, info[1], info[2], info[3], index)
@@ -341,12 +713,19 @@ local function buildTown(country: Instance)
 		poles[index] = Vector3.new(x, 23.2, 93.5)
 		if index > 1 then
 			local before = poles[index - 1]
-			local low = (before + poles[index]) / 2 - Vector3.new(0, 2, 0)
 			for side = -1, 1, 2 do
-				local off = Vector3.new(0, 0, side * 3)
-				rod(town, "Wire", before + off, low + off, 0.15, DARK)
-				rod(town, "Wire", low + off, poles[index] + off, 0.15, DARK)
+				-- Hanging in a curve, three pieces of it.
+				local last = before + Vector3.new(0, 0, side * 3)
+				for piece = 1, 3 do
+					local at = piece / 3
+					local spot = before:Lerp(poles[index], at) + Vector3.new(0, -9 * at * (1 - at), side * 3)
+					rod(town, "Wire", last, spot, 0.12, TAR)
+					last = spot
+				end
 			end
+		end
+		if index % 3 == 2 then
+			drum(town, "PoleDrum", x + 1.1, 17.5, 93.5, 1.5, 3, STEEL, M.CorrodedMetal)
 		end
 	end
 	rod(town, "Wire", Vector3.new(-276, 20, 93.5), Vector3.new(-248, 20, 54), 0.2, DARK)
@@ -380,12 +759,14 @@ local function buildTown(country: Instance)
 		end
 	end
 	drum(town, "TowerPipe", tower.x, 0, tower.z, 2, tower.tall - 14, STEEL, M.Metal)
-	drum(town, "TowerDeck", tower.x, tower.tall - 14.6, tower.z, tower.wide + 3, 0.6, DARK, M.Metal)
-	drum(town, "TowerTank", tower.x, tower.tall - 14, tower.z, tower.wide, 14, PALE, M.Metal)
-	drum(town, "TowerCap", tower.x, tower.tall, tower.z, tower.wide * 0.7, 2, STEEL, M.Metal)
+	drum(town, "TowerDeck", tower.x, tower.tall - 14.6, tower.z, tower.wide + 3, 0.6, DARK, M.CorrodedMetal)
+	painted(drum(town, "TowerTank", tower.x, tower.tall - 14, tower.z, tower.wide, 14, TANK))
+	drum(town, "TowerCap", tower.x, tower.tall, tower.z, tower.wide * 0.7, 2, RUST, M.CorrodedMetal)
 	glow(box(town, "TowerLight", tower.x, tower.tall + 2, tower.z, 1, 1, 1, RED), RED, 24, 1.5)
 	for _, face in { 1, -1 } do
 		local name = part(town, "TowerName", Vector3.new(15, 5, 0.3), CFrame.new(tower.x, TOP + tower.tall - 7, tower.z + face * (tower.wide / 2 + 0.2)) * CFrame.Angles(0, if face > 0 then math.pi else 0, 0), PALE)
+		-- Only the letters show, as if painted on the tank.
+		name.Transparency = 1
 		words(name, Enum.NormalId.Front, "HOLLIS", Color3.fromRGB(70, 60, 54), false)
 	end
 end
@@ -492,15 +873,16 @@ local function buildDepot(country: Instance)
 	local depot = folder(country, "Depot")
 	hardstand(depot, -516, -404, -56, 63)
 	for index, tank in MapPlan.TANKS do
-		shaded(drum(depot, "Tank", tank.x, 0, tank.z, tank.wide, tank.tall, PALE, M.Metal))
+		shaded(drum(depot, "Tank", tank.x, 0, tank.z, tank.wide, tank.tall, TANK, M.Metal)).MaterialVariant = "ArmorPaint"
 		drum(depot, "TankRim", tank.x, tank.tall - 0.6, tank.z, tank.wide + 0.8, 0.8, STEEL, M.Metal)
-		drum(depot, "TankBand", tank.x, tank.tall * 0.45, tank.z, tank.wide + 0.5, 1.6, if index % 2 == 0 then RUST else OLIVE, M.Metal)
-		drum(depot, "TankCap", tank.x, tank.tall, tank.z, tank.wide * 0.5, 1.4, STEEL, M.Metal)
+		-- Rust has come up from the ground.
+		drum(depot, "TankBand", tank.x, 0, tank.z, tank.wide + 0.3, 1.4 + index % 3 * 0.6, RUST, M.CorrodedMetal)
+		drum(depot, "TankCap", tank.x, tank.tall, tank.z, tank.wide * 0.5, 1.4, TANK:Lerp(RUST, 0.4), M.CorrodedMetal)
 	end
 	local lines = MapPlan.TANKS
 	for index = 1, 2 do
 		local a, b = lines[index], lines[index + 1]
-		rod(depot, "Pipe", Vector3.new(a.x, 1.4, a.z), Vector3.new(b.x, 1.4, b.z), 1.2, RUST)
+		rod(depot, "Pipe", Vector3.new(a.x, 1.4, a.z), Vector3.new(b.x, 1.4, b.z), 1.2, RUST, M.CorrodedMetal)
 	end
 
 	-- The track, and the train that never left. You can walk through the gaps and
@@ -517,12 +899,15 @@ local function buildDepot(country: Instance)
 		local coat = coats[index % 3 + 1]
 		box(depot, "Bogie", train.x, 0.4, from + 5, 6.5, 2, 6, DARK, M.Metal)
 		box(depot, "Bogie", train.x, 0.4, from + train.long - 5, 6.5, 2, 6, DARK, M.Metal)
-		shaded(box(depot, "Wagon", train.x, 2.2, z, train.wide, train.tall - 2.2, train.long, coat, M.Metal))
-		box(depot, "WagonRoof", train.x, train.tall - 0.1, z, train.wide + 0.4, 0.3, train.long + 0.4, DARK, M.Metal)
+		painted(shaded(box(depot, "Wagon", train.x, 2.2, z, train.wide, train.tall - 2.2, train.long, coat)))
+		box(depot, "WagonRoof", train.x, train.tall - 0.1, z, train.wide + 0.4, 0.3, train.long + 0.4, DARK, M.CorrodedMetal)
 		for rib = 0, 4 do
-			box(depot, "WagonRib", train.x, 2.2, from + 1 + rib * (train.long - 2) / 4, train.wide + 0.5, train.tall - 2.4, 0.5, coat, M.Metal)
+			box(depot, "WagonRib", train.x, 2.2, from + 1 + rib * (train.long - 2) / 4, train.wide + 0.5, train.tall - 2.4, 0.35, coat:Lerp(TAR, 0.35), M.Metal)
 		end
-		box(depot, "WagonDoor", train.x, 2.6, z, train.wide + 0.3, train.tall - 3.4, 9, DARK, M.Metal)
+		local door = box(depot, "WagonDoor", train.x, 2.6, z, train.wide + 0.3, train.tall - 3.4, 9, coat:Lerp(TAR, 0.5), M.CorrodedMetal)
+		for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+			words(door, face, `HOLLIS RAIL\n{4410 + index * 7}`, Color3.fromRGB(140, 136, 122), false)
+		end
 	end
 	-- Up from the road behind it, onto the wagon that looks down on the machine.
 	ladder(depot, train.x - train.wide / 2 - 1, train.starts[3] + 4, train.tall + 1)
@@ -546,10 +931,10 @@ local function buildDepot(country: Instance)
 	local crane = MapPlan.CRANE
 	for _, x in { crane.x0, crane.x1 } do
 		for side = -1, 1, 2 do
-			solid(rod(depot, "CraneLeg", Vector3.new(x, TOP, crane.z + side * 6), Vector3.new(x, crane.tall, crane.z + side * 2), 1.4, LINE))
+			solid(rod(depot, "CraneLeg", Vector3.new(x, TOP, crane.z + side * 6), Vector3.new(x, crane.tall, crane.z + side * 2), 1.4, CRANE, M.CorrodedMetal))
 		end
 	end
-	rod(depot, "CraneBeam", Vector3.new(crane.x0 - 5, crane.tall, crane.z), Vector3.new(crane.x1 + 5, crane.tall, crane.z), 2.6, LINE)
+	rod(depot, "CraneBeam", Vector3.new(crane.x0 - 5, crane.tall, crane.z), Vector3.new(crane.x1 + 5, crane.tall, crane.z), 2.6, CRANE, M.CorrodedMetal)
 	rod(depot, "CraneCable", Vector3.new(-516, crane.tall, crane.z), Vector3.new(-516, 18, crane.z), 0.3, DARK)
 	box(depot, "CraneHook", -516, 16, crane.z, 5, 2, 5, DARK, M.Metal)
 	glow(box(depot, "CraneLight", crane.x1 + 4, crane.tall + 1.4, crane.z, 1, 1, 1, RED), RED, 26, 1.5)
@@ -599,10 +984,15 @@ local function buildStation(country: Instance)
 	for _, dz in { -6, 5 } do
 		solid(part(station, "RoofUnit", Vector3.new(3, 3, 5), at * CFrame.new(-house.wide / 2 + 3, house.tall + 1.5, dz), STEEL, M.Metal))
 	end
+	local front = at * CFrame.new(0, 0, -house.deep / 2)
 	for index = -1, 1 do
-		part(station, "HouseWindow", Vector3.new(6, 3, 0.4), at * CFrame.new(index * 9, 8, -house.deep / 2 - 0.05), if index == 0 then WARM else GLASS, if index == 0 then M.Neon else M.SmoothPlastic)
+		fixed(station, "HouseWindowFrame", front, index * 9, 8, 6.5, 3.5, 0.14, STEEL, M.Metal)
+		local pane = fixed(station, "HousePane", front, index * 9, 8, 5.9, 2.9, 0.2, GLASS, M.Glass)
+		if index == 0 then
+			glow(pane, LEFT_ON)
+		end
 	end
-	part(station, "HouseDoor", Vector3.new(4, 7.6, 0.5), at * CFrame.new(-5, 3.8, -house.deep / 2), DARK, M.Metal)
+	painted(fixed(station, "HouseDoor", front, -5, 3.8, 4, 7.6, 0.25, DARK))
 	-- Up the west wall, on the side of the machine.
 	ladder(station, house.x - house.wide / 2 - 1, house.z + 9, house.tall + 1)
 	Props.place("AntennaMast", station, CFrame.new(house.x + 9, TOP + house.tall, house.z + 4), RED)
@@ -726,40 +1116,78 @@ end
 
 -- THE WOODS --------------------------------------------------------------------------------------------------
 
-local function wedge(parent: Instance, size: Vector3, at: CFrame)
-	local p = Instance.new("WedgePart")
+-- One tier of boughs: a pyramid whose point is over one corner of its foot, stood up so
+-- the point comes over the trunk. Its foot then hangs lower on one side, as boughs do.
+-- `share` under 1 leaves the point a little off, for a crooked one.
+local function boughs(parent: Instance, at: CFrame, wide: number, tall: number, share: number, color: Color3)
+	local high = math.sqrt(math.max(tall ^ 2 - wide ^ 2 / 2, 1))
+	local way = Vector3.new(wide / 2, high, -wide / 2)
+	local turn = math.acos(high / way.Magnitude)
+	local p = Instance.new("CornerWedgePart")
 	p.Name = "Pine"
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
 	p.CastShadow = false
-	p.Size = size
-	p.CFrame = at
-	p.Color = PINE
+	p.Size = Vector3.new(wide, high, wide)
+	p.CFrame = at * CFrame.fromAxisAngle(way:Cross(Vector3.yAxis).Unit, turn * share) * CFrame.new(0, high / 2, 0)
+	p.Color = color
 	p.Material = M.LeafyGrass
 	p.Parent = parent
 end
 
--- Two pointed sheets across each other on a trunk. With a model called PineTree
--- uploaded, that one stands here instead (docs/MAP.md).
+-- Tiers on a trunk, no two trees the same, and here and there one that
+-- died and stands bare. With the models uploaded (docs/MAP.md) those stand here instead.
 local function buildWoods(country: Instance)
 	local woods = folder(country, "Woods")
-	local hasModel = Props.has("PineTree")
+	local random = Random.new(29)
 	for index, tree in MapPlan.trees() do
 		local foot = CFrame.new(tree.x, TOP + tree.foot - 0.5, tree.z) * CFrame.Angles(0, index * 2.4, 0)
-		local trunk = solid(part(woods, "Trunk", Vector3.new(tree.tall * 0.42, 1.5, 1.5), foot * CFrame.new(0, tree.tall * 0.21, 0) * CFrame.Angles(0, 0, math.rad(90)), TRUNK, M.Wood))
+		local pick, shade = random:NextNumber(), random:NextNumber()
+		local isDead = pick < 0.11
+		local trunk = solid(part(woods, "Trunk", Vector3.new(tree.tall * 0.42, 1.5, 1.5), foot * CFrame.new(0, tree.tall * 0.21, 0) * CFrame.Angles(0, 0, math.rad(90)), if isDead then DEAD else TRUNK, M.Wood))
 		trunk.Shape = Enum.PartType.Cylinder
-		if hasModel then
+		local model = if isDead then "DeadTree" elseif pick < 0.45 then "PineB" else "PineTree"
+		if Props.has(model) then
 			trunk.Transparency = 1
-			Props.stretch(Props.place("PineTree", woods, foot), foot, Vector3.one * tree.tall / 26)
+			local girth = tree.tall / 26 * (0.86 + shade * 0.3)
+			local prop = Props.place(model, woods, foot)
+			Props.stretch(prop, foot, Vector3.new(girth, tree.tall / 26, girth))
+			if not isDead then
+				tint(prop, "Body", PINE:Lerp(Color3.fromRGB(46, 58, 42), shade))
+			end
+			-- A shadow each would cost too much. Those by a road have one.
+			if MapPlan.toRoad(tree.x, tree.z) > 22 then
+				for _, mesh in if prop then prop:GetChildren() else {} do
+					(mesh :: BasePart).CastShadow = false
+				end
+			end
 			continue
 		end
-		local half, high = tree.tall * 0.23, tree.tall * 0.84
-		for turn = 0, 1 do
-			local crown = foot * CFrame.new(0, tree.tall * 0.16 + high / 2, 0) * CFrame.Angles(0, turn * math.pi / 2, 0)
-			wedge(woods, Vector3.new(1, high, half), crown * CFrame.new(0, 0, -half / 2))
-			wedge(woods, Vector3.new(1, high, half), crown * CFrame.new(0, 0, half / 2) * CFrame.Angles(0, math.pi, 0))
+		if isDead then
+			-- The rest of the trunk, broken off at the top, and what is left of three boughs.
+			local top = foot * CFrame.new(0, tree.tall * 0.4, 0) * CFrame.Angles(math.rad(shade * 8 - 4), 0, math.rad(90 + shade * 5))
+			part(woods, "DeadTrunk", Vector3.new(tree.tall * 0.42, 0.8, 0.8), top * CFrame.new(tree.tall * 0.2, 0, 0), DEAD, M.Wood).Shape = Enum.PartType.Cylinder
+			for bough = 1, 3 do
+				local long = tree.tall * (0.24 - bough * 0.03)
+				local from = foot * CFrame.new(0, tree.tall * (0.26 + bough * 0.13), 0) * CFrame.Angles(0, bough * 2.3 + shade, 0) * CFrame.Angles(math.rad(24), 0, 0)
+				part(woods, "DeadBough", Vector3.new(0.35, 0.35, long), from * CFrame.new(0, 0, -long / 2), DEAD, M.Wood)
+			end
+			continue
+		end
+		local color = PINE:Lerp(Color3.fromRGB(44, 56, 42), shade)
+		-- Many tiers where the road goes by, few up on the hill.
+		local away = MapPlan.toRoad(tree.x, tree.z)
+		local tiers = if away < 25 then 5 elseif away < 40 then 4 else 3
+		local low, slim = 0.12 + shade * 0.1, 0.24 + random:NextNumber() * 0.1
+		for tier = 1, tiers do
+			-- Each begins inside the one below it, and the last ends in the tip.
+			local from = low + (1 - low) * ((tier - 1) / tiers) * 0.94
+			local wide = tree.tall * slim * ((1 - from) / (1 - low)) ^ 0.8 * random:NextNumber(0.86, 1.14)
+			local tall = if tier == tiers then tree.tall * (1 - from) else math.max(tree.tall * (1 - low) / tiers * random:NextNumber(1.6, 2), wide * 0.9)
+			local at = foot * CFrame.new(0, tree.tall * from, 0) * CFrame.Angles(0, tier * 2.2 + shade * 3, 0)
+			boughs(woods, at, wide, tall, 0.5 + 0.5 * (tier / tiers) ^ 1.5 * random:NextNumber(0.85, 1), color:Lerp(TAR, 0.24 - tier / tiers * 0.24))
 		end
 	end
 end
