@@ -6,6 +6,7 @@
 -- Cost each frame: at most one raycast, and no new instances.
 
 local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -139,7 +140,8 @@ function View.start()
 	playerGui.SelectionImageObject = selection
 	GuiService.AutoSelectGuiEnabled = false
 
-	-- Flashlight: one local part that follows the camera. Only this player sees it.
+	-- The flashlight's beam: one local part that follows the camera. It is on while
+	-- the flashlight is in the hand (server/Items.luau). Only this player sees it.
 
 	local lamp = Instance.new("Part")
 	lamp.Name = "Flashlight"
@@ -198,8 +200,32 @@ function View.start()
 		if player:GetAttribute("InPanel") then
 			return
 		end
-		beam.Enabled = not beam.Enabled
+		-- F takes it out and puts it away, whatever slot it is in.
+		local drop = ReplicatedStorage:FindFirstChild("ItemsDrop")
+		if not drop or not drop:IsA("RemoteEvent") then
+			return
+		elseif player:GetAttribute("InHand") == "Flashlight" then
+			drop:FireServer("Away")
+			return
+		end
+		local ok, list = pcall(function()
+			return HttpService:JSONDecode(player:GetAttribute("Carrying") :: string)
+		end)
+		for _, thing in if ok and type(list) == "table" then list else {} do
+			if thing.kind == "Flashlight" then
+				drop:FireServer(thing.slot)
+				return
+			end
+		end
 	end)
+	local function shine()
+		local isLit = player:GetAttribute("InHand") == "Flashlight"
+		if beam.Enabled ~= isLit then
+			beam.Enabled = isLit
+		end
+	end
+	player:GetAttributeChangedSignal("InHand"):Connect(shine)
+	shine()
 
 	-- Buttons on in-world screens, grouped by the part they are drawn on.
 

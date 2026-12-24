@@ -45,7 +45,7 @@ local KEY_HEX = "#FFDC5F"
 local WARM = Color3.fromRGB(255, 226, 178)
 
 -- The strip, as drawn for a phone.
-local STRIP_W, STRIP_H = 330, 32
+local STRIP_W, STRIP_H = 310, 20
 local DOTS_X, DOTS_W = 8, 156
 local GROUP_GAP, DOT_GAP, DOT_H = 10, 3, 9
 local WORD_X = 174
@@ -58,7 +58,10 @@ local CARD_W, CARD_H = 204, 198
 local HINT_CALLS = 2
 local GUARD = 0.35 -- a press that was meant for something else
 
-local BOARD_W, BOARD_H, BOARD_PIXELS = 520, 260, 40
+local BOARD_W, BOARD_H, BOARD_PIXELS = 520, 304, 40
+-- The two bottom rows of the board: how far the trace is, and what EON can still do.
+local TRACE_Y, PLUGS_Y = 224, 262
+local STRIP_SECONDS = 4 -- the strip is only there when the trace has moved
 
 local player = Players.LocalPlayer
 local HuntHud = {}
@@ -225,6 +228,10 @@ end
 
 -- THE STRIP ---------------------------------------------------------------------------
 
+-- One line at a time: what the news says, the strip does not say as well.
+local saidAt = -math.huge
+local hideStrip: () -> ()
+
 local function startStrip(round: Instance)
 	local gui = layer("HuntHud", 6, Enum.ScreenInsets.DeviceSafeInsets)
 	local strip = Kit.frame(gui, 0, 0, STRIP_W, STRIP_H, Kit.INK, 0.2)
@@ -249,39 +256,51 @@ local function startStrip(round: Instance)
 		corner(dot, 4)
 		dots[index] = dot
 	end
-	-- What EON can still do.
-	type Lamp = { bulb: Frame, label: TextLabel, strike: Frame }
-	local lamps: { [string]: Lamp } = {}
-	for index, plug in HuntDay.PLUGS do
-		local f = Kit.frame(strip, DOTS_X + (index - 1) * 53, 18, 50, 12, Kit.INK, 1)
-		f.Name = plug
-		local bulb = Kit.frame(f, 0, 3, 6, 6, Kit.RED)
-		corner(bulb, 3)
-		local label = Kit.text(f, 10, 0, 40, 12, 12, Kit.WHITE)
-		label.TextWrapped = false
-		label.Text = plug
-		local strike = Kit.frame(f, 8, 6, if plug == "EYES" then 28 else 36, 1, Kit.WHITE)
-		strike.Name = "Strike"
-		lamps[plug] = { bulb = bulb, label = label, strike = strike }
-	end
-	local word = Kit.centered(strip, WORD_X, 0, STRIP_W - WORD_X - 6, STRIP_H, 20, Kit.WHITE)
+	local word = Kit.centered(strip, WORD_X, 0, STRIP_W - WORD_X - 6, STRIP_H, 15, Kit.WHITE)
 	word.Name = "Word"
 	Kit.fit(word)
 
 	local isAway = true
+	local isNews = false -- something on it has just changed
+	local shownFor = ""
+	local version = 0
 	local function put()
 		local y, size, isUp = PhaseHud.row("Trace")
 		strip.Position = UDim2.new(0.5, 0, 0, y)
 		scale.Scale = size
-		gui.Enabled = isUp and not isAway
+		gui.Enabled = isUp and isNews and not isAway
 	end
 	PhaseHud.follow(put)
+	function hideStrip()
+		version += 1
+		isNews = false
+		PhaseHud.reserve("Trace", 0)
+		put()
+	end
 
 	local lastTrace, lastMost = 0, 0
 	local function read()
 		local new = HuntHud.view(round:GetAttribute("Hunt"))
 		isAway = new == nil or new.stage == "Over"
-		PhaseHud.reserve("Trace", if isAway then 0 else STRIP_H)
+		-- It comes up when the trace or the choice changes, and goes again. The
+		-- board over the table always has it.
+		local now = if new and not isAway then `{new.trace} {new.most} {HuntHud.word(new)}` else ""
+		if now ~= shownFor then
+			isNews = now ~= "" and shownFor ~= "" and os.clock() - saidAt > 0.5
+			shownFor = now
+			version += 1
+			local mine = version
+			if isNews then
+				task.delay(STRIP_SECONDS, function()
+					if mine == version then
+						isNews = false
+						PhaseHud.reserve("Trace", 0)
+						put()
+					end
+				end)
+			end
+		end
+		PhaseHud.reserve("Trace", if isNews then STRIP_H else 0)
 		put()
 		if not new then
 			lastTrace, lastMost = 0, 0
@@ -329,13 +348,6 @@ local function startStrip(round: Instance)
 				glow.Position = UDim2.fromOffset(first[1] - 3, 3)
 				glow.Size = UDim2.fromOffset(last[1] + last[2] - first[1] + 6, DOT_H + 6)
 			end
-		end
-		for plug, lamp in lamps do
-			local isIn = HuntHud.isIn(new, plug)
-			lamp.bulb.BackgroundColor3 = if isIn then Kit.RED else Kit.ROW
-			lamp.label.TextColor3 = if isIn then Kit.WHITE else Kit.DIM
-			lamp.label.TextTransparency = if isIn then 0 else 0.4
-			lamp.strike.Visible = not isIn
 		end
 		word.Text = HuntHud.word(new)
 		word.TextColor3 = if new.stage == "Strike" then Kit.CYAN elseif new.place and new.ready > 0 then Kit.GREEN else Kit.DIM
@@ -388,6 +400,8 @@ local function startNews(round: Instance)
 			return
 		end
 		lastN = n
+		saidAt = os.clock()
+		hideStrip()
 		-- Somebody who joins does not hear what was said before.
 		if isOld or data.text == "" then
 			return
@@ -621,11 +635,14 @@ end
 
 -- THE BOARD ---------------------------------------------------------------------------
 
+type Lamp = { bulb: Frame, label: TextLabel, strike: Frame }
 type Face = {
 	gui: SurfaceGui,
 	word: TextLabel,
 	names: { TextLabel },
 	rows: { { back: Frame, name: TextLabel, mark: TextLabel, here: TextLabel, strike: Frame } },
+	plugs: { [string]: Lamp },
+	dots: { Frame },
 }
 
 -- Few and large letters: from 40 studs a stud is about 7 pixels on a phone.
@@ -640,39 +657,63 @@ local function makeFace(side: Enum.NormalId): Face
 	gui.Enabled = false
 	local back = Kit.backing(gui, BOARD_W, BOARD_H)
 	Kit.text(back, 14, 6, 240, 26, 25, Kit.WHITE).Text = "TODAY'S WORD"
-	local word = Kit.text(back, 14, 30, 240, 78, 78, KEY)
+	local word = Kit.text(back, 14, 28, 240, 70, 70, KEY)
 	word.Name = "Word"
 	word.TextWrapped = false
 	Kit.fit(word)
-	Kit.text(back, 14, 118, 240, 26, 25, Kit.WHITE).Text = "ON DUTY"
+	Kit.text(back, 14, 98, 240, 24, 23, Kit.WHITE).Text = "ON DUTY"
 	local names: { TextLabel } = {}
 	for index = 1, 2 do
-		local label = Kit.text(back, 14, 140 + (index - 1) * 56, 240, 58, 58, KEY)
+		local label = Kit.text(back, 14, 119 + (index - 1) * 48, 240, 50, 50, KEY)
 		label.Name = `Name{index}`
 		label.TextWrapped = false
 		Kit.fit(label)
 		names[index] = label
 	end
-	Kit.frame(back, 262, 10, 2, BOARD_H - 20, Kit.DIM, 0.4)
+	Kit.frame(back, 262, 10, 2, TRACE_Y - 20, Kit.DIM, 0.4)
+	Kit.frame(back, 10, TRACE_Y - 6, BOARD_W - 20, 2, Kit.DIM, 0.4)
 	local rows = {}
 	for index = 1, #HuntDay.SITES do
-		local row = Kit.frame(back, 270, 6 + (index - 1) * 84, 244, 80, Kit.RED, 1)
+		local row = Kit.frame(back, 270, 4 + (index - 1) * 71, 244, 69, Kit.RED, 1)
 		row.Name = `Place{index}`
 		corner(row, 6)
-		local name = Kit.text(row, 10, 12, 186, 56, 48, KEY)
+		local name = Kit.text(row, 10, 8, 186, 52, 46, KEY)
 		name.Name = "Name"
 		name.TextWrapped = false
 		Kit.fit(name)
-		local mark = Kit.centered(row, 196, 8, 46, 64, 62, Kit.WHITE)
+		local mark = Kit.centered(row, 196, 4, 46, 60, 56, Kit.WHITE)
 		mark.Name = "Mark"
-		local here = Kit.text(row, 10, 46, 228, 32, 32, Kit.INK)
+		local here = Kit.text(row, 10, 39, 228, 28, 28, Kit.INK)
 		here.Name = "Here"
 		here.Text = "EON IS HERE"
-		local strike = Kit.frame(row, 4, 37, 192, 6, Kit.RED)
+		local strike = Kit.frame(row, 4, 32, 192, 6, Kit.RED)
 		strike.Name = "Strike"
 		rows[index] = { back = row, name = name, mark = mark, here = here, strike = strike }
 	end
-	return { gui = gui, word = word, names = names, rows = rows }
+	Kit.text(back, 14, TRACE_Y, 110, 30, 26, Kit.WHITE).Text = "TRACE"
+	local dots: { Frame } = {}
+	for index = 1, #HuntDay.PLUGS * HuntDay.DOTS do
+		local group = (index - 1) // HuntDay.DOTS
+		local dot = Kit.frame(back, 122 + (index - 1) * 31 + group * 8, TRACE_Y + 5, 24, 20, Kit.ROW)
+		dot.Name = `Dot{index}`
+		corner(dot, 5)
+		dots[index] = dot
+	end
+	-- What EON can still do. Struck out once its plug is.
+	local plugs: { [string]: Lamp } = {}
+	for index, plug in HuntDay.PLUGS do
+		local f = Kit.frame(back, 14 + (index - 1) * 168, PLUGS_Y, 160, 40, Kit.INK, 1)
+		f.Name = plug
+		local bulb = Kit.frame(f, 0, 13, 14, 14, Kit.RED)
+		corner(bulb, 7)
+		local label = Kit.text(f, 22, 3, 134, 34, 32, Kit.WHITE)
+		label.TextWrapped = false
+		label.Text = plug
+		local strike = Kit.frame(f, 18, 18, if plug == "EYES" then 78 else 104, 4, Kit.RED)
+		strike.Name = "Strike"
+		plugs[plug] = { bulb = bulb, label = label, strike = strike }
+	end
+	return { gui = gui, word = word, names = names, rows = rows, plugs = plugs, dots = dots }
 end
 
 local function startBoard(room: Instance, round: Instance)
@@ -714,6 +755,18 @@ local function startBoard(room: Instance, round: Instance)
 		local marks = HuntHud.marks(view)
 		for _, face in faces do
 			write(face.word, board.word, isNews)
+			for index, dot in face.dots do
+				dot.Visible = index <= view.most
+				dot.BackgroundColor3 = if index > view.trace then Kit.ROW
+					elseif index <= view.trace // HuntDay.DOTS * HuntDay.DOTS then Kit.GREEN
+					else Kit.CYAN
+			end
+			for plug, lamp in face.plugs do
+				local isIn = HuntHud.isIn(view, plug)
+				lamp.bulb.BackgroundColor3 = if isIn then Kit.RED else Kit.ROW
+				lamp.label.TextTransparency = if isIn then 0 else 0.5
+				lamp.strike.Visible = not isIn
+			end
 			for index, label in face.names do
 				write(label, board.names[index] or "", isNews)
 			end
@@ -721,8 +774,8 @@ local function startBoard(room: Instance, round: Instance)
 				local row = face.rows[index]
 				local isHere, isOut = info.mark == "Here", info.mark == "Out"
 				row.name.Text = info.name
-				row.name.Position = UDim2.fromOffset(10, if isHere then 2 else 12)
-				row.name.Size = UDim2.fromOffset(if isHere then 226 else 186, if isHere then 46 else 56)
+				row.name.Position = UDim2.fromOffset(10, if isHere then 0 else 8)
+				row.name.Size = UDim2.fromOffset(if isHere then 226 else 186, if isHere then 41 else 52)
 				row.back.BackgroundTransparency = if isHere then 0 else 1
 				row.mark.Visible = not isHere
 				row.mark.Text = if isOut then "X" else "?"

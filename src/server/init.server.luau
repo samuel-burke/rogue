@@ -388,6 +388,7 @@ PowerPlant.build()
 LaunchSite.build()
 local rocket = Rocket.new(Workspace, LaunchSite.Pad, LaunchSite.Landing)
 Items.build()
+Items.issue("Flashlight")
 Doors.build(room)
 -- Items first: Doors.reset tucks two of them away inside.
 local function hideThings()

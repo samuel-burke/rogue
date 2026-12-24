@@ -23,12 +23,13 @@ local BEAT = 0.1
 local END_SECONDS = 2.5 -- the last news stands for a moment before the card
 local ANSWER_REST = 0.3
 -- Over the command table, so that a look up is enough from anywhere in the hall.
-local BOARD_SIZE = Vector3.new(13, 6.5, 0.3)
-local BOARD_AT = Vector3.new(0, 14.5, -4)
+local BOARD_SIZE = Vector3.new(13, 7.6, 0.3)
+-- Low enough that the rows at the top of the screen do not cover it from the door.
+local BOARD_AT = Vector3.new(0, 12, -4)
 
 local OPENING = {
-	{ at = 0.5, text = "EON runs from a machine out there. We hunt it." },
-	{ at = 4.6, text = "Stop an alarm and we trace it. Quick is worth two." },
+	{ at = 0.5, text = "EON hides out there. Find it before dark." },
+	{ at = 4.6, text = "Stop alarms to trace it. Quick counts double." },
 }
 -- What EON says as it loses something.
 local HURT = {
