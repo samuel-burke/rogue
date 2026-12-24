@@ -79,6 +79,24 @@ That covers uploading these 50 to his account and checking them in Studio. It is
    - the frame rate in the yard with the tower in view
 5. Send Samuel pictures.
 
+### Uploaded and seen in Studio (Dec 23, 9:45 PM ET). Not published
+
+Account assets, all approved: RogueBasement `88199618771194`, RogueTower `128009627934491`, RogueGear `99575127696283`. All 224 mesh ids are in `assets/roblox_ids.json`: none missing, no size different, every one loads. 533 tests pass, both builds work.
+
+Seen with `Config.BiggerBase = true` (switched on in a test copy only, it is still false here):
+
+- 45 of the 50 stand in the world at the start. The search lamp, its mount, the power plug, the spy and the sidearm came in during play. The bomber was only seen standing still, and the extinguisher's nozzle in a line-up, not in use.
+- Search lamp: clear of its mount, by eye, tilted 75 and 90 degrees down.
+- Bomber and spy: clearly different outlines from 110 studs.
+- Sidearm and crowbar in the hand: right size, right way round. The crowbar's hotbar picture is right. The other items were seen in a line-up only.
+- The intake fan turns in a gale. **The key and the breaker lever were not seen moving.**
+- **Blackout: the basement, water room and control room lamps stay lit.** `client/Lights.luau` only knows the hall's `CeilingLights`. This is the bigger base's wiring, not the models.
+- Frame rate on this Mac, one player: yard with the tower 60, hall 60, cooling hall 57.
+- **Not checked:** flicker of thin steel on a phone-sized view, a real phone, more than one player.
+- Samuel, seeing the pictures: "The ui is way too cluttered". This branch still has the old top bar; version 10 has the short one, so keep that `PhaseHud` when merging.
+
+Open Cloud only took the files from inside `~/projects/rogue`, not from another checkout.
+
 An idea, not built: the pistol's slide is its own piece (`Slide`) and could kick back 0.24 studs on a shot.
 
 ## Round 12 (Dec 23, about 6:40 PM ET): the bigger base, all of it
