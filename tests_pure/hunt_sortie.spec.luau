@@ -1019,6 +1019,54 @@ return function(t)
 		t.ok(s.data().condition < 100)
 	end)
 
+	if IS_WIDE then
+		t.test("in the tunnel they come in behind the car, and strike again outside", function()
+			local s = setup(2)
+			s.allowed, s.chasers = 1, 2
+			s.hunt("GUIDANCE")
+			s.world.run(0.5)
+			s.sit(s.players[1])
+			s.drive(Vector3.new(-170, 3, 240))
+			s.drive(Vector3.new(-170, 3, 345))
+			s.leaveCar(s.players[1])
+			s.world.run(0.2)
+			s.shootAll()
+			s.pull("HANDS")
+			s.take()
+			s.loadCar()
+			s.sit(s.players[1])
+			local swarm = s.world.services.Workspace.Sorties.Swarm
+			local lane = s.world.load("src/shared/MapPlan").TUNNEL.lane
+			s.drive(Vector3.new(230, 3, 301))
+			s.world.run(3)
+			local before = #s.drones
+			t.eq(s.flying(), 2)
+			-- The charges that were on their way.
+			s.drive(Vector3.new(310, 3, 301))
+			s.world.run(1.5)
+			for _ = 1, 100 do
+				s.world.run(0.1)
+				t.ok(not swarm:FindFirstChild("ChargeMark"), "a charge through the roof")
+				for _, drone in s.drones do
+					local at = drone.align.Position
+					if drone.model.Parent then
+						t.eq(at.Y, 8)
+						t.ok(at.Z > lane.z0 + 2 and at.Z < lane.z1 - 2, at.Z)
+					end
+				end
+			end
+			t.eq(#s.drones, before, "none starts inside the hill")
+			s.drive(Vector3.new(380, 3, 301))
+			s.world.run(0.5)
+			local hasFallen = false
+			for _ = 1, 60 do
+				s.world.run(0.1)
+				hasFallen = hasFallen or swarm:FindFirstChild("ChargeMark") ~= nil
+			end
+			t.ok(hasFallen, "outside they go on")
+		end)
+	end
+
 	t.test("the crew at home counts at the machine too", function()
 		local s = setup(2)
 		s.guards = 3

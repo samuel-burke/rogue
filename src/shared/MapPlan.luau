@@ -193,8 +193,31 @@ local function fromLine(x: number, z: number, a: Spot, b: Spot): number
 end
 
 -- Under a roof: a drone has no room beside or above a car there.
+local COVERED = { MapPlan.TUNNEL.lane, MapPlan.BRIDGES[1].lane }
 function MapPlan.isCovered(x: number, z: number): boolean
-	return MapPlan.isIn({ MapPlan.TUNNEL.lane, MapPlan.BRIDGES[1].lane }, x, z)
+	return MapPlan.isIn(COVERED, x, z)
+end
+
+-- Where a drone after a car flies when a roof is in the way: into the mouth, one behind
+-- the other down the middle, and out at the far end. `way` is which way along x the car
+-- goes. Nil if there is no roof over either. True with it once the drone is in there.
+function MapPlan.through(car: Spot, way: number, drone: Spot, slot: number): (number?, number?, boolean)
+	for _, lane in COVERED do
+		local isCarIn = MapPlan.isIn({ lane }, car.x, car.z, 6)
+		local isIn = MapPlan.isIn({ lane }, drone.x, drone.z, 4)
+		if isCarIn or isIn then
+			local middle = (lane.z0 + lane.z1) / 2
+			if not isIn then
+				return (if drone.x < (lane.x0 + lane.x1) / 2 then lane.x0 else lane.x1), middle, false
+			end
+			local side = if slot % 2 == 0 then 4 else -4
+			if not isCarIn then
+				return (if car.x < lane.x0 then lane.x0 - 12 elseif car.x > lane.x1 then lane.x1 + 12 elseif way < 0 then lane.x0 - 12 else lane.x1 + 12), middle + side, true
+			end
+			return car.x - (if way < 0 then -1 else 1) * (14 + slot * 5), middle + side, true
+		end
+	end
+	return nil, nil, false
 end
 
 -- How far from the edge of the nearest road, the launch site's loop included. Under

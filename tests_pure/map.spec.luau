@@ -95,6 +95,39 @@ return function(t)
 		end
 	end)
 
+	t.test("drones follow a car through the tunnel and over the mill bridge, never through the rock", function()
+		for _, lane in { Plan.TUNNEL.lane, Plan.BRIDGES[1].lane } do
+			local middle = (lane.z0 + lane.z1) / 2
+			for _, way in { 1, -1 } do
+				for _, speed in { 60, 120, 185 } do
+					for slot, off in { Vector3.new(-10, 0, 15), Vector3.new(-10, 0, -15), Vector3.new(-40, 0, 10), Vector3.new(4, 0, 7) } do
+						local from, to = if way > 0 then lane.x0 - 80 else lane.x1 + 80, if way > 0 then lane.x1 + 80 else lane.x0 - 80
+						local car = { x = from, z = middle + 3 }
+						local dx, dz = from + off.X * way, middle + off.Z
+						local wasIn = false
+						for _ = 1, 600 do
+							car.x = if way > 0 then math.min(to, car.x + speed / 60) else math.max(to, car.x - speed / 60)
+							local x, z, isIn = Plan.through(car, way, { x = dx, z = dz }, slot)
+							wasIn = wasIn or isIn
+							x = if x then x + (if isIn then way * speed * 0.15 else 0) else car.x + off.X * way
+							z = z or middle + off.Z
+							-- As fast as AlignPosition may go.
+							local far = math.sqrt((x - dx) ^ 2 + (z - dz) ^ 2)
+							local step = math.min(far * 0.4, 190 / 60)
+							if far > 0.01 then
+								dx, dz = dx + (x - dx) / far * step, dz + (z - dz) / far * step
+							end
+							local isOver = dx > lane.x0 + 1 and dx < lane.x1 - 1
+							t.ok(not isOver or (dz > lane.z0 + 0.6 and dz < lane.z1 - 0.6), `{way} at {speed}, slot {slot}: {dx}, {dz}`)
+						end
+						t.ok(wasIn, "went in")
+						t.ok(math.abs(dx - to) < 45, `{way} at {speed}, slot {slot}: out again, {dx}`)
+					end
+				end
+			end
+		end
+	end)
+
 	t.test("a road goes over water only where there is a bridge or a jump", function()
 		local over = {}
 		for _, b in Plan.BRIDGES do

@@ -35,6 +35,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Car = require(script.Parent.Car)
 local Credits = require(script.Parent.Credits)
@@ -133,6 +135,7 @@ local ALONE_DAMAGE = 0.25
 local FOREVER = 1e6 -- a strike has no clock of its own
 local GONE_SECONDS = 3 -- with nobody left out there a strike is over
 local CHASERS_MOST = 5
+local UNDER_ROOF = 8 -- how high the drones fly through the tunnel
 
 local RED = Color3.fromRGB(255, 50, 30)
 local GLOW: { [string]: Color3 } = {
@@ -489,6 +492,17 @@ local function dropCharge(current: Run, at: Vector3)
 	table.insert(current.marks, { part = p, at = at, blowAt = os.clock() + CHARGE_FUSE })
 end
 
+local function backBeside(chaser: Chaser)
+	chaser.mood = "Beside"
+	chaser.drone.align.MaxVelocity = 140
+	chaser.drone.align.Responsiveness = 28
+	chaser.drone.model:SetAttribute("Charging", nil)
+end
+
+local function isUnderRoof(at: Vector3): boolean
+	return Config.WideMap and MapPlan.isCovered(at.X, at.Z)
+end
+
 local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: number)
 	local clock = os.clock()
 	local body = chaser.drone.body
@@ -496,7 +510,19 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 	local here, speed = target.Position, target.AssemblyLinearVelocity
 	local extra = if current.place == "Truck" then Vector3.new(0, 5.5, 0) else Vector3.zero
 
-	if chaser.mood == "Latched" then
+	-- The tunnel and the mill bridge: no room above it or beside it.
+	local roofX: number?, roofZ: number?, isUnder = nil, nil, false
+	if Config.WideMap and chaser.mood ~= "Latched" then
+		roofX, roofZ, isUnder = MapPlan.through({ x = here.X, z = here.Z }, speed.X, { x = body.Position.X, z = body.Position.Z }, chaser.slot)
+	end
+	if roofX and roofZ and not (isUnder and chaser.mood == "Chase" and MapPlan.isCovered(here.X, here.Z)) then
+		if chaser.mood == "Charge" then
+			backBeside(chaser)
+		end
+		-- And a moment to get clear of it again before they strike.
+		chaser.nextAt = math.max(chaser.nextAt, clock + 1)
+		align.Position = Vector3.new(roofX + (if isUnder then speed.X * 0.15 else 0), UNDER_ROOF, roofZ)
+	elseif chaser.mood == "Latched" then
 		current.condition = math.max(0, current.condition - LEAK * dt * (if current.isAlone or current.place == "Truck" then 0.5 else 1))
 	elseif chaser.mood == "Chase" then
 		local slot = SLOTS[(chaser.slot - 1) % #SLOTS + 1] + extra
@@ -521,7 +547,7 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 			chaser.nextAt = clock + (if current.isAlone then 3.4 else 2.3)
 			local at = here + speed * CHARGE_FUSE
 			at = Vector3.new(at.X, TOP + 0.12, at.Z)
-			if not Sites.isIn(current.site.pits, at) then
+			if not Sites.isIn(current.site.pits, at) and not isUnderRoof(at) then
 				dropCharge(current, at)
 			end
 		end
@@ -553,12 +579,9 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 			if chaser.nearest < RAM_REACH + CLOSE then
 				nearMiss(current, target)
 			end
-			chaser.mood = "Beside"
+			backBeside(chaser)
 			chaser.slot = if chaser.slot % 2 == 0 then chaser.slot - 1 else chaser.slot + 1
 			chaser.nextAt = clock + 2
-			align.MaxVelocity = 140
-			align.Responsiveness = 28
-			chaser.drone.model:SetAttribute("Charging", nil)
 		end
 	end
 end
@@ -572,7 +595,8 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 	if current.hunt then
 		most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
 	end
-	if clock >= current.nextWave then
+	-- No new ones under a roof: they would start inside the hill.
+	if clock >= current.nextWave and not isUnderRoof(target.Position) then
 		current.nextWave = clock + WAVE_SECONDS
 		for _ = #current.chasers + 1, most do
 			launch(current, target)
@@ -1084,7 +1108,7 @@ local function stepRun(current: Run, dt: number)
 		-- They wait overhead while it is out of the car.
 		for _, chaser in current.chasers do
 			if chaser.mood ~= "Latched" then
-				chaser.drone.align.Position = current.case.Position + Vector3.new((chaser.slot - 2) * 5, 16, 0)
+				chaser.drone.align.Position = current.case.Position + Vector3.new((chaser.slot - 2) * 5, if isUnderRoof(current.case.Position) then 8 else 16, 0)
 			end
 		end
 	end

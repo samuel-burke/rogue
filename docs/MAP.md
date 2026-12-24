@@ -20,7 +20,7 @@ The old ground was flat and empty, every hideout was a few seconds away, and the
 - **The way round** costs 4 to 8 seconds more each way. It ends behind the machine, whose racks stop the guards' lines. It is also a second way home with the core, and the only one for the truck and for people on foot.
 - **Walls:** six at each place instead of three, never more than a short run apart, from the landing to the plugs.
 - **Landmarks** can be told apart from the garage: a crane and tanks, white dishes, cooling towers with steam and red lamps. Signs at every fork say which way.
-- **Roofs over the road** (`MapPlan.isCovered`): in the tunnel and on the mill bridge a drone has no room above or beside the car.
+- **Roofs over the road** (`MapPlan.isCovered`): in the tunnel and on the mill bridge a drone has no room above or beside the car. They come in behind it, one after the other down the middle, drop nothing and ram nothing, and strike again a second after they are out (`MapPlan.through`, `Sortie.luau`). Those that cling still can. No new ones start while the car is in there.
 
 ## Where what is
 
