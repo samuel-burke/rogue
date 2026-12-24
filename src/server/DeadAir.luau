@@ -353,6 +353,8 @@ function DeadAir.start(new: Rules)
 		end)
 	)
 	for _, control in { works.turn :: Control, works.tilt :: Control, works.key :: Control } do
+		-- One press opens the panel. (They are built with a hold that never ends.)
+		control.prompt.HoldDuration = 0
 		opens(control.prompt, "Tower")
 	end
 

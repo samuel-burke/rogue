@@ -590,6 +590,9 @@ return function(t)
 		t.eq(s.read().step, "Power")
 		t.ok(s.works.breaker.prompt.Enabled)
 		t.eq(s.works.breaker.prompt.HoldDuration, R.BREAKER_HOLD)
+		for _, name in { "turn", "tilt", "key" } do
+			t.eq(s.works[name].prompt.HoldDuration, 0, `{name}: one press opens the panel`)
+		end
 		s.play(60)
 		t.eq(s.server.result(), "Win")
 		t.eq(#s.ends, 1, "told once")
