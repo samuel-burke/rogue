@@ -1,6 +1,6 @@
 # The hunting day (Dec 24, 2026), branch `cloud/hunt-day`
 
-Samuel: "It does not feel fun at all", then "Yes, build one day" to hunting EON instead of only fixing alarms. One rough day to find out **if it is fun**. It is on top of `cbb90f4` (version 10) and the normal game still runs from START. The plan and every number: `docs/HUNT_DAY.md`. **No OK to publish yet.** Not inside: `cloud/models`, `cloud/bigger-base`, and the day scene fixes on `cloud/two-player-wip`.
+Samuel: "It does not feel fun at all", then "Yes, build one day" to hunting EON instead of only fixing alarms. One rough day to find out **if it is fun**. It is on top of `cbb90f4` (version 10) and the normal game still runs from START. The plan and every number: `docs/HUNT_DAY.md`. **To publish as version 11**, after the Studio run below: Samuel wrote "Publish it" on Dec 23 at 9:37 PM ET, and the coordinator passes on his own message. Not inside: `cloud/models`, `cloud/bigger-base`, and the day scene fixes on `cloud/two-player-wip`.
 
 **Nobody has seen or heard this in Studio.** The tests pass and both places build. There is no type checker in the cloud, so look at the script analysis first.
 
