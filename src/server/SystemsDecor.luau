@@ -64,7 +64,7 @@ local function systemLight(parent: Instance, range: number, brightness: number, 
 	light.Range = range
 	light.Brightness = brightness
 	light.Color = color
-	light.Shadows = false
+	light.Shadows = Config.BiggerBase -- there is a room under the floor
 	light.Parent = parent
 end
 

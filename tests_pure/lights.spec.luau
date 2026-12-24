@@ -47,6 +47,9 @@ local function setup()
 	for _, name in { "POWER", "WATER", "FOOD", "AVIATION", "SILOS" } do
 		lamp("Lamp", folder(name, stations), roblox.Vector3.new(0, 3, 0))
 	end
+	local below = lamp("Glow", folder("Basement", room), roblox.Vector3.new(0, -4, 0))
+	below.Light.Brightness = 1.5
+	below:SetAttribute("RoomLamp", true)
 	folder("Decor", room)
 	folder("Roof", room)
 	local camera = world.new("Camera", "Camera")
@@ -59,7 +62,7 @@ local function setup()
 	end
 	world.load("src/client/Lights").start(room, round)
 	world.run(0.5)
-	local s = { world = world, round = round, lighting = lighting, camera = camera, strip = strip, panels = panels }
+	local s = { world = world, round = round, lighting = lighting, camera = camera, strip = strip, panels = panels, below = below }
 	function s.set(values)
 		for name, value in values do
 			round:SetAttribute(name, value)
@@ -141,6 +144,16 @@ return function(t)
 		s.world.run(1)
 		t.ok(s.total() < before and s.total() > before * 0.9, "the last row keeps most of it")
 		t.eq(s.panels[1][2].Light.Brightness, 0)
+	end)
+
+	t.test("a blackout reaches the rooms below, and ends there too", function()
+		local s = setup()
+		t.eq(s.below.Light.Brightness, 1.5)
+		s.set({ State = "Assault", Blackout = s.world.services.Workspace:GetServerTimeNow() + 5 })
+		s.world.run(1)
+		t.ok(s.below.Light.Brightness < 0.5 and s.below.Light.Brightness > 0, "only the emergency light")
+		s.world.run(6)
+		t.eq(s.below.Light.Brightness, 1.5, "and back")
 	end)
 
 	t.test("outside keeps its open eyes at every step", function()

@@ -47,7 +47,7 @@ return table.freeze({
 	-- The base on three levels (shared/Base.luau). Turn on in the same change that
 	-- builds the rooms: EON then goes for a few areas at a time, by the size of
 	-- the crew, and the consoles stand where Base says. Off, nothing changes.
-	BiggerBase = false,
+	BiggerBase = true,
 	-- The country around the base (shared/MapPlan.luau, docs/MAP.md): a town, a
 	-- river, woods, hills, and two ways to every hideout. Off, the outside is as it
 	-- was. A place file can turn it on by itself with WideMap on Workspace.

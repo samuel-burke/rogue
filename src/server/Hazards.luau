@@ -1041,8 +1041,21 @@ local function startFlood(item: Hazard)
 			player:SetAttribute("Wade", nil)
 		end
 		if isFull then
-			-- It goes out through the door, and takes people with it.
-			shove(WaterRoom.DOORWAY, 20, 60)
+			-- It goes out through the door, and takes people with it: whoever is in
+			-- the room is pushed from behind, whoever is outside is pushed away.
+			for _, player in Players:GetPlayers() do
+				local root = rootOf(player)
+				if root and WaterRoom.contains(root.Position) then
+					local out = (WaterRoom.DOORWAY - root.Position) * Vector3.new(1, 0, 1)
+					local way = if out.Magnitude > 3 then out.Unit else WaterRoom.OUT
+					local behind = root.Position - way * 6
+					push:FireClient(player, behind, 90)
+					Moves.hit(player, behind, 90)
+				elseif root and (root.Position - WaterRoom.DOORWAY).Magnitude < 20 then
+					push:FireClient(player, WaterRoom.DOORWAY, 60)
+					Moves.hit(player, WaterRoom.DOORWAY, 60)
+				end
+			end
 			if rules then
 				rules.onDamage(FLOOD_DAMAGE, "Flood")
 			end

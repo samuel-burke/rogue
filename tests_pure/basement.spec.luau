@@ -144,6 +144,19 @@ return function(t)
 		t.eq(slide(body + V(0, 45, 0), still), nil)
 	end)
 
+	t.test("the top of the ladder puts you on the floor from any side", function()
+		local slide = s.world.load("src/client/PoleSlide")
+		for _, from in { V(33, 0, 17.8), V(33, 0, 22.2), V(35.2, 0, 20), V(31, 0, 20) } do
+			local at = V(from.X, Base.UP - 4, from.Z)
+			t.ok(slide.isAtTop(at), `from {from}`)
+			local to = slide.climbOut(at, 1)
+			t.ok(to.X < 32 and to.Y >= Base.UP + 3 and to.Z == 20, `from {from} to {to}`)
+			t.ok(slide.climbOut(at, 0).Y == at.Y, "no jump at the start")
+		end
+		t.ok(not slide.isAtTop(V(33, 10, 20)), "not on the way up")
+		t.ok(not slide.isAtTop(V(12, 25, 20)), "not anywhere else")
+	end)
+
 	t.test("the water room is all below, and knows it", function()
 		local water
 		for _, room in Base.Rooms do
