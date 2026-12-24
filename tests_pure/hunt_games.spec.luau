@@ -241,6 +241,17 @@ function Players.Lockout(s)
 	end
 end
 
+-- The sky that is on the screen: the short game picks one of several.
+local function skyOf(s)
+	local shown
+	for _, each in s.puzzles do
+		if s.area:FindFirstChild(each.flights[1].callsign, true) and s.area:FindFirstChild(each.flights[2].callsign, true) then
+			shown = each
+		end
+	end
+	return shown
+end
+
 function Players.Radar(s)
 	for _ = 1, 40 do
 		if s.wins > 0 then
@@ -255,15 +266,34 @@ function Players.Radar(s)
 			puzzle = if names[each.flights[1].callsign] and names[each.flights[2].callsign] then each else puzzle
 		end
 		s.wait(0.4 + 0.25 * #puzzle.flights)
+		-- EON jammed it: wait for the sweep to go round once and show who is real.
+		local static = s.all("Frame", function(part)
+			return part.Name == "Static"
+		end)[1]
+		if s.jammed and s.jammed == static then
+			s.jammed = nil
+			s.wait(1)
+		end
 		for _, flight in puzzle.flights do
-			if flight.isGhost then
+			if flight.isGhost and names[flight.callsign].Visible then
 				s.wait(TAP)
+				if static.Visible then
+					break
+				end
 				local button = names[flight.callsign]
 				local mark = button:GetChildren()[1]
 				s.press(names.Sheet, button.Position.X.Offset + mark.Position.X.Offset + 6, button.Position.Y.Offset + mark.Position.Y.Offset - 5)
 			end
 		end
-		s.wait(0.6)
+		for _ = 1, 6 do
+			s.wait(0.1)
+			if static.Visible then
+				s.jammed = static
+				s.dodged = (s.dodged or 0) + 1
+				s.wait(0.5)
+				break
+			end
+		end
 	end
 end
 
@@ -559,6 +589,173 @@ return function(t)
 		s = setup("Breakers", 1, 3, { isLong = true })
 		t.eq(#s.all("TextButton"), 4)
 		s.stop()
+	end)
+
+	t.test("ghost flights: EON jams the shot and hides the ghost in a real plane's place", function()
+		for level = 1, 5 do
+			for _, isLong in { false, true } do
+				local s = setup("Radar", level, 21, { isLong = isLong })
+				local static = s.all("Frame", function(part)
+					return part.Name == "Static"
+				end)[1]
+				local puzzle = skyOf(s)
+				-- The short game has several skies, and it fights over the last.
+				for _ = 1, 400 do
+					if static.Visible or s.wins > 0 then
+						break
+					end
+					for _, flight in puzzle.flights do
+						local button = flight.isGhost and s.area:FindFirstChild(flight.callsign, true)
+						if button and button.Visible and not static.Visible then
+							s.where = s.where or {}
+							s.where[flight.callsign] = button.Position
+							local mark = button:GetChildren()[1]
+							local sheet = s.area:FindFirstChild("Sheet", true)
+							if sheet then
+								s.press(sheet, button.Position.X.Offset + mark.Position.X.Offset + 6, button.Position.Y.Offset + mark.Position.Y.Offset - 5)
+							else
+								button.Activated:Fire({ UserInputType = Enum.UserInputType.MouseButton1 })
+							end
+							break
+						end
+					end
+					s.wait(0.05)
+					static = s.all("Frame", function(part)
+						return part.Name == "Static"
+					end)[1]
+					puzzle = skyOf(s)
+				end
+				t.ok(static.Visible, `level {level}: it never jams`)
+				t.eq(s.wins, 0)
+				t.eq(s.slips, 0, "a dodge is not a mistake")
+				s.wait(0.6)
+				t.ok(not static.Visible, "the static clears")
+				s.stop()
+			end
+		end
+	end)
+
+	t.test("ghost flights: wait, and EON takes another plane, but never all of them", function()
+		for level = 1, 5 do
+			for _, isLong in { false, true } do
+				local s = setup("Radar", level, 5, { isLong = isLong })
+				local puzzle = skyOf(s)
+				local before = s.RadarPuzzle.left(puzzle, {})
+				s.wait(40)
+				local after = s.RadarPuzzle.left(puzzle, {})
+				t.ok(after > before, `level {level}: nothing taken`)
+				t.ok(#puzzle.flights - after >= 2, `level {level}: only {#puzzle.flights - after} real ones left`)
+				s.stop()
+			end
+		end
+	end)
+
+	t.test("code lock: EON works a locked wheel loose, a few times and no more", function()
+		local function letterOf(button)
+			for _, frame in button:GetChildren() do
+				if frame:IsA("Frame") and frame.ClipsDescendants then
+					for _, label in frame:GetChildren() do
+						if label:IsA("TextLabel") and math.abs(label.Position.Y.Offset - 45) < 12 then
+							return label.Text
+						end
+					end
+				end
+			end
+			return nil
+		end
+		for level = 1, 5 do
+			local s = setup("Decrypt", level, 31, { isLong = true })
+			local wheels = s.all("TextButton")
+			local wants = {}
+			for _, box in s.all("Frame", function(part)
+				return isSize(part, 60, 48)
+			end) do
+				table.insert(wants, box:GetChildren()[1].Text == "" and "" or box:FindFirstChildOfClass("TextLabel").Text)
+			end
+			local function isLocked(wheel)
+				return wheel:FindFirstChildOfClass("TextLabel").Text == "LOCKED"
+			end
+			local loose, was = 0, {}
+			-- Holds the last wheel back, so that it cannot be over too soon.
+			for _ = 1, 30 * 60 do
+				local locked = 0
+				for index, wheel in wheels do
+					local now = isLocked(wheel)
+					if was[index] and not now then
+						loose += 1
+					end
+					was[index] = now
+					if index < #wheels and not now and letterOf(wheel) == wants[index] then
+						s.press(wheel)
+						was[index] = isLocked(wheel)
+					end
+					locked += if was[index] then 1 else 0
+				end
+				s.wait(1 / 30)
+			end
+			t.eq(loose, ({ 1, 1, 2, 2, 3 })[level], `level {level}`)
+			for _ = 1, 30 * 20 do
+				if s.wins == 0 and letterOf(wheels[#wheels]) == wants[#wheels] then
+					s.press(wheels[#wheels])
+				end
+				s.wait(1 / 30)
+			end
+			t.eq(s.wins, 1, `level {level} can still be won`)
+			s.stop()
+		end
+	end)
+
+	t.test("system crash: from the second hit on the zone slides, and it can still be done", function()
+		for level = 1, 5 do
+			local s = setup("Reboot", level, 11, { isLong = true })
+			local sheet = s.area:FindFirstChild("TapAnywhere", true)
+			local marker = s.all("Frame", function(part)
+				return isSize(part, 5, 80)
+			end)[1]
+			local zone = s.all("Frame", function(part)
+				return part.ZIndex == 2 and part.Size.Y.Offset == 64
+			end)[1]
+			t.ok(marker and zone, "marker and zone")
+			local hits, slid = 0, 0
+			for _ = 1, 30 * 90 do
+				if s.wins > 0 then
+					break
+				end
+				local before, heard = zone.Position.X.Offset, s.heard.Good or 0
+				if math.abs(marker.Position.X.Offset - before) < zone.Size.X.Offset * 0.3 then
+					s.press(sheet)
+				end
+				if (s.heard.Good or 0) > heard then
+					hits += 1
+					s.wait(0.5)
+				else
+					s.wait(1 / 30)
+					if hits >= 2 then
+						slid = math.max(slid, math.abs(zone.Position.X.Offset - before))
+					end
+				end
+			end
+			t.eq(s.wins, 1, `level {level}`)
+			t.ok(slid > 0.5, `level {level}: it stays put`)
+			s.stop()
+		end
+	end)
+
+	t.test("wires: two loose ends trade places from the first level on", function()
+		for level = 1, 5 do
+			local s = setup("Splice", level, 9, { isLong = true })
+			local before = {}
+			for index, button in s.all("TextButton") do
+				before[index] = button.Position.Y.Offset
+			end
+			s.wait(9)
+			local moved = 0
+			for index, button in s.all("TextButton") do
+				moved += if math.abs(button.Position.Y.Offset - before[index]) > 10 then 1 else 0
+			end
+			t.ok(moved >= 2, `level {level}: nothing moved`)
+			s.stop()
+		end
 	end)
 
 	-- HUNT_TABLE=1 lune run tests_pure/run hunt_games

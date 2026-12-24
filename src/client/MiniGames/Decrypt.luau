@@ -1,6 +1,7 @@
 --!strict
 -- Four code wheels. The letter each must stop on is right above it. At higher
--- levels those letters go dark and only blink back now and then.
+-- levels those letters go dark and only blink back now and then. EON works a
+-- locked wheel loose again: it shivers red first.
 
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -25,6 +26,9 @@ local GRACE = 0.06 -- a stop this late still counts for the last letter
 local FIRST_LOOK = 2
 local LOOK_EVERY = 5
 local LOOK_SECONDS = 0.8
+local LOOSE_EVERY = { 7, 6.5, 6, 5.5, 5 } -- seconds between EON working one loose, by level
+local LOOSE_MOST = { 1, 1, 2, 2, 3 }
+local LOOSE_WARNING = 0.7
 
 local DIGITS: { [Enum.KeyCode]: number } = {
 	[Enum.KeyCode.One] = 1,
@@ -287,6 +291,9 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	end
 
 	local lastLook = true
+	local looseIn, looseLeft = LOOSE_EVERY[grade], LOOSE_MOST[grade]
+	local shaking: Wheel? = nil
+	local shakeLeft = 0
 	table.insert(connections, RunService.RenderStepped:Connect(function(delta: number)
 		local dt = math.min(delta, 0.1)
 		clock += dt
@@ -310,6 +317,55 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			end
 			if visible and not won then
 				api.sound("Tick")
+			end
+		end
+
+		local loose = shaking
+		if won then
+			if loose then
+				loose.window.Rotation = 0
+				loose.windowStroke.Color = Kit.GREEN
+				shaking = nil
+			end
+		elseif loose then
+			shakeLeft -= dt
+			loose.window.Rotation = math.sin(clock * 60) * 3
+			loose.windowStroke.Color = Kit.RED
+			if shakeLeft <= 0 then
+				shaking = nil
+				loose.window.Rotation = 0
+				loose.locked = false
+				loose.jam = 0
+				locked -= 1
+				loose.color = Kit.RED
+				loose.glow = 1
+				loose.stop.Text = if api.isTouch or api.isGamepad then "STOP" else `STOP  {table.find(wheels, loose)}`
+				loose.stop.TextColor3 = Kit.WHITE
+				loose.windowStroke.Color = Kit.CYAN
+				loose.window.BackgroundColor3 = Kit.CYAN
+				loose.wantStroke.Color = Kit.AMBER
+				loose.want.Text = if visible then loose.letters[loose.target + 1] else "?"
+				loose.want.TextColor3 = if visible then Kit.AMBER else Kit.DIM
+				api.sound("Unplug")
+			end
+		elseif looseLeft > 0 then
+			looseIn -= dt
+			if looseIn <= 0 then
+				local held: { Wheel } = {}
+				for _, wheel in wheels do
+					if wheel.locked then
+						table.insert(held, wheel)
+					end
+				end
+				if #held > 0 then
+					looseIn = LOOSE_EVERY[grade]
+					looseLeft -= 1
+					shaking = held[rng:NextInteger(1, #held)]
+					shakeLeft = LOOSE_WARNING
+					api.sound("Tick")
+				else
+					looseIn = 1.5 -- nothing to work loose yet
+				end
 			end
 		end
 

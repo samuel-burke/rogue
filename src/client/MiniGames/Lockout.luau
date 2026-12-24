@@ -18,7 +18,7 @@ type Tune = {
 	hot: { number },
 	gap: { number }, -- seconds between a cable's pulses
 	reconnect: { number }, -- seconds between EON plugging one back in
-	mostBack: number, -- how often it does that at most
+	mostBack: { number }, -- how often it does that at most
 	tugs: { number }, -- to get one out
 	lock: number, -- seconds to hold the doors
 }
@@ -26,21 +26,21 @@ local NORMAL: Tune = {
 	counts = { 5, 6, 7, 8, 8 },
 	hot = { 2, 3, 3, 4, 5 },
 	gap = { 0.9, 1.1, 1.3, 1.6, 1.9 },
-	reconnect = { 0, 0, 7, 6, 5 },
-	mostBack = math.huge,
+	reconnect = { 9, 8, 7, 6, 5 },
+	mostBack = { 1, 2, math.huge, math.huge, math.huge },
 	tugs = { 1, 1, 1, 1, 1 },
 	lock = 0.9,
 }
 -- A hunting day. The pulses come thick and fast, so there is no waiting for
--- one, and a cable has to be worked loose. Each level adds one thing: a
--- sixth cable, a seventh, EON plugging them back in, then plugs that hold
--- tighter. Seven cables is as many as a thumb can tell apart.
+-- one, and a cable has to be worked loose. EON plugs them back in, from the
+-- first level on. Each level adds one thing: a sixth cable, a seventh, more
+-- put back, then plugs that hold tighter. Seven cables is as many as a thumb can tell apart.
 local SHORT: Tune = {
 	counts = { 5, 6, 7, 7, 7 },
-	hot = { 3, 4, 5, 4, 4 },
+	hot = { 2, 3, 4, 4, 4 },
 	gap = { 0.3, 0.35, 0.4, 0.5, 0.6 },
-	reconnect = { 0, 0, 0, 3.6, 3.6 },
-	mostBack = 2,
+	reconnect = { 2.4, 2.8, 3, 3, 3 },
+	mostBack = { 1, 1, 1, 2, 2 },
 	tugs = { 2, 2, 2, 2, 3 },
 	lock = 0.45,
 }
@@ -252,7 +252,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				slam.TextSize = 38
 			end
 			api.sound("Klaxon")
-		elseif not isReady and tune.reconnect[level] > 0 and timesBack < tune.mostBack and clock >= reconnectAt then
+		elseif not isReady and tune.reconnect[level] > 0 and timesBack < tune.mostBack[level] and clock >= reconnectAt then
 			reconnectAt = clock + tune.reconnect[level]
 			for _, cable in cables do
 				if cable.isHot and cable.isOut then

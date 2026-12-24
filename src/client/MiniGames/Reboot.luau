@@ -1,6 +1,7 @@
 --!strict
 -- Timing. A marker sweeps along a power bar; stop it in the green zone. Each
--- hit adds a power cell and makes the next one faster and narrower.
+-- hit adds a power cell and makes the next one faster and narrower. From the
+-- second hit on EON drags the zone along the bar.
 
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -38,6 +39,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local speedUp = 1.1 - 0.02 * hard
 	local firstWidth = 0.22 - 0.06 * hard
 	local shrink = 0.88 + 0.01 * hard
+	local drag = 0.07 + 0.09 * hard -- bars a second, once it starts
 
 	local connections: { RBXScriptConnection } = {}
 	local stopped = false
@@ -117,6 +119,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local zoneAt = 0.5
 	local zoneWidth = firstWidth
 	local speed = firstSpeed
+	local zoneHeading = if rng:NextNumber() < 0.5 then -1 else 1
 	local drawnAt = 0.5
 	local drawnWidth = firstWidth
 
@@ -219,6 +222,16 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				heading = 1
 				api.sound("Tick")
 			end
+		end
+
+		if hits >= 2 and pause <= 0 and not won then
+			local edge = zoneWidth / 2 + 0.03
+			local before = zoneAt
+			zoneAt = math.clamp(zoneAt + zoneHeading * drag * dt, edge, 1 - edge)
+			if zoneAt == edge or zoneAt == 1 - edge then
+				zoneHeading = -zoneHeading
+			end
+			drawnAt += zoneAt - before -- what is drawn is where it is
 		end
 
 		-- The zone glides to its new place, and is there before the marker moves.

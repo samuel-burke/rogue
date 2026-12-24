@@ -47,20 +47,20 @@ local NORMAL: Tune = {
 	fastGap = { 0.72 - 0.06, 0.72 - 2 * 0.06, 0.72 - 3 * 0.06, 0.72 - 4 * 0.06, 0.72 - 5 * 0.06 },
 	friends = { 0.2 + 0.02, 0.2 + 2 * 0.02, 0.2 + 3 * 0.02, 0.2 + 4 * 0.02, 0.2 + 5 * 0.02 },
 	most = { 3, 3, 3, 4, 4 },
-	turns = { 0, 0, 0, 0, 0 },
+	turns = { 0, 0.15, 0.2, 0.3, 0.35 },
 }
 -- A hunting day. The next one comes as soon as the wall is clean, so a fast
--- hand is done sooner. Each level adds one thing: blue ones to leave alone,
--- several at once, less time, then blue ones that turn red. One that gets
+-- hand is done sooner. There are blue ones to leave alone from the first
+-- level. Then blue ones that turn red, several at once, and less time. One that gets
 -- through costs no ground here: it is time lost, and the alarm has little.
 local SHORT: Tune = {
 	needed = { 8, 9, 12, 15, 18 },
 	life = { 1.8, 1.7, 1.6, 1.35, 1.35 },
 	slowGap = { 0.95, 0.85, 0.6, 0.55, 0.5 },
 	fastGap = { 0.8, 0.7, 0.48, 0.44, 0.4 },
-	friends = { 0, 0.25, 0.25, 0.25, 0.3 },
+	friends = { 0.2, 0.25, 0.25, 0.25, 0.3 },
 	most = { 1, 2, 3, 3, 4 },
-	turns = { 0, 0, 0, 0, 0.4 },
+	turns = { 0, 0.25, 0.3, 0.35, 0.45 },
 }
 local CLEAN_GAP = 0.12 -- short game: how soon after the wall is clean
 local TURN_AT = 0.5 -- the part of its time a false friend stays blue

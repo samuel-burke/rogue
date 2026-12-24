@@ -376,8 +376,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 	end))
 
-	-- From level 3, two loose ends shiver and then trade places.
-	local swapEvery = if tier >= 3 then 6.2 - tier * 0.6 else math.huge
+	-- EON fights back: two loose ends shiver and then trade places.
+	local swapEvery = 6.2 - tier * 0.6
 	local swapIn = swapEvery
 	local warning = 0
 	local swapA: End? = nil
@@ -436,7 +436,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		local dt = math.min(delta, 0.1)
 		clock += dt
 
-		if not won and tier >= 3 then
+		if not won then
 			if warning > 0 then
 				warning -= dt
 				if warning <= 0 then
