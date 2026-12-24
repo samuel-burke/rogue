@@ -38,6 +38,7 @@ local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
 local Kit = require(script.Parent.ScreenKit)
 local Mix = require(script.Parent.Mix)
+local Pointer = require(script.Parent.Pointer)
 
 type Target = { model: Model, body: BasePart, at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, weakPart: BasePart? }
 type Aim = { way: Vector3, at: number }
@@ -180,7 +181,7 @@ local function follow(): number?
 	return last
 end
 
--- The mouse turns the view: with a gun in the hand, and for a passenger who aims.
+-- The mouse turns the view (Pointer.luau).
 local isLocked = false
 local isTyping = false
 
@@ -675,6 +676,7 @@ function Sidearm.start(round: Instance)
 		return
 	end
 	started = true
+	Pointer.start()
 	local remote = round:WaitForChild("Shoot") :: RemoteEvent
 	local seen = round:WaitForChild("ShotSeen") :: UnreliableRemoteEvent
 	GunSound.start()
@@ -841,15 +843,9 @@ function Sidearm.start(round: Instance)
 
 		-- THE MOUSE
 		local isMenu = GuiService.MenuIsOpen == true
-		local shouldLock = kind == "Mouse" and gun ~= nil and not isTyping and not isMenu and (not isRiding or isAiming)
-		if shouldLock then
-			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-			UserInputService.MouseIconEnabled = false
-		elseif isLocked then
-			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-			UserInputService.MouseIconEnabled = true
-		end
-		isLocked = shouldLock
+		-- Whatever else has the mouse, a gun needs the view to follow it.
+		Pointer.look("Gun", gun ~= nil and not isTyping and not isMenu and (not isRiding or isAiming))
+		isLocked = Pointer.isLooking()
 		local slow = isLocked and aim > 0
 		if slow or isSlowed then
 			UserInputService.MouseDeltaSensitivity = if slow then 1 - AIM_SLOW * eased else 1

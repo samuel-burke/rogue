@@ -152,6 +152,8 @@ return function(count: number, attributes)
 				item:Destroy()
 			end)
 		end
+		services.UserInputService.MouseBehavior = roblox.Enum.MouseBehavior.Default
+		services.UserInputService.MouseIconEnabled = true
 		me.CameraMaxZoomDistance, me.CameraMinZoomDistance = 128, 0.5
 		local camera = world.new("Camera", "Camera")
 		camera.CFrame = roblox.CFrame.new(0, 8, 20)
@@ -162,6 +164,9 @@ return function(count: number, attributes)
 			return roblox.Vector3.new(640, 300, 20), true
 		end
 		camera.WorldToScreenPoint = camera.WorldToViewportPoint
+		camera.ViewportPointToRay = function(self)
+			return { Origin = self.CFrame.Position, Direction = self.CFrame.LookVector }
+		end
 		services.Workspace.CurrentCamera = camera
 		world.spawn(function()
 			world.load("src/client/init.client")

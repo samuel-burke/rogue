@@ -79,7 +79,7 @@ local COLORS: { [string]: Color3 } = {
 	EYES = Color3.fromRGB(205, 230, 255),
 	VOICE = Color3.fromRGB(190, 120, 255),
 }
-local FONT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+local FONT = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 
 local Nest = {}
 

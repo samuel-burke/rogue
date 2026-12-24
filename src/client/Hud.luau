@@ -9,9 +9,12 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local CYAN = Color3.fromRGB(110, 225, 255)
+local Kit = require(script.Parent.ScreenKit)
+local Pointer = require(script.Parent.Pointer)
+
 local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
+local FAINT = 0.35 -- how clear the second line is
 
 local HIDDEN = {
 	Enum.CoreGuiType.PlayerList,
@@ -35,7 +38,7 @@ local function label(parent: Instance, x: number, y: number, w: number, h: numbe
 	result.TextColor3 = WHITE
 	result.TextXAlignment = Enum.TextXAlignment.Left
 	result.TextTruncate = Enum.TextTruncate.AtEnd
-	result.Font = Enum.Font.GothamMedium
+	result.FontFace = Kit.MEDIUM
 	result.Parent = parent
 	return result
 end
@@ -60,7 +63,6 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	gui.Name = "Prompt"
 	gui.Adornee = adornee
 	gui.AlwaysOnTop = true
-	gui.Active = true -- so it can be clicked
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
 
@@ -70,32 +72,28 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	button.Selectable = false
 	button.Size = UDim2.fromScale(1, 1)
 	button.BackgroundColor3 = INK
-	button.BackgroundTransparency = 0.3
+	button.BackgroundTransparency = 0.45
 	button.BorderSizePixel = 0
 	button.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 4)
-	corner.Parent = button
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = CYAN
-	stroke.Thickness = 1
-	stroke.Transparency = 0.35
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = button
+	-- With the mouse turning the view, a click in the middle of the picture is the
+	-- gun's or the extinguisher's, not the prompt's. That has its key.
+	local isClicked = inputType ~= Enum.ProximityPromptInputType.Keyboard or not Pointer.MOUSE_LOOK
+	gui.Active = isClicked
+	button.Active = isClicked
 
 	local key = label(button, 10, 10, 32, 32, 14)
 	key.Text = keyText(prompt, inputType)
 	key.TextXAlignment = Enum.TextXAlignment.Center
-	key.TextColor3 = CYAN
 	local keyStroke = Instance.new("UIStroke")
-	keyStroke.Color = CYAN
+	keyStroke.Color = WHITE
 	keyStroke.Thickness = 1
+	keyStroke.Transparency = 0.6
 	keyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	keyStroke.Parent = key
 
 	local action = label(button, 52, 8, 158, 20, 16)
-	local object = label(button, 52, 28, 158, 16, 12)
-	object.TextColor3 = CYAN
+	local object = label(button, 52, 28, 158, 16, 13)
+	object.TextTransparency = FAINT
 	object.TextWrapped = true
 	object.TextYAlignment = Enum.TextYAlignment.Top
 	-- "NAME: what it is for" reads as the name with its use under it, in full.
@@ -116,7 +114,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	bar.AnchorPoint = Vector2.new(0, 1)
 	bar.Position = UDim2.fromScale(0, 1)
 	bar.Size = UDim2.new(0, 0, 0, 2)
-	bar.BackgroundColor3 = CYAN
+	bar.BackgroundColor3 = WHITE
 	bar.BorderSizePixel = 0
 	bar.Parent = button
 
@@ -156,14 +154,15 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	return { gui = gui, connections = connections }
 end
 
-local started = false
+local isQuiet = false
 
-function Hud.start()
-	if started then
+-- The part that must not wait for the menu to close: Roblox's own list of players
+-- would stand in it.
+function Hud.quiet()
+	if isQuiet then
 		return
 	end
-	started = true
-
+	isQuiet = true
 	-- The core panels may not be ready on the first try.
 	task.spawn(function()
 		for _ = 1, 20 do
@@ -179,6 +178,16 @@ function Hud.start()
 			task.wait(0.5)
 		end
 	end)
+end
+
+local started = false
+
+function Hud.start()
+	if started then
+		return
+	end
+	started = true
+	Hud.quiet()
 
 	local playerGui = player:WaitForChild("PlayerGui")
 	local entries: { [ProximityPrompt]: Entry } = {}

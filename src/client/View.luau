@@ -1,7 +1,7 @@
 --!strict
 -- How the player sees and moves: a camera behind the player that can zoom in to
--- first person, a wider one in the car, running and the flashlight. The centre
--- dot shows in first person, and always for a gamepad, which has no pointer.
+-- first person, a wider one in the car, running and the flashlight. The mouse turns
+-- it (Pointer.luau). The centre dot shows while there is no pointer.
 --
 -- Cost each frame: at most one raycast, and no new instances.
 
@@ -38,11 +38,14 @@ local REACH = 20 -- how far the centre dot looks
 local HELMET_LIGHT_RANGE = 60
 local HELMET_CHECK_SECONDS = 0.3
 
-local CYAN = Color3.fromRGB(110, 225, 255)
 local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
 
+local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+
 local CarCamera = require(script.Parent.CarCamera)
+local Kit = require(script.Parent.ScreenKit)
+local Pointer = require(script.Parent.Pointer)
 
 local player = Players.LocalPlayer
 
@@ -90,10 +93,11 @@ function View.start()
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
 	dot.Position = UDim2.fromScale(0.5, 0.5)
-	dot.Size = UDim2.fromOffset(4, 4)
+	dot.Size = UDim2.fromOffset(3, 3)
 	dot.BorderSizePixel = 0
 	dot.BackgroundColor3 = WHITE
 	dot.BackgroundTransparency = 0.5
+	dot.Visible = false
 	local dotCorner = Instance.new("UICorner")
 	dotCorner.CornerRadius = UDim.new(1, 0)
 	dotCorner.Parent = dot
@@ -115,15 +119,15 @@ function View.start()
 		button.BackgroundTransparency = 0.4
 		button.TextColor3 = WHITE
 		button.TextSize = 13
-		button.Font = Enum.Font.GothamMedium
+		button.FontFace = Kit.MEDIUM
 		button.Visible = false
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(1, 0)
 		corner.Parent = button
 		local stroke = Instance.new("UIStroke")
-		stroke.Color = CYAN
+		stroke.Color = WHITE
 		stroke.Thickness = 1
-		stroke.Transparency = 0.3
+		stroke.Transparency = 0.7
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		stroke.Parent = button
 		button.Parent = buttonScreen
@@ -133,14 +137,15 @@ function View.start()
 	local runButton = touchButton("RUN")
 	screen.Parent = playerGui
 	buttonScreen.Parent = playerGui
+	Pointer.start()
 
 	-- The box drawn around a button picked with a gamepad.
 	local selection = Instance.new("Frame")
 	selection.BackgroundTransparency = 1
 	selection.Size = UDim2.fromScale(1, 1)
 	local selectionStroke = Instance.new("UIStroke")
-	selectionStroke.Color = CYAN
-	selectionStroke.Thickness = 2
+	selectionStroke.Color = WHITE
+	selectionStroke.Thickness = 1
 	selectionStroke.Parent = selection
 	playerGui.SelectionImageObject = selection
 	GuiService.AutoSelectGuiEnabled = false
@@ -615,22 +620,24 @@ function View.start()
 		local inPanel = player:GetAttribute("InPanel") == true
 		local canPress = touch and not seated and alive and not inPanel and player:GetAttribute("InScene") ~= true
 		runButton.Visible = canPress
-		runButton.BackgroundColor3 = if runOn then CYAN else INK
+		runButton.BackgroundColor3 = if runOn then WHITE else INK
 		runButton.TextColor3 = if runOn then INK else WHITE
-		local aiming = alive and not inPanel and (firstPerson or (preferred == Enum.PreferredInput.Gamepad and not seated))
-		dot.Visible = aiming
-		if UserInputService.MouseIconEnabled == firstPerson then
-			UserInputService.MouseIconEnabled = not firstPerson
-		end
+		local isPad = preferred == Enum.PreferredInput.Gamepad
+		local hasDot = if touch
+			then firstPerson
+			elseif isPad then firstPerson or not seated
+			else not UserInputService.MouseIconEnabled and (firstPerson or not seated)
+		local aiming = alive and not inPanel and player:GetAttribute("InScene") ~= true and hasDot
+		-- A gun over the shoulder has a dot of its own (Sidearm.luau).
+		dot.Visible = aiming and (firstPerson or Gunplay.GUNS[player:GetAttribute("InHand") :: any] == nil)
 
 		local button = if aiming then lookedAt(camera) else nil
 		local active = button ~= nil or (aiming and promptAtCentre(camera))
 		dot.BackgroundTransparency = if active then 0 else 0.5
-		dot.BackgroundColor3 = if active then CYAN else WHITE
-		dot.Size = if active then UDim2.fromOffset(8, 8) else UDim2.fromOffset(4, 4)
+		dot.Size = if active then UDim2.fromOffset(5, 5) else UDim2.fromOffset(3, 3)
 
 		-- A gamepad has no pointer: pick the button under the dot so A presses it.
-		if preferred == Enum.PreferredInput.Gamepad and button and os.clock() >= selectAfter then
+		if isPad and button and os.clock() >= selectAfter then
 			if GuiService.SelectedObject ~= button then
 				selected = button
 				GuiService.SelectedObject = button

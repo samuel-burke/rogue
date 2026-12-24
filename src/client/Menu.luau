@@ -176,7 +176,8 @@ local function invite(code: string)
 	end)
 end
 
--- Black, with the name on it. Up while a crew is on its way.
+-- Black, with the name on it. Up while a crew is on its way. The first thing a player
+-- ever sees has the same name in the same place (first/Loading.client.luau).
 local function cover(parent: ScreenGui, text: string): Frame
 	local f = Kit.frame(parent, 0, 0, 0, 0, Kit.BACK)
 	f.Size = UDim2.fromScale(1, 1)
@@ -187,7 +188,8 @@ local function cover(parent: ScreenGui, text: string): Frame
 	name.Position = UDim2.fromScale(0, 0.52)
 	name.Text = "ROGUE"
 	name.ZIndex = 51
-	local line = Kit.centered(f, 0, 0, 0, 30, 20, Kit.AMBER)
+	local line = Kit.centered(f, 0, 0, 0, 30, 16, Kit.DIM)
+	line.FontFace = Kit.MEDIUM
 	line.Size = UDim2.new(1, 0, 0, 30)
 	line.Position = UDim2.fromScale(0, 0.54)
 	line.Text = text
@@ -894,7 +896,23 @@ local function buildInGame()
 	open.AnchorPoint = Vector2.new(0, 0.5)
 	open.Position = UDim2.new(0, 4, 0.5, 0)
 	open.BackgroundColor3 = Kit.INK
-	open.BackgroundTransparency = 0.3
+	open.BackgroundTransparency = 0.55
+	open.FontFace = Kit.MEDIUM
+	-- The mouse turns the view in a game (Pointer.luau), so this has a key as well.
+	open:SetAttribute("Keyed", true)
+	local function nameKey()
+		local isKeys = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		open.Text = if isKeys then "M  CREW" else "CREW"
+		open.Size = UDim2.fromOffset(if isKeys then 66 else 44, 36)
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(nameKey)
+	nameKey()
+	UserInputService.InputBegan:Connect(function(input: InputObject, isTaken: boolean)
+		local isBusy = player:GetAttribute("InPanel") or player:GetAttribute("InScene") or decode(round:GetAttribute("Over")) ~= nil
+		if input.KeyCode == Enum.KeyCode.M and not isTaken and bar.Enabled ~= false and (over.Enabled or not isBusy) then
+			toggle(not over.Enabled)
+		end
+	end)
 	-- On a phone the box at the top needs the room while a round is on.
 	task.spawn(function()
 		while true do

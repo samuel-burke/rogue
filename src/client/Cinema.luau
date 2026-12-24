@@ -429,7 +429,7 @@ function Cinema.start(room: Instance, round: Instance)
 	local shelf = Instance.new("Folder")
 	shelf.Name = "ScreensAside"
 	shelf.Parent = player
-	local KEPT = { StoryScene = true, Cinema = true, CinemaBlack = true, TouchGui = true }
+	local KEPT = { StoryScene = true, Cinema = true, CinemaBlack = true, TouchGui = true, Loading = true }
 	local function setScreens(isShown: boolean)
 		local from: Instance = if isShown then shelf else player.PlayerGui
 		local to: Instance = if isShown then player.PlayerGui else shelf

@@ -15,10 +15,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
+local Kit = require(script.Parent.ScreenKit)
 local Sounds = require(script.Parent.Sounds)
 local View = require(script.Parent.View)
 
-local CYAN = Color3.fromRGB(110, 225, 255)
 local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
 local RED = Color3.fromRGB(255, 70, 45)
@@ -27,6 +27,7 @@ local SLOT, GAP = 60, 6
 local CAN = ItemKinds.Slots + 1 -- the extinguisher's place, after the slots
 local RIDING = 0.7 -- how big the bar is in a car
 local USE_SECONDS = 6 -- how long a new thing says what it is for
+local LINE = 0.75 -- how clear the edge of a slot is that is not in the hand
 
 local player = Players.LocalPlayer
 
@@ -34,17 +35,20 @@ local ItemsHud = {}
 -- Drinks from the mug in the hand. Set by Comforts.luau.
 ItemsHud.sip = nil :: (() -> ())?
 
-local function dress(target: GuiObject, radius: UDim)
+-- Square, or as round as a thumb's button.
+local function dress(target: GuiObject, isRound: boolean)
 	target.BackgroundColor3 = INK
-	target.BackgroundTransparency = 0.35
+	target.BackgroundTransparency = 0.45
 	target.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = radius
-	corner.Parent = target
+	if isRound then
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = target
+	end
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = CYAN
+	stroke.Color = WHITE
 	stroke.Thickness = 1
-	stroke.Transparency = 0.45
+	stroke.Transparency = LINE
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = target
 end
@@ -55,10 +59,10 @@ local function words(parent: Instance, position: UDim2, size: UDim2, textSize: n
 	label.Position = position
 	label.Size = size
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamMedium
+	label.FontFace = Kit.MEDIUM
 	label.TextSize = textSize
 	label.TextColor3 = WHITE
-	label.TextStrokeTransparency = 0.6
+	label.TextStrokeTransparency = 0.85 -- just enough to read it against the sky
 	label.Parent = parent
 	return label
 end
@@ -98,7 +102,8 @@ function ItemsHud.start()
 		slot.Selectable = false
 		slot.Position = UDim2.fromOffset((index - 1) * (SLOT + GAP), 0)
 		slot.Size = UDim2.fromOffset(SLOT, SLOT)
-		dress(slot, UDim.new(0, 6))
+		slot:SetAttribute("Keyed", true) -- no need for the pointer (Pointer.luau)
+		dress(slot, false)
 		slot.Parent = bar
 		local view = Instance.new("ViewportFrame")
 		view.BackgroundTransparency = 1
@@ -110,26 +115,24 @@ function ItemsHud.start()
 		view.Parent = slot
 		local number = words(slot, UDim2.new(0, 10, 0, 18), UDim2.fromOffset(16, 16), 12)
 		number.Text = tostring(index)
-		number.TextColor3 = CYAN
 		number.ZIndex = 2
 		slots[index] = { button = slot, stroke = slot:FindFirstChildOfClass("UIStroke") :: UIStroke, view = view, kind = "" }
 	end
 	-- How full the extinguisher is, along the bottom of its slot.
 	local gauge = Instance.new("Frame")
-	gauge.BackgroundColor3 = CYAN
+	gauge.BackgroundColor3 = WHITE
 	gauge.BorderSizePixel = 0
 	gauge.AnchorPoint = Vector2.new(0, 1)
 	gauge.Position = UDim2.new(0, 6, 1, -5)
 	gauge.ZIndex = 2
 	gauge.Parent = slots[CAN].button
 	local name = words(screen, UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(320, 18), 15)
-	name.Font = Enum.Font.GothamBold
-	name.TextColor3 = CYAN
+	name.FontFace = Kit.BOLD
 	local use = words(screen, UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(320, 16), 13)
-	local hint = words(screen, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(150, 32), 12)
+	local hint = words(screen, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(150, 32), 13)
 	hint.AnchorPoint = Vector2.new(0, 1)
 	hint.TextXAlignment = Enum.TextXAlignment.Left
-	hint.TextColor3 = CYAN
+	hint.TextTransparency = 0.25
 	local notice = words(screen, UDim2.new(0.5, 0, 1, -94), UDim2.fromOffset(360, 18), 15)
 	notice.Visible = false
 
@@ -142,9 +145,9 @@ function ItemsHud.start()
 		button.Size = UDim2.fromOffset(58, 58)
 		button.TextColor3 = WHITE
 		button.TextSize = 13
-		button.Font = Enum.Font.GothamMedium
+		button.FontFace = Kit.MEDIUM
 		button.Visible = false
-		dress(button, UDim.new(1, 0))
+		dress(button, true)
 		button.Parent = screen
 		View.placeThumb(screen, button, title)
 		return button
@@ -382,10 +385,10 @@ function ItemsHud.start()
 	local tag = Instance.new("TextLabel")
 	tag.Size = UDim2.fromScale(1, 1)
 	tag.BackgroundTransparency = 1
-	tag.Font = Enum.Font.GothamBold
-	tag.TextSize = 13
-	tag.TextColor3 = CYAN
-	tag.TextStrokeTransparency = 0.4
+	tag.FontFace = Kit.MEDIUM
+	tag.TextSize = 14
+	tag.TextColor3 = WHITE
+	tag.TextStrokeTransparency = 0.8
 	tag.Parent = pointer
 	pointer.Parent = playerGui
 
@@ -452,7 +455,7 @@ function ItemsHud.start()
 		local isWanted = player:GetAttribute("GunWanted") == true
 		bar.Visible = isUp
 		bar.Position = UDim2.new(0.5, 0, 1, -base)
-		gauge.Size = UDim2.fromOffset((SLOT - 12) * (if type(can) == "number" then can else 0), 4)
+		gauge.Size = UDim2.fromOffset((SLOT - 12) * (if type(can) == "number" then can else 0), 2)
 		local shown = 0
 		for index, slot in slots do
 			local mine = if index == CAN and can ~= nil then "Extinguisher" else ""
@@ -468,15 +471,14 @@ function ItemsHud.start()
 				shown += 1
 			end
 			local isHeld = index == place
-			slot.stroke.Thickness = if isHeld then 2.5 else 1
-			slot.stroke.Transparency = if isHeld then 0 elseif mine ~= "" then 0.45 else 0.8
-			slot.button.BackgroundTransparency = if isHeld then 0.15 elseif mine ~= "" then 0.4 else 0.7
+			slot.stroke.Transparency = if isHeld then 0.1 else LINE
+			slot.button.BackgroundTransparency = if isHeld then 0.2 else 0.55
 			slot.view.ImageTransparency = if isRiding then 0.35 else 0
 			-- Something is near to shoot at, and the gun is on the belt.
 			local isCalling = isWanted and mine == "Sidearm" and not isHeld
-			slot.stroke.Color = if isCalling then RED else CYAN
+			slot.stroke.Color = if isCalling then RED else WHITE
 			if isCalling then
-				slot.stroke.Thickness, slot.stroke.Transparency = 2.5, 0
+				slot.stroke.Transparency = 0
 			end
 		end
 		bar.Size = UDim2.fromOffset(math.max(shown * (SLOT + GAP) - GAP, 0), SLOT)
