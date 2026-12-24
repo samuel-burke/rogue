@@ -91,7 +91,7 @@ local CONCRETE = Color3.fromRGB(112, 114, 116)
 local DEAD = Color3.fromRGB(20, 21, 24)
 local RED = Color3.fromRGB(255, 40, 25)
 local BRIGHT = Color3.fromRGB(255, 150, 120)
-local FONT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+local FONT = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 
 -- What has come up in this game, so that nothing comes twice before all of it has.
 local bag = PlugHide.newBag()

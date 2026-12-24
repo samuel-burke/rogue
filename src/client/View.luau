@@ -1,7 +1,7 @@
 --!strict
 -- How the player sees and moves: a camera behind the player that can zoom in to
--- first person, a wider one in the car, running and the flashlight. The centre
--- dot shows in first person, and always for a gamepad, which has no pointer.
+-- first person, a wider one in the car, running and the flashlight. The mouse turns
+-- it (Pointer.luau). The centre dot shows while there is no pointer.
 --
 -- Cost each frame: at most one raycast, and no new instances.
 
@@ -19,6 +19,10 @@ local RUN_SPEED = 24
 local START_SPEED = 6 -- speed on the first step, before building up
 local SPEED_UP = 45 -- studs a second, each second
 local JUMP_HEIGHT = 3
+local EASE_DOWN = 70 -- letting go for a moment does not start all over again
+local LAND_WAIT = 0.35 -- after a landing, before another jump
+local LAND_SOFT, LAND_HARD = 20, 95 -- falling speeds: nothing, and as slow as it gets
+local LAND_SLOW = 0.7 -- of the speed, after the hardest
 
 local FIELD_OF_VIEW = 70
 local RUN_FIELD_OF_VIEW = 80
@@ -34,11 +38,14 @@ local REACH = 20 -- how far the centre dot looks
 local HELMET_LIGHT_RANGE = 60
 local HELMET_CHECK_SECONDS = 0.3
 
-local CYAN = Color3.fromRGB(110, 225, 255)
 local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
 
+local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+
 local CarCamera = require(script.Parent.CarCamera)
+local Kit = require(script.Parent.ScreenKit)
+local Pointer = require(script.Parent.Pointer)
 
 local player = Players.LocalPlayer
 
@@ -86,10 +93,11 @@ function View.start()
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
 	dot.Position = UDim2.fromScale(0.5, 0.5)
-	dot.Size = UDim2.fromOffset(4, 4)
+	dot.Size = UDim2.fromOffset(3, 3)
 	dot.BorderSizePixel = 0
 	dot.BackgroundColor3 = WHITE
 	dot.BackgroundTransparency = 0.5
+	dot.Visible = false
 	local dotCorner = Instance.new("UICorner")
 	dotCorner.CornerRadius = UDim.new(1, 0)
 	dotCorner.Parent = dot
@@ -111,15 +119,15 @@ function View.start()
 		button.BackgroundTransparency = 0.4
 		button.TextColor3 = WHITE
 		button.TextSize = 13
-		button.Font = Enum.Font.GothamMedium
+		button.FontFace = Kit.MEDIUM
 		button.Visible = false
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(1, 0)
 		corner.Parent = button
 		local stroke = Instance.new("UIStroke")
-		stroke.Color = CYAN
+		stroke.Color = WHITE
 		stroke.Thickness = 1
-		stroke.Transparency = 0.3
+		stroke.Transparency = 0.7
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		stroke.Parent = button
 		button.Parent = buttonScreen
@@ -129,14 +137,15 @@ function View.start()
 	local runButton = touchButton("RUN")
 	screen.Parent = playerGui
 	buttonScreen.Parent = playerGui
+	Pointer.start()
 
 	-- The box drawn around a button picked with a gamepad.
 	local selection = Instance.new("Frame")
 	selection.BackgroundTransparency = 1
 	selection.Size = UDim2.fromScale(1, 1)
 	local selectionStroke = Instance.new("UIStroke")
-	selectionStroke.Color = CYAN
-	selectionStroke.Thickness = 2
+	selectionStroke.Color = WHITE
+	selectionStroke.Thickness = 1
 	selectionStroke.Parent = selection
 	playerGui.SelectionImageObject = selection
 	GuiService.AutoSelectGuiEnabled = false
@@ -322,6 +331,7 @@ function View.start()
 	local footDistance = FOOT_DISTANCE -- what the player last chose on foot
 	local easing = true
 	local speed = START_SPEED
+	local falling, landWait = 0, 0
 	local phase = 0
 	local weight = 0
 	local elapsed = 0
@@ -520,7 +530,26 @@ function View.start()
 			local goal = (if running then RUN_SPEED * ((player:GetAttribute("RunBoost") or 1) :: number) else WALK_SPEED) * burden
 			speed = if speed < goal then math.min(speed + SPEED_UP * dt, goal) else math.max(speed - SPEED_UP * dt, goal)
 		else
-			speed = START_SPEED
+			speed = math.max(speed - EASE_DOWN * dt, START_SPEED)
+		end
+		-- A landing takes the pace out of you, the more the higher it was, and there is
+		-- no hopping on from it. Only the wish to jump is dropped: JumpHeight is the
+		-- car's, the truck's and the rocket's to change.
+		landWait -= dt
+		if seated or humanoid.Sit then
+			falling, landWait = 0, 0
+		elseif humanoid.FloorMaterial == Enum.Material.Air then
+			falling = math.max(falling, -root.AssemblyLinearVelocity.Y)
+		elseif falling > 0 then
+			local hard = math.clamp((falling - LAND_SOFT) / (LAND_HARD - LAND_SOFT), 0, 1)
+			if hard > 0 then
+				speed = math.max(speed * (1 - LAND_SLOW * hard), START_SPEED)
+				landWait = LAND_WAIT
+			end
+			falling = 0
+		end
+		if landWait > 0 then
+			humanoid.Jump = false
 		end
 		if not seated then
 			if math.abs(humanoid.WalkSpeed - speed) > 0.05 then
@@ -591,22 +620,24 @@ function View.start()
 		local inPanel = player:GetAttribute("InPanel") == true
 		local canPress = touch and not seated and alive and not inPanel and player:GetAttribute("InScene") ~= true
 		runButton.Visible = canPress
-		runButton.BackgroundColor3 = if runOn then CYAN else INK
+		runButton.BackgroundColor3 = if runOn then WHITE else INK
 		runButton.TextColor3 = if runOn then INK else WHITE
-		local aiming = alive and not inPanel and (firstPerson or (preferred == Enum.PreferredInput.Gamepad and not seated))
-		dot.Visible = aiming
-		if UserInputService.MouseIconEnabled == firstPerson then
-			UserInputService.MouseIconEnabled = not firstPerson
-		end
+		local isPad = preferred == Enum.PreferredInput.Gamepad
+		local hasDot = if touch
+			then firstPerson
+			elseif isPad then firstPerson or not seated
+			else not UserInputService.MouseIconEnabled and (firstPerson or not seated)
+		local aiming = alive and not inPanel and player:GetAttribute("InScene") ~= true and hasDot
+		-- A gun over the shoulder has a dot of its own (Sidearm.luau).
+		dot.Visible = aiming and (firstPerson or Gunplay.GUNS[player:GetAttribute("InHand") :: any] == nil)
 
 		local button = if aiming then lookedAt(camera) else nil
 		local active = button ~= nil or (aiming and promptAtCentre(camera))
 		dot.BackgroundTransparency = if active then 0 else 0.5
-		dot.BackgroundColor3 = if active then CYAN else WHITE
-		dot.Size = if active then UDim2.fromOffset(8, 8) else UDim2.fromOffset(4, 4)
+		dot.Size = if active then UDim2.fromOffset(5, 5) else UDim2.fromOffset(3, 3)
 
 		-- A gamepad has no pointer: pick the button under the dot so A presses it.
-		if preferred == Enum.PreferredInput.Gamepad and button and os.clock() >= selectAfter then
+		if isPad and button and os.clock() >= selectAfter then
 			if GuiService.SelectedObject ~= button then
 				selected = button
 				GuiService.SelectedObject = button

@@ -16,7 +16,6 @@ local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -527,6 +526,7 @@ local function startCall(round: Instance)
 			answer(name == "Trust")
 		end)
 		button.Name = name
+		button:SetAttribute("Keyed", true) -- T and C, so the view keeps the mouse (Pointer.luau)
 		button.BackgroundTransparency = 0
 		corner(button, 6)
 		buttons[name] = { button = button, stroke = stroke }
@@ -702,23 +702,6 @@ local function startWall(round: Instance)
 	draw()
 end
 
--- The guards shoot back, so on a day Roblox's own health bar is allowed. It
--- only shows on somebody who is hurt.
-local function startHealth(round: Instance)
-	local isShown = false
-	local function read()
-		local isOn = (round:GetAttribute("Hunt") or "") ~= ""
-		if isOn ~= isShown then
-			isShown = isOn
-			pcall(function()
-				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, isOn)
-			end)
-		end
-	end
-	round:GetAttributeChangedSignal("Hunt"):Connect(read)
-	task.delay(3, read) -- after Hud.luau has put all of them away
-end
-
 local started = false
 function HuntHud.start(round: Instance)
 	if started then
@@ -729,7 +712,6 @@ function HuntHud.start(round: Instance)
 	startNews(round)
 	startCall(round)
 	startWall(round)
-	startHealth(round)
 end
 
 return HuntHud

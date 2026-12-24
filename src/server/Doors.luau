@@ -313,7 +313,7 @@ local function install(model: Instance, design: Design)
 		reader.Transparency = 1
 	end
 	local screen = surface(reader, Enum.NormalId.Front, 110, 140, 0)
-	local status = text(screen, 0.08, 0.3, AMBER, Enum.Font.GothamBold)
+	local status = text(screen, 0.08, 0.3, AMBER, Enum.Font.RobotoCondensed)
 	local line = text(screen, 0.45, 0.48, RED, Enum.Font.Code)
 	local glow = light(reader, 6, 0.8, AMBER)
 

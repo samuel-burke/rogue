@@ -2,6 +2,11 @@
   "name": "RogueTest",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "First": {
+        "$path": "src/first"
+      }
+    },
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
@@ -131,6 +136,15 @@
         "EnvironmentSpecularScale": 1,
         "EnvironmentDiffuseScale": 0.3,
         "ExposureCompensation": -0.25
+      },
+      "NightSky": {
+        "$className": "Sky",
+        "$properties": {
+          "CelestialBodiesShown": true,
+          "MoonAngularSize": 1.6,
+          "SunAngularSize": 3,
+          "StarCount": 1400
+        }
       },
       "Haze": {
         "$className": "Atmosphere",

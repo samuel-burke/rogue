@@ -1,24 +1,24 @@
 {
  "convention": "Same as assets/props/parts.json. Studs, Roblox axes: +X right, +Y up, the front faces -Z. Origin on the floor under the middle, or for wall props the middle of the back at the prop's own foot, unless 'note' says otherwise. A mesh goes at propCFrame * CFrame.new(center). Each GLB holds every mesh about its own prop's origin, so the props overlap there. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]]. 'place' says where a prop goes in terms of the current game code. 'moving' lists the pieces that move: turn or slide those meshes about 'pivot' along 'axis', both from the prop's origin.",
- "totalTriangles": 328,
+ "totalTriangles": 11616,
  "props": {
   "PineTree": {
    "file": "country.glb",
-   "triangles": 328,
+   "triangles": 1372,
    "size": [
-    12.091,
-    26.6,
-    12.707
+    11.948,
+    26.762,
+    11.997
    ],
    "low": [
-    -6.242,
-    -0.6,
-    -6.094
+    -6.0,
+    -0.608,
+    -5.813
    ],
    "high": [
-    5.849,
-    26.0,
-    6.613
+    5.947,
+    26.155,
+    6.184
    ],
    "game": "src/server/Country.luau buildWoods",
    "replaces": [
@@ -26,44 +26,913 @@
     "Pine"
    ],
    "place": "CFrame.new(x, TOP + foot, z)",
-   "note": "A mountain pine for the woods, many times on the map, so it is light: boughs in seven rings that hang a little, and a bare trunk underneath.",
+   "note": "A mountain spruce for the woods: ragged boughs in fourteen rings that hang under their own weight, some gone, dead twigs underneath. The game keeps its own unseen trunk to bump into, stretches it and turns each one.",
    "meshes": {
     "PineTree_Dark": {
-     "triangles": 24,
+     "triangles": 60,
      "size": [
-      1.3951,
-      25.1,
-      1.3951
+      3.8375,
+      25.8077,
+      3.2968
      ],
      "center": [
-      0.0179,
-      11.95,
-      0.0179
+      0.2706,
+      12.2962,
+      0.2702
      ],
      "material": "Wood",
      "color": [
-      66,
-      52,
-      42
+      58,
+      48,
+      40
      ]
     },
     "PineTree_Body": {
-     "triangles": 304,
+     "triangles": 1312,
      "size": [
-      12.0915,
-      21.7,
-      12.7072
+      11.9476,
+      24.2299,
+      11.9974
      ],
      "center": [
-      -0.1964,
-      15.15,
-      0.2593
+      -0.0266,
+      14.0399,
+      0.1857
      ],
-     "material": "Fabric",
+     "material": "LeafyGrass",
      "color": [
-      44,
-      68,
-      54
+      36,
+      52,
+      42
+     ]
+    }
+   }
+  },
+  "PineB": {
+   "file": "country.glb",
+   "triangles": 980,
+   "size": [
+    10.172,
+    26.852,
+    10.438
+   ],
+   "low": [
+    -6.154,
+    -0.605,
+    -5.598
+   ],
+   "high": [
+    4.018,
+    26.247,
+    4.84
+   ],
+   "game": "src/server/Country.luau buildWoods",
+   "replaces": [
+    "Trunk",
+    "Pine"
+   ],
+   "place": "CFrame.new(x, TOP + foot, z)",
+   "note": "A thinner, crooked pine that grew in the shade of others: a long bare trunk with dead snags, a crown that is all on one side. The game keeps its own unseen trunk to bump into, stretches it and turns each one.",
+   "meshes": {
+    "PineB_Dark": {
+     "triangles": 102,
+     "size": [
+      3.865,
+      25.9067,
+      3.7967
+     ],
+     "center": [
+      0.2131,
+      12.348,
+      -0.2977
+     ],
+     "material": "Wood",
+     "color": [
+      58,
+      48,
+      40
+     ]
+    },
+    "PineB_Body": {
+     "triangles": 878,
+     "size": [
+      10.172,
+      19.4462,
+      10.4379
+     ],
+     "center": [
+      -1.0683,
+      16.5239,
+      -0.3794
+     ],
+     "material": "LeafyGrass",
+     "color": [
+      36,
+      52,
+      42
+     ]
+    }
+   }
+  },
+  "DeadTree": {
+   "file": "country.glb",
+   "triangles": 506,
+   "size": [
+    8.087,
+    25.414,
+    9.671
+   ],
+   "low": [
+    -4.082,
+    -0.614,
+    -4.379
+   ],
+   "high": [
+    4.005,
+    24.8,
+    5.292
+   ],
+   "game": "src/server/Country.luau buildWoods",
+   "replaces": [
+    "Trunk",
+    "DeadTrunk",
+    "DeadBough"
+   ],
+   "place": "CFrame.new(x, TOP + foot, z)",
+   "note": "One that died standing: grey, no bark, the top broken off, bare boughs that fork. The game keeps its own unseen trunk to bump into, stretches it and turns each one.",
+   "meshes": {
+    "DeadTree_Dark": {
+     "triangles": 66,
+     "size": [
+      1.2385,
+      25.414,
+      1.2833
+     ],
+     "center": [
+      -0.0607,
+      12.093,
+      -0.0373
+     ],
+     "material": "Wood",
+     "color": [
+      88,
+      82,
+      76
+     ]
+    },
+    "DeadTree_Body": {
+     "triangles": 440,
+     "size": [
+      8.087,
+      16.0345,
+      9.6715
+     ],
+     "center": [
+      -0.0388,
+      14.3058,
+      0.4564
+     ],
+     "material": "Wood",
+     "color": [
+      88,
+      82,
+      76
+     ]
+    }
+   }
+  },
+  "ParkedSedan": {
+   "file": "country.glb",
+   "triangles": 1962,
+   "size": [
+    6.5,
+    4.88,
+    13.21
+   ],
+   "low": [
+    -3.25,
+    -0.0,
+    -6.58
+   ],
+   "high": [
+    3.25,
+    4.88,
+    6.63
+   ],
+   "game": "src/server/Country.luau leftCar",
+   "replaces": [
+    "Car*"
+   ],
+   "place": "CFrame.new(x, TOP, z), front along the car",
+   "note": "A saloon of no make, twenty years old. Its colour is the game's. Two flat tyres, dust, no lamp that shines. The game keeps two unseen blocks to bump into.",
+   "meshes": {
+    "ParkedSedan_Body": {
+     "triangles": 330,
+     "size": [
+      5.9,
+      3.88,
+      12.7454
+     ],
+     "center": [
+      0.0,
+      2.94,
+      0.0273
+     ],
+     "material": "Metal",
+     "color": [
+      96,
+      100,
+      102
+     ]
+    },
+    "ParkedSedan_Dark": {
+     "triangles": 1022,
+     "size": [
+      6.5,
+      3.5825,
+      13.21
+     ],
+     "center": [
+      0.0,
+      1.7912,
+      0.025
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      25,
+      27
+     ]
+    },
+    "ParkedSedan_Metal": {
+     "triangles": 478,
+     "size": [
+      5.85,
+      2.2017,
+      12.83
+     ],
+     "center": [
+      0.0,
+      1.3492,
+      0.015
+     ],
+     "material": "Metal",
+     "color": [
+      112,
+      114,
+      114
+     ]
+    },
+    "ParkedSedan_Glass": {
+     "triangles": 12,
+     "size": [
+      5.24,
+      1.78,
+      7.65
+     ],
+     "center": [
+      0.0,
+      3.85,
+      0.575
+     ],
+     "material": "Glass",
+     "color": [
+      22,
+      27,
+      32
+     ]
+    },
+    "ParkedSedan_Accent": {
+     "triangles": 120,
+     "size": [
+      5.5,
+      0.65,
+      12.86
+     ],
+     "center": [
+      0.0,
+      2.275,
+      0.04
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      66,
+      24,
+      20
+     ]
+    }
+   }
+  },
+  "ParkedPickup": {
+   "file": "country.glb",
+   "triangles": 2306,
+   "size": [
+    6.5,
+    5.15,
+    13.23
+   ],
+   "low": [
+    -3.25,
+    0.0,
+    -6.6
+   ],
+   "high": [
+    3.25,
+    5.15,
+    6.63
+   ],
+   "game": "src/server/Country.luau leftCar",
+   "replaces": [
+    "Car*"
+   ],
+   "place": "CFrame.new(x, TOP, z), front along the car",
+   "note": "A working pickup with an empty bed and its tailgate shut. Its colour is the game's. Two flat tyres, dust, no lamp that shines. The game keeps two unseen blocks to bump into.",
+   "meshes": {
+    "ParkedPickup_Body": {
+     "triangles": 596,
+     "size": [
+      5.9,
+      3.9,
+      12.7439
+     ],
+     "center": [
+      0.0,
+      3.2,
+      0.0254
+     ],
+     "material": "Metal",
+     "color": [
+      96,
+      100,
+      102
+     ]
+    },
+    "ParkedPickup_Dark": {
+     "triangles": 1096,
+     "size": [
+      6.5,
+      3.66,
+      13.23
+     ],
+     "center": [
+      0.0,
+      1.83,
+      0.015
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      25,
+      27
+     ]
+    },
+    "ParkedPickup_Metal": {
+     "triangles": 482,
+     "size": [
+      5.85,
+      2.6288,
+      12.8
+     ],
+     "center": [
+      0.0,
+      1.6056,
+      0.01
+     ],
+     "material": "Metal",
+     "color": [
+      112,
+      114,
+      114
+     ]
+    },
+    "ParkedPickup_Glass": {
+     "triangles": 12,
+     "size": [
+      5.36,
+      1.86,
+      4.2
+     ],
+     "center": [
+      0.0,
+      4.09,
+      -0.5
+     ],
+     "material": "Glass",
+     "color": [
+      22,
+      27,
+      32
+     ]
+    },
+    "ParkedPickup_Accent": {
+     "triangles": 120,
+     "size": [
+      5.76,
+      1.0,
+      12.86
+     ],
+     "center": [
+      0.0,
+      2.6,
+      0.04
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      66,
+      24,
+      20
+     ]
+    }
+   }
+  },
+  "ParkedVan": {
+   "file": "country.glb",
+   "triangles": 2156,
+   "size": [
+    6.6,
+    6.68,
+    13.28
+   ],
+   "low": [
+    -3.3,
+    0.0,
+    -6.6
+   ],
+   "high": [
+    3.3,
+    6.68,
+    6.68
+   ],
+   "game": "src/server/Country.luau leftCar",
+   "replaces": [
+    "Car*"
+   ],
+   "place": "CFrame.new(x, TOP, z), front along the car",
+   "note": "A tradesman's panel van, the side door still shut. Its colour is the game's. Two flat tyres, dust, no lamp that shines. The game keeps two unseen blocks to bump into.",
+   "meshes": {
+    "ParkedVan_Body": {
+     "triangles": 372,
+     "size": [
+      5.9,
+      5.3771,
+      12.794
+     ],
+     "center": [
+      0.0,
+      3.8114,
+      0.0506
+     ],
+     "material": "Metal",
+     "color": [
+      96,
+      100,
+      102
+     ]
+    },
+    "ParkedVan_Dark": {
+     "triangles": 1114,
+     "size": [
+      6.6,
+      6.68,
+      13.28
+     ],
+     "center": [
+      0.0,
+      3.34,
+      0.04
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      25,
+      27
+     ]
+    },
+    "ParkedVan_Metal": {
+     "triangles": 478,
+     "size": [
+      5.85,
+      2.3402,
+      12.89
+     ],
+     "center": [
+      0.0,
+      1.4399,
+      0.055
+     ],
+     "material": "Metal",
+     "color": [
+      112,
+      114,
+      114
+     ]
+    },
+    "ParkedVan_Glass": {
+     "triangles": 72,
+     "size": [
+      5.6,
+      2.62,
+      10.55
+     ],
+     "center": [
+      0.0,
+      4.43,
+      1.175
+     ],
+     "material": "Glass",
+     "color": [
+      22,
+      27,
+      32
+     ]
+    },
+    "ParkedVan_Accent": {
+     "triangles": 120,
+     "size": [
+      5.72,
+      1.41,
+      12.9
+     ],
+     "center": [
+      0.0,
+      2.695,
+      0.06
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      66,
+      24,
+      20
+     ]
+    }
+   }
+  },
+  "HouseWindow": {
+   "file": "country.glb",
+   "triangles": 172,
+   "size": [
+    4.0,
+    4.66,
+    0.49
+   ],
+   "low": [
+    -2.0,
+    -0.12,
+    -0.48
+   ],
+   "high": [
+    2.0,
+    4.54,
+    0.01
+   ],
+   "game": "src/server/Country.luau window",
+   "replaces": [
+    "WindowFrame",
+    "HousePane"
+   ],
+   "place": "wall * CFrame.new(x, y - tall / 2, 0)",
+   "note": "A sash window, glass 3.2 wide and 4 high from y 0, its back on the wall. The upper sash lies in front of the lower. There are hundreds: the game stretches them.",
+   "meshes": {
+    "HouseWindow_Body": {
+     "triangles": 152,
+     "size": [
+      4.0,
+      4.66,
+      0.48
+     ],
+     "center": [
+      0.0,
+      2.21,
+      -0.24
+     ],
+     "material": "Wood",
+     "color": [
+      134,
+      130,
+      118
+     ]
+    },
+    "HouseWindow_Glass": {
+     "triangles": 20,
+     "size": [
+      2.8,
+      3.72,
+      0.16
+     ],
+     "center": [
+      0.0,
+      2.02,
+      -0.07
+     ],
+     "material": "Glass",
+     "color": [
+      20,
+      26,
+      32
+     ]
+    }
+   }
+  },
+  "ShopWindow": {
+   "file": "country.glb",
+   "triangles": 376,
+   "size": [
+    5.6,
+    7.2,
+    0.56
+   ],
+   "low": [
+    -2.8,
+    0.0,
+    -0.56
+   ],
+   "high": [
+    2.8,
+    7.2,
+    0.0
+   ],
+   "game": "src/server/Country.luau shopFront",
+   "replaces": [
+    "ShopWall",
+    "ShopPost",
+    "ShopBar",
+    "ShopRail"
+   ],
+   "place": "wall * CFrame.new(bay, 0.4, 0)",
+   "note": "One bay of a shop front, 5.6 wide and 7.2 high, bays stand side by side: a panelled low wall, a big pane in two halves, three small lights above.",
+   "meshes": {
+    "ShopWindow_Body": {
+     "triangles": 372,
+     "size": [
+      5.6,
+      7.2,
+      0.56
+     ],
+     "center": [
+      0.0,
+      3.6,
+      -0.28
+     ],
+     "material": "Wood",
+     "color": [
+      134,
+      130,
+      118
+     ]
+    },
+    "ShopWindow_Glass": {
+     "triangles": 4,
+     "size": [
+      5.16,
+      5.32,
+      0.06
+     ],
+     "center": [
+      0.0,
+      4.32,
+      -0.05
+     ],
+     "material": "Glass",
+     "color": [
+      20,
+      26,
+      32
+     ]
+    }
+   }
+  },
+  "HouseDoor": {
+   "file": "country.glb",
+   "triangles": 482,
+   "size": [
+    4.4,
+    8.22,
+    0.51
+   ],
+   "low": [
+    -2.2,
+    -0.02,
+    -0.51
+   ],
+   "high": [
+    2.2,
+    8.2,
+    0.0
+   ],
+   "game": "src/server/Country.luau buildHouse",
+   "replaces": [
+    "DoorFrame",
+    "Door",
+    "DoorGlass"
+   ],
+   "place": "wall * CFrame.new(x, 0, 0)",
+   "note": "A front door in its frame, 4.4 wide and 8.2 high: a light over it, two panes, a panelled foot, a letter slot.",
+   "meshes": {
+    "HouseDoor_Body": {
+     "triangles": 92,
+     "size": [
+      4.4,
+      8.22,
+      0.4
+     ],
+     "center": [
+      0.0,
+      4.09,
+      -0.2
+     ],
+     "material": "Wood",
+     "color": [
+      134,
+      130,
+      118
+     ]
+    },
+    "HouseDoor_Glass": {
+     "triangles": 28,
+     "size": [
+      3.4,
+      4.82,
+      0.175
+     ],
+     "center": [
+      0.0,
+      5.41,
+      -0.1075
+     ],
+     "material": "Glass",
+     "color": [
+      20,
+      26,
+      32
+     ]
+    },
+    "HouseDoor_Dark": {
+     "triangles": 220,
+     "size": [
+      3.4,
+      6.56,
+      0.23
+     ],
+     "center": [
+      0.0,
+      3.38,
+      -0.135
+     ],
+     "material": "Wood",
+     "color": [
+      50,
+      48,
+      46
+     ]
+    },
+    "HouseDoor_Metal": {
+     "triangles": 142,
+     "size": [
+      3.42,
+      3.58,
+      0.5
+     ],
+     "center": [
+      0.0,
+      1.81,
+      -0.26
+     ],
+     "material": "Metal",
+     "color": [
+      104,
+      102,
+      96
+     ]
+    }
+   }
+  },
+  "RoofUnit": {
+   "file": "country.glb",
+   "triangles": 914,
+   "size": [
+    5.0,
+    3.38,
+    4.068
+   ],
+   "low": [
+    -2.5,
+    0.0,
+    -1.75
+   ],
+   "high": [
+    2.5,
+    3.38,
+    2.318
+   ],
+   "game": "src/server/Country.luau roofUnit",
+   "replaces": [
+    "RoofBox",
+    "RoofFan"
+   ],
+   "place": "roof * CFrame.new(x, 0, z)",
+   "note": "An air conditioner on a flat roof, 5 by 3.1 by 3.6: two fans under wire guards, fins all round, a duct that goes down behind.",
+   "meshes": {
+    "RoofUnit_Dark": {
+     "triangles": 186,
+     "size": [
+      4.6,
+      3.12,
+      3.5
+     ],
+     "center": [
+      -0.15,
+      1.56,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      36,
+      38,
+      41
+     ]
+    },
+    "RoofUnit_Body": {
+     "triangles": 458,
+     "size": [
+      5.0,
+      3.08,
+      3.5
+     ],
+     "center": [
+      0.0,
+      1.84,
+      0.0
+     ],
+     "material": "Metal",
+     "color": [
+      104,
+      108,
+      106
+     ]
+    },
+    "RoofUnit_Metal": {
+     "triangles": 270,
+     "size": [
+      4.71,
+      3.365,
+      3.3281
+     ],
+     "center": [
+      -0.145,
+      1.6825,
+      0.654
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      118
+     ]
+    }
+   }
+  },
+  "Boulder": {
+   "file": "country.glb",
+   "triangles": 390,
+   "size": [
+    6.093,
+    3.993,
+    4.803
+   ],
+   "low": [
+    -3.015,
+    -0.121,
+    -2.342
+   ],
+   "high": [
+    3.078,
+    3.872,
+    2.462
+   ],
+   "game": "src/server/World.luau buildPinesAndRocks",
+   "replaces": [
+    "Rock"
+   ],
+   "place": "middle * CFrame.new(0, -size.Y / 2, 0)",
+   "note": "A rock that broke off the ridge, 6 by 4 by 5, with a smaller one against it. The game stretches and turns it.",
+   "meshes": {
+    "Boulder_Body": {
+     "triangles": 390,
+     "size": [
+      6.0932,
+      3.993,
+      4.8031
+     ],
+     "center": [
+      0.0316,
+      1.8756,
+      0.06
+     ],
+     "material": "Slate",
+     "color": [
+      80,
+      82,
+      84
      ]
     }
    }

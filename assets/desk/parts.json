@@ -1,0 +1,166 @@
+{
+ "convention": "Same as assets/props/parts.json. Studs, Roblox axes: +X right, +Y up, the front faces -Z. Origin on the floor under the middle, or for wall props the middle of the back at the prop's own foot, unless 'note' says otherwise. A mesh goes at propCFrame * CFrame.new(center). Each GLB holds every mesh about its own prop's origin, so the props overlap there. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]]. 'place' says where a prop goes in terms of the current game code. 'moving' lists the pieces that move: turn or slide those meshes about 'pivot' along 'axis', both from the prop's origin.",
+ "totalTriangles": 2308,
+ "props": {
+  "Keyboard": {
+   "file": "desk.glb",
+   "triangles": 2308,
+   "size": [
+    3.365,
+    0.406,
+    2.413
+   ],
+   "low": [
+    -1.683,
+    2.96,
+    -1.9
+   ],
+   "high": [
+    1.683,
+    3.366,
+    0.513
+   ],
+   "game": "src/server/Keyboard.luau",
+   "replaces": [
+    "KeyPlate"
+   ],
+   "place": "desk base * CFrame.Angles(0, pi, 0)",
+   "note": "Origin is the desk's own, on the floor: it lies over the keyboard that is part of StationConsole. The letters are printed by the game, on an unseen sheet over the caps.",
+   "meshes": {
+    "Keyboard_Body": {
+     "triangles": 72,
+     "size": [
+      3.365,
+      0.3566,
+      1.63
+     ],
+     "center": [
+      0.0,
+      3.1383,
+      -1.085
+     ],
+     "material": "Metal",
+     "color": [
+      74,
+      78,
+      66
+     ]
+    },
+    "Keyboard_Plate": {
+     "triangles": 20,
+     "size": [
+      3.175,
+      0.1331,
+      0.9216
+     ],
+     "center": [
+      0.0,
+      3.2336,
+      -0.8483
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      25,
+      26
+     ]
+    },
+    "Keyboard_Dark": {
+     "triangles": 202,
+     "size": [
+      3.275,
+      0.3762,
+      2.2692
+     ],
+     "center": [
+      0.0,
+      3.1566,
+      -0.6212
+     ],
+     "material": "Metal",
+     "color": [
+      44,
+      46,
+      47
+     ]
+    },
+    "Keyboard_Accent": {
+     "triangles": 36,
+     "size": [
+      2.054,
+      0.1631,
+      0.5656
+     ],
+     "center": [
+      0.5175,
+      3.2843,
+      -0.7082
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      122,
+      92,
+      56
+     ]
+    },
+    "Keyboard_Rubber": {
+     "triangles": 1278,
+     "size": [
+      2.951,
+      0.1991,
+      0.8393
+     ],
+     "center": [
+      0.069,
+      3.2663,
+      -0.845
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      66,
+      69,
+      68
+     ]
+    },
+    "Keyboard_Shift": {
+     "triangles": 558,
+     "size": [
+      3.089,
+      0.1991,
+      0.8393
+     ],
+     "center": [
+      0.0,
+      3.2663,
+      -0.845
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      48,
+      51,
+      51
+     ]
+    },
+    "Keyboard_Metal": {
+     "triangles": 142,
+     "size": [
+      3.352,
+      0.1423,
+      0.9945
+     ],
+     "center": [
+      0.0,
+      3.2397,
+      -0.8472
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  }
+ }
+}

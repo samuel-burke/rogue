@@ -8,8 +8,10 @@
 -- the game shares already. Your own prompts start at once, without waiting for
 -- the server. Nothing here holds a player back or changes when things happen.
 --
+-- Under the moves is the game's own standing, walking and running (Gait.luau).
 -- Roblox's own animations are written to the joints before PreSimulation, so
--- this comes after them and lays the move on top.
+-- this comes after them. They still show where Gait leaves a body alone: in a
+-- seat, in a scene and far away.
 --
 -- Moves.play(name, target?)   your own body, now, for a move the server will
 --                             also hear about
@@ -23,15 +25,17 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
+local Fallen = require(script.Parent.Fallen)
+local Gait = require(script.Parent.Gait)
 local MoveData = require(ReplicatedStorage.Shared.MoveData)
 local MoveProps = require(script.Parent.MoveProps)
 
 local FAR = 150 -- studs from the camera
 local BLEND = 0.12
+local HAND_OVER = 0.15 -- between Roblox's own and Gait's
 local LOOK_GAP = 0.2 -- between two looks at what everyone is busy with
 local ECHO = 1.5 -- the server's word for a move already begun here
 local WALKING = 1.5 -- studs a second
@@ -48,15 +52,6 @@ local CAR_WHEEL = CFrame.new(-1.35, 0.62, -1.42) -- from the middle of the chass
 local TRUCK_WHEEL = CFrame.new(0, 0.2, -1.75) -- from the driver
 local LEVEL = Vector3.new(1, 0, 1)
 
--- The part each joint moves, and its short name in MoveData.
-local JOINTS: { [string]: string } = {
-	LowerTorso = "R", UpperTorso = "W", Head = "N",
-	RightUpperArm = "RS", RightLowerArm = "RE", RightHand = "RW",
-	LeftUpperArm = "LS", LeftLowerArm = "LE", LeftHand = "LW",
-	RightUpperLeg = "RH", RightLowerLeg = "RK", RightFoot = "RA",
-	LeftUpperLeg = "LH", LeftLowerLeg = "LK", LeftFoot = "LA",
-}
-local JOINT_COUNT = 15
 -- These stay with the walk while someone is walking.
 local BELOW: { [string]: boolean } = { R = true, RH = true, RK = true, RA = true, LH = true, LK = true, LA = true }
 
@@ -89,6 +84,10 @@ type Body = {
 	root: BasePart,
 	joints: { [string]: Joint },
 	plays: { Play },
+	walker: Gait.Walker,
+	ours: number, -- how much of the body is Gait's, 1 all of it
+	base: { [string]: CFrame }, -- kept, so that no table is made for a frame
+	pose: { [string]: CFrame },
 	legs: number, -- 1 standing still, 0 walking
 	steer: number,
 	isTouched: boolean,
@@ -109,30 +108,12 @@ local saidName, saidAt = "", 0
 
 -- BODIES ------------------------------------------------------------------------
 
-local function readJoints(character: Model): { [string]: Joint }?
+local function readJoints(motors: Gait.Motors): { [string]: Joint }
 	local joints: { [string]: Joint } = {}
-	local count = 0
-	for partName, short in JOINTS do
-		local part = character:FindFirstChild(partName)
-		if not part then
-			return nil
-		end
-		for _, item in part:GetChildren() do
-			local moved: Instance? = nil
-			if item:IsA("Motor6D") then
-				moved = item.Part1
-			elseif item:IsA("AnimationConstraint") then
-				moved = item.Attachment1 and item.Attachment1.Parent
-			end
-			if moved == part then
-				local motor = item :: any
-				joints[short] = { motor = motor, base = motor.Transform, wrote = nil }
-				count += 1
-				break
-			end
-		end
+	for short, motor in motors do
+		joints[short] = { motor = motor, base = motor.Transform, wrote = nil }
 	end
-	return if count == JOINT_COUNT then joints else nil
+	return joints
 end
 
 local function removePlay(body: Body, index: number)
@@ -235,6 +216,7 @@ local function removeBody(character: Model)
 			link:Disconnect()
 		end
 		letGo(body)
+		Gait.remove(character)
 	end
 end
 
@@ -244,8 +226,8 @@ local function addBody(character: Model, player: Player?): Body?
 	if not humanoid or not root or not root:IsA("BasePart") then
 		return nil
 	end
-	local joints = readJoints(character)
-	if not joints then
+	local motors = Gait.motorsOf(character)
+	if not motors then
 		return nil -- still arriving, or not a blocky R15 one
 	end
 	local body: Body = {
@@ -254,8 +236,12 @@ local function addBody(character: Model, player: Player?): Body?
 		isOwn = player == own,
 		humanoid = humanoid,
 		root = root,
-		joints = joints,
+		joints = readJoints(motors),
 		plays = {},
+		walker = Gait.add(character, humanoid, root, motors, if player then player.UserId else 0),
+		ours = 0,
+		base = {},
+		pose = {},
 		legs = 1,
 		steer = 0,
 		isTouched = false,
@@ -609,8 +595,9 @@ local function face(body: Body, dt: number, clock: number, walking: boolean)
 	if walking or humanoid.Sit or humanoid.PlatformStand or root.Anchored then
 		return
 	end
-	if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
-		return -- the camera turns it
+	local camera = Workspace.CurrentCamera
+	if own:GetAttribute("Firing") or (camera and camera.Focus and (camera.CFrame.Position - camera.Focus.Position).Magnitude < 1) then
+		return -- a gun or first person turns it
 	end
 	local play = body.plays[#body.plays]
 	local target = play and play.target
@@ -634,16 +621,20 @@ local function draw(body: Body, dt: number, walking: boolean)
 	body.legs += math.clamp((if walking then 0 else 1) - body.legs, -dt / BLEND, dt / BLEND)
 	local legs = smooth(body.legs)
 
-	local base: { [string]: CFrame } = {}
-	local pose: { [string]: CFrame } = {}
+	local base, pose = body.base, body.pose
+	local gait, ours = body.walker.state.pose, smooth(body.ours)
 	for short, joint in joints do
 		local now: CFrame = joint.motor.Transform
 		-- Roblox does not write every joint on every frame.
 		if not joint.wrote or not now:FuzzyEq(joint.wrote, 1e-4) then
 			joint.base = now
 		end
-		base[short] = joint.base
-		pose[short] = joint.base
+		local under = joint.base
+		if ours > 0 then
+			under = if ours >= 1 then gait[short] else under:Lerp(gait[short], ours)
+		end
+		base[short] = under
+		pose[short] = under
 	end
 
 	for _, play in body.plays do
@@ -670,7 +661,7 @@ local function draw(body: Body, dt: number, walking: boolean)
 	end
 
 	-- Bent legs bring the body down, so the feet stay where they were.
-	if not seated then
+	if not seated and #body.plays > 0 then
 		local drop = lowest(body, pose) - lowest(body, base)
 		pose.R = CFrame.new(0, math.clamp(-drop, -2, 0.5), 0) * pose.R
 	end
@@ -723,29 +714,48 @@ local function step(dt: number)
 	end
 	local eye = camera.CFrame.Position
 	local clock = os.clock()
+	-- A scene has its own figures, and its own way with everyone's bodies.
+	-- The short ones in the hall show the crew as it is.
+	local isScene = (own:GetAttribute("InScene") == true or Cinema.isPlaying()) and not Cinema.isShort()
 	for _, body in bodies do
-		if #body.plays == 0 then
-			if body.isTouched then
-				letGo(body)
+		-- The dead go down whole, wherever they are looked at from.
+		if
+			body.humanoid.Health <= 0
+			and body.root:IsDescendantOf(Workspace)
+			and Fallen.step(body.character, body.humanoid, body.root, body.joints, body.walker.rig.floor, if body.isTouched then body.pose else nil)
+		then
+			for index = #body.plays, 1, -1 do
+				removePlay(body, index)
 			end
 			continue
 		end
 		local isOut = body.humanoid.Health <= 0
 			or not body.root:IsDescendantOf(Workspace)
 			or (body.root.Position - eye).Magnitude > FAR
-			or (body.isOwn and (own:GetAttribute("InScene") == true or Cinema.isPlaying()))
+			or (body.isOwn and isScene)
 		if isOut then
 			letGo(body)
+			Gait.pause(body.walker)
+			body.ours = 0
 			continue
 		end
-		local walking = isWalking(body)
-		advance(body, dt, clock, walking)
-		if body.isOwn then
-			face(body, dt, clock, walking)
+		if isScene then
+			Gait.pause(body.walker)
+			body.ours = 0
+		else
+			local isGaits = Gait.step(body.walker, dt) ~= nil
+			body.ours += math.clamp((if isGaits then 1 else 0) - body.ours, -dt / HAND_OVER, dt / HAND_OVER)
 		end
 		if #body.plays > 0 then
-			draw(body, dt, walking)
-		else
+			local walking = isWalking(body)
+			advance(body, dt, clock, walking)
+			if body.isOwn then
+				face(body, dt, clock, walking)
+			end
+		end
+		if #body.plays > 0 or body.ours > 0 then
+			draw(body, dt, isWalking(body))
+		elseif body.isTouched then
 			letGo(body)
 		end
 	end
@@ -814,6 +824,27 @@ local function watchPrompts()
 	end)
 end
 
+-- A day is won: everyone lets go, each in their own way, and not all at once. Every
+-- client gives the same person the same one.
+local function easeUp()
+	local list: { Body } = {}
+	for _, body in bodies do
+		if body.player and body.humanoid.Health > 0 and not body.humanoid.Sit then
+			table.insert(list, body)
+		end
+	end
+	table.sort(list, function(a, b)
+		return (a.player :: Player).UserId < (b.player :: Player).UserId
+	end)
+	for index, body in list do
+		task.delay(0.3 + (index * 0.37) % 0.9, function()
+			if bodies[body.character] == body and body.humanoid.Health > 0 then
+				add(body, MoveData.RELIEF[(index - 1) % #MoveData.RELIEF + 1], nil, 0, false)
+			end
+		end)
+	end
+end
+
 local function watchTest()
 	Workspace:GetAttributeChangedSignal("Move"):Connect(function()
 		local name = Workspace:GetAttribute("Move")
@@ -841,6 +872,7 @@ function Moves.start(room: Instance, round: Instance)
 	end
 	started = true
 	watchPrompts()
+	Cinema.onWin = easeUp
 	if RunService:IsStudio() then
 		watchTest()
 	end

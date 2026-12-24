@@ -82,6 +82,21 @@ Origin is on the floor under the middle unless it says otherwise. Sizes are widt
 | FuseBox | 1.2 x 1.6 x 0.5, origin in its middle, float | 600 | Open fuse box: shell, door folded back at the side, two clips that hold a fuse of 0.34 x 0.8 x 0.2 at script z 0.33 |
 | Fuse | 0.34 x 0.8 x 0.2, origin in its middle, float | 180 | Cartridge fuse |
 
+### `assets/country` (key RogueCountry)
+
+For the country around the base (docs/MAP.md). The game gives `Body` its colour, and has them many times, so they are light.
+
+| Model | Size | Budget | What |
+|---|---|---|---|
+| PineTree, PineB | 26 high, 12 and 10 wide | 1400, 1000 | A ragged spruce and a thinner pine with a bare trunk. Stretched from 17 to 34 high |
+| DeadTree | 26 high, 9 wide | 550 | No bark, top broken off |
+| ParkedSedan, ParkedPickup, ParkedVan | 6.5 x 4.9 to 6.7 x 13.2 | 2000 to 2400 | No make, flat tyres, dead lamps |
+| HouseWindow | glass 3.2 x 4 from y 0, wall | 180 | Sash window, hundreds of them |
+| ShopWindow | 5.6 x 7.2, wall | 400 | One bay of a shop front, bays stand side by side |
+| HouseDoor | 4.4 x 8.2, wall | 500 | Door in its frame with a light over it |
+| RoofUnit | 5 x 3.4 x 4 | 950 | Air conditioner |
+| Boulder | 6 x 4 x 5 | 400 | Broken rock |
+
 ## What stays blocks, on purpose
 
 - Walls, floors, lids, stairs, landings, openings and the control room's glass: they are cut to `Base.luau`.

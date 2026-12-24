@@ -1,6 +1,6 @@
 --!strict
 -- The land past the barriers: hills, rocks, pines, power pylons and a city on
--- the horizon, with a glow behind it. None of it can be reached, so nothing here collides, is hit by
+-- the horizon (mountains round it with the wide map), with a glow behind it. None of it can be reached, so nothing here collides, is hit by
 -- rays or casts shadows. Built from Parts with a fixed seed, so it is the same
 -- every time.
 
@@ -8,6 +8,7 @@
 -- are real terrain (Land.luau), and only the far things are made here.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
@@ -15,8 +16,8 @@ local Props = require(script.Parent.Props)
 
 local LAND = Color3.fromRGB(70, 78, 88)
 local HILL = Color3.fromRGB(62, 76, 92)
-local ROCK = Color3.fromRGB(94, 100, 110)
-local PINE = Color3.fromRGB(38, 58, 58)
+local ROCK = Color3.fromRGB(80, 82, 84)
+local PINE = Color3.fromRGB(32, 46, 42)
 local CABLE = Color3.fromRGB(48, 54, 66)
 local CITY = Color3.fromRGB(42, 50, 72)
 local WARM = Color3.fromRGB(255, 205, 130)
@@ -32,12 +33,26 @@ local CITY_X, CITY_Z = 80, 185
 local CITY_RADIUS = 660
 -- The band of light behind the city.
 local GLOW_RADIUS, GLOW_HEIGHT, GLOW_SIDES = 790, 260, 18
-local FAR = 1 -- how much larger the towers are, to look the same from further off
 if Config.WideMap then
 	CITY_X, CITY_Z = -30, 205
-	CITY_RADIUS, GLOW_RADIUS, GLOW_HEIGHT = 960, 1120, 360
-	FAR = 1.45
+	GLOW_RADIUS, GLOW_HEIGHT = 1560, 560
 end
+
+-- With the wide map there are mountains all round instead, and one city far down the
+-- valley the main street points at. Each ring is a row of hill caps close enough to
+-- have no gaps: how far out, how many, how wide and how high.
+local RIDGES = {
+	{ radius = 1010, count = 22, wide = { 230, 300 }, high = { 74, 128 }, color = Color3.fromRGB(44, 58, 56) },
+	{ radius = 1330, count = 20, wide = { 320, 420 }, high = { 130, 215 }, color = Color3.fromRGB(56, 70, 78) },
+}
+local CITY_WAY = math.rad(183) -- from the middle, where the city is
+local CITY_AWAY = 1000
+local MASONRY = {
+	Color3.fromRGB(62, 66, 74),
+	Color3.fromRGB(74, 72, 70),
+	Color3.fromRGB(50, 58, 70),
+	Color3.fromRGB(84, 80, 76),
+}
 
 -- Each hill is the cap of a buried ball: centre, footprint radius and height.
 -- Every footprint stops short of the ground a player can reach.
@@ -137,10 +152,10 @@ local function buildLand(world: Instance)
 	if Config.WideMap then
 		local b = MapPlan.BOUNDS
 		sheets = {
-			{ -1040, 980, -780, b.z0 },
-			{ -1040, 980, b.z1, 1200 },
-			{ -1040, b.x0, b.z0, b.z1 },
-			{ b.x1, 980, b.z0, b.z1 },
+			{ -1050, 990, -1050, b.z0 },
+			{ -1050, 990, b.z1, 1450 },
+			{ -1050, b.x0, b.z0, b.z1 },
+			{ b.x1, 990, b.z0, b.z1 },
 		}
 	end
 	for _, s in sheets do
@@ -155,23 +170,33 @@ local function buildLand(world: Instance)
 	end
 end
 
--- Two wedges back to back make a pointed silhouette, turned to face the play
--- area.
+-- Two or three pyramids, each with its point stood up over the middle (as in
+-- Country.luau), so it is a ragged tree and no flat board from wherever you look. Some are bare and dead once the models are there.
 local function pine(world: Instance, x: number, z: number, height: number)
-	local base = landHeight(x, z) - 1
-	if Config.WideMap and Props.has("PineTree") then
-		local at = CFrame.new(x, base, z) * CFrame.Angles(0, x + z, 0)
-		Props.stretch(Props.place("PineTree", world, at), at, Vector3.one * height / 26)
+	local at = CFrame.new(x, landHeight(x, z) - 1, z) * CFrame.Angles(0, x + z, 0)
+	-- From the place, so the trees and rocks after this one stay where they were.
+	local pick = math.abs(math.sin(x * 12.9 + z * 78.2))
+	local model = if pick < 0.08 then "DeadTree" elseif pick < 0.45 then "PineB" else "PineTree"
+	if Config.WideMap and Props.has(model) then
+		local prop = Props.place(model, world, at)
+		Props.stretch(prop, at, Vector3.one * height / 26)
+		for _, mesh in if prop then prop:GetChildren() else {} do
+			(mesh :: BasePart).CastShadow = false
+		end
 		return
 	end
-	local yaw = math.atan2(-(CITY_Z - z), CITY_X - x)
-	local middle = CFrame.new(x, base + height / 2, z) * CFrame.Angles(0, yaw, 0)
-	local half = height * 0.24
-	local size = Vector3.new(1.2, height, half)
-	local left = Instance.new("WedgePart")
-	setUp(left, world, "Pine", size, middle * CFrame.new(0, 0, -half / 2), PINE)
-	local right = Instance.new("WedgePart")
-	setUp(right, world, "Pine", size, middle * CFrame.new(0, 0, half / 2) * CFrame.Angles(0, math.pi, 0), PINE)
+	local tiers = if Config.WideMap and pick > 0.4 then 3 else 2
+	for tier = 1, tiers do
+		local low = (tier - 1) / tiers * 0.86 + 0.04
+		local wide = height * (0.36 + pick * 0.08) * (1 - low) ^ 0.8
+		local tall = if tier == tiers then height * (1 - low) else height / tiers * 1.7
+		local high = math.sqrt(math.max(tall ^ 2 - wide ^ 2 / 2, 1))
+		local way = Vector3.new(wide / 2, high, -wide / 2)
+		local lean = CFrame.fromAxisAngle(way:Cross(Vector3.yAxis).Unit, math.acos(high / way.Magnitude) * (0.5 + 0.5 * (tier / tiers) ^ 1.5))
+		local p = Instance.new("CornerWedgePart")
+		setUp(p, world, "Pine", Vector3.new(wide, high, wide), at * CFrame.new(0, height * low, 0) * CFrame.Angles(0, tier * 2.2 + pick * 3, 0) * lean * CFrame.new(0, high / 2, 0), PINE)
+		p.Material = Enum.Material.LeafyGrass
+	end
 end
 
 local function buildPinesAndRocks(world: Instance)
@@ -189,7 +214,19 @@ local function buildPinesAndRocks(world: Instance)
 			local at = spot(index, edge.rocks)
 			local size = Vector3.new(random:NextNumber(6, 14), random:NextNumber(4, 9), random:NextNumber(5, 12))
 			local turn = CFrame.Angles(random:NextNumber(-0.4, 0.4), random:NextNumber(0, 6.28), random:NextNumber(-0.4, 0.4))
-			part(world, "Rock", size, CFrame.new(at.X, landHeight(at.X, at.Z) + size.Y * 0.2, at.Z) * turn, ROCK)
+			local middle = CFrame.new(at.X, landHeight(at.X, at.Z) + size.Y * 0.2, at.Z) * turn
+			-- The model is 6 by 4 by 5, on the ground under its middle.
+			local foot = middle * CFrame.new(0, -size.Y / 2, 0)
+			local prop = Props.place("Boulder", world, foot)
+			Props.stretch(prop, foot, size / Vector3.new(6, 4, 5))
+			if not prop then
+				-- Two broken slabs in each other, so no side is a square.
+				local rock = part(world, "Rock", size * Vector3.new(0.9, 0.8, 0.8), middle, ROCK)
+				rock.Material = Enum.Material.Slate
+				local other = Instance.new("CornerWedgePart")
+				setUp(other, world, "Rock", size * Vector3.new(1, 1.15, 1.1), middle * CFrame.Angles(0.35, 0.9, 0.25), ROCK)
+				other.Material = Enum.Material.Slate
+			end
 		end
 	end
 end
@@ -232,7 +269,6 @@ local function buildCity(world: Instance)
 		if index % 5 == 0 then
 			height += 60
 		end
-		width, height = width * FAR, height * FAR
 		local x, z = CITY_X + math.cos(angle) * radius, CITY_Z + math.sin(angle) * radius
 		local middle = CFrame.lookAt(Vector3.new(x, height / 2, z), Vector3.new(CITY_X, height / 2, CITY_Z))
 		part(world, "Tower", Vector3.new(width, height, 24), middle, CITY)
@@ -240,9 +276,66 @@ local function buildCity(world: Instance)
 		-- Lit floors on the face that looks at the base.
 		for floor = 1, (if index % 2 == 0 then 2 else 1) do
 			local offset = CFrame.new(random:NextNumber(-0.3, 0.3) * width, random:NextNumber(-0.1, 0.4) * height, -12.4)
-			local size = Vector3.new(random:NextNumber(10, 26) * FAR, 2.6 * FAR, 0.4)
+			local size = Vector3.new(random:NextNumber(10, 26), 2.6, 0.4)
 			local color = if (index + floor) % 3 == 0 then COOL else WARM
 			local window = part(world, "Window", size, middle * offset, color)
+			window.Material = Enum.Material.Neon
+		end
+	end
+end
+
+local function buildRidges(world: Instance)
+	local random = Random.new(23)
+	for _, ring in RIDGES do
+		for index = 1, ring.count do
+			local angle = (index + random:NextNumber(-0.25, 0.25)) / ring.count * math.pi * 2
+			local radius = random:NextNumber(ring.wide[1], ring.wide[2])
+			local height = random:NextNumber(ring.high[1], ring.high[2])
+			-- Lower where the city is, so it stands in a gap.
+			local off = math.abs(math.atan2(math.sin(angle - CITY_WAY), math.cos(angle - CITY_WAY)))
+			height *= math.clamp(off / 0.6, 0.3, 1)
+			local ball = (radius ^ 2 + height ^ 2) / (2 * height)
+			-- A part can be 2048 long at most.
+			ball = math.min(ball, 1000)
+			local x, z = CITY_X + math.cos(angle) * ring.radius, CITY_Z + math.sin(angle) * ring.radius
+			local p = part(world, "Ridge", Vector3.one * ball * 2, CFrame.new(x, LAND_TOP + height - ball, z), ring.color)
+			p.Shape = Enum.PartType.Ball
+			p.Material = Enum.Material.Grass
+		end
+	end
+end
+
+-- A small city a long way off: every building its own width, height and stone, most
+-- of them stepped, tallest in the middle. A few windows are lit, on the side we see.
+local function buildSkyline(world: Instance)
+	local random = Random.new(12)
+	local middle = Vector3.new(CITY_X + math.cos(CITY_WAY) * CITY_AWAY, 0, CITY_Z + math.sin(CITY_WAY) * CITY_AWAY)
+	local facing = CFrame.lookAt(middle, Vector3.new(CITY_X, 0, CITY_Z))
+	for index = 1, 30 do
+		local across = (index - 15.5) * 15 + random:NextNumber(-6, 6)
+		local near = math.exp(-(across / 95) ^ 2)
+		local width = random:NextNumber(15, 30)
+		local height = 26 + near * random:NextNumber(30, 118) + random:NextNumber(0, 16)
+		local stone = MASONRY[random:NextInteger(1, #MASONRY)]
+		local at = facing * CFrame.new(across, 0, random:NextNumber(-40, 40)) * CFrame.Angles(0, random:NextNumber(-0.25, 0.25), 0)
+		local low = if height > 70 then height * random:NextNumber(0.55, 0.8) else height
+		part(world, "Tower", Vector3.new(width, low, width), at * CFrame.new(0, low / 2, 0), stone)
+		if low < height then
+			local slim = width * random:NextNumber(0.55, 0.78)
+			part(world, "Tower", Vector3.new(slim, height - low, slim), at * CFrame.new(0, (low + height) / 2, 0), stone)
+		end
+		-- What stands on a roof: a lift house, or a mast with a red lamp on the tall ones.
+		part(world, "Tower", Vector3.new(width * 0.3, 5, 5), at * CFrame.new(width * 0.1, height + 2.5, 0), stone)
+		if height > 120 then
+			part(world, "Mast", Vector3.new(0.8, 26, 0.8), at * CFrame.new(0, height + 13, 0), CABLE)
+			local lamp = part(world, "MastLamp", Vector3.one * 2.2, at * CFrame.new(0, height + 26, 0), RED)
+			lamp.Material = Enum.Material.Neon
+		end
+		for _ = 1, 3 + math.floor(near * 6) do
+			local floor = random:NextInteger(3, math.floor(low / 6)) * 6 - 2
+			local wide = random:NextNumber(1.6, 5)
+			local spot = CFrame.new(random:NextNumber(-0.4, 0.4) * (width - wide), floor, -width / 2 - 0.2)
+			local window = part(world, "Window", Vector3.new(wide, 1.8, 0.4), at * spot, if random:NextNumber() < 0.7 then WARM else COOL)
 			window.Material = Enum.Material.Neon
 		end
 	end
@@ -285,6 +378,20 @@ local function buildHorizon(world: Instance)
 	end
 end
 
+-- A low, broken overcast that moves, instead of the picture of a blue sky every
+-- Roblox place starts with. It is lit by the sun DaySky.luau moves.
+local function buildClouds()
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	if not terrain or terrain:FindFirstChildOfClass("Clouds") then
+		return
+	end
+	local clouds = Instance.new("Clouds")
+	clouds.Cover = 0.64
+	clouds.Density = 0.5
+	clouds.Color = Color3.fromRGB(186, 192, 202)
+	clouds.Parent = terrain
+end
+
 function World.build(parent: Instance)
 	local world = Instance.new("Folder")
 	world.Name = "World"
@@ -292,8 +399,14 @@ function World.build(parent: Instance)
 	buildLand(world)
 	buildPinesAndRocks(world)
 	buildPylons(world)
-	buildCity(world)
+	if Config.WideMap then
+		buildRidges(world)
+		buildSkyline(world)
+	else
+		buildCity(world)
+	end
 	buildHorizon(world)
+	buildClouds()
 end
 
 return World

@@ -63,6 +63,15 @@ function BreakHud.start(round: Instance)
 	soft.CornerRadius = UDim.new(0, 5)
 	soft.Parent = ready
 
+	-- A break is for walking about, so the view keeps the mouse (Pointer.luau) and the
+	-- button has a key.
+	ready:SetAttribute("Keyed", true)
+	UserInputService.InputBegan:Connect(function(input: InputObject, isTaken: boolean)
+		if input.KeyCode == Enum.KeyCode.Return and not isTaken and gui.Enabled and ready.Visible then
+			remote:FireServer()
+		end
+	end)
+
 	local info: Info? = nil
 	local function draw()
 		local text = round:GetAttribute("Break")
@@ -98,7 +107,7 @@ function BreakHud.start(round: Instance)
 		row(232, now.losses, now.allowed, Kit.RED)
 		local isIn = table.find(now.ready, player.UserId) ~= nil
 		ready.Visible = now.endsAt > 0
-		ready.Text = if isIn then `WAITING  {#now.ready}/{#Players:GetPlayers()}` else "READY"
+		ready.Text = if isIn then `WAITING  {#now.ready}/{#Players:GetPlayers()}` elseif UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then "ENTER  READY" else "READY"
 		ready.BackgroundColor3 = if isIn then Kit.ROW else Kit.AMBER
 		ready.BackgroundTransparency = 0
 		ready.TextColor3 = if isIn then Kit.WHITE else Kit.INK
@@ -109,6 +118,7 @@ function BreakHud.start(round: Instance)
 		end
 	end
 	round:GetAttributeChangedSignal("Break"):Connect(draw)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(draw)
 	draw()
 	task.spawn(function()
 		while true do

@@ -94,15 +94,12 @@ function GoalHud.start(round: Instance)
 		local frame = Kit.frame(gui, 0, 0, WIDE, TALL, Kit.INK, 0.2)
 		frame.AnchorPoint = Vector2.new(0.5, 0.5)
 		frame.Visible = false
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 5)
-		corner.Parent = frame
 		local scale = Instance.new("UIScale")
 		scale.Parent = frame
 		markers[index] = {
 			frame = frame,
 			scale = scale,
-			stroke = Kit.stroke(frame, Kit.CYAN, 0.2, 2),
+			stroke = Kit.stroke(frame, Kit.CYAN, 0.5, 1),
 			words = Kit.centered(frame, 4, 3, WIDE - 8, 20, 17, Kit.WHITE),
 			note = Kit.centered(frame, 4, 21, WIDE - 8, 16, 14, Kit.CYAN),
 			fill = Kit.frame(frame, 0, TALL - 4, 0, 4, Kit.GREEN),

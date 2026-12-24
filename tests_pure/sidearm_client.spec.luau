@@ -283,8 +283,10 @@ return function(t)
 		t.ok(#s.sent > 17, #s.sent)
 	end)
 
-	t.test("a mouse is the aim while a gun is out, and a pointer again when it is not", function()
+	-- Without a gun, and with MOUSE_LOOK on as it is, see pointer.spec.luau.
+	t.test("with the mouse look switched off, a mouse is the aim while a gun is out, and a pointer again when it is not", function()
 		local s = setup(Enum.PreferredInput.KeyboardAndMouse)
+		s.world.load("src/client/Pointer").MOUSE_LOOK = false
 		s.load()
 		t.eq(s.ui.MouseBehavior, Enum.MouseBehavior.LockCenter)
 		t.eq(s.ui.MouseIconEnabled, false)

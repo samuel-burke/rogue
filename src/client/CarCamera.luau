@@ -8,8 +8,7 @@
 --     car is going, not where it points
 --   - it drops on a landing, tips into a corner, and trembles only near the top
 --
--- Dragging the mouse with the right button, or the right stick, looks round, and
--- C looks back. It comes back by itself once the car is moving.
+-- The mouse, or the right stick, looks round, and C looks back. It comes back by itself once the car is moving.
 --
 -- Cinema.luau calls `step` each frame, just before it adds its own shakes. With
 -- reduced motion there is no tremble, no tipping and a calmer lens.
@@ -21,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local CarRide = require(ReplicatedStorage.Shared.CarRide)
+local Pointer = require(script.Parent.Pointer)
 
 local BLEND = 0.6 -- seconds from the camera on foot to this one
 local NEAR, FAR = 17, 19 -- behind the car, standing and at full boost
@@ -37,6 +37,7 @@ local TREMBLE_FROM = 135
 local DIP_SPRING, DIP_DAMPING = 150, 15
 local LOOK_BACK_AFTER = 1.1
 local WALL = 0.8 -- off a wall behind it
+local NUDGE = 2.5 * 0.005 -- a hand resting on the mouse does not hold the view aside
 
 local player = Players.LocalPlayer
 local FLAT = Vector3.new(1, 0, 1)
@@ -100,21 +101,29 @@ end
 
 local function look(dt: number, isMoving: boolean)
 	local moved = Vector2.zero
-	if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCurrentPosition then
+	local isMeant = true
+	if Pointer.isLooking() then
+		moved = UserInputService:GetMouseDelta() * 0.005
+		isMeant = moved.Magnitude > NUDGE
+	elseif UserInputService.MouseBehavior == Enum.MouseBehavior.LockCurrentPosition then
 		moved = UserInputService:GetMouseDelta() * 0.005
 	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 		for _, input in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
 			if input.KeyCode == Enum.KeyCode.Thumbstick2 and input.Position.Magnitude > 0.2 then
 				moved += Vector2.new(input.Position.X, -input.Position.Y) * 2.6 * dt
+				isMeant = true
 			end
 		end
 	end
 	if moved.Magnitude > 0 then
-		lookedAt = os.clock()
+		if isMeant then
+			lookedAt = os.clock()
+		end
 		aside = math.clamp(aside - moved.X, -math.pi, math.pi)
 		over = math.clamp(over + moved.Y, -0.35, 0.9)
-	elseif isMoving and os.clock() - lookedAt > LOOK_BACK_AFTER then
+	end
+	if isMoving and os.clock() - lookedAt > LOOK_BACK_AFTER then
 		local ease = math.exp(-4 * dt)
 		aside *= ease
 		over *= ease

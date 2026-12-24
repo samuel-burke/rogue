@@ -1,8 +1,12 @@
 --!strict
 -- The client only shows the round and sends requests to the server.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+require(script.ChatLook).start()
+require(script.Hud).quiet()
 
 local round = ReplicatedStorage:WaitForChild("Round")
 local room = Workspace:WaitForChild("CommandRoom")
@@ -12,7 +16,12 @@ local room = Workspace:WaitForChild("CommandRoom")
 local menu = require(script.Menu)
 menu.start(room, round)
 local wasInMenu = menu.isOpen()
+-- The black over the start can go (first/Loading.client.luau).
+local function sayUp()
+	Players.LocalPlayer:SetAttribute("ClientUp", true)
+end
 if wasInMenu then
+	sayUp()
 	require(script.Lights).start(room, round)
 	require(script.Soundtrack).start(round)
 	menu.wait()
@@ -57,6 +66,8 @@ require(script.HideoutFx).start(round)
 require(script.GoalHud).start(round)
 require(script.Moves).start(room, round)
 require(script.CarDoors).start()
+require(script.Fallen).start()
+require(script.Hurt).start()
 if require(ReplicatedStorage.Shared.Config).BiggerBase then
 	require(script.PoleSlide).start()
 	require(script.DeadAirHud).start(round)
@@ -64,6 +75,7 @@ end
 require(script.Briefing).start(room, round)
 require(script.WallScenes).start(round)
 require(script.Scenes).start(room, round)
+sayUp()
 require(script.DaySky).start(round)
 require(script.DroneFx).start(room, round)
 require(script.Sidearm).start(round)

@@ -23,10 +23,10 @@ local TEAL = Color3.fromRGB(20, 165, 160)
 local FOAM = Color3.fromRGB(70, 215, 210)
 local STILL = Color3.fromRGB(14, 84, 88)
 local BLOOD = Color3.fromRGB(125, 8, 6)
-local LAMP_OFF = Color3.fromRGB(72, 24, 22)
+local LAMP_OFF = Color3.fromRGB(58, 26, 24)
 local LOCKED = Color3.fromRGB(235, 170, 30)
 local STEEL = Color3.fromRGB(150, 158, 168)
-local PIT_OFF = Color3.fromRGB(48, 55, 70)
+local ALIVE = Color3.fromRGB(150, 196, 120)
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds" -- ships with Roblox
 
@@ -393,40 +393,37 @@ local function water(model: Instance): Update
 	end
 end
 
+-- Two launch cabinets. Small lamps and two keys tell how it is: under a strike the lamps
+-- run red, and when EON has it both keys turn with nobody near them.
 local function silos(model: Instance): Update
-	type Jaw = { side: number, rest: CFrame, move: (CFrame) -> (), lamps: { BasePart }, beacon: BasePart, offset: CFrame, beams: { Beam } }
-	local jaws: { Jaw } = {}
-	for _, item in model:GetChildren() do
-		if item.Name ~= "Jaw" or not item:IsA("Model") then
-			continue
-		end
-		local rest = item:GetPivot()
-		local beacon = named(item, "Beacon")[1]
-		-- Two shafts of red light, front and back, that sweep the room.
-		local beams: { Beam } = {}
+	type Key = { mesh: BasePart, rest: CFrame, about: CFrame }
+	local lamps = named(model, "WarnLamp")
+	local beacons = named(model, "Beacon")
+	local beams: { { tip: Attachment, shaft: Beam, middle: Vector3, way: number } } = {}
+	for _, beacon in beacons do
 		local middle = attach(beacon, beacon.Position)
-		for way = -1, 1, 2 do
-			local tip = attach(beacon, beacon.CFrame * Vector3.new(0, 0, way * 10))
-			local shaft = beam(middle, tip, RED, 0.6, 5)
-			shaft.Transparency = NumberSequence.new(0.35, 1)
-			table.insert(beams, shaft)
+		for way = 0, 1 do
+			local tip = attach(beacon, beacon.Position + Vector3.new(0, 0, 10))
+			local shaft = beam(middle, tip, RED, 0.3, 3.4)
+			shaft.Transparency = NumberSequence.new(0.6, 1)
+			table.insert(beams, { tip = tip, shaft = shaft, middle = beacon.Position, way = way * math.pi })
 		end
-		table.insert(jaws, {
-			side = item:GetAttribute("Side") :: number,
-			rest = rest,
-			move = rig(item),
-			lamps = named(item, "WarnLamp"),
-			beacon = beacon,
-			offset = rest:ToObjectSpace(beacon.CFrame),
-			beams = beams,
-		})
 	end
-	local pit = named(model, "Pit")[1]
+	local keys: { Key } = {}
+	for _, cabinet in model:GetChildren() do
+		local case = if cabinet:IsA("Model") then cabinet.PrimaryPart else nil
+		for _, mesh in if case then cabinet:GetDescendants() else {} do
+			if case and mesh:IsA("BasePart") and mesh:GetAttribute("Turns") then
+				-- The lock is in the middle of the box, a little under it.
+				local about = case.CFrame * CFrame.new(0, 3.04 - 3.7, 1)
+				table.insert(keys, { mesh = mesh, rest = mesh.CFrame, about = about })
+			end
+		end
+	end
 	local light = lightOf(model)
-	local fumes = smoke(pit, Color3.fromRGB(150, 62, 54), 5, 4.5, 2.2, 26)
 
 	local lastMode: Mode? = nil
-	local slide, drawn = 0, 0 -- studs away from the desk
+	local turn, drawn = 0, 0
 	local angle = 0
 
 	return function(mode, clock, dt, isReduced)
@@ -434,57 +431,50 @@ local function silos(model: Instance): Update
 		local isAlarm = isTaken or isStruck
 		if mode ~= lastMode then
 			lastMode = mode
-			fumes.Enabled = isTaken
-			tint(pit, if isTaken then RED else PIT_OFF, isTaken)
-			for _, jaw in jaws do
-				tint(jaw.beacon, if isAlarm then RED else LAMP_OFF, isAlarm)
-				for _, b in jaw.beams do
-					b.Enabled = isAlarm
-				end
-				if not isStruck then
-					local color = if isTaken then RED elseif mode == "Cut" then LOCKED else LAMP_OFF
-					for _, lamp in jaw.lamps do
-						tint(lamp, color, mode ~= "Calm")
-					end
+			for _, beacon in beacons do
+				tint(beacon, if isAlarm then RED else LAMP_OFF, isAlarm)
+			end
+			for _, item in beams do
+				item.shaft.Enabled = isAlarm
+			end
+			if not isStruck then
+				for index, lamp in lamps do
+					-- One steady lamp in a row of six says it is alive.
+					local isOn = mode ~= "Calm" or index % 6 == 1
+					tint(lamp, if isTaken then RED elseif mode == "Cut" then LOCKED elseif isOn then ALIVE else LAMP_OFF, isOn)
 				end
 			end
 		end
 
-		-- Shut, they meet behind the monitors.
-		slide = ease(slide, if isTaken then 1.4 elseif mode == "Cut" then -3.1 else 0, 2.6, dt)
-		local place = slide
-		if isStruck and not isReduced then
-			place += math.sin(clock * 17) * 0.09 + math.sin(clock * 11) * 0.07
-		end
-		local hasMoved = math.abs(place - drawn) > 0.003
-		if hasMoved then
-			drawn = place
-			for _, jaw in jaws do
-				jaw.move(jaw.rest * CFrame.new(jaw.side * place, 0, 0))
+		turn = ease(turn, if isTaken then -math.pi / 2 else 0, 1.8, dt)
+		if math.abs(turn - drawn) > 0.004 then
+			drawn = turn
+			for _, key in keys do
+				key.mesh.CFrame = key.about * CFrame.Angles(0, 0, turn) * key.about:Inverse() * key.rest
 			end
 		end
+
 		if isAlarm then
 			-- Two shafts each, so the fast one passes a player 2.4 times a second.
 			angle = (angle + dt * (if isReduced then 1 elseif isTaken then 7.5 else 3.5)) % (math.pi * 2)
-		end
-		if isAlarm or hasMoved then
-			for _, jaw in jaws do
-				jaw.beacon.CFrame = jaw.rest * CFrame.new(jaw.side * drawn, 0, 0) * jaw.offset * CFrame.Angles(0, jaw.side * angle, 0)
+			for _, item in beams do
+				local at = angle + item.way
+				item.tip.WorldPosition = item.middle + Vector3.new(math.sin(at), 0, math.cos(at)) * 10
 			end
 		end
 
 		if isStruck then
-			local pulse = 0.65 + math.sin(clock * (if isReduced then 1.5 else 6)) * 0.35
-			for _, jaw in jaws do
-				for _, lamp in jaw.lamps do
-					tint(lamp, LAMP_OFF:Lerp(RED, pulse), true)
-				end
+			-- They run along the row, one after the other.
+			local at = clock * (if isReduced then 0.4 else 1.2)
+			for index, lamp in lamps do
+				local pulse = math.max(0, math.cos((at - index / 6) * math.pi * 2))
+				tint(lamp, LAMP_OFF:Lerp(RED, pulse), pulse > 0.15)
 			end
-			shine(light, RED, 0.6 + pulse)
+			shine(light, RED, 0.7 + math.sin(clock * (if isReduced then 1.5 else 6)) * 0.25)
 		elseif isTaken then
-			shine(light, RED, 3.2)
+			shine(light, RED, 2.6)
 		else
-			shine(light, if mode == "Cut" then LOCKED else STEEL, 0.5)
+			shine(light, if mode == "Cut" then LOCKED else STEEL, 0.35)
 		end
 	end
 end

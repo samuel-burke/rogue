@@ -172,9 +172,11 @@ local function buildStation(parent: Instance, info: Config.Station)
 	part(station, "LogScreen", Vector3.new(5.1, 3.2, 0.3), base * CFrame.new(0, 5.1, -1.2), BLACK)
 	part(station, "RightScreen", small, base * CFrame.new(4.3, 5.1, -0.6) * CFrame.Angles(0, -0.42, 0), BLACK)
 	part(station, "Sign", Vector3.new(6.3, 1.2, 0.3), base * CFrame.new(0, 7.5, -1.2), BLACK)
-	local lamp = part(station, "Lamp", Vector3.new(11.6, 0.15, 0.1), base * CFrame.new(0, 2.8, 2.05), info.color)
+	-- A plain work lamp with a hint of the station's colour, as client/Lights.luau has it.
+	local glow = Color3.fromRGB(255, 226, 190):Lerp(info.color, 0.22)
+	local lamp = part(station, "Lamp", Vector3.new(11.6, 0.15, 0.1), base * CFrame.new(0, 2.8, 2.05), glow)
 	lamp.Material = Enum.Material.Neon
-	pointLight(lamp, 14, 1, info.color)
+	pointLight(lamp, 14, 0.6, glow)
 	station.Parent = parent
 end
 

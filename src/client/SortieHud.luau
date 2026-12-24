@@ -15,6 +15,7 @@ local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
+local Hurt = require(script.Parent.Hurt)
 local Kit = require(script.Parent.ScreenKit)
 local Markers = require(script.Parent.Markers)
 local Pack = require(script.Parent.Pack)
@@ -233,7 +234,9 @@ function SortieHud.start(round: Instance)
 				shotAt = os.clock()
 				Sounds.play("Shot")
 				Cinema.shake(0.6)
-				Cinema.flash(ALARM, 0.45)
+				if not Hurt.ENABLED then -- that shows it, and from which side
+					Cinema.flash(ALARM, 0.45)
+				end
 				return
 			end
 			local root = body()

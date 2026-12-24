@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.ScreenKit)
+local Pointer = require(script.Parent.Pointer)
 local Sounds = require(script.Parent.Sounds)
 
 -- The layout's size in pixels, and the smallest console it is made for.
@@ -176,6 +177,8 @@ local function build(round: Instance, console: BasePart, remote: RemoteEvent)
 				row.button.Active = isHere
 			end
 		end
+		-- The rows are pressed and held, in a hurry: with a pointer, once one can be.
+		Pointer.want("Orbit", isHere and view ~= nil and view.stage == "Orbit")
 		if isHere then
 			local ends = round:GetAttribute("EndsAt")
 			local left = if type(ends) == "number" then math.max(0, math.ceil(ends - Workspace:GetServerTimeNow())) else 0

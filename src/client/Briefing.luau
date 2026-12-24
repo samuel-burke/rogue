@@ -163,13 +163,10 @@ function Briefing.start(room: Instance, round: Instance)
 	edge.Transparency = 1
 	edge.Parent = line
 
-	local hint = Kit.frame(gui, 0, 0, 100, 34, Kit.INK, 0.25)
+	local hint = Kit.frame(gui, 0, 0, 100, 34, Kit.INK, 0.5)
 	hint.AnchorPoint = Vector2.new(0.5, 1)
 	hint.AutomaticSize = Enum.AutomaticSize.X
 	hint.Visible = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 5)
-	corner.Parent = hint
 	local hintText = Kit.centered(hint, 0, 0, 100, 34, 18, Kit.WHITE)
 	hintText.AutomaticSize = Enum.AutomaticSize.X
 	hintText.TextWrapped = false
@@ -189,8 +186,9 @@ function Briefing.start(room: Instance, round: Instance)
 	skip.FontFace = Kit.BOLD
 	skip.TextSize = 16
 	skip.TextColor3 = Kit.WHITE
-	skip.TextStrokeTransparency = 0.6
+	skip.TextStrokeTransparency = 0.85
 	skip.Visible = false
+	skip:SetAttribute("Keyed", true) -- no need for the pointer (Pointer.luau)
 	skip.Parent = gui
 
 	local function lay()

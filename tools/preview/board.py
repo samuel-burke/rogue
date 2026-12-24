@@ -3,7 +3,9 @@ rooms.py to hang in the room.
 
     python3 tools/preview/board.py /tmp/b/today.json [scale=3]
 
-Needs Pillow and Inter, which stands in for the game's own font.
+Needs Pillow and Inter, which stands in for the big wall's font. ROGUE_FONT names a
+folder with RobotoCondensed-Bold.ttf and -Medium.ttf, the font of every other screen:
+npm pack @fontsource/roboto-condensed has them. Without it those are in Inter too.
 """
 import json
 import os
@@ -16,8 +18,18 @@ FONTS = "/usr/share/fonts/opentype/inter/Inter-"
 S = int(next((a[6:] for a in sys.argv if a.startswith("scale=")), 3))
 
 
-@lru_cache(None)
+OWN = os.environ.get("ROGUE_FONT")
+IS_WALL = False
+
+
 def font(size, medium):
+    return face(size, medium, IS_WALL)
+
+
+@lru_cache(None)
+def face(size, medium, is_wall):
+    if OWN and not is_wall:
+        return ImageFont.truetype(f"{OWN}/RobotoCondensed-{'Medium' if medium else 'Bold'}.ttf", max(6, round(size * .84 * S)))
     return ImageFont.truetype(FONTS + ("Medium" if medium else "Bold") + ".otf", max(6, round(size * .8 * S)))
 
 
@@ -45,6 +57,8 @@ def ramp(keys, at):
 
 
 def paint(canvas, i):
+    global IS_WALL
+    IS_WALL = i.get("isWall", False)
     if "path" in i:
         layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         points = [(i["path"][k] * S, i["path"][k + 1] * S) for k in range(0, len(i["path"]), 2)]

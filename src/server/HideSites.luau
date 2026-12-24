@@ -163,7 +163,7 @@ local function newKit(folder: Instance, frame: CFrame): Kit
 			label.BackgroundTransparency = 1
 			label.Position = UDim2.fromScale(0.04, 0.1)
 			label.Size = UDim2.fromScale(0.92, 0.8)
-			label.Font = Enum.Font.GothamBold
+			label.FontFace = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 			label.TextScaled = true
 			label.TextColor3 = WHITE
 			label.Text = text

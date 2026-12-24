@@ -214,6 +214,7 @@ local function startScenes(round: Instance): () -> boolean
 
 	local skip = Instance.new("TextButton")
 	skip.Name = "Skip"
+	skip:SetAttribute("Keyed", true) -- any key does it (Pointer.luau)
 	-- Big enough for a thumb.
 	skip.Size = UDim2.fromOffset(190, 46)
 	skip.BackgroundTransparency = 1

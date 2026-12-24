@@ -12,6 +12,7 @@ local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Kit = require(script.Parent.ScreenKit)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
@@ -64,12 +65,13 @@ local function makeButton(parent: Instance, text: string, position: UDim2, size:
 	button.Position = position
 	button.Size = size
 	button.BackgroundColor3 = PANEL
-	button.BackgroundTransparency = 0.35
+	button.BackgroundTransparency = 0.45
 	button.TextColor3 = TEXT
 	button.TextSize = 14
-	button.Font = Enum.Font.GothamBold
+	button.FontFace = Kit.MEDIUM
+	button.BorderSizePixel = 0
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
+	corner.CornerRadius = UDim.new(0, 2)
 	corner.Parent = button
 	button.Parent = parent
 	return button
@@ -87,10 +89,11 @@ local function makeGui(): Gui
 	help.Position = UDim2.new(0.5, 0, 1, -58)
 	help.Size = UDim2.fromOffset(140, 26)
 	help.BackgroundColor3 = PANEL
-	help.BackgroundTransparency = 0.4
+	help.BackgroundTransparency = 0.55
 	help.TextColor3 = TEXT
 	help.TextSize = 14
-	help.Font = Enum.Font.Gotham
+	help.FontFace = Kit.MEDIUM
+	help.BorderSizePixel = 0
 	help.Parent = screen
 
 	local touch = Instance.new("Frame")
@@ -106,6 +109,7 @@ local function makeGui(): Gui
 		Brake = makeButton(touch, "Brake", UDim2.new(1, -122, 1, -55), square),
 	}
 	local exit = makeButton(screen, "GET OUT", UDim2.new(0.5, 0, 1, -30), UDim2.fromOffset(110, 44))
+	exit:SetAttribute("Keyed", true) -- no need for the pointer (Pointer.luau)
 	buttons.Exit = exit
 
 	screen.Parent = player:WaitForChild("PlayerGui")
