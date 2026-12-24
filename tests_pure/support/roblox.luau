@@ -25,7 +25,7 @@ end
 
 -- What a new one starts with, where the code relies on it.
 local DEFAULTS = {
-	Part = { Shape = roblox.Enum.PartType.Block, CFrame = roblox.CFrame.identity, AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
+	Part = { Transparency = 0, Shape = roblox.Enum.PartType.Block, CFrame = roblox.CFrame.identity, AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero },
 	Frame = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0 },
 	TextLabel = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },
 	TextButton = { Visible = true, Rotation = 0, ZIndex = 1, BackgroundTransparency = 0, TextTransparency = 0, Text = "" },

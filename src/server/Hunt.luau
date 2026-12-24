@@ -20,6 +20,7 @@ local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
+local HuntTable = require(script.Parent.HuntTable)
 local Line = require(script.Parent.Line)
 local Ranks = require(script.Parent.Ranks)
 local Sortie = require(script.Parent.Sortie)
@@ -35,10 +36,6 @@ local ARMOR = 0.8 -- what the base loses with that upgrade
 local MEDIC = 0.35 -- and what comes back a second with the other, while it is calm
 -- What went wrong with the building was held if it did less to it than this.
 local TROUBLE_LEAST = 10
--- Over the command table, so that a look up is enough from anywhere in the hall.
-local BOARD_SIZE = Vector3.new(13, 7.6, 0.3)
--- Low enough that the rows at the top of the screen do not cover it from the door.
-local BOARD_AT = Vector3.new(0, 12, -4)
 
 -- What command says as a day begins.
 local OPENINGS: { [string]: { { at: number, text: string } } } = {
@@ -426,23 +423,8 @@ function Hunt.setup(newRound: Instance, room: Instance)
 		answeredAt[player] = nil
 	end)
 
-	local board = Instance.new("Part")
-	board.Name = "HuntBoard"
-	board.Anchored = true
-	board.CanCollide = false
-	board.CanQuery = false
-	board.CanTouch = false
-	board.CastShadow = false
-	board.Size = BOARD_SIZE
-	board.Position = BOARD_AT
-	board.Color = Color3.fromRGB(10, 12, 15)
-	board.Material = Enum.Material.SmoothPlastic
-	board.Transparency = 1
-	board.Parent = room
-	-- Only there while a day is on.
-	round:GetAttributeChangedSignal("Hunt"):Connect(function()
-		board.Transparency = if round:GetAttribute("Hunt") ~= "" then 0 else 1
-	end)
+	-- What there is to read is on the big wall (client/HuntWall.luau).
+	HuntTable.setup(room, round)
 end
 
 return Hunt

@@ -1,3 +1,28 @@
+# The big wall: branch `cloud/board` (Dec 24, 2026)
+
+Samuel: "I hate the look of the information board." Clutter, "Whole thing.", "And location." Of two looks he first said "The table", then "Maybe wall". This is the wall. On top of `cloud/next` (b98c2ce). 844 tests pass on the new map and on the old one, and both places build. **Never run in Studio, nobody has seen it in Roblox. He has given no OK to publish it.** No uploads.
+
+- **Gone:** the board over the table (`CommandRoom.HuntBoard`), and during a hunt the five bars, the world, the clock and the wave on the wall.
+- **There now:** the map wall is a survey map of the country, with EON's place and the road to it in red. The trace is on top, what EON still has on the left, the word and the names on the right.
+- **The table** with a screen stood in front of the wall. During a hunt a low one of parts takes its place.
+- **Files:** `client/HuntWall.luau` (looks), `shared/HuntMap.luau` (the map's numbers, all from `MapPlan.luau`), `server/HuntTable.luau`, `HuntHud.startWall`, `MapWall.huntPage`.
+
+## Play this, on PC (`Hunt` = true)
+
+1. **No red errors.** From the door: is the wall sharp, bright enough and readable? From POWER, AVIATION, RELAY and FUSES too?
+2. **The map.** Lines, water, roads and roofs in the right places, nothing drawn over the words. Does the wall come up without a hitch? It draws about 200 thin lines once, at the start of the first hunt.
+3. **`HuntTrace` = 4 on Workspace:** the place flashes and turns red with its road, the name on a red tag, and it says 1 PLUG IN REACH. Then 9. If it is STATION, do the rockets of SILOS hide its tag from the door?
+4. **The trace** loses a dot: it is red for a second.
+5. **`HuntCall` = "Fake":** the card says "Check the big wall." Can you compare word, name and place before the time is up?
+6. **Pull a plug:** it is struck out on the left. After the core is home the trace has fewer, wider dots.
+7. **The table:** low, with nothing sticking up, solid, and the old one is back after the hunt. Nothing flickers on its glass.
+8. **START,** the normal game: wall, table and its screen are as before. A film on the wall shows over the map.
+9. **The large base** (`Config.BiggerBase`): the wall and the table are in the same place.
+
+To see it without Studio: `tools/preview/board.luau`.
+
+---
+
 # The next version, all joined: branch `cloud/next` (Dec 24, 2026)
 
 The new guns (`cloud/guns`), driving (`cloud/driving`) and map (`cloud/map`), on top of version 12 and what was waiting here already: the props, the hunt's sound and the fixes. **Never run in Studio. Nobody has felt, seen or heard it. Samuel has given no OK to publish any of it, and none to upload the pine tree.**

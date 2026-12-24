@@ -5,7 +5,8 @@
 --               three tricks still work, and in a word or two if it can be struck
 --   THE NEWS    one line, where command and the crew speak as well
 --   THE CALL    somebody who says they are command: trust them, or cut the line
---   THE BOARD   over the command table, with everything a caller has to know
+--   THE WALL    the map of the country, with everything a caller has to know
+--               (HuntWall.luau draws it)
 --
 -- The server (server/Hunt.luau) decides everything and says it in attributes of
 -- the round. The far alarms' line is CrisisHud.luau's, the clock and the base
@@ -21,7 +22,9 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local HuntWall = require(script.Parent.HuntWall)
 local Kit = require(script.Parent.ScreenKit)
+local MapWall = require(script.Parent.MapWall)
 local PhaseHud = require(script.Parent.PhaseHud)
 local Sounds = require(script.Parent.Sounds)
 
@@ -37,12 +40,10 @@ export type View = {
 	isSilent: boolean?, -- the line is cut: nothing can be traced
 }
 type Order = { id: number, name: string, word: string, place: string?, endsAt: number, seconds: number }
-type Board = { word: string, names: { string }, shift: number }
 
--- What a player has to compare, on the phone and on the board: only these words
--- have this colour.
-local KEY = Color3.fromRGB(255, 220, 95)
-local KEY_HEX = "#FFDC5F"
+-- What a player has to compare, on the phone and on the wall: only these words have
+-- this colour (HuntWall.AMBER).
+local KEY_HEX = "#FFC45C"
 local WARM = Color3.fromRGB(255, 226, 178)
 
 -- The strip, as drawn for a phone.
@@ -59,9 +60,6 @@ local CARD_W, CARD_H = 204, 198
 local HINT_CALLS = 2
 local GUARD = 0.35 -- a press that was meant for something else
 
-local BOARD_W, BOARD_H, BOARD_PIXELS = 520, 304, 40
--- The two bottom rows of the board: how far the trace is, and what EON can still do.
-local TRACE_Y, PLUGS_Y = 224, 262
 local STRIP_SECONDS = 4 -- the strip is only there when the trace has moved
 
 local player = Players.LocalPlayer
@@ -156,7 +154,7 @@ end
 
 export type Mark = { name: string, mark: "Unknown" | "Out" | "Here" }
 
--- The three places on the board.
+-- The three places on the wall.
 function HuntHud.marks(view: View?): { Mark }
 	local marks: { Mark } = {}
 	for _, site in HuntDay.SITES do
@@ -287,7 +285,7 @@ local function startStrip(round: Instance)
 		local new = HuntHud.view(round:GetAttribute("Hunt"))
 		isAway = new == nil or new.stage == "Over"
 		-- It comes up when the trace or the choice changes, and goes again. The
-		-- board over the table always has it.
+		-- big wall always has it.
 		local now = if new and not isAway then `{new.trace} {new.most} {HuntHud.word(new)}` else ""
 		if now ~= shownFor then
 			isNews = now ~= "" and shownFor ~= "" and os.clock() - saidAt > 0.5
@@ -487,7 +485,7 @@ local function startCall(round: Instance)
 	local hint = Kit.centered(card, 4, CARD_H - 17, CARD_W - 8, 14, 12, WARM)
 	hint.Name = "Hint"
 	hint.TextWrapped = false
-	hint.Text = "Check the board over the table."
+	hint.Text = "Check the big wall."
 
 	local order: Order? = nil
 	local isAnswered = false
@@ -637,191 +635,54 @@ local function startCall(round: Instance)
 	task.spawn(read)
 end
 
--- THE BOARD ---------------------------------------------------------------------------
+-- THE BIG WALL ------------------------------------------------------------------------
 
-type Lamp = { bulb: Frame, label: TextLabel, strike: Frame }
-type Face = {
-	gui: SurfaceGui,
-	word: TextLabel,
-	names: { TextLabel },
-	rows: { { back: Frame, name: TextLabel, mark: TextLabel, here: TextLabel, strike: Frame } },
-	plugs: { [string]: Lamp },
-	dots: { Frame },
-}
-
--- Few and large letters: from 40 studs a stud is about 7 pixels on a phone.
-local function makeFace(side: Enum.NormalId): Face
-	-- Its part is set when there is one.
-	local holder = Instance.new("Part")
-	local gui = Kit.screen(holder, BOARD_PIXELS)
-	holder:Destroy()
-	gui.Name = `HuntBoard{side.Name}`
-	gui.Adornee = nil
-	gui.Face = side
-	gui.Enabled = false
-	local back = Kit.backing(gui, BOARD_W, BOARD_H)
-	Kit.text(back, 14, 6, 240, 26, 25, Kit.WHITE).Text = "TODAY'S WORD"
-	local word = Kit.text(back, 14, 28, 240, 70, 70, KEY)
-	word.Name = "Word"
-	word.TextWrapped = false
-	Kit.fit(word)
-	Kit.text(back, 14, 98, 240, 24, 23, Kit.WHITE).Text = "ON DUTY"
-	local names: { TextLabel } = {}
-	for index = 1, 2 do
-		local label = Kit.text(back, 14, 119 + (index - 1) * 48, 240, 50, 50, KEY)
-		label.Name = `Name{index}`
-		label.TextWrapped = false
-		Kit.fit(label)
-		names[index] = label
-	end
-	Kit.frame(back, 262, 10, 2, TRACE_Y - 20, Kit.DIM, 0.4)
-	Kit.frame(back, 10, TRACE_Y - 6, BOARD_W - 20, 2, Kit.DIM, 0.4)
-	local rows = {}
-	for index = 1, #HuntDay.SITES do
-		local row = Kit.frame(back, 270, 4 + (index - 1) * 71, 244, 69, Kit.RED, 1)
-		row.Name = `Place{index}`
-		corner(row, 6)
-		local name = Kit.text(row, 10, 8, 186, 52, 46, KEY)
-		name.Name = "Name"
-		name.TextWrapped = false
-		Kit.fit(name)
-		local mark = Kit.centered(row, 196, 4, 46, 60, 56, Kit.WHITE)
-		mark.Name = "Mark"
-		local here = Kit.text(row, 10, 39, 228, 28, 28, Kit.INK)
-		here.Name = "Here"
-		here.Text = "EON IS HERE"
-		local strike = Kit.frame(row, 4, 32, 192, 6, Kit.RED)
-		strike.Name = "Strike"
-		rows[index] = { back = row, name = name, mark = mark, here = here, strike = strike }
-	end
-	Kit.text(back, 14, TRACE_Y, 110, 30, 26, Kit.WHITE).Text = "TRACE"
-	local dots: { Frame } = {}
-	for index = 1, #HuntDay.PLUGS * HuntDay.DOTS do
-		local group = (index - 1) // HuntDay.DOTS
-		local dot = Kit.frame(back, 122 + (index - 1) * 31 + group * 8, TRACE_Y + 5, 24, 20, Kit.ROW)
-		dot.Name = `Dot{index}`
-		corner(dot, 5)
-		dots[index] = dot
-	end
-	-- What EON can still do. Struck out once its plug is.
-	local plugs: { [string]: Lamp } = {}
-	for index, plug in HuntDay.PLUGS do
-		local f = Kit.frame(back, 14 + (index - 1) * 168, PLUGS_Y, 160, 40, Kit.INK, 1)
-		f.Name = plug
-		local bulb = Kit.frame(f, 0, 13, 14, 14, Kit.RED)
-		corner(bulb, 7)
-		local label = Kit.text(f, 22, 3, 134, 34, 32, Kit.WHITE)
-		label.TextWrapped = false
-		label.Text = plug
-		local strike = Kit.frame(f, 18, 18, if plug == "EYES" then 78 else 104, 4, Kit.RED)
-		strike.Name = "Strike"
-		plugs[plug] = { bulb = bulb, label = label, strike = strike }
-	end
-	return { gui = gui, word = word, names = names, rows = rows, plugs = plugs, dots = dots }
-end
-
-local function startBoard(room: Instance, round: Instance)
-	local faces = { makeFace(Enum.NormalId.Front), makeFace(Enum.NormalId.Back) }
-	local part: Instance? = nil
-
-	-- White for a moment, twice, then its own colour.
-	local function flash(label: TextLabel)
-		label.TextColor3 = Kit.WHITE
-		local info = if isReduced() then TweenInfo.new(1.5) else TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 3)
-		TweenService:Create(label, info, { TextColor3 = KEY }):Play()
-	end
-	-- Sets it, and flashes it if that is news.
-	local function write(label: TextLabel, text: string, isNews: boolean)
-		if label.Text ~= text then
-			label.Text = text
-			if isNews then
-				flash(label)
-			end
-		end
-	end
-
+local function startWall(round: Instance)
+	local page: Frame? = nil
+	local wall: HuntWall.Wall? = nil
 	local lastShift: number? = nil
-	local lastMarks: { [string]: string } = {}
+
 	local function draw()
 		local view = HuntHud.view(round:GetAttribute("Hunt"))
 		local data = decode(round:GetAttribute("HuntBoard"))
-		local isLit = view ~= nil and data ~= nil and part ~= nil
-		for _, face in faces do
-			face.gui.Enabled = isLit
-		end
 		if not view or not data then
 			lastShift = nil
-			table.clear(lastMarks)
+			if page then
+				page.Visible = false
+			end
+			if wall then
+				wall.forget()
+			end
 			return
 		end
-		local board: Board = { word = tostring(data.word or ""), names = list(data.names), shift = number(data.shift, 0) }
-		local isNews = lastShift ~= nil and lastShift ~= board.shift
-		local marks = HuntHud.marks(view)
-		for _, face in faces do
-			write(face.word, board.word, isNews)
-			for index, dot in face.dots do
-				dot.Visible = index <= view.most
-				dot.BackgroundColor3 = if index > view.trace then Kit.ROW
-					elseif index <= view.trace // HuntDay.DOTS * HuntDay.DOTS then Kit.GREEN
-					else Kit.CYAN
-			end
-			for plug, lamp in face.plugs do
-				local isIn = HuntHud.isIn(view, plug)
-				lamp.bulb.BackgroundColor3 = if isIn then Kit.RED else Kit.ROW
-				lamp.label.TextTransparency = if isIn then 0 else 0.5
-				lamp.strike.Visible = not isIn
-			end
-			for index, label in face.names do
-				write(label, board.names[index] or "", isNews)
-			end
-			for index, info in marks do
-				local row = face.rows[index]
-				local isHere, isOut = info.mark == "Here", info.mark == "Out"
-				row.name.Text = info.name
-				row.name.Position = UDim2.fromOffset(10, if isHere then 0 else 8)
-				row.name.Size = UDim2.fromOffset(if isHere then 226 else 186, if isHere then 41 else 52)
-				row.back.BackgroundTransparency = if isHere then 0 else 1
-				row.mark.Visible = not isHere
-				row.mark.Text = if isOut then "X" else "?"
-				row.mark.TextColor3 = if isOut then Kit.RED else Kit.WHITE
-				row.here.Visible = isHere
-				row.strike.Visible = isOut
-				row.name.TextTransparency = if isOut then 0.25 else 0
-				local isNew = lastMarks[info.name] ~= nil and lastMarks[info.name] ~= info.mark
-				if isHere then
-					row.name.TextColor3 = Kit.INK
-				elseif isNew then
-					flash(row.name)
-				elseif lastMarks[info.name] == nil then
-					row.name.TextColor3 = KEY
-				end
-				if isHere and isNew and not isReduced() then
-					row.back.BackgroundColor3 = Kit.WHITE
-					TweenService:Create(row.back, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 3), { BackgroundColor3 = Kit.RED }):Play()
-				end
-			end
+		-- The wall is up before this starts (init.client.luau). Drawn the first time
+		-- there is a hunt to show.
+		local sheet = page or MapWall.huntPage()
+		if not sheet then
+			return
 		end
-		for _, info in marks do
-			lastMarks[info.name] = info.mark
+		page = sheet
+		local on = wall or HuntWall.new(sheet)
+		wall = on
+		local hasPlug: { [string]: boolean } = {}
+		for _, plug in HuntDay.PLUGS do
+			hasPlug[plug] = HuntHud.isIn(view, plug)
 		end
-		lastShift = board.shift
+		local shift = number(data.shift, 0)
+		on.draw({
+			trace = view.trace,
+			most = view.most,
+			ready = view.ready,
+			isSilent = view.isSilent,
+			places = HuntHud.marks(view),
+			hasPlug = hasPlug,
+			word = tostring(data.word or ""),
+			names = list(data.names),
+		}, lastShift ~= nil and lastShift ~= shift)
+		lastShift = shift
+		sheet.Visible = true
 	end
 
-	-- The server makes the part. It may come late, or never.
-	local function attach(child: Instance)
-		if child.Name == "HuntBoard" and child:IsA("BasePart") then
-			part = child
-			for _, face in faces do
-				face.gui.Adornee = child
-			end
-			draw()
-		end
-	end
-	room.ChildAdded:Connect(attach)
-	local found = room:FindFirstChild("HuntBoard")
-	if found then
-		attach(found)
-	end
 	-- Both change together at the start of a shift.
 	local isWaiting = false
 	local function drawSoon()
@@ -856,7 +717,7 @@ local function startHealth(round: Instance)
 end
 
 local started = false
-function HuntHud.start(room: Instance, round: Instance)
+function HuntHud.start(round: Instance)
 	if started then
 		return
 	end
@@ -864,7 +725,7 @@ function HuntHud.start(room: Instance, round: Instance)
 	startStrip(round)
 	startNews(round)
 	startCall(round)
-	startBoard(room, round)
+	startWall(round)
 	startHealth(round)
 end
 

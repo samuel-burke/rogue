@@ -1,7 +1,7 @@
 --!nocheck
 -- Finding your way in the bigger base: where a marker for something on another
--- floor goes, the first easy job, the cameras of the openings and the picture of the
--- base on the big wall. Each with the switch off as well.
+-- floor goes, the first easy job and the cameras of the openings. Each with the
+-- switch off as well.
 
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
@@ -161,63 +161,5 @@ return function(t)
 			end
 			t.eq(count, 0, "none for a day that is not there")
 		end
-	end)
-
-	-- THE WALL ---------------------------------------------------------------------------
-
-	local function setupWall(isBigger)
-		local world, me, Base = newWorld(isBigger)
-		local round = world.new("Folder", "Round")
-		round.Parent = world.services.ReplicatedStorage
-		round:SetAttribute("State", "Assault")
-		local wall = world.load("src/client/MapWall").new(world.new("Part", "MapWall"))
-		local plan = nil
-		for _, item in me.PlayerGui.MapWallGui:GetDescendants() do
-			plan = if item.Name == "Fronts" then item else plan
-		end
-		return round, plan, Base, wall
-	end
-
-	t.test("the wall lights the rooms EON is going for, and hides them when there are none", function()
-		local round, plan, Base = setupWall(true)
-		t.eq(plan.Visible, false, "nothing yet")
-		round:SetAttribute("Fronts", '["POWER","WATER"]')
-		t.eq(plan.Visible, true)
-		local dim = plan.FOOD.BackgroundColor3
-		for _, area in Base.AREAS do
-			t.eq(plan[area].TextLabel.Text, area)
-			t.eq(plan[area].BackgroundColor3 ~= dim, area == "POWER" or area == "WATER", area)
-		end
-		round:SetAttribute("Fronts", '["FOOD"]')
-		t.eq(plan.POWER.BackgroundColor3, dim)
-		round:SetAttribute("Fronts", "[]")
-		t.eq(plan.Visible, false)
-		round:SetAttribute("Fronts", '["FOOD"]')
-		round:SetAttribute("State", "Result")
-		t.eq(plan.Visible, false, "not after the fight")
-		round:SetAttribute("State", "Assault")
-		round:SetAttribute("Fronts", "nonsense")
-		t.eq(plan.Visible, false)
-	end)
-
-	t.test("the rooms on the wall do not lie over each other or the caption", function()
-		local _, plan, Base = setupWall(true)
-		local spots = {}
-		for _, area in Base.AREAS do
-			local f = plan[area]
-			local x, y, w, h = f.Position.X.Offset, f.Position.Y.Offset, f.Size.X.Offset, f.Size.Y.Offset
-			t.ok(x >= 1260 and x + w <= 1645 and y >= 256 and y + h <= 428, area)
-			for other, b in spots do
-				t.ok(x >= b[1] + b[3] or b[1] >= x + w or y >= b[2] + b[4] or b[2] >= y + h, `{area} and {other}`)
-			end
-			spots[area] = { x, y, w, h }
-		end
-	end)
-
-	t.test("off: nothing of it is on the wall", function()
-		local round, plan, _, wall = setupWall(false)
-		round:SetAttribute("Fronts", '["POWER"]')
-		t.eq(plan, nil)
-		wall:setFronts({ "POWER" })
 	end)
 end

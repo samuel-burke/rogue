@@ -435,7 +435,9 @@ function Screens.start(room: Instance, round: Instance)
 		-- The front reaches out past the garage door, which stands open.
 		local inBase = eye.Y < size.Y + 1 and math.abs(eye.X) < size.X / 2 + 1 and eye.Z > -size.Z / 2 and eye.Z < size.Z
 		wall.gui.Enabled = inBase
-		tableGui.Enabled = inBase
+		-- On a hunting day the table has no screen: it would stand in front of the wall.
+		local isHunt = (get("Hunt") or "") ~= ""
+		tableGui.Enabled = inBase and not isHunt
 		ladderGui.Enabled = inBase
 		doorGui.Enabled = inBase
 		panelGui.Enabled = eye.Y > size.Y - 2 and (eye - Config.RoofPanelPosition).Magnitude < 60

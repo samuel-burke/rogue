@@ -1,0 +1,318 @@
+--!strict
+-- The big wall on a hunting day: a survey map of the country with EON on it, and
+-- only what somebody in the hall has to know. One place for each thing:
+--
+--   TOP     how far the trace is, a notch for every plug still in, and how many
+--           plugs that puts in reach. Up here no desk stands in front of it
+--   MAP     the three places. One that is out goes dim, and where EON is there is
+--           the only red on the wall, with the road to it
+--   LEFT    what EON can still do. Struck out once its plug is
+--   RIGHT   today's word and who is on duty, for a call. The only amber
+--
+-- HuntHud.luau reads the round and calls draw. The page is MapWall.luau's, and it
+-- is drawn the first time a hunt is on. After that only colours and words change.
+
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local HuntMap = require(ReplicatedStorage.Shared.HuntMap)
+local Kit = require(script.Parent.ScreenKit)
+
+local W, H = 1680, 480
+
+local INK = Color3.fromRGB(5, 8, 11)
+local PAPER = Color3.fromRGB(214, 224, 230) -- what is read
+local QUIET = Color3.fromRGB(120, 135, 145) -- captions
+local GONE = Color3.fromRGB(74, 86, 94) -- what no longer matters
+local UNLIT = Color3.fromRGB(28, 36, 42)
+local AMBER = Color3.fromRGB(255, 196, 92)
+local RED = Color3.fromRGB(255, 58, 44)
+local LAND, WATER, SHORE = Color3.fromRGB(17, 24, 25), Color3.fromRGB(10, 27, 39), Color3.fromRGB(38, 72, 90)
+local HIGH, HIGH_STRONG = Color3.fromRGB(42, 55, 56), Color3.fromRGB(68, 84, 84)
+local ROAD, ROOF = Color3.fromRGB(120, 130, 132), Color3.fromRGB(66, 76, 78)
+
+-- The map's own middle, between the words.
+local BAR_X, BAR_Y, BAR_W, BAR_H = 372, 64, 936, 13
+local GROUP_GAP, DOT_GAP = 12, 3
+local LEFT_X, RIGHT_X, SIDE_W = 44, 1352, 300
+local TAG_W, TAG_H = 190, 58
+
+export type State = {
+	trace: number,
+	most: number,
+	ready: number,
+	isSilent: boolean?, -- the line is cut: nothing can be traced
+	places: { { name: string, mark: "Unknown" | "Out" | "Here" } },
+	hasPlug: { [string]: boolean },
+	word: string,
+	names: { string },
+}
+export type Wall = { draw: (state: State, isNews: boolean) -> (), forget: () -> () }
+
+local HuntWall = {}
+HuntWall.AMBER = AMBER
+
+-- What the trace is worth, in words.
+function HuntWall.reach(ready: number, isSilent: boolean?): string
+	return if isSilent then "NO LINE, NO TRACE" elseif ready <= 0 then "NOT FOUND YET" elseif ready == 1 then "1 PLUG IN REACH" else `{ready} PLUGS IN REACH`
+end
+
+-- A place for every dot of the trace: x and width. One group for each plug that is
+-- still in, so with fewer plugs the dots get wider.
+function HuntWall.dots(most: number): { { number } }
+	local groups = math.max(1, most // HuntDay.DOTS)
+	local wide = (BAR_W - GROUP_GAP * (groups - 1)) / groups
+	local step = (wide + DOT_GAP) / HuntDay.DOTS
+	local places = {}
+	for group = 0, groups - 1 do
+		for index = 0, HuntDay.DOTS - 1 do
+			table.insert(places, { BAR_X + group * (wide + GROUP_GAP) + index * step, step - DOT_GAP })
+		end
+	end
+	return places
+end
+
+local function round(target: Instance)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = target
+end
+
+local function disc(parent: Instance, x: number, y: number, radius: number, color: Color3, clear: number?): Frame
+	local f = Kit.frame(parent, x - radius, y - radius, radius * 2, radius * 2, color, clear)
+	round(f)
+	return f
+end
+
+local function line(parent: Instance, studs: { number }, color: Color3, thickness: number)
+	for _, piece in HuntMap.split(studs) do
+		local points = table.create(#piece)
+		for index = 1, #piece, 2 do
+			points[index], points[index + 1] = HuntMap.toWall(piece[index], piece[index + 1])
+		end
+		Kit.path(parent, points, color, thickness)
+	end
+end
+
+local function box(parent: Instance, b: HuntMap.Box, grow: number, color: Color3)
+	local x, y = HuntMap.toWall(b.x - b.wide / 2, b.z - b.deep / 2)
+	Kit.frame(parent, x - grow, y - grow, b.wide * HuntMap.SCALE + grow * 2, b.deep * HuntMap.SCALE + grow * 2, color)
+end
+
+-- The country, once. Without the wide map there is none, only the way to each place.
+local function drawCountry(parent: Instance)
+	local land = Kit.layer(parent, W, H, 1)
+	if Config.WideMap then
+		for _, height in HuntMap.heights() do
+			line(land, height.points, if height.isStrong then HIGH_STRONG else HIGH, 1.3)
+		end
+		for _, water in HuntMap.water() do
+			box(land, water, 2, SHORE)
+		end
+		for _, water in HuntMap.water() do
+			box(land, water, 0, WATER)
+		end
+	end
+	local roads = Kit.layer(parent, W, H, 2)
+	if Config.WideMap then
+		for _, road in HuntMap.roads() do
+			line(roads, road, ROAD, 2.6)
+		end
+		for _, house in HuntMap.houses() do
+			box(roads, house, 0, ROOF)
+		end
+	else
+		for _, mark in HuntMap.MARKS do
+			line(roads, HuntMap.route(mark), ROAD, 2.6)
+		end
+	end
+end
+
+-- Dark over one edge of the map, so that words can be read on it.
+local function shade(parent: Instance, x: number, y: number, w: number, h: number, turn: number, from: number, to: number)
+	local f = Kit.frame(parent, x, y, w, h, INK)
+	f.ZIndex = 3
+	local fade = Instance.new("UIGradient")
+	fade.Rotation = turn
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, from),
+		NumberSequenceKeypoint.new(0.62, if from < to then from else (from + to) / 2),
+		NumberSequenceKeypoint.new(1, to),
+	})
+	fade.Parent = f
+end
+
+local function isReduced(): boolean
+	return GuiService.ReducedMotionEnabled
+end
+
+-- White for a moment, three times, then its own colour.
+local function flash(label: TextLabel, color: Color3)
+	label.TextColor3 = Color3.new(1, 1, 1)
+	local info = if isReduced() then TweenInfo.new(1.5) else TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 3)
+	TweenService:Create(label, info, { TextColor3 = color }):Play()
+end
+
+type Place = { name: TextLabel, ring: Frame, edge: UIStroke, here: Frame, halo: Frame, tag: Frame, last: string }
+
+function HuntWall.new(page: Frame): Wall
+	page.BackgroundColor3 = LAND
+	drawCountry(page)
+	shade(page, 0, 0, 470, H, 0, 0.04, 1)
+	shade(page, W - 470, 0, 470, H, 0, 1, 0.04)
+	shade(page, 0, 0, W, 120, 90, 0, 1)
+	local top = Kit.layer(page, W, H, 4)
+	local red = Kit.layer(page, W, H, 5)
+
+	local baseX, baseY = HuntMap.toWall(HuntMap.BASE.x, HuntMap.BASE.z)
+	Kit.frame(top, baseX - 8, baseY - 8, 16, 16, PAPER)
+	Kit.text(top, baseX + 38, baseY - 16, 90, 32, 28, PAPER).Text = "BASE"
+
+	local places: { [string]: Place } = {}
+	for _, mark in HuntMap.MARKS do
+		local x, y = HuntMap.toWall(mark.x, mark.z)
+		local ring = disc(top, x, y, 9, INK)
+		local edge = Kit.stroke(ring, PAPER, 0, 3)
+		local name = Kit.text(top, if mark.isNameLeft then x - 224 else x + 20, y - 20, 204, 40, 36, PAPER)
+		name.Name = mark.name
+		name.TextXAlignment = if mark.isNameLeft then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+		name.Text = mark.name
+		local here = Kit.layer(red, W, H)
+		here.Name = `Here{mark.name}`
+		here.Visible = false
+		line(here, HuntMap.route(mark), RED, 6)
+		local halo = disc(here, x, y, 23, RED, 0.75)
+		disc(here, x, y, 11, RED)
+		local tag = Kit.frame(here, if mark.isNameLeft then x - 36 - TAG_W else x + 36, y - TAG_H / 2, TAG_W, TAG_H, RED)
+		local label = Kit.centered(tag, 6, 0, TAG_W - 12, TAG_H, 52, INK)
+		Kit.fit(label)
+		label.Text = mark.name
+		places[mark.name] = { name = name, ring = ring, edge = edge, here = here, halo = halo, tag = tag, last = "" }
+	end
+
+	Kit.text(top, BAR_X, 22, 300, 36, 30, QUIET).Text = "TRACE"
+	local reach = Kit.text(top, BAR_X + BAR_W - 520, 20, 520, 38, 36, PAPER)
+	reach.Name = "Reach"
+	reach.TextXAlignment = Enum.TextXAlignment.Right
+	local dots: { Frame } = {}
+	for index = 1, #HuntDay.PLUGS * HuntDay.DOTS do
+		local dot = Kit.frame(top, 0, BAR_Y, 10, BAR_H, UNLIT)
+		dot.Name = `Dot{index}`
+		dots[index] = dot
+	end
+
+	Kit.text(top, LEFT_X, 24, SIDE_W, 30, 28, QUIET).Text = "EON STILL HAS"
+	local plugs: { [string]: { label: TextLabel, strike: Frame } } = {}
+	for index, plug in HuntDay.PLUGS do
+		local y = 50 + (index - 1) * 68
+		local label = Kit.text(top, LEFT_X, y, SIDE_W, 70, 66, PAPER)
+		label.Name = plug
+		label.Text = plug
+		local strike = Kit.frame(top, LEFT_X - 4, y + 33, if plug == "EYES" then 146 else 204, 5, GONE)
+		strike.Name = `Strike{plug}`
+		plugs[plug] = { label = label, strike = strike }
+	end
+
+	Kit.text(top, RIGHT_X, 24, SIDE_W, 30, 28, QUIET).Text = "TODAY'S WORD"
+	local word = Kit.text(top, RIGHT_X, 50, SIDE_W, 84, 80, AMBER)
+	word.Name = "Word"
+	word.TextWrapped = false
+	Kit.fit(word)
+	Kit.text(top, RIGHT_X, 150, SIDE_W, 30, 28, QUIET).Text = "ON DUTY"
+	local names: { TextLabel } = {}
+	for index = 1, 2 do
+		local label = Kit.text(top, RIGHT_X, 176 + (index - 1) * 62, SIDE_W, 64, 62, AMBER)
+		label.Name = `Name{index}`
+		label.TextWrapped = false
+		Kit.fit(label)
+		names[index] = label
+	end
+
+	local lastTrace, lastMost = -1, -1
+	local function write(label: TextLabel, text: string, isNews: boolean)
+		if label.Text ~= text then
+			label.Text = text
+			if isNews then
+				flash(label, AMBER)
+			end
+		end
+	end
+
+	local wall = {}
+	function wall.draw(state: State, isNews: boolean)
+		write(word, state.word, isNews)
+		for index, label in names do
+			write(label, state.names[index] or "", isNews)
+		end
+		for plug, one in plugs do
+			local isIn = state.hasPlug[plug] == true
+			one.label.TextColor3 = if isIn then PAPER else GONE
+			one.strike.Visible = not isIn
+		end
+
+		reach.Text = HuntWall.reach(state.ready, state.isSilent)
+		reach.TextColor3 = if state.ready > 0 then PAPER else QUIET
+		local spots = HuntWall.dots(state.most)
+		local isSame = lastMost == state.most
+		for index, dot in dots do
+			local spot = spots[index]
+			dot.Visible = spot ~= nil
+			if not spot then
+				continue
+			end
+			dot.Position = UDim2.fromOffset(spot[1], BAR_Y)
+			dot.Size = UDim2.fromOffset(spot[2], BAR_H)
+			local isLit = index <= state.trace
+			if isSame and not isLit and index <= lastTrace then
+				-- One that is gone is red for a moment.
+				dot.BackgroundColor3 = RED
+				TweenService:Create(dot, TweenInfo.new(1), { BackgroundColor3 = UNLIT }):Play()
+			else
+				dot.BackgroundColor3 = if isLit then PAPER else UNLIT
+			end
+		end
+		lastTrace, lastMost = state.trace, state.most
+
+		for _, info in state.places do
+			local place = places[info.name]
+			if not place or place.last == info.mark then
+				continue
+			end
+			local isHere, isOut = info.mark == "Here", info.mark == "Out"
+			local isNew = place.last ~= ""
+			place.last = info.mark
+			place.here.Visible = isHere
+			place.name.Visible = not isHere
+			place.ring.Visible = not isHere
+			place.edge.Color = if isOut then GONE else PAPER
+			if isNew and not isHere then
+				flash(place.name, if isOut then GONE else PAPER)
+			else
+				place.name.TextColor3 = if isOut then GONE else PAPER
+			end
+			if isHere and isNew then
+				-- It is found: the name comes out of white, and the mark beats three times.
+				place.tag.BackgroundColor3 = Color3.new(1, 1, 1)
+				local info_ = if isReduced() then TweenInfo.new(1.5) else TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 3)
+				TweenService:Create(place.tag, info_, { BackgroundColor3 = RED }):Play()
+				if not isReduced() then
+					place.halo.BackgroundTransparency = 0
+					TweenService:Create(place.halo, info_, { BackgroundTransparency = 0.75 }):Play()
+				end
+			end
+		end
+	end
+	-- The next day starts clean, with nothing to flash about.
+	function wall.forget()
+		lastTrace, lastMost = -1, -1
+		for _, place in places do
+			place.last = ""
+		end
+	end
+	return wall
+end
+
+return HuntWall

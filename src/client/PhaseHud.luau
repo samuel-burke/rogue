@@ -256,7 +256,7 @@ function PhaseHud.start(round: Instance)
 		end
 		box.Size = UDim2.fromOffset(wide, BOX_H)
 		-- A far alarm takes the place of the clock: one thing at a time, and nothing
-		-- over the board. The wall has the clock too.
+		-- over the big wall, which has no clock of its own.
 		local isGivenUp = (rowTall.Alarms or 0) > 0
 		gui.Enabled = isUp and not isGivenUp
 		-- The rows go with the box, and never down to an open mini game.
