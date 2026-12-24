@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
+local CarCamera = require(script.Parent.CarCamera)
 local Defeat = require(script.Parent.Defeat)
 local Kit = require(script.Parent.ScreenKit)
 local Moments = require(script.Parent.Moments)
@@ -874,6 +875,9 @@ function Cinema.start(room: Instance, round: Instance)
 
 	RunService:BindToRenderStep("RogueCinema", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 		local camera = Workspace.CurrentCamera
+		if not isPlaying then
+			CarCamera.step(dt, kick) -- first, so that a shake comes on top of it
+		end
 		if not camera or (trauma <= 0 and math.abs(kick) < 0.05) then
 			return
 		end
@@ -886,7 +890,9 @@ function Cinema.start(room: Instance, round: Instance)
 		-- A scene shakes its own camera, and keeps its own lens.
 		if not isPlaying then
 			camera.CFrame *= jolt()
-			camera.FieldOfView += kick * dt * 8
+			if not CarCamera.isOn() then
+				camera.FieldOfView += kick * dt * 8
+			end
 		end
 	end)
 end

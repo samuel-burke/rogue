@@ -1,7 +1,7 @@
 --!strict
 -- The thruster car. The server builds it and owns the rules. The driver's
--- client runs the physics (see client/CarControls.luau), so the server checks
--- where it goes and how fast.
+-- client runs the physics (shared/CarRide.luau, by client/CarControls.luau), so
+-- the server checks where it goes and how fast.
 --
 -- The whole car is one welded assembly. Parked, its root is anchored. Driven,
 -- the root is unanchored and owned by the driver. If the driver leaves while it
@@ -26,7 +26,7 @@ local DEFAULT_LIMITS: Limits = {
 
 local RIDE_HEIGHT = 1.6 -- root centre above the ground. CarControls reads it.
 local SPEED_WINDOW = 0.5
-local WINDOW_DISTANCE = 260 -- honest top speed covers about 95 in a window
+local WINDOW_DISTANCE = 260 -- an honest boost covers about 95 in a window
 local FLIPPED_SECONDS = 3
 local PARKED_SPEED = 6
 local RESEAT_SECONDS = 0.2
@@ -37,7 +37,9 @@ local SEAT_TRIES = 4 -- a seat does not always take somebody the first time
 local AUTOLAND_FALL = 16
 local AUTOLAND_BRAKE = 60
 
-local BOOST, LIFT = 1, 2 -- thrust bits sent by the driver
+-- Bits sent by the driver. The others see them as its jets, and as the car's
+-- attributes "Drifting", "Boosting" and "Braking" (client/CarFx.luau, Sortie.luau).
+local BOOST, LIFT, DRIFT, BRAKE = 1, 2, 4, 8
 
 local DARK = Color3.fromRGB(22, 24, 28)
 local WHITE = Color3.fromRGB(215, 235, 255)
@@ -174,6 +176,9 @@ local function setThrust(self: Car, bits: number)
 	for _, emitter in self._downJets do
 		emitter.Enabled = bit32.band(bits, LIFT) ~= 0
 	end
+	self.model:SetAttribute("Boosting", if bit32.band(bits, BOOST) ~= 0 then true else nil)
+	self.model:SetAttribute("Drifting", if bit32.band(bits, DRIFT) ~= 0 then true else nil)
+	self.model:SetAttribute("Braking", if bit32.band(bits, BRAKE) ~= 0 then true else nil)
 end
 
 local function publishSeats(self: Car)
@@ -866,7 +871,7 @@ function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
 		if message == "Exit" then
 			exit(self, player)
 		elseif message == "Thrust" and player == self._driver and type(value) == "number" then
-			if value == value and value >= 0 and value <= BOOST + LIFT then
+			if value == value and value >= 0 and value <= BOOST + LIFT + DRIFT + BRAKE then
 				setThrust(self, math.floor(value))
 			end
 		end

@@ -929,6 +929,81 @@ return function(t)
 		t.eq(s.data().drones, 5, "there is an end to it")
 	end)
 
+	t.test("a drift throws off the drones that hang on, one after the other", function()
+		local s = landed(2, 1)
+		s.chasers = 2
+		s.pull("HANDS")
+		s.take()
+		s.loadCar()
+		s.sit(s.players[1])
+		s.drive(Vector3.new(-150, 3, 73))
+		local function latched()
+			return s.data().latched
+		end
+		s.world.run(3)
+		t.eq(latched(), 2)
+		s.car.model:SetAttribute("Drifting", true)
+		s.world.run(0.4)
+		t.eq(latched(), 2, "a short one is not enough")
+		s.world.run(0.3)
+		t.eq(latched(), 1)
+		s.world.run(0.6)
+		t.eq(latched(), 0)
+	end)
+
+	t.test("a near miss counts when it is close, fast, and not a hit", function()
+		local s = setup(2)
+		s.allowed = 1
+		s.hunt("GUIDANCE")
+		s.world.run(0.5)
+		s.sit(s.players[1])
+		s.drive(Vector3.new(-170, 3, 240))
+		s.drive(Vector3.new(-170, 3, 345))
+		s.leaveCar(s.players[1])
+		s.world.run(0.2)
+		s.shootAll()
+		s.pull("HANDS")
+		s.take()
+		s.loadCar()
+		s.sit(s.players[1])
+		s.drive(Vector3.new(-170, 3, 380))
+		local chassis = s.car.model.PrimaryPart
+		local function close()
+			return s.car.model:GetAttribute("Close") or 0
+		end
+		-- Waits for the next charge, and is this far from it when it goes off.
+		local function meet(gap, speed)
+			chassis.AssemblyLinearVelocity = Vector3.new(0, 0, speed)
+			chassis.CFrame = CFrame.new(-170, 3, 350)
+			local mark
+			for _ = 1, 600 do
+				s.world.run(1 / 60)
+				mark = s.world.services.Workspace.Sorties.Swarm:FindFirstChild("ChargeMark")
+				if mark then
+					break
+				end
+			end
+			t.ok(mark, "no charge fell")
+			for _, item in s.world.services.Workspace.Sorties.Swarm:GetChildren() do
+				t.ok(item.Name ~= "ChargeMark" or item == mark, "two at once")
+			end
+			local at = mark.CFrame.Position
+			for _ = 1, 80 do
+				chassis.CFrame = CFrame.new(at.X + gap, 3, at.Z)
+				s.world.run(1 / 60)
+			end
+			chassis.AssemblyLinearVelocity = Vector3.zero
+		end
+		meet(16, 70)
+		t.eq(close(), 1)
+		t.eq(s.data().condition, 100)
+		meet(16, 30)
+		t.eq(close(), 1, "crawling past it is nothing")
+		meet(4, 70)
+		t.eq(close(), 1, "a hit is no miss")
+		t.ok(s.data().condition < 100)
+	end)
+
 	t.test("the crew at home counts at the machine too", function()
 		local s = setup(2)
 		s.guards = 3

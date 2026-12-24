@@ -22,6 +22,9 @@ local PARTS: { [string]: { string } } = {
 	StepGround = { "StepGround1", "StepGround2" },
 	Whine = { "CarWhine" },
 	Click = { "Tap" },
+	-- Only while the recordings are not here.
+	Slide = { "Wind" },
+	Rush = { "Wind" },
 }
 -- The order they load in.
 local Foley = require(script.Parent.Foley)
@@ -31,7 +34,7 @@ local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 
 local ORDER = {
-	"Wind", "StepConcrete", "StepMetal", "StepGround", "Whine", "Jet", "Rumble",
+	"Wind", "StepConcrete", "StepMetal", "StepGround", "Whine", "Jet", "Rush", "Slide", "Rumble",
 	"Hiss", "Thunk", "Click", "Torch", "PickUp", "Drop",
 }
 
@@ -45,12 +48,19 @@ local RECORDED: { [string]: { ids: { number }, gain: number, cut: number? } } = 
 	-- Pod Cruising Constant Whine 1, 0:18: a film sound designer's hovering
 	-- craft, with burner blasts in it. No real electric car was in the library.
 	Whine = { ids = { 9117726024 }, gain = 0.8 },
+	-- Skids Tire Screeches On Dirt Pavement 2, 0:37: grinding, squeals, stones
+	Slide = { ids = { 9119186021 }, gain = 0.8 },
+	-- Water Wake Constant 2: a hissing roar and deep wind, the air past the car
+	Rush = { ids = { 9120610374 }, gain = 0.7 },
 	StepGround = { ids = { 9118688017, 9118686201, 9118687051 }, gain = 0.6, cut = 0.35 }, -- Rocks Dirt Impacts In Ground 46, 23, 34
 }
 local STEP_FAR = 60 -- other people's steps are left out beyond this
 
 local STEP_VOLUME = 0.35
 local CAR_VOLUME = 0.5
+local SLIDE_VOLUME = 0.55
+local RUSH_VOLUME = 0.5
+local RUSH_FROM = 60 -- studs a second. Slower, the air makes no sound
 local JET_VOLUME = 0.8
 local ROCKET_VOLUME = 2
 local CABIN_VOLUME = 1.2
@@ -378,11 +388,17 @@ function WorldSounds.start(_room: Instance)
 		whine: Loop,
 		boost: Loop,
 		lift: Loop,
+		slide: Loop,
+		rush: Loop,
 		rear: { ParticleEmitter },
 		down: { ParticleEmitter },
 		slow: number, -- upward speed, lagging behind
 		fall: number, -- fastest fall since last level
 		hopped: number,
+		quick: number, -- speed, lagging behind
+		pull: number, -- how hard it speeds up, 0 to 1
+		wasSliding: boolean,
+		close: number,
 	}
 	local cars: { [Model]: CarState } = {}
 
@@ -397,18 +413,24 @@ function WorldSounds.start(_room: Instance)
 			whine = loop("Whine", emitter),
 			boost = loop("Jet", emitter),
 			lift = loop("Jet", emitter),
+			slide = loop("Slide", emitter),
+			rush = loop("Rush", emitter),
 			rear = {},
 			down = {},
 			slow = 0,
 			fall = 0,
 			hopped = 0,
+			quick = 0,
+			pull = 0,
+			wasSliding = false,
+			close = (model:GetAttribute("Close") or 0) :: number,
 		}
 		-- The two jets share a file, so start them apart.
 		state.boost.player.PlaybackSpeed = 1.1
 		state.lift.player.PlaybackSpeed = 1.35
 		cars[model] = state
 		model.Destroying:Once(function()
-			for _, item in { state.whine, state.boost, state.lift } do
+			for _, item in { state.whine, state.boost, state.lift, state.slide, state.rush } do
 				local index = table.find(users[item.player.Name], item.player)
 				if index then
 					table.remove(users[item.player.Name], index)
@@ -454,9 +476,42 @@ function WorldSounds.start(_room: Instance)
 			local velocity = if root.Anchored then Vector3.zero else root.AssemblyLinearVelocity
 			local driven = model:GetAttribute("DriverId") ~= 0
 			local quick = math.clamp(velocity.Magnitude / 150, 0, 1)
-			local goal = if driven or quick > 0.05 then CAR_VOLUME * (0.35 + 0.65 * quick) else 0
+			-- The motor climbs with the speed, and sings a little while it pulls.
+			local flatSpeed = (velocity * Vector3.new(1, 0, 1)).Magnitude
+			local gain = math.clamp((flatSpeed - state.quick) / 14, 0, 1)
+			state.pull += (gain - state.pull) * math.min(dt * 7, 1)
+			local goal = if driven or quick > 0.05 then CAR_VOLUME * (0.3 + 0.45 * quick + 0.35 * state.pull) else 0
 			setLoop(state.whine, goal, dt)
-			state.whine.player.PlaybackSpeed = 0.8 + 1.4 * quick
+			state.whine.player.PlaybackSpeed = 0.7 + 1.5 * quick + 0.18 * state.pull
+
+			-- The tyres, and the air.
+			local across = velocity:Dot(root.CFrame.RightVector)
+			local isLow = not root.Anchored and math.abs(velocity.Y) < 12 and root.CFrame.UpVector.Y > 0.8 and not isOn(state.down)
+			local slide = if isLow and flatSpeed > 25 then math.clamp((math.abs(across) - 14) / 40, 0, 1) else 0
+			setLoop(state.slide, SLIDE_VOLUME * slide, dt)
+			state.slide.player.PlaybackSpeed = 0.85 + 0.25 * quick
+			if slide > 0.35 and not state.wasSliding then
+				state.wasSliding = true
+				Foley.at("TyreChirp", root.Position)
+			elseif slide < 0.05 then
+				state.wasSliding = false
+			end
+			local rush = math.clamp((flatSpeed - RUSH_FROM) / 110, 0, 1)
+			setLoop(state.rush, RUSH_VOLUME * rush * rush, dt)
+			state.rush.player.PlaybackSpeed = 0.9 + 0.5 * rush
+
+			-- Brakes take 165 a second, so a drop like this is a wall.
+			local lost = state.quick - flatSpeed
+			if not root.Anchored and lost > 34 then
+				Foley.at("CarCrash", root.Position, math.clamp(lost / 80, 0.4, 1))
+				state.quick = flatSpeed
+			end
+			state.quick = if root.Anchored then 0 else state.quick + (flatSpeed - state.quick) * math.min(dt * 10, 1)
+			local close = (model:GetAttribute("Close") or 0) :: number
+			if close ~= state.close then
+				state.close = close
+				Foley.at("NearMiss", root.Position)
+			end
 			setLoop(state.boost, if isOn(state.rear) then JET_VOLUME else 0, dt)
 			setLoop(state.lift, if isOn(state.down) then JET_VOLUME * 0.75 else 0, dt)
 

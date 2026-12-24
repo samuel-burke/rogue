@@ -70,6 +70,16 @@ local SOUNDS: { [string]: Entry } = {
 	-- Vehicle Drop 1: the car comes down hard
 	CarLand = { ids = { 9120378686 }, volume = 0.8, cut = 1.8, near = 16, far = 220, gap = 0.6 },
 
+	-- Tire Chirp Engine Car In Short Punchy Skids 2, 1: the back lets go
+	TyreChirp = { ids = { 9126104015, 9126103903 }, volume = 0.35, cut = 1.1, near = 14, far = 160, gap = 0.8 },
+	-- Metal Crash 8, 9: the car runs into something
+	CarCrash = { ids = { 9116546968, 9116547012 }, volume = 0.75, cut = 2, near = 16, far = 220, gap = 0.5, hold = 0.4 },
+	-- Metal Tank Scrape 3: along a wall
+	CarScrape = { ids = { 9116893799 }, volume = 0.4, cut = 0.9, near = 12, far = 140, gap = 0.7 },
+	-- Fast Whoosh Bys Air Mass Pass Bys 1, Fast Pass By Airy Whooshes Windy 4,
+	-- 10: something big goes by, close
+	NearMiss = { ids = { 9114377713, 9114373678, 9114374050 }, volume = 0.6, cut = 1.6, near = 20, far = 140, gap = 0.4 },
+
 	-- PRYING AND TAKING APART
 	-- Underwater Sheet Metal Bending Whining Creak, Robot Arm Large Metal
 	-- Creaks 7, Metal Tank Scrape 3: metal that does not want to give
@@ -158,7 +168,7 @@ Foley.SOUNDS = SOUNDS
 local ORDER = {
 	"DoorOpen", "Air", "DoorShut", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
-	"WaterBurst", "Tailgate", "CarLand", "MotorDish", "MotorGate",
+	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "RadioDial",
 	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "PlugOut", "BoardFlip", "PlugLast",
 }

@@ -41,6 +41,27 @@ Samuel: "Let's also work on the guns and driving experience." On top of `cloud/n
 
 ---
 
+# Driving: the car and the truck, branch `cloud/driving` (Dec 24, 2026)
+
+Samuel: "Let's also work on the guns and driving experience." and "I don't know if the wheels turn on the truck." On top of `cloud/next` (c62dd84). What changed and every number: `docs/DRIVING.md`. All tests pass, with the 50 models and without them, and both places build (770 tests). **Never run in Studio, nobody has driven it, nothing heard. He has given no OK to publish it.**
+
+## Play this, on PC, sound on (`Hunt` = true)
+
+1. **No red errors.** FOUND IT, get in the car. The key help shows on the first two drives and then never again. The camera is behind the car at once, and is Roblox's own again when you get out, die, or a scene starts.
+2. **Out of the yard.** W, then Shift. Does it squat, does the view widen, do the wheels sit on the ground and not in it?
+3. **Drift.** Fast, turn, tap S. The tail steps out, dust and tyre marks (do they lie flat?), the thin line at the bottom fills.
+4. **The three trenches,** with and without the boost. A hard landing should shake a little and not bounce. Boosting off a lip flies up to 190 studs: is there always ground there?
+5. **A wall,** at a slant and head on. The slant slides along, head on stops with a crash.
+6. **C** looks behind, let go and it is back.
+7. **The way home** with drones on you. A near miss gives boost. A long drift throws one off. Too easy, too hard?
+8. **By ear:** motor, wind, tyres, scrape, crash. Nothing louder than the alarm. Swap whatever sounds wrong (ids at the top of `Foley.luau` and `WorldSounds.luau`).
+9. **The truck:** six wheels roll, the front two steer. Cab doors and tailgate open and shut in place. Drive it over the crates.
+10. **Two players:** the passenger's view, and from outside: wheels, lean, dust and brake lights on the other one's car.
+
+If one number has to change by feel, start with `TOP`, `BOOST` and `GRAVITY` at the top of `src/shared/CarRide.luau`, and `NEAR`, `FAR` and `LENS` in `src/client/CarCamera.luau`. Then run `lune run tools/simulate_car`, because the map's jumps are laid out by those numbers.
+
+---
+
 # The next version, all joined: branch `cloud/next` (Dec 23, 2026, about 10:30 PM ET)
 
 `cloud/props`, `cloud/hunt-sound` (92fd131), `cloud/fixes-v9` (3f85a7c) and `hunt-publish` (2c77fcc) in one. `Config.BiggerBase` is `false`. 748 tests pass, with the 50 models and without them, and both places build. **Not played in Studio, nothing heard. Samuel said yes to publishing the hunting day with the 50 models. He has not said yes to the props, the fixes or the sound, so publish nothing from here before he does.**

@@ -1,0 +1,212 @@
+--!strict
+-- What the thruster car throws up: dust and tyre marks when it slides, a cloud
+-- when it comes down, brake lights, and the light of the boost on the road.
+--
+-- It is only for looks, like CarWheels.luau. Every client works it out from how
+-- the car moves, and from the attributes "Boosting" and "Braking" that the
+-- server sets (server/Car.luau). All of it hangs on the chassis of this client's
+-- own copy.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local FAR = 350 -- studs from the camera
+local WHEEL_X, REAR_Z, ROAD = 3.4, 4.6, -1.52 -- the road is 1.6 below the middle
+local TREAD = 0.42 -- half a tyre
+local MARK_FROM, DUST_FROM = 16, 9 -- studs a second, sideways
+local HARD_FALL = 22
+
+local DUST = Color3.fromRGB(150, 145, 132)
+local MARK = Color3.fromRGB(26, 26, 28)
+local BRAKE = Color3.fromRGB(255, 48, 32)
+local JET = Color3.fromRGB(150, 195, 255)
+
+type Fx = {
+	root: BasePart,
+	dust: { ParticleEmitter },
+	marks: { Trail },
+	brake: PointLight,
+	jet: PointLight,
+	tail: BasePart?,
+	tailColor: Color3,
+	isLit: boolean,
+	fall: number,
+}
+
+local CarFx = {}
+
+local function spot(root: BasePart, name: string, at: Vector3): Attachment
+	local a = Instance.new("Attachment")
+	a.Name = name
+	a.Position = at
+	a.Parent = root
+	return a
+end
+
+local function light(parent: Instance, color: Color3, range: number, brightness: number): PointLight
+	local made = Instance.new("PointLight")
+	made.Color = color
+	made.Range = range
+	made.Brightness = brightness
+	made.Shadows = false
+	made.Enabled = false
+	made.Parent = parent
+	return made
+end
+
+local function make(model: Model): Fx?
+	local root = model.PrimaryPart
+	if not root then
+		return nil
+	end
+	local dust: { ParticleEmitter }, marks: { Trail } = {}, {}
+	for _, x in { -WHEEL_X, WHEEL_X } do
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = "TyreDust"
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.EmissionDirection = Enum.NormalId.Top
+		emitter.Color = ColorSequence.new(DUST)
+		emitter.Size = NumberSequence.new(1.2, 6)
+		emitter.Transparency = NumberSequence.new(0.55, 1)
+		emitter.Lifetime = NumberRange.new(0.7, 1.4)
+		emitter.Speed = NumberRange.new(2, 5)
+		emitter.SpreadAngle = Vector2.new(45, 45)
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.RotSpeed = NumberRange.new(-40, 40)
+		emitter.VelocityInheritance = 0.12
+		emitter.Drag = 1.5
+		emitter.Rate = 0
+		emitter.Enabled = false
+		emitter.Parent = spot(root, "TyreDust", Vector3.new(x, ROAD + 0.3, REAR_Z))
+		table.insert(dust, emitter)
+
+		local mark = Instance.new("Trail")
+		mark.Name = "TyreMark"
+		mark.Attachment0 = spot(root, "TyreMark", Vector3.new(x - TREAD, ROAD, REAR_Z))
+		mark.Attachment1 = spot(root, "TyreMark", Vector3.new(x + TREAD, ROAD, REAR_Z))
+		mark.FaceCamera = false
+		mark.Color = ColorSequence.new(MARK)
+		mark.Transparency = NumberSequence.new(0.35, 1)
+		mark.LightInfluence = 1
+		mark.Lifetime = 7
+		mark.MinLength = 0.6
+		mark.Enabled = false
+		mark.Parent = root
+		table.insert(marks, mark)
+	end
+	local tail = model:FindFirstChild("LightsRear")
+	local made: Fx = {
+		root = root,
+		dust = dust,
+		marks = marks,
+		brake = light(spot(root, "BrakeLight", Vector3.new(0, 1, 8.6)), BRAKE, 16, 2.5),
+		jet = light(spot(root, "JetLight", Vector3.new(0, 0.2, 9)), JET, 26, 4),
+		tail = nil,
+		tailColor = BRAKE,
+		isLit = false,
+		fall = 0,
+	}
+	if tail and tail:IsA("BasePart") then
+		made.tail = tail
+		made.tailColor = tail.Color
+	end
+	return made
+end
+
+local function show(model: Model, fx: Fx, isNear: boolean)
+	local root = fx.root
+	local velocity = if root.Anchored then Vector3.zero else root.AssemblyLinearVelocity
+	local speed = (velocity * Vector3.new(1, 0, 1)).Magnitude
+	local across = math.abs(velocity:Dot(root.CFrame.RightVector))
+
+	local isDown = false
+	if isNear and not root.Anchored then
+		local ignore: { Instance } = { model }
+		for _, player in Players:GetPlayers() do
+			if player.Character then
+				table.insert(ignore, player.Character)
+			end
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = ignore
+		params.RespectCanCollide = true
+		isDown = root.CFrame.UpVector.Y > 0.7 and Workspace:Raycast(root.Position, Vector3.new(0, -2.9, 0), params) ~= nil
+	end
+
+	local isSliding = isDown and speed > 20 and across > MARK_FROM
+	for _, mark in fx.marks do
+		if mark.Enabled ~= isSliding then
+			mark.Enabled = isSliding
+		end
+	end
+	local rate = if isDown and speed > 20 and across > DUST_FROM then math.min((across - DUST_FROM) * 1.6 + 6, 60) else 0
+	for _, emitter in fx.dust do
+		if emitter.Enabled ~= (rate > 0) then
+			emitter.Enabled = rate > 0
+		end
+		if rate > 0 and math.abs(emitter.Rate - rate) > 4 then
+			emitter.Rate = rate
+		end
+	end
+
+	-- Down hard: a cloud from both sides.
+	if isDown then
+		if fx.fall > HARD_FALL then
+			for _, emitter in fx.dust do
+				emitter:Emit(math.floor(math.clamp(fx.fall * 0.4, 8, 24)))
+			end
+		end
+		fx.fall = 0
+	elseif not root.Anchored then
+		fx.fall = math.max(fx.fall, -velocity.Y)
+	else
+		fx.fall = 0
+	end
+
+	-- The boost lights the road behind it. The jets themselves are the server's.
+	fx.jet.Enabled = model:GetAttribute("Boosting") == true
+	local isLit = model:GetAttribute("Braking") == true
+	if isLit ~= fx.isLit then
+		fx.isLit = isLit
+		fx.brake.Enabled = isLit
+		if fx.tail then
+			fx.tail.Color = if isLit then BRAKE else fx.tailColor
+		end
+	end
+end
+
+local started = false
+
+function CarFx.start()
+	if started then
+		return
+	end
+	started = true
+	local cars: { [Model]: Fx } = {}
+	RunService.RenderStepped:Connect(function()
+		local camera = Workspace.CurrentCamera
+		for _, model in CollectionService:GetTagged("ThrusterCar") do
+			if not camera or not model:IsA("Model") or not model:IsDescendantOf(Workspace) then
+				continue
+			end
+			local fx = cars[model]
+			if not fx then
+				local made = make(model)
+				if not made then
+					continue
+				end
+				fx = made
+				cars[model] = made
+				model.Destroying:Once(function()
+					cars[model] = nil
+				end)
+			end
+			show(model, fx :: Fx, (camera.CFrame.Position - (fx :: Fx).root.Position).Magnitude < FAR)
+		end
+	end)
+end
+
+return CarFx

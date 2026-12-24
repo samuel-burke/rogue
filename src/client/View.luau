@@ -22,6 +22,7 @@ local JUMP_HEIGHT = 3
 
 local FIELD_OF_VIEW = 70
 local RUN_FIELD_OF_VIEW = 80
+local RIDE_FIELD_OF_VIEW = 82 -- beside the driver, at full speed
 local FIRST_PERSON = 0.5
 local FOOT_DISTANCE = 9 -- where the camera starts behind the player
 local FOOT_FURTHEST = 14
@@ -36,6 +37,8 @@ local HELMET_CHECK_SECONDS = 0.3
 local CYAN = Color3.fromRGB(110, 225, 255)
 local WHITE = Color3.fromRGB(235, 245, 255)
 local INK = Color3.fromRGB(10, 13, 18)
+
+local CarCamera = require(script.Parent.CarCamera)
 
 local player = Players.LocalPlayer
 
@@ -555,7 +558,13 @@ function View.start()
 
 		local wide = running and flat > WALK_SPEED and not reduced
 		local view = if wide then RUN_FIELD_OF_VIEW else FIELD_OF_VIEW
-		camera.FieldOfView += (view - camera.FieldOfView) * (1 - math.exp(-5 * dt))
+		if seated and not inRocket and not reduced then
+			view += (RIDE_FIELD_OF_VIEW - FIELD_OF_VIEW) * math.clamp(flat / 120, 0, 1)
+		end
+		-- The driver's lens is the car's (CarCamera.luau).
+		if not CarCamera.isOn() then
+			camera.FieldOfView += (view - camera.FieldOfView) * (1 - math.exp(-5 * dt))
+		end
 
 		-- Own helmet must not block the view.
 		local headPart = body and body:FindFirstChild("Head")
