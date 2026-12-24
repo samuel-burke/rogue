@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Defeat = require(script.Parent.Defeat)
 local Kit = require(script.Parent.ScreenKit)
@@ -153,8 +154,17 @@ local function build(model: Instance, info: Config.Station): Station
 	end
 	local alarmTitle = Kit.centered(alarmBack, 10, 52, 592, 76, 72, info.color)
 	Kit.fit(alarmTitle)
-	local alarmTime = Kit.centered(alarmBack, 0, 126, 612, 214, 210, Kit.WHITE)
+	-- In the bigger base most desks in the hall are only read, and the console is
+	-- on another floor. So the desk says which way to run.
+	local console = if Config.BiggerBase then Base.Consoles[info.name] else nil
+	local way = if console and console.area ~= "COMMAND" then (if console.area == "CONTROL" then "UPSTAIRS" else "DOWNSTAIRS") else nil
+	local alarmTime = Kit.centered(alarmBack, 0, 126, 612, if way then 150 else 214, if way then 150 else 210, Kit.WHITE)
 	huge(alarmTime)
+	if way then
+		local wayText = Kit.centered(alarmBack, 10, 276, 592, 66, 66, info.color)
+		wayText.Name = "Way"
+		wayText.Text = way
+	end
 
 	local lie, lieBack = cover(log, 120, 612, 384, 3)
 	lieBack.BackgroundColor3 = Kit.AMBER
