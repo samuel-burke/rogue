@@ -4,7 +4,7 @@ The new guns (`cloud/guns`), driving (`cloud/driving`) and map (`cloud/map`), on
 
 - **The new map is on:** `WideMap` = true in the Workspace attributes of `default.project.json` and `test.project.json`. **To turn it off,** delete that line in both, or untick `WideMap` on Workspace in Studio before Play. The guns and the driving work on the old map too.
 - **The large base is off** (`Config.BiggerBase`). The tests pass with it on as well, with the new map and without.
-- **Tests:** 833 pass in each of six setups: old map and new, each without the 50 models and with them, and the large base with the models and with the new map. Both places build.
+- **Tests:** 836 pass in each of six setups: old map and new, each without the 50 models and with them, and the large base with the models and with the new map. Both places build.
 
 ## Play this, on PC, sound on (`Hunt` = true)
 
@@ -19,8 +19,9 @@ The new guns (`cloud/guns`), driving (`cloud/driving`) and map (`cloud/map`), on
 7. **Home with the core.** Drones on the car: a drift or a hop throws them off, a near miss fills the boost.
 8. **PLANT by the tunnel,** and home the same way. The drones should come in behind the car, stay inside the walls, and strike again outside. Does the hill come through the roof?
 9. **Two players.** The passenger clicks to draw and right clicks to aim, at 120 and on the boost: does the view stay with the car, and do shots land? The driver never gets a gun.
-10. **START,** the normal game: one alarm, one run for a rocket part, one bomber in the yard, one morning film.
-11. **By ear:** guns, motor, tyres, wind, crashes, the mugs and the radio. All were picked by title. Nothing louder than the alarm.
+10. **On a phone,** Samuel: "Mobile still has the extra flashlight buttons, and pistol should show up in inventory at all times." LIGHT, PUT AWAY and TAKE OUT are gone: a tap on the slot does all three. The round buttons left are RUN, DROP (not for the flashlight or the sidearm, which stay yours), PUT DOWN and SIP. The sidearm is in slot 2 in the hall, outside, as driver, as passenger and in a new body. In a car the bar is smaller and sits over GET OUT: clear of the pedals? The gun: tap the slot, tap FIRE, hold FIRE to aim closer (new, too much zoom?), slide the thumb to turn. It loads by itself when empty, and after two quiet seconds. The slot goes red when a drone is near.
+11. **START,** the normal game: one alarm, one run for a rocket part, one bomber in the yard, one morning film.
+12. **By ear:** guns, motor, tyres, wind, crashes, the mugs and the radio. All were picked by title. Nothing louder than the alarm.
 
 The longer lists are below: guns, driving, map, then what was here before. What clashed is settled: `Foley.luau`, `Nest.luau`, `rooms.py`, two tests and this file.
 

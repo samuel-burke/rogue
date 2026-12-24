@@ -48,9 +48,8 @@ local View = {}
 -- above Roblox's jump button, which is bigger on a tablet.
 local THUMB: { [string]: { small: Vector2, large: Vector2 } } = {
 	RUN = { small = Vector2.new(-60, -132), large = Vector2.new(-80, -249) },
-	LIGHT = { small = Vector2.new(-60, -200), large = Vector2.new(-148, -249) },
-	DROP = { small = Vector2.new(-128, -200), large = Vector2.new(-216, -249) },
-	AWAY = { small = Vector2.new(-196, -200), large = Vector2.new(-284, -249) },
+	DROP = { small = Vector2.new(-60, -200), large = Vector2.new(-148, -249) },
+	AWAY = { small = Vector2.new(-128, -200), large = Vector2.new(-216, -249) },
 }
 
 -- Keeps a thumb button in its place whatever size the screen is.
@@ -128,7 +127,6 @@ function View.start()
 		return button
 	end
 	local runButton = touchButton("RUN")
-	local lightButton = touchButton("LIGHT")
 	screen.Parent = playerGui
 	buttonScreen.Parent = playerGui
 
@@ -192,7 +190,7 @@ function View.start()
 	end
 	local runHold = action("Run", { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
 	local runToggle = action("RunToggle", { Enum.KeyCode.ButtonL3 }, runButton)
-	local flashlight = action("Flashlight", { Enum.KeyCode.F, Enum.KeyCode.ButtonY }, lightButton)
+	local flashlight = action("Flashlight", { Enum.KeyCode.F, Enum.KeyCode.ButtonY })
 
 	local runOn = false
 	runToggle.Pressed:Connect(function()
@@ -203,7 +201,8 @@ function View.start()
 		if player:GetAttribute("InPanel") then
 			return
 		end
-		-- F takes it out and puts it away, whatever slot it is in.
+		-- F takes it out and puts it away, whatever slot it is in. A thumb taps the slot
+		-- itself (ItemsHud.luau), so there is no button for it.
 		local drop = ReplicatedStorage:FindFirstChild("ItemsDrop")
 		if not drop or not drop:IsA("RemoteEvent") then
 			return
@@ -594,7 +593,6 @@ function View.start()
 		runButton.Visible = canPress
 		runButton.BackgroundColor3 = if runOn then CYAN else INK
 		runButton.TextColor3 = if runOn then INK else WHITE
-		lightButton.Visible = canPress
 		local aiming = alive and not inPanel and (firstPerson or (preferred == Enum.PreferredInput.Gamepad and not seated))
 		dot.Visible = aiming
 		if UserInputService.MouseIconEnabled == firstPerson then

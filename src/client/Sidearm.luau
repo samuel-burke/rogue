@@ -9,8 +9,10 @@
 --             any shooter. Left fires, a tap is quicker than holding it. Right aims:
 --             over the shoulder, or down the sights in first person. R loads
 --   gamepad   the right trigger fires, the left one aims, X loads
---   touch     FIRE under the right thumb. Hold it to go on firing, and slide the
---             thumb to go on aiming. A target near the middle is helped most
+--   touch     its slot on the bar takes it out and puts it away. FIRE is under the
+--             right thumb: tap it, or hold it to aim closer and go on firing, and
+--             slide the thumb to go on aiming. A target near the middle is helped
+--             most. It loads by itself, when empty and in a quiet moment
 --
 -- A gun is a thing on the belt (ItemsHud.luau): its number takes it out and puts it
 -- away. With nothing in the hand and a drone near, a press draws the sidearm. A
@@ -45,6 +47,8 @@ local FIRING = 0.7 -- the body faces the aim for this long after a shot
 local DRAG = 0.32 -- degrees of view for each pixel of a sliding thumb
 local PULL = 26 -- degrees a second at most, that a held trigger turns to its target
 local AIM_SPEED = 11 -- how fast it comes up to the eye and goes down again
+local THUMB_AIM = 0.22 -- seconds on FIRE before it aims closer
+local QUIET = 2 -- without a shot, and a thumb's gun loads itself
 local AIM_HELP = 0.5 -- what is left of the help when aimed
 local AIM_SLOW = 0.4 -- how much slower the mouse turns the view when aimed
 local CLOSE = 3.4 -- the camera never comes nearer than this over the shoulder
@@ -72,6 +76,7 @@ local drawnAt = -10
 local isHeld = false
 local wants = false -- pressed since the last frame, even if it is let go by now
 local wantsAim = false
+local heldAt = 0 -- when the thumb came down on FIRE
 local aim = 0 -- 0 to 1
 local drag = Vector2.zero
 local aims: { [Player]: Aim } = {} -- where each one's gun points
@@ -389,7 +394,7 @@ end
 
 -- One bullet. Gives back what to tell the server, and where its line ends.
 local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunplay.Input): ({ any }, Vector3, Vector3)
-	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), 1 - (1 - AIM_HELP) * aim)
+	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), 1 - (1 - AIM_HELP) * (if kind == "Touch" then 0 else aim))
 	local target = if index then targets[index] else nil
 	local straight = way.Unit
 	-- Dead on already: then it goes where it points, and may find the eye. Otherwise
@@ -422,7 +427,7 @@ end
 
 -- A blast: everything in the cone, the nearest to its middle first.
 local function blast(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunplay.Input, muzzle: Vector3): ({ any }, Vector3)
-	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), 1 - (1 - AIM_HELP) * aim)
+	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), 1 - (1 - AIM_HELP) * (if kind == "Touch" then 0 else aim))
 	local target = if index then targets[index] else nil
 	local shot = if target and Gunplay.land(eye, way, target) == nil then (target.at - eye).Unit else way.Unit
 	Gunplay.kick(recoil, gun, aim, if GuiService.ReducedMotionEnabled then 0.35 else 1)
@@ -678,6 +683,7 @@ function Sidearm.start(round: Instance)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			thumb = input
 			thumbAt = Vector2.new(input.Position.X, input.Position.Y)
+			heldAt = os.clock()
 			isHeld, wants = true, true
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
 			isHeld, wants = true, true
@@ -818,7 +824,9 @@ function Sidearm.start(round: Instance)
 		local clip = if gun then clips[gun.kind] else nil
 
 		-- AIMING. Not while it is being loaded: both hands are busy.
-		local isAiming = gun ~= nil and wantsAim and kind ~= "Touch" and not isTyping and not (clip and clip.isReloading and not gun.isByShell)
+		-- A thumb has no button for it: holding FIRE does it.
+		local wantsNow = if kind == "Touch" then thumb ~= nil and isHeld and clock - heldAt > THUMB_AIM else wantsAim
+		local isAiming = gun ~= nil and wantsNow and not isTyping and not (clip and clip.isReloading and not gun.isByShell)
 		if isAiming and aim == 0 then
 			aimCount += 1
 		end
@@ -847,6 +855,10 @@ function Sidearm.start(round: Instance)
 		local focus = camera.Focus
 		local away = if focus then (camera.CFrame.Position - focus.Position).Magnitude else 10
 		if gun and clip then
+			-- No button to load it with a thumb, so it does so when nothing is going on.
+			if kind == "Touch" and not isHeld and clock - firedAt > QUIET and (#targets == 0 or clip.left <= clip.gun.clip / 2) then
+				Gunplay.reload(clip, clock)
+			end
 			hearReload(clip, Gunplay.refill(clip, clock), clock)
 			isFirst = away < 1 and not isRiding
 		end
@@ -872,6 +884,11 @@ function Sidearm.start(round: Instance)
 		if player:GetAttribute("GunHint") ~= hint then
 			player:SetAttribute("GunHint", hint) -- shown by HazardHud.luau
 		end
+		-- Its slot on the bar lights up (ItemsHud.luau), which is all a thumb gets told.
+		local isWanted = if gun == nil and hint ~= nil then true else nil
+		if player:GetAttribute("GunWanted") ~= isWanted then
+			player:SetAttribute("GunWanted", isWanted)
+		end
 
 		-- THE VIEW: the kick, a sliding thumb, and a slow pull to the target.
 		local up, side = Gunplay.settle(recoil, gun or Gunplay.GUNS.Sidearm, dt)
@@ -882,7 +899,7 @@ function Sidearm.start(round: Instance)
 		end
 		local eye, way = sight(camera, kind)
 		local last = follow()
-		local index = if gun then Gunplay.choose(eye, way, targets :: any, kind, last, 1 - (1 - AIM_HELP) * aim) else nil
+		local index = if gun then Gunplay.choose(eye, way, targets :: any, kind, last, 1 - (1 - AIM_HELP) * (if kind == "Touch" then 0 else aim)) else nil
 		local target = if index then targets[index] else nil
 		if target and gun and (target.at - eye).Magnitude > gun.range then
 			target = nil
@@ -919,7 +936,7 @@ function Sidearm.start(round: Instance)
 				root.CFrame = root.CFrame:Lerp(CFrame.lookAt(root.Position, root.Position + flat), 1 - math.exp(-18 * dt))
 			end
 		end
-		if isAiming and gun and humanoid and not isRiding and (humanoid.WalkSpeed or 0) > gun.walk then
+		if isAiming and gun and humanoid and not isRiding and kind ~= "Touch" and (humanoid.WalkSpeed or 0) > gun.walk then
 			humanoid.WalkSpeed = gun.walk -- View.luau sets its own again next frame
 		end
 
