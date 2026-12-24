@@ -1,6 +1,7 @@
 """blender -b out/car.blend --python render.py -- <dir> <samples> [views]"""
 import bpy, sys, math
 from mathutils import Vector as V
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat  # Blender 3 to 5
 a = sys.argv[sys.argv.index("--")+1:]; D, N = a[0], int(a[1]); want = a[2].split(",") if len(a) > 2 else None
 sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = N; sc.cycles.use_denoising = True
 try:
@@ -9,7 +10,7 @@ try:
     sc.cycles.device = "GPU"
 except Exception as e: print("cpu", e)
 sc.render.resolution_x, sc.render.resolution_y = 1400, 760
-sc.view_settings.view_transform = "Filmic"; sc.view_settings.look = "Medium High Contrast"
+compat.filmic(sc, sc.view_settings.exposure)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes["Background"]; bg.inputs[0].default_value = (.10,.105,.115,1)
 b2 = nt.nodes.new("ShaderNodeBackground"); b2.inputs[0].default_value = (.012,.013,.015,1); lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMixShader")
 nt.links.new(lp.outputs["Is Camera Ray"], mx.inputs[0]); nt.links.new(bg.outputs[0], mx.inputs[1]); nt.links.new(b2.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes["World Output"].inputs[0])

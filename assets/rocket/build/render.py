@@ -1,6 +1,7 @@
 # Blender -b rocket.blend --python render.py -- <folder> <name,name|all> [scale]
 import bpy, sys, math, os
 from mathutils import Vector
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))); import compat  # Blender 3 to 5
 a = sys.argv[sys.argv.index('--') + 1:]
 OUT, want = a[0], a[1].split(','); k = float(a[2]) if len(a) > 2 else 1
 os.makedirs(OUT, exist_ok=True)
@@ -11,7 +12,7 @@ try:
     for d in p.devices: d.use = True
     S.cycles.device = 'GPU'
 except Exception as e: print('cpu', e)
-S.view_settings.view_transform = 'Filmic'; S.view_settings.look = 'Medium High Contrast'
+compat.filmic(S, S.view_settings.exposure)
 w = bpy.data.worlds.new('W'); S.world = w; w.use_nodes = True; nt = w.node_tree
 sky = nt.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'; sky.sun_disc = False; sky.sun_elevation = math.radians(35); sky.sun_rotation = math.radians(200)
 nt.links.new(sky.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = .22

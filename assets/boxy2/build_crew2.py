@@ -6,6 +6,7 @@ The clothes come from assets/boxy/build_boxy.py, which is only read: its shapes 
 here with smaller budgets, so a full person stays under 6,000 triangles. Axes and joints are the same.
 """
 import os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat  # Blender 3 to 5
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = open(os.path.join(HERE, "..", "boxy", "build_boxy.py")).read()
 cut = lambda a, b: SRC[(SRC.index(a) if a else 0):SRC.index(b)]
 exec(cut(None, "# ============================================================ head"))
@@ -300,7 +301,7 @@ to_bl = lambda p: V((p[0], -p[2], p[1])); scene = bpy.context.scene; srgb = lamb
 def material(c, rough):
     k = (tuple(c), rough)
     if k not in MATS:
-        m = bpy.data.materials.new(str(k)); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*srgb(c), 1); b.inputs["Roughness"].default_value = rough; b.inputs["Specular"].default_value = .3; MATS[k] = m
+        m = bpy.data.materials.new(str(k)); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*srgb(c), 1); b.inputs["Roughness"].default_value = rough; compat.plug(b, "Specular").default_value = .3; MATS[k] = m
     return MATS[k]
 rough = lambda l: .9 if l in FABRIC or l.startswith("Beard") else .3 if l in ("Eyes", "Iris", "Pupil") else .6
 pieces = bpy.data.collections.new("Pieces"); scene.collection.children.link(pieces); info = {}
@@ -309,7 +310,7 @@ for name in sorted(PIECES):
     G = PIECES[name]; me = bpy.data.meshes.new(name); q = [t if len(t) == 3 else None for t in G.f]; tri = []
     for t in G.f: tri += [(t[0], t[k], t[k+1]) for k in range(1, len(t)-1)]
     tri = [t for t in tri if np.linalg.norm(np.cross(G.v[t[1]] - G.v[t[0]], G.v[t[2]] - G.v[t[0]])) > 1e-8]
-    me.from_pydata([to_bl(p) for p in G.v], [], tri); me.update(); me.polygons.foreach_set("use_smooth", [True]*len(tri)); me.use_auto_smooth = True; me.auto_smooth_angle = PI; me.normals_split_custom_set_from_vertices([to_bl(n).normalized() for n in G.n])
+    me.from_pydata([to_bl(p) for p in G.v], [], tri); me.update(); me.polygons.foreach_set("use_smooth", [True]*len(tri)); compat.auto_smooth(me); me.normals_split_custom_set_from_vertices([to_bl(n).normalized() for n in G.n])
     bad = sum(1 for f in me.polygons if f.normal.dot(sum((to_bl(G.n[i]) for i in f.vertices), V())) < -.6)
     used = np.unique(np.array(tri)); lo, hi = G.v[used].min(0), G.v[used].max(0); w = (wearers[name] or [1])[0] - 1; rule, c = tones(w)(name); l = layer(name)
     me.materials.append(material(c, rough(l))); pieces.objects.link(bpy.data.objects.new(name, me))
@@ -364,7 +365,7 @@ try:
     for dv in pr.devices: dv.use = dv.type == "METAL"
     scene.cycles.device = "GPU"
 except Exception as e: print("cpu render", e)
-scene.view_settings.view_transform = "Filmic"; scene.view_settings.look = "Medium High Contrast"; scene.view_settings.exposure = .35; R = scene.render
+compat.filmic(scene, .35); R = scene.render
 SHOTS = {"front": ((0, 4.2, -80), (0, 2.7, 0), 0, 41, (2000, 420)), "behind": ((0, 5, 80), (0, 2.7, 0), 0, 41, (2000, 420)), "behind_40_studs": ((0, 8, 40), (0, 2.6, 0), 32, None, (1920, 1080)),
          "run": ((22, 44, -70), (0, 42.7, 0), 0, 40, (2000, 560))}
 for a in (1, 5):
