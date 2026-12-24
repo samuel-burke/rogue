@@ -11,12 +11,14 @@
 --
 -- What goes from one day to the next: the systems EON still has, how worn the base
 -- is, and the parts of the rocket, one for each day that was won. Systems won back
--- stay weak for the whole game (server/Crisis.luau).
+-- stay weak for the whole game (server/Crisis.luau). And what EON has learned from the
+-- trips that worked (Habits.luau), until they lose a day.
 --
 -- server/Game.luau plays it. No Roblox in here, so it can be tested outside Studio.
 
 local Days = require("./Days")
 local Decline = require("./Decline")
+local Habits = require("./Habits")
 local HuntDay = require("./HuntDay")
 
 export type Game = {
@@ -32,6 +34,7 @@ export type Game = {
 	held: { string }, -- systems EON has
 	wear: number,
 	mood: number,
+	mind: Habits.Mind, -- what EON has learned from the trips so far
 }
 
 local Campaign = {}
@@ -64,6 +67,7 @@ function Campaign.new(random: Random): Game
 		held = {},
 		wear = 0,
 		mood = 0,
+		mind = Habits.new(),
 	}
 end
 
@@ -90,12 +94,17 @@ function Campaign.base(game: Game, crew: number): number
 	return math.ceil(Decline.start(game.wear, HELD_COST * #game.held, crew))
 end
 
--- The day is over. `base` is what was left of it, 0 to 100.
-function Campaign.finish(game: Game, isWin: boolean, base: number, held: { string }, fooled: number, crew: number)
+-- The day is over. `base` is what was left of it, 0 to 100. `caught` is how often they
+-- walked into what EON had learned (HuntDay's stats).
+function Campaign.finish(game: Game, isWin: boolean, base: number, held: { string }, fooled: number, crew: number, caught: number?)
 	if isWin then
 		game.wins += 1
 	else
 		game.losses += 1
+		-- It is sure of itself again, unless it won by knowing how they come.
+		if (caught or 0) == 0 then
+			table.clear(game.mind)
+		end
 	end
 	game.held = table.clone(held)
 	game.fooled += fooled

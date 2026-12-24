@@ -299,8 +299,9 @@ end
 -- What it looks like from here on ------------------------------------------------------
 
 function Nest.setPrompts(nest: Nest, isOn: boolean)
-	for _, plug in nest.plugs do
-		local shown = isOn and not plug.isOut
+	local locked = nest.model:GetAttribute("Locked") -- not the first to come out (Sortie.luau)
+	for name, plug in nest.plugs do
+		local shown = isOn and not plug.isOut and name ~= locked
 		if plug.prompt.Enabled ~= shown then
 			plug.prompt.Enabled = shown
 		end

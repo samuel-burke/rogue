@@ -15,6 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local Habits = require(ReplicatedStorage.Shared.Habits)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
@@ -126,12 +128,18 @@ local function openWay(current: HuntDay.Day, place: string)
 		onLost = function()
 			HuntDay.coreLost(current)
 		end,
+		shut = if current.prep then current.prep.shut else nil,
+		locked = if current.prep then current.prep.locked else nil,
+		onRoad = function(way: Habits.Way, isSeen: boolean)
+			return HuntDay.road(current, way, isSeen)
+		end,
 	})
 end
 
 -- `count` says how many are in the game now. Without options it is a first day.
 function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
-	local set: HuntDay.Options = options or {}
+	local set: HuntDay.Options = table.clone(options or {})
+	set.hasRoads = Config.WideMap
 	local current = HuntDay.new(random, count(), set)
 	day = current
 	local harm = current.harm
@@ -291,7 +299,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 			elseif effect.kind == "Found" then
 				openWay(current, effect.place)
 			elseif effect.kind == "Lost" then
-				Sortie.endHunt()
+				Sortie.endHunt(effect.isKept)
 			elseif effect.kind == "Help" then
 				Sortie.help()
 			elseif effect.kind == "Wake" then
@@ -304,6 +312,8 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 				round:SetAttribute("EonLine", HURT[effect.plugs[#effect.plugs]])
 			elseif effect.kind == "Say" then
 				say(effect.text, effect.tone, effect.cue)
+			elseif effect.kind == "Eon" then
+				round:SetAttribute("EonLine", effect.text)
 			elseif effect.kind == "Over" then
 				result = effect.isWin
 			end
@@ -373,8 +383,9 @@ function Hunt.mend(amount: number): boolean
 end
 
 -- In Studio, on Workspace: HuntTrace = a number of dots sets the trace now,
--- HuntCall = "True" or "Fake" makes the phone ring, HuntBase sets the base, and
--- HuntSkip = "Win" or "Lose" ends the day.
+-- HuntCall = "True" or "Fake" makes the phone ring, HuntBase sets the base,
+-- HuntHabits = "JUMP JUMP 3 HANDS" is what EON has learned for the next place it is
+-- found at (Habits.read), and HuntSkip = "Win" or "Lose" ends the day.
 function Hunt.shortcuts(current: HuntDay.Day)
 	local skip = Workspace:GetAttribute("HuntSkip")
 	if skip == "Win" or skip == "Lose" then
@@ -382,6 +393,11 @@ function Hunt.shortcuts(current: HuntDay.Day)
 		HuntDay.finish(current, skip == "Win")
 	end
 	local dots, call, base = Workspace:GetAttribute("HuntTrace"), Workspace:GetAttribute("HuntCall"), Workspace:GetAttribute("HuntBase")
+	local habits = Workspace:GetAttribute("HuntHabits")
+	if type(habits) == "string" then
+		Workspace:SetAttribute("HuntHabits", nil)
+		Habits.read(current.mind, habits)
+	end
 	if type(dots) == "number" then
 		Workspace:SetAttribute("HuntTrace", nil)
 		HuntDay.setTrace(current, dots)

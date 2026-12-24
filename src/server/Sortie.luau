@@ -29,11 +29,14 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Habits = require(ReplicatedStorage.Shared.Habits)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
+local RoadBlocks = require(ReplicatedStorage.Shared.RoadBlocks)
 local Car = require(script.Parent.Car)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
+local EonReady = require(script.Parent.EonReady)
 local Hands = require(script.Parent.Hands)
 local Hazards = require(script.Parent.Hazards)
 local Nest = require(script.Parent.Nest)
@@ -56,6 +59,12 @@ export type Hunt = {
 	onPull: (plug: string, player: Player) -> boolean, -- true if it came out
 	onHome: () -> (), -- the core is home, or they came back with nothing pulled
 	onLost: () -> (), -- the core is gone, or everybody who went is
+	-- What EON has ready for them (Habits.luau), if it has learned anything.
+	shut: Habits.Way?, -- this way over the water is blocked
+	locked: string?, -- this plug is not the first to come out
+	-- Over the water by this way, or seen by the block on it. Gives back how many more
+	-- guards that brings
+	onRoad: ((way: Habits.Way, isSeen: boolean) -> number)?,
 }
 type HuntState = {
 	options: Hunt,
@@ -67,6 +76,8 @@ type HuntState = {
 	goneFor: number, -- how long none of them is out there
 	isArmed: boolean, -- the car has been home since this opened
 	askAt: number,
+	road: EonReady.Road,
+	clamp: Model?, -- on the plug that is locked
 }
 
 type Site = Sites.Site
@@ -631,7 +642,13 @@ local function publish()
 			at = hunt.nest.frame.Position
 		end
 	end
-	local ramp = if isFar then site.farRamp else site.nearRamp
+	local ramp = (if isFar then site.farRamp else site.nearRamp).spot
+	local shut = hunt.road.shut
+	if shut == "JUMP" then
+		local bridge = RoadBlocks.SPOTS[site.part].ROUND
+		local mouth = if isFar then bridge.far else bridge.near
+		ramp = Vector3.new(mouth.x, 4, mouth.z)
+	end
 	local latched = 0
 	for _, chaser in current.chasers do
 		latched += if chaser.mood == "Latched" then 1 else 0
@@ -652,7 +669,8 @@ local function publish()
 		stage = if isAtSite then "Fetch" elseif current.place == "Hand" then "Carry" else "Home",
 		condition = math.ceil(current.condition),
 		at = vector(at),
-		ramp = if isWrongSide then vector(ramp.spot) else nil,
+		ramp = if isWrongSide then vector(ramp) else nil,
+		shut = shut,
 		riders = riders,
 		carrier = if current.carrier then current.carrier.UserId else 0,
 		place = current.place,
@@ -691,6 +709,7 @@ local function clear(current: Run, isWon: boolean, isBlown: boolean)
 	if current.site.bridge then
 		Sites.setBridge(current.site.bridge, true)
 	end
+	EonReady.close(current.hunt.road)
 	Nest.close(current.hunt.nest)
 end
 
@@ -786,6 +805,11 @@ local function takePlug(current: Run, hunt: HuntState, plug: string, player: Pla
 	end
 	table.insert(hunt.pulled, plug)
 	Nest.pull(hunt.nest, plug)
+	if hunt.clamp then
+		hunt.clamp:Destroy()
+		hunt.clamp = nil
+		hunt.nest.model:SetAttribute("Locked", nil)
+	end
 	current.case.Parent = swarm.Parent
 	if #hunt.pulled < hunt.allowed then
 		Nest.send(hunt.nest, hunt.options.wakes(), NestRules.MORE_AFTER)
@@ -867,6 +891,7 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 	current.hasLeft = false
 	hunt.allowed = 0
 	table.clear(hunt.out)
+	EonReady.rest(hunt.road)
 	Nest.calm(hunt.nest)
 	Nest.allow(hunt.nest, 0)
 	Nest.setPrompts(hunt.nest, false)
@@ -912,6 +937,21 @@ local function stepCase(current: Run)
 	end
 end
 
+-- Neither a car, the truck nor anybody within that far.
+local function isFree(at: Vector3, room: number): boolean
+	local truckRoot = Truck.root()
+	if flat(carRoot().Position, at) < room or (truckRoot and flat(truckRoot.Position, at) < room) then
+		return false
+	end
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root and flat(root.Position, at) < room / 2 then
+			return false
+		end
+	end
+	return true
+end
+
 local function stepRun(current: Run, dt: number)
 	local clock = os.clock()
 	local chassis = carRoot()
@@ -923,6 +963,11 @@ local function stepRun(current: Run, dt: number)
 		if run ~= current then
 			return
 		end
+	end
+
+	local way, isSeen = EonReady.step(hunt.road, chassis.Position, current.hasLeft and isRidden(), Sites.isIn(current.site.island, chassis.Position), isFree)
+	if way and hunt.options.onRoad then
+		Nest.send(hunt.nest, hunt.options.onRoad(way, isSeen), 0)
 	end
 
 	-- Left somewhere by itself: home it goes, without the case.
@@ -1028,23 +1073,15 @@ end
 
 local function stepRamps()
 	local function isClear(ramp: Sites.Ramp): boolean
-		local truckRoot = Truck.root()
-		if flat(carRoot().Position, ramp.middle) < 30 or (truckRoot and flat(truckRoot.Position, ramp.middle) < 30) then
-			return false
-		end
-		for _, player in Players:GetPlayers() do
-			local root = rootOf(player)
-			if root and flat(root.Position, ramp.middle) < 15 then
-				return false
-			end
-		end
-		return true
+		return isFree(ramp.middle, 30)
 	end
 	for _, site in sites do
 		local isOpen = not site.bridge or not site.bridge.isUp
 		local isLive = run ~= nil and run.site == site
-		local wantsNear = isOpen and isLive and site.side == "near"
-		local wantsFar = isOpen and site.side == "far"
+		-- Where EON has blocked the jump there is none, from either side.
+		local isShut = isLive and (run :: Run).hunt.road.shut == "JUMP"
+		local wantsNear = isOpen and isLive and not isShut and site.side == "near"
+		local wantsFar = isOpen and not isShut and site.side == "far"
 		if not wantsNear or isClear(site.nearRamp) then
 			Sites.setRamp(site.nearRamp, wantsNear)
 		end
@@ -1114,7 +1151,13 @@ function Sortie.hunt(options: Hunt)
 		goneFor = 0,
 		isArmed = false,
 		askAt = 0,
+		road = EonReady.open(swarm.Parent :: Instance, options.part, options.shut),
+		clamp = nil,
 	}
+	if options.locked then
+		hunt.nest.model:SetAttribute("Locked", options.locked)
+		hunt.clamp = EonReady.clamp(hunt.nest.model, hunt.nest.frame, options.locked)
+	end
 	current = {
 		id = nextId,
 		site = site,
@@ -1151,11 +1194,11 @@ function Sortie.hunt(options: Hunt)
 end
 
 -- Shuts it without a word to anybody, and brings back whoever is out there. Safe
--- at any time.
-function Sortie.endHunt()
+-- at any time. `isKept`: a car on this side of the water stays where it is.
+function Sortie.endHunt(isKept: boolean?)
 	local current = run
 	finish()
-	if recallCar(current ~= nil and flat(carRoot().Position, HOME) > AWAY) then
+	if recallCar(not isKept and current ~= nil and flat(carRoot().Position, HOME) > AWAY) then
 		task.delay(0.3, recallPeople) -- letting go of a seat takes a moment
 	else
 		recallPeople()

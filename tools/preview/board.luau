@@ -3,7 +3,7 @@
 -- the game's own code in a pretend Roblox. board.py paints the screens and
 -- rooms.py puts them in the room:
 --
---   lune run tools/preview/board /tmp/b/found.json [start, found, strike or later]
+--   lune run tools/preview/board /tmp/b/found.json [start, found, learned, strike or later]
 --   python3 tools/preview/board.py /tmp/b/found.json
 --   python tools/preview/rooms.py -- /tmp/b/found.json /tmp/b/found [shot,shot] plain
 --
@@ -54,6 +54,7 @@ local HUNTS = {
 	start = { stage = "Hold", trace = 2, most = 12, ready = 0, out = {}, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {} },
 	found = { stage = "Hold", trace = 9, most = 12, ready = 2, place = "DEPOT", out = { "STATION", "PLANT" }, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {} },
 	strike = { stage = "Strike", trace = 9, most = 12, ready = 2, place = "STATION", out = { "DEPOT" }, plugs = { "HANDS", "EYES", "VOICE" }, pulled = { "EYES" } },
+	learned = { stage = "Hold", trace = 9, most = 12, ready = 2, place = "DEPOT", out = { "STATION", "PLANT" }, plugs = { "HANDS", "EYES", "VOICE" }, pulled = {}, prep = { shut = "JUMP", count = 3, how = "Sealed", locked = "HANDS" } },
 	later = { stage = "Hold", trace = 5, most = 8, ready = 1, place = "PLANT", out = { "DEPOT" }, plugs = { "HANDS", "VOICE" }, pulled = {} },
 }
 local set = {

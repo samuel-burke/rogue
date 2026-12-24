@@ -5,8 +5,13 @@
 --   TOP     how far the trace is, a notch for every plug still in, and how many
 --           plugs that puts in reach. Up here no desk stands in front of it
 --   MAP     the three places. One that is out goes dim, and where EON is there is
---           the only red on the wall, with the road to it
+--           the only red on the wall, with the road to it. A road that EON has blocked
+--           has a cross on it, one that it only watches a ring, and the line goes the
+--           other way
 --   LEFT    what EON can still do. Struck out once its plug is
+--   And what else it has learned (shared/Habits.luau), once it is found: under the
+--   trace, what coming with so many plugs in reach means, and on the left which plug
+--   is locked
 --   RIGHT   today's word and who is on duty, for a call. The only amber
 --
 -- HuntHud.luau reads the round and calls draw. The page is MapWall.luau's, and it
@@ -49,7 +54,9 @@ export type State = {
 	hasPlug: { [string]: boolean },
 	word: string,
 	names: { string },
+	prep: Prep?, -- what EON has ready where it is
 }
+export type Prep = { watched: string?, shut: string?, count: number?, how: string?, locked: string? }
 export type Wall = { draw: (state: State, isNews: boolean) -> (), forget: () -> () }
 
 local HuntWall = {}
@@ -58,6 +65,15 @@ HuntWall.AMBER = AMBER
 -- What the trace is worth, in words.
 function HuntWall.reach(ready: number, isSilent: boolean?): string
 	return if isSilent then "NO LINE, NO TRACE" elseif ready <= 0 then "NOT FOUND YET" elseif ready == 1 then "1 PLUG IN REACH" else `{ready} PLUGS IN REACH`
+end
+
+-- What it means to come with as many as they always do.
+function HuntWall.warning(prep: Prep?): string
+	if not prep or not prep.count then
+		return ""
+	end
+	local with = if prep.count == 1 then "GO WITH 1" else `GO WITH {prep.count}`
+	return `{with}: {if prep.how == "Gone" then "IT RUNS" elseif prep.how == "Sealed" then "ONE IS SEALED" else "MORE GUARDS"}`
 end
 
 -- A place for every dot of the trace: x and width. One group for each plug that is
@@ -156,7 +172,7 @@ local function flash(label: TextLabel, color: Color3)
 	TweenService:Create(label, info, { TextColor3 = color }):Play()
 end
 
-type Place = { name: TextLabel, ring: Frame, edge: UIStroke, here: Frame, halo: Frame, tag: Frame, last: string }
+type Place = { ways: { [string]: { route: Frame, shut: Frame, watched: Frame } }, name: TextLabel, ring: Frame, edge: UIStroke, here: Frame, halo: Frame, tag: Frame, last: string }
 
 function HuntWall.new(page: Frame): Wall
 	page.BackgroundColor3 = LAND
@@ -183,14 +199,32 @@ function HuntWall.new(page: Frame): Wall
 		local here = Kit.layer(red, W, H)
 		here.Name = `Here{mark.name}`
 		here.Visible = false
-		line(here, HuntMap.route(mark), RED, 6)
+		local ways: { [string]: { route: Frame, shut: Frame, watched: Frame } } = {}
+		for _, way in if Config.WideMap then { "JUMP", "ROUND" } else { "JUMP" } do
+			local route, shut, watched = Kit.layer(here, W, H), Kit.layer(here, W, H), Kit.layer(here, W, H)
+			route.Name, shut.Name, watched.Name = `Route{way}`, `Shut{way}`, `Watched{way}`
+			route.Visible, shut.Visible, watched.Visible = way == "JUMP", false, false
+			line(route, HuntMap.route(mark, way == "ROUND"), RED, 6)
+			if Config.WideMap then
+				local at = HuntMap.crossing(mark, way)
+				for _, bar in HuntMap.cross(at, 20) do
+					line(shut, bar, INK, 15)
+				end
+				for _, bar in HuntMap.cross(at, 20) do
+					line(shut, bar, RED, 8)
+				end
+				local px, py = HuntMap.toWall(at.x, at.z)
+				Kit.stroke(disc(watched, px, py, 13, INK, 1), RED, 0, 4)
+			end
+			ways[way] = { route = route, shut = shut, watched = watched }
+		end
 		local halo = disc(here, x, y, 23, RED, 0.75)
 		disc(here, x, y, 11, RED)
-		local tag = Kit.frame(here, if mark.isNameLeft then x - 36 - TAG_W else x + 36, y - TAG_H / 2, TAG_W, TAG_H, RED)
+		local tag = Kit.frame(here, if mark.isNameLeft then x - 36 - TAG_W else x + 36, y - TAG_H / 2 - (mark.lift or 0), TAG_W, TAG_H, RED)
 		local label = Kit.centered(tag, 6, 0, TAG_W - 12, TAG_H, 52, INK)
 		Kit.fit(label)
 		label.Text = mark.name
-		places[mark.name] = { name = name, ring = ring, edge = edge, here = here, halo = halo, tag = tag, last = "" }
+		places[mark.name] = { ways = ways, name = name, ring = ring, edge = edge, here = here, halo = halo, tag = tag, last = "" }
 	end
 
 	Kit.text(top, BAR_X, 22, 300, 36, 30, QUIET).Text = "TRACE"
@@ -204,8 +238,12 @@ function HuntWall.new(page: Frame): Wall
 		dots[index] = dot
 	end
 
+	local warning = Kit.text(top, BAR_X, BAR_Y + BAR_H + 5, 400, 32, 28, PAPER)
+	warning.Name = "Warning"
+	warning.TextWrapped = false
+
 	Kit.text(top, LEFT_X, 24, SIDE_W, 30, 28, QUIET).Text = "EON STILL HAS"
-	local plugs: { [string]: { label: TextLabel, strike: Frame } } = {}
+	local plugs: { [string]: { label: TextLabel, strike: Frame, lock: TextLabel } } = {}
 	for index, plug in HuntDay.PLUGS do
 		local y = 50 + (index - 1) * 68
 		local label = Kit.text(top, LEFT_X, y, SIDE_W, 70, 66, PAPER)
@@ -213,7 +251,12 @@ function HuntWall.new(page: Frame): Wall
 		label.Text = plug
 		local strike = Kit.frame(top, LEFT_X - 4, y + 33, if plug == "EYES" then 146 else 204, 5, GONE)
 		strike.Name = `Strike{plug}`
-		plugs[plug] = { label = label, strike = strike }
+		local lock = Kit.text(top, LEFT_X + (if plug == "EYES" then 148 else 204), y + 23, 120, 28, 24, PAPER)
+		lock.Name = `Lock{plug}`
+		lock.TextWrapped = false
+		lock.Text = "NOT FIRST"
+		lock.Visible = false
+		plugs[plug] = { label = label, strike = strike, lock = lock }
 	end
 
 	Kit.text(top, RIGHT_X, 24, SIDE_W, 30, 28, QUIET).Text = "TODAY'S WORD"
@@ -247,11 +290,14 @@ function HuntWall.new(page: Frame): Wall
 		for index, label in names do
 			write(label, state.names[index] or "", isNews)
 		end
+		local prep = state.prep
 		for plug, one in plugs do
 			local isIn = state.hasPlug[plug] == true
 			one.label.TextColor3 = if isIn then PAPER else GONE
 			one.strike.Visible = not isIn
+			one.lock.Visible = isIn and prep ~= nil and prep.locked == plug
 		end
+		warning.Text = HuntWall.warning(prep)
 
 		reach.Text = HuntWall.reach(state.ready, state.isSilent)
 		reach.TextColor3 = if state.ready > 0 then PAPER else QUIET
@@ -275,9 +321,24 @@ function HuntWall.new(page: Frame): Wall
 			end
 		end
 		lastTrace, lastMost = state.trace, state.most
+		-- Under the dots of the plug it is about.
+		local first = if prep and prep.count then spots[(prep.count - 1) * HuntDay.DOTS + 1] else nil
+		if first then
+			local isLast = first[1] + 400 > BAR_X + BAR_W
+			warning.TextXAlignment = if isLast then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+			warning.Position = UDim2.fromOffset(if isLast then BAR_X + BAR_W - 400 else first[1], BAR_Y + BAR_H + 5)
+		end
 
 		for _, info in state.places do
 			local place = places[info.name]
+			if place and info.mark == "Here" then
+				local shut = if prep then prep.shut else nil
+				for way, one in place.ways do
+					one.shut.Visible = shut == way
+					one.watched.Visible = prep ~= nil and prep.watched == way
+					one.route.Visible = if way == "JUMP" then shut ~= "JUMP" else shut == "JUMP"
+				end
+			end
 			if not place or place.last == info.mark then
 				continue
 			end

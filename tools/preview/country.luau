@@ -4,6 +4,10 @@
 --
 --   ROGUE_MODELS=/tmp/models lune run tools/preview/country /tmp/country.json
 --   python tools/preview/rooms.py -- /tmp/country.json <out folder> [shot,shot]
+--
+-- With ROGUE_BLOCK=1 EON has blocked the depot's jump and both bridges
+-- (server/EonReady.luau), and there is a car: shots shut, shutfork and shutbridge.
+-- The third plug at the depot has its clamp: shot clamp.
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -36,6 +40,19 @@ for _, site in sites do
 	end
 end
 local Plan = world.load("src/shared/MapPlan")
+if process.env.ROGUE_BLOCK then
+	world.useModels("Car")
+	local EonReady = world.load("src/server/EonReady")
+	local Spots = world.load("src/shared/RoadBlocks").SPOTS
+	for _, spot in { Spots.FUEL.JUMP, Spots.FUEL.ROUND, Spots.KEYS.ROUND } do
+		EonReady.build(folder, spot)
+	end
+	Sites.setRamp(sites[1].nearRamp, false)
+	local Rules = world.load("src/shared/NestRules")
+	EonReady.clamp(folder, Rules.frame(Plan.PLACES.FUEL), "HANDS")
+	local at = roblox.Vector3.new(-284, 0, 75)
+	world.load("src/server/Car").new(workspace, roblox.CFrame.lookAt(at, at - roblox.Vector3.new(50, 0, 1)))
+end
 
 local function numbers(cframe)
 	return { cframe:GetComponents() }
@@ -105,6 +122,10 @@ local shots = {
 	tunnel = { { 214, 8, 304 }, { 280, 9, 300 }, 20, -0.8, 1.1 },
 	solar = { { 470, 26, 330 }, { 520, 0, 150 }, 20, -0.8, 1.1 },
 	plant = { { 420, 9, 70 }, { 484, 6, 18 }, 20, -0.8, 1.1 },
+	shut = { { -262, 7.4, 80.5 }, { -331, 8.5, 72 }, 26, -0.8, 1.1 },
+	shutfork = { { -236, 11, 84 }, { -340, 8, 70 }, 28, -0.8, 1.1 },
+	shutbridge = { { -290, 8, 221 }, { -334, 8.5, 212 }, 24, -0.8, 1.1 },
+	clamp = { { -474, 6, 19 }, { -467, 4.4, 6 }, 26, -0.8, 1.1 },
 	yard = { { 520, 17, 62 }, { 462, 5, 22 }, 20, -0.8, 1.1 },
 }
 fs.writeFile(process.args[1], serde.encode("json", { parts = parts, lights = lights, land = land, water = water, shots = shots }))

@@ -127,7 +127,7 @@ local function setup(crew, options)
 	end
 
 	-- WHAT IT LEANS ON -----------------------------------------------------------------
-	world.stubs["src/server/Props"] = { place = function() end, fit = function() end, has = function() return false end }
+	world.stubs["src/server/Props"] = { layer = function() end, place = function() end, fit = function() end, has = function() return false end }
 	world.stubs["src/server/Credits"] = { add = function() end }
 	world.stubs["src/server/Crisis"] = {
 		isRunning = function() return true end,
@@ -261,6 +261,12 @@ local function setup(crew, options)
 			end,
 			onHome = function() note("home") end,
 			onLost = function() note("lost") end,
+			shut = s.shut,
+			locked = s.locked,
+			onRoad = function(way, isSeen)
+				note(`road {way}{if isSeen then " seen" else ""}`)
+				return s.more or 0
+			end,
 		})
 		s.place = s.Rules.PLACES[part or "FUEL"]
 		s.frame = s.Rules.frame(s.place)
@@ -282,8 +288,15 @@ local function setup(crew, options)
 		local text = round:GetAttribute("Sortie")
 		return if text == "" then nil else serde.decode("json", text)
 	end
-	function s.logged()
-		return table.concat(s.log, ", ")
+	-- What the road brought is only of interest where EON has something ready.
+	function s.logged(withRoads)
+		local list = {}
+		for _, what in s.log do
+			if withRoads or not string.find(what, "^road") then
+				table.insert(list, what)
+			end
+		end
+		return table.concat(list, ", ")
 	end
 	function s.flying()
 		local count = 0
@@ -1000,7 +1013,105 @@ return function(t)
 		t.ok(s.data().condition < 100)
 	end)
 
+	t.test("a locked plug has no prompt until another one is out, then its clamp is gone", function()
+		local s = setup()
+		s.allowed, s.locked = 2, "HANDS"
+		s.hunt()
+		s.world.run(0.5)
+		t.ok(s.nest():FindFirstChild("PlugClamp"))
+		s.go()
+		s.leaveCar(s.players[1])
+		s.world.run(0.2)
+		s.shootAll()
+		t.ok(not s.pull("HANDS"))
+		t.ok(s.pull("VOICE"))
+		t.eq(s.nest():FindFirstChild("PlugClamp"), nil)
+		s.world.run(3)
+		s.shootAll()
+		t.ok(s.pull("HANDS"))
+	end)
+
 	if IS_WIDE then
+		t.test("the jump is blocked: no ramp, the marker goes to the bridge, and the bridge is free", function()
+			local s = setup()
+			s.shut, s.more, s.guards = "JUMP", 2, 1
+			s.hunt()
+			s.world.run(1)
+			local sorties = s.world.services.Workspace.Sorties
+			t.ok(sorties:FindFirstChild("RoadBlock"))
+			local data = s.data()
+			t.eq(data.shut, "JUMP")
+			t.eq(data.ramp.z, 214, "the bridge")
+			-- `placed` moves spots of the old map, and these are the new one's.
+			local function go(x, z)
+				s.car.model.PrimaryPart.CFrame = CFrame.new(x, 3, z)
+				for _, player in s.seated do
+					player.Character:PivotTo(CFrame.new(x, 3, z))
+				end
+				s.world.run(0.3)
+			end
+			s.sit(s.players[1])
+			go(-200, 73)
+			for _, item in sorties:GetChildren() do
+				if item.Name == "SortieRamp" then
+					t.eq(item.CanCollide, false, "no ramp comes up")
+				end
+			end
+			-- Somebody who has read the wall.
+			go(-262, 150)
+			go(-300, 214)
+			go(-370, 214)
+			go(-420, 214)
+			t.eq(s.logged(true), "leave, road ROUND")
+			s.world.run(1)
+			t.eq(s.data().guards, 1 + 2, "as many more as it says")
+			go(-486, 73)
+			for _, item in sorties:GetChildren() do
+				if item.Name == "SortieRamp" then
+					t.eq(item.CanCollide, false, "nor from the other side: they would land on it")
+				end
+			end
+			s.Sortie.endHunt()
+			t.eq(sorties:FindFirstChild("RoadBlock"), nil)
+		end)
+
+		t.test("up to the block and it has seen them, once for each time out", function()
+			local s = setup()
+			s.shut, s.guards = "ROUND", 1
+			s.hunt()
+			s.world.run(1)
+			t.eq(s.data().ramp.x, -348, "the jump")
+			local function go(x, z)
+				s.car.model.PrimaryPart.CFrame = CFrame.new(x, 3, z)
+				s.players[1].Character:PivotTo(CFrame.new(x, 3, z))
+				s.world.run(0.3)
+			end
+			s.sit(s.players[1])
+			go(-262, 73)
+			go(-296, 214)
+			go(-300, 214)
+			t.eq(s.logged(true), "leave, road ROUND seen")
+			go(0, 50)
+			s.world.run(3.5)
+			go(-262, 73)
+			go(-370, 73)
+			go(-420, 73)
+			t.eq(s.logged(true), "leave, road ROUND seen, home, leave, road JUMP")
+		end)
+
+		t.test("it ran as they left: a car on this side stays where it is", function()
+			local s = setup()
+			s.hunt()
+			s.world.run(1)
+			s.sit(s.players[1])
+			s.car.model.PrimaryPart.CFrame = CFrame.new(-90, 3, 73)
+			s.world.run(0.2)
+			s.Sortie.endHunt(true)
+			s.world.run(1)
+			t.eq(s.car.resets, 0)
+			t.eq(s.nest(), nil)
+		end)
+
 		t.test("in the tunnel they come in behind the car, and strike again outside", function()
 			local s = setup(2)
 			s.allowed, s.chasers = 1, 2

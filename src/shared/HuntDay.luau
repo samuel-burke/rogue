@@ -30,10 +30,14 @@
 -- console. As long as it has one the base bleeds, and what it still has at the end
 -- of a day it has in the morning.
 --
+-- And it learns from every trip that works (Habits.luau): a road, a number of plugs or
+-- a first plug that the crew uses again is what it is ready for.
+--
 -- server/Hunt.luau feeds this what happens and does what comes back. The same
 -- file runs in tools/simulate_hunt.luau, so what the simulator says is about the
 -- game itself. No `game` in here.
 
+local Habits = require("./Habits")
 local HuntOrder = require("./HuntOrder")
 
 export type Plug = "HANDS" | "EYES" | "VOICE"
@@ -48,6 +52,8 @@ export type Options = {
 	base: number?, -- what the base starts with
 	gap: number?, -- how hard the crew wants it: times the quiet between waves
 	harm: number?, -- and times what the base loses
+	mind: Habits.Mind?, -- what EON has learned so far. Goes on learning
+	hasRoads: boolean?, -- there are two ways to every place
 }
 export type Effect =
 	{ kind: "Alarm", site: string, game: string, level: number, seconds: number, isDuo: boolean }
@@ -59,11 +65,12 @@ export type Effect =
 	| { kind: "OrderOver" }
 	| { kind: "Board", board: HuntOrder.Board }
 	| { kind: "Found", place: string } -- the way there opens
-	| { kind: "Lost" } -- it has moved: that way is shut again
+	| { kind: "Lost", isKept: boolean? } -- it has moved: that way is shut again. `isKept`: the car stays where it is
 	| { kind: "Help" } -- the crew at home takes one drone off the ones outside
 	| { kind: "Wake" } -- and here they let one more come
 	| { kind: "Hurt", plugs: { Plug } }
 	| { kind: "Say", text: string, tone: Tone, cue: string? }
+	| { kind: "Eon", text: string } -- EON itself, about what it has learned
 	| { kind: "Over", isWin: boolean }
 
 export type Day = {
@@ -104,8 +111,14 @@ export type Day = {
 	bag: { string },
 	streak: number, -- alarms beaten quickly, one after the other, or below zero lost
 	effects: { Effect },
+	mind: Habits.Mind,
+	hasRoads: boolean,
+	prep: Habits.Prep?, -- what it has ready where it was found
+	trip: Habits.Trip, -- what they have done on this strike
+	hiddenAt: number, -- when it went to where it is
+	posted: number, -- guards more on this strike, for what it had learned
 	-- For the card at the end.
-	stats: { calls: number, right: number, alarms: number, quick: number, lost: number, lies: number, fooled: number, strikes: number, coresLost: number, moved: number, held: number, taken: number },
+	stats: { calls: number, right: number, alarms: number, quick: number, lost: number, lies: number, fooled: number, strikes: number, coresLost: number, moved: number, held: number, taken: number, caught: number },
 }
 
 local HuntDay = {}
@@ -215,7 +228,7 @@ end
 -- Guards at the machine when the crew gets there.
 function HuntDay.guards(day: Day): number
 	local late = if day.number >= 3 then 1 else 0
-	return math.max(1, 1 + late + day.allowed + math.min(3, day.crew - 1) - (if has(day, "EYES") then 0 else 1))
+	return math.max(1, 1 + late + day.allowed + math.min(3, day.crew - 1) - (if has(day, "EYES") then 0 else 1)) + day.posted
 end
 
 -- And after each plug but the last.
@@ -247,6 +260,8 @@ local function hide(day: Day)
 	day.out = {}
 	day.isFound = false
 	day.movesAt, day.isWarned = math.huge, false
+	day.prep = nil
+	day.hiddenAt = day.clock
 end
 
 local function over(day: Day, isWin: boolean)
@@ -289,12 +304,24 @@ local function trace(day: Day, dots: number)
 			end
 		end
 		day.quiet = 0 -- no call in this breath: there is something to decide
+		local prep = Habits.prepare(day.mind, day.plugs, day.hasRoads)
+		day.prep = prep
 		table.insert(day.effects, { kind = "Found", place = HuntDay.SITES[day.site].part })
+		local plain = Habits.plain(prep)
 		if day.kind == "Runner" then
 			day.movesAt = day.clock + HuntDay.STAYS + (if day.crew == 1 then STAYS_ALONE else 0)
+		end
+		if plain then
+			-- Two short sentences: there is room for two lines.
+			say(day, `EON is at the {HuntDay.name(day.site)}{if day.kind == "Runner" then ", not for long" else ""}. {plain}`, "Good", "Trace")
+		elseif day.kind == "Runner" then
 			say(day, `EON is at the {HuntDay.name(day.site)}, and it will not stay long.`, "Good", "Trace")
 		else
 			say(day, `EON is at the {HuntDay.name(day.site)}. Go now, or wait?`, "Good", "Trace")
+		end
+		local taunt = Habits.taunt(prep) or Habits.expect(prep, HuntDay.ready(day))
+		if taunt then
+			table.insert(day.effects, { kind = "Eon", text = taunt })
 		end
 		return
 	end
@@ -305,6 +332,10 @@ local function trace(day: Day, dots: number)
 			day.isWarned = false
 		end
 		say(day, if after >= #day.plugs then "ALL OF IT IS IN REACH. GO." else `{after} plugs in reach. It knows.`, "Good", "Trace")
+		local taunt = if day.prep then Habits.expect(day.prep, after) else nil
+		if taunt then
+			table.insert(day.effects, { kind = "Eon", text = taunt })
+		end
 	elseif after < before then
 		say(day, `It slipped. {after} {if after == 1 then "plug" else "plugs"} in reach.`, "Bad", "Trace")
 	end
@@ -357,7 +388,13 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		bag = {},
 		streak = 0,
 		effects = {},
-		stats = { calls = 0, right = 0, alarms = 0, quick = 0, lost = 0, lies = 0, fooled = 0, strikes = 0, coresLost = 0, moved = 0, held = 0, taken = 0 },
+		mind = set.mind or Habits.new(),
+		hasRoads = set.hasRoads == true,
+		prep = nil,
+		trip = {},
+		hiddenAt = 0,
+		posted = 0,
+		stats = { calls = 0, right = 0, alarms = 0, quick = 0, lost = 0, lies = 0, fooled = 0, strikes = 0, coresLost = 0, moved = 0, held = 0, taken = 0, caught = 0 },
 	}
 	table.insert(day.effects, { kind = "Board", board = day.board })
 	if day.isSilent then
@@ -787,8 +824,23 @@ function HuntDay.leave(day: Day): boolean
 		return false
 	end
 	hangUp(day)
+	local prep = day.prep
+	local how = if prep and prep.count == ready then prep.how else nil
+	if how == "Gone" then
+		-- They have come with as many too often. It does not wait for the car.
+		day.stats.caught += 1
+		hide(day)
+		day.trace = 0
+		table.insert(day.effects, { kind = "Lost", isKept = true })
+		say(day, "It ran as you left. The trail is still warm.", "Bad", "Trace")
+		table.insert(day.effects, { kind = "Eon", text = Habits.GONE })
+		trace(day, MOVED_DOTS)
+		return false
+	end
 	day.stage = "Strike"
-	day.allowed = ready
+	day.allowed = if how == "Sealed" then ready - 1 else ready
+	day.trip = if #day.plugs >= 2 then { count = ready } else {}
+	day.posted = if how == "Guards" then Habits.RUSH_GUARDS else 0
 	day.pulled = {}
 	day.stats.strikes += 1
 	if day.crew > 1 then
@@ -797,10 +849,53 @@ function HuntDay.leave(day: Day): boolean
 	return true
 end
 
+-- The car is over the water, by this way, or it has driven up to the block on the one
+-- that is shut (`isWarned`). Gives back how many more guards that brings.
+function HuntDay.road(day: Day, way: Habits.Way, isWarned: boolean): number
+	local prep = day.prep
+	if day.stage ~= "Strike" or not prep or day.trip.isWarned then
+		return 0
+	end
+	local more = 0
+	day.trip.road = way
+	if isWarned or prep.shut == way then
+		-- Trying it again is doing it again, whichever way they end up going.
+		day.trip.isWarned = true
+		day.stats.caught += 1
+		more = Habits.WARNED_GUARDS
+	elseif prep.watched == way then
+		more = Habits.WATCHED_GUARDS
+	end
+	more = math.clamp(Habits.most(day.crew) - day.posted, 0, more)
+	day.posted += more
+	if day.trip.isWarned then
+		say(day, "The block has seen you. EON is ready for you.", "Bad")
+	elseif more > 0 then
+		say(day, "It was watching this road. One more guard.", "Bad")
+	end
+	return more
+end
+
+-- For a new kind of hideout: something else about this trip that EON may learn.
+function HuntDay.note(day: Day, name: string, value: any)
+	if day.stage == "Strike" then
+		day.trip[name] = value
+	end
+end
+
+-- The plug that cannot be the first one now.
+function HuntDay.locked(day: Day): Plug?
+	local prep = day.prep
+	return if prep and #day.pulled == 0 then prep.locked :: any else nil
+end
+
 -- One plug, by hand. True if it came out.
 function HuntDay.pull(day: Day, plug: Plug): boolean
-	if day.stage ~= "Strike" or #day.pulled >= day.allowed or table.find(day.pulled, plug) or not has(day, plug) then
+	if day.stage ~= "Strike" or #day.pulled >= day.allowed or table.find(day.pulled, plug) or not has(day, plug) or HuntDay.locked(day) == plug then
 		return false
+	end
+	if #day.pulled == 0 and #day.plugs == #HuntDay.PLUGS then
+		day.trip.first = plug
 	end
 	table.insert(day.pulled, plug)
 	return true
@@ -815,6 +910,11 @@ function HuntDay.home(day: Day)
 	if #day.pulled == 0 then
 		-- They looked and came back. It is still there.
 		return
+	end
+	day.trip.isWarned = nil
+	local began = if day.kind == "Silence" then math.max(day.hiddenAt, SILENCE_SECONDS) else day.hiddenAt
+	if Habits.isWorthIt(day.base, day.clock - began, #day.pulled) then
+		Habits.learn(day.mind, day.trip)
 	end
 	for _, plug in day.pulled do
 		local at = table.find(day.plugs, plug)
@@ -847,6 +947,7 @@ function HuntDay.coreLost(day: Day)
 		return
 	end
 	day.stats.coresLost += 1
+	Habits.forget(day.mind)
 	day.pulled = {}
 	day.stage = "Hold"
 	hide(day)
@@ -909,6 +1010,7 @@ function HuntDay.view(day: Day): { [string]: any }
 		pulled = day.pulled,
 		day = day.kind,
 		silent = if day.isSilent then true else nil,
+		prep = day.prep,
 	}
 end
 

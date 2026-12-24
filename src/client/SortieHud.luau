@@ -26,7 +26,8 @@ type Data = {
 	stage: string,
 	condition: number,
 	at: Spot,
-	ramp: Spot?,
+	ramp: Spot?, -- where to go over the water
+	shut: string?, -- the way that EON has blocked, "JUMP" or "ROUND"
 	carrier: number,
 	place: string,
 	drones: number,
@@ -293,7 +294,8 @@ function SortieHud.start(round: Instance)
 				return if isOnTruck then (truck :: PVInstance):GetPivot().Position else car:GetPivot().Position, words, other
 			elseif where == "Jump" and ramp then
 				-- On the wide map a road goes round as well.
-				return Vector3.new(ramp.x, ramp.y, ramp.z), if Config.WideMap then "JUMP, OR GO ROUND" else words, other
+				local way = if current.shut == "JUMP" then "BLOCKED, GO ROUND" elseif Config.WideMap and not current.shut then "JUMP, OR GO ROUND" else words
+				return Vector3.new(ramp.x, ramp.y, ramp.z), way, other
 			elseif where == "Machine" then
 				return Vector3.new(current.at.x, current.at.y, current.at.z), words, other
 			elseif where == "Home" then
