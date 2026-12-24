@@ -1,6 +1,9 @@
 # The next version, all joined: branch `cloud/next` (Dec 24, 2026)
 
-The new guns (`cloud/guns`), driving (`cloud/driving`) and map (`cloud/map`), on top of version 12 and what was waiting here already: the props, the hunt's sound and the fixes. **Never run in Studio. Nobody has felt, seen or heard it. Samuel has given no OK to publish any of it, and none to upload the pine tree.**
+The new guns (`cloud/guns`), driving (`cloud/driving`) and map (`cloud/map`), on top of version 12 and what was waiting here already: the props, the hunt's sound and the fixes. **Live as version 13 since Dec 24, 2026, 11:57 AM ET**, with Samuel's OK, still private. It is merged into `setup/rojo-starter`: **build on `setup/rojo-starter`.** No OK yet to upload the pine tree.
+
+- **One START, and it is the hunting day** (d5fe65c, on top of b98c2ce). Samuel: "We need to remove the old mode and hunt Elon is the 'start'". HUNT EON and the difficulty picker are gone from the menu. A crew's own server always hunts. The old mode's code is still there, but only Studio reaches it (`FastTest` = true on Workspace, `Hunt` not set). Step 11 below is out of date.
+- **Seen so far:** steps 1 to 3, in part, and the start of 4. See the end of `docs/PLAYTEST_NOTES.md`. The rest of the list still waits.
 
 - **The new map is on:** `WideMap` = true in the Workspace attributes of `default.project.json` and `test.project.json`. **To turn it off,** delete that line in both, or untick `WideMap` on Workspace in Studio before Play. The guns and the driving work on the old map too.
 - **The large base is off** (`Config.BiggerBase`). The tests pass with it on as well, with the new map and without.
