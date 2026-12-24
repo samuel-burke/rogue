@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Crews = require(ReplicatedStorage.Shared.Crews)
+local Gait = require(script.Parent.Gait)
 local Kit = require(script.Parent.ScreenKit)
 local PhaseHud = require(script.Parent.PhaseHud)
 
@@ -48,7 +49,6 @@ local LEVELS = {
 	{ text = "DEFCON 2", color = Color3.fromRGB(255, 80, 55) },
 	{ text = "DEFCON 1", color = Color3.fromRGB(240, 242, 246) },
 }
-local IDLE = "rbxassetid://507766388"
 -- Where the crew stands, their backs to the wall screen.
 local LINE = Vector3.new(0, 0, 14)
 local GAP = 3.1
@@ -243,22 +243,8 @@ local function makeFigure(member: Member): Figure?
 		board:Destroy()
 	end)
 	model.Parent = Workspace
-	local human = model:FindFirstChildOfClass("Humanoid")
-	if human then
-		local animator = human:FindFirstChildOfClass("Animator") or Instance.new("Animator")
-		animator.Parent = human
-		local idle = Instance.new("Animation")
-		idle.AnimationId = IDLE
-		local ok, track = pcall(function()
-			return animator:LoadAnimation(idle)
-		end)
-		if ok then
-			track.Looped = true
-			track:Play(0)
-			-- Not all breathing as one.
-			track.TimePosition = (member.id % 7) * 0.4
-		end
-	end
+	-- Each on their own leg and with their own breath.
+	Gait.stand(model, member.id)
 	return { model = model, look = member.look, tag = tag, ready = ready }
 end
 
