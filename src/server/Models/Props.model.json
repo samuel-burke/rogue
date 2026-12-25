@@ -39689,6 +39689,2546 @@
     "CanQuery": false,
     "CollisionFidelity": "Box"
    }
+  },
+  {
+   "Name": "EonCore_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://110838552543551",
+    "InitialSize": [
+     1.9288,
+     2.428,
+     1.855
+    ],
+    "Size": [
+     1.9288,
+     2.428,
+     1.855
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.214,
+       0.0675
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonCore_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://127069821982557",
+    "InitialSize": [
+     1.2,
+     1.712,
+     1.2
+    ],
+    "Size": [
+     1.2,
+     1.712,
+     1.2
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.336,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonCradle_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://127703265855042",
+    "InitialSize": [
+     3.72,
+     1.251,
+     4.0381
+    ],
+    "Size": [
+     3.72,
+     1.251,
+     4.0381
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.6255,
+       -0.159
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonCradle_Ember",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://75841584764755",
+    "InitialSize": [
+     1.67,
+     0.033,
+     1.67
+    ],
+    "Size": [
+     1.67,
+     0.033,
+     1.67
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1485,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6667,
+     0.0706,
+     0.0431
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonShell_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://129177803198727",
+    "InitialSize": [
+     1.6,
+     2.88,
+     3.02
+    ],
+    "Size": [
+     1.6,
+     2.88,
+     3.02
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.73,
+       1.72,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonShell_Ember",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://125358511210818",
+    "InitialSize": [
+     0.045,
+     2.76,
+     2.4366
+    ],
+    "Size": [
+     0.045,
+     2.76,
+     2.4366
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0225,
+       1.56,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6667,
+     0.0706,
+     0.0431
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonStack_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://86658721015262",
+    "InitialSize": [
+     4.1,
+     12.0,
+     3.17
+    ],
+    "Size": [
+     4.1,
+     12.0,
+     3.17
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       6.0,
+       -0.085
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonStack_Ember",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://73423960375812",
+    "InitialSize": [
+     2.6,
+     10.48,
+     0.04
+    ],
+    "Size": [
+     2.6,
+     10.48,
+     0.04
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       6.06,
+       -1.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6667,
+     0.0706,
+     0.0431
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonStack_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://107633851139603",
+    "InitialSize": [
+     3.42,
+     10.3,
+     0.03
+    ],
+    "Size": [
+     3.42,
+     10.3,
+     0.03
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       6.1,
+       -1.503
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonStack_Port",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://125509403522878",
+    "InitialSize": [
+     1.54,
+     1.54,
+     0.07
+    ],
+    "Size": [
+     1.54,
+     1.54,
+     0.07
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       4.2,
+       -1.395
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonEye_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://72665459026477",
+    "InitialSize": [
+     3.24,
+     3.5108,
+     2.5568
+    ],
+    "Size": [
+     3.24,
+     3.5108,
+     2.5568
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.2954,
+       0.1384
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonEye_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://101934830704855",
+    "InitialSize": [
+     1.6,
+     1.6,
+     0.44
+    ],
+    "Size": [
+     1.6,
+     1.6,
+     0.44
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.48
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonBox_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://123612333589877",
+    "InitialSize": [
+     4.92,
+     8.69,
+     4.106
+    ],
+    "Size": [
+     4.92,
+     8.69,
+     4.106
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       4.375,
+       0.243
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonBox_Ember",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://120498671477074",
+    "InitialSize": [
+     3.31,
+     5.9,
+     0.15
+    ],
+    "Size": [
+     3.31,
+     5.9,
+     0.15
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.8,
+       0.95
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6667,
+     0.0706,
+     0.0431
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonBox_Lamp",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://127613814848640",
+    "InitialSize": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "Size": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       8.2,
+       0.7
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonDoor_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://108056954637004",
+    "InitialSize": [
+     4.3,
+     6.9,
+     0.5994
+    ],
+    "Size": [
+     4.3,
+     6.9,
+     0.5994
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.0597
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonPlug_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://123238029841428",
+    "InitialSize": [
+     1.72,
+     1.52,
+     1.695
+    ],
+    "Size": [
+     1.72,
+     1.52,
+     1.695
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.1675
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonPlug_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://88251742686126",
+    "InitialSize": [
+     1.28,
+     1.28,
+     1.035
+    ],
+    "Size": [
+     1.28,
+     1.28,
+     1.035
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.1575
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonUpper_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://117897452245782",
+    "InitialSize": [
+     0.85,
+     1.1719,
+     4.6
+    ],
+    "Size": [
+     0.85,
+     1.1719,
+     4.6
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.056,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonFore_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://138186951011901",
+    "InitialSize": [
+     0.62,
+     0.8701,
+     4.6
+    ],
+    "Size": [
+     0.62,
+     0.8701,
+     4.6
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0476,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonElbow_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://96122081044412",
+    "InitialSize": [
+     1.3,
+     1.196,
+     1.196
+    ],
+    "Size": [
+     1.3,
+     1.196,
+     1.196
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonWrist_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://121758255119691",
+    "InitialSize": [
+     0.9,
+     0.936,
+     0.936
+    ],
+    "Size": [
+     0.9,
+     0.936,
+     0.936
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonLowHub_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://84034865855803",
+    "InitialSize": [
+     1.7,
+     1.56,
+     1.56
+    ],
+    "Size": [
+     1.7,
+     1.56,
+     1.56
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonHighHub_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://95548550830083",
+    "InitialSize": [
+     1.9,
+     1.456,
+     1.456
+    ],
+    "Size": [
+     1.9,
+     1.456,
+     1.456
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonClaw_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://113995137089166",
+    "InitialSize": [
+     0.28,
+     0.3318,
+     1.5
+    ],
+    "Size": [
+     0.28,
+     0.3318,
+     1.5
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0029,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonArm_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://93289709892888",
+    "InitialSize": [
+     2.6,
+     1.5,
+     2.6
+    ],
+    "Size": [
+     2.6,
+     1.5,
+     2.6
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.75,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonBolt_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://127018031869531",
+    "InitialSize": [
+     1.48,
+     1.48,
+     0.24
+    ],
+    "Size": [
+     1.48,
+     1.48,
+     0.24
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       0.1
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonBoltHead_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://109074555101185",
+    "InitialSize": [
+     0.5,
+     1.034,
+     1.05
+    ],
+    "Size": [
+     0.5,
+     1.034,
+     1.05
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3765,
+     0.4,
+     0.4314
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonLens_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://96740493682175",
+    "InitialSize": [
+     0.7,
+     1.9,
+     1.9
+    ],
+    "Size": [
+     0.7,
+     1.9,
+     1.9
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonPost_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://117186029286706",
+    "InitialSize": [
+     1.9,
+     3.1,
+     1.6
+    ],
+    "Size": [
+     1.9,
+     3.1,
+     1.6
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.55,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonSwitch_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://130246170393728",
+    "InitialSize": [
+     1.7,
+     3.5587,
+     1.7053
+    ],
+    "Size": [
+     1.7,
+     3.5587,
+     1.7053
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.7794,
+       0.0026
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonBattery_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://116172219000195",
+    "InitialSize": [
+     2.2,
+     1.62,
+     1.18
+    ],
+    "Size": [
+     2.2,
+     1.62,
+     1.18
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.01,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonPlate_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://138623391242933",
+    "InitialSize": [
+     4.5,
+     2.0,
+     0.35
+    ],
+    "Size": [
+     4.5,
+     2.0,
+     0.35
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonFuse_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://126486189918842",
+    "InitialSize": [
+     2.1306,
+     3.6894,
+     1.1698
+    ],
+    "Size": [
+     2.1306,
+     3.6894,
+     1.1698
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0653,
+       -0.4447,
+       0.1899
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonMast_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://95991478793932",
+    "InitialSize": [
+     5.08,
+     23.3025,
+     4.1614
+    ],
+    "Size": [
+     5.08,
+     23.3025,
+     4.1614
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       11.9489,
+       -1.0193
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonMastHead_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://80323747257864",
+    "InitialSize": [
+     2.0,
+     2.0,
+     2.0
+    ],
+    "Size": [
+     2.0,
+     2.0,
+     2.0
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonCable_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://111158133435889",
+    "InitialSize": [
+     0.5,
+     0.5,
+     4.0362
+    ],
+    "Size": [
+     0.5,
+     0.5,
+     4.0362
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.01,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonCable_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://93625345656019",
+    "InitialSize": [
+     0.4028,
+     0.4017,
+     4.0213
+    ],
+    "Size": [
+     0.4028,
+     0.4017,
+     4.0213
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0014,
+       0.0128,
+       -0.0003
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "EonCooler_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://106865723160739",
+    "InitialSize": [
+     3.66,
+     5.8589,
+     1.3471
+    ],
+    "Size": [
+     3.66,
+     5.8589,
+     1.3471
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.2494,
+       0.5664
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://121541081041929",
+      "NormalMap": "rbxassetid://94945048696217",
+      "RoughnessMap": "rbxassetid://83625035809387",
+      "MetalnessMap": "rbxassetid://125420747609528"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "EonCooler_Ember",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://74738578976076",
+    "InitialSize": [
+     2.2,
+     4.74,
+     0.02
+    ],
+    "Size": [
+     2.2,
+     4.74,
+     0.02
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       0.51
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6667,
+     0.0706,
+     0.0431
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
   }
  ]
 }

@@ -209,8 +209,8 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 				if event.jams then
 					sendJammer()
 				end
-				if RaidRules.isHunt(hold.waves) and walkers.count() < RaidRules.hunters(strike.crew()) then
-					walkers.send(frame * WALK_FROM[hold.waves // RaidRules.HUNT_EVERY % 2 + 1], strike.crew())
+				if RaidRules.isHunt(hold.waves) and walkers.count() < RaidRules.hunters(strike.crew(), strike.level) then
+					walkers.send(frame * WALK_FROM[hold.waves // RaidRules.HUNT_EVERY % 2 + 1], strike.crew(), RaidRules.isHeavyHunt(strike.level) and walkers.count() == 0)
 					strike.say("One is coming on foot. Do not let it reach you.", "Bad")
 				end
 				strike.tell("Wave", frame.Position)

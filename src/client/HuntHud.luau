@@ -486,7 +486,7 @@ local function startCall(round: Instance)
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
 	-- As on the display of a telephone. With these two the code book has the word.
-	local title = Kit.text(card, 9, 4, 150, 18, 16, HuntWall.AMBER)
+	local title = Kit.text(card, 9, 1, 156, 22, 20, HuntWall.AMBER)
 	title.Name = "From"
 	title.TextWrapped = false
 	local clock = Kit.text(card, CARD_W - 39, 4, 30, 18, 15, Kit.WHITE)

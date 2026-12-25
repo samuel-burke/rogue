@@ -46,9 +46,9 @@ PadRules.SPOTS = {
 -- Right round the rocket and its tower, clear of the lamps on the ground.
 PadRules.RING = { V(0, 0, 296), V(-34, 0, 302), V(-36, 0, 330), V(-38, 0, 376), V(0, 0, 382), V(44, 0, 376), V(52, 0, 335), V(44, 0, 300) }
 
--- One alone gets one. Never more than there are places to stand.
+-- Never more than there are places to stand.
 function PadRules.count(crew: number): number
-	return if crew <= 1 then 1 elseif crew == 2 then 2 elseif crew <= 4 then 3 else 4
+	return if crew <= 1 then 2 elseif crew == 2 then 3 else 4
 end
 
 local function flat(way: Vector3): number

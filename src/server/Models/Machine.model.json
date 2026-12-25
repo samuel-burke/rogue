@@ -5,7 +5,7 @@
    "Name": "Ally_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://105726762812148",
+    "MeshId": "rbxassetid://131525408846369",
     "InitialSize": [
      1.74,
      0.8381,
@@ -55,13 +55,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Ally_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://95737807358781",
+    "MeshId": "rbxassetid://120418733530246",
     "InitialSize": [
      1.9,
      0.56,
@@ -111,7 +123,19 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Ally_Glow",
@@ -173,7 +197,7 @@
    "Name": "Ally_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://126535712017472",
+    "MeshId": "rbxassetid://100397698250101",
     "InitialSize": [
      0.6,
      0.6545,
@@ -223,13 +247,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Ally_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://88899841484253",
+    "MeshId": "rbxassetid://114806092697890",
     "InitialSize": [
      1.86,
      0.3,
@@ -279,13 +315,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Head_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://105726762812148",
+    "MeshId": "rbxassetid://71603971936495",
     "InitialSize": [
      1.74,
      0.8381,
@@ -335,13 +383,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Head_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://134548027393476",
+    "MeshId": "rbxassetid://73082872038786",
     "InitialSize": [
      1.9,
      0.655,
@@ -391,7 +451,19 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Head_Glow",
@@ -453,7 +525,7 @@
    "Name": "Head_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://126535712017472",
+    "MeshId": "rbxassetid://91998136031823",
     "InitialSize": [
      0.6,
      0.6545,
@@ -503,13 +575,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Head_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://88899841484253",
+    "MeshId": "rbxassetid://90708187186031",
     "InitialSize": [
      1.86,
      0.3,
@@ -559,13 +643,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftFoot_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://84063282774487",
+    "MeshId": "rbxassetid://74159471168811",
     "InitialSize": [
      0.9374,
      0.394,
@@ -615,13 +711,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftFoot_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://79359566328318",
+    "MeshId": "rbxassetid://90454168790142",
     "InitialSize": [
      0.68,
      0.51,
@@ -671,13 +779,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftFoot_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://73761788124786",
+    "MeshId": "rbxassetid://90654654640665",
     "InitialSize": [
      1.1,
      0.16,
@@ -727,13 +847,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftLowerArm_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://82909077574779",
+    "MeshId": "rbxassetid://136020958513675",
     "InitialSize": [
      0.9909,
      2.12,
@@ -783,13 +915,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftLowerArm_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://87160007642411",
+    "MeshId": "rbxassetid://134884740290963",
     "InitialSize": [
      0.8305,
      3.4486,
@@ -839,13 +983,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftLowerArm_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://75767066864559",
+    "MeshId": "rbxassetid://82616535513362",
     "InitialSize": [
      0.3614,
      0.25,
@@ -895,13 +1051,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftLowerArm_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://122400251533826",
+    "MeshId": "rbxassetid://136531528387580",
     "InitialSize": [
      0.7235,
      3.082,
@@ -951,13 +1119,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftLowerLeg_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://103318878931821",
+    "MeshId": "rbxassetid://71558891727450",
     "InitialSize": [
      0.8392,
      2.2398,
@@ -1007,13 +1187,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftLowerLeg_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://111756305375221",
+    "MeshId": "rbxassetid://118487933597041",
     "InitialSize": [
      0.8,
      2.49,
@@ -1063,13 +1255,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftLowerLeg_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://96583865036556",
+    "MeshId": "rbxassetid://140091631796198",
     "InitialSize": [
      0.6902,
      2.2334,
@@ -1119,13 +1323,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftUpperArm_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://75273954236063",
+    "MeshId": "rbxassetid://122894662477264",
     "InitialSize": [
      1.1168,
      2.195,
@@ -1175,13 +1391,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftUpperArm_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://86992657295306",
+    "MeshId": "rbxassetid://107421223186693",
     "InitialSize": [
      1.0474,
      2.395,
@@ -1231,13 +1459,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftUpperArm_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://103781635162845",
+    "MeshId": "rbxassetid://97628410635516",
     "InitialSize": [
      0.1611,
      1.9346,
@@ -1287,13 +1527,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftUpperArm_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://133509416210438",
+    "MeshId": "rbxassetid://77371586078469",
     "InitialSize": [
      0.515,
      1.2989,
@@ -1343,13 +1595,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftUpperLeg_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://135108349776914",
+    "MeshId": "rbxassetid://134626733237399",
     "InitialSize": [
      1.0784,
      1.52,
@@ -1399,13 +1663,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftUpperLeg_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://122613130505057",
+    "MeshId": "rbxassetid://97110149003669",
     "InitialSize": [
      0.76,
      2.5365,
@@ -1455,13 +1731,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftUpperLeg_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://131970695802165",
+    "MeshId": "rbxassetid://113571595218820",
     "InitialSize": [
      0.2358,
      2.0404,
@@ -1511,13 +1799,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LeftUpperLeg_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://124235951966279",
+    "MeshId": "rbxassetid://101882228366306",
     "InitialSize": [
      0.805,
      2.2209,
@@ -1567,13 +1867,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LowerTorso_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://74934783583930",
+    "MeshId": "rbxassetid://138297603793170",
     "InitialSize": [
      1.2011,
      1.136,
@@ -1623,13 +1935,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LowerTorso_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://102124816804339",
+    "MeshId": "rbxassetid://125615959625276",
     "InitialSize": [
      2.0,
      0.95,
@@ -1679,13 +2003,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "LowerTorso_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://118102627644222",
+    "MeshId": "rbxassetid://137092608425635",
     "InitialSize": [
      1.0,
      0.52,
@@ -1735,13 +2071,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightFoot_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://82541368332017",
+    "MeshId": "rbxassetid://72354628646610",
     "InitialSize": [
      0.9374,
      0.394,
@@ -1791,13 +2139,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightFoot_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://90335680644554",
+    "MeshId": "rbxassetid://97946791427011",
     "InitialSize": [
      0.68,
      0.51,
@@ -1847,13 +2207,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightFoot_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://135247047624159",
+    "MeshId": "rbxassetid://82334311394854",
     "InitialSize": [
      1.1,
      0.16,
@@ -1903,13 +2275,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightLowerArm_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://94746894068162",
+    "MeshId": "rbxassetid://137138612505061",
     "InitialSize": [
      0.9909,
      2.12,
@@ -1959,13 +2343,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightLowerArm_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://137266280008604",
+    "MeshId": "rbxassetid://105268072215319",
     "InitialSize": [
      0.8305,
      3.4486,
@@ -2015,13 +2411,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightLowerArm_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://116405228798148",
+    "MeshId": "rbxassetid://118975407810001",
     "InitialSize": [
      0.3614,
      0.25,
@@ -2071,13 +2479,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightLowerArm_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://86320050575441",
+    "MeshId": "rbxassetid://106614180840512",
     "InitialSize": [
      0.7235,
      3.082,
@@ -2127,13 +2547,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightLowerLeg_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://85042804152262",
+    "MeshId": "rbxassetid://97096128410673",
     "InitialSize": [
      0.8392,
      2.2398,
@@ -2183,13 +2615,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightLowerLeg_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://81170895170320",
+    "MeshId": "rbxassetid://78464652840689",
     "InitialSize": [
      0.8,
      2.49,
@@ -2239,13 +2683,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightLowerLeg_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://137028857501752",
+    "MeshId": "rbxassetid://128162519667019",
     "InitialSize": [
      0.6902,
      2.2334,
@@ -2295,13 +2751,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightUpperArm_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://113556170549461",
+    "MeshId": "rbxassetid://83314424163698",
     "InitialSize": [
      1.1168,
      2.195,
@@ -2351,13 +2819,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightUpperArm_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://108478483792733",
+    "MeshId": "rbxassetid://72774659142255",
     "InitialSize": [
      1.0474,
      2.395,
@@ -2407,13 +2887,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightUpperArm_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://75386580746289",
+    "MeshId": "rbxassetid://112346300755075",
     "InitialSize": [
      0.1611,
      1.9346,
@@ -2463,13 +2955,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightUpperArm_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://103143719438980",
+    "MeshId": "rbxassetid://136512607597906",
     "InitialSize": [
      0.515,
      1.2989,
@@ -2519,13 +3023,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightUpperLeg_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://131329784516210",
+    "MeshId": "rbxassetid://101233153790918",
     "InitialSize": [
      1.0784,
      1.52,
@@ -2575,13 +3091,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightUpperLeg_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://102001790460869",
+    "MeshId": "rbxassetid://131320366573560",
     "InitialSize": [
      0.76,
      2.5365,
@@ -2631,13 +3159,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightUpperLeg_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://101201846742255",
+    "MeshId": "rbxassetid://124273673085838",
     "InitialSize": [
      0.2358,
      2.0404,
@@ -2687,13 +3227,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "RightUpperLeg_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://85949291575473",
+    "MeshId": "rbxassetid://80826915861975",
     "InitialSize": [
      0.805,
      2.2209,
@@ -2743,13 +3295,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Turret_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://133208632335975",
+    "MeshId": "rbxassetid://127936366085291",
     "InitialSize": [
      0.88,
      0.625,
@@ -2799,13 +3363,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Turret_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://102954254598817",
+    "MeshId": "rbxassetid://103620582890083",
     "InitialSize": [
      0.62,
      0.6156,
@@ -2855,7 +3431,19 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Turret_Glow",
@@ -2917,7 +3505,7 @@
    "Name": "Turret_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://138039950689726",
+    "MeshId": "rbxassetid://87980016513265",
     "InitialSize": [
      0.2113,
      0.7111,
@@ -2967,13 +3555,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "Turret_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://112467669198297",
+    "MeshId": "rbxassetid://104257250761081",
     "InitialSize": [
      0.468,
      0.4295,
@@ -3023,13 +3623,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "UpperTorso_Armor",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://93691474166880",
+    "MeshId": "rbxassetid://71054400126211",
     "InitialSize": [
      2.959,
      1.9886,
@@ -3079,13 +3691,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "UpperTorso_Frame",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://112678644937340",
+    "MeshId": "rbxassetid://135157597039958",
     "InitialSize": [
      3.24,
      2.955,
@@ -3135,13 +3759,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "UpperTorso_Rubber",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://122590111227826",
+    "MeshId": "rbxassetid://119209774948436",
     "InitialSize": [
      2.5839,
      3.0063,
@@ -3191,13 +3827,25 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   },
   {
    "Name": "UpperTorso_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://120044608766154",
+    "MeshId": "rbxassetid://119939799296442",
     "InitialSize": [
      2.84,
      3.2886,
@@ -3247,7 +3895,19 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107231573477599",
+      "NormalMap": "rbxassetid://87025530996476",
+      "RoughnessMap": "rbxassetid://86350874981305",
+      "MetalnessMap": "rbxassetid://136601942823240"
+     }
+    }
+   ]
   }
  ]
 }

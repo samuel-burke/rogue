@@ -231,9 +231,9 @@ return function(t)
 				t.ok(a == b or (one.at - other.at).Magnitude >= Raid.APART)
 			end
 		end
-		t.eq(Rules.count(1), 1)
+		t.eq(Rules.count(1), 2)
 		for crew = 2, 8 do
-			t.ok(Rules.count(crew) <= #Rules.SPOTS and Rules.count(crew) < crew + 1)
+			t.ok(Rules.count(crew) <= #Rules.SPOTS and Rules.count(crew) <= crew + 1)
 		end
 	end)
 
@@ -242,7 +242,7 @@ return function(t)
 		s.run(7)
 		t.eq(#s.models(), 0, "not yet")
 		s.run(45)
-		t.eq(#s.models(), 3)
+		t.eq(#s.models(), 4)
 		for _, model in s.models() do
 			t.eq(model:GetAttribute("Mode"), "Work")
 		end
@@ -295,7 +295,8 @@ return function(t)
 			s.shots[model](s.crew[1], ONE)
 		end
 		s.run(35)
-		t.eq(#s.models(), 0)
+		t.eq(#s.models(), 1, "the other one")
+		t.ok(s.models()[1] ~= model)
 	end)
 
 	t.test("in the last seconds they go for nobody", function()
@@ -341,7 +342,7 @@ return function(t)
 				s.put(1, Vector3.new(0, 169, 340))
 			end
 		end
-		t.eq(most, 1)
+		t.eq(most, 2)
 		t.eq(said, 1)
 		t.eq(#s.models(), 0, "it burned")
 		t.eq(s.round:GetAttribute("Missed"), false)

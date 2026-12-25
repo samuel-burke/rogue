@@ -9,6 +9,9 @@
 --                thin red line follows you, stands still, and then it fires along it, as
 --                the drones do (NestRules.luau). Shoot the turret off and it can only hit
 --                with its hands, and comes after whoever is near
+--   THE HEAVY    a bigger, darker one, from the second day on or with a crew. Its plates turn
+--                half of every shot that is not in the turret or the eye, it fires twice, and
+--                hits harder. It is too tall for the garage, so it holds the yard
 --   THE MAST     on the roof, with a red line up from it. That is what steers them. Smash
 --                it and all of them hang limp for a while, and take twice as much. Then
 --                EON puts up another, somewhere else on the roof
@@ -38,6 +41,17 @@ RaidRules.MIDDLE = 5 -- the middle of a walker over the floor
 RaidRules.BODY = V(4, 6, 2.2) -- what a shot can hit
 RaidRules.TURRET = CFrame.new(2, 3.75, -0.1) -- from the middle, on the right shoulder
 RaidRules.EYE = CFrame.new(0, 3.05, -1.75)
+
+-- The heavy one stands this much taller. `place` is from the middle of a usual one, and
+-- both have their middle at the same height, so what is up on it is further up.
+RaidRules.HEAVY = { TALL = 1.2, HITS = 1.8, TURRET = 4, PLATES = 0.5, BLOW = 36, SHOTS = 2, FOLLOW = 0.55 }
+function RaidRules.onBody(place: CFrame, isHeavy: boolean?): CFrame
+	if not isHeavy then
+		return place
+	end
+	local up = V(0, RaidRules.MIDDLE, 0)
+	return place.Rotation + ((place.Position + up) * RaidRules.HEAVY.TALL - up)
+end
 RaidRules.SPEED = 9
 RaidRules.CHASE = 13 -- as fast as people walk. They run at 24
 RaidRules.APART = 5 -- two of them never closer than this
@@ -112,10 +126,27 @@ RaidRules.SECONDS = 85 -- then what is left of them goes home
 RaidRules.LEAVE_SECONDS = 14
 RaidRules.STAGGER = 3.5 -- between two of them
 
--- Never more than one crew can take, and a game for one stays a game for one.
-function RaidRules.count(crew: number, isEasy: boolean?): number
-	local count = if crew <= 1 then 2 elseif crew == 2 then 3 elseif crew <= 4 then 4 elseif crew <= 6 then 5 else 6
-	return if isEasy then math.max(2, count - 1) else count
+RaidRules.MOST = 8
+RaidRules.INSIDE = 6 -- places at the motor. The others are heavy ones, that stay out
+
+-- Samuel, Dec 25: "I think we need more bots and stronger bots". One more from the second
+-- day on.
+function RaidRules.count(crew: number, isEasy: boolean?, day: number?): number
+	local count = if crew <= 1 then 3 elseif crew == 2 then 4 elseif crew <= 4 then 5 else 7
+	if isEasy then
+		return math.max(2, count - 1)
+	end
+	return math.min(RaidRules.MOST, count + (if (day or 1) >= 2 then 1 else 0))
+end
+
+-- How many of those are heavy ones. They come last.
+function RaidRules.heavies(crew: number, isEasy: boolean?, day: number?): number
+	if isEasy then
+		return 0
+	elseif crew >= 5 then
+		return 2
+	end
+	return if crew >= 2 or (day or 1) >= 2 then 1 else 0
 end
 
 -- Which job each is sent to first: turn and turn about, so both sides are under attack.
@@ -134,15 +165,16 @@ RaidRules.LIMP_TIMES = 2 -- while they hang limp
 RaidRules.RAM_SPEED = 32 -- studs a second: this fast and the car goes through one
 RaidRules.RAM_REACH = 7.5
 
-function RaidRules.hits(crew: number): number
-	return if crew <= 1 then 8 elseif crew <= 4 then 10 else 12
+function RaidRules.hits(crew: number, day: number?, isHeavy: boolean?): number
+	local hits = (if crew <= 1 then 8 elseif crew <= 4 then 11 else 14) + 2 * (math.clamp(day or 1, 1, 3) - 1)
+	return if isHeavy then math.ceil(hits * RaidRules.HEAVY.HITS) else hits
 end
 
-export type Hull = { left: number, most: number, turret: number }
+export type Hull = { left: number, most: number, turret: number, isHeavy: boolean }
 
-function RaidRules.newHull(crew: number): Hull
-	local hits = RaidRules.hits(crew)
-	return { left = hits, most = hits, turret = RaidRules.TURRET_HITS }
+function RaidRules.newHull(crew: number, day: number?, isHeavy: boolean?): Hull
+	local hits = RaidRules.hits(crew, day, isHeavy)
+	return { left = hits, most = hits, turret = if isHeavy then RaidRules.HEAVY.TURRET else RaidRules.TURRET_HITS, isHeavy = isHeavy == true }
 end
 
 -- One hit. Gives back whether it is down, and whether that took the turret off.
@@ -155,7 +187,9 @@ function RaidRules.hit(hull: Hull, much: number, isWeak: boolean, isLimp: boolea
 		hull.turret -= if much >= RaidRules.TURRET_BLAST then RaidRules.TURRET_HITS elseif isWeak then 1 else 0
 		isOff = hull.turret <= 0
 	end
-	hull.left = math.max(0, hull.left - much * (if isLimp then RaidRules.LIMP_TIMES else 1))
+	-- Hanging limp its plates stand open.
+	local isPlated = hull.isHeavy and not isWeak and not isLimp and much < RaidRules.TURRET_BLAST
+	hull.left = math.max(0, hull.left - much * (if isLimp then RaidRules.LIMP_TIMES elseif isPlated then RaidRules.HEAVY.PLATES else 1))
 	return hull.left <= 0, isOff
 end
 
@@ -165,13 +199,13 @@ RaidRules.ANGRY = 30 -- without a turret it comes after whoever is this near
 RaidRules.REACH = 6.5
 RaidRules.WIND = 0.75 -- it lifts both arms before it hits: time to step back
 RaidRules.BLOW_REST = 1.5
-RaidRules.BLOW = 22 -- of somebody's hundred
+RaidRules.BLOW = 25 -- of somebody's hundred
 RaidRules.THROW = 46
 
 -- AT THE HIDEOUTS (HoldOut.luau) ----------------------------------------------------
 
 -- There it has no gun, only its hands, and comes for whoever is nearest.
-RaidRules.HUNT_FROM = 3 -- from this wave on
+RaidRules.HUNT_FROM = 2 -- from this wave on
 RaidRules.HUNT_EVERY = 2
 RaidRules.HUNT_FEEL = 3.2 -- it feels this far ahead for what is in the way
 -- And tries to get round it: degrees to one side, and only when all of that is shut to
@@ -196,8 +230,17 @@ function RaidRules.isHunted(level: number, crew: number): boolean
 end
 
 -- At once.
-function RaidRules.hunters(crew: number): number
-	return if crew >= 4 then 3 elseif crew >= 2 then 2 else 1
+function RaidRules.hunters(crew: number, level: number?): number
+	local more = level or 0
+	if crew <= 1 then
+		return if more >= 2 then 2 else 1
+	end
+	return (if crew >= 4 then 3 else 2) + (if more >= 1 then 1 else 0)
+end
+
+-- The first one there is a heavy one, once EON has moved twice.
+function RaidRules.isHeavyHunt(level: number?): boolean
+	return (level or 0) >= 2
 end
 
 -- THE MAST ------------------------------------------------------------------------

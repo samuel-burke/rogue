@@ -30,6 +30,7 @@ local function setup(isWide)
 	rawget(world.services.StarterGui, "_").props.SetCoreGuiEnabled = function() end
 	world.stubs["src/client/Sounds"] = { play = function() end }
 	world.stubs["src/client/PhaseHud"] = {
+		row = function() return 0 end,
 		follow = function() end,
 		reserve = function() end,
 		row = function()
@@ -344,6 +345,7 @@ return function(t)
 		room.Parent = world.services.Workspace
 		world.load("src/server/HuntTable").setup(room, s.round)
 		world.stubs["src/client/Foley"] = { at = function() end }
+		world.services.Lighting = world.new("Lighting", "Lighting")
 		world.load("src/client/CodeBook").start(room, s.round)
 		s.set("Hunt", START)
 		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 3 })
@@ -357,6 +359,15 @@ return function(t)
 		local sheet = room.HuntTable.DecorCodePage
 		local prompt = sheet.CodeBookPrompt
 		t.eq(prompt.Enabled, true)
+		-- The clock beside it: the time of day, and the call's own while there is one.
+		local dial = s.me.PlayerGui.DecorClockFaceGui
+		t.ok(string.match(dial:FindFirstChild("Time", true).Text, "^%d%d:%d[05]$"), dial:FindFirstChild("Time", true).Text)
+		t.eq(dial:FindFirstChild("Line", true).Text, "")
+		s.set("HuntOrder", { id = 1, name = "REYES", word = "SILVER", line = 3, hour = 14.6, seconds = 28, endsAt = 1e9 })
+		s.run(0.3)
+		t.eq(dial:FindFirstChild("Time", true).Text, "14:36")
+		t.eq(dial:FindFirstChild("Line", true).Text, "LINE 3")
+		s.set("HuntOrder", "")
 		t.ok((sheet.Position - root.Position).Magnitude < prompt.MaxActivationDistance)
 		local onTable = s.me.PlayerGui.DecorCodePageGui
 		t.eq(onTable.Enabled, true)

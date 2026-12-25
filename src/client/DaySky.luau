@@ -79,6 +79,11 @@ function DaySky.look(): Look
 end
 
 -- Called whenever it has changed enough to see.
+-- What time it is, 0 to 24.
+function DaySky.hour(): number
+	return now
+end
+
 function DaySky.follow(listener: () -> ())
 	table.insert(listeners, listener)
 end

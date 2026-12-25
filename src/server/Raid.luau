@@ -14,6 +14,7 @@
 --   Ours       true on the white ones
 --   Mode       "Walk", "Work", "Fight", "Limp", "Down", "Stand"
 --   Turret     false once it is off
+--   Heavy      true on the big ones
 --   Swing      goes up by one as it lifts its arms for a blow
 --   Aim, Target   as on a guard of the hideout (Nest.luau)
 -- And on the round: RaidMast, how many masts have stood on the roof, while one does.
@@ -70,6 +71,8 @@ type Walker = {
 	restAt: number,
 	isGone: boolean,
 	pack: Pack?, -- away from the base
+	isHeavy: boolean,
+	shots: number, -- it has fired in a row
 	lean: number, -- which side it went round the last thing on
 	lostFor: number, -- seconds that it has seen nobody, away from the base
 }
@@ -78,7 +81,7 @@ export type Pack = {
 	folder: Instance,
 	middle: Vector3, -- it stays this near to
 	radius: number,
-	send: (from: Vector3, crew: number) -> (),
+	send: (from: Vector3, crew: number, isHeavy: boolean?) -> (),
 	step: (dt: number, crowd: { Near }) -> (),
 	count: () -> number,
 	clear: () -> (),
@@ -135,13 +138,19 @@ local function unseen(parent: Instance, name: string, size: Vector3, cframe: CFr
 	return p
 end
 
-local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: Instance): Frame
+-- Which day it is: they get tougher.
+local function today(): number
+	local day = hooks.round and hooks.round:GetAttribute("Day")
+	return if type(day) == "number" then day else 1
+end
+
+local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: Instance, isHeavy: boolean?): Frame
 	local cframe = CFrame.lookAt(at + MIDDLE, at + MIDDLE + look)
 	local model = Instance.new("Model")
 	model.Name = if isOurs then "OurWalker" else "Walker"
-	local body = unseen(model, "Body", RaidRules.BODY, cframe)
+	local body = unseen(model, "Body", RaidRules.BODY * (if isHeavy then RaidRules.HEAVY.TALL else 1), cframe)
 	for name, place in { Turret = RaidRules.TURRET, Eye = RaidRules.EYE } do
-		local p = unseen(model, name, if name == "Turret" then Vector3.new(1.1, 0.9, 1.1) else Vector3.new(0.9, 0.5, 0.4), cframe * place)
+		local p = unseen(model, name, if name == "Turret" then Vector3.new(1.1, 0.9, 1.1) else Vector3.new(0.9, 0.5, 0.4), cframe * RaidRules.onBody(place, isHeavy))
 		p.Massless = true
 		local joint = Instance.new("WeldConstraint")
 		joint.Part0 = body
@@ -170,7 +179,7 @@ local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: In
 
 	local muzzle = Instance.new("Attachment")
 	muzzle.Name = "Muzzle"
-	muzzle.CFrame = RaidRules.TURRET * CFrame.new(0, 0, -1)
+	muzzle.CFrame = RaidRules.onBody(RaidRules.TURRET, isHeavy) * CFrame.new(0, 0, -1)
 	muzzle.Parent = body
 	local far = Instance.new("Attachment")
 	far.Name = "LineEnd"
@@ -186,6 +195,7 @@ local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: In
 	line.Parent = body
 
 	model:SetAttribute("Ours", isOurs)
+	model:SetAttribute("Heavy", isHeavy == true)
 	model:SetAttribute("Turret", true)
 	model:SetAttribute("Swing", 0)
 	model:SetAttribute("Mode", if isOurs then "Stand" else "Walk")
@@ -225,8 +235,8 @@ local function place(frame: Frame, at: Vector3, look: Vector3)
 end
 
 -- Where its shots come from. Worked out, not read off the block, which comes after.
-local function muzzleOf(at: Vector3, look: Vector3): Vector3
-	return (CFrame.lookAt(at + MIDDLE, at + MIDDLE + look) * RaidRules.TURRET * CFrame.new(0, 0, -1)).Position
+local function muzzleOf(at: Vector3, look: Vector3, isHeavy: boolean?): Vector3
+	return (CFrame.lookAt(at + MIDDLE, at + MIDDLE + look) * RaidRules.onBody(RaidRules.TURRET, isHeavy) * CFrame.new(0, 0, -1)).Position
 end
 
 local function clear(from: Vector3, to: Vector3): boolean
@@ -463,16 +473,16 @@ local function send(walker: Walker, name: RaidRules.JobName, isOnRoad: boolean)
 	walker.route = RaidRules.route(RaidRules.JOBS[name], isOnRoad, placeAt(walker, name))
 end
 
-local function newWalker(slot: number, from: Vector3, look: Vector3, crew: number, folder: Instance): Walker
+local function newWalker(slot: number, from: Vector3, look: Vector3, crew: number, folder: Instance, isHeavy: boolean?): Walker
 	return {
-		frame = makeFrame(from, look, false, folder),
+		frame = makeFrame(from, look, false, folder, isHeavy),
 		slot = slot,
 		side = if slot % 2 == 1 then -1 else 1,
 		at = from,
 		look = look,
 		job = nil,
 		route = {},
-		hull = RaidRules.newHull(crew),
+		hull = RaidRules.newHull(crew, today(), isHeavy),
 		aim = NestRules.newAim(NestRules.ARRIVE),
 		person = nil,
 		friend = nil,
@@ -483,15 +493,17 @@ local function newWalker(slot: number, from: Vector3, look: Vector3, crew: numbe
 		restAt = 0,
 		isGone = false,
 		pack = nil,
+		isHeavy = isHeavy == true,
+		shots = 0,
 		lean = 1,
 		lostFor = 0,
 	}
 end
 
-local function add(slot: number, crew: number)
+local function add(slot: number, crew: number, isHeavy: boolean)
 	local side = if slot % 2 == 1 then -1 else 1
 	local from = RaidRules.FROM[if side < 0 then 1 else 2] + Vector3.new(0, 0, (slot % 3 - 1) * 3)
-	local walker = newWalker(slot, from, Vector3.new(-side, 0, 0), crew, hooks.folder)
+	local walker = newWalker(slot, from, Vector3.new(-side, 0, 0), crew, hooks.folder, isHeavy)
 	table.insert(walkers, walker)
 	Raid.track(walker)
 	send(walker, RaidRules.first(slot), true)
@@ -511,7 +523,7 @@ end
 local aimAt = 0
 
 local function fire(walker: Walker, crowd: { Near })
-	local from, to = muzzleOf(walker.at, walker.look), walker.spot
+	local from, to = muzzleOf(walker.at, walker.look, walker.isHeavy), walker.spot
 	for _, near in crowd do
 		if NestRules.isOnLine(near.root.Position, from, to) and seenAt(from, near.player, near.root) then
 			local humanoid = humanoidOf(near.root)
@@ -539,12 +551,14 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 		walker.offAt = 0
 		if walker.aim.mood == "Rest" then
 			setLine(walker, nil)
+		elseif walker.aim.mood == "Follow" then
+			setLine(walker, "Follow")
 		end
 	end
 	if walker.hull.turret <= 0 then
 		return
 	end
-	local from = muzzleOf(walker.at, walker.look)
+	local from = muzzleOf(walker.at, walker.look, walker.isHeavy)
 	local isSeen = false
 	local ping = 0
 	if walker.aim.mood == "Follow" then
@@ -575,9 +589,18 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 		setLine(walker, "Fire")
 		walker.offAt = clock + 0.14
 		fire(walker, crowd)
+		walker.shots += 1
+		if walker.isHeavy and walker.shots < RaidRules.HEAVY.SHOTS then
+			-- At the same one again, and sooner.
+			NestRules.follow(walker.aim)
+			walker.aim.left = RaidRules.HEAVY.FOLLOW
+			return
+		end
+		walker.shots = 0
 		walker.person, walker.friend = nil, nil
 		aimAt = clock + NestRules.BREATH
 	elseif what == "Lost" then
+		walker.shots = 0
 		walker.person, walker.friend = nil, nil
 		setLine(walker, nil)
 	end
@@ -614,6 +637,7 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 		-- It starts a little to the side, and finds them.
 		walker.spot = spot + Vector3.new(random:NextNumber(-4, 4), -2, random:NextNumber(-4, 4))
 		walker.frame.far.WorldPosition = walker.spot
+		walker.shots = 0
 		NestRules.follow(walker.aim)
 		setLine(walker, "Follow")
 	end
@@ -692,7 +716,7 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 				if way.Magnitude < RaidRules.REACH + 1 and math.abs(near.root.Position.Y - walker.at.Y) < 8 and isAhead and clear(walker.at + MIDDLE, near.root.Position) then -- not through a wall
 					local humanoid = humanoidOf(near.root)
 					if humanoid then
-						humanoid:TakeDamage(RaidRules.BLOW)
+						humanoid:TakeDamage(if walker.isHeavy then RaidRules.HEAVY.BLOW else RaidRules.BLOW)
 					end
 					hooks.push(walker.at + Vector3.new(0, 2, 0), near.player, RaidRules.THROW)
 				end
@@ -898,13 +922,13 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 		middle = middle,
 		radius = radius,
 		due = 0,
-		send = function(from: Vector3, crew: number)
+		send = function(from: Vector3, crew: number, isHeavy: boolean?)
 			look(folder)
 			sent += 1
 			local ground = Workspace:Raycast(from + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), sight)
 			local at = if ground then ground.Position else from
 			local way = (middle - at) * FLAT
-			local walker = newWalker(sent, at, if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis, crew, folder)
+			local walker = newWalker(sent, at, if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis, crew, folder, isHeavy)
 			walker.pack = pack
 			walker.hull.turret = 0
 			walker.frame.model:SetAttribute("Turret", false)
@@ -959,7 +983,8 @@ function Raid.hunt(folder: Instance, frame: CFrame, level: number, crew: number)
 		return nil
 	end
 	local pack = Raid.pack(folder, frame * Vector3.new(0, 0, -16), RaidRules.HUNT_REACH)
-	pack.due = RaidRules.hunters(crew)
+	pack.due = RaidRules.hunters(crew, level)
+	local isHeavy = RaidRules.isHeavyHunt(level)
 	local waits = RaidRules.HUNT_AFTER
 	local step = pack.step
 	pack.step = function(dt: number, crowd: { Near })
@@ -967,7 +992,8 @@ function Raid.hunt(folder: Instance, frame: CFrame, level: number, crew: number)
 			waits -= dt
 			if waits <= 0 then
 				waits = 1.5
-				pack.send(frame * RaidRules.HUNT_AT[pack.due % 2 + 1], crew)
+				pack.send(frame * RaidRules.HUNT_AT[pack.due % 2 + 1], crew, isHeavy)
+				isHeavy = false
 				pack.due -= 1
 			end
 		end
@@ -981,7 +1007,8 @@ end
 function Raid.begin(item: Item, crew: number)
 	raids += 1
 	local id = raids
-	local wanted = RaidRules.count(crew, hooks.isEasy())
+	local wanted = RaidRules.count(crew, hooks.isEasy(), today())
+	local plain = wanted - RaidRules.heavies(crew, hooks.isEasy(), today())
 	local sent, beaten = 0, 0
 	local clock = 0
 	local limpFor = 0
@@ -1036,7 +1063,7 @@ function Raid.begin(item: Item, crew: number)
 		local isLimp = limpFor > 0
 		if sent < wanted and clock >= sent * RaidRules.STAGGER and not isLeaving then
 			sent += 1
-			add(sent, crew)
+			add(sent, crew, sent > plain)
 		end
 		mastIn -= dt
 		if not mast and mastIn <= 0 and not isLeaving then
@@ -1106,6 +1133,8 @@ function Raid.begin(item: Item, crew: number)
 								hooks.say(`{box.job.title} is gone. They are coming in.`, "Bad")
 							end
 						end
+					elseif walker.isHeavy then
+						walker.job = nil -- it holds the yard
 					elseif walker.job ~= RaidRules.LAST then
 						send(walker, RaidRules.LAST, false)
 					end

@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local HuntOrder = require(ReplicatedStorage.Shared.HuntOrder)
+local DaySky = require(script.Parent.DaySky)
 local Foley = require(script.Parent.Foley)
 local Kit = require(script.Parent.ScreenKit)
 
@@ -27,6 +28,8 @@ local PAPER, PRINT = Color3.fromRGB(226, 218, 196), Color3.fromRGB(46, 40, 36)
 local RULE, STAMP = Color3.fromRGB(166, 154, 130), Color3.fromRGB(150, 44, 36)
 local TYPED = Font.fromEnum(Enum.Font.SpecialElite)
 local DIM, LIT = Color3.fromRGB(140, 128, 108), Color3.fromRGB(255, 226, 170)
+
+local DIGITS = Color3.fromRGB(255, 150, 60)
 
 local player = Players.LocalPlayer
 local CodeBook = {}
@@ -89,6 +92,15 @@ function CodeBook.page(parent: Instance): Page
 	}
 end
 
+-- The clock on the table. `order` is the call there is, or nil: then it is the time of day.
+function CodeBook.clock(order: any, hour: number): (string, string)
+	if type(order) == "table" and type(order.hour) == "number" and type(order.line) == "number" then
+		return HuntOrder.time(order.hour), `LINE {order.line}`
+	end
+	-- In steps of five minutes: a day goes by in less than a quarter of an hour.
+	return HuntOrder.time(math.floor(hour * 12) / 12), ""
+end
+
 local started = false
 function CodeBook.start(room: Instance, round: Instance)
 	if started then
@@ -100,6 +112,13 @@ function CodeBook.start(room: Instance, round: Instance)
 		local sheet = model:WaitForChild("DecorCodePage") :: BasePart
 		local lamp = model:WaitForChild("DecorCodeLamp") :: BasePart
 		local prompt = sheet:WaitForChild("CodeBookPrompt") :: ProximityPrompt
+		local face = model:WaitForChild("DecorClockFace") :: BasePart
+		local dial = Kit.screen(face, 100)
+		dial.MaxDistance = 60
+		local digits = Kit.centered(dial, 0, 14, 146, 46, 44, DIGITS)
+		digits.Name = "Time"
+		local line = Kit.centered(dial, 0, 1, 146, 17, 15, DIGITS)
+		line.Name = "Line"
 
 		local flat = Kit.screen(sheet, W / sheet.Size.Z)
 		flat.Face = Enum.NormalId.Top
@@ -170,7 +189,9 @@ function CodeBook.start(room: Instance, round: Instance)
 			sinceLook = 0
 			-- The page is nothing but light, so it goes with the table it lies on.
 			flat.Enabled = sheet.Transparency < 0.5
-			local isCall = (round:GetAttribute("HuntOrder") or "") ~= ""
+			local call = decode(round:GetAttribute("HuntOrder"))
+			local isCall = call ~= nil
+			digits.Text, line.Text = CodeBook.clock(call, DaySky.hour())
 			lamp.Color = if isCall then LIT else DIM
 			glow.Brightness = if isCall then 2.2 else 0
 			if gui.Enabled then

@@ -266,6 +266,11 @@ local OURS: { [string]: Color3 } = {
 	Frame = Color3.fromRGB(62, 66, 73),
 	Glow = Figures.OUR_SLIT,
 }
+-- The heavy one: dark, burnt steel.
+local HEAVY: { [string]: Color3 } = {
+	Armor = Color3.fromRGB(66, 60, 56),
+	Frame = Color3.fromRGB(34, 34, 36),
+}
 local FRAME: { { any } } = {
 	{ "LowerTorso", "", NONE },
 	{ "UpperTorso", "LowerTorso", CFrame.new(0, 0.4, 0) },
@@ -283,16 +288,18 @@ local FRAME: { { any } } = {
 	{ "RightFoot", "RightLowerLeg", CFrame.new(0, -2.2, 0) },
 }
 
-export type Look = { isOurs: boolean?, isArmed: boolean? }
+-- `tall` is how much taller than the usual one (a heavy one).
+export type Look = { isOurs: boolean?, isArmed: boolean?, tall: number? }
 function Figures.machine(stage: { folder: Instance }, look: Look?): Figure
 	local isOurs = look ~= nil and look.isOurs == true
 	local isArmed = look ~= nil and look.isArmed == true
+	local tall = if look then look.tall or 1 else 1
 	local model = Instance.new("Model")
 	model.Name = "SceneMachine"
 	local bones: { Bone } = {}
 	local index: { [string]: number } = {}
 	for number, info in FRAME do
-		bones[number] = { name = info[1], parent = index[info[2]] or 0, c0 = info[3], c1 = NONE }
+		bones[number] = { name = info[1], parent = index[info[2]] or 0, c0 = info[3].Rotation + info[3].Position * tall, c1 = NONE }
 		index[info[1]] = number
 	end
 	local bits: { Bit } = {}
@@ -307,10 +314,13 @@ function Figures.machine(stage: { folder: Instance }, look: Look?): Figure
 		bone = if bone == "Ally" then "Head" else bone
 		-- What lights up goes by "Slit".
 		p.Name = if bone == "Head" and material == "Glow" then "Slit" else bone
-		p.Color = isOurs and OURS[material] or p.Color
+		p.Color = isOurs and OURS[material] or (tall > 1 and HEAVY[material]) or p.Color
+		if tall ~= 1 then
+			p.Size *= tall
+		end
 		p.CastShadow = material == "Armor" or material == "Frame"
 		p.Parent = model
-		table.insert(bits, { part = p, bone = index[bone], at = (mesh :: BasePart).CFrame })
+		table.insert(bits, { part = p, bone = index[bone], at = (mesh :: BasePart).CFrame.Rotation + (mesh :: BasePart).CFrame.Position * tall })
 		table.insert(parts, p)
 	end
 	local figure: Figure = {

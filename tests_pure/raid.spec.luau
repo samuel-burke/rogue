@@ -230,6 +230,71 @@ return function(t)
 		t.eq(Rules.hit(hull, 2, false, true), true, "limp, everything counts twice")
 	end)
 
+	t.test("more of them from the second day on, and never more than can stand at the motor", function()
+		t.eq(Rules.count(1), 3)
+		t.eq(Rules.heavies(1), 0, "the first time alone")
+		for crew = 1, 8 do
+			for day = 1, 4 do
+				local count, heavies = Rules.count(crew, false, day), Rules.heavies(crew, false, day)
+				t.ok(count <= Rules.MOST and count - heavies <= Rules.INSIDE, `{crew} on day {day}: {count}, {heavies} heavy`)
+				t.ok(count >= Rules.count(math.max(1, crew - 1), false, day))
+				t.ok(day == 1 or heavies >= 1)
+				t.ok(Rules.hits(crew, day) >= Rules.hits(crew, 1))
+			end
+			t.eq(Rules.heavies(crew, true, 4), 0, "easy")
+		end
+	end)
+
+	t.test("the plates of a heavy one turn half of a shot, but not in the turret, limp or in a blast", function()
+		local function left(much, isWeak, isLimp)
+			local hull = Rules.newHull(1, 2, true)
+			Rules.hit(hull, much, isWeak, isLimp)
+			return hull.most - hull.left
+		end
+		t.eq(left(1, false, false), 0.5)
+		t.eq(left(2, true, false), 2)
+		t.eq(left(1, false, true), 2)
+		t.eq(left(4, false, false), 4)
+		t.ok(Rules.hits(1, 2, true) > 1.5 * Rules.hits(1, 2))
+	end)
+
+	t.test("a heavy one comes last, stays out of the garage and fires twice in a row", function()
+		local s = setup(1)
+		s.disarm()
+		s.round:SetAttribute("Day", 2)
+		s.Hazards.force("Raid")
+		s.run(14)
+		local list = s.walkers()
+		t.eq(#list, 4)
+		local heavy = list[4]
+		for index, model in list do
+			t.eq(model:GetAttribute("Heavy"), index == 4)
+		end
+		-- Its muzzle and what can be hit are as high as what is drawn.
+		t.ok(heavy.Body.Size.Y > list[1].Body.Size.Y)
+		for index = 1, 3 do
+			for _ = 1, 40 do
+				if s.shots[list[index]] then
+					s.shots[list[index]](s.crew[1], ONE)
+				end
+			end
+		end
+		t.eq(#s.walkers(), 1)
+		s.put(s.crew[1], 0, 60)
+		local how, least = {}, math.huge
+		heavy:GetAttributeChangedSignal("Aim"):Connect(function()
+			table.insert(how, heavy:GetAttribute("Aim") or "Off")
+		end)
+		s.run(60, function()
+			s.crew[1].Character:FindFirstChildOfClass("Humanoid").Health = 100
+			least = math.min(least, s.at(heavy).Z)
+		end)
+		local all = table.concat(how, " ")
+		t.ok(string.find(all, "Fire Follow Lock Fire Off", 1, true), all)
+		t.ok(not string.find(all, "Fire Follow Lock Fire Follow Lock Fire Follow", 1, true), "never three")
+		t.ok(least > 37, `it went in as far as {least}`)
+	end)
+
 	t.test("left alone they break the boxes, come in and set fire to the motor, then go", function()
 		local s = setup(1)
 		s.disarm()
@@ -255,7 +320,7 @@ return function(t)
 	t.test("shot in time they cost nothing", function()
 		local s = setup(2)
 		s.Hazards.force("Raid")
-		s.run(24, function()
+		s.run(38, function()
 			for _, model in s.walkers() do
 				if s.shots[model] and s.at(model).Z < 60 then
 					s.shots[model](s.crew[1], ONE)
@@ -581,16 +646,17 @@ return function(t)
 		world.addPlayer("Me", 1)
 		world.useMachine()
 		local Figures = world.load("src/client/Scenes/Figures")
-		for _, isOurs in { false, true } do
-			local figure = Figures.machine({ folder = world.new("Folder", "F") }, { isOurs = isOurs, isArmed = true })
+		for _, kind in { "Theirs", "Ours", "Heavy" } do
+			local isHeavy = kind == "Heavy"
+			local figure = Figures.machine({ folder = world.new("Folder", "F") }, { isOurs = kind == "Ours", isArmed = true, tall = if isHeavy then Rules.HEAVY.TALL else nil })
 			t.ok(#figure.parts <= 85, `{#figure.parts} parts`)
 			Figures.put(figure, CFrame.new(), Figures.stand(0))
 			local middle = CFrame.new(0, Rules.MIDDLE, 0)
 			local gun = Figures.spot(figure, "Turret").Position
-			t.ok((gun - (middle * Rules.TURRET).Position).Magnitude < 0.5, `the turret is at {gun}`)
+			t.ok((gun - (middle * Rules.onBody(Rules.TURRET, isHeavy)).Position).Magnitude < 0.5, `the turret is at {gun}`)
 			for _, part in figure.parts do
 				if part.Name == "Slit" then
-					t.ok((part.CFrame.Position - (middle * Rules.EYE).Position).Magnitude < 0.5, `the eye is at {part.CFrame.Position}`)
+					t.ok((part.CFrame.Position - (middle * Rules.onBody(Rules.EYE, isHeavy)).Position).Magnitude < 0.5, `the eye is at {part.CFrame.Position}`)
 				end
 			end
 			local function low()

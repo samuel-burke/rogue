@@ -1,7 +1,7 @@
 --!strict
 -- What lies on the command table in the middle of the hall, in front of its computer: the
 -- code book (client/CodeBook.luau writes the page), with a lamp that is lit while somebody
--- is on the phone.
+-- is on the phone, and a clock.
 --
 -- A low table without the computer used to take its place on a hunting day, so that
 -- nothing stood before the big wall. Samuel, Dec 24: "I think the main computer on the
@@ -32,6 +32,12 @@ local function build(room: Instance): Model
 		local ring = Kit.part(model, "BookRing", Vector3.new(0.1, 0.14, 0.14), book * CFrame.new(-1.8, 0.03, (index - 4) * 0.32), Kit.METAL)
 		ring.Shape = Enum.PartType.Cylinder
 	end
+	-- The clock beside it (client/CodeBook.luau): what time it is, and with somebody on the
+	-- phone the line and the time of the call. Samuel, Dec 25: "Is there a way to tell the
+	-- time for the code book?"
+	local face = CFrame.new(center + Vector3.new(-2.75, 4.02, 2.35)) * CFrame.Angles(0, math.rad(14), 0) * CFrame.Angles(math.rad(-12), 0, 0)
+	Kit.metal(Kit.part(model, "ClockCase", Vector3.new(1.62, 0.78, 0.34), face, Kit.DARK))
+	Kit.part(model, "ClockFace", Vector3.new(1.46, 0.62, 0.04), face * CFrame.new(0, 0, 0.17), Color3.fromRGB(10, 11, 12))
 	local foot = center + Vector3.new(2.45, 3.62, 2.2)
 	Kit.metal(Kit.rod(model, "LampStem", foot, foot + Vector3.new(0, 0.95, 0), 0.09, Kit.DARK))
 	Kit.metal(Kit.rod(model, "LampArm", foot + Vector3.new(0, 0.95, 0), foot + Vector3.new(-0.75, 0.98, 0.35), 0.08, Kit.DARK))
