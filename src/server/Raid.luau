@@ -5,6 +5,7 @@
 --   Raid.build(room, hooks)     once: the boxes on the wall, and ours
 --   Raid.begin(item, crew)      they come
 --   Raid.clash(kind, other)     two that would not be fair together
+--   Raid.pack(options)          somewhere else: ones without a gun, after whoever is near
 --
 -- What is moved here is one block for each, that nobody sees. The machine itself is drawn
 -- by every client (client/Walkers.luau), so its legs are smooth and cost the server
@@ -67,7 +68,21 @@ type Walker = {
 	blowAt: number, -- when lifted arms come down, or 0
 	restAt: number,
 	isGone: boolean,
+	pack: Pack?, -- away from the base
+	lean: number, -- which side it went round the last thing on
 }
+export type Pack = {
+	list: { Walker },
+	folder: Instance,
+	middle: Vector3, -- it stays this near to
+	radius: number,
+	send: (from: Vector3, crew: number) -> (),
+	step: (dt: number, crowd: { Near }) -> (),
+	count: () -> number,
+	clear: () -> (),
+	dropOne: () -> boolean,
+}
+type Near = { player: Player, root: BasePart }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean }
 type Box = { model: Model, job: RaidRules.Job, left: number, lid: Part, lamp: Part, light: PointLight, sparks: ParticleEmitter, smoke: ParticleEmitter, shut: CFrame }
 type Mast = { model: Model, at: Vector3, left: number, pressedAt: number }
@@ -377,9 +392,10 @@ end
 
 local function remove(walker: Walker)
 	walker.isGone = true
-	local at = table.find(walkers, walker)
+	local list = if walker.pack then walker.pack.list else walkers
+	local at = table.find(list, walker)
 	if at then
-		table.remove(walkers, at)
+		table.remove(list, at)
 	end
 	Sidearm.drop(walker.frame.model)
 	setLine(walker, nil)
@@ -431,14 +447,11 @@ local function send(walker: Walker, name: RaidRules.JobName, isOnRoad: boolean)
 	walker.route = RaidRules.route(RaidRules.JOBS[name], isOnRoad, (walker.slot + 1) // 2)
 end
 
-local function add(slot: number, crew: number)
-	local side = if slot % 2 == 1 then -1 else 1
-	local from = RaidRules.FROM[if side < 0 then 1 else 2] + Vector3.new(0, 0, (slot % 3 - 1) * 3)
-	local look = Vector3.new(-side, 0, 0)
-	local walker: Walker = {
-		frame = makeFrame(from, look, false, hooks.folder),
+local function newWalker(slot: number, from: Vector3, look: Vector3, crew: number, folder: Instance): Walker
+	return {
+		frame = makeFrame(from, look, false, folder),
 		slot = slot,
-		side = side,
+		side = if slot % 2 == 1 then -1 else 1,
 		at = from,
 		look = look,
 		job = nil,
@@ -453,13 +466,19 @@ local function add(slot: number, crew: number)
 		blowAt = 0,
 		restAt = 0,
 		isGone = false,
+		pack = nil,
+		lean = 1,
 	}
+end
+
+local function add(slot: number, crew: number)
+	local side = if slot % 2 == 1 then -1 else 1
+	local from = RaidRules.FROM[if side < 0 then 1 else 2] + Vector3.new(0, 0, (slot % 3 - 1) * 3)
+	local walker = newWalker(slot, from, Vector3.new(-side, 0, 0), crew, hooks.folder)
 	table.insert(walkers, walker)
 	Raid.track(walker)
 	send(walker, RaidRules.first(slot), true)
 end
-
-type Near = { player: Player, root: BasePart }
 
 local function people(): { Near }
 	local list = {}
@@ -592,15 +611,43 @@ local function turn(walker: Walker, way: Vector3, dt: number)
 	walker.look = if new.Magnitude > 0.05 then new.Unit else way.Unit
 end
 
+-- Over open country: round what is in the way, and on the ground, whatever that does.
+local function stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
+	local way = (to - walker.at) * FLAT
+	if way.Magnitude < 0.1 then
+		return
+	end
+	way = way.Unit
+	for _, degrees in RaidRules.HUNT_TURNS do
+		local turned = CFrame.Angles(0, math.rad(degrees * walker.lean), 0) * way
+		local ahead = turned * RaidRules.HUNT_FEEL
+		if clear(walker.at + Vector3.new(0, 1.6, 0), walker.at + Vector3.new(0, 1.6, 0) + ahead) and clear(walker.at + MIDDLE, walker.at + MIDDLE + ahead) then
+			if degrees < 0 then
+				walker.lean = -walker.lean -- on round the same side
+			end
+			local at = walker.at + turned * RaidRules.CHASE * dt
+			if ((at - pack.middle) * FLAT).Magnitude > pack.radius then
+				return
+			end
+			local ground = Workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), sight)
+			walker.at = if ground then Vector3.new(at.X, ground.Position.Y, at.Z) else at
+			turn(walker, turned, dt)
+			return
+		end
+	end
+end
+
 -- Without a turret: after whoever is near. True while it is busy with somebody.
 local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 	local clock = os.clock()
-	local isInside = walker.at.Z < 34
-	local best: Near?, least = nil, RaidRules.ANGRY
+	local pack = walker.pack
+	local isInside = pack == nil and walker.at.Z < 34
+	local best: Near?, least = nil, if pack then pack.radius * 2 else RaidRules.ANGRY
 	for _, near in crowd do
 		local way = (near.root.Position - walker.at) * FLAT
 		-- Not somebody on the roof over it.
-		if way.Magnitude < least and math.abs(near.root.Position.Y - walker.at.Y) < 9 and (near.root.Position.Z < 34) == isInside and clear(walker.at + MIDDLE, near.root.Position) then
+		local isHere = pack ~= nil or ((near.root.Position.Z < 34) == isInside and clear(walker.at + MIDDLE, near.root.Position))
+		if way.Magnitude < least and math.abs(near.root.Position.Y - walker.at.Y) < 9 and isHere then
 			best, least = near, way.Magnitude
 		end
 	end
@@ -635,6 +682,10 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 			walker.blowAt = clock + RaidRules.WIND
 			set(walker.frame.model, "Swing", walker.swings)
 		end
+		return true
+	end
+	if pack then
+		stalk(walker, pack, best.root.Position, dt)
 		return true
 	end
 	local to = RaidRules.walk(walker.at, best.root.Position, RaidRules.CHASE * dt)
@@ -756,18 +807,91 @@ end
 
 -- A CAR THROUGH ONE -------------------------------------------------------------------------
 
-local function ram()
+local function ram(list: { Walker })
 	for _, name in { "Car", "Truck" } do
 		local car = Workspace:FindFirstChild(name)
 		local chassis = car and car:FindFirstChild("Chassis")
 		if chassis and chassis:IsA("BasePart") and chassis.AssemblyLinearVelocity.Magnitude >= RaidRules.RAM_SPEED then
-			for _, walker in table.clone(walkers) do
+			for _, walker in table.clone(list) do
 				if ((walker.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - walker.at.Y) < 8 then
 					hurt(walker, nil, walker.hull.most, false)
 				end
 			end
 		end
 	end
+end
+
+-- Nothing that moves is in the way of a look.
+local function look(more: Instance?)
+	local ignore: { Instance } = { hooks.folder }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	for _, friend in friends do
+		table.insert(ignore, friend.frame.model)
+	end
+	if more then
+		table.insert(ignore, more)
+	end
+	sight.FilterDescendantsInstances = ignore
+end
+
+-- SOMEWHERE ELSE ----------------------------------------------------------------------------
+
+-- `folder` is out of the way of every shot and look. They stay within `radius` of `middle`.
+function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
+	local list: { Walker } = {}
+	local sent = 0
+	local pack: Pack
+	pack = {
+		list = list,
+		folder = folder,
+		middle = middle,
+		radius = radius,
+		send = function(from: Vector3, crew: number)
+			look(folder)
+			sent += 1
+			local ground = Workspace:Raycast(from + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), sight)
+			local at = if ground then ground.Position else from
+			local way = (middle - at) * FLAT
+			local walker = newWalker(sent, at, if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis, crew, folder)
+			walker.pack = pack
+			walker.hull.turret = 0
+			walker.frame.model:SetAttribute("Turret", false)
+			table.insert(list, walker)
+			Raid.track(walker)
+		end,
+		step = function(dt: number, crowd: { Near })
+			if #list == 0 then
+				return
+			end
+			look(folder)
+			ram(list)
+			for _, walker in table.clone(list) do
+				set(walker.frame.model, "Mode", if brawl(walker, dt, crowd) then "Fight" else "Stand")
+				place(walker.frame, walker.at, walker.look)
+			end
+		end,
+		count = function()
+			return #list
+		end,
+		clear = function()
+			for _, walker in table.clone(list) do
+				remove(walker)
+				walker.frame.model:Destroy()
+			end
+		end,
+		dropOne = function()
+			local walker = list[#list]
+			if walker then
+				hurt(walker, nil, walker.hull.most, false)
+			end
+			return walker ~= nil
+		end,
+	}
+	return pack
 end
 
 -- FOR HAZARDS.LUAU --------------------------------------------------------------------------
@@ -842,16 +966,7 @@ function Raid.begin(item: Item, crew: number)
 			end
 		end
 
-		local ignore: { Instance } = { hooks.folder }
-		for _, player in Players:GetPlayers() do
-			if player.Character then
-				table.insert(ignore, player.Character)
-			end
-		end
-		for _, friend in friends do
-			table.insert(ignore, friend.frame.model)
-		end
-		sight.FilterDescendantsInstances = ignore
+		look()
 
 		local isAllBroken = true
 		for _, box in boxes do
@@ -867,7 +982,7 @@ function Raid.begin(item: Item, crew: number)
 			end
 		end
 
-		ram()
+		ram(walkers)
 		local crowd = people()
 		local pried: { [string]: boolean } = {}
 		for _, walker in table.clone(walkers) do

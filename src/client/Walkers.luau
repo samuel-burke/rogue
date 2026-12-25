@@ -115,7 +115,7 @@ local function add(model: Instance)
 		return
 	end
 	local isOurs = model:GetAttribute("Ours") == true
-	local figure = Figures.machine({ folder = folder }, { isOurs = isOurs, isArmed = true })
+	local figure = Figures.machine({ folder = folder }, { isOurs = isOurs, isArmed = model:GetAttribute("Turret") ~= false })
 	local slit: BasePart? = nil
 	for _, part in figure.parts do
 		if part.Name == "Slit" then

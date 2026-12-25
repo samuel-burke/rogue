@@ -255,6 +255,14 @@ local function setup(crew, options)
 	s.round = round
 	services.Workspace:SetAttribute("PlugTrail", "Cables")
 	Puller.watch(world)
+	-- Hazards.luau builds it before anything here, and its walkers come to the plant.
+	services.Workspace.Terrain = services.Workspace.Terrain or world.new("Terrain", "Terrain")
+	world.load("src/server/Raid").build(world.new("Model", "Room"), {
+		folder = world.new("Folder", "Hazards"), round = round,
+		push = function() end, damage = function() end, burn = function() end, reward = function() end, say = function() end,
+		rootOf = function() return nil end,
+		isOn = function() return true end, isEasy = function() return false end, oneShot = function() return false end,
+	})
 	local Sortie = world.load("src/server/Sortie")
 	s.Sortie = Sortie
 	Sortie.build(round, car, world.new("Model", "Rocket"))

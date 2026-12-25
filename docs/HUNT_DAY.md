@@ -212,6 +212,7 @@ One of the troubles of a Siege day, and once on any other day from the second on
 - A mast on the roof steers them, with a red line up from it. Five blows or shots, up there, and all of them hang limp for 14 seconds and take double. After 24 seconds there is another one, somewhere else on the roof.
 - Two white ones of ours stand by the garage. Their line is blue, they help a little, they can be shot down, and they get up again 12 seconds after the raid.
 - A car at speed goes through one.
+- At the plant, from the third wave on, one comes over the ground as well (two from two people on, three from four). It has no gun: it goes round what is in its way and hits. No plug comes out while it stands.
 - Held (less than 10 percent lost, so at most one box) counts as any other trouble held.
 
 In Studio: `Hazard = "Raid"` on Workspace during a day.

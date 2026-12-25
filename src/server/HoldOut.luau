@@ -2,18 +2,21 @@
 -- The plant, as a mission: hold the yard (shared/Hideouts.luau, HOLD). A blast screen
 -- stands before the plugs, and the breaker beside it feeds it. Once that is thrown, the
 -- crew has to stay near while EON sends its drones in waves. Every now and then one of
--- them sits on the breaker, and until it is shot nothing moves. Held for long enough,
+-- them sits on the breaker, and until it is shot nothing moves. From the third wave on a
+-- walker comes over the ground as well, after whoever is near (Raid.luau). Held for long enough,
 -- the screen drops for one plug, any of them, and comes up again behind it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
+local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local Credits = require(script.Parent.Credits)
 local Hazards = require(script.Parent.Hazards)
 local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
+local Raid = require(script.Parent.Raid)
 local Sidearm = require(script.Parent.Sidearm)
 
 type Jammer = { drone: Hazards.Drone, slot: number }
@@ -29,6 +32,10 @@ local LAMPS = 5
 local RAISE_AFTER = 1.4 -- from a plug to the screen coming up again
 local PROP = Vector3.new(11.96, 10, 0.78) -- the model it is made of
 
+local WALK_REACH = 60 -- studs from the middle of the yard that a walker goes
+-- Where it comes from, in the machine's own space: past the ends of the yard.
+local WALK_FROM = { Vector3.new(-40, 0, -30), Vector3.new(40, 0, -30) }
+
 local HoldOut = {}
 
 function HoldOut.start(strike: Mission.Strike): Mission.Mission
@@ -36,6 +43,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 	local hold = Hideouts.newHold(1)
 	local pulled = 0
 	local jammers: { Jammer } = {}
+	local walkers = Raid.pack(strike.swarm, frame * RULES.MIDDLE, WALK_REACH)
 	local isCut = false
 	local turn = 0
 
@@ -183,6 +191,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 			jammer.drone.align.Position = box.Position + Vector3.new((index - 1) * 2.6, 7.4 + 0.3 * math.sin(os.clock() * 5 + jammer.slot), 0)
 		end
 		jams = sitting()
+		walkers.step(dt, now.people)
 		if isCut then
 			return
 		end
@@ -200,6 +209,10 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 				if event.jams then
 					sendJammer()
 				end
+				if RaidRules.isHunt(hold.waves) and walkers.count() < RaidRules.hunters(strike.crew()) then
+					walkers.send(frame * WALK_FROM[hold.waves // RaidRules.HUNT_EVERY % 2 + 1], strike.crew())
+					strike.say("One is coming on foot. Do not let it reach you.", "Bad")
+				end
 				strike.tell("Wave", frame.Position)
 			else
 				setScreen(false)
@@ -216,6 +229,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 		for _, jammer in table.clone(jammers) do
 			dropJammer(jammer, false)
 		end
+		walkers.clear()
 		setScreen(true)
 		showLamps()
 	end
@@ -226,7 +240,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 		end,
 		step = step,
 		mayPull = function(count: number)
-			return hold.open > count and #jammers == 0
+			return hold.open > count and #jammers == 0 and walkers.count() == 0
 		end,
 		called = function()
 			return false
@@ -262,7 +276,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 				dropJammer(jammer, true)
 				return true
 			end
-			return false
+			return walkers.dropOne()
 		end,
 		wake = function()
 			-- Before the breaker is thrown there is nothing to send it to.
@@ -282,6 +296,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 			for _, jammer in table.clone(jammers) do
 				dropJammer(jammer, false)
 			end
+			walkers.clear()
 			model:Destroy()
 		end,
 	}

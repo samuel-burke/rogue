@@ -38,8 +38,8 @@ RaidRules.MIDDLE = 5 -- the middle of a walker over the floor
 RaidRules.BODY = V(4, 6, 2.2) -- what a shot can hit
 RaidRules.TURRET = CFrame.new(1.9, 3.75, -0.35) -- from the middle, over the right shoulder
 RaidRules.EYE = CFrame.new(0, 3.05, -1.75)
-RaidRules.SPEED = 9 -- a brisk walk. People run at 16
-RaidRules.CHASE = 11.5
+RaidRules.SPEED = 9
+RaidRules.CHASE = 13 -- as fast as people walk. They run at 24
 RaidRules.APART = 5 -- two of them never closer than this
 
 -- Up the road, from both sides, where the lamps do not reach.
@@ -163,6 +163,24 @@ RaidRules.WIND = 0.75 -- it lifts both arms before it hits: time to step back
 RaidRules.BLOW_REST = 1.5
 RaidRules.BLOW = 22 -- of somebody's hundred
 RaidRules.THROW = 46
+
+-- AT THE HIDEOUTS (HoldOut.luau) ----------------------------------------------------
+
+-- There it has no gun, only its hands, and comes for whoever is nearest.
+RaidRules.HUNT_FROM = 3 -- from this wave on
+RaidRules.HUNT_EVERY = 2
+RaidRules.HUNT_FEEL = 3.2 -- it feels this far ahead for what is in the way
+-- And tries to get round it: degrees to one side and the other.
+RaidRules.HUNT_TURNS = { 0, 35, -35, 70, -70, 105, -105 }
+
+function RaidRules.isHunt(wave: number): boolean
+	return wave >= RaidRules.HUNT_FROM and (wave - RaidRules.HUNT_FROM) % RaidRules.HUNT_EVERY == 0
+end
+
+-- At once.
+function RaidRules.hunters(crew: number): number
+	return if crew >= 4 then 3 elseif crew >= 2 then 2 else 1
+end
 
 -- THE MAST ------------------------------------------------------------------------
 

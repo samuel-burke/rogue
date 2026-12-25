@@ -491,6 +491,52 @@ return function(t)
 		t.ok(s.mission().n < jammedAt)
 	end)
 
+	t.test("the plant: from the third wave on one comes on foot, hits, and no plug comes out while it stands", function()
+		local s = atPlant(1, { allowed = 2, guards = 1 })
+		s.throw()
+		s.at(s.players[1], s.inYard)
+		local function walkers()
+			local list = {}
+			for model in s.targets do
+				if model.Parent and model.Name == "Walker" then
+					table.insert(list, model)
+				end
+			end
+			return list
+		end
+		local swungAt, blow = nil, 0
+		for _ = 1, 600 do
+			local human = s.players[1].Character.Humanoid
+			human.Health = 100
+			s.world.run(0.1)
+			for _, model in walkers() do
+				t.eq(model:GetAttribute("Aim"), nil, "it has no gun")
+				if model:GetAttribute("Swing") > 0 then
+					swungAt = swungAt or s.world.clock
+				end
+			end
+			blow = math.max(blow, 100 - human.Health)
+			-- The ones that fly, not this one.
+			for model, onHit in table.clone(s.targets) do
+				if model.Name == "Drone" and model.Parent then
+					for _ = 1, 5 do
+						onHit(s.players[1], BULLET)
+					end
+				end
+			end
+			if swungAt and s.world.clock - swungAt > 1.5 then
+				break
+			end
+		end
+		t.ok(swungAt, "it never got there")
+		t.ok(blow >= 22, "and it missed")
+		t.eq(#walkers(), 1, "one at a time, alone")
+		t.ok(not s.pull("STRIKE"))
+		s.shootAll()
+		s.world.run(0.2)
+		t.eq(#walkers(), 0)
+	end)
+
 	t.test("the plant: down in the yard, and it is shut again for the next try", function()
 		local s = atPlant(1, { allowed = 1, guards = 2 })
 		s.throw()
