@@ -179,6 +179,7 @@ local function dress(silo: Silo): Fx
 	local mouth = spot(floor, middle + Vector3.new(0, 4.4, 0))
 	local steam = smoke(mouth, "Steam", Color3.fromRGB(206, 210, 212), Color3.fromRGB(150, 156, 162))
 	steam.Lifetime = NumberRange.new(2.6, 4.6)
+	steam.LightInfluence = 0.2 -- the lamps in the tube burn it out to white otherwise
 	steam.Speed = NumberRange.new(5, 11)
 	steam.SpreadAngle = Vector2.new(34, 34)
 	steam.Drag = 0.7
@@ -637,7 +638,7 @@ function SiloFx.start(round: Instance)
 			if isOpen then
 				silo.head.CFrame = silo.headHome * CFrame.Angles(0, turn, 0)
 			end
-			glow(silo, doors * (1 + 1.4 * near), WARM:Lerp(HOT, near))
+			glow(silo, doors * (1 + 0.5 * near), WARM:Lerp(HOT, near))
 			lampsTo(silo, if stage == "Open" then LAMPS else lit, if stage == "Open" then AMBER else RED)
 			local fx = silo.fx
 			if fx and stage == "Count" then
