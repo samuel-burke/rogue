@@ -458,3 +458,5 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
 - Some files begin with silence, so a car door came 0.7 seconds late and the garage smash up to 2.
   They now start where the sound does. Takes of one sound are about equally loud.
 - Measured only. Nobody has listened to the new balance yet.
+- The car was a sixth as loud as the music at 120 studs a second (0.009 against 0.056 on average).
+  Motor, wind and tyres are about four times louder now (0.039), and the truck carries further.

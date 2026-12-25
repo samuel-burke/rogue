@@ -71,9 +71,9 @@ local RUNG = 0.6
 local SPLASH, STROKE = 0.4, 0.12
 local PLUNGE = 1.1 -- a car into the river
 local FALL_VOLUME = 0.7 -- a body's own weight on the floor
-local CAR_VOLUME = 0.5
+local CAR_VOLUME = 1.4 -- measured at 120 studs a second: at 0.5 it was a sixth of the music
 local SLIDE_VOLUME = 0.55
-local RUSH_VOLUME = 0.5
+local RUSH_VOLUME = 1.2
 local RUSH_FROM = 60 -- studs a second. Slower, the air makes no sound
 local JET_VOLUME = 0.8
 local ROCKET_VOLUME = 2
@@ -503,7 +503,7 @@ function WorldSounds.start(_room: Instance)
 		if not root then
 			return nil
 		end
-		local emitter = emitterOn(root, 14, 300)
+		local emitter = emitterOn(root, 30, 300) -- the camera is 20 behind it
 		local state: CarState = {
 			root = root,
 			whine = loop("Whine", emitter),

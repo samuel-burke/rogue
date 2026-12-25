@@ -206,7 +206,7 @@ local function newEngine(root: BasePart): Engine
 	local emitter = Instance.new("AudioEmitter")
 	emitter.AudioInteractionGroup = GROUP
 	emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
-	emitter.DistanceAttenuationBounds = NumberRange.new(14, 300)
+	emitter.DistanceAttenuationBounds = NumberRange.new(30, 300) -- the camera is well behind it
 	emitter.Parent = root
 	return {
 		real = newSound("Truck", emitter, true, REAL_ENGINE),
