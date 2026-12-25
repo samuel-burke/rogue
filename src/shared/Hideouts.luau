@@ -151,7 +151,7 @@ end
 
 -- `people` is who is out there, `clear` whether nothing stands in between. "Seen" when
 -- a lamp stops on somebody, "Alarm" when it is sure.
-function Hideouts.stepWatch(watch: Watch, dt: number, people: { Vector3 }, clear: (from: Vector3, to: Vector3) -> boolean): ("Seen" | "Alarm")?
+function Hideouts.stepWatch(watch: Watch, dt: number, people: { Vector3 }, clear: (from: Vector3, to: Vector3) -> boolean, sure: number?): ("Seen" | "Alarm")?
 	local event: ("Seen" | "Alarm")? = nil
 	local isSeen = false
 	for _, lamp in watch.lamps do
@@ -189,7 +189,7 @@ function Hideouts.stepWatch(watch: Watch, dt: number, people: { Vector3 }, clear
 	if watch.isAlarm then
 		return nil
 	elseif isSeen then
-		if Hideouts.noise(watch, dt / SNEAK.SEE) then
+		if Hideouts.noise(watch, dt * (sure or 1) / SNEAK.SEE) then
 			return "Alarm"
 		end
 	else

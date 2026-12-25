@@ -28,10 +28,12 @@ local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
+local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
 local Kit = require(script.Parent.DecorKit)
 local Sidearm = require(script.Parent.Sidearm)
+local Storm = require(script.Parent.Storm)
 
 export type Item = {
 	endsAt: number,
@@ -629,7 +631,7 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 	if aiming >= NestRules.aimers(#crowd) then
 		return
 	end
-	local least = NestRules.RANGE
+	local least = NestRules.RANGE * StormRules.sight(Storm.thick())
 	local spot: Vector3? = nil
 	for _, near in crowd do
 		local away = (near.root.Position - from).Magnitude

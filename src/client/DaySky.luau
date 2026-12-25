@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Days = require(ReplicatedStorage.Shared.Days)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local Storm = require(script.Parent.Storm)
 
 local DaySky = { ENABLED = true }
 
@@ -40,6 +41,16 @@ local KEYS: { { at: number, look: Look } } = {
 	{ at = 19.2, look = { bright = 2.6, exposure = 0.5, sky = Color3.fromRGB(130, 134, 172), haze = Color3.fromRGB(112, 104, 136), decay = Color3.fromRGB(60, 58, 88) } },
 	{ at = 20.4, look = NIGHT },
 }
+
+-- In the thick of a dust storm (Storm.luau), by day. At night it is darker by as much.
+local DUST: Look = {
+	bright = 1.1,
+	exposure = 0.12,
+	sky = Color3.fromRGB(168, 128, 88),
+	haze = Color3.fromRGB(190, 138, 88),
+	decay = Color3.fromRGB(150, 98, 58),
+}
+local DUST_DENSITY, DUST_HAZE = 0.72, 6
 
 -- One long night, from the rocket to the ending.
 local LAST = { Launch = true, Satellite = true, Switch = true }
@@ -70,12 +81,31 @@ function DaySky.at(hour: number): Look
 	return before.look
 end
 
+-- How that look is with so much dust in the air.
+function DaySky.dusty(look: Look, thick: number): Look
+	if thick <= 0 then
+		return look
+	end
+	local dim = math.clamp(look.bright / 2.8, 0.5, 1) * (if look == NIGHT then 0.45 else 1)
+	local function mix(a: Color3, b: Color3): Color3
+		return a:Lerp(Color3.new(b.R * dim, b.G * dim, b.B * dim), thick * 0.9)
+	end
+	return {
+		bright = look.bright + (DUST.bright * dim - look.bright) * thick,
+		exposure = look.exposure + (math.max(DUST.exposure, look.exposure * 0.8) - look.exposure) * thick,
+		sky = mix(look.sky, DUST.sky),
+		haze = mix(look.haze, DUST.haze),
+		decay = mix(look.decay, DUST.decay),
+	}
+end
+
 local now = NIGHT_HOUR
+local dust = 0
 local listeners: { () -> () } = {}
 
 -- What the open sky is like at this moment.
 function DaySky.look(): Look
-	return DaySky.at(now)
+	return DaySky.dusty(DaySky.at(now), dust)
 end
 
 -- Called whenever it has changed enough to see.
@@ -143,16 +173,19 @@ function DaySky.start(round: Instance)
 		return if over == day then NIGHT_HOUR else Days.hour(day, 0)
 	end
 
-	local told = now
+	local told, toldDust = now, 0
+	local density, hazy = if haze then haze.Density else 0, if haze then haze.Haze else 0
 	local function apply()
-		local look = DaySky.at(now)
+		local look = DaySky.look()
 		Lighting.ClockTime = now
 		Lighting.Brightness = look.bright
 		if haze then
 			haze.Color, haze.Decay = look.haze, look.decay
+			haze.Density = density + (DUST_DENSITY - density) * dust
+			haze.Haze = hazy + (DUST_HAZE - hazy) * dust
 		end
-		if math.abs(now - told) >= TOLD_AFTER then
-			told = now
+		if math.abs(now - told) >= TOLD_AFTER or math.abs(dust - toldDust) >= 0.05 or (dust == 0) ~= (toldDust == 0) then
+			told, toldDust = now, dust
 			for _, listener in listeners do
 				task.spawn(listener)
 			end
@@ -162,8 +195,9 @@ function DaySky.start(round: Instance)
 		while true do
 			local to = goal()
 			local new = DaySky.step(now, to, BEAT, filled("DayFilm") or filled("Scene"))
-			if new ~= now then
-				now = new
+			local thick = Storm.thick()
+			if new ~= now or thick ~= dust then
+				now, dust = new, thick
 				apply()
 			end
 			task.wait(BEAT)

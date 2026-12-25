@@ -30,6 +30,7 @@ local PARTS: { [string]: { string } } = {
 }
 -- The order they load in.
 local SoundLevels = require(game:GetService("ReplicatedStorage").Shared.SoundLevels)
+local Storm = require(script.Parent.Storm)
 local BodySounds = require(script.Parent.BodySounds)
 local Fallen = require(script.Parent.Fallen)
 local Foley = require(script.Parent.Foley)
@@ -80,6 +81,7 @@ local ROCKET_VOLUME = 2
 local CABIN_VOLUME = 1.2
 local WIND_VOLUME = 0.15
 local WIND_INSIDE = 0.03
+local STORM_WIND, STORM_INSIDE = 0.55, 0.14 -- on top, in the thick of a dust storm
 local CLICK_SHARE = 0.5 -- a screen button's click, next to a console's tap
 
 local LOAD_DELAY = 6
@@ -839,7 +841,8 @@ function WorldSounds.start(_room: Instance)
 			local aboard = ship ~= nil and (ship.Position - at).Magnitude < 14
 			outside = not aboard and not isIndoors(at)
 		end
-		setLoop(wind, if outside then WIND_VOLUME else WIND_INSIDE, dt * 0.25)
+		local dust = Storm.thick()
+		setLoop(wind, if outside then WIND_VOLUME + STORM_WIND * dust else WIND_INSIDE + STORM_INSIDE * dust, dt * 0.25)
 	end)
 end
 

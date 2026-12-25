@@ -14,11 +14,13 @@ local Workspace = game:GetService("Workspace")
 
 local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
+local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
 local Raid = require(script.Parent.Raid)
 local Sidearm = require(script.Parent.Sidearm)
+local Storm = require(script.Parent.Storm)
 
 local RULES = Hideouts.SNEAK
 local TOP = MapPlan.TOP
@@ -193,7 +195,7 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 			end
 		end
 		wall.FilterDescendantsInstances = ignore
-		local event = Hideouts.stepWatch(watch, dt, seen, clear)
+		local event = Hideouts.stepWatch(watch, dt, seen, clear, StormRules.sure(Storm.thick()))
 		if event == "Seen" and not watch.isAlarm then
 			strike.tell("Seen", nest.frame.Position)
 			if not hasBeenSeen then

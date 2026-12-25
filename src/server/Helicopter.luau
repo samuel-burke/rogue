@@ -38,6 +38,7 @@ local HeliRules = require(ReplicatedStorage.Shared.HeliRules)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Credits = require(script.Parent.Credits)
 local Sidearm = require(script.Parent.Sidearm)
+local Storm = require(script.Parent.Storm)
 local Upgrades = require(script.Parent.Upgrades)
 
 -- `key` is the day: the same one all day long.
@@ -460,11 +461,12 @@ local function step(dt: number)
 	end
 	local it, m = heli, machine
 	local preys = if told then preysOf(told, it) else {}
+	local isGrounded = Storm.isGrounding() and not isForced()
 
 	-- Time to come?
 	if told and plan and (not it or it.mode == "Gone") then
 		local coming = plan
-		if clock >= coming.at and (told.isHomeward or not coming.isHomeward) and #preys > 0 and not isHome(preys) and preys[1].isLoud and not MapPlan.isCovered(preys[1].at.X, preys[1].at.Z) then
+		if clock >= coming.at and not isGrounded and (told.isHomeward or not coming.isHomeward) and #preys > 0 and not isHome(preys) and preys[1].isLoud and not MapPlan.isCovered(preys[1].at.X, preys[1].at.Z) then
 			plan = nil
 			launch(told, preys, coming.was)
 			return
@@ -487,15 +489,15 @@ local function step(dt: number)
 	local events = HeliRules.step(it, dt, {
 		preys = heard(it, preys),
 		isAlone = told ~= nil and told.isAlone,
-		isOver = told == nil or isHome(preys),
+		isOver = told == nil or isHome(preys) or isGrounded,
 		place = if told then told.place else nil,
 	})
 	act(it, m, told, events)
 	if heli ~= it then
 		return
 	elseif it.mode == "Gone" then
-		if it.hasWaited and told then
-			plan = { at = clock, isHomeward = true, was = it }
+		if (it.hasWaited or isGrounded) and told then
+			plan = { at = clock, isHomeward = it.hasWaited, was = it }
 		end
 		remove()
 		return

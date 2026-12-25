@@ -29,6 +29,7 @@ local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
 local HideSites = require(script.Parent.HideSites)
 local HuntNews = require(script.Parent.HuntNews)
+local Storm = require(script.Parent.Storm)
 local HuntTable = require(script.Parent.HuntTable)
 local Line = require(script.Parent.Line)
 local Ranks = require(script.Parent.Ranks)
@@ -294,6 +295,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		return true
 	end)
 
+	Storm.begin(round, current.number, Random.new())
 	local last = os.clock()
 	while result == nil do
 		task.wait(BEAT)
@@ -314,6 +316,19 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		CoreLever.step()
 		Hazards.step()
 		Line.step()
+		local weather = Storm.step(current.clock)
+		if weather == "Seen" then
+			say("There is a wall of dust in the west. It is coming this way.", "Plain")
+		elseif weather == "Here" then
+			say("EON is as blind in this as we are. Its helicopter cannot fly.", "Plain")
+		elseif weather == "Walkers" then
+			-- Only if there is nothing else, and somebody to see them.
+			if Hazards.count() == 0 and not Sortie.isOutAlone() and Hazards.force("Raid") then
+				say("Something is walking in the dust.", "Bad")
+			end
+		elseif weather == "Gone" then
+			say("The air is clear again, for them too.", "Plain")
+		end
 		local isOutAlone = Sortie.isOutAlone()
 		-- A spy that sees somebody. Not while there is nobody at home to hurry for.
 		local seen = Hazards.hurry()

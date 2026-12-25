@@ -29,6 +29,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
+local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local PlugHide = require(ReplicatedStorage.Shared.PlugHide)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Credits = require(script.Parent.Credits)
@@ -36,6 +37,7 @@ local Hazards = require(script.Parent.Hazards)
 local PlugBoxes = require(script.Parent.PlugBoxes)
 local Props = require(script.Parent.Props)
 local Sidearm = require(script.Parent.Sidearm)
+local Storm = require(script.Parent.Storm)
 local Upgrades = require(script.Parent.Upgrades)
 
 export type Person = { player: Player, root: BasePart, humanoid: Humanoid }
@@ -733,7 +735,7 @@ end
 -- Whoever is nearest to it and in plain sight, and has no line on them yet.
 local function pick(nest: Nest, guard: Guard, people: { Person }): (Person?, Vector3?)
 	local here = guard.drone.body.Position
-	local best: Person?, spot: Vector3?, least = nil, nil, NestRules.RANGE
+	local best: Person?, spot: Vector3?, least = nil, nil, NestRules.RANGE * StormRules.sight(Storm.thick())
 	for _, person in people do
 		local away = (person.root.Position - here).Magnitude
 		for _, other in nest.guards do
