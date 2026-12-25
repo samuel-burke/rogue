@@ -676,7 +676,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		scale.Parent = frame
 		local bar = Kit.frame(frame, 0, 0, W, BAR_H, Kit.AMBER)
 		local title = Kit.text(bar, 14, 0, 340, BAR_H, 22, Kit.INK)
-		title.Text = if item.retake then `TAKE BACK {site}` else `{item.title}  {site}`
+		title.Text = if item.retake then `TAKE BACK {site}` else site -- what is wrong with it is on the sheet under it
 		Kit.fit(title)
 		local time = Kit.text(bar, 372, 0, 90, BAR_H, 26, Kit.INK)
 		time.TextXAlignment = Enum.TextXAlignment.Right
