@@ -71,6 +71,7 @@ type Walker = {
 	isGone: boolean,
 	pack: Pack?, -- away from the base
 	lean: number, -- which side it went round the last thing on
+	lostFor: number, -- seconds that it has seen nobody, away from the base
 }
 export type Pack = {
 	list: { Walker },
@@ -308,7 +309,8 @@ local function makeBox(parent: Instance, job: RaidRules.Job): Box
 	return { model = model, job = job, left = job.seconds, lid = lid, lamp = lamp, light = light, sparks = sparks, smoke = smoke, shut = shut }
 end
 
-local function showBox(box: Box, how: "Calm" | "Pried" | "Broken")
+-- "Ajar": they have been at it, and nobody is now.
+local function showBox(box: Box, how: "Calm" | "Pried" | "Ajar" | "Broken")
 	local color = if how == "Calm" then CALM else ANGRY
 	if box.lamp.Color ~= color then
 		box.lamp.Color = color
@@ -319,9 +321,10 @@ local function showBox(box: Box, how: "Calm" | "Pried" | "Broken")
 	box.smoke.Enabled = how == "Broken"
 	-- The lid comes away at the top the further they are, and then hangs by a corner.
 	local share = 1 - math.clamp(box.left / box.job.seconds, 0, 1)
+	local shake = if how == "Pried" then random:NextNumber(-0.02, 0.02) else 0
 	box.lid.CFrame = if how == "Broken"
 		then box.shut * CFrame.new(0.5, -1.5, -0.5) * CFrame.Angles(math.rad(-16), 0, math.rad(-38))
-		elseif how == "Pried" then box.shut * CFrame.new(0, -1.7, 0) * CFrame.Angles(math.rad(24 * share) + random:NextNumber(-0.02, 0.02), 0, 0) * CFrame.new(0, 1.7, 0)
+		elseif how == "Pried" or how == "Ajar" then box.shut * CFrame.new(0, -1.7, 0) * CFrame.Angles(math.rad(24 * share) + shake, 0, 0) * CFrame.new(0, 1.7, 0)
 		else box.shut
 end
 
@@ -444,9 +447,14 @@ function Raid.track(walker: Walker)
 	end, { weak = if walker.hull.turret > 0 then "Turret" else "Eye", takesBlow = true })
 end
 
+-- Its place at a job. Each side has its own box, but both sides go for the one motor.
+local function placeAt(walker: Walker, name: RaidRules.JobName): number
+	return if name == RaidRules.LAST then walker.slot else (walker.slot + 1) // 2
+end
+
 local function send(walker: Walker, name: RaidRules.JobName, isOnRoad: boolean)
 	walker.job = name
-	walker.route = RaidRules.route(RaidRules.JOBS[name], isOnRoad, (walker.slot + 1) // 2)
+	walker.route = RaidRules.route(RaidRules.JOBS[name], isOnRoad, placeAt(walker, name))
 end
 
 local function newWalker(slot: number, from: Vector3, look: Vector3, crew: number, folder: Instance): Walker
@@ -470,6 +478,7 @@ local function newWalker(slot: number, from: Vector3, look: Vector3, crew: numbe
 		isGone = false,
 		pack = nil,
 		lean = 1,
+		lostFor = 0,
 	}
 end
 
@@ -613,6 +622,17 @@ local function turn(walker: Walker, way: Vector3, dt: number)
 	walker.look = if new.Magnitude > 0.05 then new.Unit else way.Unit
 end
 
+-- Whether a step to there would put it into one that came before it.
+local function isCrowded(list: { Walker }, walker: Walker, to: Vector3): boolean
+	for _, other in list do
+		local gap = ((other.at - to) * FLAT).Magnitude
+		if other.slot < walker.slot and gap < RaidRules.APART and gap < ((other.at - walker.at) * FLAT).Magnitude then
+			return true
+		end
+	end
+	return false
+end
+
 -- Over open country: round what is in the way, and on the ground, whatever that does.
 local function stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
 	local way = (to - walker.at) * FLAT
@@ -623,11 +643,11 @@ local function stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
 	for _, degrees in RaidRules.HUNT_TURNS do
 		local turned = CFrame.Angles(0, math.rad(degrees * walker.lean), 0) * way
 		local ahead = turned * RaidRules.HUNT_FEEL
-		if clear(walker.at + Vector3.new(0, 1.6, 0), walker.at + Vector3.new(0, 1.6, 0) + ahead) and clear(walker.at + MIDDLE, walker.at + MIDDLE + ahead) then
+		local at = walker.at + turned * RaidRules.CHASE * dt
+		if not isCrowded(pack.list, walker, at) and clear(walker.at + Vector3.new(0, 1.6, 0), walker.at + Vector3.new(0, 1.6, 0) + ahead) and clear(walker.at + MIDDLE, walker.at + MIDDLE + ahead) then
 			if degrees < 0 then
 				walker.lean = -walker.lean -- on round the same side
 			end
-			local at = walker.at + turned * RaidRules.CHASE * dt
 			if ((at - pack.middle) * FLAT).Magnitude > pack.radius then
 				return
 			end
@@ -663,7 +683,7 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 			for _, near in crowd do
 				local way = (near.root.Position - walker.at) * FLAT
 				local isAhead = way.Magnitude < 2 or way.Unit:Dot(walker.look) > 0.3
-				if way.Magnitude < RaidRules.REACH + 1 and math.abs(near.root.Position.Y - walker.at.Y) < 8 and isAhead then
+				if way.Magnitude < RaidRules.REACH + 1 and math.abs(near.root.Position.Y - walker.at.Y) < 8 and isAhead and clear(walker.at + MIDDLE, near.root.Position) then -- not through a wall
 					local humanoid = humanoidOf(near.root)
 					if humanoid then
 						humanoid:TakeDamage(RaidRules.BLOW)
@@ -678,7 +698,8 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 		return false
 	end
 	turn(walker, best.root.Position - walker.at, dt)
-	if least <= RaidRules.REACH then
+	-- With a wall in between it has to come round first.
+	if least <= RaidRules.REACH and (not pack or clear(walker.at + MIDDLE, best.root.Position)) then
 		if clock >= walker.restAt then
 			walker.swings += 1
 			walker.blowAt = clock + RaidRules.WIND
@@ -694,7 +715,9 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 	if not RaidRules.mayStand(to, isInside) then
 		return false
 	end
-	walker.at = to
+	if not isCrowded(walkers, walker, to) then
+		walker.at = to
+	end
 	return true
 end
 
@@ -725,10 +748,14 @@ local function go(walker: Walker, dt: number, isLeaving: boolean): string
 	return "Work"
 end
 
--- One that has been fighting may stand anywhere: from there straight to its job.
+-- One that has been fighting may stand anywhere: from there straight to its own place.
 local function backToWork(walker: Walker)
-	if walker.job and #walker.route == 0 and ((RaidRules.JOBS[walker.job].stand - walker.at) * FLAT).Magnitude > RaidRules.APART + 2 then
-		walker.route = { RaidRules.JOBS[walker.job].stand }
+	if walker.job and #walker.route == 0 then
+		local way = RaidRules.route(RaidRules.JOBS[walker.job], false, placeAt(walker, walker.job))
+		local place = way[#way]
+		if ((place - walker.at) * FLAT).Magnitude > 2 then
+			walker.route = { place }
+		end
 	end
 end
 
@@ -773,7 +800,8 @@ local function makeMast(at: Vector3, onHit: (player: Player) -> ()): Mast
 	prompt.Parent = body
 	prompt.Triggered:Connect(function(player: Player)
 		local clock = os.clock()
-		if clock - mast.pressedAt >= RaidRules.MAST_GAP then
+		local root = hooks.rootOf(player)
+		if root and (root.Position - body.Position).Magnitude < 14 and clock - mast.pressedAt >= RaidRules.MAST_GAP then
 			mast.pressedAt = clock
 			onHit(player)
 		end
@@ -840,6 +868,17 @@ local function look(more: Instance?)
 	sight.FilterDescendantsInstances = ignore
 end
 
+-- Whether any of them can see it. From them to it, as a shot goes: a ray that begins
+-- inside something does not hit that, and one of these can be stuck in the machine.
+local function isSeen(walker: Walker, crowd: { Near }): boolean
+	for _, near in crowd do
+		if clear(near.root.Position, walker.at + MIDDLE) then
+			return true
+		end
+	end
+	return false
+end
+
 -- SOMEWHERE ELSE ----------------------------------------------------------------------------
 
 -- `folder` is out of the way of every shot and look. They stay within `radius` of `middle`.
@@ -873,6 +912,13 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 			look(folder)
 			ram(list)
 			for _, walker in table.clone(list) do
+				-- Nobody can shoot what nobody can see. With all of them in the car it waits.
+				walker.lostFor = if #crowd == 0 then walker.lostFor elseif isSeen(walker, crowd) then 0 else walker.lostFor + dt
+				if walker.lostFor >= RaidRules.HUNT_LOST then
+					remove(walker)
+					walker.frame.model:Destroy()
+					continue
+				end
 				set(walker.frame.model, "Mode", if brawl(walker, dt, crowd) then "Fight" else "Stand")
 				place(walker.frame, walker.at, walker.look)
 			end
@@ -1065,8 +1111,7 @@ function Raid.begin(item: Item, crew: number)
 		beaten = sent - #walkers
 		for name, box in boxes do
 			if box.left > 0 then
-				showBox(box, if pried[name] then "Pried" elseif box.left < box.job.seconds then "Pried" else "Calm")
-				box.sparks.Enabled = pried[name] == true
+				showBox(box, if pried[name] then "Pried" elseif box.left < box.job.seconds then "Ajar" else "Calm")
 			end
 		end
 		show()

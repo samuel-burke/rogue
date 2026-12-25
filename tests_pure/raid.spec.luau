@@ -168,11 +168,35 @@ return function(t)
 		end
 	end)
 
-	t.test("two at one job do not stand in one another", function()
-		for _, job in Rules.JOBS do
-			local a, b = Rules.route(job, false, 1), Rules.route(job, false, 2)
-			t.ok((a[#a] - b[#b]).Magnitude >= Rules.APART)
+	t.test("no two at one job stand in one another, six at the motor and three at a box", function()
+		for name, job in Rules.JOBS do
+			local many = if name == "DOORS" then 6 else 3
+			for one = 1, many do
+				for other = one + 1, many do
+					local a, b = Rules.route(job, false, one), Rules.route(job, false, other)
+					t.ok((a[#a] - b[#b]).Magnitude >= Rules.APART - 0.01, `{name} {one} {other}`)
+				end
+			end
 		end
+	end)
+
+	t.test("the turret on its shoulder can be hit from every side, near and far, with a mouse", function()
+		local Gunplay = Pretend.new(".").load("src/shared/Gunplay")
+		local middle = CFrame.new(0, Rules.MIDDLE, 0)
+		-- As client/Sidearm.luau makes one of it.
+		local function target(place, isRound)
+			return { at = middle.Position, radius = 3.2, weak = (middle * place).Position, weakRadius = 0.6, isWeakRound = isRound }
+		end
+		local turret, eye = target(Rules.TURRET, true), target(Rules.EYE, false)
+		for turn = 0, 330, 30 do
+			for _, far in { 12, 22, 40, 60 } do
+				local from = CFrame.Angles(0, math.rad(turn), 0) * Vector3.new(0, 6, -far)
+				local way = turret.weak - from
+				t.eq(Gunplay.choose(from, way, { turret }, "Mouse"), 1, `{turn} degrees, {far} studs`)
+				t.eq(Gunplay.land(from, way, turret), "Weak", `{turn} degrees, {far} studs`)
+			end
+		end
+		t.ok(Gunplay.land(Vector3.new(0, 6, 22), eye.weak - Vector3.new(0, 6, 22), eye) ~= "Weak", "the eye only from the front")
 	end)
 
 	t.test("the mast is low enough for the wall round the roof, and moves", function()
@@ -345,6 +369,65 @@ return function(t)
 		t.ok(s.mast() and (s.mast().Body.CFrame.Position - at).Magnitude > 5, "another place")
 	end)
 
+	t.test("the two at the motor do not stand in one another", function()
+		local s = setup(1)
+		s.disarm()
+		s.Hazards.force("Raid")
+		local both = 0
+		s.run(80, function()
+			local list = {}
+			for _, model in s.walkers() do
+				if model:GetAttribute("Mode") == "Work" and s.at(model).Z < 33 then
+					table.insert(list, s.at(model))
+				end
+			end
+			if #list == 2 then
+				both += 1
+				t.ok((list[1] - list[2]).Magnitude >= 4.9, `{list[1]} {list[2]}`)
+			end
+		end)
+		t.ok(both > 0, "never both")
+	end)
+
+	t.test("arms do not reach through a wall", function()
+		local s = setup(1, true)
+		s.disarm()
+		s.Hazards.force("Raid")
+		s.run(21)
+		local one = s.walkers()[1]
+		t.eq(one:GetAttribute("Mode"), "Work")
+		local at = s.at(one)
+		for _ = 1, 2 do
+			s.shots[one](s.crew[1], WEAK)
+		end
+		-- In front of it until it lifts them, and then behind the wall.
+		s.put(s.crew[1], at.X, at.Z - 3)
+		local human = s.crew[1].Character:FindFirstChildOfClass("Humanoid")
+		for _ = 1, 20 do
+			if one:GetAttribute("Swing") > 0 then
+				break
+			end
+			s.run(0.1)
+		end
+		t.ok(one:GetAttribute("Swing") > 0, "it never swung")
+		s.put(s.crew[1], at.X, 33)
+		t.ok(at.Z - 33 < Rules.REACH + 1, "near enough, but for the wall")
+		human.Health = 100
+		s.run(1)
+		t.eq(human.Health, 100)
+	end)
+
+	t.test("the mast counts a press only from beside it", function()
+		local s = setup(1)
+		s.disarm()
+		s.Hazards.force("Raid")
+		s.run(11)
+		local mast = s.mast()
+		s.put(s.crew[1], 0, 60)
+		mast.Body:FindFirstChildOfClass("ProximityPrompt").Triggered:Fire(s.crew[1])
+		t.eq(mast:GetAttribute("Health"), 1)
+	end)
+
 	t.test("ours shoot at them, are shot down, and get up again when it is over", function()
 		local s = setup(1)
 		s.Hazards.force("Raid")
@@ -449,8 +532,8 @@ return function(t)
 		end
 		for index, from in Rules.FROM do
 			local side = if index == 1 then -1 else 1
-			for slot = 1, 2 do
-				local list = Rules.route(Rules.JOBS[if side < 0 then "WEST" else "EAST"], true, slot)
+			for slot = 1, 6 do
+				local list = Rules.route(Rules.JOBS[if side < 0 then "WEST" else "EAST"], true, (slot + 1) // 2)
 				table.move(Rules.route(Rules.JOBS.DOORS, false, slot), 1, 9, #list + 1, list)
 				table.move(Rules.leave(list[#list], side), 1, 9, #list + 1, list)
 				local at = from

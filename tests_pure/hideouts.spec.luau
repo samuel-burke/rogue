@@ -579,6 +579,90 @@ return function(t)
 		t.eq(#walkers(), 0)
 	end)
 
+	-- One of them out in the yard, and somebody on foot at `at` from the middle.
+	local function onYard(at, count)
+		local s = atPlant(1, { allowed = 1, guards = 1 })
+		local Raid, Rules = s.world.load("src/server/Raid"), s.world.load("src/shared/RaidRules")
+		s.walls = {}
+		local pack = Raid.pack(s.world.new("Folder", "Yard"), Vector3.zero, 60)
+		for index = 1, count or 1 do
+			pack.send(Vector3.new(30 + index, 0, 0), 1)
+		end
+		s.at(s.players[1], CFrame.new(at))
+		local crowd = { { player = s.players[1], root = s.players[1].Character.HumanoidRootPart } }
+		local function run(seconds, each)
+			for _ = 1, seconds * 10 do
+				s.world.clock += 0.1
+				pack.step(0.1, crowd)
+				if each then
+					each()
+				end
+			end
+		end
+		return s, pack, run, Rules, crowd
+	end
+	local function wall(s, at, size)
+		local p = s.world.new("Part", "Wall")
+		p.Size, p.CFrame = size, CFrame.new(at)
+		p.Parent = s.world.services.Workspace
+		table.insert(s.walls, p)
+	end
+
+	t.test("one on foot that nobody can see gives up, so the plugs are not shut for good", function()
+		local s, pack, run, Rules, crowd = onYard(Vector3.new(0, 3, 0))
+		-- Shut in on every side.
+		for _, side in { -1, 1 } do
+			wall(s, Vector3.new(31 + side * 2.5, 6, 0), Vector3.new(1, 12, 6))
+			wall(s, Vector3.new(31, 6, side * 2.5), Vector3.new(6, 12, 1))
+		end
+		run(Rules.HUNT_LOST - 1)
+		t.eq(pack.count(), 1)
+		-- All in the car: it waits.
+		local one = table.remove(crowd)
+		run(30)
+		t.eq(pack.count(), 1)
+		table.insert(crowd, one)
+		run(2)
+		t.eq(pack.count(), 0)
+	end)
+
+	t.test("one on foot that can be seen never gives up", function()
+		-- Up on something, where it cannot come.
+		local _, pack, run = onYard(Vector3.new(0, 14, 0))
+		run(60)
+		t.eq(pack.count(), 1)
+	end)
+
+	t.test("one on foot goes round a wall and does not hit through it", function()
+		local s, pack, run = onYard(Vector3.new(0, 3, 0))
+		wall(s, Vector3.new(3, 6, 0), Vector3.new(1, 12, 10))
+		local human = s.players[1].Character.Humanoid
+		run(12, function()
+			local walker = pack.list[1]
+			if human.Health < 100 then
+				return
+			end
+			t.ok(walker.swings == 0 or math.abs(walker.at.Z) > 5 or walker.at.X < 2.5, `it swings at the wall from {walker.at}`)
+		end)
+		t.ok(human.Health < 100, "it never came round")
+	end)
+
+	t.test("three on foot after one do not walk into one another", function()
+		local s, pack, run, Rules = onYard(Vector3.new(0, 3, 0), 3)
+		for index, walker in pack.list do
+			walker.at = Vector3.new(30, 0, index * 6 - 12)
+		end
+		run(8, function()
+			s.players[1].Character.Humanoid.Health = 100
+			for index, one in pack.list do
+				for other = index + 1, #pack.list do
+					local gap = (one.at - pack.list[other].at).Magnitude
+					t.ok(gap > Rules.APART - 2, `{gap}`)
+				end
+			end
+		end)
+	end)
+
 	t.test("the plant: down in the yard, and it is shut again for the next try", function()
 		local s = atPlant(1, { allowed = 1, guards = 2 })
 		s.throw()

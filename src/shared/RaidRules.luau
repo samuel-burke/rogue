@@ -53,7 +53,8 @@ RaidRules.JOBS = {
 } :: { [string]: Job }
 
 -- The way from where it is to the job, points on the floor. `side` is -1 or 1. `slot`
--- keeps two at one job from standing in one another.
+-- keeps those at one job from standing in one another: three side by side, and in
+-- the garage the next three behind them.
 function RaidRules.route(job: Job, isOnRoad: boolean, slot: number): { Vector3 }
 	local list = {}
 	if isOnRoad or job.name == "DOORS" then
@@ -61,10 +62,13 @@ function RaidRules.route(job: Job, isOnRoad: boolean, slot: number): { Vector3 }
 			table.insert(list, point)
 		end
 	end
-	local aside = if slot % 2 == 0 then RaidRules.APART else 0
+	local place = (slot - 1) % 3
+	-- The third at a box stands on its other side: past the second there are crates.
+	local aside = (if place == 2 and job.name ~= "DOORS" then -1 else place) * RaidRules.APART
+	local back = (slot - 1) // 3 * RaidRules.APART * (if job.name == "DOORS" then -1 else 1)
 	-- Away from the garage outside, and back towards it inside.
 	local out = if job.name == "DOORS" then -1 else math.sign(job.stand.X)
-	table.insert(list, job.stand + V(out * aside, 0, if aside > 0 then 0.6 else 0))
+	table.insert(list, job.stand + V(out * aside, 0, back + (if aside ~= 0 then 0.6 else 0)))
 	return list
 end
 
@@ -170,8 +174,9 @@ RaidRules.THROW = 46
 RaidRules.HUNT_FROM = 3 -- from this wave on
 RaidRules.HUNT_EVERY = 2
 RaidRules.HUNT_FEEL = 3.2 -- it feels this far ahead for what is in the way
--- And tries to get round it: degrees to one side and the other.
-RaidRules.HUNT_TURNS = { 0, 35, -35, 70, -70, 105, -105 }
+-- And tries to get round it: degrees to one side, and only when all of that is shut to
+-- the other. Turn and turn about, it stood before a wall and stepped to and fro.
+RaidRules.HUNT_TURNS = { 0, 35, 70, 105, 140, -35, -70, -105, -140 }
 
 function RaidRules.isHunt(wave: number): boolean
 	return wave >= RaidRules.HUNT_FROM and (wave - RaidRules.HUNT_FROM) % RaidRules.HUNT_EVERY == 0
@@ -181,6 +186,9 @@ end
 -- the first day out. Seconds until it is there.
 RaidRules.HUNT_AFTER = 5
 RaidRules.HUNT_REACH = 60 -- studs from the middle that it goes
+-- With nobody who can see it for this long it gives up and is gone. No plug comes out while
+-- one stands, so one that is stuck behind something must not stand there for good.
+RaidRules.HUNT_LOST = 20
 RaidRules.HUNT_AT = { Vector3.new(-34, 0, -32), Vector3.new(34, 0, -32) } -- in the machine's own space
 
 function RaidRules.isHunted(level: number, crew: number): boolean
