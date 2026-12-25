@@ -388,3 +388,10 @@ Not seen in Studio: the roof gun firing, the shotgun in the hand, the field shot
 - "I think we need more bots and stronger bots": a raid has 3 walkers alone (was 2) and up to 8, one more from day two on. From day two, or with a crew, the last ones are HEAVY: taller, nearly black, plates that turn half of a body shot, two shots in a row, a harder blow. They stay in the yard. All get tougher by the day. Two at the rocket for one player, and more at the hideouts (`RaidRules.luau`, `PadRules.luau`).
 - "Is there a way to tell the time for the code book?": there is, on the call, but he did not see it. It is larger now, and a clock stands beside the book. It has the time of day, and the line and time of a call while the phone rings.
 - Seen in Studio: the walkers' baked surface in olive and white, a heavy one, the clock. Not seen: EON's core and boxes, the hideouts with more walkers, the rocket with two.
+
+## Version 17, Dec 25, 06:57 ET (private)
+
+Published from `mac/machines` 8944121, scripts matched byte for byte. Samuel on version 16: "Is the heli in the game?", "I think the bots can too", "anticlimactic for stopping the launches", "I have also never seen the server room", no run button on phones.
+
+- Seen in Studio: the server room door, the fight at the core (first missile), the doors slamming over the silos. The win there was sent by hand, so nobody has played all three missiles in Studio yet; the pretend player in the tests has.
+- Not seen: the helicopter on the first way home, the first day's raid by itself, running on a real phone.
