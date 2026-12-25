@@ -231,7 +231,7 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 	local mode = walker.mode
 	local swing = clock - walker.swungAt
 	if mode == "Down" then
-		return if walker.isOurs then Figures.slump() else Figures.hang(0, walker.seed)
+		return if walker.isOurs then Figures.slump() else Figures.sprawl(walker.seed)
 	elseif mode == "Limp" then
 		return Figures.hang(clock, walker.seed)
 	elseif swing < RaidRules.WIND + 0.5 then
