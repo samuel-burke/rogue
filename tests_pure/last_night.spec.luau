@@ -174,7 +174,7 @@ return function(t)
 		run(night, LastNight.ORBIT + 1, { home = 0, aboard = 1 })
 		t.eq(night.stage, "Switch")
 		local result
-		run(night, LastNight.SWITCH + 1, { home = 1, aboard = 0 }, function(e)
+		run(night, LastNight.SWITCH + LastNight.SWITCH_ALONE + 1, { home = 1, aboard = 0 }, function(e)
 			result = e.result or result
 		end)
 		t.eq(result, "Gone", "nobody pulled it")

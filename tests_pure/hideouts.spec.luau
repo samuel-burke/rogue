@@ -714,7 +714,7 @@ return function(t)
 			t.ok(convoy.speed <= 50)
 		end
 		t.eq(table.concat(events, " "), "Rolls Warns Gone")
-		t.ok(clock > Hideouts.CONVOY.STAYS and clock < Hideouts.CONVOY.STAYS + 24, `{clock}`)
+		t.ok(clock > convoy.stays and clock < convoy.stays + 24, `{clock}`)
 		local out = Hideouts.onRoad(convoy, convoy.along)
 		t.ok(out.X < -640 and math.abs(out.Z - 73) < 2, `{out.Position}`)
 	end)

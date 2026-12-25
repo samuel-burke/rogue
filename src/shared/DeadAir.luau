@@ -85,7 +85,8 @@ local DeadAir = {}
 
 DeadAir.RULES = {
 	-- For the whole mission, and when it comes: once a game, after this many wins.
-	SECONDS = 150,
+	-- Two who are used to it take 65, two who are new 95, and a slow pair of those 120.
+	SECONDS = 120,
 	AFTER_WINS = 1,
 	BREAKER_HOLD = 3,
 	USE_DISTANCE = 11, -- studs, to a wheel, the key or the breaker

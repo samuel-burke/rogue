@@ -64,12 +64,11 @@ local measured = process.env.ROGUE_GAMES and serde.decode("json", fs.readFile(pr
 local function atConsole(random, who, item)
 	local own = measured and not item.isDuo and measured[item.site]
 	if own then
-		local one = own[who.name][item.level]
-		if random:NextNumber() < one.won then
-			return one.seconds * random:NextNumber(0.85, 1.2)
-		end
-		-- Not in time. Without a clock it only takes longer.
-		return if item.isRetake then 25 else item.seconds + 1
+		-- One of the goes, whatever clock is on it now: whether that is in time shows here.
+		local goes = own[who.name][item.level]
+		local seconds = goes[random:NextInteger(1, #goes)] * random:NextNumber(0.9, 1.15)
+		-- Without a clock it only takes longer.
+		return if item.isRetake then math.min(seconds, 40) else seconds
 	end
 	return (who.game + who.more * (item.level - 1)) * random:NextNumber(0.7, 1.45)
 end

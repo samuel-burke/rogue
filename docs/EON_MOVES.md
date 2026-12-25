@@ -14,7 +14,7 @@ Samuel, Dec 24, 2026: "Eon continues to move around the map and hide in differen
 |---|---|---|
 | TOWN HALL, PUMPS, LOOKOUT, TUNNEL, SOLAR | CROSSING (signal box), FERRY | DATA CENTER, DAM |
 
-**How it moves.** It stays 75 seconds in a small place and 110 in a big one (20 more alone, 0.6 times that on the Runner day), then goes to one nearby that it has been to least. With two plugs in reach it goes to a big one and digs in. After a trip to a small place it hides in a big one, and the other way round, so crews that go for one plug still meet the missions. The first day of a game starts in a small place near home.
+**How it moves.** It stays 75 seconds in a small place and 95 in a big one (20 more alone, 0.6 times that on the Runner day), then goes to one nearby that it has been to least. With two plugs in reach it goes to a big one and digs in. After a trip to a small place it hides in a big one, and the other way round, so crews that go for one plug still meet the missions. The first day of a game starts in a small place near home.
 
 **The clues.**
 1. **Circle.** The trace puts a red circle on the big wall and EON is always in it. Each dot makes it smaller: at the first notch it holds about three places, at three notches one. When EON moves the circle grows again.
@@ -22,7 +22,7 @@ Samuel, Dec 24, 2026: "Eon continues to move around the map and hide in differen
 3. **Red line in the sky** from the old place to the new one, and command says which way it went.
 4. **Lights.** Out there the right place has red windows, a blinking red lamp high up and smoke. The others are dark and shut. Whoever gets near has found it.
 
-**The small job.** Each small place has a mast, and EON starts to send itself out through it when somebody comes near. Ram the mast with the car, or shoot it (5 bullets), within 20 seconds (26 alone). Then one or two guards and one plug. Too late, and it runs to the next small place on the same side of the water, named out loud, and the crew goes straight on. At most twice a trip, then it is stuck.
+**The small job.** Each small place has a mast, and EON starts to send itself out through it when somebody comes near. Ram the mast with the car, or shoot it (5 bullets), within 15 seconds (20 alone). Then one or two guards and one plug. Too late, and it runs to the next small place on the same side of the water, named out loud, and the crew goes straight on. At most twice a trip, then it is stuck.
 
 **So no trip is for nothing:** on a strike it only moves on the same side of the water, it stays at least 60 seconds after they leave, a big place waits for them, and every move is said and seen.
 

@@ -41,7 +41,9 @@ Search.GROWS = 100 -- by that much when it moves
 Search.WIDEST = 330
 Search.FAR = 420 -- it goes no further than this at once
 -- How long it stays, in seconds.
-Search.STAYS_SMALL, Search.STAYS_BIG = 75, 110
+-- A shorter stay at the small ones only helps EON: the best crews then lose it one game more
+-- in ten.
+Search.STAYS_SMALL, Search.STAYS_BIG = 75, 95
 Search.STAYS_ALONE = 20 -- more
 Search.STAYS_RUNNER = 0.6 -- times that, on the day it never rests
 Search.DUG_IN = 1.6 -- times that, in a big one with two plugs in reach

@@ -19,7 +19,7 @@ Three days won: the rocket has fuel, guidance and keys, and the last night begin
 
 **From day 2 on:** FOOD joins the consoles, one alarm in a while takes two people at two places, and a spy shows up. **From day 3:** COOLANT.
 
-**EON reads the crew:** three alarms beaten quickly in a row and the clocks get shorter, up to a quarter. Lose some and they get longer, up to 45%, and the next alarms are a level easier.
+**EON reads the crew:** three alarms beaten quickly in a row and the clocks get shorter, up to a quarter. Lose some and they get longer, up to half, and the next alarms are a level easier.
 
 **EON learns the trip** (`docs/EON_LEARNS.md`): the road they take, how many plugs they wait for and which they pull first. What works once it is ready for the next time.
 
@@ -27,10 +27,10 @@ Three days won: the rocket has fuel, guidance and keys, and the last night begin
 
 One copy of EON is left, in one of five satellites. The state is `Launch`, then `Satellite`, then maybe `Switch`.
 
-1. **Count, 100 seconds.** The rocket leaves with whoever sits in it. Every alarm beaten at home rules a satellite out, two at the most before the ship is up.
+1. **Count, 90 seconds.** The rocket leaves with whoever sits in it. Every alarm beaten at home rules a satellite out, two at the most before the ship is up.
 2. **Climb.** Nothing hits the base while everybody watches.
-3. **Orbit, 55 seconds.** The ship's screen shuts one satellite off. Guess now, or wait for home to rule out one more. One wrong guess costs 12 seconds, a second one ends it.
-4. **Switch, 40 seconds.** If it gets away, or nobody was aboard: three seconds on the main switch in the server room turns off everything, everywhere.
+3. **Orbit, 48 seconds.** The ship's screen shuts one satellite off. Guess now, or wait for home to rule out one more. One wrong guess costs 12 seconds, a second one ends it.
+4. **Switch, 28 seconds, 40 for somebody alone.** If it gets away, or nobody was aboard: three seconds on the main switch in the server room turns off everything, everywhere.
 
 | How it went | Ending |
 |---|---|
@@ -50,8 +50,8 @@ Whoever flies has to get past them. One beat, in the count only. The climb, the 
 | 0:17 | One line: "Something is walking out to the rocket." Nothing else is said and nothing is on the screen |
 | about 0:25 | They stand at the legs of the launch mount and pry. That is for the eye and the ear: it does nothing to the rocket or the base |
 | somebody on the field | They leave the mount and come for them, at 13 studs a second (people run at 24). Both arms go up, three quarters of a second later they come down: 22 of a hundred |
-| 1:20 | Twenty seconds before it leaves. They go back to the mount and hit nobody any more |
-| 1:40 | The engines light and they fall under them. Quiet, as before |
+| 1:10 | Twenty seconds before it leaves. They go back to the mount and hit nobody any more |
+| 1:30 | The engines light and they fall under them. Quiet, as before |
 
 - **They keep somebody off a field, not off the lift.** The field is 62 studs around the rocket. Within 22 studs of the lift's button they never come, and it can be pressed from 14.
 - **Ways past:** run and do not stop, draw them to one side, let somebody else draw them, shoot them from the edge of the field (they do not leave it, and have no gun), or drive through one. One that is down stays down.
@@ -107,7 +107,7 @@ EON never hides at the same place twice in a row, and has been to all three befo
 |---|---|---|---|
 | **STATION** | **Sneak** (`Sneak.luau`) | Three search lamps go round, and the guards sleep. Keep behind the walls and every plug comes out without a shot. The road round is quiet, the jump is heard. A lamp can be shot out, but a shot is heard as well | A second and a half in the light, three shots or a car at full speed: everything wakes, with one more guard. Then it is the fight it was |
 | **PLANT** | **Hold** (`HoldOut.luau`) | A blast screen stands before the plugs. Throw the breaker, then stay in the yard, 18 seconds for each plug, while waves come. Every other wave, one drone sits on the breaker and nothing moves until it is shot. The screen drops, pull any one plug, it comes up again | Leaving the yard loses time. Going down: it is shut again |
-| **DEPOT** | **Convoy** (`Convoy.luau`) | The machine is in a trailer that runs as soon as somebody is over the river, with a truck before it that sends drones and one behind that drops charges. Ram its wheels, or shoot them from the other seat: two alone and three together on the first day, one more later. It rolls to one of two stands, its side falls open, and there is the machine | After 95 seconds (79 on later days) it drives off over the hills. The trail is still warm: two dots |
+| **DEPOT** | **Convoy** (`Convoy.luau`) | The machine is in a trailer that runs as soon as somebody is over the river, with a truck before it that sends drones and one behind that drops charges. Ram its wheels, or shoot them from the other seat: two alone and three together on the first day, one more later. It rolls to one of two stands, its side falls open, and there is the machine | After 72 seconds (84 alone, and 4 less with each level) it drives off over the hills. The trail is still warm: two dots |
 
 - **All three work alone.** The driver has no gun, so ramming is enough by itself. It fills the boost, too.
 - **All three end the same:** pull what may be pulled, take the core, drive it home. Never seen at the station: nothing follows the car for nine more seconds.
@@ -127,7 +127,7 @@ EON never hides at the same place twice in a row, and has been to all three befo
 
 | Step | What is different |
 |---|---|
-| 1 to 3 | A guard more, harder fights for the plugs, alarms with less time that cost more, a readier hideout, 40 seconds less daylight |
+| 1 to 3 | A guard more, harder fights for the plugs, alarms with less time that cost more, a readier hideout, 45 seconds less daylight |
 | 2 and 3 | One more alarm at once, one more drone behind the car, and a quick answer shows one dot, not two |
 | -1 and -2 | After alarms, cores and days that were lost: a guard less, longer alarms, hits that cost less. Alone, one more dot for each alarm beaten |
 
@@ -153,6 +153,41 @@ Whole games won, of 300, going out for one, two or three plugs. Before is `cloud
 - **To watch:** new crews of three and four may have it too easy now, and somebody good who lost no day before loses about one in six.
 
 `lune run tools/simulate_hideouts` plays each of them. `ROGUE_WIDE=1 lune run tools/simulate_hunt` sends the pretend players on them from a whole day.
+
+## The clocks
+
+Samuel, Dec 24: "A lot of the missions seem to have too much time." So each was measured first and set by what it takes.
+
+**Alarms.** Each game has its own seconds by level (`HuntDay.GAMES`), the way there included. Alone there are 1, 1, 3, 4, 4 more. On the first day of a game everybody has 5, 3 and 1 more at the first three levels. Before, all had 32, 29, 26, 23, 21, four more alone, and FOOD 8 and COOLANT 4 on top.
+
+| Crew, by level | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| POWER, WATER | 19 | 23 | 25 | 23 | 21 |
+| AVIATION | 21 | 27 | 26 | 23 | 21 |
+| RELAY | 21 | 23 | 26 | 23 | 21 |
+| FUSES | 25 | 27 | 27 | 23 | 21 |
+| FOOD | 23 | 27 | 27 | 29 | 29 |
+| COOLANT | 24 | 26 | 26 | 27 | 25 |
+| For two | 42 | 40 | 38 | 36 | 35 |
+
+- At the first three levels somebody used to it has about a third left, somebody good 45%. Before, 60% and 70% at the first.
+- Levels 4 and 5 are as they were (FOOD lost 2 and 4). They were tight already: somebody used to it does not get WATER done at 5 nor RELAY at 4.
+- Quick is now 40, 38, 38, 36, 34% left (was 55, 52, 46, 40, 34), or nobody could be quick any more.
+- A crew that loses alarms gets more back than before (`PACE_SLOWER`, `Nerve.ALARM`).
+
+**In the building**, by the base's own distances:
+
+| | Seconds | Used to it, new |
+|---|---|---|
+| Flood | 26, alone 32 | 14, 19. Alone 22, 28 |
+| Fuel cell | 28 | 19, 26 |
+| Eye | 30 | 19, 24 |
+| Cable | 30, alone 40 | 16, 22 for one go |
+| Gale | 26 | 16, 20 |
+
+**Left alone, because less time is easier:** the siege (24) and the plant (18 a plug). At the plant the waves come closer together for a crew of two or more instead.
+
+**Outside:** DEAD AIR 120 (two used to it take 65, two new 95). The mast 15, alone 20.
 
 ## Against the four points
 
