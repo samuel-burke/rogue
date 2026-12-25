@@ -2,6 +2,7 @@
 the gun on a walker's shoulder, the sidearm and the shotgun. One baked picture set (Air).
 
 Run: tools/blender.sh -b -P assets/air/build_air.py -- <outdir> [norender] [draft] [only=AirGun,AirMagnet] [spp=48] [size=2048]
+     cage: tried for the stepped lines on the lids, not looked at yet
      parts: only parts.json, for the tests
      draft: no bake and no files, only small pictures, to look at the shapes
 
@@ -489,7 +490,7 @@ if not DRAFT or "parts" in ARGS:
     for text, prop, at, tall, right in words:
         if prop in INFO: f, t = side(prop, at, tall, right); decals.append((text, f, t, (.42, .42, .40) if prop in ("AirSidearm", "AirShotgun") else PALE))
     # What has no plain mesh of its own to be seen by is not unfolded.
-    bake.atlas([o for (prop, lay), o in OBJ.items() if not any(m.get("plain") for n, m in INFO[prop]["meshes"].items() if n == o.name)], LOOK, OUT, "Air", SIZE, highs=HIGHS, reach=.05, decals=decals, margin=4, angle=70, samples=int(opt("bake", 24)))
+    bake.atlas([o for (prop, lay), o in OBJ.items() if not any(m.get("plain") for n, m in INFO[prop]["meshes"].items() if n == o.name)], LOOK, OUT, "Air", SIZE, highs=HIGHS, reach=.05, decals=decals, margin=4, angle=70, cage="cage" in ARGS, samples=int(opt("bake", 24)))
     for prop, o in everything: o.data.transform(where[prop].inverted()); o.data.update()
     bpy.ops.object.select_all(action="DESELECT")
     for o in OBJ.values(): o.select_set(True)
