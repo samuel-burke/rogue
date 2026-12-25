@@ -2,6 +2,14 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 24, evening: FUSES, SILOS and FOOD fight back (mac/machines-games, not seen in Studio)
+
+Measured with `tools/simulate_games.luau`. At FUSES the two links at the amber box were always the answer, in two seconds. At SILOS and FOOD pressing everything won. Now (docs/HUNT_DAY.md, "The games") none of the three does past the first step or two. To try:
+
+- FUSES, from `StrikeLevel` 2: is the weld seen in time, on a PC and on a phone? Is it clear that hitting steel brings the worm on?
+- SILOS, from level 2: is the spark along the rail seen, and which cable it goes to?
+- FOOD, from level 2: do the running letters say "read this one again"? Is it clear that a second press lets a row go?
+
 ## Dec 24, afternoon: the big base, played on in Studio (mac/bigger-base 4235aaa, alone, PC)
 
 Version 14 may have the bigger base and the harder mini games (Samuel, Dec 24: "Yes"), once the combined version has been played.

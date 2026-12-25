@@ -158,6 +158,19 @@ Whole games won, of 300, going out for one, two or three plugs. Before is `cloud
 
 Always the same game at the same place, so they can be learned. Five steps of hard.
 
+How EON fights back in each:
+
+- **POWER:** the load moves, and from the fourth step it throws one back.
+- **WATER:** surges. Let go of an amber wheel or it kicks back.
+- **SILOS:** it plugs one back in. From the second step its signal also jumps to a safety line, with a spark along the rail, each time it loses a cable. A safety line pulled by mistake lets one of its cables back in.
+- **AVIATION:** it jams the scope and hides a ghost in a real plane's place, and takes over another plane.
+- **RELAY:** blue tiles that turn red.
+- **FUSES:** from the second step the links at the amber box are partly steel, and it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
+- **FOOD:** from the second step it goes on writing in the papers once a row is held back, and later it sometimes only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
+- **COOLANT:** surges, on one gauge at a time.
+
+`lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`.
+
 ## What the simulator says
 
 `lune run tools/simulate_hunt 2` plays each kind of day, the last night and whole games with a crew of that size, in about 15 seconds. The players are guesses, so read it for the shape. The table of whole games is in `HANDOFF.md`.

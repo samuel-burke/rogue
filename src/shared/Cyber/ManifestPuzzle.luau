@@ -6,6 +6,7 @@
 -- the fingerprints of what it sent. EON changed a route or a temperature on a
 -- few rows, so their fingerprints no longer match anything signed. Later levels
 -- add signed lines that look almost the same, and one line with no seal.
+-- And while they are being read EON goes on writing in them (Manifest.rewrite).
 
 local function newRng(seed: number)
 	local state = math.floor(seed) % 2147483647
@@ -52,6 +53,11 @@ Manifest.ROWS = { 4, 5, 5, 6, 7 }
 Manifest.BAD = { 1, 1, 2, 2, 3 }
 Manifest.LOOKALIKES = { 0, 1, 1, 2, 3 }
 Manifest.FORGED = { 0, 0, 1, 1, 1 }
+-- Good rows EON changes while the player is at it, and rows it only seems to.
+Manifest.REWRITES = { 0, 1, 1, 1, 2 }
+Manifest.FEINTS = { 0, 0, 1, 1, 1 }
+-- It never spoils more than this leaves, so there is always something to release.
+Manifest.FEWEST_GOOD = 2
 
 -- What a load is, and how warm it may get. Steps of 5 for dry goods.
 local CARGO = {
@@ -259,6 +265,38 @@ function Manifest.isTampered(puzzle: Puzzle, index: number): boolean
 		end
 	end
 	return true
+end
+
+-- EON writes in a good row, so that its fingerprint is no longer a signed one. The
+-- ledger stays as it is, so what to hold back can still be worked out. False when
+-- there are too few good rows left, or this is not one.
+function Manifest.rewrite(puzzle: Puzzle, index: number, seed: number): boolean
+	local row = puzzle.rows[index]
+	local good = 0
+	for each in puzzle.rows do
+		good += if Manifest.isTampered(puzzle, each) then 0 else 1
+	end
+	if not row or good <= Manifest.FEWEST_GOOD or Manifest.isTampered(puzzle, index) then
+		return false
+	end
+	local taken: { [string]: boolean } = {}
+	for _, line in puzzle.ledger do
+		taken[line.print] = true
+	end
+	for _, other in puzzle.rows do
+		taken[other.print] = true
+	end
+	local rng = newRng(seed)
+	local route, temp, print = row.route, row.temp, row.print
+	for _ = 1, 20 do
+		tamper(row, rng)
+		if not taken[row.print] then
+			puzzle.tampered += 1
+			return true
+		end
+		row.route, row.temp, row.print, row.tampered = route, temp, print, false
+	end
+	return false
 end
 
 -- How many changed rows are not yet held back.
