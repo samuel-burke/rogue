@@ -411,3 +411,9 @@ Seen in Studio, Dec 25: one hover key (tap 11 up, held 14), the worm in the serv
 ## Version 18, Dec 25, 10:29 ET (private)
 
 Published from `mac/machines` c2a3d07 with Samuel's yes. Scripts matched byte for byte. The pale lines and the mirrored 07 are gone, seen in Studio.
+
+## For version 19, Dec 25 (not published)
+
+Seen in Studio on version 18: the launch fight played to the end with keys (three missiles, two arms, the panel shuts). Day 1 left alone: walkers after 25 s, the heavy one 7 s later, the worm at the core after about 4 minutes. The helicopter on the way home was not seen: no strike was driven.
+
+New: walkers on the road. Driven at 120 into the one before the town: it stepped out, went down, the hull went from 100 to 98, and the next one stood at Rail road. New as well: on the third missile an arm that is down works loose after 7 to 9 seconds. That one is tested but not seen on the screen, and neither is a heavy walker on the road.
