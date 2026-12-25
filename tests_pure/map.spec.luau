@@ -115,7 +115,7 @@ return function(t)
 			end
 		end
 		t.eq(#list, 531)
-		t.eq(sum, 1015995882, "the sum of all solid things")
+		t.eq(sum, 946421246, "the sum of all solid things")
 	end)
 
 	t.test("a way round is longer than the jump, and both are a real drive", function()

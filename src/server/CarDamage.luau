@@ -3,6 +3,8 @@
 --
 --   CarDamage.build(car)       once
 --   CarDamage.hit(amount)      gives back what is left for whatever is in it
+--   CarDamage.drown()          it went into the river: nothing left, and one long go to
+--                              get it dry
 --   CarDamage.isBroken()
 --   CarDamage.reset()          as new
 --
@@ -26,6 +28,7 @@ local CarDamage = {}
 local model: Model? = nil
 local prompt: ProximityPrompt? = nil
 local hull = CarHurt.FULL
+local isWet = false
 
 local function publish()
 	if model then
@@ -33,7 +36,8 @@ local function publish()
 		if model:GetAttribute("Hull") ~= shown then
 			model:SetAttribute("Hull", shown)
 		end
-		local isBroken = if hull <= 0 then true else nil
+		-- Not while it is in the river: nobody can do anything about it there.
+		local isBroken = if hull <= 0 and model:GetAttribute("Sunk") ~= true then true else nil
 		if model:GetAttribute("Broken") ~= isBroken then
 			model:SetAttribute("Broken", isBroken)
 		end
@@ -55,6 +59,26 @@ function CarDamage.hit(amount: number): number
 	return rest
 end
 
+function CarDamage.drown()
+	hull = 0
+	isWet = true
+	if prompt then
+		prompt.HoldDuration = CarHurt.DRY_SECONDS
+	end
+	publish()
+end
+
+local function dry()
+	isWet = false
+	if prompt then
+		prompt.HoldDuration = CarHurt.MEND_SECONDS
+	end
+end
+
+local function isSunk(): boolean
+	return model ~= nil and model:GetAttribute("Sunk") == true
+end
+
 -- Straight through a fence. That alone never breaks it.
 function CarDamage.scrape(kind: Breaks.Kind)
 	hull = Breaks.hull(hull, kind)
@@ -63,6 +87,7 @@ end
 
 function CarDamage.reset()
 	hull = CarHurt.FULL
+	dry()
 	publish()
 end
 
@@ -74,10 +99,11 @@ local function mend(player: Player)
 	if not root or not body or not body:IsA("BasePart") or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
 		return
 	end
-	if hull >= CarHurt.MEND_BELOW or (body.Position - root.CFrame:PointToWorldSpace(HOOD)).Magnitude > REACH + 4 then
+	if isSunk() or hull >= CarHurt.MEND_BELOW or (body.Position - root.CFrame:PointToWorldSpace(HOOD)).Magnitude > REACH + 4 then
 		return
 	end
 	hull = math.min(CarHurt.FULL, hull + CarHurt.MENDS)
+	dry()
 	Credits.add(player, "Mend", 1)
 	publish()
 end
@@ -90,9 +116,12 @@ local function step(dt: number)
 	local isStill = root.AssemblyLinearVelocity.Magnitude < 4
 	if isStill and hull < CarHurt.FULL and ((root.Position - HOME) * Vector3.new(1, 0, 1)).Magnitude < HOME_REACH then
 		hull = math.min(CarHurt.FULL, hull + CarHurt.AT_HOME * dt)
+		if isWet then
+			dry()
+		end
 		publish()
 	end
-	local isWanted = isStill and hull < CarHurt.MEND_BELOW and #Players:GetPlayers() > 0
+	local isWanted = isStill and not isSunk() and hull < CarHurt.MEND_BELOW and #Players:GetPlayers() > 0
 	if prompt.Enabled ~= isWanted then
 		prompt.Enabled = isWanted
 	end
@@ -116,6 +145,7 @@ function CarDamage.build(car: Model)
 	made.Parent = spot
 	made.Triggered:Connect(mend)
 	prompt = made
+	car:GetAttributeChangedSignal("Sunk"):Connect(publish)
 	CarDamage.reset()
 	local left = 0
 	RunService.Heartbeat:Connect(function(dt: number)

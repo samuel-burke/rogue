@@ -95,11 +95,26 @@ local function setup(crew, options)
 		end
 		return list
 	end
+	-- Into the river (server/Car.luau): dead until it is put somewhere.
+	function car:sink()
+		car.isDown = true
+		model:SetAttribute("Sunk", true)
+	end
+	function car:isSunk()
+		return car.isDown == true
+	end
+	local function surface()
+		car.isDown = nil
+		model:SetAttribute("Sunk", nil)
+	end
 	function car:placeAt(at)
+		surface()
+		car.puts = (car.puts or 0) + 1
 		s.drive(at.Position + Vector3.new(0, 3, 0))
 	end
 	function car:reset()
 		car.resets += 1
+		surface()
 		for _, player in table.clone(s.seated) do
 			s.leaveCar(player)
 			s.at(player, Vector3.new(5, 3, 50))
@@ -173,7 +188,13 @@ local function setup(crew, options)
 		root = function() return nil end,
 		getSeated = function() return {} end,
 		reset = function() end,
+		sink = function() end,
+		isSunk = function() return false end,
+		placeAt = function() end,
 	}
+	for key, value in (options and options.truck) or {} do
+		world.stubs["src/server/Truck"][key] = value
+	end
 	world.stubs["src/server/Upgrades"] = { has = function() return false end }
 	world.stubs["src/server/RocketParts"] = {
 		add = function(name) s.parts[name] = true end,

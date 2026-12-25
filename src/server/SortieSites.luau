@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
+local River = require(ReplicatedStorage.Shared.River)
 local BrokenRoad = require(script.Parent.BrokenRoad)
 local Props = require(script.Parent.Props)
 
@@ -45,7 +46,9 @@ export type Site = {
 }
 
 local TOP = -0.1
-local DEPTH = 12 -- shallow enough that a hovering car stays level with the road
+-- Shallow enough that a hovering car stays level with the road. On the wide map there is
+-- water in it, and it hovers over that.
+local DEPTH = if Config.WideMap then -River.FLOOR else 12
 local RAMP_WIDTH, RAMP_LENGTH = 16, 24
 local RUN_UP = 64 -- full speed takes 60
 
@@ -400,8 +403,11 @@ local function tear(folder: Instance, near: Vector3, far: Vector3, bridge: Bridg
 	local ground = Vector3.new(0, TOP, 0)
 	local way = (far - near).Unit
 	near, far = near * Vector3.new(1, 0, 1) + ground, far * Vector3.new(1, 0, 1) + ground
-	BrokenRoad.bank(folder, near, way, 36, seed + 1)
-	BrokenRoad.bank(folder, far, -way, 36, seed + 2)
+	local function isClear(at: Vector3, wide: number): boolean
+		return not (Config.WideMap and River.isAtLadder(at.X, at.Z, wide / 2 + 0.5))
+	end
+	BrokenRoad.bank(folder, near, way, 36, seed + 1, isClear)
+	BrokenRoad.bank(folder, far, -way, 36, seed + 2, isClear)
 	local torn = Instance.new("Folder")
 	torn.Name = "BrokenBridge"
 	torn.Parent = folder

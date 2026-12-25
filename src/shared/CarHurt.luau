@@ -5,6 +5,7 @@
 -- The car shields EON's core. What hits it takes from the hull. Under SMOKES it smokes
 -- and is slower. At nothing it stops, and from then on every hit is one on the core.
 -- Somebody has to get out and mend it under the hood. At home it mends by itself.
+-- The river takes all of it (shared/River.luau).
 --
 --   MAGNET   sticks to the roof, blinks faster and faster, and goes off. A barrel roll
 --            throws it off, and so does a bullet from the passenger
@@ -30,6 +31,7 @@ CarHurt.WIDTH = 5.5 -- studs from the course that are still a hit
 
 CarHurt.MEND_SECONDS = 4 -- under the hood
 CarHurt.MENDS = 50 -- what one go gives
+CarHurt.DRY_SECONDS = 6 -- and out of the river, for one person. It drives again after one go
 CarHurt.MEND_BELOW = 75 -- better than this there is nothing to do
 CarHurt.AT_HOME = 6 -- a second, parked at the base
 CarHurt.BREATHER = 9 -- seconds until more of them come, once it has stopped
