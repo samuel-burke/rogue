@@ -40,6 +40,8 @@ local WaterRoom = require(script.Parent.WaterRoom)
 
 local USE_DISTANCE = 13
 local SLIP_SECONDS = 2
+-- A missile at an airliner, or a drone that comes down on the base, is worse.
+local SLIPS: { [string]: number } = { Radar = 4 }
 local HOLD_SECONDS = 3 -- both keys together
 local HOLD_LAPSE = 0.7 -- a key counts as let go after this long unheard
 local QUICKEST = 1 -- nobody finishes a mini game faster than this
@@ -54,14 +56,14 @@ local KINDS: { [string]: { title: string } } = {
 	Breakers = { title = "OVERLOAD" },
 	Valves = { title = "PRESSURE" },
 	Lockout = { title = "REMOTE LAUNCH" },
-	Radar = { title = "GHOST FLIGHTS" },
+	Radar = { title = "HIDDEN DRONES" },
 	Firewall = { title = "BREACH" },
 	Isolate = { title = "WORM" },
 	Manifest = { title = "TAMPERED FOOD" },
 	Pressure = { title = "COOLANT SURGE" },
 	-- These need two people.
 	Keys = { title = "TWO KEYS" },
-	RadarTwo = { title = "GHOST FLIGHTS" }, -- one spots, one fires
+	RadarTwo = { title = "HIDDEN DRONES" }, -- one spots, one fires
 	IsolateTwo = { title = "WORM" }, -- half the network each
 	ValvesTwo = { title = "PRESSURE" }, -- each has the other's gauge
 }
@@ -539,7 +541,7 @@ local function onRequest(player: Player, action: unknown, id: unknown, extra: un
 		end
 		if os.clock() - (lastSlip[player] or 0) > 0.3 then
 			lastSlip[player] = os.clock()
-			item.endsAt -= SLIP_SECONDS
+			item.endsAt -= SLIPS[item.kind] or SLIP_SECONDS
 			publish()
 		end
 	elseif action == "Win" then

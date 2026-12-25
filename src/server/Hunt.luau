@@ -22,6 +22,7 @@ local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local Nerve = require(ReplicatedStorage.Shared.Nerve)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Search = require(ReplicatedStorage.Shared.Search)
+local AirDefence = require(script.Parent.AirDefence)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
@@ -232,11 +233,13 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	Crisis.start({
 		onFail = function(_kind: string, site: string)
 			HuntDay.failed(current, site)
+			AirDefence.lost(current, site)
 		end,
 		onClear = function(_kind: string, players: { Player }, site: string, left: number)
 			for _, player in players do
 				Credits.add(player, "Alarm", 1)
 			end
+			AirDefence.won(current, site)
 			HuntDay.cleared(current, site, left)
 		end,
 		onDrop = function(site: string)
@@ -538,6 +541,7 @@ function Hunt.setup(newRound: Instance, room: Instance)
 
 	-- What there is to read is on the big wall (client/HuntWall.luau).
 	HuntTable.setup(room, round)
+	AirDefence.setup(round, room)
 end
 
 return Hunt

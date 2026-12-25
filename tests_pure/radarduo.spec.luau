@@ -1,5 +1,5 @@
 --!strict
--- GHOST FLIGHTS for two: only a locked ghost goes down, both panels agree where
+-- HIDDEN DRONES for two: only a locked drone goes down, EON fights back, both panels agree where
 -- everything is, and nobody gets stuck alone.
 
 local Radar = require("../src/shared/Cyber/RadarPuzzle")
@@ -7,6 +7,10 @@ local Duo = require("../src/shared/Cyber/RadarDuo")
 local Tags = require("../src/shared/Cyber/RadarTags")
 
 local function pick(game: Duo.Game, isGhost: boolean): number
+	-- The one that is coming for the base first.
+	if isGhost and game.dive then
+		return game.dive.target
+	end
 	for index in game.puzzle.flights do
 		if Radar.isGhost(game.puzzle, index) == isGhost and not game.down[index] then
 			return index
@@ -60,17 +64,27 @@ return function(t)
 			for seed = 1, 60 do
 				local game = Duo.new(seed, level, 0)
 				Duo.step(game, 0, true, true)
-				local clock = 0
-				for left = game.puzzle.ghosts, 1, -1 do
-					local ghost = pick(game, true)
-					t.ok(not game.isWon, "won early")
+				local clock, jams = 0, 0
+				while not game.isWon and clock < 40 do
+					local ghost, left = pick(game, true), Radar.left(game.puzzle, game.down)
 					t.ok(Duo.act(game, 1, "Lock", ghost, clock), "lock")
 					t.ok(Duo.act(game, 2, "Fire", ghost, clock), "fire")
-					run(game, clock, clock + 4, true, true)
+					local before = game.news.n
+					run(game, clock, clock + 2, true, true)
 					clock += 4
-					t.ok(game.down[ghost], "still up")
-					t.eq(Radar.left(game.puzzle, game.down), left - 1)
+					run(game, clock - 2, clock, true, true)
+					t.ok(game.news.n > before, "nothing came of it")
+					local now = Radar.left(game.puzzle, game.down)
+					if now == left then
+						jams += 1
+						t.ok(not game.down[ghost])
+					else
+						t.eq(now, left - 1)
+						t.ok(game.down[ghost], "still up")
+					end
 				end
+				t.eq(jams, #game.trades)
+				t.ok(jams <= 1, "it hides once")
 				t.ok(game.isWon, "not won")
 				t.eq(game.cost, 0)
 			end
@@ -96,17 +110,97 @@ return function(t)
 		t.eq(game.cost, 0)
 	end)
 
-	t.test("a locked real plane is called off, and costs time", function()
+	t.test("from the first level on one hides again, in a real plane's place, and nothing jumps", function()
+		local hidden = { 0, 0, 0, 0, 0 }
+		for level = 1, 5 do
+			for seed = 1, 60 do
+				local game = Duo.new(seed, level, 0)
+				Duo.step(game, 0, true, true)
+				local ghost = pick(game, true)
+				local trick = game.puzzle.flights[ghost].trick
+				local was = {}
+				for index, flight in game.puzzle.flights do
+					was[index] = { Radar.at(flight, 3) }
+				end
+				Duo.act(game, 1, "Lock", ghost, 0)
+				Duo.act(game, 2, "Fire", ghost, 0)
+				run(game, 0, 1.2, true, true)
+				if trick == "Jump" then
+					t.eq(#game.trades, 0, "one that hops cannot")
+					continue
+				end
+				hidden[level] += 1
+				t.eq(game.news.kind, "Jam")
+				t.eq(game.lock, 0)
+				t.eq(#game.shots, 0)
+				t.eq(game.cost, 0, "it is no mistake")
+				t.ok(not Radar.isGhost(game.puzzle, ghost) and Radar.isGhost(game.puzzle, game.trades[1][2]))
+				t.eq(Radar.left(game.puzzle, game.down), Radar.GHOSTS[level], "as many as before")
+				for index, flight in game.puzzle.flights do
+					local x, y = Radar.at(flight, 3)
+					t.ok(x == was[index][1] and y == was[index][2], "a tag jumped")
+					t.eq(Radar.confirmed(flight, 3), not flight.isGhost, "the echoes tell")
+				end
+				-- A panel that opens now, from the seed and what is shared.
+				local late, picture = Radar.generate(seed, level), Duo.share(game)
+				for _, trade in picture.trades do
+					t.ok(Radar.trade(late, trade[1], trade[2]))
+				end
+				for index, flight in late.flights do
+					t.eq(flight.isGhost, game.puzzle.flights[index].isGhost)
+				end
+			end
+			t.ok(hidden[level] >= 15, `level {level}: {hidden[level]} of 60`)
+		end
+	end)
+
+	t.test("left alone, one dives at the base, costs time, and is back", function()
+		for level = 1, 5 do
+			local game = Duo.new(level * 7, level, 0)
+			run(game, 0, Duo.DIVE_AFTER[level] + 0.3, true, true)
+			local dive = game.dive :: Duo.Dive
+			t.ok(dive ~= nil, "it never comes")
+			t.eq(game.news.kind, "Dive")
+			t.ok(Radar.isGhost(game.puzzle, dive.target))
+			t.ok(dive.lands - dive.at >= 6, "time to lock and to fire")
+			t.eq(game.cost, 0, "not yet")
+			run(game, dive.at, dive.lands + 0.2, true, true)
+			t.eq(game.news.kind, "Struck")
+			t.eq(game.cost, Duo.STRUCK_COST)
+			t.eq(game.dive, nil)
+			t.eq(Radar.left(game.puzzle, game.down), Radar.GHOSTS[level], "waiting wins nothing")
+			t.ok(not Duo.act(game, 2, "Fire", pick(game, true), dive.lands + 0.3), "the tubes are out")
+		end
+	end)
+
+	t.test("one that dives can be shot, and does not hide any more", function()
+		local game = Duo.new(5, 1, 0)
+		run(game, 0, Duo.DIVE_AFTER[1] + 0.3, true, true)
+		local dive = game.dive :: Duo.Dive
+		-- Late: the missile is still on its way when it would land.
+		local clock = dive.lands - 0.5
+		run(game, dive.at, clock, true, true)
+		t.ok(Duo.act(game, 1, "Lock", dive.target, clock))
+		t.ok(Duo.act(game, 2, "Fire", dive.target, clock))
+		run(game, clock, clock + 2, true, true)
+		t.ok(game.isWon, game.news.kind)
+		t.eq(game.cost, 0)
+	end)
+
+	t.test("a real plane that is hit costs a lot of time, and both tubes", function()
 		local game = Duo.new(3, 3, 0)
 		Duo.step(game, 0, true, true)
 		local real = pick(game, false)
 		Duo.act(game, 1, "Lock", real, 0)
 		Duo.act(game, 2, "Fire", real, 0)
 		run(game, 0, 3, true, true)
-		t.eq(game.news.kind, "Abort")
-		t.eq(game.cost, Duo.ABORT_COST)
+		t.eq(game.news.kind, "Mayday")
+		t.eq(game.cost, Duo.CIVILIAN_COST)
 		t.eq(game.lock, 0)
-		t.ok(not game.down[real])
+		t.ok(not game.down[real], "it does not go down")
+		t.eq(Duo.share(game).hurt[1], real)
+		t.ok(not Duo.act(game, 1, "Lock", real, 3), "everybody knows by now what it is")
+		t.ok(not Duo.act(game, 2, "Fire", pick(game, true), 3), "held")
 	end)
 
 	t.test("two tubes, then a wait", function()

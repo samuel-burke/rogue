@@ -45,7 +45,7 @@ return function(t)
 		end
 	end)
 
-	t.test("ghost flights: the skies leave room for a thumb", function()
+	t.test("hidden drones: the skies leave room for a thumb", function()
 		for level = 1, 5 do
 			local sum, least = 0, math.huge
 			for seed = 1, SEEDS do
@@ -175,7 +175,7 @@ return function(t)
 		t.ok(then_ >= first)
 	end)
 
-	t.test("ghost flights: EON jams the shot and hides the ghost in a real plane's place", function()
+	t.test("hidden drones: EON jams the shot and hides the drone in a real plane's place", function()
 		for level = 1, 5 do
 			do
 				local s = setup("Radar", level, 21)
@@ -219,7 +219,7 @@ return function(t)
 		end
 	end)
 
-	t.test("ghost flights: wait, and EON takes another plane, but never all of them", function()
+	t.test("hidden drones: wait, and another real callsign is stolen, but never all of them", function()
 		for level = 1, 5 do
 			do
 				local s = setup("Radar", level, 5)
@@ -231,6 +231,106 @@ return function(t)
 				t.ok(#puzzle.flights - after >= 2, `level {level}: only {#puzzle.flights - after} real ones left`)
 				s.stop()
 			end
+		end
+	end)
+
+	local function tap(s, button)
+		local mark = button:GetChildren()[1]
+		s.press(s.area:FindFirstChild("Sheet", true), button.Position.X.Offset + mark.Position.X.Offset, button.Position.Y.Offset + mark.Position.Y.Offset)
+	end
+	local function diver(s)
+		for _, flight in skyOf(s).flights do
+			local button = s.area:FindFirstChild(flight.callsign, true)
+			if button and button.Visible and button.DroneMark.Visible then
+				return button, flight
+			end
+		end
+		return nil
+	end
+	local function off(button)
+		local mark = button:GetChildren()[1]
+		local x, y = button.Position.X.Offset + mark.Position.X.Offset - 260, button.Position.Y.Offset + mark.Position.Y.Offset - 135
+		return math.sqrt(x * x + y * y)
+	end
+
+	t.test("hidden drones: left alone, one drops its callsign, dives at the base, and costs time", function()
+		for level = 1, 5 do
+			local s = setup("Radar", level, 5)
+			for _ = 1, 100 do
+				s.wait(0.1)
+				if diver(s) then
+					break
+				end
+			end
+			local button, flight = diver(s)
+			t.ok(button, `level {level}: none came`)
+			t.ok(flight.isGhost)
+			t.ok(s.at >= 5.5, "time to look first")
+			t.eq(s.slips, 0)
+			local from = off(button)
+			s.wait(2.5)
+			t.ok(off(button) < from * 0.85, "it comes nearer")
+			s.wait(4)
+			t.eq(s.slips, 1, `level {level}`)
+			t.ok(not button.DroneMark.Visible, "the next one flies under that callsign")
+			t.eq(s.wins, 0, "waiting wins nothing")
+			s.stop()
+		end
+	end)
+
+	t.test("hidden drones: one that dives can be shot down, and falls", function()
+		local s = setup("Radar", 1, 5)
+		for _ = 1, 100 do
+			s.wait(0.1)
+			if diver(s) then
+				break
+			end
+		end
+		local button = diver(s)
+		s.wait(3)
+		tap(s, button)
+		s.wait(0.5)
+		t.ok(not button.Visible)
+		t.ok(s.area:FindFirstChild("Wreck", true), "nothing falls")
+		t.eq(s.heard.Launch, 1)
+		t.eq(s.slips, 0)
+		s.stop()
+	end)
+
+	t.test("hidden drones: a real plane calls mayday, and the launcher is held", function()
+		local s = setup("Radar", 3, 21)
+		local real, drone = {}, nil
+		for _, flight in skyOf(s).flights do
+			local button = s.area:FindFirstChild(flight.callsign, true)
+			if flight.isGhost then
+				drone = button
+			else
+				table.insert(real, button)
+			end
+		end
+		tap(s, real[1])
+		s.wait(0.5)
+		t.eq(s.slips, 1)
+		t.ok(real[1].Visible, "it does not go down")
+		tap(s, drone)
+		t.eq(s.heard.Launch, 1, "held")
+		s.wait(1.5)
+		tap(s, real[1])
+		t.eq(s.heard.Launch, 1, "nobody shoots at that one again")
+		tap(s, drone)
+		t.eq(s.heard.Launch, 2)
+		s.stop()
+	end)
+
+	t.test("hidden drones: nothing on the screen says what to do", function()
+		for level = 1, 5 do
+			local s = setup("Radar", level, 21)
+			for _, label in s.all("TextLabel") do
+				for _, word in { "GHOST", "TAP", "SHOOT", "FIND" } do
+					t.ok(not string.find(string.upper(label.Text), word, 1, true), label.Text)
+				end
+			end
+			s.stop()
 		end
 	end)
 end

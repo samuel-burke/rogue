@@ -1,18 +1,29 @@
 --!strict
 -- AVIATION. A round radar scope. Every flight's transponder puts its callsign
 -- where it says it is. As the sweep passes, the radar's own beam shows a faint
--- return under each real plane. EON's ghosts have no return under them, a lone
--- return somewhere else, or hop further than any plane could. Drop the ghosts.
+-- return under each real plane. EON's drones fly under stolen callsigns: they have
+-- no return under them, a lone return somewhere else, or hop further than any
+-- plane could. Called out, a drone loses its callsign, a missile runs to it from
+-- the base, and it falls.
 --
--- EON fights back. It jams the scope just before a missile lands, and the ghost
--- comes out of it in a real plane's place: look again. And it takes over another
--- plane every so often, whose return then stops. So a slow hand gets more to do.
+-- They fight back, from the first level on:
+--   it turns away as the missile comes (that is only for the eye)
+--   it jams the scope just before one lands, and comes out of it in a real plane's
+--     place: look again. Once, in the last sky
+--   another takes a real plane's callsign every so often, whose return then stops
+--   left alone, one drops its callsign and dives at the base. There it costs time
+--     and the launcher is out for a moment, and another flies where it was
+--   from the third level on, one shot down makes the next jam its own quarter
+--
+-- A shot at a real plane goes off beside it: it calls mayday, time is lost, and
+-- the launcher is held.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Kit = require(script.Parent.Parent.ScreenKit)
+local RadarFx = require(script.Parent.RadarFx)
 local Types = require(script.Parent.Types)
 local Puzzle = require(ReplicatedStorage.Shared.Cyber.RadarPuzzle)
 
@@ -24,21 +35,28 @@ local DIM_GREEN = Color3.fromRGB(30, 110, 60)
 local TAG_W, TAG_H = 78, 26
 local TRAIL = { 0.35, 0.6, 0.75, 0.88 }
 local ECHO_SIZE = 34
-local DROP_SECONDS = 0.6
--- The interceptor: seconds from the launcher to the target, how far along a
--- shot at a real plane is called off, and how long the bursts last.
-local MISSILE_SECONDS = 0.3
-local ABORT_AT = 0.6
+-- The interceptor: seconds from the launcher to the target, how far along the
+-- drone shows itself, tries to get away or a real plane is hit, and how long the
+-- bursts last.
+local MISSILE_SECONDS = 0.4
+local BARE_AT = 0.2
+local DODGE_AT = 0.6
+local CIVILIAN_AT = 0.8
 local BURST_SECONDS = 0.5
 local PUFF_SECONDS = 0.35
-local ABORT_NOTE_SECONDS = 1.1
+local NOTE_SECONDS = 1.6
+local JINK = 9 -- how far to the side it turns away, in pixels
+local DONE_SECONDS = 0.3 -- to see the last one fall
+-- The launcher does nothing for so long after a real plane, or a drone, was hit by
+-- it or came down on it.
+local HOLD_CIVILIAN, HOLD_STRUCK = 1.6, 1.1
 local TRAIL_DOTS = 4
 local FLAME = Color3.fromRGB(255, 170, 70)
 
 -- Small skies one after the other, drawn big. The sweep has just
 -- been round when each one comes up, so there is nothing to wait for. Each level
--- adds one thing: a second sky, a second ghost, ghosts that hop, then a third
--- ghost in skies that fade fast.
+-- adds one thing: a second sky, a second drone, drones that hop, then a third
+-- drone in skies that fade fast.
 type Tune = { skies: number, sky: Puzzle.Sky, sweep: number, echo: number }
 local TUNES: { Tune } = {
 	{ skies = 1, sky = { flights = 5, ghosts = 1, tricks = { "Silent" }, space = 0.62, sweeps = 8 }, sweep = 1.5, echo = 2.6 },
@@ -47,7 +65,7 @@ local TUNES: { Tune } = {
 	{ skies = 2, sky = { flights = 6, ghosts = 2, tricks = { "Jump", "Stray" }, space = 0.6, sweeps = 8 }, sweep = 1.3, echo = 1.7 },
 	{ skies = 2, sky = { flights = 6, ghosts = 3, tricks = { "Jump", "Stray", "Silent" }, space = 0.6, sweeps = 8 }, sweep = 1.2, echo = 1.4 },
 }
--- How EON fights, by level. It saves one ghost from one shot, in the last sky,
+-- How EON fights, by level. It saves one drone from one shot, in the last sky,
 -- and every so often takes another plane, once a sky.
 local TAKE_EVERY = { 8, 7.5, 7, 8, 4 } -- seconds
 local JAM_SECONDS = 0.45
@@ -55,21 +73,30 @@ local JAM_ROWS = 24
 local FEWEST_REAL = 2 -- planes EON never takes
 local LOOKS = 6 -- skies to choose from, for the one with the most room
 local PRESS = 60 -- how near a thumb must come to a flight
-local HINT_AFTER = 8
+-- One left alone for so long comes down on the base, and takes so long to do it.
+local DIVE_AFTER = { 6.5, 7.5, 7.5, 8, 7.5 }
+local DIVE_SECONDS = { 6, 5.5, 5, 4.5, 4 }
+local DIVE_REACH = 0.93 -- how near the middle it waits for a missile that is on its way
+local SECTOR_FROM = 3 -- the level
+local SECTOR_SECONDS = 0.8
+local SECTOR_ROWS = 12
 
 type Blip = {
 	flight: Puzzle.Flight,
 	button: TextButton,
 	marker: Frame,
 	label: TextLabel,
-	strike: Frame,
+	drone: Frame, -- what it is without its callsign
+	isBare: boolean,
+	isHurt: boolean, -- a real plane that was shot at
+	dive: number?, -- seconds since it broke off for the base
+	jink: number,
 	echo: Frame?,
 	sweep: number, -- how many sweeps it has had
 	movedAt: number,
 	glow: number,
 	dropped: boolean,
 	targeted: boolean, -- a missile is on its way to it
-	dropAge: number,
 	flash: number,
 	flashColor: Color3,
 }
@@ -81,12 +108,13 @@ type Missile = {
 	age: number,
 	side: number, -- which way its path bends
 	body: Frame,
+	track: Frame,
 	trail: { Frame },
 	past: { { number } }, -- its last few spots, for the trail
 	done: boolean,
 }
 
--- A ring that grows and fades: the burst of a hit, or the puff of a recall.
+-- A ring that grows and fades: the burst of a hit, or the puff of a miss.
 type Burst = { ring: Frame, fill: Frame, age: number, seconds: number, from: number, to: number }
 
 local function round(target: Instance, radius: number)
@@ -158,7 +186,10 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	local stopped, won = false, false
 	local canDodge, canTake = round_ == rounds, true
 	local takeIn = TAKE_EVERY[tier]
-	local jam, alert = 0, 0
+	local jam, alert, hold, red, sector = 0, 0, 0, 0, 0
+	local diveIn = DIVE_AFTER[tier]
+	local doneIn = DONE_SECONDS
+	local hasTold = false
 	local looks = Random.new(seed)
 	local dropped: { [number]: boolean } = {}
 	local blips: { Blip } = {}
@@ -204,8 +235,8 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	end
 
 	-- The key, on the left.
-	-- Drawn as they look: a plane has its return round it, a ghost has not.
-	for index, look in { { "PLANE", Kit.GREEN }, { "GHOST", Kit.RED } } do
+	-- Drawn as they look: a plane has its return round it, a drone has not.
+	for index, look in { { "PLANE", Kit.GREEN }, { "DRONE", Kit.RED } } do
 		local y = index * 52 - 26
 		if index == 1 then
 			local glow = Kit.frame(root, 8, y - 17, 34, 34, PHOSPHOR, 0.35)
@@ -224,7 +255,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	-- The count, on the right.
 	local countTitle = Kit.text(root, 404, 206, 112, 18, 12, Kit.DIM)
 	countTitle.TextXAlignment = Enum.TextXAlignment.Right
-	countTitle.Text = "GHOSTS LEFT"
+	countTitle.Text = "DRONES LEFT"
 	local countText = Kit.text(root, 404, 222, 112, 44, 40, Kit.WHITE)
 	countText.TextXAlignment = Enum.TextXAlignment.Right
 
@@ -243,17 +274,45 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		return CX + x * R, CY + y * R
 	end
 
+	-- Where a flight is on the screen right now.
+	local function markAt(blip: Blip): (number, number)
+		local x, y = Puzzle.at(blip.flight, blip.sweep)
+		local dive = blip.dive
+		if dive then
+			local left = 1 - math.min((dive / DIVE_SECONDS[tier]) ^ 1.3, DIVE_REACH)
+			x, y = x * left, y * left
+		end
+		local sx, sy = toScreen(x, y)
+		if blip.jink > 0 then
+			-- Across the missile's way.
+			local dx, dy = sx - CX, sy - CY
+			local far = math.max(math.sqrt(dx * dx + dy * dy), 1)
+			local off = math.sin(blip.jink * 13) * JINK
+			sx, sy = sx - dy / far * off, sy + dx / far * off
+		end
+		return sx, sy
+	end
+
 	-- A tag reads to the right of its mark, or to the left when it would
 	-- cross the scope's right rim.
 	local function place(blip: Blip)
-		local x, y = toScreen(Puzzle.at(blip.flight, blip.sweep))
+		local x, y = markAt(blip)
 		local rise = math.min(math.abs(y - CY) + TAG_H / 2, R)
 		local rim = CX + math.sqrt(R * R - rise * rise)
 		local flip = x > CX and x + TAG_W - 10 > rim
 		blip.button.Position = UDim2.fromOffset(if flip then x - (TAG_W - 10) else x - 10, y - TAG_H / 2)
+		blip.drone.Position = UDim2.fromOffset(if flip then TAG_W - 10 else 10, TAG_H / 2)
 		blip.marker.Position = UDim2.fromOffset(if flip then TAG_W - 10 else 10, TAG_H / 2)
 		blip.label.Position = UDim2.fromOffset(if flip then 0 else 18, 0)
 		blip.label.TextXAlignment = if flip then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	end
+
+	-- Its callsign goes, and there is the drone. Or it has one again.
+	local function setBare(blip: Blip, isBare: boolean)
+		blip.isBare = isBare
+		blip.marker.Visible = not isBare
+		blip.drone.Visible = isBare
+		blip.label.Text = if isBare then "DRONE" else ""
 	end
 
 	-- The launcher, in the middle of the scope.
@@ -262,8 +321,19 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	launcher.ZIndex = 5
 	Kit.stroke(launcher, Kit.WHITE, 0.3)
 
+	local holdText = Kit.centered(root, CX - 60, CY + 10, 120, 20, 14, Kit.RED)
+	holdText.Text = "LAUNCHER DOWN"
+	holdText.TextStrokeTransparency = 0.3
+	holdText.ZIndex = 9
+	holdText.Visible = false
+	-- The whole scope goes red for a moment: something has gone wrong.
+	local alarm = Kit.frame(root, CX - R, CY - R, R * 2, R * 2, Kit.RED, 1)
+	alarm.ZIndex = 9
+	round(alarm, R)
+
 	local missiles: { Missile } = {}
 	local bursts: { Burst } = {}
+	local wrecks = RadarFx.wrecks(root, 9)
 	local notes: { { label: TextLabel, age: number } } = {}
 
 	local function burst(x: number, y: number, color: Color3, from: number, to: number, seconds: number)
@@ -279,28 +349,83 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		table.insert(bursts, { ring = circle, fill = fill, age = 0, seconds = seconds, from = from, to = to })
 	end
 
-	-- Where a tag's diamond is on the screen right now.
-	local function markAt(blip: Blip): (number, number)
-		return toScreen(Puzzle.at(blip.flight, blip.sweep))
+	local function note(x: number, y: number, words: string, color: Color3)
+		local label = Kit.centered(root, x - 60, y + 12, 120, 18, 14, color)
+		label.Text = words
+		label.TextStrokeTransparency = 0.3
+		label.ZIndex = 9
+		table.insert(notes, { label = label, age = 0 })
+	end
+
+	local function goRed(seconds: number)
+		hold = seconds
+		red = 1
+	end
+
+	-- One quarter of the scope, for those who know where the next one is.
+	local sectorLayer = Kit.layer(root, W, H)
+	sectorLayer.Name = "Sector"
+	sectorLayer.ZIndex = 9
+	sectorLayer.Visible = false
+	local sectorSnow: { Frame } = {}
+	for row = 1, SECTOR_ROWS do
+		local bar = Kit.frame(sectorLayer, CX, CY, 1, 1, PHOSPHOR)
+		bar.ZIndex = 9
+		sectorSnow[row] = bar
+	end
+	local function jamSector()
+		local next_: Blip? = nil
+		for _, each in blips do
+			if each.flight.isGhost and not each.dropped and not each.isBare then
+				next_ = each
+			end
+		end
+		if tier < SECTOR_FROM or not next_ then
+			return
+		end
+		sector = SECTOR_SECONDS
+		local x, y = markAt(next_)
+		local tall = R / SECTOR_ROWS
+		for row, bar in sectorSnow do
+			local from = (row - 0.5) * tall
+			local wide = math.sqrt(R * R - from * from)
+			bar.Position = UDim2.fromOffset(if x < CX then CX - wide else CX, (if y < CY then CY - from else CY + from) - tall / 2)
+			bar.Size = UDim2.fromOffset(wide, tall + 1)
+		end
+	end
+
+	-- Puts the highlight on a flight still up, if it was on one that is not.
+	local function handOn(gone: TextButton)
+		if GuiService.SelectedObject ~= gone then
+			return
+		end
+		GuiService.SelectedObject = nil
+		for _, other in blips do
+			if not other.dropped and not other.isHurt then
+				GuiService.SelectedObject = other.button
+				break
+			end
+		end
 	end
 
 	local function hit(blip: Blip, index: number)
-		blip.dropped = true
-		dropped[index] = true
-		blip.strike.Visible = true
-		blip.flash = 1
-		blip.flashColor = FLAME
 		local x, y = markAt(blip)
-		burst(x, y, FLAME, 6, 40, BURST_SECONDS)
+		blip.dropped = true
+		blip.dive = nil
+		blip.jink = 0
+		dropped[index] = true
+		blip.button.Visible = false
+		handOn(blip.button)
+		burst(x, y, FLAME, 6, 46, BURST_SECONDS)
+		wrecks.fall(x, y)
 		sound("Splash")
 		if Puzzle.left(puzzle, dropped) == 0 then
 			won = true
+		else
+			jamSector()
 		end
 		drawCount()
 		sound("Good")
-		if won and not stopped then
-			api.win()
-		end
 	end
 
 	-- The static, one bar for each row of the scope.
@@ -321,16 +446,16 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	jamText.Text = "JAMMED"
 	jamText.ZIndex = 12
 
-	-- EON saves a ghost: static, and it trades places with a real plane. The
+	-- EON saves a drone: static, and it trades places with a real plane. The
 	-- returns are gone with it, so it takes a sweep to see who is who again.
 	local function dodge(blip: Blip): boolean
 		local real: { Blip } = {}
 		for _, other in blips do
-			if not other.flight.isGhost and not other.dropped and not other.targeted then
+			if not other.flight.isGhost and not other.dropped and not other.targeted and not other.isHurt then
 				table.insert(real, other)
 			end
 		end
-		if not canDodge or #real == 0 then
+		if not canDodge or #real == 0 or blip.dive then
 			return false
 		end
 		canDodge = false
@@ -348,6 +473,9 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		b.x -= b.vx * other.sweep
 		b.y -= b.vy * other.sweep
 		blip.targeted = false
+		blip.jink = 0
+		setBare(blip, false)
+		diveIn = math.max(diveIn, turnSeconds * 2)
 		place(blip)
 		place(other)
 		for _, each in blips do
@@ -359,12 +487,12 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		return true
 	end
 
-	-- It takes over a real plane. The return under it stops, and that is all
+	-- Another has a real plane's callsign. The return under it stops, and that is all
 	-- there is to see, apart from the count.
 	local function take()
 		local real: { Blip } = {}
 		for _, each in blips do
-			if not each.flight.isGhost and not each.targeted then
+			if not each.flight.isGhost and not each.targeted and not each.isHurt then
 				table.insert(real, each)
 			end
 		end
@@ -380,18 +508,55 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		sound("Tick")
 	end
 
-	local function recall(missile: Missile, x: number, y: number)
+	-- It goes off beside a real plane, which has to come down where it can.
+	local function shootCivilian(missile: Missile, x: number, y: number)
 		local blip = missile.blip
 		blip.targeted = false
-		-- A real plane, and now nobody is watching it.
+		blip.isHurt = true
 		blip.flash = 1
-		blip.flashColor = Kit.AMBER
-		burst(x, y, Kit.DIM, 4, 16, PUFF_SECONDS)
+		blip.flashColor = Kit.RED
+		handOn(blip.button)
+		burst(x, y, Kit.AMBER, 6, 34, BURST_SECONDS)
 		local tx, ty = markAt(blip)
-		local note = Kit.centered(root, tx - 50, ty + 12, 100, 16, 11, Kit.AMBER)
-		note.Text = "ABORT: CIVILIAN"
-		note.ZIndex = 9
-		table.insert(notes, { label = note, age = 0 })
+		note(tx, ty, "CIVILIAN: MAYDAY", Kit.AMBER)
+		goRed(HOLD_CIVILIAN)
+		sound("Splash")
+		sound("Bad")
+		if not stopped then
+			api.slip()
+		end
+	end
+
+	-- One has had enough of waiting.
+	local function breakOff()
+		for _, blip in blips do
+			if blip.flight.isGhost and not blip.dropped and not blip.targeted then
+				blip.dive = 0
+				setBare(blip, true)
+				sound("Tick")
+				return
+			end
+		end
+	end
+
+	local function isDiving(): boolean
+		for _, blip in blips do
+			if blip.dive then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- It is down on the base, and the next one is already where it was.
+	local function strike(blip: Blip)
+		blip.dive = nil
+		setBare(blip, false)
+		place(blip)
+		diveIn = DIVE_AFTER[tier]
+		burst(CX, CY, FLAME, 10, 90, BURST_SECONDS)
+		goRed(HOLD_STRUCK)
+		sound("Splash")
 		sound("Bad")
 		if not stopped then
 			api.slip()
@@ -399,7 +564,10 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	end
 
 	local function drop(blip: Blip, index: number)
-		if stopped or won or jam > 0 or blip.dropped or blip.targeted then
+		if stopped or won or jam > 0 or blip.dropped or blip.targeted or blip.isHurt then
+			return
+		elseif hold > 0 then
+			sound("Tick")
 			return
 		end
 		blip.targeted = true
@@ -423,6 +591,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			age = 0,
 			side = if #missiles % 2 == 0 then 1 else -1,
 			body = body,
+			track = RadarFx.track(root, 6),
 			trail = trail,
 			past = {},
 			done = false,
@@ -438,13 +607,22 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			local progress = math.clamp(missile.age / MISSILE_SECONDS, 0, 1)
 			-- Slow off the rail, then fast. It homes on where the tag is now.
 			local eased = progress ^ 1.4
-			local tx, ty = markAt(missile.blip)
+			local blip = missile.blip
+			if missile.isGhost and progress >= BARE_AT then
+				if not blip.isBare then
+					setBare(blip, true)
+				end
+				blip.jink += dt
+				place(blip)
+			end
+			local tx, ty = markAt(blip)
 			local dx, dy = tx - CX, ty - CY
 			local length = math.max(math.sqrt(dx * dx + dy * dy), 1)
 			local bend = math.sin(math.pi * eased) * math.min(18, length * 0.25) * missile.side
 			local x = CX + dx * eased - dy / length * bend
 			local y = CY + dy * eased + dx / length * bend
 			missile.body.Position = UDim2.fromOffset(x, y)
+			RadarFx.stretch(missile.track, CX, CY, x, y)
 			table.insert(missile.past, 1, { x, y })
 			if #missile.past > TRAIL_DOTS * 2 then
 				table.remove(missile.past)
@@ -454,21 +632,22 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 				f.Position = UDim2.fromOffset(spot[1], spot[2])
 			end
 			local isOver = false
-			if not missile.isGhost and progress >= ABORT_AT then
-				recall(missile, x, y)
+			if not missile.isGhost and progress >= CIVILIAN_AT then
+				shootCivilian(missile, x, y)
 				isOver = true
-			elseif missile.isGhost and progress >= ABORT_AT and dodge(missile.blip) then
+			elseif missile.isGhost and progress >= DODGE_AT and dodge(blip) then
 				burst(x, y, Kit.DIM, 4, 16, PUFF_SECONDS)
 				isOver = true
 			elseif progress >= 1 then
-				if not missile.blip.dropped then
-					hit(missile.blip, missile.index)
+				if not blip.dropped then
+					hit(blip, missile.index)
 				end
 				isOver = true
 			end
 			if isOver then
 				missile.done = true
 				missile.body:Destroy()
+				missile.track:Destroy()
 				for _, f in missile.trail do
 					f:Destroy()
 				end
@@ -498,11 +677,11 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			end
 		end
 		for index = #notes, 1, -1 do
-			local note = notes[index]
-			note.age += dt
-			note.label.TextTransparency = math.clamp((note.age - ABORT_NOTE_SECONDS * 0.6) / (ABORT_NOTE_SECONDS * 0.4), 0, 1)
-			if note.age >= ABORT_NOTE_SECONDS then
-				note.label:Destroy()
+			local one = notes[index]
+			one.age += dt
+			one.label.TextTransparency = math.clamp((one.age - NOTE_SECONDS * 0.6) / (NOTE_SECONDS * 0.4), 0, 1)
+			if one.age >= NOTE_SECONDS then
+				one.label:Destroy()
 				table.remove(notes, index)
 			end
 		end
@@ -538,23 +717,26 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		label.Text = ""
 		-- On a phone the mark is what counts, and a name only covers others.
 		marker.Size = UDim2.fromOffset(15, 15)
-		local strike = Kit.frame(button, 2, TAG_H / 2 - 1, TAG_W - 4, 3, Kit.RED)
-		strike.ZIndex = 8
-		strike.Visible = false
+		label.TextStrokeTransparency = 0.4
+		local drone = RadarFx.drone(button, 17, 8)
+		drone.Visible = false
 
 		local blip: Blip = {
 			flight = flight,
 			button = button,
 			marker = marker,
 			label = label,
-			strike = strike,
+			drone = drone,
+			isBare = false,
+			isHurt = false,
+			dive = nil,
+			jink = 0,
 			echo = echo,
 			sweep = 0,
 			movedAt = -1,
 			glow = 0,
 			dropped = false,
 			targeted = false,
-			dropAge = 0,
 			flash = 0,
 			flashColor = Kit.AMBER,
 		}
@@ -600,7 +782,11 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		for index, blip in blips do
 			local bx, by = markAt(blip)
 			local gap = math.sqrt((bx - x) ^ 2 + (by - y) ^ 2)
-			if not blip.dropped and gap < bestGap then
+			-- One on its way down is what a thumb near it means.
+			if blip.dive then
+				gap *= 0.6
+			end
+			if not blip.dropped and not blip.isHurt and gap < bestGap then
 				best, bestGap = index, gap
 			end
 		end
@@ -610,7 +796,6 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	end))
 
 	local turns = 0
-	local shownFor = 0
 	local function draw(blip: Blip, dt: number)
 		blip.flash = math.max(0, blip.flash - dt * 2.5)
 		blip.glow = math.max(0, blip.glow - dt / echoSeconds)
@@ -619,32 +804,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			echo.BackgroundTransparency = 1 - 0.8 * blip.glow ^ 1.5
 			echo.Size = UDim2.fromOffset(ECHO_SIZE + 6 * blip.glow, ECHO_SIZE + 6 * blip.glow)
 		end
-		if blip.dropped then
-			blip.dropAge += dt
-			local gone = math.clamp(blip.dropAge / DROP_SECONDS, 0, 1)
-			blip.label.TextTransparency = gone
-			blip.marker.BackgroundTransparency = gone
-			blip.strike.BackgroundTransparency = gone
-			if gone >= 1 and blip.button.Visible then
-				blip.button.Visible = false
-				local selected = GuiService.SelectedObject
-				if selected == blip.button then
-					-- Hand the highlight to a tag still up.
-					GuiService.SelectedObject = nil
-					for _, other in blips do
-						if not other.dropped then
-							GuiService.SelectedObject = other.button
-							break
-						end
-					end
-				end
-			end
-		end
-		local ink = if blip.dropped then Kit.RED else Kit.WHITE
-		-- The first level gives itself away after a while.
-		if tier == 1 and shownFor > HINT_AFTER and blip.flight.isGhost and not blip.dropped then
-			ink = Kit.WHITE:Lerp(Kit.RED, 0.5 + 0.5 * math.sin(shownFor * 9))
-		end
+		local ink = if blip.isBare then Kit.RED elseif blip.isHurt then Kit.AMBER else Kit.WHITE
 		blip.label.TextColor3 = ink:Lerp(blip.flashColor, blip.flash)
 		blip.marker.BackgroundColor3 = ink:Lerp(blip.flashColor, blip.flash)
 	end
@@ -653,19 +813,44 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		local dt = math.min(delta, 0.1)
 		local before = turns
 		turns += dt / turnSeconds
-		shownFor += dt
+		hold = math.max(0, hold - dt)
+		holdText.Visible = hold > 0
+		launcher.BackgroundColor3 = if hold > 0 then Kit.RED else FLAME
+		red = math.max(0, red - dt * 1.6)
+		alarm.BackgroundTransparency = 1 - 0.45 * red
+		sector = math.max(0, sector - dt)
+		sectorLayer.Visible = sector > 0 and not won
+		if sectorLayer.Visible then
+			for _, bar in sectorSnow do
+				bar.BackgroundColor3 = SCOPE:Lerp(PHOSPHOR, looks:NextNumber() ^ 2)
+			end
+		end
+		if won and not hasTold then
+			doneIn -= dt
+			if doneIn <= 0 then
+				hasTold = true
+				api.win()
+				return
+			end
+		end
 		if jam > 0 then
 			jam -= dt
-			shownFor = 0
 			static.Visible = jam > 0
 			for _, bar in snow do
 				bar.BackgroundColor3 = SCOPE:Lerp(PHOSPHOR, looks:NextNumber() ^ 2)
 			end
-		elseif not won and canTake then
+		elseif not won then
 			takeIn -= dt
-			if takeIn <= 0 then
+			if canTake and takeIn <= 0 then
 				takeIn = TAKE_EVERY[tier]
 				take()
+			end
+			if not isDiving() then
+				diveIn -= dt
+				if diveIn <= 0 then
+					diveIn = DIVE_AFTER[tier]
+					breakOff()
+				end
 			end
 		end
 		if alert > 0 then
@@ -679,7 +864,15 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		end
 
 		for _, blip in blips do
-			if not blip.dropped then
+			local dive = blip.dive
+			if dive and jam <= 0 then
+				blip.dive = dive + dt
+				if dive >= DIVE_SECONDS[tier] and not blip.targeted then
+					strike(blip)
+				else
+					place(blip)
+				end
+			elseif not blip.dropped and not blip.isBare then
 				-- The transponder's new spot comes in as the sweep goes over it.
 				local x, y = toScreen(Puzzle.at(blip.flight, blip.sweep))
 				if crossed(before, turns, turnAt(x, y)) and turns - blip.movedAt >= 0.5 then
@@ -701,6 +894,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			draw(blip, dt)
 		end
 		fly(dt)
+		wrecks.step(dt)
 	end))
 
 	drawCount()
@@ -730,7 +924,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Radar: Types.Game = {
-	goal = "Shoot down the flights radar cannot see",
+	goal = "EON's drones, under stolen callsigns",
 	start = start,
 }
 

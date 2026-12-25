@@ -45,7 +45,7 @@ local SHORT: { [string]: Entry } = {
 	-- Distant Thumping Hits, one 3.3 s hit with a long decay, faded at 1.1 s so
 	-- the next second's hit starts clean. Same file as a Strike take.
 	Count = { ids = { 9125404340 }, bus = "Effect", counts = 0.7, volume = 0.4, cut = 1.1 },
-	-- Ghost flights: the interceptor leaving the rail (Whoosh Fast Rumbling Pass
+	-- Hidden drones: the interceptor leaving the rail (Whoosh Fast Rumbling Pass
 	-- By 10, cut short) and the track going up (Explosions 8, Explosions 2).
 	Launch = { ids = { 9120707659 }, bus = "Effect", counts = 0.8, volume = 0.35, voices = 2, cut = 1.6 },
 	Splash = { ids = { 9114362396, 9114362625 }, bus = "Effect", counts = 0.8, volume = 0.45, voices = 2 },

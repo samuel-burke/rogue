@@ -1,5 +1,5 @@
 --!strict
--- Where the callsigns go on the scope of GHOST FLIGHTS for two. Each one sits
+-- Where the callsigns go on the scope of HIDDEN DRONES for two. Each one sits
 -- beside its own mark, clear of the lock bracket, and moves to another side when
 -- it would lie on top of a neighbour. Nothing from Roblox in it, so it can be
 -- tested outside Studio. Drawn by client/MiniGames/RadarTwo.luau.
