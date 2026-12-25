@@ -40,6 +40,9 @@ def rubber(col=(.022, .022, .024), rough=.72, dirt=.5, bump=.5, edge=.03):
     return dict(kind="rubber", col=col, wear=.15, dirt=dirt, rough=rough, metal=0., under=(.07, .07, .07), rust=0, bump=bump, seams=0, edge=edge)
 def wood(col=(.23, .14, .08), rough=.7, dirt=.5, bump=1.2, edge=.04):
     return dict(kind="wood", col=col, wear=.35, dirt=dirt, rough=rough, metal=0., under=(.42, .30, .19), rust=0, bump=bump, seams=0, edge=edge)
+def driven(look, low=0., high=2.4, much=.7):
+    """The same thing after a drive: dust and dirt from the road, low down."""
+    return dict(look, road=(low, high, much))
 def hazard(wide=1.0, a=(.55, .33, .02), b=(.02, .02, .02), **kw):
     """Yellow and black stripes, wide studs each."""
     return dict(paint(a, **{**dict(wear=.6, dirt=.55), **kw}), stripes=(wide, b))
@@ -121,6 +124,13 @@ def _surface(key, L, decals, marks, seed, letters):
     if L["rust"] and k in ("paint", "steel"):
         streak = g.m("MULTIPLY", g.m("MULTIPLY", g.ramp(runs, .58, .72), g.ramp(up, .6, .2)), L["rust"] * .75)
         col = g.mix(streak, col, (.17, .075, .035)); metal = g.m("MULTIPLY", metal, g.m("SUBTRACT", 1., streak)); rough = g.m("ADD", rough, g.m("MULTIPLY", streak, .3))
+    # Road dirt: thrown up from below, thick at `low`, gone at `high` (studs over the ground, z).
+    if L.get("road"):
+        low, high, much = L["road"]
+        thrown = g.m("MULTIPLY", g.ramp(g.m("ADD", z, g.m("MULTIPLY", g.m("SUBTRACT", mid, .5), (high - low) * .9)), high, low), g.ramp(g.noise(at, 3.4, 9., .7), .25, .62, .35, 1.))
+        thrown = g.m("MULTIPLY", thrown, much); col = g.mix(thrown, col, (.150, .122, .090))
+        rough = g.mix(thrown, rough if isinstance(rough, bpy.types.NodeSocket) else (rough,) * 3, (.92, .92, .92))
+        if not (isinstance(metal, float) and metal == 0.): metal = g.m("MULTIPLY", metal, g.m("SUBTRACT", 1., thrown))
     # Dirt: in the corners, in streaks, and dust on top.
     d = L["dirt"]
     grime = g.m("MINIMUM", g.m("ADD", g.m("MULTIPLY", nook, .85), g.m("MULTIPLY", g.ramp(runs, .50, .75), .35)), 1.)
