@@ -40,6 +40,10 @@ if "--pretend" in sys.argv:
             n: {"mesh": f"rbxassetid://0?{n}", "size": i["size"], "maps": []}
             for p in json.load(open(f"assets/{name}/parts.json"))["props"].values() for n, i in p["meshes"].items()
         }
+    IDS["RogueHelicopter"] = {
+        n: {"mesh": f"rbxassetid://0?{n}", "size": i["size"], "maps": [] if i.get("plain") else [f"rbxassetid://0?Helicopter_{side}" for side in ("Color", "Normal", "Roughness", "Metalness")]}
+        for n, i in json.load(open("assets/helicopter/parts.json"))["parts"].items()
+    }
 CAR_STATS = {  # colour, material, reflectance, transparency
     "Body": ([158, 162, 168], "SmoothPlastic", 0.22, 0),
     "Trim": ([29, 30, 33], "SmoothPlastic", 0.04, 0),
@@ -248,7 +252,9 @@ if "RogueMachine" in IDS:
 if "RogueHelicopter" in IDS:
     pieces = json.load(open("assets/helicopter/parts.json"))["parts"]
     if whole("RogueHelicopter", "Helicopter", pieces):
-        write("Helicopter", [placed(n, IDS["RogueHelicopter"][n], i["center"], MACHINE_LOOK[i["material"]]) for n, i in sorted(pieces.items())])
+        # With its baked surface it is white underneath: any other colour would tint the picture.
+        look = lambda n, i: PLAIN if IDS["RogueHelicopter"][n].get("maps") else MACHINE_LOOK[i["material"]]
+        write("Helicopter", [placed(n, IDS["RogueHelicopter"][n], i["center"], look(n, i)) for n, i in sorted(pieces.items())])
 
 if "--pretend" in sys.argv:
     sys.exit()
