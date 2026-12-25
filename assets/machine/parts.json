@@ -1,5 +1,10 @@
 {
  "convention": "Studs, Roblox axes. A mesh goes at boneCFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.",
+ "atlas": "Machine",
+ "clear": [
+  "Armor",
+  "Frame"
+ ],
  "frame": [
   {
    "name": "LowerTorso",

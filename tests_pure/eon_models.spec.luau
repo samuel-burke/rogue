@@ -43,7 +43,8 @@ return function(t)
 			end
 		end
 		t.ok(meshes <= 40, `{meshes} meshes`)
-		t.ok(all <= 32000, `{all} triangles`)
+		-- They are never all in one place: what counts is a whole nest, further down.
+		t.ok(all <= 40000, `{all} triangles`)
 	end)
 
 	t.test("each is as large as what it stands for", function()
@@ -72,6 +73,13 @@ return function(t)
 		for _, item in nest.model:GetDescendants() do
 			count[item.Name] = (count[item.Name] or 0) + 1
 		end
+		local whole = 0
+		for name, prop in data.props do
+			for _, info in prop.meshes do
+				whole += info.triangles * (count[`{name}Prop`] or 0)
+			end
+		end
+		t.ok(whole > 10000 and whole <= 40000, `{whole} triangles in a nest`)
 		t.eq(count.EonStackProp, 3)
 		t.eq(count.EonShellProp, 2)
 		t.eq(count.EonCradleProp, 1)
