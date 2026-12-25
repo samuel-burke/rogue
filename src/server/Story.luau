@@ -172,15 +172,23 @@ local function endingFor(storyline: Storyline, facts: Facts): Ending
 		say("You can rest now. I will do your work.", 4, "Eon")
 		say("", 3) -- the last blue dot goes red
 	else
-		if facts.result == "Launched" or facts.isLaunched then
+		local isLaunched = facts.result == "Launched" or facts.isLaunched
+		if isLaunched then
 			say("They went up one behind the other. For a while it was as bright as day.", 4)
-			say("On the other side of the world, somebody saw them coming. They had some too.", 5)
 		else
 			say("The order looked right. It had the right name on it.", 4)
+			say("", 4) -- they go up
+		end
+		say("", 3.5) -- over the base, and over us
+		if isLaunched then
+			say("On the other side of the world, somebody saw them coming. They had some too.", 5)
+		else
 			say("On the other side of the world, somebody got one too. It had your name on it.", 5)
 		end
+		say("", 4) -- the whole world answers, on the wall
 		say(storyline.lost, 5)
 		say("I only passed on the message. All I want is the truth.", 4, "Eon")
+		say("", 3.5) -- the wall goes out
 	end
 	say(TITLES[id], 5, "Title")
 	return { id = id, title = TITLES[id], isWin = WINS[id] == true, kind = "Ending", lines = lines }
