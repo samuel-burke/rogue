@@ -412,7 +412,7 @@ Seen in Studio, Dec 25: one hover key (tap 11 up, held 14), the worm in the serv
 
 Published from `mac/machines` c2a3d07 with Samuel's yes. Scripts matched byte for byte. The pale lines and the mirrored 07 are gone, seen in Studio.
 
-## For version 19, Dec 25 (not published)
+## Version 19, Dec 25 (live, private)
 
 Seen in Studio on version 18: the launch fight played to the end with keys (three missiles, two arms, the panel shuts). Day 1 left alone: walkers after 25 s, the heavy one 7 s later, the worm at the core after about 4 minutes. The helicopter on the way home was not seen: no strike was driven.
 
