@@ -3,6 +3,11 @@
 -- Tap links to cut them until it has no way through. It hops every few
 -- seconds, and cutting a link it has already crossed does not help. There are
 -- only so many cuts: tap a cut link to mend it and use the cut somewhere else.
+--
+-- EON fights back. The links beside the amber box are partly steel, so cutting there
+-- does not do, and hitting steel only brings the worm on. And once it sees a cut it
+-- welds the link that would finish the job, if there is another way: be quicker than
+-- the weld, or go round it.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -53,21 +58,26 @@ local LINE = Color3.fromRGB(52, 128, 160)
 local WORM = Color3.fromRGB(120, 14, 12)
 
 -- A small network with its cut marks far apart, so a thumb takes
--- the right one. Some links are steel and cannot be cut, those by the worm
--- first, so the way to stop it has to be looked for. One worm comes after
--- another. Each level adds one thing: steel, a bigger network, no cut to spare,
--- then a third worm.
-type Tune = { worms: number, steel: number, shape: IsolatePuzzle.Shape }
+-- the right one. Some links are steel and cannot be cut, one at the amber box
+-- first, so the way to stop it has to be looked for. One worm comes after another.
+-- Each level adds one thing: steel and a slow weld, a bigger network with no cut to
+-- spare, more steel, then a third worm. `weld` is how long EON takes over a weld, 0
+-- for none. It makes one, at the last worm.
+type Tune = { worms: number, steel: number, weld: number, shape: IsolatePuzzle.Shape }
 local SMALL, BIG, GAP = { 2, 2 }, { 2, 2, 2 }, 0.36
 local TUNES: { Tune } = {
-	{ worms = 2, steel = 0, shape = { columns = SMALL, gap = GAP, slack = 1, hop = 4.5 } },
-	{ worms = 2, steel = 2, shape = { columns = SMALL, gap = GAP, slack = 1, hop = 4.2 } },
-	{ worms = 2, steel = 2, shape = { columns = BIG, gap = GAP, slack = 1, hop = 4 } },
-	{ worms = 2, steel = 4, shape = { columns = BIG, gap = GAP, slack = 0, hop = 3.6 } },
-	{ worms = 3, steel = 3, shape = { columns = BIG, gap = GAP, slack = 0, hop = 3 } },
+	{ worms = 2, steel = 0, weld = 0, shape = { columns = SMALL, gap = GAP, slack = 1, hop = 4.5 } },
+	{ worms = 2, steel = 1, weld = 1.4, shape = { columns = SMALL, gap = GAP, slack = 1, hop = 4.2 } },
+	{ worms = 2, steel = 2, weld = 1.2, shape = { columns = BIG, gap = GAP, slack = 0, hop = 4 } },
+	{ worms = 2, steel = 4, weld = 1, shape = { columns = BIG, gap = GAP, slack = 0, hop = 3.6 } },
+	{ worms = 3, steel = 3, weld = 0.8, shape = { columns = BIG, gap = GAP, slack = 0, hop = 3.4 } },
 }
 local PRESS = 62 -- how near a thumb must come to a cut mark
 local HINT_AFTER = 4 -- level 1 shows where to cut
+-- Hitting steel is heard: seconds off the hop, by level. From the third on the worm
+-- hops there and then. Not twice for a double press, nor for a weld that is new.
+local NOISE = { 0, 1.5, 99, 99, 99 }
+local NOISE_REST = 0.8
 local MARK = 20
 local STEEL = Color3.fromRGB(150, 158, 168)
 
@@ -126,8 +136,29 @@ local function answer(puzzle: IsolatePuzzle.Puzzle, steel: IsolatePuzzle.Set, in
 	return nil
 end
 
--- Makes this many links steel, those at the worm first, and always leaves a way
--- to stop it with the cuts there are.
+-- Every way to stop a worm that has not moved yet, with the fewest cuts there can be.
+local function ways(puzzle: IsolatePuzzle.Puzzle): { IsolatePuzzle.Set }
+	local found: { IsolatePuzzle.Set } = {}
+	local function try(from: number, left: number, cut: IsolatePuzzle.Set)
+		if left == 0 then
+			if IsolatePuzzle.isolated(puzzle, cut) then
+				table.insert(found, table.clone(cut))
+			end
+			return
+		end
+		for index = from, #puzzle.edges do
+			cut[index] = true
+			try(index + 1, left - 1, cut)
+			cut[index] = nil
+		end
+	end
+	try(1, puzzle.minCut, {})
+	return found
+end
+
+-- Makes this many links steel. The first is beside the amber box. Each of the others
+-- shuts as many ways as it can, wherever that is, so what is left has to be looked
+-- for. Two ways stay open if there are two: EON's weld takes one of them.
 local function forge(puzzle: IsolatePuzzle.Puzzle, many: number, seed: number): IsolatePuzzle.Set
 	local steel: IsolatePuzzle.Set = {}
 	local order: { number } = {}
@@ -135,22 +166,29 @@ local function forge(puzzle: IsolatePuzzle.Puzzle, many: number, seed: number): 
 		order[index] = index
 	end
 	Random.new(seed):Shuffle(order)
-	local function byWorm(index: number): boolean
-		local edge = puzzle.edges[index]
-		return edge.a == puzzle.start or edge.b == puzzle.start
-	end
-	local left = many
-	for _, isFirst in { true, false } do
+	local open = ways(puzzle)
+	for turn = 1, many do
+		local best: number? = nil
+		local bestLeft: { IsolatePuzzle.Set } = open
 		for _, index in order do
-			if left > 0 and byWorm(index) == isFirst then
-				steel[index] = true
-				local found = answer(puzzle, steel, { [puzzle.start] = true })
-				if found and #found <= puzzle.minCut then
-					left -= 1
-				else
-					steel[index] = nil
+			local edge = puzzle.edges[index]
+			local isBeside = edge.a == puzzle.target or edge.b == puzzle.target
+			if steel[index] or (turn == 1 and not isBeside) then
+				continue
+			end
+			local left: { IsolatePuzzle.Set } = {}
+			for _, way in open do
+				if not way[index] then
+					table.insert(left, way)
 				end
 			end
+			if #left >= 2 and (best == nil or #left < #bestLeft) then
+				best, bestLeft = index, left
+			end
+		end
+		if best then
+			steel[best] = true
+			open = bestLeft
 		end
 	end
 	return steel
@@ -304,6 +342,14 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 	local barColor = Kit.CYAN
 	local safe: IsolatePuzzle.Set = {}
 	local clock = 0
+	-- Only at the last worm, so the first one is plain.
+	local canWeld = tune.weld > 0 and round_ == rounds
+	local welding: number? = nil -- the link EON is at
+	local weldIn = 0
+	local weldedAt, noiseAt = -10, -10
+	local isLoud = false -- the next hop is the player's own doing
+	-- As for the hops, a highlight needs longer to get there.
+	local weldSeconds = tune.weld * (if api.isGamepad then GAMEPAD_SLOWER else 1)
 
 	local function sound(name: string)
 		if not stopped then
@@ -335,6 +381,37 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		return (position.X - corner.X) / scale, (position.Y - corner.Y) / scale
 	end
 
+	-- Can the worm still be stopped with this link steel too?
+	local function canSpare(index: number): boolean
+		if steel[index] then
+			return false
+		end
+		steel[index] = true
+		local found = answer(puzzle, steel, infected)
+		steel[index] = nil
+		return found ~= nil and #found <= budget
+	end
+
+	-- EON has seen the cuts. It goes for a link that would finish the job, but only
+	-- where there is another way left.
+	local function aim()
+		if not canWeld or welding then
+			return
+		end
+		for index in links do
+			if not cut[index] and not steel[index] then
+				cut[index] = true
+				local isLast = IsolatePuzzle.isolated(puzzle, cut, infected)
+				cut[index] = nil
+				if isLast and canSpare(index) then
+					welding, weldIn, canWeld = index, weldSeconds, false
+					sound("Tick")
+					return
+				end
+			end
+		end
+	end
+
 	local function toggle(index: number)
 		if stopped or won or breach > 0 then
 			return
@@ -351,7 +428,12 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			return
 		end
 		if steel[index] then
-			-- It does not give. That costs nothing: the look of it is new.
+			-- It does not give, and the worm comes at the noise.
+			if clock - weldedAt > 1 and clock - noiseAt > NOISE_REST then
+				noiseAt = clock
+				hopIn = math.max(0, hopIn - NOISE[tier])
+				isLoud = hopIn == 0
+			end
 			link.flash = 1
 			link.flashColor = Kit.WHITE
 			sound("Bad")
@@ -384,8 +466,14 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			barFlash = 1
 			barColor = Kit.GREEN
 		end
+		if welding == index then
+			welding = nil -- too late for EON
+		end
 		drawBar()
 		sound(if won then "Good" else "Tap")
+		if not won then
+			aim()
+		end
 		if won and not stopped then
 			api.win()
 		end
@@ -398,6 +486,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		infected[puzzle.start] = true
 		hopIn = hopEvery * IsolatePuzzle.FIRST_HOP
 		budget = puzzle.budget
+		welding = nil
 		for _, node in nodes do
 			node.flash = 0.6
 		end
@@ -413,6 +502,22 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		end
 	end
 
+	local function weld()
+		local index = welding :: number
+		welding = nil
+		-- The worm may have moved since.
+		if not cut[index] and canSpare(index) then
+			steel[index] = true
+			weldedAt = clock
+			links[index].flash = 1
+			links[index].flashColor = Kit.WHITE
+			sound("Bolt")
+			if next(hinted) then
+				hint()
+			end
+		end
+	end
+
 	local function hop()
 		local node = IsolatePuzzle.spread(puzzle, cut, infected)
 		hopIn = hopEvery
@@ -421,7 +526,16 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		end
 		nodes[node].flash = 1
 		refresh()
-		if node == puzzle.target then
+		local found: { number }? = nil
+		if node ~= puzzle.target then
+			found = answer(puzzle, steel, infected)
+		end
+		-- Past the place it could be stopped. There is always another: a cut more, and
+		-- if it takes that, a steel link gives, those at the amber box last. But not for
+		-- somebody who called it there by hitting steel: then it is as good as in.
+		local isIn = node == puzzle.target or (not found and isLoud)
+		isLoud = false
+		if isIn then
 			breach = BREACH_SECONDS
 			barFlash = 1
 			barColor = Kit.RED
@@ -431,12 +545,13 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			end
 		else
 			sound("Tick")
-			-- Past the place it could be stopped. There is always another: a cut more,
-			-- and if it takes that, the steel gives.
-			local found = answer(puzzle, steel, infected)
-			if not found then
-				steel = {}
-				found = answer(puzzle, steel, infected)
+			for _, isBeside in { false, true } do
+				for index, edge in puzzle.edges do
+					if not found and steel[index] and (edge.a == puzzle.target or edge.b == puzzle.target) == isBeside then
+						steel[index] = nil
+						found = answer(puzzle, steel, infected)
+					end
+				end
 			end
 			budget = math.max(budget, if found then #found else budget)
 			if next(hinted) then
@@ -503,6 +618,10 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		if steel[index] and not crossed then
 			color = if color == LINE then STEEL else color
 		end
+		if welding == index then
+			-- Sparks, and the mark turns into a bar as the steel goes on.
+			color = STEEL:Lerp(Kit.WHITE, 0.5 + 0.5 * math.sin(clock * 14))
+		end
 		color = color:Lerp(link.flashColor, link.flash)
 		link.halfA.BackgroundColor3 = color
 		link.halfB.BackgroundColor3 = color
@@ -514,6 +633,10 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		-- Steel has a bar across it and no mark to cut.
 		link.mark.Rotation = if steel[index] then link.halfA.Rotation else 45
 		link.mark.Size = if steel[index] then UDim2.fromOffset(8, 18) else link.mark.Size
+		if welding == index then
+			local done = 1 - math.clamp(weldIn / math.max(weldSeconds, 0.01), 0, 1)
+			link.mark.Size = UDim2.fromOffset(MARK - (MARK - 8) * done, MARK)
+		end
 		if hinted[index] and not isCut and not won then
 			link.mark.BackgroundColor3 = color:Lerp(Kit.WHITE, 0.5 + 0.5 * math.sin(clock * 9))
 		end
@@ -566,6 +689,12 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 					reset()
 				end
 			else
+				if welding then
+					weldIn -= dt
+					if weldIn <= 0 then
+						weld()
+					end
+				end
 				hopIn -= dt
 				if hopIn <= 0 then
 					hop()

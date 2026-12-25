@@ -14,8 +14,12 @@
 -- bomber or see through a call, how often a strike goes wrong. So read it for the
 -- shape, not the number. ROGUE_WIDE=1 is the wide map, with its longer roads and its
 -- three missions, which are played on their own rules (tools/hideout_players.luau).
+-- ROGUE_GAMES=build/games.json takes the times at the consoles from what
+-- tools/simulate_games.luau has measured, game by game, in place of one guess for all.
 
+local fs = require("@lune/fs")
 local process = require("@lune/process")
+local serde = require("@lune/serde")
 local Habits = require("../src/shared/Habits")
 local HuntDay = require("../src/shared/HuntDay")
 local Nerve = require("../src/shared/Nerve")
@@ -54,6 +58,21 @@ local PLAYERS = {
 	{ name = "used to it", game = 10.5, more = 1.6, walk = 4.5, bomber = 0.8, call = 0.85, guard = 4.5, loss = 0.03, risk = 0.055, pull = { 9.4, 10, 10.4, 11 } },
 	{ name = "good", game = 7.5, more = 1.2, walk = 4, bomber = 0.93, call = 0.95, guard = 3, loss = 0.01, risk = 0.027, pull = { 8.1, 8.3, 8.4, 8.6 } },
 }
+
+local measured = process.env.ROGUE_GAMES and serde.decode("json", fs.readFile(process.env.ROGUE_GAMES))
+-- Seconds at a console, once there.
+local function atConsole(random, who, item)
+	local own = measured and not item.isDuo and measured[item.site]
+	if own then
+		local one = own[who.name][item.level]
+		if random:NextNumber() < one.won then
+			return one.seconds * random:NextNumber(0.85, 1.2)
+		end
+		-- Not in time. Without a clock it only takes longer.
+		return if item.isRetake then 25 else item.seconds + 1
+	end
+	return (who.game + who.more * (item.level - 1)) * random:NextNumber(0.7, 1.45)
+end
 
 local Hideouts, Sim = nil, nil
 if process.env.ROGUE_WIDE == "1" then
@@ -341,13 +360,13 @@ local function play(seed, crew, who, goal, options, habits)
 								end
 							end)
 						elseif item.isRetake then
-							seconds = 2 + who.walk * random:NextNumber(0.6, 1.5) + who.game * random:NextNumber(0.7, 1.45)
+							seconds = 2 + who.walk * random:NextNumber(0.6, 1.5) + atConsole(random, who, item)
 							later(seconds, function()
 								table.remove(alarms, table.find(alarms, item))
 								HuntDay.retaken(day, item.site)
 							end)
 						else
-							seconds = 1.2 + who.walk * random:NextNumber(0.6, 1.5) + (who.game + who.more * (item.level - 1)) * random:NextNumber(0.7, 1.45)
+							seconds = 1.2 + who.walk * random:NextNumber(0.6, 1.5) + atConsole(random, who, item)
 							later(seconds, function()
 								local at = table.find(alarms, item)
 								if at then
@@ -417,7 +436,7 @@ local function playNight(seed, crew, who, goal, options)
 				for _, item in alarms do
 					if not item.hand then
 						item.hand = hand
-						local seconds = 1.2 + who.walk * random:NextNumber(0.6, 1.5) + (who.game + who.more * (item.level - 1)) * random:NextNumber(0.7, 1.45)
+						local seconds = 1.2 + who.walk * random:NextNumber(0.6, 1.5) + atConsole(random, who, item)
 						hand.freeAt = night.clock + seconds
 						table.insert(jobs, { at = hand.freeAt, fn = function()
 							local at = table.find(alarms, item)
