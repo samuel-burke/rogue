@@ -18,6 +18,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local SoundLevels = require(game:GetService("ReplicatedStorage").Shared.SoundLevels)
 local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local SoundSwap = require(script.Parent.SoundSwap)
@@ -45,23 +46,23 @@ local SOUNDS: { [string]: Entry } = {
 	-- Steel Door 4: a heavy door with a rattle in it
 	DoorOpen = { ids = { 9119630175 }, volume = 0.5, cut = 1.3, with = "Air" },
 	-- Prison Door 2: it closes, and the latch goes home
-	DoorShut = { ids = { 9117911726 }, volume = 0.6, cut = 2.4 },
+	DoorShut = { ids = { 9117911726 }, volume = 1.8, cut = 2.4 },
 	-- THROUGH IT WITH THE CAR (Breaking.luau)
 	-- Metal Crash 4, 2; Metal Bangs Large Aircraft Fuselage; Foot Stomp 3, slow
 	SmashFence = { ids = { 9116546593, 9116546326 }, volume = 0.35, cut = 0.9, near = 25, far = 260, gap = 0.1 },
 	SmashPole = { ids = { 9125661443, 9125661444 }, volume = 0.6, cut = 1.2, near = 25, far = 260, gap = 0.1 },
-	SmashWood = { ids = { 9114523345 }, volume = 0.7, cut = 0.8, speed = 0.7, near = 25, far = 260, gap = 0.1 },
+	SmashWood = { ids = { 9114523345 }, volume = 1.4, cut = 0.8, speed = 0.7, near = 25, far = 260, gap = 0.1 },
 	-- File Cabinet Drawer 5: the wall locker is thin sheet metal
-	LockerOpen = { ids = { 9114408980 }, volume = 0.5, cut = 1.6 },
+	LockerOpen = { ids = { 9114408980 }, volume = 0.9, cut = 1.6 },
 	-- Phones Hang Up Small Group 3: the card reader says no, with a clunk
 	Denied = { ids = { 9117307194 }, volume = 0.2, cut = 0.5, far = 45 },
 	-- Medium Pressure Air Release 2: a seal letting go
-	Air = { ids = { 9116495722 }, volume = 0.22, cut = 0.8 },
+	Air = { ids = { 9116495722 }, volume = 0.9, cut = 0.8 },
 	-- Motor Whir Floor Raising Lowering 1, 2, 1: the big server room door, the
 	-- roof dish, the gate
-	MotorDoor = { ids = { 9116983417 }, volume = 0.6, cut = 2.8, near = 16, far = 140 },
+	MotorDoor = { ids = { 9116983417 }, volume = 0.9, cut = 2.8, near = 16, far = 140 },
 	MotorDish = { ids = { 9116982942 }, volume = 0.6, cut = 3.8, near = 20, far = 160 },
-	MotorGate = { ids = { 9116983420 }, volume = 0.5, cut = 2.5, near = 14, far = 120 },
+	MotorGate = { ids = { 9116983420 }, volume = 0.9, cut = 2.5, near = 14, far = 120 },
 	-- Prison Door 1: iron on iron, and a long room behind it
 	Slam = { ids = { 9117911872 }, volume = 0.7, cut = 3, near = 16, far = 160 },
 
@@ -71,7 +72,7 @@ local SOUNDS: { [string]: Entry } = {
 	-- The same doors, lower: the truck's cab
 	TruckDoor = { ids = { 9113015345, 9113015925 }, volume = 0.7, cut = 1.8, speed = 0.8, far = 110 },
 	-- Mack Truck 2: its rear cargo door
-	Tailgate = { ids = { 9116362998 }, volume = 0.7, cut = 2.6, near = 14, far = 130 },
+	Tailgate = { ids = { 9116362998 }, volume = 1.6, cut = 2.6, near = 14, far = 130 },
 	-- Vehicle Drop 1: the car comes down hard
 	CarLand = { ids = { 9120378686 }, volume = 0.8, cut = 1.8, near = 16, far = 220, gap = 0.6 },
 
@@ -119,10 +120,10 @@ local SOUNDS: { [string]: Entry } = {
 	ShotgunFar = { ids = { 9112910429 }, volume = 0.6, cut = 1.6, near = 20, far = 260 },
 	-- Bullet Impact 9, and Metal Impact 3
 	BulletStone = { ids = { 9113632396 }, volume = 0.3, cut = 0.5, near = 10, far = 90, gap = 0.1 },
-	BulletMetal = { ids = { 9116669896 }, volume = 0.24, cut = 0.5, speed = 1.5, near = 10, far = 90, gap = 0.1 },
+	BulletMetal = { ids = { 9116669896 }, volume = 0.5, cut = 0.5, speed = 1.5, near = 10, far = 90, gap = 0.1 },
 	-- Bullet Casings Drop 4
-	CaseDrop = { ids = { 9113630798 }, volume = 0.14, cut = 0.7, near = 5, far = 25, gap = 0.45 },
-	ShellDrop = { ids = { 9113630798 }, volume = 0.18, cut = 0.7, speed = 0.75, near = 5, far = 25, gap = 0.4 },
+	CaseDrop = { ids = { 9113630798 }, volume = 0.4, cut = 0.7, near = 5, far = 25, gap = 0.45 },
+	ShellDrop = { ids = { 9113630798 }, volume = 0.5, cut = 0.7, speed = 0.75, near = 5, far = 25, gap = 0.4 },
 	-- Metal Crash 4: a drone hits the ground
 	DroneCrash = { ids = { 9116546593 }, volume = 0.5, cut = 1.6, near = 14, far = 170, gap = 0.3 },
 
@@ -131,29 +132,29 @@ local SOUNDS: { [string]: Entry } = {
 	HeliShot = { ids = { 9112910429 }, volume = 0.75, cut = 0.5, speed = 0.62, near = 30, far = 320, gap = 0.1, hunt = true },
 	HeliRound = { ids = { 9113632396 }, volume = 0.6, cut = 0.5, speed = 0.6, near = 18, far = 170, gap = 0.1, hunt = true },
 	-- Robot Servo 25 and 3: its light has stopped on somebody
-	HeliSeen = { ids = { 9118348761, 9118358110 }, volume = 0.8, cut = 0.6, speed = 0.8, near = 40, far = 260, hunt = true },
+	HeliSeen = { ids = { 9118348761, 9118358110 }, volume = 1.8, cut = 0.6, speed = 0.8, near = 40, far = 260, hunt = true },
 	-- Dumpster Impact 1: all of it hits the ground
 	HeliWreck = { ids = { 9114205783, 9114206542 }, volume = 1, cut = 3.5, speed = 0.75, near = 30, far = 300, hold = 0.9 },
 
 	-- Robot Servo 3, slow and low: its light goes blue, and something winds up
-	HeliCharge = { ids = { 9118327718 }, volume = 0.8, cut = 1.3, speed = 0.45, near = 40, far = 260, hunt = true },
+	HeliCharge = { ids = { 9118327718 }, volume = 1.2, cut = 1.3, speed = 0.45, near = 40, far = 260, hunt = true },
 	-- Medium Pressure Air Release 4, Lightning Quick Electrical Bursts 13: the dart leaves, and goes off
-	HeliDart = { ids = { 9116495977 }, volume = 0.8, cut = 0.7, speed = 1.3, near = 36, far = 260, hunt = true },
+	HeliDart = { ids = { 9116495977 }, volume = 1.8, cut = 0.7, speed = 1.3, near = 36, far = 260, hunt = true },
 	HeliPulse = { ids = { 9116275998 }, volume = 0.9, cut = 1.2, speed = 0.7, near = 30, far = 260, hold = 0.4, hunt = true },
 	-- Fast Whoosh Bys Air Mass Pass Bys 1, slow: it goes over, and one it could not stop
 	HeliWash = { ids = { 9114377713 }, volume = 0.55, cut = 1.6, speed = 0.55, near = 30, far = 160, gap = 0.8, hunt = true },
 	HeliOver = { ids = { 9114377713, 9114373678 }, volume = 0.9, cut = 1.8, speed = 0.7, near = 40, far = 220, gap = 1, hunt = true },
 	-- THE CAR AT SPEED (ChaseFx.luau). Fast Pass By Airy Whooshes Windy 4, 10: a post goes by
-	PassBy = { ids = { 9114373678, 9114374050 }, volume = 0.34, cut = 0.45, speed = 1.35, near = 12, far = 70, gap = 0.14, hunt = true },
+	PassBy = { ids = { 9114373678, 9114374050 }, volume = 3, cut = 0.45, speed = 1.35, near = 12, far = 70, gap = 0.14, hunt = true },
 	-- Power Down 2, quick: the boost is out. Medium Pressure Air Release 2: and back
-	BoostDies = { ids = { 9117873333 }, volume = 0.8, cut = 1.5, speed = 1.3, near = 18, far = 160, hunt = true },
-	BoostBack = { ids = { 9116495722 }, volume = 0.5, cut = 0.8, speed = 1.2, near = 14, far = 110, hunt = true },
+	BoostDies = { ids = { 9117873333 }, volume = 1.6, cut = 1.5, speed = 1.3, near = 18, far = 160, hunt = true },
+	BoostBack = { ids = { 9116495722 }, volume = 1.4, cut = 0.8, speed = 1.2, near = 14, far = 110, hunt = true },
 
 	-- EON'S ROAD (RoadTrapFx.luau). Motor Whir Floor Raising Lowering 1, quick: the arm comes
 	-- down. Mack Truck 2, and the same whir: a truck wakes with nobody in it
 	ArmMotor = { ids = { 9116983420 }, volume = 0.9, cut = 1.6, speed = 1.35, near = 40, far = 260, hunt = true },
 	HaulerWakes = { ids = { 9116983417 }, volume = 1, cut = 2.6, speed = 0.7, near = 45, far = 280, with = "HaulerDoor", hunt = true },
-	HaulerDoor = { ids = { 9116362998 }, volume = 0.8, cut = 1.4, speed = 0.8, near = 45, far = 280, hunt = true },
+	HaulerDoor = { ids = { 9116362998 }, volume = 1.8, cut = 1.4, speed = 0.8, near = 45, far = 280, hunt = true },
 	-- Robot Arm Large Metal Creaks 7, slow: the pole goes. Earthquake Explosion 3, lighter:
 	-- its transformer
 	PoleCreak = { ids = { 9118199054 }, volume = 1, cut = 1.4, speed = 0.8, near = 30, far = 200, hunt = true },
@@ -161,26 +162,26 @@ local SOUNDS: { [string]: Entry } = {
 
 	-- HANDS
 	-- Wood Grab Muted Thuds 17, 15: hands and sleeves on something heavy
-	Lift = { ids = { 9120880314, 9120880067 }, volume = 0.45, far = 50 },
+	Lift = { ids = { 9120880314, 9120880067 }, volume = 1.6, far = 50 },
 	-- Wood Hits 2: a crate set down
 	CrateDown = { ids = { 9120888623 }, volume = 0.6, cut = 0.9 },
 	-- Electric Arcing 6
 	Shock = { ids = { 9114237705 }, volume = 0.6 },
 	-- Medium Pressure Air Release 4
-	Burn = { ids = { 9116495977 }, volume = 0.35, cut = 1.2 },
+	Burn = { ids = { 9116495977 }, volume = 1, cut = 1.2 },
 	-- Water Hose Gun 3: a pipe bursts
 	WaterBurst = { ids = { 9120560453 }, volume = 0.9, cut = 3, near = 18, far = 120 },
 
 	-- SMALL THINGS THAT WORK (Comforts.luau). Quiet, and only heard
 	-- close by. Picked by title and description only.
 	-- Sip Coffee 1: a sip, a breath, two gulps
-	MugSip = { ids = { 9119159035 }, volume = 0.22, cut = 2.4, near = 4, far = 25 },
+	MugSip = { ids = { 9119159035 }, volume = 3, cut = 2.4, near = 4, far = 25 },
 	-- Mug Quieter At Tail 8: a full mug set down, on wood. None on steel was found
-	MugDown = { ids = { 9117037749 }, volume = 0.35, cut = 1.2, near = 5, far = 35 },
+	MugDown = { ids = { 9117037749 }, volume = 0.5, cut = 1.2, near = 5, far = 35 },
 	-- Coffee Pot 6: poured into a mug
 	MugFill = { ids = { 9113846674 }, volume = 0.3, cut = 4.2, near = 5, far = 35 },
 	-- Wood Chair Creak 2, 1: sitting down, the weight shifts
-	ChairCreak = { ids = { 9120806410, 9120806242 }, volume = 0.25, cut = 1, speed = 0.9, near = 5, far = 35 },
+	ChairCreak = { ids = { 9120806410, 9120806242 }, volume = 3, cut = 1, speed = 0.9, near = 5, far = 35 },
 	-- Wall Light Switch 2: one of its two clicks
 	LightSwitch = { ids = { 9120484518 }, volume = 0.45, cut = 0.35, near = 6, far = 45 },
 	-- THE RANGE (Range.luau): the bullet on metal, longer, and lower for the gong
@@ -188,25 +189,25 @@ local SOUNDS: { [string]: Entry } = {
 	PlateUp = { ids = { 9120484518 }, volume = 0.3, cut = 0.35, speed = 0.7, near = 10, far = 60, gap = 0.05 },
 	Gong = { ids = { 9116669896 }, volume = 0.7, cut = 2.6, speed = 0.45, near = 16, far = 130, gap = 0.2 },
 	-- The same switch, small and quick: the keys of a keyboard
-	KeyClick = { ids = { 9120484518 }, volume = 0.22, cut = 0.2, speed = 1.7, near = 4, far = 25 },
+	KeyClick = { ids = { 9120484518 }, volume = 0.35, cut = 0.2, speed = 1.7, near = 4, far = 25 },
 	-- Old Radio Click On Off Tuning Buzz 1: a click and the static finding its place
-	RadioDial = { ids = { 9117158538 }, volume = 0.3, cut = 1.6, near = 5, far = 35 },
+	RadioDial = { ids = { 9117158538 }, volume = 0.7, cut = 1.6, near = 5, far = 35 },
 
 	-- THE HUNTING DAY (SortieHud.luau, HuntSound.luau)
 	-- Robot Servo 3 and 2, short high whines: a guard's line is on you
-	GuardAim = { ids = { 9118327718, 9118365353 }, volume = 0.55, cut = 1, near = 25, far = 180, gap = 0.3, hunt = true },
+	GuardAim = { ids = { 9118327718, 9118365353 }, volume = 1, cut = 1, near = 25, far = 180, gap = 0.3, hunt = true },
 	-- Robot Servo 25 and 3, big low clunks: it has stopped, now it fires
-	GuardLock = { ids = { 9118348761, 9118358110 }, volume = 0.75, cut = 0.6, near = 25, far = 180, gap = 0.2, hunt = true },
+	GuardLock = { ids = { 9118348761, 9118358110 }, volume = 1.5, cut = 0.6, near = 25, far = 180, gap = 0.2, hunt = true },
 	-- Lightning Flashes Quick Electrical Bursts 13, 21, 11
 	GuardShot = { ids = { 9116275998, 9116276946, 9116276051 }, volume = 0.7, cut = 1, near = 18, far = 140, hunt = true },
 	-- Stun Gun Ricochets 5: it hit what you stand behind
-	GuardMiss = { ids = { 9119651975 }, volume = 0.45, cut = 1.3, far = 60, hunt = true },
+	GuardMiss = { ids = { 9119651975 }, volume = 1.3, cut = 1.3, far = 60, hunt = true },
 	-- Power Down 2 and 4: a plug comes out, and the last one
-	PlugOut = { ids = { 9117873333 }, volume = 0.9, cut = 3.6, near = 20, far = 180, hold = 0.6, with = "Shock", hunt = true },
-	PlugLast = { ids = { 9117873396 }, volume = 1, cut = 5, near = 25, far = 220, hold = 1, with = "Shock", hunt = true },
+	PlugOut = { ids = { 9117873333 }, volume = 1.6, cut = 3.6, near = 20, far = 180, hold = 0.6, with = "Shock", hunt = true },
+	PlugLast = { ids = { 9117873396 }, volume = 2, cut = 5, near = 25, far = 220, hold = 1, with = "Shock", hunt = true },
 	-- THE FIGHT FOR A PLUG (PlugFx.luau). The same recordings as above, at other speeds.
 	-- Robot Servo 3 and 2, slow: an arm takes aim
-	ArmWind = { ids = { 9118327718, 9118365353 }, volume = 0.75, cut = 1, speed = 0.55, near = 18, far = 120, gap = 0.2, hunt = true },
+	ArmWind = { ids = { 9118327718, 9118365353 }, volume = 1.2, cut = 1, speed = 0.55, near = 18, far = 120, gap = 0.2, hunt = true },
 	-- Fast Whoosh Bys Air Mass Pass Bys 1, Airy Whooshes Windy 4: the low one comes round
 	ArmSweep = { ids = { 9114377713, 9114373678 }, volume = 0.7, cut = 1.1, speed = 0.8, near = 16, far = 110, gap = 0.3 },
 	-- Metal Crash 4, slow: the high one hits the ground
@@ -215,11 +216,11 @@ local SOUNDS: { [string]: Entry } = {
 	ArmLimp = { ids = { 9118201896 }, volume = 0.5, cut = 2, speed = 0.8, near = 16, far = 120, gap = 0.3 },
 	-- Foot Stomp 3, slower: a walker puts its foot down (Walkers.luau). Hardly there: a
 	-- line of them must not become a drum
-	WalkerStep = { ids = { 9114523345 }, volume = 0.13, cut = 0.35, speed = 0.85, near = 10, far = 55, gap = 0.16 },
+	WalkerStep = { ids = { 9114523345 }, volume = 0.4, cut = 0.35, speed = 0.85, near = 10, far = 55, gap = 0.16 },
 	-- Robot Servo 25 and 3, light and quick: its knees, every other step. Quieter than the step
-	WalkerServo = { ids = { 9118348761, 9118358110 }, volume = 0.1, cut = 0.45, speed = 1.35, near = 8, far = 42, gap = 0.7 },
+	WalkerServo = { ids = { 9118348761, 9118358110 }, volume = 0.4, cut = 0.45, speed = 1.35, near = 8, far = 42, gap = 0.7 },
 	-- Robot Servo 3 and 2, low: it comes to again
-	WalkerWake = { ids = { 9118327718, 9118365353 }, volume = 0.45, cut = 1.4, speed = 0.4, near = 14, far = 90, gap = 0.4 },
+	WalkerWake = { ids = { 9118327718, 9118365353 }, volume = 1.1, cut = 1.4, speed = 0.4, near = 14, far = 90, gap = 0.4 },
 	-- Switch Impact On Flip Up Large Metal 2: the light goes out, and on again on you
 	EyeDark = { ids = { 9119727134 }, volume = 0.8, speed = 0.6, near = 22, far = 140 },
 	EyeOpen = { ids = { 9119727134 }, volume = 0.9, speed = 0.95, near = 22, far = 140 },
@@ -228,7 +229,7 @@ local SOUNDS: { [string]: Entry } = {
 	-- Metal Impacts 7: through a cable
 	CableCut = { ids = { 9116699396 }, volume = 0.5, cut = 1.2, speed = 1.3, near = 14, far = 100 },
 	-- Old Radio Click On Off Tuning Buzz 1: it opens its mouth
-	VoiceHiss = { ids = { 9117158538 }, volume = 0.3, cut = 0.8, speed = 0.8, near = 14, far = 90 },
+	VoiceHiss = { ids = { 9117158538 }, volume = 1, cut = 0.8, speed = 0.8, near = 14, far = 90 },
 	-- Relay Clicks 15, 14: the big wall clicks over on a hunting day
 	BoardFlip = { ids = { 9118138693, 9118138684 }, volume = 0.5, near = 20, far = 90, gap = 0.5, hunt = true },
 }
@@ -249,7 +250,7 @@ local DOOR_REACH = 8
 local LOCKER_AT = Vector3.new(40, 4, 23.5) -- the wall locker (server/Doors.luau)
 local PRY_FRESH = 0.6 -- a door that opens this soon after a heave was forced
 
-type Voice = { player: AudioPlayer, spot: Part, emitter: AudioEmitter, turn: number }
+type Voice = { id: number, player: AudioPlayer, spot: Part, emitter: AudioEmitter, turn: number }
 local voices: { [number]: Voice } = {}
 local waiting: { { player: AudioPlayer, id: number } } = {} -- for a hunting day
 local started = false
@@ -295,9 +296,9 @@ function Foley.at(name: string, position: Vector3, share: number?): boolean
 	voice.spot.Position = position
 	voice.emitter.DistanceAttenuationBounds = NumberRange.new(near, far)
 	p:Stop()
-	p.TimePosition = 0
+	p.TimePosition = SoundLevels.starts(voice.id)
 	-- Ends a fade that is still running, which would pull this one down too.
-	TweenService:Create(p, TweenInfo.new(0), { Volume = entry.volume * (share or 1) }):Play()
+	TweenService:Create(p, TweenInfo.new(0), { Volume = SoundLevels.volume(entry.volume * (share or 1), entry.ids, voice.id) }):Play()
 	p.PlaybackSpeed = (entry.speed or 1) * (0.94 + math.random() * 0.12)
 	p:Play()
 	local cut = entry.cut
@@ -353,7 +354,7 @@ local function makeVoices()
 			wire.SourceInstance = p
 			wire.TargetInstance = emitter
 			wire.Parent = emitter
-			voices[id] = { player = p, spot = spot, emitter = emitter, turn = 0 }
+			voices[id] = { id = id, player = p, spot = spot, emitter = emitter, turn = 0 }
 			if SOUNDS[name].hunt then
 				table.insert(waiting, { player = p, id = id })
 				continue

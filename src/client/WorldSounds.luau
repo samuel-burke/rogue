@@ -29,6 +29,7 @@ local PARTS: { [string]: { string } } = {
 	Water = { "WaterFlow" },
 }
 -- The order they load in.
+local SoundLevels = require(game:GetService("ReplicatedStorage").Shared.SoundLevels)
 local BodySounds = require(script.Parent.BodySounds)
 local Fallen = require(script.Parent.Fallen)
 local Foley = require(script.Parent.Foley)
@@ -46,7 +47,7 @@ local ORDER = {
 -- Library recordings in place of ours. `gain` is times our volume, `cut` stops
 -- a short one. A new take each time.
 local RECORDED: { [string]: { ids: { number }, gain: number, cut: number? } } = {
-	Wind = { ids = { 9114057128 }, gain = 1 }, -- Desert Wind Whistley Light Gusts 2
+	Wind = { ids = { 9114057128 }, gain = 2.5 }, -- Desert Wind Whistley Light Gusts 2
 	Jet = { ids = { 9119414082 }, gain = 0.8 }, -- Spaceship Interior Rocket Engine Constant 2: a muffled roar
 	Rumble = { ids = { 9119413402 }, gain = 0.8 }, -- Spaceship Interior Rocket Engine Constant 2: a thunderous one
 	StepMetal = { ids = { 9116669528 }, gain = 0.6, cut = 0.3 }, -- Metal Impact 9: a step on a metal plate
@@ -59,7 +60,7 @@ local RECORDED: { [string]: { ids: { number }, gain: number, cut: number? } } = 
 	Rush = { ids = { 9120610374 }, gain = 0.7 },
 	-- The same: a body or a car going into the water, and through it
 	Water = { ids = { 9120610374 }, gain = 0.7 },
-	StepGround = { ids = { 9118688017, 9118686201, 9118687051 }, gain = 0.6, cut = 0.35 }, -- Rocks Dirt Impacts In Ground 46, 23, 34
+	StepGround = { ids = { 9118688017, 9118686201, 9118687051 }, gain = 1.3, cut = 0.35 }, -- Rocks Dirt Impacts In Ground 46, 23, 34
 }
 local STEP_FAR = 60 -- other people's steps are left out beyond this
 
@@ -122,6 +123,7 @@ function WorldSounds.start(_room: Instance)
 	local users: { [string]: { AudioPlayer } } = {}
 	local released: { [string]: boolean } = {}
 	local isRecorded: { [AudioPlayer]: boolean } = {}
+	local takeOf: { [AudioPlayer]: number } = {}
 
 	-- Points a player at its part of the pack, and at the start of it.
 	local function setPart(p: AudioPlayer, name: string)
@@ -142,12 +144,17 @@ function WorldSounds.start(_room: Instance)
 		local recording = RECORDED[name]
 		takes += 1
 		isRecorded[p] = true
+		takeOf[p] = recording.ids[takes % #recording.ids + 1]
 		p.PlaybackRegion = WHOLE
 		p.LoopRegion = WHOLE
-		task.spawn(Loads.set, p, SoundSwap.asset(recording.ids[takes % #recording.ids + 1]))
+		task.spawn(Loads.set, p, SoundSwap.asset(takeOf[p]))
 	end
 	local function gainOf(p: AudioPlayer): number
-		return if isRecorded[p] then RECORDED[p.Name].gain else 1
+		if not isRecorded[p] then
+			return 1
+		end
+		local recording = RECORDED[p.Name]
+		return SoundLevels.volume(recording.gain, recording.ids, takeOf[p] or 0)
 	end
 
 	local isFallback: { [string]: boolean } = {} -- the recording did not load
@@ -250,7 +257,7 @@ function WorldSounds.start(_room: Instance)
 				item.player:Stop()
 			end
 		elseif item.player.IsReady and not item.player.IsPlaying then
-			item.player.TimePosition = if isRecorded[item.player] then math.random() * 10 else item.player.PlaybackRegion.Min
+			item.player.TimePosition = if isRecorded[item.player] then SoundLevels.starts(takeOf[item.player] or 0) + math.random() * 10 else item.player.PlaybackRegion.Min
 			item.player:Play()
 		end
 		item.player.Volume = item.volume * gainOf(item.player)

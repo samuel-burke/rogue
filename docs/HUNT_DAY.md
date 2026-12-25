@@ -73,17 +73,6 @@ Whoever flies has to get past them. One beat, in the count only. The climb, the 
 
 In Studio: `HuntNight = true` on Workspace before Play. It is read when a game begins, which then starts with the last night. `HuntSkip = "Copy"` ends it.
 
-### A guard that goes over (Turncoat.luau, TurncoatRules.luau)
-
-Two or three minutes into the day EON gets into one of the two white guards. Its eye flickers
-between blue and red for 11 seconds and it jerks: whoever holds a hand on the battery on its back
-by then keeps it. After that its eye is red and it comes in by the garage after whoever is near,
-or breaks the door motor when nobody is. From day 2 it also fires. It can be shot down (gone for
-the day) or had back: it stands still for 2.8 seconds after each blow, long enough to get behind
-it. One that was had back cannot be taken again and shoots twice as fast at EON's walkers. Once on
-day 1, twice later, never both guards, never while a raid is on or nobody is at home.
-In Studio: HuntTurn = true on Workspace, once the day runs.
-
 ## The day in one breath
 
 EON runs from a machine hidden at one of three places. Every alarm you beat traces it. Once you know where it is you choose: go now and pull one plug, or stay under fire until you can pull two or three. Then you drive out, shoot your way in, pull the plugs and carry the core home. Pull all three before dark.
@@ -388,6 +377,17 @@ Off switch: `Config.RoadWalkers = false`. Only on the wide map, never for the tr
 - At 32 studs a second or more the car goes through one: 4 off the hull, 16 for a heavy one. Fast and close past is a near miss. Beside a car that crawls or stands they hit it: 7 or 12 a blow. They can be shot, and they go for people on foot.
 
 In Studio `HuntChase = true` has them at every place.
+
+### A guard that goes over (Turncoat.luau, TurncoatRules.luau)
+
+Two or three minutes into the day EON gets into one of the two white guards. Its eye flickers
+between blue and red for 11 seconds and it jerks: whoever holds a hand on the battery on its back
+by then keeps it. After that its eye is red and it comes in by the garage after whoever is near,
+or breaks the door motor when nobody is. From day 2 it also fires. It can be shot down (gone for
+the day) or had back: it stands still for 2.8 seconds after each blow, long enough to get behind
+it. One that was had back cannot be taken again and shoots twice as fast at EON's walkers. Once on
+day 1, twice later, never both guards, never while a raid is on or nobody is at home.
+In Studio: HuntTurn = true on Workspace, once the day runs.
 
 ## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
 

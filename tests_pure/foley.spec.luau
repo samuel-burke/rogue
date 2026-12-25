@@ -76,7 +76,7 @@ return function(t)
 			t.ok(#entry.ids > 0, name)
 			t.ok(string.find(order, `"{name}"`, 1, true), `{name} is never loaded`)
 			t.ok(not entry.with or s.Foley.SOUNDS[entry.with], `{name}: with`)
-			t.ok(entry.volume <= 1 and (entry.cut or 0) <= 5, `{name}: short and not loud`)
+			t.ok((entry.cut or 0) <= 5, `{name}: short`) -- how loud: sound_levels.spec
 		end
 	end)
 

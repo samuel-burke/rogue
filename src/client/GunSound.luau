@@ -9,10 +9,11 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Gunplay = require(game:GetService("ReplicatedStorage").Shared.Gunplay)
+local SoundLevels = require(game:GetService("ReplicatedStorage").Shared.SoundLevels)
 local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 
-type Voice = { p: AudioPlayer, turn: number }
+type Voice = { id: number, p: AudioPlayer, turn: number }
 type Entry = { ids: { number }, volume: number, cut: number, speed: number?, copies: number?, bus: string?, spare: string? }
 
 -- `cut` fades it out after so many seconds, `copies` lets it sound over itself.
@@ -24,13 +25,13 @@ local SOUNDS: { [string]: Entry } = {
 	-- Soft, silenced shots, by players of Roblox
 	Soft = { ids = { 138728682241099, 83499239189264, 128372311890958 }, volume = 0.45, cut = 0.6, copies = 2 },
 	-- Ammo Magazine 3
-	MagOut = { ids = { 9113104337 }, volume = 0.3, cut = 0.5, speed = 1.12, bus = "Small" },
+	MagOut = { ids = { 9113104337 }, volume = 0.45, cut = 0.5, speed = 1.12, bus = "Small" },
 	MagIn = { ids = { 9113104337 }, volume = 0.42, cut = 0.5, speed = 0.96, bus = "Small" },
 	-- Switch Impact On Flip Up Large Metal 2: the slide, the pump, a shell
 	Rack = { ids = { 9119727134 }, volume = 0.4, cut = 0.3, speed = 1.25, copies = 2, bus = "Small" },
 	Pump = { ids = { 9119727134 }, volume = 0.5, cut = 0.3, speed = 0.92, copies = 2, bus = "Small" },
-	Shell = { ids = { 9113633463 }, volume = 0.42, cut = 0.4, copies = 2, bus = "Small" },
-	Click = { ids = { 9120484518 }, volume = 0.35, cut = 0.2, speed = 1.3, bus = "Small" },
+	Shell = { ids = { 9113633463 }, volume = 3, cut = 0.4, copies = 2, bus = "Small" },
+	Click = { ids = { 9120484518 }, volume = 0.6, cut = 0.2, speed = 1.3, bus = "Small" },
 	-- Robot Debris Metal Parts Target Drone 2, cut short and high: the answer to a hit
 	Hit = { ids = { 9118201324 }, volume = 0.24, cut = 0.12, speed = 1.5, copies = 2, bus = "Small" },
 	-- Bullet Impact 9 over it: the weak spot
@@ -62,7 +63,7 @@ function GunSound.start()
 				w.SourceInstance = p
 				w.TargetInstance = Mix.bus((entry.bus or "Effect") :: any)
 				w.Parent = p
-				table.insert(list, { p = p, turn = 0 })
+				table.insert(list, { id = id, p = p, turn = 0 })
 			end
 		end
 		voices[name] = list
@@ -87,9 +88,9 @@ function GunSound.play(name: string, share: number?, speed: number?)
 	local mine = voice.turn
 	local p = voice.p
 	p:Stop()
-	p.TimePosition = 0
+	p.TimePosition = SoundLevels.starts(voice.id)
 	-- Ends a fade that is still running, which would pull this one down too.
-	TweenService:Create(p, TweenInfo.new(0), { Volume = entry.volume * (share or 1) }):Play()
+	TweenService:Create(p, TweenInfo.new(0), { Volume = SoundLevels.volume(entry.volume * (share or 1), entry.ids, voice.id) }):Play()
 	p.PlaybackSpeed = (entry.speed or 1) * (speed or 1) * (0.96 + math.random() * 0.08)
 	p:Play()
 	task.delay(entry.cut, function()

@@ -449,3 +449,12 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
   the shotgun, the silenced spare and what others hear of the pistol are about three times louder.
 - EON turns one of our white guards. Seen in Studio: flicker, red, in by the garage, blows, the
   battery pulled from behind, back at its post and shooting at walkers again.
+
+## Dec 25, evening: for version 22
+
+- After the silent gun every recording was measured in Studio (114 of them, `shared/SoundLevels.luau`).
+  About 50 were raised: feet on dirt, posts going by the car, shells going in, the phone, a guard
+  taking aim and locking, the helicopter seeing you, the boost dying, valves of air, the walkers' feet.
+- Some files begin with silence, so a car door came 0.7 seconds late and the garage smash up to 2.
+  They now start where the sound does. Takes of one sound are about equally loud.
+- Measured only. Nobody has listened to the new balance yet.
