@@ -191,7 +191,8 @@ def shell(mat, k, z0, z1, a0, a1, off=.03, thick=.05, n=6, m=6, skew=0., bev=.35
     if f.normal.dot(f.calc_center_median() - mid) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
     put(mat, bm, shut=False)
 def hatch(k, z0, z1, a0, a1, mat="Armor", off=.0, gap=.012, **kw):
-    """A lid in a skin: the dark gap round it, and the lid. Baked."""
+    """A lid in a skin: the dark gap round it, and the lid. Baked, and finer than the skin, so that no part of it sinks in."""
+    kw.update(n=14, m=14)
     r = max(k.at((z0 + z1) / 2)[1], .1); d = math.degrees(gap / r)
     with high(): shell("Gap", k, z0 - gap, z1 + gap, a0 - d, a1 + d, off + .010, .02, **kw); shell(mat, k, z0, z1, a0, a1, off + .018, .02, **kw)
 def seam(k, z, off=0., wide=.014, a0=0., a1=360., m=24):
