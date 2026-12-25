@@ -509,11 +509,11 @@ def material(name, col, rough, metal, glow=0):
     return m
 RED = (1, .028, .012)
 MATS = dict(Armor=material("Armor", (.045, .052, .060), .42, .3), Frame=material("Frame", (.016, .018, .021), .42, .4), Shell=material("Shell", (.075, .085, .065), .5, .1), Steel=material("Steel", (.42, .43, .44), .25, 1), Bronze=material("Bronze", (.36, .19, .09), .3, 1), Rubber=material("Rubber", (.013, .013, .014), .6, 0),
-            Ceramic=material("Ceramic", (.42, .42, .39), .4, 0), Yellow=material("Yellow", (.30, .165, .03), .5, 0), Galv=material("Galv", (.30, .31, .32), .5, .8), Pale=material("Pale", (.36, .37, .37), .5, 0), Steel_=material("Steel_", (.12, .13, .15), .35, 1), Glow=material("Glow", RED, .4, 0, 14))
+            Ceramic=material("Ceramic", (.42, .42, .39), .4, 0), Yellow=material("Yellow", (.30, .165, .03), .5, 0), Galv=material("Galv", (.30, .31, .32), .5, .8), Pale=material("Pale", (.36, .37, .37), .5, 0), Steel_=material("Steel_", (.12, .13, .15), .35, 1), Glow=material("Glow", RED, .4, 0, 3))
 wet, paint = bake.wet, bake.paint
 LOOK = dict(Armor=wet(paint((.042, .050, .058), wear=.30, dirt=.45, rough=.44, metal=.25, rust=.12, edge=.03, bump=.6), .9), Frame=wet(paint((.015, .017, .020), wear=.26, dirt=.4, rough=.42, metal=.3, rust=.1, edge=.022, bump=.5), .7),
             Shell=wet(paint((.085, .095, .070), wear=.42, dirt=.65, rough=.56, rust=.45, edge=.035), .7), Steel=wet(bake.steel((.42, .43, .44), rough=.26, dirt=.5, rust=.08, edge=.02), .6), Bronze=wet(bake.steel((.38, .20, .095), rough=.3, dirt=.55, rust=0, edge=.02), .5), Rubber=wet(bake.rubber((.016, .016, .018), rough=.6, edge=.02), .6),
-            Ceramic=paint((.40, .40, .37), wear=.16, dirt=.55, rough=.42, under=(.07, .07, .07), rust=0, edge=.018, bump=.4), Yellow=wet(paint((.30, .165, .03), wear=.55, dirt=.7, rough=.52, rust=.4, edge=.04), .5), Galv=bake.steel((.30, .31, .32), rough=.52, dirt=.6, rust=.3, edge=.03), Pale=wet(paint((.36, .37, .37), wear=.35, dirt=.6, rough=.5, rust=.5, edge=.04), .6))
+            Ceramic=paint((.29, .29, .265), wear=.16, dirt=.55, rough=.42, under=(.07, .07, .07), rust=0, edge=.018, bump=.4), Yellow=wet(paint((.30, .165, .03), wear=.55, dirt=.7, rough=.52, rust=.4, edge=.04), .5), Galv=bake.steel((.30, .31, .32), rough=.52, dirt=.6, rust=.3, edge=.03), Pale=wet(paint((.22, .23, .23), wear=.35, dirt=.6, rough=.5, rust=.5, edge=.04), .6))
 turnround = Matrix.Rotation(pi, 4, "Z"); sc = bpy.context.scene; objs, fines, info = [], {}, {}
 def mesh(name, by, raw):
     bm = bmesh.new(); names = sorted(by)
@@ -534,7 +534,7 @@ for (p, l), by in sorted(GEO.items(), key=lambda x: (list(PROPS).index(x[0][0]),
     c = info.setdefault(p, dict(place=PROPS[p]["place"], triangles=0, meshes={})); n = len(me.loop_triangles); c["triangles"] += n
     if raw: c["swap"] = True
     c["meshes"][o.name] = dict(triangles=n, size=[round(hi[0]-lo[0], 4), round(hi[2]-lo[2], 4), round(hi[1]-lo[1], 4)], center=[round((hi[0]+lo[0])/2, 4), round((hi[2]+lo[2])/2, 4), round(-(hi[1]+lo[1])/2, 4)],
-        material="Neon" if "Glow" in by else "Metal" if isPlain else "SmoothPlastic", color=[255, 40, 25] if "Glow" in by else [96, 102, 110] if isPlain else [255, 255, 255], **(dict(plain=True) if isPlain else {}))
+        material="Neon" if "Glow" in by else "Metal" if isPlain else "SmoothPlastic", color=[170, 18, 11] if l == "Ember" else [255, 40, 25] if "Glow" in by else [96, 102, 110] if isPlain else [255, 255, 255], **(dict(plain=True) if isPlain else {}))
     if (p, l) in FINE and not QUICK: fines[o.name] = [mesh(o.name + "_fine", FINE[p, l], raw)]
 for p, c in info.items(): print(f"  {p:12s}{c['triangles']:6d}", {n.split('_')[1]: (m['triangles'], m['size']) for n, m in c["meshes"].items()})
 print("TRIANGLES", sum(c["triangles"] for c in info.values()), "MESHES", len(objs), flush=True)
@@ -575,7 +575,7 @@ os.makedirs(os.path.join(OUT, "renders"), exist_ok=True)
 S = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))); shown = []; TONES = {}
 for o in objs: o.hide_render = True
 def tone(c):
-    if c not in TONES: TONES[c] = material("tone", c, .4, 0, 14)
+    if c not in TONES: TONES[c] = material("tone", c, .4, 0, 3)
     return TONES[c]
 def stand(name, x=0, y=0, z=0, ry=0, rx=0, rz=0, only=None, glow=None, size=None, but=()):
     m = Matrix.Translation((x, y, z)) @ Euler([rad(a) for a in (rx, ry, rz)], "XYZ").to_matrix().to_4x4()
