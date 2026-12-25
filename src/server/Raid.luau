@@ -98,7 +98,7 @@ export type Pack = {
 	rest: number?, -- after a blow. It stands still for that long
 }
 type Near = { player: Player, root: BasePart }
-type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3 }
+type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3, with: Player?, isWalking: boolean, lostFor: number, stuckFor: number, lean: number }
 type Box = { model: Model, job: RaidRules.Job, left: number, lid: Part, lamp: Part, light: PointLight, sparks: ParticleEmitter, smoke: ParticleEmitter, shut: CFrame }
 type Mast = { model: Model, at: Vector3, left: number, pressedAt: number }
 
@@ -360,6 +360,8 @@ end
 local function friendDown(friend: Friend)
 	friend.isDown = true
 	friend.offAt = 0
+	friend.with = nil
+	friend.frame.model:SetAttribute("With", nil)
 	drawLine(friend.frame, nil)
 	set(friend.frame.model, "Mode", "Down")
 end
@@ -372,7 +374,7 @@ local function friendsUp()
 		friend.isDown = false
 		friend.left = RaidRules.OUR_HITS
 		friend.look = Vector3.zAxis
-		place(friend.frame, friend.at, friend.look)
+		place(friend.frame, friend.stands, friend.look)
 		set(friend.frame.model, "Mode", "Stand")
 	end
 end
@@ -382,8 +384,8 @@ local hurt: (walker: Walker, player: Player?, much: number, isWeak: boolean) -> 
 local function stepFriends(isLimp: boolean)
 	local clock = os.clock()
 	for _, friend in friends do
-		if friend.isDown then
-			continue
+		if friend.isDown or friend.with or friend.stands ~= friend.at then
+			continue -- one that is taken along shoots for itself (Raid.stepEscort)
 		end
 		if friend.offAt > 0 and clock >= friend.offAt then
 			friend.offAt = 0
@@ -545,7 +547,7 @@ local function fire(walker: Walker, crowd: { Near })
 		end
 	end
 	for _, friend in friends do
-		if not friend.isDown and NestRules.isOnLine(friend.at + MIDDLE, from, to) then
+		if not friend.isDown and NestRules.isOnLine(friend.stands + MIDDLE, from, to) then
 			friend.left -= 1
 			set(friend.frame.model, "Knock", ((friend.frame.model:GetAttribute("Knock") or 0) :: number) + 1)
 			if friend.left <= 0 then
@@ -582,8 +584,8 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 					ping = near.player:GetNetworkPing()
 				end
 			end
-		elseif friend and not friend.isDown and clear(from, friend.at + MIDDLE) then
-			goal = friend.at + MIDDLE
+		elseif friend and not friend.isDown and clear(from, friend.stands + MIDDLE) then
+			goal = friend.stands + MIDDLE
 		end
 		if goal then
 			isSeen = true
@@ -638,9 +640,9 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 	end
 	if not spot then
 		for _, friend in friends do
-			local away = (friend.at - walker.at).Magnitude
-			if not friend.isDown and away < least and clear(from, friend.at + MIDDLE) then
-				walker.friend, spot, least = friend, friend.at + MIDDLE, away
+			local away = (friend.stands - walker.at).Magnitude
+			if not friend.isDown and away < least and clear(from, friend.stands + MIDDLE) then
+				walker.friend, spot, least = friend, friend.stands + MIDDLE, away
 			end
 		end
 	end
@@ -1050,6 +1052,8 @@ function Raid.guardAt(index: number): (Vector3, Vector3)
 end
 
 function Raid.flicker(index: number)
+	friends[index].with = nil -- it stops where it is
+	friends[index].frame.model:SetAttribute("With", nil)
 	friends[index].frame.model:SetAttribute("Turned", "Flicker")
 end
 
@@ -1064,7 +1068,7 @@ function Raid.turnGuard(index: number, crew: number, isArmed: boolean): boolean
 	friend.isDown, friend.isTaken, friend.offAt = true, true, 0
 	drawLine(friend.frame, nil)
 	local pack = Raid.pack(hooks.folder, TurncoatRules.MIDDLE, TurncoatRules.RADIUS)
-	local walker = newWalker(1, friend.at, friend.look, crew, hooks.folder, false, friend.frame)
+	local walker = newWalker(1, friend.stands, friend.look, crew, hooks.folder, false, friend.frame)
 	walker.pack = pack
 	if not isArmed then
 		walker.hull.turret = 0
@@ -1167,7 +1171,117 @@ local function newFriend(at: Vector3): Friend
 		coat = nil,
 		limpTill = 0,
 		stands = at,
+		with = nil,
+		isWalking = false,
+		lostFor = 0,
+		stuckFor = 0,
+		lean = 1,
 	}
+end
+
+-- TAKEN ALONG ---------------------------------------------------------------------------------
+
+function Raid.guardCount(): number
+	return #friends
+end
+
+-- Whom it follows, and whether somebody may take it, or send it back.
+function Raid.escortOf(index: number): (Player?, boolean)
+	local friend = friends[index]
+	if friend.isDown or friend.isTaken or friend.isLost or friend.frame.model:GetAttribute("Turned") then
+		return nil, false
+	end
+	for other, one in friends do
+		if other ~= index and (one.with or one.isTaken or one.isDown or one.isLost) then
+			return friend.with, friend.with ~= nil -- somebody has to stay by the boxes
+		end
+	end
+	return friend.with, true
+end
+
+function Raid.follow(index: number, player: Player?)
+	local friend = friends[index]
+	friend.with, friend.lostFor, friend.isWalking = player, 0, false
+	friend.frame.model:SetAttribute("With", if player then player.UserId else nil)
+end
+
+-- Over the floor to there, round what is in the way. One that is stuck goes straight on.
+local function stroll(friend: Friend, goal: Vector3, dt: number)
+	local mover: any = { at = friend.stands, look = friend.look, lean = friend.lean, slot = 0 }
+	local to = TurncoatRules.via(friend.stands, goal)
+	local way = (to - friend.stands) * FLAT
+	if way.Magnitude < 1.5 or friend.stuckFor > 1.5 then
+		mover.at = RaidRules.walk(friend.stands, to, RaidRules.CHASE * dt)
+		mover.look = if way.Magnitude > 0.1 then way.Unit else friend.look
+	else
+		stalk(mover, { list = {}, middle = TurncoatRules.MIDDLE, radius = RaidRules.ESCORT.RADIUS } :: any, to, dt * RaidRules.ESCORT.QUICK)
+	end
+	local closer = way.Magnitude - ((to - mover.at) * FLAT).Magnitude
+	friend.stuckFor = if closer > RaidRules.CHASE * dt * 0.2 then math.max(0, friend.stuckFor - dt * 2) else friend.stuckFor + dt
+	friend.stands, friend.look, friend.lean = mover.at, mover.look, mover.lean
+end
+
+local function stepOne(friend: Friend, dt: number)
+	local clock = os.clock()
+	local model = friend.frame.model
+	local with = friend.with
+	if friend.isDown or friend.isTaken or friend.isLost or (not with and friend.stands == friend.at) or model:GetAttribute("Turned") then
+		return
+	end
+	if friend.offAt > 0 and clock >= friend.offAt then
+		friend.offAt = 0
+		drawLine(friend.frame, nil)
+	end
+	if not with then
+		-- Back to its post.
+		stroll(friend, friend.at, dt)
+		if ((friend.stands - friend.at) * FLAT).Magnitude < 0.6 then
+			friend.stands, friend.look, friend.stuckFor = friend.at, Vector3.zAxis, 0
+		end
+		set(model, "Mode", if friend.stands == friend.at then "Stand" else "Walk")
+		place(friend.frame, friend.stands, friend.look)
+		return
+	end
+	local root = hooks.rootOf(with)
+	local to = if root then root.Position else friend.stands
+	local away = ((to - friend.stands) * FLAT).Magnitude
+	local isHere = root ~= nil and math.abs(to.Y - friend.stands.Y) < RaidRules.ESCORT.LEVEL and ((to - TurncoatRules.MIDDLE) * FLAT).Magnitude < RaidRules.ESCORT.RADIUS
+	friend.lostFor = if isHere then 0 else friend.lostFor + dt
+	if friend.lostFor > RaidRules.ESCORT.LOST or not with.Parent then
+		Raid.follow(table.find(friends, friend) :: number, nil)
+		return
+	end
+	friend.isWalking = isHere and RaidRules.escortGoes(away, to.Y - friend.stands.Y, friend.isWalking)
+	if friend.isWalking then
+		stroll(friend, to, dt)
+	else
+		friend.stuckFor = 0
+	end
+	local from = muzzleOf(friend.stands, friend.look)
+	if clock >= friend.restAt then
+		local isTough = friend.isTough
+		local at = Sidearm.help(with, from, RaidRules.ESCORT.RANGE, true)
+		friend.restAt = clock + (if at then RaidRules.ESCORT.REST * (if isTough then 0.6 else 1) * random:NextNumber(0.9, 1.15) else 0.4)
+		if at then
+			local way = (at - friend.stands) * FLAT
+			if way.Magnitude > 0.5 then
+				friend.look = way.Unit
+			end
+			friend.offAt = clock + 0.15
+			friend.frame.far.WorldPosition = at
+			drawLine(friend.frame, "Ours")
+			set(model, "Shots", ((model:GetAttribute("Shots") or 0) :: number) + 1)
+		end
+	end
+	set(model, "Mode", if friend.isWalking then "Walk" else "Stand")
+	place(friend.frame, friend.stands, friend.look)
+end
+
+function Raid.stepEscort(dt: number)
+	look()
+	for _, friend in friends do
+		stepOne(friend, dt)
+	end
 end
 
 -- A new day: both stand there, and are ours.
@@ -1190,7 +1304,10 @@ function Raid.resetGuards()
 			place(friend.frame, friend.at, friend.look)
 			set(model, "Mode", "Stand")
 		end
-		friend.isTough, friend.stands = false, friend.at
+		friend.isTough, friend.stands, friend.with = false, friend.at, nil
+		if not friend.isDown then
+			place(friend.frame, friend.at, friend.look)
+		end
 		set(model, "Turned", nil)
 	end
 end

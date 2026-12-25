@@ -271,4 +271,22 @@ RaidRules.OUR_HITS = 4 -- and then it sits down
 RaidRules.OUR_RANGE = 55
 RaidRules.BACK_UP = 12 -- after the raid
 
+-- One of them can be taken along (server/Escort.luau). One at a time: the other stays by
+-- the boxes. EON can still get into it, right behind whoever it follows.
+RaidRules.ESCORT = {
+	GAP = 7, -- it stops this far from them
+	GO = 10, -- and starts again
+	QUICK = 1.5, -- times CHASE: slower than somebody who runs
+	RANGE = 45,
+	REST = 3.2, -- between two shots
+	LEVEL = 9, -- a floor above or below them it waits
+	LOST = 20, -- seconds of that, or of somebody who left the base, and it goes home
+	RADIUS = 80,
+}
+
+-- Whether it walks now. `isWalking`: it did a moment ago.
+function RaidRules.escortGoes(away: number, up: number, isWalking: boolean): boolean
+	return math.abs(up) < RaidRules.ESCORT.LEVEL and away > (if isWalking then RaidRules.ESCORT.GAP else RaidRules.ESCORT.GO)
+end
+
 return RaidRules

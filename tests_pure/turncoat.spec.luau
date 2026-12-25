@@ -23,6 +23,15 @@ local function setup(count, day)
 		drop = function(model)
 			shots[model] = nil
 		end,
+		help = function(_, from)
+			for model, hit in shots do
+				if model.Body and (model.Body.Position - from).Magnitude < 45 then
+					hit(world.services.Players:GetPlayers()[1], ONE)
+					return model.Body.Position
+				end
+			end
+			return nil
+		end,
 		firedAt = function()
 			return -100
 		end,
@@ -69,6 +78,7 @@ local function setup(count, day)
 	round:SetAttribute("Day", day or 1)
 	Hazards.build(room, round)
 	world.load("src/server/Turncoat").build(round)
+	world.load("src/server/Escort").build()
 	local s = {
 		world = world, round = round, crew = crew, Hazards = Hazards, Rules = world.load("src/shared/RaidRules"),
 		shots = shots, weak = weak, hurt = {}, folder = room.Hazards, raid = room.Raid, cleared = {}, said = said,
@@ -245,5 +255,57 @@ return function(t)
 		s.round:SetAttribute("Day", 2)
 		s.run(1)
 		t.eq(#s.guards(), 2)
+	end)
+
+	t.test("one guard goes along, one stays, and sent back it stands where it stood", function()
+		local s = setup(1)
+		local me = s.crew[1]
+		local a, b = s.guards()[1], s.guards()[2]
+		local function ask(model)
+			model.Body.EscortPrompt.Triggered:Fire(me)
+			s.run(0.3)
+		end
+		s.put(me, s.at(a).X, 45)
+		s.run(0.5)
+		ask(a)
+		t.eq(a:GetAttribute("With"), me.UserId)
+		t.eq(b.Body.EscortPrompt.Enabled, false)
+		ask(b)
+		t.eq(b:GetAttribute("With"), nil)
+		s.put(me, 10, 5)
+		s.run(8)
+		local gap = (s.at(a) - Vector3.new(10, 5, 5)).Magnitude
+		t.ok(gap < 11 and gap > 4, `{gap}`)
+		s.put(me, 10, 5, -20) -- down in the basement it waits
+		local at = s.at(a)
+		s.run(5)
+		t.ok((s.at(a) - at).Magnitude < 1)
+		s.put(me, 10, 5)
+		s.run(0.5)
+		ask(a)
+		t.eq(a:GetAttribute("With"), nil)
+		s.run(15)
+		t.eq(a:GetAttribute("Mode"), "Stand")
+		t.ok((s.at(a) - s.at(b)).Magnitude > 18.5, `{s.at(a)}`)
+	end)
+
+	t.test("EON can take the one that is with you", function()
+		local s = setup(1)
+		local me = s.crew[1]
+		s.put(me, -9.5, 45)
+		s.run(0.5)
+		local a = s.guards()[1]
+		a.Body.EscortPrompt.Triggered:Fire(me)
+		s.put(me, 5, 15)
+		s.run(6)
+		t.ok(s.begin() ~= nil)
+		local model = s.turned()
+		local was = s.at(model)
+		t.eq(model:GetAttribute("With") ~= nil and model ~= a, false)
+		s.put(me, 30, 0)
+		s.run(5)
+		t.ok((s.at(model) - was).Magnitude < 0.5, "it holds still while it flickers")
+		s.run(8)
+		t.eq(model:GetAttribute("Turned"), "Red")
 	end)
 end

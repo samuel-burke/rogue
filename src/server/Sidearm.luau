@@ -242,6 +242,29 @@ function Sidearm.from(player: Player, body: BasePart, gun: Gunplay.Gun, rate: Gu
 	return judge(player, gun, body, body.AssemblyLinearVelocity.Magnitude, eye, way, hits)
 end
 
+-- Nobody practises on these for the crew.
+local NOT_FOES: { [string]: boolean } = { RangePlate = true, RangeGong = true, ControlMast = true }
+
+-- For a machine of ours: the nearest thing it can see, and one plain hit on it in the name
+-- of `player`. `isHit` false only looks.
+function Sidearm.help(player: Player, from: Vector3, range: number, isHit: boolean): Vector3?
+	local best: Target?, least = nil, range
+	for model, target in targets do
+		local away = (target.body.Position - from).Magnitude
+		if away < least and not NOT_FOES[model.Name] and isClear(from, target.body.Position) then
+			best, least = target, away
+		end
+	end
+	if not best then
+		return nil
+	end
+	local at = best.body.Position
+	if isHit then
+		strike(player, best, { much = 1, isWeak = false, kind = "Sidearm", from = from })
+	end
+	return at
+end
+
 function Sidearm.firedAt(player: Player): number
 	local shooter = shooters[player]
 	return if shooter then shooter.firedAt else -math.huge

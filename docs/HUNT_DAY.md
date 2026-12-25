@@ -389,6 +389,13 @@ it. One that was had back cannot be taken again and shoots twice as fast at EON'
 day 1, twice later, never both guards, never while a raid is on or nobody is at home.
 In Studio: HuntTurn = true on Workspace, once the day runs.
 
+### A guard that comes along (Escort.luau, ESCORT in RaidRules.luau)
+
+"With me" on one of the two, and it walks with that person round the base and shoots at the
+nearest thing it can see, once in 3.2 seconds, as hard as a pistol. Only one at a time. It waits
+when they go up or down a floor or leave, and goes home after 20 seconds of that. While it is
+away its box has nobody by it, and EON can still get into it, right behind them.
+
 ## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
 
 Clicked on, they move and make a sound. No marker, no word on the screen.
