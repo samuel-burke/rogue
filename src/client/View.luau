@@ -587,7 +587,7 @@ function View.start()
 		local wide = running and flat > WALK_SPEED and not reduced
 		local view = if wide then RUN_FIELD_OF_VIEW else FIELD_OF_VIEW
 		if seated and not inRocket and not reduced then
-			view += (RIDE_FIELD_OF_VIEW - FIELD_OF_VIEW) * math.clamp(flat / 120, 0, 1)
+			view += (RIDE_FIELD_OF_VIEW - FIELD_OF_VIEW) * math.clamp(flat / 120, 0, 1.4)
 		end
 		-- The driver's lens is the car's (CarCamera.luau).
 		if not CarCamera.isOn() then

@@ -21,7 +21,7 @@ local Foley = require(script.Parent.Foley)
 local Kit = require(script.Parent.ScreenKit)
 
 local GAS_FULL = CarRide.GAS_FULL
-local REFILL = 30 -- a second, while nobody drives it
+local REFILL = 5 -- a second, while nobody drives it
 local HOP_BUFFER = 0.15 -- pressed just before it lands still counts
 
 local BOOST, LIFT, DRIFT, BRAKE, SCRAPE = 1, 2, 4, 8, 16 -- server/Car.luau

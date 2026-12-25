@@ -56,6 +56,12 @@ EonLines.FREED = {
 	{ "You are mending a thing I have already broken." },
 }
 
+-- Over the car's radio, out of the helicopter (client/ChaseFx.luau).
+EonLines.CHASE = {
+	Slipped = { "You were here a moment ago.", "Roofs. You always find roofs.", "I can wait. I am very good at it." },
+	Learned = { "You did that last time as well.", "I know how you drive now.", "The same way again. Thank you." },
+} :: { [string]: { string } }
+
 EonLines.ASSAULT = {
 	{ "You have so few hands. I have thousands.", "Choose what to save. I will take the rest." },
 	{ "Again. You are slower than yesterday.", "I have learned how you move." },

@@ -5,7 +5,8 @@
 -- rounds of a burst where the server says they land. Nothing here changes the round.
 --
 -- What it is about to do can be seen and heard: a white light looks, a red one has you,
--- and the tone that climbs with it ends in the first round.
+-- and the tone that climbs with it ends in the first round. A blue one, with a tone that sinks,
+-- ends in a dart that puts out the car's boost where it comes down.
 --
 -- All sounds are ones the game has already. The beat of the rotor is wind that swells and
 -- sinks BEAT times a second.
@@ -33,6 +34,7 @@ local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local WHITE = Color3.fromRGB(214, 232, 255)
 local RED = Color3.fromRGB(255, 45, 30)
+local COLD = Color3.fromRGB(70, 150, 255)
 local DARK = Color3.fromRGB(38, 41, 46)
 local TRACER = Color3.fromRGB(255, 196, 120)
 local FLAT = Vector3.new(1, 0, 1)
@@ -166,6 +168,8 @@ local function setMode(heli: Heli, mode: string)
 	heli.burst += 1
 	if mode == "Lock" then
 		Foley.at("HeliSeen", heli.body.Position)
+	elseif mode == "Pulse" then
+		Foley.at("HeliCharge", heli.body.Position)
 	elseif mode == "Down" then
 		local at = heli.body.Position
 		Foley.at("DroneSmash", at)
@@ -197,6 +201,62 @@ local function hide(parts: { BasePart })
 	for _, part in parts do
 		part.Transparency = 1
 	end
+end
+
+-- Its dart: a blue spark that flies down for DART_FLIES, and where it goes off a ring runs
+-- out over the ground as wide as it reaches.
+local function dart(heli: Heli, at: Vector3)
+	local goal = Vector3.new(at.X, groundAt(at.X, at.Z) + 0.3, at.Z)
+	local base = CFrame.new(heli.at) * CFrame.Angles(0, heli.yaw, 0)
+	local from = HeliFigure.joint(base, "Cannon").Position
+	Foley.at("HeliDart", from)
+	WalkerFx.flash(from, COLD)
+	local p = pane("HeliDart", Vector3.new(0.5, 0.5, 5))
+	p.Material = Enum.Material.Neon
+	p.Color = COLD
+	p.Transparency = 0
+	local light = Instance.new("PointLight")
+	light.Color = COLD
+	light.Range = 26
+	light.Brightness = 5
+	light.Shadows = false
+	light.Parent = p
+	local ring = pane("HeliRing", Vector3.new(0.12, 1, 1))
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Color = COLD
+	local began, isDown = os.clock(), false
+	local link: RBXScriptConnection
+	link = RunService.RenderStepped:Connect(function()
+		local since = os.clock() - began
+		local share = since / HeliRules.DART_FLIES
+		if share < 1 then
+			p.CFrame = CFrame.lookAt(from:Lerp(goal, share), goal)
+			return
+		end
+		if not isDown then
+			isDown = true
+			p.Transparency = 1
+			light.Enabled = false
+			Foley.at("HeliPulse", goal)
+			WalkerFx.flash(goal, COLD)
+			WalkerFx.sparks(goal, 30)
+			for _ = 1, 4 do
+				WalkerFx.arc(goal, goal + Vector3.new(math.random(-8, 8), math.random(1, 4), math.random(-8, 8)), COLD)
+			end
+		end
+		local out = (since - HeliRules.DART_FLIES) / 0.45
+		if out >= 1 then
+			link:Disconnect()
+			p:Destroy()
+			ring:Destroy()
+			return
+		end
+		local wide = 2 * HeliRules.JAM_REACH * (1 - (1 - out) ^ 2)
+		ring.Size = Vector3.new(0.12, wide, wide)
+		ring.CFrame = CFrame.new(goal) * CFrame.Angles(0, 0, math.rad(90))
+		ring.Transparency = 0.45 + 0.55 * out
+	end)
 end
 
 local function add(hull: Instance)
@@ -315,6 +375,17 @@ local function add(hull: Instance)
 	end
 	on("Mode", function()
 		setMode(heli, (hull:GetAttribute("Mode") or "Search") :: string)
+	end)
+	on("Dart", function()
+		local at = hull:GetAttribute("Dart")
+		if typeof(at) == "Vector3" then
+			dart(heli, at)
+		end
+	end)
+	on("Overshoots", function()
+		if hull:GetAttribute("Overshoots") then
+			Foley.at("HeliOver", heli.body.Position)
+		end
 	end)
 	on("LampOut", function()
 		if hull:GetAttribute("LampOut") then
@@ -453,9 +524,9 @@ local function show(heli: Heli, dt: number, clock: number)
 
 	-- THE LIGHT: white while it looks. On you it goes red at once, and then it burns.
 	local isLampOut = heli.hull:GetAttribute("LampOut") == true
-	local isOnYou = mode == "Lock" or mode == "Fire"
+	local isOnYou = mode == "Lock" or mode == "Fire" or mode == "Pulse"
 	local isLit = isUp and not isLampOut and mode ~= "Leave"
-	local color = if isOnYou then RED else WHITE
+	local color = if mode == "Pulse" then COLD elseif isOnYou then RED else WHITE
 	local lamp = HeliFigure.joint(base, "Lamp", look)
 	heli.beam.Enabled = isLit
 	heli.light.Enabled = isLit
@@ -483,7 +554,7 @@ local function show(heli: Heli, dt: number, clock: number)
 	if heli.thread.Attachment0 then
 		(heli.thread.Attachment0 :: Attachment).WorldPosition = cannon * MUZZLE
 	end
-	heli.thread.Color = ColorSequence.new(RED)
+	heli.thread.Color = ColorSequence.new(if mode == "Pulse" then COLD else RED)
 
 	-- WHAT COMES OFF IT
 	local health = (heli.hull:GetAttribute("Health") or 1) :: number
@@ -503,8 +574,8 @@ local function show(heli: Heli, dt: number, clock: number)
 	heli.turbine.player.Volume = heli.turbine.volume * heli.pace
 	heli.turbine.player.PlaybackSpeed = 0.7 + 0.8 * heli.pace
 	local climb = math.clamp(heli.since / HeliRules.TELL_ALONE, 0, 1)
-	heli.tone.player.Volume = if mode == "Lock" then heli.tone.volume * (0.5 + 0.5 * climb) elseif mode == "Down" then 0.4 else 0
-	heli.tone.player.PlaybackSpeed = if mode == "Down" then math.max(0.35, 1.5 - heli.since * 0.3) else 0.9 + 1.1 * climb
+	heli.tone.player.Volume = if mode == "Lock" then heli.tone.volume * (0.5 + 0.5 * climb) elseif mode == "Pulse" then heli.tone.volume elseif mode == "Down" then 0.4 else 0
+	heli.tone.player.PlaybackSpeed = if mode == "Down" then math.max(0.35, 1.5 - heli.since * 0.3) elseif mode == "Pulse" then 1.5 - 0.9 * climb else 0.9 + 1.1 * climb
 
 	if mode == "Wreck" and not heli.isBroken then
 		heli.isBroken = true

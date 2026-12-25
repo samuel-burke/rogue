@@ -875,7 +875,6 @@ local function tellHelicopter(current: Run)
 	Helicopter.tell({
 		jam = function()
 			CarDamage.jam(HeliRules.JAM_SECONDS)
-			signal:FireAllClients("Jammed", carRoot().Position)
 		end,
 		isOn = current.hasLeft,
 		isHomeward = current.place ~= "Stand",
@@ -918,7 +917,6 @@ local function practiceChase(): Helicopter.Info?
 		end,
 		jam = function()
 			CarDamage.jam(HeliRules.JAM_SECONDS)
-			signal:FireAllClients("Jammed", carRoot().Position)
 		end,
 		shot = function() end,
 	}

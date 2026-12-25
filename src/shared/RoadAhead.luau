@@ -17,6 +17,7 @@ local BESIDE = 4 -- studs off the road and still on it
 local MEETS = 16 -- studs from the end of one road to the next
 local BENDS, SLOWS = 8.4, 125 -- a car takes a bend at so many times the root of its radius
 local MOST = 185
+local BASE_BEND = 40 -- how people take the corners round the launch site
 
 -- `up` is how fast a car can be at each point with the bends behind it on the way up the
 -- list, and `down` on the way down.
@@ -50,7 +51,7 @@ local function roads(): { Line }
 			table.insert(list, make(MapPlan.smooth(road.points, road.bend or 0, STEP), road.wide / 2))
 		end
 		for _, road in MapPlan.BASE_ROADS do
-			table.insert(list, make(MapPlan.smooth(road.points, 0, STEP), road.half))
+			table.insert(list, make(MapPlan.smooth(road.points, BASE_BEND, STEP), road.half))
 		end
 		lines = list
 	end

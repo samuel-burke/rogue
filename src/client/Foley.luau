@@ -135,6 +135,20 @@ local SOUNDS: { [string]: Entry } = {
 	-- Dumpster Impact 1: all of it hits the ground
 	HeliWreck = { ids = { 9114205783, 9114206542 }, volume = 1, cut = 3.5, speed = 0.75, near = 30, far = 300, hold = 0.9 },
 
+	-- Robot Servo 3, slow and low: its light goes blue, and something winds up
+	HeliCharge = { ids = { 9118327718 }, volume = 0.8, cut = 1.3, speed = 0.45, near = 40, far = 260, hunt = true },
+	-- Medium Pressure Air Release 4, Lightning Quick Electrical Bursts 13: the dart leaves, and goes off
+	HeliDart = { ids = { 9116495977 }, volume = 0.8, cut = 0.7, speed = 1.3, near = 36, far = 260, hunt = true },
+	HeliPulse = { ids = { 9116275998 }, volume = 0.9, cut = 1.2, speed = 0.7, near = 30, far = 260, hold = 0.4, hunt = true },
+	-- Fast Whoosh Bys Air Mass Pass Bys 1, slow: it goes over, and one it could not stop
+	HeliWash = { ids = { 9114377713 }, volume = 0.55, cut = 1.6, speed = 0.55, near = 30, far = 160, gap = 0.8, hunt = true },
+	HeliOver = { ids = { 9114377713, 9114373678 }, volume = 0.9, cut = 1.8, speed = 0.7, near = 40, far = 220, gap = 1, hunt = true },
+	-- THE CAR AT SPEED (ChaseFx.luau). Fast Pass By Airy Whooshes Windy 4, 10: a post goes by
+	PassBy = { ids = { 9114373678, 9114374050 }, volume = 0.34, cut = 0.45, speed = 1.35, near = 12, far = 70, gap = 0.14, hunt = true },
+	-- Power Down 2, quick: the boost is out. Medium Pressure Air Release 2: and back
+	BoostDies = { ids = { 9117873333 }, volume = 0.8, cut = 1.5, speed = 1.3, near = 18, far = 160, hunt = true },
+	BoostBack = { ids = { 9116495722 }, volume = 0.5, cut = 0.8, speed = 1.2, near = 14, far = 110, hunt = true },
+
 	-- HANDS
 	-- Wood Grab Muted Thuds 17, 15: hands and sleeves on something heavy
 	Lift = { ids = { 9120880314, 9120880067 }, volume = 0.45, far = 50 },
@@ -215,7 +229,7 @@ local ORDER = {
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",
-	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "PlugOut", "BoardFlip", "PlugLast",
+	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "HeliCharge", "HeliDart", "HeliPulse", "HeliWash", "HeliOver", "PassBy", "BoostDies", "BoostBack", "PlugOut", "BoardFlip", "PlugLast",
 }
 
 local NEAR, FAR = 9, 80

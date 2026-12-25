@@ -314,7 +314,7 @@ In Studio: `Hazard = "Raid"` on Workspace during a day.
 
 Flown by EON, after the car, on the wide map. Never on the first trip of a first day; from the second day on a bit more than every second trip, more for a crew EON takes seriously and less right after a drive that had it. Four in ten only come for the core on the way home. One at a time, and with it there only half as many drones.
 
-- It goes by what it hears (an engine, a shot) and by its light. A white light sweeps the road ahead of the car. A third of a second in it and it is red and on you, a tone climbs for 1.2 seconds (1.5 alone), and then nine rounds walk down the road onto where you would be. Swerve, brake, or get under something. 8 off the car for each that hits, 12 off somebody on foot, times 0.7 alone.
+- It goes by what it hears (an engine, a shot) and by its light. A white light sweeps the road ahead of the car. A quarter of a second in it (a third on foot) and it is red and on you, a tone climbs for 1.2 seconds (1.5 alone), and then nine rounds walk down the road onto where you would be. Swerve, brake, or get under something. 10 off the car for each that hits, 12 off somebody on foot, times 0.7 alone.
 - It loses you under trees, roofs, the mill bridge and in the tunnel, and when you stop with the engine quiet and are not in its light. It looks round there, wider and wider, and goes after 24 seconds without anybody (18 alone).
 - Near the machine it stays back and circles for up to 40 seconds: there are guards. It comes for whoever shoots at it.
 - Shot down by anybody with a gun: 48 bullets anywhere (12 more for each other player out there, 110 at the most), the engine behind the rotor counts double and is out after 12, the tail rotor brings it down after 20. The lamp is out after 6: then it finds only what is loud and only close, and has a thin red line instead. It comes down on open ground, at least 18 studs from any road, never near the base, lies there for 80 seconds, and stays down for that day.
@@ -323,6 +323,23 @@ Flown by EON, after the car, on the wide map. Never on the first trip of a first
 The mesh is `assets/helicopter` (`build_helicopter.py`, not uploaded). Once `assets/roblox_ids.json` has it as `RogueHelicopter`, `tools/make_models.py` writes `Models/Helicopter`, and `HeliFigure.luau` takes that instead of its parts. `tools/show_helicopter.luau` and `.py` draw the parts.
 
 In Studio: `HuntHeli = true` on Workspace sends it on every drive, and at once if somebody is out there.
+
+### The pursuit (`HeliRules.luau`, `RoadAhead.luau`, `client/ChaseFx.luau`)
+
+Samuel, Dec 24: "The helicopter can feel like need for speed but with the ai takeover twist." The twist is that nobody sits in it.
+
+- **It gets bolder.** Every second in its light adds to `heat`, twice as fast under 50 studs a second. Cool, it hangs to one side. From 0.35 on it sits on the tail, 27 up. From 0.7 on it also swings round in front, 24 up over the road, and looks back. It rests less between two bursts. After a car it flies 178.
+- **It knows the road.** The nine rounds follow the bends of the map, not a straight line. Whoever holds the line is walked over. At a junction it reckons with straight on: turning off is the surprise.
+- **It learns.** Left, right, brake or boost: twice out of a burst the same way, more than any other, and the next one bends over to there. It keeps that all day.
+- **It is heavy.** A hard stop (50 lost, under 48) with it close and it goes on over you, light and all, for 1.4 seconds.
+- **It loses you** under the tunnel's roof, the mill bridge, trees and house roofs: 0.9 seconds under something and the light swings away, it is deaf for 4.5 seconds, the music and the world step back. Not again for 14 seconds.
+- **The dart.** Only for a car it has seen boost in the last 4 seconds: its red light goes blue, the tone sinks for a second (1.3 alone), and a blue spark comes down in half a second. Within 11 studs of it the boost is out for 6 seconds. Never twice without a burst in between, and 20 seconds apart. Brake, or swerve late.
+- **In the car:** a low rumble, specks of dust, a rush of air at each post and tree, dust behind the wheels, sparks along a wall, the wash of its rotor. The lens opens to 95 on the boost. With reduced motion there is no shaking and no dust at the glass.
+- EON says a line over the radio when it has learned something or lost you, at most every 45 seconds. No other words.
+
+`lune run tools/simulate_chase` flies it after three drivers on all twelve ways. Full throttle meets it 0.9 times a way (a dart or a burst), so about twice out and home. Somebody at 120 meets 1.5 bursts a way and loses 5 of the hull, 35 at the very worst. It costs no time.
+
+In Studio: `HuntChase = true` on Workspace. Get into the car and drive away from the base: it comes whatever the day, with no strike on, bold from the start, and another one after that.
 
 ## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
 
