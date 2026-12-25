@@ -895,7 +895,7 @@ function Crisis.build(room: Model, newRound: Instance)
 				for name, own in SYSTEMS do
 					wanted = if own == kind then name else wanted
 				end
-				wanted = if kind == "Abort" then "SERVERS" else wanted
+				wanted = if kind == "Abort" or kind == "Isolate" then "SERVERS" else wanted
 				for _, site in freeSites() do
 					if (not wanted and site.name ~= "SERVERS") or site.name == wanted then
 						Crisis.strikeAt(site.name, kind, Workspace:GetAttribute("StrikeLevel") or 1, 90, 0.5)
