@@ -665,6 +665,12 @@ local function newWorld(root: string)
 		folder.Name = name
 		world.files[path] = folder
 	end
+	-- The walking machine, where the server leaves it for the client.
+	function world.useMachine()
+		world.useModels("Machine")
+		world.files["src/server/Models/Machine"].Name = "MachineModel"
+		world.files["src/server/Models/Machine"].Parent = services.ReplicatedStorage
+	end
 	raw(services.ReplicatedStorage).props.Shared = scriptAt("src/shared")
 
 	local env = {

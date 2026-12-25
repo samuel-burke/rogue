@@ -17,6 +17,7 @@ rawget(world.services.Workspace, "_").props.BulkMoveTo = function(_, parts, plac
 	end
 end
 world.addPlayer("Me", 1)
+world.useMachine()
 local Figures = world.load("src/client/Scenes/Figures")
 
 local FELL = CFrame.new(0, 1.2, 0) * CFrame.Angles(math.rad(86), 0, 0) -- as Walkers.luau lays one down

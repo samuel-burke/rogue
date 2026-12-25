@@ -151,4 +151,19 @@ function Props.share(names: { string })
 	folder.Parent = ReplicatedStorage
 end
 
+-- The walking machine, for client/Scenes/Figures.luau.
+function Props.shareMachine()
+	local source = script.Parent.Models:FindFirstChild("Machine")
+	if source then
+		local folder = source:Clone()
+		folder.Name = "MachineModel"
+		for _, mesh in folder:GetChildren() do
+			if mesh:IsA("BasePart") then
+				mesh.Anchored = true
+			end
+		end
+		folder.Parent = game:GetService("ReplicatedStorage")
+	end
+end
+
 return Props

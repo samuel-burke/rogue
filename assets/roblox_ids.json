@@ -7008,5 +7008,529 @@
    ],
    "maps": []
   }
+ },
+ "RogueMachine": {
+  "Ally_Armor": {
+   "mesh": "rbxassetid://105726762812148",
+   "size": [
+    1.74,
+    0.8381,
+    1.1868
+   ],
+   "maps": []
+  },
+  "Ally_Frame": {
+   "mesh": "rbxassetid://95737807358781",
+   "size": [
+    1.9,
+    0.56,
+    1.07
+   ],
+   "maps": []
+  },
+  "Ally_Glow": {
+   "mesh": "rbxassetid://137898433260718",
+   "size": [
+    1.0528,
+    0.36,
+    0.05
+   ],
+   "maps": []
+  },
+  "Ally_Rubber": {
+   "mesh": "rbxassetid://126535712017472",
+   "size": [
+    0.6,
+    0.6545,
+    0.5211
+   ],
+   "maps": []
+  },
+  "Ally_Steel": {
+   "mesh": "rbxassetid://88899841484253",
+   "size": [
+    1.86,
+    0.3,
+    0.2853
+   ],
+   "maps": []
+  },
+  "Head_Armor": {
+   "mesh": "rbxassetid://105726762812148",
+   "size": [
+    1.74,
+    0.8381,
+    1.1868
+   ],
+   "maps": []
+  },
+  "Head_Frame": {
+   "mesh": "rbxassetid://134548027393476",
+   "size": [
+    1.9,
+    0.655,
+    1.11
+   ],
+   "maps": []
+  },
+  "Head_Glow": {
+   "mesh": "rbxassetid://116801714619827",
+   "size": [
+    1.2,
+    0.495,
+    0.157
+   ],
+   "maps": []
+  },
+  "Head_Rubber": {
+   "mesh": "rbxassetid://126535712017472",
+   "size": [
+    0.6,
+    0.6545,
+    0.5211
+   ],
+   "maps": []
+  },
+  "Head_Steel": {
+   "mesh": "rbxassetid://88899841484253",
+   "size": [
+    1.86,
+    0.3,
+    0.2853
+   ],
+   "maps": []
+  },
+  "LeftFoot_Armor": {
+   "mesh": "rbxassetid://84063282774487",
+   "size": [
+    0.9374,
+    0.394,
+    1.2133
+   ],
+   "maps": []
+  },
+  "LeftFoot_Frame": {
+   "mesh": "rbxassetid://79359566328318",
+   "size": [
+    0.68,
+    0.51,
+    0.8
+   ],
+   "maps": []
+  },
+  "LeftFoot_Rubber": {
+   "mesh": "rbxassetid://73761788124786",
+   "size": [
+    1.1,
+    0.16,
+    2.07
+   ],
+   "maps": []
+  },
+  "LeftLowerArm_Armor": {
+   "mesh": "rbxassetid://82909077574779",
+   "size": [
+    0.9909,
+    2.12,
+    0.9356
+   ],
+   "maps": []
+  },
+  "LeftLowerArm_Frame": {
+   "mesh": "rbxassetid://87160007642411",
+   "size": [
+    0.8305,
+    3.4486,
+    1.0477
+   ],
+   "maps": []
+  },
+  "LeftLowerArm_Rubber": {
+   "mesh": "rbxassetid://75767066864559",
+   "size": [
+    0.3614,
+    0.25,
+    0.38
+   ],
+   "maps": []
+  },
+  "LeftLowerArm_Steel": {
+   "mesh": "rbxassetid://122400251533826",
+   "size": [
+    0.7235,
+    3.082,
+    0.6918
+   ],
+   "maps": []
+  },
+  "LeftLowerLeg_Armor": {
+   "mesh": "rbxassetid://103318878931821",
+   "size": [
+    0.8392,
+    2.2398,
+    1.1014
+   ],
+   "maps": []
+  },
+  "LeftLowerLeg_Frame": {
+   "mesh": "rbxassetid://111756305375221",
+   "size": [
+    0.8,
+    2.49,
+    0.9932
+   ],
+   "maps": []
+  },
+  "LeftLowerLeg_Steel": {
+   "mesh": "rbxassetid://96583865036556",
+   "size": [
+    0.6902,
+    2.2334,
+    0.5778
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Armor": {
+   "mesh": "rbxassetid://75273954236063",
+   "size": [
+    1.1168,
+    2.195,
+    1.3801
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Frame": {
+   "mesh": "rbxassetid://86992657295306",
+   "size": [
+    1.0474,
+    2.395,
+    1.045
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Rubber": {
+   "mesh": "rbxassetid://103781635162845",
+   "size": [
+    0.1611,
+    1.9346,
+    0.2924
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Steel": {
+   "mesh": "rbxassetid://133509416210438",
+   "size": [
+    0.515,
+    1.2989,
+    0.7845
+   ],
+   "maps": []
+  },
+  "LeftUpperLeg_Armor": {
+   "mesh": "rbxassetid://135108349776914",
+   "size": [
+    1.0784,
+    1.52,
+    0.98
+   ],
+   "maps": []
+  },
+  "LeftUpperLeg_Frame": {
+   "mesh": "rbxassetid://122613130505057",
+   "size": [
+    0.76,
+    2.5365,
+    1.1995
+   ],
+   "maps": []
+  },
+  "LeftUpperLeg_Rubber": {
+   "mesh": "rbxassetid://131970695802165",
+   "size": [
+    0.2358,
+    2.0404,
+    0.2669
+   ],
+   "maps": []
+  },
+  "LeftUpperLeg_Steel": {
+   "mesh": "rbxassetid://124235951966279",
+   "size": [
+    0.805,
+    2.2209,
+    1.1099
+   ],
+   "maps": []
+  },
+  "LowerTorso_Armor": {
+   "mesh": "rbxassetid://74934783583930",
+   "size": [
+    1.2011,
+    1.136,
+    1.4068
+   ],
+   "maps": []
+  },
+  "LowerTorso_Frame": {
+   "mesh": "rbxassetid://102124816804339",
+   "size": [
+    2.0,
+    0.95,
+    0.9
+   ],
+   "maps": []
+  },
+  "LowerTorso_Rubber": {
+   "mesh": "rbxassetid://118102627644222",
+   "size": [
+    1.0,
+    0.52,
+    1.0
+   ],
+   "maps": []
+  },
+  "RightFoot_Armor": {
+   "mesh": "rbxassetid://82541368332017",
+   "size": [
+    0.9374,
+    0.394,
+    1.2133
+   ],
+   "maps": []
+  },
+  "RightFoot_Frame": {
+   "mesh": "rbxassetid://90335680644554",
+   "size": [
+    0.68,
+    0.51,
+    0.8
+   ],
+   "maps": []
+  },
+  "RightFoot_Rubber": {
+   "mesh": "rbxassetid://135247047624159",
+   "size": [
+    1.1,
+    0.16,
+    2.07
+   ],
+   "maps": []
+  },
+  "RightLowerArm_Armor": {
+   "mesh": "rbxassetid://94746894068162",
+   "size": [
+    0.9909,
+    2.12,
+    0.9356
+   ],
+   "maps": []
+  },
+  "RightLowerArm_Frame": {
+   "mesh": "rbxassetid://137266280008604",
+   "size": [
+    0.8305,
+    3.4486,
+    1.0477
+   ],
+   "maps": []
+  },
+  "RightLowerArm_Rubber": {
+   "mesh": "rbxassetid://116405228798148",
+   "size": [
+    0.3614,
+    0.25,
+    0.38
+   ],
+   "maps": []
+  },
+  "RightLowerArm_Steel": {
+   "mesh": "rbxassetid://86320050575441",
+   "size": [
+    0.7235,
+    3.082,
+    0.6918
+   ],
+   "maps": []
+  },
+  "RightLowerLeg_Armor": {
+   "mesh": "rbxassetid://85042804152262",
+   "size": [
+    0.8392,
+    2.2398,
+    1.1014
+   ],
+   "maps": []
+  },
+  "RightLowerLeg_Frame": {
+   "mesh": "rbxassetid://81170895170320",
+   "size": [
+    0.8,
+    2.49,
+    0.9932
+   ],
+   "maps": []
+  },
+  "RightLowerLeg_Steel": {
+   "mesh": "rbxassetid://137028857501752",
+   "size": [
+    0.6902,
+    2.2334,
+    0.5778
+   ],
+   "maps": []
+  },
+  "RightUpperArm_Armor": {
+   "mesh": "rbxassetid://113556170549461",
+   "size": [
+    1.1168,
+    2.195,
+    1.3801
+   ],
+   "maps": []
+  },
+  "RightUpperArm_Frame": {
+   "mesh": "rbxassetid://108478483792733",
+   "size": [
+    1.0474,
+    2.395,
+    1.045
+   ],
+   "maps": []
+  },
+  "RightUpperArm_Rubber": {
+   "mesh": "rbxassetid://75386580746289",
+   "size": [
+    0.1611,
+    1.9346,
+    0.2924
+   ],
+   "maps": []
+  },
+  "RightUpperArm_Steel": {
+   "mesh": "rbxassetid://103143719438980",
+   "size": [
+    0.515,
+    1.2989,
+    0.7845
+   ],
+   "maps": []
+  },
+  "RightUpperLeg_Armor": {
+   "mesh": "rbxassetid://131329784516210",
+   "size": [
+    1.0784,
+    1.52,
+    0.98
+   ],
+   "maps": []
+  },
+  "RightUpperLeg_Frame": {
+   "mesh": "rbxassetid://102001790460869",
+   "size": [
+    0.76,
+    2.5365,
+    1.1995
+   ],
+   "maps": []
+  },
+  "RightUpperLeg_Rubber": {
+   "mesh": "rbxassetid://101201846742255",
+   "size": [
+    0.2358,
+    2.0404,
+    0.2669
+   ],
+   "maps": []
+  },
+  "RightUpperLeg_Steel": {
+   "mesh": "rbxassetid://85949291575473",
+   "size": [
+    0.805,
+    2.2209,
+    1.1099
+   ],
+   "maps": []
+  },
+  "Turret_Armor": {
+   "mesh": "rbxassetid://133208632335975",
+   "size": [
+    0.88,
+    0.625,
+    0.9431
+   ],
+   "maps": []
+  },
+  "Turret_Frame": {
+   "mesh": "rbxassetid://102954254598817",
+   "size": [
+    0.62,
+    0.6156,
+    2.24
+   ],
+   "maps": []
+  },
+  "Turret_Glow": {
+   "mesh": "rbxassetid://97894378040297",
+   "size": [
+    0.124,
+    0.1179,
+    0.025
+   ],
+   "maps": []
+  },
+  "Turret_Rubber": {
+   "mesh": "rbxassetid://138039950689726",
+   "size": [
+    0.2113,
+    0.7111,
+    0.2556
+   ],
+   "maps": []
+  },
+  "Turret_Steel": {
+   "mesh": "rbxassetid://112467669198297",
+   "size": [
+    0.468,
+    0.4295,
+    1.56
+   ],
+   "maps": []
+  },
+  "UpperTorso_Armor": {
+   "mesh": "rbxassetid://93691474166880",
+   "size": [
+    2.959,
+    1.9886,
+    2.3918
+   ],
+   "maps": []
+  },
+  "UpperTorso_Frame": {
+   "mesh": "rbxassetid://112678644937340",
+   "size": [
+    3.24,
+    2.955,
+    2.4465
+   ],
+   "maps": []
+  },
+  "UpperTorso_Rubber": {
+   "mesh": "rbxassetid://122590111227826",
+   "size": [
+    2.5839,
+    3.0063,
+    1.8073
+   ],
+   "maps": []
+  },
+  "UpperTorso_Steel": {
+   "mesh": "rbxassetid://120044608766154",
+   "size": [
+    2.84,
+    3.2886,
+    2.2449
+   ],
+   "maps": []
+  }
  }
 }

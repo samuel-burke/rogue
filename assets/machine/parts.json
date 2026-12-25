@@ -1,0 +1,1012 @@
+{
+ "convention": "Studs, Roblox axes. A mesh goes at boneCFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.",
+ "frame": [
+  {
+   "name": "LowerTorso",
+   "parent": null,
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "UpperTorso",
+   "parent": "LowerTorso",
+   "at": [
+    0,
+    0.4,
+    0
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "UpperTorso",
+   "at": [
+    0,
+    2.5,
+    -0.9
+   ]
+  },
+  {
+   "name": "Ally",
+   "parent": "UpperTorso",
+   "at": [
+    0,
+    2.5,
+    -0.9
+   ]
+  },
+  {
+   "name": "Turret",
+   "parent": "UpperTorso",
+   "at": [
+    1.0,
+    3.02,
+    0.28
+   ]
+  },
+  {
+   "name": "LeftUpperArm",
+   "parent": "UpperTorso",
+   "at": [
+    -1.95,
+    2.2,
+    0
+   ]
+  },
+  {
+   "name": "LeftLowerArm",
+   "parent": "LeftUpperArm",
+   "at": [
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "name": "LeftUpperLeg",
+   "parent": "LowerTorso",
+   "at": [
+    -0.75,
+    -0.2,
+    0
+   ]
+  },
+  {
+   "name": "LeftLowerLeg",
+   "parent": "LeftUpperLeg",
+   "at": [
+    0,
+    -2.2,
+    0
+   ]
+  },
+  {
+   "name": "LeftFoot",
+   "parent": "LeftLowerLeg",
+   "at": [
+    0,
+    -2.2,
+    0
+   ]
+  },
+  {
+   "name": "RightUpperArm",
+   "parent": "UpperTorso",
+   "at": [
+    1.95,
+    2.2,
+    0
+   ]
+  },
+  {
+   "name": "RightLowerArm",
+   "parent": "RightUpperArm",
+   "at": [
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "name": "RightUpperLeg",
+   "parent": "LowerTorso",
+   "at": [
+    0.75,
+    -0.2,
+    0
+   ]
+  },
+  {
+   "name": "RightLowerLeg",
+   "parent": "RightUpperLeg",
+   "at": [
+    0,
+    -2.2,
+    0
+   ]
+  },
+  {
+   "name": "RightFoot",
+   "parent": "RightLowerLeg",
+   "at": [
+    0,
+    -2.2,
+    0
+   ]
+  }
+ ],
+ "parts": {
+  "Ally_Armor": {
+   "bone": "Ally",
+   "material": "Armor",
+   "triangles": 176,
+   "size": [
+    1.74,
+    0.838,
+    1.187
+   ],
+   "center": [
+    0.0,
+    0.142,
+    -0.239
+   ]
+  },
+  "Ally_Frame": {
+   "bone": "Ally",
+   "material": "Frame",
+   "triangles": 144,
+   "size": [
+    1.9,
+    0.56,
+    1.07
+   ],
+   "center": [
+    0.0,
+    0.14,
+    -0.265
+   ]
+  },
+  "Ally_Glow": {
+   "bone": "Ally",
+   "material": "Glow",
+   "triangles": 12,
+   "size": [
+    1.053,
+    0.36,
+    0.05
+   ],
+   "center": [
+    0.0,
+    0.15,
+    -0.795
+   ]
+  },
+  "Ally_Rubber": {
+   "bone": "Ally",
+   "material": "Rubber",
+   "triangles": 44,
+   "size": [
+    0.6,
+    0.654,
+    0.521
+   ],
+   "center": [
+    0.0,
+    0.05,
+    0.2
+   ]
+  },
+  "Ally_Steel": {
+   "bone": "Ally",
+   "material": "Steel",
+   "triangles": 72,
+   "size": [
+    1.86,
+    0.3,
+    0.285
+   ],
+   "center": [
+    0.0,
+    0.15,
+    -0.06
+   ]
+  },
+  "Head_Armor": {
+   "bone": "Head",
+   "material": "Armor",
+   "triangles": 176,
+   "size": [
+    1.74,
+    0.838,
+    1.187
+   ],
+   "center": [
+    0.0,
+    0.142,
+    -0.239
+   ]
+  },
+  "Head_Frame": {
+   "bone": "Head",
+   "material": "Frame",
+   "triangles": 128,
+   "size": [
+    1.9,
+    0.655,
+    1.11
+   ],
+   "center": [
+    0.0,
+    0.268,
+    -0.285
+   ]
+  },
+  "Head_Glow": {
+   "bone": "Head",
+   "material": "Glow",
+   "triangles": 40,
+   "size": [
+    1.2,
+    0.495,
+    0.157
+   ],
+   "center": [
+    0.0,
+    0.312,
+    -0.779
+   ]
+  },
+  "Head_Rubber": {
+   "bone": "Head",
+   "material": "Rubber",
+   "triangles": 44,
+   "size": [
+    0.6,
+    0.654,
+    0.521
+   ],
+   "center": [
+    0.0,
+    0.05,
+    0.2
+   ]
+  },
+  "Head_Steel": {
+   "bone": "Head",
+   "material": "Steel",
+   "triangles": 72,
+   "size": [
+    1.86,
+    0.3,
+    0.285
+   ],
+   "center": [
+    0.0,
+    0.15,
+    -0.06
+   ]
+  },
+  "LeftFoot_Armor": {
+   "bone": "LeftFoot",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    0.937,
+    0.394,
+    1.213
+   ],
+   "center": [
+    0.0,
+    -0.144,
+    -0.536
+   ]
+  },
+  "LeftFoot_Frame": {
+   "bone": "LeftFoot",
+   "material": "Frame",
+   "triangles": 152,
+   "size": [
+    0.68,
+    0.51,
+    0.8
+   ],
+   "center": [
+    0.0,
+    -0.015,
+    0.02
+   ]
+  },
+  "LeftFoot_Rubber": {
+   "bone": "LeftFoot",
+   "material": "Rubber",
+   "triangles": 176,
+   "size": [
+    1.1,
+    0.16,
+    2.07
+   ],
+   "center": [
+    0.0,
+    -0.355,
+    -0.205
+   ]
+  },
+  "LeftLowerArm_Armor": {
+   "bone": "LeftLowerArm",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    0.991,
+    2.12,
+    0.936
+   ],
+   "center": [
+    -0.085,
+    -1.38,
+    0.02
+   ]
+  },
+  "LeftLowerArm_Frame": {
+   "bone": "LeftLowerArm",
+   "material": "Frame",
+   "triangles": 708,
+   "size": [
+    0.831,
+    3.449,
+    1.048
+   ],
+   "center": [
+    0.055,
+    -1.424,
+    -0.006
+   ]
+  },
+  "LeftLowerArm_Rubber": {
+   "bone": "LeftLowerArm",
+   "material": "Rubber",
+   "triangles": 36,
+   "size": [
+    0.361,
+    0.25,
+    0.38
+   ],
+   "center": [
+    0.0,
+    -1.925,
+    -0.0
+   ]
+  },
+  "LeftLowerArm_Steel": {
+   "bone": "LeftLowerArm",
+   "material": "Steel",
+   "triangles": 232,
+   "size": [
+    0.723,
+    3.082,
+    0.692
+   ],
+   "center": [
+    -0.048,
+    -1.381,
+    0.051
+   ]
+  },
+  "LeftLowerLeg_Armor": {
+   "bone": "LeftLowerLeg",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    0.839,
+    2.24,
+    1.101
+   ],
+   "center": [
+    0.0,
+    -0.767,
+    -0.008
+   ]
+  },
+  "LeftLowerLeg_Frame": {
+   "bone": "LeftLowerLeg",
+   "material": "Frame",
+   "triangles": 364,
+   "size": [
+    0.8,
+    2.49,
+    0.993
+   ],
+   "center": [
+    0.0,
+    -0.905,
+    -0.047
+   ]
+  },
+  "LeftLowerLeg_Steel": {
+   "bone": "LeftLowerLeg",
+   "material": "Steel",
+   "triangles": 92,
+   "size": [
+    0.69,
+    2.233,
+    0.578
+   ],
+   "center": [
+    -0.105,
+    -0.937,
+    0.118
+   ]
+  },
+  "LeftUpperArm_Armor": {
+   "bone": "LeftUpperArm",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    1.117,
+    2.195,
+    1.38
+   ],
+   "center": [
+    -0.1,
+    -0.462,
+    -0.0
+   ]
+  },
+  "LeftUpperArm_Frame": {
+   "bone": "LeftUpperArm",
+   "material": "Frame",
+   "triangles": 272,
+   "size": [
+    1.047,
+    2.395,
+    1.045
+   ],
+   "center": [
+    -0.164,
+    -0.768,
+    0.093
+   ]
+  },
+  "LeftUpperArm_Rubber": {
+   "bone": "LeftUpperArm",
+   "material": "Rubber",
+   "triangles": 240,
+   "size": [
+    0.161,
+    1.935,
+    0.292
+   ],
+   "center": [
+    0.23,
+    -1.057,
+    -0.33
+   ]
+  },
+  "LeftUpperArm_Steel": {
+   "bone": "LeftUpperArm",
+   "material": "Steel",
+   "triangles": 88,
+   "size": [
+    0.515,
+    1.299,
+    0.784
+   ],
+   "center": [
+    -0.203,
+    -1.214,
+    0.105
+   ]
+  },
+  "LeftUpperLeg_Armor": {
+   "bone": "LeftUpperLeg",
+   "material": "Armor",
+   "triangles": 88,
+   "size": [
+    1.078,
+    1.52,
+    0.98
+   ],
+   "center": [
+    -0.081,
+    -1.04,
+    -0.07
+   ]
+  },
+  "LeftUpperLeg_Frame": {
+   "bone": "LeftUpperLeg",
+   "material": "Frame",
+   "triangles": 304,
+   "size": [
+    0.76,
+    2.536,
+    1.199
+   ],
+   "center": [
+    -0.04,
+    -0.868,
+    -0.03
+   ]
+  },
+  "LeftUpperLeg_Rubber": {
+   "bone": "LeftUpperLeg",
+   "material": "Rubber",
+   "triangles": 240,
+   "size": [
+    0.236,
+    2.04,
+    0.267
+   ],
+   "center": [
+    0.299,
+    -1.209,
+    0.253
+   ]
+  },
+  "LeftUpperLeg_Steel": {
+   "bone": "LeftUpperLeg",
+   "material": "Steel",
+   "triangles": 152,
+   "size": [
+    0.805,
+    2.221,
+    1.11
+   ],
+   "center": [
+    -0.067,
+    -0.89,
+    -0.075
+   ]
+  },
+  "LowerTorso_Armor": {
+   "bone": "LowerTorso",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    1.201,
+    1.136,
+    1.407
+   ],
+   "center": [
+    0.0,
+    -0.178,
+    0.004
+   ]
+  },
+  "LowerTorso_Frame": {
+   "bone": "LowerTorso",
+   "material": "Frame",
+   "triangles": 180,
+   "size": [
+    2.0,
+    0.95,
+    0.9
+   ],
+   "center": [
+    0.0,
+    -0.065,
+    -0.0
+   ]
+  },
+  "LowerTorso_Rubber": {
+   "bone": "LowerTorso",
+   "material": "Rubber",
+   "triangles": 44,
+   "size": [
+    1.0,
+    0.52,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.36,
+    -0.0
+   ]
+  },
+  "RightFoot_Armor": {
+   "bone": "RightFoot",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    0.937,
+    0.394,
+    1.213
+   ],
+   "center": [
+    0.0,
+    -0.144,
+    -0.536
+   ]
+  },
+  "RightFoot_Frame": {
+   "bone": "RightFoot",
+   "material": "Frame",
+   "triangles": 152,
+   "size": [
+    0.68,
+    0.51,
+    0.8
+   ],
+   "center": [
+    0.0,
+    -0.015,
+    0.02
+   ]
+  },
+  "RightFoot_Rubber": {
+   "bone": "RightFoot",
+   "material": "Rubber",
+   "triangles": 176,
+   "size": [
+    1.1,
+    0.16,
+    2.07
+   ],
+   "center": [
+    0.0,
+    -0.355,
+    -0.205
+   ]
+  },
+  "RightLowerArm_Armor": {
+   "bone": "RightLowerArm",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    0.991,
+    2.12,
+    0.936
+   ],
+   "center": [
+    0.085,
+    -1.38,
+    0.02
+   ]
+  },
+  "RightLowerArm_Frame": {
+   "bone": "RightLowerArm",
+   "material": "Frame",
+   "triangles": 708,
+   "size": [
+    0.831,
+    3.449,
+    1.048
+   ],
+   "center": [
+    -0.055,
+    -1.424,
+    -0.006
+   ]
+  },
+  "RightLowerArm_Rubber": {
+   "bone": "RightLowerArm",
+   "material": "Rubber",
+   "triangles": 36,
+   "size": [
+    0.361,
+    0.25,
+    0.38
+   ],
+   "center": [
+    0.0,
+    -1.925,
+    -0.0
+   ]
+  },
+  "RightLowerArm_Steel": {
+   "bone": "RightLowerArm",
+   "material": "Steel",
+   "triangles": 232,
+   "size": [
+    0.723,
+    3.082,
+    0.692
+   ],
+   "center": [
+    0.048,
+    -1.381,
+    0.051
+   ]
+  },
+  "RightLowerLeg_Armor": {
+   "bone": "RightLowerLeg",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    0.839,
+    2.24,
+    1.101
+   ],
+   "center": [
+    0.0,
+    -0.767,
+    -0.008
+   ]
+  },
+  "RightLowerLeg_Frame": {
+   "bone": "RightLowerLeg",
+   "material": "Frame",
+   "triangles": 364,
+   "size": [
+    0.8,
+    2.49,
+    0.993
+   ],
+   "center": [
+    0.0,
+    -0.905,
+    -0.047
+   ]
+  },
+  "RightLowerLeg_Steel": {
+   "bone": "RightLowerLeg",
+   "material": "Steel",
+   "triangles": 92,
+   "size": [
+    0.69,
+    2.233,
+    0.578
+   ],
+   "center": [
+    0.105,
+    -0.937,
+    0.118
+   ]
+  },
+  "RightUpperArm_Armor": {
+   "bone": "RightUpperArm",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    1.117,
+    2.195,
+    1.38
+   ],
+   "center": [
+    0.1,
+    -0.462,
+    -0.0
+   ]
+  },
+  "RightUpperArm_Frame": {
+   "bone": "RightUpperArm",
+   "material": "Frame",
+   "triangles": 272,
+   "size": [
+    1.047,
+    2.395,
+    1.045
+   ],
+   "center": [
+    0.164,
+    -0.768,
+    0.093
+   ]
+  },
+  "RightUpperArm_Rubber": {
+   "bone": "RightUpperArm",
+   "material": "Rubber",
+   "triangles": 240,
+   "size": [
+    0.161,
+    1.935,
+    0.292
+   ],
+   "center": [
+    -0.23,
+    -1.057,
+    -0.33
+   ]
+  },
+  "RightUpperArm_Steel": {
+   "bone": "RightUpperArm",
+   "material": "Steel",
+   "triangles": 88,
+   "size": [
+    0.515,
+    1.299,
+    0.784
+   ],
+   "center": [
+    0.203,
+    -1.214,
+    0.105
+   ]
+  },
+  "RightUpperLeg_Armor": {
+   "bone": "RightUpperLeg",
+   "material": "Armor",
+   "triangles": 88,
+   "size": [
+    1.078,
+    1.52,
+    0.98
+   ],
+   "center": [
+    0.081,
+    -1.04,
+    -0.07
+   ]
+  },
+  "RightUpperLeg_Frame": {
+   "bone": "RightUpperLeg",
+   "material": "Frame",
+   "triangles": 304,
+   "size": [
+    0.76,
+    2.536,
+    1.199
+   ],
+   "center": [
+    0.04,
+    -0.868,
+    -0.03
+   ]
+  },
+  "RightUpperLeg_Rubber": {
+   "bone": "RightUpperLeg",
+   "material": "Rubber",
+   "triangles": 240,
+   "size": [
+    0.236,
+    2.04,
+    0.267
+   ],
+   "center": [
+    -0.299,
+    -1.209,
+    0.253
+   ]
+  },
+  "RightUpperLeg_Steel": {
+   "bone": "RightUpperLeg",
+   "material": "Steel",
+   "triangles": 152,
+   "size": [
+    0.805,
+    2.221,
+    1.11
+   ],
+   "center": [
+    0.067,
+    -0.89,
+    -0.075
+   ]
+  },
+  "Turret_Armor": {
+   "bone": "Turret",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    0.88,
+    0.625,
+    0.943
+   ],
+   "center": [
+    0.0,
+    0.252,
+    0.08
+   ]
+  },
+  "Turret_Frame": {
+   "bone": "Turret",
+   "material": "Frame",
+   "triangles": 312,
+   "size": [
+    0.62,
+    0.616,
+    2.24
+   ],
+   "center": [
+    0.0,
+    0.238,
+    -0.3
+   ]
+  },
+  "Turret_Glow": {
+   "bone": "Turret",
+   "material": "Glow",
+   "triangles": 36,
+   "size": [
+    0.124,
+    0.118,
+    0.025
+   ],
+   "center": [
+    0.0,
+    0.46,
+    -0.502
+   ]
+  },
+  "Turret_Rubber": {
+   "bone": "Turret",
+   "material": "Rubber",
+   "triangles": 160,
+   "size": [
+    0.211,
+    0.711,
+    0.256
+   ],
+   "center": [
+    0.152,
+    -0.231,
+    0.792
+   ]
+  },
+  "Turret_Steel": {
+   "bone": "Turret",
+   "material": "Steel",
+   "triangles": 124,
+   "size": [
+    0.468,
+    0.429,
+    1.56
+   ],
+   "center": [
+    0.0,
+    0.055,
+    -0.54
+   ]
+  },
+  "UpperTorso_Armor": {
+   "bone": "UpperTorso",
+   "material": "Armor",
+   "triangles": 352,
+   "size": [
+    2.959,
+    1.989,
+    2.392
+   ],
+   "center": [
+    0.0,
+    1.766,
+    0.11
+   ]
+  },
+  "UpperTorso_Frame": {
+   "bone": "UpperTorso",
+   "material": "Frame",
+   "triangles": 1064,
+   "size": [
+    3.24,
+    2.955,
+    2.446
+   ],
+   "center": [
+    0.0,
+    1.383,
+    0.156
+   ]
+  },
+  "UpperTorso_Rubber": {
+   "bone": "UpperTorso",
+   "material": "Rubber",
+   "triangles": 1240,
+   "size": [
+    2.584,
+    3.006,
+    1.807
+   ],
+   "center": [
+    0.0,
+    1.543,
+    0.364
+   ]
+  },
+  "UpperTorso_Steel": {
+   "bone": "UpperTorso",
+   "material": "Steel",
+   "triangles": 372,
+   "size": [
+    2.84,
+    3.289,
+    2.245
+   ],
+   "center": [
+    0.0,
+    2.207,
+    0.092
+   ]
+  }
+ }
+}

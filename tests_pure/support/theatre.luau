@@ -85,6 +85,7 @@ local Theatre = {}
 
 function Theatre.new(players, isReduced)
 	local world = Pretend.new(".")
+	world.useMachine()
 	-- The hall as it was, whatever the switch says.
 	local config = table.clone(world.load("src/shared/Config"))
 	config.BiggerBase = false

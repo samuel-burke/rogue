@@ -183,6 +183,10 @@ local SOUNDS: { [string]: Entry } = {
 	-- Foot Stomp 3, slower: a walker puts its foot down (Walkers.luau). Hardly there: a
 	-- line of them must not become a drum
 	WalkerStep = { ids = { 9114523345 }, volume = 0.13, cut = 0.35, speed = 0.85, near = 10, far = 55, gap = 0.16 },
+	-- Robot Servo 25 and 3, light and quick: its knees, every other step. Quieter than the step
+	WalkerServo = { ids = { 9118348761, 9118358110 }, volume = 0.1, cut = 0.45, speed = 1.35, near = 8, far = 42, gap = 0.7 },
+	-- Robot Servo 3 and 2, low: it comes to again
+	WalkerWake = { ids = { 9118327718, 9118365353 }, volume = 0.45, cut = 1.4, speed = 0.4, near = 14, far = 90, gap = 0.4 },
 	-- Switch Impact On Flip Up Large Metal 2: the light goes out, and on again on you
 	EyeDark = { ids = { 9119727134 }, volume = 0.8, speed = 0.6, near = 22, far = 140 },
 	EyeOpen = { ids = { 9119727134 }, volume = 0.9, speed = 0.95, near = 22, far = 140 },
@@ -198,7 +202,7 @@ local SOUNDS: { [string]: Entry } = {
 Foley.SOUNDS = SOUNDS
 -- What loads first is what a player meets first.
 local ORDER = {
-	"DoorOpen", "Air", "DoorShut", "SmashFence", "SmashPole", "SmashWood", "WalkerStep", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
+	"DoorOpen", "Air", "DoorShut", "SmashFence", "SmashPole", "SmashWood", "WalkerStep", "WalkerServo", "WalkerWake", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",

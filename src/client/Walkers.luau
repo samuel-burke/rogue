@@ -17,6 +17,7 @@ local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local Cinema = require(script.Parent.Cinema)
 local Figures = require(script.Parent.Scenes.Figures)
 local Foley = require(script.Parent.Foley)
+local WalkerFx = require(script.Parent.WalkerFx)
 
 local Walkers = { ENABLED = true }
 
@@ -28,6 +29,11 @@ local FALL_SECONDS = 0.7
 local DARK = Color3.fromRGB(26, 8, 7)
 local MIDDLE = Vector3.new(0, RaidRules.MIDDLE, 0)
 local FLAT = Vector3.new(1, 0, 1)
+local MUZZLE = CFrame.new(0, 0.24, -1.45) -- of its gun, from the joint
+local BACK = CFrame.new(0, 2.2, 1.1) -- where it smokes, from the waist
+local TIP = CFrame.new(0, -2.9, 0) -- its fingers, from the elbow
+local SMOKES, FLICKERS = 0.55, 0.3 -- when this much of it is left
+local CURRENT = Color3.fromRGB(150, 210, 255)
 
 type Walker = {
 	model: Model,
@@ -49,6 +55,11 @@ type Walker = {
 	swungAt: number,
 	hasHit: boolean,
 	knock: number,
+	shotAt: number,
+	smoke: ParticleEmitter?,
+	health: number,
+	pops: number, -- when sparks next fly off it
+	landed: boolean,
 	isParked: boolean,
 	links: { RBXScriptConnection },
 }
@@ -67,24 +78,7 @@ local function bitsOf(figure: Figures.Figure, bone: string): { BasePart }
 	return list
 end
 
-local function sparks(at: Vector3, count: number)
-	local spot = Instance.new("Attachment")
-	spot.WorldPosition = at
-	spot.Parent = Workspace.Terrain
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Enabled = false
-	e.Lifetime = NumberRange.new(0.3, 0.9)
-	e.Speed = NumberRange.new(10, 30)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Acceleration = Vector3.new(0, -55, 0)
-	e.Size = NumberSequence.new(0.4, 0)
-	e.LightEmission = 1
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 200, 110), Color3.fromRGB(255, 90, 30))
-	e.Parent = spot
-	e:Emit(count)
-	Debris:AddItem(spot, 2)
-end
+local sparks = WalkerFx.sparks
 
 -- It comes off its shoulder in pieces, and lies in the yard for a while.
 local function throwTurret(walker: Walker)
@@ -149,6 +143,11 @@ local function add(model: Instance)
 		swungAt = -10,
 		hasHit = true,
 		knock = 0,
+		shotAt = -10,
+		smoke = nil,
+		health = (model:GetAttribute("Health") or 1) :: number,
+		pops = 0,
+		landed = model:GetAttribute("Mode") == "Down",
 		isParked = false,
 		links = {},
 	}
@@ -164,21 +163,28 @@ local function add(model: Instance)
 		end
 		light.Enabled = not isOut
 	end
+	for _, part in bitsOf(figure, "UpperTorso") do
+		if not walker.smoke then
+			walker.smoke = WalkerFx.smoke(part)
+			part.Name = "Back"
+		end
+	end
 	glow() -- somebody who comes in later finds it as it is
 	on("Mode", function()
 		local before = walker.mode
 		walker.mode = (model:GetAttribute("Mode") or "Stand") :: string
 		walker.since = os.clock()
-		glow()
 		if walker.mode == "Limp" then
 			Foley.at("ArmLimp", body.Position)
 		elseif walker.mode == "Down" then
 			Foley.at("DroneSmash", body.Position)
+			sparks(body.Position + Vector3.new(0, 1.5, 0), 36)
 			task.delay(FALL_SECONDS, function()
 				Foley.at("DroneCrash", body.Position)
 			end)
 		elseif before == "Limp" then
 			Foley.at("ArmWind", body.Position)
+			Foley.at("WalkerWake", body.Position)
 		end
 	end)
 	on("Turret", function()
@@ -193,13 +199,21 @@ local function add(model: Instance)
 	end)
 	on("Health", function()
 		walker.knock = 1
+		walker.health = (model:GetAttribute("Health") or 1) :: number
 	end)
 	on("Knock", function()
 		walker.knock = 1
 		sparks(body.Position + Vector3.new(0, 1.5, 0), 14)
 		Foley.at("DroneHit", body.Position)
 	end)
+	local function shoots()
+		walker.shotAt = os.clock()
+		if not walker.isParked then
+			WalkerFx.flash((Figures.spot(figure, "Turret") * MUZZLE).Position, color)
+		end
+	end
 	on("Shots", function()
+		shoots()
 		Foley.at("GuardShot", body.Position, 0.45)
 	end)
 	on("Aim", function()
@@ -210,6 +224,7 @@ local function add(model: Instance)
 		elseif how == "Lock" and isMine then
 			Foley.at("GuardLock", body.Position)
 		elseif how == "Fire" then
+			shoots()
 			Foley.at("GuardShot", body.Position)
 		end
 	end)
@@ -247,9 +262,20 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 	elseif mode == "Work" then
 		return Figures.pry(clock + walker.seed)
 	end
-	-- Standing: it breathes no air, but its head keeps looking.
+	-- Standing: it breathes no air, but it shifts its weight and its head keeps looking.
+	-- Ours look at whoever comes near.
 	local pose = Figures.stand(0)
-	pose.joints.Head = CFrame.Angles(0, math.sin(clock * 0.5 + walker.seed) * 0.5, 0)
+	local sway = math.sin(clock * 0.8 + walker.seed)
+	local turn = math.sin(clock * 0.5 + walker.seed) * 0.5
+	local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+	if walker.isOurs and root and root:IsA("BasePart") then
+		local way = walker.body.CFrame:PointToObjectSpace(root.Position)
+		if way.Magnitude < 16 and way.Z < 0 then
+			turn = math.clamp(math.atan2(-way.X, -way.Z), -0.9, 0.9)
+		end
+	end
+	pose.joints.UpperTorso = CFrame.Angles(0.02 * sway, 0.05 * sway, 0) * (pose.joints.UpperTorso or CFrame.identity)
+	pose.joints.Head = CFrame.Angles(0, turn, 0)
 	return pose
 end
 
@@ -263,6 +289,44 @@ local function gunTurn(walker: Walker): CFrame
 	local torso = Figures.spot(walker.figure, "UpperTorso")
 	local way = torso:PointToObjectSpace(far.WorldPosition) - RaidRules.TURRET.Position + Vector3.new(0, 0.45, 0)
 	return if way.Magnitude > 1 then CFrame.lookAt(Vector3.zero, way) else CFrame.identity
+end
+
+-- What is lit on it, and what smokes and sparks. `far` is how far off the camera is.
+local function show(walker: Walker, clock: number, far: number)
+	local since = clock - walker.since
+	local isOut = walker.mode == "Limp" or walker.mode == "Down"
+	local lit = WalkerFx.visor(isOut, since)
+	if not isOut and walker.health < FLICKERS and math.noise(clock * 9, walker.seed) > 0.25 then
+		lit = 0.12
+	end
+	if walker.slit then
+		walker.slit.Color = DARK:Lerp(walker.color, lit)
+	end
+	walker.light.Enabled = lit > 0.5
+	local aim = walker.model:GetAttribute("Aim")
+	walker.light.Brightness = (if walker.isOurs then 1 else 2) * (if aim == "Lock" then 2 else 1)
+
+	local isHurt = walker.health < SMOKES or walker.mode == "Down"
+	if walker.smoke then
+		walker.smoke.Enabled = isHurt and far < 200
+	end
+	if clock < walker.pops or far > 90 then
+		return
+	end
+	local isWorking = walker.mode == "Work" and walker.pace < 1.5
+	if isWorking then
+		-- It has the wires in its hands.
+		walker.pops = clock + 0.35 + math.random() * 0.9
+		local left = (Figures.spot(walker.figure, "LeftLowerArm") * TIP).Position
+		local right = (Figures.spot(walker.figure, "RightLowerArm") * TIP).Position
+		WalkerFx.arc(left, right, CURRENT)
+		sparks(if math.random() < 0.5 then left else right, math.random(4, 9))
+	elseif walker.mode == "Limp" or (walker.mode == "Down" and since < 9) or walker.health < FLICKERS then
+		walker.pops = clock + 0.4 + math.random() * 1.6
+		local at = (Figures.spot(walker.figure, "UpperTorso") * BACK).Position
+		sparks(at, math.random(3, 8))
+		WalkerFx.arc(at, at + Vector3.new(math.random(-12, 12), math.random(-14, 6), math.random(-12, 12)) / 10, CURRENT)
+	end
 end
 
 local function step(walker: Walker, dt: number, eye: Vector3)
@@ -279,7 +343,6 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 		return
 	elseif walker.isParked then
 		walker.isParked = false
-		walker.light.Enabled = walker.mode ~= "Limp" and walker.mode ~= "Down"
 	end
 
 	local moved = ((at - walker.last) * FLAT).Magnitude
@@ -290,6 +353,17 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 	local steps = walker.walked + math.min(moved, 3) / STEP
 	if math.floor(steps) > math.floor(walker.walked) and walker.pace > 1.5 then
 		Foley.at("WalkerStep", at - MIDDLE)
+		local foot = Figures.spot(walker.figure, if math.floor(steps) % 2 == 0 then "LeftFoot" else "RightFoot").Position
+		local far = (at - eye).Magnitude
+		if far < 90 then
+			WalkerFx.dust(Vector3.new(foot.X, at.Y - RaidRules.MIDDLE + 0.2, foot.Z), 3, 0.7)
+		end
+		if math.floor(steps) % 2 == 0 then
+			Foley.at("WalkerServo", at)
+		end
+		if far < 22 then
+			Cinema.shake(0.07 * (1 - far / 22))
+		end
 	end
 	walker.walked = steps
 	if not walker.hasHit and clock - walker.swungAt >= RaidRules.WIND then
@@ -303,6 +377,8 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 	if walker.mode == "Work" and walker.pace < 1.5 and math.random() < dt * 0.5 then
 		Foley.at("Pry", at)
 	end
+
+	show(walker, clock, (at - eye).Magnitude)
 
 	-- One pose runs into the next.
 	local pose = poseOf(walker, clock)
@@ -326,6 +402,21 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 		joints.UpperTorso = joints.UpperTorso * CFrame.Angles(0.22 * walker.knock, 0.1 * walker.knock, 0)
 	end
 
+	local kick = WalkerFx.kick(clock - walker.shotAt)
+	if kick ~= CFrame.identity then
+		joints = if joints == walker.shown then table.clone(joints) else joints
+		joints.Turret = (joints.Turret or CFrame.identity) * kick
+	end
+	if walker.mode == "Down" and clock - walker.since < 2.6 and clock - walker.since > FALL_SECONDS then
+		-- The last of the current.
+		joints = if joints == walker.shown then table.clone(joints) else joints
+		local left = 1 - (clock - walker.since) / 2.6
+		for index, name in { "Head", "RightLowerArm", "LeftUpperArm", "RightLowerLeg" } do
+			local jerk = math.max(0, math.noise(clock * 7, index * 9.3, walker.seed) - 0.15) * 1.6 * left
+			joints[name] = (joints[name] or CFrame.identity) * CFrame.Angles(jerk, 0, jerk * 0.4)
+		end
+	end
+
 	local look = body.CFrame.LookVector * FLAT
 	local floor = at - MIDDLE
 	local base = if look.Magnitude > 0.05 then CFrame.lookAt(floor, floor + look) else CFrame.new(floor)
@@ -335,6 +426,16 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 		local fall = t * t
 		local bounce = math.clamp((clock - walker.since - FALL_SECONDS) / 0.25, 0, 1)
 		fall -= math.sin(bounce * math.pi) * 0.04
+		if t == 1 and not walker.landed then
+			walker.landed = true
+			local down = floor - look * 3 + Vector3.new(0, 0.3, 0)
+			WalkerFx.dust(down, 18, 2.4)
+			sparks(down, 22)
+			local near = 1 - math.clamp((at - eye).Magnitude / 60, 0, 1)
+			if near > 0 then
+				Cinema.shake(0.4 * near)
+			end
+		end
 		base *= CFrame.new(0, 1.2 * t, 0) * CFrame.Angles(math.rad(86) * fall, 0, 0)
 	end
 	Figures.put(walker.figure, base, { joints = joints, lift = walker.lift })

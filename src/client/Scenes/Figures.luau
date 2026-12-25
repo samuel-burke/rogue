@@ -15,6 +15,7 @@
 -- foot always stands on it, so a walk or a seat needs no heights.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Types = require(script.Parent.Types)
@@ -254,38 +255,22 @@ end
 
 -- EON'S MACHINES ---------------------------------------------------------------------
 
--- Built for carrying and for doors: a hull with no face, set forward, and one
--- slit of light in it. About nine studs tall, some 80 parts with its gun. Up to eight are
--- drawn at once, so no more than 85 (tests_pure/raid.spec.luau counts them).
-local HULL = Color3.fromRGB(70, 75, 78)
-local LIMB = Color3.fromRGB(46, 49, 53)
-local JOINT = Color3.fromRGB(27, 29, 31)
-local WORN = Color3.fromRGB(128, 124, 116) -- edges with the paint knocked off
-local MARK = Color3.fromRGB(104, 34, 26) -- old paint, on a plate here and there
+-- The model is assets/machine (Blender), one mesh for each bone and material, about nine
+-- studs tall. Models/Machine has them, named "<Bone>_<Material>", each with its place from
+-- its own joint. Props.luau puts it in ReplicatedStorage. The grey one with a red visor
+-- is EON's. The ones on our side have another head, white armour and a blue visor.
 Figures.SLIT = Color3.fromRGB(255, 40, 26)
--- The ones on our side: the same machine in white, with a blue eye, and round where
--- EON's has an edge.
-Figures.OUR_SLIT = Color3.fromRGB(96, 178, 255)
-local OURS: { [Color3]: Color3 } = {
-	[HULL] = Color3.fromRGB(232, 234, 232),
-	[LIMB] = Color3.fromRGB(172, 178, 183),
-	[JOINT] = Color3.fromRGB(78, 86, 94),
-	[WORN] = Color3.fromRGB(150, 156, 160),
-	[MARK] = Color3.fromRGB(44, 112, 196),
+Figures.OUR_SLIT = Color3.fromRGB(96, 200, 255)
+local OURS: { [string]: Color3 } = {
+	Armor = Color3.fromRGB(226, 228, 230),
+	Frame = Color3.fromRGB(62, 66, 73),
+	Glow = Figures.OUR_SLIT,
 }
-
-type Block = { bone: string, size: Vector3, at: CFrame, color: Color3, shape: Enum.PartType?, material: Enum.Material? }
--- A cylinder lies along its X. A wedge is full at the bottom and the back, and slopes to
--- the front.
-local ROUND, WEDGE = Enum.PartType.Cylinder, Enum.PartType.Wedge
-local METAL = Enum.Material.Metal
-local UPRIGHT, AHEAD = CFrame.Angles(0, 0, math.pi / 2), CFrame.Angles(0, math.pi / 2, 0)
-local OVER = CFrame.Angles(0, 0, math.pi) -- a wedge that slopes in underneath
 local FRAME: { { any } } = {
 	{ "LowerTorso", "", NONE },
 	{ "UpperTorso", "LowerTorso", CFrame.new(0, 0.4, 0) },
 	{ "Head", "UpperTorso", CFrame.new(0, 2.5, -0.9) },
-	{ "Turret", "UpperTorso", CFrame.new(1.9, 3.3, -0.35) }, -- as RaidRules.TURRET has it
+	{ "Turret", "UpperTorso", CFrame.new(1, 3.02, 0.28) }, -- as RaidRules.TURRET has it
 	{ "LeftUpperArm", "UpperTorso", CFrame.new(-1.95, 2.2, 0) },
 	{ "LeftLowerArm", "LeftUpperArm", CFrame.new(0, -2, 0) },
 	{ "RightUpperArm", "UpperTorso", CFrame.new(1.95, 2.2, 0) },
@@ -297,114 +282,11 @@ local FRAME: { { any } } = {
 	{ "RightLowerLeg", "RightUpperLeg", CFrame.new(0, -2.2, 0) },
 	{ "RightFoot", "RightLowerLeg", CFrame.new(0, -2.2, 0) },
 }
--- What both kinds have.
-local BLOCKS: { Block } = {
-	-- One axle through both hips, and a waist it turns on.
-	{ bone = "LowerTorso", size = Vector3.new(2.5, 0.85, 0.85), at = CFrame.new(0, -0.2, 0), color = JOINT, shape = ROUND, material = METAL },
-	{ bone = "LowerTorso", size = Vector3.new(1.5, 0.75, 1.25), at = CFrame.new(0, 0.05, 0), color = LIMB },
-	{ bone = "LowerTorso", size = Vector3.new(0.7, 1.3, 1.3), at = CFrame.new(0, 0.6, 0) * UPRIGHT, color = JOINT, shape = ROUND, material = METAL },
-	{ bone = "LowerTorso", size = Vector3.new(0.75, 0.85, 0.22), at = CFrame.new(0, -0.08, -0.7), color = HULL },
-	-- A narrow belly under a wide chest.
-	{ bone = "UpperTorso", size = Vector3.new(2.1, 0.95, 1.4), at = CFrame.new(0, 0.85, 0), color = LIMB },
-	{ bone = "UpperTorso", size = Vector3.new(3, 1.55, 2.05), at = CFrame.new(0, 2.05, 0), color = LIMB },
-	{ bone = "UpperTorso", size = Vector3.new(2.6, 0.6, 0.35), at = CFrame.new(0, 0.99, -0.86) * OVER, color = HULL, shape = WEDGE },
-	{ bone = "UpperTorso", size = Vector3.new(1.3, 0.7, 0.9), at = CFrame.new(0, 2.45, -0.75), color = JOINT }, -- collar
-	{ bone = "UpperTorso", size = Vector3.new(2, 1.9, 0.6), at = CFrame.new(0, 1.75, 1.3), color = JOINT },
-	{ bone = "UpperTorso", size = Vector3.new(1.5, 0.09, 0.09), at = CFrame.new(-1, 3.4, 1.35) * UPRIGHT, color = JOINT, shape = ROUND },
-}
--- Only EON's: hunched, a brow over the slit, an open grille, two stacks on its back.
-local EDGED: { Block } = {
-	{ bone = "Head", size = Vector3.new(1.45, 0.56, 1), at = CFrame.new(0, 0.1, -0.28), color = HULL },
-	{ bone = "Head", size = Vector3.new(1.36, 0.34, 0.1), at = CFrame.new(0, 0.1, -0.79), color = JOINT },
-	{ bone = "Head", size = Vector3.new(1.75, 0.36, 1.25), at = CFrame.new(0, 0.5, -0.42), color = HULL, shape = WEDGE },
-	{ bone = "Head", size = Vector3.new(1.15, 0.36, 0.75), at = CFrame.new(0, -0.35, -0.4) * OVER, color = LIMB, shape = WEDGE },
-	{ bone = "UpperTorso", size = Vector3.new(3, 0.5, 2.05), at = CFrame.new(0, 3.06, 0), color = LIMB, shape = WEDGE },
-	{ bone = "UpperTorso", size = Vector3.new(1, 0.8, 0.1), at = CFrame.new(0, 1.68, -1.04), color = JOINT },
-	{ bone = "UpperTorso", size = Vector3.new(0.96, 0.12, 0.14), at = CFrame.new(0, 1.82, -1.1) * CFrame.Angles(0.5, 0, 0), color = WORN, material = METAL },
-	{ bone = "UpperTorso", size = Vector3.new(0.96, 0.12, 0.14), at = CFrame.new(0, 1.5, -1.1) * CFrame.Angles(0.5, 0, 0), color = WORN, material = METAL },
-	{ bone = "UpperTorso", size = Vector3.new(0.86, 1.2, 0.16), at = CFrame.new(-1, 1.95, -1.08), color = HULL },
-	{ bone = "UpperTorso", size = Vector3.new(0.86, 1.2, 0.16), at = CFrame.new(1, 1.95, -1.08), color = HULL },
-	{ bone = "UpperTorso", size = Vector3.new(0.56, 0.3, 0.05), at = CFrame.new(1, 1.6, -1.17), color = MARK },
-	{ bone = "UpperTorso", size = Vector3.new(1.8, 0.14, 0.6), at = CFrame.new(0, 2.35, 1.7), color = WORN, material = METAL },
-}
--- Only ours: a round head with ears, one round eye, soft shoulders, a stripe down it.
-local ROUNDED: { Block } = {
-	{ bone = "Head", size = Vector3.new(1.4, 1.1, 1.1), at = CFrame.new(0, 0.12, -0.25), color = HULL, shape = ROUND },
-	{ bone = "Head", size = Vector3.new(0.3, 0.86, 0.86), at = CFrame.new(0, 0.1, -0.74) * AHEAD, color = JOINT, shape = ROUND },
-	{ bone = "UpperTorso", size = Vector3.new(2.8, 0.3, 1.7), at = CFrame.new(0, 2.95, 0.1), color = HULL },
-	{ bone = "UpperTorso", size = Vector3.new(2.7, 1.2, 0.16), at = CFrame.new(0, 1.92, -1.08), color = HULL },
-	{ bone = "UpperTorso", size = Vector3.new(2.74, 0.2, 0.16), at = CFrame.new(0, 1.55, -1.1), color = MARK },
-	{ bone = "UpperTorso", size = Vector3.new(1.7, 0.9, 0.9), at = CFrame.new(0, 2.2, 1.6), color = HULL, shape = ROUND },
-	{ bone = "UpperTorso", size = Vector3.new(0.3, 0.3, 0.3), at = CFrame.new(-1, 4.2, 1.35), color = MARK, shape = Enum.PartType.Ball },
-}
--- Only on those that carry one.
-local GUN: { Block } = {
-	{ bone = "Turret", size = Vector3.new(0.5, 0.6, 0.6), at = CFrame.new(0, -0.45, 0) * UPRIGHT, color = JOINT, shape = ROUND, material = METAL },
-	{ bone = "Turret", size = Vector3.new(0.7, 0.56, 1), at = CFrame.new(0, 0, 0.05), color = HULL },
-	{ bone = "Turret", size = Vector3.new(0.92, 0.42, 0.42), at = CFrame.new(0, 0, 0.1), color = WORN, shape = ROUND, material = METAL },
-	{ bone = "Turret", size = Vector3.new(1, 0.2, 0.2), at = CFrame.new(-0.17, 0.02, -0.85) * AHEAD, color = JOINT, shape = ROUND, material = METAL },
-	{ bone = "Turret", size = Vector3.new(1, 0.2, 0.2), at = CFrame.new(0.17, 0.02, -0.85) * AHEAD, color = JOINT, shape = ROUND, material = METAL },
-	{ bone = "Turret", size = Vector3.new(0.62, 0.3, 0.16), at = CFrame.new(0, 0.02, -1.22), color = WORN, material = METAL },
-	{ bone = "Turret", size = Vector3.new(0.44, 0.22, 0.7), at = CFrame.new(0, 0.38, 0.1), color = MARK, shape = WEDGE },
-}
-for side = -1, 1, 2 do
-	local name = if side < 0 then "Left" else "Right"
-	local out = CFrame.Angles(0, -side * math.pi / 2, 0) -- a wedge that slopes away from the body
-	for _, block in
-		{
-			{ bone = "UpperTorso", size = Vector3.new(1, 0.95, 1.6), at = CFrame.new(side * 1.98, 2.38, 0), color = HULL },
-			{ bone = "UpperTorso", size = Vector3.new(0.08, 0.4, 1.66), at = CFrame.new(side * 2.47, 2.42, 0), color = MARK },
-			-- What holds the chest up, from the hips.
-			{ bone = "UpperTorso", size = Vector3.new(1.1, 0.18, 0.18), at = CFrame.new(side * 0.62, 0.55, -0.78) * CFrame.Angles(0.12, 0, 0) * UPRIGHT, color = WORN, shape = ROUND, material = METAL },
-			{ bone = name .. "UpperArm", size = Vector3.new(0.62, 1.8, 0.75), at = CFrame.new(0, -0.9, 0), color = LIMB },
-			-- Elbows and knees are axles, a piston behind the shin.
-			{ bone = name .. "LowerArm", size = Vector3.new(0.94, 0.78, 0.78), at = NONE, color = JOINT, shape = ROUND, material = METAL },
-			{ bone = name .. "LowerArm", size = Vector3.new(0.84, 1.75, 0.98), at = CFrame.new(0, -1.05, 0), color = HULL },
-			{ bone = name .. "LowerArm", size = Vector3.new(0.1, 1.05, 0.55), at = CFrame.new(side * 0.44, -1.1, 0), color = LIMB },
-			{ bone = name .. "LowerArm", size = Vector3.new(0.92, 0.12, 1.04), at = CFrame.new(0, -1.88, 0), color = WORN, material = METAL },
-			{ bone = name .. "LowerArm", size = Vector3.new(0.66, 0.34, 0.62), at = CFrame.new(0, -2.1, 0), color = JOINT },
-			-- Two fingers and a thumb across from them.
-			{ bone = name .. "LowerArm", size = Vector3.new(0.2, 0.62, 0.2), at = CFrame.new(-0.2, -2.52, -0.2) * CFrame.Angles(-0.14, 0, 0), color = LIMB },
-			{ bone = name .. "LowerArm", size = Vector3.new(0.2, 0.62, 0.2), at = CFrame.new(0.2, -2.52, -0.2) * CFrame.Angles(-0.14, 0, 0), color = LIMB },
-			{ bone = name .. "LowerArm", size = Vector3.new(0.24, 0.5, 0.2), at = CFrame.new(0, -2.45, 0.24) * CFrame.Angles(0.25, 0, 0), color = LIMB },
-			{ bone = name .. "UpperLeg", size = Vector3.new(0.8, 1.85, 1.05), at = CFrame.new(0, -0.98, 0), color = HULL },
-			{ bone = name .. "UpperLeg", size = Vector3.new(0.56, 1.05, 0.14), at = CFrame.new(0, -0.95, -0.56), color = LIMB },
-			{ bone = name .. "LowerLeg", size = Vector3.new(0.92, 0.82, 0.82), at = NONE, color = JOINT, shape = ROUND, material = METAL },
-			{ bone = name .. "LowerLeg", size = Vector3.new(0.7, 2, 0.75), at = CFrame.new(0, -1.1, 0), color = LIMB },
-			{ bone = name .. "LowerLeg", size = Vector3.new(0.94, 1.3, 0.62), at = CFrame.new(0, -1.22, -0.28), color = HULL },
-			{ bone = name .. "LowerLeg", size = Vector3.new(1.5, 0.2, 0.2), at = CFrame.new(0, -1.1, 0.5) * UPRIGHT, color = WORN, shape = ROUND, material = METAL },
-			{ bone = name .. "Foot", size = Vector3.new(1.1, 0.22, 2), at = CFrame.new(0, -0.315, -0.3), color = JOINT },
-			{ bone = name .. "Foot", size = Vector3.new(0.9, 0.42, 0.95), at = CFrame.new(0, 0, 0.12), color = LIMB },
-		} :: { Block }
-	do
-		table.insert(BLOCKS, block)
-	end
-	for _, block in
-		{
-			{ bone = "Head", size = Vector3.new(0.14, 0.62, 1.05), at = CFrame.new(side * 0.78, 0.04, -0.38), color = LIMB },
-			{ bone = "UpperTorso", size = Vector3.new(1.6, 0.26, 1), at = CFrame.new(side * 1.98, 2.98, 0) * out, color = HULL, shape = WEDGE },
-			{ bone = "UpperTorso", size = Vector3.new(2, 0.5, 0.5), at = CFrame.new(side * 0.55, 1.95, 1.7) * UPRIGHT, color = HULL, shape = ROUND, material = METAL },
-			{ bone = name .. "LowerLeg", size = Vector3.new(0.84, 0.62, 0.24), at = CFrame.new(0, 0.05, -0.46), color = if side < 0 then WORN else HULL },
-			{ bone = name .. "Foot", size = Vector3.new(1, 0.42, 0.95), at = CFrame.new(0, 0, -0.78), color = HULL, shape = WEDGE },
-		} :: { Block }
-	do
-		table.insert(EDGED, block)
-	end
-	for _, block in
-		{
-			{ bone = "Head", size = Vector3.new(0.14, 0.62, 0.62), at = CFrame.new(side * 0.76, 0.12, -0.25), color = MARK, shape = ROUND },
-			{ bone = "UpperTorso", size = Vector3.new(1.5, 1, 1), at = CFrame.new(side * 1.98, 2.66, 0) * AHEAD, color = HULL, shape = ROUND },
-			{ bone = name .. "LowerLeg", size = Vector3.new(0.6, 0.62, 0.62), at = CFrame.new(0, 0, -0.22), color = HULL, shape = ROUND },
-			{ bone = name .. "Foot", size = Vector3.new(1, 0.55, 0.9), at = CFrame.new(0, -0.05, -0.8), color = HULL, shape = ROUND },
-		} :: { Block }
-	do
-		table.insert(ROUNDED, block)
-	end
-end
 
 export type Look = { isOurs: boolean?, isArmed: boolean? }
 function Figures.machine(stage: { folder: Instance }, look: Look?): Figure
 	local isOurs = look ~= nil and look.isOurs == true
+	local isArmed = look ~= nil and look.isArmed == true
 	local model = Instance.new("Model")
 	model.Name = "SceneMachine"
 	local bones: { Bone } = {}
@@ -415,39 +297,22 @@ function Figures.machine(stage: { folder: Instance }, look: Look?): Figure
 	end
 	local bits: { Bit } = {}
 	local parts: { BasePart } = {}
-	local function add(bone: string, size: Vector3, at: CFrame, color: Color3, shape: Enum.PartType?, material: Enum.Material?): Part
-		local p = Instance.new("Part")
-		p.Name = bone
-		p.Anchored = true
-		p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
-		p.Shape = shape or Enum.PartType.Block
-		p.Size = size
-		p.Color = color
-		p.Material = material or Enum.Material.SmoothPlastic
-		p.Reflectance = 0.04
-		p.Parent = model
-		table.insert(bits, { part = p, bone = index[bone], at = at })
-		table.insert(parts, p)
-		return p
-	end
-	local lists = { BLOCKS, if isOurs then ROUNDED else EDGED }
-	if look and look.isArmed then
-		table.insert(lists, GUN)
-	end
-	for _, list in lists do
-		for _, block in list do
-			local p = add(block.bone, block.size, block.at, if isOurs then OURS[block.color] else block.color, block.shape, block.material)
-			-- The small ones throw no shadow of their own.
-			p.CastShadow = block.size.X * block.size.Y * block.size.Z > 0.5
+	for _, mesh in ReplicatedStorage:WaitForChild("MachineModel"):GetChildren() do
+		local named = string.split(mesh.Name, "_")
+		local bone, material = named[1], named[2]
+		if bone == (if isOurs then "Head" else "Ally") or (bone == "Turret" and not isArmed) then
+			continue
 		end
+		local p = mesh:Clone() :: BasePart
+		bone = if bone == "Ally" then "Head" else bone
+		-- What lights up goes by "Slit".
+		p.Name = if bone == "Head" and material == "Glow" then "Slit" else bone
+		p.Color = isOurs and OURS[material] or p.Color
+		p.CastShadow = material == "Armor" or material == "Frame"
+		p.Parent = model
+		table.insert(bits, { part = p, bone = index[bone], at = (mesh :: BasePart).CFrame })
+		table.insert(parts, p)
 	end
-	-- A slit to aim by, or a round eye to be looked at with.
-	local slit = if isOurs
-		then add("Head", Vector3.new(0.08, 0.56, 0.56), CFrame.new(0, 0.1, -0.9) * AHEAD, Figures.OUR_SLIT, ROUND)
-		else add("Head", Vector3.new(1.16, 0.17, 0.06), CFrame.new(0, 0.1, -0.87), Figures.SLIT)
-	slit.Name = "Slit"
-	slit.Material = Enum.Material.Neon
-	slit.CastShadow = false
 	local figure: Figure = {
 		bones = bones,
 		bits = bits,

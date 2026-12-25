@@ -36,7 +36,7 @@ local V = Vector3.new
 
 RaidRules.MIDDLE = 5 -- the middle of a walker over the floor
 RaidRules.BODY = V(4, 6, 2.2) -- what a shot can hit
-RaidRules.TURRET = CFrame.new(1.9, 3.75, -0.35) -- from the middle, over the right shoulder
+RaidRules.TURRET = CFrame.new(1, 3.7, 0.1) -- from the middle, beside the head
 RaidRules.EYE = CFrame.new(0, 3.05, -1.75)
 RaidRules.SPEED = 9
 RaidRules.CHASE = 13 -- as fast as people walk. They run at 24

@@ -579,6 +579,7 @@ return function(t)
 			end
 		end
 		world.addPlayer("Me", 1)
+		world.useMachine()
 		local Figures = world.load("src/client/Scenes/Figures")
 		for _, isOurs in { false, true } do
 			local figure = Figures.machine({ folder = world.new("Folder", "F") }, { isOurs = isOurs, isArmed = true })
@@ -618,6 +619,7 @@ return function(t)
 			end
 		end
 		world.addPlayer("Me", 1)
+		world.useMachine()
 		local Figures = world.load("src/client/Scenes/Figures")
 		local figure = Figures.machine({ folder = world.new("Folder", "F") }, { isOurs = false, isArmed = true })
 		local job = Rules.JOBS.WEST

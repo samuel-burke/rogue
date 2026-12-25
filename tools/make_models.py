@@ -229,6 +229,18 @@ for key, name in SETS.items():
             props.append(part)
 write("Props", props)
 
+# The walking machine. Each mesh hangs on a joint of src/client/Scenes/Figures.luau.
+# Figures.luau colours the white ones.
+MACHINE_LOOK = {
+    "Armor": ([95, 99, 92], "SmoothPlastic", 0.05, 0), "Frame": ([46, 48, 50], "Metal", 0, 0),
+    "Steel": ([173, 175, 176], "Metal", 0.1, 0), "Rubber": ([29, 29, 30], "SmoothPlastic", 0, 0),
+    "Glow": ([255, 40, 26], "Neon", 0, 0),
+}
+if "RogueMachine" in IDS:
+    pieces = json.load(open("assets/machine/parts.json"))["parts"]
+    if whole("RogueMachine", "Machine", pieces):
+        write("Machine", [placed(n, IDS["RogueMachine"][n], i["center"], MACHINE_LOOK[i["material"]]) for n, i in sorted(pieces.items())])
+
 if "--pretend" in sys.argv:
     sys.exit()
 
