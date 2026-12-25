@@ -40,7 +40,7 @@ local Kit = require(script.Parent.ScreenKit)
 local Mix = require(script.Parent.Mix)
 local Pointer = require(script.Parent.Pointer)
 
-type Target = { model: Model, body: BasePart, at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, weakPart: BasePart? }
+type Target = { model: Model, body: BasePart, at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, weakPart: BasePart?, isWeakRound: boolean? }
 type Aim = { way: Vector3, at: number }
 
 local TAG = "Shootable"
@@ -161,6 +161,7 @@ local function look(camera: Camera)
 				at = body.Position,
 				radius = math.max(body.Size.X, body.Size.Z) * 0.8,
 				weakPart = if isPart then weak :: BasePart else nil,
+				isWeakRound = name == "Turret", -- on a walker's shoulder (server/Raid.luau)
 				-- A small eye gets a little more than its size.
 				weakRadius = if isPart then math.max(0.5, math.max((weak :: BasePart).Size.X, (weak :: BasePart).Size.Y) * 0.55) else nil,
 			})

@@ -25,7 +25,9 @@ export type Input = "Touch" | "Gamepad" | "Mouse"
 export type Recoil = { pitch: number, yaw: number, pitchSpeed: number, yawSpeed: number, bloom: number, count: number, idle: number }
 export type Clip = { gun: Gun, left: number, readyAt: number, isReloading: boolean, fullAt: number }
 export type Rate = { tokens: number, at: number }
-export type Target = { at: Vector3, radius: number, weak: Vector3?, weakRadius: number? }
+-- `isWeakRound`: the weak spot stands out of it and is there from every side, as the
+-- turret on a walker's shoulder is. An eye is only in front.
+export type Target = { at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, isWeakRound: boolean? }
 export type Blow = { much: number, isWeak: boolean, kind: Kind, from: Vector3 }
 
 export type Gun = {
@@ -133,6 +135,12 @@ local function angle(a: Vector3, b: Vector3): number
 	return math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1)))
 end
 
+-- Its weak spot, if that is on this side of it.
+local function weakFrom(eye: Vector3, target: Target): Vector3?
+	local weak = target.weak
+	return if weak and (target.isWeakRound or (weak - target.at):Dot(eye - target.at) > 0) then weak else nil
+end
+
 -- The one the player means, by number, or nil. Near the middle counts for most,
 -- and the one it was on before keeps a small lead, so it does not flutter
 -- between two. A big one close by fills more of the screen, so its size counts.
@@ -147,6 +155,13 @@ function Gunplay.choose(eye: Vector3, look: Vector3, targets: { Target }, input:
 		end
 		local size = math.deg(math.atan(target.radius / far))
 		local off = math.max(0, angle(way, look) - size)
+		-- A weak spot can stand out further than the rest is wide: whoever points at that
+		-- means this one too.
+		local weak = weakFrom(eye, target)
+		if weak and (weak - eye).Magnitude > 0.5 then
+			local wide = math.deg(math.atan((target.weakRadius or 0.5) / (weak - eye).Magnitude))
+			off = math.min(off, math.max(0, angle(weak - eye, look) - wide))
+		end
 		if off > Gunplay.ASSIST[input] * (share or 1) then
 			continue
 		end
@@ -167,8 +182,8 @@ function Gunplay.land(eye: Vector3, way: Vector3, target: Target): ("Weak" | "Bo
 		local along = (at - eye):Dot(unit)
 		return if along <= 0 then math.huge else (eye + unit * along - at).Magnitude
 	end
-	local weak = target.weak
-	if weak and off(weak) <= (target.weakRadius or 0.5) and (weak - target.at):Dot(eye - target.at) > 0 then
+	local weak = weakFrom(eye, target)
+	if weak and off(weak) <= (target.weakRadius or 0.5) then
 		return "Weak"
 	end
 	return if off(target.at) <= target.radius + EDGE then "Body" else nil

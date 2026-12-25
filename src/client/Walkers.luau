@@ -156,15 +156,20 @@ local function add(model: Instance)
 	local function on(name: string, fn: () -> ())
 		table.insert(walker.links, model:GetAttributeChangedSignal(name):Connect(fn))
 	end
-	on("Mode", function()
-		local before = walker.mode
-		walker.mode = (model:GetAttribute("Mode") or "Stand") :: string
-		walker.since = os.clock()
+	-- Limp, or shot: its eye is out.
+	local function glow()
 		local isOut = walker.mode == "Limp" or walker.mode == "Down"
 		if slit then
 			slit.Color = if isOut then DARK else color
 		end
 		light.Enabled = not isOut
+	end
+	glow() -- somebody who comes in later finds it as it is
+	on("Mode", function()
+		local before = walker.mode
+		walker.mode = (model:GetAttribute("Mode") or "Stand") :: string
+		walker.since = os.clock()
+		glow()
 		if walker.mode == "Limp" then
 			Foley.at("ArmLimp", body.Position)
 		elseif walker.mode == "Down" then
