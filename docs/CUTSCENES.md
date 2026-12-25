@@ -18,7 +18,7 @@ Written on Dec 23, 2026 for Samuel ("Think also about opening cutscenes ending c
 
 ## Building the pictures
 
-- **One clock for both.** `SceneCues.plan(name, lines)` gives `{ shot, at, seconds }` for each shot of the opening or an ending, from the lines in the `Scene` attribute. `SceneCues.nameOf(kind, lines)` says which scene it is (`Opening`, `ShutDown`, `Overrun`, `LetYouWin`, `Trapped`, `Blackout`, or nil for The Last War, which has no storyboard). The sound uses the same plan, so if the camera does too, they cannot drift.
+- **One clock for both.** `SceneCues.plan(name, lines)` gives `{ shot, at, seconds }` for each shot of the opening or an ending, from the lines in the `Scene` attribute. `SceneCues.nameOf(kind, lines)` says which scene it is (`Opening`, `ShutDown`, `Overrun`, `LetYouWin`, `Trapped`, `Blackout`, `LastWar`). The sound uses the same plan, so if the camera does too, they cannot drift.
 - **Shots with no words.** Shut down shot 2 and Overrun shot 5 have no line in `Story.luau` today, so today they are passed over. Add an empty line where they belong (`{ text = "", seconds = 3 }`) and both sides pick it up.
 - **More words than shots.** The endings have lines that change with the storyline. They stay on the shot that is on, so a shot can run longer than its storyboard. Give the camera a slow move that survives 9 seconds.
 - **The rocket is yours to start.** Call `SceneSounds.shot("Launch", n)` as each shot begins and `SceneSounds.stop()` at the end or on a skip. The real times are in the table under The last way up.
@@ -27,7 +27,7 @@ Written on Dec 23, 2026 for Samuel ("Think also about opening cutscenes ending c
 
 ## What existed when these were drawn
 
-All eight are built since then. This is what was there before.
+All eight are built since then, and The last war after them (Dec 24). This is what was there before.
 
 | Moment | Scene today |
 |---|---|
@@ -136,6 +136,32 @@ The two other endings. about 20 s each. Trapped ends on the drive in someone's h
 | 3 | 4 | EON: It is very small in here. Do you want to hear a joke? | Closer | EON, thin, through a cheap speaker |
 | 4 | 5 | No lights. No phones. No EON. | The same city as the opening, dark. More stars than before | Wind. Someone laughs, far off |
 | 5 | 4 | Somewhere, somebody lights a candle. | One flame | A match. A single cello |
+
+### The last war
+
+The missiles went up, or EON's faked order was obeyed. 34 s, or 38 with the order first. Drawn and built on Dec 24, after Samuel: "The silos launching should basically be game over. And be the biggest deal." It is only light, further and further away, and then none: nothing explodes in the picture and nobody is hurt in it. Loud at the start, wind at the end.
+
+| # | Seconds | On screen | Picture | Sound |
+|---|---|---|---|---|
+| 1 | 4 | The order looked right. It had the right name on it. (only when it was an order) | A typed sheet, LAUNCH, from BASE COMMAND. Beside it a gloved hand turns a key | The room, then one heavy switch |
+| 2 | 4 | They went up one behind the other. For a while it was as bright as day. (no words after an order) | Four silos in the desert at night. The furthest goes first, the last one right in front of us, and the night turns to day | A roar that comes in and stays, one far boom |
+| 3 | 3.5 | no words | From the dark hall, through the garage door: the crew looks up as they go over, and their light sweeps in over the floor | The roar, something passing over, metal straining |
+| 4 | 5 | On the other side of the world, somebody saw them coming. They had some too. / ...somebody got one too. It had your name on it. | A control room far away, a chair pushed back, a phone ringing. We go in on the four dots on the screen, or on the same order, with this player's own name on it | The roar is gone. A room, and one phone |
+| 5 | 4 | no words | The big wall. Four lines leave one place, and then lines come from everywhere. The crew under it | Low strings, a siren very far off |
+| 6 | 5 | The storyline's own line | A window over a sleeping city, a plant and a tin rocket on the sill. More and more stars. The end of the sky gets light, and it is not the morning | A solo cello |
+| 7 | 4 | EON: I only passed on the message. All I want is the truth. | The far room again. The handset lies on the order, EON's line is on the screen, and it gets light outside the window | EON, thin, out of the telephone |
+| 8 | 3.5 | no words | The wall, all of it red. It goes out from the far side in, until one small light is left. The crew looks down | The music goes. One low power-down |
+| 9 | 5 | THE LAST WAR | The desert of the opening and its one lit window, under a dirty sky, with four trails still standing and ash coming down. Then the window goes out | Wind. At 3.1 s, a switch |
+
+Shots 2, 3, 5 and 8 have empty lines in `Story.luau`, so camera and sound pick them up. The pictures are in `Scenes/LastWar.luau`. The desert with the silos and the far room are built in there, so it does not matter what stands behind the real base.
+
+To see it in Studio, in Play, from the **server** command bar (any press skips it):
+
+```lua
+local Story = require(game.ServerScriptService.Server.Story)
+local facts = { result = "Lost", isLaunched = true, losses = 1, fooled = 0 } -- isLaunched = false, fooled = 2 for the one with the order
+Story.play(game.ReplicatedStorage.Round, Story.new(Random.new()).ending(facts))
+```
 
 ### A system falls
 
@@ -288,7 +314,7 @@ All from Roblox's own library. Chosen from what the library says about each. Nob
 | Night Search (b) | Night Search b | 9043585893 |
 | phone | German Phone Rings Constant Ringing 5 | 9114566172 |
 | power-down | Power Down 6 | 9117873165 |
-| rocket engines | Spaceship Interior Rocket Engine Constant 2 | 9119413402 |
+| rocket engines, and the missiles | Spaceship Interior Rocket Engine Constant 2 | 9119413402 |
 | room fan | Volkswagen Rabbit 2 | 9120449900 |
 | Salvation Is In the Fight (B) | Salvation Is In the Fight B | 9044582534 |
 | slam | Prison Door 1 | 9117911872 |

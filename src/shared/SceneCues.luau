@@ -69,6 +69,8 @@ local SOUNDS: { [string]: Sound } = {
 	-- SYSTEMS
 	Water = { ids = { 9120549625 }, bus = "Effect", volume = 0.4, cut = 2.8 }, -- Waterfall Background Water Roar 2
 	Compressor = { ids = { 9112840423 }, bus = "Effect", volume = 0.4, cut = 3 }, -- Old Ice Machine 2
+	-- Spaceship Interior Rocket Engine Constant 2, as our own rocket has it (WorldSounds.luau)
+	Roar = { ids = { 9119413402 }, bus = "Effect", volume = 0.6, loop = true },
 	Jets = { ids = { 9113201092 }, bus = "Effect", volume = 0.45, cut = 3 }, -- Atmosphere Formation 2: jets passing overhead
 
 	-- MUSIC. The first four are in the soundtrack already, and Samuel kept them.
@@ -276,7 +278,43 @@ local SCENES: { [string]: Scene } = {
 			{ seconds = 4, stop = { "Wind" }, cues = {} },
 		},
 	},
-	-- The sixth ending has no storyboard yet, so only its words play.
+	-- Two ways in: the missiles went up, or EON's order was obeyed, which has shot 1
+	-- before the same film. No drums, and nothing that goes on and on: a roar that
+	-- goes over, one phone, a cello, wind.
+	LastWar = {
+		title = "THE LAST WAR",
+		isFilm = true,
+		shots = {
+			{
+				seconds = 4,
+				says = { "The order looked right" },
+				cues = { { at = 0, sound = "RoomAir" }, { at = 1.1, sound = "Switches", share = 0.5 }, { at = 2.6, sound = "Switch" } },
+			},
+			{
+				seconds = 4,
+				says = { "They went up" },
+				stop = { "RoomAir" },
+				cues = { { at = 0, sound = "Roar" }, { at = 0.1, sound = "Air" }, { at = 1.5, sound = "Boom", share = 0.7 } },
+			},
+			{ seconds = 3.5, cues = { { at = 0.3, sound = "Jets" }, { at = 0.8, sound = "MetalStrain", share = 0.6 } } },
+			{
+				seconds = 5,
+				says = { "On the other side of the world" },
+				stop = { "Roar" },
+				cues = { { at = 0, sound = "RoomAir", share = 0.8 }, { at = 0.6, sound = "Phone", share = 0.8 } },
+			},
+			{ seconds = 4, stop = { "RoomAir" }, cues = { { at = 0, sound = "Secret", share = 0.5 }, { at = 1.2, sound = "Siren", share = 0.7 } } },
+			{
+				seconds = 5,
+				says = { "Command calls", "It was the cable", "Your families", "There were nine" },
+				cues = { { at = 0.2, sound = "Cello" } },
+			},
+			-- Out of a telephone, on a desk.
+			{ seconds = 4, says = { "I only passed on" }, music = 0.35, speaker = "Box", cues = {} },
+			{ seconds = 3.5, music = "Off", cues = { { at = 0.4, sound = "PowerDown", share = 0.6, speed = 0.7 } } },
+			{ seconds = 5, cues = { { at = 0, sound = "Wind" }, { at = 3.1, sound = "Switches", share = 0.4 } } }, -- the last light
+		},
+	},
 
 	-- A SYSTEM FALLS: the first time each one does, on the wall. The hit and
 	-- EON's line are played by Sounds already, so these stay under them.

@@ -1,7 +1,7 @@
 --!strict
--- The five endings that have a storyboard (docs/CUTSCENES.md): Shut down,
--- Overrun, It let you win, Trapped and Blackout. How a file like this works is
--- at the top of init.luau.
+-- Five of the six endings (storyboards in docs/CUTSCENES.md): Shut down, Overrun,
+-- It let you win, Trapped and Blackout. The Last War is in LastWar.luau. How a file
+-- like this works is at the top of init.luau.
 --
 -- Everything is built in `prepare`, lights too, and stands there for the whole
 -- film. A slow phone draws no lamps at all, so every shot also sets the air it
