@@ -1,11 +1,11 @@
 {
  "convention": "Studs, Roblox axes, front -Z. A mesh goes at the prop's CFrame * CFrame.new(center). swap: it takes the CFrame and size of a part instead (Props.swap). Studio's importer turns a GLB half round about Y.",
  "atlas": "Eon",
- "totalTriangles": 36618,
+ "totalTriangles": 36620,
  "props": {
   "EonCore": {
    "place": "the bottom of the case (Sortie.luau makeCase)",
-   "triangles": 6968,
+   "triangles": 6992,
    "meshes": {
     "EonCore_Body": {
      "triangles": 6740,
@@ -27,11 +27,11 @@
      ]
     },
     "EonCore_Glow": {
-     "triangles": 228,
+     "triangles": 252,
      "size": [
-      0.8469,
+      1.2,
       1.712,
-      0.86
+      1.2
      ],
      "center": [
       0.0,
@@ -85,9 +85,9 @@
      ],
      "material": "Neon",
      "color": [
-      255,
-      40,
-      25
+      170,
+      18,
+      11
      ],
      "plain": true
     }
@@ -130,9 +130,9 @@
      ],
      "material": "Neon",
      "color": [
-      255,
-      40,
-      25
+      170,
+      18,
+      11
      ],
      "plain": true
     }
@@ -175,9 +175,9 @@
      ],
      "material": "Neon",
      "color": [
-      255,
-      40,
-      25
+      170,
+      18,
+      11
      ],
      "plain": true
     },
@@ -225,10 +225,10 @@
   },
   "EonEye": {
    "place": "eyeAt (Nest.luau), the middle of the eye",
-   "triangles": 2024,
+   "triangles": 2002,
    "meshes": {
     "EonEye_Body": {
-     "triangles": 1866,
+     "triangles": 1844,
      "size": [
       3.24,
       3.5108,
@@ -305,9 +305,9 @@
      ],
      "material": "Neon",
      "color": [
-      255,
-      40,
-      25
+      170,
+      18,
+      11
      ],
      "plain": true
     },
@@ -949,9 +949,9 @@
      ],
      "material": "Neon",
      "color": [
-      255,
-      40,
-      25
+      170,
+      18,
+      11
      ],
      "plain": true
     }
