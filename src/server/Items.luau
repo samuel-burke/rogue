@@ -161,6 +161,9 @@ local function build(item: Item): (Model, { Part })
 	local parts = {}
 	local pieces = KINDS[item.kind].pieces
 	local name = ItemKinds.Models[item.kind] or item.kind
+	if not Props.has(name) then
+		name = item.kind -- the older one
+	end
 	local gun = KINDS[item.kind].gun
 	if gun then
 		-- So client/GunFx.luau knows it, whatever it is drawn with.
@@ -609,7 +612,7 @@ local started = false
 function Items.build()
 	-- For the hotbar's pictures and the cutters (client/ItemsHud.luau, MoveProps.luau).
 	Props.shareMachine()
-	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun" })
+	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirCharge" })
 	if started then
 		return
 	end

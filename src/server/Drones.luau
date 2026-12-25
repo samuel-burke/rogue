@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local DroneRules = require(ReplicatedStorage.Shared.DroneRules)
+local DroneBody = require(script.Parent.DroneBody)
 local Places = require(ReplicatedStorage.Shared.Places)
 
 export type Item = {
@@ -472,12 +473,7 @@ local function startSpies(item: Item, crew: number)
 				local color = if isSpied then RED else PALE
 				spy.beam.Color = ColorSequence.new(color)
 				spy.lamp.Color = color
-				-- The ring round the lens of its own model.
-				local look = spy.drone.model:FindFirstChild("SpyDroneProp", true)
-				local lens = look and look:FindFirstChild("Glow")
-				if lens and lens:IsA("BasePart") then
-					lens.Color = color
-				end
+				DroneBody.lens(spy.drone.model, color)
 			end
 		end
 		local first = spies[1]

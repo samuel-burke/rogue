@@ -23,6 +23,7 @@ local Drones = require(script.Parent.Drones)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
 local Kit = require(script.Parent.DecorKit)
+local Props = require(script.Parent.Props)
 local Sortie = require(script.Parent.Sortie)
 
 local SITE = "AVIATION"
@@ -120,26 +121,51 @@ function AirDefence.lost(day: HuntDay.Day, site: string)
 	end
 end
 
--- Two barrels on a turning head. Each client turns them (AirFx.luau).
+-- Two barrels in a head that tips, in a fork that turns. Each client turns them
+-- (AirFx.luau). The model of it is in assets/air: the blocks that can be bumped into stay
+-- under it, unseen.
+local BARRELS = 0.5 -- how far each is from the middle
 local function build(room: Instance)
 	local model = Instance.new("Model")
 	model.Name = "RoofGun"
 	local at, pivot = AirShots.MOUNT, AirShots.PIVOT
-	Kit.metal(Kit.solid(Kit.box(model, "GunBase", at.X, at.Y + 0.4, at.Z, 4.4, 0.8, 4.4, Kit.DARK)))
-	Kit.metal(Kit.solid(Kit.box(model, "GunPost", at.X, at.Y + 2.2, at.Z, 1.6, 3, 1.6, Kit.TRIM)))
-	for _, x in { -1.3, 1.3 } do
-		Kit.metal(Kit.box(model, "GunFork", at.X + x, at.Y + 4, at.Z, 0.35, 2, 1.4, Kit.TRIM))
-	end
+	local base = Kit.metal(Kit.solid(Kit.box(model, "GunBase", at.X, at.Y + 0.4, at.Z, 4.4, 0.8, 4.4, Kit.DARK)))
+	local post = Kit.metal(Kit.solid(Kit.box(model, "GunPost", at.X, at.Y + 2.2, at.Z, 1.6, 3, 1.6, Kit.TRIM)))
+	-- It looks out over the yard, and a little up.
+	local ahead = CFrame.lookAt(pivot, pivot + Vector3.zAxis)
+	local rest = CFrame.lookAt(pivot, pivot + Vector3.new(0, 0.45, 1))
+	local isModelled = Props.has("RoofGunMount") and Props.has("RoofGunYoke") and Props.has("RoofGunHead") and Props.has("RoofGunBarrel")
+
+	local yoke = Instance.new("Model")
+	yoke.Name = "Yoke"
+	local axis = Kit.part(yoke, "GunAxis", Vector3.one, ahead, Kit.DARK)
+	axis.Transparency = 1
+	yoke.PrimaryPart = axis
+	yoke.Parent = model
+
 	local head = Instance.new("Model")
 	head.Name = "Head"
-	-- It looks out over the yard, and a little up.
-	local rest = CFrame.lookAt(pivot, pivot + Vector3.new(0, 0.45, 1))
 	local block = Kit.metal(Kit.part(head, "GunBlock", Vector3.new(1.9, 1.2, 2.4), rest, Kit.DARK))
-	for _, x in { -0.5, 0.5 } do
-		local barrel = Kit.metal(Kit.part(head, "GunBarrel", Vector3.new(0.34, 0.34, AirShots.BARREL), rest * CFrame.new(x, 0.1, -AirShots.BARREL / 2), Kit.BLACK))
-		barrel.CastShadow = true
-	end
 	head.PrimaryPart = block
+
+	if isModelled then
+		Props.stand("RoofGunMount", model, CFrame.new(at), { base, post })
+		Props.place("RoofGunYoke", yoke, ahead)
+		Props.place("RoofGunHead", head, rest)
+		block.Transparency = 1
+	else
+		for _, x in { -1.3, 1.3 } do
+			Kit.metal(Kit.part(yoke, "GunFork", Vector3.new(0.35, 2, 1.4), ahead * CFrame.new(x, -0.6, 0), Kit.TRIM))
+		end
+	end
+	for _, x in { -BARRELS, BARRELS } do
+		if isModelled then
+			Props.place("RoofGunBarrel", head, rest * CFrame.new(x, 0.1, 0))
+		else
+			local barrel = Kit.metal(Kit.part(head, "GunBarrel", Vector3.new(0.34, 0.34, AirShots.BARREL), rest * CFrame.new(x, 0.1, -AirShots.BARREL / 2), Kit.BLACK))
+			barrel.CastShadow = true
+		end
+	end
 	head.Parent = model
 	model.Parent = room
 end

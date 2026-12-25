@@ -21,6 +21,7 @@ local BETWEEN = 0.08 -- seconds from one round to the next
 local LATE = 3 -- somebody who joins does not see an old one
 local HEARD_FROM = 190 -- something far off is heard from this near, on the same side
 local SOUND_SPEED = 420
+local KICK, KICK_SECONDS = 0.45, 0.16 -- how far a barrel runs back, and how soon it is home
 
 type Shot = { n: number, what: string, x: number, y: number, z: number, at: number, lands: number, fall: number? }
 type Live = { shot: Shot, to: Vector3, target: BasePart?, parts: { Part }, isOver: boolean }
@@ -196,6 +197,33 @@ function AirFx.start(room: Instance, round: Instance)
 		Foley.at("ShotgunFar", AirShots.PIVOT)
 	end
 
+	-- The barrels run back in turn, one for each round. `since` the first of them.
+	local barrels: { { part: BasePart, at: CFrame } } = {}
+	local function kick(head: Model, since: number)
+		local block = head.PrimaryPart
+		if not block then
+			return
+		end
+		if #barrels == 0 then
+			for _, made in head:GetChildren() do
+				local mesh = if made.Name == "RoofGunBarrelProp" then made:FindFirstChildWhichIsA("BasePart") else nil
+				if mesh then
+					table.insert(barrels, { part = mesh, at = block.CFrame:ToObjectSpace(mesh.CFrame) })
+				end
+			end
+		end
+		for number, barrel in barrels do
+			local back = 0
+			for index = number, ROUNDS, 2 do
+				local age = since - (index - 1) * BETWEEN
+				if age >= 0 and age < KICK_SECONDS then
+					back = math.max(back, KICK * (1 - age / KICK_SECONDS))
+				end
+			end
+			barrel.part.CFrame = block.CFrame * CFrame.new(0, 0, back) * barrel.at
+		end
+	end
+
 	local function stepShot(live: Live, clock: number)
 		local shot = live.shot
 		if shot.what ~= "Far" and not live.target then
@@ -208,8 +236,14 @@ function AirFx.start(room: Instance, round: Instance)
 		local pivot = AirShots.PIVOT
 		local gun = room:FindFirstChild("RoofGun")
 		local head = gun and gun:FindFirstChild("Head")
+		local flat = (live.to - pivot) * Vector3.new(1, 0, 1)
 		if head and head:IsA("Model") and (live.to - pivot).Magnitude > 1 then
 			head:PivotTo(CFrame.lookAt(pivot, live.to))
+			local yoke = (gun :: Instance):FindFirstChild("Yoke")
+			if yoke and yoke:IsA("Model") and flat.Magnitude > 0.5 then
+				yoke:PivotTo(CFrame.lookAt(pivot, pivot + flat))
+			end
+			kick(head, clock - shot.at)
 		end
 		local muzzle = pivot + (live.to - pivot).Unit * AirShots.BARREL
 		for index, part in live.parts do

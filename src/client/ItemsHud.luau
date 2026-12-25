@@ -346,7 +346,7 @@ function ItemsHud.start()
 		local model = Instance.new("Model")
 		-- The model of it, if it has been uploaded (server/Props.luau).
 		local shared = ReplicatedStorage:FindFirstChild("HandModels")
-		local made = shared and shared:FindFirstChild((ItemKinds.Models[kind] or kind) .. "Prop")
+		local made = shared and (shared:FindFirstChild((ItemKinds.Models[kind] or kind) .. "Prop") or shared:FindFirstChild(kind .. "Prop"))
 		if made then
 			local copy = made:Clone() :: Model
 			if info.gun then

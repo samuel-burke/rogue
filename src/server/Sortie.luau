@@ -543,10 +543,10 @@ local function launch(current: Run, target: BasePart, wanted: Sites.Mode?)
 		slot += 1
 	end
 	local turn = random:NextNumber(0, math.pi * 2)
-	local drone = Hazards.makeDrone(target.Position + Vector3.new(math.cos(turn) * 75, 26, math.sin(turn) * 75), swarm)
+	local mode: CarHurt.Kind = wanted or (if current.place == "Truck" then current.site.mode else CarHurt.kind(current.site.mode, slot))
+	local drone = Hazards.makeDrone(target.Position + Vector3.new(math.cos(turn) * 75, 26, math.sin(turn) * 75), swarm, mode)
 	drone.align.MaxVelocity = 140
 	drone.align.Responsiveness = 28
-	local mode: CarHurt.Kind = wanted or (if current.place == "Truck" then current.site.mode else CarHurt.kind(current.site.mode, slot))
 	local chaser: Chaser = {
 		drone = drone,
 		mood = if mode == "Swarm" then "Chase" elseif mode == "Bombs" then "Above" elseif mode == "Guns" then "Behind" else "Beside",

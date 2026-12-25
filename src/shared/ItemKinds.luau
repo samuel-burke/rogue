@@ -191,8 +191,9 @@ local EXTINGUISHER: Kind = {
 	},
 }
 
--- The one whose model has another name (assets/gear). The others go by their kind.
-local MODELS: { [string]: string } = { BlankDrive = "TrapDrive" }
+-- Those whose model has another name (assets/gear, and assets/air for the guns). The
+-- others go by their kind, and so do these until that model is there.
+local MODELS: { [string]: string } = { BlankDrive = "TrapDrive", Sidearm = "AirSidearm", Shotgun = "AirShotgun" }
 
 -- A gun's grip in a hand of this size, from the hand. Straight on from the arm.
 local function hold(hand: Vector3): CFrame

@@ -139,7 +139,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 	end
 	local function sendJammer()
 		turn += 1
-		local drone = Hazards.makeDrone(frame * Vector3.new(if turn % 2 == 0 then 34 else -34, 24, 4), strike.swarm)
+		local drone = Hazards.makeDrone(frame * Vector3.new(if turn % 2 == 0 then 34 else -34, 24, 4), strike.swarm, "Swarm")
 		drone.align.MaxVelocity = 40
 		drone.align.Responsiveness = 14
 		local jammer: Jammer = { drone = drone, slot = turn }

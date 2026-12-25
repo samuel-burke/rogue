@@ -528,7 +528,7 @@ local function add(nest: Nest)
 		slot += 1
 	end
 	nest.turn += 1
-	local drone = Hazards.makeDrone(nest.frame * NestRules.from(nest.turn), nest.swarm)
+	local drone = Hazards.makeDrone(nest.frame * NestRules.from(nest.turn), nest.swarm, "Guns")
 	drone.align.MaxVelocity = 34
 	drone.align.Responsiveness = 14
 	local eye = Instance.new("Attachment")
