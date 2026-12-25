@@ -1132,6 +1132,18 @@ function HeliRules.blind(heli: Heli, seconds: number): boolean
 	return wasFree
 end
 
+-- The crew's drone has stung it once too often: it turns away from whoever it was behind, and
+-- looks for that. False if there is nobody to turn away from.
+function HeliRules.turnOn(heli: Heli, at: Vector3, seconds: number): boolean
+	if HeliRules.isDown(heli) or heli.mode == "Leave" or heli.mode == "Come" or heli.mode == "Wait" then
+		return false
+	end
+	HeliRules.blind(heli, seconds)
+	heli.guess = at * FLAT
+	heli.heardAt = heli.guess
+	return true
+end
+
 -- Something went off right beside it (RoadTraps.luau).
 HeliRules.STUN, HeliRules.STUN_HARM = 8, 6
 function HeliRules.stun(heli: Heli): boolean

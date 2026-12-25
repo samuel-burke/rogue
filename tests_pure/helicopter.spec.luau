@@ -130,6 +130,29 @@ return function(t)
 		t.ok(hits > 0, "nobody was hit at all")
 	end)
 
+	t.test("the crew's drone draws it off a car it is behind, for as long as that lasts", function()
+		local with, without = 0, 0
+		for seed = 1, 20 do
+			for _, isDrawn in { true, false } do
+				local f = flight(seed, car(Vector3.new(-262, 3, 100), Vector3.zero), driver(MapPlan.ROUTES.FUEL[2], 100))
+				f.run(8)
+				if isDrawn then
+					t.ok(Rules.turnOn(f.heli, f.me.at + Vector3.new(0, 30, 60), 5))
+					t.eq(f.heli.heat, 0)
+				end
+				local before = f.bursts
+				f.run(5)
+				if isDrawn then
+					with += f.bursts - before
+				else
+					without += f.bursts - before
+				end
+			end
+		end
+		t.eq(with, 0)
+		t.ok(without >= 5, `{without} bursts without it`)
+	end)
+
 	t.test("a burst: straight on is hit, and turning, braking or a roof is not", function()
 		local from, at, vel = Vector3.new(0, 34, 40), Vector3.new(0, 3, 0), Vector3.new(110, 0, 0)
 		local points = Rules.aim(from, at, vel, 0.8, newRandom(3))

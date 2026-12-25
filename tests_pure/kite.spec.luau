@@ -29,7 +29,10 @@ local function setup()
 		return s.drone
 	end
 	world.stubs["src/server/Hazards"] = { makeDrone = drone }
-	world.stubs["src/server/Helicopter"] = { lure = function()
+	world.stubs["src/server/Helicopter"] = { turnOn = function()
+		s.turns = (s.turns or 0) + 1
+		return true
+	end, lure = function()
 		s.lures += 1
 	end }
 	world.stubs["src/server/Props"] = { stand = function() end }
@@ -177,5 +180,22 @@ return function(t)
 		t.eq(s.sent[#s.sent], "Close")
 		s.run(K.WRECK + 1)
 		t.eq(s.mood(), "Rest")
+	end)
+
+	t.test("five hits in a row draw the helicopter off, slow ones do not, and not again at once", function()
+		local sting = K.newSting()
+		for index = 1, K.STINGS - 1 do
+			t.ok(not K.sting(sting, index * 0.2))
+		end
+		t.ok(K.sting(sting, K.STINGS * 0.2))
+		K.turned(sting, 1)
+		for index = 1, 12 do
+			t.ok(not K.sting(sting, 1 + index * 0.2))
+		end
+		t.ok(K.sting(sting, 1 + K.TURNS_AGAIN) == false, "the row was broken")
+		local slow = K.newSting()
+		for index = 1, 12 do
+			t.ok(not K.sting(slow, index * (K.STING_GAP + 0.1)))
+		end
 	end)
 end

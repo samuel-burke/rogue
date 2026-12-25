@@ -53,7 +53,10 @@ KiteRules.SHOTS_REACH = 150
 KiteRules.WIDE = 7 -- this near to where the line ends is a hit
 KiteRules.HARM, KiteRules.HARM_HELI = 13, 24
 KiteRules.MOST_FOES = 3
-KiteRules.DECOY = 3 -- seconds that a hit keeps the helicopter's eye on it
+KiteRules.DECOY = 3 -- seconds that a hit keeps the helicopter's ear on it
+-- So many hits, no two further apart than that, and it lets go of the car for so long.
+KiteRules.STINGS, KiteRules.STING_GAP = 5, 1.4
+KiteRules.TURNS_FOR, KiteRules.TURNS_AGAIN = 5, 14
 
 KiteRules.GRABS_FROM = 2 -- the day
 KiteRules.GRAB_EVERY = { 13, 22 }
@@ -146,6 +149,22 @@ function KiteRules.hurt(kite: Kite, amount: number, clock: number): "Down"?
 	end
 	kite.hull = math.max(0, kite.hull - amount)
 	return if kite.hull <= 0 then KiteRules.down(kite, clock) else nil
+end
+
+export type Sting = { count: number, at: number, againAt: number }
+function KiteRules.newSting(): Sting
+	return { count = 0, at = -math.huge, againAt = -math.huge }
+end
+
+-- One more hit on the helicopter. True: now it turns on the drone.
+function KiteRules.sting(sting: Sting, clock: number): boolean
+	sting.count = if clock - sting.at > KiteRules.STING_GAP then 1 else sting.count + 1
+	sting.at = clock
+	return sting.count >= KiteRules.STINGS and clock >= sting.againAt
+end
+
+function KiteRules.turned(sting: Sting, clock: number)
+	sting.count, sting.againAt = 0, clock + KiteRules.TURNS_AGAIN
 end
 
 -- WHAT SHOOTS BACK ------------------------------------------------------------------------

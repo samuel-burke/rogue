@@ -580,6 +580,18 @@ function Helicopter.lure(at: Vector3, seconds: number)
 	lured = { at = at, till = os.clock() + seconds }
 end
 
+-- It leaves the car alone for so long, and turns on what is there.
+function Helicopter.turnOn(at: Vector3, seconds: number): boolean
+	local it = heli
+	if not it or not Helicopter.isUp() or not HeliRules.turnOn(it, at, seconds) then
+		return false
+	end
+	if machine then
+		machine.hull:SetAttribute("Slips", ((machine.hull:GetAttribute("Slips") or 0) :: number) + 1)
+	end
+	return true
+end
+
 -- Its camera sees nothing for so long, if it is that near. True if it was.
 function Helicopter.dazzle(at: Vector3, reach: number, seconds: number): boolean
 	local it = heli

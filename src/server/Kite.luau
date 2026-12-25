@@ -59,6 +59,7 @@ local isBoost = false
 local rate = Gunplay.newRate(KiteRules.GUN, 0)
 local foes: { [Model]: KiteRules.Foe } = {}
 local grabAt = math.huge
+local sting = KiteRules.newSting()
 local wall = RaycastParams.new()
 wall.FilterType = Enum.RaycastFilterType.Exclude
 wall.RespectCanCollide = true
@@ -200,6 +201,9 @@ local function shoot(player: Player, eye: unknown, way: unknown, hits: unknown)
 		if isHeli then
 			-- It turns on what stings it.
 			Helicopter.lure(drone.body.Position, KiteRules.DECOY)
+			if KiteRules.sting(sting, clock) and Helicopter.turnOn(drone.body.Position, KiteRules.TURNS_FOR) then
+				KiteRules.turned(sting, clock)
+			end
 		end
 		local count = 0
 		for _ in foes do
