@@ -1307,7 +1307,21 @@ function HuntDay.cancel(day: Day, site: string)
 	settle(day)
 end
 
--- For trying things in Studio.
+-- For trying things in Studio: EON goes for the doors, they stand open, or it counts.
+function HuntDay.setSilo(day: Day, stage: string)
+	if day.stage == "Over" or day.live[Silo.SITE] then
+		return
+	end
+	local isOpen = stage ~= "Doors"
+	day.silo = Silo.new(isOpen)
+	if stage == "Count" then
+		Silo.lost(day.silo)
+	end
+	if stage ~= "Open" then
+		silo(day)
+	end
+end
+
 function HuntDay.finish(day: Day, isWin: boolean)
 	if isWin then
 		day.plugs = {}

@@ -627,8 +627,17 @@ function Crisis.start(new: Rules, held: { string }?)
 	end
 end
 
+-- While the missiles count down no clock is held for anybody.
+local isFirm = false
+function Crisis.setFirm(is: boolean)
+	isFirm = is
+end
+
 -- Holds everything for a while: every clock.
 function Crisis.stall(seconds: number)
+	if isFirm then
+		return
+	end
 	for _, item in live do
 		if not item.isRetake then
 			item.endsAt += seconds

@@ -425,6 +425,15 @@ local function followTakeover(round: Instance)
 			end
 		end
 	end)
+	-- The silo's doors, as the wall shows them (WallScenes.luau).
+	local wasOpen = false
+	round:GetAttributeChangedSignal("Silo"):Connect(function()
+		local isOpen = string.find((round:GetAttribute("Silo") or "") :: string, '"Open"', 1, true) ~= nil
+		if isOpen and not wasOpen and not isBusy() then
+			SceneSounds.shot("FallSILOS", 1)
+		end
+		wasOpen = isOpen
+	end)
 	local reached = (round:GetAttribute("TakeoverStage") or 0) :: number
 	round:GetAttributeChangedSignal("TakeoverStage"):Connect(function()
 		local stage = (round:GetAttribute("TakeoverStage") or 0) :: number

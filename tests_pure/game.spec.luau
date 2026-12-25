@@ -143,7 +143,8 @@ return function(t)
 	end)
 
 	t.test("the last night with the real rocket: up, the right satellite, and down again", function()
-		local s = Server(2, { HuntNight = true })
+		-- Without the missiles (silo.spec.luau): here nobody is at a console.
+		local s = Server(2, { HuntNight = true, HuntSilo = "Shut" })
 		t.ok(s.until_(10, function()
 			return s.round:GetAttribute("State") == "Launch"
 		end))
@@ -198,7 +199,7 @@ return function(t)
 			t.ok(string.find(seen[name], words, 1, true), `{name}: no "{words}" in {string.sub(seen[name], 1, 600)}`)
 		end
 		has("Quiet", "EON began as a chatbot")
-		has("Quiet", "SILOS")
+		has("Quiet", "POWER")
 		has("Quiet", "THE LAST NIGHT IN")
 		has("Assault", "BASE")
 		has("Result", "IT HELD")

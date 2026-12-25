@@ -32,14 +32,16 @@ export type Attempt = { game: string, level: number, seconds: number }
 local Silo = {}
 
 Silo.SITE = "SILOS"
--- Systems EON has to hold before it goes for the doors, by the day of the game.
-Silo.NEED = { 4, 3, 2, 1 }
-Silo.DOORS_SECONDS, Silo.CODE_SECONDS = 38, 34
+-- Systems EON has to hold before it goes for the doors, by the day of the game. On the
+-- fourth it does not wait any more.
+Silo.NEED = { 4, 2, 1, 0 }
+Silo.DOORS_SECONDS, Silo.CODE_SECONDS = 36, 30
 -- The count: what each try gets. All of them together are the time until launch.
 Silo.TRIES = { 32, 27, 24 }
+Silo.ALONE = 6 -- and for somebody alone, who has to come back from outside for it
 Silo.REST = 3
 Silo.STOPPED_DOTS = 2
-local HARD = 3 -- no try in the count is easier than this
+local HARD = 3 -- once the doors are open no try is easier than this
 
 function Silo.new(isOpen: boolean?): Silo
 	return { stage = if isOpen then "Open" else "Shut", try = 0, rest = if isOpen then 0 else 1, isSpent = false }
@@ -60,28 +62,32 @@ function Silo.waited(silo: Silo)
 	silo.rest = math.max(0, silo.rest - 1)
 end
 
+function Silo.seconds(try: number, crew: number): number
+	return Silo.TRIES[math.clamp(try, 1, #Silo.TRIES)] + (if crew == 1 then Silo.ALONE else 0)
+end
+
 -- What the crew has to beat now.
 function Silo.attempt(silo: Silo, level: number, crew: number): Attempt
 	if silo.stage == "Count" then
 		local isLast = silo.try >= #Silo.TRIES
 		return {
 			game = if isLast and crew >= 2 then "Keys" else "Lockout",
-			level = math.clamp(math.max(level, HARD) + silo.try - 1, 1, 5),
-			seconds = Silo.TRIES[math.clamp(silo.try, 1, #Silo.TRIES)],
+			level = math.clamp(math.max(level, if crew == 1 then HARD - 1 else HARD) + silo.try - 1, 1, 5),
+			seconds = Silo.seconds(silo.try, crew),
 		}
 	end
 	return {
 		game = "Lockout",
-		level = math.clamp(level, 1, 5),
+		level = math.clamp(if silo.stage == "Open" then math.max(level, HARD) else level, 1, 5),
 		seconds = if silo.stage == "Open" then Silo.CODE_SECONDS else Silo.DOORS_SECONDS,
 	}
 end
 
 -- Seconds of the count that are left after this try.
-function Silo.after(silo: Silo): number
+function Silo.after(silo: Silo, crew: number): number
 	local seconds = 0
 	for index = silo.try + 1, if silo.stage == "Count" then #Silo.TRIES else 0 do
-		seconds += Silo.TRIES[index]
+		seconds += Silo.seconds(index, crew)
 	end
 	return seconds
 end

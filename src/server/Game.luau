@@ -70,6 +70,7 @@ local NIGHTS: { [string]: string } = {
 	Switch = "Everything is off. EON too.",
 	Gone = "The base held. One copy got away.",
 	Base = "Nothing is left of the base.",
+	Launched = "The missiles are gone. Other ones are on their way here.",
 }
 
 local Game = {}
@@ -149,6 +150,7 @@ local function playDay(game_: Campaign.Game, isTraced: boolean): Hunt.Result
 		isTraced = isTraced,
 	})
 	Campaign.finish(game_, result.isWin, result.base, result.held, result.stats.fooled, crew, result.stats.caught)
+	game_.isLaunched = result.isLaunched
 	-- First, so that nothing of it comes in the middle of the picture.
 	share({ Wins = game_.wins, Losses = game_.losses, Mood = game_.mood })
 	if game_.stage >= DENIED_FROM then
@@ -162,6 +164,7 @@ local function playDay(game_: Campaign.Game, isTraced: boolean): Hunt.Result
 		result.isWin,
 		if result.isWin
 			then `EON unplugged in {clock(result.seconds)}, grade {result.grade}.`
+			elseif result.isLaunched then "The missiles are gone. Other ones are on their way here."
 			elseif result.base <= 0 then "The base went down before EON did."
 			else `{#HuntDay.PLUGS - result.left} of {#HuntDay.PLUGS} plugs were out when it got dark.`,
 		"BASE"
@@ -264,7 +267,7 @@ local function play(): boolean
 	end
 
 	share({ OnShift = false })
-	local facts: Story.Facts = { result = "Lost", holder = nil, losses = game_.losses, fooled = game_.fooled }
+	local facts: Story.Facts = { result = "Lost", holder = nil, losses = game_.losses, fooled = game_.fooled, isLaunched = game_.isLaunched }
 	if not Campaign.isLost(game_) then
 		local tier = Ranks.threat()
 		local base = Campaign.base(game_, math.max(1, parts.count()))
@@ -277,7 +280,7 @@ local function play(): boolean
 		end
 		facts.result = night.result
 		facts.holder = driveHolder()
-		showResult(night.result ~= "Base", NIGHTS[night.result], "CORE")
+		showResult(night.result ~= "Base" and night.result ~= "Launched", NIGHTS[night.result], "CORE")
 		if night.wasManned then
 			parts.waitForShip(SHIP_SECONDS)
 		end

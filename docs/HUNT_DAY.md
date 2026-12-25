@@ -275,3 +275,30 @@ The opening used to be a mode of its own that then switched to the hunt. Now the
 ## Nothing says what to do
 
 Markers show where and how far, and a clock if there is one. The words (TAKE THE JUMP, GO ROUND, SHOOT THE TURRET, SPRAY IT, DRAW YOUR GUN) are gone, and `NestRules.where` and `Hideouts.where` give a place only.
+
+## The missiles (Dec 24)
+
+Samuel: "The silos launching should basically be game over. And be the biggest deal and more
+later in." `src/shared/Silo.luau` has the rules, `HuntDay.luau` and `LastNight.luau` both use
+them, and `src/server/SiloNews.luau` tells the screens (round attribute `Silo`).
+
+- SILOS is not one of the usual alarms any more. EON goes for it when it holds enough of the
+  rest: 4 systems on day one, 2 on day two, 1 on day three, and on day four without waiting.
+- Its first hack opens the doors. The base is not hurt by it. One other wave later comes the
+  second, for the launch code.
+- Lost too, the count begins: three tries, each harder and shorter than the last (32, 27 and
+  24 s, a little more alone). With two or more people the last one is the two keys. Nothing
+  else happens as long as it counts, and no clock waits for anybody.
+- Beaten at any step the doors shut again and there are two dots for the trace. Stopped in the
+  count, EON leaves it alone for the rest of the day.
+- At zero the missiles go, and that is the end of the game: THE LAST WAR.
+- The last night begins with the doors open, and after 20 s the count begins, every time: so
+  every game has it once, however good the crew is. The rocket's clock waits meanwhile.
+- In `tools/simulate_hunt.luau` (games) a new crew loses the base to a launch in about one
+  game in ten, and people who know the consoles hardly ever do.
+- In Studio, on Workspace: `HuntSilo` = "Doors", "Open" or "Count" on a hunting day, "Shut" for
+  a last night without it.
+
+## The computer on the middle table
+
+It is back, all the time (`client/Screens.luau`), and the code book lies in front of it.

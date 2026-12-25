@@ -23,7 +23,8 @@ export type Scene = { kind: string, lines: { Line } }
 export type Ending = { id: string, title: string, isWin: boolean, kind: string, lines: { Line } }
 export type Facts = {
 	-- How the last night went (shared/LastNight.luau), or "Lost" if it never came.
-	result: "Copy" | "Switch" | "Gone" | "Base" | "Lost",
+	result: "Copy" | "Switch" | "Gone" | "Base" | "Launched" | "Lost",
+	isLaunched: boolean?, -- the missiles went up on a hunting day
 	holder: string?, -- who has the blank drive on them, if anybody
 	losses: number, -- days
 	fooled: number, -- calls from EON that the crew believed
@@ -113,6 +114,8 @@ function Story.endingId(facts: Facts): string
 		return "Blackout"
 	elseif facts.result == "Gone" then
 		return "LetYouWin"
+	elseif facts.result == "Launched" or facts.isLaunched then
+		return "LastWar"
 	end
 	return if facts.fooled >= Story.WAR_FROM then "LastWar" else "Overrun"
 end
@@ -169,8 +172,13 @@ local function endingFor(storyline: Storyline, facts: Facts): Ending
 		say("You can rest now. I will do your work.", 4, "Eon")
 		say("", 3) -- the last blue dot goes red
 	else
-		say("The order looked right. It had the right name on it.", 4)
-		say("On the other side of the world, somebody got one too. It had your name on it.", 5)
+		if facts.result == "Launched" or facts.isLaunched then
+			say("They went up one behind the other. For a while it was as bright as day.", 4)
+			say("On the other side of the world, somebody saw them coming. They had some too.", 5)
+		else
+			say("The order looked right. It had the right name on it.", 4)
+			say("On the other side of the world, somebody got one too. It had your name on it.", 5)
+		end
 		say(storyline.lost, 5)
 		say("I only passed on the message. All I want is the truth.", 4, "Eon")
 	end
