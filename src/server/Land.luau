@@ -15,9 +15,8 @@ local CHUNK = 64 -- cells along each side of what is written at once
 -- What is written, on the terrain's own grid.
 local X0, X1, Z0, Z1 = -896, 832, -320, 704
 local LOW, HIGH = -8, 104
--- Over the tunnel the hill starts here: the roof is under it.
-local ROOF = 20
-local MOUTH = 24 -- and at its two ends here, on top of the concrete
+-- Over the tunnel the hill starts here: the roof and the concrete at both ends are under it.
+local ROOF = 24
 local WATER_LOW, WATER_HIGH = River.FLOOR, River.SURFACE -- deep enough to swim
 local BANK_CLEAR = 24 -- from the middle of the road, where it breaks off
 
@@ -33,7 +32,7 @@ function Land.bottom(x: number, z: number): number
 	if z <= lane.z0 - 6 or z >= lane.z1 + 4 or x <= lane.x0 - CELL or x >= lane.x1 + CELL then
 		return LOW
 	end
-	return if x > lane.x0 + CELL / 2 and x < lane.x1 - CELL / 2 then ROOF else MOUTH
+	return ROOF
 end
 
 -- The middle of the cell that this is in.
