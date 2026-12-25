@@ -227,7 +227,8 @@ end
 -- How far from the edge of the nearest road, the launch site's loop included. Under
 -- 0 is on it.
 local LOOP = { at(-170, 175), at(170, 175), at(170, 405), at(-170, 405), at(-170, 175) }
-local lines: { { points: { Spot }, half: number } } = { { points = LOOP, half = 11 }, { points = { at(0, 35), at(0, 175) }, half = 11 }, { points = { at(9, 73), at(231, 73), at(231, 0), at(260, 0) }, half = 9 } }
+MapPlan.BASE_ROADS = { { points = LOOP, half = 11 }, { points = { at(0, 35), at(0, 175) }, half = 11 }, { points = { at(9, 73), at(231, 73), at(231, 0), at(260, 0) }, half = 9 } } :: { { points: { Spot }, half: number } }
+local lines: { { points: { Spot }, half: number } } = table.clone(MapPlan.BASE_ROADS)
 for _, road in MapPlan.ROADS do
 	table.insert(lines, { points = MapPlan.smooth(road.points, road.bend or 0, 60), half = road.wide / 2 })
 end

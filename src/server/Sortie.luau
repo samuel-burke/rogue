@@ -37,6 +37,7 @@ local Workspace = game:GetService("Workspace")
 local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
+local HeliRules = require(ReplicatedStorage.Shared.HeliRules)
 local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
@@ -58,6 +59,7 @@ local HoldOut = require(script.Parent.HoldOut)
 local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
+local RoadTraps = require(script.Parent.RoadTraps)
 local River = require(script.Parent.River)
 local RocketParts = require(script.Parent.RocketParts)
 local Sidearm = require(script.Parent.Sidearm)
@@ -573,7 +575,7 @@ local function hurt(current: Run, amount: number, at: Vector3)
 	end
 	if current.place ~= "Truck" then
 		local wasBroken = CarDamage.isBroken()
-		amount = CarDamage.hit(amount)
+		amount = CarDamage.hit(amount, at)
 		if not wasBroken and CarDamage.isBroken() then
 			signal:FireAllClients("Broken", at)
 			-- Time to get out and mend it.
@@ -904,6 +906,9 @@ end
 local function tellHelicopter(current: Run)
 	local inTruck = Truck.getSeated()
 	Helicopter.tell({
+		jam = function()
+			CarDamage.jam(HeliRules.JAM_SECONDS)
+		end,
 		isOn = current.hasLeft,
 		isHomeward = current.place ~= "Stand",
 		isAlone = current.isAlone,
@@ -921,6 +926,68 @@ local function tellHelicopter(current: Run)
 			signal:FireClient(player, "Shot")
 		end,
 	})
+end
+
+-- What EON has along the road (RoadTraps.luau). It never bothers the truck.
+local function tellRoad(current: Run)
+	local riders = car:getSeated()
+	RoadTraps.tell({
+		car = if #riders > 0 and current.hasLeft and current.place ~= "Truck" and not CarDamage.isBroken() then carRoot() else nil,
+		riders = riders,
+		isHomeward = current.place ~= "Stand",
+		isChased = #current.chasers > 0,
+		hurt = function(amount: number, at: Vector3)
+			hurt(current, amount, at)
+		end,
+		near = function()
+			nearMiss(current, carRoot())
+		end,
+		drop = function(at: Vector3, reach: number)
+			for _, chaser in table.clone(current.chasers) do
+				if flat(chaser.drone.body.Position, at) < reach then
+					kill(current, chaser)
+				end
+			end
+		end,
+	})
+end
+
+-- The same with no strike on, for HuntChase in Studio.
+local function practiceChase(): Helicopter.Info?
+	if #car:getSeated() == 0 then
+		return nil
+	end
+	local function hit(amount: number, at: Vector3)
+		CarDamage.hit(amount * CarHurt.ALONE, at)
+		signal:FireAllClients("Hit", at)
+	end
+	local function near()
+		car.model:SetAttribute("Close", ((car.model:GetAttribute("Close") or 0) :: number) + 1)
+	end
+	RoadTraps.tell({
+		car = carRoot(),
+		riders = car:getSeated(),
+		isHomeward = false,
+		isChased = true,
+		hurt = hit,
+		near = near,
+		drop = function() end,
+	})
+	return {
+		isOn = true,
+		isHomeward = true,
+		isAlone = #Players:GetPlayers() <= 1,
+		isBroken = CarDamage.isBroken(),
+		vehicle = carRoot(),
+		out = {},
+		place = nil,
+		hurt = hit,
+		near = near,
+		jam = function()
+			CarDamage.jam(HeliRules.JAM_SECONDS)
+		end,
+		shot = function() end,
+	}
 end
 
 -- A RUN --------------------------------------------------------------------------
@@ -1204,7 +1271,8 @@ local function leave(current: Run, hunt: HuntState)
 	current.isAlone = #Players:GetPlayers() <= 1
 	if Config.WideMap then
 		tellAt = 0
-		Helicopter.leave(if hunt.options.sky then hunt.options.sky() else nil)
+		local sky = if hunt.options.sky then hunt.options.sky() else nil
+		RoadTraps.leave(if sky then sky.number else 1, Helicopter.leave(sky))
 	end
 	hunt.allowed = hunt.options.allowed()
 	hunt.goneFor = 0
@@ -1419,6 +1487,7 @@ local function stepRun(current: Run, dt: number)
 	if Config.WideMap and clock >= tellAt then
 		tellAt = clock + 0.1
 		tellHelicopter(current)
+		tellRoad(current)
 	end
 	local vehicle = carrierOf(current.place)
 	-- Nothing can be done to it in the river. They wait overhead until it is out.
@@ -2040,7 +2109,8 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 		Sneak.build(folder)
 		Convoy.build(folder)
 		HideSites.build(folder)
-		Helicopter.build(round, folder)
+		Helicopter.build(round, folder, practiceChase)
+		RoadTraps.build(folder)
 	end
 	nearSite = {
 		part = "NEAR",

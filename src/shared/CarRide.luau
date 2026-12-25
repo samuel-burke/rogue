@@ -21,7 +21,11 @@ CarRide.REVERSE_SPEED = 35
 CarRide.HOP_SPEED = 56
 CarRide.GRAVITY = 100
 CarRide.GAS_FULL = 100
-CarRide.CLOSE_GAS = 22 -- what a near miss is worth (server/Sortie.luau)
+CarRide.CLOSE_GAS = 20 -- what a near miss is worth (server/Sortie.luau)
+CarRide.RESERVE = 15 -- the boost leaves this much, so a hop is always there
+CarRide.START = 6
+CarRide.HOME_REFILL = 28 -- a second more, at the base
+CarRide.TANKS = 4 -- steps that everybody can see on its nozzles
 
 local TOP_SPEED, BOOST_SPEED, REVERSE_SPEED = CarRide.TOP_SPEED, CarRide.BOOST_SPEED, CarRide.REVERSE_SPEED
 
@@ -53,11 +57,11 @@ local DRIFT_LET_GO = 0.2
 local GRIP_BACK = 4 -- a second
 
 -- THE THRUSTERS
-local BOOST_COST = 24 -- a second
+local BOOST_COST = 30 -- a second: not three seconds of it in a full tank
 local HOVER_COST = 20
 local HOP_COST = 12
 local HOP_SECONDS = 0.25
-local REFILL, DRIFT_REFILL = 16, 45 -- a second, on the ground
+local REFILL, DRIFT_REFILL = 4.5, 13 -- a second, on the ground. Near misses are worth more
 
 -- BODY AND WHEELS
 CarRide.RIDE_HEIGHT = 1.6
@@ -135,6 +139,11 @@ export type Motion = {
 	height: number, -- above where it should ride
 	events: { Event },
 }
+
+-- How full it looks, 0 to TANKS. Nothing left to boost with is 0.
+function CarRide.tank(gas: number): number
+	return math.clamp(math.ceil((gas - CarRide.RESERVE - CarRide.START) / (CarRide.GAS_FULL - CarRide.RESERVE - CarRide.START) * CarRide.TANKS), 0, CarRide.TANKS)
+end
 
 function CarRide.newMotion(gas: number?): Motion
 	return {
@@ -270,7 +279,9 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 	local side = heading:Cross(Vector3.yAxis)
 
 	local hovering = input.hover and motion.gas > 0 and not input.stop
-	local boosting = input.boost and motion.gas > 0 and not input.stop and motion.stunFor == 0
+	-- Once it is down to the reserve it wants a little more than that to start again.
+	local least = CarRide.RESERVE + (if motion.wasBoosting then 0 else CarRide.START)
+	local boosting = input.boost and motion.gas > least and not input.stop and motion.stunFor == 0
 	local go = input.go and not input.stop and motion.stunFor == 0
 	local brake = input.brake and not input.stop
 	local wanted = math.clamp(input.steer, -1, 1)

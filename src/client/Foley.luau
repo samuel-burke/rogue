@@ -135,6 +135,30 @@ local SOUNDS: { [string]: Entry } = {
 	-- Dumpster Impact 1: all of it hits the ground
 	HeliWreck = { ids = { 9114205783, 9114206542 }, volume = 1, cut = 3.5, speed = 0.75, near = 30, far = 300, hold = 0.9 },
 
+	-- Robot Servo 3, slow and low: its light goes blue, and something winds up
+	HeliCharge = { ids = { 9118327718 }, volume = 0.8, cut = 1.3, speed = 0.45, near = 40, far = 260, hunt = true },
+	-- Medium Pressure Air Release 4, Lightning Quick Electrical Bursts 13: the dart leaves, and goes off
+	HeliDart = { ids = { 9116495977 }, volume = 0.8, cut = 0.7, speed = 1.3, near = 36, far = 260, hunt = true },
+	HeliPulse = { ids = { 9116275998 }, volume = 0.9, cut = 1.2, speed = 0.7, near = 30, far = 260, hold = 0.4, hunt = true },
+	-- Fast Whoosh Bys Air Mass Pass Bys 1, slow: it goes over, and one it could not stop
+	HeliWash = { ids = { 9114377713 }, volume = 0.55, cut = 1.6, speed = 0.55, near = 30, far = 160, gap = 0.8, hunt = true },
+	HeliOver = { ids = { 9114377713, 9114373678 }, volume = 0.9, cut = 1.8, speed = 0.7, near = 40, far = 220, gap = 1, hunt = true },
+	-- THE CAR AT SPEED (ChaseFx.luau). Fast Pass By Airy Whooshes Windy 4, 10: a post goes by
+	PassBy = { ids = { 9114373678, 9114374050 }, volume = 0.34, cut = 0.45, speed = 1.35, near = 12, far = 70, gap = 0.14, hunt = true },
+	-- Power Down 2, quick: the boost is out. Medium Pressure Air Release 2: and back
+	BoostDies = { ids = { 9117873333 }, volume = 0.8, cut = 1.5, speed = 1.3, near = 18, far = 160, hunt = true },
+	BoostBack = { ids = { 9116495722 }, volume = 0.5, cut = 0.8, speed = 1.2, near = 14, far = 110, hunt = true },
+
+	-- EON'S ROAD (RoadTrapFx.luau). Motor Whir Floor Raising Lowering 1, quick: the arm comes
+	-- down. Mack Truck 2, and the same whir: a truck wakes with nobody in it
+	ArmMotor = { ids = { 9116983420 }, volume = 0.9, cut = 1.6, speed = 1.35, near = 40, far = 260, hunt = true },
+	HaulerWakes = { ids = { 9116983417 }, volume = 1, cut = 2.6, speed = 0.7, near = 45, far = 280, with = "HaulerDoor", hunt = true },
+	HaulerDoor = { ids = { 9116362998 }, volume = 0.8, cut = 1.4, speed = 0.8, near = 45, far = 280, hunt = true },
+	-- Robot Arm Large Metal Creaks 7, slow: the pole goes. Earthquake Explosion 3, lighter:
+	-- its transformer
+	PoleCreak = { ids = { 9118199054 }, volume = 1, cut = 1.4, speed = 0.8, near = 30, far = 200, hunt = true },
+	PoleBlast = { ids = { 9114224432 }, volume = 0.9, cut = 3, speed = 1.3, near = 40, far = 320, hold = 0.8, with = "HeliPulse", hunt = true },
+
 	-- HANDS
 	-- Wood Grab Muted Thuds 17, 15: hands and sleeves on something heavy
 	Lift = { ids = { 9120880314, 9120880067 }, volume = 0.45, far = 50 },
@@ -215,7 +239,7 @@ local ORDER = {
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",
-	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "PlugOut", "BoardFlip", "PlugLast",
+	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "HeliCharge", "HeliDart", "HeliPulse", "HeliWash", "HeliOver", "PassBy", "BoostDies", "BoostBack", "ArmMotor", "HaulerWakes", "HaulerDoor", "PoleCreak", "PoleBlast", "PlugOut", "BoardFlip", "PlugLast",
 }
 
 local NEAR, FAR = 9, 80

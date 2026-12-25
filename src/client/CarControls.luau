@@ -21,18 +21,20 @@ local Foley = require(script.Parent.Foley)
 local Kit = require(script.Parent.ScreenKit)
 
 local GAS_FULL = CarRide.GAS_FULL
-local REFILL = 30 -- a second, while nobody drives it
+local REFILL = 5 -- a second, while nobody drives it
 local HOP_BUFFER = 0.15 -- pressed just before it lands still counts
 
-local BOOST, LIFT, DRIFT, BRAKE = 1, 2, 4, 8 -- server/Car.luau
+local BOOST, LIFT, DRIFT, BRAKE, SCRAPE = 1, 2, 4, 8, 16 -- server/Car.luau
 
 local STOPPED = 5 -- studs a second. The server lets nobody out over 6
 local ASK_AGAIN = 0.25 -- the server sees the car stop a moment after we do
 local TOO_FAST = 10 -- to get in
+local HOME, HOME_REACH = Vector3.new(0, 0, 50), 45 -- where the tank fills quickly
 
 local PANEL = Color3.fromRGB(12, 14, 18)
 local TEXT = Color3.fromRGB(215, 235, 255)
 local AMBER = Color3.fromRGB(255, 175, 70)
+local DEAD = Color3.fromRGB(104, 62, 56) -- the boost is out
 
 local HELP = {
 	keyboard = "WASD drive   SHIFT boost   SPACE hop   F hover\nQ E roll in the air   S in a turn to drift   C look back",
@@ -263,6 +265,8 @@ function CarControls.start()
 	local leftAt = 0 -- when we last stopped driving
 	local hopUntil = 0
 	local thrust = 0
+	local tank = -1
+	local scrapeUntil = 0
 	-- GET OUT was pressed, and it happens as soon as the car stands still. The
 	-- driver's car brakes for it.
 	local isLeaving = false
@@ -309,6 +313,7 @@ function CarControls.start()
 		end
 		hopUntil = 0
 		thrust = 0
+		tank = -1
 		isLeaving = false
 		driving.Enabled = driver
 		riding.Enabled = not driver
@@ -451,9 +456,11 @@ function CarControls.start()
 		if isLeaving and root.AssemblyLinearVelocity.Magnitude < STOPPED and os.clock() - askedAt >= ASK_AGAIN then
 			askOut()
 		end
-		gui.panel.Visible = isDriver and motion.gas < GAS_FULL - 0.5
+		gui.panel.Visible = isDriver and (motion.gas < GAS_FULL - 0.5 or model:GetAttribute("Jammed") == true)
 		gui.fill.Size = UDim2.fromScale(motion.gas / GAS_FULL, 1)
-		gui.fill.BackgroundColor3 = if motion.gas < 25 then AMBER else TEXT
+		-- What the boost cannot have is not shown as something left.
+		local isDead = model:GetAttribute("Jammed") == true or model:GetAttribute("ThrustOut") == true
+		gui.fill.BackgroundColor3 = if isDead then DEAD elseif CarRide.tank(motion.gas) <= 1 then AMBER else TEXT
 
 		-- A passenger may jump out only when parked.
 		local character = player.Character
@@ -477,6 +484,7 @@ function CarControls.start()
 			Cinema.shake(math.clamp(event.much / 110, 0.25, 0.9))
 		elseif event.what == "Scrape" then
 			Cinema.shake(0.026) -- about what dies away in a frame
+			scrapeUntil = os.clock() + 0.12
 			if car then
 				Foley.at("CarScrape", car:GetPivot().Position)
 			end
@@ -507,7 +515,8 @@ function CarControls.start()
 		local input: CarRide.Input = {
 			go = not isBroken and held(actions, "Gas"),
 			brake = held(actions, "Brake") and not (isBroken and root.AssemblyLinearVelocity.Magnitude < 6),
-			boost = not isBroken and held(actions, "Boost"),
+			-- Shot out, or knocked out by the helicopter (server/CarDamage.luau).
+			boost = not isBroken and held(actions, "Boost") and model:GetAttribute("ThrustOut") ~= true and model:GetAttribute("Jammed") ~= true,
 			hover = not isBroken and held(actions, "Hover"),
 			hop = not isBroken and os.clock() < hopUntil,
 			stop = isLeaving,
@@ -564,9 +573,18 @@ function CarControls.start()
 			+ (if motion.isLifting then LIFT else 0)
 			+ (if motion.drift ~= 0 then DRIFT else 0)
 			+ (if isBraking then BRAKE else 0)
+			+ (if os.clock() < scrapeUntil then SCRAPE else 0)
 		if bits ~= thrust then
 			thrust = bits
 			send("Thrust", bits)
+		end
+		if (root.Position * Vector3.new(1, 0, 1) - HOME).Magnitude < HOME_REACH then
+			motion.gas = math.min(GAS_FULL, motion.gas + CarRide.HOME_REFILL * dt)
+		end
+		local full = CarRide.tank(motion.gas)
+		if full ~= tank then
+			tank = full
+			send("Tank", full)
 		end
 	end
 

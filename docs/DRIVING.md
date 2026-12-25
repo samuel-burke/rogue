@@ -10,7 +10,7 @@ Studs, and studs a second. The car is 7.9 wide, 15.2 long, and rides 1.6 up at i
 
 | | On the gas | With the boost |
 |---|---|---|
-| Top speed | 120 | 185, for about 4 seconds on a full tank |
+| Top speed | 120 | 185, for under 3 seconds on a full tank |
 | Run-up to 60 / 80 / 100 / 110 | 15 / 32 / 61 / 89 | 10 / 19 / 31 / 39 |
 | Run-up to 118 / 150 / 175 | 137 / - / - | 44 / 78 / 117 |
 | Stopping from top speed | 43 | 102 |
@@ -46,10 +46,10 @@ From the lip to where the back wheels touch, on flat ground, and how high it fli
 It went from 0 to full speed at once, the body never leaned, it could not slide, every jump came down like a parachute, and the camera and lens never moved.
 
 - **Weight:** it squats on the gas, dives on the brakes, leans out of corners and settles after a landing.
-- **Drift:** S while turning above 55. The tail steps out, you keep most of the speed, and the tank fills at 45 a second (16 otherwise). Held for 0.7 s it throws off one drone that has hold of the car.
-- **Boost:** Shift (R still works). A shove at the start, 185 at the top.
+- **Drift:** S while turning above 55. The tail steps out, you keep most of the speed, and the tank fills at 13 a second (4.5 otherwise). Held for 0.7 s it throws off one drone that has hold of the car.
+- **Boost:** Shift (R still works). A shove at the start, 185 at the top. It is not for the whole way (Dec 25): 30 a second out of 100, it leaves 15 so there is always a hop, and it comes back slowly. A near miss gives 20, and at the base it fills in three seconds. Shot in the back (24) or under 30 of hull it is out until somebody has been under the hood; the helicopter's dart puts it out for 6 seconds. The nozzles show it: bright, dim, amber at the last quarter, stuttering, or black with smoke. All three trenches are cleared on the gas alone (`tests_pure/pursuit.spec.luau`).
 - **Jumps** follow the shape of the ramp and fall at a fair pace. **Walls:** a glancing hit slides along, a square one stops the car and shakes the screen.
-- **Near misses:** a drone's bomb or ram that just misses a car going over 55 fills the tank by 22.
+- **Near misses:** a drone's bomb or ram that just misses a car going over 55 fills the tank by 20.
 - **Camera** (`src/client/CarCamera.luau`): sits low, falls back and widens with speed, looks into the corner, drops when the car lands. C looks behind.
 - **What you see and hear** (`CarFx.luau`, `WorldSounds.luau`, `Foley.luau`): dust, tyre marks, brake lights, wind that grows with speed, tyres in a slide, scrapes and crashes. Sounds were picked by title from the Creator Store. **Nobody has heard them.**
 - **Screen:** the big gas box is gone. A thin line at the bottom, only while the tank is not full. The key help shows for 9 seconds on the first two drives.

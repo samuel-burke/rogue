@@ -53,6 +53,8 @@ Mix.DUCK = {
 	-- the world too, unless the scene is about something in it.
 	Film = { Room = -40, Small = -20 },
 	Dark = { World = -20 },
+	-- The helicopter has lost them (ChaseFx.luau).
+	Slip = { World = -7, Music = -14, Room = -10 },
 } :: { [string]: { [string]: number } }
 local ATTACK, RELEASE = 0.08, 0.9 -- seconds to drop, and to come back
 

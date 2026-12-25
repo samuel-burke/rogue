@@ -208,7 +208,7 @@ local function frameOf(scene: Sortie.Scene, now: number, before: number): any
 	local state = air.state()
 	local heli: WatchRules.Air? = nil
 	if state then
-		heli = { at = state.at, isHot = state.mode == "Lock" or state.mode == "Fire" }
+		heli = { at = state.at, isHot = state.mode == "Lock" or state.mode == "Pulse" or state.mode == "Fire" }
 		real(state.at)
 	end
 	local mind = liar or WatchRules.liar(random, now)
