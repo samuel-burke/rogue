@@ -58,7 +58,7 @@ end
 
 return function(t)
 	t.test("pressing everything does not do at the harder levels", function()
-		for _, info in { { "Isolate", "FUSES" }, { "Lockout", "SILOS" }, { "Manifest", "FOOD" } } do
+		for _, info in { { "Isolate", "SERVERS" }, { "Lockout", "SILOS" }, { "Manifest", "FOOD" } } do
 			-- Before EON fought back here, it won nearly every go at the fourth level.
 			for _, one in { { level = 4, goes = 40, most = 28 }, { level = 5, goes = 16, most = 4 } } do
 				local won = mashed(info[1], info[2], one.level, one.goes)

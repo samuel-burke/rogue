@@ -141,8 +141,9 @@ end
 
 -- How many of those are heavy ones. They come last.
 function RaidRules.heavies(crew: number, isEasy: boolean?, day: number?): number
+	-- One on the first day too: what only comes later is never seen.
 	if isEasy then
-		return 0
+		return 1
 	elseif crew >= 5 then
 		return 2
 	end

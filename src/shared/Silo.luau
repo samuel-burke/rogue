@@ -44,8 +44,10 @@ Silo.REST = 3
 Silo.STOPPED_DOTS = 2
 local HARD = 3 -- once the doors are open no try is easier than this
 
-function Silo.isSite(site: string): boolean
-	return site == Silo.SITE or site == Silo.CORE
+-- Whether what is on at this console is about the missiles. The core has the worm on any
+-- other day (HuntDay.GAMES), so there it is only while they count.
+function Silo.isAt(silo: Silo, site: string): boolean
+	return site == Silo.SITE or (site == Silo.CORE and silo.stage == "Count")
 end
 
 function Silo.new(isOpen: boolean?): Silo

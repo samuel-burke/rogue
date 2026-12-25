@@ -176,7 +176,8 @@ HuntDay.GAMES = {
 	-- SILOS is not one of them: EON goes for the missiles when it has the rest (Silo.luau).
 	{ site = "AVIATION", game = "Radar", duo = "RadarTwo", from = 1, seconds = { 21, 27, 26, 23, 21 } },
 	{ site = "RELAY", game = "Firewall", from = 1, seconds = { 21, 23, 26, 23, 21 } },
-	{ site = "FUSES", game = "Isolate", duo = "IsolateTwo", from = 1, seconds = { 25, 27, 27, 23, 23 } },
+	-- The worm is in the network, so it is fought in the server room, from the first day on.
+	{ site = "SERVERS", game = "Isolate", duo = "IsolateTwo", from = 1, seconds = { 25, 27, 27, 23, 23 } },
 	{ site = "FOOD", game = "Manifest", from = 2, seconds = { 23, 27, 27, 29, 29 } },
 	{ site = "COOLANT", game = "Pressure", from = 3, seconds = { 24, 26, 26, 27, 25 } },
 } :: { Game }
@@ -921,7 +922,7 @@ function HuntDay.cleared(day: Day, site: string, left: number)
 		return
 	end
 	day.live[site] = nil
-	if Silo.isSite(site) then
+	if Silo.isAt(day.silo, site) then
 		siloOver(day, true)
 		return
 	end
@@ -954,7 +955,7 @@ function HuntDay.failed(day: Day, site: string)
 	end
 	day.live[site] = nil
 	day.duos[site] = nil
-	if Silo.isSite(site) then
+	if Silo.isAt(day.silo, site) then
 		siloOver(day, false)
 		return
 	end

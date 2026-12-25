@@ -61,7 +61,7 @@ local KINDS: { [string]: { title: string } } = {
 	Isolate = { title = "WORM" },
 	Manifest = { title = "TAMPERED FOOD" },
 	Pressure = { title = "COOLANT SURGE" },
-	Abort = { title = "LAUNCH" }, -- at the core, only while the missiles count (Silo.luau)
+	Abort = { title = "LAUNCH" }, -- at the core, while the missiles count (Silo.luau)
 	-- These need two people.
 	Keys = { title = "TWO KEYS" },
 	RadarTwo = { title = "HIDDEN DRONES" }, -- one spots, one fires

@@ -443,7 +443,7 @@ local function playNight(seed, crew, who, goal, options)
 		for _, hand in hands do
 			if hand.freeAt <= night.clock then
 				for _, item in alarms do
-					if not item.hand and (not hand.isAlone or item.site == "SILOS") then
+					if not item.hand and (not hand.isAlone or item.site == "SILOS" or (item.site == "SERVERS" and night.silo.stage == "Count")) then
 						item.hand = hand
 						local seconds = 1.2 + (if hand.isAlone and night.silo.try == 1 then 12 else 0) + who.walk * random:NextNumber(0.6, 1.5) + atConsole(random, who, item)
 						hand.freeAt = night.clock + seconds

@@ -284,7 +284,8 @@ function LastNight.step(night: Night, dt: number, crew: Crew): { Effect }
 		local isStill = not LastNight.isCounting(night) and ((crew.home == 0 and night.crew == 1) or LastNight.isQuiet(night))
 		if LastNight.isCounting(night) and night.stage == "Count" then
 			night.endsAt += dt
-		elseif night.silo.stage == "Open" and night.stage == "Count" and night.clock >= SILO_AT and not night.isLit then
+		elseif night.silo.stage == "Open" and night.stage == "Count" and night.clock >= SILO_AT and not night.isLit and not night.live[Silo.CORE] then
+			-- (Not while the worm is on at the core, where they have to be stopped.)
 			Silo.lost(night.silo)
 			say(night, "It has the code. The missiles are counting down. The rocket has to wait.", "Bad", "Silo")
 			night.nextAt = night.clock
@@ -397,7 +398,7 @@ function LastNight.cleared(night: Night, site: string, left: number)
 		return
 	end
 	night.live[site] = nil
-	if Silo.isSite(site) then
+	if Silo.isAt(night.silo, site) then
 		siloOver(night, true)
 		return
 	end
@@ -414,7 +415,7 @@ function LastNight.failed(night: Night, site: string)
 		return
 	end
 	night.live[site] = nil
-	if Silo.isSite(site) then
+	if Silo.isAt(night.silo, site) then
 		siloOver(night, false)
 		return
 	end

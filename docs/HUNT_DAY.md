@@ -187,7 +187,7 @@ Samuel, Dec 24: "A lot of the missions seem to have too much time." So each was 
 | POWER, WATER | 19 | 23 | 25 | 23 | 21 |
 | AVIATION | 21 | 27 | 26 | 23 | 21 |
 | RELAY | 21 | 23 | 26 | 23 | 21 |
-| FUSES | 25 | 27 | 27 | 23 | 21 |
+| SERVERS | 25 | 27 | 27 | 23 | 21 |
 | FOOD | 23 | 27 | 27 | 29 | 29 |
 | COOLANT | 24 | 26 | 26 | 27 | 25 |
 | For two | 42 | 40 | 38 | 36 | 35 |
@@ -229,7 +229,7 @@ Samuel, Dec 24: "A lot of the missions seem to have too much time." So each was 
 | SILOS | Lockout | Keys |
 | AVIATION | Radar | RadarTwo |
 | RELAY | Firewall | |
-| FUSES | Isolate | IsolateTwo |
+| SERVERS | Isolate | IsolateTwo |
 | FOOD, from day 2 | Manifest | |
 | COOLANT, from day 3 | Pressure | |
 
@@ -243,7 +243,7 @@ How EON fights back in each:
 - **SILOS:** it plugs one back in. From the second step its signal also jumps to a safety line, with a spark along the rail, each time it loses a cable. A safety line pulled by mistake lets one of its cables back in.
 - **AVIATION, hidden drones:** the flights with no radar return are EON's drones under stolen callsigns. Called out, one loses its callsign, a missile runs to it from the base, and it falls. They fight from the first step on: one jams the scope and hides again in a real plane's place, another steals a callsign, and one left alone breaks off and dives at the base (4 seconds, and the launcher is down for a moment). From the third step on, one shot down makes the next jam its own quarter. A shot at a real plane: it calls mayday, 4 seconds are gone and the launcher is held (for two people 8 seconds, and both tubes).
 - **RELAY:** the line to the mast lies in fifteen pieces, and a press turns one. While the call is on its way EON turns a piece ahead of it: a press while it is amber holds it still, otherwise there are a few seconds to mend it. When a call is through it burns out a piece of that line and moves the mast. One call has to arrive, two from the third step on. There is always a way (`src/shared/Cyber/RelayPuzzle.luau`), and there is no version for two.
-- **FUSES:** the links at the amber box are partly steel, and from the second step it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
+- **SERVERS** (the server room, at FUSES until Dec 25)**:** the links at the amber box are partly steel, and from the second step it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
 - **FOOD:** it goes on writing in the papers once a row is held back, and sometimes it only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
 - **COOLANT:** surges, on one gauge at a time, and it jams the vent that is needed next, a second after it turns amber.
 

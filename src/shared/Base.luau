@@ -135,8 +135,8 @@ Base.Consoles = {
 	WATER = { area = "WATER", kind = "Wall", base = turned(61.6, 0, 9, 90) + Base.WATER_SHIFT },
 	FOOD = { area = "FOOD", kind = "Wall", base = turned(-22, DOWN, -30.1, 180) },
 	AIR = { area = "FOOD", kind = "Wall", base = turned(-35.1, DOWN, -13, -90) },
-	-- The core, under its screen at the end of the server room. Only while the missiles
-	-- count down (Silo.luau). EON never picks it for anything else.
+	-- The core, under its screen at the end of the server room. The worm is
+	-- fought here, and the launch while the missiles count down (Silo.luau).
 	SERVERS = { area = "SERVER", kind = "Wall", base = turned(69.4, 0, -14, 90) },
 } :: { [string]: Console }
 

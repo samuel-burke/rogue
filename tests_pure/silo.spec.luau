@@ -71,6 +71,23 @@ return function(t)
 		t.eq(Silo.isNext(silo, 4, 4), false)
 	end)
 
+	t.test("the worm at the core is not the missiles, unless they count", function()
+		local silo = Silo.new(true)
+		t.eq(Silo.isAt(silo, Silo.SITE), true)
+		t.eq(Silo.isAt(silo, Silo.CORE), false)
+		Silo.lost(silo)
+		t.eq(Silo.isAt(silo, Silo.CORE), true)
+		local night = LastNight.new(seeded(4), 2)
+		night.live[Silo.CORE], night.nextAt = 2, math.huge
+		for _ = 1, 400 do
+			LastNight.step(night, 0.1, { home = 2, aboard = 0, pad = 0 })
+		end
+		t.eq(LastNight.isCounting(night), false, "it waits for the worm")
+		LastNight.cleared(night, Silo.CORE, 0.5)
+		LastNight.step(night, 0.1, { home = 2, aboard = 0, pad = 0 })
+		t.eq(LastNight.isCounting(night), true)
+	end)
+
 	-- A HUNTING DAY --------------------------------------------------------------------
 
 	-- Beats everything else, and does with the missiles what `onSilo` says.
@@ -78,7 +95,7 @@ return function(t)
 		local result
 		for _ = 1, seconds * 10 do
 			for _, e in HuntDay.step(day, 0.1) do
-				if e.kind == "Alarm" and Silo.isSite(e.site) then
+				if e.kind == "Alarm" and (e.site == "SILOS" or e.game == "Abort") then
 					onSilo(e)
 				elseif e.kind == "Alarm" then
 					HuntDay.cleared(day, e.site, 0.1)
@@ -119,7 +136,7 @@ return function(t)
 		for _ = 1, 100 do
 			for _, e in HuntDay.step(day, 0.1) do
 				t.ok(e.kind ~= "Over" and e.kind ~= "Order" and e.kind ~= "Bomber", e.kind)
-				t.ok(e.kind ~= "Alarm" or Silo.isSite(e.site), e.site)
+				t.ok(e.kind ~= "Alarm" or (e.site == "SILOS" or e.game == "Abort"), e.site)
 			end
 		end
 		HuntDay.cleared(day, if day.live.SERVERS then "SERVERS" else "SILOS", 0.1)
@@ -145,7 +162,7 @@ return function(t)
 		while not result and seconds < 500 do
 			seconds += 0.1
 			for _, e in LastNight.step(it, 0.1, { home = crew, aboard = 0 }) do
-				if e.kind == "Alarm" and Silo.isSite(e.site) then
+				if e.kind == "Alarm" and (e.site == "SILOS" or e.game == "Abort") then
 					onSilo(it)
 				elseif e.kind == "Alarm" then
 					LastNight.cleared(it, e.site, 0.1)

@@ -241,7 +241,7 @@ return function(t)
 				t.ok(day == 1 or heavies >= 1)
 				t.ok(Rules.hits(crew, day) >= Rules.hits(crew, 1))
 			end
-			t.eq(Rules.heavies(crew, true, 4), 0, "easy")
+			t.eq(Rules.heavies(crew, true, 1), 1, "one on the first day")
 		end
 	end)
 
@@ -374,8 +374,12 @@ return function(t)
 		s.Hazards.force("Raid")
 		s.run(12)
 		for _, model in s.walkers() do
-			s.shots[model](s.crew[1], WEAK)
-			s.shots[model](s.crew[1], WEAK)
+			-- A heavy one's takes more.
+			for _ = 1, 9 do
+				if model:GetAttribute("Turret") ~= false then
+					s.shots[model](s.crew[1], WEAK)
+				end
+			end
 			t.eq(model:GetAttribute("Turret"), false)
 			t.eq(s.weak[model], "Eye")
 		end

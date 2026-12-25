@@ -395,3 +395,7 @@ Published from `mac/machines` 8944121, scripts matched byte for byte. Samuel on 
 
 - Seen in Studio: the server room door, the fight at the core (first missile), the doors slamming over the silos. The win there was sent by hand, so nobody has played all three missiles in Studio yet; the pretend player in the tests has.
 - Not seen: the helicopter on the first way home, the first day's raid by itself, running on a real phone.
+
+## After version 17 (not published)
+
+What only comes late is never seen, so: the worm is fought in the server room from the first day on (it was at FUSES), and one of the walkers on the first day is a heavy one.
