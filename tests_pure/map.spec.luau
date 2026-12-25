@@ -78,7 +78,11 @@ return function(t)
 		end
 	end
 	t.test("it is not too much to draw", function()
-		local own = #outside.Country:GetDescendants()
+		local own = 0
+		for _, item in outside.Country:GetDescendants() do
+			-- A baked surface is part of its mesh, not one more thing to draw.
+			own += if item.ClassName == "SurfaceAppearance" then 0 else 1
+		end
 		t.ok(own < 4200, `{own} things in the country`)
 		-- 3292 before the houses, cars and trees were made real, and 700 more at the most.
 		local parts, shadows = 0, 0

@@ -30,6 +30,20 @@ local function carModels(world, isBaked)
 		end
 		part.Parent = car
 	end
+	-- The file has only the wheels since the new shell is there (tools/make_models.py). The
+	-- car without a shell is still what Car.luau falls back on.
+	for _, name in { "Body", "Glass" } do
+		if not car:FindFirstChild(name) then
+			local part = world.new("MeshPart", name)
+			part.Size, part.Color, part.CFrame = Vector3.new(7, 3, 15), Color3.new(1, 1, 1), CFrame.new()
+			part.Clone = function()
+				local copy = world.new("MeshPart", name)
+				copy.Size, copy.Color, copy.CFrame = part.Size, part.Color, part.CFrame
+				return copy
+			end
+			part.Parent = car
+		end
+	end
 	if isBaked then
 		-- One mesh a wheel, and a shell with real doors, each with a baked surface.
 		car:ClearAllChildren()

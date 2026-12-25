@@ -5,7 +5,7 @@
    "Name": "CarShell_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://85606990212158",
+    "MeshId": "rbxassetid://107703024114035",
     "InitialSize": [
      7.9353,
      3.4816,
@@ -43,19 +43,31 @@
      }
     },
     "Color": [
-     0.6196,
+     0.6392,
      0.6353,
-     0.6588
+     0.6471
     ],
     "Material": "SmoothPlastic",
-    "Reflectance": 0.22,
+    "Reflectance": 0,
     "Transparency": 0,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ]
   },
   {
    "Name": "CarShell_Glass",
@@ -104,7 +116,7 @@
      0.0863
     ],
     "Material": "SmoothPlastic",
-    "Reflectance": 0.18,
+    "Reflectance": 0,
     "Transparency": 0.3,
     "Anchored": false,
     "CanCollide": false,
@@ -117,22 +129,22 @@
    "Name": "CarShell_Trim",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://117359551842953",
+    "MeshId": "rbxassetid://102775907209984",
     "InitialSize": [
      7.9076,
-     4.1908,
+     4.2661,
      15.29
     ],
     "Size": [
      7.9076,
-     4.1908,
+     4.2661,
      15.29
     ],
     "CFrame": {
      "CFrame": {
       "position": [
        -0.0,
-       0.7007,
+       0.663,
        -0.365
       ],
       "orientation": [
@@ -155,40 +167,52 @@
      }
     },
     "Color": [
-     0.1137,
-     0.1176,
-     0.1294
+     0.6392,
+     0.6353,
+     0.6471
     ],
     "Material": "SmoothPlastic",
-    "Reflectance": 0.04,
+    "Reflectance": 0,
     "Transparency": 0,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ]
   },
   {
    "Name": "CarShell_Interior",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://127337207136993",
+    "MeshId": "rbxassetid://100362129219088",
     "InitialSize": [
-     6.84,
-     3.8405,
+     7.1253,
+     3.845,
      11.5813
     ],
     "Size": [
-     6.84,
-     3.8405,
+     7.1253,
+     3.845,
      11.5813
     ],
     "CFrame": {
      "CFrame": {
       "position": [
        0.0,
-       0.7598,
+       0.7575,
        0.3393
       ],
       "orientation": [
@@ -211,9 +235,9 @@
      }
     },
     "Color": [
-     0.1882,
-     0.1922,
-     0.2078
+     0.6392,
+     0.6353,
+     0.6471
     ],
     "Material": "SmoothPlastic",
     "Reflectance": 0,
@@ -223,29 +247,41 @@
     "CanTouch": false,
     "CanQuery": false,
     "CollisionFidelity": "Box"
-   }
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ]
   },
   {
-   "Name": "CarShell_Metal",
+   "Name": "CarShell_LightsFront",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://120317552811407",
+    "MeshId": "rbxassetid://93956875375091",
     "InitialSize": [
-     7.1253,
-     0.1557,
-     2.7725
+     5.733,
+     0.7307,
+     0.959
     ],
     "Size": [
-     7.1253,
-     0.1557,
-     2.7725
+     5.733,
+     0.7307,
+     0.959
     ],
     "CFrame": {
      "CFrame": {
       "position": [
        0.0,
-       -0.6671,
-       -1.1305
+       0.3654,
+       -7.4405
       ],
       "orientation": [
        [
@@ -267,12 +303,68 @@
      }
     },
     "Color": [
-     0.5882,
-     0.5961,
-     0.6118
+     0.9294,
+     0.9686,
+     1.0
     ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0.12,
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarShell_LightsRear",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136631175694873",
+    "InitialSize": [
+     7.5764,
+     0.8804,
+     0.6346
+    ],
+    "Size": [
+     7.5764,
+     0.8804,
+     0.6346
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       1.0948,
+       6.9277
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1529,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
     "Transparency": 0,
     "Anchored": false,
     "CanCollide": false,
@@ -285,97 +377,22 @@
    "Name": "CarDoorL_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://80875517504138",
+    "MeshId": "rbxassetid://100299326424191",
     "InitialSize": [
-     0.4674,
-     2.4363,
-     4.2393
-    ],
-    "Size": [
-     0.4674,
-     2.4363,
-     4.2393
-    ],
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -3.5823,
-       0.4608,
-       -0.9027
-      ],
-      "orientation": [
-       [
-        -1,
-        0,
-        0
-       ],
-       [
-        0,
-        1,
-        0
-       ],
-       [
-        0,
-        0,
-        -1
-       ]
-      ]
-     }
-    },
-    "Color": [
-     0.6196,
-     0.6353,
-     0.6588
-    ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0.22,
-    "Transparency": 0,
-    "Anchored": false,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CanQuery": false,
-    "CollisionFidelity": "Box"
-   },
-   "attributes": {
-    "Hinge": {
-     "Vector3": [
-      -3.42,
-      1.37,
-      -3.04
-     ]
-    },
-    "Axis": {
-     "Vector3": [
-      -0.874,
-      -0.483,
-      0.054
-     ]
-    },
-    "Angle": {
-     "Float64": 1.22173
-    }
-   }
-  },
-  {
-   "Name": "CarDoorL_Trim",
-   "ClassName": "MeshPart",
-   "Properties": {
-    "MeshId": "rbxassetid://85130714340732",
-    "InitialSize": [
-     1.4857,
-     3.3328,
+     1.54,
+     3.3346,
      4.5972
     ],
     "Size": [
-     1.4857,
-     3.3328,
+     1.54,
+     3.3346,
      4.5972
     ],
     "CFrame": {
      "CFrame": {
       "position": [
-       -3.0187,
-       0.9109,
+       -3.0459,
+       0.91,
        -0.7503
       ],
       "orientation": [
@@ -398,12 +415,12 @@
      }
     },
     "Color": [
-     0.1137,
-     0.1176,
-     0.1294
+     0.6392,
+     0.6353,
+     0.6471
     ],
     "Material": "SmoothPlastic",
-    "Reflectance": 0.04,
+    "Reflectance": 0,
     "Transparency": 0,
     "Anchored": false,
     "CanCollide": false,
@@ -411,6 +428,18 @@
     "CanQuery": false,
     "CollisionFidelity": "Box"
    },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ],
    "attributes": {
     "Hinge": {
      "Vector3": [
@@ -478,233 +507,8 @@
      0.0863
     ],
     "Material": "SmoothPlastic",
-    "Reflectance": 0.18,
+    "Reflectance": 0,
     "Transparency": 0.3,
-    "Anchored": false,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CanQuery": false,
-    "CollisionFidelity": "Box"
-   },
-   "attributes": {
-    "Hinge": {
-     "Vector3": [
-      -3.42,
-      1.37,
-      -3.04
-     ]
-    },
-    "Axis": {
-     "Vector3": [
-      -0.874,
-      -0.483,
-      0.054
-     ]
-    },
-    "Angle": {
-     "Float64": 1.22173
-    }
-   }
-  },
-  {
-   "Name": "CarDoorL_Interior",
-   "ClassName": "MeshPart",
-   "Properties": {
-    "MeshId": "rbxassetid://73400496189358",
-    "InitialSize": [
-     0.2574,
-     2.2757,
-     4.0051
-    ],
-    "Size": [
-     0.2574,
-     2.2757,
-     4.0051
-    ],
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -3.1613,
-       0.4492,
-       -0.9049
-      ],
-      "orientation": [
-       [
-        -1,
-        0,
-        0
-       ],
-       [
-        0,
-        1,
-        0
-       ],
-       [
-        0,
-        0,
-        -1
-       ]
-      ]
-     }
-    },
-    "Color": [
-     0.1882,
-     0.1922,
-     0.2078
-    ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0,
-    "Transparency": 0,
-    "Anchored": false,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CanQuery": false,
-    "CollisionFidelity": "Box"
-   },
-   "attributes": {
-    "Hinge": {
-     "Vector3": [
-      -3.42,
-      1.37,
-      -3.04
-     ]
-    },
-    "Axis": {
-     "Vector3": [
-      -0.874,
-      -0.483,
-      0.054
-     ]
-    },
-    "Angle": {
-     "Float64": 1.22173
-    }
-   }
-  },
-  {
-   "Name": "CarDoorL_Seats",
-   "ClassName": "MeshPart",
-   "Properties": {
-    "MeshId": "rbxassetid://113490298874224",
-    "InitialSize": [
-     0.21,
-     0.6793,
-     3.3188
-    ],
-    "Size": [
-     0.21,
-     0.6793,
-     3.3188
-    ],
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -3.165,
-       0.6396,
-       -0.8883
-      ],
-      "orientation": [
-       [
-        -1,
-        0,
-        0
-       ],
-       [
-        0,
-        1,
-        0
-       ],
-       [
-        0,
-        0,
-        -1
-       ]
-      ]
-     }
-    },
-    "Color": [
-     0.8078,
-     0.8078,
-     0.8078
-    ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0,
-    "Transparency": 0,
-    "Anchored": false,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CanQuery": false,
-    "CollisionFidelity": "Box"
-   },
-   "attributes": {
-    "Hinge": {
-     "Vector3": [
-      -3.42,
-      1.37,
-      -3.04
-     ]
-    },
-    "Axis": {
-     "Vector3": [
-      -0.874,
-      -0.483,
-      0.054
-     ]
-    },
-    "Angle": {
-     "Float64": 1.22173
-    }
-   }
-  },
-  {
-   "Name": "CarDoorL_Metal",
-   "ClassName": "MeshPart",
-   "Properties": {
-    "MeshId": "rbxassetid://137133228930794",
-    "InitialSize": [
-     0.4619,
-     0.7893,
-     3.375
-    ],
-    "Size": [
-     0.4619,
-     0.7893,
-     3.375
-    ],
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -3.2991,
-       0.3446,
-       -0.9325
-      ],
-      "orientation": [
-       [
-        -1,
-        0,
-        0
-       ],
-       [
-        0,
-        1,
-        0
-       ],
-       [
-        0,
-        0,
-        -1
-       ]
-      ]
-     }
-    },
-    "Color": [
-     0.5882,
-     0.5961,
-     0.6118
-    ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0.12,
-    "Transparency": 0,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -735,97 +539,22 @@
    "Name": "CarDoorR_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://71674381948402",
+    "MeshId": "rbxassetid://115799165993280",
     "InitialSize": [
-     0.4674,
-     2.4363,
-     4.2393
-    ],
-    "Size": [
-     0.4674,
-     2.4363,
-     4.2393
-    ],
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       3.5823,
-       0.4608,
-       -0.9027
-      ],
-      "orientation": [
-       [
-        -1,
-        0,
-        0
-       ],
-       [
-        0,
-        1,
-        0
-       ],
-       [
-        0,
-        0,
-        -1
-       ]
-      ]
-     }
-    },
-    "Color": [
-     0.6196,
-     0.6353,
-     0.6588
-    ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0.22,
-    "Transparency": 0,
-    "Anchored": false,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CanQuery": false,
-    "CollisionFidelity": "Box"
-   },
-   "attributes": {
-    "Hinge": {
-     "Vector3": [
-      3.42,
-      1.37,
-      -3.04
-     ]
-    },
-    "Axis": {
-     "Vector3": [
-      -0.874,
-      0.483,
-      -0.054
-     ]
-    },
-    "Angle": {
-     "Float64": 1.22173
-    }
-   }
-  },
-  {
-   "Name": "CarDoorR_Trim",
-   "ClassName": "MeshPart",
-   "Properties": {
-    "MeshId": "rbxassetid://90449600883611",
-    "InitialSize": [
-     1.4857,
-     3.3328,
+     1.54,
+     3.3346,
      4.5972
     ],
     "Size": [
-     1.4857,
-     3.3328,
+     1.54,
+     3.3346,
      4.5972
     ],
     "CFrame": {
      "CFrame": {
       "position": [
-       3.0187,
-       0.9109,
+       3.0459,
+       0.91,
        -0.7503
       ],
       "orientation": [
@@ -848,12 +577,12 @@
      }
     },
     "Color": [
-     0.1137,
-     0.1176,
-     0.1294
+     0.6392,
+     0.6353,
+     0.6471
     ],
     "Material": "SmoothPlastic",
-    "Reflectance": 0.04,
+    "Reflectance": 0,
     "Transparency": 0,
     "Anchored": false,
     "CanCollide": false,
@@ -861,6 +590,18 @@
     "CanQuery": false,
     "CollisionFidelity": "Box"
    },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ],
    "attributes": {
     "Hinge": {
      "Vector3": [
@@ -928,233 +669,8 @@
      0.0863
     ],
     "Material": "SmoothPlastic",
-    "Reflectance": 0.18,
+    "Reflectance": 0,
     "Transparency": 0.3,
-    "Anchored": false,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CanQuery": false,
-    "CollisionFidelity": "Box"
-   },
-   "attributes": {
-    "Hinge": {
-     "Vector3": [
-      3.42,
-      1.37,
-      -3.04
-     ]
-    },
-    "Axis": {
-     "Vector3": [
-      -0.874,
-      0.483,
-      -0.054
-     ]
-    },
-    "Angle": {
-     "Float64": 1.22173
-    }
-   }
-  },
-  {
-   "Name": "CarDoorR_Interior",
-   "ClassName": "MeshPart",
-   "Properties": {
-    "MeshId": "rbxassetid://131516946577690",
-    "InitialSize": [
-     0.2574,
-     2.2757,
-     4.0051
-    ],
-    "Size": [
-     0.2574,
-     2.2757,
-     4.0051
-    ],
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       3.1613,
-       0.4492,
-       -0.9049
-      ],
-      "orientation": [
-       [
-        -1,
-        0,
-        0
-       ],
-       [
-        0,
-        1,
-        0
-       ],
-       [
-        0,
-        0,
-        -1
-       ]
-      ]
-     }
-    },
-    "Color": [
-     0.1882,
-     0.1922,
-     0.2078
-    ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0,
-    "Transparency": 0,
-    "Anchored": false,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CanQuery": false,
-    "CollisionFidelity": "Box"
-   },
-   "attributes": {
-    "Hinge": {
-     "Vector3": [
-      3.42,
-      1.37,
-      -3.04
-     ]
-    },
-    "Axis": {
-     "Vector3": [
-      -0.874,
-      0.483,
-      -0.054
-     ]
-    },
-    "Angle": {
-     "Float64": 1.22173
-    }
-   }
-  },
-  {
-   "Name": "CarDoorR_Seats",
-   "ClassName": "MeshPart",
-   "Properties": {
-    "MeshId": "rbxassetid://136831126007197",
-    "InitialSize": [
-     0.21,
-     0.6793,
-     3.3188
-    ],
-    "Size": [
-     0.21,
-     0.6793,
-     3.3188
-    ],
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       3.165,
-       0.6396,
-       -0.8883
-      ],
-      "orientation": [
-       [
-        -1,
-        0,
-        0
-       ],
-       [
-        0,
-        1,
-        0
-       ],
-       [
-        0,
-        0,
-        -1
-       ]
-      ]
-     }
-    },
-    "Color": [
-     0.8078,
-     0.8078,
-     0.8078
-    ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0,
-    "Transparency": 0,
-    "Anchored": false,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CanQuery": false,
-    "CollisionFidelity": "Box"
-   },
-   "attributes": {
-    "Hinge": {
-     "Vector3": [
-      3.42,
-      1.37,
-      -3.04
-     ]
-    },
-    "Axis": {
-     "Vector3": [
-      -0.874,
-      0.483,
-      -0.054
-     ]
-    },
-    "Angle": {
-     "Float64": 1.22173
-    }
-   }
-  },
-  {
-   "Name": "CarDoorR_Metal",
-   "ClassName": "MeshPart",
-   "Properties": {
-    "MeshId": "rbxassetid://88436047520822",
-    "InitialSize": [
-     0.4619,
-     0.7893,
-     3.375
-    ],
-    "Size": [
-     0.4619,
-     0.7893,
-     3.375
-    ],
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       3.2991,
-       0.3446,
-       -0.9325
-      ],
-      "orientation": [
-       [
-        -1,
-        0,
-        0
-       ],
-       [
-        0,
-        1,
-        0
-       ],
-       [
-        0,
-        0,
-        -1
-       ]
-      ]
-     }
-    },
-    "Color": [
-     0.5882,
-     0.5961,
-     0.6118
-    ],
-    "Material": "SmoothPlastic",
-    "Reflectance": 0.12,
-    "Transparency": 0,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,

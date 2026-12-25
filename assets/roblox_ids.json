@@ -10292,5 +10292,1200 @@
     "rbxassetid://125420747609528"
    ]
   }
+ },
+ "RogueIndustry": {
+  "BridgePier_Body": {
+   "mesh": "rbxassetid://84678125160638",
+   "size": [
+    4.6,
+    14.85,
+    15.0
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "BridgeAbutment_Body": {
+   "mesh": "rbxassetid://115913901624305",
+   "size": [
+    29.6,
+    16.75,
+    2.5
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "BridgePierBroken_Body": {
+   "mesh": "rbxassetid://133508586284536",
+   "size": [
+    14.524,
+    15.7687,
+    4.2
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "BankRockA_Body": {
+   "mesh": "rbxassetid://116584377469698",
+   "size": [
+    9.3058,
+    4.3844,
+    5.0308
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "BridgeSpan_Body": {
+   "mesh": "rbxassetid://70492864884866",
+   "size": [
+    18.7,
+    4.77,
+    56.0
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "BridgeSpanFallen_Body": {
+   "mesh": "rbxassetid://72975933391028",
+   "size": [
+    19.7422,
+    7.2847,
+    22.2905
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "BridgeTornA_Body": {
+   "mesh": "rbxassetid://99681678873031",
+   "size": [
+    26.7376,
+    12.1192,
+    25.569
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "BankRockB_Body": {
+   "mesh": "rbxassetid://126404627209920",
+   "size": [
+    9.3057,
+    4.9301,
+    4.8408
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "BridgeTornB_Body": {
+   "mesh": "rbxassetid://122081037684247",
+   "size": [
+    27.4817,
+    10.9393,
+    25.9044
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "JumpRamp_Body": {
+   "mesh": "rbxassetid://111124879148731",
+   "size": [
+    18.0,
+    7.6871,
+    24.7931
+   ],
+   "maps": [
+    "rbxassetid://91041914474136",
+    "rbxassetid://77963093273774",
+    "rbxassetid://140444251944376",
+    "rbxassetid://128204459347634"
+   ]
+  },
+  "JumpRamp_Glow": {
+   "mesh": "rbxassetid://91149051683664",
+   "size": [
+    16.98,
+    0.42,
+    0.4565
+   ],
+   "maps": []
+  },
+  "DamBay_Body": {
+   "mesh": "rbxassetid://85221603529989",
+   "size": [
+    4.5,
+    21.9,
+    19.6
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "TrussBay_Body": {
+   "mesh": "rbxassetid://77593626030593",
+   "size": [
+    13.1941,
+    17.24,
+    1.3
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "TrussPortal_Body": {
+   "mesh": "rbxassetid://78365030300419",
+   "size": [
+    26.7,
+    15.7691,
+    1.48
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "CoolTower_Body": {
+   "mesh": "rbxassetid://78516089552652",
+   "size": [
+    41.8,
+    62.0,
+    41.8
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "PipeRun_Body": {
+   "mesh": "rbxassetid://114121152506146",
+   "size": [
+    2.9,
+    2.315,
+    34.0
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "TrussRoof_Body": {
+   "mesh": "rbxassetid://88820575731223",
+   "size": [
+    11.7318,
+    18.9423,
+    24.8
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "TunnelBay_Body": {
+   "mesh": "rbxassetid://85606811044616",
+   "size": [
+    11.603,
+    17.5098,
+    26.5
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "WaterTower_Body": {
+   "mesh": "rbxassetid://116602997729291",
+   "size": [
+    25.8,
+    42.3026,
+    25.8
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "TunnelMouth_Body": {
+   "mesh": "rbxassetid://127797504900715",
+   "size": [
+    59.4,
+    28.88,
+    4.6
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "OilTank_Body": {
+   "mesh": "rbxassetid://137855161677096",
+   "size": [
+    29.2649,
+    16.8515,
+    28.8377
+   ],
+   "maps": [
+    "rbxassetid://118715984578693",
+    "rbxassetid://78005270177770",
+    "rbxassetid://94741473518122",
+    "rbxassetid://80774002740854"
+   ]
+  },
+  "TunnelMouth_Glow": {
+   "mesh": "rbxassetid://128485141902640",
+   "size": [
+    20.2,
+    0.7,
+    0.55
+   ],
+   "maps": []
+  }
+ },
+ "RogueTown": {
+  "BrickBlind_Body": {
+   "mesh": "rbxassetid://114459343044828",
+   "size": [
+    7.0,
+    9.02,
+    0.52
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "CoverBlock_Body": {
+   "mesh": "rbxassetid://96265718839445",
+   "size": [
+    8.1,
+    5.3682,
+    2.424
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "Downpipe_Body": {
+   "mesh": "rbxassetid://116792634088566",
+   "size": [
+    0.95,
+    8.8565,
+    1.1235
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "HouseEntry_Body": {
+   "mesh": "rbxassetid://79482823552658",
+   "size": [
+    6.0,
+    8.9,
+    2.4
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "LinePole_Body": {
+   "mesh": "rbxassetid://135856899115373",
+   "size": [
+    1.1513,
+    25.1,
+    7.2
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "WagonRed_Body": {
+   "mesh": "rbxassetid://127178275982769",
+   "size": [
+    9.8,
+    10.56,
+    37.2
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "StoneBlind_Body": {
+   "mesh": "rbxassetid://88835095419597",
+   "size": [
+    7.0,
+    9.0,
+    0.75
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "WallTop_Body": {
+   "mesh": "rbxassetid://95722845449256",
+   "size": [
+    7.0,
+    4.1,
+    2.05
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "SheetWindow_Body": {
+   "mesh": "rbxassetid://86012894006220",
+   "size": [
+    7.0,
+    9.0,
+    0.65
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "SheetBlind_Body": {
+   "mesh": "rbxassetid://90192731214501",
+   "size": [
+    7.0,
+    9.0,
+    0.65
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "YardCrane_Body": {
+   "mesh": "rbxassetid://122291080758884",
+   "size": [
+    50.13,
+    31.26,
+    15.0
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "SheetShutter_Body": {
+   "mesh": "rbxassetid://99927198987936",
+   "size": [
+    10.5,
+    10.0,
+    1.35
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "PoleDrum_Body": {
+   "mesh": "rbxassetid://72352735998991",
+   "size": [
+    2.03,
+    4.947,
+    2.3786
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "HouseLeaf_Body": {
+   "mesh": "rbxassetid://111412024420069",
+   "size": [
+    3.4,
+    6.0,
+    0.32
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "ShopBay_Body": {
+   "mesh": "rbxassetid://95274559271845",
+   "size": [
+    5.6,
+    8.5,
+    0.95
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "CrossingSignal_Body": {
+   "mesh": "rbxassetid://125883135926784",
+   "size": [
+    4.3187,
+    10.1005,
+    1.5217
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "ShoreLamp_Body": {
+   "mesh": "rbxassetid://91892109478909",
+   "size": [
+    1.1793,
+    6.14,
+    1.24
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "SolarTable_Body": {
+   "mesh": "rbxassetid://119992361197593",
+   "size": [
+    16.0,
+    6.5511,
+    8.0686
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "StoneCracked_Body": {
+   "mesh": "rbxassetid://129881655655502",
+   "size": [
+    7.0,
+    9.0,
+    0.75
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "BrickWindow_Body": {
+   "mesh": "rbxassetid://80396330193900",
+   "size": [
+    7.0,
+    9.02,
+    0.82
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "PlantWalk_Body": {
+   "mesh": "rbxassetid://137411889057402",
+   "size": [
+    66.0,
+    16.43,
+    5.5
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "RoofStack_Body": {
+   "mesh": "rbxassetid://99543446483576",
+   "size": [
+    7.65,
+    5.315,
+    4.0
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "SwitchBeam_Body": {
+   "mesh": "rbxassetid://80152594434746",
+   "size": [
+    23.0463,
+    2.88,
+    1.16
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "StoneWindow_Body": {
+   "mesh": "rbxassetid://93893361304786",
+   "size": [
+    7.0,
+    9.0,
+    1.29
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "WindowCloth_Body": {
+   "mesh": "rbxassetid://128060804496469",
+   "size": [
+    3.1,
+    4.1,
+    0.03
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "SignFrame_Body": {
+   "mesh": "rbxassetid://97588470279174",
+   "size": [
+    10.8,
+    10.95,
+    3.2608
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "SwitchMast_Body": {
+   "mesh": "rbxassetid://100519816623064",
+   "size": [
+    2.6,
+    24.1519,
+    2.6
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "Jetty_Body": {
+   "mesh": "rbxassetid://117998554520918",
+   "size": [
+    5.7789,
+    16.5326,
+    17.0
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "WindowSlats_Body": {
+   "mesh": "rbxassetid://107571565706603",
+   "size": [
+    3.1,
+    3.0,
+    0.03
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  },
+  "WagonGreen_Body": {
+   "mesh": "rbxassetid://106521980185911",
+   "size": [
+    9.8,
+    10.56,
+    37.2
+   ],
+   "maps": [
+    "rbxassetid://116390549237906",
+    "rbxassetid://92451511221828",
+    "rbxassetid://138788981685769",
+    "rbxassetid://135230881687223"
+   ]
+  }
+ },
+ "RogueVehicles": {
+  "ParkedVan_Dark": {
+   "mesh": "rbxassetid://123158447639903",
+   "size": [
+    6.3515,
+    6.435,
+    13.06
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "ParkedVan_Body": {
+   "mesh": "rbxassetid://78142378667939",
+   "size": [
+    5.8987,
+    5.2699,
+    12.62
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "ParkedPickup_Body": {
+   "mesh": "rbxassetid://84828334102321",
+   "size": [
+    5.8991,
+    3.9872,
+    12.6
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "ParkedSedan_Body": {
+   "mesh": "rbxassetid://140088601345047",
+   "size": [
+    5.8983,
+    3.85,
+    12.6
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "SensorMast_Slit": {
+   "mesh": "rbxassetid://115002375141578",
+   "size": [
+    2.79,
+    0.26,
+    1.3764
+   ],
+   "maps": []
+  },
+  "TrailerSide_Body": {
+   "mesh": "rbxassetid://83589419030589",
+   "size": [
+    0.86,
+    11.55,
+    20.4
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "TrailerRoof_Body": {
+   "mesh": "rbxassetid://97792701849484",
+   "size": [
+    7.4606,
+    2.687,
+    21.2
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "TrailerBody_Slit": {
+   "mesh": "rbxassetid://139998462131914",
+   "size": [
+    7.63,
+    8.46,
+    19.3
+   ],
+   "maps": []
+  },
+  "TrailerBody_Body": {
+   "mesh": "rbxassetid://107152992968871",
+   "size": [
+    9.65,
+    12.79,
+    22.39
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "TruckCab_Glow": {
+   "mesh": "rbxassetid://72832496487940",
+   "size": [
+    0.7,
+    0.03,
+    0.24
+   ],
+   "maps": []
+  },
+  "TruckWheel_Rubber": {
+   "mesh": "rbxassetid://129800332552893",
+   "size": [
+    1.1269,
+    3.0909,
+    3.0909
+   ],
+   "maps": [
+    "rbxassetid://73279329827540",
+    "rbxassetid://80189259835777",
+    "rbxassetid://81693895087552",
+    "rbxassetid://78837115267126"
+   ]
+  },
+  "CarShell_LightsRear": {
+   "mesh": "rbxassetid://136631175694873",
+   "size": [
+    7.5764,
+    0.8804,
+    0.6346
+   ],
+   "maps": []
+  },
+  "TruckTailgate_Body": {
+   "mesh": "rbxassetid://99841442054878",
+   "size": [
+    7.32,
+    1.22,
+    0.3126
+   ],
+   "maps": [
+    "rbxassetid://73279329827540",
+    "rbxassetid://80189259835777",
+    "rbxassetid://81693895087552",
+    "rbxassetid://78837115267126"
+   ]
+  },
+  "TruckDoorR_Glass": {
+   "mesh": "rbxassetid://96787864878452",
+   "size": [
+    0.03,
+    1.42,
+    2.8
+   ],
+   "maps": []
+  },
+  "TruckCab_Body": {
+   "mesh": "rbxassetid://134300616846266",
+   "size": [
+    6.4,
+    3.68,
+    4.8967
+   ],
+   "maps": [
+    "rbxassetid://73279329827540",
+    "rbxassetid://80189259835777",
+    "rbxassetid://81693895087552",
+    "rbxassetid://78837115267126"
+   ]
+  },
+  "TruckDoorR_Body": {
+   "mesh": "rbxassetid://122683632167575",
+   "size": [
+    0.6947,
+    3.49,
+    3.605
+   ],
+   "maps": [
+    "rbxassetid://73279329827540",
+    "rbxassetid://80189259835777",
+    "rbxassetid://81693895087552",
+    "rbxassetid://78837115267126"
+   ]
+  },
+  "TruckDoorL_Body": {
+   "mesh": "rbxassetid://70371359688940",
+   "size": [
+    0.6947,
+    3.49,
+    3.605
+   ],
+   "maps": [
+    "rbxassetid://73279329827540",
+    "rbxassetid://80189259835777",
+    "rbxassetid://81693895087552",
+    "rbxassetid://78837115267126"
+   ]
+  },
+  "TruckBody_Glass": {
+   "mesh": "rbxassetid://98031087664406",
+   "size": [
+    6.1,
+    1.5879,
+    0.3807
+   ],
+   "maps": []
+  },
+  "TruckBody_Glow": {
+   "mesh": "rbxassetid://71637622133298",
+   "size": [
+    6.02,
+    0.507,
+    0.025
+   ],
+   "maps": []
+  },
+  "ParkedPickup_Dark": {
+   "mesh": "rbxassetid://75065756753603",
+   "size": [
+    6.1515,
+    4.785,
+    13.04
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "CarShell_LightsFront": {
+   "mesh": "rbxassetid://93956875375091",
+   "size": [
+    5.733,
+    0.7307,
+    0.959
+   ],
+   "maps": []
+  },
+  "CarShell_Body": {
+   "mesh": "rbxassetid://107703024114035",
+   "size": [
+    7.9353,
+    3.4816,
+    15.2314
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  },
+  "CarDoorR_Body": {
+   "mesh": "rbxassetid://115799165993280",
+   "size": [
+    1.54,
+    3.3346,
+    4.5972
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  },
+  "CarShell_Trim": {
+   "mesh": "rbxassetid://102775907209984",
+   "size": [
+    7.9076,
+    4.2661,
+    15.29
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  },
+  "CarDoorR_Glass": {
+   "mesh": "rbxassetid://125589858540375",
+   "size": [
+    1.1905,
+    1.3268,
+    4.5336
+   ],
+   "maps": []
+  },
+  "TruckBenches_Body": {
+   "mesh": "rbxassetid://132107270163170",
+   "size": [
+    6.86,
+    1.94,
+    9.46
+   ],
+   "maps": [
+    "rbxassetid://73279329827540",
+    "rbxassetid://80189259835777",
+    "rbxassetid://81693895087552",
+    "rbxassetid://78837115267126"
+   ]
+  },
+  "CarDoorL_Glass": {
+   "mesh": "rbxassetid://123712016656265",
+   "size": [
+    1.1905,
+    1.3268,
+    4.5336
+   ],
+   "maps": []
+  },
+  "CarDoorL_Body": {
+   "mesh": "rbxassetid://100299326424191",
+   "size": [
+    1.54,
+    3.3346,
+    4.5972
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  },
+  "TruckBody_Body": {
+   "mesh": "rbxassetid://81582341975028",
+   "size": [
+    8.0292,
+    6.8198,
+    18.0978
+   ],
+   "maps": [
+    "rbxassetid://73279329827540",
+    "rbxassetid://80189259835777",
+    "rbxassetid://81693895087552",
+    "rbxassetid://78837115267126"
+   ]
+  },
+  "TrailerSide_Slit": {
+   "mesh": "rbxassetid://115821888174669",
+   "size": [
+    0.16,
+    0.26,
+    17.0
+   ],
+   "maps": []
+  },
+  "TruckBody_Tail": {
+   "mesh": "rbxassetid://77656039301931",
+   "size": [
+    6.26,
+    0.26,
+    0.06
+   ],
+   "maps": []
+  },
+  "ParkedSedan_Dark": {
+   "mesh": "rbxassetid://116920460268703",
+   "size": [
+    6.1515,
+    4.485,
+    13.04
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "CarShell_Interior": {
+   "mesh": "rbxassetid://100362129219088",
+   "size": [
+    7.1253,
+    3.845,
+    11.5813
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  },
+  "TruckDoorL_Glass": {
+   "mesh": "rbxassetid://136744821505194",
+   "size": [
+    0.03,
+    1.42,
+    2.8
+   ],
+   "maps": []
+  },
+  "TruckBody_Canvas": {
+   "mesh": "rbxassetid://103675888152650",
+   "size": [
+    7.634,
+    3.2733,
+    11.82
+   ],
+   "maps": [
+    "rbxassetid://73279329827540",
+    "rbxassetid://80189259835777",
+    "rbxassetid://81693895087552",
+    "rbxassetid://78837115267126"
+   ]
+  },
+  "TrailerRoof_Slit": {
+   "mesh": "rbxassetid://106605285240821",
+   "size": [
+    1.16,
+    0.6,
+    1.16
+   ],
+   "maps": []
+  },
+  "CarShell_Glass": {
+   "mesh": "rbxassetid://76095958536734",
+   "size": [
+    6.9564,
+    1.7863,
+    11.6176
+   ],
+   "maps": []
+  },
+  "SensorMast_Body": {
+   "mesh": "rbxassetid://99780953259012",
+   "size": [
+    3.0,
+    3.774,
+    1.465
+   ],
+   "maps": [
+    "rbxassetid://135187566697262",
+    "rbxassetid://140381668507616",
+    "rbxassetid://82251638910394",
+    "rbxassetid://116277913252001"
+   ]
+  },
+  "Wheel_Tyre": {
+   "mesh": "rbxassetid://76990344762325",
+   "size": [
+    0.86,
+    2.54,
+    2.54
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  }
  }
 }
