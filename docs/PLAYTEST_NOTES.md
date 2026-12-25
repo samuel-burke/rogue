@@ -405,3 +405,5 @@ Samuel, Dec 25: "That's too easy. Experienced players need more of a challenge."
 - EON forgot everybody between games. Now a win streak carries over: one game won starts the next a step up, three won two steps up, a lost game back to normal (`Nerve.known`).
 - For a crew that is good, what gets through costs more (`Nerve.HARM`), clocks are shorter (never under two thirds), one more walker attack a day, and up in orbit less time and from step 2 no wrong satellite.
 - Pretend players, alone, first game: new 16-40% as before, used to it 76-100% (was 86-100), good 80-90% (was 90-100). After one win: 46-86%. After three in a row: 16-66%.
+
+Seen in Studio, Dec 25: one hover key (tap 11 up, held 14), the worm in the server room, the new car, town, bridge, truck and plant with their Blender surfaces, 60 fps on the Mac, a drive over the new bridge without a bump. Still wrong: pale lines between brick bays, a mirrored 07 on the truck's right door. Not seen: a phone.
