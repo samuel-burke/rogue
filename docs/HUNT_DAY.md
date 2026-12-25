@@ -381,3 +381,16 @@ them, and `src/server/SiloNews.luau` tells the screens (round attribute `Silo`).
 ## The computer on the middle table
 
 It is back, all the time (`client/Screens.luau`), and the code book lies in front of it.
+
+## Mission control (`WatchRules.luau`, `Watch.luau`, `WatchFixtures.luau`, `client/Watch.luau`, `client/WatchMap.luau`, `client/WatchFx.luau`)
+
+While somebody is more than 70 studs out on a strike, the screen on the middle table has the country live, and one of those at home can use the computer (V). It shows the car or the truck, people on foot, the drones after them, the helicopter, and the machine once it is known. Fifteen things out there can be clicked on. All of a kind load together.
+
+- **Siren** (five: the water tower, the level crossing, the dish, the dam, the cooling tower): 7 seconds, loads in 26. A helicopter within 240 studs hears nothing else and goes for it, drones within 170 too. Once the red light is on somebody it is too late.
+- **Lamp** (six street lamps): one flash of 1.1 seconds, loads in 16. A helicopter within 72 studs just then is blind for 4.5 seconds, red light or not. The lamp is dark until it has loaded.
+- **Shutter** (both ends of the mill bridge and of the tunnel): down in 0.9 seconds, up again after 7, loads in 22. Drones behind it have to wait, one right under it is crushed. Anybody on their way to it, or under it, opens it again, and then it is used up. So it has to come down behind them.
+- **EON lies** from the second day on, as long as it has RADAR and somebody uses the computer: first after 9 to 16 seconds, then 18 to 34 seconds after the last one, for 9 seconds. Either a helicopter that is not there (dead straight, always 62 studs a second, over everything), or the real one moved by 130 to 190 studs.
+- **What gives it away:** a beam goes round once in 4 seconds, and whatever is real throws a ring from where it really is. A ghost throws none, a moved one throws it somewhere else. The server sends no word about which it is. Those out there can say what they see.
+- Alone, or with everybody out there, nobody can use it, and nothing about it does anything.
+
+In Studio, on Workspace: `HuntWatch = true` is a strike that is not there, for the screen (`WatchDrill.luau`). `HuntWatch = "Horn"`, `"Flood"` or `"Gate"` sets off the nearest of those.
