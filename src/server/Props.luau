@@ -157,6 +157,19 @@ function Props.shareMachine()
 	if source then
 		local folder = source:Clone()
 		folder.Name = "MachineModel"
+		-- The gun on its shoulder is one of assets/air, if that is there.
+		if byName.AirTurret then
+			for _, mesh in folder:GetChildren() do
+				if string.sub(mesh.Name, 1, 7) == "Turret_" then
+					mesh:Destroy()
+				end
+			end
+			for _, mesh in byName.AirTurret do
+				local copy = mesh:Clone()
+				copy.Name = "Turret_" .. string.split(mesh.Name, "_")[2]
+				copy.Parent = folder
+			end
+		end
 		for _, mesh in folder:GetChildren() do
 			if mesh:IsA("BasePart") then
 				mesh.Anchored = true

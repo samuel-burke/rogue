@@ -29,6 +29,7 @@ local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local PlugPose = require(ReplicatedStorage.Shared.PlugPose)
 local PlugWays = require(ReplicatedStorage.Shared.PlugWays)
 local Hands = require(script.Parent.Hands)
+local DroneBody = require(script.Parent.DroneBody)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
 local Sidearm = require(script.Parent.Sidearm)
@@ -821,7 +822,7 @@ local function sendCourier(boxes: Boxes, index: number, plug: string?, seconds: 
 	local goal = stand.frame.Position + Vector3.new(0, COURIER_HIGH, 0)
 	local drone = boxes.courier
 	if not drone then
-		drone = Hazards.makeDrone(boxes.options.at() * (boxes.options.site.from + Vector3.new(0, 14, 0)), boxes.folder)
+		drone = Hazards.makeDrone(boxes.options.at() * (boxes.options.site.from + Vector3.new(0, 14, 0)), boxes.folder, "Swarm")
 		drone.model.Name = "Courier"
 		drone.align.Responsiveness = 20
 		boxes.courier = drone
@@ -844,7 +845,7 @@ local function sendCourier(boxes: Boxes, index: number, plug: string?, seconds: 
 	for _, item in drone.model:GetDescendants() do
 		if item.Name == "Eye" and item:IsA("BasePart") then
 			item.Color = color
-			item.Transparency = 0
+			item.Transparency = if DroneBody.tint(drone.model, color) then 1 else 0
 		elseif item:IsA("PointLight") then
 			item.Color = color
 			item.Range = 20

@@ -33,6 +33,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local FireCauses = require(ReplicatedStorage.Shared.FireCauses)
 local Credits = require(script.Parent.Credits)
+local DroneBody = require(script.Parent.DroneBody)
 local Drones = require(script.Parent.Drones)
 local Hands = require(script.Parent.Hands)
 local HuntNews = require(script.Parent.HuntNews)
@@ -589,28 +590,15 @@ end
 -- DRONES -----------------------------------------------------------------------
 
 -- Also flown by the ones that chase the car (Sortie.luau).
--- `look` is the model of its own that a kind has (Drones.luau).
+-- `look` is what kind it is, for the model it wears (DroneBody.luau).
 local function makeDrone(start: Vector3, parent: Instance, look: string?): Drone
 	local model = Instance.new("Model")
 	model.Name = "Drone"
 	local at = CFrame.new(start)
 	local body = part(model, "Body", Vector3.new(1.3, 0.5, 1.7), at, BLACK)
-	local seat = CFrame.new(0, -0.82, 0)
-	local modelled = (look and Props.fit(look, body, seat)) or Props.fit("Drone", body, seat)
+	local modelled = DroneBody.dress(model, body, look)
 	if modelled then
 		body.Transparency = 1
-		local blades = modelled:FindFirstChild("Blades") :: BasePart
-		blades.Transparency = 1
-	end
-	if not modelled then
-	part(model, "Belly", Vector3.new(0.8, 0.4, 0.8), at * CFrame.new(0, -0.4, 0), STEEL)
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			part(model, "Arm", Vector3.new(1.5, 0.12, 0.14), at * CFrame.new(x * 0.8, 0.1, z * 0.8) * CFrame.Angles(0, -x * z * math.rad(45), 0), STEEL)
-			local blade = rod(model, "Rotor", 0.05, 1.5, at * CFrame.new(x * 1.3, 0.25, z * 1.3), Color3.fromRGB(120, 124, 130), Enum.Material.SmoothPlastic)
-			blade.Transparency = 0.6
-		end
-	end
 	end
 	local eye = part(model, "Eye", Vector3.new(0.5, 0.3, 0.2), at * CFrame.new(0, -0.1, -0.9), Color3.fromRGB(255, 40, 25), Enum.Material.Neon)
 	eye.Transparency = if modelled then 1 else 0
@@ -664,16 +652,9 @@ local function dropDrone(drone: Drone)
 			p:Destroy()
 		elseif p:IsA("BasePart") then
 			p.CanCollide = p == drone.body
-			if p.Name == "Glow" then
-				p.Color = BLACK
-				p.Material = Enum.Material.SmoothPlastic
-			elseif p.Name == "Rotor" then
-				p.Transparency = 1
-			elseif p.Name == "Blades" then
-				p.Transparency = 0
-			end
 		end
 	end
+	DroneBody.kill(drone.model)
 	local smoke = Instance.new("ParticleEmitter")
 	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
 	smoke.Rate = 16

@@ -1,0 +1,991 @@
+{
+ "convention": "Studs, Roblox axes, front -Z. A mesh goes at the thing's CFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.",
+ "atlas": "Air",
+ "fit": {
+  "AirGun": [
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.88,
+     0.285,
+     0.88
+    ],
+    "large": 1.28,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.88,
+     0.285,
+     -0.88
+    ],
+    "large": 1.28,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.88,
+     0.285,
+     -0.88
+    ],
+    "large": 1.28,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.88,
+     0.285,
+     0.88
+    ],
+    "large": 1.28,
+    "way": -1
+   }
+  ],
+  "AirMagnet": [
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.94,
+     0.265,
+     0.94
+    ],
+    "large": 1.16,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.94,
+     0.265,
+     -0.94
+    ],
+    "large": 1.16,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.94,
+     0.265,
+     -0.94
+    ],
+    "large": 1.16,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.94,
+     0.265,
+     0.94
+    ],
+    "large": 1.16,
+    "way": -1
+   }
+  ],
+  "AirRam": [
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.66,
+     0.195,
+     -0.3
+    ],
+    "large": 0.96,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.66,
+     0.195,
+     -0.3
+    ],
+    "large": 0.96,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.66,
+     0.195,
+     0.78
+    ],
+    "large": 0.96,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.66,
+     0.195,
+     0.78
+    ],
+    "large": 0.96,
+    "way": 1
+   }
+  ],
+  "AirBombs": [
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.0,
+     0.21,
+     1.03
+    ],
+    "large": 0.98,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.892,
+     0.21,
+     0.515
+    ],
+    "large": 0.98,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.892,
+     0.21,
+     -0.515
+    ],
+    "large": 0.98,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.0,
+     0.21,
+     -1.03
+    ],
+    "large": 0.98,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.892,
+     0.21,
+     -0.515
+    ],
+    "large": 0.98,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.892,
+     0.21,
+     0.515
+    ],
+    "large": 0.98,
+    "way": -1
+   }
+  ],
+  "AirBomber": [
+   {
+    "prop": "AirFan",
+    "at": [
+     0.8,
+     0.02,
+     0.1
+    ],
+    "large": 1.0,
+    "way": 1
+   },
+   {
+    "prop": "AirFan",
+    "at": [
+     -0.8,
+     0.02,
+     0.1
+    ],
+    "large": 1.0,
+    "way": -1
+   }
+  ],
+  "AirSpy": [
+   {
+    "prop": "AirFan",
+    "at": [
+     0.87,
+     0.1,
+     0.1
+    ],
+    "large": 1.06,
+    "way": 1
+   },
+   {
+    "prop": "AirFan",
+    "at": [
+     -0.87,
+     0.1,
+     0.1
+    ],
+    "large": 1.06,
+    "way": -1
+   }
+  ]
+ },
+ "claw": {
+  "at": 0.4,
+  "high": -0.13
+ },
+ "props": {
+  "AirGun": {
+   "note": "Guns behind the car (Sortie.luau), the guards of a nest (Nest.luau). Gun turns about (0, -.36, -.30).",
+   "hinge": {
+    "Gun": [
+     0,
+     -0.36,
+     -0.3
+    ]
+   },
+   "triangles": 3972,
+   "meshes": {
+    "AirGun_Body": {
+     "triangles": 2480,
+     "size": [
+      2.012,
+      1.4216,
+      2.28
+     ],
+     "center": [
+      0.0,
+      -0.0892,
+      -0.02
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirGun_Glow": {
+     "triangles": 108,
+     "size": [
+      0.7091,
+      0.1982,
+      2.267
+     ],
+     "center": [
+      0.0,
+      0.0039,
+      -0.0165
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    },
+    "AirGun_Gun": {
+     "triangles": 1384,
+     "size": [
+      0.644,
+      0.405,
+      1.5
+     ],
+     "center": [
+      -0.053,
+      -0.4325,
+      -0.71
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "AirMagnet": {
+   "note": "Lands on the car, blinks and goes off (Sortie.luau, Swarm). Fuse is the ring of lamps on its charge.",
+   "triangles": 3446,
+   "meshes": {
+    "AirMagnet_Body": {
+     "triangles": 2784,
+     "size": [
+      2.08,
+      0.688,
+      2.0702
+     ],
+     "center": [
+      0.0,
+      0.0724,
+      -0.0
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirMagnet_Glow": {
+     "triangles": 68,
+     "size": [
+      0.8912,
+      0.0655,
+      0.325
+     ],
+     "center": [
+      0.0,
+      0.1039,
+      -0.5625
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    },
+    "AirMagnet_Charge": {
+     "triangles": 522,
+     "size": [
+      0.5361,
+      0.345,
+      0.5275
+     ],
+     "center": [
+      0.0061,
+      -0.4125,
+      -0.0017
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirMagnet_Fuse": {
+     "triangles": 72,
+     "size": [
+      0.5092,
+      0.022,
+      0.536
+     ],
+     "center": [
+      0.0,
+      -0.37,
+      -0.0
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    }
+   }
+  },
+  "AirClaw": {
+   "note": "Four of them on AirMagnet. The hinge is the origin.",
+   "triangles": 380,
+   "meshes": {
+    "AirClaw_Body": {
+     "triangles": 380,
+     "size": [
+      0.1,
+      0.6739,
+      0.3319
+     ],
+     "center": [
+      0.0,
+      -0.2919,
+      -0.1031
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "AirBombs": {
+   "note": "Flies above the car and drops AirCharge (Sortie.luau, Bombs).",
+   "triangles": 3492,
+   "meshes": {
+    "AirBombs_Body": {
+     "triangles": 3480,
+     "size": [
+      1.96,
+      0.958,
+      2.2274
+     ],
+     "center": [
+      0.0,
+      -0.221,
+      -0.0
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirBombs_Glow": {
+     "triangles": 12,
+     "size": [
+      0.36,
+      0.034,
+      0.02
+     ],
+     "center": [
+      0.0,
+      0.055,
+      -0.628
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    }
+   }
+  },
+  "AirCharge": {
+   "note": "Falls from AirBombs to the red ring on the road (client/AirFigure.luau).",
+   "triangles": 616,
+   "meshes": {
+    "AirCharge_Body": {
+     "triangles": 472,
+     "size": [
+      0.36,
+      0.59,
+      0.3545
+     ],
+     "center": [
+      0.0,
+      0.005,
+      -0.0
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirCharge_Fuse": {
+     "triangles": 144,
+     "size": [
+      0.367,
+      0.022,
+      0.3614
+     ],
+     "center": [
+      0.0,
+      0.076,
+      -0.0
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    }
+   }
+  },
+  "AirRam": {
+   "note": "Dives at the car (Sortie.luau, Ram). Also what a drone is that nobody gave a look.",
+   "triangles": 2506,
+   "meshes": {
+    "AirRam_Body": {
+     "triangles": 2450,
+     "size": [
+      1.472,
+      0.6274,
+      3.0035
+     ],
+     "center": [
+      0.0,
+      0.128,
+      0.0017
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirRam_Glow": {
+     "triangles": 56,
+     "size": [
+      0.3853,
+      0.0665,
+      0.44
+     ],
+     "center": [
+      0.0,
+      0.0029,
+      -0.78
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    }
+   }
+  },
+  "AirBomber": {
+   "note": "Drones.luau makes it 1.7 as large. Bomb is what counts double.",
+   "triangles": 3318,
+   "meshes": {
+    "AirBomber_Body": {
+     "triangles": 2622,
+     "size": [
+      3.06,
+      0.8285,
+      2.57
+     ],
+     "center": [
+      0.0,
+      0.1678,
+      -0.015
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirBomber_Glow": {
+     "triangles": 80,
+     "size": [
+      0.7136,
+      0.0827,
+      0.57
+     ],
+     "center": [
+      0.0,
+      0.0097,
+      -0.985
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    },
+    "AirBomber_Bomb": {
+     "triangles": 616,
+     "size": [
+      0.5996,
+      0.5996,
+      1.55
+     ],
+     "center": [
+      0.0,
+      -0.52,
+      -0.0
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "AirSpy": {
+   "note": "Glow is the ring round its lens: the colour of its beam (Drones.luau).",
+   "triangles": 4096,
+   "meshes": {
+    "AirSpy_Body": {
+     "triangles": 3936,
+     "size": [
+      2.69,
+      1.0129,
+      2.2542
+     ],
+     "center": [
+      0.0,
+      0.1545,
+      0.1301
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirSpy_Glow": {
+     "triangles": 160,
+     "size": [
+      0.268,
+      0.268,
+      0.012
+     ],
+     "center": [
+      0.0,
+      -0.1,
+      -1.003
+     ],
+     "color": [
+      190,
+      225,
+      255
+     ],
+     "material": "Neon",
+     "plain": true
+    }
+   }
+  },
+  "AirRotor": {
+   "note": "Two blades, half a stud long. Its middle is the hub's.",
+   "triangles": 208,
+   "meshes": {
+    "AirRotor_Body": {
+     "triangles": 208,
+     "size": [
+      1.0,
+      0.083,
+      0.1329
+     ],
+     "center": [
+      0.0,
+      0.0065,
+      0.0
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "AirFan": {
+   "note": "Seven blades, .37 long: for a ring round it.",
+   "triangles": 292,
+   "meshes": {
+    "AirFan_Body": {
+     "triangles": 292,
+     "size": [
+      0.7354,
+      0.14,
+      0.7462
+     ],
+     "center": [
+      0.0023,
+      0.02,
+      0.0041
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "RoofGunMount": {
+   "note": "Stands on AirShots.MOUNT and does not turn.",
+   "triangles": 1424,
+   "meshes": {
+    "RoofGunMount_Body": {
+     "triangles": 1424,
+     "size": [
+      4.32,
+      2.64,
+      4.4905
+     ],
+     "center": [
+      0.0,
+      1.32,
+      0.0852
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "RoofGunYoke": {
+   "note": "Turns about the middle with the head's yaw. Origin: AirShots.PIVOT.",
+   "triangles": 2422,
+   "meshes": {
+    "RoofGunYoke_Body": {
+     "triangles": 2422,
+     "size": [
+      3.94,
+      2.6663,
+      2.2187
+     ],
+     "center": [
+      0.0,
+      -0.6669,
+      0.0494
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "RoofGunHead": {
+   "note": "Looks along -Z from AirShots.PIVOT. The barrels go into it at x -.5 and .5.",
+   "triangles": 1803,
+   "meshes": {
+    "RoofGunHead_Body": {
+     "triangles": 1803,
+     "size": [
+      2.7,
+      2.561,
+      3.45
+     ],
+     "center": [
+      0.0,
+      0.6205,
+      -0.025
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "RoofGunBarrel": {
+   "note": "Two of them, at (.5, .1, 0) and (-.5, .1, 0) in the head. They run back when it fires.",
+   "triangles": 642,
+   "meshes": {
+    "RoofGunBarrel_Body": {
+     "triangles": 642,
+     "size": [
+      0.43,
+      0.43,
+      5.401
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -3.3005
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "AirTurret": {
+   "note": "In place of Turret_* of the walking machine (Scenes/Figures.luau). Its joint is the origin, it fires from (0, .22, -1.42).",
+   "triangles": 1818,
+   "meshes": {
+    "AirTurret_Body": {
+     "triangles": 1766,
+     "size": [
+      0.748,
+      1.0462,
+      2.1727
+     ],
+     "center": [
+      0.0,
+      0.0494,
+      -0.3336
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirTurret_Glow": {
+     "triangles": 52,
+     "size": [
+      0.098,
+      0.0955,
+      0.012
+     ],
+     "center": [
+      0.0,
+      0.5,
+      -0.441
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    }
+   }
+  },
+  "AirSidearm": {
+   "note": "Slide and SlideGlow run back .24 (ItemKinds.luau). The counter is the game's own part.",
+   "triangles": 4268,
+   "meshes": {
+    "AirSidearm_Slide": {
+     "triangles": 1118,
+     "size": [
+      0.2418,
+      0.327,
+      1.32
+     ],
+     "center": [
+      0.0029,
+      0.4915,
+      -0.38
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirSidearm_SlideGlow": {
+     "triangles": 84,
+     "size": [
+      0.116,
+      0.024,
+      1.116
+     ],
+     "center": [
+      0.0,
+      0.636,
+      -0.346
+     ],
+     "color": [
+      110,
+      255,
+      150
+     ],
+     "material": "Neon",
+     "plain": true
+    },
+    "AirSidearm_Body": {
+     "triangles": 3066,
+     "size": [
+      0.239,
+      1.0118,
+      1.505
+     ],
+     "center": [
+      -0.0045,
+      0.0527,
+      -0.4275
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  },
+  "AirShotgun": {
+   "note": "Pump runs back .32 (ItemKinds.luau). The counter is the game's own part.",
+   "triangles": 4574,
+   "meshes": {
+    "AirShotgun_Body": {
+     "triangles": 4130,
+     "size": [
+      0.382,
+      1.1761,
+      2.8373
+     ],
+     "center": [
+      -0.049,
+      0.2239,
+      -0.7014
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirShotgun_Pump": {
+     "triangles": 416,
+     "size": [
+      0.2893,
+      0.256,
+      0.885
+     ],
+     "center": [
+      0.0,
+      0.36,
+      -0.8925
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirShotgun_Glow": {
+     "triangles": 28,
+     "size": [
+      0.026,
+      0.026,
+      0.004
+     ],
+     "center": [
+      0.0,
+      0.768,
+      -1.95
+     ],
+     "color": [
+      110,
+      255,
+      150
+     ],
+     "material": "Neon",
+     "plain": true
+    }
+   }
+  }
+ }
+}
