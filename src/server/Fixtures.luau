@@ -309,6 +309,14 @@ local function frontDoor(prop: Model, kind: string, front: Front)
 	end
 	local body = prop:FindFirstChild("Body")
 	local color = if body and body:IsA("BasePart") then body.Color else PAINT
+	-- In the same paint as what it hangs on.
+	local function painted(p: BasePart): BasePart
+		if body and body:IsA("BasePart") then
+			p.Material = body.Material
+			p.MaterialVariant = body.MaterialVariant
+		end
+		return p
+	end
 	local x0, x1, y0, y1, z = front.x0 * by.X, front.x1 * by.X, front.y0 * by.Y, front.y1 * by.Y, front.z * by.Z
 	local wide, tall = x1 - x0, y1 - y0
 	local middle = base * CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, z)
@@ -342,6 +350,7 @@ local function frontDoor(prop: Model, kind: string, front: Front)
 			table.insert(parts, Kit.metal(Kit.part(parent, name, size, center * CFrame.new(-side * x, y, front.thick / 2 + out), paint)))
 		end
 		piece("DoorLeaf", Vector3.new(leafWide, tall - 0.04, front.thick), 0, 0, -front.thick / 2, color)
+		painted(parts[1])
 		if kind == "Container" then
 			for _, x in { -leafWide * 0.18, leafWide * 0.3 } do
 				piece("LockBar", Vector3.new(0.12, tall - 0.3, 0.12), x, 0, 0.06, Kit.METAL)
@@ -350,7 +359,9 @@ local function frontDoor(prop: Model, kind: string, front: Front)
 		else
 			local rim = math.min(0.35, leafWide * 0.16)
 			piece("DoorPanel", Vector3.new(leafWide - rim * 2, tall * 0.4, 0.03), 0, tall * 0.24, 0.01, color:Lerp(Kit.BLACK, 0.18))
+			painted(parts[#parts])
 			piece("DoorPanel", Vector3.new(leafWide - rim * 2, tall * 0.36, 0.03), 0, -tall * 0.24, 0.01, color:Lerp(Kit.BLACK, 0.18))
+			painted(parts[#parts])
 			local grip = if kind == "Cupboard" then Vector3.new(0.07, 0.42, 0.1) else Vector3.new(0.13, 1.2, 0.18)
 			piece("DoorGrip", grip, leafWide / 2 - 0.2, 0, grip.Z / 2, Kit.METAL)
 		end

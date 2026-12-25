@@ -23,17 +23,17 @@ export type Event = { kind: "Move" } | { kind: "Over", hits: number, seconds: nu
 
 local RangeRules = {}
 
--- The lane runs north. Whoever shoots stands at the bench.
-RangeRules.BENCH = Vector3.new(70, 0, 24)
+-- Between the server room and the fence. The lane runs north, and whoever shoots stands at the bench.
+RangeRules.BENCH = Vector3.new(84, 0, 22)
 RangeRules.WIDE = 18
 RangeRules.PLATES = {
-	Vector3.new(64, 0, 8), Vector3.new(76, 0, 6), Vector3.new(70, 0, 2),
-	Vector3.new(62.5, 0, -2), Vector3.new(75.2, 0, -2.6), Vector3.new(67, 0, -3.4),
+	Vector3.new(78, 0, 8), Vector3.new(90, 0, 6), Vector3.new(84, 0, 2),
+	Vector3.new(76.5, 0, -2), Vector3.new(89.2, 0, -2.6), Vector3.new(81, 0, -3.4),
 }
 RangeRules.PLATE = Vector3.new(1.7, 2.4, 0.2)
 RangeRules.FOOT = 1.1 -- the hinge is this high
-RangeRules.GONG = Vector3.new(80, 6.2, 9)
-RangeRules.BOARD = Vector3.new(60.5, 6.6, 11)
+RangeRules.GONG = Vector3.new(94, 6.2, 9)
+RangeRules.BOARD = Vector3.new(74.5, 6.6, 11)
 RangeRules.WALL = -5.4 -- sandbags behind it all
 
 RangeRules.RISES = 2.6 -- seconds down while it is free

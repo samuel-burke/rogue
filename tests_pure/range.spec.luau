@@ -140,8 +140,13 @@ return function(t)
 	t.test("there is room for it in the yard, and the walkers do not walk through it", function()
 		local world = Pretend.new(".")
 		world.useModels("Props")
+		world.stubs["src/server/Hazards"] = { force = function() end }
+		world.stubs["src/server/Ranks"] = { cleared = function() end }
+		world.stubs["src/server/Upgrades"] = { has = function() return false end }
+		local room = world.load("src/server/Room").build()
+		world.load("src/server/WaterRoom").build(room)
+		room.Parent = world.services.Workspace
 		world.load("src/server/Outside").build()
-		world.load("src/server/World").build()
 		local x0, x1 = Rules.BENCH.X - Rules.WIDE / 2 - 1.5, Rules.BENCH.X + Rules.WIDE / 2 + 3
 		for _, p in world.services.Workspace:GetDescendants() do
 			if p:IsA("BasePart") and p.CFrame and p.Size.Magnitude < 120 and p.Size.Y > 0.3 and p.CFrame.Y - p.Size.Y / 2 < 9 and p.CFrame.Y + p.Size.Y / 2 > 0.2 then
