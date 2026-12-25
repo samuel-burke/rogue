@@ -43,6 +43,11 @@ return table.freeze({
 	-- was. A place file can turn it on by itself with WideMap on Workspace.
 	WideMap = Workspace:GetAttribute("WideMap") == true,
 
+	-- EON's hold on the road (shared/RoadTrapRules.luau): barriers, a truck with nobody in it,
+	-- lamps and signs that turn on a car it is after, and poles to bring down on what flies
+	-- behind. Only on the wide map. Off, the roads are as they were.
+	RoadTraps = true,
+
 	-- Room size in studs. Y is up.
 	RoomSize = Vector3.new(84, 26, 68),
 	Stations = STATIONS,

@@ -341,6 +341,19 @@ Samuel, Dec 24: "The helicopter can feel like need for speed but with the ai tak
 
 In Studio: `HuntChase = true` on Workspace. Get into the car and drive away from the base: it comes whatever the day, with no strike on, bold from the start, and another one after that.
 
+### EON's hold on the road (`RoadTrapRules.luau`, `RoadTraps.luau`, `client/RoadTrapFx.luau`)
+
+Off switch: `Config.RoadTraps = false`. Only on the wide map, only with drones or the helicopter after the car, never for the truck.
+
+- **Seldom**: at most one on the way out and one on the way home, at least one of the two is allowed, both about one time in four. None on the first trip of day 1, and none while somebody is in the car who has not been out before. It is often less: the car has to come past one of the places.
+- **Barrier** (2): the lamps on both posts go red, a motor runs, the board beside it changes from ROAD OPEN to words of EON's, and the arm on the car's side comes down. Through it costs what a post costs. The other side stays open.
+- **Truck with nobody in it** (2): parked at the verge. Its lamps come on, the engine starts, and it pulls across. Straight on into it is 14 off the hull (less alone); 9.5 studs stay open at the far side. Fast past it is a near miss and gives thruster heat back.
+- **Leaning poles** (4), these are for the crew: a transformer pole on a striped prop beside the road, sparking while something is after the car. Through the prop, or three shots, and it falls along the verge and blows: drones within 62 studs drop, and a helicopter within 80 is blind for 8 s. They stand again on the next trip.
+- **Street lamps**: with the helicopter bold (Stage 2) the ones ahead go red and each goes dark as the car passes. Each client does that for itself.
+- Every trap goes off early enough for the real car to get round it at 60 to 185 studs a second with 0.45 s to understand it, and never with a jump still to come (`road_traps.spec.luau`).
+
+In Studio `HuntChase = true` lets every one of them go off each time.
+
 ## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
 
 Clicked on, they move and make a sound. No marker, no word on the screen.

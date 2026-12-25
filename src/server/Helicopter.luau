@@ -10,6 +10,7 @@
 --                                     flies off by itself
 --   Helicopter.share(count)           how many drones may be after the car with it there
 --   Helicopter.isUp()
+--   Helicopter.stun(at, reach)        a blast on the road: it is blind for a while
 --   Helicopter.look()                 what it is doing: mode, stage, where, or nil
 --
 -- Shot down it stays down for that day.
@@ -502,11 +503,12 @@ end
 
 -- FOR THE STRIKE ------------------------------------------------------------------------------------
 
--- Whether it comes on this one. Without a sky there is none to come from.
-function Helicopter.leave(sky: Sky?)
+-- Whether it comes on this one. Without a sky there is none to come from. Gives back which
+-- trip of the day it is.
+function Helicopter.leave(sky: Sky?): number
 	plan = nil
 	if not sky and not isForced() then
-		return
+		return 1
 	end
 	if sky and sky.key ~= day.key then
 		day = { key = sky.key, strikes = 0, hadLast = false, isShot = false, habit = day.habit }
@@ -522,6 +524,7 @@ function Helicopter.leave(sky: Sky?)
 			was = nil,
 		}
 	end
+	return day.strikes
 end
 
 function Helicopter.tell(new: Info)
@@ -538,6 +541,15 @@ end
 function Helicopter.look(): { mode: HeliRules.Mode, stage: number, at: Vector3 }?
 	local it = heli
 	return if it then { mode = it.mode, stage = HeliRules.stage(it), at = it.at } else nil
+end
+
+-- A blast there: blind for a while, if it is that near.
+function Helicopter.stun(at: Vector3, reach: number)
+	local it, m = heli, machine
+	if it and m and ((it.at - at) * Vector3.new(1, 0, 1)).Magnitude < reach and HeliRules.stun(it) then
+		m.hull:SetAttribute("Slips", ((m.hull:GetAttribute("Slips") or 0) :: number) + 1)
+		m.hull:SetAttribute("Health", HeliRules.health(it))
+	end
 end
 
 function Helicopter.share(count: number): number

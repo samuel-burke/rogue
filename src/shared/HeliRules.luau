@@ -1080,6 +1080,26 @@ function HeliRules.breathe(heli: Heli, seconds: number)
 	end
 end
 
+-- Something went off right beside it (RoadTraps.luau): it sees and hears nothing for a while.
+HeliRules.STUN, HeliRules.STUN_HARM = 8, 6
+function HeliRules.stun(heli: Heli): boolean
+	if HeliRules.isDown(heli) or heli.mode == "Leave" then
+		return false
+	end
+	heli.burst = nil
+	heli.dart = nil
+	heli.heat = 0
+	heli.inLight = 0
+	heli.pose = "Beside"
+	heli.guessVel = Vector3.zero
+	heli.deafUntil = heli.clock + HeliRules.STUN
+	heli.slipsAt = heli.clock + HeliRules.SLIP_AGAIN
+	heli.hull = math.max(1, heli.hull - HeliRules.STUN_HARM)
+	set(heli, "Rest")
+	heli.since = -HeliRules.STUN
+	return true
+end
+
 -- SHOT AT -------------------------------------------------------------------------------------
 
 -- `preys` is who must not be under it when it comes down. Gives back what broke.

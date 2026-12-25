@@ -142,6 +142,24 @@ return function(t)
 		end
 	end)
 
+	t.test("EON's things on the road have their own ground", function()
+		local Traps = world.load("src/shared/RoadTrapRules")
+		for _, list in { Traps.SPOTS, Traps.POLES } do
+			for _, spot in list do
+				local across = Traps.across(spot)
+				for _, side in if spot.kind == "Arm" then { -1, 1 } else { spot.side } do
+					local long = if spot.kind == "Hauler" then Traps.HAULER.X + 2 else 5
+					local off = if spot.kind == "Hauler" then Traps.HAULER_OFF - 1 else 2
+					local at = Vector3.new(spot.x, 4, spot.z) + across * side * (spot.half + off + long / 2)
+					local own = { CFrame = CFrame.fromMatrix(at, across, Vector3.yAxis), Size = Vector3.new(long, 6, if spot.kind == "Hauler" then 9 else 3) }
+					for _, p in solids do
+						t.ok(apart(own, p, 0), `{p.Name} at {p.CFrame.Position} is in the {spot.kind} at {spot.x}, {spot.z}`)
+					end
+				end
+			end
+		end
+	end)
+
 	t.test("drones follow a car through the tunnel and over the mill bridge, never through the rock", function()
 		for _, lane in { Plan.TUNNEL.lane, Plan.BRIDGES[1].lane } do
 			local middle = (lane.z0 + lane.z1) / 2
