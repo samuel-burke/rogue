@@ -228,7 +228,8 @@ for s, n in ((1, "L"), (-1, "R")):
             bolts("r", XF + .04, [(7.86, y) for y in (4.54, 4.66, 6.44, 6.56)], .03, "Steel", .02)
             pl("Hole", "r", XF, (4.88, 4.80, 4.98, 4.90), .012, 0)
         if s > 0: word("07", "r", XF + .025, (6.25, 4.55), .5)
-        else: word("07", "r", XF + .025, (6.25, 4.55), .5)
+        else:                                            # this door is drawn in a mirror, so its number is turned back
+            with at(mv(0, 0, 12.5) @ M.Diagonal(V((1, 1, -1, 1)))): word("07", "r", XF + .025, (6.25, 4.55), .5)
 
 start("TruckTailgate", mesh={}, game="src/server/Truck.luau", hinge=dict(pivot=[0, 3.3, 8.85], axis=[1, 0, 0], degrees=95), note="Hinged along its foot, folds down and out.")
 pl("Olive", "b", -8.85, (-3.66, 3.33, 3.66, 4.55), .11, .02, 0, 0, True)
