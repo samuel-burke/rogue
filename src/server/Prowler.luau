@@ -35,8 +35,9 @@ local state: Rules.State? = nil
 local pack: Raid.Pack? = nil
 local switches: { { prompt: ProximityPrompt, lamp: PointLight } } = {}
 local wakesAt = 0
+local passed = 0 -- seconds since the last look
 local beams: { [Player]: { way: Vector3, at: number } } = {}
-local litAt: { [any]: number } = {}
+local dazed: { [any]: number } = {} -- seconds that each still stands there
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -121,15 +122,14 @@ local function begin(day: number)
 	new.after = function()
 		return nil
 	end
-	table.clear(litAt)
+	table.clear(dazed)
 	new.isHeld = function(walker)
-		local clock = os.clock()
-		if clock < wakesAt then
+		if os.clock() < wakesAt then
 			return true
-		elseif isLit(walker.at) then
-			litAt[walker] = clock
 		end
-		return clock - (litAt[walker] or -100) < Rules.HANGS
+		local left = Rules.dazzle(dazed[walker] or 0, passed, isLit(walker.at), #Players:GetPlayers() == 1)
+		dazed[walker] = left
+		return left > 0
 	end
 	local crew = #Players:GetPlayers()
 	local spots = Rules.spots(people)
@@ -209,6 +209,7 @@ local function step(dt: number)
 	end
 	local own = pack
 	if own then
+		passed = dt
 		own.step(dt * Rules.quick(day), inHall())
 	end
 end

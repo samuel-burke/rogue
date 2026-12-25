@@ -92,6 +92,15 @@ return function(t)
 		t.eq(Rules.isLit(from, Vector3.new(0, 0, -1), Vector3.new(0, 5, -80)), false)
 	end)
 
+	t.test("a long look dazzles it for somebody alone, hardly for a crew", function()
+		local alone, crew = 0, 0
+		for _ = 1, 40 do
+			alone, crew = Rules.dazzle(alone, 0.05, true, true), Rules.dazzle(crew, 0.05, true, false)
+		end
+		t.ok(alone > Rules.HOLD and crew < 0.5)
+		t.eq(Rules.dazzle(0.1, 0.2, false, true), 0)
+	end)
+
 	t.test("it comes in far from everybody", function()
 		local spots = Rules.spots({ Vector3.new(-30, 3, -20) })
 		t.ok(spots[1].X > 0 and spots[1].Z > 0)
@@ -113,7 +122,9 @@ return function(t)
 		s.run(2)
 		t.ok((s.at(it) - was).Magnitude < 0.2, "held")
 		me:SetAttribute("InHand", nil)
-		s.run(1.5)
+		s.run(2)
+		t.ok((s.at(it) - was).Magnitude < 0.2, "dazzled: they are alone")
+		s.run(3)
 		t.ok((s.at(it) - was).Magnitude > 10, "comes")
 		s.hub.Lights.LightsPrompt.Triggered:Fire(me)
 		t.eq(#s.prowlers(), 0)

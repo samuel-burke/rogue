@@ -14,7 +14,7 @@ ProwlRules.AGAIN = { 150, 230 }
 ProwlRules.ASKS = 5 -- so much later, when it does not suit
 ProwlRules.LASTS = 48 -- seconds, and then the emergency power is up by itself
 ProwlRules.HARM = 9 -- and what that costs the base
-ProwlRules.HOLD = 3.2 -- seconds on the main switch
+ProwlRules.HOLD = 2.6 -- seconds on the main switch
 ProwlRules.QUICK = 1.4 -- times a walker's speed. People run faster, but not into furniture
 ProwlRules.QUICK_FIRST = 1.15
 ProwlRules.TOUGH = 2.2 -- times the hull of any other
@@ -25,7 +25,10 @@ ProwlRules.RADIUS = 46
 -- A flashlight: half its cone, and how far it still counts.
 ProwlRules.WIDE = math.cos(math.rad(24))
 ProwlRules.FAR = 62
-ProwlRules.HANGS = 0.25 -- seconds it stays still after the light has gone off it
+-- Seconds it stays still after the light has gone off it: as long as it was lit, up to this.
+-- Somebody alone has to light it well, turn round and get to the switch.
+ProwlRules.HANGS, ProwlRules.HANGS_ALONE = 0.4, 3.6
+ProwlRules.SOAKS = 2 -- so many seconds of that for each in the light
 -- Where it stands when the lights go. The one furthest from everybody.
 ProwlRules.SPOTS = { Vector3.new(-32, 0, -20), Vector3.new(32, 0, -20), Vector3.new(-33, 0, 25), Vector3.new(33, 0, 25), Vector3.new(0, 0, -24) }
 
@@ -84,6 +87,14 @@ function ProwlRules.isLit(from: Vector3, way: Vector3, at: Vector3): boolean
 		return true
 	end
 	return to.Unit:Dot(way.Unit) >= ProwlRules.WIDE
+end
+
+-- What is left of the dazzle.
+function ProwlRules.dazzle(left: number, dt: number, isLit: boolean, isAlone: boolean): number
+	if isLit then
+		return math.clamp(left + dt * ProwlRules.SOAKS, 0.25, if isAlone then ProwlRules.HANGS_ALONE else ProwlRules.HANGS)
+	end
+	return math.max(0, left - dt)
 end
 
 -- The spots, best first: far from the one who is nearest to it.
