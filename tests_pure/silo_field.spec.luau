@@ -7,8 +7,13 @@ local serde = require("@lune/serde")
 local Pretend = require("./support/roblox")
 local Vector3 = roblox.Vector3
 
+-- With the models from Blender (assets/silo), or the parts that stand there without.
+local isModelled = false
 local function newField()
 	local world = Pretend.new(".")
+	if isModelled then
+		world.useModels("Props")
+	end
 	world.services.Workspace:SetAttribute("WideMap", true)
 	local field = world.load("src/server/SiloField").build()
 	return world, field
@@ -89,7 +94,8 @@ local function newFx(value)
 			return silo.LeafSouth.Slab.CFrame.Position.Z - silo.LeafNorth.Slab.CFrame.Position.Z
 		end,
 		nose = function(which)
-			return (which or silo).Missile.DecorNose.CFrame.Position.Y + 6.5
+			-- The body's middle is 24 under the tip.
+			return (which or silo).Missile.DecorBody.CFrame.Position.Y + 24
 		end,
 	}
 end
@@ -107,7 +113,7 @@ local function countOn(field)
 	return count
 end
 
-return function(t)
+local function all(t)
 	t.test("the field is clear of all that is on the map", function()
 		local world = newField()
 		local Plan = world.load("src/shared/MapPlan")
@@ -317,5 +323,82 @@ return function(t)
 		t.ok(gone.nose() < 5)
 		t.eq(gone.beats(), 0)
 		t.eq(#gone.seen.foley + gone.seen.flash, 0)
+	end)
+end
+
+return function(t)
+	all(t)
+
+	-- And all of it again with the models, once they are there (ROGUE_MODELS for a look
+	-- at them before that: tools/make_models.py --pretend).
+	local world = Pretend.new(".")
+	world.useModels("Props")
+	if not world.load("src/server/Props").has("SiloMouth") then
+		return
+	end
+	all({
+		ok = t.ok,
+		eq = t.eq,
+		test = function(name, run)
+			t.test("with the models: " .. name, function()
+				isModelled = true
+				local isFine, why = pcall(run)
+				isModelled = false
+				if not isFine then
+					error(why, 0)
+				end
+			end)
+		end,
+	})
+
+	t.test("the models change nothing that one can bump into, and leave no part showing", function()
+		local function solids()
+			local list = {}
+			local _, field = newField()
+			for _, p in field:GetDescendants() do
+				if p:IsA("BasePart") and p.CanCollide and p.Name ~= "DecorCabinet" then
+					table.insert(list, `{p.Name} {p.Size} {p.CFrame.Position}`)
+				end
+			end
+			table.sort(list)
+			return list, field
+		end
+		local plain = solids()
+		isModelled = true
+		local dressed, field = solids()
+		isModelled = false
+		t.eq(#dressed, #plain)
+		for index, what in plain do
+			t.eq(dressed[index], what)
+		end
+		local seen = {}
+		for _, p in field:GetDescendants() do
+			if p:IsA("BasePart") and p.ClassName ~= "MeshPart" and p.Transparency < 1 then
+				seen[p.Name] = true
+			end
+		end
+		for name in seen do
+			t.ok(table.find({ "Floor", "CountBoard", "DecorTrack", "DecorYard", "DecorFloodPost", "DecorFloodLight" }, name), name)
+		end
+		for _, name in { "07", "08", "09" } do
+			local silo = field["Silo" .. name]
+			local at = silo.Floor.CFrame.Position
+			t.eq(silo.Beacon.ClassName, "MeshPart")
+			t.eq(#silo.TubeRing:GetChildren(), 1)
+			t.eq(#silo.Lamps:GetChildren(), 12)
+			for _, lamp in silo.Lamps:GetChildren() do
+				local away = lamp.CFrame.Position - at
+				t.ok(math.abs(math.sqrt(away.X ^ 2 + away.Z ^ 2) - 12.4) < 0.1, "a lamp out of its can")
+			end
+			-- Each door on its own side, and shut they meet.
+			local north, south = silo.LeafNorth.SiloDoorProp.Body, silo.LeafSouth.SiloDoorProp.Body
+			local toNorth, toSouth = north.CFrame.Position - at, south.CFrame.Position - at
+			t.ok((toNorth + toSouth).Magnitude < 2 * toNorth.Y + 0.01)
+			t.ok(math.abs(toNorth.X + toSouth.X) < 0.01 and math.abs(toNorth.Z + toSouth.Z) < 0.01)
+			-- The tip is under the doors.
+			local nose = silo.Missile.SiloMissileProp.Nose
+			local tip = nose.CFrame.Position.Y + nose.Size.Y / 2
+			t.ok(math.abs(tip - (silo.Missile.DecorBody.CFrame.Position.Y + 24)) < 0.05, `{tip}`)
+		end
 	end)
 end
