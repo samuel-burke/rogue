@@ -428,3 +428,5 @@ Fixed: the camera over the shoulder went through a wall close by on the right an
 
 After the fix, the helicopter in a real drive: braked at 5 s, found at 11 s, a burst took the hull from 98 to 84. It broke off at the base and came back on the next way out.
 - Blender models for the last flat doors on the map (assets/industry/yard.py, key RogueGates, asset 121723441539749): the wagon doors, the steel door of a hall, crates on the train, the planks of the crossing, boards over broken windows. Seen in Studio: both kinds of door open. Doors do nothing behind the main menu: Fixtures starts after START.
+
+The hideouts from Blender (assets/hides, assets/hidegates): clock tower, lookout, signal box and semaphore, ferry house, jetty and boat, tunnel fan and stacks, dam control room, pump pipes; the rolling shutter and the barred windows on all of them. Seen in Studio: most of them closed; the town hall with EON in it (red windows, red light under the shutter) and with the shutter rolled up. The shutter was opened from Studio, not in a real catch.

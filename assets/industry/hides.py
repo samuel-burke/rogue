@@ -174,7 +174,7 @@ with prop("HideFan", weight=1.2, place="HideSites Tunnel: a fan 11.4 across, abo
     n = 24; O, N_ = 5.75, 4.75
     with again([rz(360 / n * k) for k in range(n)]):
         a = PI / n; pt = lambda r, s, z: (r * math.sin(s * a), r * math.cos(s * a), z)
-        flat("Pipe", [(pt(N_, -1, -.75), pt(N_, 1, -.75), pt(O, 1, -.75), pt(O, -1, -.75))][:1] + [(pt(O, -1, -.75), pt(O, 1, -.75), pt(O, 1, 0), pt(O, -1, 0)), (pt(N_, 1, -.75), pt(N_, -1, -.75), pt(N_, -1, 0), pt(N_, 1, 0))])
+        flat("Pipe", [q[::-1] for q in ((pt(N_, -1, -.75), pt(N_, 1, -.75), pt(O, 1, -.75), pt(O, -1, -.75)), (pt(O, -1, -.75), pt(O, 1, -.75), pt(O, 1, 0), pt(O, -1, 0)), (pt(N_, 1, -.75), pt(N_, -1, -.75), pt(N_, -1, 0), pt(N_, 1, 0)))])
         with at(mv(0, 5.25, -.75)): cyl("Steel", "b", (0, 0, 0), .16, .1, 6)
     with again([rz(60 * k) for k in range(6)]):
         solid("Gate", [(-.35, .8, -.75), (.45, .8, -.42), (-1.15, 4.5, -.85), (1.05, 4.5, -.35), (-.35, .8, -.69), (.45, .8, -.36), (-1.15, 4.5, -.79), (1.05, 4.5, -.29)], .01)

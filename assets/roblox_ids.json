@@ -11590,171 +11590,171 @@
  },
  "RogueHides": {
   "HideBoat_Body": {
-   "mesh": "rbxassetid://90705349077918",
+   "mesh": "rbxassetid://76285888755808",
    "size": [
     5.659999847412109,
     10.399999618530273,
     13.93236255645752
    ],
    "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
    ]
   },
   "HideClock_Body": {
-   "mesh": "rbxassetid://105130231063819",
+   "mesh": "rbxassetid://82763374072290",
    "size": [
     6.199999809265137,
     6.199999809265137,
     0.5200000405311584
    ],
    "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
-   ]
-  },
-  "HideClockTop_Body": {
-   "mesh": "rbxassetid://103715773673028",
-   "size": [
-    8.90000057220459,
-    7.798473358154297,
-    8.899999618530273
-   ],
-   "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
    ]
   },
   "HideDamTop_Body": {
-   "mesh": "rbxassetid://97517495151677",
+   "mesh": "rbxassetid://128256407028496",
    "size": [
     11.0,
     10.75,
     11.0
    ],
    "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
-   ]
-  },
-  "HidePumpPipe_Body": {
-   "mesh": "rbxassetid://112717125078300",
-   "size": [
-    4.400000095367432,
-    9.760000228881836,
-    7.200000286102295
-   ],
-   "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
-   ]
-  },
-  "HideFan_Body": {
-   "mesh": "rbxassetid://81718769582743",
-   "size": [
-    11.401617050170898,
-    11.401616096496582,
-    1.25
-   ],
-   "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
-   ]
-  },
-  "HideJetty_Body": {
-   "mesh": "rbxassetid://136110159039010",
-   "size": [
-    4.634634017944336,
-    3.7800002098083496,
-    17.098068237304688
-   ],
-   "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
    ]
   },
   "HideLookout_Body": {
-   "mesh": "rbxassetid://121232634151605",
+   "mesh": "rbxassetid://124504037817159",
    "size": [
     12.239312171936035,
     41.877655029296875,
     12.239313125610352
    ],
    "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
    ]
   },
-  "HideSemaphore_Body": {
-   "mesh": "rbxassetid://128004542612599",
+  "HideFan_Body": {
+   "mesh": "rbxassetid://103766060807947",
    "size": [
-    6.899999618530273,
-    20.049999237060547,
-    2.25
+    11.401617050170898,
+    11.401616096496582,
+    1.25
    ],
    "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
-   ]
-  },
-  "HideSignalTop_Body": {
-   "mesh": "rbxassetid://123873613050716",
-   "size": [
-    12.56818962097168,
-    20.314558029174805,
-    11.700601577758789
-   ],
-   "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
    ]
   },
   "HideFerryRoof_Body": {
-   "mesh": "rbxassetid://74119427231410",
+   "mesh": "rbxassetid://74329995065402",
    "size": [
     24.875244140625,
     6.966571807861328,
     13.600000381469727
    ],
    "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
+   ]
+  },
+  "HideJetty_Body": {
+   "mesh": "rbxassetid://99342919271871",
+   "size": [
+    4.634634017944336,
+    3.7800002098083496,
+    17.098068237304688
+   ],
+   "maps": [
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
+   ]
+  },
+  "HideClockTop_Body": {
+   "mesh": "rbxassetid://90198562143225",
+   "size": [
+    8.90000057220459,
+    7.798473358154297,
+    8.899999618530273
+   ],
+   "maps": [
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
+   ]
+  },
+  "HidePumpPipe_Body": {
+   "mesh": "rbxassetid://113964012310184",
+   "size": [
+    4.400000095367432,
+    9.760000228881836,
+    7.200000286102295
+   ],
+   "maps": [
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
+   ]
+  },
+  "HideSignalTop_Body": {
+   "mesh": "rbxassetid://127692824686665",
+   "size": [
+    12.56818962097168,
+    20.314558029174805,
+    11.700601577758789
+   ],
+   "maps": [
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
+   ]
+  },
+  "HideSemaphore_Body": {
+   "mesh": "rbxassetid://80086638294607",
+   "size": [
+    6.899999618530273,
+    20.049999237060547,
+    2.25
+   ],
+   "maps": [
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
    ]
   },
   "TimberBlind_Body": {
-   "mesh": "rbxassetid://80106451172871",
+   "mesh": "rbxassetid://107346051097054",
    "size": [
     7.019999980926514,
     9.0,
     0.36000001430511475
    ],
    "maps": [
-    "rbxassetid://114115760403833",
-    "rbxassetid://95622313076216",
-    "rbxassetid://92662794587820",
-    "rbxassetid://115069671698984"
+    "rbxassetid://104007374828258",
+    "rbxassetid://113721715362359",
+    "rbxassetid://107195676013510",
+    "rbxassetid://110563383861992"
    ]
   }
  },
