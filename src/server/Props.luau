@@ -8,6 +8,9 @@
 -- Props.wear(name, target, offset, glow)    the same with a joint that holds while the
 --                                          part itself is being put in a hand
 -- Props.stand(name, parent, cframe, blocks) puts one where plain blocks are
+-- Props.swap(name, part)                   a mesh where a part is, with its size and name,
+--                                          for what the client moves or stretches
+-- Props.run(name, parent, a, b, long, glow) one after another, from there to there
 -- All give back the model, or nil if the prop has not been uploaded yet: then the
 -- blocks are what you see.
 
@@ -127,6 +130,55 @@ function Props.stretch(model: Model?, at: CFrame, by: Vector3)
 			mesh.CFrame = at * (from.Rotation + from.Position * by)
 		end
 	end
+end
+
+-- The one mesh of a prop in place of a part. The part itself if there is no such mesh. A
+-- mesh without a picture on it takes the part's colour and can be made to glow.
+-- (assets/eon: what is made for this is turned round already, so that the CFrame of the
+-- part is right for it, now and whenever something else sets it.)
+function Props.swap(name: string, p: BasePart): BasePart
+	local meshes = byName[name]
+	if not meshes then
+		return p
+	end
+	local mesh = meshes[1]:Clone()
+	mesh.Name = p.Name
+	mesh.Size = p.Size
+	mesh.CFrame = p.CFrame
+	mesh.Anchored = p.Anchored
+	mesh.CanCollide, mesh.CanQuery, mesh.CanTouch = p.CanCollide, p.CanQuery, p.CanTouch
+	mesh.CastShadow = p.CastShadow
+	mesh.Transparency = p.Transparency
+	if not mesh:FindFirstChildOfClass("SurfaceAppearance") then
+		mesh.Color, mesh.Material = p.Color, p.Material
+	end
+	for _, child in p:GetChildren() do
+		child.Parent = mesh
+	end
+	mesh.Parent = p.Parent
+	p:Destroy()
+	return mesh
+end
+
+-- As many of a prop as fit between two points, along its Z. `long` is how long one is. They
+-- are pulled a little longer or shorter, so that the last one ends there. Nil if there is
+-- no such prop.
+function Props.run(name: string, parent: Instance, from: Vector3, to: Vector3, long: number, glow: Color3?): { Model }?
+	local way = to - from
+	if not byName[name] or way.Magnitude < 0.05 then
+		return nil
+	end
+	local count = math.max(1, math.round(way.Magnitude / long))
+	local step = way.Magnitude / count
+	local turn = CFrame.lookAt(from, to, if math.abs(way.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis)
+	local list: { Model } = {}
+	for index = 1, count do
+		local at = turn * CFrame.new(0, 0, (0.5 - index) * step)
+		local model = Props.place(name, parent, at, glow) :: Model
+		Props.stretch(model, at, Vector3.new(1, 1, step / long))
+		table.insert(list, model)
+	end
+	return list
 end
 
 -- One mesh of a prop, by its layer's name.

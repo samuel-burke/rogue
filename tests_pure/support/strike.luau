@@ -7,6 +7,7 @@
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Pretend = require("./roblox")
+local PropsLook = require("./props")
 local Puller = require("./puller")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
@@ -145,7 +146,7 @@ local function setup(crew, options)
 	end
 
 	-- WHAT IT LEANS ON -----------------------------------------------------------------
-	world.stubs["src/server/Props"] = { place = function() end, stretch = function() end, layer = function() end, fit = function() end, has = function() return false end }
+	PropsLook.use(world)
 	world.stubs["src/server/Credits"] = { add = function() end }
 	world.stubs["src/server/Crisis"] = {
 		isRunning = function() return true end,

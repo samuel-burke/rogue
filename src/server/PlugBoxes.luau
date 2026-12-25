@@ -19,6 +19,9 @@
 -- (JSON: the box that is being opened, the way, and `view` of the rules) and Voice (JSON).
 -- On a box: Door ("Shut", "Open" or "Torn") and Path (JSON, how its cable runs). Times
 -- are server times.
+--
+-- What it looks like is modelled (assets/eon). The parts here are what is bumped into, moved
+-- and asked for, and what is seen as long as the models are not uploaded.
 
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,6 +34,7 @@ local PlugWays = require(ReplicatedStorage.Shared.PlugWays)
 local Hands = require(script.Parent.Hands)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
+local Props = require(script.Parent.Props)
 local Sidearm = require(script.Parent.Sidearm)
 
 export type Person = { player: Player, root: BasePart, humanoid: Humanoid }
@@ -63,7 +67,7 @@ export type Now = {
 	fury: number,
 	level: number?, -- in place of what those two make (Studio)
 }
-type Stand = { model: Model, frame: CFrame, room: number, door: BasePart, lamps: { BasePart }, light: PointLight, prompt: ProximityPrompt, label: TextLabel, plug: { BasePart }, take: ProximityPrompt, look: string }
+type Stand = { model: Model, frame: CFrame, room: number, door: BasePart, lamps: { BasePart }, light: PointLight, prompt: ProximityPrompt, label: TextLabel, plug: { BasePart }, own: Model?, take: ProximityPrompt, look: string }
 type Piece = { gear: PlugWays.Gear, part: BasePart, model: Model?, prompt: ProximityPrompt? }
 export type Boxes = {
 	options: Options,
@@ -103,6 +107,7 @@ local AMBER = Color3.fromRGB(255, 158, 58)
 local STENCIL = Color3.fromRGB(214, 206, 186)
 local FONT = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 local LAG, LAG_MOST = 0.04, 0.25
+local CABLE = 4 -- how long a piece of it is (assets/eon)
 local HEAVY = 0.62 -- how fast somebody with a battery moves, and with the hook
 local ROPED = 0.85
 local LEFT_ALONE = 6 -- seconds with nobody there, and it waits
@@ -137,6 +142,14 @@ local function part(parent: Instance, name: string, size: Vector3, at: CFrame, c
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
 	return p
+end
+
+-- What is modelled shows itself (assets/eon). What is on it stays: words, light, a prompt.
+local function unseen(...: BasePart)
+	for _, p in { ... } do
+		p.Transparency = 1
+		p.CastShadow = false
+	end
 end
 
 local function round(p: Part): Part
@@ -195,11 +208,23 @@ local function pathOf(from: Vector3, box: CFrame, index: number): { Vector3 }
 	return { from + Vector3.new(0, 0.2, 0), lane, corner, behind, back }
 end
 
+-- The same as a model, dark: only the light that runs along it may be seen on it.
+local function darkCable(parent: Instance, a: Vector3, b: Vector3): boolean
+	local run = Props.run("EonCable", parent, a, b, CABLE, DEAD)
+	for _, piece in run or {} do
+		local line = Props.layer(piece, "Glow")
+		if line then
+			line:Destroy()
+		end
+	end
+	return run ~= nil
+end
+
 local function buildCable(parent: Instance, frame: CFrame, path: { Vector3 })
 	for index = 1, #path - 1 do
 		local a, b = frame * path[index], frame * path[index + 1]
 		local long = (b - a).Magnitude
-		if long > 0.05 then
+		if long > 0.05 and not darkCable(parent, a, b) then
 			local p = round(part(parent, "TrailCable", Vector3.new(long + 0.2, 0.36, 0.36), CFrame.lookAt((a + b) / 2, b) * OUT, RUBBER, Enum.Material.SmoothPlastic))
 			p.CastShadow = false
 		end
@@ -231,19 +256,24 @@ local function buildStand(boxes: Boxes, index: number, spot: PlugHide.Spot, hasC
 	mark.Transparency = 1
 	mark.CastShadow = false
 	model.PrimaryPart = mark
+	local blocks: { BasePart } = {}
+	local function block(p: Part): Part
+		table.insert(blocks, p)
+		return p
+	end
 	part(model, "Pad", Vector3.new(BOX.X + 1.2, 0.3, BOX.Z + 1.2), frame * CFrame.new(0, 0.1, 0), Color3.fromRGB(112, 114, 116), Enum.Material.Concrete)
 	local thick = 0.35
 	local high = BOX.Y / 2 + 0.2
-	solid(part(model, "Back", Vector3.new(BOX.X, BOX.Y, thick), frame * CFrame.new(0, high, BOX.Z / 2 - thick / 2), PAINT))
+	block(solid(part(model, "Back", Vector3.new(BOX.X, BOX.Y, thick), frame * CFrame.new(0, high, BOX.Z / 2 - thick / 2), PAINT)))
 	for _, side in { -1, 1 } do
-		solid(part(model, "Side", Vector3.new(thick, BOX.Y, BOX.Z), frame * CFrame.new(side * (BOX.X / 2 - thick / 2), high, 0), PAINT))
+		block(solid(part(model, "Side", Vector3.new(thick, BOX.Y, BOX.Z), frame * CFrame.new(side * (BOX.X / 2 - thick / 2), high, 0), PAINT)))
 		-- Ribs, and a vent.
-		part(model, "Rib", Vector3.new(0.12, BOX.Y - 0.6, 0.3), frame * CFrame.new(side * (BOX.X / 2 + 0.05), high, 0.8), PAINT)
-		part(model, "Vent", Vector3.new(0.1, 1.1, 1.3), frame * CFrame.new(side * (BOX.X / 2 + 0.03), high + 1.8, -0.4), DARK, Enum.Material.DiamondPlate)
+		block(part(model, "Rib", Vector3.new(0.12, BOX.Y - 0.6, 0.3), frame * CFrame.new(side * (BOX.X / 2 + 0.05), high, 0.8), PAINT))
+		block(part(model, "Vent", Vector3.new(0.1, 1.1, 1.3), frame * CFrame.new(side * (BOX.X / 2 + 0.03), high + 1.8, -0.4), DARK, Enum.Material.DiamondPlate))
 	end
-	solid(part(model, "Roof", Vector3.new(BOX.X + 0.3, 0.35, BOX.Z + 0.3), frame * CFrame.new(0, BOX.Y + 0.2, 0), PAINT))
-	part(model, "Floor", Vector3.new(BOX.X - 0.5, 0.3, BOX.Z - 0.4), frame * CFrame.new(0, 0.4, 0), DARK)
-	part(model, "Inside", Vector3.new(BOX.X - 0.8, BOX.Y - 0.8, 0.1), frame * CFrame.new(0, high, 0.9), DARK)
+	block(solid(part(model, "Roof", Vector3.new(BOX.X + 0.3, 0.35, BOX.Z + 0.3), frame * CFrame.new(0, BOX.Y + 0.2, 0), PAINT)))
+	block(part(model, "Floor", Vector3.new(BOX.X - 0.5, 0.3, BOX.Z - 0.4), frame * CFrame.new(0, 0.4, 0), DARK))
+	block(part(model, "Inside", Vector3.new(BOX.X - 0.8, BOX.Y - 0.8, 0.1), frame * CFrame.new(0, high, 0.9), DARK))
 	local door = solid(part(model, "Door", Vector3.new(BOX.X - 0.3, BOX.Y - 0.3, 0.3), frame * CFrame.new(0, high, FACE - 0.05), PAINT))
 	door:SetAttribute("Home", door.CFrame)
 	local number = part(model, "Number", Vector3.new(2.2, 1.5, 0.05), frame * CFrame.new(0, high + 1.6, FACE - 0.23), PAINT)
@@ -253,7 +283,7 @@ local function buildStand(boxes: Boxes, index: number, spot: PlugHide.Spot, hasC
 	local head = part(model, "Head", Vector3.new(BOX.X - 0.4, 0.95, 0.3), frame * CFrame.new(0, BOX.Y + 0.85, FACE + 0.3), DEAD)
 	local label = write(head, Enum.NormalId.Front, "", 34, STENCIL)
 	-- A lamp that can be seen from all round.
-	round(part(model, "LampFoot", Vector3.new(0.3, 1.2, 1.2), frame * CFrame.new(0, BOX.Y + 0.5, 0.7) * UPRIGHT, DARK))
+	block(round(part(model, "LampFoot", Vector3.new(0.3, 1.2, 1.2), frame * CFrame.new(0, BOX.Y + 0.5, 0.7) * UPRIGHT, DARK)))
 	local lamp = round(part(model, "BoxLamp", Vector3.new(0.9, 0.85, 0.85), frame * CFrame.new(0, BOX.Y + 1.1, 0.7) * UPRIGHT, IDLE, Enum.Material.Neon))
 	lamp.CastShadow = false
 	local light = Instance.new("PointLight")
@@ -266,6 +296,20 @@ local function buildStand(boxes: Boxes, index: number, spot: PlugHide.Spot, hasC
 	local plug = round(part(model, "Plug", Vector3.new(1.3, 1.6, 1.6), frame * CFrame.new(PlugWays.PLUG) * OUT, DARK, Enum.Material.Neon))
 	local handle = part(model, "Handle", Vector3.new(1.9, 0.4, 0.4), frame * CFrame.new(PlugWays.PLUG + Vector3.new(0, 0, -0.85)), DARK)
 	plug.Transparency, handle.Transparency = 1, 1
+	local lamps: { BasePart } = { lamp }
+	local look = Props.stand("EonBox", model, frame, blocks)
+	if look then
+		-- The words over the door stay, and the lamp stays for its light.
+		unseen(head, lamp)
+		local glass = Props.layer(look, "Lamp")
+		if glass then
+			glass.Color = IDLE
+			table.insert(lamps, glass)
+		end
+	end
+	if Props.fit("EonDoor", door, CFrame.identity) then
+		unseen(door)
+	end
 	if hasCable then
 		local path = pathOf(boxes.options.site.from, own, index)
 		buildCable(model, base, path)
@@ -281,13 +325,14 @@ local function buildStand(boxes: Boxes, index: number, spot: PlugHide.Spot, hasC
 		frame = frame,
 		room = roomAt(boxes, frame, spot.room),
 		door = door,
-		lamps = { lamp },
+		lamps = lamps,
 		light = light,
 		prompt = press(door, "Open it", `BOX {index}`, PlugHide.REACH, function(player: Player)
 			onOpen(boxes, index, player)
 		end),
 		label = label,
 		plug = { plug, handle },
+		own = nil,
 		take = press(plug, "Take it", "", PlugWays.TAKE_REACH, function(player: Player)
 			onTake(boxes, index, player)
 		end),
@@ -310,6 +355,23 @@ local function setLamp(stand: Stand, look: string)
 	stand.light.Color = color
 	stand.light.Range = if look == "Idle" then 13 else 24
 	stand.light.Brightness = if look == "Idle" then 1.2 else 4
+end
+
+-- The plug hangs there in its colour, or there is none.
+local function setPlug(stand: Stand, color: Color3?)
+	if stand.own then
+		stand.own:Destroy()
+		stand.own = nil
+	end
+	local isShown = color ~= nil
+	if color then
+		stand.plug[1].Color = color
+		stand.own = Props.place("EonPlug", stand.model, stand.frame * CFrame.new(PlugWays.PLUG), color)
+		isShown = stand.own == nil
+	end
+	for _, p in stand.plug do
+		p.Transparency = if isShown then 0 else 1
+	end
 end
 
 local function setDoor(stand: Stand, how: string)
@@ -360,14 +422,18 @@ local function buildArm(parent: Instance, frame: CFrame, name: string): (Model, 
 	local hub = Instance.new("Model")
 	hub.Name = name .. "Hub"
 	local from = frame * CFrame.new(pose.shoulder)
-	local body: Part
+	local body: BasePart
 	if name == "Low" then
-		round(part(parent, "ArmFoot", Vector3.new(0.35, 2.6, 2.6), frame * CFrame.new(PlugWays.LOW_ARM + Vector3.new(0, 0.18, 0)) * UPRIGHT, DARK, Enum.Material.DiamondPlate))
-		round(part(parent, "ArmPost", Vector3.new(1.3, 1.5, 1.5), frame * CFrame.new(PlugWays.LOW_ARM + Vector3.new(0, 0.9, 0)) * UPRIGHT, ARM))
-		body = round(part(hub, "Hub", Vector3.new(1.7, 1.5, 1.5), from, STEEL))
+		local foot = round(part(parent, "ArmFoot", Vector3.new(0.35, 2.6, 2.6), frame * CFrame.new(PlugWays.LOW_ARM + Vector3.new(0, 0.18, 0)) * UPRIGHT, DARK, Enum.Material.DiamondPlate))
+		local post = round(part(parent, "ArmPost", Vector3.new(1.3, 1.5, 1.5), frame * CFrame.new(PlugWays.LOW_ARM + Vector3.new(0, 0.9, 0)) * UPRIGHT, ARM))
+		Props.stand("EonArm", parent, frame * CFrame.new(PlugWays.LOW_ARM), { foot, post })
+		body = Props.swap("EonLowHub", round(part(hub, "Hub", Vector3.new(1.7, 1.5, 1.5), from, STEEL)))
 	else
-		part(parent, "ArmFoot", Vector3.new(2.6, 0.9, 2), frame * CFrame.new(PlugWays.HIGH_ARM + Vector3.new(0, -0.9, 0.5)), DARK, Enum.Material.DiamondPlate)
-		body = round(part(hub, "Hub", Vector3.new(1.9, 1.4, 1.4), from, STEEL))
+		local foot = part(parent, "ArmFoot", Vector3.new(2.6, 0.9, 2), frame * CFrame.new(PlugWays.HIGH_ARM + Vector3.new(0, -0.9, 0.5)), DARK, Enum.Material.DiamondPlate)
+		-- The same foot, flatter, on the roof.
+		local at = frame * CFrame.new(PlugWays.HIGH_ARM + Vector3.new(0, -1.1, 0))
+		Props.stretch(Props.stand("EonArm", parent, at, { foot }), at, Vector3.new(0.9, 0.7, 0.9))
+		body = Props.swap("EonHighHub", round(part(hub, "Hub", Vector3.new(1.9, 1.4, 1.4), from, STEEL)))
 	end
 	round(part(hub, "Joint", Vector3.new(body.Size.X + 0.24, 0.7, 0.7), from, RED, Enum.Material.Neon))
 	hub.PrimaryPart = body
@@ -377,16 +443,16 @@ local function buildArm(parent: Instance, frame: CFrame, name: string): (Model, 
 	moves.Name = name .. "Moves"
 	local function boom(label: string, a: Vector3, b: Vector3, thick: number)
 		local at = CFrame.lookAt(frame * ((a + b) / 2), frame * b)
-		part(moves, label, Vector3.new(thick, thick * 1.25, (b - a).Magnitude), at, ARM)
+		Props.swap("Eon" .. label, part(moves, label, Vector3.new(thick, thick * 1.25, (b - a).Magnitude), at, ARM))
 		-- The piston under it.
 		round(part(moves, label .. "Rod", Vector3.new((b - a).Magnitude * 0.7, 0.24, 0.24), at * CFrame.new(0, -thick * 0.9, 0) * OUT, STEEL))
 	end
 	boom("Upper", pose.shoulder, pose.elbow, 0.85)
 	boom("Fore", pose.elbow, pose.claw, 0.62)
-	round(part(moves, "Elbow", Vector3.new(1.3, 1.15, 1.15), frame * CFrame.new(pose.elbow), DARK))
-	round(part(moves, "Wrist", Vector3.new(0.9, 0.9, 0.9), frame * CFrame.new(pose.claw), DARK))
+	Props.swap("EonElbow", round(part(moves, "Elbow", Vector3.new(1.3, 1.15, 1.15), frame * CFrame.new(pose.elbow), DARK)))
+	Props.swap("EonWrist", round(part(moves, "Wrist", Vector3.new(0.9, 0.9, 0.9), frame * CFrame.new(pose.claw), DARK)))
 	for index = 1, 3 do
-		part(moves, `Claw{index}`, Vector3.new(0.28, 0.34, 1.5), frame * CFrame.new(pose.claw), STEEL)
+		Props.swap("EonClaw", part(moves, `Claw{index}`, Vector3.new(0.28, 0.34, 1.5), frame * CFrame.new(pose.claw), STEEL))
 	end
 	moves.Parent = parent
 	return hub, body
@@ -396,8 +462,8 @@ local function buildBolt(parent: Instance, frame: CFrame, gear: PlugWays.Gear): 
 	local model = Instance.new("Model")
 	model.Name = gear.key
 	local at = frame * CFrame.new(gear.at)
-	round(part(model, "Ring", Vector3.new(0.2, 1.5, 1.5), at * CFrame.new(0, 0, 0.12) * OUT, DARK))
-	local body = round(part(model, "Bolt", Vector3.new(0.5, 1.05, 1.05), at * OUT, STEEL, Enum.Material.Neon))
+	Props.stand("EonBolt", model, at, { round(part(model, "Ring", Vector3.new(0.2, 1.5, 1.5), at * CFrame.new(0, 0, 0.12) * OUT, DARK)) })
+	local body = Props.swap("EonBoltHead", round(part(model, "Bolt", Vector3.new(0.5, 1.05, 1.05), at * OUT, STEEL, Enum.Material.Neon)))
 	model.PrimaryPart = body
 	model.Parent = parent
 	return model, body
@@ -405,11 +471,19 @@ end
 
 local function buildEye(parent: Instance, frame: CFrame, gear: PlugWays.Gear): (Model, BasePart)
 	local at = frame * CFrame.new(gear.at)
-	part(parent, "EyeMast", Vector3.new(0.5, 1.9, 0.5), at * CFrame.new(0, -1.3, 0.5), DARK)
+	local mast = part(parent, "EyeMast", Vector3.new(0.5, 1.9, 0.5), at * CFrame.new(0, -1.3, 0.5), DARK)
 	local model = Instance.new("Model")
 	model.Name = "EyeTarget"
-	round(part(model, "EyeRim", Vector3.new(0.9, 2.5, 2.5), at * CFrame.new(0, 0, 0.35) * OUT, DARK))
-	local body = round(part(model, "Eye", Vector3.new(0.7, 1.9, 1.9), at * OUT, PlugNames.BY.RADAR.color, Enum.Material.Neon))
+	local rim = round(part(model, "EyeRim", Vector3.new(0.9, 2.5, 2.5), at * CFrame.new(0, 0, 0.35) * OUT, DARK))
+	-- The eye of the machine, smaller, and this one has its own glass.
+	local back = at * CFrame.new(0, 0, 0.6)
+	local head = Props.stand("EonEye", model, back, { rim, mast })
+	Props.stretch(head, back, Vector3.one * 0.85)
+	local own = Props.layer(head, "Glow")
+	if own then
+		own:Destroy()
+	end
+	local body = Props.swap("EonLens", round(part(model, "Eye", Vector3.new(0.7, 1.9, 1.9), at * OUT, PlugNames.BY.RADAR.color, Enum.Material.Neon)))
 	model.PrimaryPart = body
 	model.Parent = parent
 	return model, body
@@ -417,9 +491,10 @@ end
 
 local function buildSwitch(parent: Instance, frame: CFrame, gear: PlugWays.Gear): BasePart
 	local at = frame * CFrame.new(gear.at)
-	part(parent, "SwitchFoot", Vector3.new(1.7, 0.2, 1.7), at * CFrame.new(0, 0.1, 0), STEEL, Enum.Material.DiamondPlate)
-	solid(part(parent, "SwitchPost", Vector3.new(0.9, 2.7, 0.9), at * CFrame.new(0, 1.4, 0), DARK))
-	local top = round(part(parent, "Switch", Vector3.new(0.5, 1.1, 1.1), at * CFrame.new(0, 3, 0) * UPRIGHT, RED, Enum.Material.Neon))
+	local foot = part(parent, "SwitchFoot", Vector3.new(1.7, 0.2, 1.7), at * CFrame.new(0, 0.1, 0), STEEL, Enum.Material.DiamondPlate)
+	local post = solid(part(parent, "SwitchPost", Vector3.new(0.9, 2.7, 0.9), at * CFrame.new(0, 1.4, 0), DARK))
+	Props.stand("EonSwitch", parent, at, { foot, post })
+	local top = Props.swap("EonBoltHead", round(part(parent, "Switch", Vector3.new(0.5, 1.1, 1.1), at * CFrame.new(0, 3, 0) * UPRIGHT, RED, Enum.Material.Neon)))
 	top:SetAttribute("Key", gear.key)
 	return top
 end
@@ -427,15 +502,21 @@ end
 local function buildCablePost(parent: Instance, frame: CFrame, gear: PlugWays.Gear, index: number): BasePart
 	local at = frame * CFrame.new(gear.at)
 	local box = solid(part(parent, "CablePost", Vector3.new(1.4, 3.1, 1.1), at * CFrame.new(0, 1.55, 0), DARK))
-	part(parent, "PostFoot", Vector3.new(1.9, 0.2, 1.6), at * CFrame.new(0, 0.1, 0), STEEL, Enum.Material.DiamondPlate)
+	local foot = part(parent, "PostFoot", Vector3.new(1.9, 0.2, 1.6), at * CFrame.new(0, 0.1, 0), STEEL, Enum.Material.DiamondPlate)
+	local model = Props.stand("EonPost", parent, at, { box, foot })
 	local lamp = part(parent, "CableLamp", Vector3.new(1, 0.34, 0.14), at * CFrame.new(0, 2.7, -0.58), DEAD, Enum.Material.SmoothPlastic)
 	lamp.CastShadow = false
 	lamp:SetAttribute("Cable", index)
 	local plate = part(parent, "CableNumber", Vector3.new(1.3, 1.5, 0.05), at * CFrame.new(0, 1.6, -0.56), DARK)
 	write(plate, Enum.NormalId.Front, tostring(index), 58, STENCIL)
+	if model then
+		unseen(plate)
+	end
 	-- Out of its back, and into the box.
 	local a, b = frame * (gear.at + Vector3.new(0, 0.5, 0.5)), frame * Vector3.new(math.sign(gear.at.X) * BOX.X / 2, 1 + index * 0.35, 0.6)
-	round(part(parent, "VoiceCable", Vector3.new((b - a).Magnitude, 0.34, 0.34), CFrame.lookAt((a + b) / 2, b) * OUT, RUBBER, Enum.Material.SmoothPlastic)):SetAttribute("Cable", index)
+	if not darkCable(parent, a, b) then
+		round(part(parent, "VoiceCable", Vector3.new((b - a).Magnitude, 0.34, 0.34), CFrame.lookAt((a + b) / 2, b) * OUT, RUBBER, Enum.Material.SmoothPlastic)):SetAttribute("Cable", index)
+	end
 	return box
 end
 
@@ -443,6 +524,9 @@ local function buildBattery(parent: Instance, frame: CFrame, gear: PlugWays.Gear
 	local at = frame * CFrame.new(gear.at) * CFrame.new(0, 0.85, 0) * CFrame.Angles(0, math.rad(math.round(gear.at.X * 37) % 360), 0)
 	local body = part(parent, gear.key, Vector3.new(2.2, 1.6, 1.2), at, DARK, Enum.Material.SmoothPlastic)
 	body.Massless = true
+	if Props.fit("EonBattery", body, CFrame.identity) then
+		unseen(body)
+	end
 	-- The gauge, on one side only: it has to be looked at.
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
@@ -698,7 +782,7 @@ local function begin(boxes: Boxes, index: number, plug: string)
 	elseif fight.way == "Crossfire" then
 		-- Plates over the door, that only their guns get through.
 		for row = 1, 3 do
-			part(gear, "Plate", Vector3.new(BOX.X - 0.1, 2, 0.35), stand.frame * CFrame.new(0, 0.2 + (row - 0.5) * 2.3, FACE - 0.4), STEEL, Enum.Material.DiamondPlate):SetAttribute("Row", row)
+			Props.swap("EonPlate", part(gear, "Plate", Vector3.new(BOX.X - 0.1, 2, 0.35), stand.frame * CFrame.new(0, 0.2 + (row - 0.5) * 2.3, FACE - 0.4), STEEL, Enum.Material.DiamondPlate)):SetAttribute("Row", row)
 		end
 	end
 	if not known[way] then
@@ -738,8 +822,7 @@ local function openUp(boxes: Boxes, fight: PlugWays.Fight)
 		end
 	end
 	local color = PlugNames.BY[boxes.plug :: string].color
-	stand.plug[1].Transparency, stand.plug[2].Transparency = 0, 0
-	stand.plug[1].Color = color
+	setPlug(stand, color)
 	stand.take.ObjectText = PlugNames.BY[boxes.plug :: string].sign
 	share(boxes, "Voice", nil)
 	sound(boxes, "DoorFree", stand.frame.Position)
@@ -875,7 +958,7 @@ local function buildFuse(boxes: Boxes)
 	local at = boxes.options.at() * CFrame.new(boxes.options.fuse)
 	local model = Instance.new("Model")
 	model.Name = "Fuse"
-	part(model, "FuseBox", Vector3.new(2, 2.8, 0.7), at * CFrame.new(0, 0, 0.4), DARK)
+	Props.stand("EonFuse", model, at, { part(model, "FuseBox", Vector3.new(2, 2.8, 0.7), at * CFrame.new(0, 0, 0.4), DARK) })
 	local body = part(model, "FuseCore", Vector3.new(1.1, 1.9, 0.5), at, RED, Enum.Material.Neon)
 	local light = Instance.new("PointLight")
 	light.Color = RED
@@ -1043,9 +1126,7 @@ function PlugBoxes.took(boxes: Boxes, plug: string)
 		closeLock(boxes)
 		local stand = boxes.stands[index]
 		hide.boxes[index].isShut = false
-		for _, p in stand.plug do
-			p.Transparency = 1
-		end
+		setPlug(stand, nil)
 		stand.take.Enabled = false
 		stand.label.TextColor3 = DEAD
 	end
@@ -1066,9 +1147,7 @@ function PlugBoxes.stop(boxes: Boxes)
 		setDoor(stand, "Shut")
 		stand.label.Text = ""
 		stand.take.Enabled = false
-		for _, p in stand.plug do
-			p.Transparency = 1
-		end
+		setPlug(stand, nil)
 	end
 	closeLock(boxes)
 	dropCourier(boxes)

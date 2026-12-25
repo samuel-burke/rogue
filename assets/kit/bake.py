@@ -14,6 +14,9 @@ highs      {object name: [objects]}: finer shapes (bolts, seams, cables, raised 
            reach is how far off the surface they may be, in studs.
 decals     [(text, frame, tall, colour)]: stencilled words, thrown onto what is there. frame is a
            Matrix in Blender's axes: +X the way it reads, +Y up, seen from +Z.
+tint       keys of LOOK whose paint the game colours (MeshPart.Color): that paint is left clear in
+           the Color picture, and only the scratches, rust and dirt on it are painted.
+           SurfaceAppearance shows it so by itself (AlphaMode Overlay). show() is the same here.
 marks      [(function(nodes, links, at) -> socket 0..1, colour)]: any other painted shape.
 
 Real edges come from here as well: every hard edge is rounded in the bump picture and its paint
@@ -34,6 +37,9 @@ def steel(col=(.46, .46, .47), rough=.34, dirt=.45, rust=.15, bump=.4, edge=.03)
     return dict(kind="steel", col=col, wear=.0, dirt=dirt, rough=rough, metal=1., under=(.6, .6, .6), rust=rust, bump=bump, seams=0, edge=edge)
 def rusty(col=(.23, .10, .05), rough=.82, dirt=.5, bump=1.4, edge=.05):
     return dict(kind="rusty", col=col, wear=.1, dirt=dirt, rough=rough, metal=.25, under=(.4, .33, .28), rust=.6, bump=bump, seams=0, edge=edge)
+def wet(look, much=1.):
+    """The same thing with water on it: drops that stand on it, and runs where they went."""
+    return dict(look, wet=much)
 def concrete(col=(.40, .39, .37), rough=.88, dirt=.7, bump=1.6, edge=.09, seams=0):
     return dict(kind="concrete", col=col, wear=.35, dirt=dirt, rough=rough, metal=0., under=(.52, .50, .47), rust=0, bump=bump, seams=seams, edge=edge)
 def rubber(col=(.022, .022, .024), rough=.72, dirt=.5, bump=.5, edge=.03):
@@ -62,7 +68,7 @@ class N:
     def noise(s, at, scale, detail=6., rough=.6): return s.add("ShaderNodeTexNoise", i={"Vector": at, "Scale": scale, "Detail": detail, "Roughness": rough}).outputs[0]
     def xyz(s, v): return s.add("ShaderNodeSeparateXYZ", i={0: v}).outputs
 
-def _surface(key, L, decals, marks, seed, letters):
+def _surface(key, L, decals, marks, seed, letters, isTinted=False):
     """One material that can show any of its four sides: mat["pick"](side)."""
     mat = bpy.data.materials.new("bake_" + key); mat.use_nodes = True; g = N(mat); g.n.clear()
     geo = g.add("ShaderNodeNewGeometry"); at = geo.outputs["Position"]
@@ -79,7 +85,10 @@ def _surface(key, L, decals, marks, seed, letters):
     x, y, z = g.xyz(at)
     up = g.xyz(geo.outputs["Normal"])[2]
     base = L["col"]
-    col = g.mix(g.ramp(big, .32, .68), tuple(c * .80 for c in base), tuple(min(1, c * 1.16) for c in base))
+    if isTinted:                                        # white or black, whatever `pick` says: what is left of it is how clear it is
+        clear = g.add("ShaderNodeValue"); clear.name = "PAINT"; clear.outputs[0].default_value = 1.
+        col = g.mix(g.ramp(big, .32, .68), g.m("MULTIPLY", clear.outputs[0], .80), clear.outputs[0])
+    else: col = g.mix(g.ramp(big, .32, .68), tuple(c * .80 for c in base), tuple(min(1, c * 1.16) for c in base))
     if L.get("stripes"):
         wide, other = L["stripes"]
         slant = g.m("ADD", g.m("ADD", x, y), z)
@@ -128,9 +137,20 @@ def _surface(key, L, decals, marks, seed, letters):
     dust = g.m("MULTIPLY", g.m("MULTIPLY", g.ramp(up, .55, .95), g.ramp(mid, .35, .7)), d * .30); col = g.mix(dust, col, (.23, .20, .16))
     rough = g.m("ADD", rough, g.m("ADD", g.m("MULTIPLY", grime, .22), g.m("MULTIPLY", g.m("SUBTRACT", fine, .5), .32))); rough = g.m("MINIMUM", g.m("MAXIMUM", rough, .08), 1.)
     if not isinstance(metal, float): metal = g.m("MULTIPLY", metal, g.m("SUBTRACT", 1., g.m("MULTIPLY", grime, .7)))
+    if L.get("wet"):
+        much = L["wet"]; drops = 0.
+        for scale, big_ in ((9., .30), (19., .27)):
+            d = g.add("ShaderNodeTexVoronoi", i={"Vector": g.add("ShaderNodeVectorMath", operation="MULTIPLY", i={0: at, 1: (1., 1., .8)}).outputs[0], "Scale": scale})
+            some = g.m("GREATER_THAN", g.xyz(d.outputs["Color"])[0], .45)            # not in every cell
+            drops = g.m("MAXIMUM", drops, g.m("MULTIPLY", g.ramp(d.outputs["Distance"], big_, .04), some))
+        runs2 = g.noise(g.add("ShaderNodeVectorMath", operation="MULTIPLY", i={0: at, 1: (3.4, 3.4, .16)}).outputs[0], 1.9, 3.)
+        film = g.m("MULTIPLY", g.ramp(runs2, .52, .62), g.ramp(up, .9, .5)); water = g.m("MULTIPLY", g.m("MAXIMUM", g.ramp(drops, .02, .2), film), much)
+        rough = g.mix(water, rough, .10); col = g.mix(g.m("MULTIPLY", water, .28), col, (0, 0, 0)); height = g.m("ADD", height, g.m("MULTIPLY", drops, .9 * much))
     bump = g.add("ShaderNodeBump", i={"Strength": min(1., .35 * L["bump"]), "Distance": .035 * L["bump"], "Height": height, "Normal": round_})
     show = g.add("ShaderNodeEmission"); shade = g.add("ShaderNodeBsdfDiffuse", i={"Normal": bump.outputs[0]}); end = g.add("ShaderNodeOutputMaterial")
     def pick(side):
+        if side in ("Clear", "Color") and isTinted: clear.outputs[0].default_value = 1. if side == "Clear" else 0.
+        if side == "Clear": side = "Color"
         if side == "Normal": g.l.new(shade.outputs[0], end.inputs[0]); return
         for l in list(show.inputs[0].links): g.l.remove(l)
         v = dict(Color=col, Roughness=rough, Metalness=metal)[side]
@@ -174,7 +194,29 @@ def _pack(gap):
     try: bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=gap)
     except TypeError: bpy.ops.uv.pack_islands(rotate=True, margin=gap)     # before Blender 3.6
 
-def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), marks=(), samples=24, margin=8, angle=50, weight=None):
+def _clear(black, white, name):
+    """What is the same over black paint and over white is on top of it. The rest is clear."""
+    import numpy as np
+    n = black.size[0]; a, b = (np.empty(n * n * 4, np.float32) for _ in "ab"); black.pixels.foreach_get(a); white.pixels.foreach_get(b); a, b = a.reshape(-1, 4), b.reshape(-1, 4)
+    cover = np.clip(1 - (b[:, :3] - a[:, :3]).mean(1), 0, 1); rgb = np.clip(a[:, :3] / np.maximum(cover, 1e-3)[:, None], 0, 1)
+    rgb = np.where(rgb <= .0031308, rgb * 12.92, 1.055 * np.power(np.maximum(rgb, 1e-6), 1 / 2.4) - .055)
+    cover[cover > .985] = 1                                                         # a baker's rounding
+    for i in (black, white): bpy.data.images.remove(i)
+    im = bpy.data.images.new(name, n, n, alpha=True); im.colorspace_settings.name = "sRGB"; im.alpha_mode = "CHANNEL_PACKED"
+    im.pixels.foreach_set(np.concatenate([rgb, cover[:, None]], 1).astype(np.float32).ravel()); im.update(); return im
+
+def show(objs, name, colours):
+    """For the pictures: each mesh over its colour in the game. colours: {object name: sRGB 0..255}"""
+    m = bpy.data.materials[name].copy(); m.name = name + "_shown"; g = N(m); b = next(n for n in g.n if n.type == "BSDF_PRINCIPLED")
+    t = next(n for n in g.n if n.type == "TEX_IMAGE" and n.image.name.endswith("_Color")); own = g.add("ShaderNodeObjectInfo").outputs["Color"]
+    g.l.new(g.mix(t.outputs[1], own, t.outputs[0]), b.inputs["Base Color"])
+    for o in objs:
+        if o.name in colours:
+            o.color = (*[(c / 255 / 12.92 if c < 10.3 else ((c / 255 + .055) / 1.055) ** 2.4) for c in colours[o.name]], 1)
+            for s in o.material_slots:
+                if s.material and s.material.name == name: s.material = m
+
+def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), marks=(), samples=24, margin=8, angle=50, weight=None, tint=()):
     """weight: {object name: 1.0}, how much room in the picture one gets for its size."""
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; _gpu(sc); sc.cycles.samples = samples; sc.cycles.use_denoising = False
     highs = highs or {}; key = lambda m: m.name.split(".")[0] if m else None
@@ -185,7 +227,7 @@ def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), ma
     for o in every:
         for s in o.material_slots:
             k = key(s.material)
-            if k in look and k not in made: made[k] = _surface(k, look[k], words, list(marks), len(made), None)
+            if k in look and k not in made: made[k] = _surface(k, look[k], words, list(marks), len(made), None, k in tint)
     # UNFOLD, all of them on one sheet.
     if bpy.context.object and bpy.context.object.mode != "OBJECT": bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.object.select_all(action="DESELECT")
@@ -208,8 +250,9 @@ def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), ma
         for s in o.material_slots:
             if key(s.material) in made: s.material = made[key(s.material)][0]
     lows_plain = [o for o in objs if o.name not in highs]
-    for side in ("Color", "Normal", "Roughness", "Metalness"):
-        im = bpy.data.images.new(f"{name}_{side}", size, size, alpha=False); im.colorspace_settings.name = "sRGB" if side == "Color" else "Non-Color"
+    for side in (("Clear",) if tint else ()) + ("Color", "Normal", "Roughness", "Metalness"):
+        isLinear = bool(tint) and side in ("Clear", "Color")
+        im = bpy.data.images.new(f"{name}_{side}", size, size, alpha=False, float_buffer=isLinear); im.colorspace_settings.name = "sRGB" if side == "Color" and not isLinear else "Non-Color"
         if side == "Normal": im.generated_color = (.5, .5, 1, 1)
         for mat, pick in made.values():
             pick(side); t = mat.node_tree.nodes.get("TARGET") or mat.node_tree.nodes.new("ShaderNodeTexImage"); t.name = "TARGET"; t.image = im; mat.node_tree.nodes.active = t
@@ -227,6 +270,8 @@ def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), ma
             twin = low.copy(); twin.data = low.data.copy(); sc.collection.objects.link(twin)   # the plate itself is part of what is seen
             go([*hs, twin, low], low, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2)
             bpy.data.objects.remove(twin)
+        if side == "Clear": continue
+        if isLinear: im = _clear(im, bpy.data.images[f"{name}_Clear"], f"{name}_{side}")
         p = os.path.join(out, "textures", f"{name}_{side}.png"); im.filepath_raw = p; im.file_format = "PNG"; im.save(); paths[side] = p; print("BAKED", p, flush=True)
     # WEAR IT
     m = bpy.data.materials.new(name); m.use_nodes = True; g = N(m); b = next(n for n in g.n if n.type == "BSDF_PRINCIPLED")

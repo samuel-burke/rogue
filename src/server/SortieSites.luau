@@ -326,7 +326,7 @@ local function station(folder: Instance): Site
 	Props.place("DishHead", folder, CFrame.new(-197, TOP + 13, 388) * CFrame.Angles(0, math.rad(200), 0) * CFrame.Angles(math.rad(35), 0, 0))
 	put("AntennaMast", -198, 362, 0, LAMP)
 	block(-198, 362, 2.4, 20, 2.4)
-	put("ServerRack", -143, 392, 0, LAMP)
+	put(if Props.has("EonStack") then "EonStack" else "ServerRack", -143, 392, 0, LAMP)
 	block(-143, 392, 4, 12, 3)
 	mast(put, block, -150, 397, 180)
 	return {
