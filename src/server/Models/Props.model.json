@@ -36185,6 +36185,1398 @@
     "CanQuery": false,
     "CollisionFidelity": "Box"
    }
+  },
+  {
+   "Name": "SiloMouth_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://87218792268005",
+    "InitialSize": [
+     27.1,
+     0.15,
+     27.1
+    ],
+    "Size": [
+     27.1,
+     0.15,
+     27.1
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.995,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.502,
+     0.4941,
+     0.4706
+    ],
+    "Material": "Concrete",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloMouth_Steel",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://87993436884110",
+    "InitialSize": [
+     15.9,
+     0.27,
+     15.9
+    ],
+    "Size": [
+     15.9,
+     0.27,
+     15.9
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       2.959,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4392,
+     0.4471,
+     0.4471
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloMouth_Ring",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://126357990975308",
+    "InitialSize": [
+     13.1819,
+     0.2,
+     13.1819
+    ],
+    "Size": [
+     13.1819,
+     0.2,
+     13.1819
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.0,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2275,
+     0.2196,
+     0.1961
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "SiloLamp_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://87590495653237",
+    "InitialSize": [
+     0.92,
+     0.22,
+     0.92
+    ],
+    "Size": [
+     0.92,
+     0.22,
+     0.92
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.11,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2275,
+     0.2196,
+     0.1961
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "SiloDoor_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://109577571104692",
+    "InitialSize": [
+     15.4,
+     1.9,
+     8.69
+    ],
+    "Size": [
+     15.4,
+     1.9,
+     8.69
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.456,
+       5.335,
+       0.065
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3294,
+     0.3608,
+     0.3294
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://95054189923548",
+      "NormalMap": "rbxassetid://116773397835338",
+      "RoughnessMap": "rbxassetid://71716230431396",
+      "MetalnessMap": "rbxassetid://70371173720660"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloMissile_Nose",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://131242780032815",
+    "InitialSize": [
+     6.0,
+     8.2,
+     6.0
+    ],
+    "Size": [
+     6.0,
+     8.2,
+     6.0
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -4.2,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3137,
+     0.3373,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://95054189923548",
+      "NormalMap": "rbxassetid://116773397835338",
+      "RoughnessMap": "rbxassetid://71716230431396",
+      "MetalnessMap": "rbxassetid://70371173720660"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloMissile_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://124186028106823",
+    "InitialSize": [
+     5.72,
+     2.7,
+     5.72
+    ],
+    "Size": [
+     5.72,
+     2.7,
+     5.72
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -21.1,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7294,
+     0.7333,
+     0.7137
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://95054189923548",
+      "NormalMap": "rbxassetid://116773397835338",
+      "RoughnessMap": "rbxassetid://71716230431396",
+      "MetalnessMap": "rbxassetid://70371173720660"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloVent_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://119525944775497",
+    "InitialSize": [
+     3.4,
+     0.5,
+     3.4
+    ],
+    "Size": [
+     3.4,
+     0.5,
+     3.4
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.56,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3294,
+     0.3608,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloCabinet_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://139070627699757",
+    "InitialSize": [
+     3.0,
+     0.36,
+     1.9
+    ],
+    "Size": [
+     3.0,
+     0.36,
+     1.9
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       2.16,
+       0.064
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3294,
+     0.3608,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloBeacon_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://122932963298587",
+    "InitialSize": [
+     1.5,
+     0.3,
+     1.5
+    ],
+    "Size": [
+     1.5,
+     0.3,
+     1.5
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       4.405,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4706,
+     0.4784,
+     0.4784
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloBeacon_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://97381120239586",
+    "InitialSize": [
+     0.8666,
+     1.07,
+     0.88
+    ],
+    "Size": [
+     0.8666,
+     1.07,
+     0.88
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       8.035,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.2275,
+     0.2196,
+     0.1961
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "SiloFence_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://134009730639100",
+    "InitialSize": [
+     0.7742,
+     0.3,
+     0.7742
+    ],
+    "Size": [
+     0.7742,
+     0.3,
+     0.7742
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.194,
+       1.908,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.502,
+     0.5098,
+     0.5098
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloPost_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://114209672408242",
+    "InitialSize": [
+     1.5,
+     0.3,
+     1.5
+    ],
+    "Size": [
+     1.5,
+     0.3,
+     1.5
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       2.595,
+       0.01
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7059,
+     0.5412,
+     0.1569
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloGate_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://89893419720461",
+    "InitialSize": [
+     6.6287,
+     3.3675,
+     0.18
+    ],
+    "Size": [
+     6.6287,
+     3.3675,
+     0.18
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       3.325,
+       1.899,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.502,
+     0.5098,
+     0.5098
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloBoard_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://134020783925697",
+    "InitialSize": [
+     15.1,
+     12.2,
+     1.18
+    ],
+    "Size": [
+     15.1,
+     12.2,
+     1.18
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       6.615,
+       0.026
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3294,
+     0.3608,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloSignField_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://112094701826994",
+    "InitialSize": [
+     8.0,
+     3.4,
+     0.1
+    ],
+    "Size": [
+     8.0,
+     3.4,
+     0.1
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.625,
+       0.18
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3294,
+     0.3608,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloSignArea_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://120387932060232",
+    "InitialSize": [
+     7.0,
+     2.6,
+     0.1
+    ],
+    "Size": [
+     7.0,
+     2.6,
+     0.1
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.225,
+       0.18
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5882,
+     0.1647,
+     0.1333
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloNumber07_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://109927063106184",
+    "InitialSize": [
+     4.4,
+     1.9987,
+     0.237
+    ],
+    "Size": [
+     4.4,
+     1.9987,
+     0.237
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       2.4,
+       -8.844
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1569,
+     0.1608,
+     0.1647
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://95054189923548",
+      "NormalMap": "rbxassetid://116773397835338",
+      "RoughnessMap": "rbxassetid://71716230431396",
+      "MetalnessMap": "rbxassetid://70371173720660"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloNumber08_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://101310261653975",
+    "InitialSize": [
+     4.4,
+     1.9987,
+     0.237
+    ],
+    "Size": [
+     4.4,
+     1.9987,
+     0.237
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       2.4,
+       -8.844
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1569,
+     0.1608,
+     0.1647
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://95054189923548",
+      "NormalMap": "rbxassetid://116773397835338",
+      "RoughnessMap": "rbxassetid://71716230431396",
+      "MetalnessMap": "rbxassetid://70371173720660"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloNumber09_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://133055339819608",
+    "InitialSize": [
+     4.4,
+     1.9987,
+     0.237
+    ],
+    "Size": [
+     4.4,
+     1.9987,
+     0.237
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       2.4,
+       -8.844
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1569,
+     0.1608,
+     0.1647
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://95054189923548",
+      "NormalMap": "rbxassetid://116773397835338",
+      "RoughnessMap": "rbxassetid://71716230431396",
+      "MetalnessMap": "rbxassetid://70371173720660"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiloSlab_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://86870866115401",
+    "InitialSize": [
+     7.9,
+     0.16,
+     7.9
+    ],
+    "Size": [
+     7.9,
+     0.16,
+     7.9
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.05,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4235,
+     0.4196,
+     0.4
+    ],
+    "Material": "Concrete",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://107715708276635",
+      "NormalMap": "rbxassetid://127202524415254",
+      "RoughnessMap": "rbxassetid://98208420079909",
+      "MetalnessMap": "rbxassetid://124431179484691"
+     }
+    }
+   ]
   }
  ]
 }
