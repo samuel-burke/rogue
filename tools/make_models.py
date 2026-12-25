@@ -5,7 +5,8 @@ and assets/rocket/rocket.glb. Studio's importer turns a GLB half way round
 about Y, so every part is turned back here. Positions: the car's are from the
 chassis centre, the rocket's are from the pad, both facing -Z.
 
-The car's shell and doors, the truck's parts and the eight staff come from
+The vehicles come from assets/vehicles, key RogueVehicles (docs/BLENDER_MODELS.md).
+Until they are uploaded the car's shell and doors, the truck's parts and the eight staff come from
 assets/doors and assets/boxy2, under the keys RogueDoors and RogueStaff. A set is
 written only when every mesh in it has an id: the game wears the older one until
 the new one's file is there.
@@ -37,8 +38,8 @@ if "--pretend" in sys.argv:
     os.makedirs(OUT, exist_ok=True)
     for key, name in SETS.items():
         IDS[key] = {
-            n: {"mesh": f"rbxassetid://0?{n}", "size": i["size"], "maps": []}
-            for p in json.load(open(f"assets/{name}/parts.json"))["props"].values() for n, i in p["meshes"].items()
+            n: {"mesh": f"rbxassetid://0?{n}", "size": i["size"], "maps": ["rbxassetid://0"] * 4 if "atlas" in i else []}
+            for p in json.load(open(f"assets/{name}/parts.json"))["props"].values() for n, i in p["meshes"].items() if "of" not in i
         }
 CAR_STATS = {  # colour, material, reflectance, transparency
     "Body": ([158, 162, 168], "SmoothPlastic", 0.22, 0),
@@ -110,8 +111,22 @@ def placed(name, info, center, look):
     return part
 
 
+def baked(key, n, info):
+    """A mesh of a baked set. With `of` it is another one again: that one's id, its own
+    size and place, and half round if `turn` says so."""
+    i = IDS[key][info.get("of", n)]
+    if "of" in info:
+        i = {**i, "size": info["size"]}
+    part = placed(n.split("#")[0], i, info["center"], (info["color"], info["material"], 0, info.get("transparency") or 0))
+    if info.get("turn"):
+        part["Properties"]["CFrame"]["CFrame"]["orientation"] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    return part
+
+
 def whole(key, name, wanted):
     """True if every wanted mesh has been uploaded."""
+    if isinstance(wanted, dict):
+        wanted = {i.get("of", n) for n, i in wanted.items()}
     missing = sorted(n for n in wanted if n not in IDS.get(key, {}))
     if key in IDS and missing:
         print(f"{name} NOT written, no id for:", ", ".join(missing))
@@ -125,13 +140,39 @@ def write(name, parts, attributes=None):
     json.dump(model, open(f"{OUT}/{name}.model.json", "w"), indent=1)
 
 
+def hinge_of(prop):
+    """For client/CarDoors.luau."""
+    hinge = prop["hinge"]
+    return {
+        "Hinge": {"Vector3": hinge["pivot"]},
+        "Axis": {"Vector3": hinge["axis"]},
+        "Angle": {"Float64": round(math.radians(hinge["degrees"]), 5)},
+    }
+
+
 def car_look(name):
     if name.startswith("Wheel"):
         name = {"Rim": "Rim", "Disc": "Disc"}.get(name.split("_")[-1], "Tyre")
     return CAR_STATS[name]
 
 
-write("Car", [mesh_part(n, i, HALF, car_look(n)) for n, i in sorted(IDS["RogueCar"].items())])
+# The vehicles (assets/vehicles). The car is worn only whole: its shell, both doors and
+# the wheel. It takes the place of RogueCar and of the shell in RogueDoors.
+vehicles = json.load(open("assets/vehicles/parts.json"))["props"] if "RogueVehicles" in SETS else {}
+new_car = {n: p for n, p in vehicles.items() if n.startswith("Car")}
+is_new_car = "RogueVehicles" in IDS and whole("RogueVehicles", "The new car", {n: i for p in new_car.values() for n, i in p["meshes"].items()})
+if is_new_car:
+    write("Car", [baked("RogueVehicles", n, i) for n, i in new_car["CarWheels"]["meshes"].items()])
+    shell = []
+    for name, prop in new_car.items():
+        for n, info in prop["meshes"].items() if name != "CarWheels" else ():
+            part = baked("RogueVehicles", n, info)
+            if "hinge" in prop:
+                part["attributes"] = hinge_of(prop)
+            shell.append(part)
+    write("CarShell", shell)
+else:
+    write("Car", [mesh_part(n, i, HALF, car_look(n)) for n, i in sorted(IDS["RogueCar"].items())])
 PLAIN = ([255, 255, 255], "SmoothPlastic", 0, 0)
 write("Rocket", [
     mesh_part(n, i, QUARTER if n in TURNED else HALF, PLAIN)
@@ -179,7 +220,7 @@ if "RogueDoors" in IDS:
     doors = json.load(open("assets/doors/parts.json"))["props"]
     car_parts = {n: p for n, p in doors.items() if n.startswith("Car")}
     truck_parts = {n: p for n, p in doors.items() if n.startswith("Truck")}
-    if whole("RogueDoors", "CarShell", [n for p in car_parts.values() for n in p["meshes"]]):
+    if not is_new_car and whole("RogueDoors", "CarShell", [n for p in car_parts.values() for n in p["meshes"]]):
         shell = []
         for prop in car_parts.values():
             for n, info in prop["meshes"].items():
@@ -188,24 +229,23 @@ if "RogueDoors" in IDS:
                 look = CAR_STATS.get({"Seats": "InteriorSeats"}.get(layer, layer)) or (info["color"], info["material"], 0.12, 0)
                 part = placed(n, IDS["RogueDoors"][n], info["center"], look)
                 if "hinge" in prop:
-                    hinge = prop["hinge"]
-                    part["attributes"] = {
-                        "Hinge": {"Vector3": hinge["pivot"]},
-                        "Axis": {"Vector3": hinge["axis"]},
-                        "Angle": {"Float64": round(math.radians(hinge["degrees"]), 5)},
-                    }
+                    part["attributes"] = hinge_of(prop)
                 shell.append(part)
         write("CarShell", shell)
     if not whole("RogueDoors", "The truck", [n for p in truck_parts.values() for n in p["meshes"]]):
         truck_parts = {}
+
+# Which of the vehicles' other props are whole. The older one of the same name goes.
+new_props = {n for n, p in vehicles.items() if not n.startswith("Car") and n != "Wheel" and "RogueVehicles" in IDS and whole("RogueVehicles", n, p["meshes"])}
+truck_parts = {n: p for n, p in truck_parts.items() if n not in new_props}
 
 # The base's hardware. Same idea: Studio gives the meshes, parts.json the rest.
 props = []
 for key, source in (("RogueProps", "assets/props/parts.json"), ("RogueWater", "assets/props2/water_parts.json"), ("RogueMachines", "assets/props2/machine_parts.json"), ("RogueYard", "assets/props3/parts.json")):
     if key not in IDS:
         continue
-    for prop in json.load(open(source))["props"].values():
-        for n, info in prop["meshes"].items():
+    for prop_name, prop in json.load(open(source))["props"].items():
+        for n, info in prop["meshes"].items() if prop_name not in new_props else ():
             i = IDS[key].get(n)
             if not i:
                 continue
@@ -222,11 +262,12 @@ for key, name in SETS.items():
     if key not in IDS:
         continue
     for prop_name, prop in json.load(open(f"assets/{name}/parts.json"))["props"].items():
+        if key == "RogueVehicles" and prop_name not in new_props or key != "RogueVehicles" and prop_name in new_props:
+            continue
         if not whole(key, prop_name, prop["meshes"]):
             continue
         for n, info in prop["meshes"].items():
-            part = placed(n, IDS[key][n], info["center"],
-                          (info["color"], info["material"], 0, info.get("transparency") or 0))
+            part = baked(key, n, info)
             if prop_name in FAR:
                 part["Properties"]["RenderFidelity"] = "Precise"
             props.append(part)

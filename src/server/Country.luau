@@ -642,7 +642,13 @@ local function leftCar(parent: Instance, x: number, z: number, degrees: number, 
 	local rest = at * CFrame.Angles(0, 0, math.rad(if index % 2 == 0 then 1.4 else -1.1))
 	local prop = Props.place(CAR_MODELS[kind], parent, rest)
 	if prop then
-		tint(prop, "Body", coat)
+		-- The baked coat is a pale grey, a little darker than white.
+		local body = Props.layer(prop, "Body")
+		if body and body:FindFirstChildOfClass("SurfaceAppearance") then
+			Props.paint(body, Color3.new(math.min(1, coat.R * 1.3), math.min(1, coat.G * 1.3), math.min(1, coat.B * 1.3)))
+		else
+			tint(prop, "Body", coat)
+		end
 		return
 	end
 	local shape = SHAPES[kind]

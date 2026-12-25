@@ -30,6 +30,10 @@ local function setup(crew, options)
 	if isWide then
 		world.services.Workspace:SetAttribute("WideMap", true)
 	end
+	if options and options.dress then
+		world.useModels("Props")
+		options.dress(world.files["src/server/Models/Props"], world)
+	end
 	local services = world.services
 	local s = { world = world, said = {}, log = {}, drones = {}, targets = {}, fired = {}, parts = {}, stalls = 0, shots = 0, seated = {}, solids = {} }
 
@@ -145,7 +149,7 @@ local function setup(crew, options)
 	end
 
 	-- WHAT IT LEANS ON -----------------------------------------------------------------
-	world.stubs["src/server/Props"] = { place = function() end, stretch = function() end, layer = function() end, fit = function() end, has = function() return false end }
+	world.stubs["src/server/Props"] = if options and options.dress then nil else { place = function() end, stretch = function() end, layer = function() end, fit = function() end, has = function() return false end }
 	world.stubs["src/server/Credits"] = { add = function() end }
 	world.stubs["src/server/Crisis"] = {
 		isRunning = function() return true end,

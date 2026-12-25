@@ -711,6 +711,13 @@ local function build(model: Model, origin: CFrame): Built
 		end
 	end
 	-- Without a shell: two plates of two pieces, and a pane.
+	local wheelPieces = 0
+	for _, source in models.Car:GetChildren() do
+		if string.sub(source.Name, 1, 7) == "WheelFL" then
+			wheelPieces += 1
+		end
+	end
+	model:SetAttribute("WheelPieces", wheelPieces) -- one mesh, or a tyre, a rim and a disc
 	model:SetAttribute("DoorPieces", if doorPieces > 0 then doorPieces else #SIDE * 2 + 1) -- in each door
 	for _, source in models.Car:GetChildren() do
 		if not replaced[source.Name] then

@@ -24,7 +24,7 @@ local TRAVEL_FAR = 140 -- no rays for a car further off than this
 local SLIDES = 0.25 -- radians: from here the front wheels point where it goes
 
 local NAMES = { "WheelFL", "WheelFR", "WheelRL", "WheelRR" }
-local SUFFIXES = { "", "_Rim", "_Disc" } -- tyre first: its centre is the hub
+local SUFFIXES = { "", "_Rim", "_Disc" } -- tyre first: its centre is the hub. A baked wheel is one mesh
 
 type Piece = { joint: Weld, offset: CFrame }
 type Wheel = {
@@ -42,11 +42,15 @@ local CarWheels = {}
 -- Nil until all of the car has reached this client.
 local function read(model: Model): State?
 	local wheels: { Wheel } = {}
+	local count = (model:GetAttribute("WheelPieces") or #SUFFIXES) :: number
 	for _, name in NAMES do
 		local pieces: { Piece } = {}
 		local hub = Vector3.zero
 		local radius = 0
-		for _, suffix in SUFFIXES do
+		for index, suffix in SUFFIXES do
+			if index > count then
+				break
+			end
 			local part = model:FindFirstChild(name .. suffix)
 			local joint = part and part:FindFirstChildOfClass("Weld")
 			if not part or not part:IsA("BasePart") or not joint then
