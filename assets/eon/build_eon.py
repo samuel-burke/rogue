@@ -135,7 +135,7 @@ lathe("Steel", [(.62, 1.90), (.82, 1.93), (.86, 1.97), (.86, 2.03), (.80, 2.10),
 lathe("Armor", [(.80, 2.06), (.74, 2.15), (.60, 2.20), (.40, 2.215), (.37, 2.18), (0, 2.18)], 32)
 lathe("Steel", [(.22, 2.17), (.22, 2.25), (.19, 2.275), (.10, 2.275), (.07, 2.24), (0, 2.24)], 16)
 with layer("Glow"):
-    lathe("Glow", [(.43, .48), (.43, 1.92)], 18)
+    lathe("Glow", [(.60, .48), (.60, 1.92)], 24)     # near the rims of the wafers: a lamp in the game lights nothing by itself
     lathe("Glow", [(.355, 2.181), (.355, 2.192), (.25, 2.192), (.25, 2.181), (.355, 2.181)], 20)
 for i in range(11):
     y = .575 + .125*i; r = .69 if i % 5 else .73
@@ -277,7 +277,7 @@ with fine():
 
 # THE EYE OVER THEM -------------------------------------------------------------------------------
 prop("EonEye", place="eyeAt (Nest.luau), the middle of the eye")
-lathe("Armor", [(1.18, .78), (1.34, .94), (1.44, .90), (1.46, .55), (1.34, .1), (1.02, -.55), (.62, -1.0), (.40, -1.08), (0, -1.08)], 24, "z")
+lathe("Armor", [(1.18, .78), (1.34, .94), (1.44, .90), (1.46, .55), (1.34, .1), (1.02, -.55), (.62, -1.0), (.40, -1.08), (0, -1.08)], 24, "z", caps=False)
 lathe("Steel", [(1.20, .76), (1.20, .62), (.98, .50), (.90, .34), (.90, .2), (1.30, .2), (1.30, .76), (1.20, .76)], 24, "z")
 lathe("Frame", [(.90, .22), (.90, .36), (.84, .42), (.78, .36), (.78, .22), (.90, .22)], 24, "z")
 with layer("Glow"): lathe("Glow", [(.80, .26), (.76, .40), (.60, .56), (.36, .66), (0, .70)], 20, "z")
@@ -552,11 +552,11 @@ if not QUICK:
     side = lambda k, x, y, z: Matrix(((0, 0, 1, X(k) + x), (1, 0, 0, -z), (0, 1, 0, y), (0, 0, 0, 1)))
     left = lambda k, x, y, z: Matrix(((0, 0, -1, X(k) + x), (-1, 0, 0, -z), (0, 1, 0, y), (0, 0, 0, 1)))
     def stave(k, y): a = rad(60 + 120*k); R3 = Matrix(((-cos(a), 0, sin(a)), (sin(a)*-1, 0, cos(a)), (0, 1, 0))); return Matrix.Translation((X("EonCore") + .99*sin(a), .99*cos(a), y)) @ R3.to_4x4()
-    pale = (.42, .40, .34); words = [("NO STEP", front("EonDoor", -.1, -.75, -.2), .16, pale), ("DANGER  480 V", front("EonDoor", -.3, .62, -.2), .24, (.45, .07, .035)), ("CORE  1", side("EonShell", 1.6, 2.02, 0), .15, pale), ("COOLANT", side("EonStack", 2.05, 6.6, .4), .22, pale), ("COOLANT", left("EonStack", -2.05, 6.6, .4), .22, pale), ("CELL 48 V", front("EonBattery", 0, -.68, -.55), .11, (.05, .05, .05)), ("DO NOT CLIMB", front("EonMast", 0, 2.75, -1.24), .13, pale)]
+    pale = (.42, .40, .34); words = [("DANGER  480 V", front("EonDoor", -.1, .55, -.2), .34, (.45, .07, .035)), ("CORE  1", side("EonShell", 1.6, 2.0, 0), .2, pale), ("COOLANT", side("EonStack", 2.05, 6.6, .4), .32, pale), ("COOLANT", left("EonStack", -2.05, 6.6, .4), .32, pale)]
     words += [("EON", stave(0, 1.70), .10, pale), ("EON", stave(2, 1.70), .10, pale)]
     words = [w for w in words if w[1].translation.x > -500]
     os.makedirs(OUT, exist_ok=True)
-    bake.atlas(objs, LOOK, OUT, "Eon", SIZE, highs=fines, reach=.10, angle=60, decals=words, weight=dict(EonCore_Body=2.3, EonPlug_Body=1.6, EonCradle_Body=1.35, EonShell_Body=1.25, EonDoor_Body=1.3, EonBattery_Body=1.2, EonMast_Body=.75, EonCooler_Body=.8, EonArm_Body=.8))
+    bake.atlas(objs, LOOK, OUT, "Eon", SIZE, highs=fines, reach=.10, angle=60, decals=words, weight=dict(EonCore_Body=2.3, EonPlug_Body=1.6, EonCradle_Body=1.35, EonShell_Body=1.25, EonDoor_Body=1.9, EonBattery_Body=1.2, EonMast_Body=.75, EonCooler_Body=.8, EonArm_Body=.8))
     for o in objs:
         o.location.x = 0; me = o.data; first = me.materials[0]
         if "plain" not in info[o.name.split("_")[0]]["meshes"][o.name]:           # one material, or the importer cuts it up

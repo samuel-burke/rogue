@@ -146,7 +146,7 @@ def _surface(key, L, decals, marks, seed, letters, isTinted=False):
             drops = g.m("MAXIMUM", drops, g.m("MULTIPLY", g.ramp(d.outputs["Distance"], big_, .04), some))
         runs2 = g.noise(g.add("ShaderNodeVectorMath", operation="MULTIPLY", i={0: at, 1: (3.4, 3.4, .16)}).outputs[0], 1.9, 3.)
         film = g.m("MULTIPLY", g.ramp(runs2, .52, .62), g.ramp(up, .9, .5)); water = g.m("MULTIPLY", g.m("MAXIMUM", g.ramp(drops, .02, .2), film), much)
-        rough = g.mix(water, rough, .10); col = g.mix(g.m("MULTIPLY", water, .28), col, (0, 0, 0)); height = g.m("ADD", height, g.m("MULTIPLY", drops, .9 * much))
+        rough = g.mix(water, rough, .10); col = g.mix(g.m("MULTIPLY", film, .25 * much), col, (0, 0, 0)); height = g.m("ADD", height, g.m("MULTIPLY", drops, .9 * much))
     bump = g.add("ShaderNodeBump", i={"Strength": min(1., .35 * L["bump"]), "Distance": .035 * L["bump"], "Height": height, "Normal": round_})
     show = g.add("ShaderNodeEmission"); shade = g.add("ShaderNodeBsdfDiffuse", i={"Normal": bump.outputs[0]}); end = g.add("ShaderNodeOutputMaterial")
     def pick(side):
@@ -264,13 +264,21 @@ def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), ma
             for o in chosen: o.select_set(True)
             bpy.context.view_layer.objects.active = active
             bpy.ops.object.bake(type=kind, margin=margin, use_clear=False, **kw)
-        if lows_plain: go(lows_plain, lows_plain[0])
+        # All of them by themselves, then what lies on them. Where no fine part and no plate is
+        # met within `reach` (between fins, under a lip), the first of the two stays.
+        import numpy as np
+        go(objs if highs else lows_plain, objs[0])
+        if highs:
+            own = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(own); im.pixels.foreach_set(np.tile(np.float32([0, 0, 0, 1]), size * size)); im.update()
         for n, hs in highs.items():
             low = bpy.data.objects[n]
             if low not in objs: continue
             twin = low.copy(); twin.data = low.data.copy(); sc.collection.objects.link(twin)   # the plate itself is part of what is seen
             go([*hs, twin, low], low, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2)
             bpy.data.objects.remove(twin)
+        if highs:
+            laid = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(laid); own, laid = own.reshape(-1, 4), laid.reshape(-1, 4)
+            missed = laid[:, :3].max(1) < 1e-4; laid[missed] = own[missed]; im.pixels.foreach_set(laid.ravel()); im.update()
         if side == "Clear": continue
         if isLinear: im = _clear(im, bpy.data.images[f"{name}_Clear"], f"{name}_{side}")
         p = os.path.join(out, "textures", f"{name}_{side}.png"); im.filepath_raw = p; im.file_format = "PNG"; im.save(); paths[side] = p; print("BAKED", p, flush=True)
