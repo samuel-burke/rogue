@@ -11,7 +11,7 @@ out = {}
 for line in sys.stdin:
     bits = line.strip().split("|")
     if len(bits) in (3, 4):
-        out[bits[0]] = {"mesh": "rbxassetid://" + bits[1], "size": [float(v) for v in bits[2].split(",")], "maps": bits[3].split(",") if len(bits) == 4 else []}
+        out[bits[0]] = {"mesh": "rbxassetid://" + bits[1], "size": [float(v) for v in bits[2].split(",")], "maps": ["rbxassetid://" + v for v in bits[3].split(",")] if len(bits) == 4 else []}
 data = json.load(open(parts))
 want = data.get("pieces") or data.get("parts") or {n: i for p in data["props"].values() for n, i in p["meshes"].items()}
 print(len(out), "meshes. Not in parts.json:", [n for n in out if n not in want], "Missing:", [n for n in want if n not in out])

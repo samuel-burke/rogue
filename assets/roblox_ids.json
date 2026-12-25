@@ -7535,49 +7535,274 @@
  },
  "RogueHelicopter": {
   "Cannon_Armor": {
-   "mesh": "rbxassetid://99999384110195",
+   "mesh": "rbxassetid://110823287195399",
    "size": [
     1.0,
     0.6483,
     1.5172
    ],
-   "maps": []
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
   },
-  "Cannon_Frame": {
-   "mesh": "rbxassetid://85400720302993",
+  "Hull_Steel": {
+   "mesh": "rbxassetid://136713832650788",
    "size": [
-    0.72,
-    0.62,
-    4.95
+    10.55,
+    7.19,
+    31.0413
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "TailRotor_Rubber": {
+   "mesh": "rbxassetid://89161504214994",
+   "size": [
+    0.1,
+    4.4986,
+    3.6989
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Rotor_Frame": {
+   "mesh": "rbxassetid://105293901134269",
+   "size": [
+    4.3723,
+    0.6,
+    4.5974
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Rotor_Armor": {
+   "mesh": "rbxassetid://134357917362340",
+   "size": [
+    0.953,
+    0.28,
+    0.953
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "TailRotor_Frame": {
+   "mesh": "rbxassetid://132574420254240",
+   "size": [
+    0.22,
+    0.7667,
+    0.7667
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Lamp_Glow": {
+   "mesh": "rbxassetid://90788006938125",
+   "size": [
+    0.94,
+    0.9257,
+    0.1
    ],
    "maps": []
   },
-  "Cannon_Steel": {
-   "mesh": "rbxassetid://70964093341938",
+  "Engine_Rubber": {
+   "mesh": "rbxassetid://87678805902702",
    "size": [
-    1.5095,
-    1.1423,
-    4.8298
+    1.7304,
+    0.7312,
+    3.8945
    ],
-   "maps": []
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Lamp_Frame": {
+   "mesh": "rbxassetid://119279553258752",
+   "size": [
+    1.2,
+    1.12,
+    1.4
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Lamp_Armor": {
+   "mesh": "rbxassetid://106446231632007",
+   "size": [
+    1.0,
+    1.1158,
+    1.2972
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
   },
   "Engine_Armor": {
-   "mesh": "rbxassetid://71298340129561",
+   "mesh": "rbxassetid://123059978710641",
    "size": [
     5.1517,
     1.4507,
     5.3389
    ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Cannon_Steel": {
+   "mesh": "rbxassetid://121822062419446",
+   "size": [
+    1.5095,
+    1.1423,
+    4.8298
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Hull_Glow": {
+   "mesh": "rbxassetid://87480586777282",
+   "size": [
+    3.1171,
+    0.7282,
+    4.025
+   ],
    "maps": []
   },
+  "Hull_Frame": {
+   "mesh": "rbxassetid://74628559051691",
+   "size": [
+    11.7,
+    7.0378,
+    29.0316
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Hull_Rubber": {
+   "mesh": "rbxassetid://138773432696830",
+   "size": [
+    4.76,
+    6.2146,
+    20.6177
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
   "Engine_Frame": {
-   "mesh": "rbxassetid://130495437087254",
+   "mesh": "rbxassetid://76254371864048",
    "size": [
     5.1718,
     1.25,
     5.7693
    ],
-   "maps": []
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "TailRotor_Steel": {
+   "mesh": "rbxassetid://87085421333347",
+   "size": [
+    0.5,
+    1.2928,
+    1.0653
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Hull_Armor": {
+   "mesh": "rbxassetid://125432581121400",
+   "size": [
+    11.4,
+    7.3706,
+    29.9276
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Cannon_Frame": {
+   "mesh": "rbxassetid://96301912709602",
+   "size": [
+    0.72,
+    0.62,
+    4.95
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
+  },
+  "Rotor_Rubber": {
+   "mesh": "rbxassetid://123649505634324",
+   "size": [
+    23.2756,
+    0.685,
+    24.1335
+   ],
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
   },
   "Engine_Glow": {
    "mesh": "rbxassetid://113138508253365",
@@ -7588,167 +7813,47 @@
    ],
    "maps": []
   },
-  "Engine_Rubber": {
-   "mesh": "rbxassetid://138259289529089",
-   "size": [
-    1.7304,
-    0.7312,
-    3.8945
-   ],
-   "maps": []
-  },
-  "Engine_Steel": {
-   "mesh": "rbxassetid://126112592169857",
-   "size": [
-    4.4,
-    0.77,
-    2.852
-   ],
-   "maps": []
-  },
-  "Hull_Armor": {
-   "mesh": "rbxassetid://93138119567561",
-   "size": [
-    11.4,
-    7.3706,
-    29.9276
-   ],
-   "maps": []
-  },
-  "Hull_Frame": {
-   "mesh": "rbxassetid://111151224866194",
-   "size": [
-    11.7,
-    7.0378,
-    29.0316
-   ],
-   "maps": []
-  },
-  "Hull_Glow": {
-   "mesh": "rbxassetid://104231520267715",
-   "size": [
-    3.1171,
-    0.7282,
-    4.025
-   ],
-   "maps": []
-  },
-  "Hull_Rubber": {
-   "mesh": "rbxassetid://119504387196496",
-   "size": [
-    4.76,
-    6.2146,
-    20.6177
-   ],
-   "maps": []
-  },
-  "Hull_Steel": {
-   "mesh": "rbxassetid://102895418509920",
-   "size": [
-    10.55,
-    7.19,
-    31.0413
-   ],
-   "maps": []
-  },
-  "Lamp_Armor": {
-   "mesh": "rbxassetid://102047906894524",
-   "size": [
-    1.0,
-    1.1158,
-    1.2972
-   ],
-   "maps": []
-  },
-  "Lamp_Frame": {
-   "mesh": "rbxassetid://71598163703964",
-   "size": [
-    1.2,
-    1.12,
-    1.4
-   ],
-   "maps": []
-  },
-  "Lamp_Glow": {
-   "mesh": "rbxassetid://137126394661317",
-   "size": [
-    0.94,
-    0.9257,
-    0.1
-   ],
-   "maps": []
-  },
-  "Rotor_Armor": {
-   "mesh": "rbxassetid://98338041084667",
-   "size": [
-    0.953,
-    0.28,
-    0.953
-   ],
-   "maps": []
-  },
-  "Rotor_Frame": {
-   "mesh": "rbxassetid://78914939391054",
-   "size": [
-    4.3723,
-    0.6,
-    4.5974
-   ],
-   "maps": []
-  },
-  "Rotor_Rubber": {
-   "mesh": "rbxassetid://126954374831705",
-   "size": [
-    23.2756,
-    0.685,
-    24.1335
-   ],
-   "maps": []
-  },
-  "Rotor_Steel": {
-   "mesh": "rbxassetid://84384483249480",
-   "size": [
-    2.9373,
-    0.7682,
-    2.8919
-   ],
-   "maps": []
-  },
   "TailRotor_Armor": {
-   "mesh": "rbxassetid://104423704078600",
+   "mesh": "rbxassetid://127142247311192",
    "size": [
     0.16,
     0.48,
     0.4565
    ],
-   "maps": []
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
   },
-  "TailRotor_Frame": {
-   "mesh": "rbxassetid://102389781834074",
+  "Rotor_Steel": {
+   "mesh": "rbxassetid://76142828105206",
    "size": [
-    0.22,
-    0.7667,
-    0.7667
+    2.9373,
+    0.7682,
+    2.8919
    ],
-   "maps": []
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
   },
-  "TailRotor_Rubber": {
-   "mesh": "rbxassetid://88971615012599",
+  "Engine_Steel": {
+   "mesh": "rbxassetid://108999849705190",
    "size": [
-    0.1,
-    4.4986,
-    3.6989
+    3.24,
+    0.4565,
+    0.4
    ],
-   "maps": []
-  },
-  "TailRotor_Steel": {
-   "mesh": "rbxassetid://75313199073141",
-   "size": [
-    0.5,
-    1.2928,
-    1.0653
-   ],
-   "maps": []
+   "maps": [
+    "rbxassetid://89677399457562",
+    "rbxassetid://71629433443601",
+    "rbxassetid://98737034620359",
+    "rbxassetid://113744452351951"
+   ]
   }
  },
  "RogueDoors": {

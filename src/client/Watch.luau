@@ -92,6 +92,13 @@ local function newTool(map: WatchMap.Map, site: WatchRules.Site, use: (string) -
 	circle(ring)
 	Kit.stroke(ring, Kit.CYAN, 0.5)
 
+	-- No button on top of another: the horn above the station's lamp moves up.
+	for _, other in WatchRules.SITES do
+		local ox, oy = map.spot(other.x, other.z)
+		if other.kind ~= site.kind and y < oy and math.abs(ox - x) < BUTTON and oy - y < BUTTON + 2 then
+			y = oy - BUTTON - 2
+		end
+	end
 	local isReady = true
 	local button, edge = Kit.button(map.frame, x - BUTTON / 2, y - BUTTON / 2, BUTTON, BUTTON, 10, function()
 		if isReady then
