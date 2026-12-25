@@ -1,0 +1,421 @@
+{
+ "convention": "Studs, Roblox axes. A mesh goes at boneCFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.",
+ "frame": [
+  {
+   "name": "Hull",
+   "parent": null,
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Engine",
+   "parent": "Hull",
+   "at": [
+    0,
+    2.1,
+    2.6
+   ]
+  },
+  {
+   "name": "Rotor",
+   "parent": "Hull",
+   "at": [
+    0,
+    4.5,
+    -0.4
+   ]
+  },
+  {
+   "name": "TailRotor",
+   "parent": "Hull",
+   "at": [
+    0.95,
+    3.5,
+    17.1
+   ]
+  },
+  {
+   "name": "Lamp",
+   "parent": "Hull",
+   "at": [
+    0,
+    -2.75,
+    -4.2
+   ]
+  },
+  {
+   "name": "Cannon",
+   "parent": "Hull",
+   "at": [
+    0,
+    -2.0,
+    -7.5
+   ]
+  }
+ ],
+ "parts": {
+  "Cannon_Armor": {
+   "bone": "Cannon",
+   "material": "Armor",
+   "triangles": 132,
+   "size": [
+    1.0,
+    0.648,
+    1.517
+   ],
+   "center": [
+    0.0,
+    -0.356,
+    -0.092
+   ]
+  },
+  "Cannon_Frame": {
+   "bone": "Cannon",
+   "material": "Frame",
+   "triangles": 184,
+   "size": [
+    0.72,
+    0.62,
+    4.95
+   ],
+   "center": [
+    0.0,
+    -0.42,
+    -1.625
+   ]
+  },
+  "Cannon_Steel": {
+   "bone": "Cannon",
+   "material": "Steel",
+   "triangles": 568,
+   "size": [
+    1.51,
+    1.142,
+    4.83
+   ],
+   "center": [
+    0.195,
+    -0.119,
+    -1.185
+   ]
+  },
+  "Engine_Armor": {
+   "bone": "Engine",
+   "material": "Armor",
+   "triangles": 576,
+   "size": [
+    5.152,
+    1.451,
+    5.339
+   ],
+   "center": [
+    0.0,
+    0.185,
+    -0.581
+   ]
+  },
+  "Engine_Frame": {
+   "bone": "Engine",
+   "material": "Frame",
+   "triangles": 552,
+   "size": [
+    5.172,
+    1.25,
+    5.769
+   ],
+   "center": [
+    0.0,
+    0.12,
+    -0.09
+   ]
+  },
+  "Engine_Glow": {
+   "bone": "Engine",
+   "material": "Glow",
+   "triangles": 24,
+   "size": [
+    5.04,
+    0.5,
+    1.488
+   ],
+   "center": [
+    0.0,
+    0.1,
+    1.09
+   ]
+  },
+  "Engine_Rubber": {
+   "bone": "Engine",
+   "material": "Rubber",
+   "triangles": 480,
+   "size": [
+    1.73,
+    0.731,
+    3.894
+   ],
+   "center": [
+    0.0,
+    0.887,
+    -0.09
+   ]
+  },
+  "Engine_Steel": {
+   "bone": "Engine",
+   "material": "Steel",
+   "triangles": 232,
+   "size": [
+    4.4,
+    0.77,
+    2.852
+   ],
+   "center": [
+    0.0,
+    0.125,
+    -1.774
+   ]
+  },
+  "Hull_Armor": {
+   "bone": "Hull",
+   "material": "Armor",
+   "triangles": 3320,
+   "size": [
+    11.4,
+    7.371,
+    29.928
+   ],
+   "center": [
+    0.0,
+    1.39,
+    3.627
+   ]
+  },
+  "Hull_Frame": {
+   "bone": "Hull",
+   "material": "Frame",
+   "triangles": 3604,
+   "size": [
+    11.7,
+    7.038,
+    29.032
+   ],
+   "center": [
+    0.0,
+    0.659,
+    3.216
+   ]
+  },
+  "Hull_Glow": {
+   "bone": "Hull",
+   "material": "Glow",
+   "triangles": 76,
+   "size": [
+    3.117,
+    0.728,
+    4.025
+   ],
+   "center": [
+    0.0,
+    -0.533,
+    -9.312
+   ]
+  },
+  "Hull_Rubber": {
+   "bone": "Hull",
+   "material": "Rubber",
+   "triangles": 2268,
+   "size": [
+    4.76,
+    6.215,
+    20.618
+   ],
+   "center": [
+    0.0,
+    -0.053,
+    6.559
+   ]
+  },
+  "Hull_Steel": {
+   "bone": "Hull",
+   "material": "Steel",
+   "triangles": 1816,
+   "size": [
+    10.55,
+    7.19,
+    31.041
+   ],
+   "center": [
+    0.0,
+    0.755,
+    2.62
+   ]
+  },
+  "Lamp_Armor": {
+   "bone": "Lamp",
+   "material": "Armor",
+   "triangles": 168,
+   "size": [
+    1.0,
+    1.116,
+    1.297
+   ],
+   "center": [
+    0.0,
+    0.058,
+    -0.269
+   ]
+  },
+  "Lamp_Frame": {
+   "bone": "Lamp",
+   "material": "Frame",
+   "triangles": 412,
+   "size": [
+    1.2,
+    1.12,
+    1.4
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -0.08
+   ]
+  },
+  "Lamp_Glow": {
+   "bone": "Lamp",
+   "material": "Glow",
+   "triangles": 68,
+   "size": [
+    0.94,
+    0.926,
+    0.1
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -0.47
+   ]
+  },
+  "Rotor_Armor": {
+   "bone": "Rotor",
+   "material": "Armor",
+   "triangles": 92,
+   "size": [
+    0.953,
+    0.28,
+    0.953
+   ],
+   "center": [
+    0.0,
+    0.52,
+    -0.0
+   ]
+  },
+  "Rotor_Frame": {
+   "bone": "Rotor",
+   "material": "Frame",
+   "triangles": 336,
+   "size": [
+    4.372,
+    0.6,
+    4.597
+   ],
+   "center": [
+    0.114,
+    -0.05,
+    -0.0
+   ]
+  },
+  "Rotor_Rubber": {
+   "bone": "Rotor",
+   "material": "Rubber",
+   "triangles": 360,
+   "size": [
+    23.276,
+    0.685,
+    24.133
+   ],
+   "center": [
+    0.962,
+    -0.102,
+    0.17
+   ]
+  },
+  "Rotor_Steel": {
+   "bone": "Rotor",
+   "material": "Steel",
+   "triangles": 284,
+   "size": [
+    2.937,
+    0.768,
+    2.892
+   ],
+   "center": [
+    0.046,
+    0.036,
+    0.098
+   ]
+  },
+  "TailRotor_Armor": {
+   "bone": "TailRotor",
+   "material": "Armor",
+   "triangles": 36,
+   "size": [
+    0.16,
+    0.48,
+    0.457
+   ],
+   "center": [
+    0.26,
+    0.0,
+    -0.0
+   ]
+  },
+  "TailRotor_Frame": {
+   "bone": "TailRotor",
+   "material": "Frame",
+   "triangles": 92,
+   "size": [
+    0.22,
+    0.767,
+    0.767
+   ],
+   "center": [
+    0.09,
+    0.0,
+    -0.0
+   ]
+  },
+  "TailRotor_Rubber": {
+   "bone": "TailRotor",
+   "material": "Rubber",
+   "triangles": 112,
+   "size": [
+    0.1,
+    4.499,
+    3.699
+   ],
+   "center": [
+    0.09,
+    -0.0,
+    0.0
+   ]
+  },
+  "TailRotor_Steel": {
+   "bone": "TailRotor",
+   "material": "Steel",
+   "triangles": 148,
+   "size": [
+    0.5,
+    1.293,
+    1.065
+   ],
+   "center": [
+    0.05,
+    -0.0,
+    -0.0
+   ]
+  }
+ }
+}

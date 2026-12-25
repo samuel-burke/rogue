@@ -126,6 +126,15 @@ local SOUNDS: { [string]: Entry } = {
 	-- Metal Crash 4: a drone hits the ground
 	DroneCrash = { ids = { 9116546593 }, volume = 0.5, cut = 1.6, near = 14, far = 170, gap = 0.3 },
 
+	-- THE HELICOPTER (Helicopter.luau). The same recordings as above, slower.
+	-- 12 Gauge Shotgun 1: one round of its cannon. Bullet Impact 9: where that lands
+	HeliShot = { ids = { 9112910429 }, volume = 0.75, cut = 0.5, speed = 0.62, near = 30, far = 320, gap = 0.1, hunt = true },
+	HeliRound = { ids = { 9113632396 }, volume = 0.6, cut = 0.5, speed = 0.6, near = 18, far = 170, gap = 0.1, hunt = true },
+	-- Robot Servo 25 and 3: its light has stopped on somebody
+	HeliSeen = { ids = { 9118348761, 9118358110 }, volume = 0.8, cut = 0.6, speed = 0.8, near = 40, far = 260, hunt = true },
+	-- Dumpster Impact 1: all of it hits the ground
+	HeliWreck = { ids = { 9114205783, 9114206542 }, volume = 1, cut = 3.5, speed = 0.75, near = 30, far = 300, hold = 0.9 },
+
 	-- HANDS
 	-- Wood Grab Muted Thuds 17, 15: hands and sleeves on something heavy
 	Lift = { ids = { 9120880314, 9120880067 }, volume = 0.45, far = 50 },
@@ -206,7 +215,7 @@ local ORDER = {
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",
-	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "PlugOut", "BoardFlip", "PlugLast",
+	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "PlugOut", "BoardFlip", "PlugLast",
 }
 
 local NEAR, FAR = 9, 80

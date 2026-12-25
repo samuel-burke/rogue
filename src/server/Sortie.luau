@@ -51,6 +51,7 @@ local Crisis = require(script.Parent.Crisis)
 local EonReady = require(script.Parent.EonReady)
 local Hands = require(script.Parent.Hands)
 local Hazards = require(script.Parent.Hazards)
+local Helicopter = require(script.Parent.Helicopter)
 local Convoy = require(script.Parent.Convoy)
 local HideSites = require(script.Parent.HideSites)
 local HoldOut = require(script.Parent.HoldOut)
@@ -74,6 +75,7 @@ export type Hunt = {
 	wakes: () -> number, -- more after each plug but the last
 	chasers: () -> number, -- most drones on the car on the way home
 	hounds: (() -> number)?, -- and on the way out
+	sky: (() -> Helicopter.Sky)?, -- the day, for the helicopter. Without it none comes
 	fury: (() -> number)?, -- how much harder the plugs are to get, 0 or more. Read after onLeave
 	onLeave: () -> boolean, -- somebody drove out. False: it is not a strike
 	onPull: (plug: string, player: Player) -> boolean, -- true if it came out
@@ -193,6 +195,7 @@ local run: Run? = nil
 local nextId = 0
 local carWas = Vector3.zero
 local vehicles: { River.Vehicle } = {}
+local tellAt = 0 -- when the helicopter next hears how it stands
 
 local function rootOf(player: Player?): (BasePart?, Humanoid?)
 	local character = player and player.Character
@@ -813,7 +816,7 @@ end
 
 local function stepPursuit(current: Run, target: BasePart, dt: number)
 	local clock = os.clock()
-	local most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
+	local most = Helicopter.share(math.min(current.hunt.options.chasers(), CHASERS_MOST))
 	-- No new ones under a roof: they would start inside the hill.
 	if clock >= current.nextWave and not isUnderRoof(target.Position) then
 		current.nextWave = clock + WAVE_SECONDS
@@ -856,11 +859,34 @@ local function stepHounds(current: Run, chassis: BasePart)
 		-- It has moved on, or they have turned round: on the road again.
 		current.outAt = clock + OUT_AFTER
 	end
-	if current.outLeft > 0 and clock >= current.outAt and not isUnderRoof(chassis.Position) then
+	if current.outLeft > 0 and clock >= current.outAt and not Helicopter.isUp() and not isUnderRoof(chassis.Position) then
 		current.outLeft -= 1
 		current.outAt = clock + WAVE_SECONDS
 		launch(current, chassis)
 	end
+end
+
+-- What the helicopter goes by (Helicopter.luau). It sees to itself.
+local function tellHelicopter(current: Run)
+	local inTruck = Truck.getSeated()
+	Helicopter.tell({
+		isOn = current.hasLeft,
+		isHomeward = current.place ~= "Stand",
+		isAlone = current.isAlone,
+		isBroken = CarDamage.isBroken(),
+		vehicle = if #car:getSeated() > 0 then carRoot() elseif current.place == "Truck" and #inTruck > 0 then Truck.root() else nil,
+		out = current.hunt.out,
+		place = if isKnown(current.hunt) then current.hunt.nest.frame.Position else nil,
+		hurt = function(amount: number, at: Vector3)
+			hurt(current, amount, at)
+		end,
+		near = function()
+			nearMiss(current, carRoot())
+		end,
+		shot = function(player: Player)
+			signal:FireClient(player, "Shot")
+		end,
+	})
 end
 
 -- A RUN --------------------------------------------------------------------------
@@ -1142,6 +1168,10 @@ local function leave(current: Run, hunt: HuntState)
 	current.outLeft = if hunt.options.hounds then hunt.options.hounds() else 0
 	current.outAt = clock + OUT_AFTER
 	current.isAlone = #Players:GetPlayers() <= 1
+	if Config.WideMap then
+		tellAt = 0
+		Helicopter.leave(if hunt.options.sky then hunt.options.sky() else nil)
+	end
 	hunt.allowed = hunt.options.allowed()
 	hunt.goneFor = 0
 	Nest.allow(hunt.nest, hunt.allowed)
@@ -1351,6 +1381,10 @@ local function stepRun(current: Run, dt: number)
 	stepHunt(current, hunt, dt)
 	if run ~= current then
 		return
+	end
+	if Config.WideMap and clock >= tellAt then
+		tellAt = clock + 0.1
+		tellHelicopter(current)
 	end
 	local vehicle = carrierOf(current.place)
 	-- Nothing can be done to it in the river. They wait overhead until it is out.
@@ -1915,6 +1949,7 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 		Sneak.build(folder)
 		Convoy.build(folder)
 		HideSites.build(folder)
+		Helicopter.build(round, folder)
 	end
 	nearSite = {
 		part = "NEAR",

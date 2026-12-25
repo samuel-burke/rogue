@@ -272,6 +272,20 @@ One of the troubles of a Siege day, and once on any other day from the second on
 
 In Studio: `Hazard = "Raid"` on Workspace during a day.
 
+## The helicopter (`HeliRules.luau`, `Helicopter.luau`, `client/Helicopter.luau`, `client/HeliFigure.luau`)
+
+Flown by EON, after the car, on the wide map. Never on the first trip of a first day; from the second day on a bit more than every second trip, more for a crew EON takes seriously and less right after a drive that had it. Four in ten only come for the core on the way home. One at a time, and with it there only half as many drones.
+
+- It goes by what it hears (an engine, a shot) and by its light. A white light sweeps the road ahead of the car. A third of a second in it and it is red and on you, a tone climbs for 1.2 seconds (1.5 alone), and then nine rounds walk down the road onto where you would be. Swerve, brake, or get under something. 8 off the car for each that hits, 12 off somebody on foot, times 0.7 alone.
+- It loses you under trees, roofs, the mill bridge and in the tunnel, and when you stop with the engine quiet and are not in its light. It looks round there, wider and wider, and goes after 24 seconds without anybody (18 alone).
+- Near the machine it stays back and circles for up to 40 seconds: there are guards. It comes for whoever shoots at it.
+- Shot down by anybody with a gun: 48 bullets anywhere (12 more for each other player out there, 110 at the most), the engine behind the rotor counts double and is out after 12, the tail rotor brings it down after 20. The lamp is out after 6: then it finds only what is loud and only close, and has a thin red line instead. It comes down on open ground, at least 18 studs from any road, never near the base, lies there for 80 seconds, and stays down for that day.
+- No word and no marker for any of it, only the brackets every target has.
+
+The mesh is `assets/helicopter` (`build_helicopter.py`, not uploaded). Once `assets/roblox_ids.json` has it as `RogueHelicopter`, `tools/make_models.py` writes `Models/Helicopter`, and `HeliFigure.luau` takes that instead of its parts. `tools/show_helicopter.luau` and `.py` draw the parts.
+
+In Studio: `HuntHeli = true` on Workspace sends it on every drive, and at once if somebody is out there.
+
 ## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
 
 Clicked on, they move and make a sound. No marker, no word on the screen.
