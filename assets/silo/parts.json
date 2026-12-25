@@ -1,0 +1,533 @@
+{
+ "convention": "As assets/tower/parts.json. Studs, Roblox axes; a mesh goes at propCFrame * CFrame.new(center). The origin of Mouth, Door, Missile and the numbers is the middle of the silo on the ground, doors shut, missile down. The door is the south leaf: turn it half round for the north one.",
+ "atlas": "Silo",
+ "atlases": [
+  "Silo",
+  "SiloMissile"
+ ],
+ "totalTriangles": 27652,
+ "props": {
+  "SiloMouth": {
+   "file": "silo.glb",
+   "triangles": 11556,
+   "meshes": {
+    "SiloMouth_Body": {
+     "size": [
+      27.1,
+      4.09,
+      33.1
+     ],
+     "center": [
+      0.0,
+      1.995,
+      -0.0
+     ],
+     "color": [
+      128,
+      126,
+      120
+     ],
+     "material": "Concrete",
+     "triangles": 1936,
+     "atlas": "Silo"
+    },
+    "SiloMouth_Steel": {
+     "size": [
+      26.16,
+      5.737,
+      33.04
+     ],
+     "center": [
+      0.0,
+      2.959,
+      -0.0
+     ],
+     "color": [
+      112,
+      114,
+      114
+     ],
+     "material": "Metal",
+     "triangles": 9260,
+     "atlas": "Silo"
+    },
+    "SiloMouth_Ring": {
+     "size": [
+      13.182,
+      0.2,
+      13.182
+     ],
+     "center": [
+      0.0,
+      3.0,
+      -0.0
+     ],
+     "color": [
+      58,
+      56,
+      50
+     ],
+     "material": "SmoothPlastic",
+     "triangles": 360,
+     "plain": true
+    }
+   }
+  },
+  "SiloLamp": {
+   "file": "silo.glb",
+   "triangles": 60,
+   "meshes": {
+    "SiloLamp_Glow": {
+     "size": [
+      0.92,
+      0.22,
+      0.92
+     ],
+     "center": [
+      0.0,
+      0.11,
+      -0.0
+     ],
+     "color": [
+      58,
+      56,
+      50
+     ],
+     "material": "SmoothPlastic",
+     "triangles": 60,
+     "plain": true
+    }
+   }
+  },
+  "SiloDoor": {
+   "file": "silo.glb",
+   "triangles": 4176,
+   "meshes": {
+    "SiloDoor_Body": {
+     "size": [
+      17.672,
+      1.95,
+      17.37
+     ],
+     "center": [
+      0.456,
+      5.335,
+      0.065
+     ],
+     "color": [
+      84,
+      92,
+      84
+     ],
+     "material": "Metal",
+     "triangles": 4176,
+     "atlas": "SiloMissile"
+    }
+   }
+  },
+  "SiloMissile": {
+   "file": "silo.glb",
+   "triangles": 6400,
+   "meshes": {
+    "SiloMissile_Nose": {
+     "size": [
+      6.12,
+      15.8,
+      6.12
+     ],
+     "center": [
+      0.0,
+      -4.2,
+      -0.0
+     ],
+     "color": [
+      80,
+      86,
+      78
+     ],
+     "material": "Metal",
+     "triangles": 2456,
+     "atlas": "SiloMissile"
+    },
+    "SiloMissile_Body": {
+     "size": [
+      6.24,
+      20.4,
+      6.24
+     ],
+     "center": [
+      0.0,
+      -21.1,
+      -0.0
+     ],
+     "color": [
+      186,
+      187,
+      182
+     ],
+     "material": "Metal",
+     "triangles": 3944,
+     "atlas": "SiloMissile"
+    }
+   }
+  },
+  "SiloVent": {
+   "file": "silo.glb",
+   "triangles": 1106,
+   "meshes": {
+    "SiloVent_Body": {
+     "size": [
+      3.4,
+      3.18,
+      3.4
+     ],
+     "center": [
+      0.0,
+      1.56,
+      -0.0
+     ],
+     "color": [
+      84,
+      92,
+      78
+     ],
+     "material": "Metal",
+     "triangles": 1106,
+     "atlas": "Silo"
+    }
+   }
+  },
+  "SiloCabinet": {
+   "file": "silo.glb",
+   "triangles": 740,
+   "meshes": {
+    "SiloCabinet_Body": {
+     "size": [
+      3.0,
+      4.38,
+      2.028
+     ],
+     "center": [
+      0.0,
+      2.16,
+      0.064
+     ],
+     "color": [
+      84,
+      92,
+      78
+     ],
+     "material": "Metal",
+     "triangles": 740,
+     "atlas": "Silo"
+    }
+   }
+  },
+  "SiloBeacon": {
+   "file": "silo.glb",
+   "triangles": 766,
+   "meshes": {
+    "SiloBeacon_Body": {
+     "size": [
+      1.5,
+      8.87,
+      1.5
+     ],
+     "center": [
+      0.0,
+      4.405,
+      -0.0
+     ],
+     "color": [
+      120,
+      122,
+      122
+     ],
+     "material": "Metal",
+     "triangles": 604,
+     "atlas": "Silo"
+    },
+    "SiloBeacon_Glow": {
+     "size": [
+      0.867,
+      1.07,
+      0.88
+     ],
+     "center": [
+      0.0,
+      8.035,
+      -0.0
+     ],
+     "color": [
+      58,
+      56,
+      50
+     ],
+     "material": "SmoothPlastic",
+     "triangles": 162,
+     "plain": true
+    }
+   }
+  },
+  "SiloFence": {
+   "file": "silo.glb",
+   "triangles": 564,
+   "meshes": {
+    "SiloFence_Body": {
+     "size": [
+      9.387,
+      3.915,
+      0.774
+     ],
+     "center": [
+      -0.194,
+      1.908,
+      -0.0
+     ],
+     "color": [
+      128,
+      130,
+      130
+     ],
+     "material": "Metal",
+     "triangles": 564,
+     "atlas": "Silo"
+    }
+   }
+  },
+  "SiloPost": {
+   "file": "silo.glb",
+   "triangles": 402,
+   "meshes": {
+    "SiloPost_Body": {
+     "size": [
+      1.5,
+      5.29,
+      1.52
+     ],
+     "center": [
+      0.0,
+      2.595,
+      0.01
+     ],
+     "color": [
+      180,
+      138,
+      40
+     ],
+     "material": "Metal",
+     "triangles": 402,
+     "atlas": "Silo"
+    }
+   }
+  },
+  "SiloGate": {
+   "file": "silo.glb",
+   "triangles": 396,
+   "meshes": {
+    "SiloGate_Body": {
+     "size": [
+      6.629,
+      3.757,
+      0.26
+     ],
+     "center": [
+      3.325,
+      1.899,
+      -0.0
+     ],
+     "color": [
+      128,
+      130,
+      130
+     ],
+     "material": "Metal",
+     "triangles": 396,
+     "atlas": "Silo"
+    }
+   }
+  },
+  "SiloBoard": {
+   "file": "silo.glb",
+   "triangles": 878,
+   "meshes": {
+    "SiloBoard_Body": {
+     "size": [
+      16.1,
+      13.329,
+      2.647
+     ],
+     "center": [
+      0.0,
+      6.615,
+      0.026
+     ],
+     "color": [
+      84,
+      92,
+      78
+     ],
+     "material": "Metal",
+     "triangles": 878,
+     "atlas": "Silo"
+    }
+   }
+  },
+  "SiloSignField": {
+   "file": "silo.glb",
+   "triangles": 180,
+   "meshes": {
+    "SiloSignField_Body": {
+     "size": [
+      8.0,
+      7.35,
+      0.8
+     ],
+     "center": [
+      0.0,
+      3.625,
+      0.18
+     ],
+     "color": [
+      84,
+      92,
+      78
+     ],
+     "material": "Metal",
+     "triangles": 180,
+     "atlas": "Silo"
+    }
+   }
+  },
+  "SiloSignArea": {
+   "file": "silo.glb",
+   "triangles": 180,
+   "meshes": {
+    "SiloSignArea_Body": {
+     "size": [
+      7.0,
+      6.55,
+      0.8
+     ],
+     "center": [
+      0.0,
+      3.225,
+      0.18
+     ],
+     "color": [
+      150,
+      42,
+      34
+     ],
+     "material": "Metal",
+     "triangles": 180,
+     "atlas": "Silo"
+    }
+   }
+  },
+  "SiloNumber07": {
+   "file": "silo.glb",
+   "triangles": 68,
+   "meshes": {
+    "SiloNumber07_Body": {
+     "size": [
+      4.4,
+      1.999,
+      0.588
+     ],
+     "center": [
+      0.0,
+      2.4,
+      -8.844
+     ],
+     "color": [
+      40,
+      41,
+      42
+     ],
+     "material": "Metal",
+     "triangles": 68,
+     "atlas": "SiloMissile"
+    }
+   }
+  },
+  "SiloNumber08": {
+   "file": "silo.glb",
+   "triangles": 68,
+   "meshes": {
+    "SiloNumber08_Body": {
+     "size": [
+      4.4,
+      1.999,
+      0.588
+     ],
+     "center": [
+      0.0,
+      2.4,
+      -8.844
+     ],
+     "color": [
+      40,
+      41,
+      42
+     ],
+     "material": "Metal",
+     "triangles": 68,
+     "atlas": "SiloMissile"
+    }
+   }
+  },
+  "SiloNumber09": {
+   "file": "silo.glb",
+   "triangles": 68,
+   "meshes": {
+    "SiloNumber09_Body": {
+     "size": [
+      4.4,
+      1.999,
+      0.588
+     ],
+     "center": [
+      0.0,
+      2.4,
+      -8.844
+     ],
+     "color": [
+      40,
+      41,
+      42
+     ],
+     "material": "Metal",
+     "triangles": 68,
+     "atlas": "SiloMissile"
+    }
+   }
+  },
+  "SiloSlab": {
+   "file": "silo.glb",
+   "triangles": 44,
+   "meshes": {
+    "SiloSlab_Body": {
+     "size": [
+      7.9,
+      0.16,
+      7.9
+     ],
+     "center": [
+      0.0,
+      0.05,
+      -0.0
+     ],
+     "color": [
+      108,
+      107,
+      102
+     ],
+     "material": "Concrete",
+     "triangles": 44,
+     "atlas": "Silo"
+    }
+   }
+  }
+ }
+}

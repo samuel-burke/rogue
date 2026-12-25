@@ -30,7 +30,7 @@ The old ground was flat and empty, every hideout was a few seconds away, and the
 | `src/server/Country.luau` | Builds it from Parts and models that are uploaded already |
 | `src/server/Land.luau` | Hills and water in Roblox terrain, from `MapPlan.height` |
 | `src/server/SortieSites.luau` | `wideSites`: trenches, ramps, the bridge that is blown, at the new places |
-| `src/server/SiloField.luau` | The missile field inside the launch site's loop, from `MapPlan.SILOS`: silos 07, 08 and 09. `src/client/SiloFx.luau` moves and lights it by the round's `Silo` attribute (`src/shared/Silo.luau`) |
+| `src/server/SiloField.luau` | The missile field inside the launch site's loop, from `MapPlan.SILOS`: silos 07, 08 and 09. `src/client/SiloFx.luau` moves and lights it by the round's `Silo` attribute (`src/shared/Silo.luau`). Its models are in `assets/silo` |
 | `src/server/Outside.luau`, `World.luau`, `LaunchSite.luau` | Each has a branch for the switch: larger ground, a larger ring of far towers, no barriers round the launch site |
 | `src/server/Nest.luau` | Takes the machine's place and walls from `MapPlan.PLACES` |
 | `tests_pure/map.spec.luau` | Nothing solid on a road, a runway, a guard's flight or in front of a film camera; ground everywhere but over water; no gap longer than a jump |
