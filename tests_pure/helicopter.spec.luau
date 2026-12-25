@@ -193,6 +193,38 @@ return function(t)
 		t.ok(found <= 8, `{found} of 20`)
 	end)
 
+	t.test("a car that brakes hard has it shoot past, but one that stays there is found", function()
+		local soonest, latest, tried = math.huge, 0, 0
+		for seed = 1, 20 do
+			local me = car(OPEN, Vector3.new(-120, 0, 0))
+			local f = flight(seed, me, function(time, who)
+				local speed = if time < 3 then 120 elseif time < 3.8 then 120 * (3.8 - time) / 0.8 else 0
+				who.at += Vector3.new(-speed * DT, 0, 0)
+				who.vel = Vector3.new(-speed, 0, 0)
+				who.isLoud = speed > 12
+			end)
+			f.run(3.8)
+			local before = f.locks
+			-- One that was too far off to hear anything has nothing to come back to.
+			local hasHeard = (f.heli.heardAt - me.at * Vector3.new(1, 0, 1)).Magnitude < 60
+			local found = 60
+			for second = 1, 60 do
+				f.run(1)
+				if f.locks > before then
+					found = second
+					break
+				end
+			end
+			if hasHeard then
+				tried += 1
+				soonest, latest = math.min(soonest, found), math.max(latest, found)
+			end
+		end
+		t.ok(tried >= 12, `heard {tried}`)
+		t.ok(soonest >= 4, `it pays to brake: {soonest} s`)
+		t.ok(latest <= 15, `after {latest} s`)
+	end)
+
 	t.test("where the guards are it waits, comes when it is shot at, and leaves in the end", function()
 		local place = Vector3.new(-500, 0, 398)
 		local me = person(place + Vector3.new(0, 3, -30))

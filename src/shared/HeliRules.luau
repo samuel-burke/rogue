@@ -87,6 +87,8 @@ export type Heli = {
 	spot: Vector3, -- the middle of its light, on the ground
 	guess: Vector3, -- where it takes them to be
 	guessVel: Vector3,
+	heardAt: Vector3, -- where it last heard anybody
+	silentFor: number, -- and how long ago that is
 	key: any, -- whom it is after
 	inLight: number,
 	outOf: number, -- how long whom it has locked has been out of sight
@@ -135,6 +137,7 @@ HeliRules.HOMEWARD = 0.4 -- this many of them only come for the core on the way 
 HeliRules.AFTER = { 0.2, 1.2 } -- seconds on the road until it is sent
 
 -- THE HUNT
+HeliRules.DOUBTS = 5 -- seconds without a sound until it goes back to the last one
 HeliRules.WIDE = 13 -- studs from the middle of its light to the edge
 HeliRules.BLIND_WIDE = 7 -- and what it sees round the point it looks at without one
 HeliRules.LIGHT_SPEED = 215 -- the car does 120, and 185 while its boost lasts
@@ -456,6 +459,8 @@ function HeliRules.new(random: Random, car: Vector3, people: number, habit: Habi
 		spot = Vector3.new(car.X, 0, car.Z),
 		guess = Vector3.new(car.X, 0, car.Z),
 		guessVel = (vel or Vector3.zero) * FLAT,
+		heardAt = Vector3.new(car.X, 0, car.Z),
+		silentFor = 0,
 		key = nil,
 		inLight = 0,
 		outOf = 0,
@@ -549,6 +554,7 @@ local function listen(heli: Heli, view: View, dt: number)
 		end
 	end
 	if best then
+		heli.heardAt, heli.silentFor = best.at * FLAT, 0
 		if heli.key ~= best.key then
 			heli.key = best.key
 		end
@@ -561,6 +567,12 @@ local function listen(heli: Heli, view: View, dt: number)
 		-- It goes on the way they went, and then it looks round there.
 		heli.guess += heli.guessVel * dt
 		heli.guessVel *= math.exp(-1.6 * dt)
+		-- Somebody who brakes hard has it shoot past. Then it thinks again, and comes back
+		-- to where it last heard them.
+		heli.silentFor += dt
+		if heli.silentFor > HeliRules.DOUBTS and heli.clock >= heli.deafUntil then
+			heli.guess = heli.guess:Lerp(heli.heardAt, 1 - math.exp(-0.8 * dt))
+		end
 	end
 end
 
@@ -590,7 +602,9 @@ local function sweep(heli: Heli, dt: number)
 		return
 	end
 	-- Round and round where it last had them, and wider all the time.
-	local far = math.clamp(10 + heli.lostFor * 2.6, 10, 46)
+	-- Back where it last heard them, it begins again from the middle.
+	local since = if heli.silentFor > HeliRules.DOUBTS then math.max(0, heli.silentFor - HeliRules.DOUBTS - 4) else heli.lostFor
+	local far = math.clamp(10 + since * 2.6, 10, 46)
 	local angle = t * 0.95
 	local out = far * math.abs(math.cos(t * 0.62))
 	pointLight(heli, heli.guess + Vector3.new(math.cos(angle) * out, 0, math.sin(angle) * out), dt)
@@ -1034,6 +1048,7 @@ function HeliRules.step(heli: Heli, dt: number, view: View): { Event }
 		elseif prey and not prey.isHidden then
 			pointLight(heli, prey.at + prey.vel * 0.1, dt)
 			heli.guess = prey.at * FLAT
+			heli.heardAt, heli.silentFor = heli.guess, 0
 			heli.guessVel = prey.vel * FLAT
 		end
 		stay(heli, dt)

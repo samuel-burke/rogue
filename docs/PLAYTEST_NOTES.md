@@ -417,3 +417,7 @@ Published from `mac/machines` c2a3d07 with Samuel's yes. Scripts matched byte fo
 Seen in Studio on version 18: the launch fight played to the end with keys (three missiles, two arms, the panel shuts). Day 1 left alone: walkers after 25 s, the heavy one 7 s later, the worm at the core after about 4 minutes. The helicopter on the way home was not seen: no strike was driven.
 
 New: walkers on the road. Driven at 120 into the one before the town: it stepped out, went down, the hull went from 100 to 98, and the next one stood at Rail road. New as well: on the third missile an arm that is down works loose after 7 to 9 seconds. That one is tested but not seen on the screen, and neither is a heavy walker on the road.
+
+With a crew the launch now takes two: an arm at the core and one at the silo desk. Seen in Studio with one person at the core (both arms, both consoles calling). Two real people have not tried it.
+
+A real strike, driven to the town: the walker on the road came, the helicopter came down over the houses and searched. It then circled for half a minute beside a car that had braked and stood in the open road, and never found it. In the rules it was never found, 20 times out of 20. Now it still shoots past, and after 5 seconds of silence turns back to where it last heard the car: found after 6 to 10 seconds.
