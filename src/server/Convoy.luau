@@ -32,6 +32,7 @@ local DARK = Color3.fromRGB(30, 32, 36)
 local TYRE = Color3.fromRGB(24, 25, 27)
 local CONCRETE = Color3.fromRGB(112, 114, 116)
 local RED = Color3.fromRGB(255, 50, 30)
+local SHADE = Color3.fromRGB(138, 146, 150) -- over the army's green: EON's are darker
 local TALL = 13.2 -- of the trailer: the racks stand up in it
 local WHEELS = { -9.6, 4.6 } -- where the axles are
 local LEAD_SECONDS = 1 / 14 -- how far behind its place a body runs
@@ -122,8 +123,43 @@ local function truckOn(body: Body, at: CFrame, hasCanvas: boolean): Model?
 		if canvas and not hasCanvas then
 			canvas:Destroy()
 		end
+		for _, mesh in prop:GetChildren() do
+			if mesh:FindFirstChildOfClass("SurfaceAppearance") then
+				Props.paint(mesh :: BasePart, SHADE)
+			end
+		end
 	end
 	return prop
+end
+
+-- The baked trailer (assets/vehicles). Its meshes go in with the blocks and under their
+-- names, so what comes off comes off. What you can bump into stays, unseen.
+local TRAILER = { TrailerBody = "Frame", TrailerRoof = "Roof", TrailerSide = "SideRib" }
+local BLOCKS = { Deck = true, Roof = true, Rib = true, SideRib = true, SideSlit = true, Slit = true, Beacon = true }
+local function wearTrailer(model: Model, at: CFrame, front: number)
+	if not (Props.has("TrailerBody") and Props.has("TrailerRoof") and Props.has("TrailerSide")) then
+		return
+	end
+	for _, block in model:GetChildren() do
+		if BLOCKS[block.Name] then
+			block:Destroy()
+		elseif block:IsA("BasePart") then
+			block.Transparency = 1
+			block.CastShadow = false
+			block:SetAttribute("Modelled", true)
+		end
+	end
+	for name, called in TRAILER do
+		local prop = Props.place(name, model, at * AHEAD) :: Model
+		for _, mesh in prop:GetChildren() do
+			mesh.Name = called
+			mesh.Parent = model
+		end
+		prop:Destroy()
+	end
+	local beacon = Mission.part(model, "Beacon", Vector3.new(1, 0.5, 1), at * CFrame.new(front - 2, TALL + 0.55, 0.5), RED)
+	beacon.Transparency = 1
+	Mission.light(beacon, RED, 45, 3)
 end
 
 function Convoy.start(strike: Mission.Strike): Mission.Mission
@@ -178,6 +214,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 		hull = Mission.solid(Mission.part(model, "Hull", Vector3.new(long, TALL - 0.6, 7.6), at * CFrame.new(middle, TALL / 2 + 0.3, 0.5), DARK))
 		hull.Transparency = 1
 		hull:SetAttribute("Modelled", true)
+		wearTrailer(model, at, front)
 		truckOn(hauler, at * CFrame.new(front + 7, 0, 0.5), false)
 		weld(hauler, model:GetDescendants())
 
@@ -196,6 +233,22 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 				local hub = Mission.part(wheel, "Body", Vector3.new(1.9, 1.5, 1.5), place, RED, Enum.Material.Neon)
 				hub.Shape = Enum.PartType.Cylinder
 				table.insert(list, hub)
+				-- Real tyres round the red hub, which stays what there is to shoot at.
+				for _, tyre in if Props.has("TruckWheel") and Props.has("TrailerBody") then table.clone(list) else {} do
+					if tyre == hub then
+						continue
+					end
+					local block = tyre :: BasePart
+					local prop = Props.place("TruckWheel", wheel, block.CFrame * CFrame.Angles(0, if z > 0 then math.pi else 0, 0)) :: Model
+					for _, mesh in prop:GetChildren() do
+						if mesh:IsA("BasePart") then
+							mesh.Size = Vector3.new(1.5, 3.4, 3.4)
+							table.insert(list, mesh)
+						end
+					end
+					block.Transparency = 1
+					block.CastShadow = false
+				end
 				wheel.PrimaryPart = hub
 				wheel.Parent = strike.swarm
 				weld(hauler, list)
@@ -213,6 +266,14 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 		Mission.part(body.model, "Sensor", Vector3.new(1.5, 1, 3), at * CFrame.new(2.6, 9.7, 0), STEEL)
 		local eye = Mission.part(body.model, "SensorSlit", Vector3.new(1.6, 0.22, 2.4), at * CFrame.new(2.6, 9.75, 0), RED, Enum.Material.Neon)
 		Mission.light(eye, RED, 22, 1.4)
+		if Props.place("SensorMast", body.model, at * AHEAD) then
+			for _, block in body.model:GetChildren() do
+				if block:IsA("BasePart") and string.sub(block.Name, 1, 6) == "Sensor" then
+					block.Transparency = 1
+					block.CastShadow = false
+				end
+			end
+		end
 		weld(body, body.model:GetDescendants())
 		table.insert(trucks, { body = body, offset = offset, hits = 0, isGone = false, nextAt = 0 })
 	end

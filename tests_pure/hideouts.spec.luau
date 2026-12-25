@@ -893,6 +893,40 @@ return function(t)
 		t.eq(s.find("ConvoyTruck"), nil, "and they are cleared away")
 	end)
 
+	t.test("the depot: with the modelled trailer the roof and the side still come off, and the wheels are still what is shot at", function()
+		local s = Strike.setup(1, { isWide = true, dress = function(folder, world)
+			for _, name in { "TrailerBody_Body", "TrailerBody_Slit", "TrailerRoof_Body", "TrailerSide_Body", "TrailerSide_Slit", "SensorMast_Body", "SensorMast_Slit", "TruckWheel_Rubber" } do
+				local mesh = world.new("MeshPart", name)
+				mesh.Size, mesh.CFrame, mesh.Color = Vector3.new(7, 10, 20), CFrame.new(0, 6, 0), roblox.Color3.new(1, 1, 1)
+				mesh.Material = roblox.Enum.Material.SmoothPlastic
+				world.new("SurfaceAppearance", "SurfaceAppearance").Parent = mesh
+				mesh.Parent = folder
+			end
+		end })
+		s.guards = 1
+		s.hunt("FUEL", "Convoy")
+		s.world.run(0.5)
+		local function find(name)
+			return s.world.services.Workspace.Sorties:FindFirstChild(name, true)
+		end
+		local hauler = find("Hauler")
+		t.eq(hauler:FindFirstChild("Rib"), nil, "blocks where the model is")
+		t.eq(hauler.BackWall.Transparency, 1)
+		t.ok(hauler:FindFirstChild("Frame") and hauler:FindFirstChild("Roof") and hauler:FindFirstChild("SideRib"))
+		t.ok(hauler.Beacon:FindFirstChildOfClass("PointLight"))
+		t.eq(find("ConvoyTruck").Sensor.Transparency, 1)
+		t.ok(find("ConvoyTruck").SensorSlit:FindFirstChildOfClass("PointLight"))
+		local wheels = 0
+		for model in s.targets do
+			if model.Name == "Wheel" then
+				wheels += 1
+				t.eq(model.PrimaryPart.Name, "Body")
+				t.eq(model.PrimaryPart.Transparency or 0, 0)
+			end
+		end
+		t.ok(wheels == 0 or wheels == 4, `{wheels} wheels`)
+	end)
+
 	t.test("the depot: too slow, and it is gone", function()
 		local s = there("FUEL", 1, Vector3.new(-470, 3, 73), { guards = 1 })
 		s.car.model:SetAttribute("Close", 0)

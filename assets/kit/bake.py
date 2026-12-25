@@ -46,6 +46,9 @@ def rubber(col=(.022, .022, .024), rough=.72, dirt=.5, bump=.5, edge=.03):
     return dict(kind="rubber", col=col, wear=.15, dirt=dirt, rough=rough, metal=0., under=(.07, .07, .07), rust=0, bump=bump, seams=0, edge=edge)
 def wood(col=(.23, .14, .08), rough=.7, dirt=.5, bump=1.2, edge=.04):
     return dict(kind="wood", col=col, wear=.35, dirt=dirt, rough=rough, metal=0., under=(.42, .30, .19), rust=0, bump=bump, seams=0, edge=edge)
+def driven(look, low=0., high=2.4, much=.7):
+    """The same thing after a drive: dust and dirt from the road, low down."""
+    return dict(look, road=(low, high, much))
 def hazard(wide=1.0, a=(.55, .33, .02), b=(.02, .02, .02), **kw):
     """Yellow and black stripes, wide studs each."""
     return dict(paint(a, **{**dict(wear=.6, dirt=.55), **kw}), stripes=(wide, b))
@@ -132,6 +135,13 @@ def _surface(key, L, decals, marks, seed, letters, isTinted=False):
     if L["rust"] and k in ("paint", "steel"):
         streak = g.m("MULTIPLY", g.m("MULTIPLY", g.ramp(runs, .58, .72), g.ramp(up, .6, .2)), L["rust"] * .75)
         col = g.mix(streak, col, (.17, .075, .035)); metal = g.m("MULTIPLY", metal, g.m("SUBTRACT", 1., streak)); rough = g.m("ADD", rough, g.m("MULTIPLY", streak, .3))
+    # Road dirt: thrown up from below, thick at `low`, gone at `high` (studs over the ground, z).
+    if L.get("road"):
+        low, high, much = L["road"]
+        thrown = g.m("MULTIPLY", g.ramp(g.m("ADD", z, g.m("MULTIPLY", g.m("SUBTRACT", mid, .5), (high - low) * .9)), high, low), g.ramp(g.noise(at, 3.4, 9., .7), .25, .62, .35, 1.))
+        thrown = g.m("MULTIPLY", thrown, much); col = g.mix(thrown, col, (.150, .122, .090))
+        rough = g.mix(thrown, rough if isinstance(rough, bpy.types.NodeSocket) else (rough,) * 3, (.92, .92, .92))
+        if not (isinstance(metal, float) and metal == 0.): metal = g.m("MULTIPLY", metal, g.m("SUBTRACT", 1., thrown))
     # Dirt: in the corners, in streaks, and dust on top.
     d = L["dirt"]
     grime = g.m("MINIMUM", g.m("ADD", g.m("MULTIPLY", nook, .85), g.m("MULTIPLY", g.ramp(runs, .50, .75), .35)), 1.)
@@ -218,9 +228,11 @@ def show(objs, name, colours):
             for s in o.material_slots:
                 if s.material and s.material.name == name: s.material = m
 
-def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), marks=(), samples=24, margin=8, angle=50, weight=None, cage=False, tint=()):
+def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), marks=(), samples=24, margin=8, angle=50, weight=None, cage=False, tint=(), fine=1):
     """weight: {object name: 1.0}, how much room in the picture one gets for its size.
-    cage: look at the highs along smoothed normals, so that a line on a bent skin does not step at each edge."""
+    cage: look at the highs along smoothed normals, so that a line on a bent skin does not step at each edge.
+    fine: 2 bakes at twice the size and halves it, so thin lines come out even."""
+    last = size; size *= fine; margin *= fine
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; _gpu(sc); sc.cycles.samples = samples; sc.cycles.use_denoising = False
     highs = highs or {}; key = lambda m: m.name.split(".")[0] if m else None
     objs = [o for o in objs if any(key(s.material) in look for s in o.material_slots)]
@@ -283,7 +295,9 @@ def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), ma
             missed = laid[:, :3].max(1) < 1e-4; laid[missed] = own[missed]; im.pixels.foreach_set(laid.ravel()); im.update()
         if side == "Clear": continue
         if isLinear: im = _clear(im, bpy.data.images[f"{name}_Clear"], f"{name}_{side}")
-        p = os.path.join(out, "textures", f"{name}_{side}.png"); im.filepath_raw = p; im.file_format = "PNG"; im.save(); paths[side] = p; print("BAKED", p, flush=True)
+        p = os.path.join(out, "textures", f"{name}_{side}.png"); im.filepath_raw = p
+        if fine > 1: im.scale(last, last)
+        im.file_format = "PNG"; im.save(); paths[side] = p; print("BAKED", p, flush=True)
     # WEAR IT
     m = bpy.data.materials.new(name); m.use_nodes = True; g = N(m); b = next(n for n in g.n if n.type == "BSDF_PRINCIPLED")
     tex = {s: g.add("ShaderNodeTexImage", image=bpy.data.images[f"{name}_{s}"]) for s in paths}

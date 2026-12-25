@@ -13,7 +13,7 @@ local Vector3, CFrame, Color3 = roblox.Vector3, roblox.CFrame, roblox.Color3
 local START = CFrame.new(18, 0, 56)
 
 -- The model's own parts, as Rojo would build them.
-local function carModels(world)
+local function carModels(world, isBaked)
 	local folder = world.new("Folder", "Models")
 	local car = world.new("Folder", "Car")
 	car.Parent = folder
@@ -30,6 +30,24 @@ local function carModels(world)
 		end
 		part.Parent = car
 	end
+	if isBaked then
+		-- One mesh a wheel, and a shell with real doors, each with a baked surface.
+		car:ClearAllChildren()
+		local shell = world.new("Folder", "CarShell")
+		shell.Parent = folder
+		local function mesh(name, parent, at)
+			local part = world.new("MeshPart", name)
+			part.Size, part.CFrame, part.Color = Vector3.new(1, 2.6, 2.6), CFrame.new(at), Color3.new(1, 1, 1)
+			world.new("SurfaceAppearance", "SurfaceAppearance").Parent = part
+			part.Parent = parent
+		end
+		for name, at in { WheelFL = Vector3.new(-3, 0, -5), WheelFR = Vector3.new(3, 0, -5), WheelRL = Vector3.new(-3, 0, 5), WheelRR = Vector3.new(3, 0, 5) } do
+			mesh(name, car, at)
+		end
+		for _, name in { "CarShell_Body", "CarShell_Glass", "CarDoorL_Body", "CarDoorR_Body" } do
+			mesh(name, shell, Vector3.zero)
+		end
+	end
 	return folder
 end
 
@@ -37,7 +55,7 @@ end
 local function setup(options)
 	local world = Pretend.new(".")
 	local s = { world = world, wobbly = 0 }
-	world.places["src/server/Models"] = carModels(world)
+	world.places["src/server/Models"] = carModels(world, options and options.isBaked)
 	local players = world.services.Players
 	players.GetPlayerFromCharacter = function(_, character)
 		for _, player in world.players do
@@ -473,6 +491,38 @@ return function(t)
 	end)
 
 	-- THE DOORS -----------------------------------------------------------------------
+
+	t.test("the baked car: its wheels turn, each one mesh, and it goes black as it is hurt", function()
+		local s = setup({ isBaked = true })
+		local camera = s.world.new("Camera", "Camera")
+		camera.CFrame = CFrame.new(18, 8, 70)
+		s.world.services.Workspace.CurrentCamera = camera
+		t.eq(s.model:GetAttribute("DoorPieces"), 1)
+		t.eq(s.model:GetAttribute("WheelPieces"), 1)
+		s.world.load("src/client/CarWheels").start()
+		s.world.load("src/client/CarFx").start()
+		local function wait(seconds)
+			for _ = 1, seconds * 60 do
+				s.world.services.RunService.RenderStepped:Fire(1 / 60)
+			end
+		end
+		local rest = s.model.WheelRR:FindFirstChildOfClass("Weld").C0
+		s.root.Anchored = false
+		s.root.AssemblyLinearVelocity = s.root.CFrame.LookVector * 20
+		s.root.AssemblyAngularVelocity = Vector3.zero
+		wait(0.1)
+		t.ok((s.model.WheelRR:FindFirstChildOfClass("Weld").C0.UpVector - rest.UpVector).Magnitude > 0.1, "it stands still")
+		local skin = s.model.Body:FindFirstChildOfClass("SurfaceAppearance")
+		t.eq(skin.Color, nil, "dark already")
+		s.model:SetAttribute("Hull", 0)
+		wait(0.1)
+		local dark = skin.Color
+		t.ok(dark.R < 0.5, "as good as new")
+		t.ok(s.model.DoorL_Body:FindFirstChildOfClass("SurfaceAppearance").Color.R < 0.5, "a white door on a black car")
+		s.model:SetAttribute("Hull", 100)
+		wait(0.1)
+		t.ok(skin.Color.R > 0.99, "mended")
+	end)
 
 	t.test("simple doors: not there when shut, up when open, and shut again", function()
 		local s = setup()

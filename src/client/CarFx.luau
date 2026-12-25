@@ -24,6 +24,8 @@ local HARD_FALL = 22
 local DUST = Color3.fromRGB(150, 145, 132)
 local MARK = Color3.fromRGB(26, 26, 28)
 local BRAKE = Color3.fromRGB(255, 48, 32)
+local SOOT = Color3.fromRGB(92, 84, 78) -- over the paint when there is nothing left of it
+local SCORCH_FROM = 70 -- of the hull
 local JET = Color3.fromRGB(150, 195, 255)
 
 type Fx = {
@@ -39,6 +41,7 @@ type Fx = {
 	smoke: ParticleEmitter, -- out of the hood when it has had enough
 	sparks: ParticleEmitter,
 	hull: number,
+	scorch: number, -- 0 to 6
 }
 
 local CarFx = {}
@@ -145,12 +148,31 @@ local function make(model: Model): Fx?
 		smoke = smoke,
 		sparks = sparks,
 		hull = 100,
+		scorch = 0,
 	}
 	if tail and tail:IsA("BasePart") then
 		made.tail = tail
 		made.tailColor = tail.Color
 	end
 	return made
+end
+
+-- The outside goes black with soot as it is hurt, over its baked surface. In steps, and
+-- only here on the client. A car without baked surfaces stays as it is.
+local function scorch(model: Model, fx: Fx, hull: number)
+	local step = math.clamp(math.ceil((SCORCH_FROM - hull) / SCORCH_FROM * 6), 0, 6)
+	if step == fx.scorch then
+		return
+	end
+	fx.scorch = step
+	local color = Color3.new(1, 1, 1):Lerp(SOOT, step / 6)
+	for _, name in { "Body", "Trim", "DoorL_Body", "DoorR_Body" } do
+		local mesh = model:FindFirstChild(name)
+		local skin = mesh and mesh:FindFirstChildOfClass("SurfaceAppearance")
+		if skin then
+			(skin :: any).Color = color
+		end
+	end
 end
 
 local function show(model: Model, fx: Fx, isNear: boolean)
@@ -210,6 +232,7 @@ local function show(model: Model, fx: Fx, isNear: boolean)
 		fx.sparks:Emit(math.clamp(math.floor(fx.hull - hull), 6, 24))
 	end
 	fx.hull = hull
+	scorch(model, fx, hull)
 	local isBad = isNear and hull < CarHurt.SMOKES
 	if fx.smoke.Enabled ~= isBad then
 		fx.smoke.Enabled = isBad

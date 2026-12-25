@@ -187,6 +187,16 @@ function Props.layer(model: Model?, name: string): BasePart?
 	return if mesh and mesh:IsA("BasePart") then mesh else nil
 end
 
+-- Gives a mesh a colour. One with a baked surface takes it over its picture.
+function Props.paint(mesh: BasePart, color: Color3)
+	local skin = mesh:FindFirstChildOfClass("SurfaceAppearance")
+	if skin then
+		(skin :: any).Color = color
+	else
+		mesh.Color = color
+	end
+end
+
 -- For the client, which cannot see the models: copies in ReplicatedStorage, each
 -- mesh in its place from the prop's own origin.
 function Props.share(names: { string })
