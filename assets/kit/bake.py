@@ -60,6 +60,7 @@ class N:
         return x
     def put(s, v, socket):
         if isinstance(v, bpy.types.NodeSocket): s.l.new(v, socket)
+        elif socket.type == "RGBA" and isinstance(v, (int, float)): socket.default_value = (v, v, v, 1)
         else: socket.default_value = (*v, 1) if isinstance(v, tuple) and len(v) == 3 and socket.type == "RGBA" else v
     def m(s, op, a, b=0., clamp=False): return s.add("ShaderNodeMath", operation=op, use_clamp=clamp, i={0: a, 1: b}).outputs[0]
     def ramp(s, v, lo, hi, a=0., b=1.): return s.add("ShaderNodeMapRange", clamp=True, interpolation_type="SMOOTHSTEP", i={0: v, 1: lo, 2: hi, 3: a, 4: b}).outputs[0]

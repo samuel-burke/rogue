@@ -150,7 +150,17 @@ rod(G, "Frame", (-.34, 0, 0), (.34, 0, 0), .24, seg=14, bev=.04); box(G, "Frame"
 box(G, "Rubber", (1.1, .15, 1.0), (0, -.36, -.12), bev=.03); box(G, "Rubber", (.44, .15, .62), (.255, -.35, -.93), bev=.04, both=True); box(G, "Armor", (.42, .16, .5), (.255, -.22, -.92), (-7, 0, 0), bev=.05, top=(.8, .7), both=True); box(G, "Rubber", (.6, .15, .5), (0, -.35, .58), bev=.04)
 
 # WHAT IS ONLY IN THE PICTURE: panels let into the plates, their screws, grilles. No triangles.
-FINE = {}
+FINE, TREES = {}, {}
+def side(name, mat, spots, out):
+    """The side of the plate that most of these look at, as (point, normal). Most plates are
+    narrower at one end, so a panel has to lean along."""
+    from mathutils.bvhtree import BVHTree
+    if (name, mat) not in TREES: TREES[name, mat] = BVHTree.FromBMesh(bucket(name, mat))
+    found = {}
+    for p in spots:
+        at, normal, face, _ = TREES[name, mat].ray_cast(p + out*.13, -out, .26)
+        if at and normal.dot(out) > .9: found.setdefault(face, []).append((at, normal))
+    return max(found.values(), key=len)[0] if found else (spots[0], out)
 def skin(bone, size, at, rot, face="-z", wide=.8, tall=.8, off=(0, 0), screws=True, slats=0, mat="Armor", high=.022, r=.026):
     """A thin panel on one face of a plate that box() made. wide, tall: its share of that face."""
     w, h, d = size; turn = {"-z": Matrix.Identity(3), "+z": Matrix.Rotation(math.pi, 3, "Y"), "+x": Matrix.Rotation(-math.pi/2, 3, "Y"), "-x": Matrix.Rotation(math.pi/2, 3, "Y"), "+y": Matrix.Rotation(math.pi/2, 3, "X")}[face]
@@ -159,9 +169,11 @@ def skin(bone, size, at, rot, face="-z", wide=.8, tall=.8, off=(0, 0), screws=Tr
     pw, ph = w*wide, h*tall
     def add(kind, name, m, fill):
         bm = bmesh.new(); fill(bm)
-        for v in bm.verts: v.co = turn @ (v.co + Vector((off[0], off[1], -d/2)))
         r_ = Euler([math.radians(a) for a in rot], "XYZ").to_matrix()
-        for v in bm.verts: q = r_ @ v.co + Vector(at); v.co = B((q[0]*m, q[1], q[2]))
+        out = r_ @ turn @ Vector((0, 0, -1)); out = B((out[0]*m, out[1], out[2]))
+        def spot(x, y): q = r_ @ turn @ Vector((x + off[0], y + off[1], -d/2)) + Vector(at); return B((q[0]*m, q[1], q[2]))
+        point, normal = side(name, mat, [spot(pw*a, ph*b) for a in (-.35, 0, .35) for b in (-.35, 0, .35)], out)
+        for v in bm.verts: p = spot(v.co.x, v.co.y); v.co = p + out*((point - p).dot(normal)/out.dot(normal) - v.co.z)
         bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("t"); bm.to_mesh(me); FINE.setdefault((name, mat), {}).setdefault(kind, bmesh.new()).from_mesh(me); bpy.data.meshes.remove(me); bm.free()
     def slab(bm, x, y, a, b, t):
         g = bmesh.ops.create_cube(bm, size=1)["verts"]
@@ -227,8 +239,8 @@ if "quick" not in ARGS:
     back = lambda x, y, z: Matrix(((1, 0, 0, x), (0, 0, -1, -z), (0, 1, 0, y + 7), (0, 0, 0, 1)))
     pale, dark = (.50, .49, .44), (.05, .05, .05)
     bake.atlas([o for _, o in objs], LOOK, OUT, "Machine", SIZE, highs=fine, reach=.06, tint=("Armor", "Frame"), decals=[
-        ("07", front(.66, 2.6, -.95), .30, (.45, .40, .28)), ("WS-07", right(2.6, 2.52, 0), .22, (.45, .40, .28)), ("WS-07", left(-2.6, 2.52, 0), .22, (.45, .40, .28)),
-        ("HYD 210 BAR", back(0, 2.02, 1.3), .10, (.45, .40, .28)), ("NO STEP", back(0, 1.52, 1.3), .10, (.42, .09, .05)), ("07", right(1.3, -1.0, 0), .34, (.45, .40, .28)), ("07", left(-1.3, -1.0, 0), .34, (.45, .40, .28))])
+        ("07", front(.66, 2.5, -.95), .26, (.45, .40, .28)), ("WS-07", right(2.6, 2.52, 0), .15, (.45, .40, .28)), ("WS-07", left(-2.6, 2.52, 0), .15, (.45, .40, .28)),
+        ("HYD 210 BAR", back(0, 1.985, 1.3), .08, (.45, .40, .28)), ("NO STEP", back(0, 1.52, 1.3), .10, (.42, .09, .05)), ("07", right(1.3, -1.0, 0), .34, (.45, .40, .28)), ("07", left(-1.3, -1.0, 0), .34, (.45, .40, .28))])
     for _, o in objs: o.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action="DESELECT")

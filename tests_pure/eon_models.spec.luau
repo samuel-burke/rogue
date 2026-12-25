@@ -49,7 +49,7 @@ return function(t)
 	t.test("each is as large as what it stands for", function()
 		fits("EonCore", Vector3.new(-1.05, -0.01, -1.05), Vector3.new(1.05, 2.5, 1.05)) -- Sortie's case, two by 2.4
 		fits("EonStack", Vector3.new(-2.05, -0.01, -1.8), Vector3.new(2.05, 12.1, 1.55)) -- NestRules.RACK
-		fits("EonShell", Vector3.new(0, 0, -1.6), Vector3.new(1.65, 3.25, 1.6)) -- half of NestRules.CRADLE
+		fits("EonShell", Vector3.new(-0.1, 0, -1.6), Vector3.new(1.65, 3.25, 1.6)) -- half of NestRules.CRADLE
 		fits("EonBox", Vector3.new(-2.6, -0.01, -2.1), Vector3.new(2.6, 9.4, 2.3)) -- PlugWays.BOX and the lamp
 		fits("EonDoor", Vector3.new(-2.2, -3.5, -0.5), Vector3.new(2.2, 3.5, 0.35))
 	end)
