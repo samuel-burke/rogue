@@ -195,13 +195,10 @@ tube("Tarp", [(x, y, -8.72) for x, y, _ in arch(0, 0, .26)][2:11], .16, 7, 1e-7,
 for x in (-2.0, -.7, .7, 2.0): box("Strap", (x, 7.43 if abs(x) < 1 else 7.35, -8.72), (.1, .37, .37), 0)
 for i in range(9):
     for s in (1, -1): z = 2.4 - i * 1.35; bar("Strap", (s * 3.62, 4.72, z), (s * 3.80, 4.44, z + .12), .022, 3); bar("Strap", (s * 3.62, 4.72, z), (s * 3.80, 4.44, z - .12), .022, 3)
-word("07", "r", 3.5, (3.95, 6.35), .42); word("07", "l", -3.5, (3.95, 6.35), .42)
-word("DIESEL", "r", 3.48, (.4, 2.05), .20); word("24V", "l", -3.5, (1.2, 2.1), .22)
-word("SG 12-07", "f", 8.985, (0, 2.1), .22); word("MAX 40", "r", 3.7, (1.9, 4.0), .22)
 
 # ---- cab doors, shut in the opening. Driver's side is left, +X here and -X in the game.
 for s, n in ((1, "L"), (-1, "R")):
-    start("TruckDoor" + n, mesh={}, game="src/server/Truck.luau", hinge=dict(pivot=[-s * 3.55, 4.9, -8.2], axis=[0, 1, 0], degrees=-65 * s), seat=[-s * 1.6, 3.6, -5.1], note=("Left, the driver's" if s > 0 else "Right") + " cab door, hinged at its front edge.")
+    start("TruckDoor" + n, mesh={}, room=dict(Body=1.7), game="src/server/Truck.luau", hinge=dict(pivot=[-s * 3.55, 4.9, -8.2], axis=[0, 1, 0], degrees=-65 * s), seat=[-s * 1.6, 3.6, -5.1], note=("Left, the driver's" if s > 0 else "Right") + " cab door, hinged at its front edge.")
     with at(M.Identity(4) if s > 0 else MX):
         D0 = ox(OPEN, .03); D1 = ox(OPEN, .06); W = [(4.85, 5.2), (7.72, 5.2), (7.72, 6.68), (4.85, 6.68)]; W2 = [(z + (.05 if z < 6 else -.05), y + (.05 if y < 6 else -.05)) for z, y in W]
         XF, XB = 3.59, 3.31; at_x = lambda L, x: [(x, y, z) for z, y in L]; loop = lambda L: L + L[:1]; mz, my = 6.3, 5.3
@@ -244,7 +241,6 @@ with baked():
     for y in (3.68, 4.05): pl("Olive", "b", -8.96, (-3.5, y - .04, 3.5, y + .04), .03, .014)
     for y in (3.55, 3.94, 4.33): pl("Lid", "f", -8.85, (-3.5, y - .06, 3.5, y + .06), .025, .012)
     bolts("b", -9.06, [(x, y) for x in (-3.4, -1.75, 1.75, 3.4) for y in (3.6, 4.3)], .04, "Steel", .025)
-word("NO RIDERS ON GATE", "b", -8.99, (-.87, 3.87), .19); word("CHOCK WHEELS", "b", -8.99, (.88, 3.87), .19)
 
 # ---- the wheel, drawn as a left one about its own hub: a big soft tyre with bars, a dished rim, a hub gear
 start("TruckWheel", mesh={}, default="Rubber", stage=(-14, 1.5, 0), room=dict(Rubber=1.7), game="src/server/Truck.luau", note="Used six times on the truck and eight times under EON's trailer. The mesh is called Rubber because Truck.luau looks for the tyre by that name.")
@@ -268,7 +264,7 @@ with at(AX):
             with at(ry(36 * i + 18)): cyl("Hole", "t", (0, .075, .67), .055, .012, 12, 0)
         for i in range(8):
             with at(ry(45 * i)): cyl("Steel", "t", (0, .50, .27), .032, .03, 6, 0)
-        for rr, w in ((1.28, .012), (.97, .014)): lathe("Letter", [(rr + w, .50), (rr + w, .575), (rr - w, .575), (rr - w, .50)], 64, 0)
+        for rr, y in ((1.27, .531), (.98, .521)): lathe("Letter", [(rr + .035, y - .01), (rr + .02, y + .018), (rr - .02, y + .018), (rr - .035, y - .01)], 56, 0)
         ring_text("Letter", "TERRAIN XL", 1.12, .55, .15, 90, 70, .016); ring_text("Letter", "14.00 R20", 1.12, .55, .13, -90, 56, .016)
         for i in range(48):
             with at(ry(7.5 * i), mv(0, .505, 1.38)): box("Tyre", (0, 0, 0), (.03, .05, .12), 0)

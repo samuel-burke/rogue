@@ -81,12 +81,13 @@ def house(foot, top, x0, x1, pillars, layer="Coat", van=False):
 def wheels(zs, flat, half=2.86, r=1.08, cap=True):
     """Four wheels. The ones on axle `flat` have no air left and stand on the rim."""
     for k, z in enumerate(zs):
-        drop = .20 if k == flat else .04
+        drop = .16 if k == flat else .04
         for s in both():
             T = [(a, r * math.cos(a), r * math.sin(a)) for a in (2 * PI * i / 18 for i in range(18))]; low = -r + drop
             ringp = lambda x, k_, o=0: [(x + (o if y < low + .25 else 0), r - drop + max(y * k_, low), z + q * k_ * (1.05 if y < low + .3 else 1)) for _, q, y in T]
             R = [ringp(half - .62, 1), ringp(half - .08, 1, .03), ringp(half, .93, .08), ringp(half - .02, .62)]
-            loft("Tyre", [a + a[:1] for a in R])
+            R = [[(p[0], max(p[1], foot), p[2]) for p in a] for a, foot in zip(R, (.015, .015, .12, .3))]     # the foot is round towards the outside
+            loft("Tyre", [a + a[:1] for a in R[::-1]])
             c = (half - .02, r - drop, z)
             with at(mv(*c), AX): lathe("Chrome", [(r * .62, .0), (r * .59, .03), (r * .53, -.09), (r * .30, -.04), (r * .22, .05), (0, .07)], 14, 0)
             with baked():
@@ -163,5 +164,5 @@ with baked():
         ribbon("Hole", sk, [(s * 7, 4.1, -2.0), (s * 7, 4.1, -6.0)], (-s, 0, 0), .09, .03, .4); ribbon("Coat", sk, [(s * 7, 3.6, -5.8), (s * 7, 3.6, .8), (s * 7, 5.6, .8), (s * 7, 5.6, -5.8)], (-s, 0, 0), .16, .04, .4, True)
     pl("Hole", "b", -6.28, (-.03, 1.4, .03, 6.1), .04, 0)
 face_(6.35, 2.12, .55, 1.6, 2.52, 1.2, gh=.5); back_(-6.36, 2.6, 1.0, 2.44, 2.80); bumper(6.34, 1, 1.4, .72, 2.86); bumper(-6.36, -1, 1.35, .5, 2.86); mirror(3.1, 3.35, 2.76)
-box("Bumper", (0, 1.25, 0), (4.4, .5, 11.6), 0); word("HOLLIS PLUMBING", "r", 2.8, (2.4, 4.6), .55, (.20, .24, .30)); word("HOLLIS PLUMBING", "l", -2.8, (-2.4, 4.6), .55, (.20, .24, .30))
+box("Bumper", (0, 1.25, 0), (4.4, .5, 11.6), 0); word("HOLLIS PLUMBING", "r", 2.8, (-3.4, 5.0), .52, (.20, .24, .30)); word("HOLLIS PLUMBING", "l", -2.8, (-3.4, 5.0), .52, (.20, .24, .30))
 for z in (-4.6, -1.6): box("Bumper", (0, 6.40, z), (4.3, .10, .14), 0); [box("Bumper", (q * 1.9, 6.32, z), (.12, .16, .14), 0) for q in (-1, 1)]

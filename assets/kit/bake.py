@@ -184,8 +184,10 @@ def _pack(gap):
     try: bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=gap)
     except TypeError: bpy.ops.uv.pack_islands(rotate=True, margin=gap)     # before Blender 3.6
 
-def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), marks=(), samples=24, margin=8, angle=50, weight=None):
-    """weight: {object name: 1.0}, how much room in the picture one gets for its size."""
+def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), marks=(), samples=24, margin=8, angle=50, weight=None, fine=1):
+    """weight: {object name: 1.0}, how much room in the picture one gets for its size.
+    fine: 2 bakes at twice the size and halves it, so thin lines come out even."""
+    last = size; size *= fine; margin *= fine
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; _gpu(sc); sc.cycles.samples = samples; sc.cycles.use_denoising = False
     highs = highs or {}; key = lambda m: m.name.split(".")[0] if m else None
     objs = [o for o in objs if any(key(s.material) in look for s in o.material_slots)]
@@ -237,7 +239,9 @@ def atlas(objs, look, out, name, size=2048, highs=None, reach=.25, decals=(), ma
             twin = low.copy(); twin.data = low.data.copy(); sc.collection.objects.link(twin)   # the plate itself is part of what is seen
             go([*hs, twin, low], low, use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2)
             bpy.data.objects.remove(twin)
-        p = os.path.join(out, "textures", f"{name}_{side}.png"); im.filepath_raw = p; im.file_format = "PNG"; im.save(); paths[side] = p; print("BAKED", p, flush=True)
+        p = os.path.join(out, "textures", f"{name}_{side}.png"); im.filepath_raw = p
+        if fine > 1: im.scale(last, last)
+        im.file_format = "PNG"; im.save(); paths[side] = p; print("BAKED", p, flush=True)
     # WEAR IT
     m = bpy.data.materials.new(name); m.use_nodes = True; g = N(m); b = next(n for n in g.n if n.type == "BSDF_PRINCIPLED")
     tex = {s: g.add("ShaderNodeTexImage", image=bpy.data.images[f"{name}_{s}"]) for s in paths}

@@ -34,18 +34,18 @@ P_, ST, RU = bake.paint, bake.steel, bake.rubber
 def cloth(col, **k): return dict(P_(col, wear=0, rust=0, rough=.92, bump=1.1, dirt=.6), **k)
 def dead(look, much=.85): return bake.driven(look, 0, 2.6, much)
 CARL = dict(
-    White=bake.driven(P_((.60, .61, .63), wear=.04, dirt=.22, rough=.20, rust=0, bump=.12, edge=.02, under=(.30, .30, .31)), 0, 1.9, .62),
-    Sill=bake.driven(P_((.02, .021, .024), wear=.1, dirt=.4, rough=.45, rust=0, bump=.4, edge=.02), 0, 1.4, .6),
-    Black=bake.driven(P_((.017, .018, .020), wear=.12, dirt=.35, rough=.42, rust=0, bump=.35, edge=.02, under=(.09, .09, .09)), 0, 1.5, .6),
-    Gap=P_((.006, .006, .007), wear=0, dirt=.2, rough=.8, rust=0, bump=.1), Under=bake.driven(P_((.025, .025, .026), wear=.2, dirt=.8, rough=.8, rust=0), 0, .9, .75),
+    White=bake.driven(P_((.60, .61, .63), wear=.04, dirt=.22, rough=.20, rust=0, bump=.12, edge=.02, under=(.30, .30, .31)), 0, 1.8, .45),
+    Sill=bake.driven(P_((.02, .021, .024), wear=.1, dirt=.4, rough=.45, rust=0, bump=.4, edge=.02), 0, 1.2, .38),
+    Black=bake.driven(P_((.017, .018, .020), wear=.12, dirt=.35, rough=.42, rust=0, bump=.35, edge=.02, under=(.09, .09, .09)), 0, 1.0, .30),
+    Slot=P_((.008, .008, .009), wear=0, dirt=.1, rough=.7, rust=0, bump=.1), Gap=P_((.006, .006, .007), wear=0, dirt=.2, rough=.8, rust=0, bump=.1), Under=bake.driven(P_((.025, .025, .026), wear=.2, dirt=.8, rough=.8, rust=0), 0, .9, .75),
     Titan=ST((.36, .27, .20), rough=.30, dirt=.55, rust=.1, bump=.3), Alloy=ST((.50, .50, .52), rough=.32, dirt=.35, rust=0, bump=.25, edge=.02),
-    Cabin=P_((.030, .031, .034), wear=.10, dirt=.45, rough=.68, rust=0, bump=.7, under=(.10, .10, .10), edge=.02),
-    Seat=P_((.40, .39, .37), wear=.10, dirt=.55, rough=.62, rust=0, bump=.7, under=(.26, .25, .23), edge=.03),
+    Cabin=P_((.022, .023, .026), wear=.06, dirt=.12, rough=.68, rust=0, bump=.7, under=(.10, .10, .10), edge=.02),
+    Seat=P_((.40, .39, .37), wear=.08, dirt=.30, rough=.62, rust=0, bump=.7, under=(.26, .25, .23), edge=.03),
     SeatDark=P_((.075, .076, .080), wear=.12, dirt=.4, rough=.75, rust=0, bump=.9, under=(.16, .16, .16)), Stitch=P_((.18, .175, .165), wear=0, dirt=.5, rough=.8, rust=0),
-    Belt=cloth((.030, .030, .033), dirt=.3), Mat=P_((.018, .018, .019), wear=.2, dirt=1., rough=.88, rust=0, under=(.12, .10, .08)),
+    Belt=cloth((.030, .030, .033), dirt=.3), Mat=P_((.014, .014, .015), wear=.12, dirt=.35, rough=.88, rust=0, under=(.12, .10, .08)),
     Screen=P_((.008, .012, .018), wear=0, dirt=.12, rough=.12, rust=0, bump=.05), Pixel=P_((.25, .62, .75), wear=0, dirt=0, rough=.3, rust=0), Red=P_((.45, .03, .02), wear=.05, dirt=.2, rough=.35, rust=0),
     Amber=P_((.62, .22, .02), wear=0, dirt=.2, rough=.2, rust=0), Plate=P_((.50, .50, .47), wear=.1, dirt=.4, rough=.4, rust=0),
-    Tyre=bake.driven(RU((.020, .020, .021), dirt=.6), 0, 2.6, .28), Letter=RU((.040, .040, .042), dirt=.5), Rim=bake.driven(P_((.040, .042, .047), wear=.35, dirt=.45, rough=.30, metal=.6, rust=0, bump=.25, edge=.02, under=(.42, .42, .43)), 0, 2.6, .25),
+    Tyre=bake.driven(RU((.017, .017, .018), dirt=.35), 0, 2.6, .12), Letter=RU((.040, .040, .042), dirt=.5), Rim=bake.driven(P_((.040, .042, .047), wear=.35, dirt=.45, rough=.30, metal=.6, rust=0, bump=.25, edge=.02, under=(.42, .42, .43)), 0, 2.6, .10),
     Disc=ST((.34, .33, .32), rough=.28, dirt=.35, rust=.4, bump=.3))
 OLIVE = (.082, .094, .052)
 TRUCKL = dict(
@@ -62,7 +62,7 @@ TRUCKL = dict(
     Coat=dead(P_((.62, .62, .62), wear=.55, dirt=.8, rough=.55, rust=.9, bump=.6, edge=.05, under=(.34, .24, .19)), .75),
     Bumper=dead(P_((.040, .041, .043), wear=.3, dirt=.8, rough=.75, rust=0, under=(.10, .10, .10))), Chrome=dead(ST((.42, .42, .42), rough=.35, dirt=.7, rust=.7), .6), Lens=P_((.40, .39, .35), wear=0, dirt=.7, rough=.25, rust=0, bump=.2))
 TRUCKL.update(Metal=TRUCKL["Steel"], Accent=TRUCKL["Strap"], Body=TRUCKL["Olive"])          # what the tools of shapes.py call them
-ATLAS = {"Car": ("car",), "Vehicles": ("truck", "convoy", "parked")}
+ATLAS = {"Car": ("car",), "Truck": ("truck",), "Vehicles": ("convoy", "parked")}
 # Outside the atlases: what light goes through or comes from.
 PLAIN = {"CarShell_Glass": ("SmoothPlastic", [39, 30, 22], .3), "Glass": ("Glass", [44, 58, 64], .45), "LightsFront": ("Neon", [237, 247, 255], 0), "LightsRear": ("Neon", [255, 39, 25], 0),
          "Glow": ("Neon", [255, 236, 200], 0), "Tail": ("Neon", [150, 30, 24], 0), "Slit": ("Neon", [255, 50, 30], 0)}
@@ -166,7 +166,7 @@ if "bake" in ARGS:
         weight = {}
         for o in group:
             p = prop_of(o.name); weight[o.name] = PROPS[p]["info"].get("room", {}).get(o.name.split("_")[-1], 1.)
-        bake.atlas(group, looks, HERE, a, size=int(opt("size", ["2048"])[0]), highs={n: [h] for n, h in HI.items() if mine[prop_of(n)] in sets}, reach=.07 if a == "Car" else .09, decals=words, samples=int(opt("bakespp", ["20"])[0]), margin=6, weight=weight)
+        bake.atlas(group, looks, HERE, a, size=int(opt("size", ["2048"])[0]), highs={n: [h] for n, h in HI.items() if mine[prop_of(n)] in sets}, fine=2, reach=.07 if a == "Car" else .09, decals=words, samples=int(opt("bakespp", ["6"])[0]), margin=6, weight=weight)
         for o in group:                                              # one material, one piece in the file
             m = bpy.data.materials[a]; o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons)); o.data.update()
     for o in OBJ.values(): o.hide_render = False

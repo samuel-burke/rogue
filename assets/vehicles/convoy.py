@@ -59,7 +59,7 @@ with baked():
     for z in (-10.2, 2.4): ribbon("EonPlate", sk, [(-9, 2.2, z - .9), (-9, 2.2, z + .9), (-9, 3.8, z + .9), (-9, 3.8, z - .9)], (1, 0, 0), .10, .04, .3, True, far=6)
     for i in range(20): z = Z0 + .7 + i * 1.03; pl("Dark", "t", 1.3, (-3.9, z - .03, 2.3, z + .03), .02, 0)
     bolts("b", Z0 - .22, [(x, y) for x in (-4.0, 2.95) for y in range(2, 13)], .05, "Steel", .03)
-word("E-04", "l", -4.62, (-10.1, 7.6), 1.1, (.42, .42, .40)); word("E-04", "b", Z0 - .22, (-.6, 11.2), 1.1, (.42, .42, .40)); word("NO CREW", "b", Z0 - .30, (-.6, 6.6), .42, (.42, .42, .40))
+word("E-04", "l", -4.62, (-10.1, 7.6), 1.1, (.42, .42, .40)); word("E-04", "b", Z0 - .22, (-.6, 11.2), 1.1, (.42, .42, .40)); word("NO CREW", "b", Z0 - .30, (-.6, 6.5), .62, (.42, .42, .40))
 
 start("TrailerRoof", mesh={}, stage=(40, 0, 0), game="src/server/Convoy.luau", note="Comes off when it opens. Its lamp is the beacon.")
 RF = [(3.4, 12.7), (2.7, 13.18), (-3.3, 13.18), (-4.1, 12.92), (-4.1, 12.80), (3.2, 12.80)]
@@ -98,7 +98,7 @@ with baked():
         ribbon("Hole", sk, [(9, 1.7, z), (9, 12.0, z)], (-1, 0, 0), .03, .01, .5, far=6)
         for y in (2.2, 3.6, 5.8, 7.4, 10.4, 11.8): [spot("Steel", sk, (9, y, z + d), (-1, 0, 0), .05, .03, 6) for d in (-.14, .14)]
     for y in (3.5, 7, 10.5): pl("Dark", "l", 3.33, (-12, y - .1, 8, y + .1), .03, .01)
-word("E-04", "r", 3.75, (10.1, 7.6), 1.1, (.42, .42, .40))
+word("E-04", "r", 3.75, (-10.1, 7.6), 1.1, (.42, .42, .40))
 
 start("SensorMast", mesh={}, stage=(26, 0, 0), game="src/server/Convoy.luau", note="What steers a truck with nobody in it, in the truck's own space: a mast behind the cab, a head with a slit all round.")
 ZM = 2.6

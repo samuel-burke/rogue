@@ -46,7 +46,8 @@ def on(L, v, k):
     return V(L[-1])
 def car_hinge(s): return dict(pivot=[s * 3.42, 1.37, -3.04], axis=[-.874, s * .483, s * -.054], degrees=70)
 # which of its meshes a layer goes into
-PARTS = dict(White="Body", Sill="Body", Gap="Body", Black="Trim", Under="Trim", Titan="Trim", Cabin="Interior", Seat="Interior", Belt="Interior", Alloy="Interior", Screen="Interior")
+PARTS = dict(White="Body", Sill="Body", Gap="Body", Black="Trim", Under="Trim", Titan="Trim", Cabin="Interior", Seat="Interior", Belt="Interior", Alloy="Interior", Screen="Interior",
+             SeatDark="Interior", Stitch="Interior", Mat="Interior", Pixel="Interior", Red="Interior", Slot="Interior")
 
 start("CarShell", stage=(0, 1.6, 0), mesh=PARTS, note="All of the car but doors and wheels.")
 with at(ry(180)):
@@ -59,21 +60,18 @@ with at(ry(180)):
     with baked():
         for s in (-1, 1):
             out, down = (-s, 0, 0), (0, -1, 0)
-            # charging flap on the haunch, tail corner reflector, wing seams, marker, jacking points
+            # charging flap on the haunch, tail corner reflector, marker, jacking points
             flap = [(s * 5, 1.42 + .24 * math.sin(a), 3.2 + .30 * math.cos(a)) for a in (PI / 4 + PI / 2 * i for i in range(4))]
-            ribbon("Gap", B, flap, out, .022, .008, .08, True)
-            ribbon("Gap", B, [(s * 5, .70, -7.05), (s * 5, .02, -6.86), (s * 5, -.42, -6.52)], out, .026, .008, .1)     # nose from wing
-            ribbon("Gap", B, [(s * 5, .72, 6.02), (s * 5, -.5, 5.9)], out, .026, .008, .1)                             # tail from haunch
+            ribbon("Gap", B, flap, out, .034, .008, .08, True)
             spot("Gap", B, (s * 5, .38, -3.72), out, [(-.15, -.045), (.15, -.045), (.12, .045), (-.15, .045)], .008)
             spot("Amber", B, (s * 5, .38, -3.72), out, [(-.13, -.03), (.13, -.03), (.10, .03), (-.13, .03)], .018)
-            for z in (-6.95, 6.35): spot("Gap", B, (s * 5, .1, z), out, .075, .008); spot("Black", B, (s * 5, .1, z), out, .058, .016)  # parking eyes
             for z in (-2.1, .1): spot("Alloy", T, (s * 5, -1.0, z), out, .07, .01, 6)
             # bonnet: two shut lines, a catch, washers
-            ribbon("Gap", B, [(s * 1.05, 5, -5.92), (s * .86, 5, -7.8)], down, .02, .006, .12)
+            ribbon("Gap", B, [(s * 1.05, 5, -5.92), (s * .86, 5, -7.8)], down, .034, .006, .12)
             for x in (.55,): spot("Black", B, (s * x, 5, -5.72), down, [(-.08, -.03), (.08, -.03), (.06, .035), (-.06, .035)], .014, up=(0, 0, 1))
             # louvres on the engine lid
             for i in range(5): ribbon("Gap", B, [(s * .5, 6, 6.35 + i * .13), (s * 1.6, 6, 6.35 + i * .13)], down, .05, .008, .1)
-        ribbon("Gap", B, [(-2.9, 6, 6.28), (2.9, 6, 6.28)], (0, -1, 0), .024, .008, .15)
+        ribbon("Gap", B, [(-2.9, 6, 6.28), (2.9, 6, 6.28)], (0, -1, 0), .034, .008, .15)
         spot("Gap", B, (1.05, .95, 9), (0, 0, -1), .09, .008); spot("White", B, (1.05, .95, 9), (0, 0, -1), .076, .012)     # towing eye's cap
         # number plate behind, blank: only its frame and screws
         spot("Gap", B, (0, .80, 9), (0, 0, -1), [(-.72, -.19), (.72, -.19), (.72, .19), (-.72, .19)], .01)
@@ -147,10 +145,10 @@ with at(ry(180)):
             pl("Mat", "t", FL, (X - .78, -2.9, X + .78, -.9), .03, .01, .12)
             for i in range(11): pl("Mat", "t", FL + .03, (X - .66, -2.75 + i * .17, X + .66, -2.67 + i * .17), .02, .006)
             # dash: vents, trim line, lid of the glove box
-            for i in range(4): ribbon("Gap", C, [(X + s * .55, .845 - i * .035, -2.7), (X + s * 1.15, .845 - i * .035, -2.7)], fw, .018, .01, .1, far=1.2)
+            for i in range(4): ribbon("Slot", C, [(X + s * .55, .845 - i * .035, -2.7), (X + s * 1.15, .845 - i * .035, -2.7)], fw, .018, .01, .1, far=1.2)
         ribbon("Alloy", C, [(-2.7, .70, -2.8), (-.75, .70, -2.8)], fw, .03, .012, .2, far=1.2); ribbon("Alloy", C, [(.75, .70, -2.8), (2.7, .70, -2.8)], fw, .03, .012, .2, far=1.2)
-        ribbon("Gap", C, [(.7, .52, -3.1), (2.2, .52, -3.1), (2.1, .16, -3.2), (.8, .16, -3.2)], fw, .022, .008, .15, True, far=1.4)
-        ribbon("Gap", C, [(-2.6, 3, -3.35), (2.6, 3, -3.35)], dn, .025, .008, .2, far=2.4); ribbon("Gap", C, [(-1.9, 3, -4.35), (1.9, 3, -4.35)], dn, .12, .008, .2, far=2.4)
+        ribbon("Slot", C, [(.7, .52, -3.1), (2.2, .52, -3.1), (2.1, .16, -3.2), (.8, .16, -3.2)], fw, .022, .008, .15, True, far=1.4)
+        ribbon("Slot", C, [(-2.6, 3, -3.35), (2.6, 3, -3.35)], dn, .025, .008, .2, far=2.4); ribbon("Slot", C, [(-1.9, 3, -4.35), (1.9, 3, -4.35)], dn, .12, .008, .2, far=2.4)
         # the screen: a map, a speed, a warning. Only drawn
         with at(mv(0, .92, -2.52), rx(-10.3)):
             pl("Screen", "f", .035, (-.60, -.34, .60, .34), .008, 0)
@@ -158,9 +156,9 @@ with at(ry(180)):
             tube("Pixel", [(.12, -.15, .045), (.22, .02, .045), (.36, -.02, .045), (.5, .22, .045)], .012, 4, .05, 2); cyl("Red", "f", (.5, .22, .043), .025, .01, 8, 0)
         # console: lid, cup rings, gear plate, switches
         T2 = -.41
-        pl("Gap", "t", T2, (-.27, -1.05, .27, .55), .006, 0); pl("Cabin", "t", T2 + .004, (-.25, -1.03, .25, .53), .03, .012, .04)
-        for z in (-1.35, -1.75): lathe_ = [cyl("Alloy", "t", (0, T2, z), .16, .014, 16, 0), cyl("Gap", "t", (0, T2 + .014, z), .135, .004, 16, 0)]
-        for i in range(5): box("Black", (-.18 + i * .09, T2 + .015, -2.15), (.07, .03, .13), .008)
+        pl("Slot", "t", T2, (-.27, -1.05, .27, .55), .006, 0); pl("Cabin", "t", T2 + .004, (-.25, -1.03, .25, .53), .03, .012, .04)
+        for z in (-1.35, -1.75): lathe_ = [cyl("Alloy", "t", (0, T2, z), .16, .014, 16, 0), cyl("Slot", "t", (0, T2 + .014, z), .135, .004, 16, 0)]
+        for i in range(5): box("Slot", (-.18 + i * .09, T2 + .015, -2.15), (.07, .03, .13), .008)
         spot("Alloy", C, (-1.35, .62, -1.1), fw, .07, .012, 10, far=1)
 
 for s, n in ((-1, "L"), (1, "R")):
@@ -196,13 +194,12 @@ for s, n in ((-1, "L"), (1, "R")):
             # latch on the rear edge, guide pins
             box("Alloy", (-3.45, .1, .72), (.16, .3, .07), .015)
 
-        # in its skin: a flush handle, a mirror camera's foot, a scraped lower edge
+        # in its skin: a flush handle, a mirror camera's foot
         with baked():
             K = Skin("CarDoor" + n, ["White"]); o_ = (-s, 0, 0)
             hd = [(-.34, -.055), (.34, -.055), (.30, .055), (-.34, .055)]
-            spot("Gap", K, (s * 5, .98, .50), o_, [(a * 1.08, b * 1.35) for a, b in hd], .006); spot("White", K, (s * 5, .985, .50), o_, [(a * .94, b * .8) for a, b in hd], .02)
+            spot("Slot", K, (s * 5, .98, .50), o_, [(a * 1.08, b * 1.35) for a, b in hd], .006); spot("White", K, (s * 5, .985, .50), o_, [(a * .94, b * .8) for a, b in hd], .02)
             spot("Black", K, (s * 5, 1.0, -.1), o_, .035, .01, 10)
-            ribbon("Gap", K, [(s * 5, -.42, -2.7), (s * 5, -.30, .55)], o_, .03, .006, .2)
 
 # ---- one wheel, drawn as the left one about its own hub, as big as the front ones. The game sizes it.
 TR, HW = 1.27, .43

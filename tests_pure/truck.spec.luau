@@ -12,7 +12,7 @@ local WHEELS = { "WheelFL", "WheelFR", "WheelML", "WheelMR", "WheelRL", "WheelRR
 local function setup(hasOwn)
 	local world = Pretend.new(".")
 	world.useModels("Props")
-	if hasOwn then
+	if hasOwn and not world.files["src/server/Models/Props"]:FindFirstChild("TruckBody_Body") then
 		local folder = world.files["src/server/Models/Props"]
 		for _, name in { "TruckBody_Body", "TruckBody_Glow", "TruckWheel_Rubber", "TruckWheel_Body", "TruckDoorL_Body", "TruckDoorR_Body", "TruckTailgate_Body" } do
 			local mesh = world.new("MeshPart", name)
@@ -56,8 +56,15 @@ local function angle(a, b)
 	return math.acos(math.clamp(a:Dot(b), -1, 1))
 end
 
+-- Once the truck of its own is there (ROGUE_MODELS), nothing plain is put on any more.
+local function isUploaded()
+	local world = Pretend.new(".")
+	world.useModels("Props")
+	return world.files["src/server/Models/Props"]:FindFirstChild("TruckBody_Body") ~= nil
+end
+
 return function(t)
-	for _, hasOwn in { false, true } do
+	for _, hasOwn in if isUploaded() then { true } else { false, true } do
 		local how = if hasOwn then "its own wheels" else "plain wheels on the yard truck"
 
 		t.test(`{how}: all six roll, and only the front pair steers`, function()
@@ -122,6 +129,9 @@ return function(t)
 	end
 
 	t.test("the drawn tyres are gone from under the plain ones, and the hubs are covered", function()
+		if isUploaded() then
+			return
+		end
 		local s = setup(false)
 		for _, item in s.truck:GetDescendants() do
 			t.ok(item.Name ~= "Rubber", "the old tyres still stand there")

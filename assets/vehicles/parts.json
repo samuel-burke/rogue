@@ -1,0 +1,1801 @@
+{
+ "convention": "As assets/tower/parts.json: studs, Roblox axes, front -Z, a mesh goes at vehicleCFrame * CFrame.new(center). The car is in the space of its chassis centre (Car.luau), the rest in the space of the floor under the middle. Everything is where it sits when shut. hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). `of`: that mesh again, in this size, half round about Y if `turn`; it is not in the GLB and needs no upload. `#` and what follows is not part of the name.",
+ "atlas": [
+  "Car",
+  "Truck",
+  "Vehicles"
+ ],
+ "totalTriangles": 45622,
+ "props": {
+  "CarShell": {
+   "triangles": 16498,
+   "size": [
+    7.935,
+    4.325,
+    15.33
+   ],
+   "low": [
+    -3.968,
+    -1.47,
+    -8.01
+   ],
+   "high": [
+    3.968,
+    2.855,
+    7.32
+   ],
+   "note": "All of the car but doors and wheels.",
+   "meshes": {
+    "CarShell_Body": {
+     "triangles": 5586,
+     "size": [
+      7.9353,
+      3.4816,
+      15.2314
+     ],
+     "center": [
+      -0.0,
+      0.9639,
+      -0.2957
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarShell_Glass": {
+     "triangles": 2192,
+     "size": [
+      6.9564,
+      1.7863,
+      11.6176
+     ],
+     "center": [
+      0.0,
+      1.9623,
+      0.2939
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    },
+    "CarShell_Trim": {
+     "triangles": 5784,
+     "size": [
+      7.9076,
+      4.2661,
+      15.29
+     ],
+     "center": [
+      -0.0,
+      0.663,
+      -0.365
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarShell_Interior": {
+     "triangles": 2708,
+     "size": [
+      7.1253,
+      3.845,
+      11.5813
+     ],
+     "center": [
+      0.0,
+      0.7575,
+      0.3393
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarShell_LightsFront": {
+     "triangles": 80,
+     "size": [
+      5.733,
+      0.7307,
+      0.959
+     ],
+     "center": [
+      0.0,
+      0.3654,
+      -7.4405
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "CarShell_LightsRear": {
+     "triangles": 148,
+     "size": [
+      7.5764,
+      0.8804,
+      0.6346
+     ],
+     "center": [
+      -0.0,
+      1.0948,
+      6.9277
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "CarDoorL": {
+   "triangles": 1396,
+   "size": [
+    1.54,
+    3.354,
+    4.597
+   ],
+   "low": [
+    -3.816,
+    -0.757,
+    -3.049
+   ],
+   "high": [
+    -2.276,
+    2.597,
+    1.548
+   ],
+   "hinge": {
+    "pivot": [
+     -3.42,
+     1.37,
+     -3.04
+    ],
+    "axis": [
+     -0.874,
+     -0.483,
+     0.054
+    ],
+    "degrees": 70
+   },
+   "seat": [
+    -1.35,
+    -1.15,
+    1.0
+   ],
+   "note": "Left, the driver's butterfly door: up, forward and a little out.",
+   "meshes": {
+    "CarDoorL_Body": {
+     "triangles": 1124,
+     "size": [
+      1.54,
+      3.3346,
+      4.5972
+     ],
+     "center": [
+      -3.0459,
+      0.91,
+      -0.7503
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarDoorL_Glass": {
+     "triangles": 272,
+     "size": [
+      1.1905,
+      1.3268,
+      4.5336
+     ],
+     "center": [
+      -2.8828,
+      1.9335,
+      -0.7477
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    }
+   }
+  },
+  "CarDoorR": {
+   "triangles": 1396,
+   "size": [
+    1.54,
+    3.354,
+    4.597
+   ],
+   "low": [
+    2.276,
+    -0.757,
+    -3.049
+   ],
+   "high": [
+    3.816,
+    2.597,
+    1.548
+   ],
+   "hinge": {
+    "pivot": [
+     3.42,
+     1.37,
+     -3.04
+    ],
+    "axis": [
+     -0.874,
+     0.483,
+     -0.054
+    ],
+    "degrees": 70
+   },
+   "seat": [
+    1.35,
+    -1.15,
+    1.0
+   ],
+   "note": "Right butterfly door: up, forward and a little out.",
+   "meshes": {
+    "CarDoorR_Body": {
+     "triangles": 1124,
+     "size": [
+      1.54,
+      3.3346,
+      4.5972
+     ],
+     "center": [
+      3.0459,
+      0.91,
+      -0.7503
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarDoorR_Glass": {
+     "triangles": 272,
+     "size": [
+      1.1905,
+      1.3268,
+      4.5336
+     ],
+     "center": [
+      2.8828,
+      1.9335,
+      -0.7477
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    }
+   }
+  },
+  "TruckBody": {
+   "triangles": 8000,
+   "size": [
+    8.029,
+    6.82,
+    18.098
+   ],
+   "low": [
+    -4.015,
+    0.9,
+    -9.055
+   ],
+   "high": [
+    4.015,
+    7.72,
+    9.043
+   ],
+   "room": {
+    "Canvas": 0.8
+   },
+   "game": "src/server/Truck.luau",
+   "floorTop": 3.32,
+   "cabFloorTop": 3.38,
+   "note": "The truck without doors, tailgate and wheels. Glow is the headlamps, Tail the rear lamps.",
+   "meshes": {
+    "TruckBody_Body": {
+     "triangles": 6368,
+     "size": [
+      8.0292,
+      6.8198,
+      18.0978
+     ],
+     "center": [
+      0.0,
+      4.3099,
+      -0.0061
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck"
+    },
+    "TruckBody_Glow": {
+     "triangles": 80,
+     "size": [
+      6.02,
+      0.507,
+      0.025
+     ],
+     "center": [
+      0.0,
+      3.35,
+      -8.9775
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "plain": true
+    },
+    "TruckBody_Glass": {
+     "triangles": 20,
+     "size": [
+      6.1,
+      1.5879,
+      0.3807
+     ],
+     "center": [
+      0.0,
+      5.8379,
+      -8.5365
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    },
+    "TruckBody_Tail": {
+     "triangles": 20,
+     "size": [
+      6.26,
+      0.26,
+      0.06
+     ],
+     "center": [
+      0.0,
+      2.3,
+      8.82
+     ],
+     "material": "Neon",
+     "color": [
+      150,
+      30,
+      24
+     ],
+     "plain": true
+    },
+    "TruckBody_Canvas": {
+     "triangles": 1512,
+     "size": [
+      7.634,
+      3.2733,
+      11.82
+     ],
+     "center": [
+      0.0016,
+      6.0634,
+      3.01
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck"
+    }
+   }
+  },
+  "TruckDoorL": {
+   "triangles": 587,
+   "size": [
+    0.695,
+    3.49,
+    3.605
+   ],
+   "low": [
+    -3.74,
+    3.43,
+    -8.09
+   ],
+   "high": [
+    -3.046,
+    6.92,
+    -4.485
+   ],
+   "room": {
+    "Body": 1.7
+   },
+   "game": "src/server/Truck.luau",
+   "hinge": {
+    "pivot": [
+     -3.55,
+     4.9,
+     -8.2
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": -65
+   },
+   "seat": [
+    -1.6,
+    3.6,
+    -5.1
+   ],
+   "note": "Left, the driver's cab door, hinged at its front edge.",
+   "meshes": {
+    "TruckDoorL_Body": {
+     "triangles": 575,
+     "size": [
+      0.6947,
+      3.49,
+      3.605
+     ],
+     "center": [
+      -3.3929,
+      5.175,
+      -6.2875
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck"
+    },
+    "TruckDoorL_Glass": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      1.42,
+      2.8
+     ],
+     "center": [
+      -3.45,
+      5.94,
+      -6.285
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    }
+   }
+  },
+  "TruckDoorR": {
+   "triangles": 587,
+   "size": [
+    0.695,
+    3.49,
+    3.605
+   ],
+   "low": [
+    3.046,
+    3.43,
+    -8.09
+   ],
+   "high": [
+    3.74,
+    6.92,
+    -4.485
+   ],
+   "room": {
+    "Body": 1.7
+   },
+   "game": "src/server/Truck.luau",
+   "hinge": {
+    "pivot": [
+     3.55,
+     4.9,
+     -8.2
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": 65
+   },
+   "seat": [
+    1.6,
+    3.6,
+    -5.1
+   ],
+   "note": "Right cab door, hinged at its front edge.",
+   "meshes": {
+    "TruckDoorR_Body": {
+     "triangles": 575,
+     "size": [
+      0.6947,
+      3.49,
+      3.605
+     ],
+     "center": [
+      3.3929,
+      5.175,
+      -6.2875
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck"
+    },
+    "TruckDoorR_Glass": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      1.42,
+      2.8
+     ],
+     "center": [
+      3.45,
+      5.94,
+      -6.285
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    }
+   }
+  },
+  "TruckTailgate": {
+   "triangles": 256,
+   "size": [
+    7.32,
+    1.22,
+    0.313
+   ],
+   "low": [
+    -3.66,
+    3.33,
+    8.85
+   ],
+   "high": [
+    3.66,
+    4.55,
+    9.163
+   ],
+   "game": "src/server/Truck.luau",
+   "hinge": {
+    "pivot": [
+     0,
+     3.3,
+     8.85
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "degrees": 95
+   },
+   "note": "Hinged along its foot, folds down and out.",
+   "meshes": {
+    "TruckTailgate_Body": {
+     "triangles": 256,
+     "size": [
+      7.32,
+      1.22,
+      0.3126
+     ],
+     "center": [
+      0.0,
+      3.94,
+      9.0063
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck"
+    }
+   }
+  },
+  "TruckWheel": {
+   "triangles": 1520,
+   "size": [
+    1.127,
+    3.091,
+    3.091
+   ],
+   "low": [
+    -0.563,
+    -1.545,
+    -1.545
+   ],
+   "high": [
+    0.563,
+    1.545,
+    1.545
+   ],
+   "room": {
+    "Rubber": 1.7
+   },
+   "game": "src/server/Truck.luau",
+   "note": "Used six times on the truck and eight times under EON's trailer. The mesh is called Rubber because Truck.luau looks for the tyre by that name.",
+   "meshes": {
+    "TruckWheel_Rubber": {
+     "triangles": 1520,
+     "size": [
+      1.1269,
+      3.0909,
+      3.0909
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck"
+    }
+   }
+  },
+  "TruckCab": {
+   "triangles": 1572,
+   "size": [
+    6.4,
+    3.68,
+    4.897
+   ],
+   "low": [
+    -3.2,
+    3.38,
+    -8.497
+   ],
+   "high": [
+    3.2,
+    7.06,
+    -3.6
+   ],
+   "game": "src/server/Truck.luau",
+   "seats": {
+    "driver": [
+     -1.6,
+     3.6,
+     -5.1
+    ],
+    "passenger": [
+     1.6,
+     3.6,
+     -5.1
+    ]
+   },
+   "note": "Seats, dash, steering wheel and engine cover. Cushion tops at y 3.8.",
+   "meshes": {
+    "TruckCab_Body": {
+     "triangles": 1562,
+     "size": [
+      6.4,
+      3.68,
+      4.8967
+     ],
+     "center": [
+      0.0,
+      5.22,
+      -6.0483
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck"
+    },
+    "TruckCab_Glow": {
+     "triangles": 10,
+     "size": [
+      0.7,
+      0.03,
+      0.24
+     ],
+     "center": [
+      0.0,
+      6.89,
+      -7.0
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "plain": true
+    }
+   }
+  },
+  "TruckBenches": {
+   "triangles": 592,
+   "size": [
+    6.86,
+    1.94,
+    9.46
+   ],
+   "low": [
+    -3.43,
+    3.32,
+    -3.36
+   ],
+   "high": [
+    3.43,
+    5.26,
+    6.1
+   ],
+   "game": "src/server/Truck.luau",
+   "seats": [
+    [
+     -2.5,
+     3.6,
+     4.6
+    ],
+    [
+     2.5,
+     3.6,
+     4.6
+    ],
+    [
+     -2.5,
+     3.6,
+     1.8
+    ],
+    [
+     2.5,
+     3.6,
+     1.8
+    ],
+    [
+     -2.5,
+     3.6,
+     -1
+    ],
+    [
+     2.5,
+     3.6,
+     -1
+    ]
+   ],
+   "note": "Two slatted benches facing each other, slat tops at y 3.8.",
+   "meshes": {
+    "TruckBenches_Body": {
+     "triangles": 592,
+     "size": [
+      6.86,
+      1.94,
+      9.46
+     ],
+     "center": [
+      0.0,
+      4.29,
+      1.37
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck"
+    }
+   }
+  },
+  "TrailerBody": {
+   "triangles": 2626,
+   "size": [
+    9.65,
+    12.79,
+    22.39
+   ],
+   "low": [
+    -4.35,
+    0.16,
+    -8.84
+   ],
+   "high": [
+    5.3,
+    12.95,
+    13.55
+   ],
+   "room": {
+    "Body": 0.9
+   },
+   "game": "src/server/Convoy.luau",
+   "note": "Deck, back wall and both ends. x is along: place it with the truck's turn. The left side is open.",
+   "meshes": {
+    "TrailerBody_Body": {
+     "triangles": 2578,
+     "size": [
+      9.65,
+      12.79,
+      22.39
+     ],
+     "center": [
+      0.475,
+      6.555,
+      2.355
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    },
+    "TrailerBody_Slit": {
+     "triangles": 48,
+     "size": [
+      7.63,
+      8.46,
+      19.3
+     ],
+     "center": [
+      0.865,
+      5.3,
+      3.15
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      50,
+      30
+     ],
+     "plain": true
+    }
+   }
+  },
+  "TrailerRoof": {
+   "triangles": 868,
+   "size": [
+    7.461,
+    2.687,
+    21.2
+   ],
+   "low": [
+    -3.361,
+    12.722,
+    -8.6
+   ],
+   "high": [
+    4.1,
+    15.409,
+    12.6
+   ],
+   "game": "src/server/Convoy.luau",
+   "note": "Comes off when it opens. Its lamp is the beacon.",
+   "meshes": {
+    "TrailerRoof_Body": {
+     "triangles": 856,
+     "size": [
+      7.4606,
+      2.687,
+      21.2
+     ],
+     "center": [
+      0.3697,
+      14.0659,
+      2.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    },
+    "TrailerRoof_Slit": {
+     "triangles": 12,
+     "size": [
+      1.16,
+      0.6,
+      1.16
+     ],
+     "center": [
+      0.5,
+      13.76,
+      -6.5
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      50,
+      30
+     ],
+     "plain": true
+    }
+   }
+  },
+  "TrailerSide": {
+   "triangles": 792,
+   "size": [
+    0.86,
+    11.55,
+    20.4
+   ],
+   "low": [
+    -4.08,
+    1.1,
+    -8.2
+   ],
+   "high": [
+    -3.22,
+    12.65,
+    12.2
+   ],
+   "hinge": {
+    "pivot": [
+     -3.4,
+     0.7,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "degrees": 88
+   },
+   "game": "src/server/Convoy.luau",
+   "note": "The side that falls open. Its slit is Slit.",
+   "meshes": {
+    "TrailerSide_Body": {
+     "triangles": 780,
+     "size": [
+      0.86,
+      11.55,
+      20.4
+     ],
+     "center": [
+      -3.65,
+      6.875,
+      2.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    },
+    "TrailerSide_Slit": {
+     "triangles": 12,
+     "size": [
+      0.16,
+      0.26,
+      17.0
+     ],
+     "center": [
+      -3.78,
+      9.4,
+      2.0
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      50,
+      30
+     ],
+     "plain": true
+    }
+   }
+  },
+  "SensorMast": {
+   "triangles": 584,
+   "size": [
+    3.0,
+    3.774,
+    1.465
+   ],
+   "low": [
+    -1.5,
+    7.2,
+    -3.333
+   ],
+   "high": [
+    1.5,
+    10.974,
+    -1.868
+   ],
+   "game": "src/server/Convoy.luau",
+   "note": "What steers a truck with nobody in it, in the truck's own space: a mast behind the cab, a head with a slit all round.",
+   "meshes": {
+    "SensorMast_Body": {
+     "triangles": 568,
+     "size": [
+      3.0,
+      3.774,
+      1.465
+     ],
+     "center": [
+      0.0,
+      9.087,
+      -2.6
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    },
+    "SensorMast_Slit": {
+     "triangles": 16,
+     "size": [
+      2.79,
+      0.26,
+      1.3764
+     ],
+     "center": [
+      0.0,
+      9.75,
+      -2.6
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      50,
+      30
+     ],
+     "plain": true
+    }
+   }
+  },
+  "ParkedSedan": {
+   "triangles": 2138,
+   "size": [
+    6.152,
+    4.785,
+    13.04
+   ],
+   "low": [
+    -3.076,
+    0.015,
+    -6.52
+   ],
+   "high": [
+    3.076,
+    4.8,
+    6.52
+   ],
+   "note": "A saloon of no make, twenty years old. Its colour is the game's. Flat tyres, dust, no lamp that shines. The game keeps two unseen blocks to bump into.",
+   "game": "src/server/Country.luau leftCar",
+   "replaces": [
+    "Car*"
+   ],
+   "meshes": {
+    "ParkedSedan_Body": {
+     "triangles": 549,
+     "size": [
+      5.8983,
+      3.85,
+      12.6
+     ],
+     "center": [
+      0.0,
+      2.875,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    },
+    "ParkedSedan_Dark": {
+     "triangles": 1589,
+     "size": [
+      6.1515,
+      4.485,
+      13.04
+     ],
+     "center": [
+      0.0,
+      2.2575,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    }
+   }
+  },
+  "ParkedPickup": {
+   "triangles": 2308,
+   "size": [
+    6.152,
+    5.085,
+    13.04
+   ],
+   "low": [
+    -3.076,
+    0.015,
+    -6.52
+   ],
+   "high": [
+    3.076,
+    5.1,
+    6.52
+   ],
+   "note": "A working pickup with an empty bed and its tailgate shut. Its colour is the game's. Flat tyres, dust, no lamp that shines. The game keeps two unseen blocks to bump into.",
+   "game": "src/server/Country.luau leftCar",
+   "replaces": [
+    "Car*"
+   ],
+   "meshes": {
+    "ParkedPickup_Body": {
+     "triangles": 723,
+     "size": [
+      5.8991,
+      3.9872,
+      12.6
+     ],
+     "center": [
+      0.0,
+      3.1064,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    },
+    "ParkedPickup_Dark": {
+     "triangles": 1585,
+     "size": [
+      6.1515,
+      4.785,
+      13.04
+     ],
+     "center": [
+      0.0,
+      2.4075,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    }
+   }
+  },
+  "ParkedVan": {
+   "triangles": 2228,
+   "size": [
+    6.351,
+    6.435,
+    13.06
+   ],
+   "low": [
+    -3.176,
+    0.015,
+    -6.52
+   ],
+   "high": [
+    3.176,
+    6.45,
+    6.54
+   ],
+   "note": "A tradesman's panel van, the side door still shut. Its colour is the game's. Flat tyres, dust, no lamp that shines. The game keeps two unseen blocks to bump into.",
+   "game": "src/server/Country.luau leftCar",
+   "replaces": [
+    "Car*"
+   ],
+   "meshes": {
+    "ParkedVan_Body": {
+     "triangles": 520,
+     "size": [
+      5.8987,
+      5.2699,
+      12.62
+     ],
+     "center": [
+      0.0,
+      3.665,
+      0.01
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    },
+    "ParkedVan_Dark": {
+     "triangles": 1708,
+     "size": [
+      6.3515,
+      6.435,
+      13.06
+     ],
+     "center": [
+      0.0,
+      3.2325,
+      0.01
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Vehicles"
+    }
+   }
+  },
+  "Wheel": {
+   "triangles": 1674,
+   "size": [
+    0.86,
+    2.54,
+    2.54
+   ],
+   "low": [
+    -0.43,
+    -1.27,
+    -1.27
+   ],
+   "high": [
+    0.43,
+    1.27,
+    1.27
+   ],
+   "room": {
+    "Tyre": 1.7
+   },
+   "note": "Used four times: front 0.86 by 2.54, rear 1.06 by 2.70.",
+   "meshes": {
+    "Wheel_Tyre": {
+     "triangles": 1674,
+     "size": [
+      0.86,
+      2.54,
+      2.54
+     ],
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    }
+   }
+  },
+  "CarWheels": {
+   "triangles": 0,
+   "note": "The four wheels, hub in the middle.",
+   "meshes": {
+    "WheelFL": {
+     "size": [
+      0.86,
+      2.54,
+      2.54
+     ],
+     "center": [
+      -3.38,
+      -0.33,
+      -5.1
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car",
+     "of": "Wheel_Tyre"
+    },
+    "WheelFR": {
+     "size": [
+      0.86,
+      2.54,
+      2.54
+     ],
+     "center": [
+      3.38,
+      -0.33,
+      -5.1
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car",
+     "of": "Wheel_Tyre",
+     "turn": true
+    },
+    "WheelRL": {
+     "size": [
+      1.06,
+      2.7,
+      2.7
+     ],
+     "center": [
+      -3.4,
+      -0.25,
+      4.6
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car",
+     "of": "Wheel_Tyre"
+    },
+    "WheelRR": {
+     "size": [
+      1.06,
+      2.7,
+      2.7
+     ],
+     "center": [
+      3.4,
+      -0.25,
+      4.6
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car",
+     "of": "Wheel_Tyre",
+     "turn": true
+    }
+   }
+  },
+  "ArmyTruck": {
+   "triangles": 0,
+   "game": "src/server/Outside.luau truck, src/server/Convoy.luau",
+   "note": "The parked one, and EON's: the pieces of the crew's truck, all shut. Nothing of its own to upload.",
+   "meshes": {
+    "ArmyTruck_Body#TruckBody": {
+     "size": [
+      8.0292,
+      6.8198,
+      18.0978
+     ],
+     "center": [
+      0.0,
+      4.3099,
+      -0.0061
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckBody_Body"
+    },
+    "ArmyTruck_Glow#TruckBody": {
+     "size": [
+      6.02,
+      0.507,
+      0.025
+     ],
+     "center": [
+      0.0,
+      3.35,
+      -8.9775
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "plain": true,
+     "of": "TruckBody_Glow"
+    },
+    "ArmyTruck_Glass#TruckBody": {
+     "size": [
+      6.1,
+      1.5879,
+      0.3807
+     ],
+     "center": [
+      0.0,
+      5.8379,
+      -8.5365
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true,
+     "of": "TruckBody_Glass"
+    },
+    "ArmyTruck_Tail#TruckBody": {
+     "size": [
+      6.26,
+      0.26,
+      0.06
+     ],
+     "center": [
+      0.0,
+      2.3,
+      8.82
+     ],
+     "material": "Neon",
+     "color": [
+      150,
+      30,
+      24
+     ],
+     "plain": true,
+     "of": "TruckBody_Tail"
+    },
+    "ArmyTruck_Canvas#TruckBody": {
+     "size": [
+      7.634,
+      3.2733,
+      11.82
+     ],
+     "center": [
+      0.0016,
+      6.0634,
+      3.01
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckBody_Canvas"
+    },
+    "ArmyTruck_Body#TruckCab": {
+     "size": [
+      6.4,
+      3.68,
+      4.8967
+     ],
+     "center": [
+      0.0,
+      5.22,
+      -6.0483
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckCab_Body"
+    },
+    "ArmyTruck_Body#TruckDoorL": {
+     "size": [
+      0.6947,
+      3.49,
+      3.605
+     ],
+     "center": [
+      -3.3929,
+      5.175,
+      -6.2875
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckDoorL_Body"
+    },
+    "ArmyTruck_Glass#TruckDoorL": {
+     "size": [
+      0.03,
+      1.42,
+      2.8
+     ],
+     "center": [
+      -3.45,
+      5.94,
+      -6.285
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true,
+     "of": "TruckDoorL_Glass"
+    },
+    "ArmyTruck_Body#TruckDoorR": {
+     "size": [
+      0.6947,
+      3.49,
+      3.605
+     ],
+     "center": [
+      3.3929,
+      5.175,
+      -6.2875
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckDoorR_Body"
+    },
+    "ArmyTruck_Glass#TruckDoorR": {
+     "size": [
+      0.03,
+      1.42,
+      2.8
+     ],
+     "center": [
+      3.45,
+      5.94,
+      -6.285
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true,
+     "of": "TruckDoorR_Glass"
+    },
+    "ArmyTruck_Body#TruckTailgate": {
+     "size": [
+      7.32,
+      1.22,
+      0.3126
+     ],
+     "center": [
+      0.0,
+      3.94,
+      9.0063
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckTailgate_Body"
+    },
+    "ArmyTruck_Rubber#0": {
+     "size": [
+      1.1269,
+      3.0909,
+      3.0909
+     ],
+     "center": [
+      -3.2,
+      1.5,
+      -5.7
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckWheel_Rubber"
+    },
+    "ArmyTruck_Rubber#1": {
+     "size": [
+      1.1269,
+      3.0909,
+      3.0909
+     ],
+     "center": [
+      -3.2,
+      1.5,
+      3.5
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckWheel_Rubber"
+    },
+    "ArmyTruck_Rubber#2": {
+     "size": [
+      1.1269,
+      3.0909,
+      3.0909
+     ],
+     "center": [
+      -3.2,
+      1.5,
+      6.9
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckWheel_Rubber"
+    },
+    "ArmyTruck_Rubber#3": {
+     "size": [
+      1.1269,
+      3.0909,
+      3.0909
+     ],
+     "center": [
+      3.2,
+      1.5,
+      -5.7
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckWheel_Rubber",
+     "turn": true
+    },
+    "ArmyTruck_Rubber#4": {
+     "size": [
+      1.1269,
+      3.0909,
+      3.0909
+     ],
+     "center": [
+      3.2,
+      1.5,
+      3.5
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckWheel_Rubber",
+     "turn": true
+    },
+    "ArmyTruck_Rubber#5": {
+     "size": [
+      1.1269,
+      3.0909,
+      3.0909
+     ],
+     "center": [
+      3.2,
+      1.5,
+      6.9
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Truck",
+     "of": "TruckWheel_Rubber",
+     "turn": true
+    }
+   }
+  }
+ }
+}
