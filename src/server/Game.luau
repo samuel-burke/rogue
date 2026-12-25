@@ -128,7 +128,8 @@ local function showResult(isWin: boolean, words: string, station: string)
 end
 
 -- One day. Gives back how it went.
-local function playDay(game_: Campaign.Game): Hunt.Result
+-- `isTraced`: the first attack was stopped, so there is something to go by already.
+local function playDay(game_: Campaign.Game, isTraced: boolean): Hunt.Result
 	local tier = Ranks.threat()
 	local crew = math.max(1, parts.count())
 	local names = Campaign.NAMES[game_.kind]
@@ -145,6 +146,7 @@ local function playDay(game_: Campaign.Game): Hunt.Result
 		been = game_.been,
 		mind = game_.mind,
 		nerve = game_.nerve,
+		isTraced = isTraced,
 	})
 	Campaign.finish(game_, result.isWin, result.base, result.held, result.stats.fooled, crew, result.stats.caught)
 	-- First, so that nothing of it comes in the middle of the picture.
@@ -223,18 +225,22 @@ local function play(): boolean
 	Upgrades.reset()
 	Crisis.heal()
 	RocketParts.set(0)
-	share({ Wins = 0, Losses = 0, Mood = 0, TakeoverStage = 0, GameEnd = "" })
+	-- The map of the hunt is on the wall and the code book on the table from now on, so the
+	-- first day is no other game than its opening.
+	share({ Wins = 0, Losses = 0, Mood = 0, TakeoverStage = 0, GameEnd = "", OnShift = true })
+	local isTraced = false
 
 	local isNight = studio("HuntNight") == true
 	if not isNight then
 		Story.play(round, story.opening)
 		if Workspace:GetAttribute("HuntKind") == nil then
-			Opening.run(round)
+			isTraced = Opening.run(round)
 		end
 	end
 	while not isNight do
 		Campaign.nextDay(game_, studio("HuntKind"))
-		local result = playDay(game_)
+		local result = playDay(game_, isTraced)
+		isTraced = false
 		for name in totals do
 			totals[name] += result.stats[name] or 0
 		end
@@ -257,6 +263,7 @@ local function play(): boolean
 		DayFilms.morning()
 	end
 
+	share({ OnShift = false })
 	local facts: Story.Facts = { result = "Lost", holder = nil, losses = game_.losses, fooled = game_.fooled }
 	if not Campaign.isLost(game_) then
 		local tier = Ranks.threat()
@@ -342,6 +349,7 @@ function Game.build(new: Parts)
 		GameEnd = "",
 		Credits = "[]",
 		EonLive = false,
+		OnShift = false,
 	})
 end
 

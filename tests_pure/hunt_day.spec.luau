@@ -315,23 +315,57 @@ return function(t)
 		end
 	end)
 
-	t.test("a call can always be judged by looking at the board", function()
-		local lies = {}
-		for seed = 1, 2000 do
+	t.test("a call can always be judged with the book and the wall", function()
+		local lies, onPage = {}, 0
+		for seed = 1, 3000 do
 			local random = Pretend(seed)
 			local board = HuntOrder.board(random, nil)
 			local out = if seed % 3 == 0 then {} elseif seed % 3 == 1 then { "DEPOT" } else { "DEPOT", "PLANT" }
 			local left = if seed % 3 == 0 then { "DEPOT", "STATION", "PLANT" } elseif seed % 3 == 1 then { "STATION", "PLANT" } else { "STATION" }
 			local isFake = seed % 2 == 0
-			local order = HuntOrder.new(random, 1, board, isFake, seed % 5 == 0, out, left)
+			local hour = 5.2 + seed % 100 / 100 * 16.4
+			local order = HuntOrder.new(random, 1, board, isFake, seed % 5 == 0, out, left, hour)
 			t.eq(HuntOrder.check(order, board, out), not isFake, `seed {seed}`)
 			if isFake then
 				lies[order.lie] = (lies[order.lie] or 0) + 1
-				local wrong = (if order.word ~= board.word then 1 else 0) + (if table.find(board.names, order.name) then 0 else 1) + (if order.place and not table.find(out, order.place) then 1 else 0)
+				local right = HuntOrder.word(board, order.line, order.hour)
+				local wrong = (if order.word ~= right then 1 else 0) + (if table.find(board.names, order.name) then 0 else 1) + (if order.place and not table.find(out, order.place) then 1 else 0)
 				t.eq(wrong, 1, "one thing, and only one")
+				if order.lie == "Word" then
+					for _, row in board.book do
+						onPage += if table.find(row, order.word) then 1 else 0
+					end
+				end
 			end
 		end
 		t.ok(lies.Word > 100 and lies.Name > 100 and lies.Place > 100, "all three kinds")
+		t.ok(lies.Word > lies.Name * 1.5, "mostly it is about the book")
+		t.ok(onPage > lies.Word * 0.8, "a word that is on the page is no proof")
+	end)
+
+	t.test("the code book: every word once, and no square keeps its word when the page turns", function()
+		for seed = 1, 300 do
+			local random = Pretend(seed)
+			local board = HuntOrder.board(random, nil)
+			for _ = 1, 4 do
+				local new = HuntOrder.board(random, board)
+				local seen = {}
+				for watch, row in new.book do
+					t.eq(#row, HuntOrder.LINES)
+					for line, word in row do
+						t.ok(not seen[word], word)
+						seen[word] = true
+						t.ok(word ~= board.book[watch][line], `seed {seed}: {word} stayed`)
+					end
+				end
+				t.eq(#new.book, #HuntOrder.WATCHES)
+				t.eq(new.shift, board.shift + 1)
+				board = new
+			end
+		end
+		t.eq(HuntOrder.time(9.25), "09:15")
+		t.eq(HuntOrder.watch(5.2) .. HuntOrder.watch(8.99) .. HuntOrder.watch(9) .. HuntOrder.watch(21.6), "1124")
+		t.eq(HuntOrder.span(2) .. ", " .. HuntOrder.span(4), "09:00 to 13:00, 17:00 to 24:00")
 	end)
 
 	t.test("no word or name on the lists is its own look-alike, or another one's", function()

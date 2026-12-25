@@ -400,9 +400,9 @@ return function(t)
 		end
 	end)
 
-	-- WHAT THE MARKER SAYS ---------------------------------------------------------------
+	-- WHERE THE MARKER GOES ---------------------------------------------------------------
 
-	local function words(changes)
+	local function where(changes)
 		local look = {
 			hasLeft = true, stage = "Fetch", isLoose = false, guards = 0, pulled = 0, allowed = 2,
 			hasJump = false, isCarrier = false, isRiding = false, isSeated = false, isOut = true, isByDoor = true,
@@ -410,35 +410,34 @@ return function(t)
 		for key, value in changes do
 			look[key] = value
 		end
-		return Rules.words(look)
+		return Rules.where(look)
 	end
 
 	t.test("the marker goes through the strike in order", function()
-		local function is(changes, where, text, other)
-			local a, b, c = words(changes)
-			t.eq(a, where)
-			t.eq(b, text)
-			t.eq(c, other)
+		local function is(changes, wanted)
+			local got = table.pack(where(changes))
+			t.eq(got[1], wanted)
+			t.ok(got.n <= 1, "a place, and not a word about it")
 		end
-		is({ hasLeft = false, isOut = false }, "Car", "RAID")
-		is({ hasLeft = false, isOut = false, isByDoor = false }, nil, "")
-		is({ hasLeft = false, isRiding = true, hasJump = true }, "Jump", "TAKE THE JUMP")
-		is({ isRiding = true, hasJump = true }, "Jump", "TAKE THE JUMP")
-		is({ guards = 3 }, "Machine", "SHOOT THE GUARDS 3")
-		is({}, "Machine", "FIND A PLUG")
-		is({ isClose = true }, nil, "")
-		is({ pulled = 1 }, "Machine", "TAKE THE CORE", "OR ONE MORE PLUG")
-		is({ pulled = 2 }, "Machine", "TAKE THE CORE")
-		is({ pulled = 1, guards = 2 }, "Machine", "SHOOT THE GUARDS 2")
-		is({ pulled = 1, guards = 2, isLoose = true }, "Machine", "TAKE THE CORE")
-		is({ stage = "Carry", isCarrier = true }, "Car", "TO THE CAR")
-		is({ stage = "Carry" }, "Car", "TO THE CAR")
-		is({ stage = "Home" }, "Car", "TO THE CAR")
-		is({ stage = "Home", isRiding = true, hasJump = true }, "Jump", "TAKE THE JUMP")
-		is({ stage = "Home", isRiding = true }, "Home", "GET HOME")
+		is({ hasLeft = false, isOut = false }, "Car")
+		is({ hasLeft = false, isOut = false, isByDoor = false }, nil)
+		is({ hasLeft = false, isRiding = true, hasJump = true }, "Jump")
+		is({ isRiding = true, hasJump = true }, "Jump")
+		is({ guards = 3 }, "Machine")
+		is({}, "Machine")
+		is({ isClose = true }, nil)
+		is({ pulled = 1 }, "Machine")
+		is({ pulled = 2 }, "Machine")
+		is({ pulled = 1, guards = 2 }, "Machine")
+		is({ pulled = 1, guards = 2, isLoose = true }, "Machine")
+		is({ stage = "Carry", isCarrier = true }, "Car")
+		is({ stage = "Carry" }, "Car")
+		is({ stage = "Home" }, "Car")
+		is({ stage = "Home", isRiding = true, hasJump = true }, "Jump")
+		is({ stage = "Home", isRiding = true }, "Home")
 		-- Whoever stayed at home is left alone.
 		for _, stage in { "Fetch", "Carry", "Home" } do
-			is({ stage = stage, isOut = false }, nil, "")
+			is({ stage = stage, isOut = false }, nil)
 		end
 	end)
 end

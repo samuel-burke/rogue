@@ -46,29 +46,29 @@ local TROUBLE_LEAST = 10
 -- What command says as a day begins.
 local OPENINGS: { [string]: { { at: number, text: string } } } = {
 	First = {
-		{ at = 0.5, text = "EON hides out there. Find it before dark." },
-		{ at = 4.6, text = "Stop alarms to trace it. Quick counts double." },
+		{ at = 0.5, text = "Five consoles in here can still say no to EON, for the whole world." },
+		{ at = 4.6, text = "It wants all five before dark." },
 	},
 	Silence = {
 		{ at = 0.5, text = "EON cut the line. Nothing can be traced." },
-		{ at = 4.6, text = "Mend it from both ends. Then hunt." },
+		{ at = 4.6, text = "Until it is mended, EON is anywhere." },
 	},
 	Runner = {
 		{ at = 0.5, text = "It will not sit still today." },
-		{ at = 4.6, text = "Once you find it, do not wait too long." },
+		{ at = 4.6, text = "It knows now that you come looking." },
 	},
 	Siege = {
 		{ at = 0.5, text = "Today it comes to you. Watch the building." },
-		{ at = 4.6, text = "Hold what it breaks and it shows itself." },
+		{ at = 4.6, text = "What it breaks, it breaks from close by." },
 	},
 }
 local TROUBLES: { [string]: string } = {
-	Siege = "Something is at the garage door. Lean on it.",
-	Flood = "The water room is flooding. Shut both wheels.",
-	Cell = "A fuel cell is going to blow. Get it outside.",
-	Cable = "A live cable is down. Somebody on the main switch.",
-	Gale = "It has the fans. Get on the brake.",
-	Eye = "It is watching the hall. Stand still in the light.",
+	Siege = "Something is at the garage door.",
+	Flood = "The water room is flooding.",
+	Cell = "A fuel cell is going to blow, in here.",
+	Cable = "A live cable is down. The main switch feeds it.",
+	Gale = "It has the fans.",
+	Eye = "It is watching the hall. It sees what moves.",
 	Raid = "Walkers on the road. They are after the boxes by the garage.",
 }
 
@@ -139,7 +139,7 @@ local function wayTo(current: HuntDay.Day): Sortie.Hunt
 			local isStrike = HuntDay.leave(current)
 			isBriefed = false
 			if isStrike and not current.isKnown then
-				say("It is in the circle. Look for red lights.", "Plain")
+				say("It is somewhere in the circle.", "Plain")
 			end
 			return isStrike
 		end,
@@ -184,6 +184,9 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	set.net = Config.WideMap
 	local current = HuntDay.new(random, count(), set)
 	day = current
+	if set.isTraced then
+		HuntDay.setTrace(current, 1)
+	end
 	local harm = current.harm
 	local startedAt = Workspace:GetServerTimeNow()
 	local result: boolean? = nil
@@ -299,7 +302,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 			elseif effect.kind == "Bomber" then
 				isBombed = false
 				if Hazards.force("Bomber") then
-					say("Something is coming over the yard. Shoot it down.", "Bad")
+					say("Something is coming over the yard.", "Bad")
 				else
 					current.hasBomber = false
 				end
@@ -330,6 +333,8 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 					id = order.id,
 					name = order.name,
 					word = order.word,
+					line = order.line,
+					hour = order.hour,
 					place = order.place,
 					endsAt = Workspace:GetServerTimeNow() + order.seconds,
 					seconds = order.seconds,

@@ -347,6 +347,7 @@ end
 
 -- EVERYTHING ELSE -------------------------------------------------------------
 
+local known: { [string]: boolean } = {} -- the games this player has opened, this visit
 local started = false
 
 function CrisisHud.start(room: Instance, round: Instance)
@@ -736,7 +737,9 @@ function CrisisHud.start(room: Instance, round: Instance)
 		end
 		local game_ = GAMES[item.kind]
 		if game_ then
-			goal.Text = game_.goal
+			-- What it is about, the first time only.
+			goal.Text = if known[item.kind] then "" else game_.goal
+			known[item.kind] = true
 			p.stop = game_.start(area, item.level, item.seed, {
 				win = function()
 					local ok, hunt = pcall(function()

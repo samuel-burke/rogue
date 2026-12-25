@@ -48,9 +48,9 @@ local STAGES = 5
 
 -- What the day is called, and the one line that says what is different.
 Campaign.NAMES = {
-	First = { name = "THE HUNT", line = "Trace it. Find it. Pull its plugs." },
+	First = { name = "THE HUNT", line = "It is out there, near the base." },
 	Silence = { name = "DEAD AIR", line = "It has cut our line. No line, no trace." },
-	Runner = { name = "IT KEEPS MOVING", line = "Find it, and go. It will not wait for you." },
+	Runner = { name = "IT KEEPS MOVING", line = "It will not wait for you." },
 	Siege = { name = "IT COMES TO YOU", line = "Today it wants the building." },
 } :: { [HuntDay.Kind]: { name: string, line: string } }
 

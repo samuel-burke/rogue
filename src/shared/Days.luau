@@ -12,7 +12,7 @@
 --
 -- No Roblox in here, so it can be tested outside Studio.
 
-local SceneCues = require(script.Parent.SceneCues)
+local SceneCues = require("./SceneCues")
 
 export type Shot = {
 	picture: string, -- a name in SceneCues.PICTURES
@@ -184,8 +184,8 @@ function Days.length(film: Film): number
 end
 
 -- What time it is outside, 0 to 24, when `done` of the day's fight is over (0 to
--- 1). It gets light early in the day and dark in the last quarter. The base was
--- plugged in at night, so day 1 begins before the sun does.
+-- 1). It gets light early in the day and dark in the last quarter. The last
+-- line was pulled at night, so day 1 begins before the sun does.
 function Days.hour(day: number, done: number): number
 	local from = if day <= 1 then 5.2 else 6.4
 	return from + (21.6 - from) * math.clamp(done, 0, 1)

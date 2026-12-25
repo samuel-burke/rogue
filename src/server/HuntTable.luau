@@ -1,13 +1,18 @@
 --!strict
--- The table in the middle of the hall has a screen on a stalk, and from the door
--- that stands right in front of the big wall, where a hunting day is read
--- (client/HuntWall.luau). So on such a day a low table takes its place, without one.
--- Its foot and top are the room's own plain discs (Room.luau), which are always
--- there to bump into, so nobody ends up inside anything when they change over.
+-- What lies on the command table in the middle of the hall, in front of its computer: the
+-- code book (client/CodeBook.luau writes the page), with a lamp that is lit while somebody
+-- is on the phone.
+--
+-- A low table without the computer used to take its place on a hunting day, so that
+-- nothing stood before the big wall. Samuel, Dec 24: "I think the main computer on the
+-- middle desk should come back." So it stays, all the time (client/Screens.luau has what
+-- is on it).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Kit = require(script.Parent.DecorKit)
+
+local COVER, LEAVES, PAPER = Color3.fromRGB(92, 34, 30), Color3.fromRGB(190, 182, 160), Color3.fromRGB(226, 218, 196)
 
 local HuntTable = {}
 
@@ -15,61 +20,39 @@ local function build(room: Instance): Model
 	local model = Instance.new("Model")
 	model.Name = "HuntTable"
 	local center = Vector3.new(Config.TablePosition.X, 0, Config.TablePosition.Z)
-	-- The room's top is at 3.6.
-	Kit.metal(Kit.disc(model, "Rim", 10.4, 0.34, center + Vector3.new(0, 3.28, 0), Kit.TRIM))
-	Kit.neon(Kit.disc(model, "Glow", 8.5, 0.03, center + Vector3.new(0, 3.61, 0), Kit.GLOW))
-	local glass = Kit.disc(model, "Glass", 8.2, 0.06, center + Vector3.new(0, 3.6, 0), Color3.fromRGB(9, 12, 15))
-	glass.Reflectance = 0.06
-	for index = 1, 8 do
-		local turn = CFrame.new(center + Vector3.new(0, 1.9, 0)) * CFrame.Angles(0, (index - 0.5) / 8 * math.pi * 2, 0)
-		Kit.metal(Kit.part(model, "Fin", Vector3.new(0.45, 2.6, 0.7), turn * CFrame.new(0, 0, 3.7), Kit.TRIM))
+	-- Open and a little raised at the back, so it is read from in front of the table.
+	local book = CFrame.new(center + Vector3.new(0, 4.02, 2.9)) * CFrame.Angles(math.rad(20), 0, 0)
+	Kit.part(model, "BookStand", Vector3.new(3.2, 0.12, 0.5), book * CFrame.new(0, -0.42, -0.6), Kit.DARK)
+	Kit.part(model, "BookCover", Vector3.new(3.75, 0.09, 2.55), book * CFrame.new(0, -0.1, 0), COVER)
+	Kit.part(model, "BookLeaves", Vector3.new(3.6, 0.12, 2.42), book * CFrame.new(0, -0.02, 0), LEAVES)
+	local page = Kit.part(model, "CodePage", Vector3.new(3.45, 0.04, 2.3), book * CFrame.new(0, 0.05, 0), PAPER)
+	page.CanQuery = true
+	for index = 1, 7 do
+		local ring = Kit.part(model, "BookRing", Vector3.new(0.1, 0.14, 0.14), book * CFrame.new(-1.8, 0.03, (index - 4) * 0.32), Kit.METAL)
+		ring.Shape = Enum.PartType.Cylinder
 	end
+	local foot = center + Vector3.new(2.45, 3.62, 2.2)
+	Kit.metal(Kit.rod(model, "LampStem", foot, foot + Vector3.new(0, 0.95, 0), 0.09, Kit.DARK))
+	Kit.metal(Kit.rod(model, "LampArm", foot + Vector3.new(0, 0.95, 0), foot + Vector3.new(-0.75, 0.98, 0.35), 0.08, Kit.DARK))
+	Kit.neon(Kit.part(model, "CodeLamp", Vector3.new(0.6, 0.09, 0.26), CFrame.new(foot + Vector3.new(-0.95, 0.93, 0.42)), Kit.GLOW))
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "CodeBookPrompt"
+	prompt.ActionText = "READ"
+	prompt.ObjectText = "CODE BOOK"
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = page
 	model.Parent = room
 	return model
 end
 
--- Which parts belong to which table, with how clear each is when it shows.
-local function collect(root: Instance?, into: { [BasePart]: number })
-	for _, item in if root then root:GetDescendants() else {} do
-		if item:IsA("BasePart") then
-			into[item] = item.Transparency
-		end
-	end
-end
-
 function HuntTable.setup(room: Instance, round: Instance)
-	local usual: { [BasePart]: number } = {}
-	local decor = room:FindFirstChild("Decor")
-	collect(decor and decor:FindFirstChild("CommandTableProp"), usual)
-	for _, name in { "TableScreen", "ScreenPost" } do
-		local item = room:FindFirstChild(name)
-		if item and item:IsA("BasePart") then
-			usual[item] = item.Transparency
-		end
-	end
-	local low: { [BasePart]: number } = {}
-	collect(build(room), low)
-	-- Unseen while the model stands on them.
-	local discs: { [BasePart]: number } = {}
-	for _, name in { "TableBase", "TableTop" } do
-		local item = room:FindFirstChild(name)
-		if item and item:IsA("BasePart") then
-			discs[item] = item.Transparency
-		end
-	end
-
-	local function set(parts: { [BasePart]: number }, isShown: boolean)
-		for item, clear in parts do
-			item.Transparency = if isShown then clear else 1
-		end
-	end
+	local made = build(room)
+	local prompt = made:FindFirstChild("CodeBookPrompt", true) :: ProximityPrompt
 	local function read()
-		local isHunt = (round:GetAttribute("Hunt") or "") ~= ""
-		set(usual, not isHunt)
-		set(low, isHunt)
-		for item, clear in discs do
-			item.Transparency = if isHunt then 0 else clear
-		end
+		-- Between two days there is no page to read.
+		prompt.Enabled = (round:GetAttribute("Hunt") or "") ~= ""
 	end
 	round:GetAttributeChangedSignal("Hunt"):Connect(read)
 	read()

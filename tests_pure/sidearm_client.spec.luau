@@ -325,7 +325,7 @@ return function(t)
 	t.test("an empty hand draws the sidearm if a drone is near, and does nothing if not", function()
 		local s = setup(Enum.PreferredInput.KeyboardAndMouse, false)
 		s.load()
-		t.eq(s.me:GetAttribute("GunHint"), "2  DRAW YOUR GUN")
+		t.ok((s.me:GetAttribute("GunHint") or "") == "", "nothing says to draw it")
 		s.press("Left")
 		s.frames(5)
 		t.eq(#s.sent, 0)
@@ -467,7 +467,7 @@ return function(t)
 		end
 	end)
 
-	t.test("the markers say what failed and where a bomber is going", function()
+	t.test("the markers say what it is, how long, and not what to do", function()
 		local s = setup(Enum.PreferredInput.Touch)
 		s.load()
 		local clock = s.world.clock
@@ -490,7 +490,11 @@ return function(t)
 		t.eq(up, 3)
 		t.ok(words["FRIED SERVER  7"], "fire")
 		t.ok(words["BOMBER  14"], "bomber")
-		t.ok(words["HEADS FOR THE POWER LINE"], "where to")
+		for text in words do
+			for _, order in { "SHOOT", "SPRAY", "HEADS", "TURN", "HOLD" } do
+				t.ok(not string.find(text, order, 1, true), text)
+			end
+		end
 		t.ok(words["SPY DRONE"], "spy")
 		local klaxons = 0
 		for _, name in s.played do

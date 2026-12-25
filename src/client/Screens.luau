@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Days = require(ReplicatedStorage.Shared.Days)
+local HuntOrder = require(ReplicatedStorage.Shared.HuntOrder)
 local RoundState = require(ReplicatedStorage.Shared.RoundState)
 
 local Kit = require(script.Parent.ScreenKit)
@@ -98,6 +99,11 @@ function Screens.start(room: Instance, round: Instance)
 		end
 	end
 	local tableBar = Kit.header(tableBack, 560, 46, 29)
+	-- Over the map, when there is something that everybody in the hall has to know.
+	local tableNews = Kit.frame(tableBack, 0, 46, 560, 274, Kit.INK, 0.12)
+	tableNews.Visible = false
+	local newsTitle = centered(tableNews, 0, 34, 560, 50, 38, WHITE)
+	local newsText = centered(tableNews, 0, 88, 560, 140, 116, RED)
 
 	local ladderGui = sign(roof:WaitForChild("LadderSign") :: BasePart, 250, 70, 30, AMBER, "ROOF >")
 
@@ -261,9 +267,17 @@ function Screens.start(room: Instance, round: Instance)
 		-- The front reaches out past the garage door, which stands open.
 		local inBase = eye.Y < size.Y + 1 and math.abs(eye.X) < size.X / 2 + 1 and eye.Z > -size.Z / 2 and eye.Z < size.Z
 		wall.gui.Enabled = inBase
-		-- On a hunting day the table has no screen: it would stand in front of the wall.
-		local isHunt = (get("Hunt") or "") ~= ""
-		tableGui.Enabled = inBase and not isHunt
+		tableGui.Enabled = inBase
+		-- The missiles first, then the phone.
+		local silo, call = read("Silo"), read("HuntOrder")
+		if silo and silo.stage == "Count" then
+			newsTitle.Text, newsText.Text, newsText.TextColor3 = "MISSILE LAUNCH", clock(silo.launchAt - Workspace:GetServerTimeNow()), RED
+		elseif silo and silo.stage == "Open" then
+			newsTitle.Text, newsText.Text, newsText.TextColor3 = "SILO 07", "OPEN", RED
+		elseif call and call.line then
+			newsTitle.Text, newsText.Text, newsText.TextColor3 = `INCOMING   {HuntOrder.time(call.hour)}`, `LINE {call.line}`, AMBER
+		end
+		tableNews.Visible = (silo ~= nil and silo.stage ~= "Shut") or (call ~= nil and call.line ~= nil)
 		ladderGui.Enabled = inBase
 		doorGui.Enabled = inBase
 		panelGui.Enabled = eye.Y > size.Y - 2 and (eye - Config.RoofPanelPosition).Magnitude < 60

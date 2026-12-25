@@ -36,7 +36,7 @@ local END_SECONDS = 3
 local ARMOR = 0.8
 local OPENING = {
 	{ at = 0.5, text = "One copy of EON is left. It is in a satellite." },
-	{ at = 5, text = "Get to the rocket. Some of you stay and hold the base." },
+	{ at = 5, text = "The rocket was built for this night. The base has to stand until it is up." },
 	{ at = 12, text = "Every alarm you stop rules one satellite out." },
 }
 

@@ -17,19 +17,21 @@ local Pack = require(script.Parent.Pack)
 local Sounds = require(script.Parent.Sounds)
 
 type Item = { id: number, kind: string, x: number, y: number, z: number, endsAt: number, level: number, what: string? }
-type Marker = { frame: Frame, title: TextLabel, note: TextLabel, bar: Frame, stroke: UIStroke, scale: UIScale }
+type Marker = { frame: Frame, title: TextLabel, bar: Frame, stroke: UIStroke, scale: UIScale }
 
-local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
-	Fire = { title = "FIRE", note = "SPRAY IT", color = Color3.fromRGB(255, 120, 40) },
-	Bomber = { title = "BOMBER", note = "SHOOT IT DOWN", color = Color3.fromRGB(255, 70, 60) },
-	Spy = { title = "SPY DRONE", note = "SHOOT IT DOWN", color = Color3.fromRGB(190, 225, 255) },
-	Siege = { title = "THE DOOR", note = "LEAN ON IT", color = Color3.fromRGB(215, 222, 230) },
-	Flood = { title = "FLOOD", note = "TURN BOTH WHEELS", color = Color3.fromRGB(70, 205, 215) },
-	Eye = { title = "THE EYE", note = "CUT ITS POWER", color = Color3.fromRGB(255, 178, 70) },
-	Cable = { title = "LIVE CABLE", note = "HOLD THE SWITCH", color = Color3.fromRGB(130, 200, 255) },
-	Gale = { title = "GALE", note = "STOP THE FAN", color = Color3.fromRGB(214, 206, 184) },
-	Raid = { title = "WALKERS", note = "SHOOT THE TURRET", color = Color3.fromRGB(255, 70, 60) },
-	Cell = { title = "FUEL CELL", note = "GET IT OUTSIDE", color = Color3.fromRGB(255, 190, 70) },
+-- What it is and where. Never what to do about it (Samuel, Dec 24: "I don't like all the
+-- mission instructions on the screen. It seems to make it too easy").
+local LOOKS: { [string]: { title: string, color: Color3 } } = {
+	Fire = { title = "FIRE", color = Color3.fromRGB(255, 120, 40) },
+	Bomber = { title = "BOMBER", color = Color3.fromRGB(255, 70, 60) },
+	Spy = { title = "SPY DRONE", color = Color3.fromRGB(190, 225, 255) },
+	Siege = { title = "THE DOOR", color = Color3.fromRGB(215, 222, 230) },
+	Flood = { title = "FLOOD", color = Color3.fromRGB(70, 205, 215) },
+	Eye = { title = "THE EYE", color = Color3.fromRGB(255, 178, 70) },
+	Cable = { title = "LIVE CABLE", color = Color3.fromRGB(130, 200, 255) },
+	Gale = { title = "GALE", color = Color3.fromRGB(214, 206, 184) },
+	Raid = { title = "WALKERS", color = Color3.fromRGB(255, 70, 60) },
+	Cell = { title = "FUEL CELL", color = Color3.fromRGB(255, 190, 70) },
 }
 local OUTSIDE = Vector3.new(0, 4, 43)
 local BANGS = { "rbxassetid://9113432336", "rbxassetid://9113431774", "rbxassetid://9113431334" }
@@ -71,19 +73,16 @@ function HazardHud.start(room: Instance, round: Instance)
 	local over = layer("HazardMarkers", 4, Enum.ScreenInsets.None)
 	local markers: { [string]: Marker } = {}
 	for kind, info in LOOKS do
-		local f = Kit.frame(over, 0, 0, 158, 46, Kit.INK, 0.2)
+		local f = Kit.frame(over, 0, 0, 158, 30, Kit.INK, 0.2)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
 		f.Visible = false
 		local scale = Instance.new("UIScale")
 		scale.Parent = f
 		local title = Kit.text(f, 10, 3, 140, 20, 18, info.color)
-		local note = Kit.text(f, 10, 22, 140, 16, 13, Kit.WHITE)
-		note.Text = info.note
 		markers[kind] = {
 			frame = f,
 			title = title,
-			note = note,
-			bar = Kit.frame(f, 0, 42, 158, 4, info.color),
+			bar = Kit.frame(f, 0, 26, 158, 4, info.color),
 			stroke = Kit.stroke(f, info.color, 0.5, 1),
 			scale = scale,
 		}
@@ -370,22 +369,20 @@ function HazardHud.start(room: Instance, round: Instance)
 				spot = OUTSIDE
 			end
 			-- Some move on as the job does, and differ for each player.
-			local moreSpot, moreNote = More.mark(item.kind)
+			local moreSpot = More.mark(item.kind)
 			spot = moreSpot or spot
 			seen[item.kind] = true
 			marker.frame.Visible = not isBusy
-			-- On a phone the note still comes out at 12 pixels or more.
 			marker.scale.Scale = if isSmall then 0.85 else 1
-			marker.note.TextSize = if isSmall then 15 else 13
 			local at = camera:WorldToViewportPoint(if isDrone then spot else Markers.toward(root and root.Position, spot))
 			local away = Vector2.new(at.X, at.Y) - middle
 			if at.Z < 0 then
 				away = -away
 				away = (if away.Magnitude < 1 then Vector2.yAxis else away.Unit) * view.Magnitude
 			end
-			local put = Markers.place(away, Vector2.new(162, 50) * marker.scale.Scale, view)
+			local put = Markers.place(away, Vector2.new(162, 34) * marker.scale.Scale, view)
 			-- Clear of the tags already there (CrisisHud.luau's, and ours).
-			local tall = 52 * marker.scale.Scale
+			local tall = 36 * marker.scale.Scale
 			local wide = 166 * marker.scale.Scale
 			for _ = 1, 4 do
 				local isClear = true
@@ -404,10 +401,6 @@ function HazardHud.start(room: Instance, round: Instance)
 			-- What failed, while it only smokes. What a bomber is going for.
 			local title = if item.kind == "Fire" and item.what then item.what else info.title
 			marker.title.Text = if item.endsAt > 0 then `{title}  {math.max(0, math.ceil(item.endsAt - time))}` else title
-			marker.note.Text = if item.kind == "Cell" and held
-				then "THROUGH HERE"
-				elseif item.kind == "Bomber" and item.what then `HEADS FOR {item.what}`
-				else moreNote or info.note
 			marker.bar.Size = UDim2.fromOffset(158 * math.clamp(item.level, 0, 1), 4)
 		end
 		for kind, marker in markers do
@@ -418,30 +411,23 @@ function HazardHud.start(room: Instance, round: Instance)
 
 		-- Hands
 		local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		local press = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "RT" else "CLICK"
 		local tool = player:GetAttribute("Tool")
 		local burnt = ((player:GetAttribute("BurntUntil") or 0) :: number) - time
 		local text, fill, color = "", nil :: number?, Kit.CYAN
 		if held then
 			fill = 1 - math.clamp((time - (held :: number)) / ((player:GetAttribute("HoldSeconds") or 4) :: number), 0, 1)
 			color = Kit.AMBER:Lerp(Kit.RED, 1 - (fill :: number))
-			text = if (fill :: number) < 0.45 then "TOO HOT! PASS IT ON" else "RUN"
 		elseif burnt > 0 then
 			text = `HANDS BURNT  {math.ceil(burnt)}`
 			color = Kit.RED
 		elseif tool then
 			fill = (player:GetAttribute("Charge") or 1) :: number
-			text = if isTouch then "" else `HOLD {press}: SPRAY`
 		elseif not isTouch then
 			text = (player:GetAttribute("GunHint") or "") :: string -- Sidearm.luau
 		end
-		local warning = More.warning()
-		if warning and not held then
-			text, color = warning, Kit.RED
-		end
 		hint.Visible = text ~= "" and not isBusy
 		hint.Text = text
-		hint.TextColor3 = if held or warning or burnt > 0 then color else Kit.WHITE
+		hint.TextColor3 = if held or burnt > 0 then color else Kit.WHITE
 		gauge.Visible = fill ~= nil and not isBusy
 		if fill then
 			gaugeFill.Size = UDim2.fromScale(fill, 1)

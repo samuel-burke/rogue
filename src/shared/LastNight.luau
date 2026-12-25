@@ -14,17 +14,22 @@
 --   SWITCH   if that happens, or nobody was aboard: there is one switch in the
 --            server room that turns off everything, everywhere. EON and the lights
 --
+-- And it plays its biggest card: the night begins with the doors over the missiles open,
+-- and EON goes for the launch once (Silo.luau). While they count down the rocket waits.
+--
 -- Over with one of these: "Copy" (it is shut off up there), "Switch" (everything
--- is), "Gone" (it got away) or "Base" (nothing is left of the base).
+-- is), "Gone" (it got away), "Base" (nothing is left of the base) or "Launched" (the
+-- missiles are away).
 --
 -- server/LastNight.luau feeds this what happens and does what comes back. No
 -- `game` in here, so tests and tools/simulate_hunt.luau can run it too.
 
 local HuntDay = require("./HuntDay")
 local Nerve = require("./Nerve")
+local Silo = require("./Silo")
 
 export type Stage = "Count" | "Climb" | "Orbit" | "Switch" | "Over"
-export type Result = "Copy" | "Switch" | "Gone" | "Base"
+export type Result = "Copy" | "Switch" | "Gone" | "Base" | "Launched"
 export type Effect =
 	{ kind: "Alarm", site: string, game: string, level: number, seconds: number }
 	| { kind: "Ignite" } -- ten seconds: the ship is locked
@@ -61,6 +66,7 @@ export type Night = {
 	live: { [string]: number },
 	held: { [string]: boolean },
 	nextAt: number,
+	silo: Silo.Silo,
 	bag: { string },
 	effects: { Effect },
 	stats: { alarms: number, quick: number, lost: number },
@@ -81,6 +87,7 @@ LastNight.OUT_EARLY = 2 -- no more than this before the ship is up there
 local WRONG_SECONDS = 12
 local SCAN_SECONDS = 13 -- a ship with nobody at home has to look for itself
 local FIRST_AT = 7
+local SILO_AT, SILO_BEFORE = 20, 45 -- when it goes for the missiles, and how long before the rocket leaves it no longer does
 local GAP = 9
 local LEVEL, LEVEL_ALONE = 3, 2
 local DAMAGE = 14
@@ -115,6 +122,7 @@ function LastNight.new(random: Random, crew: number, options: Options?): Night
 		live = {},
 		held = held,
 		nextAt = FIRST_AT,
+		silo = Silo.new(true),
 		bag = {},
 		effects = {},
 		stats = { alarms = 0, quick = 0, lost = 0 },
@@ -208,6 +216,14 @@ end
 local function wave(night: Night, home: number)
 	-- One for every two at home, and never more than somebody could get to.
 	local level = math.clamp((if night.crew == 1 then LEVEL_ALONE else LEVEL) + night.nerve, 1, 5)
+	local isTime = night.stage == "Count" and night.clock >= SILO_AT and night.clock < night.endsAt - SILO_BEFORE
+	if LastNight.isCounting(night) or (isTime and Silo.isNext(night.silo, 0, 1)) then
+		local try = Silo.attempt(night.silo, level, night.crew)
+		night.live[Silo.SITE] = try.level
+		table.insert(night.effects, { kind = "Alarm", site = Silo.SITE, game = try.game, level = try.level, seconds = try.seconds })
+		night.nextAt = math.huge
+		return
+	end
 	for _ = 1, math.clamp((math.max(home, 1) + 1) // 2, 1, 4) do
 		local info = pick(night)
 		if info then
@@ -230,6 +246,31 @@ local function settle(night: Night)
 	end
 end
 
+-- The missiles are counting down.
+function LastNight.isCounting(night: Night): boolean
+	return night.silo.stage == "Count"
+end
+
+local function siloOver(night: Night, isWin: boolean)
+	if isWin then
+		night.stats.alarms += 1
+		night.silo.isSpent = true
+		say(night, if Silo.won(night.silo) then "The count has stopped. They are all still down there." else "The silo is shut.", "Good")
+		settle(night)
+		return
+	end
+	night.stats.lost += 1
+	local before = night.silo.stage
+	local stage = Silo.lost(night.silo)
+	if stage == "Count" then
+		say(night, if before == "Open" then "It has the code. The missiles are counting down. The rocket has to wait." else "It has changed the locks. Still counting.", "Bad", "Silo")
+		night.nextAt = night.clock
+	elseif stage == "Gone" then
+		say(night, "They are away.", "Bad", "Gone")
+		over(night, "Launched")
+	end
+end
+
 -- The rocket is leaving, and nobody looks at anything else.
 function LastNight.isQuiet(night: Night): boolean
 	return night.stage == "Climb" or (night.stage == "Count" and night.isLit)
@@ -240,7 +281,10 @@ function LastNight.step(night: Night, dt: number, crew: Crew): { Effect }
 	if night.stage ~= "Over" then
 		night.clock += dt
 		-- The only one there is out by the rocket, or in it. Or it is leaving.
-		local isStill = (crew.home == 0 and night.crew == 1) or LastNight.isQuiet(night)
+		local isStill = not LastNight.isCounting(night) and ((crew.home == 0 and night.crew == 1) or LastNight.isQuiet(night))
+		if LastNight.isCounting(night) and night.stage == "Count" then
+			night.endsAt += dt
+		end
 		if isStill and night.nextAt < math.huge then
 			night.nextAt += dt
 		end
@@ -349,6 +393,10 @@ function LastNight.cleared(night: Night, site: string, left: number)
 		return
 	end
 	night.live[site] = nil
+	if site == Silo.SITE then
+		siloOver(night, true)
+		return
+	end
 	night.stats.alarms += 1
 	if left >= HuntDay.quick(level) then
 		night.stats.quick += 1
@@ -362,6 +410,10 @@ function LastNight.failed(night: Night, site: string)
 		return
 	end
 	night.live[site] = nil
+	if site == Silo.SITE then
+		siloOver(night, false)
+		return
+	end
 	night.stats.lost += 1
 	hurt(night, DAMAGE)
 	if HuntDay.SYSTEMS[site] then

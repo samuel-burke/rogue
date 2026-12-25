@@ -3,6 +3,7 @@
 -- low table that takes the place of the one with a screen (server/HuntTable.luau).
 -- What it says and where it is. How it looks: tools/preview/board.luau, and Studio.
 
+local BOOK = { { "HARBOR", "WINTER", "COPPER" }, { "CANYON", "MARBLE", "SILVER" }, { "FALCON", "GARNET", "TIMBER" }, { "ANCHOR", "SUMMIT", "BARREL" } }
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Pretend = require("./support/roblox")
@@ -75,7 +76,7 @@ return function(t)
 		t.eq(s.page.Visible, false)
 		t.eq(#s.page:GetChildren(), 0)
 		s.set("Hunt", START)
-		s.set("HuntBoard", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 })
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 })
 		s.run(0.2)
 		t.eq(s.page.Visible, true)
 		local made = #s.page:GetDescendants()
@@ -84,17 +85,18 @@ return function(t)
 		s.run(0.2)
 		t.eq(s.page.Visible, false)
 		s.set("Hunt", HUNT)
-		s.set("HuntBoard", { word = "WINTER", names = { "SATO", "HOLT" }, shift = 1 })
+		s.set("HuntBoard", { book = BOOK, names = { "SATO", "HOLT" }, shift = 1 })
 		s.run(0.2)
 		t.eq(#s.page:GetDescendants(), made, "the second day draws nothing new")
 	end)
 
-	t.test("the word, the names, the places and what EON still has", function()
+	t.test("the names, the places and what EON still has", function()
 		local s = setup()
 		s.set("Hunt", START)
-		s.set("HuntBoard", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 })
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 })
 		s.run(0.2)
-		t.eq(s.find("Word").Text, "HARBOR")
+		t.eq(s.find("Wins").Text, "0 OF 3")
+		t.eq(s.find("Word"), nil, "the word is in the code book only")
 		t.eq(s.find("Name1").Text .. s.find("Name2").Text, "REYESHOLT")
 		t.eq(s.find("Reach").Text, "NOT FOUND YET")
 		for _, name in { "DEPOT", "STATION", "PLANT" } do
@@ -103,9 +105,8 @@ return function(t)
 		end
 		local plain = s.find("PLANT").TextColor3
 		s.set("Hunt", with(HUNT, { pulled = { "RADAR" } }))
-		s.set("HuntBoard", { word = "WINTER", names = { "SATO", "HOLT" }, shift = 2 })
+		s.set("HuntBoard", { book = BOOK, names = { "SATO", "HOLT" }, shift = 2 })
 		s.run(3)
-		t.eq(s.find("Word").Text, "WINTER")
 		t.eq(s.find("Name1").Text, "SATO")
 		t.eq(s.find("HereDEPOT").Visible, true)
 		t.eq(s.find("DEPOT").Visible, false, "its name is on the red tag now")
@@ -123,7 +124,7 @@ return function(t)
 
 	t.test("what EON has learned: the road, the number and the plug, once it is found", function()
 		local s = setup()
-		s.set("HuntBoard", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 })
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 })
 		s.set("Hunt", HUNT)
 		s.run(0.2)
 		local here = s.find("HereDEPOT")
@@ -156,7 +157,7 @@ return function(t)
 	t.test("the trace: a dot for each, wider with fewer plugs, inside its bar", function()
 		local s = setup()
 		s.set("Hunt", HUNT)
-		s.set("HuntBoard", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 })
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 })
 		s.run(0.2)
 		t.eq((s.lit()), 5)
 		t.eq(select(2, s.lit()), 12)
@@ -182,22 +183,22 @@ return function(t)
 	t.test("what has to be compared has one colour, here and on the phone, and nothing else has it", function()
 		local s = setup()
 		s.set("Hunt", HUNT)
-		s.set("HuntBoard", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 })
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 })
 		s.run(0.2)
 		local call = s.world.load("src/client/HuntHud").call({ name = "REYES", word = "HARBOR" })
-		local color = s.find("Word").TextColor3
+		local color = s.find("Name1").TextColor3
 		t.eq(string.match(call, 'color="#(%x+)"'), string.format("%02X%02X%02X", math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255)))
 		local count = 0
 		for _, item in s.page:GetDescendants() do
 			count += if item.ClassName == "TextLabel" and item.TextColor3 == color then 1 else 0
 		end
-		t.eq(count, 3)
+		t.eq(count, 2)
 	end)
 
 	t.test("a picture still goes over it, and the wave rests under it", function()
 		local s = setup()
 		s.set("Hunt", HUNT)
-		s.set("HuntBoard", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 })
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 })
 		s.run(0.2)
 		local feed = s.MapWall.openFeed()
 		t.ok(feed.ZIndex > s.page.ZIndex)
@@ -270,7 +271,7 @@ return function(t)
 	t.test("without the wide map: the three ways and no country", function()
 		local s = setup(false)
 		s.set("Hunt", HUNT)
-		s.set("HuntBoard", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 })
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 })
 		s.run(0.2)
 		local paths = 0
 		for _, item in s.page:GetDescendants() do
@@ -314,5 +315,76 @@ return function(t)
 			-- Nothing on it reaches up into the view of the wall.
 			t.ok(item.Position.Y + 0.4 < 5)
 		end
+	end)
+
+	t.test("the map is up from the first second of a game, and only a result takes its place", function()
+		local s = setup()
+		s.set("State", "Quiet")
+		s.set("OnShift", true)
+		s.run(0.2)
+		t.eq(s.page.Visible, true)
+		t.eq(s.find("Reach").Text, "NOT FOUND YET")
+		t.eq(s.find("Name1").Text, "")
+		s.set("Hunt", START)
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 })
+		s.set("State", "Assault")
+		s.run(0.2)
+		t.eq(s.page.Visible, true)
+		s.set("Hunt", "")
+		s.set("HuntBoard", "")
+		s.set("State", "Result")
+		s.run(0.2)
+		t.eq(s.page.Visible, false)
+		s.set("Wins", 1)
+		s.set("State", "Quiet")
+		s.run(0.2)
+		t.eq(s.page.Visible, true)
+		t.eq(s.find("Wins").Text, "1 OF 3")
+		s.set("OnShift", false)
+		s.run(0.2)
+		t.eq(s.page.Visible, false)
+	end)
+
+	t.test("the code book: read on the table and in the hand, and put down by walking away", function()
+		local s = setup()
+		local world, V3 = s.world, roblox.Vector3.new
+		local room = world.new("Folder", "Room")
+		for _, name in { "TableTop", "TableBase" } do
+			local disc = world.new("Part", name)
+			disc.Transparency = 1
+			disc.Parent = room
+		end
+		room.Parent = world.services.Workspace
+		world.load("src/server/HuntTable").setup(room, s.round)
+		world.stubs["src/client/Foley"] = { at = function() end }
+		world.load("src/client/CodeBook").start(room, s.round)
+		s.set("Hunt", START)
+		s.set("HuntBoard", { book = BOOK, names = { "REYES", "HOLT" }, shift = 3 })
+		local character = world.new("Model", "Me")
+		local root = world.new("Part", "HumanoidRootPart")
+		root.Position = V3(0, 3, 4)
+		root.Parent = character
+		character.Parent = world.services.Workspace
+		rawget(s.me, "_").props.Character = character
+		s.run(0.3)
+		local sheet = room.HuntTable.DecorCodePage
+		local prompt = sheet.CodeBookPrompt
+		t.eq(prompt.Enabled, true)
+		t.ok((sheet.Position - root.Position).Magnitude < prompt.MaxActivationDistance)
+		local onTable = s.me.PlayerGui.DecorCodePageGui
+		t.eq(onTable.Enabled, true)
+		t.eq(onTable:FindFirstChild("Word23", true).Text, "SILVER")
+		t.eq(onTable:FindFirstChild("Number", true).Text, "PAGE 3")
+		local held = s.me.PlayerGui.CodeBook
+		t.eq(held.Enabled, false)
+		prompt.Triggered:Fire(s.me)
+		t.eq(held.Enabled, true)
+		t.eq(held:FindFirstChild("Word42", true).Text, "SUMMIT")
+		prompt.Triggered:Fire(s.me)
+		t.eq(held.Enabled, false)
+		prompt.Triggered:Fire(s.me)
+		root.Position = V3(0, 3, 24)
+		s.run(0.3)
+		t.eq(held.Enabled, false, "left behind")
 	end)
 end

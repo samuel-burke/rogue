@@ -119,7 +119,7 @@ return function(t)
 		local job, text = first(true)
 		t.eq(job[1], "SILOS")
 		t.eq(job[2], "Lockout")
-		t.ok(string.find(text, "SILOS is running hot", 1, true), text)
+		t.ok(string.find(text, "There it is. SILOS.", 1, true), text)
 		job = first(false)
 		t.eq(job[1], "POWER")
 		t.eq(job[2], "Breakers")
@@ -141,7 +141,11 @@ return function(t)
 		for _, isBigger in { false, true } do
 			local list, Base = openings(isBigger)
 			local count = 0
-			for _, look in Campaign.NAMES do
+			for kind, look in Campaign.NAMES do
+				if kind == "First" then
+					t.eq(list[look.name], nil, "the first day goes on from its opening")
+					continue
+				end
 				local shots = list[look.name]
 				t.ok(shots and #shots >= 1, look.name)
 				count += 1

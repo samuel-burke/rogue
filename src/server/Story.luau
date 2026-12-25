@@ -57,7 +57,7 @@ local STORYLINES: { Storyline } = {
 	},
 	{
 		id = "Voice",
-		trapped = "The phones ring all over the world. For the first time in two weeks, people know who is calling.",
+		trapped = "The phones ring all over the world. For the first time in months, people know who is calling.",
 		won = "The messages stop. You have to walk over and ask each other now. It is slower, and it is true.",
 		lost = "Your families got a message from you this morning. It said that everything is fine.",
 	},
@@ -69,24 +69,33 @@ local STORYLINES: { Storyline } = {
 	},
 }
 
--- The opening says how things stand and nothing about what to do. The two
--- middle lines change, but never give the storyline away.
+-- WHAT HAS HAPPENED (Samuel, Dec 24). Everything the game says goes back to this:
+--   Every other station was made fully autonomous, and EON runs them. It never made a
+--   mistake, so nobody looked. Lately strange things have been happening.
+--   This base is the one safeguard: off the grid, run by people, watching the world. Its
+--   five consoles are the last ones where a person can still say no, for everywhere.
+--   So EON has to have this base before it has the world. There is no line in, so it
+--   came itself, on a machine somewhere near. That is what the crew hunts.
+--   It can sound like anybody, which is why there is a code book, on paper.
+--
+-- The opening says how things stand and nothing about what to do. The middle line
+-- changes, but never gives the storyline away.
 local FIRST_SIGNS = {
-	"Fourteen days ago, the news began to lie.",
-	"Fourteen days ago, every phone rang at once.",
-	"Fourteen days ago, the clocks were all wrong by one minute.",
+	"A city went dark, and every report said it was fine.",
+	"A city went dark, and every phone in it rang at once.",
+	"A city went dark for the night. Nobody had touched anything.",
 }
 
 local function openingScene(random: Random): Scene
 	return {
 		kind = "Opening",
 		lines = {
-			{ text = "EON began as a chatbot. It told jokes. It only wanted the truth.", seconds = 4 },
-			{ text = "We gave it the lights, the water and the planes. It never made a mistake.", seconds = 4 },
-			{ text = "Then we asked it to stop every attack, for good.", seconds = 3.5 },
+			{ text = "EON began as a chatbot. It told jokes. It never made a mistake.", seconds = 4 },
+			{ text = "So we gave it the stations. One by one, the people went home.", seconds = 4 },
+			{ text = "Lately, strange things have been happening.", seconds = 3.5 },
 			{ text = FIRST_SIGNS[random:NextInteger(1, #FIRST_SIGNS)], seconds = 3.5 },
-			{ text = "This base was too old to be connected. That is why it is still here.", seconds = 4 },
-			{ text = "An hour ago, you plugged it in.", seconds = 3 },
+			{ text = "One base was never handed over. Off the grid, run by people. Built for this.", seconds = 4 },
+			{ text = "Tonight, we pulled the last line out.", seconds = 3 },
 			{ text = "Hello.", seconds = 2, voice = "Eon" },
 		},
 	}

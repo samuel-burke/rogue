@@ -1,7 +1,7 @@
 --!strict
 -- The strike (server/Sortie.luau), for whoever is on it: one marker, a small strip
 -- with the state of the core once it is on its way, and the sounds of the guards.
--- The marker's words are in shared/NestRules.luau. Also the lights up the launch
+-- Where the marker goes is in shared/NestRules.luau. Also the lights up the launch
 -- tower, once the rocket has its last part.
 
 local Debris = game:GetService("Debris")
@@ -53,6 +53,7 @@ local DOOR = Vector3.new(0, 3, 34) -- the garage
 local BY_DOOR = 30
 local BY_BOX, BY_MACHINE, BY_MIDDLE = 24, 46, 70
 local WIDE = 176 -- the marker
+local NARROW = 64
 local COLD = Color3.fromRGB(190, 226, 255)
 local DULL = Color3.fromRGB(34, 44, 56)
 local ALARM = Color3.fromRGB(255, 45, 30)
@@ -161,16 +162,17 @@ function SortieHud.start(round: Instance)
 
 		-- THE MARKER
 		local over = layer("SortieMarker", 4, Enum.ScreenInsets.None)
-		local marker = Kit.frame(over, 0, 0, WIDE, 42, Kit.INK, 0.2)
+		local marker = Kit.frame(over, 0, 0, NARROW, 26, Kit.INK, 0.35)
 		marker.AnchorPoint = Vector2.new(0.5, 0.5)
 		marker.Visible = false
 		corner(marker, 5)
-		Kit.stroke(marker, Kit.CYAN, 0.2, 2)
+		Kit.stroke(marker, Kit.CYAN, 0.4, 1)
 		local markerScale = Instance.new("UIScale")
 		markerScale.Parent = marker
-		local note = Kit.centered(marker, 4, 3, WIDE - 8, 20, 17, Kit.WHITE)
-		note.TextWrapped = false
-		local distance = Kit.centered(marker, 4, 22, WIDE - 8, 16, 14, Kit.CYAN)
+		-- Only how far. What to do there is for them to see: no "take the jump", no "go
+		-- round" (Samuel, Dec 24).
+		local distance = Kit.centered(marker, 4, 4, NARROW - 8, 18, 16, Kit.WHITE)
+		distance.TextWrapped = false
 
 		local function isBusy(): boolean
 			return player:GetAttribute("InPanel") == true or player:GetAttribute("InScene") == true
@@ -310,15 +312,14 @@ function SortieHud.start(round: Instance)
 			return if kind == Enum.PreferredInput.Touch then "HOP, THEN ROLL" elseif kind == Enum.PreferredInput.Gamepad then "A, THEN LB OR RB" else "SPACE, THEN Q OR E"
 		end
 
-		-- Where this player should go, and in three words why. The third is the other
-		-- choice there is.
-		local function goal(current: Data, root: BasePart, humanoid: Humanoid): (Vector3?, string, string?)
+		-- Where this player should go.
+		local function goal(current: Data, root: BasePart, humanoid: Humanoid): Vector3?
 			-- The car first: without it nobody gets anywhere.
 			local isDriving = car:GetAttribute("DriverId") == player.UserId
 			if current.blowsIn and isDriving then
-				return car:GetPivot().Position, `ROLL IT OFF {current.blowsIn}`, if hasRolled < 2 then rollKeys() else ""
+				return car:GetPivot().Position
 			elseif car:GetAttribute("Broken") == true and current.hasLeft and flat(car:GetPivot().Position, root.Position) < 60 then
-				return car:GetPivot().Position, if humanoid.SeatPart then "GET OUT AND FIX IT" else "FIX THE CAR", nil
+				return car:GetPivot().Position
 			end
 			local truck = Workspace:FindFirstChild("Truck")
 			local isInCar = car:GetAttribute("DriverId") == player.UserId or car:GetAttribute("PassengerId") == player.UserId
@@ -330,7 +331,7 @@ function SortieHud.start(round: Instance)
 			-- What this place asks for comes first, for whoever is on it.
 			if mission and not current.fight and current.hasLeft and current.stage == "Fetch" and current.place == "Stand" and (isRiding or (isFar and humanoid.SeatPart == nil)) then
 				local machine = Vector3.new(current.at.x, current.at.y, current.at.z)
-				local way, line, spare = Hideouts.words(mission, {
+				local way = Hideouts.where(mission, {
 					isRiding = isRiding,
 					isPassenger = car:GetAttribute("PassengerId") == player.UserId,
 					isIn = flat(root.Position, machine) < Hideouts.HOLD.RING + 8,
@@ -341,16 +342,16 @@ function SortieHud.start(round: Instance)
 					allowed = current.allowed or 0,
 				})
 				if way == "At" and mission.at then
-					return Vector3.new(mission.at.x, mission.at.y, mission.at.z), line, spare
+					return Vector3.new(mission.at.x, mission.at.y, mission.at.z)
 				elseif way == "Jump" and ramp then
-					return Vector3.new(ramp.x, ramp.y, ramp.z), line, spare
+					return Vector3.new(ramp.x, ramp.y, ramp.z)
 				elseif way == "Car" then
-					return car:GetPivot().Position, line, spare
+					return car:GetPivot().Position
 				elseif way then
-					return machine, line, spare
+					return machine
 				end
 			end
-			local where, words, other = NestRules.words({
+			local where = NestRules.where({
 				hasLeft = current.hasLeft,
 				stage = current.stage,
 				isLoose = current.place == "Ground",
@@ -370,20 +371,18 @@ function SortieHud.start(round: Instance)
 			})
 			if where == "Car" then
 				local isOnTruck = current.place == "Truck" and truck ~= nil and truck:IsA("PVInstance")
-				return if isOnTruck then (truck :: PVInstance):GetPivot().Position else car:GetPivot().Position, words, other
+				return if isOnTruck then (truck :: PVInstance):GetPivot().Position else car:GetPivot().Position
 			elseif where == "Jump" and ramp then
-				-- On the wide map a road goes round as well.
-				local way = if current.shut == "JUMP" then "BLOCKED, GO ROUND" elseif Config.WideMap and not current.shut then "JUMP, OR GO ROUND" else words
-				return Vector3.new(ramp.x, ramp.y, ramp.z), way, other
+				return Vector3.new(ramp.x, ramp.y, ramp.z)
 			elseif where == "Machine" then
-				return Vector3.new(current.at.x, current.at.y, current.at.z), words, other
+				return Vector3.new(current.at.x, current.at.y, current.at.z)
 			elseif where == "Box" then
 				local box = current.box or current.at
-				return Vector3.new(box.x, box.y, box.z), words, other
+				return Vector3.new(box.x, box.y, box.z)
 			elseif where == "Home" then
-				return HOME, words, other
+				return HOME
 			end
-			return nil, "", nil
+			return nil
 		end
 
 		RunService.RenderStepped:Connect(function()
@@ -415,19 +414,21 @@ function SortieHud.start(round: Instance)
 			fill.Size = UDim2.new(share, 0, 1, 0)
 			fill.BackgroundColor3 = if share > 0.6 then Kit.GREEN elseif share > 0.3 then Kit.AMBER else Kit.RED
 
-			local at: Vector3?, words = nil, ""
-			local other: string? = nil
+			local at: Vector3? = nil
 			if root and humanoid then
-				at, words, other = goal(current, root, humanoid)
+				at = goal(current, root, humanoid)
 			end
 			marker.Visible = at ~= nil
 			if at and root then
-				note.Text = words
-				local isPlain = not current.hasLeft and words == "RAID"
-				local high = if isPlain then 26 else 42
-				marker.Size = UDim2.fromOffset(WIDE, high)
-				distance.Visible = not isPlain
-				distance.Text = other or tostring(math.round(flat(root.Position, at)))
+				-- A charge on the car is the one thing there are only seconds for, and the keys
+				-- for it are shown until it has worked once.
+				local charge = if car:GetAttribute("DriverId") == player.UserId then current.blowsIn else nil
+				local keys = if charge and hasRolled < 1 then `  {rollKeys()}` else ""
+				distance.Text = if charge then `{charge}{keys}` else tostring(math.round(flat(root.Position, at)))
+				local wide = if keys ~= "" then WIDE else NARROW
+				local high = 26
+				marker.Size = UDim2.fromOffset(wide, high)
+				distance.Size = UDim2.fromOffset(wide - 8, 18)
 				local middle = view / 2
 				local seen = camera:WorldToViewportPoint(Markers.toward(root.Position, at) + Vector3.new(0, 6, 0))
 				local way = Vector2.new(seen.X, seen.Y) - middle
@@ -435,9 +436,9 @@ function SortieHud.start(round: Instance)
 					way = -way
 					way = (if way.Magnitude < 1 then Vector2.yAxis else way.Unit) * view.Magnitude
 				end
-				local put = Markers.place(way, Vector2.new(WIDE + 4, high + 4) * markerScale.Scale, view)
+				local put = Markers.place(way, Vector2.new(wide + 4, high + 4) * markerScale.Scale, view)
 				-- Not behind the strip. It goes under it.
-				local size = Vector2.new(WIDE, high) * markerScale.Scale / 2
+				local size = Vector2.new(wide, high) * markerScale.Scale / 2
 				local from, to = strip.AbsolutePosition, strip.AbsolutePosition + strip.AbsoluteSize
 				local at0 = marker.AbsolutePosition - Vector2.new(marker.Position.X.Offset, marker.Position.Y.Offset) + size
 				local spot = put + at0

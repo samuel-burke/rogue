@@ -458,7 +458,7 @@ return function(t)
 		t.ok(not isHeld)
 	end)
 
-	local ORDER = { id = 7, name = "REYES", word = "HARBOR", place = "DEPOT", seconds = 20 }
+	local ORDER = { id = 7, name = "REYES", word = "HARBOR", line = 2, hour = 9.25, place = "DEPOT", seconds = 20 }
 	local function order(s, id)
 		local copy = table.clone(ORDER)
 		copy.id = id
@@ -475,8 +475,9 @@ return function(t)
 			s.run(0.5)
 			local gui = s.me.PlayerGui.HuntCall
 			t.eq(gui.Enabled, true)
+			t.eq(gui.Card.From.Text, "LINE 2   09:15")
 			local plain = string.gsub(gui.Card.Words.Text, "<[^>]+>", "")
-			t.eq(plain, "“This is REYES at command.\nToday's word is HARBOR.\nNothing at the DEPOT.\nKeep the line open and we help the trace.”")
+			t.eq(plain, "“This is REYES at command.\nThe word is HARBOR.\nNothing at the DEPOT.\nKeep the line open and we help the trace.”")
 			local button = if isTrusted then gui.Card.Trust else gui.Card.Cut
 			t.ok(button.Size.Y.Offset >= 48 and button.Size.X.Offset >= 48, "too small for a thumb")
 			t.eq(gui.Card.Trust.BackgroundColor3, gui.Card.Cut.BackgroundColor3, "neither looks like the right one")
@@ -520,14 +521,14 @@ return function(t)
 		t.eq(look({ isFake = true, lie = "Word" }), look({ isFake = false }))
 	end)
 
-	t.test("the hint is there for the first two calls only", function()
+	t.test("the hint is there for the first call only", function()
 		local s = setup()
 		s.set("Hunt", HUNT)
 		s.start()
 		for id = 1, 3 do
 			s.set("HuntOrder", order(s, id))
 			s.run(0.3)
-			t.eq(s.me.PlayerGui.HuntCall.Card.Hint.Visible, id <= 2, `call {id}`)
+			t.eq(s.me.PlayerGui.HuntCall.Card.Hint.Visible, id <= 1, `call {id}`)
 			s.set("HuntOrder", "")
 			s.run(0.2)
 		end

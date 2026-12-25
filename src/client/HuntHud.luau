@@ -20,7 +20,9 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local HuntOrder = require(ReplicatedStorage.Shared.HuntOrder)
 local Search = require(ReplicatedStorage.Shared.Search)
 local HuntWall = require(script.Parent.HuntWall)
 local Kit = require(script.Parent.ScreenKit)
@@ -43,7 +45,7 @@ export type View = {
 	fix: HuntWall.Fix?, -- and is somewhere in this circle
 	heard: string?, -- what was heard there
 }
-type Order = { id: number, name: string, word: string, place: string?, endsAt: number, seconds: number }
+type Order = { id: number, name: string, word: string, line: number, hour: number, place: string?, endsAt: number, seconds: number }
 
 -- What a player has to compare, on the phone and on the wall: only these words have
 -- this colour (HuntWall.AMBER).
@@ -61,8 +63,11 @@ local SAY_WAIT = 6 -- after that the moment has passed
 local SAY_W, SAY_H = 340, 42
 
 local CARD_W, CARD_H = 204, 198
-local HINT_CALLS = 2
+local HINT_CALLS = 1
 local GUARD = 0.35 -- a press that was meant for something else
+
+-- The wall before anything is traced.
+local BLANK = if Config.WideMap then '{"net":true}' else "{}"
 
 local STRIP_SECONDS = 4 -- the strip is only there when the trace has moved
 
@@ -187,7 +192,7 @@ function HuntHud.call(order: { [string]: any }): string
 		local clean = string.gsub(tostring(word or ""), "[<>&]", "")
 		return `<font color="{KEY_HEX}" size="17"><b>{clean}</b></font>`
 	end
-	local lines = { `“This is {key(order.name)} at command.`, `Today's word is {key(order.word)}.` }
+	local lines = { `“This is {key(order.name)} at command.`, `The word is {key(order.word)}.` }
 	if type(order.place) == "string" and order.place ~= "" then
 		table.insert(lines, `Nothing at the {key(order.place)}.`)
 	end
@@ -480,9 +485,10 @@ local function startCall(round: Instance)
 	local edge = Kit.stroke(card, Kit.WHITE, 0.3, 2)
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
-	local title = Kit.text(card, 9, 4, 140, 18, 14, Kit.WHITE)
+	-- As on the display of a telephone. With these two the code book has the word.
+	local title = Kit.text(card, 9, 4, 150, 18, 16, HuntWall.AMBER)
+	title.Name = "From"
 	title.TextWrapped = false
-	title.Text = "INCOMING CALL"
 	local clock = Kit.text(card, CARD_W - 39, 4, 30, 18, 15, Kit.WHITE)
 	clock.TextXAlignment = Enum.TextXAlignment.Right
 	local back = Kit.frame(card, 9, 24, CARD_W - 18, 3, Kit.ROW)
@@ -496,7 +502,7 @@ local function startCall(round: Instance)
 	local hint = Kit.centered(card, 4, CARD_H - 17, CARD_W - 8, 14, 12, WARM)
 	hint.Name = "Hint"
 	hint.TextWrapped = false
-	hint.Text = "Check the big wall."
+	hint.Text = "The code book is on the table."
 
 	local order: Order? = nil
 	local isAnswered = false
@@ -587,6 +593,7 @@ local function startCall(round: Instance)
 		version += 1
 		local mine = version
 		words.Text = HuntHud.call(data)
+		title.Text = `LINE {number(data.line, 1)}   {HuntOrder.time(number(data.hour, 0))}`
 		hint.Visible = seen <= HINT_CALLS
 		card.Size = UDim2.fromOffset(CARD_W, if hint.Visible then CARD_H else CARD_H - 14)
 		for _, pair in buttons do
@@ -657,7 +664,14 @@ local function startWall(round: Instance)
 	local function draw()
 		local view = HuntHud.view(round:GetAttribute("Hunt"))
 		local data = decode(round:GetAttribute("HuntBoard"))
-		if not view or not data then
+		-- Before the first day and between two of them it is the same map, with nothing
+		-- on it yet. Only a result takes its place.
+		if not (view and data) and round:GetAttribute("OnShift") == true and round:GetAttribute("State") == "Quiet" then
+			view, data = HuntHud.view(BLANK), nil
+		elseif not data then
+			view = nil
+		end
+		if not view then
 			lastShift = nil
 			if page then
 				page.Visible = false
@@ -680,7 +694,7 @@ local function startWall(round: Instance)
 		for _, plug in HuntDay.PLUGS do
 			hasPlug[plug] = HuntHud.isIn(view, plug)
 		end
-		local shift = number(data.shift, 0)
+		local shift = if data then number(data.shift, 0) else 0
 		on.draw({
 			trace = view.trace,
 			most = view.most,
@@ -688,8 +702,8 @@ local function startWall(round: Instance)
 			isSilent = view.isSilent,
 			places = HuntHud.marks(view),
 			hasPlug = hasPlug,
-			word = tostring(data.word or ""),
-			names = list(data.names),
+			wins = number(round:GetAttribute("Wins"), 0),
+			names = if data then list(data.names) else {},
 			prep = view.prep,
 			isNet = view.isNet,
 			fix = view.fix,
@@ -711,7 +725,9 @@ local function startWall(round: Instance)
 		end
 	end
 	round:GetAttributeChangedSignal("Hunt"):Connect(drawSoon)
-	round:GetAttributeChangedSignal("HuntBoard"):Connect(drawSoon)
+	for _, name in { "HuntBoard", "OnShift", "State", "Wins" } do
+		round:GetAttributeChangedSignal(name):Connect(drawSoon)
+	end
 	draw()
 end
 

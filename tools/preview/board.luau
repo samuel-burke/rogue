@@ -9,6 +9,7 @@
 --
 -- With ROGUE_WIDE=1 for the new map, as the joined version has it.
 
+local BOOK = { { "HARBOR", "WINTER", "COPPER" }, { "CANYON", "MARBLE", "SILVER" }, { "FALCON", "GARNET", "TIMBER" }, { "ANCHOR", "SUMMIT", "BARREL" } }
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -63,7 +64,7 @@ local set = {
 	Broken = "[]", WrongBlocks = 0, Choices = "[]", Blocked = "[]", Directory = "[]", OrderResult = "", OrderTarget = "", OrderLine = "", Cut = "[]",
 	Outcome = "", Solution = "", EonLine = "", EonLive = false, LastGame = "", Wins = 0, Losses = 0, LastWave = false, Owned = "[]", Crises = "[]",
 	Hunt = serde.encode("json", HUNTS[moment]),
-	HuntBoard = serde.encode("json", { word = "HARBOR", names = { "REYES", "HOLT" }, shift = 1 }),
+	HuntBoard = serde.encode("json", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 }),
 }
 -- Any attribute, by name: the pretend one only has them one at a time.
 rawget(round, "_").props.AttributeChanged = { Connect = function() end }
