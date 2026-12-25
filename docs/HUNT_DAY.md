@@ -226,3 +226,7 @@ Clicked on, they move and make a sound. No marker, no word on the screen.
 - The desks' keyboards have real caps, no letters, there only within 42 studs of the camera. A few go down when clicked on, and they keep going in front of whoever has a panel open.
 
 Not seen in Studio yet (Dec 24): how the doors sit on their models, and what the walls get.
+
+## The range (`RangeRules.luau`, `Range.luau`, `client/Range.luau`)
+
+East of the base, with a bench to stand at. Six steel plates ring, fall and stand up again. A shot at the gong begins a run: ten plates, one at a time, each up for a shorter moment than the one before. Only whoever rang can hit them. The board has the last run and the best one since the server started. It gives no points and touches nothing in the round.

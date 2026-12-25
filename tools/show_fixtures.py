@@ -24,6 +24,8 @@ for prop, file in FILES.items():
         bpy.ops.import_scene.gltf(filepath=os.path.join(root, file))
         for o in list(bpy.data.objects):
             if o.type == "MESH" and not o.name.startswith(prop + "_"): bpy.data.objects.remove(o)
+        if prop == "Freezer":  # that file has its fronts the other way round
+            for o in bpy.data.objects: o.matrix_world = Matrix.Rotation(math.pi, 4, "Z") @ o.matrix_world
         for i, p in enumerate(data[prop + way]):
             bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object
             x, y, z, *r = p["at"]

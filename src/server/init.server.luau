@@ -28,6 +28,7 @@ local Fallen = require(script.Fallen)
 local Break = require(script.Break)
 local Comforts = require(script.Comforts)
 local Fixtures = require(script.Fixtures)
+local Range = require(script.Range)
 local Game = require(script.Game)
 local GunRack = require(script.GunRack)
 local Hazards = require(script.Hazards)
@@ -115,6 +116,7 @@ local carLimits = if Config.WideMap
 local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0), carLimits)
 Truck.start()
 Sortie.build(round, car, rocket.model)
+Range.build()
 Surfaces.dress(Workspace) -- after everything that builds
 do
 	local roots: { Instance } = {}

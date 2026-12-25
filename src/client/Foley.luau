@@ -150,6 +150,10 @@ local SOUNDS: { [string]: Entry } = {
 	ChairCreak = { ids = { 9120806410, 9120806242 }, volume = 0.25, cut = 1, speed = 0.9, near = 5, far = 35 },
 	-- Wall Light Switch 2: one of its two clicks
 	LightSwitch = { ids = { 9120484518 }, volume = 0.45, cut = 0.35, near = 6, far = 45 },
+	-- THE RANGE (Range.luau): the bullet on metal, longer, and lower for the gong
+	PlateRing = { ids = { 9116669896 }, volume = 0.45, cut = 1.2, speed = 1.15, near = 14, far = 90, gap = 0.05 },
+	PlateUp = { ids = { 9120484518 }, volume = 0.3, cut = 0.35, speed = 0.7, near = 10, far = 60, gap = 0.05 },
+	Gong = { ids = { 9116669896 }, volume = 0.7, cut = 2.6, speed = 0.45, near = 16, far = 130, gap = 0.2 },
 	-- The same switch, small and quick: the keys of a keyboard
 	KeyClick = { ids = { 9120484518 }, volume = 0.22, cut = 0.2, speed = 1.7, near = 4, far = 25 },
 	-- Old Radio Click On Off Tuning Buzz 1: a click and the static finding its place
@@ -197,7 +201,7 @@ local ORDER = {
 	"DoorOpen", "Air", "DoorShut", "SmashFence", "SmashPole", "SmashWood", "WalkerStep", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
-	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "RadioDial",
+	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",
 	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "PlugOut", "BoardFlip", "PlugLast",
 }
 
