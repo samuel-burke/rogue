@@ -5,12 +5,14 @@
 --
 --   Storm.start(round)
 --   Storm.thick()   0 to 1, now
+--   Storm.air()     the same where the camera is: little of it indoors
 --
 -- Indoors there is none of it but the haze in the door. Reduced motion leaves the fast sand
 -- out. A phone gets half as much.
 -- Off switch: Storm.ENABLED = false.
 
 local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -21,14 +23,18 @@ local Rules = require(ReplicatedStorage.Shared.StormRules)
 local Storm = { ENABLED = true }
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local DUST = ColorSequence.new(Color3.fromRGB(176, 132, 88), Color3.fromRGB(150, 110, 74))
-local SAND = ColorSequence.new(Color3.fromRGB(214, 176, 128))
+-- Its own colour, not the light's: lit by a low sun it came out black.
+local DUST, SAND = Color3.fromRGB(196, 146, 92), Color3.fromRGB(222, 184, 134)
+local NIGHT = 0.3 -- of that is left in the dark
+local RING = 170 -- studs from the camera, while it is here
+local INSIDE = 0.25 -- of the haze is seen indoors
 local WALL_LONG, WALL_HIGH, PUFFS = 1500, 150, 7
 local LOOK_EVERY = 0.25
 local BLOW = 70 -- studs a second, past the camera
 
 local round: Instance? = nil
 local isOut = true
+local airNow = 0
 
 local function current(): Rules.Storm?
 	local at = round and round:GetAttribute("StormAt")
@@ -41,6 +47,16 @@ end
 
 function Storm.thick(): number
 	return if Storm.ENABLED then Rules.thick(current(), Workspace:GetServerTimeNow()) else 0
+end
+
+-- How much of it hangs where the camera is.
+function Storm.air(): number
+	return airNow
+end
+
+local function daylight(): number
+	local hour = Lighting.ClockTime
+	return math.clamp(math.min((hour - 4.6) / 2, (20.2 - hour) / 2), NIGHT, 1)
 end
 
 local function block(name: string, size: Vector3): Part
@@ -61,7 +77,7 @@ local function emitter(parent: Instance, set: { [string]: any }): ParticleEmitte
 	e.Enabled = false
 	e.Texture = SMOKE
 	e.LightEmission = 0
-	e.LightInfluence = 1
+	e.LightInfluence = 0
 	for key, value in set do
 		(e :: any)[key] = value
 	end
@@ -98,8 +114,7 @@ function Storm.start(newRound: Instance)
 				RotSpeed = NumberRange.new(-12, 12),
 				Rotation = NumberRange.new(0, 360),
 				Size = NumberSequence.new(90, 130),
-				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.35), NumberSequenceKeypoint.new(0.75, 0.5), NumberSequenceKeypoint.new(1, 1) }),
-				Color = DUST,
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.3), NumberSequenceKeypoint.new(0.75, 0.45), NumberSequenceKeypoint.new(1, 1) }),
 				LockedToPart = true,
 			}),
 		}
@@ -115,7 +130,6 @@ function Storm.start(newRound: Instance)
 		RotSpeed = NumberRange.new(-20, 20),
 		Rotation = NumberRange.new(0, 360),
 		Size = NumberSequence.new(26, 40),
-		Color = DUST,
 		Acceleration = Rules.WIND * 24,
 	})
 	local sand: ParticleEmitter? = nil
@@ -128,7 +142,6 @@ function Storm.start(newRound: Instance)
 			Size = NumberSequence.new(0.22),
 			Squash = NumberSequence.new(1.6),
 			Transparency = NumberSequence.new(0.45, 0.9),
-			Color = SAND,
 			Acceleration = Rules.WIND * BLOW * 3,
 		})
 	end
@@ -136,8 +149,13 @@ function Storm.start(newRound: Instance)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.RespectCanCollide = true
-	local lookAt, shown = 0, -1
-	RunService.Heartbeat:Connect(function()
+	local lookAt, shown, lit = 0, -1, -1
+	RunService.Heartbeat:Connect(function(dt: number)
+		local goal = Storm.thick() * (if isOut then 1 else INSIDE)
+		airNow += (goal - airNow) * math.min(dt * 3, 1)
+		if airNow < 0.005 and goal == 0 then
+			airNow = 0
+		end
 		local storm = current()
 		if not storm then
 			if folder.Parent then
@@ -157,11 +175,21 @@ function Storm.start(newRound: Instance)
 		local here = camera.CFrame.Position
 		local front = Rules.front(storm, now)
 		for _, piece in wall do
-			local isOn = front ~= nil and front > 40
+			local isComing = front ~= nil and front > RING
+			local isOn = isComing or now < storm.ends - Rules.FALLS
 			if piece.puffs.Enabled ~= isOn then
 				piece.puffs.Enabled = isOn
 			end
-			if front then
+			if piece.puffs.LockedToPart ~= isComing then
+				piece.puffs.LockedToPart = isComing
+				piece.puffs.Acceleration = if isComing then Vector3.zero else Rules.WIND * 9
+			end
+			if not isComing then
+				-- It is here: all around, a little further off where it goes to.
+				local turn = piece.along / WALL_LONG * 2 * math.pi
+				local way = CFrame.Angles(0, turn, 0):VectorToWorldSpace(-Rules.WIND)
+				piece.part.CFrame = CFrame.lookAlong(here * Vector3.new(1, 0, 1) + way * RING + Vector3.new(0, WALL_HIGH * 0.42, 0), way:Cross(Vector3.yAxis))
+			elseif front then
 				local spot = here * Vector3.new(1, 0, 1) - Rules.WIND * front + side * piece.along
 				piece.part.CFrame = CFrame.lookAlong(spot + Vector3.new(0, WALL_HIGH * 0.42, 0), side)
 			end
@@ -184,9 +212,21 @@ function Storm.start(newRound: Instance)
 				haze:Clear() -- none of it comes in through a wall
 			end
 		end
+		local day = daylight()
+		if math.abs(day - lit) > 0.02 then
+			lit = day
+			local dust = ColorSequence.new(Color3.new(DUST.R * day, DUST.G * day, DUST.B * day))
+			for _, piece in wall do
+				piece.puffs.Color = dust
+			end
+			haze.Color = dust
+			if sand then
+				sand.Color = ColorSequence.new(Color3.new(SAND.R * day, SAND.G * day, SAND.B * day))
+			end
+		end
 		if math.abs(thick - shown) > 0.03 then
 			shown = thick
-			haze.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 1 - 0.3 * thick), NumberSequenceKeypoint.new(0.7, 1 - 0.3 * thick), NumberSequenceKeypoint.new(1, 1) })
+			haze.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 1 - 0.22 * thick), NumberSequenceKeypoint.new(0.7, 1 - 0.22 * thick), NumberSequenceKeypoint.new(1, 1) })
 		end
 	end)
 end

@@ -396,6 +396,18 @@ nearest thing it can see, once in 3.2 seconds, as hard as a pistol. Only one at 
 when they go up or down a floor or leave, and goes home after 20 seconds of that. While it is
 away its box has nobody by it, and EON can still get into it, right behind them.
 
+## The dust storm (`StormRules.luau`, `server/Storm.luau`, `client/Storm.luau`)
+
+Once a day: on the first for certain, 125 to 185 seconds in, later three days of four. A wall of
+dust is seen for 22 seconds, then it is here for 70 to 90.
+
+- **For the crew:** the helicopter cannot fly and turns back (it comes again when the air is clear),
+  guards see half as far, and a search lamp takes twice as long to be sure. A good time to go.
+- **Against it:** the road is hard to see, and from day 2 walkers come out of the dust, if nothing
+  else is on and somebody is at home.
+- Its colour is its own, not the light's. Indoors a quarter of the haze is seen. The wind is
+  WorldSounds' own, louder. In Studio: HuntStorm = true on Workspace, once the day runs.
+
 ## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
 
 Clicked on, they move and make a sound. No marker, no word on the screen.

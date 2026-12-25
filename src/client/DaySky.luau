@@ -47,10 +47,12 @@ local DUST: Look = {
 	bright = 1.1,
 	exposure = 0.12,
 	sky = Color3.fromRGB(168, 128, 88),
-	haze = Color3.fromRGB(190, 138, 88),
-	decay = Color3.fromRGB(150, 98, 58),
+	-- Redder than it looks: the picture is graded blue.
+	haze = Color3.fromRGB(255, 140, 84),
+	decay = Color3.fromRGB(225, 110, 66),
 }
-local DUST_DENSITY, DUST_HAZE = 0.72, 6
+local DUST_CLOUDS = Color3.fromRGB(196, 140, 86)
+local DUST_DENSITY, DUST_HAZE = 0.6, 4
 
 -- One long night, from the rocket to the ending.
 local LAST = { Launch = true, Satellite = true, Switch = true }
@@ -174,6 +176,9 @@ function DaySky.start(round: Instance)
 	end
 
 	local told, toldDust = now, 0
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	local clouds = terrain and terrain:FindFirstChildOfClass("Clouds")
+	local cover, white = if clouds then clouds.Cover else 0, if clouds then clouds.Color else DUST_CLOUDS
 	local density, hazy = if haze then haze.Density else 0, if haze then haze.Haze else 0
 	local function apply()
 		local look = DaySky.look()
@@ -183,6 +188,11 @@ function DaySky.start(round: Instance)
 			haze.Color, haze.Decay = look.haze, look.decay
 			haze.Density = density + (DUST_DENSITY - density) * dust
 			haze.Haze = hazy + (DUST_HAZE - hazy) * dust
+			if clouds and (dust > 0 or clouds.Cover ~= cover) then
+				local dim = math.clamp(look.bright / 2.4, 0.25, 1)
+				clouds.Cover = cover + (0.97 - cover) * dust
+				clouds.Color = white:Lerp(Color3.new(DUST_CLOUDS.R * dim, DUST_CLOUDS.G * dim, DUST_CLOUDS.B * dim), dust)
+			end
 		end
 		if math.abs(now - told) >= TOLD_AFTER or math.abs(dust - toldDust) >= 0.05 or (dust == 0) ~= (toldDust == 0) then
 			told, toldDust = now, dust
@@ -195,7 +205,7 @@ function DaySky.start(round: Instance)
 		while true do
 			local to = goal()
 			local new = DaySky.step(now, to, BEAT, filled("DayFilm") or filled("Scene"))
-			local thick = Storm.thick()
+			local thick = Storm.air()
 			if new ~= now or thick ~= dust then
 				now, dust = new, thick
 				apply()

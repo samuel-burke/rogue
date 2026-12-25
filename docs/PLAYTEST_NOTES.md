@@ -465,3 +465,10 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
   box. Studio's screenshots leave out every BillboardGui, a plain test one too, so the prompt is
   not in the pictures; it was there and enabled. Not tried: a second player, EON turning it while
   it follows (tests only).
+
+## For version 23: the dust storm (Dec 25, 2026)
+
+- Seen in Studio at half past nine in the morning of a day: the wall over the town, the thick of it
+  outside, the hall from inside. No script errors. 41 to 42 frames a second outside on this Mac,
+  the same with all the dust off.
+- Not seen: the helicopter turning back in it, driving in it, a phone, the wind (the Mac is muted).
