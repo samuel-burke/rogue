@@ -372,3 +372,13 @@ Bringing a core home with the bigger base, the ladder and the pole on this build
 ### For Samuel to say
 
 - The hall's lights go red as the trace fills, by the same old rule as the edge. Left as it is.
+
+## Dec 25, 2026: version 16 (`mac/machines` 26e7cb4)
+
+**Published as version 16** at 6:01 AM ET, on Samuel's word. Same private place, still private. All scripts compared byte for byte with the commit, smoke test in the real place clean.
+
+Tests: the whole suite on 53b7e79 had 1130 passed. With assets/air merged 1121 passed and 17 failed, all in hunt_server's stand-in for Props; fixed, and those specs pass (145). The whole suite has not been run again on 26e7cb4.
+
+Not in it: EON's things and the walker's surface, the vehicles, the bridges and the town (`mac/machines-eon`, `-vehicles`, `-country`).
+
+Not seen in Studio: the roof gun firing, the shotgun in the hand, the field shot of THE LAST WAR with the new missiles, a car sinking, the turret coming off.
