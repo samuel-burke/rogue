@@ -25,7 +25,8 @@ local function build(room: Instance): Model
 	Kit.part(model, "BookStand", Vector3.new(3.2, 0.12, 0.5), book * CFrame.new(0, -0.42, -0.6), Kit.DARK)
 	Kit.part(model, "BookCover", Vector3.new(3.75, 0.09, 2.55), book * CFrame.new(0, -0.1, 0), COVER)
 	Kit.part(model, "BookLeaves", Vector3.new(3.6, 0.12, 2.42), book * CFrame.new(0, -0.02, 0), LEAVES)
-	local page = Kit.part(model, "CodePage", Vector3.new(3.45, 0.04, 2.3), book * CFrame.new(0, 0.05, 0), PAPER)
+	-- What is written on the top of a part runs along its Z, so the page lies turned.
+	local page = Kit.part(model, "CodePage", Vector3.new(2.3, 0.04, 3.45), book * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, math.rad(-90), 0), PAPER)
 	page.CanQuery = true
 	for index = 1, 7 do
 		local ring = Kit.part(model, "BookRing", Vector3.new(0.1, 0.14, 0.14), book * CFrame.new(-1.8, 0.03, (index - 4) * 0.32), Kit.METAL)

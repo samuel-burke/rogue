@@ -1011,7 +1011,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			marker.frame.Visible = item ~= nil and name == nearName
 			if item then
 				marker.bar.back.Visible = not item.retake
-				marker.title.Text = if item.retake then "TAKE IT BACK" else item.title
+				marker.title.Text = if item.retake then "EON HAS IT" else item.title
 				marker.note.Text = crewLine(item, name)
 			end
 			local face = faces[name]

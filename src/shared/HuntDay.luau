@@ -955,7 +955,7 @@ function HuntDay.failed(day: Day, site: string)
 		say(day, `{if isTaken then `EON has the {HuntDay.systemName(site)}` else `{site} is hit`}. It sent one more after them.`, "Bad")
 	else
 		if isTaken then
-			say(day, `EON has the {HuntDay.systemName(site)}. Take it back at its console.`, "Bad")
+			say(day, `EON has the {HuntDay.systemName(site)}.`, "Bad")
 		end
 		trace(day, -1)
 	end
