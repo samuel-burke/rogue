@@ -17,6 +17,7 @@ local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local Credits = require(script.Parent.Credits)
 local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
+local Raid = require(script.Parent.Raid)
 local Props = require(script.Parent.Props)
 local Sidearm = require(script.Parent.Sidearm)
 
@@ -136,6 +137,13 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 	local ramAt, downed, sentAt = 0, 0, 0
 	local crew = strike.crew()
 	local isMoved = false -- the machine stands at its stand
+	local walkers: Raid.Pack? = nil -- off the hauler, once it stands (Raid.luau)
+	local function sendOff()
+		if walkers then
+			walkers.clear()
+			walkers = nil
+		end
+	end
 
 	local function frameAt(offset: number): CFrame
 		return Hideouts.onRoad(convoy, convoy.along + offset)
@@ -360,6 +368,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 		strike.move(Hideouts.STANDS[convoy.stand].place)
 		Nest.send(strike.nest(), math.max(1, strike.guards() - downed), 0.6)
 		Nest.wake(strike.nest())
+		walkers = Raid.hunt(strike.swarm, strike.nest().frame, strike.level, crew)
 		strike.tell("Opens", frame.Position)
 		strike.say("It is open. Get to the machine.", "Good")
 	end
@@ -446,6 +455,9 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 				if now.isThere then
 					Nest.wake(strike.nest())
 				end
+				if walkers then
+					walkers.step(dt, now.people)
+				end
 				return
 			elseif convoy.stage == "Gone" then
 				return
@@ -489,7 +501,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 			end
 		end,
 		mayPull = function()
-			return convoy.stage == "Stopped"
+			return convoy.stage == "Stopped" and (walkers == nil or walkers.count() == 0)
 		end,
 		called = function()
 			return false
@@ -503,7 +515,11 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 				Nest.send(strike.nest(), if strike.crew() >= 3 then 2 else 1, NestRules.MORE_AFTER)
 			end
 		end,
-		cut = function() end,
+		cut = function()
+			if walkers then
+				walkers.due = 0
+			end
+		end,
 		headStart = function()
 			return 0
 		end,
@@ -511,7 +527,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 			downed += 1
 		end,
 		help = function()
-			return false
+			return walkers ~= nil and walkers.dropOne()
 		end,
 		wake = function()
 			if convoy.stage == "Stopped" then
@@ -524,6 +540,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 		end,
 		calm = function()
 			-- What has been stopped stays where it is.
+			sendOff()
 			if not isMoved then
 				stopAll()
 				ready()
@@ -538,7 +555,10 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 				at = if convoy.stage == "Stopped" then nil else { x = math.round(at.X), y = math.round(at.Y), z = math.round(at.Z) },
 			}
 		end,
-		close = stopAll,
+		close = function()
+			sendOff()
+			stopAll()
+		end,
 	}
 	return mission
 end

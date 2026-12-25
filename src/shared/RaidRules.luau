@@ -177,6 +177,16 @@ function RaidRules.isHunt(wave: number): boolean
 	return wave >= RaidRules.HUNT_FROM and (wave - RaidRules.HUNT_FROM) % RaidRules.HUNT_EVERY == 0
 end
 
+-- At the station once it knows, and at the depot once the hauler stands: not alone on
+-- the first day out. Seconds until it is there.
+RaidRules.HUNT_AFTER = 5
+RaidRules.HUNT_REACH = 60 -- studs from the middle that it goes
+RaidRules.HUNT_AT = { Vector3.new(-34, 0, -32), Vector3.new(34, 0, -32) } -- in the machine's own space
+
+function RaidRules.isHunted(level: number, crew: number): boolean
+	return level >= 1 or crew >= 2
+end
+
 -- At once.
 function RaidRules.hunters(crew: number): number
 	return if crew >= 4 then 3 elseif crew >= 2 then 2 else 1

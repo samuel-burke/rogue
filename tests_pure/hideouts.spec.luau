@@ -251,6 +251,48 @@ return function(t)
 		t.eq(lamp:GetAttribute("Look"), "Off")
 	end)
 
+	local function onFoot(s)
+		local many = 0
+		for model in s.targets do
+			if model.Name == "Walker" and model.Parent then
+				many += 1
+			end
+		end
+		return many
+	end
+
+	t.test("the station: once it knows, one comes on foot, but not alone on the first day", function()
+		for level, wanted in { [0] = 0, [1] = 1 } do
+			local s = there("GUIDANCE", 1, Vector3.new(-600, 3, 330), { allowed = 1, guards = 1, level = level })
+			s.root.AssemblyLinearVelocity = Vector3.new(120, 0, 0)
+			s.world.run(4)
+			s.root.AssemblyLinearVelocity = Vector3.zero
+			t.eq(s.mission().step, "Alarm")
+			t.eq(onFoot(s), 0)
+			s.leaveCar(s.players[1])
+			s.at(s.players[1], s.nest().Lines.CFrame * CFrame.new(0, 3, -14))
+			for _ = 1, 8 do
+				s.players[1].Character.Humanoid.Health = 100
+				s.world.run(1)
+			end
+			t.eq(onFoot(s), wanted, `level {level}`)
+			if wanted == 1 then
+				for model, onHit in table.clone(s.targets) do
+					if model.Name ~= "Walker" then
+						for _ = 1, 9 do
+							onHit(s.players[1], BULLET)
+						end
+					end
+				end
+				t.ok(not s.pull("STRIKE"), "not while it stands")
+			end
+			s.shootAll()
+			t.ok(s.pull("STRIKE"))
+			s.world.run(12)
+			t.eq(onFoot(s), 0, "one, and that was it")
+		end
+	end)
+
 	t.test("the station: shots are heard, a lamp can be put out, three are too many", function()
 		local s = there("GUIDANCE", 1, Vector3.new(-540, 3, 452), { guards = 1 })
 		s.leaveCar(s.players[1])
@@ -693,6 +735,7 @@ return function(t)
 		local nest = s.nest()
 		t.ok(nest, "and there it is")
 		s.frame = nest.Lines.CFrame
+		t.eq(onFoot(s), 0, "nobody is on foot there yet")
 		local isAtStand = false
 		for _, stand in Hideouts.STANDS do
 			isAtStand = isAtStand or (s.frame.Position - NestRules.frame(stand.place).Position).Magnitude < 1

@@ -5,7 +5,8 @@
 --   Raid.build(room, hooks)     once: the boxes on the wall, and ours
 --   Raid.begin(item, crew)      they come
 --   Raid.clash(kind, other)     two that would not be fair together
---   Raid.pack(options)          somewhere else: ones without a gun, after whoever is near
+--   Raid.pack(folder, middle, radius), Raid.hunt(...)
+--                               somewhere else: ones without a gun, after whoever is near
 --
 -- What is moved here is one block for each, that nobody sees. The machine itself is drawn
 -- by every client (client/Walkers.luau), so its legs are smooth and cost the server
@@ -81,6 +82,7 @@ export type Pack = {
 	count: () -> number,
 	clear: () -> (),
 	dropOne: () -> boolean,
+	due: number, -- still to come (Raid.hunt)
 }
 type Near = { player: Player, root: BasePart }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean }
@@ -850,6 +852,7 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 		folder = folder,
 		middle = middle,
 		radius = radius,
+		due = 0,
 		send = function(from: Vector3, crew: number)
 			look(folder)
 			sent += 1
@@ -891,6 +894,30 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 			return walker ~= nil
 		end,
 	}
+	return pack
+end
+
+-- For a hideout that has been roused: a pack before the machine at `frame`, that comes a
+-- little later. Nil where none come yet.
+function Raid.hunt(folder: Instance, frame: CFrame, level: number, crew: number): Pack?
+	if not RaidRules.isHunted(level, crew) then
+		return nil
+	end
+	local pack = Raid.pack(folder, frame * Vector3.new(0, 0, -16), RaidRules.HUNT_REACH)
+	pack.due = RaidRules.hunters(crew)
+	local waits = RaidRules.HUNT_AFTER
+	local step = pack.step
+	pack.step = function(dt: number, crowd: { Near })
+		if pack.due > 0 and #crowd > 0 then
+			waits -= dt
+			if waits <= 0 then
+				waits = 1.5
+				pack.send(frame * RaidRules.HUNT_AT[pack.due % 2 + 1], crew)
+				pack.due -= 1
+			end
+		end
+		step(dt, crowd)
+	end
 	return pack
 end
 

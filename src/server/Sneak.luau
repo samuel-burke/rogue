@@ -2,7 +2,7 @@
 -- The station, as a mission: get in without being seen (shared/Hideouts.luau, SNEAK).
 -- Three search lamps hang over the ground, dark until somebody drives out. Their light
 -- goes round, stops on whoever it finds and goes after them. The guards sleep, with
--- their eyes shut, until EON is sure.
+-- their eyes shut, until EON is sure. Then a walker comes as well (Raid.luau).
 --
 -- A lamp is a model with the tag SearchLamp and the attributes Spot (the middle of its
 -- light on the ground) and Look: "Off", "Sweep", "Watch" or "Alarm". The heads and the
@@ -17,6 +17,7 @@ local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
+local Raid = require(script.Parent.Raid)
 local Sidearm = require(script.Parent.Sidearm)
 
 local RULES = Hideouts.SNEAK
@@ -75,6 +76,13 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 	local isOn, isCut, hasBeenSeen = false, false, false
 	local sharedAt = -1
 	local fired: { [Player]: number } = {}
+	local walkers: Raid.Pack? = nil
+	local function sendOff()
+		if walkers then
+			walkers.clear()
+			walkers = nil
+		end
+	end
 
 	local function show()
 		for index, lamp in watch.lamps do
@@ -113,6 +121,8 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 		strike.say("It knows you are there.", "Bad")
 		Nest.send(strike.nest(), RULES.GUARDS + (if strike.crew() >= 3 then 1 else 0), 1)
 		Nest.wake(strike.nest())
+		sendOff()
+		walkers = Raid.hunt(strike.swarm, strike.nest().frame, strike.level, strike.crew())
 		show()
 	end
 
@@ -159,6 +169,9 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 			return
 		end
 		setEyes()
+		if walkers then
+			walkers.step(dt, now.people)
+		end
 		if isCut then
 			return
 		end
@@ -222,7 +235,7 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 		leave = leave,
 		step = step,
 		mayPull = function()
-			return true
+			return walkers == nil or walkers.count() == 0
 		end,
 		posted = function(more: number, isSeen: boolean)
 			Nest.send(strike.nest(), more, 0)
@@ -255,6 +268,9 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 		end,
 		cut = function()
 			isCut = true
+			if walkers then
+				walkers.due = 0
+			end
 			disarm()
 			show()
 			if not watch.isAlarm then
@@ -266,7 +282,7 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 		end,
 		downed = function() end,
 		help = function()
-			return false
+			return walkers ~= nil and walkers.dropOne()
 		end,
 		wake = function()
 			return false
@@ -275,6 +291,7 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 			watch = Hideouts.newWatch(strike.level)
 			isOn, isCut, hasBeenSeen = false, false, false
 			table.clear(fired)
+			sendOff()
 			disarm()
 			show()
 		end,
@@ -287,6 +304,7 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 		end,
 		close = function()
 			isOn = false
+			sendOff()
 			disarm()
 			show()
 		end,
