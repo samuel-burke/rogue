@@ -73,7 +73,8 @@ type Heli = {
 	pool: Part,
 	poolLight: PointLight,
 	eye: Attachment,
-	beam: Beam,
+	beams: { Beam }, -- one in the other, the narrow bright one first
+	dustAt: number, -- when they flicker next
 	thread: Beam, -- instead of the light, when that is out
 	light: SpotLight,
 	lens: BasePart,
@@ -105,6 +106,26 @@ local function pane(name: string, size: Vector3): Part
 	p.Transparency = 1
 	p.Parent = folder
 	return p
+end
+
+-- The searchlight, from the core out: how wide at the lamp and at the ground (1 is the whole
+-- pool), and how much there is to see of it at both. Through the middle, all of them
+-- together come to about a quarter at the lamp and a sixteenth at the ground.
+local SHAFTS = {
+	{ from = 0.35, to = 0.3, top = 0.1, low = 0.016 },
+	{ from = 0.7, to = 0.55, top = 0.075, low = 0.018 },
+	{ from = 1.1, to = 0.8, top = 0.05, low = 0.016 },
+	{ from = 1.6, to = 1.08, top = 0.025, low = 0.009 },
+}
+local DUST_EVERY, DUST = 1 / 15, 0.16 -- of what is to be seen: motes going through it
+
+-- `share` is 1 without any dust.
+local function clearOf(shaft: { top: number, low: number }, share: number): NumberSequence
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1 - shaft.top * share),
+		NumberSequenceKeypoint.new(0.35, 1 - (shaft.top * 0.45 + shaft.low * 0.55) * share),
+		NumberSequenceKeypoint.new(1, 1 - shaft.low * share),
+	})
 end
 
 local function makeBeam(from: Attachment, to: Attachment, wide0: number, wide1: number, clear: NumberSequence): Beam
@@ -303,6 +324,10 @@ local function add(hull: Instance)
 	back.Name = "HeliBack"
 	back.Position = Vector3.new(0, 1.8, 6.4) -- behind its engines
 	back.Parent = body
+	local beams: { Beam } = {}
+	for _, shaft in SHAFTS do
+		table.insert(beams, makeBeam(eye, far, shaft.from, wide * 2 * shaft.to, clearOf(shaft, 1)))
+	end
 	local heli: Heli = {
 		hull = hull,
 		body = body,
@@ -323,7 +348,8 @@ local function add(hull: Instance)
 		pool = pool,
 		poolLight = poolLight,
 		eye = eye,
-		beam = makeBeam(eye, far, 1.4, wide * 2, NumberSequence.new(0.74, 0.93)),
+		beams = beams,
+		dustAt = 0,
 		thread = makeBeam(muzzle, far, 0.12, 0.16, NumberSequence.new(0.25)),
 		light = light,
 		lens = lens,
@@ -528,7 +554,9 @@ local function show(heli: Heli, dt: number, clock: number)
 	local isLit = isUp and not isLampOut and mode ~= "Leave"
 	local color = if mode == "Pulse" then COLD elseif isOnYou then RED else WHITE
 	local lamp = HeliFigure.joint(base, "Lamp", look)
-	heli.beam.Enabled = isLit
+	for _, beam in heli.beams do
+		beam.Enabled = isLit
+	end
 	heli.light.Enabled = isLit
 	heli.poolLight.Enabled = isLit
 	heli.lens.Color = if isLit then color else DARK
@@ -538,7 +566,16 @@ local function show(heli: Heli, dt: number, clock: number)
 	heli.eye.WorldPosition = lamp * Vector3.new(0, 0, -0.8)
 	if isLit then
 		heli.pool.Color = color
-		heli.beam.Color = ColorSequence.new(color)
+		local isDue = clock >= heli.dustAt
+		if isDue then
+			heli.dustAt = clock + DUST_EVERY
+		end
+		for index, beam in heli.beams do
+			beam.Color = ColorSequence.new(color)
+			if isDue then
+				beam.Transparency = clearOf(SHAFTS[index], 1 + DUST * math.noise(clock * 2.3, index * 7.1))
+			end
+		end
 		heli.light.Color = color
 		heli.poolLight.Color = color
 		local from = lamp.Position
