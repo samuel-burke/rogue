@@ -230,6 +230,12 @@ local function climb(age: number): (Vector3, Vector3)
 	return at, Vector3.new(-3.2 * bent, 16 * t, -10 * bent).Unit
 end
 
+local REAL = 0.84 -- how big it is here
+local function realMissile(): Model?
+	local field = Workspace:FindFirstChild("SiloField")
+	return field and field:FindFirstChild("SiloMissileProp", true) :: Model?
+end
+
 local function buildField(stage: Stage): Field
 	local SAND = Color3.fromRGB(148, 124, 96)
 	local ground = part(stage, "Desert", Vector3.new(2000, 2, 2000), FIELD * CFrame.new(0, -1, -300), SAND, Enum.Material.Sand)
@@ -269,9 +275,26 @@ local function buildField(stage: Stage): Field
 			table.insert(body, { part = piece, at = spotAt })
 		end
 		local SHELL = Color3.fromRGB(196, 200, 198)
-		has(rod(stage, "Missile", 2.1, LONG, FIELD, SHELL), CFrame.new())
-		has(rod(stage, "MissileBand", 2.16, 1.2, FIELD, DARK), CFrame.new(LONG * 0.22, 0, 0))
-		has(rod(stage, "MissileBand", 2.16, 2.2, FIELD, DARK), CFrame.new(-LONG / 2 + 1.2, 0, 0))
+		-- The one out of the silos of the base, from Blender, if it is there: its length is y
+		-- there and 35 studs, from 3.6 over the ground to 31.4 under it.
+		local real = realMissile()
+		for _, piece in if real then real:GetChildren() else {} do
+			if piece:IsA("MeshPart") then
+				local own = piece:Clone()
+				own.Name = "MissileModel"
+				own.Size *= REAL
+				own.Transparency = 0 -- it may have left its silo already
+				own.Anchored, own.CanCollide, own.CanQuery, own.CanTouch = true, false, false, false
+				own.Parent = stage.folder
+				table.insert(body, { part = own, at = CFrame.new((real :: Model):GetPivot():PointToObjectSpace(piece.Position).Y * REAL, 0, 0) * CFrame.Angles(0, 0, -math.pi / 2) })
+			end
+		end
+		local isPlain = #body == 0
+		if isPlain then
+			has(rod(stage, "Missile", 2.1, LONG, FIELD, SHELL), CFrame.new())
+			has(rod(stage, "MissileBand", 2.16, 1.2, FIELD, DARK), CFrame.new(LONG * 0.22, 0, 0))
+			has(rod(stage, "MissileBand", 2.16, 2.2, FIELD, DARK), CFrame.new(-LONG / 2 + 1.2, 0, 0))
+		end
 		local function pointed(name: string, long: number, wide: number, color: Color3, material: Enum.Material?): Part
 			local p = part(stage, name, Vector3.new(long, wide, wide), FIELD, color, material)
 			local mesh = Instance.new("SpecialMesh")
@@ -279,7 +302,9 @@ local function buildField(stage: Stage): Field
 			mesh.Parent = p
 			return p
 		end
-		has(pointed("MissileNose", 11, 4.2, SHELL), CFrame.new(LONG / 2, 0, 0))
+		if isPlain then
+			has(pointed("MissileNose", 11, 4.2, SHELL), CFrame.new(LONG / 2, 0, 0))
+		end
 		has(pointed("Fire", 20, 3.6, HOT, Enum.Material.Neon), CFrame.new(-LONG / 2 - 8, 0, 0))
 		local outer = pointed("FireOuter", 34, 6.4, FIRE, Enum.Material.Neon)
 		outer.Transparency = 0.55
@@ -919,6 +944,12 @@ local function atTheWall(set: Stage)
 	war.sky.set("")
 	war.passing.off()
 	war.world.gui.Enabled = true
+	-- The screen on the table has its own small world, and nothing of this on it.
+	local mine = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local screen = mine and mine:FindFirstChild("TableScreenGui")
+	if screen then
+		set.force(screen, "Enabled", false)
+	end
 	set.own(function()
 		war.world.gui.Enabled = false
 		war.wallLight.Brightness, war.fill.Brightness = 0, 0
