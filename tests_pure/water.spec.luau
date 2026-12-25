@@ -701,6 +701,7 @@ return function(t)
 				bursts += count
 			end
 		end
+		humanoid.MoveDirection = Vector3.zero
 		local state = roblox.Enum.HumanoidStateType.Swimming
 		humanoid.GetState = function()
 			return state
