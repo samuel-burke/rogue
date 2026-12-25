@@ -210,7 +210,7 @@ local function dress(silo: Silo): Fx
 	turning.Face = Enum.NormalId.Front
 	turning.Angle = 70
 	turning.Range = 46
-	turning.Brightness = 5
+	turning.Brightness = 3.5
 	turning.Color = RED
 	turning.Shadows = false
 	turning.Enabled = false
@@ -260,7 +260,7 @@ local function dress(silo: Silo): Fx
 	trail.Rate = 38
 
 	return {
-		light = light(mouth, WARM, 44),
+		light = light(mouth, WARM, 28),
 		shaft = shaft,
 		steam = steam,
 		burst = burst,
@@ -512,9 +512,9 @@ function SiloFx.start(round: Instance)
 		end
 		if isOn then
 			fx.light.Color = color
-			fx.light.Brightness = 3.5 * rounded
+			fx.light.Brightness = 0.9 * rounded -- the baked concrete is pale: more and it is all white
 			fx.shaft.Color = ColorSequence.new(color)
-			fx.shaft.Transparency = NumberSequence.new(math.clamp(1 - 0.32 * rounded, 0.35, 1), 1)
+			fx.shaft.Transparency = NumberSequence.new(math.clamp(1 - 0.15 * rounded, 0.35, 1), 1)
 		end
 	end
 

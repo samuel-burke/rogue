@@ -394,7 +394,7 @@ local function floodMast(field: Model, x: number, z: number)
 	light.Face = Enum.NormalId.Front
 	light.Angle = 110
 	light.Range = 56
-	light.Brightness = 2.4
+	light.Brightness = 0.8
 	light.Color = FLOOD
 	light.Shadows = false
 	light.Parent = lamp
