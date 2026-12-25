@@ -1,44 +1,31 @@
 --!strict
 -- The map wall: system levels on the left, the world in the middle, status on
--- the right. The map is built once and only recoloured after that.
+-- the right. The map is built once and only recoloured after that. How far EON has
+-- each region is worked out in shared/WorldWar.luau, as on the command table.
 --
--- On a hunting day another page lies over all of it (HuntWall.luau).
+-- On a hunting day another page lies over all of it (HuntWall.luau). When the missiles
+-- are counting down that is all there is on the wall, whatever was on it before.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local WorldMap = require(ReplicatedStorage.Shared.WorldMap)
+local WorldWar = require(ReplicatedStorage.Shared.WorldWar)
 local Kit = require(script.Parent.ScreenKit)
+local WarMap = require(script.Parent.WarMap)
 
 -- The design is 1680 x 480, stretched over the wall.
 local W, H = 1680, 480
 
-local FILL = Color3.fromRGB(8, 43, 61)
-local FILL_DIM = Color3.fromRGB(82, 18, 10)
-local FILL_DARK = Color3.fromRGB(150, 12, 8)
+-- The lines round the land. The colour in it is WarMap.luau's.
+local SHORE, SHORE_EON = Color3.fromRGB(58, 150, 184), Color3.fromRGB(255, 92, 74)
+local WIRE, WIRE_EON = Color3.fromRGB(45, 130, 165), Color3.fromRGB(150, 40, 30)
+local PITCH = 8
 
--- The order regions go out in as an attack goes on. The rest hold out.
-local DARK_ORDER = {
-	"Western Europe", "Eastern Asia", "Northern Europe", "United States", "Southern Europe", "Western Asia",
-	"India", "Northern Africa", "Eastern Europe", "South-Eastern Asia", "Brazil", "Western Africa",
-	"China", "Russia", "Central America", "Middle Africa",
-}
-local DIM_ORDER = { "Southern Asia", "South America", "Central Asia", "Eastern Africa", "Caribbean", "Canada", "Southern Africa" }
-
--- name = x, y, and whether it stays up during an attack.
-local CITIES: { { any } } = {
-	{ "New York", 683, 189, false },
-	{ "Los Angeles", 587, 206, false },
-	{ "Sao Paulo", 743, 335, true },
-	{ "London", 844, 160, false },
-	{ "Lagos", 851, 269, true },
-	{ "Cairo", 912, 216, false },
-	{ "Moscow", 926, 147, false },
-	{ "Delhi", 1012, 219, false },
-	{ "Beijing", 1097, 191, false },
-	{ "Tokyo", 1148, 202, false },
-	{ "Sydney", 1173, 360, true },
-	{ "Cape Town", 884, 360, true },
+-- With a light on them.
+local CITIES = {
+	"New York", "Los Angeles", "Sao Paulo", "London", "Lagos", "Cairo",
+	"Moscow", "Delhi", "Beijing", "Tokyo", "Sydney", "Cape Town",
 }
 local LINKS = {
 	{ 1, 2 }, { 1, 4 }, { 1, 3 }, { 4, 7 }, { 4, 6 }, { 6, 8 }, { 5, 6 },
@@ -50,6 +37,10 @@ local WAVE_X, WAVE_Y, WAVE_POINTS, WAVE_FRAMES = 1262, 378, 49, 24
 -- Where a picture goes when one is shown (WallScenes.luau): over the world, and
 -- clear of the columns, the clock and the news line (StoryScreens.luau).
 local FEED_X, FEED_Y, FEED_W, FEED_H = 455, 14, 780, 402
+
+-- The missiles: over the page of the hunt (6) and a picture (8). The world moves to the
+-- right, and the time is as big as the wall is high, to be read from the far end.
+local LAUNCH_LAYER, LAUNCH_SHIFT = 10, 424
 
 local MapWall = {}
 MapWall.FeedSize = Vector2.new(FEED_W, FEED_H)
@@ -88,8 +79,11 @@ export type Wall = {
 	caption: TextLabel,
 	setStatus: (self: Wall, color: Color3, isAlarm: boolean) -> (),
 	setSystem: (self: Wall, index: number, percent: number) -> (),
-	-- progress is nil when the world is fine, else 0 to 1 through an attack.
-	setAttack: (self: Wall, progress: number?) -> number,
+	setWorld: (self: Wall, world: WorldWar.World, isFight: boolean) -> (),
+	-- The attacks move. Only while the world is seen.
+	moveAttacks: (self: Wall, attacks: { WorldWar.Attack }, now: number) -> (),
+	-- The missiles. `left` is until they leave, and below zero since they left.
+	setLaunch: (self: Wall, stage: string?, left: number) -> (),
 	animate: (self: Wall) -> (),
 }
 
@@ -113,6 +107,51 @@ local function waveFrames(isJagged: boolean): { { Path2DControlPoint } }
 		frames[frame] = points
 	end
 	return frames
+end
+
+-- Minutes and seconds in lit bars, 280 high. Roblox draws no letter higher than 100, and
+-- this has to be read from the far end of the hall.
+--
+-- The bars of a number: top, two on the left, two on the right, middle, bottom.
+local BARS = { [0] = "1111101", "0001100", "1011011", "1001111", "0101110", "1100111", "1110111", "1001100", "1111111", "1101111" }
+local function bigClock(parent: Instance, x: number, y: number): (seconds: number) -> ()
+	local wide, high, thick, gap = 150, 280, 32, 4
+	local half = high / 2
+	local holder = Kit.frame(parent, x, y, 760, high, Kit.BACK, 1)
+	holder.Name = "LaunchTime"
+	local spots = {
+		{ thick, 0, wide - thick * 2, thick },
+		{ 0, thick / 2, thick, half - thick / 2 - gap / 2 },
+		{ 0, half + gap / 2, thick, half - thick / 2 - gap / 2 },
+		{ wide - thick, thick / 2, thick, half - thick / 2 - gap / 2 },
+		{ wide - thick, half + gap / 2, thick, half - thick / 2 - gap / 2 },
+		{ thick, half - thick / 2, wide - thick * 2, thick },
+		{ thick, high - thick, wide - thick * 2, thick },
+	}
+	local digits: { { Frame } } = {}
+	for index, left in { 0, 184, 412, 596 } do
+		local bars = {}
+		for bar, spot in spots do
+			bars[bar] = Kit.frame(holder, left + spot[1] + (if spot[3] > thick then gap else 0), spot[2], spot[3] - (if spot[3] > thick then gap * 2 else 0), spot[4], Kit.WHITE)
+		end
+		digits[index] = bars
+	end
+	for _, share in { 0.3, 0.7 } do
+		Kit.frame(holder, 357, high * share - 16, 32, 32, Kit.WHITE)
+	end
+	local shown = -1
+	return function(seconds: number)
+		if seconds == shown then
+			return
+		end
+		shown = seconds
+		local minutes, rest = math.min(seconds // 60, 99), seconds % 60
+		for index, digit in { minutes // 10, minutes % 10, rest // 10, rest % 10 } do
+			for bar, item in digits[index] do
+				item.BackgroundTransparency = if string.sub(BARS[digit], bar, bar) == "1" then 0 else 0.94
+			end
+		end
+	end
 end
 
 function MapWall.new(target: BasePart): Wall
@@ -140,25 +179,21 @@ function MapWall.new(target: BasePart): Wall
 	-- The world
 	local fillLayer = Kit.layer(back, W, H, 2)
 	local lineLayer = Kit.layer(back, W, H, 3)
-	local regions: { [string]: { fills: { Frame }, paths: { Path2D }, level: number } } = {}
+	local linkLayer = Kit.layer(back, W, H, 4)
+	local nodeLayer = Kit.layer(back, W, H, 5)
+	local warLayer = Kit.layer(back, W, H, 5)
+	local world = { fillLayer, lineLayer, linkLayer, nodeLayer, warLayer }
+	local here: WarMap.Place = { left = 0, top = 0, scale = 1 }
+	local land = WarMap.land(fillLayer, here, PITCH, 1)
+	local shores: { [string]: { paths: { Path2D }, isEon: boolean } } = {}
 	for _, region in WorldMap do
-		local fills, paths = {}, {}
-		for _, box in region.fills do
-			table.insert(fills, Kit.frame(fillLayer, box[1], box[2], box[3], box[4], FILL))
-		end
+		local paths = {}
 		for _, points in region.paths do
-			table.insert(paths, Kit.path(lineLayer, points, Kit.CYAN, 1.5))
+			table.insert(paths, Kit.path(lineLayer, points, SHORE, 1.5))
 		end
-		regions[region.name] = { fills = fills, paths = paths, level = 0 }
+		shores[region.name] = { paths = paths, isEon = false }
 	end
 
-	local linkLayer = Kit.layer(back, W, H, 4)
-	local links = {}
-	for index, link in LINKS do
-		local a, b = CITIES[link[1]], CITIES[link[2]]
-		links[index] = Kit.path(linkLayer, { a[2], a[3], b[2], b[3] }, Color3.fromRGB(45, 130, 165), 1.5)
-	end
-	local nodeLayer = Kit.layer(back, W, H, 5)
 	local function disc(x: number, y: number, radius: number, color: Color3, transparency: number): Frame
 		local f = Kit.frame(nodeLayer, x - radius, y - radius, radius * 2, radius * 2, color, transparency)
 		local corner = Instance.new("UICorner")
@@ -167,42 +202,55 @@ function MapWall.new(target: BasePart): Wall
 		return f
 	end
 	local nodes = {}
-	for index, city in CITIES do
-		local halo = disc(city[2], city[3], 15, Kit.RED, 1)
-		local haloLine = Kit.stroke(halo, Kit.RED, 0.5, 2)
-		haloLine.Enabled = false
-		local ring = disc(city[2], city[3], 8, Kit.BACK, 0.3)
+	for index, name in CITIES do
+		local city = WorldWar.city(name)
+		local ring = disc(city.x, city.y, 7, Kit.BACK, 0.3)
 		nodes[index] = {
-			stays = city[4],
-			halo = haloLine,
-			ring = Kit.stroke(ring, Kit.GREEN, 0, 2),
-			dot = disc(city[2], city[3], 3.5, Kit.GREEN, 0),
+			city = city,
+			isEon = false,
+			ring = Kit.stroke(ring, Kit.CYAN, 0, 2),
+			dot = disc(city.x, city.y, 3.5, Kit.WHITE, 0),
 		}
 	end
+	local links = {}
+	for index, link in LINKS do
+		local a, b = nodes[link[1]].city, nodes[link[2]].city
+		links[index] = Kit.path(linkLayer, { a.x, a.y, b.x, b.y }, WIRE, 1.5)
+	end
+	-- This place: the one square on the map.
+	local home = Kit.frame(nodeLayer, WorldWar.BASE.x - 6, WorldWar.BASE.y - 6, 12, 12, Kit.WHITE)
+	Kit.stroke(home, Kit.INK, 0, 3)
+	local attacks = WarMap.attacks(warLayer, here, 26, 1236)
+	local missiles = WarMap.missiles(warLayer, here, 4)
 
 	-- Room for a picture.
 	local feed: Frame? = nil
-	local world = { fillLayer, lineLayer, linkLayer, nodeLayer }
+	local isLaunch = false
+	local function showWorld()
+		for index, layer in world do
+			-- The wires between the cities would be in the way of the missiles.
+			layer.Visible = if layer == linkLayer then not isLaunch and not feed else isLaunch or not feed
+			layer.Position = UDim2.fromOffset(if isLaunch then LAUNCH_SHIFT else 0, 0)
+			layer.ZIndex = math.min(index + 1, 5) + (if isLaunch then LAUNCH_LAYER else 0)
+		end
+	end
+	showWorld()
 	local function clearFeed()
 		if feed then
 			feed:Destroy()
 			feed = nil
 		end
-		for _, layer in world do
-			layer.Visible = true
-		end
+		showWorld()
 	end
 	closeFeed = clearFeed
 	openFeed = function(): Frame
 		clearFeed()
-		for _, layer in world do
-			layer.Visible = false
-		end
 		local new = Kit.frame(back, FEED_X, FEED_Y, FEED_W, FEED_H, Kit.BACK)
 		new.Name = "Feed"
 		new.ZIndex = 8
 		new.ClipsDescendants = true
 		feed = new
+		showWorld()
 		return new
 	end
 
@@ -237,8 +285,26 @@ function MapWall.new(target: BasePart): Wall
 	page.ClipsDescendants = true
 	huntPage = page
 
+	-- The missiles.
+	local open = Kit.frame(back, 30, 443, 226, 34, Kit.RED)
+	open.Name = "SiloOpen"
+	open.ZIndex = 9
+	open.Visible = false
+	local openText = Kit.centered(open, 0, 0, 226, 34, 30, Kit.INK)
+	openText.FontFace = Kit.WALL
+	openText.Text = "SILO 07 OPEN"
+	local launch = Kit.frame(back, 0, 0, W, H, Kit.BACK)
+	launch.Name = "Launch"
+	launch.ZIndex = LAUNCH_LAYER
+	launch.Visible = false
+	Kit.frame(launch, 0, 0, W, 10, Kit.RED)
+	Kit.frame(launch, 0, H - 10, W, 10, Kit.RED)
+	local launchTitle = Kit.text(launch, 48, 30, 780, 100, 100, Kit.RED)
+	launchTitle.FontFace = Kit.WALL
+	Kit.fit(launchTitle)
+	local launchTime = bigClock(launch, 52, 152)
+
 	local isDark = false
-	local darkCount, dimCount = -1, -1
 	local pose = 0
 	local statusKey = ""
 
@@ -281,61 +347,72 @@ function MapWall.new(target: BasePart): Wall
 		s.fill.Size = UDim2.fromOffset(if percent < 0 then 390 else 390 * percent / 100, 11)
 	end
 
-	local function paint(name: string, level: number)
-		local region = regions[name]
-		if not region or region.level == level then
-			return
-		end
-		region.level = level
-		for _, f in region.fills do
-			f.BackgroundColor3 = if level == 2 then FILL_DARK elseif level == 1 then FILL_DIM else FILL
-		end
-		for _, path in region.paths do
-			path.Color3 = if level > 0 or isDark then Kit.RED else Kit.CYAN
-			path.ZIndex = 1 + level
-		end
-	end
-
-	function wall.setAttack(_: any, progress: number?): number
-		local dark = if progress then math.min(#DARK_ORDER, 3 + math.floor(progress * 18)) else 0
-		local dim = if progress then math.min(#DIM_ORDER, 2 + math.floor(progress * 9)) else 0
-		if dark == darkCount and dim == dimCount then
-			return dark
-		end
-		darkCount, dimCount = dark, dim
-
-		local nowDark = progress ~= nil
-		if nowDark ~= isDark then
-			isDark = nowDark
-			for _, region in regions do
-				for _, path in region.paths do
-					path.Color3 = if isDark then Kit.RED else Kit.CYAN
-				end
-			end
-			for _, link in links do
-				link.Color3 = if isDark then Color3.fromRGB(150, 40, 30) else Color3.fromRGB(45, 130, 165)
-			end
-			for _, node in nodes do
-				local isBad = isDark and not node.stays
-				local color = if isBad then Kit.RED else Kit.GREEN
-				node.ring.Color = color
-				node.dot.BackgroundColor3 = if isBad then Color3.fromRGB(255, 210, 195) else color
-				node.halo.Enabled = isBad
-			end
+	function wall.setWorld(_: any, now: WorldWar.World, isFight: boolean)
+		if isDark ~= isFight then
+			isDark = isFight
 			wave.Color3 = if isDark then Kit.RED else Kit.CYAN
 			wave:SetControlPoints((if isDark then jagged else calm)[1])
 		end
-		for index, name in DARK_ORDER do
-			paint(name, if index <= dark then 2 else 0)
+		if page.Visible and not isLaunch then
+			return
 		end
-		for index, name in DIM_ORDER do
-			paint(name, if index <= dim then 1 else 0)
+		land.paint(now)
+		for name, shore in shores do
+			local isEon = now.regions[name].state == "Eon"
+			if shore.isEon ~= isEon then
+				shore.isEon = isEon
+				for _, path in shore.paths do
+					path.Color3 = if isEon then SHORE_EON else SHORE
+					path.ZIndex = if isEon then 2 else 1
+				end
+			end
 		end
-		return dark
+		for _, node in nodes do
+			local isEon = now.regions[node.city.region].state == "Eon"
+			if node.isEon ~= isEon then
+				node.isEon = isEon
+				node.ring.Color = if isEon then Kit.RED else Kit.CYAN
+			end
+		end
+		for index, link in LINKS do
+			local color = if nodes[link[1]].isEon or nodes[link[2]].isEon then WIRE_EON else WIRE
+			if links[index].Color3 ~= color then
+				links[index].Color3 = color
+			end
+		end
+	end
+
+	function wall.moveAttacks(_: any, list: { WorldWar.Attack }, now: number)
+		if not page.Visible and not isLaunch and not feed then
+			attacks.move(list, now)
+		end
+	end
+
+	function wall.setLaunch(_: any, stage: string?, left: number)
+		open.Visible = stage == "Open"
+		local isNow = stage == "Count" or stage == "Gone"
+		if isNow ~= isLaunch then
+			isLaunch = isNow
+			launch.Visible = isNow
+			attacks.move({}, 0)
+			if not isNow then
+				missiles.hide()
+			end
+			showWorld()
+		end
+		if isNow then
+			launchTitle.Text = if stage == "Gone" then "MISSILES AWAY" else "MISSILE LAUNCH"
+			launchTime(math.max(0, math.ceil(left)))
+			if stage == "Gone" then
+				missiles.move(WorldWar.launch(0), -left)
+			else
+				missiles.move(WorldWar.launch(left))
+			end
+		end
 	end
 
 	function wall.animate(_: any)
-		if page.Visible then
+		if page.Visible or isLaunch then
 			return
 		end
 		pose = pose % WAVE_FRAMES + 1
