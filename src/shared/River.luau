@@ -35,6 +35,9 @@ River.TRUCK_IN = River.SURFACE + 3.2
 
 River.LADDER_TOP = 1 -- over the ground, as the base's other ladders
 River.WIDE = 4 -- two next to each other
+-- A body that swims lies flat and stops with its middle 5.1 from the bank, seen in Studio.
+River.ARMS = 7.5
+River.GRIP = 4.6 -- upright, on the rungs
 River.INLAND = 7 -- from the edge to where somebody or something stands safely
 
 -- Each bank: which way is out, the line it is on, how far the jetties go, and where the
@@ -119,7 +122,15 @@ function River.isReaching(x: number, z: number, wayX: number, wayZ: number): boo
 	local dx, dz = x - ladder.x, z - ladder.z
 	local out = dx * ladder.outX + dz * ladder.outZ
 	local along = math.abs(dx * ladder.outZ + dz * ladder.outX)
-	return along < River.WIDE / 2 + 1.5 and out > ladder.reach and out < ladder.reach + 4.5 and wayX * ladder.outX + wayZ * ladder.outZ < -0.3
+	return along < River.WIDE / 2 + 1.5 and out > ladder.reach and out < ladder.reach + River.ARMS and wayX * ladder.outX + wayZ * ladder.outZ < -0.3
+end
+
+-- Where the hands take hold of the nearest one: x and z, upright and close enough to climb.
+function River.grip(x: number, z: number): (number, number, Ladder)
+	local ladder = River.nearest(x, z)
+	local along = math.clamp((x - ladder.x) * -ladder.outZ + (z - ladder.z) * ladder.outX, -1.4, 1.4)
+	local out = ladder.reach + River.GRIP
+	return ladder.x + ladder.outX * out - ladder.outZ * along, ladder.z + ladder.outZ * out + ladder.outX * along, ladder
 end
 
 function River.isOnBridge(x: number, z: number): boolean

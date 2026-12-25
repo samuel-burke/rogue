@@ -155,6 +155,12 @@ return function(t)
 			t.eq(River.isReaching(x, z, -ladder.outX, -ladder.outZ), true)
 			t.eq(River.isReaching(x, z, ladder.outX, ladder.outZ), false)
 			t.eq(River.isReaching(x, z, ladder.outZ, ladder.outX), false)
+			-- Where a flat body really stops: with its middle 5.1 from the bank.
+			t.eq(River.isReaching(x + ladder.outX * 2.1, z + ladder.outZ * 2.1, -ladder.outX, -ladder.outZ), true)
+			local gx, gz, own = River.grip(x + ladder.outX * 2.1 + ladder.outZ * 3, z + ladder.outZ * 2.1 + ladder.outX * 3)
+			t.eq(own, ladder)
+			t.ok(math.abs((gx - ladder.x) * ladder.outX + (gz - ladder.z) * ladder.outZ - ladder.reach - 4.6) < 0.01, "on the rungs")
+			t.ok(math.abs((gx - ladder.x) * ladder.outZ) + math.abs((gz - ladder.z) * ladder.outX) < 1.5, "not beside them")
 			t.eq(River.isReaching(x + ladder.outX * 6, z + ladder.outZ * 6, -ladder.outX, -ladder.outZ), false)
 		end
 	end)

@@ -162,6 +162,10 @@ function River.start()
 			held = if isReaching then humanoid else nil
 			humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, not isReaching)
 			if isReaching then
+				-- Upright and onto the rungs: lying flat, no body finds them.
+				local x, z, ladder = Rules.grip(at.X, at.Z)
+				local grip = Vector3.new(x, math.max(at.Y, Rules.SURFACE + 0.5), z)
+				root.CFrame = CFrame.lookAt(grip, grip - Vector3.new(ladder.outX, 0, ladder.outZ))
 				humanoid:ChangeState(Enum.HumanoidStateType.Climbing)
 			end
 		end
