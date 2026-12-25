@@ -31,6 +31,11 @@ local FIRST_PERSON = 0.5
 local FOOT_DISTANCE = 9 -- where the camera starts behind the player
 local FOOT_FURTHEST = 14
 local SHOULDER = 2.2 -- how far right the camera sits, so the body hides less
+local WALL_GAP = 0.9 -- studs the camera keeps to a wall beside it
+local besideWall = RaycastParams.new()
+besideWall.FilterType = Enum.RaycastFilterType.Exclude
+besideWall.RespectCanCollide = true
+local lastAside = SHOULDER
 local CAR_DISTANCE = 17
 local STAND_DELAY = 0.3 -- the server may re-seat someone, so wait before leaving
 
@@ -543,8 +548,16 @@ function View.start()
 		elseif not firstPerson then
 			-- Along the camera's right, whichever way the body is facing. It
 			-- closes up as the player zooms in.
+			local right = camera.CFrame.RightVector
 			local aside = SHOULDER * math.clamp((distance - 1) / 5, 0, 1)
-			offset = root.CFrame:VectorToObjectSpace(camera.CFrame.RightVector * aside) + Vector3.new(0, 0.7, 0)
+			-- Not into a wall beside them: from there one looks out through it.
+			besideWall.FilterDescendantsInstances = { root.Parent :: Instance }
+			local wall = Workspace:Raycast(root.Position + Vector3.new(0, 1.5, 0), right * (aside + WALL_GAP), besideWall)
+			local room = if wall then math.max(0, wall.Distance - WALL_GAP) else aside
+			-- In at once, and out again gently.
+			lastAside = if room < lastAside then room else math.min(aside, lastAside + (room - lastAside) * (1 - math.exp(-8 * dt)))
+			aside = lastAside
+			offset = root.CFrame:VectorToObjectSpace(right * aside) + Vector3.new(0, 0.7, 0)
 		elseif not reduced then
 			local breathe = math.sin(elapsed * 1.4) * 0.012
 			local drift = math.sin(elapsed * 0.7) * 0.012

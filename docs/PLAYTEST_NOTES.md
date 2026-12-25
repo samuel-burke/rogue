@@ -421,3 +421,9 @@ New: walkers on the road. Driven at 120 into the one before the town: it stepped
 With a crew the launch now takes two: an arm at the core and one at the silo desk. Seen in Studio with one person at the core (both arms, both consoles calling). Two real people have not tried it.
 
 A real strike, driven to the town: the walker on the road came, the helicopter came down over the houses and searched. It then circled for half a minute beside a car that had braked and stood in the open road, and never found it. In the rules it was never found, 20 times out of 20. Now it still shoots past, and after 5 seconds of silence turns back to where it last heard the car: found after 6 to 10 seconds.
+
+New: the core's cut-off, a lever in the corner behind the core. Pulled in Studio on day 1: the alarm went, the lights went, EON answered, the prompt was gone. The core going dark was not seen from the front.
+
+Fixed: the camera over the shoulder went through a wall close by on the right and showed the yard. Now it closes up. Seen in the same corner.
+
+After the fix, the helicopter in a real drive: braked at 5 s, found at 11 s, a burst took the hull from 98 to 84. It broke off at the base and came back on the next way out.

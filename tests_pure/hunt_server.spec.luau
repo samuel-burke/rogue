@@ -128,6 +128,33 @@ local function setup(count, seed)
 end
 
 return function(t)
+	t.test("the cut-off behind the core: the alarms are gone from the screens, and the lights with them", function()
+		local s = setup(2)
+		local CoreLever = s.world.load("src/server/CoreLever")
+		CoreLever.build(s.room)
+		local prompt = s.room:FindFirstChild("CutPrompt", true)
+		t.eq(prompt.Enabled, false)
+		s.go()
+		for _ = 1, 60 do
+			s.world.run(0.5, 0.1)
+			if #(s.read("Crises") or {}) > 0 then
+				break
+			end
+		end
+		s.world.run(0.3, 0.1)
+		t.eq(prompt.Enabled, true)
+		local base = s.round:GetAttribute("Integrity")
+		prompt.Triggered:Fire(s.crew[1])
+		s.world.run(0.3, 0.1)
+		t.eq(#s.read("Crises"), 0)
+		t.eq(prompt.Enabled, false)
+		t.eq(s.round:GetAttribute("Integrity"), base)
+		t.ok(s.round:GetAttribute("Blackout") > 0)
+		t.eq(s.credits.Alarm, 1)
+		prompt.Triggered:Fire(s.crew[2])
+		t.eq(s.credits.Alarm, 1, "not twice")
+	end)
+
 	for _, wanted in { 1, 2, 3 } do
 		t.test(`a whole day alone, going at {wanted}`, function()
 			local s = setup(1)

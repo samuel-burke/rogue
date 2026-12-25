@@ -571,6 +571,10 @@ function Machines.start(room: Instance, round: Instance)
 			spinRing = spinner(coreProp, { "Ring", "RingDark" }, Vector3.yAxis)
 		end
 		local shaftSpeed, shaftTurn, ringTurn = 0, 0, 0
+		-- What burns in the middle of the core. Out, while it is cut off (server/CoreLever.luau).
+		local flame = room:WaitForChild("ServerRoom"):FindFirstChild("Core") :: BasePart?
+		local flameColor = if flame then flame.Color else Color3.new()
+		local burns = 1
 
 		round:GetAttributeChangedSignal("Owned"):Connect(readOwned)
 		round:GetAttributeChangedSignal("Crises"):Connect(readStrikes)
@@ -605,7 +609,13 @@ function Machines.start(room: Instance, round: Instance)
 				end
 			end
 			if spinRing then
-				ringTurn = (ringTurn + (if next(owned) then 2.4 else 0.7) * step) % (math.pi * 2)
+				local isOff = ((round:GetAttribute("CoreOff") or 0) :: number) > now
+				local before = burns
+				burns = ease(burns, if isOff then 0 else 1, if isOff then 7 else 1.5, step)
+				if flame and math.abs(burns - before) > 0.001 then
+					flame.Color = Color3.fromRGB(14, 12, 13):Lerp(flameColor, burns)
+				end
+				ringTurn = (ringTurn + (if next(owned) then 2.4 else 0.7) * burns * step) % (math.pi * 2)
 				spinRing(ringTurn)
 			end
 		end)

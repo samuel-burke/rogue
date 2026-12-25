@@ -175,6 +175,41 @@ return function(t)
 		end
 	end)
 
+	t.test("the core's cut-off: once a day, everything on is over, and it is paid for", function()
+		local day = newDay(3, 5)
+		t.eq(HuntDay.mayCut(day), false, "with nothing on it does nothing")
+		t.eq(HuntDay.cut(day), nil)
+		traceTo(day, HuntDay.DOTS + 2)
+		while not liveSite(day) do
+			HuntDay.step(day, 0.1)
+		end
+		day.hasBomber, day.trouble = false, nil
+		local site, dots, base, plain = liveSite(day), day.trace, day.base, HuntDay.waveSize(day)
+		t.ok(HuntDay.mayCut(day))
+		local sites = HuntDay.cut(day)
+		t.ok(table.find(sites, site), site)
+		t.eq(next(day.live), nil)
+		t.eq(day.second, nil)
+		t.eq(day.base, base, "nothing was lost")
+		t.eq(day.trace, dots - 1)
+		t.eq(HuntDay.waveSize(day), plain + 1, "it comes back with more")
+		t.ok(day.nextAt < math.huge and day.nextAt > day.clock, "after a breath")
+		HuntDay.failed(day, site)
+		t.eq(day.base, base, "too late to lose it")
+		day.live.POWER = 1
+		t.eq(HuntDay.mayCut(day), false, "once")
+	end)
+
+	t.test("the core's cut-off does not stop the missiles", function()
+		local day = newDay(2, 5)
+		HuntDay.setSilo(day, "Count")
+		t.eq(HuntDay.mayCut(day), false)
+		day.live.WATER = 1
+		local sites = HuntDay.cut(day)
+		t.eq(table.concat(sites, " "), "WATER")
+		t.ok(day.live.SERVERS, "the count goes on")
+	end)
+
 	t.test("a strike: only what was in reach, it counts at home, and EON moves", function()
 		for seed = 1, 40 do
 			local day = newDay(1, seed)

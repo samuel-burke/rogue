@@ -364,6 +364,10 @@ In Studio `HuntChase = true` lets every one of them go off each time.
 
 With two or more in the game the count is stopped at two places: an arm at the core, an arm at the silo desk. First each shuts a missile of their own, both at once. The third needs both arms down together, and one that is down works loose after 7 to 9 seconds unless a hand is on it. An arm is 1.6 times as heavy as alone. Red has to last 0.4 seconds before it bites, for the way to the server. Torn away costs 2 seconds. With nobody at one end the other player has both arms.
 
+### The core's cut-off (`server/CoreLever.luau`, `HuntDay.cut`)
+
+A lever in the corner behind the core, in the server room. It can be pulled once a day, while an alarm is on: every alarm goes, except those for the missiles. It costs a dot, the lights for 7 seconds, and the next wave is one console bigger. In the simulator (`CUTS=0.7`) it does not make games easier: it is for the moment when two or three things would be lost at once.
+
 ### Walkers on the road (`RoadWalkerRules.luau`, `RoadWalkers.luau`)
 
 Off switch: `Config.RoadWalkers = false`. Only on the wide map, never for the truck.

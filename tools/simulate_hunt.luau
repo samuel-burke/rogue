@@ -27,6 +27,10 @@ local LastNight = require("../src/shared/LastNight")
 local Pretend = require("../tests_pure/support/roblox")
 local Campaign = Pretend.new(".").load("src/shared/Campaign")
 
+-- CUTS=0.7: how often somebody pulls the core's cut-off rather than lose an alarm.
+local CUTS = tonumber(process.env.CUTS) or 0
+local cuts = 0
+
 local function newRandom(seed)
 	local self, state = {}, seed % 2147483647
 	if state <= 0 then
@@ -251,6 +255,19 @@ local function play(seed, crew, who, goal, options, habits)
 					HuntDay.bomberOver(day, false)
 				elseif item.isTrouble then
 					HuntDay.troubleOver(day, false)
+				elseif day.stage == "Hold" and random:NextNumber() < CUTS and HuntDay.mayCut(day) then
+					-- Somebody saw that it would not be done, and pulled the core.
+					cuts += 1
+					local off = HuntDay.cut(day)
+					for other = #alarms, 1, -1 do
+						if alarms[other].site and not alarms[other].isRetake and table.find(off, alarms[other].site) then
+							if alarms[other].hand then
+								alarms[other].hand.freeAt = math.min(alarms[other].hand.freeAt, day.clock + 1)
+							end
+							table.remove(alarms, other)
+						end
+					end
+					break
 				else
 					HuntDay.failed(day, item.site)
 					if day.held[item.site] then

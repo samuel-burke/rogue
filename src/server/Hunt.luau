@@ -24,6 +24,7 @@ local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Search = require(ReplicatedStorage.Shared.Search)
 local AirDefence = require(script.Parent.AirDefence)
 local Credits = require(script.Parent.Credits)
+local CoreLever = require(script.Parent.CoreLever)
 local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
 local HideSites = require(script.Parent.HideSites)
@@ -41,6 +42,7 @@ local LAUNCH_SECONDS = 9 -- everybody watches the missiles go (client/SiloFx.lua
 -- EON goes dark with the last plug: everything does, and comes back white.
 local WIN_SECONDS = 6
 local WIN_DARK = 2.2
+local CUT_DARK = 7 -- the lights are out, when the core is cut off
 local ANSWER_REST = 0.3
 local ARMOR = 0.8 -- what the base loses with that upgrade
 local MEDIC = 0.35 -- and what comes back a second with the other, while it is calm
@@ -276,6 +278,22 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		end,
 	})
 
+	CoreLever.arm(function()
+		return HuntDay.mayCut(current)
+	end, function(player: Player)
+		local sites = HuntDay.cut(current)
+		if not sites then
+			return false
+		end
+		Crisis.release(sites)
+		Credits.add(player, "Alarm", 1)
+		local clock = Workspace:GetServerTimeNow()
+		round:SetAttribute("Surge", clock)
+		round:SetAttribute("CoreOff", clock + CUT_DARK)
+		round:SetAttribute("Blackout", math.max((round:GetAttribute("Blackout") or 0) :: number, clock + CUT_DARK))
+		return true
+	end)
+
 	local last = os.clock()
 	while result == nil do
 		task.wait(BEAT)
@@ -293,6 +311,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 			Hunt.shortcuts(current)
 		end
 		Crisis.step()
+		CoreLever.step()
 		Hazards.step()
 		Line.step()
 		local isOutAlone = Sortie.isOutAlone()
@@ -415,6 +434,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	local isWin = result == true
 	local seconds = current.clock
 	Crisis.stop()
+	CoreLever.rest()
 	Hazards.stop()
 	Line.stop()
 	Sortie.endHunt()

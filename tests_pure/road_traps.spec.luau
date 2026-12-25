@@ -16,6 +16,8 @@ local Plan = world.load("src/shared/MapPlan")
 local function setup()
 	local s = Strike.setup(1, { isWide = true })
 	s.round.HeliFire.FireAllClients = function() end
+	-- The walkers would take a trap's place now and then (road_walkers.spec.luau).
+	s.world.load("src/server/RoadWalkers").tell = function() end
 	s.world.isStudio = true
 	s.traps = s.world.services.Workspace.Sorties:FindFirstChild("RoadTraps", true)
 	-- Whatever is pulled along is where it is told to be.

@@ -688,6 +688,16 @@ function Crisis.strikeAt(siteName: string, kind: string, level: number, seconds:
 	return nil
 end
 
+-- These alarms are over, and nobody has won or lost them.
+function Crisis.release(sites: { string })
+	for index = #live, 1, -1 do
+		local item = live[index]
+		if item and not item.isRetake and table.find(sites, item.site.name) then
+			drop(item)
+		end
+	end
+end
+
 function Crisis.count(): number
 	local count = 0
 	for _, item in live do

@@ -119,6 +119,9 @@ export type Day = {
 	duos: { [string]: boolean }, -- the ones of them that take two
 	held: { [string]: boolean }, -- systems EON has
 	silo: Silo.Silo, -- the missiles
+	isCut: boolean, -- the core's cut-off has been pulled today
+	isCutTold: boolean,
+	owed: number, -- consoles more in the next wave, for that
 	isLaunched: boolean, -- and they are away: that is the end of the game
 	hasBomber: boolean,
 	trouble: Trouble?, -- in the building, now
@@ -194,6 +197,8 @@ local SECOND_AFTER = 5 -- a wave of two does not land all at once
 local FIRST_AT = 10
 local CALL_CHANCE = { [0] = 0, 0.7, 1 } -- by breaths since the last one
 local FAKE_SHARE = 0.5
+local CUT_DOTS = 1 -- lost with the line, when the core is cut off
+local CUT_OWED = 1
 local CALL_DOTS = 2 -- for a true call kept open, or a liar cut off
 local FOOLED_DOTS = 2
 local FOOLED_DAMAGE = 8
@@ -557,6 +562,9 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		duos = {},
 		held = held,
 		silo = Silo.new(),
+		isCut = false,
+		isCutTold = false,
+		owed = 0,
 		isLaunched = false,
 		hasBomber = false,
 		trouble = nil,
@@ -652,6 +660,10 @@ local function alarm(day: Day, info: Game, level: number, isDuo: boolean)
 		seconds = math.round(HuntDay.seconds(info, level, day.crew, isDuo, day.number) * math.max(LEAST_CLOCK, HuntDay.pace(day.streak) * Nerve.ALARM[Nerve.step(day.nerve)])),
 		isDuo = isDuo,
 	})
+	if not day.isCut and not day.isCutTold and liveCount(day) >= 2 then
+		day.isCutTold = true
+		say(day, "There is a cut-off behind the core. It holds for one pull a day.", "Plain")
+	end
 end
 
 function HuntDay.quick(level: number): number
@@ -675,7 +687,7 @@ function HuntDay.waveSize(day: Day): number
 		-- Two people get a third console every other wave, three always, and so on.
 		size += (day.crew - 1 + day.waves % 2) // 2
 	end
-	return math.min(size, #HuntDay.GAMES - 1)
+	return math.min(size + day.owed, #HuntDay.GAMES - 1)
 end
 
 -- EON goes for the missiles, and for nothing else as long as it does.
@@ -705,6 +717,7 @@ local function wave(day: Day)
 	day.quiet += 1
 	day.nextAt = math.huge
 	local size = HuntDay.waveSize(day)
+	day.owed = 0
 	local level = HuntDay.level(day)
 	if day.kind == "Siege" then
 		-- Every other one, something is wrong with the building itself.
@@ -1324,6 +1337,47 @@ function HuntDay.cancel(day: Day, site: string)
 	day.live[site] = nil
 	day.duos[site] = nil
 	settle(day)
+end
+
+-- Whether the cut-off behind the core would do anything now. The missiles have a line of
+-- their own: they are not stopped by it.
+function HuntDay.mayCut(day: Day): boolean
+	if day.isCut or day.stage == "Over" then
+		return false
+	end
+	for site in day.live do
+		if not Silo.isAt(day.silo, site) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Somebody has pulled it. Gives back the consoles that are quiet now, or nil.
+function HuntDay.cut(day: Day): { string }?
+	if not HuntDay.mayCut(day) then
+		return nil
+	end
+	day.isCut = true
+	day.owed = CUT_OWED
+	day.second = nil
+	day.streak = math.min(day.streak, 0)
+	local sites = {}
+	for site in day.live do
+		if not Silo.isAt(day.silo, site) then
+			table.insert(sites, site)
+		end
+	end
+	table.sort(sites)
+	for _, site in sites do
+		day.live[site] = nil
+		day.duos[site] = nil
+	end
+	say(day, "The core is off. EON is out of the network, for a breath.", "Good")
+	table.insert(day.effects, { kind = "Eon", text = "You blinded yourselves. I will bring more." })
+	trace(day, -CUT_DOTS)
+	settle(day)
+	return sites
 end
 
 -- For trying things in Studio: EON goes for the doors, they stand open, or it counts.
