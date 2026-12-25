@@ -17,6 +17,7 @@ local X0, X1, Z0, Z1 = -896, 832, -320, 704
 local LOW, HIGH = -8, 104
 -- Over the tunnel the hill starts here: the roof is under it.
 local ROOF = 20
+local MOUTH = 24 -- and at its two ends here, on top of the concrete
 local WATER_LOW, WATER_HIGH = River.FLOOR, River.SURFACE -- deep enough to swim
 local BANK_CLEAR = 24 -- from the middle of the road, where it breaks off
 
@@ -25,9 +26,19 @@ local Land = {}
 local AIR = Enum.Material.Air
 local GRASS, ROCK, GROUND = Enum.Material.LeafyGrass, Enum.Material.Rock, Enum.Material.Ground
 
-local function isOverTunnel(x: number, z: number): boolean
+-- How low the hill reaches there, for the cell of the grid with this middle. A cell that
+-- only touches the end of the tunnel counts as well: it would stand in the way like a plug.
+function Land.bottom(x: number, z: number): number
 	local lane = MapPlan.TUNNEL.lane
-	return x > lane.x0 and x < lane.x1 and z > lane.z0 - 6 and z < lane.z1 + 4
+	if z <= lane.z0 - 6 or z >= lane.z1 + 4 or x <= lane.x0 - CELL or x >= lane.x1 + CELL then
+		return LOW
+	end
+	return if x > lane.x0 + CELL / 2 and x < lane.x1 - CELL / 2 then ROOF else MOUTH
+end
+
+-- The middle of the cell that this is in.
+function Land.cell(x: number, z: number): (number, number)
+	return (math.floor(x / CELL) + 0.5) * CELL, (math.floor(z / CELL) + 0.5) * CELL
 end
 
 local function writeHills(terrain: Terrain)
@@ -46,7 +57,7 @@ local function writeHills(terrain: Terrain)
 				for c = 1, CHUNK do
 					local x, z = fromX + (a - 0.5) * CELL, fromZ + (c - 0.5) * CELL
 					local high = MapPlan.height(x, z)
-					local bottom = if isOverTunnel(x, z) then ROOF else LOW
+					local bottom = Land.bottom(x, z)
 					isAny = isAny or high > 0
 					-- Bare rock where it is steep or high up.
 					local slope = if high > 0 then math.abs(MapPlan.height(x + CELL, z) - high) + math.abs(MapPlan.height(x, z + CELL) - high) else 0
