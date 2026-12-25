@@ -8842,172 +8842,74 @@
   }
  },
  "RogueSilo": {
-  "SiloNumber09_Body": {
-   "mesh": "rbxassetid://133055339819608",
+  "SiloSlab_Body": {
+   "mesh": "rbxassetid://86870866115401",
    "size": [
-    4.4,
-    1.9987,
-    0.237
+    7.9,
+    0.16,
+    7.9
    ],
    "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloNumber09_Body2": {
-   "mesh": "rbxassetid://89623785763192",
-   "size": [
-    4.1,
-    1.6,
-    0.5
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
+    "rbxassetid://114407133916017",
+    "rbxassetid://127202524415254",
+    "rbxassetid://98208420079909",
+    "rbxassetid://124431179484691"
    ]
   },
   "SiloNumber07_Body": {
-   "mesh": "rbxassetid://109927063106184",
+   "mesh": "rbxassetid://129362043215410",
    "size": [
     4.4,
     1.9987,
-    0.237
+    0.5885
    ],
    "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
+    "rbxassetid://70981570957582",
+    "rbxassetid://74748072168065",
     "rbxassetid://71716230431396",
     "rbxassetid://70371173720660"
    ]
   },
-  "SiloNumber07_Body2": {
-   "mesh": "rbxassetid://116844791421897",
+  "SiloSignArea_Body": {
+   "mesh": "rbxassetid://121491477295469",
    "size": [
-    4.1,
-    1.6,
-    0.5
+    7.0,
+    6.55,
+    0.8
    ],
    "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
+    "rbxassetid://114407133916017",
+    "rbxassetid://127202524415254",
+    "rbxassetid://98208420079909",
+    "rbxassetid://124431179484691"
    ]
   },
   "SiloGate_Body": {
-   "mesh": "rbxassetid://89893419720461",
+   "mesh": "rbxassetid://128968353716309",
    "size": [
     6.6287,
-    3.3675,
-    0.18
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloGate_Body2": {
-   "mesh": "rbxassetid://119528349903074",
-   "size": [
-    2.2,
-    0.95,
+    3.7575,
     0.26
    ],
    "maps": [
-    "rbxassetid://107715708276635",
+    "rbxassetid://114407133916017",
     "rbxassetid://127202524415254",
     "rbxassetid://98208420079909",
     "rbxassetid://124431179484691"
    ]
   },
-  "SiloGate_Body3": {
-   "mesh": "rbxassetid://72991518059972",
+  "SiloPost_Body": {
+   "mesh": "rbxassetid://90430132647362",
    "size": [
-    0.546,
-    0.56,
-    0.18
+    1.5,
+    5.29,
+    1.52
    ],
    "maps": [
-    "rbxassetid://107715708276635",
+    "rbxassetid://114407133916017",
     "rbxassetid://127202524415254",
     "rbxassetid://98208420079909",
     "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloFence_Body": {
-   "mesh": "rbxassetid://134009730639100",
-   "size": [
-    0.7742,
-    0.3,
-    0.7742
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloFence_Body2": {
-   "mesh": "rbxassetid://89556768939907",
-   "size": [
-    9.17,
-    3.7,
-    0.34
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloFence_Body3": {
-   "mesh": "rbxassetid://79605208537375",
-   "size": [
-    0.62,
-    3.465,
-    0.42
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloNumber08_Body": {
-   "mesh": "rbxassetid://101310261653975",
-   "size": [
-    4.4,
-    1.9987,
-    0.237
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloNumber08_Body2": {
-   "mesh": "rbxassetid://116370152360143",
-   "size": [
-    4.1,
-    1.6,
-    0.5
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
    ]
   },
   "SiloBeacon_Glow": {
@@ -9019,662 +8921,46 @@
    ],
    "maps": []
   },
-  "SiloSignArea_Body": {
-   "mesh": "rbxassetid://120387932060232",
+  "SiloNumber08_Body": {
+   "mesh": "rbxassetid://109489426349062",
    "size": [
-    7.0,
-    2.6,
-    0.1
+    4.4,
+    1.9987,
+    0.5885
    ],
    "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
+    "rbxassetid://70981570957582",
+    "rbxassetid://74748072168065",
+    "rbxassetid://71716230431396",
+    "rbxassetid://70371173720660"
    ]
   },
-  "SiloSignArea_Body2": {
-   "mesh": "rbxassetid://103443238362104",
+  "SiloFence_Body": {
+   "mesh": "rbxassetid://125448012346696",
    "size": [
-    6.5,
-    6.4,
-    0.24
+    9.3871,
+    3.915,
+    0.7742
    ],
    "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloSignArea_Body3": {
-   "mesh": "rbxassetid://123799098622548",
-   "size": [
-    6.4,
-    0.3,
-    0.8
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloSignField_Body": {
-   "mesh": "rbxassetid://112094701826994",
-   "size": [
-    8.0,
-    3.4,
-    0.1
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloSignField_Body2": {
-   "mesh": "rbxassetid://137126840937257",
-   "size": [
-    7.5,
-    7.2,
-    0.24
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloSignField_Body3": {
-   "mesh": "rbxassetid://81042682816402",
-   "size": [
-    7.4,
-    0.3,
-    0.8
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
+    "rbxassetid://114407133916017",
     "rbxassetid://127202524415254",
     "rbxassetid://98208420079909",
     "rbxassetid://124431179484691"
    ]
   },
   "SiloVent_Body": {
-   "mesh": "rbxassetid://119525944775497",
+   "mesh": "rbxassetid://93191594247517",
    "size": [
     3.4,
-    0.5,
+    3.18,
     3.4
    ],
    "maps": [
-    "rbxassetid://107715708276635",
+    "rbxassetid://114407133916017",
     "rbxassetid://127202524415254",
     "rbxassetid://98208420079909",
     "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloVent_Body2": {
-   "mesh": "rbxassetid://124429319062169",
-   "size": [
-    3.3557,
-    1.35,
-    3.3557
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloVent_Body3": {
-   "mesh": "rbxassetid://87511726833545",
-   "size": [
-    3.04,
-    0.95,
-    3.04
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloVent_Body4": {
-   "mesh": "rbxassetid://106461889296595",
-   "size": [
-    3.0726,
-    1.37,
-    3.12
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloMissile_Body": {
-   "mesh": "rbxassetid://124186028106823",
-   "size": [
-    5.72,
-    2.7,
-    5.72
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Body2": {
-   "mesh": "rbxassetid://127431800345560",
-   "size": [
-    6.24,
-    1.3419,
-    6.24
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Body3": {
-   "mesh": "rbxassetid://95718831376129",
-   "size": [
-    6.16,
-    16.68,
-    6.16
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Body4": {
-   "mesh": "rbxassetid://98328914107164",
-   "size": [
-    6.0,
-    17.3,
-    6.0
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Body5": {
-   "mesh": "rbxassetid://97467272420370",
-   "size": [
-    6.0,
-    0.4,
-    6.0
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Body6": {
-   "mesh": "rbxassetid://80952267624394",
-   "size": [
-    6.0,
-    17.2,
-    6.0
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Body7": {
-   "mesh": "rbxassetid://80842819710247",
-   "size": [
-    3.5575,
-    1.4919,
-    3.5498
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloBeacon_Body": {
-   "mesh": "rbxassetid://122932963298587",
-   "size": [
-    1.5,
-    0.3,
-    1.5
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBeacon_Body2": {
-   "mesh": "rbxassetid://124833265851773",
-   "size": [
-    1.0,
-    6.84,
-    1.0
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBeacon_Body3": {
-   "mesh": "rbxassetid://113043875108984",
-   "size": [
-    1.2999,
-    1.89,
-    1.32
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBeacon_Body4": {
-   "mesh": "rbxassetid://100934641720019",
-   "size": [
-    0.62,
-    0.9,
-    0.4
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBeacon_Body5": {
-   "mesh": "rbxassetid://139178979711519",
-   "size": [
-    0.0966,
-    2.9529,
-    0.2464
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloPost_Body": {
-   "mesh": "rbxassetid://114209672408242",
-   "size": [
-    1.5,
-    0.3,
-    1.5
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloPost_Body2": {
-   "mesh": "rbxassetid://72885183560216",
-   "size": [
-    0.8863,
-    4.7,
-    0.9
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloPost_Body3": {
-   "mesh": "rbxassetid://94119056690277",
-   "size": [
-    0.8863,
-    2.1,
-    0.9
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloPost_Body4": {
-   "mesh": "rbxassetid://119527427767268",
-   "size": [
-    1.0242,
-    4.39,
-    1.29
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloCabinet_Body": {
-   "mesh": "rbxassetid://139070627699757",
-   "size": [
-    3.0,
-    0.36,
-    1.9
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloCabinet_Body2": {
-   "mesh": "rbxassetid://104988950347348",
-   "size": [
-    2.9,
-    3.6486,
-    1.7507
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloCabinet_Body3": {
-   "mesh": "rbxassetid://98801295255302",
-   "size": [
-    1.0533,
-    2.5,
-    0.95
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloCabinet_Body4": {
-   "mesh": "rbxassetid://125532307327881",
-   "size": [
-    0.39,
-    0.7,
-    0.09
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloCabinet_Body5": {
-   "mesh": "rbxassetid://73294729154300",
-   "size": [
-    2.62,
-    3.11,
-    1.8177
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBoard_Body": {
-   "mesh": "rbxassetid://134020783925697",
-   "size": [
-    15.1,
-    12.2,
-    1.18
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBoard_Body2": {
-   "mesh": "rbxassetid://99571124266208",
-   "size": [
-    15.7,
-    0.5,
-    1.7
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBoard_Body3": {
-   "mesh": "rbxassetid://114464177680317",
-   "size": [
-    15.9,
-    6.5,
-    0.83
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBoard_Body4": {
-   "mesh": "rbxassetid://117591312084658",
-   "size": [
-    16.1,
-    6.7245,
-    2.3973
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloBoard_Body5": {
-   "mesh": "rbxassetid://102413112578896",
-   "size": [
-    0.7949,
-    6.1184,
-    0.5445
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloMouth_Body": {
-   "mesh": "rbxassetid://87218792268005",
-   "size": [
-    27.1,
-    0.15,
-    27.1
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloMouth_Body2": {
-   "mesh": "rbxassetid://88629711442681",
-   "size": [
-    20.9,
-    4.09,
-    33.1
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloDoor_Body": {
-   "mesh": "rbxassetid://109577571104692",
-   "size": [
-    15.4,
-    1.9,
-    8.69
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloDoor_Body2": {
-   "mesh": "rbxassetid://132554508579212",
-   "size": [
-    17.2646,
-    1.12,
-    7.2145
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloDoor_Body3": {
-   "mesh": "rbxassetid://73655014072976",
-   "size": [
-    14.8,
-    0.12,
-    0.12
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloDoor_Body4": {
-   "mesh": "rbxassetid://123046309986469",
-   "size": [
-    15.0,
-    1.145,
-    7.365
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloDoor_Body5": {
-   "mesh": "rbxassetid://115279125551643",
-   "size": [
-    17.23,
-    1.475,
-    7.15
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloDoor_Body6": {
-   "mesh": "rbxassetid://99631007509770",
-   "size": [
-    17.6725,
-    1.48,
-    6.5836
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloDoor_Body7": {
-   "mesh": "rbxassetid://79874886479408",
-   "size": [
-    13.96,
-    0.59,
-    5.0388
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloDoor_Body8": {
-   "mesh": "rbxassetid://134744932028505",
-   "size": [
-    16.64,
-    0.5,
-    6.6
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloDoor_Body9": {
-   "mesh": "rbxassetid://80639425501382",
-   "size": [
-    0.3705,
-    0.38,
-    9.17
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
    ]
   },
   "SiloLamp_Glow": {
@@ -9686,88 +8972,102 @@
    ],
    "maps": []
   },
-  "SiloSlab_Body": {
-   "mesh": "rbxassetid://86870866115401",
+  "SiloMouth_Steel": {
+   "mesh": "rbxassetid://98898365029833",
    "size": [
-    7.9,
-    0.16,
-    7.9
+    26.16,
+    5.7374,
+    33.04
    ],
    "maps": [
-    "rbxassetid://107715708276635",
+    "rbxassetid://114407133916017",
+    "rbxassetid://127202524415254",
+    "rbxassetid://98208420079909",
+    "rbxassetid://124431179484691"
+   ]
+  },
+  "SiloNumber09_Body": {
+   "mesh": "rbxassetid://137862236090233",
+   "size": [
+    4.4,
+    1.9987,
+    0.5885
+   ],
+   "maps": [
+    "rbxassetid://70981570957582",
+    "rbxassetid://74748072168065",
+    "rbxassetid://71716230431396",
+    "rbxassetid://70371173720660"
+   ]
+  },
+  "SiloCabinet_Body": {
+   "mesh": "rbxassetid://133215155442311",
+   "size": [
+    3.0,
+    4.38,
+    2.0277
+   ],
+   "maps": [
+    "rbxassetid://114407133916017",
+    "rbxassetid://127202524415254",
+    "rbxassetid://98208420079909",
+    "rbxassetid://124431179484691"
+   ]
+  },
+  "SiloDoor_Body": {
+   "mesh": "rbxassetid://127739864145400",
+   "size": [
+    17.6725,
+    1.95,
+    17.37
+   ],
+   "maps": [
+    "rbxassetid://70981570957582",
+    "rbxassetid://74748072168065",
+    "rbxassetid://71716230431396",
+    "rbxassetid://70371173720660"
+   ]
+  },
+  "SiloBeacon_Body": {
+   "mesh": "rbxassetid://113128228189564",
+   "size": [
+    1.5,
+    8.87,
+    1.5
+   ],
+   "maps": [
+    "rbxassetid://114407133916017",
     "rbxassetid://127202524415254",
     "rbxassetid://98208420079909",
     "rbxassetid://124431179484691"
    ]
   },
   "SiloMissile_Nose": {
-   "mesh": "rbxassetid://131242780032815",
-   "size": [
-    6.0,
-    8.2,
-    6.0
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Nose2": {
-   "mesh": "rbxassetid://132088312050536",
+   "mesh": "rbxassetid://90730540853573",
    "size": [
     6.12,
-    5.66,
+    15.8,
     6.12
    ],
    "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
+    "rbxassetid://70981570957582",
+    "rbxassetid://74748072168065",
     "rbxassetid://71716230431396",
     "rbxassetid://70371173720660"
    ]
   },
-  "SiloMissile_Nose3": {
-   "mesh": "rbxassetid://135765119596012",
+  "SiloBoard_Body": {
+   "mesh": "rbxassetid://106888788233713",
    "size": [
-    6.0,
-    12.7,
-    6.0
+    16.1,
+    13.3295,
+    2.6473
    ],
    "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Nose4": {
-   "mesh": "rbxassetid://119666755955184",
-   "size": [
-    5.2,
-    0.36,
-    5.2
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
-   ]
-  },
-  "SiloMissile_Nose5": {
-   "mesh": "rbxassetid://81799730438091",
-   "size": [
-    5.2,
-    6.36,
-    5.2
-   ],
-   "maps": [
-    "rbxassetid://95054189923548",
-    "rbxassetid://116773397835338",
-    "rbxassetid://71716230431396",
-    "rbxassetid://70371173720660"
+    "rbxassetid://114407133916017",
+    "rbxassetid://127202524415254",
+    "rbxassetid://98208420079909",
+    "rbxassetid://124431179484691"
    ]
   },
   "SiloMouth_Ring": {
@@ -9779,85 +9079,43 @@
    ],
    "maps": []
   },
-  "SiloMouth_Steel": {
-   "mesh": "rbxassetid://87993436884110",
+  "SiloMissile_Body": {
+   "mesh": "rbxassetid://133307773621603",
    "size": [
-    15.9,
-    0.27,
-    15.9
+    6.24,
+    20.4,
+    6.24
    ],
    "maps": [
-    "rbxassetid://107715708276635",
+    "rbxassetid://70981570957582",
+    "rbxassetid://74748072168065",
+    "rbxassetid://71716230431396",
+    "rbxassetid://70371173720660"
+   ]
+  },
+  "SiloSignField_Body": {
+   "mesh": "rbxassetid://115396272702780",
+   "size": [
+    8.0,
+    7.35,
+    0.8
+   ],
+   "maps": [
+    "rbxassetid://114407133916017",
     "rbxassetid://127202524415254",
     "rbxassetid://98208420079909",
     "rbxassetid://124431179484691"
    ]
   },
-  "SiloMouth_Steel2": {
-   "mesh": "rbxassetid://115153543239619",
+  "SiloMouth_Body": {
+   "mesh": "rbxassetid://83023597314232",
    "size": [
-    19.602,
-    4.6949,
-    32.4
+    27.1,
+    4.09,
+    33.1
    ],
    "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloMouth_Steel3": {
-   "mesh": "rbxassetid://138416767796473",
-   "size": [
-    16.3841,
-    5.22,
-    33.04
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloMouth_Steel4": {
-   "mesh": "rbxassetid://133848669847856",
-   "size": [
-    18.91,
-    2.32,
-    17.6
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloMouth_Steel5": {
-   "mesh": "rbxassetid://73447933309672",
-   "size": [
-    26.16,
-    5.35,
-    33.0
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
-    "rbxassetid://127202524415254",
-    "rbxassetid://98208420079909",
-    "rbxassetid://124431179484691"
-   ]
-  },
-  "SiloMouth_Steel6": {
-   "mesh": "rbxassetid://135949773610451",
-   "size": [
-    19.86,
-    4.19,
-    17.4
-   ],
-   "maps": [
-    "rbxassetid://107715708276635",
+    "rbxassetid://114407133916017",
     "rbxassetid://127202524415254",
     "rbxassetid://98208420079909",
     "rbxassetid://124431179484691"

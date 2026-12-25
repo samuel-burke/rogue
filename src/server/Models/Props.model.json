@@ -36190,16 +36190,16 @@
    "Name": "SiloMouth_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://87218792268005",
+    "MeshId": "rbxassetid://83023597314232",
     "InitialSize": [
      27.1,
-     0.15,
-     27.1
+     4.09,
+     33.1
     ],
     "Size": [
      27.1,
-     0.15,
-     27.1
+     4.09,
+     33.1
     ],
     "CFrame": {
      "CFrame": {
@@ -36246,7 +36246,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -36258,16 +36258,16 @@
    "Name": "SiloMouth_Steel",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://87993436884110",
+    "MeshId": "rbxassetid://98898365029833",
     "InitialSize": [
-     15.9,
-     0.27,
-     15.9
+     26.16,
+     5.7374,
+     33.04
     ],
     "Size": [
-     15.9,
-     0.27,
-     15.9
+     26.16,
+     5.7374,
+     33.04
     ],
     "CFrame": {
      "CFrame": {
@@ -36314,7 +36314,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -36438,16 +36438,16 @@
    "Name": "SiloDoor_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://109577571104692",
+    "MeshId": "rbxassetid://127739864145400",
     "InitialSize": [
-     15.4,
-     1.9,
-     8.69
+     17.6725,
+     1.95,
+     17.37
     ],
     "Size": [
-     15.4,
-     1.9,
-     8.69
+     17.6725,
+     1.95,
+     17.37
     ],
     "CFrame": {
      "CFrame": {
@@ -36494,8 +36494,8 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://95054189923548",
-      "NormalMap": "rbxassetid://116773397835338",
+      "ColorMap": "rbxassetid://70981570957582",
+      "NormalMap": "rbxassetid://74748072168065",
       "RoughnessMap": "rbxassetid://71716230431396",
       "MetalnessMap": "rbxassetid://70371173720660"
      }
@@ -36506,16 +36506,16 @@
    "Name": "SiloMissile_Nose",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://131242780032815",
+    "MeshId": "rbxassetid://90730540853573",
     "InitialSize": [
-     6.0,
-     8.2,
-     6.0
+     6.12,
+     15.8,
+     6.12
     ],
     "Size": [
-     6.0,
-     8.2,
-     6.0
+     6.12,
+     15.8,
+     6.12
     ],
     "CFrame": {
      "CFrame": {
@@ -36562,8 +36562,8 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://95054189923548",
-      "NormalMap": "rbxassetid://116773397835338",
+      "ColorMap": "rbxassetid://70981570957582",
+      "NormalMap": "rbxassetid://74748072168065",
       "RoughnessMap": "rbxassetid://71716230431396",
       "MetalnessMap": "rbxassetid://70371173720660"
      }
@@ -36574,16 +36574,16 @@
    "Name": "SiloMissile_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://124186028106823",
+    "MeshId": "rbxassetid://133307773621603",
     "InitialSize": [
-     5.72,
-     2.7,
-     5.72
+     6.24,
+     20.4,
+     6.24
     ],
     "Size": [
-     5.72,
-     2.7,
-     5.72
+     6.24,
+     20.4,
+     6.24
     ],
     "CFrame": {
      "CFrame": {
@@ -36630,8 +36630,8 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://95054189923548",
-      "NormalMap": "rbxassetid://116773397835338",
+      "ColorMap": "rbxassetid://70981570957582",
+      "NormalMap": "rbxassetid://74748072168065",
       "RoughnessMap": "rbxassetid://71716230431396",
       "MetalnessMap": "rbxassetid://70371173720660"
      }
@@ -36642,15 +36642,15 @@
    "Name": "SiloVent_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://119525944775497",
+    "MeshId": "rbxassetid://93191594247517",
     "InitialSize": [
      3.4,
-     0.5,
+     3.18,
      3.4
     ],
     "Size": [
      3.4,
-     0.5,
+     3.18,
      3.4
     ],
     "CFrame": {
@@ -36698,7 +36698,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -36710,16 +36710,16 @@
    "Name": "SiloCabinet_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://139070627699757",
+    "MeshId": "rbxassetid://133215155442311",
     "InitialSize": [
      3.0,
-     0.36,
-     1.9
+     4.38,
+     2.0277
     ],
     "Size": [
      3.0,
-     0.36,
-     1.9
+     4.38,
+     2.0277
     ],
     "CFrame": {
      "CFrame": {
@@ -36766,7 +36766,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -36778,15 +36778,15 @@
    "Name": "SiloBeacon_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://122932963298587",
+    "MeshId": "rbxassetid://113128228189564",
     "InitialSize": [
      1.5,
-     0.3,
+     8.87,
      1.5
     ],
     "Size": [
      1.5,
-     0.3,
+     8.87,
      1.5
     ],
     "CFrame": {
@@ -36834,7 +36834,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -36902,15 +36902,15 @@
    "Name": "SiloFence_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://134009730639100",
+    "MeshId": "rbxassetid://125448012346696",
     "InitialSize": [
-     0.7742,
-     0.3,
+     9.3871,
+     3.915,
      0.7742
     ],
     "Size": [
-     0.7742,
-     0.3,
+     9.3871,
+     3.915,
      0.7742
     ],
     "CFrame": {
@@ -36958,7 +36958,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -36970,16 +36970,16 @@
    "Name": "SiloPost_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://114209672408242",
+    "MeshId": "rbxassetid://90430132647362",
     "InitialSize": [
      1.5,
-     0.3,
-     1.5
+     5.29,
+     1.52
     ],
     "Size": [
      1.5,
-     0.3,
-     1.5
+     5.29,
+     1.52
     ],
     "CFrame": {
      "CFrame": {
@@ -37026,7 +37026,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -37038,16 +37038,16 @@
    "Name": "SiloGate_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://89893419720461",
+    "MeshId": "rbxassetid://128968353716309",
     "InitialSize": [
      6.6287,
-     3.3675,
-     0.18
+     3.7575,
+     0.26
     ],
     "Size": [
      6.6287,
-     3.3675,
-     0.18
+     3.7575,
+     0.26
     ],
     "CFrame": {
      "CFrame": {
@@ -37094,7 +37094,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -37106,16 +37106,16 @@
    "Name": "SiloBoard_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://134020783925697",
+    "MeshId": "rbxassetid://106888788233713",
     "InitialSize": [
-     15.1,
-     12.2,
-     1.18
+     16.1,
+     13.3295,
+     2.6473
     ],
     "Size": [
-     15.1,
-     12.2,
-     1.18
+     16.1,
+     13.3295,
+     2.6473
     ],
     "CFrame": {
      "CFrame": {
@@ -37162,7 +37162,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -37174,16 +37174,16 @@
    "Name": "SiloSignField_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://112094701826994",
+    "MeshId": "rbxassetid://115396272702780",
     "InitialSize": [
      8.0,
-     3.4,
-     0.1
+     7.35,
+     0.8
     ],
     "Size": [
      8.0,
-     3.4,
-     0.1
+     7.35,
+     0.8
     ],
     "CFrame": {
      "CFrame": {
@@ -37230,7 +37230,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -37242,16 +37242,16 @@
    "Name": "SiloSignArea_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://120387932060232",
+    "MeshId": "rbxassetid://121491477295469",
     "InitialSize": [
      7.0,
-     2.6,
-     0.1
+     6.55,
+     0.8
     ],
     "Size": [
      7.0,
-     2.6,
-     0.1
+     6.55,
+     0.8
     ],
     "CFrame": {
      "CFrame": {
@@ -37298,7 +37298,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
@@ -37310,16 +37310,16 @@
    "Name": "SiloNumber07_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://109927063106184",
+    "MeshId": "rbxassetid://129362043215410",
     "InitialSize": [
      4.4,
      1.9987,
-     0.237
+     0.5885
     ],
     "Size": [
      4.4,
      1.9987,
-     0.237
+     0.5885
     ],
     "CFrame": {
      "CFrame": {
@@ -37366,8 +37366,8 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://95054189923548",
-      "NormalMap": "rbxassetid://116773397835338",
+      "ColorMap": "rbxassetid://70981570957582",
+      "NormalMap": "rbxassetid://74748072168065",
       "RoughnessMap": "rbxassetid://71716230431396",
       "MetalnessMap": "rbxassetid://70371173720660"
      }
@@ -37378,16 +37378,16 @@
    "Name": "SiloNumber08_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://101310261653975",
+    "MeshId": "rbxassetid://109489426349062",
     "InitialSize": [
      4.4,
      1.9987,
-     0.237
+     0.5885
     ],
     "Size": [
      4.4,
      1.9987,
-     0.237
+     0.5885
     ],
     "CFrame": {
      "CFrame": {
@@ -37434,8 +37434,8 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://95054189923548",
-      "NormalMap": "rbxassetid://116773397835338",
+      "ColorMap": "rbxassetid://70981570957582",
+      "NormalMap": "rbxassetid://74748072168065",
       "RoughnessMap": "rbxassetid://71716230431396",
       "MetalnessMap": "rbxassetid://70371173720660"
      }
@@ -37446,16 +37446,16 @@
    "Name": "SiloNumber09_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://133055339819608",
+    "MeshId": "rbxassetid://137862236090233",
     "InitialSize": [
      4.4,
      1.9987,
-     0.237
+     0.5885
     ],
     "Size": [
      4.4,
      1.9987,
-     0.237
+     0.5885
     ],
     "CFrame": {
      "CFrame": {
@@ -37502,8 +37502,8 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://95054189923548",
-      "NormalMap": "rbxassetid://116773397835338",
+      "ColorMap": "rbxassetid://70981570957582",
+      "NormalMap": "rbxassetid://74748072168065",
       "RoughnessMap": "rbxassetid://71716230431396",
       "MetalnessMap": "rbxassetid://70371173720660"
      }
@@ -37570,7 +37570,7 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://107715708276635",
+      "ColorMap": "rbxassetid://114407133916017",
       "NormalMap": "rbxassetid://127202524415254",
       "RoughnessMap": "rbxassetid://98208420079909",
       "MetalnessMap": "rbxassetid://124431179484691"
