@@ -433,6 +433,10 @@ function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 	model:SetAttribute("Health", walker.hull.left / walker.hull.most)
 	if isDown then
 		remove(walker)
+		if isOff then
+			-- The shot that felled it took this off as well.
+			set(model, "Turret", false)
+		end
 		set(model, "Mode", "Down")
 		model:SetAttribute("Hits", 2)
 		task.delay(DEAD_SECONDS, function()
