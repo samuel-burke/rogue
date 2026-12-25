@@ -382,3 +382,9 @@ Tests: the whole suite on 53b7e79 had 1130 passed. With assets/air merged 1121 p
 Not in it: EON's things and the walker's surface, the vehicles, the bridges and the town (`mac/machines-eon`, `-vehicles`, `-country`).
 
 Not seen in Studio: the roof gun firing, the shotgun in the hand, the field shot of THE LAST WAR with the new missiles, a car sinking, the turret coming off.
+
+## Dec 25, 2026: while Samuel played version 16 (`mac/machines`, not published)
+
+- "I think we need more bots and stronger bots": a raid has 3 walkers alone (was 2) and up to 8, one more from day two on. From day two, or with a crew, the last ones are HEAVY: taller, nearly black, plates that turn half of a body shot, two shots in a row, a harder blow. They stay in the yard. All get tougher by the day. Two at the rocket for one player, and more at the hideouts (`RaidRules.luau`, `PadRules.luau`).
+- "Is there a way to tell the time for the code book?": there is, on the call, but he did not see it. It is larger now, and a clock stands beside the book. It has the time of day, and the line and time of a call while the phone rings.
+- Seen in Studio: the walkers' baked surface in olive and white, a heavy one, the clock. Not seen: EON's core and boxes, the hideouts with more walkers, the rocket with two.

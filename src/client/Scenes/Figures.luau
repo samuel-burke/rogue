@@ -268,7 +268,7 @@ local OURS: { [string]: Color3 } = {
 }
 -- The heavy one: dark, burnt steel.
 local HEAVY: { [string]: Color3 } = {
-	Armor = Color3.fromRGB(66, 60, 56),
+	Armor = Color3.fromRGB(38, 34, 33),
 	Frame = Color3.fromRGB(34, 34, 36),
 }
 local FRAME: { { any } } = {
