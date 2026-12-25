@@ -1,0 +1,820 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "Town",
+ "atlases": [
+  "Town"
+ ],
+ "totalTriangles": 19668,
+ "props": {
+  "BrickWindow": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 166,
+   "place": "Country.buildHouse: a floor of a brick wall, with a window",
+   "meshes": {
+    "BrickWindow_Body": {
+     "triangles": 166,
+     "size": [
+      7.0,
+      9.02,
+      0.82
+     ],
+     "center": [
+      0.0,
+      4.5,
+      -0.41
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "BrickBlind": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 82,
+   "place": "Country.buildHouse: a floor of a brick wall, 7 or 14 wide",
+   "meshes": {
+    "BrickBlind_Body": {
+     "triangles": 82,
+     "size": [
+      7.0,
+      9.02,
+      0.52
+     ],
+     "center": [
+      0.0,
+      4.5,
+      -0.26
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "StoneWindow": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 382,
+   "place": "Country.buildHouse: a floor of cast panels, with a wide window",
+   "meshes": {
+    "StoneWindow_Body": {
+     "triangles": 382,
+     "size": [
+      7.0,
+      9.0,
+      1.29
+     ],
+     "center": [
+      0.0,
+      4.5,
+      -0.645
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "StoneBlind": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 160,
+   "place": "Country.buildHouse: a floor of cast panels",
+   "meshes": {
+    "StoneBlind_Body": {
+     "triangles": 160,
+     "size": [
+      7.0,
+      9.0,
+      0.75
+     ],
+     "center": [
+      0.0,
+      4.5,
+      -0.375
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "StoneCracked": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 160,
+   "place": "Country.buildHouse: StoneBlind with a crack through it, for one here and there",
+   "meshes": {
+    "StoneCracked_Body": {
+     "triangles": 160,
+     "size": [
+      7.0,
+      9.0,
+      0.75
+     ],
+     "center": [
+      0.0,
+      4.5,
+      -0.375
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "WindowSlats": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 10,
+   "place": "Country.cladHouse: a blind pulled down behind some windows, about the middle of a pane 3.5 by 4.5",
+   "meshes": {
+    "WindowSlats_Body": {
+     "triangles": 10,
+     "size": [
+      3.1,
+      3.0,
+      0.03
+     ],
+     "center": [
+      0.0,
+      0.55,
+      -0.015
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "WindowCloth": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 20,
+   "place": "Country.cladHouse: curtains behind some windows, about the middle of a pane 3.5 by 4.5",
+   "meshes": {
+    "WindowCloth_Body": {
+     "triangles": 20,
+     "size": [
+      3.1,
+      4.1,
+      0.03
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.015
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "WallTop": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 326,
+   "place": "Country.buildHouse: along the top of a wall, 7 long, y 0 is 2.2 under the roof, and it stands 1.9 over it",
+   "meshes": {
+    "WallTop_Body": {
+     "triangles": 326,
+     "size": [
+      7.0,
+      4.1,
+      2.05
+     ],
+     "center": [
+      0.0,
+      2.05,
+      -0.175
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "ShopBay": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 426,
+   "place": "Country.shopFront: 5.6 wide, the ground floor of a shop",
+   "meshes": {
+    "ShopBay_Body": {
+     "triangles": 426,
+     "size": [
+      5.6,
+      8.5,
+      0.95
+     ],
+     "center": [
+      0.0,
+      4.25,
+      -0.475
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HouseEntry": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 364,
+   "place": "Country.buildHouse: a doorway 5 wide, on a wall",
+   "meshes": {
+    "HouseEntry_Body": {
+     "triangles": 364,
+     "size": [
+      6.0,
+      8.9,
+      2.4
+     ],
+     "center": [
+      0.0,
+      4.45,
+      -1.2
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HouseLeaf": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 198,
+   "place": "Country.cladHouse: the door itself, 3.4 by 6 by .24, about its middle. It swings (Fixtures.luau)",
+   "meshes": {
+    "HouseLeaf_Body": {
+     "triangles": 198,
+     "size": [
+      3.4,
+      6.0,
+      0.32
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.04
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SheetBlind": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 100,
+   "place": "Country.buildHouse: a sheet steel wall, a bay 7 wide, foot to eaves",
+   "meshes": {
+    "SheetBlind_Body": {
+     "triangles": 100,
+     "size": [
+      7.0,
+      9.0,
+      0.65
+     ],
+     "center": [
+      0.0,
+      4.5,
+      -0.325
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SheetWindow": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 246,
+   "place": "Country.buildHouse: the same with a high window",
+   "meshes": {
+    "SheetWindow_Body": {
+     "triangles": 246,
+     "size": [
+      7.0,
+      9.0,
+      0.65
+     ],
+     "center": [
+      0.0,
+      4.5,
+      -0.325
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SheetShutter": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 138,
+   "place": "Country.shutter: 10.5 wide and 10 tall",
+   "meshes": {
+    "SheetShutter_Body": {
+     "triangles": 138,
+     "size": [
+      10.5,
+      10.0,
+      1.35
+     ],
+     "center": [
+      0.0,
+      5.0,
+      -0.675
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "Downpipe": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 232,
+   "place": "Country.buildHouse: 9 tall, at the end of a wall",
+   "meshes": {
+    "Downpipe_Body": {
+     "triangles": 232,
+     "size": [
+      0.95,
+      8.8565,
+      1.1235
+     ],
+     "center": [
+      0.0,
+      4.5718,
+      -0.9618
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "RoofStack": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 668,
+   "place": "Country.roofUnit: on the roof, y 0",
+   "meshes": {
+    "RoofStack_Body": {
+     "triangles": 668,
+     "size": [
+      7.65,
+      5.315,
+      4.0
+     ],
+     "center": [
+      1.125,
+      2.2575,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "LinePole": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 1266,
+   "place": "Country.buildTown: 25 tall, the arm along Z, the wires at y 23.2, z +-3",
+   "meshes": {
+    "LinePole_Body": {
+     "triangles": 1266,
+     "size": [
+      1.1513,
+      25.1,
+      7.2
+     ],
+     "center": [
+      -0.0006,
+      12.55,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "PoleDrum": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 910,
+   "place": "Country.buildTown: the transformer on some of them, its foot at y 17.5 of the pole, .75 thick, at the origin",
+   "meshes": {
+    "PoleDrum_Body": {
+     "triangles": 910,
+     "size": [
+      2.03,
+      4.947,
+      2.3786
+     ],
+     "center": [
+      -0.085,
+      2.4735,
+      0.2593
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SignFrame": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 492,
+   "place": "Country.sign: two posts 8 apart, 10.8 tall, behind a board whose back is at z -.25",
+   "meshes": {
+    "SignFrame_Body": {
+     "triangles": 492,
+     "size": [
+      10.8,
+      10.95,
+      3.2608
+     ],
+     "center": [
+      0.0,
+      5.275,
+      0.8696
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SolarTable": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 360,
+   "place": "Country.buildSolar: 16 by 9, leaning 28 degrees, its middle at y 4.2",
+   "meshes": {
+    "SolarTable_Body": {
+     "triangles": 360,
+     "size": [
+      16.0,
+      6.5511,
+      8.0686
+     ],
+     "center": [
+      0.0,
+      3.1755,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "CoverBlock": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 344,
+   "place": "Nest and HideSites, the walls to crouch behind: 8 wide, 5 tall, 1.6 deep, on the ground",
+   "meshes": {
+    "CoverBlock_Body": {
+     "triangles": 344,
+     "size": [
+      8.1,
+      5.3682,
+      2.424
+     ],
+     "center": [
+      0.0,
+      2.6841,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "CrossingSignal": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 468,
+   "place": "Country.buildDepot: 9 tall, read from -Z, its lamps at y 5.45",
+   "meshes": {
+    "CrossingSignal_Body": {
+     "triangles": 468,
+     "size": [
+      4.3187,
+      10.1005,
+      1.5217
+     ],
+     "center": [
+      0.0,
+      4.8503,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "WagonRed": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 2632,
+   "place": "Country.buildDepot: 9 wide, 34 long along Z, 11 tall, on the ground. Its doors are parts, they slide",
+   "meshes": {
+    "WagonRed_Body": {
+     "triangles": 2632,
+     "size": [
+      9.8,
+      10.56,
+      37.2
+     ],
+     "center": [
+      -0.0,
+      5.72,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "WagonGreen": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 2632,
+   "place": "Country.buildDepot: 9 wide, 34 long along Z, 11 tall, on the ground. Its doors are parts, they slide",
+   "meshes": {
+    "WagonGreen_Body": {
+     "triangles": 2632,
+     "size": [
+      9.8,
+      10.56,
+      37.2
+     ],
+     "center": [
+      -0.0,
+      5.72,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "YardCrane": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 2151,
+   "place": "Country.buildDepot: legs 40 apart along X, 27 to the middle of its beam, on the ground; the hook hangs at x 4",
+   "meshes": {
+    "YardCrane_Body": {
+     "triangles": 2151,
+     "size": [
+      50.13,
+      31.26,
+      15.0
+     ],
+     "center": [
+      0.0,
+      15.63,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "Jetty": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 823,
+   "place": "River.build: from the edge out over the water along -Z, 17 long and 5 wide, its top at y 0",
+   "meshes": {
+    "Jetty_Body": {
+     "triangles": 823,
+     "size": [
+      5.7789,
+      16.5326,
+      17.0
+     ],
+     "center": [
+      0.0106,
+      -7.7337,
+      -8.5
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "ShoreLamp": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 264,
+   "place": "River.build: 5 tall, a cage round the lamp at y 5.3",
+   "meshes": {
+    "ShoreLamp_Body": {
+     "triangles": 264,
+     "size": [
+      1.1793,
+      6.14,
+      1.24
+     ],
+     "center": [
+      0.0,
+      3.07,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SwitchMast": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 372,
+   "place": "Country.buildPlant: a lattice mast 24 tall",
+   "meshes": {
+    "SwitchMast_Body": {
+     "triangles": 372,
+     "size": [
+      2.6,
+      24.1519,
+      2.6
+     ],
+     "center": [
+      0.0,
+      11.926,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SwitchBeam": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 1296,
+   "place": "Country.buildPlant: 23 long along X, about its middle, three strings of insulators under it",
+   "meshes": {
+    "SwitchBeam_Body": {
+     "triangles": 1296,
+     "size": [
+      23.0463,
+      2.88,
+      1.16
+     ],
+     "center": [
+      0.0,
+      -0.86,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "PlantWalk": {
+   "file": "town.glb",
+   "atlas": "Town",
+   "triangles": 1980,
+   "place": "Country.buildPlant: the walkway, 66 long along X, its deck at y 13, legs at z 1.9",
+   "meshes": {
+    "PlantWalk_Body": {
+     "triangles": 1980,
+     "size": [
+      66.0,
+      16.43,
+      5.5
+     ],
+     "center": [
+      0.0,
+      8.065,
+      0.25
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  }
+ }
+}

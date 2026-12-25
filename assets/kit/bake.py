@@ -101,8 +101,9 @@ def _surface(key, L, decals, marks, seed, letters, isTinted=False):
         holes = g.ramp(spots, .13, .04); keep = g.ramp(g.noise(at, .8), .5, .6); holes = g.m("MULTIPLY", holes, keep)
         height = g.m("SUBTRACT", height, g.m("MULTIPLY", holes, .7))
         col = g.mix(g.ramp(fine, .3, .75), g.mix(.22, col, (0, 0, 0)), col); col = g.mix(holes, col, (.10, .095, .09))
-        crack = g.add("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", i={"Vector": g.add("ShaderNodeVectorMath", operation="ADD", i={0: at, 1: g.add("ShaderNodeTexNoise", i={"Vector": at, "Scale": .7}).outputs[1]}).outputs[0], "Scale": .13}).outputs[0]
-        crack = g.m("MULTIPLY", g.ramp(crack, .012, .002), g.ramp(big, .48, .56)); col = g.mix(g.m("MULTIPLY", crack, .8), col, (.06, .055, .05)); height = g.m("SUBTRACT", height, crack)
+        if L.get("cracks", True):                          # not on what stands there by the dozen: the same crack in each reads as a stamp
+            crack = g.add("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", i={"Vector": g.add("ShaderNodeVectorMath", operation="ADD", i={0: at, 1: g.add("ShaderNodeTexNoise", i={"Vector": at, "Scale": .7}).outputs[1]}).outputs[0], "Scale": .13}).outputs[0]
+            crack = g.m("MULTIPLY", g.ramp(crack, .012, .002), g.ramp(big, .48, .56)); col = g.mix(g.m("MULTIPLY", crack, .8), col, (.06, .055, .05)); height = g.m("SUBTRACT", height, crack)
     if k == "wood":
         grain = g.noise(g.add("ShaderNodeVectorMath", operation="MULTIPLY", i={0: at, 1: (6., 6., .5)}).outputs[0], 2., 7.)
         col = g.mix(g.ramp(grain, .35, .7), g.mix(.5, col, (0, 0, 0)), col); height = g.m("ADD", height, g.m("MULTIPLY", grain, .5))

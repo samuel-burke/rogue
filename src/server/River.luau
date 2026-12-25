@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
+local Props = require(script.Parent.Props)
 local Shared = require(ReplicatedStorage.Shared.River)
 
 type Bank = HidePlaces.Bank
@@ -93,14 +94,23 @@ function River.build(folder: Instance)
 			p.Parent = all
 		end
 		if reach > 0 then
-			solid(part(all, "Jetty", Vector3.new(5, 0.6, reach), at * CFrame.new(0, -0.3, -reach / 2), DARK, Enum.Material.DiamondPlate))
+			local jetty = part(all, "Jetty", Vector3.new(5, 0.6, reach), at * CFrame.new(0, -0.3, -reach / 2), DARK, Enum.Material.DiamondPlate)
+			solid(jetty)
+			local blocks: { BasePart } = { jetty }
 			for side = -1, 1, 2 do
-				part(all, "JettyPost", Vector3.new(0.8, -Shared.FLOOR - 0.6, 0.8), at * CFrame.new(side * 2, Shared.FLOOR / 2 - 0.3, -reach + 1), DARK, Enum.Material.CorrodedMetal)
+				table.insert(blocks, part(all, "JettyPost", Vector3.new(0.8, -Shared.FLOOR - 0.6, 0.8), at * CFrame.new(side * 2, Shared.FLOOR / 2 - 0.3, -reach + 1), DARK, Enum.Material.Metal))
+			end
+			local model = Props.place("Jetty", all, at)
+			if model then
+				Props.stretch(model, at, Vector3.new(1, 1, reach / 17))
+				Props.hide(blocks)
 			end
 		end
 		-- Beside the head of it, high enough to be seen from down there.
 		local foot = at * CFrame.new(3, 0, if reach > 0 then -reach + 0.6 else 0.6)
-		part(all, "ShorePost", Vector3.new(0.3, 5, 0.3), foot * CFrame.new(0, 2.5, 0), DARK, Enum.Material.Metal)
+		if not Props.place("ShoreLamp", all, foot) then
+			part(all, "ShorePost", Vector3.new(0.3, 5, 0.3), foot * CFrame.new(0, 2.5, 0), DARK, Enum.Material.Metal)
+		end
 		local lamp = part(all, "ShoreLamp", Vector3.new(0.7, 0.9, 0.7), foot * CFrame.new(0, 5.3, 0), WARM, Enum.Material.Neon)
 		local light = Instance.new("PointLight")
 		light.Color = WARM

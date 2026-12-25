@@ -97,6 +97,9 @@ For the country around the base (docs/MAP.md). The game gives `Body` its colour,
 | RoofUnit | 5 x 3.4 x 4 | 950 | Air conditioner |
 | Boulder | 6 x 4 x 5 | 400 | Broken rock |
 
+### `assets/industry` (key RogueIndustry) and `assets/town` (key RogueTown)
+Baked, see `docs/BLENDER_MODELS.md`. What each is for is `place` in their parts.json, the way they are used is in `docs/MAP.md`.
+
 ## What stays blocks, on purpose
 
 - Walls, floors, lids, stairs, landings, openings and the control room's glass: they are cut to `Base.luau`.

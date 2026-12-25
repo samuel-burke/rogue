@@ -174,7 +174,7 @@ def prism(layer, P, t, b=.02, tap=0, closed=False, cap=True):
         f2 = [[i + k for i in g] for g in f] + [[i + k for i in top]]
         if tap == 0:                                   # one tall side instead of two halves
             mid = {i: i for i in base}
-            low = {tuple(round(c, 5) for c in p[i][:2]) + tuple(round(c, 3) for c in n[i]): i for i in range(k) if abs(p[i].z - (t - b)) < 1e-6}
+            low = {tuple(round(c, 5) for c in p[i][:2]) + tuple(round(c, 3) for c in n[i]): i for i in range(k) if abs(p[i].z - (t - b)) < 1e-4}   # loose: a long one is only so exact
             for i in base:
                 key = tuple(round(c, 5) for c in p[i][:2]) + tuple(round(c, 3) for c in n[i])
                 j = low.get(key)

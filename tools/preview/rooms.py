@@ -21,7 +21,8 @@ SPP = int(next((a[4:] for a in ARGS if a.startswith("spp=")), 40))
 WANT = next((a.split(",") for a in ARGS[2:] if "=" not in a and a != "plain"), None)
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets")
 FILES = {"RogueCar": "car/car.glb", "RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
-         "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb", "RogueCountry": "country/country.glb", "RogueSilo": "silo/silo.glb"}
+         "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb", "RogueCountry": "country/country.glb", "RogueSilo": "silo/silo.glb",
+         "RogueIndustry": "industry/industry.glb", "RogueTown": "town/town.glb"}
 # eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
 SHOTS = {
     "power": ((18.5, -12.6, 25.5), (32, -15.5, 2), 20, .25, .9),
@@ -44,7 +45,18 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # The meshes, each about its own middle, turned as Studio turns them.
-meshes = {}
+meshes, baked = {}, {}
+def surface(folder, atlas, kept={}):
+    """The four pictures of an atlas (docs/BLENDER_MODELS.md), where they lie on this machine. Nil without them."""
+    file = os.path.join(A, folder, "textures", atlas + "_%s.png")
+    if atlas in kept or not os.path.exists(file % "Color"): return kept.get(atlas)
+    m = bpy.data.materials.new(atlas); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    for kind, plug in (("Color", "Base Color"), ("Roughness", "Roughness"), ("Metalness", "Metallic"), ("Normal", None)):
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(file % kind)
+        if kind != "Color": t.image.colorspace_settings.name = "Non-Color"
+        if plug: nt.links.new(t.outputs[0], b.inputs[plug]); continue
+        n = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(t.outputs[0], n.inputs["Color"]); nt.links.new(n.outputs[0], b.inputs["Normal"])
+    kept[atlas] = m; return m
 ids = json.load(open(os.path.join(A, "roblox_ids.json")))
 by_id = {i["mesh"]: (key, name) for key in FILES if key in ids for name, i in ids[key].items()}
 wanted = {}
@@ -52,12 +64,14 @@ for p in WORLD["parts"]:
     if p.get("mesh"):
         made_up = re.match(r"rbxassetid://0\?(.+)", p["mesh"])
         wanted[p["mesh"]] = (None, made_up[1]) if made_up else by_id.get(p["mesh"])
-for key, file in FILES.items():
-    names = {n: m for m, k in wanted.items() if k and k[0] in (key, None) for n in [k[1]]}
+for key, file in [*FILES.items(), ("RogueIndustry", "industry/industry2.glb")]:
+    names = {n: m for m, k in wanted.items() if k and k[0] in (key, None) for n in [k[1]]} if os.path.exists(os.path.join(A, file)) else {}
     if not names:
         continue
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(A, file))
+    parts = json.load(open(os.path.join(A, os.path.dirname(file), "parts.json"))) if key in ("RogueIndustry", "RogueTown") else {"props": {}}
+    atlas = {n: q.get("atlas", parts.get("atlas")) for q in parts["props"].values() for n, i in q["meshes"].items() if not i.get("plain")}
     for o in set(bpy.data.objects) - before:
         if o.type == "MESH" and o.name in names and names[o.name] not in meshes:
             me = o.data.copy()
@@ -66,6 +80,7 @@ for key, file in FILES.items():
             me.transform(HALF @ M.Translation(-(lo + hi) / 2))
             me.materials.clear()
             meshes[names[o.name]] = (me, hi - lo)
+            if o.name in atlas: baked[names[o.name]] = surface("industry", atlas[o.name])   # both are baked there
         bpy.data.objects.remove(o)
 
 LOOK = {"Pavement": (0, .92), "Asphalt": (0, .9), "Brick": (0, .92), "Wood": (0, .8), "WoodPlanks": (0, .85), "Slate": (0, .85), "Pebble": (0, .95), "Rock": (0, .95), "Grass": (0, .95), "LeafyGrass": (0, .95), "Metal": (.3, .55), "DiamondPlate": (.7, .45), "Concrete": (0, .92), "Ground": (0, .95), "Fabric": (0, .95), "Glass": (0, .08), "SmoothPlastic": (.05, .55), "Ice": (0, .2)}
@@ -164,7 +179,7 @@ for p in WORLD["parts"]:
         made = meshes.get(p["mesh"])
         if not made: missing.add(p["name"]); continue
         me, size = made
-        put(p["name"], me, p["at"], [a / max(b, 1e-4) for a, b in zip(p["size"], size)], mat)
+        put(p["name"], me, p["at"], [a / max(b, 1e-4) for a, b in zip(p["size"], size)], baked.get(p["mesh"]) or mat)
     else:
         put(p["name"], BASIC[p["class"][:-4] if p["class"] in ("WedgePart", "CornerWedgePart") else p.get("shape") if p.get("shape") in BASIC else "Block"], p["at"], p["size"], mat)
     if p.get("text") and ("Sign" in p["name"] or "NamePlate" in p["name"]):                              # words on signs, on the part's front

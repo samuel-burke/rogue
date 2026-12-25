@@ -23,6 +23,7 @@ local TweenService = game:GetService("TweenService")
 local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Search = require(ReplicatedStorage.Shared.Search)
+local Facade = require(script.Parent.Facade)
 local Props = require(script.Parent.Props)
 
 export type Mast = { model: Model, head: BasePart, foot: Vector3 }
@@ -43,6 +44,8 @@ type Kit = {
 	frame: CFrame,
 	windows: { BasePart },
 	box: (name: string, x: number, low: number, z: number, wide: number, tall: number, deep: number, color: Color3, material: Enum.Material?) -> Part,
+	-- A block that is a building: with bays on its front and on `also`, if there are any.
+	house: (name: string, x: number, low: number, z: number, wide: number, tall: number, deep: number, color: Color3, material: Enum.Material, also: { [number]: Facade.Bay }) -> Part,
 	drum: (name: string, x: number, low: number, z: number, wide: number, tall: number, color: Color3, material: Enum.Material?) -> Part,
 	rod: (name: string, from: Vector3, to: Vector3, wide: number, color: Color3) -> Part,
 	pane: (x: number, low: number, z: number, wide: number, tall: number, deep: number) -> Part,
@@ -58,7 +61,7 @@ local DARK = Color3.fromRGB(44, 48, 54)
 local STEEL = Color3.fromRGB(104, 112, 120)
 local BRICK = Color3.fromRGB(122, 86, 70)
 local OLIVE = Color3.fromRGB(84, 96, 78)
-local RUST = Color3.fromRGB(120, 78, 58)
+local RUST = Color3.fromRGB(86, 72, 64) -- dull paint: CorrodedMetal glows orange in the sun
 local WOOD = Color3.fromRGB(84, 68, 54)
 local WHITE = Color3.fromRGB(196, 200, 202)
 local GLASS = Color3.fromRGB(24, 30, 38)
@@ -118,6 +121,8 @@ local function lampOn(p: BasePart, range: number, brightness: number): PointLigh
 	return light
 end
 
+local KINDS: { [Enum.Material]: Facade.Kind } = { [M.Brick] = "Brick", [M.Concrete] = "Stone", [M.Metal] = "Sheet" }
+
 local function newKit(folder: Instance, frame: CFrame): Kit
 	local windows: { BasePart } = {}
 	local function box(name: string, x: number, low: number, z: number, wide: number, tall: number, deep: number, color: Color3, material: Enum.Material?): Part
@@ -128,6 +133,13 @@ local function newKit(folder: Instance, frame: CFrame): Kit
 		frame = frame,
 		windows = windows,
 		box = box,
+		house = function(name: string, x: number, low: number, z: number, wide: number, tall: number, deep: number, color: Color3, material: Enum.Material, also: { [number]: Facade.Bay }): Part
+			local p = shaded(box(name, x, low, z, wide, tall, deep, color, material))
+			local on: { [number]: Facade.Bay } = table.clone(also)
+			on[0] = "Blind" -- its windows are the ones that turn red
+			Facade.box(folder, p, KINDS[material] or "Stone", on)
+			return p
+		end,
 		drum = function(name: string, x: number, low: number, z: number, wide: number, tall: number, color: Color3, material: Enum.Material?): Part
 			local p = part(folder, name, Vector3.new(tall, wide, wide), frame * CFrame.new(x, low + tall / 2, z) * CFrame.Angles(0, 0, math.rad(90)), color, material or M.Metal)
 			p.Shape = Enum.PartType.Cylinder
@@ -139,7 +151,8 @@ local function newKit(folder: Instance, frame: CFrame): Kit
 			return part(folder, name, Vector3.new(wide, wide, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b, up), color, M.Metal)
 		end,
 		pane = function(x: number, low: number, z: number, wide: number, tall: number, deep: number): Part
-			local p = box("HideWindow", x, low, z, wide, tall, deep, GLASS)
+			-- Deep enough to come out of the bays.
+			local p = box("HideWindow", x, low, z, wide, tall, if Facade.has() then deep + 1 else deep, GLASS)
 			table.insert(windows, p)
 			return p
 		end,
@@ -182,10 +195,10 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		wall = BRICK,
 		material = M.Brick,
 		build = function(kit: Kit): Vector3
-			shaded(kit.box("HideWing", -16.5, 0, 1.6, 7, 13, 8, BRICK, M.Brick))
+			kit.house("HideWing", -16.5, 0, 1.6, 7, 13, 8, BRICK, M.Brick, { [90] = "Window", [180] = "Blind" })
 			kit.box("HideTrim", -16.5, 13, 1.6, 7.8, 0.8, 8.8, PALE, M.Concrete)
 			kit.pane(-16.5, 4, -2.45, 3, 5, 0.3)
-			shaded(kit.box("HideTower", 13.9, 0, 1.6, 7.6, 27, 7.6, BRICK, M.Brick))
+			kit.house("HideTower", 13.9, 0, 1.6, 7.6, 27, 7.6, BRICK, M.Brick, { [90] = "Blind", [180] = "Blind", [270] = "Window" })
 			kit.box("HideTrim", 13.9, 27, 1.6, 8.8, 1, 8.8, PALE, M.Concrete)
 			kit.box("HideBelfry", 13.9, 28, 1.6, 6.4, 5, 6.4, PALE, M.Concrete)
 			kit.box("HideTrim", 13.9, 33, 1.6, 8, 0.9, 8, DARK, M.Concrete)
@@ -209,7 +222,7 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 			end
 			kit.prop("WaterTank", 15, 1, 180, Vector3.new(9.6, 16, 9))
 			kit.prop("PumpUnit", -16, -1, 0, Vector3.new(5, 6, 9))
-			shaded(kit.box("HideWing", -16, 0, 5.4, 6, 9, 4, CONCRETE, M.Concrete))
+			kit.house("HideWing", -16, 0, 5.4, 6, 9, 4, CONCRETE, M.Concrete, { [180] = "Window" })
 			kit.pane(-16, 6.2, 3.3, 4, 1.6, 0.3)
 			for index = -1, 1 do
 				kit.pane(-1.5 + index * 7, 17.4, -3.2, 4, 1, 0.3)
@@ -288,7 +301,7 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		wall = BRICK,
 		material = M.Brick,
 		build = function(kit: Kit): Vector3
-			shaded(kit.box("HideWing", 15, 0, 1.4, 9, 11, 8.4, BRICK, M.Brick))
+			kit.house("HideWing", 15, 0, 1.4, 9, 11, 8.4, BRICK, M.Brick, { [180] = "Blind", [270] = "Window" })
 			kit.box("HideDeck", 15, 11, 1.4, 10.6, 0.6, 10, WOOD, M.WoodPlanks)
 			kit.pane(15, 11.6, 1.4, 8.6, 4.6, 8)
 			for _, x in { 10.7, 13.6, 16.4, 19.3 } do
@@ -320,7 +333,7 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 				slope.Size = Vector3.new(10.4, 6, 11.8)
 				slope.CFrame = kit.frame * CFrame.new(-1.5 + side * 5.9, TALL + 3.8, 0.6) * CFrame.Angles(0, math.rad(-90 * side), 0)
 				slope.Color = RUST
-				slope.Material = M.CorrodedMetal
+				slope.Material = M.Metal
 				slope.Parent = kit.folder
 			end
 			kit.pane(-1.5, TALL + 1.6, -4.7, 4, 2.6, 0.3)
@@ -341,7 +354,7 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		wall = PALE,
 		material = M.Metal,
 		build = function(kit: Kit): Vector3
-			shaded(kit.box("HideHall", 14, 0, 16, 58, 17, 21, PALE, M.Metal))
+			kit.house("HideHall", 14, 0, 16, 58, 17, 21, PALE, M.Metal, { [90] = "Blind", [180] = "Window", [270] = "Blind" })
 			kit.box("HideTrim", 14, 17, 16, 59, 1, 22, DARK, M.Metal)
 			kit.box("HideBand", 14, 0, 16, 58.4, 2.2, 21.4, DARK, M.Concrete)
 			for index = 0, 3 do
@@ -363,7 +376,7 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		wall = CONCRETE,
 		material = M.Concrete,
 		build = function(kit: Kit): Vector3
-			shaded(kit.box("HideWing", 14.6, 0, 2, 9, 15, 9, CONCRETE, M.Concrete))
+			kit.house("HideWing", 14.6, 0, 2, 9, 15, 9, CONCRETE, M.Concrete, { [180] = "Blind", [270] = "Window" })
 			kit.pane(14.6, 15, 2, 8.4, 4.2, 8.4)
 			for _, x in { 10.4, 14.6, 18.8 } do
 				kit.box("HideFrame", x, 15, 2, 0.4, 4.3, 8.7, DARK)
@@ -444,15 +457,22 @@ local function buildSmall(parent: Instance, info: HidePlaces.Place): Made
 
 	kit.box("HidePad", 0, -0.02, -12, 32, 0.12, 49, CONCRETE, M.Concrete)
 	-- The bay.
-	shaded(kit.box("HideBack", -1.5, 0, 5, 23, TALL, 1, style.wall, style.material))
+	local walls = { shaded(kit.box("HideBack", -1.5, 0, 5, 23, TALL, 1, style.wall, style.material)) }
 	for _, x in { -12.5, 9.5 } do
-		shaded(kit.box("HideSide", x, 0, 0.45, 1, TALL, 8.1, style.wall, style.material))
+		table.insert(walls, shaded(kit.box("HideSide", x, 0, 0.45, 1, TALL, 8.1, style.wall, style.material)))
+	end
+	local kind = KINDS[style.material]
+	if kind then
+		for index, wall in walls do
+			-- Only round the outside: the machine stands in it.
+			Facade.box(folder, wall, kind, { [if index == 1 then 180 elseif index == 2 then 90 else 270] = "Blind" })
+		end
 	end
 	kit.box("HideRoof", -1.5, TALL, 0.4, 24, 0.8, 10.6, DARK, M.Metal)
 	kit.box("HideFloor", -1.5, 0.02, 0.4, 21, 0.1, 9, DARK, M.DiamondPlate)
 	local board = kit.box("HideSign", -1.5, TALL + 0.9, -4.6, math.min(20, 3 + 1.55 * #info.name), 2.8, 0.4, DARK, M.Metal)
 	kit.words(board, info.name)
-	local shutter = shaded(kit.box("HideShutter", -1.5, 0.2, -4.1, SHUT.X, SHUT.Y, SHUT.Z, STEEL, M.CorrodedMetal))
+	local shutter = shaded(kit.box("HideShutter", -1.5, 0.2, -4.1, SHUT.X, SHUT.Y, SHUT.Z, STEEL, M.Metal))
 	-- Red light comes out from under it.
 	local gap = kit.box("HideGap", -1.5, 0.12, -4.5, SHUT.X - 1, 0.3, 0.3, GLASS)
 	table.insert(kit.windows, gap)
@@ -463,8 +483,15 @@ local function buildSmall(parent: Instance, info: HidePlaces.Place): Made
 	local vent = kit.box("HideVent", -8, TALL + 0.8, 2, 3.4, 1.2, 3.4, STEEL, M.Metal)
 	for _, cover in info.covers do
 		local place = CFrame.new(cover.x, TOP + cover.tall / 2, cover.z) * CFrame.Angles(0, math.rad(cover.degrees), 0)
-		shaded(part(folder, "HideCover", Vector3.new(cover.wide, cover.tall, cover.deep), place, CONCRETE, M.Concrete))
-		part(folder, "HideCoverFoot", Vector3.new(cover.wide, 0.7, cover.deep + 0.8), place * CFrame.new(0, 0.35 - cover.tall / 2, 0), DARK, M.Concrete)
+		local ground = place * CFrame.new(0, -cover.tall / 2, 0)
+		local block = shaded(part(folder, "HideCover", Vector3.new(cover.wide, cover.tall, cover.deep), place, CONCRETE, M.Concrete))
+		local model = Props.place("CoverBlock", folder, ground)
+		if model then
+			Props.stretch(model, ground, Vector3.new(cover.wide / 8, cover.tall / 5, cover.deep / 1.6))
+			Props.hide({ block })
+		else
+			part(folder, "HideCoverFoot", Vector3.new(cover.wide, 0.7, cover.deep + 0.8), place * CFrame.new(0, 0.35 - cover.tall / 2, 0), DARK, M.Concrete)
+		end
 	end
 	local mast, pieces = buildMast(folder, Vector3.new(info.mast.x, TOP, info.mast.z), frame.Position)
 	folder.Parent = parent

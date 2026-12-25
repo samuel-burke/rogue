@@ -329,7 +329,13 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 		local at = NestRules.coverFrame(cover)
 		local block = solid(part(model, "Cover", Vector3.new(cover.wide, cover.tall, cover.deep), at, CONCRETE, Enum.Material.Concrete))
 		block.CastShadow = true
-		part(model, "CoverFoot", Vector3.new(cover.wide, 0.7, cover.deep + 0.8), at * CFrame.new(0, 0.35 - cover.tall / 2, 0), DARK, Enum.Material.Concrete)
+		local foot = part(model, "CoverFoot", Vector3.new(cover.wide, 0.7, cover.deep + 0.8), at * CFrame.new(0, 0.35 - cover.tall / 2, 0), DARK, Enum.Material.Concrete)
+		local ground = at * CFrame.new(0, -cover.tall / 2, 0)
+		local wall = Props.place("CoverBlock", model, ground)
+		if wall then
+			Props.stretch(wall, ground, Vector3.new(cover.wide / 8, cover.tall / 5, cover.deep / 1.6))
+			Props.hide({ block, foot })
+		end
 	end
 
 	-- What the far ends of the lines are fixed to.

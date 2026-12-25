@@ -545,8 +545,9 @@ local function wallAt(from: Vector3, way: Vector3, reach: number): (CFrame?, Bas
 			return nil, nil
 		end
 	end
-	-- What cannot be bumped into is not found by that: pipes, posters, screens.
-	return at, wall
+	-- What cannot be bumped into is not found by that: pipes, posters, screens. A wall with
+	-- bays on it (Facade.luau) is seen a little before where it is felt.
+	return at * CFrame.new(0, 0, (wall:GetAttribute("Clad") or 0) :: number), wall
 end
 
 local decor: { Vector3 } = {}

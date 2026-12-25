@@ -4,6 +4,7 @@
 -- is at y = 0.
 
 local Workspace = game:GetService("Workspace")
+local Facade = require(script.Parent.Facade)
 local Props = require(script.Parent.Props)
 local WaterRoom = require(script.Parent.WaterRoom)
 
@@ -138,11 +139,14 @@ local function buildHall(plant: Model)
 	local length, middle = HALL_X1 - HALL_X0, (HALL_X0 + HALL_X1) / 2
 	part(plant, "Floor", Vector3.new(length, 1, HALL_Z * 2), CFrame.new(middle, -0.5, 0), FLOOR)
 	for side = -1, 1, 2 do
-		part(plant, "SideWall", Vector3.new(length, WALL_HEIGHT, 1), CFrame.new(middle, WALL_HEIGHT / 2, side * (HALL_Z + 0.5)), WALL)
+		local long = part(plant, "SideWall", Vector3.new(length, WALL_HEIGHT, 1), CFrame.new(middle, WALL_HEIGHT / 2, side * (HALL_Z + 0.5)), WALL)
+		Facade.box(plant, long, "Stone", { [if side < 0 then 0 else 180] = "Window" })
 		-- The doorway is as wide as the walkway.
-		part(plant, "FrontWall", Vector3.new(1, WALL_HEIGHT, HALL_Z - 4), CFrame.new(HALL_X0 - 0.5, WALL_HEIGHT / 2, side * (HALL_Z + 4) / 2), WALL)
+		local short = part(plant, "FrontWall", Vector3.new(1, WALL_HEIGHT, HALL_Z - 4), CFrame.new(HALL_X0 - 0.5, WALL_HEIGHT / 2, side * (HALL_Z + 4) / 2), WALL)
+		Facade.box(plant, short, "Stone", { [90] = "Window" })
 	end
-	part(plant, "BackWall", Vector3.new(1, WALL_HEIGHT, HALL_Z * 2 + 2), CFrame.new(HALL_X1 + 0.5, WALL_HEIGHT / 2, 0), WALL)
+	local back = part(plant, "BackWall", Vector3.new(1, WALL_HEIGHT, HALL_Z * 2 + 2), CFrame.new(HALL_X1 + 0.5, WALL_HEIGHT / 2, 0), WALL)
+	Facade.box(plant, back, "Stone", { [270] = "Window" })
 	part(plant, "Lintel", Vector3.new(1, 4, 8), CFrame.new(HALL_X0 - 0.5, 12, 0), WALL)
 	part(plant, "PlantSign", Vector3.new(0.4, 2.6, 12), CFrame.new(HALL_X0 - 1.2, 12, 0), BLACK)
 

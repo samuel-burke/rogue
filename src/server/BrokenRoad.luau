@@ -10,8 +10,13 @@
 --   BrokenRoad.edge(folder, edge, way, seed)     the torn end of the road
 --   BrokenRoad.pit(folder, near, far, floor, seed) what fell in, between two of them
 --   BrokenRoad.ramp(folder, up, w, h, long)      the steel ramp, put on a wedge
+--   BrokenRoad.shore(folder, edge, way)          what the bridge lay on, there or not
+--
+-- With the models uploaded (assets/industry) they stand here, else the parts.
 --
 -- `edge` is the middle of the edge at ground height and `way` points out over the gap.
+
+local Props = require(script.Parent.Props)
 
 local BrokenRoad = {}
 
@@ -19,7 +24,7 @@ local ASPHALT = Color3.fromRGB(62, 64, 67)
 local CONCRETE = Color3.fromRGB(122, 120, 114)
 local BROKEN = Color3.fromRGB(104, 101, 95) -- a fresh break is darker than a worn face
 local CRACK = Color3.fromRGB(24, 25, 27)
-local RUST = Color3.fromRGB(104, 66, 46)
+local RUST = Color3.fromRGB(86, 72, 64) -- dull paint: CorrodedMetal glows orange in the sun
 local RAIL = Color3.fromRGB(118, 122, 124)
 local LINE = Color3.fromRGB(150, 122, 70)
 local PLATE = Color3.fromRGB(86, 90, 90)
@@ -69,14 +74,17 @@ local function slab(folder: Instance, at: CFrame, wide: number, long: number, ra
 		local from = at * Vector3.new(x, y, long - 0.4)
 		-- Bent on the way down, so in two pieces.
 		local middle = from + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.3, 0.3), random:NextNumber(-0.2, 0.25), random:NextNumber(0.9, 1.7)))
-		rod(folder, "Rebar", from, middle, 0.15, RUST, M.CorrodedMetal)
-		rod(folder, "Rebar", middle, middle + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.5, 0.5), random:NextNumber(-1.3, -0.3), random:NextNumber(0.3, 1))), 0.13, RUST, M.CorrodedMetal)
+		rod(folder, "Rebar", from, middle, 0.15, RUST, M.Metal)
+		rod(folder, "Rebar", middle, middle + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.5, 0.5), random:NextNumber(-1.3, -0.3), random:NextNumber(0.3, 1))), 0.13, RUST, M.Metal)
 	end
 end
 
 function BrokenRoad.edge(folder: Instance, edge: Vector3, way: Vector3, seed: number)
 	local random = Random.new(seed)
 	local at = frameOf(edge, way)
+	if Props.place(if seed % 2 == 0 then "BridgeTornA" else "BridgeTornB", folder, at) then
+		return
+	end
 	-- No two ends in one line, and the further out, the further down it sags.
 	local x = -WIDE / 2
 	local index = 0
@@ -126,6 +134,11 @@ function BrokenRoad.edge(folder: Instance, edge: Vector3, way: Vector3, seed: nu
 	end
 end
 
+-- The abutment under a torn end. It is there while the bridge still stands as well.
+function BrokenRoad.shore(folder: Instance, edge: Vector3, way: Vector3)
+	Props.place("BridgeAbutment", folder, frameOf(edge, way))
+end
+
 -- The pier that is left and the span that lies against it. `floor` is the bottom.
 function BrokenRoad.pit(folder: Instance, near: Vector3, far: Vector3, floor: number, seed: number)
 	local random = Random.new(seed)
@@ -137,11 +150,20 @@ function BrokenRoad.pit(folder: Instance, near: Vector3, far: Vector3, floor: nu
 	local top = -4.5
 	-- The span lies as high as ever, however deep the water is.
 	local rest = math.max(low, -12) * 0.62
+	if Props.has("BridgeSpanFallen") then
+		Props.place("BridgePierBroken", folder, at * CFrame.new(0, top, 1) * CFrame.Angles(math.rad(3), 0, math.rad(1.5)))
+		for side = -1, 1, 2 do
+			local tilt = CFrame.Angles(math.rad(side * random:NextNumber(17, 24)), math.rad(random:NextNumber(-9, 9)), math.rad(side * 4))
+			local span = at * CFrame.new(side * 1.5, rest, side * (gap * 0.25)) * tilt * CFrame.Angles(0, if side < 0 then math.pi else 0, 0)
+			Props.stretch(Props.place("BridgeSpanFallen", folder, span), span, Vector3.new(1, 1, gap * 0.36 / 20))
+		end
+		return
+	end
 	part(folder, "BrokenPier", Vector3.new(15, top - low, 3), at * CFrame.new(0, (top + low) / 2, 1) * CFrame.Angles(math.rad(3), 0, math.rad(1.5)), CONCRETE, M.Concrete)
 	part(folder, "BrokenPier", Vector3.new(8, 1.6, 3.4), at * CFrame.new(-4.4, top + 0.3, 1) * CFrame.Angles(math.rad(3), 0, math.rad(9)), BROKEN, M.Concrete)
 	for index = 0, 6 do
 		local foot = at * Vector3.new(-6.6 + index * 2.2, top - 0.3, 1 + random:NextNumber(-0.8, 0.8))
-		rod(folder, "Rebar", foot, foot + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.7, 0.7), random:NextNumber(1.2, 2.3), random:NextNumber(-0.7, 0.7))), 0.16, RUST, M.CorrodedMetal)
+		rod(folder, "Rebar", foot, foot + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.7, 0.7), random:NextNumber(1.2, 2.3), random:NextNumber(-0.7, 0.7))), 0.16, RUST, M.Metal)
 	end
 	-- Two halves of the span: one end on the pier, or in the water.
 	for side = -1, 1, 2 do
@@ -164,13 +186,24 @@ end
 function BrokenRoad.bank(folder: Instance, edge: Vector3, way: Vector3, long: number, seed: number, isClear: ((at: Vector3, wide: number) -> boolean)?)
 	local random = Random.new(seed)
 	local at = frameOf(edge, way)
+	local isModel = Props.has("BankRockA")
 	for side = -1, 1, 2 do
-		local x = WIDE / 2 + 1.5
+		local x = WIDE / 2 + (if isModel then 2.6 else 1.5)
 		while x < long do
 			local wide = random:NextNumber(4, 9)
 			local tall = random:NextNumber(3, 6)
 			local rock = part(folder, "BankRock", Vector3.new(wide, tall, random:NextNumber(3, 5)), at * CFrame.new(side * (x + wide / 2), -tall / 2 + random:NextNumber(0.1, 0.9), random:NextNumber(-0.4, 1)) * CFrame.Angles(math.rad(random:NextNumber(-16, 22)), math.rad(random:NextNumber(-24, 24)), math.rad(random:NextNumber(-10, 10))), Color3.fromRGB(78, 78, 74), M.Slate)
-			if isClear and not isClear(rock.Position, wide) then
+			if isClear and not isClear(rock.Position, if isModel then wide * 1.2 else wide) then
+				rock:Destroy()
+			elseif isModel then
+				-- A heap of boulders where the block is, as large as it.
+				local heap = rock.CFrame * CFrame.new(0, tall / 2 - 1.7, 0) * CFrame.Angles(0, if way.X + way.Z < 0 then 0.2 else -0.2, 0)
+				local name = if math.floor(wide * 10) % 2 == 0 then "BankRockA" else "BankRockB"
+				local prop = Props.place(name, folder, heap)
+				Props.stretch(prop, heap, Vector3.one * (wide / 8))
+				for _, mesh in if prop then prop:GetChildren() else {} do
+					(mesh :: BasePart).CastShadow = false
+				end
 				rock:Destroy()
 			end
 			x += wide * random:NextNumber(0.75, 1.25)
@@ -180,7 +213,7 @@ end
 
 -- THE RAMP -----------------------------------------------------------------------------
 
-export type Piece = { part: Part, up: CFrame, down: CFrame }
+export type Piece = { part: BasePart, up: CFrame, down: CFrame }
 
 -- Steel of the engineers: a plate on two girders, on legs. Down, it lies in the road
 -- like a cover. Up, it stands under the car's wheels where the wedge is. It turns about
@@ -193,6 +226,15 @@ function BrokenRoad.ramp(folder: Instance, up: CFrame, wide: number, tall: numbe
 	local foot = up * CFrame.new(0, -tall / 2, -long / 2)
 	local shut = foot * CFrame.new(0, 0.16, 0) * CFrame.Angles(angle, 0, 0) * foot:Inverse()
 	local pieces: { Piece } = {}
+	-- Made 16 wide, 6 tall and 24 long about its middle.
+	local model = Props.place("JumpRamp", folder, up, AMBER)
+	if model then
+		Props.stretch(model, up, Vector3.new(wide / 16, tall / 6, long / 24))
+		for _, mesh in model:GetChildren() do
+			table.insert(pieces, { part = mesh :: BasePart, up = (mesh :: BasePart).CFrame, down = shut * (mesh :: BasePart).CFrame })
+		end
+		return pieces
+	end
 	local function add(name: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material): Part
 		local p = part(folder, name, size, at, color, material)
 		table.insert(pieces, { part = p, up = at, down = shut * at })
@@ -219,7 +261,7 @@ function BrokenRoad.ramp(folder: Instance, up: CFrame, wide: number, tall: numbe
 	add("RampBeam", Vector3.new(wide, 0.7, 0.5), up * CFrame.new(0, high, long / 2 - 0.5), FRAME, M.Metal)
 	for side = -1, 1, 2 do
 		local a, b = Vector3.new(side * (wide / 2 - 0.6), -tall / 2 + 0.2, long / 2 - 0.7), Vector3.new(0, high, long / 2 - 0.7)
-		add("RampBrace", Vector3.new(0.35, 0.35, (b - a).Magnitude), up * CFrame.lookAt((a + b) / 2, b), RUST, M.CorrodedMetal)
+		add("RampBrace", Vector3.new(0.35, 0.35, (b - a).Magnitude), up * CFrame.lookAt((a + b) / 2, b), RUST, M.Metal)
 	end
 	-- Two marker lamps, as on a road works. Enough to find it in the dark.
 	for side = -1, 1, 2 do
