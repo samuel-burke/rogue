@@ -56,7 +56,8 @@ Campaign.NAMES = {
 	Siege = { name = "IT COMES TO YOU", line = "Today it wants the building." },
 } :: { [HuntDay.Kind]: { name: string, line: string } }
 
-function Campaign.new(random: Random): Game
+-- `known` is how well EON knows them from other games (Nerve.known).
+function Campaign.new(random: Random, known: number?): Game
 	local kinds: { HuntDay.Kind } = { "Silence", "Runner", "Siege" }
 	random:Shuffle(kinds)
 	return {
@@ -75,7 +76,7 @@ function Campaign.new(random: Random): Game
 		wear = 0,
 		mood = 0,
 		mind = Habits.new(),
-		nerve = Nerve.new(),
+		nerve = Nerve.new(known),
 	}
 end
 

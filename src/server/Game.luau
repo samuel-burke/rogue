@@ -25,6 +25,7 @@ local Campaign = require(ReplicatedStorage.Shared.Campaign)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Days = require(ReplicatedStorage.Shared.Days)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local Nerve = require(ReplicatedStorage.Shared.Nerve)
 local Break = require(script.Parent.Break)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
@@ -220,7 +221,12 @@ end
 -- One game from beginning to end. True if it was won.
 local function play(): boolean
 	local round = parts.round
-	local game_ = Campaign.new(random)
+	local streaks = {}
+	for _, player in Players:GetPlayers() do
+		-- Ranks.luau. Somebody whose save is not there yet counts as new.
+		table.insert(streaks, (player:GetAttribute("Streak") or 0) :: number)
+	end
+	local game_ = Campaign.new(random, Nerve.known(streaks))
 	local story = Story.new(random)
 	local began = Workspace:GetServerTimeNow()
 	local totals = { alarms = 0, quick = 0, lies = 0, fooled = 0, coresLost = 0, calls = 0, right = 0 } :: { [string]: number }

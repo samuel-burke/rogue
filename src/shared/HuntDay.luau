@@ -207,7 +207,8 @@ local DUO_CHANCE = 0.4
 -- More is hit at once, so each costs less, by the size of the crew.
 local HARM = { 1, 0.85, 0.75, 0.65 }
 -- EON reads the crew (HuntDay.pace).
-local PACE_FROM, PACE_MOST = 3, 5
+local PACE_FROM, PACE_MOST = 2, 5
+local LEAST_CLOCK = 0.66 -- of an alarm's usual clock, however good they are: the way there takes as long
 local PACE_FASTER, PACE_SLOWER = 0.05, 0.1
 -- Silence
 local SILENCE_SECONDS = 75 -- more daylight, for the mending: it takes 55 to 95
@@ -224,8 +225,8 @@ local TROUBLE_DAMAGE, TROUBLE_DOTS = 14, 2
 -- waves until they come again, and how often in a day. Samuel, Dec 25: more bots, and more
 -- often. Before that nobody met one on the first day.
 local RAID_WAVE, RAID_AGAIN = 3, 4
-local function raidsOf(number: number): number
-	return if number <= 1 then 1 else 2
+local function raidsOf(day: Day): number
+	return (if day.number <= 1 then 1 else 2) + (if Nerve.step(day.nerve) >= Nerve.CROWDED then 1 else 0)
 end
 -- A spy every so often, from the second day on. It makes the next wave come sooner.
 local SPY_EVERY = 5
@@ -648,7 +649,7 @@ local function alarm(day: Day, info: Game, level: number, isDuo: boolean)
 		site = info.site,
 		game = if isDuo then info.duo :: string else info.game,
 		level = level,
-		seconds = math.round(HuntDay.seconds(info, level, day.crew, isDuo, day.number) * HuntDay.pace(day.streak) * Nerve.ALARM[Nerve.step(day.nerve)]),
+		seconds = math.round(HuntDay.seconds(info, level, day.crew, isDuo, day.number) * math.max(LEAST_CLOCK, HuntDay.pace(day.streak) * Nerve.ALARM[Nerve.step(day.nerve)])),
 		isDuo = isDuo,
 	})
 end
@@ -727,7 +728,7 @@ local function wave(day: Day)
 		table.insert(day.effects, { kind = "Bomber" })
 		size = math.max(if day.crew == 1 then 0 else 1, size - 1)
 	-- Its walkers come up the road: once on the first day, twice on any other.
-	elseif day.raids < raidsOf(day.number) and day.waves >= (if day.raids == 0 then RAID_WAVE else day.raidWave + RAID_AGAIN) and day.stage == "Hold" and not day.trouble then
+	elseif day.raids < raidsOf(day) and day.waves >= (if day.raids == 0 then RAID_WAVE else day.raidWave + RAID_AGAIN) and day.stage == "Hold" and not day.trouble then
 		day.raids += 1
 		day.raidWave = day.waves
 		day.trouble = "Raid"

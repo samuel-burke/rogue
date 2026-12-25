@@ -22,7 +22,6 @@ local Kit = require(script.Parent.ScreenKit)
 
 local GAS_FULL = CarRide.GAS_FULL
 local REFILL = 5 -- a second, while nobody drives it
-local HOP_BUFFER = 0.15 -- pressed just before it lands still counts
 
 local BOOST, LIFT, DRIFT, BRAKE, SCRAPE = 1, 2, 4, 8, 16 -- server/Car.luau
 
@@ -37,8 +36,8 @@ local AMBER = Color3.fromRGB(255, 175, 70)
 local DEAD = Color3.fromRGB(104, 62, 56) -- the boost is out
 
 local HELP = {
-	keyboard = "WASD drive   SHIFT boost   SPACE hop   F hover\nQ E roll in the air   S in a turn to drift   C look back",
-	gamepad = "RT/LT drive   X boost   A hop   Y hover\nLB RB roll in the air   LT in a turn to drift",
+	keyboard = "WASD drive   SHIFT boost   SPACE hover\nQ E roll in the air   S in a turn to drift   C look back",
+	gamepad = "RT/LT drive   X boost   A hover\nLB RB roll in the air   LT in a turn to drift",
 }
 local HELP_SECONDS = 9 -- then the road is all there is to look at
 local HELP_TIMES = 2 -- and after two drives they know
@@ -139,8 +138,7 @@ local function makeGui(): Gui
 	add("Gas", "Go", UDim2.new(1, -50, 1, -55))
 	add("Brake", "Brake", UDim2.new(1, -122, 1, -55))
 	add("Boost", "Boost", UDim2.new(1, -50, 1, -127))
-	add("Hop", "Hop", UDim2.new(1, -122, 1, -127))
-	add("Hover", "Hover", UDim2.new(1, -194, 1, -55))
+	add("Hover", "Hover", UDim2.new(1, -122, 1, -127))
 
 	local exit = makeButton(screen, "GET OUT", UDim2.new(0.5, 0, 1, -54), UDim2.fromOffset(110, 44))
 	exit:SetAttribute("Keyed", true) -- no need for the pointer (Pointer.luau)
@@ -189,10 +187,9 @@ local function makeDriving(context: InputContext, gui: Gui): Actions
 		PitchUp = { K.Down },
 		RollLeft = { K.Q, K.Left, K.ButtonL1 },
 		RollRight = { K.E, K.Right, K.ButtonR1 },
-		Hop = { K.Space, K.ButtonA },
 		Boost = { K.LeftShift, K.R, K.ButtonX },
 		LookBack = { K.C, K.ButtonR3 },
-		Hover = { K.F, K.ButtonY },
+		Hover = { K.Space, K.ButtonA, K.F, K.ButtonY },
 		Exit = { K.G, K.ButtonB },
 	}
 	local actions: Actions = {}
@@ -263,7 +260,6 @@ function CarControls.start()
 	local motion = CarRide.newMotion()
 	local helpUntil, helped = 0, 0
 	local leftAt = 0 -- when we last stopped driving
-	local hopUntil = 0
 	local thrust = 0
 	local tank = -1
 	local scrapeUntil = 0
@@ -311,7 +307,6 @@ function CarControls.start()
 			motion = CarRide.newMotion(math.min(GAS_FULL, motion.gas + (os.clock() - leftAt) * REFILL))
 			helped += 1
 		end
-		hopUntil = 0
 		thrust = 0
 		tank = -1
 		isLeaving = false
@@ -328,8 +323,7 @@ function CarControls.start()
 		end
 	end
 
-	actions.Hop.Pressed:Connect(function()
-		hopUntil = os.clock() + HOP_BUFFER
+	actions.Hover.Pressed:Connect(function()
 		isLeaving = false
 	end)
 	actions.LookBack.Pressed:Connect(function()
@@ -503,7 +497,6 @@ function CarControls.start()
 			-- Parked, just put down somewhere, or in the river, where the server has it
 			-- (server/Sinking.luau): nothing carries over.
 			CarRide.rest(motion)
-			hopUntil = 0
 			return
 		end
 
@@ -518,7 +511,6 @@ function CarControls.start()
 			-- Shot out, or knocked out by the helicopter (server/CarDamage.luau).
 			boost = not isBroken and held(actions, "Boost") and model:GetAttribute("ThrustOut") ~= true and model:GetAttribute("Jammed") ~= true,
 			hover = not isBroken and held(actions, "Hover"),
-			hop = not isBroken and os.clock() < hopUntil,
 			stop = isLeaving,
 			steer = axis(actions, "Right", "Left", stick.X),
 			pitch = axis(actions, "PitchDown", "PitchUp", stick.Y),
@@ -541,9 +533,6 @@ function CarControls.start()
 			spin = root.AssemblyAngularVelocity,
 		}
 		local velocity, spin = CarRide.step(motion, body, input, cast, dt)
-		if motion.hopFor > 0 then
-			hopUntil = 0
-		end
 		for _, event in motion.events do
 			react(event)
 		end

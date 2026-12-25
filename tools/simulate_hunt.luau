@@ -478,7 +478,7 @@ end
 -- From START to the ending. The rests, films and results between are about 70 s a day,
 -- the opening 60 if nobody skips.
 local function playGame(seed, crew, who, goal, habits)
-	local game_ = Campaign.new(newRandom(seed))
+	local game_ = Campaign.new(newRandom(seed), tonumber(process.env.KNOWN))
 	local seconds, days = 60, 0
 	local silo = {}
 	local trips = { warned = 0, sealed = 0, posted = 0, gone = 0, strikes = 0, inDays = 0 }

@@ -18,11 +18,11 @@ local CarRide = {}
 CarRide.TOP_SPEED = 120
 CarRide.BOOST_SPEED = 185
 CarRide.REVERSE_SPEED = 35
-CarRide.HOP_SPEED = 56
+CarRide.LIFT_SPEED = 48 -- off the ground, when the hover starts
 CarRide.GRAVITY = 100
 CarRide.GAS_FULL = 100
 CarRide.CLOSE_GAS = 20 -- what a near miss is worth (server/Sortie.luau)
-CarRide.RESERVE = 15 -- the boost leaves this much, so a hop is always there
+CarRide.RESERVE = 15 -- the boost leaves this much, so it can always lift off
 CarRide.START = 6
 CarRide.HOME_REFILL = 28 -- a second more, at the base
 CarRide.TANKS = 4 -- steps that everybody can see on its nozzles
@@ -59,8 +59,8 @@ local GRIP_BACK = 4 -- a second
 -- THE THRUSTERS
 local BOOST_COST = 30 -- a second: not three seconds of it in a full tank
 local HOVER_COST = 20
-local HOP_COST = 12
-local HOP_SECONDS = 0.25
+local LIFT_COST = 8 -- to get off the ground
+local LIFT_SECONDS = 0.25
 local REFILL, DRIFT_REFILL = 4.5, 13 -- a second, on the ground. Near misses are worth more
 
 -- BODY AND WHEELS
@@ -100,8 +100,9 @@ export type Input = {
 	go: boolean,
 	brake: boolean,
 	boost: boolean,
+	-- Samuel, Dec 25: hop and hover "don't really need to be different controls". A tap is a
+	-- jump, held it stays up.
 	hover: boolean,
-	hop: boolean, -- pressed since the last frame
 	stop: boolean, -- somebody wants out: brakes only
 	steer: number, -- right is positive
 	pitch: number, -- nose down is positive
@@ -127,7 +128,8 @@ export type Motion = {
 	isGrounded: boolean,
 	airFor: number,
 	fall: number, -- the fastest it came down
-	hopFor: number,
+	liftFor: number,
+	isDry: boolean, -- hovered until the tank was empty: let go first
 	kickIn: number,
 	stunFor: number,
 	wasBoosting: boolean,
@@ -161,7 +163,8 @@ function CarRide.newMotion(gas: number?): Motion
 		isGrounded = true,
 		airFor = 0,
 		fall = 0,
-		hopFor = 0,
+		liftFor = 0,
+		isDry = false,
 		kickIn = 0,
 		stunFor = 0,
 		wasBoosting = false,
@@ -245,7 +248,10 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 	local function note(what: string, much: number)
 		table.insert(motion.events, { what = what, much = much })
 	end
-	motion.hopFor = math.max(motion.hopFor - dt, 0)
+	motion.liftFor = math.max(motion.liftFor - dt, 0)
+	if not input.hover then
+		motion.isDry = false
+	end
 	motion.kickIn = math.max(motion.kickIn - dt, 0)
 	motion.stunFor = math.max(motion.stunFor - dt, 0)
 
@@ -278,7 +284,8 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 	heading = if heading.Magnitude > 0.05 then heading.Unit else -Vector3.zAxis
 	local side = heading:Cross(Vector3.yAxis)
 
-	local hovering = input.hover and motion.gas > 0 and not input.stop
+	local wantsUp = input.hover and motion.gas > 0 and not input.stop and not motion.isDry
+	local hovering = wantsUp and (not motion.isGrounded or motion.liftFor > 0)
 	-- Once it is down to the reserve it wants a little more than that to start again.
 	local least = CarRide.RESERVE + (if motion.wasBoosting then 0 else CarRide.START)
 	local boosting = input.boost and motion.gas > least and not input.stop and motion.stunFor == 0
@@ -295,13 +302,13 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 	local climbing = velocity.Y + (motion.up.X * velocity.X + motion.up.Z * velocity.Z) / math.max(motion.up.Y, 0.5)
 	local grounded = isHeld
 		and cframe.UpVector.Y > 0.6
-		and motion.hopFor == 0
+		and motion.liftFor == 0
 		and not hovering
 		and ground.height < (if motion.isGrounded then REACH else 0.25)
 		and climbing < 14
 
 	local turn: Vector3
-	motion.isLifting = hovering or motion.hopFor > 0
+	motion.isLifting = hovering or motion.liftFor > 0
 	if grounded then
 		if ground.up then
 			motion.up = ground.up
@@ -407,17 +414,17 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		turn = align(cframe, goal) * LEVEL_RATE + Vector3.new(0, rate, 0)
 		motion.slip = if forward > 12 then math.atan2(slide, forward) else 0
 
-		if input.hop and motion.gas >= HOP_COST and not input.stop then
-			motion.gas -= HOP_COST
-			motion.hopFor = HOP_SECONDS
+		if wantsUp and motion.gas >= LIFT_COST then
+			motion.gas -= LIFT_COST
+			motion.liftFor = LIFT_SECONDS
 			motion.isLifting = true
 			motion.drift = 0
 			grounded = false
-			velocity = Vector3.new(velocity.X, math.max(velocity.Y, 0) * 0.5 + CarRide.HOP_SPEED, velocity.Z)
-			note("Hop", 1)
+			velocity = Vector3.new(velocity.X, math.max(velocity.Y, 0) * 0.5 + CarRide.LIFT_SPEED, velocity.Z)
+			note("Lift", 1)
 		end
 	else
-		if motion.isGrounded and motion.hopFor == 0 then
+		if motion.isGrounded and motion.liftFor == 0 then
 			velocity = Vector3.new(velocity.X, math.min(velocity.Y, MOST_CLIMB), velocity.Z)
 		end
 		motion.airFor += dt
@@ -451,8 +458,8 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		motion.fall = math.max(motion.fall, -velocity.Y)
 
 		local landsIn = if velocity.Y < 0 then height / -velocity.Y else math.huge
-		local nearGround = landsIn < 0.22 or (height < 2 and motion.hopFor == 0)
-		if height < 3 and cframe.UpVector.Y < 0.5 and motion.hopFor == 0 then
+		local nearGround = landsIn < 0.22 or (height < 2 and motion.liftFor == 0)
+		if height < 3 and cframe.UpVector.Y < 0.5 and motion.liftFor == 0 then
 			-- On its side or its roof: up a little, and over.
 			velocity = Vector3.new(velocity.X * math.exp(-2 * dt), math.max(velocity.Y, 14), velocity.Z * math.exp(-2 * dt))
 			motion.isLifting = true
@@ -480,7 +487,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 	if along.Magnitude > BOOST_SPEED then
 		along = along.Unit * BOOST_SPEED
 	end
-	velocity = Vector3.new(along.X, math.min(velocity.Y, CarRide.HOP_SPEED + 10), along.Z)
+	velocity = Vector3.new(along.X, math.min(velocity.Y, CarRide.LIFT_SPEED + 18), along.Z)
 
 	if boosting then
 		motion.gas -= BOOST_COST * dt
@@ -489,6 +496,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 	end
 	if hovering then
 		motion.gas -= HOVER_COST * dt
+		motion.isDry = motion.gas <= 0
 	end
 	motion.gas = math.clamp(motion.gas, 0, CarRide.GAS_FULL)
 	motion.isBoosting = boosting

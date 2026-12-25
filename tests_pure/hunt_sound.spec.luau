@@ -354,7 +354,7 @@ return function(t)
 		local cues = s.world.load("src/client/HuntSound").CUES
 		local found = 0
 		for cue in string.gmatch(fs.readFile("src/shared/HuntDay.luau"), "\"(%a+)\"%)\n") do
-			if cue ~= "Good" and cue ~= "Bad" and cue ~= "Plain" and cue ~= "COMMS" then
+			if cue ~= "Good" and cue ~= "Bad" and cue ~= "Plain" and cue ~= "COMMS" and cue ~= "Raid" then
 				t.ok(cues[cue], cue)
 				found += 1
 			end

@@ -39,7 +39,7 @@ From the lip to where the back wheels touch, on flat ground, and how high it fli
 - **Leave 190 clear studs past the lip**, or whoever boosts lands in a wall. 60 after that to stop.
 - **A run-up** of 64 to the foot of a 24 ramp gives about 108 at the lip. That clears today's three trenches (44, 64 and 56) with 12 or more to spare.
 - Off any ramp it climbs at 34 a second at most, so steeper than 1 in 4 buys nothing.
-- **A hop** goes 16 up and lasts 1.15 seconds: 138 along at full speed. No trench under that can be made to need a ramp.
+- **Hover** (Space or F, A or Y on a pad, one button on a phone) is one control since Dec 25: a tap is a jump of about 12 up, held it stays up at 14 until the tank is dry, and then the key has to be let go.
 
 ## What changed, and why it was flat
 
@@ -47,7 +47,7 @@ It went from 0 to full speed at once, the body never leaned, it could not slide,
 
 - **Weight:** it squats on the gas, dives on the brakes, leans out of corners and settles after a landing.
 - **Drift:** S while turning above 55. The tail steps out, you keep most of the speed, and the tank fills at 13 a second (4.5 otherwise). Held for 0.7 s it throws off one drone that has hold of the car.
-- **Boost:** Shift (R still works). A shove at the start, 185 at the top. It is not for the whole way (Dec 25): 30 a second out of 100, it leaves 15 so there is always a hop, and it comes back slowly. A near miss gives 20, and at the base it fills in three seconds. Shot in the back (24) or under 30 of hull it is out until somebody has been under the hood; the helicopter's dart puts it out for 6 seconds. The nozzles show it: bright, dim, amber at the last quarter, stuttering, or black with smoke. All three trenches are cleared on the gas alone (`tests_pure/pursuit.spec.luau`).
+- **Boost:** Shift (R still works). A shove at the start, 185 at the top. It is not for the whole way (Dec 25): 30 a second out of 100, it leaves 15 so it can always lift off, and it comes back slowly. A near miss gives 20, and at the base it fills in three seconds. Shot in the back (24) or under 30 of hull it is out until somebody has been under the hood; the helicopter's dart puts it out for 6 seconds. The nozzles show it: bright, dim, amber at the last quarter, stuttering, or black with smoke. All three trenches are cleared on the gas alone (`tests_pure/pursuit.spec.luau`).
 - **Jumps** follow the shape of the ramp and fall at a fair pace. **Walls:** a glancing hit slides along, a square one stops the car and shakes the screen.
 - **Near misses:** a drone's bomb or ram that just misses a car going over 55 fills the tank by 20.
 - **Camera** (`src/client/CarCamera.luau`): sits low, falls back and widens with speed, looks into the corner, drops when the car lands. C looks behind.

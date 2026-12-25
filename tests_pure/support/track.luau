@@ -45,7 +45,7 @@ function Track.new(road, options)
 		log = {},
 		deepest = 0,
 	}
-	local idle = { go = false, brake = false, boost = false, hover = false, hop = false, stop = false, steer = 0, pitch = 0, roll = 0, drag = 1 }
+	local idle = { go = false, brake = false, boost = false, hover = false, stop = false, steer = 0, pitch = 0, roll = 0, drag = 1 }
 	local function cast(from, down)
 		local y, normal = road(from.X, from.Z)
 		if y and y <= from.Y and y >= from.Y - down then

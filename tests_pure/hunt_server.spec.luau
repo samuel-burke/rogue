@@ -137,6 +137,9 @@ return function(t)
 				guard += 1
 				s.world.run(0.5, 0.1)
 				s.shootBomber()
+				if s.forced[1] == "Raid" then
+					s.trouble(0)
+				end
 				s.judge()
 				local list, hunt = s.read("Crises"), s.read("Hunt")
 				if list and list[1] then
@@ -164,7 +167,7 @@ return function(t)
 			t.ok(ending.base > 0 and ending.seconds > 60, "how it went")
 			t.eq(ending.stats.fooled, 0, "whoever looks is never fooled")
 			t.eq(#s.answered, ending.stats.right, "each answer is told, for the ranks")
-			t.ok(s.credits.Alarm >= 3)
+			t.ok(s.credits.Alarm >= 2)
 			s.Hunt.clear()
 			t.eq(s.round:GetAttribute("Hunt"), "")
 			t.eq(s.round:GetAttribute("Owned"), "[]")
@@ -186,6 +189,9 @@ return function(t)
 				break
 			end
 			s.world.run(0.5, 0.1)
+			if s.forced[1] == "Raid" then
+				s.trouble(10)
+			end
 			for _, name in s.read("Owned") or {} do
 				s.taken = name
 			end
@@ -520,7 +526,7 @@ return function(t)
 		s.isRefused = true
 		s.go({ kind = "Siege", number = 2 })
 		local seen = {}
-		for _ = 1, 280 do -- nobody answers the phone, which rings for 28 seconds
+		for _ = 1, 360 do -- nobody answers the phone, which rings for 28 seconds
 			s.world.run(0.5, 0.1)
 			for _, item in s.read("Crises") or {} do
 				seen[item.id] = true

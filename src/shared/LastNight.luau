@@ -88,6 +88,8 @@ LastNight.WRONG_ALLOWED = 1
 LastNight.OUT_EARLY = 2 -- no more than this before the ship is up there
 local WRONG_SECONDS = 12
 local SCAN_SECONDS = 10 -- a ship with nobody at home has to look for itself
+local SCAN_SLOWER, ORBIT_SHORTER = 1.5, 4 -- seconds, for each step of Nerve.luau
+local NO_MISTAKES = 2 -- from that step on the first wrong one is one too many
 local FIRST_AT = 7
 local SILO_AT = 20 -- when the missiles begin to count
 local GAP = 9
@@ -326,9 +328,9 @@ function LastNight.step(night: Night, dt: number, crew: Crew): { Effect }
 			if crew.home > 0 then
 				night.scanAt = math.huge
 			elseif night.scanAt == math.huge then
-				night.scanAt = night.clock + SCAN_SECONDS
+				night.scanAt = night.clock + SCAN_SECONDS + SCAN_SLOWER * math.max(0, night.nerve)
 			elseif night.clock >= night.scanAt then
-				night.scanAt = night.clock + SCAN_SECONDS
+				night.scanAt = night.clock + SCAN_SECONDS + SCAN_SLOWER * math.max(0, night.nerve)
 				tellOut(night, ruleOut(night))
 			end
 			if night.clock >= night.endsAt then
@@ -353,7 +355,7 @@ function LastNight.reached(night: Night)
 		return
 	end
 	night.stage = "Orbit"
-	night.endsAt = night.clock + LastNight.ORBIT
+	night.endsAt = night.clock + LastNight.ORBIT - ORBIT_SHORTER * math.max(0, night.nerve)
 	table.insert(night.effects, { kind = "Orbit" })
 	say(night, `One of these {LastNight.left(night)} is EON. Shut it off.`, "Plain", "Trace")
 	if night.nextAt < math.huge then
@@ -375,7 +377,7 @@ function LastNight.shut(night: Night, index: number): boolean
 	table.insert(night.out, index)
 	night.wrong += 1
 	night.endsAt -= WRONG_SECONDS
-	if night.wrong > LastNight.WRONG_ALLOWED then
+	if night.wrong > (if night.nerve >= NO_MISTAKES then 0 else LastNight.WRONG_ALLOWED) then
 		toSwitch(night)
 	else
 		say(night, `{LastNight.SATELLITES[index]} was only a satellite. It saw you do that.`, "Bad", "Fooled")

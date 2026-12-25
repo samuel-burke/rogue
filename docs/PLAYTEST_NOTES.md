@@ -399,3 +399,9 @@ Published from `mac/machines` 8944121, scripts matched byte for byte. Samuel on 
 ## After version 17 (not published)
 
 What only comes late is never seen, so: the worm is fought in the server room from the first day on (it was at FUSES), and one of the walkers on the first day is a heavy one.
+
+Samuel, Dec 25: "That's too easy. Experienced players need more of a challenge." and "Hop and hover actions on the roadster don't really need to be different controls. Hover only is fine."
+
+- EON forgot everybody between games. Now a win streak carries over: one game won starts the next a step up, three won two steps up, a lost game back to normal (`Nerve.known`).
+- For a crew that is good, what gets through costs more (`Nerve.HARM`), clocks are shorter (never under two thirds), one more walker attack a day, and up in orbit less time and from step 2 no wrong satellite.
+- Pretend players, alone, first game: new 16-40% as before, used to it 76-100% (was 86-100), good 80-90% (was 90-100). After one win: 46-86%. After three in a row: 16-66%.

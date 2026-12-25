@@ -28,15 +28,28 @@ Nerve.LEAST_BASE = 55 -- with less than this left nobody is having it easy
 Nerve.QUICK = 135 -- seconds for a plug, from hiding place to home
 Nerve.CORE = 3 -- what a lost core takes off, below zero
 Nerve.DAY = 4 -- and a lost day
-Nerve.ALARM = { [-2] = 1.2, [-1] = 1.1, [0] = 1, 0.94, 0.88, 0.82 } -- times the seconds of an alarm
-Nerve.HARM = { [-2] = 0.82, [-1] = 0.9, [0] = 1, 1.15, 1.3, 1.5 } -- times what a hit costs
+Nerve.ALARM = { [-2] = 1.2, [-1] = 1.1, [0] = 1, 0.92, 0.85, 0.78 } -- times the seconds of an alarm
+Nerve.HARM = { [-2] = 0.82, [-1] = 0.9, [0] = 1, 1.35, 1.75, 2.2 } -- times what a hit costs
 Nerve.CROWDED = 2
 Nerve.DAYLIGHT = 45 -- seconds less of the day, for each step it is up in the morning
 Nerve.TRAIL = -2
 Nerve.COVERED = 2 -- from here on a quick answer shows no more of it than a slow one
 
-function Nerve.new(): Nerve
-	return { run = 0 }
+-- `step` is where it starts: EON remembers a crew that has won before.
+function Nerve.new(step: number?): Nerve
+	return { run = Nerve.PLUGS * math.clamp(step or 0, 0, Nerve.MOST) }
+end
+
+-- The step a new game begins at. `streaks` has for everybody how many games they have won
+-- in a row: one won is a step, three are two, and a lost game lets go again. More than that
+-- from the first minute nobody beats (tools/simulate_hunt.luau with KNOWN=3). The middle of
+-- them, rounded down, so one good player does not make it hard for three new ones.
+function Nerve.known(streaks: { number }): number
+	local sum = 0
+	for _, streak in streaks do
+		sum += if streak >= 3 then 2 elseif streak >= 1 then 1 else 0
+	end
+	return if #streaks == 0 then 0 else sum // #streaks
 end
 
 function Nerve.step(nerve: Nerve): number
