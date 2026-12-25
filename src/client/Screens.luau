@@ -241,8 +241,9 @@ function Screens.start(room: Instance, round: Instance)
 	local function drawTable(state: string, stage: string?, left: number, now: number)
 		local isFight, isLaunch = RoundState.isFight(state), stage == "Count" or stage == "Gone"
 		local percent = math.round(world.held / #WorldWar.ORDER * 100)
-		tableBar.bar.BackgroundColor3 = if isFight or isLaunch then RED else DIM
-		tableBar.title.Text = if stage == "Gone" then "MISSILES AWAY" elseif isLaunch then "MISSILE LAUNCH" elseif isFight then "HUNTING EON" else "ALL QUIET"
+		local isLost = state == "Result" and round:GetAttribute("Outcome") ~= "Win"
+		tableBar.bar.BackgroundColor3 = if isFight or isLaunch or isLost then RED else DIM
+		tableBar.title.Text = if stage == "Gone" then "MISSILES AWAY" elseif isLaunch then "MISSILE LAUNCH" elseif isFight then "HUNTING EON" elseif isLost then "NO CONTACT" else "ALL QUIET"
 		tableBar.time.Text = if isLaunch then "" else `EON {percent}%`
 		tableLand.paint(world)
 		tableTime.Visible = isLaunch
