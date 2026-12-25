@@ -460,3 +460,8 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
 - Measured only. Nobody has listened to the new balance yet.
 - The car was a sixth as loud as the music at 120 studs a second (0.009 against 0.056 on average).
   Motor, wind and tyres are about four times louder now (0.039), and the truck carries further.
+- A white guard can be taken along ("With me", E). Seen in Studio: it walked in from the garage
+  behind the player, stopped at the desks, and shot at walkers from the door with nobody at its
+  box. Studio's screenshots leave out every BillboardGui, a plain test one too, so the prompt is
+  not in the pictures; it was there and enabled. Not tried: a second player, EON turning it while
+  it follows (tests only).
