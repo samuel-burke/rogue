@@ -91,4 +91,25 @@ return function(t)
 		t.eq(lit.Material, Enum.Material.Neon)
 		t.eq(unseen.Material, Enum.Material.SmoothPlastic)
 	end)
+
+	t.test("no hill stands on a road, and the tunnel is open at both ends", function()
+		local world = Pretend.new(".")
+		local Land, MapPlan = world.load("src/server/Land"), world.load("src/shared/MapPlan")
+		local tall = MapPlan.TUNNEL.tall
+		for _, road in MapPlan.ROADS do
+			local points = MapPlan.smooth(road.points, road.bend or 0, 60)
+			for index = 1, #points - 1 do
+				local a, b = points[index], points[index + 1]
+				local dx, dz = b.x - a.x, b.z - a.z
+				local long = math.sqrt(dx * dx + dz * dz)
+				for along = 0, long, 2 do
+					for _, side in { -1, -0.5, 0, 0.5, 1 } do
+						local off = side * (road.wide / 2 - 1)
+						local x, z = Land.cell(a.x + (dx * along - dz * off) / long, a.z + (dz * along + dx * off) / long)
+						t.ok(MapPlan.height(x, z) <= 0.5 or Land.bottom(x, z) >= tall, `{road.name}: a hill in the way at {x}, {z}`)
+					end
+				end
+			end
+		end
+	end)
 end

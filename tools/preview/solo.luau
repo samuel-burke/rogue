@@ -26,7 +26,7 @@ local GAMES = {
 	{ kind = "Valves", title = "PRESSURE", site = "WATER", level = 3, seed = 5 },
 	{ kind = "Lockout", title = "REMOTE LAUNCH", site = "SILOS", level = 3, seed = 9 },
 	{ kind = "Radar", title = "HIDDEN DRONES", site = "AVIATION", level = 3, seed = 21 },
-	{ kind = "Firewall", title = "BREACH", site = "RELAY", level = 3, seed = 4 },
+	{ kind = "Firewall", title = "BROKEN LINE", site = "RELAY", level = 3, seed = 4 },
 	{ kind = "Isolate", title = "WORM", site = "FUSES", level = 3, seed = 57 },
 	{ kind = "Manifest", title = "TAMPERED FOOD", site = "FOOD", level = 4, seed = 8 },
 	{ kind = "Pressure", title = "COOLANT SURGE", site = "COOLANT", level = 4, seed = 3 },
@@ -227,17 +227,16 @@ local MOMENTS = {
 		{ "thrown", 6, function(s) s.run(0.6) s.key("Two") s.run(0.8) end },
 	},
 	Valves = {
-		{ "winding", 24, function(s)
-			s.key("Space")
-			for _ = 1, 100 do
+		{ "winding", 24, function(s) s.run(0.3) s.key("Two") s.key("Space") s.run(0.8) end },
+		{ "eon", 20, function(s)
+			for _ = 1, 300 do
 				s.run(1 / 30)
-				if #s.all("UIStroke", function(x) return x.Parent.Size.X.Offset == 132 and x.Color.R > 0.9 end) > 0 then
+				if #s.all("UIStroke", function(x) return x.Parent.Size.X.Offset == 116 and x.Color.R > 0.9 end) > 0 then
 					break
 				end
 			end
 			s.run(0.1)
 		end },
-		{ "one shut", 24, function(s) s.key("Space") s.run(4.2) end },
 	},
 	Lockout = {
 		{ "cables", 24, function(s) s.run(0.5) for index = 1, 7 do local button = s.all("TextButton", function(b) return b.ZIndex == 8 end)[index] if index < 4 then s.press(button) s.press(button) end end s.run(0.65) end },
@@ -272,19 +271,7 @@ local MOMENTS = {
 		{ "dives", 24, function(s) s.run(9.6) end },
 	},
 	Firewall = {
-		{ "busy", 24, function(s)
-			for _ = 1, 400 do
-				s.run(1 / 30)
-				local red = s.all("TextButton", function(b) return b.Text == "!" end)
-				local isFriend = #s.all("Frame", function(f) return f.Rotation == -48 and f.Visible end) > 0
-				if isFriend and #red > 0 then
-					break
-				elseif #red > 0 and not isFriend then
-					s.run(0.2)
-					s.press(red[1])
-				end
-			end
-		end },
+		{ "board", 24, function(s) s.run(0.5) end },
 	},
 	Isolate = {
 		{ "map", 24, function(s) s.run(1.2) end },

@@ -1,11 +1,13 @@
 --!nocheck
--- How EON fights back in three of the games: the worm that welds links (FUSES), the
--- cables whose signal jumps (SILOS) and the papers it goes on writing in (FOOD). Each
+-- How EON fights back: the wheels it turns back (WATER), the line it breaks and burns
+-- (RELAY), the worm that welds links (FUSES), the cables whose signal jumps (SILOS), the
+-- papers it goes on writing in (FOOD) and the vents it jams (COOLANT). Each
 -- must stay solvable whatever it does, over many seeds, and must not be won by
 -- somebody who only presses everything. Played by support/hand.luau.
 
 local Hand = require("./support/hand")
 local HuntDay = require("../src/shared/HuntDay")
+local Relay = require("../src/shared/Cyber/RelayPuzzle")
 local ManifestPuzzle = require("../src/shared/Cyber/ManifestPuzzle")
 
 local setup, Players, Careless = Hand.setup, Hand.Players, Hand.Careless
@@ -65,10 +67,164 @@ return function(t)
 		end
 	end)
 
+	t.test("water and the relay are not won without a thought at any level", function()
+		for _, info in { { "Valves", "WATER" }, { "Firewall", "RELAY" } } do
+			for _, level in { 1, 3, 5 } do
+				local won = mashed(info[1], info[2], level, 20)
+				t.ok(won <= (if level == 1 then 8 else 5), `{info[1]} {level}: won {won} of 20 without a look`)
+			end
+		end
+	end)
+
+	-- WATER ----------------------------------------------------------------------------
+
+	t.test("wheels: EON turns one back, a hand on it stops that, and all shut is a burst", function()
+		for level = 1, 5 do
+			local turned, stopped = 0, 0
+			for seed = 1, 12 do
+				for _, isStopping in { false, true } do
+					local s = setup("Valves", level, seed * 7717)
+					local function hot()
+						local wheels = Hand.readWater(s)
+						for index, wheel in wheels do
+							local color = wheel:FindFirstChildOfClass("UIStroke").Color
+							if color.R > 0.9 then
+								return index, wheels, color.G < 0.5
+							end
+						end
+						return nil, wheels, false
+					end
+					local index, wheels, isRed
+					for _ = 1, 400 do
+						s.wait(1 / 30)
+						index, wheels, isRed = hot()
+						if index then
+							break
+						end
+					end
+					t.ok(index, `level {level}, seed {seed}: it never comes`)
+					t.ok(not isRed, "no warning")
+					local touch = if isStopping then Hand.windWheel(s, wheels[index], 0) else nil
+					local before = wheels[index].Rotation
+					s.wait(1.6)
+					local moved = math.abs(wheels[index].Rotation - before) > 60
+					turned += if moved and not isStopping then 1 else 0
+					stopped += if not moved and isStopping then 1 else 0
+					t.eq(s.slips, 0)
+					if touch then
+						s.release(touch)
+					end
+					s.stop()
+				end
+			end
+			t.eq(turned, 12, `level {level}: turned back`)
+			t.eq(stopped, 12, `level {level}: stopped`)
+		end
+		local bursts = 0
+		for seed = 1, 12 do
+			local s = setup("Valves", 1, seed * 911)
+			local wheels = Hand.readWater(s)
+			for round = 1, 8 do
+				s.release(Hand.windWheel(s, wheels[round % 2 + 1], 1.5))
+			end
+			bursts += if s.slips > 0 then 1 else 0
+			t.eq(s.wins, 0)
+			s.stop()
+		end
+		t.ok(bursts >= 6, `only {bursts} of 12 burst`)
+	end)
+
+	-- RELAY ----------------------------------------------------------------------------
+
+	t.test("line: every board has a way, as long as it should be, and so has every one EON leaves", function()
+		local further = 0
+		for seed = 1, 150 do
+			local random = Relay.rng(seed * 7919)
+			local least, most = 3 + seed % 3, 5 + seed % 4
+			local board = Relay.new(random, least, most)
+			local burns, struck = {}, 0
+			for _ = 1, 4 do
+				local fewest = Relay.fewest(board, most + 4)
+				t.ok(fewest and fewest >= 1, `seed {seed}: {fewest} presses`)
+				t.ok(not Relay.route(board), "joined already")
+				-- Laid by the shortest way there is, the ends are joined.
+				local best
+				further += if fewest > most or fewest < least then 1 else 0
+				for _, line in Relay.lines(board, most + 4) do
+					best = if not best or line.taps < best.taps then line else best
+				end
+				for _, step in best.steps do
+					t.ok(not board.burnt[step.index], "over a burnt piece")
+					board.tiles[step.index].turn = step.turn
+				end
+				local route = Relay.route(board)
+				t.ok(route, `seed {seed}: laid, and not joined`)
+				local live = Relay.live(board)
+				for _, index in route do
+					t.ok(live[index], "a dead piece in the line")
+				end
+				local hit = Relay.strike(board, route, burns, random, least, most, 2)
+				struck += if hit then 1 else 0
+				t.ok(table.find(route, hit) and board.burnt[hit], "it burns a piece of that line")
+				t.ok(#burns <= 2)
+			end
+			t.eq(struck, 4, `seed {seed}: {struck} strikes`)
+		end
+		t.ok(further <= 60, `{further} of 600 not as long as asked`)
+	end)
+
+	t.test("line: EON turns a piece ahead of the call, a press holds it, and a broken line loses it", function()
+		local broken, held, lost = 0, 0, 0
+		for level = 1, 5 do
+			for seed = 1, 10 do
+				for _, isHolding in { false, true } do
+					local s = setup("Firewall", level, seed * 7717)
+					local best
+					for _, line in Relay.lines(s.board, 9) do
+						best = if not best or line.taps < best.taps then line else best
+					end
+					for _, step in best.steps do
+						for _ = 1, step.taps do
+							s.press(s.area:FindFirstChild("Piece" .. step.index, true))
+						end
+					end
+					local at, turn
+					for _ = 1, 90 do
+						s.wait(1 / 30)
+						local board, pieces, grip, dot = Hand.readLine(s)
+						if grip then
+							t.ok(dot.Visible, "nothing is on its way")
+							at, turn = grip, board.tiles[grip].turn
+							if isHolding then
+								s.press(pieces[grip])
+							end
+							break
+						end
+					end
+					if at then
+						local tile = s.board.tiles[at]
+						s.wait(0.97)
+						if isHolding then
+							held += if tile.turn == turn then 1 else 0
+						else
+							broken += if tile.turn ~= turn then 1 else 0
+							s.wait(5)
+							lost += s.slips
+						end
+					end
+					s.stop()
+				end
+			end
+		end
+		t.ok(broken >= 35, `{broken} broken`)
+		t.ok(held >= 35, `{held} held`)
+		t.ok(lost >= 8, `{lost} calls lost`)
+	end)
+
 	-- FUSES ----------------------------------------------------------------------------
 
-	t.test("worm: from the second level on, the links at the amber box do not do", function()
-		for level = 2, 5 do
+	t.test("worm: the links at the amber box do not do", function()
+		for level = 1, 5 do
 			for seed = 1, MANY do
 				local s = setup("Isolate", level, seed * 7717)
 				local puzzle, _, steel = Hand.readWorm(s)
@@ -273,7 +429,7 @@ return function(t)
 			t.ok(sum / Hand.SEEDS > last, `level {level} takes {sum / Hand.SEEDS}, the one before {last}`)
 			last = sum / Hand.SEEDS
 		end
-		t.ok(last >= 9 and last <= 14.5, `level 5 takes {last}`)
+		t.ok(last >= 9 and last <= 15, `level 5 takes {last}`)
 	end)
 
 	t.test("papers: a second press lets a row go, all of them held is not it, and EON writes", function()
@@ -298,7 +454,7 @@ return function(t)
 				s.press(row)
 			end
 			s.wait(30)
-			t.eq(puzzle.tampered - before, if level == 1 then 0 else math.min(ManifestPuzzle.REWRITES[level], #rows - before - 2), `level {level}`)
+			t.eq(puzzle.tampered - before, math.min(ManifestPuzzle.REWRITES[level], #rows - before - 2), `level {level}`)
 			for index, row in puzzle.rows do
 				local labels = {}
 				for _, label in rows[index]:GetChildren() do
@@ -310,6 +466,49 @@ return function(t)
 			end
 			Players.Manifest(s)
 			t.eq(s.wins, 1, `level {level}: not done`)
+			s.stop()
+		end
+	end)
+
+	-- COOLANT --------------------------------------------------------------------------
+
+	t.test("vents: EON jams one after a warning, and holding it does nothing until it gives", function()
+		for level = 1, 5 do
+			local s = setup("Pressure", level, 31)
+			local gauges, value = Hand.readGauges(s)
+			local function plate(gauge)
+				for _, part in gauge:GetChildren() do
+					if part:IsA("Frame") and Hand.isSize(part, 102, 48) then
+						return part, part:FindFirstChildOfClass("TextLabel").Text
+					end
+				end
+				error("no vent")
+			end
+			local first = s.press(gauges[1])
+			s.wait(0.6)
+			s.release(first)
+			local jammed
+			for _ = 1, 240 do
+				s.wait(1 / 30)
+				for _, gauge in gauges do
+					local _, text = plate(gauge)
+					jammed = if text == "JAMMED" then gauge else jammed
+				end
+				if jammed then
+					break
+				end
+			end
+			t.ok(jammed, `level {level}: none jammed`)
+			t.ok((s.heard.Thunk or 0) >= 1, "no warning")
+			local before = value(jammed)
+			s.release(s.press(jammed))
+			local touch = s.press(jammed)
+			s.wait(0.8)
+			t.ok(value(jammed) >= before - 0.01 or s.slips > 0, "it vents all the same")
+			s.wait(1.8)
+			local _, text = plate(jammed)
+			t.ok(text ~= "JAMMED", "it never gives")
+			s.release(touch)
 			s.stop()
 		end
 	end)

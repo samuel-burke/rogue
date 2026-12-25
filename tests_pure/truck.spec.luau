@@ -12,13 +12,12 @@ local WHEELS = { "WheelFL", "WheelFR", "WheelML", "WheelMR", "WheelRL", "WheelRR
 local function setup(hasOwn)
 	local world = Pretend.new(".")
 	world.useModels("Props")
-	if hasOwn then
-		local folder = world.files["src/server/Models/Props"]
-		for _, name in { "TruckBody_Body", "TruckBody_Glow", "TruckWheel_Rubber", "TruckWheel_Body", "TruckDoorL_Body", "TruckDoorR_Body", "TruckTailgate_Body" } do
-			local mesh = world.new("MeshPart", name)
-			mesh.Size, mesh.CFrame, mesh.Color = Vector3.new(1, 3, 3), CFrame.identity, roblox.Color3.new(1, 1, 1)
-			mesh.Material = roblox.Enum.Material.Metal
-			mesh.Parent = folder
+	if not hasOwn then
+		-- As if its own parts had never been uploaded.
+		for _, mesh in world.files["src/server/Models/Props"]:GetChildren() do
+			if string.match(mesh.Name, "^Truck%a+_") then
+				mesh:Destroy()
+			end
 		end
 	end
 	local trucks = {}

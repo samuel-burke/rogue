@@ -184,7 +184,22 @@ local RED = Color3.fromRGB(255, 50, 30)
 -- Where they hang on, from the chassis.
 local SLOTS = { Vector3.new(-2, 3.4, -1.4), Vector3.new(2, 3.4, -1.4), Vector3.new(-2.6, 3, 2.6), Vector3.new(2.6, 3, 2.6) }
 
-local Sortie = {}
+-- What the computer at home knows of it (Watch.luau).
+export type Scene = {
+	id: number,
+	vehicle: BasePart,
+	out: { [Player]: boolean }, -- who went
+	place: Vector3?, -- the machine, once they know
+	plugs: { string }, -- still in EON
+	day: number,
+	drones: { { model: Model, at: Vector3 } },
+}
+
+local Sortie = {
+	-- Set by Watch.luau: where a drone at the first of these goes instead of after the
+	-- second, if anything out there has it.
+	lead = nil :: ((drone: Vector3, target: Vector3) -> Vector3?)?,
+}
 
 local round: Instance
 local car: Car.Car
@@ -692,6 +707,23 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 	local align = chaser.drone.align
 	local here, speed = target.Position, target.AssemblyLinearVelocity
 	local extra = if current.place == "Truck" then Vector3.new(0, 5.5, 0) else Vector3.zero
+
+	local led = if Sortie.lead and chaser.mood ~= "Latched" then Sortie.lead(body.Position, here) else nil
+	if led then
+		if chaser.mood == "Charge" then
+			backBeside(chaser)
+		end
+		if chaser.gun then
+			chaser.gun.mood = "Rest"
+			chaser.gun.line.Enabled = false
+			chaser.drone.model:SetAttribute("Target", nil)
+			chaser.drone.model:SetAttribute("Aim", nil)
+		end
+		chaser.since = clock
+		chaser.nextAt = math.max(chaser.nextAt, clock + 1)
+		align.Position = led
+		return
+	end
 
 	-- The tunnel and the mill bridge: no room above it or beside it.
 	local roofX: number?, roofZ: number?, isUnder = nil, nil, false
@@ -1957,6 +1989,35 @@ function Sortie.endHunt(isKept: boolean?)
 	else
 		recallPeople(out)
 	end
+end
+
+-- As long as somebody is out there.
+function Sortie.scene(): Scene?
+	local current = run
+	if not current or not current.hasLeft then
+		return nil
+	end
+	local hunt = current.hunt
+	local drones = {}
+	for _, chaser in current.chasers do
+		table.insert(drones, { model = chaser.drone.model, at = chaser.drone.body.Position })
+	end
+	local plugs = {}
+	for _, plug in hunt.options.plugs() do
+		if not table.find(hunt.pulled, plug) then
+			table.insert(plugs, plug)
+		end
+	end
+	local truck = if #car:getSeated() == 0 and #Truck.getSeated() > 0 then Truck.root() else nil
+	return {
+		id = current.id,
+		vehicle = truck or carRoot(),
+		out = hunt.out,
+		place = if isKnown(hunt) then hunt.nest.frame.Position else nil,
+		plugs = plugs,
+		day = if hunt.options.sky then hunt.options.sky().number else 1,
+		drones = drones,
+	}
 end
 
 -- The gun at the base (AirDefence.luau) has the drone on the car's tail. That is the

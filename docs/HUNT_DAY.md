@@ -238,17 +238,22 @@ Always the same game at the same place, so they can be learned. Five steps of ha
 How EON fights back in each:
 
 - **POWER:** the load moves, and from the fourth step it throws one back.
-- **WATER:** surges. Let go of an amber wheel or it kicks back.
+- **WATER:** one main feeds three pipes. What one wheel shuts out goes into the two others, and all three needles have to stand in their bands together, twice, and three times from the third step on. In between EON takes hold of a wheel and turns it back, amber first: a hand on it stops that. After each time it sends a surge. All shut is a burst.
+- **WATER for two:** one big wheel each, a third pipe that has none, and the needle of your pipe on the other one's screen. EON turns back a wheel nobody holds, and goes for the third pipe while both are held.
 - **SILOS:** it plugs one back in. From the second step its signal also jumps to a safety line, with a spark along the rail, each time it loses a cable. A safety line pulled by mistake lets one of its cables back in.
 - **AVIATION, hidden drones:** the flights with no radar return are EON's drones under stolen callsigns. Called out, one loses its callsign, a missile runs to it from the base, and it falls. They fight from the first step on: one jams the scope and hides again in a real plane's place, another steals a callsign, and one left alone breaks off and dives at the base (4 seconds, and the launcher is down for a moment). From the third step on, one shot down makes the next jam its own quarter. A shot at a real plane: it calls mayday, 4 seconds are gone and the launcher is held (for two people 8 seconds, and both tubes).
-- **RELAY:** blue tiles that turn red.
-- **FUSES:** from the second step the links at the amber box are partly steel, and it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
-- **FOOD:** from the second step it goes on writing in the papers once a row is held back, and later it sometimes only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
-- **COOLANT:** surges, on one gauge at a time.
+- **RELAY:** the line to the mast lies in fifteen pieces, and a press turns one. While the call is on its way EON turns a piece ahead of it: a press while it is amber holds it still, otherwise there are a few seconds to mend it. When a call is through it burns out a piece of that line and moves the mast. One call has to arrive, two from the third step on. There is always a way (`src/shared/Cyber/RelayPuzzle.luau`), and there is no version for two.
+- **FUSES:** the links at the amber box are partly steel, and from the second step it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
+- **FOOD:** it goes on writing in the papers once a row is held back, and sometimes it only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
+- **COOLANT:** surges, on one gauge at a time, and it jams the vent that is needed next, a second after it turns amber.
 
 **What AVIATION does outside** (`AirDefence.luau`, the gun on the roof in `AirShots.luau`, drawn by `client/AirFx.luau`). Won: the gun brings down the drone on the car's tail if somebody is out (that is the one drone less, not a second one), else the bomber or the spy at the base, else one far out that falls burning behind the hills. Lost: a bomber comes for the base, unless EYES is out, one is there already or nobody is home.
 
-`lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`.
+Nothing on these screens says what to do: names and states only.
+
+On the clocks of a second day, alone (`simulate_games`): somebody used to it has 25 to 32 percent of the clock left at WATER and RELAY at the first three steps, and wins the fifth about every other time. Somebody new wins the first step at WATER four times of five and at RELAY every other time, and on the first day, with its longer clocks, nine times of ten at both.
+
+`lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`. `lune run tools/simulate_duo` plays WATER for two, with pairs that talk, do not, or are one.
 
 ## What the simulator says
 
@@ -349,6 +354,7 @@ Off switch: `Config.RoadTraps = false`. Only on the wide map, only with drones o
 - **Barrier** (2): the lamps on both posts go red, a motor runs, the board beside it changes from ROAD OPEN to words of EON's, and the arm on the car's side comes down. Through it costs what a post costs. The other side stays open.
 - **Truck with nobody in it** (2): parked at the verge. Its lamps come on, the engine starts, and it pulls across. Straight on into it is 14 off the hull (less alone); 9.5 studs stay open at the far side. Fast past it is a near miss and gives thruster heat back.
 - **Leaning poles** (4), these are for the crew: a transformer pole on a striped prop beside the road, sparking while something is after the car. Through the prop, or three shots, and it falls along the verge and blows: drones within 62 studs drop, and a helicopter within 80 is blind for 8 s. They stand again on the next trip.
+- The computer at home breaks the pursuit too (`HeliRules.blind`, `isDecoy`): a flood lamp in its eyes loses them as a good hiding place does, and a siren cools it while it goes there.
 - **Street lamps**: with the helicopter bold (Stage 2) the ones ahead go red and each goes dark as the car passes. Each client does that for itself.
 - Every trap goes off early enough for the real car to get round it at 60 to 185 studs a second with 0.45 s to understand it, and never with a jump still to come (`road_traps.spec.luau`).
 
@@ -406,3 +412,16 @@ them, and `src/server/SiloNews.luau` tells the screens (round attribute `Silo`).
 ## The computer on the middle table
 
 It is back, all the time (`client/Screens.luau`), and the code book lies in front of it.
+
+## Mission control (`WatchRules.luau`, `Watch.luau`, `WatchFixtures.luau`, `client/Watch.luau`, `client/WatchMap.luau`, `client/WatchFx.luau`)
+
+While somebody is more than 70 studs out on a strike, the screen on the middle table has the country live, and one of those at home can use the computer (V). It shows the car or the truck, people on foot, the drones after them, the helicopter, and the machine once it is known. Fifteen things out there can be clicked on. All of a kind load together.
+
+- **Siren** (five: the water tower, the level crossing, the dish, the dam, the cooling tower): 7 seconds, loads in 26. A helicopter within 240 studs hears nothing else and goes for it, drones within 170 too. Once the red light is on somebody it is too late.
+- **Lamp** (six street lamps): one flash of 1.1 seconds, loads in 16. A helicopter within 72 studs just then is blind for 4.5 seconds, red light or not. The lamp is dark until it has loaded.
+- **Shutter** (both ends of the mill bridge and of the tunnel): down in 0.9 seconds, up again after 7, loads in 22. Drones behind it have to wait, one right under it is crushed. Anybody on their way to it, or under it, opens it again, and then it is used up. So it has to come down behind them.
+- **EON lies** from the second day on, as long as it has RADAR and somebody uses the computer: first after 9 to 16 seconds, then 18 to 34 seconds after the last one, for 9 seconds. Either a helicopter that is not there (dead straight, always 62 studs a second, over everything), or the real one moved by 130 to 190 studs.
+- **What gives it away:** a beam goes round once in 4 seconds, and whatever is real throws a ring from where it really is. A ghost throws none, a moved one throws it somewhere else. The server sends no word about which it is. Those out there can say what they see.
+- Alone, or with everybody out there, nobody can use it, and nothing about it does anything.
+
+In Studio, on Workspace: `HuntWatch = true` is a strike that is not there, for the screen (`WatchDrill.luau`). `HuntWatch = "Horn"`, `"Flood"` or `"Gate"` sets off the nearest of those.

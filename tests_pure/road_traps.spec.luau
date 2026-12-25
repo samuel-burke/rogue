@@ -269,6 +269,18 @@ return function(t)
 		t.eq(model:GetAttribute("State"), "Blown")
 	end)
 
+	t.test("dazzled from home it has lost them too, and is told of it once", function()
+		local Heli = world.load("src/shared/HeliRules")
+		local heli = Heli.new(require("./support/random")(3), Vector3.new(-262, 3, 100), 1)
+		heli.heat = 0.9
+		heli.mode = "Lock"
+		t.eq(Heli.blind(heli, 6), true)
+		t.eq(Heli.blind(heli, 6), false)
+		t.eq(heli.mode, "Rest")
+		t.eq(Heli.stage(heli), 0)
+		t.ok(heli.since < -3 and heli.deafUntil >= heli.clock + 6)
+	end)
+
 	t.test("blown up beside it the helicopter sees nothing for a while", function()
 		local Heli = world.load("src/shared/HeliRules")
 		local random = require("./support/random")

@@ -22,8 +22,8 @@ local WORDS: { [string]: { { string } } } = {
 		{ "FIRED", "WAIT", "LOCK ONE", "NEXT" },
 	},
 	ValvesTwo = {
-		{ "LET GO", "WIND", "ALMOST SHUT" },
-		{ "LET GO", "WIND", "ALMOST SHUT" },
+		{ "SHUT IT", "OPEN IT", "STOP", "A LITTLE", "HOLD IT" },
+		{ "SHUT IT", "OPEN IT", "STOP", "A LITTLE", "HOLD IT" },
 	},
 }
 

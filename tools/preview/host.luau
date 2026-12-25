@@ -259,7 +259,7 @@ local PLAYS = {
 				break
 			end
 		end
-		s.run(0.3)
+		s.run(0.2)
 	end,
 }
 

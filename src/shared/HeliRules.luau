@@ -51,6 +51,7 @@ export type Prey = {
 	isHidden: boolean, -- something is between them, above all a roof
 	isLoud: boolean,
 	isBoosting: boolean?,
+	isDecoy: boolean?, -- a siren: it goes there, and forgets how close it was behind the car
 }
 export type Pose = "Beside" | "Behind" | "Ahead"
 -- What somebody did to get out of a burst.
@@ -837,6 +838,11 @@ local function feel(heli: Heli, view: View, dt: number, events: { Event })
 		return
 	end
 	heli.isCar = prey.isCar
+	if prey.isDecoy then
+		heli.hiddenFor = 0
+		heli.heat = math.max(0, heli.heat - HeliRules.COOLS_HIDDEN * dt)
+		return
+	end
 	local pace = (prey.vel * FLAT).Magnitude
 	local isHunting = heli.mode == "Search" or heli.mode == "Lock" or heli.mode == "Pulse" or heli.mode == "Rest"
 	if prey.isHidden then
@@ -985,7 +991,9 @@ function HeliRules.step(heli: Heli, dt: number, view: View): { Event }
 			heli.key = prey.key
 			if heli.inLight >= (if heli.lamp <= 0 then HeliRules.SEE_BLIND elseif prey.isCar then HeliRules.SEE_CAR else HeliRules.SEE) then
 				heli.outOf = 0
-				heli.heat = math.min(1, heli.heat + HeliRules.WARMS_LOCK)
+				if prey.isCar then
+					heli.heat = math.min(1, heli.heat + HeliRules.WARMS_LOCK)
+				end
 				set(heli, "Lock")
 				table.insert(events, { kind = "Lock", key = prey.key } :: Event)
 			end
@@ -1080,23 +1088,34 @@ function HeliRules.breathe(heli: Heli, seconds: number)
 	end
 end
 
--- Something went off right beside it (RoadTraps.luau): it sees and hears nothing for a while.
-HeliRules.STUN, HeliRules.STUN_HARM = 8, 6
-function HeliRules.stun(heli: Heli): boolean
-	if HeliRules.isDown(heli) or heli.mode == "Leave" then
-		return false
-	end
+-- It sees and hears nothing for so long, and has to begin again with them after that. True
+-- if it did see before.
+function HeliRules.blind(heli: Heli, seconds: number): boolean
+	local wasFree = heli.clock >= heli.deafUntil
 	heli.burst = nil
 	heli.dart = nil
 	heli.heat = 0
 	heli.inLight = 0
 	heli.pose = "Beside"
 	heli.guessVel = Vector3.zero
-	heli.deafUntil = heli.clock + HeliRules.STUN
+	heli.deafUntil = math.max(heli.deafUntil, heli.clock + seconds)
 	heli.slipsAt = heli.clock + HeliRules.SLIP_AGAIN
+	local since = -math.max(0, seconds - HeliRules.REST * HeliRules.REST_CAR)
+	if heli.mode ~= "Rest" or heli.since > since then
+		set(heli, "Rest")
+		heli.since = since
+	end
+	return wasFree
+end
+
+-- Something went off right beside it (RoadTraps.luau).
+HeliRules.STUN, HeliRules.STUN_HARM = 8, 6
+function HeliRules.stun(heli: Heli): boolean
+	if HeliRules.isDown(heli) or heli.mode == "Leave" then
+		return false
+	end
 	heli.hull = math.max(1, heli.hull - HeliRules.STUN_HARM)
-	set(heli, "Rest")
-	heli.since = -HeliRules.STUN
+	HeliRules.blind(heli, HeliRules.STUN + HeliRules.REST)
 	return true
 end
 

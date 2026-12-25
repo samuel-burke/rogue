@@ -585,6 +585,7 @@ local function run()
 		readyUp()
 	end)
 	section("the last night", function()
+		Workspace:SetAttribute("HuntSilo", "Shut") -- nobody here beats alarms: the missiles would fly
 		check("the last night", waitFor({ "Launch" }, 60))
 		local rocket = Workspace:WaitForChild("Rocket", 5) :: Instance
 		local seat = rocket:FindFirstChildWhichIsA("Seat", true) :: Seat

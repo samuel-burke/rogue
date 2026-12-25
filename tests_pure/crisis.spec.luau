@@ -237,7 +237,7 @@ return function(t)
 		s.man(item)
 		s.ask(s.crew[1], "Wind", item.id, 0.1)
 		s.run(0.3)
-		t.ok(s.duo(item).wheels[1].turned > 0, "nothing turned")
+		t.ok(s.duo(item).wheels[1].turned ~= 0, "nothing turned")
 		s.Crisis.stop()
 		s.start()
 		-- Lost, it is EON's, and one player takes it back with the game for one.

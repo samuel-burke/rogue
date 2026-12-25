@@ -10,6 +10,7 @@ local serde = require("@lune/serde")
 local Pretend = require("./support/roblox")
 local Strike = require("./support/strike")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+local Color3 = roblox.Color3
 
 local DT = 1 / 20
 local FLAT = Vector3.new(1, 0, 1)
@@ -531,6 +532,10 @@ return function(t)
 				mesh.Size = Vector3.new(part.size[1], part.size[2], part.size[3])
 				mesh.CFrame = CFrame.new(part.center[1], part.center[2], part.center[3])
 				mesh.Transparency = 0
+				mesh.Color = Color3.fromRGB(58, 63, 55)
+				if not part.plain then
+					w.new("SurfaceAppearance", "SurfaceAppearance").Parent = mesh
+				end
 				mesh.Parent = folder
 			end
 			folder.Parent = w.services.ReplicatedStorage
@@ -566,6 +571,13 @@ return function(t)
 				end
 			end
 			t.ok(nose < -8 and tail > 6, `{nose} to {tail}`)
+			if isMesh then
+				for _, part in figure:GetChildren() do
+					if part:FindFirstChildOfClass("SurfaceAppearance") then
+						t.eq(part.Color, Color3.new(1, 1, 1), `{part.Name}: nothing under its picture tints it`)
+					end
+				end
+			end
 			local pool = fx.HeliLight
 			t.ok(pool.Transparency < 1 and pool.Color.R < 0.9, "white")
 			t.ok((pool.CFrame.Position - Vector3.new(0, 0, -70)).Magnitude < 1)

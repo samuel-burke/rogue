@@ -12,6 +12,7 @@
 --   Helicopter.isUp()
 --   Helicopter.stun(at, reach)        a blast on the road: it is blind for a while
 --   Helicopter.look()                 what it is doing: mode, stage, where, or nil
+--   Helicopter.lure(), dazzle(), state()   for whoever is at the computer at home (Watch.luau)
 --
 -- Shot down it stays down for that day.
 --
@@ -81,6 +82,8 @@ local plan: Plan? = nil
 local day: { key: any, strikes: number, hadLast: boolean, isShot: boolean, habit: HeliRules.Habit } = { key = nil, strikes = 0, hadLast = false, isShot = false, habit = {} }
 local practice: (() -> Info?)? = nil -- for HuntChase, with no strike on
 local wasBroken = false
+local LURE = "Lure"
+local lured: { at: Vector3, till: number }? = nil -- something louder than any car
 local hidden: { [any]: { at: number, isHidden: boolean } } = {}
 
 local function isChase(): boolean
@@ -352,6 +355,9 @@ local function launch(told: Info, preys: { HeliRules.Prey }, was: HeliRules.Heli
 end
 
 local function harm(told: Info, prey: HeliRules.Prey, at: Vector3)
+	if prey.key == LURE then
+		return
+	end
 	if prey.isCar then
 		told.hurt(HeliRules.HARM_CAR, at)
 		return
@@ -420,6 +426,23 @@ local function act(it: HeliRules.Heli, m: Machine, told: Info?, events: { HeliRu
 	end
 end
 
+-- What it hears while something drowns out everything else near it.
+local function heard(it: HeliRules.Heli, preys: { HeliRules.Prey }): { HeliRules.Prey }
+	local lure = lured
+	if not lure or os.clock() >= lure.till or #preys == 0 or it.mode == "Wait" then
+		return preys
+	elseif ((lure.at - it.at) * Vector3.new(1, 0, 1)).Magnitude > HeliRules.HEARS then
+		return preys
+	end
+	local list: { HeliRules.Prey } = { { key = LURE, at = lure.at, vel = Vector3.zero, isCar = false, isHidden = false, isLoud = true, isDecoy = true } }
+	for _, prey in preys do
+		local quiet = table.clone(prey)
+		quiet.isLoud = false
+		table.insert(list, quiet)
+	end
+	return list
+end
+
 local function step(dt: number)
 	local clock = os.clock()
 	local told = if clock - toldAt < FRESH then info else nil
@@ -462,7 +485,7 @@ local function step(dt: number)
 		it.heat = math.max(it.heat, HeliRules.HUNTED) -- slipping it still works
 	end
 	local events = HeliRules.step(it, dt, {
-		preys = preys,
+		preys = heard(it, preys),
 		isAlone = told ~= nil and told.isAlone,
 		isOver = told == nil or isHome(preys),
 		place = if told then told.place else nil,
@@ -550,6 +573,28 @@ function Helicopter.stun(at: Vector3, reach: number)
 		m.hull:SetAttribute("Slips", ((m.hull:GetAttribute("Slips") or 0) :: number) + 1)
 		m.hull:SetAttribute("Health", HeliRules.health(it))
 	end
+end
+
+-- For so long it goes for that, if it is near enough to hear it. Not once it has somebody.
+function Helicopter.lure(at: Vector3, seconds: number)
+	lured = { at = at, till = os.clock() + seconds }
+end
+
+-- Its camera sees nothing for so long, if it is that near. True if it was.
+function Helicopter.dazzle(at: Vector3, reach: number, seconds: number): boolean
+	local it = heli
+	if not it or not Helicopter.isUp() or it.mode == "Come" or it.mode == "Wait" or ((at - it.at) * Vector3.new(1, 0, 1)).Magnitude > reach then
+		return false
+	end
+	if HeliRules.blind(it, seconds) and machine then
+		machine.hull:SetAttribute("Slips", ((machine.hull:GetAttribute("Slips") or 0) :: number) + 1)
+	end
+	return true
+end
+
+function Helicopter.state(): { at: Vector3, mode: HeliRules.Mode }?
+	local it = heli
+	return if it and not HeliRules.isDown(it) then { at = it.at, mode = it.mode } else nil
 end
 
 function Helicopter.share(count: number): number
