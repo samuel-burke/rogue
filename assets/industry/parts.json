@@ -1,0 +1,591 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "Industry",
+ "atlases": [
+  "Industry",
+  "Industry2"
+ ],
+ "totalTriangles": 31982,
+ "props": {
+  "BridgeTornA": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 3230,
+   "place": "BrokenRoad.edge: at the middle of the edge, +Z out over the gap",
+   "meshes": {
+    "BridgeTornA_Body": {
+     "triangles": 3230,
+     "size": [
+      26.7376,
+      12.1192,
+      25.569
+     ],
+     "center": [
+      0.2862,
+      -3.5796,
+      -5.2155
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "BridgeTornB": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 3323,
+   "place": "BrokenRoad.edge: at the middle of the edge, +Z out over the gap",
+   "meshes": {
+    "BridgeTornB_Body": {
+     "triangles": 3323,
+     "size": [
+      27.4817,
+      10.9393,
+      25.9044
+     ],
+     "center": [
+      -0.382,
+      -2.9897,
+      -5.0478
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "BridgeAbutment": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 726,
+   "place": "BrokenRoad.edge, under the torn end: always there",
+   "meshes": {
+    "BridgeAbutment_Body": {
+     "triangles": 726,
+     "size": [
+      29.6,
+      16.75,
+      2.5
+     ],
+     "center": [
+      0.0,
+      -8.225,
+      2.15
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "BridgePierBroken": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 1132,
+   "place": "BrokenRoad.pit: the middle of the gap, y 0 its broken top",
+   "meshes": {
+    "BridgePierBroken_Body": {
+     "triangles": 1132,
+     "size": [
+      14.524,
+      15.7687,
+      4.2
+     ],
+     "center": [
+      -0.138,
+      -5.3156,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "BridgeSpanFallen": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 1938,
+   "place": "BrokenRoad.pit: the middle of a span, 20 long along Z, y 0 the middle of the slab",
+   "meshes": {
+    "BridgeSpanFallen_Body": {
+     "triangles": 1938,
+     "size": [
+      19.7422,
+      7.2847,
+      22.2905
+     ],
+     "center": [
+      -0.036,
+      -0.011,
+      0.2053
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "BankRockA": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 480,
+   "place": "BrokenRoad.bank: where one block of rock was, about its middle",
+   "meshes": {
+    "BankRockA_Body": {
+     "triangles": 480,
+     "size": [
+      9.3058,
+      4.3844,
+      5.0308
+     ],
+     "center": [
+      -0.2411,
+      -0.1393,
+      0.6321
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "BankRockB": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 480,
+   "place": "BrokenRoad.bank: where one block of rock was, about its middle",
+   "meshes": {
+    "BankRockB_Body": {
+     "triangles": 480,
+     "size": [
+      9.3058,
+      4.9301,
+      4.8408
+     ],
+     "center": [
+      -0.3643,
+      -0.0966,
+      0.3636
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "JumpRamp": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 2688,
+   "place": "BrokenRoad.ramp: on the wedge, pulled to its size",
+   "meshes": {
+    "JumpRamp_Body": {
+     "triangles": 2592,
+     "size": [
+      18.0,
+      7.6871,
+      24.7931
+     ],
+     "center": [
+      -0.0,
+      -0.0635,
+      -0.2486
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "JumpRamp_Glow": {
+     "triangles": 96,
+     "size": [
+      16.98,
+      0.42,
+      0.4565
+     ],
+     "center": [
+      -0.0,
+      3.51,
+      11.55
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    }
+   }
+  },
+  "BridgeSpan": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 2728,
+   "place": "SortieSites.buildBridge: on the deck, along Z, the road at y 0; gone when EON blows it",
+   "meshes": {
+    "BridgeSpan_Body": {
+     "triangles": 2728,
+     "size": [
+      18.7,
+      4.77,
+      56.0
+     ],
+     "center": [
+      0.0,
+      -1.515,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "BridgePier": {
+   "file": "industry.glb",
+   "atlas": "Industry",
+   "triangles": 252,
+   "place": "Country.buildMillBridge and the plant's bridge: y 0 the ground, 14 along Z",
+   "meshes": {
+    "BridgePier_Body": {
+     "triangles": 252,
+     "size": [
+      4.6,
+      14.85,
+      15.0
+     ],
+     "center": [
+      0.0,
+      -8.775,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "OilTank": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 4246,
+   "place": "Country.buildDepot: 26 wide and 14 tall, on the ground under its middle",
+   "meshes": {
+    "OilTank_Body": {
+     "triangles": 4246,
+     "size": [
+      29.2649,
+      16.8515,
+      28.8377
+     ],
+     "center": [
+      0.9324,
+      8.2243,
+      0.7189
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "WaterTower": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 2924,
+   "place": "Country.buildTown: 22 wide, legs 16 apart, the tank from 26 to 40",
+   "meshes": {
+    "WaterTower_Body": {
+     "triangles": 2924,
+     "size": [
+      25.8,
+      42.3026,
+      25.8
+     ],
+     "center": [
+      0.0,
+      20.8987,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "CoolTower": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 2332,
+   "place": "Country.coolingTower: 40 wide and 62 tall",
+   "meshes": {
+    "CoolTower_Body": {
+     "triangles": 2332,
+     "size": [
+      41.8,
+      62.0,
+      41.8
+     ],
+     "center": [
+      0.0,
+      31.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "PipeRun": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 612,
+   "place": "Country.buildDepot: 34 long along Z between two tanks, y 0 the ground",
+   "meshes": {
+    "PipeRun_Body": {
+     "triangles": 612,
+     "size": [
+      2.9,
+      2.315,
+      34.0
+     ],
+     "center": [
+      0.5,
+      1.0825,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "TunnelMouth": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 1781,
+   "place": "Country.buildTunnel: the middle of a mouth, -Z out of the hill",
+   "meshes": {
+    "TunnelMouth_Body": {
+     "triangles": 1693,
+     "size": [
+      59.4,
+      28.88,
+      4.6
+     ],
+     "center": [
+      0.0,
+      13.84,
+      -0.4
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "TunnelMouth_Glow": {
+     "triangles": 88,
+     "size": [
+      20.2,
+      0.7,
+      0.55
+     ],
+     "center": [
+      0.0,
+      19.6,
+      -2.0
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    }
+   }
+  },
+  "TunnelBay": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 676,
+   "place": "Country.buildTunnel: 11.6 of the tunnel along X, about its middle",
+   "meshes": {
+    "TunnelBay_Body": {
+     "triangles": 676,
+     "size": [
+      11.603,
+      17.5098,
+      26.5
+     ],
+     "center": [
+      0.0,
+      8.7449,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "TrussBay": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 670,
+   "place": "Country.buildMillBridge: at the foot of a post, one bay along +X, the brace goes up along it",
+   "meshes": {
+    "TrussBay_Body": {
+     "triangles": 670,
+     "size": [
+      13.1941,
+      17.24,
+      1.3
+     ],
+     "center": [
+      5.4997,
+      7.1,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "TrussRoof": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 320,
+   "place": "Country.buildMillBridge: the middle between the sides at a post, one bay along +X",
+   "meshes": {
+    "TrussRoof_Body": {
+     "triangles": 320,
+     "size": [
+      11.7318,
+      18.9423,
+      24.8
+     ],
+     "center": [
+      5.3159,
+      6.0712,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "TrussPortal": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 736,
+   "place": "Country.buildMillBridge: at each end, -Z out of the bridge",
+   "meshes": {
+    "TrussPortal_Body": {
+     "triangles": 736,
+     "size": [
+      26.7,
+      15.7691,
+      1.48
+     ],
+     "center": [
+      0.0,
+      7.8154,
+      -0.09
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "DamBay": {
+   "file": "industry2.glb",
+   "atlas": "Industry2",
+   "triangles": 708,
+   "place": "Country.buildDamRoad: in the line of the parapet at a pillar, 19.5 along Z, +X out over the water",
+   "meshes": {
+    "DamBay_Body": {
+     "triangles": 708,
+     "size": [
+      4.5,
+      21.9,
+      19.6
+     ],
+     "center": [
+      0.75,
+      -6.05,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  }
+ }
+}
