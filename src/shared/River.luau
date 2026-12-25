@@ -122,7 +122,7 @@ function River.isReaching(x: number, z: number, wayX: number, wayZ: number): boo
 	local dx, dz = x - ladder.x, z - ladder.z
 	local out = dx * ladder.outX + dz * ladder.outZ
 	local along = math.abs(dx * ladder.outZ + dz * ladder.outX)
-	return along < River.WIDE / 2 + 1.5 and out > ladder.reach and out < ladder.reach + River.ARMS and wayX * ladder.outX + wayZ * ladder.outZ < -0.3
+	return along < River.WIDE / 2 + 4 and out > ladder.reach and out < ladder.reach + River.ARMS and wayX * ladder.outX + wayZ * ladder.outZ < -0.3
 end
 
 -- Where the hands take hold of the nearest one: x and z, upright and close enough to climb.
@@ -145,7 +145,7 @@ end
 -- THE CURRENT -------------------------------------------------------------------------------
 
 River.SPEED = 4 -- studs a second. People swim about five times as fast
-River.CALM = 9 -- this near a ladder it lets go of you, or nobody could take hold
+River.CALM = 14 -- this near a ladder it lets go of you, or nobody could take hold
 
 River.DAM = (MapPlan.BRIDGES[2].lane.x0 + MapPlan.BRIDGES[2].lane.x1) / 2
 
