@@ -407,3 +407,7 @@ Samuel, Dec 25: "That's too easy. Experienced players need more of a challenge."
 - Pretend players, alone, first game: new 16-40% as before, used to it 76-100% (was 86-100), good 80-90% (was 90-100). After one win: 46-86%. After three in a row: 16-66%.
 
 Seen in Studio, Dec 25: one hover key (tap 11 up, held 14), the worm in the server room, the new car, town, bridge, truck and plant with their Blender surfaces, 60 fps on the Mac, a drive over the new bridge without a bump. Still wrong: pale lines between brick bays, a mirrored 07 on the truck's right door. Not seen: a phone.
+
+## Version 18, Dec 25, 10:29 ET (private)
+
+Published from `mac/machines` c2a3d07 with Samuel's yes. Scripts matched byte for byte. The pale lines and the mirrored 07 are gone, seen in Studio.
