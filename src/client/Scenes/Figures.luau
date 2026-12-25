@@ -262,7 +262,7 @@ end
 Figures.SLIT = Color3.fromRGB(255, 40, 26)
 Figures.OUR_SLIT = Color3.fromRGB(96, 200, 255)
 local OURS: { [string]: Color3 } = {
-	Armor = Color3.fromRGB(170, 174, 178),
+	Armor = Color3.fromRGB(128, 131, 134), -- 170 was blown out in the sun once it had its baked surface
 	Frame = Color3.fromRGB(62, 66, 73),
 	Glow = Figures.OUR_SLIT,
 }

@@ -134,7 +134,7 @@ RaidRules.INSIDE = 6 -- places at the motor. The others are heavy ones, that sta
 function RaidRules.count(crew: number, isEasy: boolean?, day: number?): number
 	local count = if crew <= 1 then 3 elseif crew == 2 then 4 elseif crew <= 4 then 5 else 7
 	if isEasy then
-		return math.max(2, count - 1)
+		return math.max(3, count - 1)
 	end
 	return math.min(RaidRules.MOST, count + (if (day or 1) >= 2 then 1 else 0))
 end

@@ -30,7 +30,8 @@ local function setup(isWide)
 	rawget(world.services.StarterGui, "_").props.SetCoreGuiEnabled = function() end
 	world.stubs["src/client/Sounds"] = { play = function() end }
 	world.stubs["src/client/PhaseHud"] = {
-		row = function() return 0 end,
+		rect = function() return nil end,
+		origin = function() return roblox.Vector2.new(0, 0) end,
 		follow = function() end,
 		reserve = function() end,
 		row = function()
