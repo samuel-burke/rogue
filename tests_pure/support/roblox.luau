@@ -359,6 +359,21 @@ local function newWorld(root: string)
 	function METHODS:HasTag(tag)
 		return raw(self).tags[tag] == true
 	end
+	-- The box round every part of a model, along the world's axes.
+	function METHODS:GetExtentsSize()
+		local low, high = nil, nil
+		for _, p in self:GetDescendants() do
+			if p:IsA("BasePart") and p.Size and p.CFrame then
+				local at, size = p.CFrame, p.Size
+				local x, y, z = at.RightVector * size.X / 2, at.UpVector * size.Y / 2, at.LookVector * size.Z / 2
+				local half = roblox.Vector3.new(math.abs(x.X) + math.abs(y.X) + math.abs(z.X), math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y), math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z))
+				local a, b = at.Position - half, at.Position + half
+				low = if low then roblox.Vector3.new(math.min(low.X, a.X), math.min(low.Y, a.Y), math.min(low.Z, a.Z)) else a
+				high = if high then roblox.Vector3.new(math.max(high.X, b.X), math.max(high.Y, b.Y), math.max(high.Z, b.Z)) else b
+			end
+		end
+		return if low then high - low else roblox.Vector3.zero
+	end
 	-- A part's place. A model's is its first part's.
 	function METHODS:GetPivot()
 		if self.CFrame then
