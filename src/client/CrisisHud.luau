@@ -52,6 +52,7 @@ local HOLD_BEAT = 0.2
 local HOME, AWAY = Vector3.new(0, 0, 20), 110 -- the hall and the yard. Further than this is not the base
 -- From where an alarm has its marker, how many the line holds, how big the line
 -- is, and when a clock turns red.
+local LAUNCH_SECONDS = 90 -- a whole countdown, for its bar
 local NEAR = 26
 local MARKER = Vector2.new(168, 44)
 local STICKY = 3 -- studs another one has to be nearer by to take the marker over
@@ -191,6 +192,16 @@ function CrisisHud.words(item: Item, places: { string }, time: number): string
 		return name
 	end
 	return `{name} {CrisisHud.lineClock(item.endsAt - time)}`
+end
+
+-- What of the line is left for somebody who is away from the base: enough is going on out
+-- there. Only the missiles are everybody's, and then with the time until they leave, not
+-- the time of this one lock. `silo` is the round's Silo, read.
+function CrisisHud.away(silo: any): { Item }
+	if type(silo) ~= "table" or silo.stage ~= "Count" or type(silo.launchAt) ~= "number" then
+		return {}
+	end
+	return { { id = -1, kind = "Lockout", site = "SILOS", endsAt = silo.launchAt, seconds = LAUNCH_SECONDS, users = {} } :: any }
 end
 
 -- What is left of the clock as two shares of the whole bar, one after the other:
@@ -482,6 +493,19 @@ function CrisisHud.start(room: Instance, round: Instance)
 	end
 	PhaseHud.follow(putLine)
 
+	local siloText: any, silo: any = nil, nil
+	local function readSilo(): any
+		local text = round:GetAttribute("Silo")
+		if text ~= siloText then
+			siloText = text
+			local ok, read = pcall(function()
+				return HttpService:JSONDecode(text :: string)
+			end)
+			silo = if ok then read else nil
+		end
+		return silo
+	end
+
 	local myPlace: Vector3? = nil
 	-- Who has the marker and who is in the line. Ten times a second at most.
 	local function sortOut()
@@ -499,6 +523,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 					table.insert(far, item)
 				end
 			end
+		else
+			far = CrisisHud.away(readSilo())
 		end
 		local time = now()
 
@@ -1060,7 +1086,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 			keepToRoom(body.Position)
 		end
 		local time = now()
-		local isCalm = #items == 0 and not panel
+		local isCalm = #items == 0 and not panel and #CrisisHud.away(readSilo()) == 0
 		if isCalm and isIdle then
 			return
 		end
