@@ -150,6 +150,8 @@ local SOUNDS: { [string]: Entry } = {
 	ChairCreak = { ids = { 9120806410, 9120806242 }, volume = 0.25, cut = 1, speed = 0.9, near = 5, far = 35 },
 	-- Wall Light Switch 2: one of its two clicks
 	LightSwitch = { ids = { 9120484518 }, volume = 0.45, cut = 0.35, near = 6, far = 45 },
+	-- The same switch, small and quick: the keys of a keyboard
+	KeyClick = { ids = { 9120484518 }, volume = 0.22, cut = 0.2, speed = 1.7, near = 4, far = 25 },
 	-- Old Radio Click On Off Tuning Buzz 1: a click and the static finding its place
 	RadioDial = { ids = { 9117158538 }, volume = 0.3, cut = 1.6, near = 5, far = 35 },
 
@@ -195,7 +197,7 @@ local ORDER = {
 	"DoorOpen", "Air", "DoorShut", "SmashFence", "SmashPole", "SmashWood", "WalkerStep", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
-	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "RadioDial",
+	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "RadioDial",
 	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "PlugOut", "BoardFlip", "PlugLast",
 }
 

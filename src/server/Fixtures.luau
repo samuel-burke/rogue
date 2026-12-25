@@ -228,6 +228,144 @@ local function lampBox(post: BasePart)
 	})
 end
 
+-- A keyboard: the client moves its caps (client/Keyboards.luau).
+local function keyBed(bed: BasePart)
+	add(bed.Parent :: Instance, bed.CFrame, {}, {
+		on = "KeyClick",
+		pad = Vector3.new(bed.Size.X, 0.26, bed.Size.Z),
+		act = function()
+			bed:SetAttribute("Typed", ((bed:GetAttribute("Typed") or 0) :: number) + 1)
+		end,
+	})
+end
+
+-- DOORS THAT WERE ONLY MODELLED -----------------------------------------------------
+
+-- The doors of these are part of their mesh (assets/*/build_*.py) and stay shut. So a real
+-- one hangs just in front, with something dark behind it. All of it in the prop's own
+-- space with its front to +Z: `x0` to `x1` and `y0` to `y1` is the way in, `z` is past
+-- everything that sticks out of the mesh there, `rim` how deep the frame round it goes.
+type Front = { x0: number, x1: number, y0: number, y1: number, z: number, rim: number, isPair: boolean, thick: number, inside: Color3, seconds: number, off: string, on: string }
+local FRONTS: { [string]: Front } = {
+	Freezer = { x0 = -1.78, x1 = 1.64, y0 = 0.46, y1 = 6.4, z = 2.06, rim = 0.3, isPair = false, thick = 0.16, inside = Color3.fromRGB(150, 178, 190), seconds = 0.8, on = "DoorOpen", off = "DoorShut" },
+	Container = { x0 = -4.08, x1 = 4.08, y0 = 0.58, y1 = 8.5, z = 11.1, rim = 0.25, isPair = true, thick = 0.14, inside = HALL, seconds = 1.2, on = "Tailgate", off = "DoorShut" },
+	RadioHut = { x0 = -3.26, x1 = 0.26, y0 = 0.56, y1 = 7.4, z = 6.4, rim = 0.46, isPair = false, thick = 0.14, inside = HALL, seconds = 0.8, on = "DoorOpen", off = "DoorShut" },
+	Cupboard = { x0 = -1.16, x1 = 1.16, y0 = 0.42, y1 = 2.56, z = 1.03, rim = 0.12, isPair = true, thick = 0.06, inside = HALL, seconds = 0.4, on = "LockerOpen", off = "LockerOpen" },
+}
+local CRATES = { Color3.fromRGB(104, 84, 56), Color3.fromRGB(78, 84, 62), Color3.fromRGB(92, 88, 80) }
+
+-- What is in there, flat against the dark: shelves, crates, the lamps of a radio.
+local function fill(parent: Instance, kind: string, base: CFrame, front: Front, by: Vector3)
+	local wide, tall = (front.x1 - front.x0) * by.X, (front.y1 - front.y0) * by.Y
+	local at = base * CFrame.new((front.x0 + front.x1) / 2 * by.X, front.y0 * by.Y, front.z * by.Z + 0.045)
+	local function flat(name: string, x: number, y: number, w: number, h: number, color: Color3): Part
+		return Kit.part(parent, name, Vector3.new(w * wide, h * tall, 0.03), at * CFrame.new((x - 0.5) * wide, y * tall, 0), color)
+	end
+	if kind == "Container" then
+		for index, box in { { 0.2, 0.3 }, { 0.52, 0.34 }, { 0.83, 0.25 } } do
+			flat("Load", box[1], box[2] / 2, 0.29, box[2], CRATES[index])
+		end
+		flat("Load", 0.34, 0.34 + 0.13, 0.24, 0.24, CRATES[3])
+	elseif kind == "RadioHut" then
+		flat("Rack", 0.5, 0.42, 0.62, 0.8, Color3.fromRGB(34, 38, 40))
+		for index = 0, 7 do
+			local lamp = Kit.part(parent, "RackLamp", Vector3.new(0.12, 0.07, 0.02), at * CFrame.new((index % 4 - 1.5) * 0.42, tall * (0.5 + index // 4 * 0.16), 0.02), if index % 3 == 0 then LIT else GREEN)
+			lamp.Material = Enum.Material.Neon
+		end
+	else
+		local steel = if kind == "Freezer" then Kit.PALE else Kit.DARK
+		local count = if kind == "Freezer" then 3 else 2
+		for shelf = 0, count - 1 do
+			local y = shelf / count + 0.03
+			flat("ShelfEdge", 0.5, y, 0.96, 0.02, steel)
+			for index = 0, 2 do
+				local h = 0.12 + (index * 7 + shelf * 5) % 4 * 0.03
+				flat("Load", 0.2 + index * 0.3, y + 0.01 + h / 2, 0.22, h, CRATES[(index + shelf) % 3 + 1])
+			end
+		end
+	end
+end
+
+local function hasRoom(prop: Model, base: CFrame, front: Front, by: Vector3): boolean
+	local wide = (front.x1 - front.x0) * by.X * (if front.isPair then 0.5 else 1)
+	local params = OverlapParams.new()
+	params.RespectCanCollide = true
+	params.FilterDescendantsInstances = { prop }
+	local tall = (front.y1 - front.y0) * by.Y
+	local at = base * CFrame.new((front.x0 + front.x1) / 2 * by.X, (front.y0 + front.y1) / 2 * by.Y, front.z * by.Z + 0.35 + wide / 2)
+	return #Workspace:GetPartBoundsInBox(at, Vector3.new((front.x1 - front.x0) * by.X, tall * 0.5, wide), params) == 0
+end
+
+local function frontDoor(prop: Model, kind: string, front: Front)
+	local at = prop:GetAttribute("At")
+	local by = (prop:GetAttribute("By") or Vector3.one) :: Vector3
+	local parent = prop.Parent
+	if typeof(at) ~= "CFrame" or not parent then
+		return
+	end
+	local base = at * CFrame.Angles(0, math.pi, 0)
+	if not hasRoom(prop, base, front, by) then
+		return
+	end
+	local body = prop:FindFirstChild("Body")
+	local color = if body and body:IsA("BasePart") then body.Color else PAINT
+	local x0, x1, y0, y1, z = front.x0 * by.X, front.x1 * by.X, front.y0 * by.Y, front.y1 * by.Y, front.z * by.Z
+	local wide, tall = x1 - x0, y1 - y0
+	local middle = base * CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, z)
+	local hall = Kit.part(parent, "Hall", Vector3.new(wide, tall, 0.05), middle, front.inside)
+	hall.CanQuery = true
+	-- The frame that brings the wall out as far as that.
+	local edge = 0.1
+	for side = -1, 1, 2 do
+		Kit.metal(Kit.part(parent, "DoorRim", Vector3.new(edge, tall + edge * 2, front.rim), middle * CFrame.new(side * (wide + edge) / 2, 0, 0.025 - front.rim / 2 + 0.06), Kit.DARK))
+		Kit.metal(Kit.part(parent, "DoorRim", Vector3.new(wide, edge, front.rim), middle * CFrame.new(0, side * (tall + edge) / 2, 0.025 - front.rim / 2 + 0.06), Kit.DARK))
+	end
+	fill(parent, kind, base, front, by)
+	local lamp: PointLight? = nil
+	if kind == "Freezer" then
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(190, 225, 245)
+		light.Range, light.Brightness, light.Shadows, light.Enabled = 10, 1.2, false, false
+		light.Parent = hall
+		lamp = light
+	end
+
+	local leaves = if front.isPair then { -1, 1 } else { -1 }
+	local leafWide = wide / #leaves - 0.03
+	for _, side in leaves do
+		-- From its hinge at the outer edge to the middle.
+		local hinge = middle * CFrame.new(side * wide / 2, 0, 0.08)
+		local center = hinge * CFrame.new(-side * leafWide / 2, 0, front.thick / 2)
+		local parts: { BasePart } = {}
+		local function piece(name: string, size: Vector3, x: number, y: number, out: number, paint: Color3)
+			-- `x` from the middle of the leaf to the edge that opens
+			table.insert(parts, Kit.metal(Kit.part(parent, name, size, center * CFrame.new(-side * x, y, front.thick / 2 + out), paint)))
+		end
+		piece("DoorLeaf", Vector3.new(leafWide, tall - 0.04, front.thick), 0, 0, -front.thick / 2, color)
+		if kind == "Container" then
+			for _, x in { -leafWide * 0.18, leafWide * 0.3 } do
+				piece("LockBar", Vector3.new(0.12, tall - 0.3, 0.12), x, 0, 0.06, Kit.METAL)
+				piece("LockGrip", Vector3.new(0.7, 0.12, 0.1), x - 0.3, -0.7, 0.14, Kit.METAL)
+			end
+		else
+			local rim = math.min(0.35, leafWide * 0.16)
+			piece("DoorPanel", Vector3.new(leafWide - rim * 2, tall * 0.4, 0.03), 0, tall * 0.24, 0.01, color:Lerp(Kit.BLACK, 0.18))
+			piece("DoorPanel", Vector3.new(leafWide - rim * 2, tall * 0.36, 0.03), 0, -tall * 0.24, 0.01, color:Lerp(Kit.BLACK, 0.18))
+			local grip = if kind == "Cupboard" then Vector3.new(0.07, 0.42, 0.1) else Vector3.new(0.13, 1.2, 0.18)
+			piece("DoorGrip", grip, leafWide / 2 - 0.2, 0, grip.Z / 2, Kit.METAL)
+		end
+		add(parent, hinge, parts, {
+			turn = Vector3.new(0, side * math.rad(if kind == "Container" then 100 else 106), 0),
+			seconds = front.seconds,
+			on = front.on,
+			off = front.off,
+			act = if lamp then function(isOn: boolean)
+				(lamp :: PointLight).Enabled = isOn
+			end else nil,
+		})
+	end
+end
+
 -- ON THE WALLS ----------------------------------------------------------------------
 
 -- A switch, and the bulkhead lamp over it. `at` is on the wall, +Z out of it.
@@ -295,6 +433,66 @@ local function breakerBox(parent: Instance, at: CFrame)
 		on = "LockerOpen",
 	})
 end
+
+-- A hand wheel on a pipe. It turns, and that is all.
+local function wallValve(parent: Instance, at: CFrame)
+	local pipe = Color3.fromRGB(96, 104, 104)
+	Kit.metal(Kit.part(parent, "Pipe", Vector3.new(0.34, 5, 0.34), at * CFrame.new(0, 1.1, 0.2), pipe))
+	for _, y in { -1.3, 3.4 } do
+		Kit.metal(Kit.part(parent, "PipeClamp", Vector3.new(0.62, 0.2, 0.42), at * CFrame.new(0, y, 0.21), Kit.DARK))
+	end
+	Kit.metal(Kit.part(parent, "ValveBody", Vector3.new(0.62, 0.8, 0.5), at * CFrame.new(0, 0, 0.27), Kit.DARK))
+	Kit.metal(Kit.part(parent, "ValveStem", Vector3.new(0.14, 0.14, 0.5), at * CFrame.new(0, 0, 0.7), Kit.METAL))
+	local hub = at * CFrame.new(0, 0, 0.9)
+	local parts: { BasePart } = {}
+	local paint = Color3.fromRGB(136, 44, 34)
+	for index = 0, 7 do
+		local turn = hub * CFrame.Angles(0, 0, index * math.pi / 4)
+		table.insert(parts, Kit.metal(Kit.part(parent, "WheelRim", Vector3.new(0.5, 0.11, 0.11), turn * CFrame.new(0, 0.56, 0), paint)))
+		if index % 2 == 0 then
+			table.insert(parts, Kit.metal(Kit.part(parent, "WheelSpoke", Vector3.new(0.09, 0.56, 0.08), turn * CFrame.new(0, 0.28, 0), paint)))
+		end
+	end
+	add(parent, hub, parts, {
+		turn = Vector3.new(0, 0, math.rad(-450)),
+		seconds = 1.5,
+		on = "ValveTurn",
+		pad = Vector3.new(1.4, 1.4, 0.3),
+	})
+end
+
+-- A big switch with two blades, and a lamp for each way.
+local function knifeSwitch(parent: Instance, at: CFrame)
+	Kit.metal(Kit.part(parent, "SwitchBoard", Vector3.new(1.5, 2.3, 0.14), at * CFrame.new(0, 0, 0.07), Kit.BLACK))
+	Kit.metal(Kit.part(parent, "Conduit", Vector3.new(0.2, 1.9, 0.2), at * CFrame.new(0, 2.1, 0.12), Kit.METAL))
+	local copper = Color3.fromRGB(168, 104, 62)
+	for side = -1, 1, 2 do
+		for _, y in { -0.5, 0.42 } do
+			Kit.metal(Kit.part(parent, "SwitchClip", Vector3.new(0.2, 0.22, 0.26), at * CFrame.new(side * 0.34, y, 0.26), copper))
+		end
+	end
+	local hinge = at * CFrame.new(0, -0.5, 0.34)
+	local parts: { BasePart } = {}
+	for side = -1, 1, 2 do
+		table.insert(parts, Kit.metal(Kit.part(parent, "SwitchBlade", Vector3.new(0.09, 1.06, 0.14), hinge * CFrame.new(side * 0.34, 0.5, 0), copper)))
+	end
+	table.insert(parts, Kit.part(parent, "SwitchBar", Vector3.new(0.9, 0.14, 0.16), hinge * CFrame.new(0, 1, 0), Kit.DARK))
+	table.insert(parts, Kit.part(parent, "SwitchGrip", Vector3.new(0.18, 0.2, 0.6), hinge * CFrame.new(0, 1, 0.34), Color3.fromRGB(120, 40, 32)))
+	local lamp = Kit.part(parent, "SwitchLamp", Vector3.new(0.22, 0.22, 0.1), at * CFrame.new(0, 0.9, 0.18), GREEN)
+	lamp.Material = Enum.Material.Neon
+	add(parent, hinge, parts, {
+		turn = Vector3.new(math.rad(78), 0, 0),
+		seconds = 0.2,
+		on = "Lever",
+		isOn = false,
+		pad = Vector3.new(1.3, 1.5, 0.4),
+		act = function(isOff: boolean)
+			lamp.Color = if isOff then RED else GREEN
+		end,
+	})
+end
+
+local ON_WALLS = { wallLamp, breakerBox, wallValve, knifeSwitch }
 
 -- Not on these, whatever their size.
 local NOT_ON = { "Glass", "Door", "Window", "Pane", "Screen", "Board", "Cover", "Car", "Truck", "Wagon", "Sign", "Hall", "Trunk", "Panel", "Console" }
@@ -386,7 +584,7 @@ local function hangOnWalls()
 					found += 1
 					count += 1
 					table.insert(used, at.Position);
-					(if count % 2 == 0 then breakerBox else wallLamp)(folder, at)
+					ON_WALLS[count % #ON_WALLS + 1](folder, at)
 				end
 			end
 		end
@@ -444,12 +642,23 @@ function Fixtures.build()
 		end
 	end
 	hangOnWalls()
+	local fronts: { Model } = {}
+	for _, item in Workspace:GetDescendants() do
+		if item:IsA("Model") and item:GetAttribute("At") and FRONTS[string.sub(item.Name, 1, -5)] then
+			table.insert(fronts, item)
+		end
+	end
+	for _, prop in fronts do
+		local kind = string.sub(prop.Name, 1, -5)
+		frontDoor(prop, kind, FRONTS[kind])
+	end
 	each("Door", swingDoor, "House")
 	each("HouseDoor", swingDoor, "Station")
 	each("WagonDoor", wagonDoor)
 	each("DecorDrawer", drawer, "Cabinet")
 	each("DecorPhone", phone)
 	each("DecorSwitch", lever)
+	each("DecorKeyBed", keyBed)
 	each("LampPost", lampBox)
 	each("DecorLampPost", lampBox)
 	table.clear(decor)

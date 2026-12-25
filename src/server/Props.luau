@@ -36,6 +36,7 @@ local function copy(name: string, parent: Instance, at: CFrame, glow: Color3?, e
 	end
 	local model = Instance.new("Model")
 	model.Name = name .. "Prop"
+	model:SetAttribute("At", at) -- where its origin is, for what is put over it (Fixtures.luau)
 	for _, source in meshes do
 		local mesh = source:Clone()
 		-- "Glow", "Body" and so on, for whoever wants to change one.
@@ -116,6 +117,9 @@ end
 
 -- Makes a placed one longer, taller or deeper, along its own axes.
 function Props.stretch(model: Model?, at: CFrame, by: Vector3)
+	if model then
+		model:SetAttribute("By", ((model:GetAttribute("By") or Vector3.one) :: Vector3) * by)
+	end
 	for _, mesh in if model then model:GetChildren() else {} do
 		if mesh:IsA("BasePart") then
 			local from = at:ToObjectSpace(mesh.CFrame)

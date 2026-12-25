@@ -216,3 +216,13 @@ One of the troubles of a Siege day, and once on any other day from the second on
 - Held (less than 10 percent lost, so at most one box) counts as any other trouble held.
 
 In Studio: `Hazard = "Raid"` on Workspace during a day.
+
+## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
+
+Clicked on, they move and make a sound. No marker, no word on the screen.
+
+- The doors of the freezers, containers, radio huts and cupboards are part of their models, so a real one hangs just in front of each, with something dark behind it. `FRONTS` has the measures, out of the model scripts. Where something stands before it there is none.
+- On the walls, in turn: a lamp with its switch, a box of breakers, a valve with a hand wheel, a knife switch.
+- The desks' keyboards have real caps, no letters, there only within 42 studs of the camera. A few go down when clicked on, and they keep going in front of whoever has a panel open.
+
+Not seen in Studio yet (Dec 24): how the doors sit on their models, and what the walls get.

@@ -3,8 +3,10 @@
 -- Nothing here changes how the game plays. Every name starts with "Decor" so
 -- it cannot shadow a part that is looked up by name.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local KeyRows = require(ReplicatedStorage.Shared.KeyRows)
 local Kit = require(script.Parent.DecorKit)
 local Props = require(script.Parent.Props)
 local RoofDecor = require(script.Parent.RoofDecor)
@@ -15,7 +17,6 @@ local GLOW, RED_GLOW, HAZARD = Kit.GLOW, Kit.RED_GLOW, Kit.HAZARD
 local part, box, solid, neon, metal = Kit.part, Kit.box, Kit.solid, Kit.neon, Kit.metal
 local rod, ring = Kit.rod, Kit.ring
 
-local PRINT = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 local CEILING = Color3.fromRGB(132, 131, 125)
 -- Dull insulation. The bright orange belongs to POWER.
 local WIRE = Color3.fromRGB(116, 98, 74)
@@ -34,41 +35,12 @@ local function drawKeys(keyboard: BasePart)
 	Kit.rect(gui, 40, 37, 60, 8, key)
 end
 
--- A real layout for the console's own keyboard, which is black on black: a thin
--- plate over its caps with keys that can be read.
-local KEY_ROWS = {
-	{ { "ESC", 1, true }, { "1" }, { "2" }, { "3" }, { "4" }, { "5" }, { "6" }, { "7" }, { "8" }, { "9" }, { "0" }, { "-" }, { "DEL" } },
-	{ { "TAB", 1.5 }, { "Q" }, { "W" }, { "E" }, { "R" }, { "T" }, { "Y" }, { "U" }, { "I" }, { "O" }, { "P" }, { "/", 1.5 } },
-	{ { "CAPS", 1.75 }, { "A" }, { "S" }, { "D" }, { "F" }, { "G" }, { "H" }, { "J" }, { "K" }, { "L" }, { "ENTER", 2.25, true } },
-	{ { "SHIFT", 2.25 }, { "Z" }, { "X" }, { "C" }, { "V" }, { "B" }, { "N" }, { "M" }, { "," }, { "." }, { "SHIFT", 1.75 } },
-	{ { "CTRL", 1.5 }, { "ALT", 1.5 }, { "", 7 }, { "ALT", 1.5 }, { "CTRL", 1.5 } },
-} :: { { { any } } }
-local KEY = Color3.fromRGB(74, 80, 84)
-local KEY_ACCENT = Color3.fromRGB(176, 120, 48)
-local KEY_WORD = Color3.fromRGB(226, 230, 232)
-local function readableKeys(parent: Instance, base: CFrame)
+-- Over the console's own keyboard, which is black on black: a bare plate. The caps are
+-- put on it by the client (client/Keyboards.luau), and it can be clicked on (Fixtures.luau).
+local function keyBed(parent: Instance, base: CFrame)
 	local tilt = math.atan(0.14 / 1.08)
-	local plate = part(parent, "KeyPlate", Vector3.new(1.1, 0.05, 3.24), base * CFrame.new(0, 3.175, 0.86) * CFrame.Angles(tilt, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), Color3.fromRGB(20, 22, 24))
-	local gui = Kit.face(plate, Enum.NormalId.Top, 100, 0.8)
-	gui.MaxDistance = 40
-	local unit, left, tall = 23.2, 6, 20.6
-	for row, keys in KEY_ROWS do
-		local x = left
-		for _, info in keys do
-			local wide = (info[2] or 1) * unit
-			local key = Instance.new("TextLabel")
-			key.Position = UDim2.fromOffset(x + 1, 4 + (row - 1) * tall)
-			key.Size = UDim2.fromOffset(wide - 2, tall - 2)
-			key.BackgroundColor3 = if info[3] then KEY_ACCENT else KEY
-			key.BorderSizePixel = 0
-			key.FontFace = PRINT
-			key.Text = info[1]
-			key.TextSize = if #(info[1] :: string) > 1 then 8 else 12
-			key.TextColor3 = KEY_WORD
-			key.Parent = gui
-			x += wide
-		end
-	end
+	local bed = part(parent, "KeyBed", KeyRows.BED, base * CFrame.new(0, 3.175, 0.86) * CFrame.Angles(tilt, 0, 0), Color3.fromRGB(24, 26, 28))
+	CollectionService:AddTag(bed, "KeyBed")
 end
 
 local function dressStation(parent: Instance, info: Config.Station)
@@ -87,7 +59,7 @@ local function dressStation(parent: Instance, info: Config.Station)
 			glow.Name = "DecorDeskLeg"
 			glow:SetAttribute("Station", info.name)
 		end
-		readableKeys(parent, base)
+		keyBed(parent, base)
 		Props.place("Chair", parent, base * CFrame.new(4.2, 0, 4.1) * CFrame.Angles(0, -0.5, 0))
 		return
 	end
