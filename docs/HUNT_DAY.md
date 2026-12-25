@@ -23,6 +23,19 @@ Three days won: the rocket has fuel, guidance and keys, and the last night begin
 
 **EON learns the trip** (`docs/EON_LEARNS.md`): the road they take, how many plugs they wait for and which they pull first. What works once it is ready for the next time.
 
+## The world (`WorldWar.luau`, `WarMap.luau`)
+
+The computer on the command table and the big wall show how far EON has the world: blue is free, amber contested, red EON's. The hunt's own page on the wall has no room for it. Nothing is chosen by chance, so every screen shows the same.
+
+| What | On the map |
+|---|---|
+| The day goes on | EON goes to one neighbour after another, 7 regions in a day. It begins with 6 of 27 |
+| A day won, or lost | It keeps 1 of those 7, or 8 |
+| A plug pulled | It loses 1.5 for the rest of the day |
+| An alarm | The system's part of the world is contested. A line goes from a city EON has to the base, and is there when the clock is out |
+| A system lost | Its part is EON's until it is taken back: POWER Europe, WATER Africa, FOOD the Americas, AVIATION the Pacific, SILOS Asia |
+| The missiles count down | Both screens show only that, with the ways to ten cities. On the last night too |
+
 ## The last night
 
 One copy of EON is left, in one of five satellites. The state is `Launch`, then `Satellite`, then maybe `Switch`.
