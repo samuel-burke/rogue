@@ -175,7 +175,7 @@ HuntDay.GAMES = {
 	-- SILOS is not one of them: EON goes for the missiles when it has the rest (Silo.luau).
 	{ site = "AVIATION", game = "Radar", duo = "RadarTwo", from = 1, seconds = { 21, 27, 26, 23, 21 } },
 	{ site = "RELAY", game = "Firewall", from = 1, seconds = { 21, 23, 26, 23, 21 } },
-	{ site = "FUSES", game = "Isolate", duo = "IsolateTwo", from = 1, seconds = { 25, 27, 27, 23, 24 } },
+	{ site = "FUSES", game = "Isolate", duo = "IsolateTwo", from = 1, seconds = { 25, 27, 27, 23, 23 } },
 	{ site = "FOOD", game = "Manifest", from = 2, seconds = { 23, 27, 27, 29, 29 } },
 	{ site = "COOLANT", game = "Pressure", from = 3, seconds = { 24, 26, 26, 27, 25 } },
 } :: { Game }
