@@ -238,17 +238,22 @@ Always the same game at the same place, so they can be learned. Five steps of ha
 How EON fights back in each:
 
 - **POWER:** the load moves, and from the fourth step it throws one back.
-- **WATER:** surges. Let go of an amber wheel or it kicks back.
+- **WATER:** one main feeds three pipes. What one wheel shuts out goes into the two others, and all three needles have to stand in their bands together, twice, and three times from the third step on. In between EON takes hold of a wheel and turns it back, amber first: a hand on it stops that. After each time it sends a surge. All shut is a burst.
+- **WATER for two:** one big wheel each, a third pipe that has none, and the needle of your pipe on the other one's screen. EON turns back a wheel nobody holds, and goes for the third pipe while both are held.
 - **SILOS:** it plugs one back in. From the second step its signal also jumps to a safety line, with a spark along the rail, each time it loses a cable. A safety line pulled by mistake lets one of its cables back in.
 - **AVIATION, hidden drones:** the flights with no radar return are EON's drones under stolen callsigns. Called out, one loses its callsign, a missile runs to it from the base, and it falls. They fight from the first step on: one jams the scope and hides again in a real plane's place, another steals a callsign, and one left alone breaks off and dives at the base (4 seconds, and the launcher is down for a moment). From the third step on, one shot down makes the next jam its own quarter. A shot at a real plane: it calls mayday, 4 seconds are gone and the launcher is held (for two people 8 seconds, and both tubes).
-- **RELAY:** blue tiles that turn red.
-- **FUSES:** from the second step the links at the amber box are partly steel, and it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
-- **FOOD:** from the second step it goes on writing in the papers once a row is held back, and later it sometimes only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
-- **COOLANT:** surges, on one gauge at a time.
+- **RELAY:** the line to the mast lies in fifteen pieces, and a press turns one. While the call is on its way EON turns a piece ahead of it: a press while it is amber holds it still, otherwise there are a few seconds to mend it. When a call is through it burns out a piece of that line and moves the mast. One call has to arrive, two from the third step on. There is always a way (`src/shared/Cyber/RelayPuzzle.luau`), and there is no version for two.
+- **FUSES:** the links at the amber box are partly steel, and from the second step it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
+- **FOOD:** it goes on writing in the papers once a row is held back, and sometimes it only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
+- **COOLANT:** surges, on one gauge at a time, and it jams the vent that is needed next, a second after it turns amber.
 
 **What AVIATION does outside** (`AirDefence.luau`, the gun on the roof in `AirShots.luau`, drawn by `client/AirFx.luau`). Won: the gun brings down the drone on the car's tail if somebody is out (that is the one drone less, not a second one), else the bomber or the spy at the base, else one far out that falls burning behind the hills. Lost: a bomber comes for the base, unless EYES is out, one is there already or nobody is home.
 
-`lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`.
+Nothing on these screens says what to do: names and states only.
+
+On the clocks of a second day, alone (`simulate_games`): somebody used to it has 25 to 32 percent of the clock left at WATER and RELAY at the first three steps, and wins the fifth about every other time. Somebody new wins the first step at WATER four times of five and at RELAY every other time, and on the first day, with its longer clocks, nine times of ten at both.
+
+`lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`. `lune run tools/simulate_duo` plays WATER for two, with pairs that talk, do not, or are one.
 
 ## What the simulator says
 

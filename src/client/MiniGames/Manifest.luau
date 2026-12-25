@@ -5,7 +5,7 @@
 -- never signed, whatever it says.
 --
 -- EON fights back: a moment after a row is held back it writes in another one, and
--- the letters run while it does. Later on it only seems to, so a row that moved has
+-- the letters run while it does. Sometimes it only seems to, so a row that moved has
 -- to be read again. Nothing says whether a row was the right one until RELEASE, so
 -- trying them all gets nowhere: a row held back by mistake is let go by a second press.
 
@@ -33,7 +33,6 @@ local FLASH_SECONDS = 0.45
 local WRITE_AFTER = { 2.4, 1.6, 1.4, 1.2, 1 }
 local WRITE_SECONDS = 0.6
 local WRITE_IDLE = 7
-local HINT_AFTER = 2 -- wrong releases, on the first level, before it shows where
 local LETTERS = "0123456789ABCDEF"
 
 local KEYS = {
@@ -113,7 +112,6 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	rng:Shuffle(plans)
 	local noise = Random.new() -- for the letters only
 	local writeIn = WRITE_IDLE
-	local wrongReleases = 0
 
 	local function sound(name: string)
 		if not stopped then
@@ -192,7 +190,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		if won then
 			release.Text = "RELEASED"
 		elseif releaseNote > 0 then
-			release.Text = "CHECK AGAIN"
+			release.Text = "REFUSED"
 		else
 			local out = 0
 			for index in puzzle.rows do
@@ -263,15 +261,6 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			releaseFlash, releaseColor = 1, Kit.RED
 			releaseNote = 1.2
 			drawRelease()
-			wrongReleases += 1
-			if puzzle.level == 1 and wrongReleases >= HINT_AFTER then
-				for index, row in rows do
-					if row.held ~= Puzzle.isTampered(puzzle, index) then
-						row.flash = 1
-						row.flashColor = Kit.AMBER
-					end
-				end
-			end
 			sound("Bad")
 			if not stopped then
 				api.slip()
@@ -398,7 +387,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Manifest: Types.Game = {
-	goal = "Quarantine what the ledger did not sign, then release",
+	goal = "",
 	start = start,
 }
 

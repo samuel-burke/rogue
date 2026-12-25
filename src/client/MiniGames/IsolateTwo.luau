@@ -428,14 +428,14 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		end
 		if breach > 0 then
 			hopText.Text, hopText.TextColor3 = "IT GOT THROUGH", Kit.RED
-			help.Text = "Starting over. Cut sooner, and in the same gap."
+			help.Text = ""
 		else
 			hopText.Text = `WORM MOVES IN {math.max(0, math.ceil(left))}`
 			hopText.TextColor3 = if left < 2 then Kit.RED else Kit.AMBER
-			help.Text = if isAlone then "Cut the same numbered gap in both halves." else "Agree on a number. Both cut the same gap."
+			help.Text = ""
 			for gap in theirs do
 				if not isAlone and not mine[gap] then
-					help.Text = `Your partner cut gap {gap}.`
+					help.Text = `PARTNER CUT {gap}`
 				end
 			end
 		end

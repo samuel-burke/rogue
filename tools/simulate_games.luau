@@ -14,7 +14,7 @@
 -- LONG seconds, so one file does for any clocks: change them, and only the hunt has to be
 -- played again.
 --
--- RUNS=40 for more of each, OUT=some/file.json to keep it elsewhere. "Careless" has fast hands and does not look: it should win
+-- DAY=1 for the clocks of the first day, RUNS=40 for more of each, OUT=some/file.json to keep it elsewhere. "Careless" has fast hands and does not look: it should win
 -- the first level now and then, and nearly never the last. A pretend player is a guess,
 -- so read it for the shape.
 
@@ -37,6 +37,7 @@ local PLAYERS = {
 local RUNS = tonumber(process.env.RUNS) or 20
 local SLIPS = setmetatable({ Radar = 4 }, { __index = function() return 2 end }) -- seconds, as in server/Crisis.luau
 local LONG = 60
+local DAY = tonumber(process.env.DAY) -- the first one has more time
 
 local wanted = {}
 for index = 2, #process.args do
@@ -76,7 +77,7 @@ for _, info in HuntDay.GAMES do
 		kept[info.site][who.name] = {}
 		local isKept = process.args[1] == "save" and who.pace ~= nil
 		for level = 1, 5 do
-			local clock = HuntDay.seconds(info, level, 1) - who.walk
+			local clock = HuntDay.seconds(info, level, 1, false, DAY) - who.walk
 			local best
 			for _, way in if who.pace then { Hand.Players[info.game] } else Hand.Careless[info.game] do
 				local won, sum, slips, goes = 0, 0, 0, {}
