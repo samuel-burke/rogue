@@ -98,6 +98,7 @@ export type Pack = {
 	via: ((at: Vector3, to: Vector3) -> Vector3)?,
 	sees: number?,
 	rest: number?, -- after a blow. It stands still for that long
+	isHeld: ((walker: Walker) -> boolean)?, -- it cannot move at all now (Prowler.luau)
 }
 type Near = { player: Player, root: BasePart }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3, with: Player?, isWalking: boolean, lostFor: number, stuckFor: number, lean: number }
@@ -967,6 +968,15 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 					walker.frame.model:Destroy()
 					continue
 				end
+				if pack.isHeld and pack.isHeld(walker) then
+					-- Not even arms that are up come down.
+					if walker.blowAt > 0 then
+						walker.blowAt += dt
+					end
+					set(walker.frame.model, "Mode", "Stand")
+					place(walker.frame, walker.at, walker.look)
+					continue
+				end
 				local isBusy = brawl(walker, dt, crowd)
 				local mode = if pack.after then pack.after(walker, isBusy, dt) else nil
 				set(walker.frame.model, "Mode", mode or (if isBusy then "Fight" else "Stand"))
@@ -1024,6 +1034,11 @@ end
 -- Which day is on, nil between two.
 function Raid.day(): number?
 	return if hooks.isOn() then today() else nil
+end
+
+-- Something else has gone wrong in the building.
+function Raid.harm(amount: number)
+	hooks.damage(amount, "Raid")
 end
 
 -- Those EON could take now: none while a raid is on, and never the last one.
