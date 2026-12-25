@@ -55,7 +55,8 @@ end
 function Facade.wall(parent: Instance, face: CFrame, info: Wall)
 	local bays = math.max(1, math.round(info.long / 7))
 	local step, high = info.long / bays, info.tall / info.floors
-	local by = Vector3.new(step / 7, high / 9, 1)
+	-- A hair larger than its place, so no light comes through where two meet.
+	local by = Vector3.new(step / 7 + 0.004, high / 9 + 0.004, 1)
 	local pane = PANES[info.kind]
 	for floor = 1, info.floors do
 		for bay = 1, bays do

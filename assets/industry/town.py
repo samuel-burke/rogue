@@ -28,10 +28,10 @@ def sash(R, frame="Timber", bars=1, rails=1, z=-.03, w=.2):
 
 W = (-1.75, 3.2, 1.75, 7.7)
 with prop("BrickWindow", weight=1.25, place="Country.buildHouse: a floor of a brick wall, with a window"):
-    ring("Mortar", "b", 0, (-3.5, 0, 3.5, 9), W, OUT_, 0); bricks([W, (-2.25, 7.7, 2.25, 8.35), (-2.1, 2.85, 2.1, 3.2)]); sash(W)
+    ring("Mortar", "b", 0, (-3.5, -.01, 3.5, 9.01), W, OUT_, 0); bricks([W, (-2.25, 7.7, 2.25, 8.35), (-2.1, 2.85, 2.1, 3.2)]); sash(W)
     pl("Stone", "b", -.1, (-2.1, 2.88, 2.1, 3.2), .72, .04); pl("Stone", "b", -.1, (-2.25, 7.7, 2.25, 8.32), .5, .03)
 with prop("BrickBlind", weight=1.1, place="Country.buildHouse: a floor of a brick wall, 7 or 14 wide"):
-    pl("Mortar", "b", 0, (-3.5, 0, 3.5, 9), OUT_, 0); bricks([(-.7, 6.6, .7, 7.6)], seed=7); vent("b", -OUT_, (-.7, 6.6, .7, 7.6), 5, .1, .07, "Steel", "Dark")
+    pl("Mortar", "b", 0, (-3.5, -.01, 3.5, 9.01), OUT_, 0); bricks([(-.7, 6.6, .7, 7.6)], seed=7); vent("b", -OUT_, (-.7, 6.6, .7, 7.6), 5, .1, .07, "Steel", "Dark")
 S = (-2.5, 3.0, 2.5, 7.8)
 with prop("StoneWindow", weight=1.1, place="Country.buildHouse: a floor of cast panels, with a wide window"):
     ring("Panel", "b", 0, (-3.5, 0, 3.5, 9), S, OUT_, 0); sash(S, "Steel", 2, 1, -.03, .16)

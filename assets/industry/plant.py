@@ -120,14 +120,14 @@ with prop("TunnelBay", weight=.9, place="Country.buildTunnel: 11.6 of the tunnel
         def skin(layer, L, x0=-5.8, x1=5.8):
             for a, b in zip(L, L[1:]): flat(layer, [[(x0, a[1], a[0]), (x1, a[1], a[0]), (x1, b[1], b[0]), (x0, b[1], b[0])]])
         skin("Tile", [(12.75, .4), (12.75, 6.6)]); skin("Form", [(12.6, 6.6)] + [(x - .4, y) for x, y in ARCH[:-1]] + [(0, 16.7)]); skin("Conc", [(12.75, 6.6), (12.6, 6.6)])
-        beam("Conc", B(1.1, .7), [(-5.2, 0, 12.7), (-5.2, 9.2, 12.7)] + [(-5.2, y - .1, x - .5) for x, y in ARCH[1:]], (1, 0, 0), caps=False)
+        beam("Conc", B(1.1, .7), [(0, 0, 12.7), (0, 9.2, 12.7)] + [(0, y - .1, x - .5) for x, y in ARCH[1:]], (1, 0, 0), caps=False)
         box("Conc", (0, .2, 12.35), (11.6, .42, 1.2), .05)
         box("Steel", (0, 8.6, 12.25), (11.6, .1, .95), 0)
         for z, r in ((12.5, .13), (12.2, .16), (11.95, .11)): tube("Dark", [(-5.8, 8.72 + r, z), (0, 8.66 + r, z), (5.8, 8.72 + r, z)], r, 5, 1, 1)
         tube("Red", [(-5.8, 7.5, 12.35), (5.8, 7.5, 12.35)], .24, 7, 0, 1)
         for x in (-3, 3): strut("Steel", (x, 8.5, 12.6), (x, 8.5, 11.8), .14); cyl("Steel", "f", (x, 7.5, 12.35), .3, .14, 8, 0)
         beam("Rail", [(-p[0], p[1]) for p in WLIGHT], [(-5.8, 2.6, 12.2), (5.8, 2.6, 12.2)], caps=False)
-        for x in (-3.9, 0, 3.9): strut("Rail", (x, .4, 12.45), (x, 3, 12.45), .3)
+        for x in (-3.9, 3.9): strut("Rail", (x, .4, 12.45), (x, 3, 12.45), .3)
 
 # THE MILL BRIDGE. One bay is 11 long along X, 24 is between the sides.
 def riveted(layer, a, b, w, d, n):

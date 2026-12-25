@@ -76,8 +76,6 @@ def decals(place):
         if name not in place: return
         o = place[name]; b = lambda p: V((p[0], -p[2], p[1])); r, u = b(right).normalized(), b(up).normalized(); m = M((r, u, r.cross(u))).transposed().to_4x4()
         m.translation = b(where) + o; L.append((text, m, tall, tint))
-    # +Z is the high end: read from there, right is -X... the frame looks at the reader.
-    word("JumpRamp", "MAX 40 T", (0, 2.25, 11.9), (1, 0, 0), (0, 1, 0), .5, (.62, .60, .52))
     extra = sys.modules[CHOSEN]
     if hasattr(extra, "words"): extra.words(word)
     return L
