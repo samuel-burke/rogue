@@ -39,7 +39,7 @@ local function setup(count, seed)
 		mark = function() return nil end,
 		fell = function() return nil end,
 	}
-	world.stubs["src/server/Props"] = { place = function() return false end }
+	world.stubs["src/server/Props"] = { has = function() return false end, place = function() return false end }
 	world.stubs["src/server/Ranks"] = {
 		cleared = function() end,
 		answered = function(player, isFake, isTrusted) table.insert(s.answered, { player = player, isFake = isFake, isTrusted = isTrusted }) end,
