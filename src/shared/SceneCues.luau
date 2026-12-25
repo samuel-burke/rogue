@@ -121,21 +121,21 @@ local SCENES: { [string]: Scene } = {
 		isFilm = true,
 		shots = {
 			{ seconds = 4, says = { "EON began as a chatbot" }, cues = { { at = 0, sound = "RoomAir" } } },
-			{ seconds = 4, says = { "We gave it the lights" }, cues = { { at = 0, sound = "Secret", share = 0.5 } } },
-			{ seconds = 3.5, says = { "Then we asked it" }, cues = { { at = 0.3, sound = "Thump" } } },
+			{ seconds = 4, says = { "So we gave it the stations" }, cues = { { at = 0, sound = "Secret", share = 0.5 } } },
+			{ seconds = 3.5, says = { "Lately," }, cues = { { at = 0.3, sound = "Thump" } } },
 			{
 				seconds = 3.5,
-				says = { "Fourteen days ago" },
+				says = { "A city went dark" },
 				cues = {
 					{ at = 0.2, sound = "PowerDown" },
 					{ at = 1.2, sound = "PowerDown", share = 0.6, speed = 0.9 },
 					{ at = 2.2, sound = "PowerDown", share = 0.3, speed = 0.8 },
 				},
 			},
-			{ seconds = 4, says = { "This base was too old" }, stop = { "RoomAir" }, music = "Off", cues = { { at = 0, sound = "Wind" } } },
+			{ seconds = 4, says = { "One base was never" }, stop = { "RoomAir" }, music = "Off", cues = { { at = 0, sound = "Wind" } } },
 			{
 				seconds = 3,
-				says = { "An hour ago" },
+				says = { "Tonight, we pulled" },
 				stop = { "Wind" },
 				cues = { { at = 1, sound = "Switch" }, { at = 1.4, sound = "RoomAir", speed = 0.7, share = 1.3 } },
 			},

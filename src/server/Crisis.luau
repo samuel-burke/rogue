@@ -355,7 +355,8 @@ end
 
 local function fail(item: Live)
 	drop(item)
-	if SYSTEMS[item.site.name] then
+	-- Never the missiles: Silo.luau says what becomes of those.
+	if SYSTEMS[item.site.name] and item.site.name ~= "SILOS" then
 		take(item.site, math.min(item.level, 2))
 	end
 	round:SetAttribute("Struck", HttpService:JSONEncode({ kind = item.kind, hits = "Shock", site = item.site.name, at = now() }))
@@ -626,8 +627,17 @@ function Crisis.start(new: Rules, held: { string }?)
 	end
 end
 
+-- While the missiles count down no clock is held for anybody.
+local isFirm = false
+function Crisis.setFirm(is: boolean)
+	isFirm = is
+end
+
 -- Holds everything for a while: every clock.
 function Crisis.stall(seconds: number)
+	if isFirm then
+		return
+	end
 	for _, item in live do
 		if not item.isRetake then
 			item.endsAt += seconds
@@ -669,6 +679,16 @@ function Crisis.count(): number
 		count += if item.isRetake then 0 else 1
 	end
 	return count
+end
+
+-- When the alarm at this console runs out, or nil.
+function Crisis.endsAt(siteName: string): number?
+	for _, item in live do
+		if item.site.name == siteName and not item.isRetake then
+			return item.endsAt
+		end
+	end
+	return nil
 end
 
 function Crisis.wasCleared(id: number): boolean

@@ -219,11 +219,8 @@ local function look(from: Vector3, to: Vector3): CFrame
 end
 
 -- What today is about, by its name (shared/Campaign.luau): the place it will come
--- from.
+-- from. None for the first day, THE HUNT: that one has been going on since command spoke.
 local OPENINGS: { [string]: { Shot } } = {
-	["THE HUNT"] = {
-		{ from = look(Vector3.new(6, 4, 41), Vector3.new(-10, 26, 90)), to = look(Vector3.new(2, 4.5, 45), Vector3.new(6, 34, 100)), seconds = 1.9, view = 62 },
-	},
 	["DEAD AIR"] = {
 		-- From the table to the big wall, which is about to go quiet.
 		{ from = look(Vector3.new(-20, 6, 26), Vector3.new(0, 11, -33)), to = look(Vector3.new(-6, 7, 14), Vector3.new(0, 12, -33)), seconds = 2.3, view = 50 },

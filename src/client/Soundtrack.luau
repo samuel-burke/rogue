@@ -628,7 +628,8 @@ function Soundtrack.start(round: Instance)
 		local state = round:GetAttribute("State")
 		Soundtrack.still("Rise", 0.3)
 		Soundtrack.still("Build", 0.3)
-		if state == "Assault" then
+		if state == "Assault" and ((round:GetAttribute("Day") or 1) :: number) > 1 then
+			-- Not on the first day, which goes straight on from its opening.
 			Soundtrack.sting("Big")
 		elseif state == "Result" then
 			local isLost = round:GetAttribute("Outcome") ~= "Win"

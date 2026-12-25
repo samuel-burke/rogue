@@ -70,6 +70,7 @@ local NIGHTS: { [string]: string } = {
 	Switch = "Everything is off. EON too.",
 	Gone = "The base held. One copy got away.",
 	Base = "Nothing is left of the base.",
+	Launched = "The missiles are gone. Other ones are on their way here.",
 }
 
 local Game = {}
@@ -128,7 +129,8 @@ local function showResult(isWin: boolean, words: string, station: string)
 end
 
 -- One day. Gives back how it went.
-local function playDay(game_: Campaign.Game): Hunt.Result
+-- `isTraced`: the first attack was stopped, so there is something to go by already.
+local function playDay(game_: Campaign.Game, isTraced: boolean): Hunt.Result
 	local tier = Ranks.threat()
 	local crew = math.max(1, parts.count())
 	local names = Campaign.NAMES[game_.kind]
@@ -145,8 +147,10 @@ local function playDay(game_: Campaign.Game): Hunt.Result
 		been = game_.been,
 		mind = game_.mind,
 		nerve = game_.nerve,
+		isTraced = isTraced,
 	})
 	Campaign.finish(game_, result.isWin, result.base, result.held, result.stats.fooled, crew, result.stats.caught)
+	game_.isLaunched = result.isLaunched
 	-- First, so that nothing of it comes in the middle of the picture.
 	share({ Wins = game_.wins, Losses = game_.losses, Mood = game_.mood })
 	if game_.stage >= DENIED_FROM then
@@ -160,6 +164,7 @@ local function playDay(game_: Campaign.Game): Hunt.Result
 		result.isWin,
 		if result.isWin
 			then `EON unplugged in {clock(result.seconds)}, grade {result.grade}.`
+			elseif result.isLaunched then "The missiles are gone. Other ones are on their way here."
 			elseif result.base <= 0 then "The base went down before EON did."
 			else `{#HuntDay.PLUGS - result.left} of {#HuntDay.PLUGS} plugs were out when it got dark.`,
 		"BASE"
@@ -223,18 +228,22 @@ local function play(): boolean
 	Upgrades.reset()
 	Crisis.heal()
 	RocketParts.set(0)
-	share({ Wins = 0, Losses = 0, Mood = 0, TakeoverStage = 0, GameEnd = "" })
+	-- The map of the hunt is on the wall and the code book on the table from now on, so the
+	-- first day is no other game than its opening.
+	share({ Wins = 0, Losses = 0, Mood = 0, TakeoverStage = 0, GameEnd = "", OnShift = true })
+	local isTraced = false
 
 	local isNight = studio("HuntNight") == true
 	if not isNight then
 		Story.play(round, story.opening)
 		if Workspace:GetAttribute("HuntKind") == nil then
-			Opening.run(round)
+			isTraced = Opening.run(round)
 		end
 	end
 	while not isNight do
 		Campaign.nextDay(game_, studio("HuntKind"))
-		local result = playDay(game_)
+		local result = playDay(game_, isTraced)
+		isTraced = false
 		for name in totals do
 			totals[name] += result.stats[name] or 0
 		end
@@ -257,7 +266,8 @@ local function play(): boolean
 		DayFilms.morning()
 	end
 
-	local facts: Story.Facts = { result = "Lost", holder = nil, losses = game_.losses, fooled = game_.fooled }
+	share({ OnShift = false })
+	local facts: Story.Facts = { result = "Lost", holder = nil, losses = game_.losses, fooled = game_.fooled, isLaunched = game_.isLaunched }
 	if not Campaign.isLost(game_) then
 		local tier = Ranks.threat()
 		local base = Campaign.base(game_, math.max(1, parts.count()))
@@ -270,7 +280,7 @@ local function play(): boolean
 		end
 		facts.result = night.result
 		facts.holder = driveHolder()
-		showResult(night.result ~= "Base", NIGHTS[night.result], "CORE")
+		showResult(night.result ~= "Base" and night.result ~= "Launched", NIGHTS[night.result], "CORE")
 		if night.wasManned then
 			parts.waitForShip(SHIP_SECONDS)
 		end
@@ -342,6 +352,7 @@ function Game.build(new: Parts)
 		GameEnd = "",
 		Credits = "[]",
 		EonLive = false,
+		OnShift = false,
 	})
 end
 

@@ -13,7 +13,8 @@
 --   And what else it has learned (shared/Habits.luau), once it is found: under the
 --   trace, what coming with so many plugs in reach means, and on the left which plug
 --   is locked
---   RIGHT   today's word and who is on duty, for a call. The only amber
+--   RIGHT   who is on duty, for a call, in the only amber. The word is in the code book
+--           (CodeBook.luau). Under it how many days are won
 --
 -- HuntHud.luau reads the round and calls draw. The page is MapWall.luau's, and it
 -- is drawn the first time a hunt is on. After that only colours and words change.
@@ -23,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Days = require(ReplicatedStorage.Shared.Days)
 local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local HuntMap = require(ReplicatedStorage.Shared.HuntMap)
@@ -56,7 +58,7 @@ export type State = {
 	isSilent: boolean?, -- the line is cut: nothing can be traced
 	places: { { name: string, mark: "Unknown" | "Out" | "Here" } },
 	hasPlug: { [string]: boolean },
-	word: string,
+	wins: number,
 	names: { string },
 	prep: Prep?, -- what EON has ready where it is
 	isNet: boolean?, -- with the small places of shared/HidePlaces.luau
@@ -297,20 +299,18 @@ function HuntWall.new(page: Frame): Wall
 		plugs[plug] = { label = label, strike = strike, lock = lock }
 	end
 
-	Kit.text(top, RIGHT_X, 24, SIDE_W, 30, 28, QUIET).Text = "TODAY'S WORD"
-	local word = Kit.text(top, RIGHT_X, 50, SIDE_W, 84, 80, AMBER)
-	word.Name = "Word"
-	word.TextWrapped = false
-	Kit.fit(word)
-	Kit.text(top, RIGHT_X, 150, SIDE_W, 30, 28, QUIET).Text = "ON DUTY"
+	Kit.text(top, RIGHT_X, 24, SIDE_W, 30, 28, QUIET).Text = "ON DUTY"
 	local names: { TextLabel } = {}
 	for index = 1, 2 do
-		local label = Kit.text(top, RIGHT_X, 176 + (index - 1) * 62, SIDE_W, 64, 62, AMBER)
+		local label = Kit.text(top, RIGHT_X, 50 + (index - 1) * 68, SIDE_W, 70, 66, AMBER)
 		label.Name = `Name{index}`
 		label.TextWrapped = false
 		Kit.fit(label)
 		names[index] = label
 	end
+	Kit.text(top, RIGHT_X, 200, SIDE_W, 30, 28, QUIET).Text = "DAYS WON"
+	local wins = Kit.text(top, RIGHT_X, 226, SIDE_W, 70, 66, PAPER)
+	wins.Name = "Wins"
 
 	for _, item in page:GetDescendants() do
 		if item:IsA("TextLabel") then
@@ -331,7 +331,7 @@ function HuntWall.new(page: Frame): Wall
 
 	local wall = {}
 	function wall.draw(state: State, isNews: boolean)
-		write(word, state.word, isNews)
+		wins.Text = `{state.wins} OF {Days.WINS_NEEDED}`
 		for index, label in names do
 			write(label, state.names[index] or "", isNews)
 		end

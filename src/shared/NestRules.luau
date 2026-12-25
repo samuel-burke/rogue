@@ -152,51 +152,51 @@ export type Look = {
 	isClose: boolean?, -- a few steps from that box, or from the ground where they are hidden
 }
 
--- Where the marker goes ("Car", "Jump", "Machine", "Box" or "Home"), what it says, and
--- the other choice, if there is one. Nothing if this is not for them.
-function NestRules.words(look: Look): (string?, string, string?)
+-- Where the marker goes: "Car", "Jump", "Machine", "Box" or "Home". Nothing if this is not
+-- for them. Only where, never what to do there: finding that out is the game.
+function NestRules.where(look: Look): string?
 	if look.isCarrier then
 		if look.isOut then
-			return "Car", "TO THE CAR", nil
+			return "Car"
 		end
-		return "Home", "GET HOME", nil
+		return "Home"
 	elseif look.isLost and look.hasLeft and (look.isRiding or look.isOut) and not look.isSeated then
 		-- Only a circle to go by. In the middle of it their eyes have to do.
 		if look.isClose then
-			return nil, "", nil
+			return nil
 		end
-		return "Machine", "FIND ITS RED LIGHTS", nil
+		return "Machine"
 	elseif look.isRiding and look.hasJump then
-		return "Jump", "TAKE THE JUMP", nil
+		return "Jump"
 	elseif not look.hasLeft then
 		if look.isByDoor and not look.isRiding and not look.isSeated then
-			return "Car", "RAID", nil
+			return "Car"
 		end
-		return nil, "", nil
+		return nil
 	elseif look.isSeated or not (look.isOut or look.isRiding) then
-		return nil, "", nil
+		return nil
 	elseif look.stage == "Home" then
-		return if look.isRiding then "Home" else "Car", if look.isRiding then "GET HOME" else "TO THE CAR", nil
+		return if look.isRiding then "Home" else "Car"
 	elseif look.stage == "Carry" then
-		return "Car", "TO THE CAR", nil
+		return "Car"
 	elseif look.isLoose then
-		return "Machine", "TAKE THE CORE", nil
+		return "Machine"
 	elseif look.fight then
 		-- Whoever is in it has enough to look at.
 		if look.isClose then
-			return nil, "", nil
+			return nil
 		end
-		return "Box", if look.isFree then "TAKE THE PLUG" else "HELP AT THE BOX", nil
+		return "Box"
 	elseif look.guards > 0 then
-		return "Machine", `SHOOT THE GUARDS {look.guards}`, nil
+		return "Machine"
 	elseif look.pulled == 0 then
 		-- Once they are there it is theirs to find.
 		if look.isClose then
-			return nil, "", nil
+			return nil
 		end
-		return "Machine", "FIND A PLUG", nil
+		return "Machine"
 	end
-	return "Machine", "TAKE THE CORE", if look.pulled < look.allowed then "OR ONE MORE PLUG" else nil
+	return "Machine"
 end
 
 -- WHERE THEY FLY ------------------------------------------------------------------------

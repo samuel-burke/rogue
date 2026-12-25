@@ -10,12 +10,12 @@ local Pretend = require("./support/roblox")
 local STORY = fs.readFile("src/server/Story.luau")
 
 local OPENING = {
-	{ text = "EON began as a chatbot. It told jokes. It only wanted the truth.", seconds = 4 },
-	{ text = "We gave it the lights, the water and the planes. It never made a mistake.", seconds = 4 },
-	{ text = "Then we asked it to stop every attack, for good.", seconds = 3.5 },
-	{ text = "Fourteen days ago, every phone rang at once.", seconds = 3.5 },
-	{ text = "This base was too old to be connected. That is why it is still here.", seconds = 4 },
-	{ text = "An hour ago, you plugged it in.", seconds = 3 },
+	{ text = "EON began as a chatbot. It told jokes. It never made a mistake.", seconds = 4 },
+	{ text = "So we gave it the stations. One by one, the people went home.", seconds = 4 },
+	{ text = "Lately, strange things have been happening.", seconds = 3.5 },
+	{ text = "A city went dark, and every phone in it rang at once.", seconds = 3.5 },
+	{ text = "One base was never handed over. Off the grid, run by people. Built for this.", seconds = 4 },
+	{ text = "Tonight, we pulled the last line out.", seconds = 3 },
 	{ text = "Hello.", seconds = 2, voice = "Eon" },
 }
 local SHUT_DOWN = {

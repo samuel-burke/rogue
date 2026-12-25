@@ -1069,7 +1069,7 @@ return function(t)
 
 	-- THE MARKER -----------------------------------------------------------------------------------
 
-	t.test("what the marker says is short, and there is always something", function()
+	t.test("the marker is a place, and not a word about it", function()
 		local views = {
 			{ kind = "Sneak", step = "Dark" }, { kind = "Sneak", step = "Seen" }, { kind = "Sneak", step = "Alarm" },
 			{ kind = "Hold", step = "Shut" }, { kind = "Hold", step = "Hold", n = 14 }, { kind = "Hold", step = "Jammed", n = 9 }, { kind = "Hold", step = "Open" },
@@ -1081,14 +1081,13 @@ return function(t)
 					return bits // n % 2 == 1
 				end
 				local look = { isRiding = bit(1), isPassenger = bit(1) and bit(2), isIn = bit(4), hasJump = bit(8), guards = 0, pulled = if bit(16) then 1 else 0, allowed = 2 }
-				local where, text, other = Hideouts.words(view, look)
-				t.ok(#text <= 19, text)
-				t.ok(other == nil or #other <= 24, other)
-				t.ok((where ~= nil) == (text ~= ""))
+				local got = table.pack(Hideouts.where(view, look))
+				t.ok(got.n <= 1)
+				t.ok(got[1] == nil or table.find({ "At", "Jump", "Car", "Machine" }, got[1]), got[1])
 			end
 		end
-		t.eq(select(2, Hideouts.words({ kind = "Sneak", step = "Dark" }, { hasJump = false, pulled = 0, allowed = 1 })), "KEEP TO THE DARK")
-		t.eq(select(2, Hideouts.words({ kind = "Convoy", step = "Rolling", n = 2 }, { isRiding = true, pulled = 0, allowed = 1 })), "RAM ITS WHEELS 2")
+		t.eq(Hideouts.where({ kind = "Sneak", step = "Dark" }, { hasJump = false, pulled = 0, allowed = 1 }), "Machine")
+		t.eq(Hideouts.where({ kind = "Convoy", step = "Rolling", n = 2 }, { isRiding = true, pulled = 0, allowed = 1 }), "At")
 	end)
 
 	-- ON A SCREEN ------------------------------------------------------------------------------------

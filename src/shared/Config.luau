@@ -28,8 +28,6 @@ return table.freeze({
 	BriefingMostSeconds = wait(30, 1),
 	-- The easy console's clock. Running out costs nothing.
 	FirstJobSeconds = wait(60, 3),
-	-- From the easy console to the first day. Later if that one takes longer.
-	FirstStrikeSeconds = wait(30, 11),
 	-- To pick a reward after a win.
 	OfferSeconds = wait(22, 8),
 	-- How long the picture and the cards at the end of a day stay up.

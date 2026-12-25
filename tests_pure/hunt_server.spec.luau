@@ -115,7 +115,7 @@ local function setup(count)
 		local order = s.read("HuntOrder")
 		if order then
 			local board, hunt = s.board(), s.read("Hunt")
-			local isTrue = order.word == board.word
+			local isTrue = order.word == s.world.load("src/shared/HuntOrder").word(board, order.line, order.hour)
 				and table.find(board.names, order.name) ~= nil
 				and (order.place == nil or table.find(hunt.out, order.place) ~= nil)
 			round.HuntAnswer.OnServerEvent:Fire(s.crew[1], order.id, isTrue)
@@ -474,7 +474,7 @@ return function(t)
 		s.isRefused = true
 		s.go({ kind = "Siege", number = 2 })
 		local seen = {}
-		for _ = 1, 240 do
+		for _ = 1, 280 do -- nobody answers the phone, which rings for 28 seconds
 			s.world.run(0.5, 0.1)
 			for _, item in s.read("Crises") or {} do
 				seen[item.id] = true

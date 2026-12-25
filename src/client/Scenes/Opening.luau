@@ -48,8 +48,8 @@ local made: Made
 -- High over the roof. Not further: lights take a second to show when the
 -- camera jumps a long way.
 local PLUG_AT = CFrame.new(0, 150, 60)
-local PLUG_IN = 1 -- the switch is heard at this second (SceneCues)
-local PLUG_WAKES = 1.4 -- and the hum comes back here
+local PLUG_GOES = 1 -- the switch is heard at this second (SceneCues)
+local PLUG_SECONDS = 0.5 -- to come all the way out
 local PLUG_OUT = 2.4 -- studs
 local STEEL = Color3.fromRGB(116, 120, 120)
 local PANEL = Color3.fromRGB(78, 84, 76)
@@ -104,7 +104,7 @@ local function buildPlug(): Plug
 	Kit.centered(gui, 0, 126, w, 40, 34, Color3.fromRGB(206, 202, 186)).Text = "OUTSIDE LINE"
 	Kit.centered(gui, 0, 494, w, 34, 26, Color3.fromRGB(214, 160, 62)).Text = "KEEP DISCONNECTED"
 
-	-- One lamp, that nobody has seen lit before.
+	-- One lamp, lit as long as there is a line to the outside.
 	local lamp = part("Lamp", Vector3.new(0.2, 0.36, 0.36), CFrame.new(1.35, 1.35, 0.16) * CFrame.Angles(0, math.pi / 2, 0), LAMP_OUT, Enum.Material.SmoothPlastic)
 	lamp.Shape = Enum.PartType.Cylinder
 	local light = Instance.new("PointLight")
@@ -177,7 +177,8 @@ local function prepare(stage: Types.Stage)
 	}
 	-- Every light is here before the film starts: a new one shows late.
 	stage.own(made.plug.model)
-	made.plug.seat(PLUG_OUT)
+	made.plug.seat(0)
+	made.plug.wake(true)
 	made.plug.model.Parent = stage.folder
 	made.eye.gui.Enabled = false
 	friendly.setOn(false)
@@ -206,7 +207,7 @@ local shots: { [number]: Types.Picture } = {
 			return made.friendly.draw
 		end,
 	},
-	-- We gave it the lights, the water and the planes.
+	-- So we gave it the stations.
 	{
 		camera = { from = AT_SCREEN, to = AT_WALL, view = CLOSE, viewTo = WIDE },
 		start = function(stage)
@@ -221,7 +222,7 @@ local shots: { [number]: Types.Picture } = {
 			end
 		end,
 	},
-	-- Then we asked it to stop every attack.
+	-- Lately, strange things have been happening.
 	{
 		camera = { from = AT_WALL, to = AT_WALL + Vector3.new(0, 0, -1.6), view = WIDE },
 		start = function(stage, seconds)
@@ -238,7 +239,7 @@ local shots: { [number]: Types.Picture } = {
 			end
 		end,
 	},
-	-- Fourteen days ago. The city goes in three parts, each further away, with
+	-- A city went dark. It goes in three parts, each further away, with
 	-- the three power-downs in SceneCues.
 	{
 		camera = function()
@@ -261,7 +262,7 @@ local shots: { [number]: Types.Picture } = {
 			end
 		end,
 	},
-	-- This base was too old to be connected. Every light out there is off but one.
+	-- One base was never handed over. Every light out there is off but one.
 	{
 		camera = {
 			from = look(Vector3.new(-186, 31, 206), Vector3.new(4, 14, 0)),
@@ -304,7 +305,7 @@ local shots: { [number]: Types.Picture } = {
 			return nil
 		end,
 	},
-	-- An hour ago, you plugged it in.
+	-- Tonight, we pulled the last line out. EON says hello all the same.
 	{
 		camera = {
 			from = PLUG_AT * look(Vector3.new(4.4, 1.9, 7.4), Vector3.new(-0.1, 0.1, 1)),
@@ -314,14 +315,16 @@ local shots: { [number]: Types.Picture } = {
 		start = function(stage)
 			local plug = made.plug
 			air(stage, Color3.fromRGB(240, 222, 198))
-			local isIn = false
+			local isOut = false
 			return function(t)
-				local left = if stage.isStill then 0 else 1 - math.clamp(t / PLUG_IN, 0, 1) ^ 2
-				plug.seat(PLUG_OUT * left)
-				plug.wake(t >= PLUG_WAKES)
-				if left == 0 and not isIn then
-					isIn = true
-					if t < PLUG_IN + 0.3 then
+				-- It sits tight, and then it comes with a jerk.
+				local out = if stage.isStill then (if t >= PLUG_GOES then 1 else 0) else 1 - (1 - math.clamp((t - PLUG_GOES) / PLUG_SECONDS, 0, 1)) ^ 3
+				local strain = if stage.isStill or t >= PLUG_GOES then 0 else 0.03 * (t / PLUG_GOES) * (1 + math.sin(t * 40))
+				plug.seat(PLUG_OUT * out + strain)
+				plug.wake(t < PLUG_GOES)
+				if t >= PLUG_GOES and not isOut then
+					isOut = true
+					if t < PLUG_GOES + 0.3 then
 						Cinema.shake(0.3)
 					end
 				end

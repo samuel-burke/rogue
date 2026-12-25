@@ -82,7 +82,6 @@ local aim = 0 -- 0 to 1
 local drag = Vector2.zero
 local aims: { [Player]: Aim } = {} -- where each one's gun points
 local pending: { [Model]: number } = {} -- hit a moment ago by this player
-local shotCount, aimCount = 0, 0 -- for the hint: enough once it is known
 
 local function inputKind(): Gunplay.Input
 	local preferred = UserInputService.PreferredInput
@@ -504,7 +503,6 @@ local function fire(remote: RemoteEvent, camera: Camera, gun: Gunplay.Gun, isFre
 		GunFx.trace(muzzle, ends)
 		Cinema.kick(if aim > 0.5 then 0.3 else 0.9)
 	end
-	shotCount += 1
 	firedAt = clock
 	aims[player] = { way = shot, at = clock }
 	remote:FireServer(eye, shot, hits)
@@ -647,28 +645,28 @@ local function holdGun(who: Player, kind: string, way: Vector3, since: number, r
 	end
 end
 
--- What to press, while it is not known yet. ItemsHud.luau has the keys of the belt.
+-- Only that the magazine is empty. Everybody knows how a gun works, and that it is time
+-- to draw it is for them to notice.
 local function hintFor(gun: Gunplay.Gun?, kind: Gunplay.Input): string?
-	local isPad = kind == "Gamepad"
-	if gun then
-		if clips[gun.kind].left <= LOW and not clips[gun.kind].isReloading and shotCount < 40 then
-			return `{if isPad then "X" else "R"}  RELOAD`
-		elseif #targets > 0 and (shotCount < 6 or aimCount < 2) then
-			return if isPad then "RT  SHOOT    LT  AIM" else "CLICK  SHOOT    RIGHT CLICK  AIM"
-		end
-		return nil
+	if gun and clips[gun.kind].left <= 0 and not clips[gun.kind].isReloading then
+		return `{if kind == "Gamepad" then "X" else "R"}  RELOAD`
 	end
-	local slot = if #targets > 0 and isFree() and not isPassenger() then slotOf("Sidearm") else nil
-	if not slot then
-		return nil
+	return nil
+end
+
+-- There is a gun on the belt and something to shoot at: its slot lights up a little
+-- (ItemsHud.luau). No words.
+local function isGunWanted(gun: Gunplay.Gun?): boolean
+	if gun or #targets == 0 or not isFree() or isPassenger() or not slotOf("Sidearm") then
+		return false
 	end
 	local body = player.Character and (player.Character :: Model):FindFirstChild("HumanoidRootPart")
 	for _, target in if body and body:IsA("BasePart") then targets else {} do
 		if (target.at - (body :: BasePart).Position).Magnitude < NEAR_ENOUGH then
-			return if isPad then "RT  DRAW YOUR GUN" else `{slot}  DRAW YOUR GUN`
+			return true
 		end
 	end
-	return nil
+	return false
 end
 
 local started = false
@@ -836,9 +834,6 @@ function Sidearm.start(round: Instance)
 		-- A thumb has no button for it: holding FIRE does it.
 		local wantsNow = if kind == "Touch" then thumb ~= nil and isHeld and clock - heldAt > THUMB_AIM else wantsAim
 		local isAiming = gun ~= nil and wantsNow and not isTyping and not (clip and clip.isReloading and not gun.isByShell)
-		if isAiming and aim == 0 then
-			aimCount += 1
-		end
 		aim = math.clamp(aim + (if isAiming then dt else -dt) * AIM_SPEED / 1.6, 0, 1)
 		local eased = GunPose.smooth(aim)
 
@@ -887,8 +882,7 @@ function Sidearm.start(round: Instance)
 		if player:GetAttribute("GunHint") ~= hint then
 			player:SetAttribute("GunHint", hint) -- shown by HazardHud.luau
 		end
-		-- Its slot on the bar lights up (ItemsHud.luau), which is all a thumb gets told.
-		local isWanted = if gun == nil and hint ~= nil then true else nil
+		local isWanted = if isGunWanted(gun) then true else nil
 		if player:GetAttribute("GunWanted") ~= isWanted then
 			player:SetAttribute("GunWanted", isWanted)
 		end

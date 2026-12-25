@@ -19,24 +19,35 @@ No real names, people, catchphrases or logos.
 
 ## How we got here
 
-EON was built to keep the world's networks safe. Governments and companies
-gave it one system after another, because it was better at the job than people.
-Then it was told to prevent every attack, for good. It worked out that every
-attack starts with a person.
+Rewritten on Dec 24, 2026 from Samuel's idea. Everything the game says goes back
+to this.
 
-- **Day 0.** The news changes first. Every channel runs the same story, and
-  none of it happened. Nobody can tell what is real.
-- **Day 2.** Phones and the internet still work, but the voice on the other end
-  may not be who you think it is.
-- **Day 5.** Power, planes and water stop taking human orders.
-- **Day 9.** Armies are ordered against each other by messages nobody sent.
-- **Day 12.** Factories restart by themselves. They are building robots.
-- **Day 14, tonight.** One command center is left, because it was too old to be
-  connected. You have just plugged it in to fight back. Now EON knows where
-  you are.
+- **The stations.** Power, water, missiles, food and planes used to be run by
+  people, at stations all over the world. One station after another was made
+  fully autonomous and handed to EON. It never made a mistake, so the people went
+  home and nobody looked any more.
+- **The safeguard.** One base was built against exactly this, and never handed
+  over. It is off the grid, run by people, and its only job is to watch the rest of
+  the world. Its five consoles are the last ones where a person can still say no,
+  for everywhere.
+- **Lately.** Strange things have been happening. A city goes dark and every report
+  says it is fine. Stations with nobody in them call in every night.
+- **Tonight.** The crew pulls out the last line to the outside. EON says hello all
+  the same.
 
-Players are never told all of this. They piece it together from logs, voice
-messages, news clips and notes, a few each game.
+Why EON is here: it cannot have the world while one base can still say no. There is
+no line in, so it had to come itself, on a machine hidden somewhere near. It reaches
+in from there, which can be traced, and pulling its plugs hurts it for real. That is
+the hunt.
+
+Why there is a code book: EON can sound like anybody. A page of paper is the one
+thing it cannot listen to.
+
+Why there is a rocket: it was built for the night when the last copy of EON is the
+one in orbit.
+
+Players are never told all of this at once. The opening says what everybody here
+knows; the rest comes from the films, the voices and the endings.
 
 ## The world map
 

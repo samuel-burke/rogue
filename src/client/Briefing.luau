@@ -1,7 +1,7 @@
 --!strict
 -- The opening of a new game, as a player sees it (server/Opening.luau): the
--- commander's lines as subtitles, what the base does behind them, and one small
--- hint that says the next thing to do. Nobody is held still for any of it.
+-- commander's lines as subtitles and what the base does behind them. Nobody is held
+-- still for any of it, and nothing on the screen says what to do.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -137,7 +137,6 @@ function Briefing.start(room: Instance, round: Instance)
 	end
 	started = true
 	local skipRemote = round:WaitForChild("SkipBriefing") :: RemoteEvent
-	local consoles = room:WaitForChild("Consoles")
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Briefing"
@@ -163,18 +162,6 @@ function Briefing.start(room: Instance, round: Instance)
 	edge.Transparency = 1
 	edge.Parent = line
 
-	local hint = Kit.frame(gui, 0, 0, 100, 34, Kit.INK, 0.5)
-	hint.AnchorPoint = Vector2.new(0.5, 1)
-	hint.AutomaticSize = Enum.AutomaticSize.X
-	hint.Visible = false
-	local hintText = Kit.centered(hint, 0, 0, 100, 34, 18, Kit.WHITE)
-	hintText.AutomaticSize = Enum.AutomaticSize.X
-	hintText.TextWrapped = false
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 14)
-	pad.PaddingRight = UDim.new(0, 14)
-	pad.Parent = hintText
-
 	-- Big enough for a thumb, in the corner the alarms use later.
 	local skip = Instance.new("TextButton")
 	skip.Name = "Skip"
@@ -198,7 +185,6 @@ function Briefing.start(room: Instance, round: Instance)
 		line.Position = UDim2.new(0.5, 0, 1, -up)
 		line.Size = UDim2.new(0.7, 0, 0, 60)
 		line.TextSize = if isSmall then 20 else 25
-		hint.Position = UDim2.new(0.5, 0, 1, -up)
 		local preferred = UserInputService.PreferredInput
 		skip.Text = if preferred == Enum.PreferredInput.Touch
 			then "SKIP"
@@ -295,51 +281,14 @@ function Briefing.start(room: Instance, round: Instance)
 		end
 	end)
 
-	-- One thing at a time: where to go, and once there, what to press. Gone while
-	-- somebody has the panel open.
-	local function hintNow(): string
-		local site = round:GetAttribute("FirstJob")
-		if type(site) ~= "string" or site == "" or player:GetAttribute("InPanel") or player:GetAttribute("InScene") then
-			return ""
-		end
-		for _, item in decode(round, "Crises") or {} do
-			if item.site == site and #item.users > 0 then
-				return ""
-			end
-		end
-		local marker = consoles:FindFirstChild(site)
-		local prompt = marker and marker:FindFirstChild("CrisisPrompt")
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not marker or not marker:IsA("BasePart") or not prompt or not prompt:IsA("ProximityPrompt") then
-			return ""
-		elseif not root or not root:IsA("BasePart") then
-			return ""
-		elseif (root.Position - marker.Position).Magnitude > prompt.MaxActivationDistance then
-			return `WALK TO {site}`
-		end
-		local preferred = UserInputService.PreferredInput
-		if preferred == Enum.PreferredInput.Touch then
-			return "TAP THE CONSOLE"
-		elseif preferred == Enum.PreferredInput.Gamepad then
-			return `PRESS {(string.gsub(prompt.GamepadKeyCode.Name, "Button", ""))}`
-		end
-		-- The letter on this keyboard, wherever that key is.
-		local key = UserInputService:GetStringForKeyCode(prompt.KeyboardKeyCode)
-		return `PRESS {if key ~= "" then key else prompt.KeyboardKeyCode.Name}`
-	end
-
 	read()
 	task.spawn(function()
 		while true do
 			task.wait(TICK)
 			wasReading = isReading()
-			local text = hintNow()
-			hint.Visible = text ~= ""
-			hintText.Text = text
 			local talk = current
 			skip.Visible = talk ~= nil and talk.canSkip and not isSkipped and not player:GetAttribute("InScene")
-			local isUp = talk ~= nil or text ~= "" or line.TextTransparency < 1
+			local isUp = talk ~= nil or line.TextTransparency < 1
 			if isUp then
 				lay()
 			end

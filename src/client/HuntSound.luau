@@ -40,6 +40,7 @@ local CUES: { [string]: { sound: string?, sting: string? } } = {
 	Won = { sting = "Won" },
 	Gone = { sound = "Taken", sting = "Fear" },
 	Dark = { sting = "Low" },
+	Silo = { sting = "Fear" },
 }
 HuntSound.CUES = CUES
 

@@ -1,7 +1,10 @@
 --!strict
--- The first minute of a new game. The base commander talks for about twenty
--- seconds while everyone can already walk about, then one easy console goes
--- wrong, and then the first hunting day begins. The calm is meant to feel wrong.
+-- The first half minute of a new game, and already the hunt: the map of it is on the big
+-- wall (OnShift in Game.luau). The base commander says what has happened while everyone
+-- can walk about, EON tries one easy console, and stopping that is the first dot of the
+-- trace. Then the first day simply goes on from there. (It used to begin with "every system
+-- reads normal", a blackout and a title, and Samuel, Dec 24: "I don't get how the game
+-- starts one way and then switches to hunt".)
 --
 -- To change what is said, edit the lines below. To put something else in its
 -- place, change the one call to Opening.run in Game.luau.
@@ -25,39 +28,28 @@ export type Line = { text: string, seconds: number, cue: string? }
 
 -- {SITE} is the console with the easy job.
 local BRIEFING: { Line } = {
-	{ text = "Command here. Good, you are awake.", seconds = 2.4 },
-	{ text = "You are the last base still answering.", seconds = 2.6 },
-	{ text = "Every system reads normal.", seconds = 2.2 },
-	{ text = "", seconds = 1.3, cue = "Lights" },
-	{ text = "Your lights. Ours did that too, before.", seconds = 2.7 },
-	{ text = "", seconds = 1.5, cue = "Thud" },
-	{ text = "Nobody is supposed to be out there.", seconds = 2.5, cue = "Glitch" },
-	{ text = "Stay calm. One small thing first.", seconds = 2.3 },
-	{ text = "{SITE} is running hot. Go and settle it.", seconds = 2.6 },
+	{ text = "Every other station runs itself now. EON runs them.", seconds = 3.2 },
+	{ text = "We are the one it cannot switch off. So it came here.", seconds = 3.3 },
+	{ text = "", seconds = 1.1, cue = "Lights" },
+	{ text = "There is no line in. It is on a machine, somewhere near.", seconds = 3.3 },
+	{ text = "Each time it reaches in, we can trace it.", seconds = 2.6 },
+	{ text = "Then somebody drives out and pulls its plugs.", seconds = 2.9 },
+	{ text = "", seconds = 1.1, cue = "Thud" },
+	{ text = "There it is. {SITE}.", seconds = 2.2, cue = "Glitch" },
 }
 local HELD: { Line } = {
-	{ text = "Good hands. It held.", seconds = 2.1 },
-	{ text = "It has never done that before.", seconds = 2.4 },
+	{ text = "Good hands. That is the start of a trace.", seconds = 2.6 },
 }
 -- Nobody got to it in time.
 local MISSED: { Line } = {
-	{ text = "It stopped by itself.", seconds = 2.1 },
-	{ text = "I do not like that.", seconds = 2.4 },
-}
-local BREAK: { Line } = {
-	{ text = "", seconds = 1.2, cue = "Thud" },
-	{ text = "Wait. Something is", seconds = 1.7 },
-	{ text = "", seconds = 1.3, cue = "Dark" },
+	{ text = "It let go by itself. It is only trying you out.", seconds = 2.8 },
 }
 
--- The easy job. In the bigger base the one in sight of where everybody wakes up:
--- nobody starts by getting lost.
-local JOB = if Config.BiggerBase then { site = "SILOS", kind = "Lockout" } else { site = "POWER", kind = "Breakers" }
+-- The easy job. Never the missiles: EON does not come near those yet (shared/Silo.luau).
+local JOB = { site = "POWER", kind = "Breakers" }
 -- While somebody is working on it, its clock waits for them, up to this long.
 local PATIENCE_SECONDS, PATIENCE_STEP = 30, 5
 local NEARLY_OUT = 1.5
--- When a day's own alarms start, after it opens (HuntDay.luau).
-local DAY_LEAD = 10
 
 local Opening = {}
 
@@ -151,8 +143,8 @@ local function runJob(round: Instance, site: string, kind: string): boolean
 	return isHeld
 end
 
--- Returns when the first day should begin.
-function Opening.run(round: Instance)
+-- Returns when the first day should begin, and whether the crew stopped the first attack.
+function Opening.run(round: Instance): boolean
 	local job = JOB
 
 	local lines: { Line } = {}
@@ -162,12 +154,9 @@ function Opening.run(round: Instance)
 	end
 	talk(round, lines, true)
 
-	local breakAt = os.clock() + Config.FirstStrikeSeconds - DAY_LEAD - lengthOf(BREAK)
 	local isHeld = runJob(round, job.site, job.kind)
 	talk(round, if isHeld then HELD else MISSED, false)
-	-- A quick crew gets to stand in the silence.
-	task.wait(math.max(0, breakAt - os.clock()))
-	talk(round, BREAK, false)
+	return isHeld
 end
 
 return Opening

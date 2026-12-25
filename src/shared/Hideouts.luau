@@ -32,10 +32,10 @@ Hideouts.KINDS = { GUIDANCE = "Sneak", KEYS = "Hold", FUEL = "Convoy" } :: { [st
 
 -- What the crew hears as somebody drives out.
 Hideouts.BRIEF = {
-	Sneak = "The station listens. Go slowly, and keep out of the light.",
-	Hold = "It has shut itself in. Throw the breaker, then hold the yard.",
-	Convoy = "It is on wheels. Run it down before it is gone.",
-	Catch = "It will run when it sees you. Watch the mast.",
+	Sneak = "The station listens.",
+	Hold = "It has shut itself in.",
+	Convoy = "It is on wheels.",
+	Catch = "It will run when it sees you.",
 } :: { [Kind]: string }
 
 local FLAT = Vector3.new(1, 0, 1)
@@ -513,7 +513,7 @@ function Hideouts.isRam(frame: CFrame, back: number, front: number, speed: Vecto
 	return here.X > back - 11 and here.X <= back - 5 and math.abs(here.Z) < CONVOY.SIDE + 2 and toward.X > CONVOY.RAM_BEHIND
 end
 
--- WHAT THE MARKER SAYS (client/SortieHud.luau) ----------------------------------------------
+-- WHERE THE MARKER GOES (client/SortieHud.luau) ----------------------------------------------
 
 export type View = {
 	kind: Kind,
@@ -523,51 +523,42 @@ export type View = {
 }
 export type Look = { isRiding: boolean, isPassenger: boolean, isIn: boolean, hasJump: boolean, shut: string?, guards: number, pulled: number, allowed: number }
 
--- As NestRules.words: where to go, and why. Nothing where that one says it already.
-function Hideouts.words(view: View, look: Look): (string?, string, string?)
+-- As NestRules.where. Nothing where that one knows it already.
+function Hideouts.where(view: View, look: Look): string?
 	if view.kind == "Sneak" and view.step ~= "Alarm" then
-		if look.hasJump and look.shut then
-			return "Jump", if look.shut == "JUMP" then "BLOCKED, GO ROUND" else "JUMP, THEN BRAKE", nil
-		elseif look.hasJump then
-			return "Jump", "A JUMP IS LOUD", "THE ROAD ROUND IS QUIET"
-		elseif view.step == "Seen" then
-			return "Machine", "OUT OF THE LIGHT", nil
-		elseif look.pulled == 0 then
-			return "Machine", if look.isRiding then "PARK, THEN WALK" else "KEEP TO THE DARK", nil
-		end
-		return "Machine", "TAKE THE CORE", if look.pulled < look.allowed then "OR ONE MORE PLUG" else nil
+		return if look.hasJump then "Jump" else "Machine"
 	elseif look.hasJump then
-		return nil, "", nil
+		return nil
 	elseif view.kind == "Hold" then
 		if view.step == "Shut" then
-			return "At", "THROW THE BREAKER", nil
+			return "At"
 		elseif view.step == "Jammed" then
-			return "At", "FREE THE BREAKER", nil
+			return "At"
 		elseif view.step == "Hold" and look.pulled == 0 then
 			if not look.isIn then
-				return "At", "BACK TO THE YARD", nil
+				return "At"
 			end
-			return "Machine", `HOLD THE YARD {view.n or 0}`, nil
+			return "Machine"
 		elseif view.step == "Hold" and look.guards == 0 then
-			return "Machine", "TAKE THE CORE", `OR HOLD {view.n or 0} MORE`
+			return "Machine"
 		end
 	elseif view.kind == "Convoy" then
 		if view.step == "Coasting" then
-			return "At", "IT IS GOING DOWN", nil
+			return "At"
 		elseif view.step == "Rolling" or view.step == "Parked" then
 			if not look.isRiding then
-				return "Car", "TO THE CAR", nil
+				return "Car"
 			end
-			return "At", if look.isPassenger then `SHOOT ITS WHEELS {view.n or 0}` else `RAM ITS WHEELS {view.n or 0}`, nil
+			return "At"
 		end
 	elseif view.kind == "Catch" then
 		if view.step == "Sends" then
-			return "At", `BREAK THE MAST {view.n or 0}`, nil
+			return "At"
 		elseif view.step == "Gone" then
-			return "Machine", "IT IS GETTING OUT", nil
+			return "Machine"
 		end
 	end
-	return nil, "", nil
+	return nil
 end
 
 return Hideouts

@@ -92,7 +92,7 @@ return function(t)
 		t.ok(math.abs(off.studs(V(0, 0, 0), V(3, 4, 0)) - 5) < 0.01)
 	end)
 
-	t.test("a new game starts at SILOS in the bigger base, and at POWER without it", function()
+	t.test("a new game starts at POWER, in the bigger base too", function()
 		local function first(isBigger)
 			local world = newWorld(isBigger)
 			local struck
@@ -117,9 +117,9 @@ return function(t)
 			return struck, text
 		end
 		local job, text = first(true)
-		t.eq(job[1], "SILOS")
-		t.eq(job[2], "Lockout")
-		t.ok(string.find(text, "SILOS is running hot", 1, true), text)
+		t.eq(job[1], "POWER")
+		t.eq(job[2], "Breakers")
+		t.ok(string.find(text, "There it is. POWER.", 1, true), text)
 		job = first(false)
 		t.eq(job[1], "POWER")
 		t.eq(job[2], "Breakers")
@@ -141,7 +141,11 @@ return function(t)
 		for _, isBigger in { false, true } do
 			local list, Base = openings(isBigger)
 			local count = 0
-			for _, look in Campaign.NAMES do
+			for kind, look in Campaign.NAMES do
+				if kind == "First" then
+					t.eq(list[look.name], nil, "the first day goes on from its opening")
+					continue
+				end
 				local shots = list[look.name]
 				t.ok(shots and #shots >= 1, look.name)
 				count += 1

@@ -1114,6 +1114,16 @@ function WallScenes.start(round: Instance)
 			end
 		end
 	end)
+	-- The missiles are never EON's like the others are (shared/Silo.luau). The wall shows
+	-- it when their doors open.
+	local wasOpen = false
+	round:GetAttributeChangedSignal("Silo"):Connect(function()
+		local isOpen = string.find((round:GetAttribute("Silo") or "") :: string, '"Open"', 1, true) ~= nil
+		if isOpen and not wasOpen and not isBusy() then
+			WallScenes.play("FallSILOS")
+		end
+		wasOpen = isOpen
+	end)
 	round:GetAttributeChangedSignal("TakeoverStage"):Connect(function()
 		if round:GetAttribute("TakeoverStage") == 0 then
 			table.clear(fallen)

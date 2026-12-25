@@ -78,51 +78,40 @@ function MoreHazardsHud.announce(kind: string)
 	end
 end
 
--- Where this player should go, and what for. Nothing for the other kinds.
-function MoreHazardsHud.mark(kind: string): (Vector3?, string?)
+-- Where it is for this player. Nothing for the other kinds.
+function MoreHazardsHud.mark(kind: string): Vector3?
 	local isGripping = player:GetAttribute("Grip") == true
-	if kind == "Gale" then
-		return nil, if isGripping then "HANG ON" else nil
-	elseif not world or (kind ~= "Eye" and kind ~= "Cable") then
-		return nil, nil
+	if not world or (kind ~= "Eye" and kind ~= "Cable") then
+		return nil
 	end
 	local root = rootPart()
 	local from = if root then root.Position else Vector3.zero
 	local best: Vector3? = nil
-	local note: string? = nil
 	local nearest = math.huge
 	for _, model in world:GetChildren() do
 		local spot: Vector3? = nil
-		local words: string? = nil
 		if kind == "Eye" and model.Name == "EonEye" and not model:GetAttribute("Off") then
-			spot = pointOf(model, "Switch")
-			words = if isGripping then "KEEP HOLDING" else nil
+			-- The eye itself. Where its power comes from is for them to find.
+			local head = model:FindFirstChild("Head")
+			spot = if head and head:IsA("Model") then head:GetPivot().Position else pointOf(model, "Switch")
 		elseif kind == "Cable" and model.Name == "LiveCable" and not model:GetAttribute("Done") then
 			local head = model:FindFirstChild("Head")
-			local carrier = model:GetAttribute("Carrier")
-			if carrier == player.UserId then
-				return (pointOf(model, "Socket") or from) + UP, "PLUG IT IN"
-			elseif model:GetAttribute("Live") or isGripping then
+			if model:GetAttribute("Carrier") == player.UserId then
+				return (pointOf(model, "Socket") or from) + UP
+			elseif isGripping then
 				spot = pointOf(model, "Switch")
-				words = if isGripping then "KEEP HOLDING" else nil
 			elseif head and head:IsA("BasePart") then
 				spot = head.Position
-				words = if carrier then "CLEAR THE WAY" else "GRAB THE CABLE"
 			end
 		end
 		if spot then
 			local distance = (spot - from).Magnitude
 			if distance < nearest then
-				best, note, nearest = spot + UP, words, distance
+				best, nearest = spot + UP, distance
 			end
 		end
 	end
-	return best, note
-end
-
--- Something this player has to know this second.
-function MoreHazardsHud.warning(): string?
-	return if isLit then "DO NOT MOVE" else nil
+	return best
 end
 
 local function moveEye(model: Instance, root: BasePart?, dt: number)

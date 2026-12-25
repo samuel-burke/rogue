@@ -40,10 +40,12 @@
 -- file runs in tools/simulate_hunt.luau, so what the simulator says is about the
 -- game itself. No `game` in here.
 
+local Days = require("./Days")
 local Habits = require("./Habits")
 local Nerve = require("./Nerve")
 local HuntOrder = require("./HuntOrder")
 local Search = require("./Search")
+local Silo = require("./Silo")
 
 export type Plug = "STRIKE" | "RADAR" | "COMMS"
 export type Stage = "Hold" | "Strike" | "Over"
@@ -59,6 +61,7 @@ export type Options = {
 	harm: number?, -- and times what the base loses
 	been: { [number]: number }?, -- `been` of the day before
 	nerve: Nerve.Nerve?, -- how seriously it takes them. Goes on from day to day
+	isTraced: boolean?, -- the attack before the day was stopped: one dot (server/Hunt.luau)
 	mind: Habits.Mind?, -- what EON has learned so far. Goes on learning
 	hasRoads: boolean?, -- there are two ways to every place
 	net: boolean?, -- it moves about between all the places of Search.luau
@@ -115,6 +118,8 @@ export type Day = {
 	live: { [string]: number }, -- alarms on now, and how hard each one is
 	duos: { [string]: boolean }, -- the ones of them that take two
 	held: { [string]: boolean }, -- systems EON has
+	silo: Silo.Silo, -- the missiles
+	isLaunched: boolean, -- and they are away: that is the end of the game
 	hasBomber: boolean,
 	trouble: Trouble?, -- in the building, now
 	troubles: { Trouble }, -- a bag, as for the consoles
@@ -162,7 +167,7 @@ export type Game = { site: string, game: string, duo: string?, from: number, ext
 HuntDay.GAMES = {
 	{ site = "POWER", game = "Breakers", from = 1 },
 	{ site = "WATER", game = "Valves", duo = "ValvesTwo", from = 1 },
-	{ site = "SILOS", game = "Lockout", duo = "Keys", from = 1 },
+	-- SILOS is not one of them: EON goes for the missiles when it has the rest (Silo.luau).
 	{ site = "AVIATION", game = "Radar", duo = "RadarTwo", from = 1 },
 	{ site = "RELAY", game = "Firewall", from = 1 },
 	{ site = "FUSES", game = "Isolate", duo = "IsolateTwo", from = 1 },
@@ -170,7 +175,7 @@ HuntDay.GAMES = {
 	{ site = "COOLANT", game = "Pressure", from = 3, extra = 4 },
 } :: { Game }
 -- What EON can take. The rest are only consoles.
-HuntDay.SYSTEMS = { POWER = true, WATER = true, FOOD = true, AVIATION = true, SILOS = true } :: { [string]: boolean }
+HuntDay.SYSTEMS = { POWER = true, WATER = true, FOOD = true, AVIATION = true } :: { [string]: boolean }
 HuntDay.TROUBLES = { "Siege", "Flood", "Cell", "Cable", "Gale", "Eye", "Raid" } :: { Trouble }
 -- By notches: 0 none yet, 1 to 3 that many.
 local BREATH = { [0] = 8, 8, 6, 4 }
@@ -537,6 +542,8 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		live = {},
 		duos = {},
 		held = held,
+		silo = Silo.new(),
+		isLaunched = false,
 		hasBomber = false,
 		trouble = nil,
 		troubles = {},
@@ -656,7 +663,29 @@ function HuntDay.waveSize(day: Day): number
 	return math.min(size, #HuntDay.GAMES - 1)
 end
 
+-- EON goes for the missiles, and for nothing else as long as it does.
+local function silo(day: Day)
+	local try = Silo.attempt(day.silo, HuntDay.level(day), day.crew)
+	day.live[Silo.SITE] = try.level
+	day.nextAt = math.huge
+	table.insert(day.effects, { kind = "Alarm", site = Silo.SITE, game = try.game, level = try.level, seconds = try.seconds, isDuo = try.game == "Keys" })
+end
+
+local function heldCount(day: Day): number
+	local count = 0
+	for _ in day.held do
+		count += 1
+	end
+	return count
+end
+
 local function wave(day: Day)
+	-- Not while somebody is out on a strike, unless it is about to launch.
+	if (day.stage == "Hold" or day.silo.stage == "Count") and Silo.isNext(day.silo, heldCount(day), day.number) then
+		silo(day)
+		return
+	end
+	Silo.waited(day.silo)
 	day.waves += 1
 	day.quiet += 1
 	day.nextAt = math.huge
@@ -724,7 +753,7 @@ local function call(day: Day, wanted: boolean?)
 		then wanted
 		else has(day, "COMMS")
 			and (if day.calls == 1 then false elseif day.calls == 2 then true else day.random:NextNumber() < (if day.kind == "Silence" then SILENCE_FAKES else FAKE_SHARE))
-	local order = HuntOrder.new(day.random, day.calls, day.board, isFake, day.calls > 3, out, left)
+	local order = HuntOrder.new(day.random, day.calls, day.board, isFake, day.calls > 3, out, left, Days.hour(day.number, day.clock / day.endsAt))
 	day.order = order
 	day.orderEnds = day.clock + order.seconds
 	table.insert(day.effects, { kind = "Order", order = order })
@@ -825,7 +854,8 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 				say(day, `It is leaving the {nameOf(day)}. Go now or lose it.`, "Bad", "Trace")
 			end
 		end
-		if day.clock >= day.endsAt + (if isOut then HuntDay.OVERTIME else 0) then
+		-- Nobody goes to bed while the missiles are counting.
+		if day.silo.stage ~= "Count" and day.clock >= day.endsAt + (if isOut then HuntDay.OVERTIME else 0) then
 			over(day, false)
 		end
 	end
@@ -836,6 +866,37 @@ end
 
 -- WHAT THE CREW DOES ---------------------------------------------------------------
 
+-- The missiles: this try of the crew's is over.
+local function siloOver(day: Day, isWin: boolean)
+	if isWin then
+		day.stats.alarms += 1
+		local wasOpen = day.silo.stage ~= "Shut"
+		if Silo.won(day.silo) then
+			say(day, "The count has stopped. They are all still down there.", "Good")
+			table.insert(day.effects, { kind = "Eon", text = "You were not supposed to be that quick." })
+		else
+			say(day, if wasOpen then "The silo is shut again." else "It is out of the silos.", "Good")
+		end
+		trace(day, Silo.STOPPED_DOTS)
+		settle(day)
+		return
+	end
+	day.stats.lost += 1
+	local before = day.silo.stage
+	local stage = Silo.lost(day.silo)
+	if stage == "Open" then
+		say(day, "The silo is open. It does not have the launch code yet.", "Bad", "Silo")
+		settle(day)
+	elseif stage == "Count" then
+		say(day, if before == "Open" then "It has the code. The missiles are counting down." else "It has changed the locks. Still counting.", "Bad", "Silo")
+		silo(day)
+	elseif stage == "Gone" then
+		day.isLaunched = true
+		say(day, "They are away.", "Bad", "Gone")
+		HuntDay.finish(day, false)
+	end
+end
+
 -- An alarm was beaten with this share of its time left.
 function HuntDay.cleared(day: Day, site: string, left: number)
 	local level = day.live[site]
@@ -843,6 +904,10 @@ function HuntDay.cleared(day: Day, site: string, left: number)
 		return
 	end
 	day.live[site] = nil
+	if site == Silo.SITE then
+		siloOver(day, true)
+		return
+	end
 	local isDuo = day.duos[site] == true
 	day.duos[site] = nil
 	day.stats.alarms += 1
@@ -872,6 +937,10 @@ function HuntDay.failed(day: Day, site: string)
 	end
 	day.live[site] = nil
 	day.duos[site] = nil
+	if site == Silo.SITE then
+		siloOver(day, false)
+		return
+	end
 	day.stats.lost += 1
 	day.streak = math.min(day.streak, 0) - 1
 	Nerve.failed(day.nerve)
@@ -893,7 +962,7 @@ function HuntDay.failed(day: Day, site: string)
 	settle(day)
 end
 
-local NAMES: { [string]: string } = { POWER = "power", WATER = "water", FOOD = "food", AVIATION = "flights", SILOS = "silos" }
+local NAMES: { [string]: string } = { POWER = "power", WATER = "water", FOOD = "food", AVIATION = "flights" }
 function HuntDay.systemName(site: string): string
 	return NAMES[site] or site
 end
@@ -903,7 +972,7 @@ function HuntDay.retaken(day: Day, site: string)
 	if day.held[site] then
 		day.held[site] = nil
 		day.stats.taken += 1
-		say(day, `The {HuntDay.systemName(site)} {if site == "SILOS" or site == "AVIATION" then "are" else "is"} ours again, but weaker.`, "Good")
+		say(day, `The {HuntDay.systemName(site)} {if site == "AVIATION" then "are" else "is"} ours again, but weaker.`, "Good")
 	end
 end
 
@@ -997,7 +1066,7 @@ function HuntDay.answer(day: Day, id: number, isTrusted: boolean): boolean
 	end
 	if order.isFake and isTrusted then
 		day.stats.fooled += 1
-		local why = if order.lie == "Word" then "The word was wrong." elseif order.lie == "Name" then "Nobody by that name is on duty." else "The trace says otherwise."
+		local why = if order.lie == "Word" then "That was not the word for that line." elseif order.lie == "Name" then "Nobody by that name is on duty." else "The trace says otherwise."
 		say(day, `That was EON. {why}`, "Bad", "Fooled")
 		hurt(day, FOOLED_DAMAGE)
 		trace(day, -FOOLED_DOTS)
@@ -1238,7 +1307,21 @@ function HuntDay.cancel(day: Day, site: string)
 	settle(day)
 end
 
--- For trying things in Studio.
+-- For trying things in Studio: EON goes for the doors, they stand open, or it counts.
+function HuntDay.setSilo(day: Day, stage: string)
+	if day.stage == "Over" or day.live[Silo.SITE] then
+		return
+	end
+	local isOpen = stage ~= "Doors"
+	day.silo = Silo.new(isOpen)
+	if stage == "Count" then
+		Silo.lost(day.silo)
+	end
+	if stage ~= "Open" then
+		silo(day)
+	end
+end
+
 function HuntDay.finish(day: Day, isWin: boolean)
 	if isWin then
 		day.plugs = {}

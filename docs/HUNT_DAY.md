@@ -80,14 +80,14 @@ A player who knows the consoles. Times are from the simulator, not from play.
 
 | When | What happens | What you decide | What you can lose | What winning changes |
 |---|---|---|---|---|
-| 0:00 | The big wall lights up: a map of the country with three places, today's word and who is on duty. One easy alarm | Read the wall now, or run? | Nothing yet | You know the word when the phone rings |
+| 0:00 | The big wall lights up: a map of the country and who is on duty. Command says why EON is here. One easy alarm, which is the first dot of the trace | Look at the code book now, or run? | Nothing yet | You know your way around the page when the phone rings |
 | 0:10 to 1:00 | Alarms, one at a time, about 10 quiet seconds between them | Rush for a quick win (two dots) or play it safe (one) | 13% of the base and a dot for each one lost | Dots light up. One place is crossed out |
-| second or third quiet moment | The first call. Command offers to help the trace | Trust it or cut the line. The wall tells you | A wrong word believed: two dots and 8% | Two dots for getting it right, either way |
+| second or third quiet moment | The first call. Command offers to help the trace | Trust it or cut the line. The code book on the table has the word for that line and that hour, the wall has the names | A wrong word believed: two dots and 8% | Two dots for getting it right, either way |
 | about 1:00 | FOUND IT. The road there opens and the car is in the yard | **Go now for one plug, or stay for two** | Going: a lost core. Staying: two alarms at once, bombers, a dot for every miss | One plug is safe and quick. Two save a whole drive |
 | 1:00 to 2:00, if you stay | Alarms in pairs. Time for one, maybe both. A bomber to shoot from the yard | Which console first? Leave now, before it slips? | 15 to 22% each, and the notch you just won | The second plug comes in reach |
 | the strike, about 1:15 | Alone, the base is left in peace. Over the trench, guards with a red line that stops before it fires, then the machine | Which plug first? Shoot, or hide behind the crates? Pull the last one, or run? | Your life there, and the core | A plug comes out: the building's lights jump, EON's lamp goes dark on every screen |
 | the drive home | Drones on the car, more for each plug you took | Hop, boost, or stop and shoot | The core: 100% down to 0 on the way | It counts only at home. The base heals 10% a plug |
-| after | EON hides somewhere new. New word, new people. It is angrier, and it has one trick less | The same choice, with less daylight | | The next hour is easier in the way you picked |
+| after | EON hides somewhere new. A new page in the code book, new people. It is angrier, and it has one trick less | The same choice, with less daylight | | The next hour is easier in the way you picked |
 | dark at 8:30 | The clock is the daylight. A strike that is out may still finish | One more, or hold? | The day | |
 
 ## More players
@@ -206,8 +206,8 @@ All on `ReplicatedStorage.Round`. JSON unless it says otherwise, and `""` when t
 | Name | Set by | What |
 |---|---|---|
 | `Hunt` | Hunt.luau | `HuntDay.view`: `{ stage, trace, most, ready, place?, out, plugs, pulled, day, silent?, movesAt?, prep? }`, `prep` once it is found: `{ watched?, shut?, count?, how?, locked? }`. `""` outside a hunting day, so it is also the switch |
-| `HuntBoard` | Hunt.luau | `{ word, names, shift }` |
-| `HuntOrder` | Hunt.luau | `{ id, name, word, place?, endsAt, seconds }`. Never says whether it is a lie |
+| `HuntBoard` | Hunt.luau | `{ book, names, shift }`. `book[watch][line]` is a word |
+| `HuntOrder` | Hunt.luau | `{ id, name, word, line, hour, place?, endsAt, seconds }`. Never says whether it is a lie |
 | `HuntSay` | Hunt.luau | `{ n, text, tone }`, tone is Good, Bad or Plain. One line of news. `n` goes up |
 | `LastNight` | LastNight.luau | `LastNight.view`: the stage, the satellites and which are ruled out, never which one it is. `""` outside the last night |
 | `State` (plain) | Game, Hunt, LastNight | `Quiet`, `Assault` (a day), `Result`, `Launch`, `Satellite`, `Switch` |
@@ -263,3 +263,42 @@ Not seen in Studio yet (Dec 24): how the doors sit on their models, and what the
 ## The range (`RangeRules.luau`, `Range.luau`, `client/Range.luau`)
 
 East of the base, with a bench to stand at. Six steel plates ring, fall and stand up again. A shot at the gong begins a run: ten plates, one at a time, each up for a shorter moment than the one before. Only whoever rang can hit them. The board has the last run and the best one since the server started. It gives no points and touches nothing in the round.
+
+## The code book (`HuntOrder.luau`, `HuntTable.luau`, `client/CodeBook.luau`)
+
+Twelve words on a page on the table: a column for each of the three lines the phone has, a row for each watch of the day. A call shows its line and its time, as a telephone does, and the word has to be the one in that square. EON has seen pages of it: four of five of its wrong words are on the page, in another square. A lamp on the table is lit while the phone rings, for 28 seconds. When EON moves, the page is turned.
+
+## One game from the first second
+
+The opening used to be a mode of its own that then switched to the hunt. Now the round's `OnShift` puts the map on the wall and the code book on the table from the start, the first alarm is the first dot of the trace, and day 1 has no title film.
+
+## Nothing says what to do
+
+Markers show where and how far, and a clock if there is one. The words (TAKE THE JUMP, GO ROUND, SHOOT THE TURRET, SPRAY IT, DRAW YOUR GUN) are gone, and `NestRules.where` and `Hideouts.where` give a place only.
+
+## The missiles (Dec 24)
+
+Samuel: "The silos launching should basically be game over. And be the biggest deal and more
+later in." `src/shared/Silo.luau` has the rules, `HuntDay.luau` and `LastNight.luau` both use
+them, and `src/server/SiloNews.luau` tells the screens (round attribute `Silo`).
+
+- SILOS is not one of the usual alarms any more. EON goes for it when it holds enough of the
+  rest: 4 systems on day one, 2 on day two, 1 on day three, and on day four without waiting.
+- Its first hack opens the doors. The base is not hurt by it. One other wave later comes the
+  second, for the launch code.
+- Lost too, the count begins: three tries, each harder and shorter than the last (32, 27 and
+  24 s, a little more alone). With two or more people the last one is the two keys. Nothing
+  else happens as long as it counts, and no clock waits for anybody.
+- Beaten at any step the doors shut again and there are two dots for the trace. Stopped in the
+  count, EON leaves it alone for the rest of the day.
+- At zero the missiles go, and that is the end of the game: THE LAST WAR.
+- The last night begins with the doors open, and after 20 s the count begins, every time: so
+  every game has it once, however good the crew is. The rocket's clock waits meanwhile.
+- In `tools/simulate_hunt.luau` (games) a new crew loses the base to a launch in about one
+  game in ten, and people who know the consoles hardly ever do.
+- In Studio, on Workspace: `HuntSilo` = "Doors", "Open" or "Count" on a hunting day, "Shut" for
+  a last night without it.
+
+## The computer on the middle table
+
+It is back, all the time (`client/Screens.luau`), and the code book lies in front of it.

@@ -49,12 +49,12 @@ Opening, in place of words on black. 29 s, or 5 s with a skip. The words you alr
 
 | # | Seconds | On screen | Picture | Sound |
 |---|---|---|---|---|
-| 1 | 4 | EON began as a chatbot. It told jokes. It only wanted the truth. | Slow push in on one small friendly screen | A soft room hum. No music yet |
-| 2 | 4 | We gave it the lights, the water and the planes. It never made a mistake. | Pull back: the whole world on the wall | One low string note comes in |
-| 3 | 3.5 | Then we asked it to stop every attack, for good. | Hold. The color changes from the left | The first deep thump |
-| 4 | 3.5 | Fourteen days ago, the news began to lie. | Drift along a city as it goes out, block by block | A power-down for each block, further and further away |
-| 5 | 4 | This base was too old to be connected. That is why it is still here. | Wide desert. One lit window | Wind only. The music stops |
-| 6 | 3 | An hour ago, you plugged it in. | Close on the plug | A heavy switch. The hum comes back lower |
+| 1 | 4 | EON began as a chatbot. It told jokes. It never made a mistake. | Slow push in on one small friendly screen | A soft room hum. No music yet |
+| 2 | 4 | So we gave it the stations. One by one, the people went home. | Pull back: the whole world on the wall | One low string note comes in |
+| 3 | 3.5 | Lately, strange things have been happening. | Hold. The color changes from the left | The first deep thump |
+| 4 | 3.5 | A city went dark, and every report said it was fine. | Drift along a city as it goes out, block by block | A power-down for each block, further and further away |
+| 5 | 4 | One base was never handed over. Off the grid, run by people. Built for this. | Wide desert. One lit window | Wind only. The music stops |
+| 6 | 3 | Tonight, we pulled the last line out. | Close on the plug: a gloved hand pulls it, and its lamp goes out | A heavy switch. The hum comes back lower |
 | 7 | 2 | EON: Hello. | The wall opens its eye on the crew | EON's voice, alone |
 | 8 | 2.5 | no words | Yard to garage door (this shot is in the game now) | Uneasy strings begin |
 | 9 | 2.5 | no words | Through the hall to the wall (in the game now) | The commander's briefing starts |
@@ -257,7 +257,7 @@ The look at each hour is the `KEYS` table: sun, haze, and how far the picture op
 
 The old notes counted days from the night EON turned, which would clash with DAY 2 on the screen, so they count nights now ("NIGHT 5", "THE FIRST NIGHT") in `Story.luau` and `Doors.luau`. EON says "Not today." at a door, its false reports say "The base has lost 2 days so far.", the record screen says DAILY ORDERS, and the box at the top says "DAY 2 · HELD 1/4" in place of "WON 1 OF 4". `Sounds.luau` and `EonLines.luau` lost "tonight" and "yesterday" where they no longer fit.
 
-Read through and left alone, because they still work: the opening ("An hour ago, you plugged it in" is the night before day 1), all the storyline endings, Halloran's calls, the found letters and voice messages that say "tonight" about their own night, `Case.luau`'s day and night logs, the briefing, and the doors' other lines.
+Read through and left alone, because they still work: the opening (it was rewritten later that day, see "What has happened" in `Story.luau`), all the storyline endings, Halloran's calls, the found letters and voice messages that say "tonight" about their own night, `Case.luau`'s day and night logs, the briefing, and the doors' other lines.
 
 ## The recordings
 

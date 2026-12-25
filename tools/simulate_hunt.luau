@@ -180,6 +180,7 @@ local function play(seed, crew, who, goal, options, habits)
 	local jobs = {} -- { at, fn }
 	local result, firstStrike, gaps, lastEvent = nil, nil, 0, 0
 	local isCalm = 0
+	local silo = {} -- how far EON got with the missiles
 	local function later(seconds, fn)
 		table.insert(jobs, { at = day.clock + seconds, fn = fn })
 	end
@@ -214,6 +215,7 @@ local function play(seed, crew, who, goal, options, habits)
 			end
 		end
 		if result ~= nil then
+			silo.gone = day.isLaunched or nil
 			break
 		end
 		-- What waits for as long as it takes is not in the way of a strike.
@@ -258,6 +260,8 @@ local function play(seed, crew, who, goal, options, habits)
 				end
 			end
 		end
+		silo.open = silo.open or day.silo.stage == "Open" or nil
+		silo.count = silo.count or day.silo.stage == "Count" or nil
 		-- Go?
 		local ready = HuntDay.ready(day)
 		local wanted = math.min(if habits == "Change" then another(goal, day.prep, day.plugs) else goal, #day.plugs)
@@ -386,7 +390,7 @@ local function play(seed, crew, who, goal, options, habits)
 			end
 		end
 	end
-	return { isWin = result, seconds = day.clock, base = day.base, left = #day.plugs, grade = HuntDay.grade(day, result), first = firstStrike or day.clock, stats = day.stats, calm = isCalm / day.clock, held = HuntDay.heldList(day), trips = trips }
+	return { isWin = result, seconds = day.clock, base = day.base, left = #day.plugs, grade = HuntDay.grade(day, result), first = firstStrike or day.clock, stats = day.stats, calm = isCalm / day.clock, held = HuntDay.heldList(day), trips = trips, silo = silo }
 end
 
 -- The last night. The first one flies, the rest hold the base. Somebody who waits
@@ -398,7 +402,12 @@ local function playNight(seed, crew, who, goal, options)
 	for index = 2, crew do
 		hands[index - 1] = { freeAt = 0 }
 	end
+	-- Alone they come back from the rocket for the missiles, and for nothing else.
+	if crew == 1 then
+		hands[1] = { freeAt = 0, isAlone = true }
+	end
 	local result, pickAt, pullAt = nil, nil, nil
+	local isCounted = false
 	while result == nil do
 		local isUp = night.stage == "Climb" or night.stage == "Orbit"
 		for _, e in LastNight.step(night, STEP, { home = crew - (if night.stage == "Switch" then 0 else 1), aboard = if night.stage == "Switch" then 0 else 1 }) do
@@ -416,6 +425,7 @@ local function playNight(seed, crew, who, goal, options)
 		if result ~= nil then
 			break
 		end
+		isCounted = isCounted or night.silo.stage == "Count"
 		if LastNight.isQuiet(night) then
 			for _, item in alarms do
 				item.endsAt += STEP
@@ -434,9 +444,9 @@ local function playNight(seed, crew, who, goal, options)
 		for _, hand in hands do
 			if hand.freeAt <= night.clock then
 				for _, item in alarms do
-					if not item.hand then
+					if not item.hand and (not hand.isAlone or item.site == "SILOS") then
 						item.hand = hand
-						local seconds = 1.2 + who.walk * random:NextNumber(0.6, 1.5) + atConsole(random, who, item)
+						local seconds = 1.2 + (if hand.isAlone and night.silo.try == 1 then 12 else 0) + who.walk * random:NextNumber(0.6, 1.5) + atConsole(random, who, item)
 						hand.freeAt = night.clock + seconds
 						table.insert(jobs, { at = hand.freeAt, fn = function()
 							local at = table.find(alarms, item)
@@ -463,7 +473,7 @@ local function playNight(seed, crew, who, goal, options)
 			LastNight.pull(night)
 		end
 	end
-	return { result = result, seconds = night.clock, base = night.base, out = #night.out }
+	return { result = result, seconds = night.clock, base = night.base, out = #night.out, isCounted = isCounted }
 end
 
 -- From START to the ending. The rests, films and results between are about 70 s a day,
@@ -471,6 +481,7 @@ end
 local function playGame(seed, crew, who, goal, habits)
 	local game_ = Campaign.new(newRandom(seed))
 	local seconds, days = 60, 0
+	local silo = {}
 	local trips = { warned = 0, sealed = 0, posted = 0, gone = 0, strikes = 0, inDays = 0 }
 	while true do
 		local kind = Campaign.nextDay(game_)
@@ -482,15 +493,20 @@ local function playGame(seed, crew, who, goal, habits)
 		for name, much in r.trips do
 			trips[name] += much
 		end
+		for name in r.silo do
+			silo[name] = true
+		end
+		game_.isLaunched = r.silo.gone == true
 		Campaign.finish(game_, r.isWin, r.base, r.held, r.stats.fooled, crew, r.stats.caught)
 		if Campaign.isLost(game_) then
-			return { result = "Lost", seconds = seconds, days = days, trips = trips }
+			return { result = if game_.isLaunched then "Launched" else "Lost", seconds = seconds, days = days, trips = trips, silo = silo }
 		elseif Campaign.isReady(game_) then
 			break
 		end
 	end
 	local n = playNight(seed * 13 + 5, crew, who, 2, { held = game_.held, base = Campaign.base(game_, crew), nerve = game_.nerve })
-	return { result = n.result, seconds = seconds + n.seconds, days = days, trips = trips }
+	silo.night = n.isCounted or nil
+	return { result = n.result, seconds = seconds + n.seconds, days = days, trips = trips, silo = silo }
 end
 
 local crew = tonumber(process.args[1] or "1") or 1
@@ -596,10 +612,14 @@ for _, who in PLAYERS do
 			count[r.result] = (count[r.result] or 0) + 1
 			seconds += r.seconds
 			days += r.days
+			for name in r.silo do
+				count[name] = (count[name] or 0) + 1
+			end
 		end
 		local won = ((count.Copy or 0) + (count.Switch or 0)) * 100 // runs
-		print(string.format("%-11s goes at %d  won %3d%% (copy %d%%, switch %d%%)  days lost %d%%  %4.1f days  %4.1f minutes", who.name, goal, won,
-			(count.Copy or 0) * 100 // runs, (count.Switch or 0) * 100 // runs, (count.Lost or 0) * 100 // runs, days / runs, seconds / runs / 60))
+		print(string.format("%-11s goes at %d  won %3d%% (copy %d%%, switch %d%%)  days lost %d%%  %4.1f days  %4.1f minutes  silo by day: open %d%%, counting %d%%, launched %d%%; last night: counting %d%%; any launch %d%%", who.name, goal, won,
+			(count.Copy or 0) * 100 // runs, (count.Switch or 0) * 100 // runs, (count.Lost or 0) * 100 // runs, days / runs, seconds / runs / 60,
+			(count.open or 0) * 100 // runs, (count.count or 0) * 100 // runs, (count.gone or 0) * 100 // runs, (count.night or 0) * 100 // runs, (count.Launched or 0) * 100 // runs))
 	end
 end
 if Sim then
