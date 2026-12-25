@@ -37577,6 +37577,2118 @@
      }
     }
    ]
+  },
+  {
+   "Name": "AirGun_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://121400148949790",
+    "InitialSize": [
+     2.012,
+     1.4216,
+     2.28
+    ],
+    "Size": [
+     2.012,
+     1.4216,
+     2.28
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0892,
+       -0.02
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirGun_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://118698034045995",
+    "InitialSize": [
+     0.7091,
+     0.1982,
+     2.267
+    ],
+    "Size": [
+     0.7091,
+     0.1982,
+     2.267
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0039,
+       -0.0165
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirGun_Gun",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://107506737861157",
+    "InitialSize": [
+     0.644,
+     0.405,
+     1.5
+    ],
+    "Size": [
+     0.644,
+     0.405,
+     1.5
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.053,
+       -0.4325,
+       -0.71
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirMagnet_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://129376875177133",
+    "InitialSize": [
+     2.08,
+     0.688,
+     2.0702
+    ],
+    "Size": [
+     2.08,
+     0.688,
+     2.0702
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0724,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirMagnet_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://123614176623441",
+    "InitialSize": [
+     0.8912,
+     0.0655,
+     0.325
+    ],
+    "Size": [
+     0.8912,
+     0.0655,
+     0.325
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1039,
+       -0.5625
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirMagnet_Charge",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://95164733549957",
+    "InitialSize": [
+     0.5362,
+     0.345,
+     0.5275
+    ],
+    "Size": [
+     0.5362,
+     0.345,
+     0.5275
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0061,
+       -0.4125,
+       -0.0017
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirMagnet_Fuse",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://78281275190917",
+    "InitialSize": [
+     0.5092,
+     0.022,
+     0.536
+    ],
+    "Size": [
+     0.5092,
+     0.022,
+     0.536
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.37,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirClaw_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://81197993615186",
+    "InitialSize": [
+     0.1,
+     0.6739,
+     0.3319
+    ],
+    "Size": [
+     0.1,
+     0.6739,
+     0.3319
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.2919,
+       -0.1031
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirBombs_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://85768486656044",
+    "InitialSize": [
+     1.96,
+     0.958,
+     2.2274
+    ],
+    "Size": [
+     1.96,
+     0.958,
+     2.2274
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.221,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirBombs_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://125178521882567",
+    "InitialSize": [
+     0.36,
+     0.034,
+     0.02
+    ],
+    "Size": [
+     0.36,
+     0.034,
+     0.02
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.055,
+       -0.628
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirCharge_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://102846460407532",
+    "InitialSize": [
+     0.36,
+     0.59,
+     0.3545
+    ],
+    "Size": [
+     0.36,
+     0.59,
+     0.3545
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.005,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirCharge_Fuse",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://88871235549162",
+    "InitialSize": [
+     0.367,
+     0.022,
+     0.3614
+    ],
+    "Size": [
+     0.367,
+     0.022,
+     0.3614
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.076,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirRam_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://138591519934785",
+    "InitialSize": [
+     1.472,
+     0.6274,
+     3.0035
+    ],
+    "Size": [
+     1.472,
+     0.6274,
+     3.0035
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.128,
+       0.0017
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirRam_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://129253721447617",
+    "InitialSize": [
+     0.3853,
+     0.0665,
+     0.44
+    ],
+    "Size": [
+     0.3853,
+     0.0665,
+     0.44
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0029,
+       -0.78
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirBomber_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://126364962674328",
+    "InitialSize": [
+     3.06,
+     0.8285,
+     2.57
+    ],
+    "Size": [
+     3.06,
+     0.8285,
+     2.57
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1678,
+       -0.015
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirBomber_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://90808614056744",
+    "InitialSize": [
+     0.7136,
+     0.0827,
+     0.57
+    ],
+    "Size": [
+     0.7136,
+     0.0827,
+     0.57
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0097,
+       -0.985
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirBomber_Bomb",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://104576982827738",
+    "InitialSize": [
+     0.5996,
+     0.5996,
+     1.55
+    ],
+    "Size": [
+     0.5996,
+     0.5996,
+     1.55
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.52,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirSpy_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://90605457673687",
+    "InitialSize": [
+     2.69,
+     1.0129,
+     2.2542
+    ],
+    "Size": [
+     2.69,
+     1.0129,
+     2.2542
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.1545,
+       0.1301
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirSpy_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://96909668029904",
+    "InitialSize": [
+     0.268,
+     0.268,
+     0.012
+    ],
+    "Size": [
+     0.268,
+     0.268,
+     0.012
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.1,
+       -1.003
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.7451,
+     0.8824,
+     1.0
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirRotor_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://125124143225900",
+    "InitialSize": [
+     1.0,
+     0.083,
+     0.1329
+    ],
+    "Size": [
+     1.0,
+     0.083,
+     0.1329
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0065,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirFan_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://118180819211608",
+    "InitialSize": [
+     0.7354,
+     0.14,
+     0.7462
+    ],
+    "Size": [
+     0.7354,
+     0.14,
+     0.7462
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0023,
+       0.02,
+       0.0041
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RoofGunMount_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://115034731854848",
+    "InitialSize": [
+     4.32,
+     2.64,
+     4.4905
+    ],
+    "Size": [
+     4.32,
+     2.64,
+     4.4905
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.32,
+       0.0852
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RoofGunYoke_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://125457853173124",
+    "InitialSize": [
+     3.94,
+     2.6663,
+     2.2187
+    ],
+    "Size": [
+     3.94,
+     2.6663,
+     2.2187
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.6669,
+       0.0494
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RoofGunHead_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://96141080181005",
+    "InitialSize": [
+     2.7,
+     2.561,
+     3.45
+    ],
+    "Size": [
+     2.7,
+     2.561,
+     3.45
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.6205,
+       -0.025
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RoofGunBarrel_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136876832388939",
+    "InitialSize": [
+     0.43,
+     0.43,
+     5.401
+    ],
+    "Size": [
+     0.43,
+     0.43,
+     5.401
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -3.3005
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirTurret_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://121400754770418",
+    "InitialSize": [
+     0.748,
+     1.0462,
+     2.1727
+    ],
+    "Size": [
+     0.748,
+     1.0462,
+     2.1727
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0494,
+       -0.3336
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirTurret_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://131866264489374",
+    "InitialSize": [
+     0.098,
+     0.0955,
+     0.012
+    ],
+    "Size": [
+     0.098,
+     0.0955,
+     0.012
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.5,
+       -0.441
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirSidearm_Slide",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://130401805359610",
+    "InitialSize": [
+     0.2418,
+     0.327,
+     1.32
+    ],
+    "Size": [
+     0.2418,
+     0.327,
+     1.32
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0029,
+       0.4915,
+       -0.38
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirSidearm_SlideGlow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://122285499369545",
+    "InitialSize": [
+     0.116,
+     0.024,
+     1.116
+    ],
+    "Size": [
+     0.116,
+     0.024,
+     1.116
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.636,
+       -0.346
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4314,
+     1.0,
+     0.5882
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "AirSidearm_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://77568662579404",
+    "InitialSize": [
+     0.239,
+     1.0118,
+     1.505
+    ],
+    "Size": [
+     0.239,
+     1.0118,
+     1.505
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0045,
+       0.0527,
+       -0.4275
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirShotgun_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://138938272732970",
+    "InitialSize": [
+     0.382,
+     1.1761,
+     2.8373
+    ],
+    "Size": [
+     0.382,
+     1.1761,
+     2.8373
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.049,
+       0.2239,
+       -0.7014
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirShotgun_Pump",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://100752386551306",
+    "InitialSize": [
+     0.2893,
+     0.256,
+     0.885
+    ],
+    "Size": [
+     0.2893,
+     0.256,
+     0.885
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.36,
+       -0.8925
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://78881138378757",
+      "NormalMap": "rbxassetid://82541238461365",
+      "RoughnessMap": "rbxassetid://84087633555985",
+      "MetalnessMap": "rbxassetid://128264398253381"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirShotgun_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://105086616356468",
+    "InitialSize": [
+     0.026,
+     0.026,
+     0.004
+    ],
+    "Size": [
+     0.026,
+     0.026,
+     0.004
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.768,
+       -1.95
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4314,
+     1.0,
+     0.5882
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
   }
  ]
 }

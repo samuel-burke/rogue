@@ -9121,5 +9121,414 @@
     "rbxassetid://124431179484691"
    ]
   }
+ },
+ "RogueAir": {
+  "AirShotgun_Glow": {
+   "mesh": "rbxassetid://105086616356468",
+   "size": [
+    0.026,
+    0.026,
+    0.004
+   ],
+   "maps": []
+  },
+  "AirSidearm_Body": {
+   "mesh": "rbxassetid://77568662579404",
+   "size": [
+    0.239,
+    1.0118,
+    1.505
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirSidearm_SlideGlow": {
+   "mesh": "rbxassetid://122285499369545",
+   "size": [
+    0.116,
+    0.024,
+    1.116
+   ],
+   "maps": []
+  },
+  "RoofGunBarrel_Body": {
+   "mesh": "rbxassetid://136876832388939",
+   "size": [
+    0.43,
+    0.43,
+    5.401
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirSidearm_Slide": {
+   "mesh": "rbxassetid://130401805359610",
+   "size": [
+    0.2418,
+    0.327,
+    1.32
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "RoofGunYoke_Body": {
+   "mesh": "rbxassetid://125457853173124",
+   "size": [
+    3.94,
+    2.6663,
+    2.2187
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "RoofGunMount_Body": {
+   "mesh": "rbxassetid://115034731854848",
+   "size": [
+    4.32,
+    2.64,
+    4.4905
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirRotor_Body": {
+   "mesh": "rbxassetid://125124143225900",
+   "size": [
+    1.0,
+    0.083,
+    0.1329
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirSpy_Body": {
+   "mesh": "rbxassetid://90605457673687",
+   "size": [
+    2.69,
+    1.0129,
+    2.2542
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirFan_Body": {
+   "mesh": "rbxassetid://118180819211608",
+   "size": [
+    0.7354,
+    0.14,
+    0.7462
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirBomber_Glow": {
+   "mesh": "rbxassetid://90808614056744",
+   "size": [
+    0.7136,
+    0.0827,
+    0.57
+   ],
+   "maps": []
+  },
+  "AirBomber_Body": {
+   "mesh": "rbxassetid://126364962674328",
+   "size": [
+    3.06,
+    0.8285,
+    2.57
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirClaw_Body": {
+   "mesh": "rbxassetid://81197993615186",
+   "size": [
+    0.1,
+    0.6739,
+    0.3319
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirCharge_Fuse": {
+   "mesh": "rbxassetid://88871235549162",
+   "size": [
+    0.367,
+    0.022,
+    0.3614
+   ],
+   "maps": []
+  },
+  "AirGun_Body": {
+   "mesh": "rbxassetid://121400148949790",
+   "size": [
+    2.012,
+    1.4216,
+    2.28
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirBombs_Body": {
+   "mesh": "rbxassetid://85768486656044",
+   "size": [
+    1.96,
+    0.958,
+    2.2274
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "RoofGunHead_Body": {
+   "mesh": "rbxassetid://96141080181005",
+   "size": [
+    2.7,
+    2.561,
+    3.45
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirRam_Body": {
+   "mesh": "rbxassetid://138591519934785",
+   "size": [
+    1.472,
+    0.6274,
+    3.0035
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirCharge_Body": {
+   "mesh": "rbxassetid://102846460407532",
+   "size": [
+    0.36,
+    0.59,
+    0.3545
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirGun_Gun": {
+   "mesh": "rbxassetid://107506737861157",
+   "size": [
+    0.644,
+    0.405,
+    1.5
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirMagnet_Glow": {
+   "mesh": "rbxassetid://123614176623441",
+   "size": [
+    0.8912,
+    0.0655,
+    0.325
+   ],
+   "maps": []
+  },
+  "AirTurret_Glow": {
+   "mesh": "rbxassetid://131866264489374",
+   "size": [
+    0.098,
+    0.0955,
+    0.012
+   ],
+   "maps": []
+  },
+  "AirSpy_Glow": {
+   "mesh": "rbxassetid://96909668029904",
+   "size": [
+    0.268,
+    0.268,
+    0.012
+   ],
+   "maps": []
+  },
+  "AirShotgun_Body": {
+   "mesh": "rbxassetid://138938272732970",
+   "size": [
+    0.382,
+    1.1761,
+    2.8373
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirRam_Glow": {
+   "mesh": "rbxassetid://129253721447617",
+   "size": [
+    0.3853,
+    0.0665,
+    0.44
+   ],
+   "maps": []
+  },
+  "AirBombs_Glow": {
+   "mesh": "rbxassetid://125178521882567",
+   "size": [
+    0.36,
+    0.034,
+    0.02
+   ],
+   "maps": []
+  },
+  "AirShotgun_Pump": {
+   "mesh": "rbxassetid://100752386551306",
+   "size": [
+    0.2893,
+    0.256,
+    0.885
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirMagnet_Charge": {
+   "mesh": "rbxassetid://95164733549957",
+   "size": [
+    0.5362,
+    0.345,
+    0.5275
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirBomber_Bomb": {
+   "mesh": "rbxassetid://104576982827738",
+   "size": [
+    0.5996,
+    0.5996,
+    1.55
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirMagnet_Body": {
+   "mesh": "rbxassetid://129376875177133",
+   "size": [
+    2.08,
+    0.688,
+    2.0702
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirMagnet_Fuse": {
+   "mesh": "rbxassetid://78281275190917",
+   "size": [
+    0.5092,
+    0.022,
+    0.536
+   ],
+   "maps": []
+  },
+  "AirTurret_Body": {
+   "mesh": "rbxassetid://121400754770418",
+   "size": [
+    0.748,
+    1.0462,
+    2.1727
+   ],
+   "maps": [
+    "rbxassetid://78881138378757",
+    "rbxassetid://82541238461365",
+    "rbxassetid://84087633555985",
+    "rbxassetid://128264398253381"
+   ]
+  },
+  "AirGun_Glow": {
+   "mesh": "rbxassetid://118698034045995",
+   "size": [
+    0.7091,
+    0.1982,
+    2.267
+   ],
+   "maps": []
+  }
  }
 }
