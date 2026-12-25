@@ -25,6 +25,7 @@ local WORDS: { [string]: { { string } } } = {
 		{ "SHUT IT", "OPEN IT", "STOP", "A LITTLE", "HOLD IT" },
 		{ "SHUT IT", "OPEN IT", "STOP", "A LITTLE", "HOLD IT" },
 	},
+	AbortTwo = { { "PULL", "HOLD IT", "WAIT", "MINE IS DOWN" }, { "PULL", "HOLD IT", "WAIT", "MINE IS DOWN" } },
 }
 
 -- The words for one console. `picture` is what the game's `share` gives, for the

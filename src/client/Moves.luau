@@ -259,7 +259,7 @@ end
 
 local STANCES: { [string]: string } = {
 	Valves = "TurnDial", ValvesTwo = "TurnDial", Pressure = "TurnDial",
-	Breakers = "WorkLevers", Lockout = "WorkPlugs", Abort = "WorkLevers", Keys = "HoldKey",
+	Breakers = "WorkLevers", Lockout = "WorkPlugs", Abort = "WorkLevers", AbortTwo = "WorkLevers", Keys = "HoldKey",
 }
 
 local function rootOf(userId: number): BasePart?

@@ -38,7 +38,7 @@ return function(t)
 			last = now
 			t.eq(Silo.lost(silo), if try < #Silo.TRIES then "Count" else "Gone")
 		end
-		t.eq(last.game, "Abort")
+		t.ok(string.find(last.game, "Abort"))
 		t.eq(last.site, Silo.CORE)
 		t.eq(Silo.won(silo), false) -- too late
 	end)
@@ -95,7 +95,7 @@ return function(t)
 		local result
 		for _ = 1, seconds * 10 do
 			for _, e in HuntDay.step(day, 0.1) do
-				if e.kind == "Alarm" and (e.site == "SILOS" or e.game == "Abort") then
+				if e.kind == "Alarm" and (e.site == "SILOS" or string.find(e.game, "Abort")) then
 					onSilo(e)
 				elseif e.kind == "Alarm" then
 					HuntDay.cleared(day, e.site, 0.1)
@@ -125,7 +125,7 @@ return function(t)
 		t.eq(result, false)
 		t.eq(day.isLaunched, true)
 		t.ok(day.base > 0)
-		t.eq(table.concat(games, " "), "Lockout Lockout Abort Abort Abort")
+		t.eq(table.concat(games, " "), "Lockout Lockout AbortTwo AbortTwo AbortTwo")
 		t.eq(table.find(HuntDay.heldList(day), "SILOS"), nil)
 	end)
 
@@ -136,7 +136,7 @@ return function(t)
 		for _ = 1, 100 do
 			for _, e in HuntDay.step(day, 0.1) do
 				t.ok(e.kind ~= "Over" and e.kind ~= "Order" and e.kind ~= "Bomber", e.kind)
-				t.ok(e.kind ~= "Alarm" or (e.site == "SILOS" or e.game == "Abort"), e.site)
+				t.ok(e.kind ~= "Alarm" or (e.site == "SILOS" or string.find(e.game, "Abort")), e.site)
 			end
 		end
 		HuntDay.cleared(day, if day.live.SERVERS then "SERVERS" else "SILOS", 0.1)
@@ -162,7 +162,7 @@ return function(t)
 		while not result and seconds < 500 do
 			seconds += 0.1
 			for _, e in LastNight.step(it, 0.1, { home = crew, aboard = 0 }) do
-				if e.kind == "Alarm" and (e.site == "SILOS" or e.game == "Abort") then
+				if e.kind == "Alarm" and (e.site == "SILOS" or string.find(e.game, "Abort")) then
 					onSilo(it)
 				elseif e.kind == "Alarm" then
 					LastNight.cleared(it, e.site, 0.1)

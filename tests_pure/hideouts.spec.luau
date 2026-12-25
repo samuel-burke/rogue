@@ -254,7 +254,7 @@ return function(t)
 	local function onFoot(s)
 		local many = 0
 		for model in s.targets do
-			if model.Name == "Walker" and model.Parent then
+			if model.Name == "Walker" and model.Parent and model.Parent.Name ~= "RoadWalkers" then
 				many += 1
 			end
 		end

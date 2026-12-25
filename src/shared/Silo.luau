@@ -8,7 +8,8 @@
 --   Count   it got that too, and the missiles leave when the count is out. The crew can
 --           stop it to the last second, but each time their clock runs out EON changes
 --           the locks, and the next try is harder. The desk in the hall is locked out by
---           then: this is done at the core, in the server room (Cyber/AbortPuzzle.luau)
+--           then: this is done at the core, in the server room (Cyber/AbortPuzzle.luau), and
+--           with a crew at the desk as well (Cyber/AbortDuo.luau)
 --   Gone    they are away
 --
 -- Beating EON at any step shuts the doors again. Stopped in the count it has shown its
@@ -78,7 +79,8 @@ function Silo.attempt(silo: Silo, level: number, crew: number): Attempt
 	if silo.stage == "Count" then
 		return {
 			site = Silo.CORE,
-			game = "Abort",
+			-- With a crew there is an arm for each of two: one here, one at the desk.
+			game = if crew >= 2 then "AbortTwo" else "Abort",
 			level = math.clamp(math.max(level, if crew == 1 then HARD - 1 else HARD) + silo.try - 1, 1, 5),
 			seconds = Silo.seconds(silo.try, crew),
 		}

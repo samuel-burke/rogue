@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 local Base = require(ReplicatedStorage.Shared.Base)
 local Callouts = require(ReplicatedStorage.Shared.Callouts)
 local Config = require(ReplicatedStorage.Shared.Config)
+local AbortDuo = require(ReplicatedStorage.Shared.Cyber.AbortDuo)
 local IsolateDuo = require(ReplicatedStorage.Shared.Cyber.IsolateDuo)
 local RadarDuo = require(ReplicatedStorage.Shared.Cyber.RadarDuo)
 local ValvesDuo = require(ReplicatedStorage.Shared.Cyber.ValvesDuo)
@@ -67,6 +68,7 @@ local KINDS: { [string]: { title: string } } = {
 	RadarTwo = { title = "HIDDEN DRONES" }, -- one spots, one fires
 	IsolateTwo = { title = "WORM" }, -- half the network each
 	ValvesTwo = { title = "PRESSURE" }, -- each has the other's gauge
+	AbortTwo = { title = "LAUNCH" }, -- an arm each, at the core and at the silo desk
 }
 -- The game a system is won back with.
 local SYSTEMS: { [string]: string } = { POWER = "Breakers", WATER = "Valves", SILOS = "Lockout", FOOD = "Manifest", AVIATION = "Radar" }
@@ -84,12 +86,14 @@ local DUO_RULES: { [string]: DuoRules } = {
 	RadarTwo = RadarDuo :: any,
 	IsolateTwo = IsolateDuo :: any,
 	ValvesTwo = ValvesDuo :: any,
+	AbortTwo = AbortDuo :: any,
 }
 -- What the prompt says at the second console.
 local PARTNER_TEXT: { [string]: string } = {
 	RadarTwo = "Man the launcher",
 	IsolateTwo = "Cut from this side",
 	ValvesTwo = "Man the second valve",
+	AbortTwo = "Take the second arm",
 }
 
 type Site = { name: string, area: Base.Place, part: BasePart, prompt: ProximityPrompt }
@@ -466,6 +470,14 @@ end
 -- The other end of a strike for two: the keys as far apart as it gets, the rest
 -- anywhere out of reach of each other. In the bigger base never in one room.
 local function partnerFor(site: Site, kind: string, free: { Site }): Site?
+	if kind == "AbortTwo" then
+		-- The missiles have a desk of their own.
+		for _, other in free do
+			if other.name == "SILOS" then
+				return other
+			end
+		end
+	end
 	local far: Site?, best = nil, USE_DISTANCE * 2
 	for _, other in free do
 		local distance = (other.part.Position - site.part.Position).Magnitude
@@ -895,7 +907,7 @@ function Crisis.build(room: Model, newRound: Instance)
 				for name, own in SYSTEMS do
 					wanted = if own == kind then name else wanted
 				end
-				wanted = if kind == "Abort" or kind == "Isolate" then "SERVERS" else wanted
+				wanted = if kind == "Abort" or kind == "AbortTwo" or kind == "Isolate" then "SERVERS" else wanted
 				for _, site in freeSites() do
 					if (not wanted and site.name ~= "SERVERS") or site.name == wanted then
 						Crisis.strikeAt(site.name, kind, Workspace:GetAttribute("StrikeLevel") or 1, 90, 0.5)

@@ -36,7 +36,7 @@ for _, name in { "Pressure", "Firewall", "Breakers", "Valves", "Lockout", "Abort
 end
 -- The two-person games, which the server plays.
 local DUOS: { [string]: Types.Duo } = {}
-for _, name in { "RadarTwo", "IsolateTwo", "ValvesTwo" } do
+for _, name in { "RadarTwo", "IsolateTwo", "ValvesTwo", "AbortTwo" } do
 	DUOS[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
 

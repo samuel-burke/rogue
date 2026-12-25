@@ -360,6 +360,10 @@ Off switch: `Config.RoadTraps = false`. Only on the wide map, only with drones o
 
 In Studio `HuntChase = true` lets every one of them go off each time.
 
+### The launch, for a crew (`Cyber/AbortDuo.luau`, `client/MiniGames/AbortTwo.luau`)
+
+With two or more in the game the count is stopped at two places: an arm at the core, an arm at the silo desk. First each shuts a missile of their own, both at once. The third needs both arms down together, and one that is down works loose after 7 to 9 seconds unless a hand is on it. An arm is 1.6 times as heavy as alone. Red has to last 0.4 seconds before it bites, for the way to the server. Torn away costs 2 seconds. With nobody at one end the other player has both arms.
+
 ### Walkers on the road (`RoadWalkerRules.luau`, `RoadWalkers.luau`)
 
 Off switch: `Config.RoadWalkers = false`. Only on the wide map, never for the truck.

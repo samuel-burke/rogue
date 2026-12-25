@@ -63,19 +63,71 @@ function Abort.rng(seed: number): () -> number
 	end
 end
 
-local function calm(game_: Abort, arm: Arm, from: number)
+local function calm(game_: { level: number, clock: number, random: () -> number }, arm: Arm, from: number)
 	local range = Abort.CALM[game_.level]
 	arm.mode = "Calm"
 	arm.ends = from + range[1] + (range[2] - range[1]) * game_.random()
 end
 
+-- One arm. `slips` is whether it works loose once it is down, `grace` how long it is red
+-- before it bites (AbortDuo.luau has the way to the server in it). `haul` is how much
+-- heavier it is than for one.
+function Abort.stepArm(game_: { level: number, clock: number, random: () -> number, haul: number? }, arm: Arm, index: number, dt: number, isHeld: boolean, slips: boolean, grace: number, events: { Event })
+	local level, clock = game_.level, game_.clock
+	if arm.pull >= 1 then
+		if isHeld and arm.slipsAt - clock < Abort.SHAKES then
+			arm.slipsAt = clock + Abort.LOCK[level]
+		elseif clock >= arm.slipsAt then
+			arm.pull = Abort.SLIP
+			calm(game_, arm, clock)
+			table.insert(events, { kind = "Slipped", arm = index })
+		end
+		return
+	end
+	if clock >= arm.ends then
+		if arm.mode == "Calm" then
+			arm.mode, arm.ends = "Warn", clock + Abort.WARN[level]
+			arm.isBluff = game_.random() < Abort.BLUFF[level]
+			table.insert(events, { kind = "Warn", arm = index })
+		elseif arm.mode == "Warn" and not arm.isBluff then
+			arm.mode, arm.ends = "Surge", clock + Abort.SURGE[level] + (grace - Abort.GRACE)
+			table.insert(events, { kind = "Surge", arm = index })
+		else
+			calm(game_, arm, clock)
+		end
+	end
+	local isGripped = isHeld and clock >= arm.numbUntil
+	if arm.mode == "Surge" then
+		local since = Abort.SURGE[level] + (grace - Abort.GRACE) - (arm.ends - clock)
+		if isGripped and since >= grace then
+			arm.pull *= Abort.KEEP
+			arm.numbUntil = clock + Abort.NUMB
+			table.insert(events, { kind = "Torn", arm = index })
+		end
+	elseif isGripped then
+		arm.pull = math.min(1, arm.pull + dt / Abort.PULL[level] / (game_.haul or 1))
+		if arm.pull >= 1 then
+			arm.mode = "Calm"
+			arm.slipsAt = if slips then clock + Abort.LOCK[level] else math.huge
+			table.insert(events, { kind = "Locked", arm = index })
+		end
+	else
+		arm.pull = math.max(0, arm.pull - dt * Abort.CREEP)
+	end
+end
+
+-- An arm that is up. It gives from `from` on.
+function Abort.newArm(game_: { level: number, clock: number, random: () -> number }, from: number): Arm
+	local arm: Arm = { pull = 0, mode = "Calm", ends = 0, isBluff = false, numbUntil = 0, slipsAt = math.huge }
+	calm(game_, arm, from)
+	return arm
+end
+
 local function arms(game_: Abort): { Arm }
 	local list = {}
 	for index = 1, Abort.ARMS[game_.missile] do
-		local arm: Arm = { pull = 0, mode = "Calm", ends = 0, isBluff = false, numbUntil = 0, slipsAt = math.huge }
 		-- The second one never comes in step with the first.
-		calm(game_, arm, game_.nextAt + (index - 1) * 0.6)
-		table.insert(list, arm)
+		table.insert(list, Abort.newArm(game_, game_.nextAt + (index - 1) * 0.6))
 	end
 	return list
 end
@@ -104,50 +156,10 @@ function Abort.step(game_: Abort, dt: number, held: { boolean }): { Event }
 	if game_.clock < game_.nextAt then
 		return events
 	end
-	local level, clock = game_.level, game_.clock
+	local clock = game_.clock
 	local isDown = true
 	for index, arm in game_.arms do
-		if arm.pull >= 1 then
-			if held[index] and arm.slipsAt - clock < Abort.SHAKES then
-				arm.slipsAt = clock + Abort.LOCK[level]
-			elseif clock >= arm.slipsAt then
-				arm.pull = Abort.SLIP
-				calm(game_, arm, clock)
-				isDown = false
-				table.insert(events, { kind = "Slipped", arm = index })
-			end
-			continue
-		end
-		if clock >= arm.ends then
-			if arm.mode == "Calm" then
-				arm.mode, arm.ends = "Warn", clock + Abort.WARN[level]
-				arm.isBluff = game_.random() < Abort.BLUFF[level]
-				table.insert(events, { kind = "Warn", arm = index })
-			elseif arm.mode == "Warn" and not arm.isBluff then
-				arm.mode, arm.ends = "Surge", clock + Abort.SURGE[level]
-				table.insert(events, { kind = "Surge", arm = index })
-			else
-				calm(game_, arm, clock)
-			end
-		end
-		local isGripped = held[index] == true and clock >= arm.numbUntil
-		if arm.mode == "Surge" then
-			local since = Abort.SURGE[level] - (arm.ends - clock)
-			if isGripped and since >= Abort.GRACE then
-				arm.pull *= Abort.KEEP
-				arm.numbUntil = clock + Abort.NUMB
-				table.insert(events, { kind = "Torn", arm = index })
-			end
-		elseif isGripped then
-			arm.pull = math.min(1, arm.pull + dt / Abort.PULL[level])
-			if arm.pull >= 1 then
-				arm.mode = "Calm"
-				arm.slipsAt = if #game_.arms > 1 then clock + Abort.LOCK[level] else math.huge
-				table.insert(events, { kind = "Locked", arm = index })
-			end
-		else
-			arm.pull = math.max(0, arm.pull - dt * Abort.CREEP)
-		end
+		Abort.stepArm(game_, arm, index, dt, held[index] == true, #game_.arms > 1, Abort.GRACE, events)
 		isDown = isDown and arm.pull >= 1
 	end
 	if isDown then

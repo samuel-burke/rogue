@@ -109,6 +109,45 @@ return function(t)
 		s.view.stop()
 	end)
 
+	t.test("the launch: one's own arm comes down under any key, the partner's only when nobody is there", function()
+		for side = 1, 2 do
+			for _, isPair in { true, false } do
+				local s = setup("AbortTwo", "AbortDuo", side, 8, 3, isPair)
+				local input = s.world.services.UserInputService
+				local function key(name, isUp)
+					input[if isUp then "InputEnded" else "InputBegan"]:Fire({ KeyCode = roblox.Enum.KeyCode[name], UserInputType = roblox.Enum.UserInputType.Keyboard })
+				end
+				-- Until both missiles of the first half are shut.
+				local isHeld = false
+				for _ = 1, 400 do
+					local isRed = false
+					for index, arm in s.game.arms do
+						isRed = isRed or ((index == side or not isPair) and arm.mode == "Surge")
+					end
+					if isRed == isHeld then
+						key("Space", isRed)
+						isHeld = not isRed
+					end
+					s.run(0.1)
+					if s.game.stopped[side] then
+						break
+					end
+				end
+				t.ok(s.game.stopped[side], `side {side}`)
+				t.eq(s.game.torn, 0)
+				for _, one in s.sent do
+					t.ok(not isPair or one.extra == side, "the partner's arm")
+				end
+				t.ok((s.heard.Bolt or 0) >= 1, "the tube shuts")
+				key("Space", true)
+				s.run(0.3)
+				t.eq(s.sent[#s.sent].action, "Let")
+				t.ok(s.find("Slot") and s.find("Whose"))
+				s.view.stop()
+			end
+		end
+	end)
+
 	t.test("hidden drones: every callsign is clear of its own bracket, and big enough to press", function()
 		for _, side in { 1, 2 } do
 			local s = setup("RadarTwo", "RadarDuo", side, 4242, 5, true)
