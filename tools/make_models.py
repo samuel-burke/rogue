@@ -30,7 +30,7 @@ import sys
 IDS = json.load(open("assets/roblox_ids.json"))
 SETS = {"RogueBasement": "basement", "RogueTower": "tower", "RogueGear": "gear", "RogueCountry": "country",
         # With baked surfaces (docs/BLENDER_MODELS.md). An id has its four `maps` then.
-        "RogueSilo": "silo", "RogueAir": "air", "RogueEon": "eon", "RogueIndustry": "industry", "RogueTown": "town", "RogueGates": "yard", "RogueHides": "hides", "RogueHideGates": "hidegates", "RogueRoadside": "roadside", "RogueCity": "city", "RogueVehicles": "vehicles"}
+        "RogueSilo": "silo", "RogueAir": "air", "RogueEon": "eon", "RogueIndustry": "industry", "RogueTown": "town", "RogueGates": "yard", "RogueHides": "hides", "RogueHideGates": "hidegates", "RogueRoadside": "roadside", "RogueCity": "city", "RogueKite": "kite", "RogueVehicles": "vehicles"}
 SETS = {k: n for k, n in SETS.items() if os.path.exists(f"assets/{n}/parts.json")}
 OUT = "src/server/Models"
 if "--pretend" in sys.argv:

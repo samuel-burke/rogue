@@ -575,7 +575,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		light.Color = RED_LIGHT
 		light.Range = 18
 		light.Brightness = 0
-		light.Shadows = Config.BiggerBase -- or an alarm shines through the floor
+		light.Shadows = Config.BiggerBase and marker.Position.Y < 0 -- or an alarm shines through the wall
 		light.Parent = marker
 		beacons[marker.Name] = light
 		local model = consoles:FindFirstChild(marker.Name .. "Console")

@@ -1,0 +1,104 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "Kite",
+ "atlases": [
+  "Kite"
+ ],
+ "totalTriangles": 4070,
+ "props": {
+  "KiteDrone": {
+   "file": "kite.glb",
+   "atlas": "Kite",
+   "triangles": 2204,
+   "place": "server/DroneBody, look Kite: about the middle of its body, its nose at -Z, four rotors at x, z 1.16 and y .34",
+   "meshes": {
+    "KiteDrone_Body": {
+     "triangles": 2168,
+     "size": [
+      2.68,
+      1.3227,
+      3.01
+     ],
+     "center": [
+      0.0,
+      0.0913,
+      -0.135
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "KiteDrone_Glow": {
+     "triangles": 36,
+     "size": [
+      2.44,
+      0.065,
+      2.74
+     ],
+     "center": [
+      -0.0,
+      0.0525,
+      -0.01
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    }
+   }
+  },
+  "KiteStand": {
+   "file": "kite.glb",
+   "atlas": "Kite",
+   "triangles": 1866,
+   "place": "server/Kite: from the ground, the pad 4.4 wide with its top at y 1, the desk with the stick at z -3.1, whoever flies stands at -Z of it",
+   "meshes": {
+    "KiteStand_Body": {
+     "triangles": 1806,
+     "size": [
+      4.8,
+      6.2,
+      6.2
+     ],
+     "center": [
+      0.0,
+      3.1,
+      -0.7
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "KiteStand_Glow": {
+     "triangles": 60,
+     "size": [
+      4.02,
+      2.954,
+      4.9901
+     ],
+     "center": [
+      0.0,
+      2.472,
+      -0.485
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    }
+   }
+  }
+ }
+}

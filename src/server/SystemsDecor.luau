@@ -69,7 +69,9 @@ local function systemLight(parent: Instance, range: number, brightness: number, 
 	light.Range = range
 	light.Brightness = brightness
 	light.Color = color
-	light.Shadows = Config.BiggerBase -- there is a room under the floor
+	-- Those below have walls to stop at. In the hall it is not worth what it costs: the
+	-- lamps under the floor are out from up here anyway (client/LightRooms.luau).
+	light.Shadows = Config.BiggerBase and parent:IsA("BasePart") and parent.Position.Y < 0
 	light.Parent = parent
 end
 

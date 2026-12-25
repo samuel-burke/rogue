@@ -359,9 +359,10 @@ local function lamp(parent: Instance, x: number, ceiling: number, z: number, len
 	local prop = Props.stand("BayLamp", parent, at, { tray, rod, glow }, WHITE)
 	Props.stretch(prop, at, Vector3.new((length + 0.4) / 9, 1, 1))
 	glow = Props.layer(prop, "Glow") or glow
-	local light = Instance.new("SurfaceLight")
+	-- Not a SurfaceLight, as in Room.luau: those take three times as long to draw.
+	local light = Instance.new("SpotLight")
 	light.Face = Enum.NormalId.Bottom
-	light.Angle = 130
+	light.Angle = 150
 	light.Range = 34
 	light.Brightness = strength * 1.9
 	light.Color = WHITE

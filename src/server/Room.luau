@@ -112,14 +112,15 @@ local function buildShell(room: Model)
 		for _, x in { -26, 0, 26 } do
 			local panel = part(group, "Panel", Vector3.new(10, 0.4, 6), CFrame.new(x, height - 0.3, z), WHITE)
 			panel.Material = Enum.Material.Neon
-			local light = Instance.new("SurfaceLight")
+			-- A spot, not the whole panel: that took three times as long to draw.
+			local light = Instance.new("SpotLight")
 			light.Face = Enum.NormalId.Bottom
-			light.Angle = 120
-			light.Range = 45
-			light.Brightness = 0.8
+			light.Angle = 140
+			light.Range = 38
+			light.Brightness = 0.85
 			light.Color = WHITE
-			-- Shadows cost the most, so only the middle row casts them.
-			light.Shadows = x == 0
+			-- Shadows cost the most, so only the one in the middle casts them.
+			light.Shadows = x == 0 and z == 0
 			light.Parent = panel
 			-- The frame around it, kept out of the bank: Lights.luau takes everything
 			-- in there for a lamp. Its own lens would hide the panel, which changes

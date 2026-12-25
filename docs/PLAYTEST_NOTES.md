@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 25, afternoon: for version 20 (mac/machines, seen in Studio, alone, PC)
+
+- **The crew's own drone.** On a stand right of the garage door. It takes off, flies, hits walkers and is hit back, falls when the battery is empty, and a new one stands there after 38 seconds. Not tried yet: against the helicopter, and one person driving while another flies. To try: is 85 seconds enough, and is the red line seen in time?
+- **Lighter to draw.** The hall 41 to 51-57 pictures a second, the power room 42 to 50, the cooling hall 48 to 59, on the same Mac. The hall's lamps are spots now, one of them casts shadows, and the lights of rooms out of sight are out (`shared/LightRooms.luau`). To look for: a room that is dark when you look in from the next one. Phones not measured.
+
 ## Dec 24, evening: FUSES, SILOS and FOOD fight back (mac/machines-games, not seen in Studio)
 
 Measured with `tools/simulate_games.luau`. At FUSES the two links at the amber box were always the answer, in two seconds. At SILOS and FOOD pressing everything won. Now (docs/HUNT_DAY.md, "The games") none of the three does past the first step or two. To try:

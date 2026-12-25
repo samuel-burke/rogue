@@ -32,6 +32,7 @@ local Fixtures = require(script.Fixtures)
 local Range = require(script.Range)
 local Game = require(script.Game)
 local GunRack = require(script.GunRack)
+local Kite = require(script.Kite)
 local Hazards = require(script.Hazards)
 local Hunt = require(script.Hunt)
 local LastNight = require(script.LastNight)
@@ -122,6 +123,7 @@ local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.
 Truck.start()
 Sortie.build(round, car, rocket.model)
 Watch.build(round, room)
+Kite.build(round)
 Range.build()
 Surfaces.dress(Workspace) -- after everything that builds
 do

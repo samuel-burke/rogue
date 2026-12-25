@@ -16,6 +16,8 @@
 --                                          the part that counts double
 -- Sidearm.drop(model)                      and now it cannot
 -- Sidearm.firedAt(player)                  os.clock() of their last shot
+-- Sidearm.from(player, body, gun, ...)     a shot from something they steer (Kite.luau).
+--                                          Gives back what it hit
 -- Sidearm.start(round)
 --
 -- Shared: the tag Shootable on what can be shot, Health (0 to 1) and Weak (that
@@ -134,6 +136,47 @@ local function strike(player: Player, target: Target, blow: Gunplay.Blow)
 	end
 end
 
+-- Which of what a client says it hit it can have hit. Those are hit now, and given back.
+-- `ride` is how fast it moves that the shot comes from, or nil for somebody on foot.
+local function judge(player: Player, gun: Gunplay.Gun, root: BasePart, ride: number?, eye: Vector3, way: Vector3, hits: unknown): { Model }
+	local landed: { Model } = {}
+	if type(hits) ~= "table" then
+		return landed
+	end
+	local lag = player:GetNetworkPing() + 0.1
+	local struck: { [Model]: boolean } = {}
+	for index = 1, if gun.cone > 0 then MOST_HIT else 1 do
+		local claim: any = (hits :: { any })[index]
+		local model = if type(claim) == "table" then claim[1] else nil
+		local target = if typeof(model) == "Instance" and model:IsA("Model") then targets[model] else nil
+		if not target or struck[target.model] then
+			continue
+		end
+		struck[target.model] = true
+		local spot = target.body.Position
+		local speed = target.body.AssemblyLinearVelocity.Magnitude
+		if (spot - root.Position).Magnitude > gun.range + 12
+			or not Gunplay.isHit(root.Position, eye, way, spot, target.radius, speed, lag, ride)
+			or not hasLine(root, eye, spot)
+		then
+			continue
+		end
+		local much, isWeak = 1, false
+		if gun.cone > 0 then
+			much = Gunplay.spray(eye, way, { at = spot, radius = target.radius }, Gunplay.SLACK + speed * lag)
+			if much <= 0 then
+				continue
+			end
+		elseif claim[2] == true and target.weak then
+			isWeak = Gunplay.isHit(root.Position, eye, way, target.weak.Position, 0.5, speed, lag, ride)
+			much = if isWeak then Gunplay.WEAK else 1
+		end
+		strike(player, target, { much = much, isWeak = isWeak, kind = gun.kind, from = root.Position })
+		table.insert(landed, target.model)
+	end
+	return landed
+end
+
 -- `hits` is a list of { model, isWeak }: one for a bullet, up to four for a blast.
 local function shoot(player: Player, eye: unknown, way: unknown, hits: unknown)
 	local shooter = shooters[player]
@@ -164,40 +207,7 @@ local function shoot(player: Player, eye: unknown, way: unknown, hits: unknown)
 			seen:FireClient(other, player, eye + way.Unit * gun.range, gun.kind)
 		end
 	end
-	if type(hits) ~= "table" then
-		return
-	end
-	local ride = if seat then root.AssemblyLinearVelocity.Magnitude else nil
-	local lag = player:GetNetworkPing() + 0.1
-	local struck: { [Model]: boolean } = {}
-	for index = 1, if gun.cone > 0 then MOST_HIT else 1 do
-		local claim: any = (hits :: { any })[index]
-		local model = if type(claim) == "table" then claim[1] else nil
-		local target = if typeof(model) == "Instance" and model:IsA("Model") then targets[model] else nil
-		if not target or struck[target.model] then
-			continue
-		end
-		struck[target.model] = true
-		local spot = target.body.Position
-		local speed = target.body.AssemblyLinearVelocity.Magnitude
-		if (spot - root.Position).Magnitude > gun.range + 12
-			or not Gunplay.isHit(root.Position, eye, way, spot, target.radius, speed, lag, ride)
-			or not hasLine(root, eye, spot)
-		then
-			continue
-		end
-		local much, isWeak = 1, false
-		if gun.cone > 0 then
-			much = Gunplay.spray(eye, way, { at = spot, radius = target.radius }, Gunplay.SLACK + speed * lag)
-			if much <= 0 then
-				continue
-			end
-		elseif claim[2] == true and target.weak then
-			isWeak = Gunplay.isHit(root.Position, eye, way, target.weak.Position, 0.5, speed, lag, ride)
-			much = if isWeak then Gunplay.WEAK else 1
-		end
-		strike(player, target, { much = much, isWeak = isWeak, kind = gun.kind, from = root.Position })
-	end
+	judge(player, gun, root, if seat then root.AssemblyLinearVelocity.Magnitude else nil, eye, way, hits)
 end
 
 function Sidearm.track(model: Model, body: BasePart, onHit: OnHit, how: How?)
@@ -220,6 +230,16 @@ end
 function Sidearm.drop(model: Model)
 	targets[model] = nil
 	model:RemoveTag(TAG)
+end
+
+-- `rate` is the caller's own. The eye has to be where the thing is.
+function Sidearm.from(player: Player, body: BasePart, gun: Gunplay.Gun, rate: Gunplay.Rate, eye: unknown, way: unknown, hits: unknown): { Model }?
+	if typeof(eye) ~= "Vector3" or typeof(way) ~= "Vector3" or not Gunplay.isNumber(eye) or not Gunplay.isNumber(way) or way.Magnitude < 0.5 then
+		return nil
+	elseif not Gunplay.allow(rate, gun, os.clock()) then
+		return nil
+	end
+	return judge(player, gun, body, body.AssemblyLinearVelocity.Magnitude, eye, way, hits)
 end
 
 function Sidearm.firedAt(player: Player): number

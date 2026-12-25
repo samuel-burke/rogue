@@ -44547,6 +44547,254 @@
    ]
   },
   {
+   "Name": "KiteDrone_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://121891313918436",
+    "InitialSize": [
+     2.68,
+     1.323,
+     3.01
+    ],
+    "Size": [
+     2.68,
+     1.323,
+     3.01
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0913,
+       -0.135
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://120548354465327",
+      "NormalMap": "rbxassetid://84904231241204",
+      "RoughnessMap": "rbxassetid://97751515766185",
+      "MetalnessMap": "rbxassetid://76963013958604"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "KiteDrone_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://128993320713328",
+    "InitialSize": [
+     2.44,
+     0.065,
+     2.74
+    ],
+    "Size": [
+     2.44,
+     0.065,
+     2.74
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       0.0525,
+       -0.01
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.6667,
+     0.2745
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "KiteStand_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://75676335813857",
+    "InitialSize": [
+     4.8,
+     6.2,
+     6.2
+    ],
+    "Size": [
+     4.8,
+     6.2,
+     6.2
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.1,
+       -0.7
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://120548354465327",
+      "NormalMap": "rbxassetid://84904231241204",
+      "RoughnessMap": "rbxassetid://97751515766185",
+      "MetalnessMap": "rbxassetid://76963013958604"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "KiteStand_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://131051099661233",
+    "InitialSize": [
+     4.02,
+     2.954,
+     4.99
+    ],
+    "Size": [
+     4.02,
+     2.954,
+     4.99
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       2.472,
+       -0.485
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.6667,
+     0.2745
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
    "Name": "TruckBody_Body",
    "ClassName": "MeshPart",
    "Properties": {

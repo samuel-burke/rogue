@@ -57,8 +57,11 @@ local LOOKS: { [string]: Look } = {
 }
 DroneLook.LOOKS = LOOKS
 
+-- The crew's own (server/Kite.luau, assets/industry/kite.py): not one of EON's.
+DroneLook.KITE = { prop = "KiteDrone", rotors = square(1.16, 0.34, 1.62) } :: Look
+
 function DroneLook.of(look: string?): Look
-	return LOOKS[look or "Ram"] or LOOKS.Ram
+	return if look == "Kite" then DroneLook.KITE else LOOKS[look or "Ram"] or LOOKS.Ram
 end
 
 -- The hinge of a claw, from the middle of the drone. It hangs down, its tip to the middle.
