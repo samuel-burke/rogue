@@ -14,7 +14,7 @@
 --
 -- Every place is a bay for the machine with a building round it. In the bay's own space
 -- the front is -Z, as with every prop. All of it is Parts and models that are uploaded
--- already, but for the mast and the lamps (assets/eon), which are Parts until then. TO ADD A LOOK: a function in LOOKS, named as in HidePlaces.LIST.
+-- already, but for the mast and the lamps (assets/eon), and each look has its landmark (assets/industry/hides.py). TO ADD A LOOK: a function in LOOKS, named as in HidePlaces.LIST.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,9 +48,12 @@ type Kit = {
 	house: (name: string, x: number, low: number, z: number, wide: number, tall: number, deep: number, color: Color3, material: Enum.Material, also: { [number]: Facade.Bay }) -> Part,
 	drum: (name: string, x: number, low: number, z: number, wide: number, tall: number, color: Color3, material: Enum.Material?) -> Part,
 	rod: (name: string, from: Vector3, to: Vector3, wide: number, color: Color3) -> Part,
-	pane: (x: number, low: number, z: number, wide: number, tall: number, deep: number) -> Part,
+	-- `isBare`: the wall it is in has no bays on it that it must come out of.
+	pane: (x: number, low: number, z: number, wide: number, tall: number, deep: number, isBare: boolean?) -> Part,
 	prop: (name: string, x: number, z: number, degrees: number, size: Vector3) -> Model?,
 	words: (target: Part, text: string) -> (),
+	-- A model in place of these blocks (assets/industry/hides.py). They stay if it is not there.
+	stand: (name: string, at: CFrame, blocks: { BasePart }) -> Model?,
 }
 
 local TOP = MapPlan.TOP
@@ -121,7 +124,7 @@ local function lampOn(p: BasePart, range: number, brightness: number): PointLigh
 	return light
 end
 
-local KINDS: { [Enum.Material]: Facade.Kind } = { [M.Brick] = "Brick", [M.Concrete] = "Stone", [M.Metal] = "Sheet" }
+local KINDS: { [Enum.Material]: Facade.Kind } = { [M.Brick] = "Brick", [M.Concrete] = "Stone", [M.Metal] = "Sheet", [M.WoodPlanks] = "Timber" }
 
 local function newKit(folder: Instance, frame: CFrame): Kit
 	local windows: { BasePart } = {}
@@ -150,9 +153,9 @@ local function newKit(folder: Instance, frame: CFrame): Kit
 			local up = if math.abs((b - a).Unit.Y) > 0.98 then Vector3.xAxis else Vector3.yAxis
 			return part(folder, name, Vector3.new(wide, wide, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b, up), color, M.Metal)
 		end,
-		pane = function(x: number, low: number, z: number, wide: number, tall: number, deep: number): Part
+		pane = function(x: number, low: number, z: number, wide: number, tall: number, deep: number, isBare: boolean?): Part
 			-- Deep enough to come out of the bays.
-			local p = box("HideWindow", x, low, z, wide, tall, if Facade.has() then deep + 1 else deep, GLASS)
+			local p = box("HideWindow", x, low, z, wide, tall, if Facade.has() and not isBare then deep + 1 else deep, GLASS)
 			table.insert(windows, p)
 			return p
 		end,
@@ -163,6 +166,9 @@ local function newKit(folder: Instance, frame: CFrame): Kit
 			local model = Props.place(name, folder, at, DULL)
 			block.Transparency = if model then 1 else 0
 			return model
+		end,
+		stand = function(name: string, at: CFrame, blocks: { BasePart }): Model?
+			return Props.stand(name, folder, frame * at, blocks)
 		end,
 		words = function(target: Part, text: string)
 			local gui = Instance.new("SurfaceGui")
@@ -199,15 +205,20 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 			kit.box("HideTrim", -16.5, 13, 1.6, 7.8, 0.8, 8.8, PALE, M.Concrete)
 			kit.pane(-16.5, 4, -2.45, 3, 5, 0.3)
 			kit.house("HideTower", 13.9, 0, 1.6, 7.6, 27, 7.6, BRICK, M.Brick, { [90] = "Blind", [180] = "Blind", [270] = "Window" })
-			kit.box("HideTrim", 13.9, 27, 1.6, 8.8, 1, 8.8, PALE, M.Concrete)
-			kit.box("HideBelfry", 13.9, 28, 1.6, 6.4, 5, 6.4, PALE, M.Concrete)
-			kit.box("HideTrim", 13.9, 33, 1.6, 8, 0.9, 8, DARK, M.Concrete)
+			kit.stand("HideClockTop", CFrame.new(13.9, 27, 1.6), {
+				kit.box("HideTrim", 13.9, 27, 1.6, 8.8, 1, 8.8, PALE, M.Concrete),
+				kit.box("HideBelfry", 13.9, 28, 1.6, 6.4, 5, 6.4, PALE, M.Concrete),
+				kit.box("HideTrim", 13.9, 33, 1.6, 8, 0.9, 8, DARK, M.Concrete),
+			})
 			local face = part(kit.folder, "HideClock", Vector3.new(0.4, 5.4, 5.4), kit.frame * CFrame.new(13.9, 23, -2.35) * CFrame.Angles(0, math.rad(90), 0), PALE)
 			face.Shape = Enum.PartType.Cylinder
-			kit.rod("HideHand", Vector3.new(13.9, 23, -2.7), Vector3.new(13.9, 25.1, -2.7), 0.35, DARK)
-			kit.rod("HideHand", Vector3.new(13.9, 23, -2.7), Vector3.new(15.3, 22.2, -2.7), 0.35, DARK)
+			kit.stand("HideClock", CFrame.new(13.9, 23, -2.6), {
+				face,
+				kit.rod("HideHand", Vector3.new(13.9, 23, -2.7), Vector3.new(13.9, 25.1, -2.7), 0.35, DARK),
+				kit.rod("HideHand", Vector3.new(13.9, 23, -2.7), Vector3.new(15.3, 22.2, -2.7), 0.35, DARK),
+			})
 			kit.pane(13.9, 9, -2.3, 2.4, 6, 0.3)
-			kit.pane(13.9, 28.8, 1.6, 3, 3.4, 6.7)
+			kit.pane(13.9, 28.8, 1.6, 3, 3.4, if Props.has("HideClockTop") then 6 else 6.7, true)
 			return Vector3.new(13.9, 35, 1.6)
 		end,
 	},
@@ -217,8 +228,10 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		material = M.Concrete,
 		build = function(kit: Kit): Vector3
 			for _, x in { -7, 3 } do
-				kit.rod("HidePipe", Vector3.new(x, 7, 5), Vector3.new(x, 7, 10), 3, OLIVE)
-				kit.rod("HidePipe", Vector3.new(x, 7, 9.4), Vector3.new(x, -0.4, 10.6), 3, OLIVE)
+				kit.stand("HidePumpPipe", CFrame.new(x, 7, 5.5), {
+					kit.rod("HidePipe", Vector3.new(x, 7, 5), Vector3.new(x, 7, 10), 3, OLIVE),
+					kit.rod("HidePipe", Vector3.new(x, 7, 9.4), Vector3.new(x, -0.4, 10.6), 3, OLIVE),
+				})
 			end
 			kit.prop("WaterTank", 15, 1, 180, Vector3.new(9.6, 16, 9))
 			kit.prop("PumpUnit", -16, -1, 0, Vector3.new(5, 6, 9))
@@ -236,21 +249,23 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		material = M.WoodPlanks,
 		build = function(kit: Kit): Vector3
 			local x, z, high = 15.5, 3, 33
+			local blocks: { BasePart } = {}
 			for _, dx in { -1, 1 } do
 				for _, dz in { -1, 1 } do
 					local foot, head = Vector3.new(x + dx * 4.6, 0, z + dz * 4.6), Vector3.new(x + dx * 3.4, high, z + dz * 3.4)
-					solid(kit.rod("HideLeg", foot, head, 0.9, WOOD))
+					table.insert(blocks, solid(kit.rod("HideLeg", foot, head, 0.9, WOOD)))
 				end
 				for _, low in { 1, 12, 22 } do
-					kit.rod("HideBrace", Vector3.new(x + dx * 4.5, low, z - 4.4), Vector3.new(x + dx * 3.8, low + 10, z + 3.9), 0.45, WOOD)
-					kit.rod("HideBrace", Vector3.new(x - 4.4, low, z + dx * 4.4), Vector3.new(x + 3.9, low + 10, z + dx * 3.9), 0.45, WOOD)
+					table.insert(blocks, kit.rod("HideBrace", Vector3.new(x + dx * 4.5, low, z - 4.4), Vector3.new(x + dx * 3.8, low + 10, z + 3.9), 0.45, WOOD))
+					table.insert(blocks, kit.rod("HideBrace", Vector3.new(x - 4.4, low, z + dx * 4.4), Vector3.new(x + 3.9, low + 10, z + dx * 3.9), 0.45, WOOD))
 				end
 			end
-			kit.box("HideDeck", x, high, z, 12, 0.6, 12, WOOD, M.WoodPlanks)
-			kit.box("HideCabin", x, high + 0.6, z, 8.4, 2.6, 8.4, WOOD, M.WoodPlanks)
-			kit.pane(x, high + 3.2, z, 8, 3.2, 8)
-			kit.box("HideCap", x, high + 6.4, z, 11, 0.9, 11, DARK, M.Metal)
-			return Vector3.new(x, high + 8, z)
+			table.insert(blocks, kit.box("HideDeck", x, high, z, 12, 0.6, 12, WOOD, M.WoodPlanks))
+			table.insert(blocks, kit.box("HideCabin", x, high + 0.6, z, 8.4, 2.6, 8.4, WOOD, M.WoodPlanks))
+			kit.pane(x, high + 3.2, z, 8, 3.2, 8, true)
+			table.insert(blocks, kit.box("HideCap", x, high + 6.4, z, 11, 0.9, 11, DARK, M.Metal))
+			kit.stand("HideLookout", CFrame.new(x, 0, z), blocks)
+			return Vector3.new(x, high + 9.6, z)
 		end,
 	},
 	-- What blows the air through the ridge.
@@ -264,13 +279,14 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 				p.Shape = Enum.PartType.Cylinder
 				return p
 			end
-			disc("HideFanRim", 11.4, -2.5, STEEL)
+			local blocks: { BasePart } = { disc("HideFanRim", 11.4, -2.5, STEEL) }
 			table.insert(kit.windows, disc("HideFan", 9.8, -2.65, GLASS))
-			disc("HideHub", 2.6, -3.1, STEEL)
+			table.insert(blocks, disc("HideHub", 2.6, -3.1, STEEL))
 			for index = 0, 5 do
 				local at = kit.frame * CFrame.new(-19, 7.4, -3) * CFrame.Angles(0, 0, math.rad(index * 60)) * CFrame.new(0, 2.9, 0) * CFrame.Angles(0, math.rad(28), 0)
-				part(kit.folder, "HideBlade", Vector3.new(1.9, 4, 0.2), at, DARK, M.Metal)
+				table.insert(blocks, part(kit.folder, "HideBlade", Vector3.new(1.9, 4, 0.2), at, DARK, M.Metal))
 			end
+			kit.stand("HideFan", CFrame.new(-19, 7.4, -2.4), blocks)
 			for _, x in { -22, -16.4 } do
 				kit.prop("CoolingStack", x, 1.6, 0, Vector3.new(0.5, 0.5, 0.5))
 			end
@@ -302,18 +318,21 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		material = M.Brick,
 		build = function(kit: Kit): Vector3
 			kit.house("HideWing", 15, 0, 1.4, 9, 11, 8.4, BRICK, M.Brick, { [180] = "Blind", [270] = "Window" })
-			kit.box("HideDeck", 15, 11, 1.4, 10.6, 0.6, 10, WOOD, M.WoodPlanks)
-			kit.pane(15, 11.6, 1.4, 8.6, 4.6, 8)
+			local blocks: { BasePart } = { kit.box("HideDeck", 15, 11, 1.4, 10.6, 0.6, 10, WOOD, M.WoodPlanks) }
+			kit.pane(15, 11.6, 1.4, 8.6, 4.6, 8, true)
 			for _, x in { 10.7, 13.6, 16.4, 19.3 } do
-				kit.box("HideFrame", x, 11.6, 1.4, 0.4, 4.7, 8.3, WHITE)
+				table.insert(blocks, kit.box("HideFrame", x, 11.6, 1.4, 0.4, 4.7, 8.3, WHITE))
 			end
-			kit.box("HideCap", 15, 16.3, 1.4, 11, 1, 10.4, DARK, M.Slate)
+			table.insert(blocks, kit.box("HideCap", 15, 16.3, 1.4, 11, 1, 10.4, DARK, M.Slate))
 			for step = 1, 5 do
-				kit.box("HideStep", 20.6, step * 2, 6.6 - step * 1.7, 2.2, 0.4, 1.9, WOOD, M.WoodPlanks)
+				table.insert(blocks, kit.box("HideStep", 20.6, step * 2, 6.6 - step * 1.7, 2.2, 0.4, 1.9, WOOD, M.WoodPlanks))
 			end
+			kit.stand("HideSignalTop", CFrame.new(15, 11, 1.4), blocks)
 			-- A signal that says stop.
-			solid(kit.box("HidePost", -16, 0, -3, 0.8, 19, 0.8, WHITE, M.Metal))
-			kit.box("HideArm", -18.4, 16.6, -3.5, 5.4, 1.4, 0.3, RUST, M.Metal)
+			kit.stand("HideSemaphore", CFrame.new(-16, 0, -3), {
+				solid(kit.box("HidePost", -16, 0, -3, 0.8, 19, 0.8, WHITE, M.Metal)),
+				kit.box("HideArm", -18.4, 16.6, -3.5, 5.4, 1.4, 0.3, RUST, M.Metal),
+			})
 			return Vector3.new(8, 24, 3)
 		end,
 	},
@@ -322,6 +341,7 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		wall = WOOD,
 		material = M.WoodPlanks,
 		build = function(kit: Kit): Vector3
+			local roof: { BasePart } = {}
 			for _, side in { -1, 1 } do
 				local slope = Instance.new("WedgePart")
 				slope.Name = "HideGable"
@@ -335,17 +355,25 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 				slope.Color = RUST
 				slope.Material = M.Metal
 				slope.Parent = kit.folder
+				table.insert(roof, slope)
 			end
-			kit.pane(-1.5, TALL + 1.6, -4.7, 4, 2.6, 0.3)
+			if kit.stand("HideFerryRoof", CFrame.new(-1.5, TALL + 0.8, 0.6), roof) then
+				kit.pane(-1.5, TALL + 4, -4.2, 3, 1.5, 0.6, true) -- over the sign
+			else
+				kit.pane(-1.5, TALL + 1.6, -4.7, 4, 2.6, 0.3)
+			end
 			-- A jetty that ends in the air, and the boat beside it.
+			local jetty: { BasePart } = { kit.box("HideJetty", -16.5, 2.5, -2.5, 4, 0.4, 17, WOOD, M.WoodPlanks) }
 			for index = 0, 3 do
-				solid(kit.box("HidePile", -16.5, 0, -10 + index * 5, 1, 3.4, 1, WOOD, M.Wood))
+				table.insert(jetty, solid(kit.box("HidePile", -16.5, 0, -10 + index * 5, 1, 3.4, 1, WOOD, M.Wood)))
 			end
-			kit.box("HideJetty", -16.5, 2.5, -2.5, 4, 0.4, 17, WOOD, M.WoodPlanks)
-			solid(kit.box("HideHull", 15.6, 1, 1, 5, 2.6, 13, WHITE, M.Metal))
-			kit.box("HideDeck", 15.6, 3.6, 1, 5.6, 0.4, 13.6, RUST, M.WoodPlanks)
-			solid(kit.box("HideCabin", 15.6, 4, 3.4, 4, 3.6, 5, WHITE, M.Metal))
-			kit.pane(15.6, 5.4, 3.4, 4.2, 1.5, 4)
+			kit.stand("HideJetty", CFrame.new(-16.5, 0, -2.5), jetty)
+			kit.stand("HideBoat", CFrame.new(15.6, 0, 1), {
+				solid(kit.box("HideHull", 15.6, 1, 1, 5, 2.6, 13, WHITE, M.Metal)),
+				kit.box("HideDeck", 15.6, 3.6, 1, 5.6, 0.4, 13.6, RUST, M.WoodPlanks),
+				solid(kit.box("HideCabin", 15.6, 4, 3.4, 4, 3.6, 5, WHITE, M.Metal)),
+			})
+			kit.pane(15.6, 5.4, 3.4, if Props.has("HideBoat") then 3.7 else 4.2, 1.5, 4.3, true)
 			return Vector3.new(8, 27, 3)
 		end,
 	},
@@ -377,11 +405,12 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		material = M.Concrete,
 		build = function(kit: Kit): Vector3
 			kit.house("HideWing", 14.6, 0, 2, 9, 15, 9, CONCRETE, M.Concrete, { [180] = "Blind", [270] = "Window" })
-			kit.pane(14.6, 15, 2, 8.4, 4.2, 8.4)
+			kit.pane(14.6, 15, 2, 8.4, 4.2, 8.4, true)
+			local blocks: { BasePart } = { kit.box("HideCap", 14.6, 19.2, 2, 11, 1, 11, DARK, M.Concrete) }
 			for _, x in { 10.4, 14.6, 18.8 } do
-				kit.box("HideFrame", x, 15, 2, 0.4, 4.3, 8.7, DARK)
+				table.insert(blocks, kit.box("HideFrame", x, 15, 2, 0.4, 4.3, 8.7, DARK))
 			end
-			kit.box("HideCap", 14.6, 19.2, 2, 11, 1, 11, DARK, M.Concrete)
+			kit.stand("HideDamTop", CFrame.new(14.6, 15, 2), blocks)
 			kit.pane(14.6, 5, -2.6, 5, 3, 0.3)
 			return Vector3.new(14.6, 25, 2)
 		end,

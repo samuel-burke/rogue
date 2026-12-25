@@ -1,0 +1,334 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "Hides",
+ "atlases": [
+  "Hides"
+ ],
+ "totalTriangles": 23703,
+ "props": {
+  "TimberBlind": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 304,
+   "place": "HideSites: a wall of boards, a bay 7 wide and 9 tall, .3 out from the wall at z 0",
+   "meshes": {
+    "TimberBlind_Body": {
+     "triangles": 304,
+     "size": [
+      7.02,
+      9.0,
+      0.36
+     ],
+     "center": [
+      0.0,
+      4.5,
+      -0.18
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideClock": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 498,
+   "place": "HideSites Hall: the clock, 6.2 across, about its middle, on a wall at z 0. It shows the wrong time",
+   "meshes": {
+    "HideClock_Body": {
+     "triangles": 498,
+     "size": [
+      6.2,
+      6.2,
+      0.52
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.26
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideClockTop": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 2942,
+   "place": "HideSites Hall: the top of the clock tower. y 0 is the head of its brick, 27 up. 8.8 across, 7 tall",
+   "meshes": {
+    "HideClockTop_Body": {
+     "triangles": 2942,
+     "size": [
+      8.9,
+      7.7985,
+      8.9
+     ],
+     "center": [
+      -0.0,
+      3.7492,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideLookout": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 6392,
+   "place": "HideSites Lookout: a fire lookout, 12 across and 41 tall, from the ground. The glass is 8 by 8, from y 36.2 to 39.4",
+   "meshes": {
+    "HideLookout_Body": {
+     "triangles": 6392,
+     "size": [
+      12.2393,
+      41.8777,
+      12.2393
+     ],
+     "center": [
+      -0.0,
+      20.7888,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideSignalTop": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 2582,
+   "place": "HideSites Signals: the upper floor of the signal box. y 0 is its deck, 11 up. The glass is 8.6 by 8, from y .6 to 5.2",
+   "meshes": {
+    "HideSignalTop_Body": {
+     "triangles": 2582,
+     "size": [
+      12.5682,
+      20.3146,
+      11.7006
+     ],
+     "center": [
+      0.4459,
+      -1.0073,
+      0.3497
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideSemaphore": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 590,
+   "place": "HideSites Signals: a signal that says stop, 19 tall. Its arm goes to -X",
+   "meshes": {
+    "HideSemaphore_Body": {
+     "triangles": 590,
+     "size": [
+      6.9,
+      20.05,
+      2.25
+     ],
+     "center": [
+      -2.15,
+      9.975,
+      0.225
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideFerryRoof": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 1804,
+   "place": "HideSites Ferry: the roof of the boat house, 24.6 wide and 12 deep, from the head of its walls. The window in the gable is 3 by 1.5, from y 3.2, over the sign",
+   "meshes": {
+    "HideFerryRoof_Body": {
+     "triangles": 1804,
+     "size": [
+      24.8752,
+      6.9666,
+      13.6
+     ],
+     "center": [
+      0.0,
+      2.8667,
+      -0.8
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideJetty": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 2144,
+   "place": "HideSites Ferry: a jetty that ends in the air, 4 wide and 17 long, its deck at y 2.9",
+   "meshes": {
+    "HideJetty_Body": {
+     "triangles": 2144,
+     "size": [
+      4.6346,
+      3.78,
+      17.0981
+     ],
+     "center": [
+      0.0427,
+      1.89,
+      -0.019
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideBoat": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 1479,
+   "place": "HideSites Ferry: a small ferry on the ground beside the house, 5.4 wide, 14 long, its bow to -Z. The cabin's glass is 4.2 by 1.5 by 4, from y 5.4, about z 2.4",
+   "meshes": {
+    "HideBoat_Body": {
+     "triangles": 1479,
+     "size": [
+      5.66,
+      10.4,
+      13.9324
+     ],
+     "center": [
+      0.0,
+      5.2,
+      -0.3212
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideFan": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 2046,
+   "place": "HideSites Tunnel: a fan 11.4 across, about its middle, on a wall at z 0. What turns red is a disc 9.8 across at z -.25",
+   "meshes": {
+    "HideFan_Body": {
+     "triangles": 2046,
+     "size": [
+      11.4016,
+      11.4016,
+      1.25
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.625
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideDamTop": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 1788,
+   "place": "HideSites Dam: the control room on top. y 0 is the foot of its glass, 15 up. The glass is 8.4 by 8.4 and 4.2 tall",
+   "meshes": {
+    "HideDamTop_Body": {
+     "triangles": 1788,
+     "size": [
+      11.0,
+      10.75,
+      11.0
+     ],
+     "center": [
+      0.0,
+      5.025,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HidePumpPipe": {
+   "file": "hides.glb",
+   "atlas": "Hides",
+   "triangles": 1134,
+   "place": "HideSites Pumps: a pipe 3 across that comes out of the back wall and goes down into the canal. The origin is where it leaves the wall, 7 up; it goes to +Z",
+   "meshes": {
+    "HidePumpPipe_Body": {
+     "triangles": 1134,
+     "size": [
+      4.4,
+      9.76,
+      7.2
+     ],
+     "center": [
+      -0.0,
+      -2.72,
+      3.6
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  }
+ }
+}

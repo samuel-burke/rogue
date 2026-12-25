@@ -51,7 +51,7 @@ def shoot(done, wanted, look):
         "side": ((56, 9, -10), (0, -4, -4), 26, lambda: (gap(), far())), "rampend": ((13, 5, -18), (0, 1, -36), 30, lambda: (gap(True, 56, 6), far())), "down": ((9, 4, -48), (0, -1, -26), 24, lambda: (gap(False), far())),
         "span": ((26, 4, -44), (0, -3, 0), 26, lambda: (bank(-150, -28), bank(28, 180), block((400, .1, 56), (0, -7.9, 0), "water"), put("BridgeSpan", mv(0, 0, 0)), put("BridgePier", Y(90)), [put("BridgeAbutment", mv(0, 0, s * -28) @ (M.Identity(4) if s > 0 else Y(180))) for s in (-1, 1)], far())),
     }
-    for m in ("plant", "town", "yard"):
+    for m in ("plant", "town", "yard", "hides"):
         if m in sys.modules: sys.modules[m].shots(S, put, block, bank, far, mv, Y, MAT)
     w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes["Background"]; g = bake.N(w)
     d = g.xyz(g.add("ShaderNodeTexCoord").outputs["Generated"])[2]; bg.inputs[1].default_value = .75

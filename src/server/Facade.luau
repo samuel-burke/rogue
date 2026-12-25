@@ -16,7 +16,7 @@ local Props = require(script.Parent.Props)
 
 local Facade = {}
 
-export type Kind = "Brick" | "Stone" | "Sheet"
+export type Kind = "Brick" | "Stone" | "Sheet" | "Timber"
 -- `pick` says what is in a bay: a window, or nothing but wall. Nil leaves it out.
 export type Bay = "Window" | "Blind"
 export type Wall = {
@@ -31,11 +31,12 @@ export type Wall = {
 
 -- How far a bay stands out from the wall, and its window: the middle, from the foot, and
 -- the size, for one 7 by 9.
-Facade.OUT = { Brick = 0.45, Stone = 0.45, Sheet = 0.3 } :: { [Kind]: number }
+Facade.OUT = { Brick = 0.45, Stone = 0.45, Sheet = 0.3, Timber = 0.36 } :: { [Kind]: number }
 local PANES: { [Kind]: { y: number, wide: number, tall: number } } = {
 	Brick = { y = 5.45, wide = 3.5, tall = 4.5 },
 	Stone = { y = 5.4, wide = 5, tall = 4.8 },
 	Sheet = { y = 6.7, wide = 5.2, tall = 2.2 },
+	Timber = { y = 5.4, wide = 3.5, tall = 4.5 }, -- has no window of its own yet
 }
 
 function Facade.has(): boolean
@@ -104,7 +105,7 @@ function Facade.box(parent: Instance, block: BasePart, kind: Kind, on: { [number
 			kind = kind,
 			long = if isEnd then long else long + out * 2,
 			tall = size.Y,
-			floors = if kind == "Sheet" then 1 else math.max(1, math.round(size.Y / 9)),
+			floors = if kind == "Sheet" or kind == "Timber" then 1 else math.max(1, math.round(size.Y / 9)),
 			pick = function(floor: number, bay: number): Bay?
 				return if (bay + floor) % 2 == 0 then what else "Blind"
 			end,
