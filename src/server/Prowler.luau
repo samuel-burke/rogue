@@ -23,6 +23,7 @@ local Storm = require(script.Parent.Storm)
 
 local STEP = 1 / 20
 local HALL = Vector3.new(41.5, 20, 33.5)
+local AMBER = Color3.fromRGB(255, 170, 60)
 local BEAM_OLD = 0.6 -- seconds: after that it is where the body looks
 
 local Prowler = {}
@@ -32,7 +33,7 @@ local round: Instance
 local folder: Folder
 local state: Rules.State? = nil
 local pack: Raid.Pack? = nil
-local prompt: ProximityPrompt? = nil
+local switches: { { prompt: ProximityPrompt, lamp: PointLight } } = {}
 local wakesAt = 0
 local beams: { [Player]: { way: Vector3, at: number } } = {}
 local litAt: { [any]: number } = {}
@@ -92,6 +93,13 @@ local function isLit(at: Vector3): boolean
 	return false
 end
 
+local function setSwitches(isOn: boolean)
+	for _, switch in switches do
+		switch.prompt.Enabled = isOn
+		switch.lamp.Enabled = isOn
+	end
+end
+
 local function dark(seconds: number)
 	local ends = if seconds > 0 then Workspace:GetServerTimeNow() + seconds else 0
 	round:SetAttribute("Prowl", ends)
@@ -136,18 +144,14 @@ local function begin(day: number)
 	end
 	pack = new
 	wakesAt = os.clock() + Rules.WAKES
-	if prompt then
-		prompt.Enabled = true
-	end
+	setSwitches(true)
 	HuntNews.say("The lights are out. Something came in with the dark.", "Bad")
 end
 
 local function finish(isLate: boolean)
 	local old = pack
 	pack = nil
-	if prompt then
-		prompt.Enabled = false
-	end
+	setSwitches(false)
 	dark(0)
 	if state then
 		Rules.over(state, random:NextNumber())
@@ -169,9 +173,7 @@ local function clear()
 		pack = nil
 		dark(0)
 	end
-	if prompt then
-		prompt.Enabled = false
-	end
+	setSwitches(false)
 	state = nil
 end
 
@@ -211,6 +213,37 @@ local function step(dt: number)
 	end
 end
 
+-- One of the two main switches (MoreHazards.luau). Its amber lamp shows where it is.
+local function offer(hub: Instance)
+	local spot = Instance.new("Attachment")
+	spot.Name = "Lights"
+	spot.Parent = hub
+	local lamp = Instance.new("PointLight")
+	lamp.Color = AMBER
+	lamp.Range = 14
+	lamp.Brightness = 3
+	lamp.Shadows = false
+	lamp.Enabled = false
+	lamp.Parent = spot
+	local new = Instance.new("ProximityPrompt")
+	new.Name = "LightsPrompt"
+	new.ObjectText = "MAIN SWITCH"
+	new.ActionText = "Lights"
+	new.HoldDuration = Rules.HOLD
+	new.MaxActivationDistance = 9
+	new.RequiresLineOfSight = false
+	new.Enabled = false
+	new.Parent = spot
+	new.Triggered:Connect(function(player: Player)
+		if pack then
+			Credits.add(player, "Switch", 1)
+			finish(false)
+			HuntNews.say("The lights are back, and it is down.", "Good")
+		end
+	end)
+	table.insert(switches, { prompt = new, lamp = lamp })
+end
+
 function Prowler.build(newRound: Instance, room: Instance)
 	round = newRound
 	round:SetAttribute("Prowl", 0)
@@ -229,29 +262,11 @@ function Prowler.build(newRound: Instance, room: Instance)
 		beams[player] = nil
 	end)
 
-	local switch = room:FindFirstChild("MainSwitch", true)
-	local hub = switch and switch:FindFirstChild("Hub")
-	if hub then
-		local spot = Instance.new("Attachment")
-		spot.Name = "Lights"
-		spot.Parent = hub
-		local new = Instance.new("ProximityPrompt")
-		new.Name = "LightsPrompt"
-		new.ObjectText = "MAIN SWITCH"
-		new.ActionText = "Lights"
-		new.HoldDuration = Rules.HOLD
-		new.MaxActivationDistance = 9
-		new.RequiresLineOfSight = false
-		new.Enabled = false
-		new.Parent = spot
-		new.Triggered:Connect(function(player: Player)
-			if pack then
-				Credits.add(player, "Switch", 1)
-				finish(false)
-				HuntNews.say("The lights are back, and it is down.", "Good")
-			end
-		end)
-		prompt = new
+	for _, switch in room:GetChildren() do
+		local hub = if switch.Name == "MainSwitch" then switch:FindFirstChild("DecorHub") else nil
+		if hub then
+			offer(hub)
+		end
 	end
 
 	local left = 0

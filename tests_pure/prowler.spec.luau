@@ -32,7 +32,7 @@ local function setup(count, day)
 	room.Parent = world.services.Workspace
 	local switch = world.new("Model", "MainSwitch")
 	switch.Parent = room
-	local hub = world.new("Part", "Hub")
+	local hub = world.new("Part", "DecorHub")
 	hub.Parent = switch
 	local round = world.new("Folder", "Round")
 	round:SetAttribute("Day", day or 1)
