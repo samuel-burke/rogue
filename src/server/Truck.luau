@@ -15,6 +15,9 @@
 --                           case to Truck.root(), Massless and not colliding.
 -- Truck.setDoor(name, on)   "DoorL", "DoorR" or "Tailgate". An opened one stays
 --                           open until it is shut here or the truck drives off.
+-- Truck.sink()              into the river (server/River.luau), until it is put back or
+-- Truck.placeAt(at)         down somewhere: a point on the ground, facing its look
+-- Truck.isSunk()
 
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
@@ -24,6 +27,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Props = require(script.Parent.Props)
+local River = require(ReplicatedStorage.Shared.River)
+local Sinking = require(script.Parent.Sinking)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
 
 -- On the ground in the yard, nose to the south road.
@@ -162,6 +167,7 @@ type Data = {
 	triedBack: boolean,
 	emptyFor: number,
 	nextCheck: number,
+	sinking: Sinking.Sinking?, -- in the river
 }
 
 local Truck = {}
@@ -283,7 +289,7 @@ end
 
 local function isParked(self: Data): boolean
 	local root = self.root
-	if root.Anchored then
+	if root.Anchored or self.sinking then
 		return true
 	end
 	if root.AssemblyLinearVelocity.Magnitude > PARKED_SPEED or root.CFrame.UpVector.Y < 0.85 then
@@ -300,6 +306,11 @@ end
 
 local function halt(self: Data)
 	local root = self.root
+	if self.sinking then
+		Sinking.stop(self.sinking)
+		self.sinking = nil
+		self.model:SetAttribute("Sunk", nil)
+	end
 	root.Anchored = true
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
@@ -346,6 +357,9 @@ local function exitSpot(self: Data, index: number): CFrame
 	local flat = CFrame.new(root.Position) * CFrame.Angles(0, yawOf(root.CFrame), 0)
 	local side = math.sign(info.at.X)
 	local z = info.at.Z
+	if self.sinking then
+		return Sinking.beside(root, side * 6, z)
+	end
 	local spots: { Vector3 } = {}
 	if info.door == "Tailgate" then
 		local row = (index - 3) // 2
@@ -464,7 +478,7 @@ end
 
 local function board(self: Data, door: string, player: Player)
 	local _, humanoid = living(player)
-	if not humanoid or humanoid.SeatPart or self.busy[player] then
+	if not humanoid or humanoid.SeatPart or self.busy[player] or self.sinking then
 		return
 	end
 	if self.root.AssemblyLinearVelocity.Magnitude > BOARD_SPEED then
@@ -490,7 +504,7 @@ local function board(self: Data, door: string, player: Player)
 
 	local function isReady(): boolean
 		local _, current = living(player)
-		return turn == self.turn and current == humanoid and not humanoid.SeatPart and not seat.Occupant
+		return turn == self.turn and not self.sinking and current == humanoid and not humanoid.SeatPart and not seat.Occupant
 	end
 	local character, _, body = living(player)
 	local isNear = body ~= nil and (body.Position - self.root.Position).Magnitude < 22
@@ -696,8 +710,24 @@ local function stepStopping(self: Data, dt: number)
 	end
 end
 
+-- In the river. Out is out at any time, and after a moment for everybody.
+local function stepSinking(self: Data, sinking: Sinking.Sinking, dt: number)
+	updateRiders(self, true)
+	shutDoors(self, false)
+	Sinking.step(sinking, dt)
+	if os.clock() - sinking.at >= River.LET_OUT then
+		for index, rider in table.clone(self.riders) do
+			putOut(self, index, rider)
+		end
+	end
+end
+
 local function step(self: Data, dt: number)
 	local root = self.root
+	if self.sinking then
+		stepSinking(self, self.sinking, dt)
+		return
+	end
 	local parked = isParked(self)
 	updateRiders(self, parked)
 	shutDoors(self, not parked)
@@ -1249,6 +1279,34 @@ end
 function Truck.setDoor(name: string, isOpen: boolean)
 	if truck then
 		setDoor(truck, name, isOpen)
+	end
+end
+
+function Truck.sink()
+	local self = truck
+	if not self or self.sinking then
+		return
+	end
+	self.driver = nil
+	self.pedal = 0
+	self.stopping = nil
+	setLights(self)
+	self.sinking = Sinking.start(self.model, RIDE)
+	self.model:SetAttribute("Sunk", true)
+end
+
+function Truck.isSunk(): boolean
+	return truck ~= nil and truck.sinking ~= nil
+end
+
+function Truck.placeAt(at: CFrame)
+	local self = truck
+	if self then
+		halt(self)
+		self.root.CFrame = CFrame.new(at.Position + Vector3.new(0, RIDE, 0)) * CFrame.Angles(0, yawOf(at), 0)
+		self.motion = TruckRide.newMotion()
+		restartChecks(self)
+		self.holdUntil = os.clock() + 0.4
 	end
 end
 

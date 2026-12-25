@@ -60,7 +60,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local climb = if tier >= 4 then 0.034 + tier * 0.003 else 0.04 + tier * 0.005
 	local ventSpeed = 0.6
 	local push = 0.02
-	local needed = 7 + tier * 0.4
+	local needed = 5.6 + tier * 0.4
 
 	local track = Kit.frame(root, 8, 4, W - 16, 16, Kit.ROW)
 	local trackStroke = Kit.stroke(track, Kit.CYAN, 0.5)

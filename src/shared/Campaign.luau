@@ -4,6 +4,7 @@
 --   three hunting days won   the rocket goes up, and the last night begins
 --                            (LastNight.luau)
 --   two of them lost         EON has the base
+--   the missiles launched    that is the end, on any day (Silo.luau)
 --
 -- So a game is two to four days. The first is always the plain hunt. After it
 -- come the other three kinds (HuntDay.luau) in an order nobody knows beforehand,
@@ -29,6 +30,7 @@ export type Game = {
 	day: number, -- 0 before the first
 	wins: number,
 	losses: number,
+	isLaunched: boolean, -- the missiles went up
 	stage: number, -- how far the takeover is, 0 to 5
 	stageBefore: number,
 	fooled: number, -- lies believed, all days together
@@ -64,6 +66,7 @@ function Campaign.new(random: Random): Game
 		day = 0,
 		wins = 0,
 		losses = 0,
+		isLaunched = false,
 		stage = 0,
 		stageBefore = 0,
 		fooled = 0,
@@ -121,7 +124,7 @@ function Campaign.finish(game: Game, isWin: boolean, base: number, held: { strin
 end
 
 function Campaign.isLost(game: Game): boolean
-	return game.losses >= Days.LOSSES_ALLOWED
+	return game.isLaunched or game.losses >= Days.LOSSES_ALLOWED
 end
 
 -- Three days won: the rocket has everything it needs.

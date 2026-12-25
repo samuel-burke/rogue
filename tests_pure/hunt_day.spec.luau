@@ -104,6 +104,20 @@ return function(t)
 		end
 	end)
 
+	t.test("the clocks press: each game its own, longer alone and on the first day", function()
+		for _, info in HuntDay.GAMES do
+			t.eq(#info.seconds, 5, info.site)
+			for level = 1, 5 do
+				local crew = HuntDay.seconds(info, level, 2, false, 2)
+				local alone = HuntDay.seconds(info, level, 1, false, 2)
+				t.ok(alone > crew and alone <= 33, `{info.site} {level}: {alone} alone`)
+				t.ok(crew >= 19, `{info.site} {level}: {crew}, with the way there`)
+				t.ok(HuntDay.seconds(info, level, 2, false, 1) >= crew, "never less on the first day")
+			end
+			t.ok(HuntDay.seconds(info, 1, 1, false, 1) >= HuntDay.seconds(info, 1, 1, false, 2) + 4, "time to find the console")
+		end
+	end)
+
 	t.test("EON reads the crew: it hurries the quick and gives the slow a breath", function()
 		t.eq(HuntDay.pace(0), 1)
 		t.eq(HuntDay.pace(2), 1)
@@ -119,7 +133,9 @@ return function(t)
 		t.eq(day.streak, -3)
 		local isLate = false
 		for _, e in run(day, 60).Alarm or {} do
-			isLate = isLate or e.seconds > HuntDay.seconds({ site = e.site, extra = 0 }, e.level, 1)
+			for _, info in HuntDay.GAMES do
+				isLate = isLate or info.site == e.site and e.seconds > HuntDay.seconds(info, e.level, 1, false, 1)
+			end
 		end
 		t.ok(isLate, "more time")
 		day.live = { WATER = 1 }

@@ -20,7 +20,8 @@
 -- strike asks for it.
 --
 -- Alone it is gentler: fewer drones, one blow each, and the base mostly waits.
--- The ground, the trenches and the ramps are in SortieSites.luau. The truck can
+-- The ground, the trenches and the ramps are in SortieSites.luau, and what becomes of
+-- whoever falls into the water there in River.luau. The truck can
 -- take a case over from the car on the home side: slow, but it is armoured.
 --
 -- Shared as "Sortie" on the round, "" or JSON (client/SortieHud.luau).
@@ -40,6 +41,7 @@ local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local PlugHide = require(ReplicatedStorage.Shared.PlugHide)
+local RiverRules = require(ReplicatedStorage.Shared.River)
 local RoadBlocks = require(ReplicatedStorage.Shared.RoadBlocks)
 local Car = require(script.Parent.Car)
 local CarDamage = require(script.Parent.CarDamage)
@@ -49,12 +51,14 @@ local Crisis = require(script.Parent.Crisis)
 local EonReady = require(script.Parent.EonReady)
 local Hands = require(script.Parent.Hands)
 local Hazards = require(script.Parent.Hazards)
+local Helicopter = require(script.Parent.Helicopter)
 local Convoy = require(script.Parent.Convoy)
 local HideSites = require(script.Parent.HideSites)
 local HoldOut = require(script.Parent.HoldOut)
 local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
+local River = require(script.Parent.River)
 local RocketParts = require(script.Parent.RocketParts)
 local Sidearm = require(script.Parent.Sidearm)
 local Sites = require(script.Parent.SortieSites)
@@ -71,6 +75,7 @@ export type Hunt = {
 	wakes: () -> number, -- more after each plug but the last
 	chasers: () -> number, -- most drones on the car on the way home
 	hounds: (() -> number)?, -- and on the way out
+	sky: (() -> Helicopter.Sky)?, -- the day, for the helicopter. Without it none comes
 	fury: (() -> number)?, -- how much harder the plugs are to get, 0 or more. Read after onLeave
 	onLeave: () -> boolean, -- somebody drove out. False: it is not a strike
 	onPull: (plug: string, player: Player) -> boolean, -- true if it came out
@@ -143,6 +148,7 @@ type Run = {
 	homeFor: number,
 	emptyFor: number,
 	safeAt: number, -- not delivered before this
+	dryBank: HidePlaces.Bank?, -- where the core last was on land
 	hunt: HuntState,
 }
 
@@ -156,6 +162,7 @@ local PLUG_FAR = 70 -- a box further from the machine than this is no box of its
 local LOAD_REACH = 11
 local HEAVY = 0.62 -- how fast its carrier moves
 local EMPTY_SECONDS = 5
+local FETCH_SECONDS = 25 -- more, for whoever has just climbed out and walks to it
 local WAVE_SECONDS = 7
 local LEAK = 2.2 -- a second, for each drone hanging on
 local CHARGE_REACH, CHARGE_FUSE = 10, 1.1
@@ -187,6 +194,8 @@ local random = Random.new()
 local run: Run? = nil
 local nextId = 0
 local carWas = Vector3.zero
+local vehicles: { River.Vehicle } = {}
+local tellAt = 0 -- when the helicopter next hears how it stands
 
 local function rootOf(player: Player?): (BasePart?, Humanoid?)
 	local character = player and player.Character
@@ -329,8 +338,15 @@ local function setDown(current: Run, at: Vector3?)
 end
 
 -- Out of the carrier's hands, where they are. Over a pit it goes back to its stand.
+-- On the wide map there is water in it, and it drifts to the foot of a ladder on the bank
+-- it came from: it is no way to carry a case across.
 local function drop(current: Run)
 	local at = current.case.Position
+	if Config.WideMap then
+		local isWet = MapPlan.isWater(at.X, at.Z) and not (at.Y > -1 and RiverRules.isOnBridge(at.X, at.Z))
+		setDown(current, if isWet then River.shore(at, current.dryBank) elseif at.Y > -1 then at else nil)
+		return
+	end
 	setDown(current, if at.Y > -1 and not Sites.isIn(current.site.pits, at) then at else nil)
 end
 
@@ -364,7 +380,7 @@ end
 local function lift(current: Run, player: Player)
 	local root, humanoid = rootOf(player)
 	local torso = player.Character and (player.Character :: Model):FindFirstChild("UpperTorso")
-	if run ~= current or current.place == "Hand" or not root or not humanoid or humanoid.SeatPart then
+	if run ~= current or current.place == "Hand" or (current.place == "Car" and car:isSunk()) or not root or not humanoid or humanoid.SeatPart then
 		return
 	end
 	if not torso or not torso:IsA("BasePart") or (root.Position - current.case.Position).Magnitude > REACH then
@@ -422,6 +438,8 @@ end
 
 -- THE PURSUIT -------------------------------------------------------------------
 
+local MARKED_SECONDS = 1 -- the help it stands for comes with the next step (Hunt.luau)
+local markedAt = -math.huge
 local function kill(current: Run, chaser: Chaser)
 	local at = table.find(current.chasers, chaser)
 	if at then
@@ -800,7 +818,7 @@ end
 
 local function stepPursuit(current: Run, target: BasePart, dt: number)
 	local clock = os.clock()
-	local most = math.min(current.hunt.options.chasers(), CHASERS_MOST)
+	local most = Helicopter.share(math.min(current.hunt.options.chasers(), CHASERS_MOST))
 	-- No new ones under a roof: they would start inside the hill.
 	if clock >= current.nextWave and not isUnderRoof(target.Position) then
 		current.nextWave = clock + WAVE_SECONDS
@@ -843,11 +861,34 @@ local function stepHounds(current: Run, chassis: BasePart)
 		-- It has moved on, or they have turned round: on the road again.
 		current.outAt = clock + OUT_AFTER
 	end
-	if current.outLeft > 0 and clock >= current.outAt and not isUnderRoof(chassis.Position) then
+	if current.outLeft > 0 and clock >= current.outAt and not Helicopter.isUp() and not isUnderRoof(chassis.Position) then
 		current.outLeft -= 1
 		current.outAt = clock + WAVE_SECONDS
 		launch(current, chassis)
 	end
+end
+
+-- What the helicopter goes by (Helicopter.luau). It sees to itself.
+local function tellHelicopter(current: Run)
+	local inTruck = Truck.getSeated()
+	Helicopter.tell({
+		isOn = current.hasLeft,
+		isHomeward = current.place ~= "Stand",
+		isAlone = current.isAlone,
+		isBroken = CarDamage.isBroken(),
+		vehicle = if #car:getSeated() > 0 then carRoot() elseif current.place == "Truck" and #inTruck > 0 then Truck.root() else nil,
+		out = current.hunt.out,
+		place = if isKnown(current.hunt) then current.hunt.nest.frame.Position else nil,
+		hurt = function(amount: number, at: Vector3)
+			hurt(current, amount, at)
+		end,
+		near = function()
+			nearMiss(current, carRoot())
+		end,
+		shot = function(player: Player)
+			signal:FireClient(player, "Shot")
+		end,
+	})
 end
 
 -- A RUN --------------------------------------------------------------------------
@@ -1129,6 +1170,10 @@ local function leave(current: Run, hunt: HuntState)
 	current.outLeft = if hunt.options.hounds then hunt.options.hounds() else 0
 	current.outAt = clock + OUT_AFTER
 	current.isAlone = #Players:GetPlayers() <= 1
+	if Config.WideMap then
+		tellAt = 0
+		Helicopter.leave(if hunt.options.sky then hunt.options.sky() else nil)
+	end
 	hunt.allowed = hunt.options.allowed()
 	hunt.goneFor = 0
 	Nest.allow(hunt.nest, hunt.allowed)
@@ -1229,7 +1274,7 @@ local function stepCase(current: Run)
 	local player = current.carrier
 	-- It can change hands from the car to the truck, on the home side.
 	local truckRoot = Truck.root()
-	local isStill = current.place == "Car" and carRoot().AssemblyLinearVelocity.Magnitude < 4
+	local isStill = current.place == "Car" and not car:isSunk() and carRoot().AssemblyLinearVelocity.Magnitude < 4
 	local isLoose = current.place == "Stand" or current.place == "Ground"
 	isLoose = isLoose and mayTake(current, current.hunt)
 	current.prompt.Enabled = isLoose
@@ -1246,13 +1291,21 @@ local function stepCase(current: Run)
 		arrive(current)
 		return
 	end
+	if Config.WideMap then
+		if River.isIn(root.Position) then
+			drop(current)
+			return
+		elseif not MapPlan.isWater(root.Position.X, root.Position.Z) then
+			current.dryBank = HidePlaces.bank(root.Position.X, root.Position.Z)
+		end
+	end
 	local function mayLoad(place: Place): boolean
 		return current.from ~= place or clock - current.fromAt > 5
 	end
 	local chassis = carRoot()
-	if mayLoad("Car") and (root.Position - chassis.Position).Magnitude < LOAD_REACH and chassis.AssemblyLinearVelocity.Magnitude < 8 then
+	if mayLoad("Car") and not car:isSunk() and (root.Position - chassis.Position).Magnitude < LOAD_REACH and chassis.AssemblyLinearVelocity.Magnitude < 8 then
 		load(current, "Car", chassis)
-	elseif truckRoot and mayLoad("Truck") and truckRoot.AssemblyLinearVelocity.Magnitude < 8 then
+	elseif truckRoot and mayLoad("Truck") and not Truck.isSunk() and truckRoot.AssemblyLinearVelocity.Magnitude < 8 then
 		local tail = truckRoot.CFrame:PointToWorldSpace(Truck.CargoSpots[2].Position)
 		if (root.Position - tail).Magnitude < LOAD_REACH then
 			Truck.setDoor("Tailgate", true)
@@ -1303,7 +1356,7 @@ local function stepRun(current: Run, dt: number)
 	end
 
 	-- Left somewhere by itself: home it goes, without the case.
-	local isEmpty = isAway and not isRidden()
+	local isEmpty = isAway and not isRidden() and not car:isSunk()
 	if isEmpty then
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)
@@ -1313,7 +1366,8 @@ local function stepRun(current: Run, dt: number)
 			end
 		end
 	end
-	current.emptyFor = if isEmpty then current.emptyFor + dt else 0
+	-- Under 0 it has just been washed up, and they are on their way to it.
+	current.emptyFor = if isEmpty or current.emptyFor < 0 then current.emptyFor + dt else 0
 	if current.emptyFor > EMPTY_SECONDS then
 		current.emptyFor = 0
 		if current.place == "Car" then
@@ -1330,8 +1384,14 @@ local function stepRun(current: Run, dt: number)
 	if run ~= current then
 		return
 	end
+	if Config.WideMap and clock >= tellAt then
+		tellAt = clock + 0.1
+		tellHelicopter(current)
+	end
 	local vehicle = carrierOf(current.place)
-	if current.place == "Stand" and Config.WideMap then
+	-- Nothing can be done to it in the river. They wait overhead until it is out.
+	local isSunk = if current.place == "Truck" then Truck.isSunk() else car:isSunk()
+	if current.place == "Stand" and Config.WideMap and not isSunk then
 		stepHounds(current, chassis)
 	end
 	-- In Studio, on Workspace while it runs: HuntDrone = "Bombs", "Guns", "Swarm" or "Ram".
@@ -1340,7 +1400,10 @@ local function stepRun(current: Run, dt: number)
 		Workspace:SetAttribute("HuntDrone", nil)
 		launch(current, chassis, wanted :: any)
 	end
-	if current.place == "Stand" and #current.chasers + #current.marks > 0 then
+	if isSunk then
+		vehicle = nil
+	end
+	if current.place == "Stand" and #current.chasers + #current.marks > 0 and not isSunk then
 		-- What a convoy sends after the car, before there is a core on it.
 		stepChasers(current, chassis, dt)
 	elseif vehicle then
@@ -1354,9 +1417,10 @@ local function stepRun(current: Run, dt: number)
 		end
 	else
 		-- They wait overhead while it is out of the car.
+		local over = if isSunk and current.place == "Stand" then chassis.Position else current.case.Position
 		for _, chaser in current.chasers do
 			if chaser.mood ~= "Latched" then
-				chaser.drone.align.Position = current.case.Position + Vector3.new((chaser.slot - 2) * 5, if isUnderRoof(current.case.Position) then 8 else 16, 0)
+				chaser.drone.align.Position = over + Vector3.new((chaser.slot - 2) * 5, if isUnderRoof(over) then 8 else 16, 0)
 			end
 		end
 	end
@@ -1376,6 +1440,102 @@ local function stepRun(current: Run, dt: number)
 	end
 end
 
+-- THE RIVER ----------------------------------------------------------------------------
+
+-- What was after it lets go: nothing goes off under water. The core on board gets wet.
+local function plunged(current: Run, place: Place)
+	for _, chaser in table.clone(current.chasers) do
+		if chaser.mood == "Latched" then
+			kill(current, chaser)
+		elseif chaser.mood == "Charge" then
+			backBeside(chaser)
+		end
+		if chaser.gun then
+			chaser.gun.mood = "Rest"
+			chaser.gun.line.Enabled = false
+			chaser.drone.model:SetAttribute("Aim", nil)
+			chaser.drone.model:SetAttribute("Target", nil)
+		end
+	end
+	if current.place == place then
+		current.condition = math.min(current.condition, math.max(RiverRules.CORE_KEEPS, current.condition - RiverRules.CORE_LOSES))
+	end
+end
+
+local function isFreeOf(other: BasePart?, at: Vector3): boolean
+	return other == nil or flat(other.Position, at) > 22
+end
+
+-- What River.luau has to know of the car and the truck.
+local function watchRiver()
+	local ofCar: River.Vehicle = {
+		root = carRoot,
+		level = RiverRules.CAR_IN,
+		seated = function()
+			return car:getSeated()
+		end,
+		sink = function()
+			car:sink()
+			CarDamage.drown()
+		end,
+		isSunk = function()
+			return car:isSunk()
+		end,
+		onIn = function(riders: { Player })
+			for _, player in riders do
+				signal:FireClient(player, "Missed")
+			end
+			if run and run.place ~= "Truck" then
+				plunged(run, "Car")
+			end
+		end,
+		wash = function(at: CFrame, isAnybodyLeft: boolean)
+			local current = run
+			if not isAnybodyLeft and not (current and current.hasLeft) then
+				car:reset() -- nobody is out there to fetch it
+				return
+			end
+			car:placeAt(at)
+			if current then
+				current.safeAt = os.clock() + 0.6
+				current.emptyFor = if isAnybodyLeft then -FETCH_SECONDS else 0
+				if current.nextWave ~= math.huge then
+					current.nextWave = math.max(current.nextWave, os.clock() + CarHurt.BREATHER)
+				end
+				for _, chaser in current.chasers do
+					chaser.nextAt = math.max(chaser.nextAt, os.clock() + CarHurt.BREATHER)
+				end
+			end
+		end,
+		isFree = function(at: Vector3)
+			return isFreeOf(Truck.root(), at)
+		end,
+	}
+	local ofTruck: River.Vehicle = {
+		root = Truck.root,
+		level = RiverRules.TRUCK_IN,
+		seated = Truck.getSeated,
+		sink = Truck.sink,
+		isSunk = Truck.isSunk,
+		onIn = function()
+			if run and run.place == "Truck" then
+				plunged(run, "Truck")
+			end
+		end,
+		wash = function(at: CFrame, isAnybodyLeft: boolean)
+			if isAnybodyLeft or (run and run.place == "Truck") then
+				Truck.placeAt(at)
+			else
+				Truck.reset()
+			end
+		end,
+		isFree = function(at: Vector3)
+			return isFreeOf(carRoot(), at)
+		end,
+	}
+	vehicles = { ofCar, ofTruck }
+end
+
 -- THE TRENCHES, ALWAYS --------------------------------------------------------------
 
 local function stepPits()
@@ -1392,8 +1552,12 @@ local function stepPits()
 			site.side = "far"
 		elseif not Sites.isIn(site.pits, at) then
 			site.side = "near"
-		elseif at.Y < -2.5 then
+		elseif at.Y < -2.5 and not Config.WideMap then
 			putBack(site)
+		end
+		-- What follows is for the old map, whose trenches are dry and have no way up.
+		if Config.WideMap then
+			continue
 		end
 		if truckRoot and truckRoot.Position.Y < 0 and Sites.isIn(site.pits, truckRoot.Position) then
 			if run and run.place == "Truck" then
@@ -1700,6 +1864,7 @@ function Sortie.hunt(options: Hunt)
 		homeFor = 0,
 		emptyFor = 0,
 		safeAt = 0,
+		dryBank = nil,
 		hunt = hunt,
 	}
 	run = current
@@ -1725,10 +1890,38 @@ function Sortie.endHunt(isKept: boolean?)
 	end
 end
 
+-- The gun at the base (AirDefence.luau) has the drone on the car's tail. That is the
+-- help that comes with this alarm, so there is no second one a moment later.
+function Sortie.mark(): Model?
+	local current = run
+	local chaser = if current and current.hasLeft then current.chasers[#current.chasers] else nil
+	if chaser then
+		markedAt = os.clock()
+		return chaser.drone.model
+	end
+	return nil
+end
+
+-- And now it is hit, if nobody else was quicker.
+function Sortie.fell(model: Model): BasePart?
+	local current = run
+	for _, chaser in if current then current.chasers else {} do
+		if chaser.drone.model == model then
+			model:SetAttribute("Hits", 2)
+			kill(current :: Run, chaser)
+			return chaser.drone.body
+		end
+	end
+	return nil
+end
+
 -- The crew at home beat an alarm: one drone less out there.
 function Sortie.help()
 	local current = run
 	if not current or not current.hasLeft then
+		return
+	elseif os.clock() - markedAt < MARKED_SECONDS then
+		markedAt = -math.huge
 		return
 	end
 	local hunt = current.hunt
@@ -1781,9 +1974,12 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 	swarm.Name = "Swarm"
 	swarm.Parent = folder
 	if Config.WideMap then
+		River.build(folder)
+		watchRiver()
 		Sneak.build(folder)
 		Convoy.build(folder)
 		HideSites.build(folder)
+		Helicopter.build(round, folder)
 	end
 	nearSite = {
 		part = "NEAR",
@@ -1816,6 +2012,9 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 	local slow, second = 0, 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		stepPits()
+		if Config.WideMap then
+			River.step(dt, vehicles)
+		end
 		if run then
 			stepRun(run, dt)
 		end

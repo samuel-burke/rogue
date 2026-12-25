@@ -45,9 +45,8 @@ local MISSED: { Line } = {
 	{ text = "It let go by itself. It is only trying you out.", seconds = 2.8 },
 }
 
--- The easy job. In the bigger base the one in sight of where everybody wakes up:
--- nobody starts by getting lost.
-local JOB = if Config.BiggerBase then { site = "SILOS", kind = "Lockout" } else { site = "POWER", kind = "Breakers" }
+-- The easy job. Never the missiles: EON does not come near those yet (shared/Silo.luau).
+local JOB = { site = "POWER", kind = "Breakers" }
 -- While somebody is working on it, its clock waits for them, up to this long.
 local PATIENCE_SECONDS, PATIENCE_STEP = 30, 5
 local NEARLY_OUT = 1.5

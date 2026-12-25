@@ -666,7 +666,7 @@ local function startWall(round: Instance)
 		local data = decode(round:GetAttribute("HuntBoard"))
 		-- Before the first day and between two of them it is the same map, with nothing
 		-- on it yet. Only a result takes its place.
-		if not (view and data) and round:GetAttribute("OnShift") == true and round:GetAttribute("State") == "Quiet" then
+		if not (view and data) and round:GetAttribute("OnShift") == true and round:GetAttribute("State") == "Quiet" and (round:GetAttribute("Scene") or "") == "" then
 			view, data = HuntHud.view(BLANK), nil
 		elseif not data then
 			view = nil
@@ -725,7 +725,7 @@ local function startWall(round: Instance)
 		end
 	end
 	round:GetAttributeChangedSignal("Hunt"):Connect(drawSoon)
-	for _, name in { "HuntBoard", "OnShift", "State", "Wins" } do
+	for _, name in { "HuntBoard", "OnShift", "State", "Wins", "Scene" } do
 		round:GetAttributeChangedSignal(name):Connect(drawSoon)
 	end
 	draw()

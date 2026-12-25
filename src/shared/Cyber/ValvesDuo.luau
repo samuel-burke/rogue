@@ -47,9 +47,9 @@ local ValvesDuo = {}
 ValvesDuo.MIDDLE = 3 -- the pipe without a wheel
 -- All by level.
 ValvesDuo.LAMPS = { 3, 3, 3, 3, 3 }
-ValvesDuo.HALF = { 0.07, 0.068, 0.065, 0.063, 0.06 } -- half a band
-ValvesDuo.LEAST = { 0.6, 0.6, 0.7, 0.7, 0.7 } -- turns on each wheel
-ValvesDuo.MOST = { 1.3, 1.4, 1.5, 1.5, 1.6 }
+ValvesDuo.HALF = { 0.072, 0.07, 0.07, 0.068, 0.066 } -- half a band
+ValvesDuo.LEAST = { 0.6, 0.6, 0.6, 0.6, 0.6 } -- turns on each wheel
+ValvesDuo.MOST = { 1.3, 1.3, 1.3, 1.4, 1.4 }
 ValvesDuo.EVERY = { 4.8, 4.7, 4.5, 4.2, 4 } -- seconds between EON's hands, about
 ValvesDuo.BACK = { 0.6, 0.65, 0.7, 0.75, 0.8 } -- turns it takes back
 ValvesDuo.WARN_SECONDS = 1.8 -- time to say it, to hear it and to take hold

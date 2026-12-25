@@ -39,14 +39,14 @@ type Tune = {
 	creep: { number }, -- seconds between the pieces it turns while the line is laid, or 0
 }
 local TUNE: Tune = {
-	calls = { 2, 2, 2, 2, 2 },
-	first = { NumberRange.new(3, 5), NumberRange.new(4, 6), NumberRange.new(4, 6), NumberRange.new(4, 6), NumberRange.new(5, 7) },
-	after = { NumberRange.new(2, 3), NumberRange.new(2, 3), NumberRange.new(3, 4), NumberRange.new(3, 5), NumberRange.new(4, 5) },
-	hop = { 0.3, 0.3, 0.29, 0.28, 0.28 },
-	hands = { 1, 1, 2, 2, 2 },
+	calls = { 1, 1, 2, 2, 2 },
+	first = { NumberRange.new(3, 5), NumberRange.new(5, 7), NumberRange.new(3, 4), NumberRange.new(4, 5), NumberRange.new(3, 5) },
+	after = { NumberRange.new(2, 3), NumberRange.new(2, 3), NumberRange.new(2, 3), NumberRange.new(2, 3), NumberRange.new(2, 3) },
+	hop = { 0.28, 0.28, 0.24, 0.24, 0.24 },
+	hands = { 1, 2, 1, 1, 1 },
 	warn = { 1.15, 1, 0.9, 0.85, 0.8 },
 	patience = { 4, 3.6, 3.2, 3, 2.8 },
-	creep = { 0, 0, 0, 0, 6 },
+	creep = { 0, 0, 0, 0, 8 },
 }
 local FIRST_HAND = 0.2 -- after a call sets out
 local SECOND_HAND = 1

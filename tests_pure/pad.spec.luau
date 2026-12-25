@@ -323,6 +323,7 @@ return function(t)
 			comeHome = function() return true end,
 		})
 		local said, last = 0, nil
+		s.world.services.Workspace:SetAttribute("HuntSilo", "Shut") -- silo.spec.luau
 		s.world.spawn(function()
 			result = Night.run(function() return 1 end, nil, function() end)
 		end)

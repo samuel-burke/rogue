@@ -25,6 +25,7 @@ local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
 local LaunchSite = require(script.Parent.LaunchSite)
 local PadWalkers = require(script.Parent.PadWalkers)
+local SiloNews = require(script.Parent.SiloNews)
 local Props = require(script.Parent.Props)
 local Upgrades = require(script.Parent.Upgrades)
 
@@ -33,6 +34,7 @@ local HOME_REACH = 125 -- studs from the middle of the hall: the base, its yard 
 local PICK_REST = 0.5
 local HOLD_SECONDS = 3 -- on the main switch
 local END_SECONDS = 3
+local LAUNCH_SECONDS = 9 -- everybody watches the missiles go (client/SiloFx.luau)
 local ARMOR = 0.8
 local OPENING = {
 	{ at = 0.5, text = "One copy of EON is left. It is in a satellite." },
@@ -157,9 +159,14 @@ function LastNight.run(count: () -> number, options: Rules.Options?, openRoom: (
 			HuntNews.say(line.text, "Plain")
 		end
 		local wanted = if RunService:IsStudio() then Workspace:GetAttribute("HuntSkip") else nil
-		if wanted == "Copy" or wanted == "Switch" or wanted == "Gone" or wanted == "Base" then
+		if wanted == "Copy" or wanted == "Switch" or wanted == "Gone" or wanted == "Base" or wanted == "Launched" then
 			Workspace:SetAttribute("HuntSkip", nil)
 			Rules.finish(current, wanted)
+		end
+		-- In Studio, on Workspace: HuntSilo = "Shut" is a last night without the missiles.
+		if RunService:IsStudio() and Workspace:GetAttribute("HuntSilo") == "Shut" then
+			Workspace:SetAttribute("HuntSilo", nil)
+			current.silo.stage = "Shut"
 		end
 		local crew = whoIsWhere()
 		-- No clock runs out on somebody who is watching the rocket, or in it alone.
@@ -214,6 +221,7 @@ function LastNight.run(count: () -> number, options: Rules.Options?, openRoom: (
 		end
 		HuntNews.tell()
 		share(current)
+		SiloNews.tell(round, current.silo, current.crew)
 		if current.stage ~= "Climb" and result == nil then
 			shareClock()
 		end
@@ -237,8 +245,9 @@ function LastNight.run(count: () -> number, options: Rules.Options?, openRoom: (
 		round:SetAttribute("Blackout", Workspace:GetServerTimeNow() + 60)
 	end
 	round:SetAttribute("EonLine", "")
-	task.wait(END_SECONDS)
+	task.wait(if how == "Launched" then LAUNCH_SECONDS else END_SECONDS)
 	share(nil)
+	SiloNews.tell(round, nil)
 	return { result = how, base = current.base, seconds = current.clock, wasManned = current.isManned, stats = table.clone(current.stats) :: any }
 end
 

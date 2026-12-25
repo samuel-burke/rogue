@@ -74,18 +74,19 @@ local SPRAY_WIDTH = math.cos(math.rad(38))
 local SPRAY_POWER = 1.1 -- a full flame takes about a second
 local SPRAY_GAP = 0.1 -- between turning it on
 local CHARGE_SECONDS = 14
-local SIEGE_SECONDS = 24
+local SIEGE_SECONDS = 24 -- to hold out for: shorter would only be easier
 local BANG_SECONDS = 2.4
 local BANG_DAMAGE = { 17, 8, 4, 2, 1 } -- by how many are leaning on it
 local BRACE_DEPTH = 6
-local CELL_SECONDS = 34
+local CELL_SECONDS = 28 -- the furthest one takes somebody used to it 19, alone
 local HOLD_SECONDS = 4 -- before it burns
 local BURNT_SECONDS = 3
 local CELL_WEIGHT = 0.62 -- how fast its carrier moves
 local BREACH_DAMAGE = 20
 local BLAST_DAMAGE = 30
 
-local FLOOD_SECONDS = 36
+-- Alone, both wheels take somebody used to it 22 and somebody new 28. Two people: 14 and 19.
+local FLOOD_SECONDS, FLOOD_SECONDS_ALONE = 26, 32
 local FLOOD_DAMAGE = 25
 local FLOOD_CURRENT = 46 -- studs a second, on the way out through the door
 local TURN_SECONDS = 5 -- to turn one wheel shut
@@ -977,7 +978,8 @@ local function startFlood(item: Hazard)
 		end))
 	end
 	item.at = works.burstAt
-	item.endsAt = now() + FLOOD_SECONDS
+	local seconds = if #Players:GetPlayers() < 2 then FLOOD_SECONDS_ALONE else FLOOD_SECONDS
+	item.endsAt = now() + seconds
 	item.step = function(dt)
 		-- One pair of hands has to run between the wheels, so they hold longer.
 		-- Asked every time, as a partner can leave.
@@ -1006,7 +1008,7 @@ local function startFlood(item: Hazard)
 		local shut = (turned[1] + turned[2]) / 2
 		item.level = shut
 		-- It slows as the wheels go round.
-		depth += dt * WaterRoom.FULL / FLOOD_SECONDS * (1.1 - shut * 0.8)
+		depth += dt * WaterRoom.FULL / seconds * (1.1 - shut * 0.8)
 		works.setDepth(depth)
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)

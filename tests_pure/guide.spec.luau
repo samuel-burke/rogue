@@ -92,7 +92,7 @@ return function(t)
 		t.ok(math.abs(off.studs(V(0, 0, 0), V(3, 4, 0)) - 5) < 0.01)
 	end)
 
-	t.test("a new game starts at SILOS in the bigger base, and at POWER without it", function()
+	t.test("a new game starts at POWER, in the bigger base too", function()
 		local function first(isBigger)
 			local world = newWorld(isBigger)
 			local struck
@@ -117,9 +117,9 @@ return function(t)
 			return struck, text
 		end
 		local job, text = first(true)
-		t.eq(job[1], "SILOS")
-		t.eq(job[2], "Lockout")
-		t.ok(string.find(text, "There it is. SILOS.", 1, true), text)
+		t.eq(job[1], "POWER")
+		t.eq(job[2], "Breakers")
+		t.ok(string.find(text, "There it is. POWER.", 1, true), text)
 		job = first(false)
 		t.eq(job[1], "POWER")
 		t.eq(job[2], "Breakers")

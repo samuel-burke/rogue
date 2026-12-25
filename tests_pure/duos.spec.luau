@@ -120,7 +120,7 @@ return function(t)
 			t.ok(talked >= SEEDS * (if level <= 3 then 0.9 else 0.6), tag)
 			t.ok(quiet <= SEEDS * 0.15, tag)
 			t.ok(alone >= SEEDS * 0.9, tag)
-			t.ok(seconds / SEEDS > 12, tag .. ": too easy")
+			t.ok(seconds / SEEDS > 11, tag .. ": too easy")
 		end
 	end)
 

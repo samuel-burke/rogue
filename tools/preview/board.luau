@@ -3,7 +3,8 @@
 -- the game's own code in a pretend Roblox. board.py paints the screens and
 -- rooms.py puts them in the room:
 --
---   lune run tools/preview/board /tmp/b/found.json [start, found, learned, strike or later]
+--   lune run tools/preview/board /tmp/b/found.json [start, found, learned, strike or later, or for
+--   how far EON has the world: war, worse, open, count, gone or night]
 --   python3 tools/preview/board.py /tmp/b/found.json
 --   python tools/preview/rooms.py -- /tmp/b/found.json /tmp/b/found [shot,shot] plain
 --
@@ -63,9 +64,33 @@ local set = {
 	State = "Assault", Phase = 2, EndsAt = world.clock + 402, Integrity = 87, Station = "BASE", Brief = "", Screens = "{}", Answer = "",
 	Broken = "[]", WrongBlocks = 0, Choices = "[]", Blocked = "[]", Directory = "[]", OrderResult = "", OrderTarget = "", OrderLine = "", Cut = "[]",
 	Outcome = "", Solution = "", EonLine = "", EonLive = false, LastGame = "", Wins = 0, Losses = 0, LastWave = false, Owned = "[]", Crises = "[]",
-	Hunt = serde.encode("json", HUNTS[moment]),
+	Hunt = serde.encode("json", HUNTS[moment] or HUNTS.found),
 	HuntBoard = serde.encode("json", { book = BOOK, names = { "REYES", "HOLT" }, shift = 1 }),
 }
+-- How far EON has the world, for the table and the wall.
+local function alarm(id, site, left, seconds)
+	return { id = id, seed = id * 77, kind = "Fuses", title = "", site = site, level = 1, endsAt = world.clock + 3 + left, seconds = seconds, users = {} }
+end
+local function silo(stage, left)
+	return serde.encode("json", { stage = stage, try = 1, launchAt = if left then world.clock + 3 + left else nil })
+end
+local WARS = {
+	war = { Crises = serde.encode("json", { alarm(1, "POWER", 14, 32), alarm(2, "WATER", 24, 30) }) },
+	worse = {
+		Day = 3, Wins = 1, Losses = 1, Integrity = 52, EndsAt = world.clock + 180, Owned = '["WATER"]',
+		Crises = serde.encode("json", { alarm(5, "FOOD", 6, 32), alarm(9, "AVIATION", 14, 26), alarm(7, "SILOS", 27, 38) }),
+		HuntOrder = serde.encode("json", { id = 1, line = 3, hour = 2, seconds = 20, endsAt = world.clock + 20 }),
+	},
+	open = { Day = 2, Wins = 1, Owned = '["POWER","WATER"]', Silo = silo("Open"), Crises = serde.encode("json", { alarm(4, "FOOD", 10, 32) }) },
+	count = { Day = 2, Wins = 1, Owned = '["POWER","WATER"]', Silo = silo("Count", 31), HuntOrder = "" },
+	gone = { Day = 2, Wins = 1, Owned = '["POWER","WATER"]', Silo = silo("Gone") },
+	night = { State = "Launch", Day = 4, Wins = 3, Losses = 1, Hunt = "", HuntBoard = "", Crises = serde.encode("json", { alarm(5, "WATER", 6, 32), alarm(9, "POWER", 16, 26) }) },
+}
+WARS.nightcount = table.clone(WARS.night)
+WARS.nightcount.Silo = silo("Count", 58)
+for name, value in WARS[moment] or {} do
+	set[name] = value
+end
 -- Any attribute, by name: the pretend one only has them one at a time.
 rawget(round, "_").props.AttributeChanged = { Connect = function() end }
 for name, value in set do

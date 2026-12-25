@@ -1,5 +1,5 @@
 --!nocheck
--- The five endings (src/client/Scenes/Endings.luau), with the lines the server
+-- The six endings (src/client/Scenes/Endings.luau and LastWar.luau), with the lines the server
 -- really sends: no shot breaks, for one player and for eight, and after the end,
 -- a skip, a death or a new state everything is as it was. What they look like
 -- has to be seen in Studio.
@@ -13,8 +13,12 @@ local FACTS = {
 	LetYouWin = { result = "Gone" },
 	Trapped = { result = "Copy", holder = "P2" },
 	Blackout = { result = "Switch" },
+	LastWar = { result = "Lost", isLaunched = true },
+	-- The same film, with the order it began with.
+	LastWarFooled = { result = "Lost", fooled = 2 },
 }
-local SHOTS = { ShutDown = 6, Overrun = 6, LetYouWin = 5, Trapped = 4, Blackout = 5 }
+local SHOTS = { ShutDown = 6, Overrun = 6, LetYouWin = 5, Trapped = 4, Blackout = 5, LastWar = 8, LastWarFooled = 9 }
+local FILMS = { LastWarFooled = "LastWar" } -- where it is not the name
 
 -- A story is drawn at random, and draws again until it fits.
 local seed = 7
@@ -36,7 +40,8 @@ end
 
 local function setup(name, players, isReduced)
 	local s = Theatre.new(players, isReduced)
-	s.watch(s.world.load("src/client/Scenes/Endings")[name])
+	local film = FILMS[name] or name
+	s.watch(s.world.load(if film == "LastWar" then "src/client/Scenes/LastWar" else "src/client/Scenes/Endings")[film])
 	s.start()
 
 	local facts = { losses = 1, fooled = 0 }
@@ -45,7 +50,7 @@ local function setup(name, players, isReduced)
 	end
 	local ending = s.world.load("src/server/Story").new(RANDOM).ending(facts)
 	s.id = ending.id
-	s.steps = s.world.load("src/shared/ScenePlan").of(name, ending.lines)
+	s.steps = s.world.load("src/shared/ScenePlan").of(film, ending.lines)
 	local last = s.steps[#s.steps]
 	s.length = last.at + last.seconds
 	s.round:SetAttribute("Scene", s.world.services.HttpService:JSONEncode({ number = 1, kind = "Ending", lines = ending.lines, startsAt = s.world.clock }))
@@ -57,7 +62,7 @@ return function(t)
 		for _, players in { 1, 8 } do
 			t.test(`{name} plays to its end for {players}, and then all of it is gone`, function()
 				local s = setup(name, players)
-				t.eq(s.id, name)
+				t.eq(s.id, FILMS[name] or name)
 				t.eq(#s.steps, shots, "every shot is in the plan")
 				s.run(0.3)
 				t.eq(table.concat(s.problems, "\n"), "")
@@ -107,4 +112,45 @@ return function(t)
 			end
 		end)
 	end
+
+	t.test("the last war: whose order it was, one window, and nothing left lit", function()
+		local function find(s, name)
+			local list = {}
+			for _, item in s.world.services.Workspace:GetDescendants() do
+				if item.Name == name then
+					table.insert(list, item)
+				end
+			end
+			return list
+		end
+		for name, shown in { LastWar = 1, LastWarFooled = 2 } do
+			local s = setup(name, 2)
+			s.run(0.3)
+			t.eq(#find(s, "Paper"), shown, "the order lies in the far room, and here if we obeyed it")
+			local names = 0
+			for _, gui in s.me.PlayerGui:GetChildren() do
+				for _, item in if gui.Name == "SceneOrder" then gui:GetDescendants() else {} do
+					names += if item.Text == s.me.DisplayName then 1 else 0
+				end
+			end
+			t.eq(names, shown - 1, "it had your name on it")
+			local last = s.steps[#s.steps]
+			for _, step in s.steps do
+				if step.shot == 5 then
+					s.run(step.at + 3)
+					last = { at = last.at - step.at - 3 }
+				end
+			end
+			for _, item in s.me.PlayerGui.SceneWorld:GetDescendants() do
+				local color = item.BackgroundColor3
+				t.ok(not color or color.R == color.R, "a colour that is a number")
+			end
+			s.run(last.at + 2.5)
+			local window = find(s, "LitWindow")[1]
+			t.eq(window.Material, roblox.Enum.Material.Neon)
+			s.run(1.2)
+			t.eq(window.Material, roblox.Enum.Material.SmoothPlastic, "the last light")
+			t.eq(table.concat(s.problems, "\n"), "")
+		end
+	end)
 end

@@ -467,6 +467,14 @@ MapPlan.YARDS = {
 	{ x = 456, z = 84 }, { x = 474, z = 84 }, { x = 492, z = 84 },
 	{ x = 524, z = 10 }, { x = 524, z = -12 }, { x = 506, z = -30 }, { x = 486, z = -30 },
 }
+-- The missile field (server/SiloField.luau), inside the launch site's loop: straight out
+-- of the garage and to the left of the rocket, 175 studs away. The doors of each silo
+-- slide north and south, so what is wide is z. The desk in the base shows the first one.
+MapPlan.SILOS = {
+	area = rect(19, 117, 189, 232),
+	gate = { x = 52.5, wide = 14 }, -- the gap in the fence, on the side of the base
+	list = { { name = "07", x = 36, z = 211 }, { name = "08", x = 69, z = 211 }, { name = "09", x = 102, z = 211 } },
+}
 -- Solar panels, in rows, on the flat beyond the ridge.
 MapPlan.SOLAR = {
 	{ area = rect(352, 486, 214, 286), rows = 4 },
@@ -538,6 +546,9 @@ function MapPlan.isBuilt(x: number, z: number, margin: number): boolean
 				return true
 			end
 		end
+	end
+	if MapPlan.isIn({ MapPlan.SILOS.area }, x, z, margin) then
+		return true
 	end
 	local train = MapPlan.TRAIN
 	return math.abs(x - train.x) < 12 + margin and z < train.starts[#train.starts] + train.long + margin

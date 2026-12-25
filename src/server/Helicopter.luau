@@ -1,0 +1,533 @@
+--!strict
+-- The helicopter EON sends after the car on a strike. How it hunts and what it takes to
+-- bring it down is all in shared/HeliRules.luau: this gives that brain its eyes and ears,
+-- moves one unseen block, and does the harm. client/Helicopter.luau draws it.
+--
+--   Helicopter.build(round, folder)   once
+--   Helicopter.leave(sky)             somebody has driven out: does it come this time?
+--   Helicopter.tell(info)             on every step of a strike (Sortie.luau). When nobody
+--                                     tells it anything any more the strike is over, and it
+--                                     flies off by itself
+--   Helicopter.share(count)           how many drones may be after the car with it there
+--   Helicopter.isUp()
+--
+-- Shot down it stays down for that day.
+--
+-- Shared: a model "HeliHull" with the tag Helicopter. On it Mode (HeliRules.Mode), Spot
+-- (the middle of its light), LampOut, EngineOut and TailOut. "HeliEngine" and "HeliTail"
+-- are only there to be shot at. The remote HeliFire says where the rounds of a burst land.
+--
+-- In Studio, on Workspace: HuntHeli = true sends it on every drive, whatever the day, and
+-- at once if somebody is out there as it is set.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+local HeliRules = require(ReplicatedStorage.Shared.HeliRules)
+local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
+local Credits = require(script.Parent.Credits)
+local Sidearm = require(script.Parent.Sidearm)
+local Upgrades = require(script.Parent.Upgrades)
+
+-- `key` is the day: the same one all day long.
+export type Sky = { key: any, number: number, nerve: number }
+export type Info = {
+	isOn: boolean, -- somebody is out there
+	isHomeward: boolean, -- with the core
+	isAlone: boolean,
+	isBroken: boolean, -- the car has stopped
+	vehicle: BasePart?, -- with somebody in it
+	out: { [Player]: boolean }, -- who went
+	place: Vector3?, -- where the guards are, once that is known
+	hurt: (amount: number, at: Vector3) -> (), -- the car
+	near: () -> (), -- it was close
+	shot: (player: Player) -> (), -- somebody on foot was hit
+}
+type Machine = { folder: Folder, hull: Model, engine: Model, tail: Model, body: Part, align: AlignPosition, level: AlignOrientation, wreck: Part? }
+type Plan = { at: number, isHomeward: boolean, was: HeliRules.Heli? }
+
+local STEP = 1 / 20
+local LOOK_EVERY = 0.2 -- whether something is in between
+local NOSE = HeliRules.BOXES.Hull.at -- the middle of the hull that is shot at, from its joint
+local HOME, HOME_CLEAR = Vector3.new(0, 0, 50), 130 -- this near to the base it turns back
+local LOUD_CAR = 10 -- studs a second
+local LOUD_SHOT = 2.5 -- seconds a shot is heard
+local TRUNK = 8 -- studs from a tree that are under it
+local BREATHER = 8 -- seconds of peace for a car that has just stopped
+local FRESH = 0.5 -- told nothing for this long: it is over
+
+local Helicopter = {}
+
+local folder: Instance
+local fire: RemoteEvent
+local random = Random.new()
+local heli: HeliRules.Heli? = nil
+local machine: Machine? = nil
+local info: Info? = nil
+local toldAt = -math.huge
+local plan: Plan? = nil
+-- The day, how many strikes it has had, and what it did on them.
+local day: { key: any, strikes: number, hadLast: boolean, isShot: boolean } = { key = nil, strikes = 0, hadLast = false, isShot = false }
+local wasBroken = false
+local hidden: { [any]: { at: number, isHidden: boolean } } = {}
+
+local function isForced(): boolean
+	return RunService:IsStudio() and Workspace:GetAttribute("HuntHeli") == true
+end
+
+-- WHAT IS MOVED ------------------------------------------------------------------------------
+
+local function unseen(parent: Instance, name: string, size: Vector3, at: CFrame): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = at
+	p.Transparency = 1
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = parent
+	return p
+end
+
+local function rotation(it: HeliRules.Heli): CFrame
+	return CFrame.Angles(0, it.face, 0)
+end
+
+local function make(it: HeliRules.Heli): Machine
+	local own = Instance.new("Folder")
+	own.Name = "Helicopter"
+	local at = CFrame.new(it.at) * rotation(it)
+	local boxes = HeliRules.BOXES
+	local function model(name: string): Model
+		local m = Instance.new("Model")
+		m.Name = name
+		m.Parent = own
+		return m
+	end
+	local hull, engine, tail = model("HeliHull"), model("HeliEngine"), model("HeliTail")
+	local body = unseen(hull, "Body", boxes.Hull.size, at * CFrame.new(NOSE))
+	hull.PrimaryPart = body
+	for _, box in { { hull, "Lamp", boxes.Lamp }, { engine, "Body", boxes.Engine }, { tail, "Body", boxes.Tail } } :: { { any } } do
+		local p = unseen(box[1], box[2], box[3].size, at * CFrame.new(box[3].at))
+		p.Massless = true
+		local joint = Instance.new("WeldConstraint")
+		joint.Part0 = body
+		joint.Part1 = p
+		joint.Parent = p
+	end
+	local hold = Instance.new("Attachment")
+	hold.Parent = body
+	local align = Instance.new("AlignPosition")
+	align.Mode = Enum.PositionAlignmentMode.OneAttachment
+	align.Attachment0 = hold
+	align.ApplyAtCenterOfMass = true
+	align.MaxForce = math.huge
+	align.MaxVelocity = HeliRules.SPEED * 1.5
+	align.Responsiveness = 30
+	align.Position = body.Position
+	align.Parent = body
+	local level = Instance.new("AlignOrientation")
+	level.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	level.Attachment0 = hold
+	level.MaxTorque = math.huge
+	level.Responsiveness = 18
+	level.CFrame = rotation(it)
+	level.Parent = body
+	hull:SetAttribute("Mode", it.mode)
+	hull:SetAttribute("Spot", it.spot)
+	own.Parent = folder
+	body:SetNetworkOwner(nil)
+	return { folder = own, hull = hull, engine = engine, tail = tail, body = body, align = align, level = level, wreck = nil }
+end
+
+local function setMode(it: HeliRules.Heli, m: Machine)
+	if m.hull:GetAttribute("Mode") ~= it.mode then
+		m.hull:SetAttribute("Mode", it.mode)
+	end
+end
+
+local function untrack(m: Machine)
+	for _, target in { m.hull, m.engine, m.tail } do
+		target:SetAttribute("Hits", 2) -- the brackets let go of it
+		Sidearm.drop(target)
+	end
+end
+
+local function remove()
+	local m = machine
+	heli, machine = nil, nil
+	table.clear(hidden)
+	if m then
+		untrack(m)
+		m.folder:Destroy()
+	end
+end
+
+local function blast(at: Vector3)
+	local boom = Instance.new("Explosion")
+	boom.BlastPressure = 0
+	boom.BlastRadius = 0
+	boom.DestroyJointRadiusPercent = 0
+	boom.ExplosionType = Enum.ExplosionType.NoCraters
+	boom.Position = at
+	boom.Parent = Workspace
+end
+
+-- WHAT IT SEES AND HEARS ----------------------------------------------------------------------
+
+local ray = RaycastParams.new()
+ray.FilterType = Enum.RaycastFilterType.Exclude
+
+-- A wall or a roof between them. Fences, poles and panes are not.
+local function isBlocked(from: Vector3, to: Vector3): boolean
+	local ignore: { Instance } = { folder }
+	local told = info
+	if told and told.vehicle and told.vehicle.Parent then
+		table.insert(ignore, told.vehicle.Parent)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	for _ = 1, 5 do
+		ray.FilterDescendantsInstances = ignore
+		local hit = Workspace:Raycast(from, to - from, ray)
+		if not hit then
+			return false
+		elseif not hit.Instance:IsA("BasePart") then
+			return true
+		elseif Gunplay.isWall(hit.Instance.Size, hit.Instance.Transparency) then
+			return true
+		end
+		table.insert(ignore, hit.Instance)
+	end
+	return false
+end
+
+local function isUnder(it: HeliRules.Heli, key: any, at: Vector3): boolean
+	if MapPlan.isCovered(at.X, at.Z) or HeliRules.isByTree(at.X, at.Z, TRUNK) then
+		return true
+	elseif ((at - it.spot) * Vector3.new(1, 0, 1)).Magnitude > 60 then
+		return false -- nowhere near the light: it makes no difference
+	end
+	local clock = os.clock()
+	local last = hidden[key]
+	if not last or clock - last.at > LOOK_EVERY then
+		last = { at = clock, isHidden = isBlocked(it.at - Vector3.new(0, 3, 0), at + Vector3.new(0, 1.5, 0)) }
+		hidden[key] = last
+	end
+	return last.isHidden
+end
+
+local function preysOf(told: Info, it: HeliRules.Heli?): { HeliRules.Prey }
+	local list: { HeliRules.Prey } = {}
+	local function add(key: any, part: BasePart, isCar: boolean, isLoud: boolean)
+		table.insert(list, {
+			key = key,
+			at = part.Position,
+			vel = part.AssemblyLinearVelocity,
+			isCar = isCar,
+			isHidden = it ~= nil and isUnder(it, key, part.Position),
+			isLoud = isLoud,
+		})
+	end
+	local vehicle = told.vehicle
+	if vehicle then
+		add(vehicle, vehicle, true, vehicle.AssemblyLinearVelocity.Magnitude > LOUD_CAR)
+	end
+	local clock = os.clock()
+	for player in told.out do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if humanoid and humanoid.Health > 0 and not humanoid.SeatPart and root and root:IsA("BasePart") then
+			add(player, root, false, clock - Sidearm.firedAt(player) < LOUD_SHOT)
+		end
+	end
+	return list
+end
+
+-- All of them are nearly home, where it does not go.
+local function isHome(preys: { HeliRules.Prey }): boolean
+	for _, prey in preys do
+		if ((prey.at - HOME) * Vector3.new(1, 0, 1)).Magnitude > HOME_CLEAR then
+			return false
+		end
+	end
+	return #preys > 0
+end
+
+-- SHOT AT ---------------------------------------------------------------------------------------
+
+local function track(it: HeliRules.Heli, m: Machine)
+	local function onHit(spot: HeliRules.Spot)
+		return function(player: Player, blow: Gunplay.Blow)
+			if heli ~= it or HeliRules.isDown(it) then
+				return
+			end
+			Credits.add(player, "Swat", 1)
+			local much = blow.much * (if blow.kind == "Shotgun" then HeliRules.BLAST else 1) * (if Upgrades.has("Shock") then 2 else 1)
+			-- The lamp is part of the hull's model, as the eye is of a guard's.
+			local where: HeliRules.Spot = if spot == "Hull" and blow.isWeak then "Lamp" else spot
+			local told = info
+			local broke = HeliRules.hit(it, where, much, blow.from, if told then preysOf(told, nil) else {})
+			if broke == "Lamp" then
+				m.hull:SetAttribute("LampOut", true)
+				m.hull:SetAttribute("Weak", nil)
+			elseif broke == "Engine" then
+				m.engine:SetAttribute("Hits", 2)
+				Sidearm.drop(m.engine)
+			end
+			if it.engine <= 0 and m.hull:GetAttribute("EngineOut") ~= true then
+				m.hull:SetAttribute("EngineOut", true)
+			end
+			m.hull:SetAttribute("Health", HeliRules.health(it))
+			m.engine:SetAttribute("Health", math.clamp(it.engine / HeliRules.ENGINE, 0, 1))
+			m.tail:SetAttribute("Health", math.clamp(it.tail / HeliRules.TAIL, 0, 1))
+			if HeliRules.isDown(it) then
+				day.isShot = true
+				plan = nil
+				if it.tail <= 0 then
+					m.hull:SetAttribute("TailOut", true)
+				end
+				untrack(m)
+				blast(it.at)
+			end
+			setMode(it, m)
+		end
+	end
+	Sidearm.track(m.hull, m.body, onHit("Hull"), { weak = "Lamp", takesBlow = true })
+	Sidearm.track(m.engine, m.engine:FindFirstChild("Body") :: BasePart, onHit("Engine"), { takesBlow = true })
+	Sidearm.track(m.tail, m.tail:FindFirstChild("Body") :: BasePart, onHit("Tail"), { takesBlow = true })
+	if it.lamp <= 0 then
+		m.hull:SetAttribute("LampOut", true)
+		m.hull:SetAttribute("Weak", nil)
+	end
+	if it.engine <= 0 then
+		m.hull:SetAttribute("EngineOut", true)
+		m.engine:SetAttribute("Hits", 2)
+		Sidearm.drop(m.engine)
+	end
+	m.hull:SetAttribute("Health", HeliRules.health(it))
+end
+
+-- WHAT IT DOES ------------------------------------------------------------------------------------
+
+local function launch(told: Info, preys: { HeliRules.Prey }, was: HeliRules.Heli?)
+	local people = 0
+	for _ in told.out do
+		people += 1
+	end
+	local it = HeliRules.new(random, preys[1].at, people)
+	if was then
+		-- The same one, as it was when it left.
+		it.hull, it.hullMost, it.lamp, it.engine, it.tail = was.hull, was.hullMost, was.lamp, was.engine, was.tail
+	end
+	remove()
+	heli = it
+	local m = make(it)
+	machine = m
+	track(it, m)
+	CollectionService:AddTag(m.hull, "Helicopter")
+	day.hadLast = true
+end
+
+local function harm(told: Info, prey: HeliRules.Prey, at: Vector3)
+	if prey.isCar then
+		told.hurt(HeliRules.HARM_CAR, at)
+		return
+	end
+	local player = prey.key :: Player
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:TakeDamage(HeliRules.HARM_PERSON * (if told.isAlone then HeliRules.ALONE else 1))
+		told.shot(player)
+	end
+end
+
+local function crash(m: Machine, at: Vector3)
+	-- On its belly and over on one side. Two smaller ones follow the big one.
+	local lies = CFrame.new(at + Vector3.new(0, 2.1, 0)) * m.level.CFrame.Rotation * CFrame.Angles(math.rad(-5), 0, math.rad(17))
+	m.body.Anchored = true
+	m.body.CFrame = lies * CFrame.new(NOSE)
+	local block = Instance.new("Part")
+	block.Name = "HeliWreck"
+	block.Size = Vector3.new(5, 4.4, 15)
+	block.CFrame = lies * CFrame.new(0, 0, -1.5)
+	block.Transparency = 1
+	block.Anchored = true
+	block.Parent = m.folder
+	m.wreck = block
+	blast(at + Vector3.new(0, 2, 0))
+	for index, wait in { 0.35, 1.1 } do
+		task.delay(wait, function()
+			if machine == m then
+				blast((lies * CFrame.new(if index == 1 then 2 else -1, 1, if index == 1 then 4 else 11)).Position)
+			end
+		end)
+	end
+end
+
+local function act(it: HeliRules.Heli, m: Machine, told: Info?, events: { HeliRules.Event })
+	for _, event in events do
+		if event.kind == "Burst" then
+			fire:FireAllClients(event.points)
+		elseif event.kind == "Land" and told then
+			for _, prey in event.hits do
+				harm(told, prey, event.at)
+			end
+		elseif event.kind == "Missed" and told then
+			local vehicle = told.vehicle
+			if vehicle and event.key == vehicle and vehicle.AssemblyLinearVelocity.Magnitude > HeliRules.CLOSE_SPEED then
+				told.near()
+			end
+		elseif event.kind == "Crash" then
+			crash(m, event.at)
+		end
+	end
+end
+
+local function step(dt: number)
+	local clock = os.clock()
+	local told = if clock - toldAt < FRESH then info else nil
+	if told and not told.isOn then
+		told = nil
+	end
+	local it, m = heli, machine
+	local preys = if told then preysOf(told, it) else {}
+
+	-- Time to come?
+	if told and plan and (not it or it.mode == "Gone") then
+		local coming = plan
+		if clock >= coming.at and (told.isHomeward or not coming.isHomeward) and #preys > 0 and not isHome(preys) and preys[1].isLoud and not MapPlan.isCovered(preys[1].at.X, preys[1].at.Z) then
+			plan = nil
+			launch(told, preys, coming.was)
+			return
+		end
+	elseif not told then
+		plan = nil
+	end
+	if not it or not m then
+		return
+	end
+
+	local isBroken = told ~= nil and told.isBroken
+	if isBroken and not wasBroken then
+		HeliRules.breathe(it, BREATHER)
+	end
+	wasBroken = isBroken
+	local events = HeliRules.step(it, dt, {
+		preys = preys,
+		isAlone = told ~= nil and told.isAlone,
+		isOver = told == nil or isHome(preys),
+		place = if told then told.place else nil,
+	})
+	act(it, m, told, events)
+	if heli ~= it then
+		return
+	elseif it.mode == "Gone" then
+		if it.hasWaited and told then
+			plan = { at = clock, isHomeward = true, was = it }
+		end
+		remove()
+		return
+	elseif it.mode == "Wreck" then
+		-- It lies there as long as the strike lasts, at the most.
+		if not told and it.since > 10 then
+			remove()
+			return
+		end
+	else
+		local turn = rotation(it)
+		m.level.CFrame = turn
+		m.align.Position = it.at + turn:VectorToWorldSpace(NOSE) + it.vel * dt
+	end
+	setMode(it, m)
+	local shown = Vector3.new(math.round(it.spot.X * 4) / 4, 0, math.round(it.spot.Z * 4) / 4)
+	if m.hull:GetAttribute("Spot") ~= shown then
+		m.hull:SetAttribute("Spot", shown)
+	end
+end
+
+-- FOR THE STRIKE ------------------------------------------------------------------------------------
+
+-- Whether it comes on this one. Without a sky there is none to come from.
+function Helicopter.leave(sky: Sky?)
+	plan = nil
+	if not sky and not isForced() then
+		return
+	end
+	if sky and sky.key ~= day.key then
+		day = { key = sky.key, strikes = 0, hadLast = false, isShot = false }
+	end
+	day.strikes += 1
+	local hadLast = day.hadLast
+	day.hadLast = false
+	local odds = if isForced() then 1 elseif day.isShot or not sky then 0 else HeliRules.chance(sky.number, day.strikes, sky.nerve, hadLast)
+	if random:NextNumber() < odds then
+		plan = {
+			at = os.clock() + random:NextNumber(HeliRules.AFTER[1], HeliRules.AFTER[2]),
+			isHomeward = not isForced() and random:NextNumber() < HeliRules.HOMEWARD,
+			was = nil,
+		}
+	end
+end
+
+function Helicopter.tell(new: Info)
+	info = new
+	toldAt = os.clock()
+end
+
+function Helicopter.isUp(): boolean
+	local it = heli
+	return it ~= nil and it.mode ~= "Leave" and not HeliRules.isDown(it)
+end
+
+function Helicopter.share(count: number): number
+	return if Helicopter.isUp() then HeliRules.share(count) else count
+end
+
+function Helicopter.build(round: Instance, parent: Instance)
+	folder = parent
+	-- The meshes, once they are uploaded, for client/HeliFigure.luau. Until then it makes
+	-- one of parts.
+	local source = script.Parent.Models:FindFirstChild("Helicopter")
+	if source then
+		local shared = source:Clone()
+		shared.Name = "HelicopterModel"
+		for _, mesh in shared:GetChildren() do
+			if mesh:IsA("BasePart") then
+				mesh.Anchored = true
+			end
+		end
+		shared.Parent = ReplicatedStorage
+	end
+	fire = Instance.new("RemoteEvent")
+	fire.Name = "HeliFire"
+	fire.Parent = round
+	local left = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		left += dt
+		if left >= STEP then
+			-- After a hiccup it does not jump: it has only been slow.
+			step(math.min(left, 0.1))
+			left = 0
+		end
+	end)
+	if RunService:IsStudio() then
+		Workspace:GetAttributeChangedSignal("HuntHeli"):Connect(function()
+			if isForced() and not Helicopter.isUp() then
+				plan = { at = 0, isHomeward = false, was = nil }
+			end
+		end)
+	end
+end
+
+return Helicopter

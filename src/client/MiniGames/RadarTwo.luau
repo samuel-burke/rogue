@@ -1,10 +1,13 @@
 --!strict
--- GHOST FLIGHTS for two. The spotter has the radar: sees the green echoes, so
--- knows which flights are ghosts, and holds the lock on one at a time. The
+-- HIDDEN DRONES for two. The spotter has the radar: sees the green echoes, so
+-- knows which flights are EON's drones, and holds the lock on one at a time. The
 -- gunner has the launcher: the same tags with no echoes, and two missiles. A
 -- missile only hits what is still locked when it gets there, so they have to
 -- talk: "Delta 432. Locked. Fire." Without a voice it still works, because the
 -- gunner's scope shows which tag is locked after a few seconds.
+--
+-- Under way to it, a drone loses its callsign, and hit, it falls. EON jams both
+-- scopes once and hides again, and one that is left alone dives at the base.
 --
 -- The server plays it (shared/Cyber/RadarDuo.luau). This only draws and asks.
 
@@ -14,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Kit = require(script.Parent.Parent.ScreenKit)
+local RadarFx = require(script.Parent.RadarFx)
 local Types = require(script.Parent.Types)
 local Puzzle = require(ReplicatedStorage.Shared.Cyber.RadarPuzzle)
 local Rules = require(ReplicatedStorage.Shared.Cyber.RadarDuo)
@@ -33,6 +37,11 @@ local TRAIL_DOTS = 4
 local THREAD_CLEAR = 0.25 -- a little fainter than the name it leads to
 local BURST_SECONDS = 0.5
 local NOTE_SECONDS = 1.4
+local BARE_AT = 0.3 -- how far along a missile is when the drone shows itself
+local JINK = 8 -- and how far it turns to the side
+local DIVE_REACH = 0.93
+local JAM_SECONDS = 0.7
+local JAM_ROWS = 24
 local FLAME = Color3.fromRGB(255, 170, 70)
 
 -- The two scopes do not look alike, so nobody wonders which one is theirs.
@@ -49,13 +58,15 @@ type Blip = {
 	label: TextLabel,
 	thread: Frame, -- the thin line from the mark to its callsign
 	echo: Frame,
-	isEcho: boolean,
 	glow: number,
 	sweep: number,
 	side: number, -- where its callsign is: a place in Tags.SIDES
 	gone: number, -- 0 up, 1 faded away
+	drone: Frame, -- what it is without its callsign
+	isBare: boolean,
+	jink: number, -- pixels to the side of its way
 }
-type Missile = { body: Frame, trail: { Frame }, side: number }
+type Missile = { body: Frame, track: Frame, trail: { Frame }, side: number }
 type Burst = { ring: Frame, stroke: UIStroke, fill: Frame, age: number, size: number }
 type Note = { label: TextLabel, age: number }
 
@@ -131,7 +142,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 	round(bracket, 4)
 	local bracketStroke = Kit.stroke(bracket, Kit.AMBER, 0, Tags.LOCK_LINE)
 
-	-- Who you are, and what to do.
+	-- Who you are, and what each of you has.
 	local role = Kit.text(root, 0, 0, LEFT_W, 28, 22, look.line)
 	role.Text = if isSpotter then "SPOTTER" else "GUNNER"
 	local what = Kit.text(root, 0, 30, LEFT_W, 96, 15, Kit.WHITE)
@@ -151,17 +162,17 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			mark.Rotation = 45
 			mark.ZIndex = 2
 			local label = Kit.text(root, 32, y - 4, 90, 28, 15, if isReal then look.line else Kit.RED)
-			label.Text = if isReal then "REAL PLANE" else "GHOST"
+			label.Text = if isReal then "REAL PLANE" else "DRONE"
 		end
 	end
 
-	-- On the right: ghosts left, and the lock.
+	-- On the right: drones left, and the lock.
 	local function rightText(y: number, h: number, size: number, color: Color3): TextLabel
 		local label = Kit.text(root, RIGHT_X, y, W - RIGHT_X, h, size, color)
 		label.TextXAlignment = Enum.TextXAlignment.Right
 		return label
 	end
-	rightText(0, 18, 13, Kit.DIM).Text = "GHOSTS LEFT"
+	rightText(0, 18, 13, Kit.DIM).Text = "DRONES LEFT"
 	local count = rightText(16, 40, 38, Kit.WHITE)
 	local lockTitle = rightText(196, 34, 13, Kit.DIM)
 	lockTitle.TextYAlignment = Enum.TextYAlignment.Bottom
@@ -182,6 +193,30 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			tubes[index] = { fill = fill, back = back }
 		end
 	end
+
+	-- The static, and the red when something is hit that should not be.
+	local static = Kit.layer(root, W, H)
+	static.Name = "Static"
+	static.ZIndex = 12
+	static.Visible = false
+	local snow: { Frame } = {}
+	for row = 1, JAM_ROWS do
+		local tall = R * 2 / JAM_ROWS
+		local y = -R + (row - 0.5) * tall
+		local wide = math.sqrt(R * R - y * y)
+		local bar = Kit.frame(static, CX - wide, CY + y - tall / 2, wide * 2, tall + 1, look.line)
+		bar.ZIndex = 12
+		snow[row] = bar
+	end
+	local jamText = Kit.centered(static, CX - 90, CY - 20, 180, 40, 30, Kit.RED)
+	jamText.Text = "JAMMED"
+	jamText.ZIndex = 13
+	local jam, red = 0, 0
+	local alarm = Kit.frame(root, CX - R, CY - R, R * 2, R * 2, Kit.RED, 1)
+	alarm.ZIndex = 9
+	round(alarm, R)
+	local wrecks = RadarFx.wrecks(root, 9)
+	local traded = 0 -- how many of the server's trades this puzzle has had
 
 	local function note(x: number, y: number, text: string, color: Color3)
 		local label = Kit.centered(root, math.clamp(x - 70, CX - R, CX + R - 140), math.clamp(y + 12, 0, H - 18), 140, 18, 14, color)
@@ -208,7 +243,24 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		if not blip then
 			return CX, CY
 		end
-		return toScreen(Puzzle.at(blip.flight, blip.sweep))
+		local x, y = Puzzle.at(blip.flight, blip.sweep)
+		local dive = state.dive
+		if dive and dive.target == index then
+			local left = 1 - math.min(math.clamp((now() - dive.at) / (dive.lands - dive.at), 0, 1) ^ 1.3, DIVE_REACH)
+			x, y = x * left, y * left
+		end
+		local sx, sy = toScreen(x, y)
+		if blip.jink ~= 0 then
+			-- Across the missile's way.
+			local dx, dy = sx - CX, sy - CY
+			local far = math.max(math.sqrt(dx * dx + dy * dy), 1)
+			sx, sy = sx - dy / far * blip.jink, sy + dx / far * blip.jink
+		end
+		return sx, sy
+	end
+
+	local function isHurt(index: number): boolean
+		return table.find(state.hurt, index) ~= nil
 	end
 
 	local function isDown(index: number): boolean
@@ -222,9 +274,11 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		local tags: { Tags.Tag } = {}
 		for index, blip in blips do
 			if not isDown(index) then
-				local x, y = toScreen(Puzzle.at(blip.flight, blip.sweep))
+				local x, y = spotOf(index)
+				local text = if blip.isBare then "DRONE" else blip.flight.callsign
+				blip.label.Text = text
 				table.insert(up, blip)
-				table.insert(tags, { x = x, y = y, text = blip.flight.callsign, side = blip.side })
+				table.insert(tags, { x = x, y = y, text = text, side = blip.side })
 			end
 		end
 		for at, side_ in Tags.layout(tags, EDGE) do
@@ -240,6 +294,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			blip.button.Position = UDim2.fromOffset(left, top)
 			blip.button.Size = UDim2.fromOffset(right - left, bottom - top)
 			blip.mark.Position = UDim2.fromOffset(tag.x - left, tag.y - top)
+			blip.drone.Position = blip.mark.Position
 			blip.label.Position = UDim2.fromOffset(box.x - left, box.y - top)
 			blip.label.Size = UDim2.fromOffset(box.w, box.h)
 			local x1, y1, x2, y2 = Tags.thread(tag, side_)
@@ -270,7 +325,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 	end
 
 	local function press(index: number)
-		if isStopped or not state or isDown(index) then
+		if isStopped or not state or jam > 0 or isDown(index) or isHurt(index) then
 			return
 		end
 		if isSpotter then
@@ -294,6 +349,10 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 
 	local function build(new: any)
 		local made = Puzzle.generate(new.seed, new.level)
+		for _, trade in new.trades do
+			Puzzle.trade(made, trade[1], trade[2])
+		end
+		traded = #new.trades
 		puzzle = made
 		turns = math.max(0, (now() - new.began) / new.turn)
 		for index, flight in made.flights do
@@ -331,12 +390,15 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 				label = label,
 				thread = thread,
 				echo = echo,
-				isEcho = Puzzle.echo(flight, 0) ~= nil,
 				glow = 0,
 				sweep = Puzzle.sweepAt(flight, turns),
 				side = 0,
 				gone = 0,
+				drone = RadarFx.drone(button, 18, 8),
+				isBare = false,
+				jink = 0,
 			}
+			blip.drone.Visible = false
 			blips[index] = blip
 			button.Activated:Connect(function()
 				press(index)
@@ -348,16 +410,34 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		end
 	end
 
-	local function tell(news: any)
-		local x, y = spotOf(news.target)
+	local function tell(news: any, x: number, y: number)
 		if news.kind == "Splash" then
 			burst(x, y, FLAME, 44)
-			note(x, y, "SPLASH", FLAME)
+			wrecks.fall(x, y)
+			note(x, y, "DRONE DOWN", FLAME)
 			api.sound("Splash")
 			api.sound("Good")
-		elseif news.kind == "Abort" then
+		elseif news.kind == "Mayday" then
+			burst(x, y, Kit.AMBER, 34)
+			note(x, y, "CIVILIAN: MAYDAY", Kit.AMBER)
+			red = 1
+			api.sound("Splash")
+			api.sound("Bad")
+			api.shake()
+		elseif news.kind == "Jam" then
 			burst(x, y, Kit.DIM, 20)
-			note(x, y, "ABORT: CIVILIAN", Kit.AMBER)
+			jam = JAM_SECONDS
+			for _, blip in blips do
+				blip.glow = 0
+			end
+			api.sound("Bad")
+		elseif news.kind == "Dive" then
+			api.sound("Tick")
+		elseif news.kind == "Struck" then
+			burst(CX, CY, FLAME, 90)
+			note(CX, CY, "BASE HIT", Kit.RED)
+			red = 1
+			api.sound("Splash")
 			api.sound("Bad")
 			api.shake()
 		else
@@ -372,6 +452,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		if missile then
 			missiles[id] = nil
 			missile.body:Destroy()
+			missile.track:Destroy()
 			for _, dot in missile.trail do
 				dot:Destroy()
 			end
@@ -388,22 +469,16 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		local target = blips[state.lock]
 		local isKnown = isSpotter or clock - state.lockAt >= Rules.LINK_SECONDS or not hasPartner
 		if isSpotter then
-			what.Text = if not hasPartner
-				then (if target then "Keep the lock on until it hits." else "Tap a ghost to lock it. The launcher fires by itself.")
-				elseif target then "Say it out loud. Keep the lock on until it hits."
-				else "Tap a ghost to lock it. Tell your gunner its name."
+			what.Text = if hasPartner then "Only this scope has the echoes. A missile follows its lock." else "The launcher fires on its own, at what is locked."
 			partner.Text = if hasPartner then "GUNNER READY" else "NO GUNNER"
 			lockTitle.Text = "LOCKED ON"
 			lockName.Text = if target then target.flight.callsign else "NOTHING"
 			lockName.TextColor3 = if target then Kit.AMBER else Kit.DIM
 		else
-			what.Text = if not hasPartner
-				then "Watch for the echoes. Shoot what has none."
-				elseif target then "Your spotter has one. Tap it to fire."
-				else "Ask your spotter which one is a ghost."
-			partner.Text = if hasPartner then "SPOTTER READY" else "NO SPOTTER: LOOK FOR YOURSELF"
+			what.Text = if hasPartner then "The echoes are on the other scope. A missile follows its lock." else "Echoes every other sweep."
+			partner.Text = if hasPartner then "SPOTTER READY" else "NO SPOTTER"
 			lockTitle.Text = if hasPartner then "SPOTTER'S LOCK" else ""
-			lockName.Text = if not hasPartner then "" elseif not target then "NONE" elseif isKnown then target.flight.callsign else "WHICH ONE?"
+			lockName.Text = if not hasPartner then "" elseif not target then "NONE" elseif isKnown then target.flight.callsign else "LOCKED"
 			lockName.TextColor3 = if target then Kit.AMBER else Kit.DIM
 		end
 		partner.TextColor3 = if hasPartner then Kit.GREEN else Kit.AMBER
@@ -429,7 +504,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 				round(f, 3)
 				trail[dot] = f
 			end
-			missile = { body = body, trail = trail, side = if shot.id % 2 == 0 then 1 else -1 }
+			missile = { body = body, track = RadarFx.track(root, 7), trail = trail, side = if shot.id % 2 == 0 then 1 else -1 }
 			missiles[shot.id] = missile
 			api.sound("Launch")
 		end
@@ -444,6 +519,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		end
 		local age = now() - shot.at
 		put(missile.body, age)
+		RadarFx.stretch(missile.track, CX, CY, missile.body.Position.X.Offset, missile.body.Position.Y.Offset)
 		for dot, f in missile.trail do
 			put(f, age - dot * 0.05)
 		end
@@ -457,19 +533,53 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		end
 		local canSee = showsEchoes()
 		local hasMoved = false
+		if puzzle and #state.trades > traded then
+			for at = traded + 1, #state.trades do
+				Puzzle.trade(puzzle, state.trades[at][1], state.trades[at][2])
+			end
+			traded = #state.trades
+		end
+		jam = math.max(0, jam - dt)
+		static.Visible = jam > 0
+		if jam > 0 then
+			for _, bar in snow do
+				bar.BackgroundColor3 = look.scope:Lerp(look.line, math.random() ^ 2)
+			end
+		end
+		red = math.max(0, red - dt * 1.6)
+		alarm.BackgroundTransparency = 1 - 0.45 * red
+		-- Who has lost their callsign: one that dives, and one that a missile comes for.
+		local flown: { [number]: number } = {}
+		for _, shot in state.shots do
+			if state.lock == shot.target and Puzzle.isGhost(puzzle :: Puzzle.Puzzle, shot.target) then
+				flown[shot.target] = (now() - shot.at) / (shot.lands - shot.at)
+			end
+		end
 		for index, blip in blips do
 			local isGone = isDown(index)
-			if not isGone then
+			local isDiving = state.dive ~= nil and state.dive.target == index
+			local part = flown[index] or 0
+			local isBare = not isGone and (isDiving or part >= BARE_AT)
+			if isBare ~= blip.isBare then
+				blip.isBare = isBare
+				hasMoved = true
+			end
+			blip.drone.Visible = isBare
+			blip.mark.Visible = not isBare
+			blip.jink = if part >= BARE_AT and not isGone then math.sin((part - BARE_AT) * 11) * JINK else 0
+			-- It is on its way somewhere else, on every frame.
+			hasMoved = hasMoved or isBare
+			if not isGone and not isBare then
 				local sweep = Puzzle.sweepAt(blip.flight, turns)
 				if sweep ~= blip.sweep then
 					blip.sweep = sweep
 					hasMoved = true
 				end
 			end
-			blip.gone = math.clamp(blip.gone + (if isGone then dt * 2 else -1), 0, 1)
+			blip.gone = math.clamp(blip.gone + (if isGone then dt * 5 else -1), 0, 1)
 			local ex, ey = Puzzle.echo(blip.flight, blip.sweep)
-			if ex and ey and not isGone then
-				if crossed(before, turns, Puzzle.turnAt(ex, ey)) and canSee then
+			if ex and ey and not isGone and not isBare then
+				if crossed(before, turns, Puzzle.turnAt(ex, ey)) and canSee and jam <= 0 then
 					local sx, sy = toScreen(ex, ey)
 					blip.echo.Position = UDim2.fromOffset(sx, sy)
 					blip.glow = 1
@@ -478,7 +588,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 			blip.glow = math.max(0, blip.glow - dt / (state.turn * ECHO_TURNS))
 			blip.echo.BackgroundTransparency = 1 - 0.8 * blip.glow ^ 1.5
 			blip.echo.Size = UDim2.fromOffset(13 + 7 * blip.glow, 13 + 7 * blip.glow)
-			local ink = if isGone then Kit.RED else Kit.WHITE
+			local ink = if isGone or isBare then Kit.RED elseif isHurt(index) then Kit.AMBER else Kit.WHITE
 			blip.label.TextColor3 = ink
 			blip.mark.BackgroundColor3 = ink
 			blip.label.TextTransparency = blip.gone
@@ -536,6 +646,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 				table.remove(notes, index)
 			end
 		end
+		wrecks.step(dt)
 		words()
 	end
 
@@ -548,13 +659,18 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 	return {
 		draw = function(new: any)
 			local old = state
+			-- Where it was when it happened: one that dived is nowhere now.
+			local x, y = 0, 0
+			if old and new.news.n > old.news.n then
+				x, y = spotOf(new.news.target)
+			end
 			state = new
 			if not old then
 				build(new)
 				return
 			end
 			if new.news.n > old.news.n then
-				tell(new.news)
+				tell(new.news, x, y)
 			end
 			if new.lock ~= old.lock and new.lock > 0 and not isSpotter then
 				api.sound("Good")

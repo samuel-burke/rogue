@@ -81,7 +81,7 @@ local GRIP_REACH = 11
 local BIG_CREW = 5 -- from here on there are two lights, or two cables
 local HALL_X, HALL_Z = 38, 31
 
-local EYE_SECONDS = 40
+local EYE_SECONDS = 30 -- somebody used to it needs 19, with one stop in its light
 local EYE_RADIUS = 7
 local EYE_SPEED, EYE_SPEED_ALONE = 14, 11
 local EYE_AWAY, EYE_AWAY_ALONE = 4, 6 -- how long it looks elsewhere
@@ -91,7 +91,7 @@ local EYE_MOVING = 2.5 -- studs a second
 local EYE_PULL, EYE_PULL_ALONE = 5, 3.5
 local EYE_HIT, EYE_DAMAGE = 3, 18
 
-local CABLE_SECONDS, CABLE_SECONDS_ALONE = 40, 55
+local CABLE_SECONDS, CABLE_SECONDS_ALONE = 30, 40 -- one go takes 16. Alone there is time for a second
 -- How long the power stays off once nobody holds the switch. Alone, you can
 -- just make it. With company, somebody has to stay.
 local LINGER, LINGER_ALONE = 0.8, 9
@@ -100,7 +100,7 @@ local CABLE_REACH = 5.5
 local CABLE_HIT, CABLE_DAMAGE = 2, 20
 local CABLE_DARK = 14
 
-local GALE_SECONDS = 36
+local GALE_SECONDS = 26 -- 16 for somebody used to it, 20 for somebody new
 local GALE_DAMAGE = 20
 local CRATE_HIT = 1.5
 local CRATE_SECONDS = 6

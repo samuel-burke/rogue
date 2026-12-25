@@ -109,7 +109,7 @@ return function(t)
 		s.view.stop()
 	end)
 
-	t.test("ghost flights: every callsign is clear of its own bracket, and big enough to press", function()
+	t.test("hidden drones: every callsign is clear of its own bracket, and big enough to press", function()
 		for _, side in { 1, 2 } do
 			local s = setup("RadarTwo", "RadarDuo", side, 4242, 5, true)
 			for _ = 1, 6 do
@@ -120,7 +120,8 @@ return function(t)
 					for _, inst in button:GetDescendants() do
 						label = if inst:IsA("TextLabel") then inst else label
 					end
-					t.eq(label.Text, flight.callsign)
+					local dive = s.game.dive
+					t.eq(label.Text, if dive and dive.target == index then "DRONE" else flight.callsign)
 					t.ok(label.TextSize >= 18, "small words")
 					t.ok(button.Size.Y.Offset >= 30, `{index}: {button.Size.Y.Offset} px to press`)
 					local thread = s.find("Thread" .. flight.callsign)
@@ -147,6 +148,50 @@ return function(t)
 			s.find(first).Activated:Fire()
 			t.eq(s.sent[1].extra, 1)
 			s.view.stop()
+		end
+	end)
+
+	t.test("hidden drones: both panels show it hide again, dive and fall, and stay in step", function()
+		for _, side in { 1, 2 } do
+			for seed = 1, 6 do
+				local s = setup("RadarTwo", "RadarDuo", side, seed * 13, 4, true)
+				local function act(one, action, index)
+					s.Rules.act(s.game, one, action, index, s.clock())
+					s.draw()
+				end
+				local seen = {}
+				for _ = 1, 40 do
+					if s.game.isWon then
+						break
+					end
+					local target = s.game.dive and s.game.dive.target
+					for index, flight in s.game.puzzle.flights do
+						target = target or (flight.isGhost and not s.game.down[index] and index) or nil
+					end
+					if #s.game.shots == 0 and (seen.Dive or #s.game.trades == 0 or s.game.dive) then
+						if s.game.lock ~= target then
+							act(1, "Lock", target)
+						end
+						act(2, "Fire", target)
+					end
+					s.run(0.5)
+					seen[s.game.news.kind] = true
+					local dive = s.game.dive
+					if dive then
+						local name = s.game.puzzle.flights[dive.target].callsign
+						local mark = s.find(name):FindFirstChild("DroneMark")
+						t.ok(mark.Visible, "the one that dives still has its callsign")
+					end
+				end
+				t.ok(s.game.isWon, `side {side} seed {seed}`)
+				t.ok(s.shakes == 0, "nothing went wrong")
+				t.ok((s.heard.Splash or 0) >= 2)
+				s.run(1)
+				t.eq(s.find("Static").Visible, false)
+				t.eq(s.find("Wreck"), nil, "it is gone in the end")
+				t.eq(s.find("Track"), nil)
+				s.view.stop()
+			end
 		end
 	end)
 

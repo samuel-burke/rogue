@@ -27,7 +27,10 @@ import os
 import sys
 
 IDS = json.load(open("assets/roblox_ids.json"))
-SETS = {"RogueBasement": "basement", "RogueTower": "tower", "RogueGear": "gear", "RogueCountry": "country"}
+SETS = {"RogueBasement": "basement", "RogueTower": "tower", "RogueGear": "gear", "RogueCountry": "country",
+        # With baked surfaces (docs/BLENDER_MODELS.md). An id has its four `maps` then.
+        "RogueSilo": "silo", "RogueAir": "air", "RogueEon": "eon", "RogueIndustry": "industry", "RogueVehicles": "vehicles"}
+SETS = {k: n for k, n in SETS.items() if os.path.exists(f"assets/{n}/parts.json")}
 OUT = "src/server/Models"
 if "--pretend" in sys.argv:
     OUT = sys.argv[sys.argv.index("--pretend") + 1]
@@ -101,7 +104,7 @@ def mesh_part(name, info, turn, look):
 def placed(name, info, center, look):
     """For the sets where Studio gives the mesh and parts.json the place."""
     size = [max(v, 0.001) for v in info["size"]]  # a flat disc comes back as 0
-    part = mesh_part(name, {**info, "size": size, "position": [0, 0, 0], "maps": []}, HALF, look)
+    part = mesh_part(name, {**info, "size": size, "position": [0, 0, 0], "maps": info.get("maps", [])}, HALF, look)
     part["Properties"]["CFrame"]["CFrame"]["position"] = center
     part["Properties"]["Anchored"] = False
     return part
@@ -240,6 +243,12 @@ if "RogueMachine" in IDS:
     pieces = json.load(open("assets/machine/parts.json"))["parts"]
     if whole("RogueMachine", "Machine", pieces):
         write("Machine", [placed(n, IDS["RogueMachine"][n], i["center"], MACHINE_LOOK[i["material"]]) for n, i in sorted(pieces.items())])
+
+# The pursuit helicopter (src/client/HeliFigure.luau, which colours what is lit).
+if "RogueHelicopter" in IDS:
+    pieces = json.load(open("assets/helicopter/parts.json"))["parts"]
+    if whole("RogueHelicopter", "Helicopter", pieces):
+        write("Helicopter", [placed(n, IDS["RogueHelicopter"][n], i["center"], MACHINE_LOOK[i["material"]]) for n, i in sorted(pieces.items())])
 
 if "--pretend" in sys.argv:
     sys.exit()

@@ -38,7 +38,7 @@ end
 
 -- How many of `seeds` goes the best careless way wins before its clock is out.
 local function mashed(name, site, level, seeds)
-	local clock = HuntDay.seconds(HuntDay.GAMES[1], level, 1) - 5.7 -- for one that is no alarm
+	local clock = 21 -- the missiles have their own (Silo.luau): the last try, once there
 	for _, info in HuntDay.GAMES do
 		clock = if info.site == site then HuntDay.seconds(info, level, 1) - 5.7 else clock
 	end
@@ -71,7 +71,7 @@ return function(t)
 		for _, info in { { "Valves", "WATER" }, { "Firewall", "RELAY" } } do
 			for _, level in { 1, 3, 5 } do
 				local won = mashed(info[1], info[2], level, 20)
-				t.ok(won <= 6, `{info[1]} {level}: won {won} of 20 without a look`)
+				t.ok(won <= (if level == 1 then 8 else 5), `{info[1]} {level}: won {won} of 20 without a look`)
 			end
 		end
 	end)

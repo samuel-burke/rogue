@@ -15,7 +15,8 @@
 --            server room that turns off everything, everywhere. EON and the lights
 --
 -- And it plays its biggest card: the night begins with the doors over the missiles open,
--- and EON goes for the launch once (Silo.luau). While they count down the rocket waits.
+-- and soon they are counting down (Silo.luau). Every game has that once, however good the
+-- crew was until then. The rocket waits for as long as they count.
 --
 -- Over with one of these: "Copy" (it is shut off up there), "Switch" (everything
 -- is), "Gone" (it got away), "Base" (nothing is left of the base) or "Launched" (the
@@ -77,17 +78,18 @@ local LastNight = {}
 -- NUMBERS ----------------------------------------------------------------------
 
 LastNight.SATELLITES = { "KESTREL", "HERON", "PLOVER", "SWIFT", "ORIOLE" }
-LastNight.COUNT = 100
+LastNight.COUNT = 90 -- two alarms, one after the other, and the way to the rocket
 LastNight.IGNITE = 10 -- before the end of it, the ship is locked
 LastNight.CLIMB = 34 -- at the most. The server says when the ship is there
-LastNight.ORBIT = 55
-LastNight.SWITCH = 40
+LastNight.ORBIT = 48
+LastNight.SWITCH = 28
+LastNight.SWITCH_ALONE = 12 -- more, for the only one, who comes from the rocket
 LastNight.WRONG_ALLOWED = 1
 LastNight.OUT_EARLY = 2 -- no more than this before the ship is up there
 local WRONG_SECONDS = 12
-local SCAN_SECONDS = 13 -- a ship with nobody at home has to look for itself
+local SCAN_SECONDS = 10 -- a ship with nobody at home has to look for itself
 local FIRST_AT = 7
-local SILO_AT, SILO_BEFORE = 20, 45 -- when it goes for the missiles, and how long before the rocket leaves it no longer does
+local SILO_AT = 20 -- when the missiles begin to count
 local GAP = 9
 local LEVEL, LEVEL_ALONE = 3, 2
 local DAMAGE = 14
@@ -184,7 +186,7 @@ end
 -- The other end of the game: turn off everything there is.
 local function toSwitch(night: Night)
 	night.stage = "Switch"
-	night.endsAt = night.clock + LastNight.SWITCH
+	night.endsAt = night.clock + LastNight.SWITCH + (if night.crew == 1 then LastNight.SWITCH_ALONE else 0)
 	night.scanAt = math.huge
 	night.nextAt = math.huge
 	table.insert(night.effects, { kind = "Home" })
@@ -216,8 +218,7 @@ end
 local function wave(night: Night, home: number)
 	-- One for every two at home, and never more than somebody could get to.
 	local level = math.clamp((if night.crew == 1 then LEVEL_ALONE else LEVEL) + night.nerve, 1, 5)
-	local isTime = night.stage == "Count" and night.clock >= SILO_AT and night.clock < night.endsAt - SILO_BEFORE
-	if LastNight.isCounting(night) or (isTime and Silo.isNext(night.silo, 0, 1)) then
+	if LastNight.isCounting(night) then
 		local try = Silo.attempt(night.silo, level, night.crew)
 		night.live[Silo.SITE] = try.level
 		table.insert(night.effects, { kind = "Alarm", site = Silo.SITE, game = try.game, level = try.level, seconds = try.seconds })
@@ -254,16 +255,15 @@ end
 local function siloOver(night: Night, isWin: boolean)
 	if isWin then
 		night.stats.alarms += 1
-		night.silo.isSpent = true
-		say(night, if Silo.won(night.silo) then "The count has stopped. They are all still down there." else "The silo is shut.", "Good")
+		Silo.won(night.silo)
+		say(night, "The count has stopped. They are all still down there.", "Good")
 		settle(night)
 		return
 	end
 	night.stats.lost += 1
-	local before = night.silo.stage
 	local stage = Silo.lost(night.silo)
 	if stage == "Count" then
-		say(night, if before == "Open" then "It has the code. The missiles are counting down. The rocket has to wait." else "It has changed the locks. Still counting.", "Bad", "Silo")
+		say(night, "It has changed the locks. Still counting.", "Bad", "Silo")
 		night.nextAt = night.clock
 	elseif stage == "Gone" then
 		say(night, "They are away.", "Bad", "Gone")
@@ -284,6 +284,10 @@ function LastNight.step(night: Night, dt: number, crew: Crew): { Effect }
 		local isStill = not LastNight.isCounting(night) and ((crew.home == 0 and night.crew == 1) or LastNight.isQuiet(night))
 		if LastNight.isCounting(night) and night.stage == "Count" then
 			night.endsAt += dt
+		elseif night.silo.stage == "Open" and night.stage == "Count" and night.clock >= SILO_AT and not night.isLit then
+			Silo.lost(night.silo)
+			say(night, "It has the code. The missiles are counting down. The rocket has to wait.", "Bad", "Silo")
+			night.nextAt = night.clock
 		end
 		if isStill and night.nextAt < math.huge then
 			night.nextAt += dt

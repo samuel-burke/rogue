@@ -60,6 +60,7 @@ local FILES: { [string]: string } = {
 	LetYouWin = "Endings",
 	Trapped = "Endings",
 	Blackout = "Endings",
+	LastWar = "LastWar",
 	Launch = "Launch",
 }
 

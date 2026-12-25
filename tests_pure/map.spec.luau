@@ -45,6 +45,7 @@ return function(t)
 	local outside = world.load("src/server/Outside").build()
 	world.load("src/server/PowerPlant").build()
 	world.load("src/server/LaunchSite").build()
+	world.load("src/server/SiloField").build()
 	local folder, sites = world.load("src/server/SortieSites").build()
 	local Sites = world.load("src/server/SortieSites")
 	local TOP = Plan.TOP
@@ -115,7 +116,7 @@ return function(t)
 			end
 		end
 		t.eq(#list, 531)
-		t.eq(sum, 1015995882, "the sum of all solid things")
+		t.eq(sum, 946421246, "the sum of all solid things")
 	end)
 
 	t.test("a way round is longer than the jump, and both are a real drive", function()

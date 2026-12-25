@@ -140,4 +140,77 @@ return function(t)
 			t.ok(item.Name ~= "Lug" and item.Name ~= "Plate", "plain parts on the real one")
 		end
 	end)
+
+	t.test("in the river: it goes down, lets its driver out at the surface, and stands on the road again", function()
+		local world = Pretend.new(".")
+		world.useModels("Props")
+		local made
+		world.services.CollectionService.AddTag = function(_, item)
+			made = item
+		end
+		world.services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
+		local player = world.addPlayer("P1", 1)
+		world.services.Players.GetPlayerFromCharacter = function()
+			return player
+		end
+		local character = player.Character
+		character.Parent = world.services.Workspace
+		local body, humanoid = character.HumanoidRootPart, character.Humanoid
+		humanoid.JumpPower, humanoid.JumpHeight = 50, 5
+		humanoid.SetStateEnabled = function() end
+		character.PivotTo = function(_, to)
+			body.CFrame = to
+		end
+		local Truck = world.load("src/server/Truck")
+		Truck.start()
+		local root = made.PrimaryPart
+		root.CanSetNetworkOwnership = function()
+			return true
+		end
+		root.GetNetworkOwner = function()
+			return root.Owner
+		end
+		root.SetNetworkOwner = function(_, owner)
+			root.Owner = owner
+		end
+		local seat
+		for _, item in made:GetDescendants() do
+			if item:IsA("Seat") or item:IsA("VehicleSeat") then
+				seat = seat or item
+				item.Sit = function(_, who)
+					item.Occupant, who.SeatPart, who.Sit = who, item, true
+					local weld = world.new("Weld", "SeatWeld")
+					weld.Parent = item
+					local destroy = weld.Destroy
+					weld.Destroy = function(self)
+						weld.Destroy = nil
+						destroy(self)
+						item.Occupant, who.SeatPart = nil, nil
+					end
+				end
+			end
+		end
+		world.run(0.1)
+		seat:Sit(humanoid)
+		world.run(0.2)
+		t.eq(#Truck.getSeated(), 1)
+		root.CanCollide = true -- as Roblox has it by itself
+		root.CFrame = CFrame.new(-370, -5, 73)
+		Truck.sink()
+		t.eq(Truck.isSunk(), true)
+		t.eq(made:GetAttribute("Sunk"), true)
+		world.run(1.8)
+		t.eq(#Truck.getSeated(), 1)
+		world.run(0.6)
+		t.eq(#Truck.getSeated(), 0)
+		local at = body.CFrame.Position
+		t.ok(math.abs(at.Y + 8) < 1.5 and at.X > -392 and at.X < -348, `{at}`)
+		Truck.placeAt(CFrame.lookAt(Vector3.new(-260, -0.1, 73), Vector3.new(-300, -0.1, 73)))
+		t.eq(Truck.isSunk(), false)
+		t.eq(made:GetAttribute("Sunk"), nil)
+		t.ok((root.CFrame.Position - Vector3.new(-260, 2.3, 73)).Magnitude < 0.1, `{root.CFrame.Position}`)
+		t.ok(root.CFrame.LookVector.X < -0.99)
+		t.eq(root.CanCollide, true)
+		t.eq(root.Anchored, true)
+	end)
 end

@@ -16,7 +16,8 @@ local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Kit = require(script.Parent.ScreenKit)
 local MapWall = require(script.Parent.MapWall)
 local StationScreens = require(script.Parent.StationScreens)
-local WorldMap = require(ReplicatedStorage.Shared.WorldMap)
+local WarMap = require(script.Parent.WarMap)
+local WorldWar = require(ReplicatedStorage.Shared.WorldWar)
 
 local WHITE, DIM, CYAN = Kit.WHITE, Kit.DIM, Kit.CYAN
 local AMBER, RED, GREEN = Kit.AMBER, Kit.RED, Kit.GREEN
@@ -25,12 +26,16 @@ local screen, text, centered = Kit.screen, Kit.text, Kit.centered
 -- Seconds between checks of countdowns and range, and between waveform poses.
 local TICK = 0.1
 local WAVE_TICK = 1 / 12
+-- Seconds between looks at how far EON has the world, and how long the missiles that have
+-- left stay on the screens.
+local WORLD_TICK = 0.5
+local GONE_SECONDS = 9
 
 -- What draw() reads. The rest changes many times a second in a fight, and
 -- refresh() looks at it on every tick anyway.
 local DRAWN: { [string]: boolean } = {}
 for _, name in {
-	"State", "Station", "Owned", "Outcome", "Solution", "LastGame", "Wins", "Losses", "Day", "Integrity", "Hunt", "LastNight",
+	"State", "Station", "Owned", "Outcome", "Solution", "LastGame", "Wins", "Losses", "Day", "Integrity", "Hunt", "LastNight", "Silo", "OnShift",
 } do
 	DRAWN[name] = true
 end
@@ -74,36 +79,42 @@ function Screens.start(room: Instance, round: Instance)
 		table.insert(stations, buildStation(stationModels:WaitForChild(info.name), info, number))
 	end
 
-	-- Command table: the world, small
+	-- Command table: the world, and where EON comes from (WarMap.luau)
 	local tableGui = screen(room:WaitForChild("TableScreen") :: BasePart, 80)
 	local tableBack = Kit.backing(tableGui, 560, 320)
+	tableBack.ClipsDescendants = true
 	Kit.grid(tableBack, 560, 320, 80, CYAN)
-	local tableMap = Kit.layer(tableBack, 560, 320)
-	for index, radius in { 70, 140, 215 } do
-		local ring = Kit.frame(tableMap, 280 - radius, 183 - radius, radius * 2, radius * 2, CYAN, 1)
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = ring
-		Kit.stroke(ring, CYAN, 0.6 + index * 0.08)
-	end
-	local tablePaths: { Path2D } = {}
-	for _, region in WorldMap do
-		for _, points in region.paths do
-			-- The same outline as the wall, shrunk to the table.
-			local small = table.create(#points)
-			for index = 1, #points, 2 do
-				small[index] = 48 + (points[index] - 448) * 0.635
-				small[index + 1] = 46 + (points[index + 1] - 36) * 0.635
-			end
-			table.insert(tablePaths, Kit.path(tableMap, small, Color3.fromRGB(45, 130, 165), 1))
-		end
-	end
-	local tableBar = Kit.header(tableBack, 560, 46, 29)
-	-- Over the map, when there is something that everybody in the hall has to know.
-	local tableNews = Kit.frame(tableBack, 0, 46, 560, 274, Kit.INK, 0.12)
+	-- The map wall's own, made smaller. Only the squares: lines round the land are too fine
+	-- to be seen from across the hall.
+	local place: WarMap.Place = { left = -312, top = 12, scale = 0.7 }
+	local tableLand = WarMap.land(Kit.layer(tableBack, 560, 320), place, 10, 1)
+	local tableWar = Kit.layer(tableBack, 560, 320, 3)
+	local tableAttacks = WarMap.attacks(tableWar, place, 22, 554)
+	local tableMissiles = WarMap.missiles(tableWar, place, 3)
+	local baseX, baseY = place.left + WorldWar.BASE.x * place.scale, place.top + WorldWar.BASE.y * place.scale
+	local home = Kit.frame(tableBack, baseX - 5, baseY - 5, 10, 10, WHITE)
+	home.ZIndex = 4
+	Kit.stroke(home, Kit.INK, 0, 2)
+	local homeName = Kit.text(tableBack, 0, baseY - 13, baseX - 10, 26, 22, WHITE)
+	homeName.TextXAlignment = Enum.TextXAlignment.Right
+	homeName.ZIndex = 4
+	homeName.Text = "BASE"
+	local tableBar = Kit.header(tableBack, 560, 38, 28)
+	tableBar.bar.ZIndex = 5
+	tableBar.time.Position, tableBar.time.Size = UDim2.fromOffset(386, 0), UDim2.fromOffset(160, 38)
+	-- Along the bottom, when there is something that everybody in the hall has to know.
+	local tableNews = Kit.frame(tableBack, 0, 274, 560, 46, Kit.INK, 0.08)
+	tableNews.Name = "News"
+	tableNews.ZIndex = 5
 	tableNews.Visible = false
-	local newsTitle = centered(tableNews, 0, 34, 560, 50, 38, WHITE)
-	local newsText = centered(tableNews, 0, 88, 560, 140, 116, RED)
+	local newsTitle = text(tableNews, 14, 0, 330, 46, 32, WHITE)
+	local newsText = text(tableNews, 316, 0, 230, 46, 40, RED)
+	newsText.TextXAlignment = Enum.TextXAlignment.Right
+	-- And the missiles take all of it.
+	local tableTime = text(tableBack, 12, 228, 220, 86, 86, WHITE)
+	tableTime.Name = "LaunchTime"
+	tableTime.ZIndex = 5
+	tableTime.Visible = false
 
 	local ladderGui = sign(roof:WaitForChild("LadderSign") :: BasePart, 250, 70, 30, AMBER, "ROOF >")
 
@@ -199,12 +210,6 @@ function Screens.start(room: Instance, round: Instance)
 			elseif state == "Result" then (if get("Outcome") == "Win" then GREEN else RED)
 			else DIM
 		drawWall(state, accent)
-		tableBar.bar.BackgroundColor3 = accent
-		tableBar.title.Text = if RoundState.isFight(state) then "HUNTING EON" else "ALL QUIET"
-		local color = if RoundState.isFight(state) then Color3.fromRGB(165, 40, 30) else Color3.fromRGB(45, 130, 165)
-		for _, path in tablePaths do
-			path.Color3 = color
-		end
 		local hunt = read("Hunt")
 		local isDead = hunt ~= nil and hunt.silent == true
 		panelBar.bar.BackgroundColor3 = if isDead then RED else GREEN
@@ -214,6 +219,54 @@ function Screens.start(room: Instance, round: Instance)
 		coreBar.bar.BackgroundColor3 = if isSwitch then RED else DIM
 		coreText.Text = if isSwitch then "HOLD IT DOWN.\nEVERYTHING GOES OFF." else "LOCKED"
 		coreText.TextColor3 = if isSwitch then WHITE else DIM
+	end
+
+	-- How far EON has the world. The table and the wall are given the same.
+	local readWorld = WarMap.reader(round)
+	local world, silo = readWorld()
+	local worldAt = -math.huge
+	local goneAt: number? = nil
+	-- What of the missiles is on the screens, and the seconds until they leave: below zero
+	-- once they have.
+	local function readSilo(now: number): (string?, number)
+		if not silo or silo.stage ~= "Gone" then
+			goneAt = nil
+			return if silo then silo.stage else nil, if silo then (tonumber(silo.launchAt) or now) - now else 0
+		end
+		local since = now - (goneAt or now)
+		goneAt = goneAt or now
+		return if since < GONE_SECONDS then "Gone" else nil, -since
+	end
+
+	local function drawTable(state: string, stage: string?, left: number, now: number)
+		local isFight, isLaunch = RoundState.isFight(state), stage == "Count" or stage == "Gone"
+		local percent = math.round(world.held / #WorldWar.ORDER * 100)
+		tableBar.bar.BackgroundColor3 = if isFight or isLaunch then RED else DIM
+		tableBar.title.Text = if stage == "Gone" then "MISSILES AWAY" elseif isLaunch then "MISSILE LAUNCH" elseif isFight then "HUNTING EON" else "ALL QUIET"
+		tableBar.time.Text = if isLaunch then "" else `EON {percent}%`
+		tableLand.paint(world)
+		tableTime.Visible = isLaunch
+		if isLaunch then
+			tableTime.Text = clock(left)
+			tableAttacks.move({}, now)
+			if stage == "Gone" then
+				tableMissiles.move(WorldWar.launch(0), -left)
+			else
+				tableMissiles.move(WorldWar.launch(left))
+			end
+		else
+			tableMissiles.hide()
+			tableAttacks.move(world.attacks, now)
+		end
+		-- The phone first: it does not wait.
+		local call = read("HuntOrder")
+		local isCall = call ~= nil and call.line ~= nil
+		if isCall then
+			newsTitle.Text, newsText.Text, newsText.TextColor3 = `INCOMING   {HuntOrder.time(call.hour)}`, `LINE {call.line}`, AMBER
+		elseif stage == "Open" then
+			newsTitle.Text, newsText.Text, newsText.TextColor3 = "SILO 07", "OPEN", RED
+		end
+		tableNews.Visible = not isLaunch and (isCall or stage == "Open")
 	end
 
 	-- The wall's bars and map follow the clock of the fight in progress.
@@ -243,12 +296,12 @@ function Screens.start(room: Instance, round: Instance)
 			end
 			wall:setSystem(index, percent)
 		end
-		local dark = wall:setAttack(progress)
-		wall.caption.Text = if progress
-			then `{dark} REGIONS DARK`
-			elseif ownedCount > 0 then `SYSTEMS DOWN: {ownedCount}`
+		wall:setWorld(world, progress ~= nil)
+		wall.caption.Text = if ownedCount > 0 and not progress
+			then `SYSTEMS DOWN: {ownedCount}`
+			elseif world.held > 0 then `EON: {world.held} OF {#WorldWar.ORDER} REGIONS`
 			else "GRID LOAD NORMAL"
-		wall.caption.TextColor3 = if progress or ownedCount > 0 then RED else CYAN
+		wall.caption.TextColor3 = if world.held > 0 or ownedCount > 0 then RED else CYAN
 	end
 
 	-- Countdowns, and which screens are lit. A screen that is out of reach or
@@ -268,16 +321,6 @@ function Screens.start(room: Instance, round: Instance)
 		local inBase = eye.Y < size.Y + 1 and math.abs(eye.X) < size.X / 2 + 1 and eye.Z > -size.Z / 2 and eye.Z < size.Z
 		wall.gui.Enabled = inBase
 		tableGui.Enabled = inBase
-		-- The missiles first, then the phone.
-		local silo, call = read("Silo"), read("HuntOrder")
-		if silo and silo.stage == "Count" then
-			newsTitle.Text, newsText.Text, newsText.TextColor3 = "MISSILE LAUNCH", clock(silo.launchAt - Workspace:GetServerTimeNow()), RED
-		elseif silo and silo.stage == "Open" then
-			newsTitle.Text, newsText.Text, newsText.TextColor3 = "SILO 07", "OPEN", RED
-		elseif call and call.line then
-			newsTitle.Text, newsText.Text, newsText.TextColor3 = `INCOMING   {HuntOrder.time(call.hour)}`, `LINE {call.line}`, AMBER
-		end
-		tableNews.Visible = (silo ~= nil and silo.stage ~= "Shut") or (call ~= nil and call.line ~= nil)
 		ladderGui.Enabled = inBase
 		doorGui.Enabled = inBase
 		panelGui.Enabled = eye.Y > size.Y - 2 and (eye - Config.RoofPanelPosition).Magnitude < 60
@@ -288,6 +331,17 @@ function Screens.start(room: Instance, round: Instance)
 				gui.Enabled = inBase
 			end
 			s.idle.paint(if owned[s.info.name] and not isFight then RED else s.info.color)
+		end
+		if inBase then
+			local now = Workspace:GetServerTimeNow()
+			if os.clock() - worldAt >= WORLD_TICK then
+				worldAt = os.clock()
+				world, silo = readWorld()
+			end
+			local stage, left = readSilo(now)
+			wall:setLaunch(stage, left)
+			drawTable(state, stage, left, now)
+			wall:moveAttacks(world.attacks, now)
 		end
 		drawSystems(state, seconds)
 	end
@@ -300,6 +354,7 @@ function Screens.start(room: Instance, round: Instance)
 			task.defer(function()
 				isWaiting = false
 				draw()
+				worldAt = -math.huge
 				refresh()
 			end)
 		end

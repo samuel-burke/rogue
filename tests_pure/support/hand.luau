@@ -354,7 +354,7 @@ local function skyOf(s)
 end
 
 function Players.Radar(s)
-	for _ = 1, 40 do
+	for _ = 1, 400 do
 		if s.wins > 0 then
 			return
 		end
@@ -365,6 +365,22 @@ function Players.Radar(s)
 		local puzzle
 		for _, each in s.puzzles do
 			puzzle = if names[each.flights[1].callsign] and names[each.flights[2].callsign] then each else puzzle
+		end
+		-- All down: the next sky is on its way.
+		local isClear = true
+		for _, flight in puzzle.flights do
+			isClear = isClear and not (flight.isGhost and names[flight.callsign].Visible)
+		end
+		if isClear then
+			s.wait(0.05)
+			continue
+		end
+		-- One has jammed its own quarter.
+		for _ = 1, 20 do
+			if not s.area:FindFirstChild("Sector", true).Visible then
+				break
+			end
+			s.wait(0.1)
 		end
 		s.wait(0.4 + 0.25 * #puzzle.flights)
 		-- EON jammed it: wait for the sweep to go round once and show who is real.
@@ -879,10 +895,10 @@ Careless.Valves = {
 
 -- What the coordinator's plan asks for: about 5 to 7 seconds at the first level,
 -- 11 to 14 at the last, a second or so either way. Then, Dec 24, "some of the mini games
--- are a little too easy": those that take more, with the least and the most at the first
--- level and at the last, and the longest there may be. Water has no longest: its needles
--- can be missed again and again.
-local TAKES = { Valves = { 11, 16, 13, 19, 40 }, Firewall = { 10, 16, 12, 19, 40 }, Isolate = { 4, 8, 10, 15, 19 } }
+-- are a little too easy": those that have been made harder, with the least and the most at
+-- the first level and at the last, and the longest there may be. The hand misses a needle at
+-- WATER now and then, so that one can take long.
+local TAKES = { Valves = { 5, 9, 11, 16, 30 }, Firewall = { 5, 9, 10, 15, 30 }, Isolate = { 4, 8, 10, 15, 19 } }
 
 -- Can each game be done, every time, and how long does it take somebody who knows
 -- it? HUNT_TABLE=1 lune run tests_pure/run games_a games_b prints what it took.

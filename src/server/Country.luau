@@ -10,9 +10,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
+local River = require(ReplicatedStorage.Shared.River)
 local Props = require(script.Parent.Props)
 
 local TOP = MapPlan.TOP
+local BED = River.FLOOR -- of the river
 local POST = Color3.fromRGB(104, 110, 120)
 local ROAD = Color3.fromRGB(74, 76, 80)
 local DIRT = Color3.fromRGB(116, 104, 88)
@@ -781,7 +783,7 @@ local function buildMillBridge(country: Instance)
 	local z = (z0 + z1) / 2
 	solid(box(bridge, "Deck", (x0 + x1) / 2, -1.5, z, x1 - x0, 1.5, z1 - z0, ROAD, M.Concrete))
 	for _, x in { x0 + 16, x1 - 16 } do
-		solid(box(bridge, "Pier", x, -12, z, 4, 10.5, 14, CONCRETE, M.Concrete))
+		solid(box(bridge, "Pier", x, BED, z, 4, -1.5 - BED, 14, CONCRETE, M.Concrete))
 	end
 	-- Two steel trusses with a roof of beams: a drone that hangs on goes no higher.
 	local bays, high = 6, 15
@@ -815,7 +817,7 @@ local function buildDamRoad(country: Instance)
 	local x, z = (lane.x0 + lane.x1) / 2, (z0 + z1) / 2
 	solid(box(dam, "Deck", x, -1.5, z, lane.x1 - lane.x0, 1.5, z1 - z0, ROAD, M.Concrete))
 	-- The dam itself, with its gates, going down into the water.
-	solid(box(dam, "DamWall", x, -12, z, 10, 10.5, z1 - z0, CONCRETE, M.Concrete))
+	solid(box(dam, "DamWall", x, BED, z, 10, -1.5 - BED, z1 - z0, CONCRETE, M.Concrete))
 	for _, side in { lane.x0 - 0.7, lane.x1 + 0.7 } do
 		solid(box(dam, "Parapet", side, -1.5, z, 1.4, 4.7, z1 - z0, CONCRETE, M.Concrete))
 		for index = 0, 4 do

@@ -19,8 +19,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
 local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local Nerve = require(ReplicatedStorage.Shared.Nerve)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Search = require(ReplicatedStorage.Shared.Search)
+local AirDefence = require(script.Parent.AirDefence)
 local Credits = require(script.Parent.Credits)
 local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
@@ -29,11 +31,13 @@ local HuntNews = require(script.Parent.HuntNews)
 local HuntTable = require(script.Parent.HuntTable)
 local Line = require(script.Parent.Line)
 local Ranks = require(script.Parent.Ranks)
+local SiloNews = require(script.Parent.SiloNews)
 local Sortie = require(script.Parent.Sortie)
 local Upgrades = require(script.Parent.Upgrades)
 
 local BEAT = 0.1
 local END_SECONDS = 2.5 -- the last news stands for a moment before the day is over
+local LAUNCH_SECONDS = 9 -- everybody watches the missiles go (client/SiloFx.luau)
 -- EON goes dark with the last plug: everything does, and comes back white.
 local WIN_SECONDS = 6
 local WIN_DARK = 2.2
@@ -74,6 +78,7 @@ local TROUBLES: { [string]: string } = {
 
 export type Result = {
 	isWin: boolean,
+	isLaunched: boolean, -- the missiles went up, and that is the end of the game
 	base: number, -- what is left of it, 0 to 100
 	held: { string }, -- systems EON still has
 	left: number, -- plugs
@@ -131,6 +136,9 @@ local function wayTo(current: HuntDay.Day): Sortie.Hunt
 			-- In Studio, on Workspace: HuntHounds = 2 sends that many.
 			local wanted = if RunService:IsStudio() then Workspace:GetAttribute("HuntHounds") else nil
 			return if type(wanted) == "number" then wanted else HuntDay.hounds(current)
+		end,
+		sky = function()
+			return { key = current, number = current.number, nerve = Nerve.step(current.nerve) }
 		end,
 		fury = function()
 			return HuntDay.fury(current)
@@ -225,11 +233,13 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	Crisis.start({
 		onFail = function(_kind: string, site: string)
 			HuntDay.failed(current, site)
+			AirDefence.lost(current, site)
 		end,
 		onClear = function(_kind: string, players: { Player }, site: string, left: number)
 			for _, player in players do
 				Credits.add(player, "Alarm", 1)
 			end
+			AirDefence.won(current, site)
 			HuntDay.cleared(current, site, left)
 		end,
 		onDrop = function(site: string)
@@ -390,6 +400,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		end
 		HuntNews.tell()
 		shareDay()
+		SiloNews.tell(round, current.silo, current.crew)
 		local base = math.ceil(current.base)
 		if round:GetAttribute("Integrity") ~= base then
 			round:SetAttribute("Integrity", base)
@@ -410,9 +421,9 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	HideSites.show(nil)
 	share("HuntOrder", nil)
 	say(
-		if isWin then "EON is dark. All of it." elseif current.base <= 0 then "The base is gone." else "It is dark. EON has the night.",
+		if isWin then "EON is dark. All of it." elseif current.isLaunched then "They are away. All of them." elseif current.base <= 0 then "The base is gone." else "It is dark. EON has the night.",
 		if isWin then "Good" else "Bad",
-		if isWin then "Won" elseif current.base <= 0 then "Gone" else "Dark"
+		if isWin then "Won" elseif current.base <= 0 or current.isLaunched then "Gone" else "Dark"
 	)
 	HuntNews.tell()
 	if isWin then
@@ -422,11 +433,13 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		round:SetAttribute("Phase", 1) -- the lamps come back white, not red
 		task.wait(WIN_SECONDS)
 	else
-		task.wait(END_SECONDS)
+		task.wait(if current.isLaunched then LAUNCH_SECONDS else END_SECONDS)
 	end
+	SiloNews.tell(round, nil)
 	day = nil
 	return {
 		isWin = isWin,
+		isLaunched = current.isLaunched,
 		base = current.base,
 		held = HuntDay.heldList(current),
 		left = #current.plugs,
@@ -458,7 +471,8 @@ end
 -- before it is found. HuntMove = true makes it move now. HuntTrace = a number of dots
 -- sets the trace now, HuntCall = "True" or "Fake" makes the phone ring, HuntBase sets
 -- the base, HuntHabits = "JUMP JUMP 3 HANDS" is what EON has learned for the next place
--- it is found at (Habits.read), and HuntSkip = "Win" or "Lose" ends the day.
+-- it is found at (Habits.read), and HuntSkip = "Win" or "Lose" ends the day. HuntSilo =
+-- "Doors" makes EON go for the silo now, "Open" opens it, "Count" starts the countdown.
 function Hunt.shortcuts(current: HuntDay.Day)
 	local skip = Workspace:GetAttribute("HuntSkip")
 	if skip == "Win" or skip == "Lose" then
@@ -487,6 +501,11 @@ function Hunt.shortcuts(current: HuntDay.Day)
 		Workspace:SetAttribute("HuntCall", nil)
 		HuntDay.ring(current, call == "Fake")
 	end
+	local silo = Workspace:GetAttribute("HuntSilo")
+	if silo == "Doors" or silo == "Open" or silo == "Count" then
+		Workspace:SetAttribute("HuntSilo", nil)
+		HuntDay.setSilo(current, silo)
+	end
 	if type(base) == "number" then
 		Workspace:SetAttribute("HuntBase", nil)
 		current.base = math.clamp(base, 1, 100)
@@ -497,7 +516,7 @@ function Hunt.setup(newRound: Instance, room: Instance)
 	round = newRound
 	HuntNews.setup(round)
 	Line.build(room, round)
-	for _, name in { "Hunt", "HuntBoard", "HuntOrder" } do
+	for _, name in { "Hunt", "HuntBoard", "HuntOrder", "Silo" } do
 		round:SetAttribute(name, "")
 	end
 	local remote = Instance.new("RemoteEvent")
@@ -522,6 +541,7 @@ function Hunt.setup(newRound: Instance, room: Instance)
 
 	-- What there is to read is on the big wall (client/HuntWall.luau).
 	HuntTable.setup(room, round)
+	AirDefence.setup(round, room)
 end
 
 return Hunt

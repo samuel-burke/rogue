@@ -1,10 +1,11 @@
 --!strict
--- AVIATION. The puzzle behind the GHOST FLIGHTS screen, with nothing from Roblox
+-- AVIATION. The puzzle behind the HIDDEN DRONES screen, with nothing from Roblox
 -- in it, so it can be tested outside Studio.
 --
 -- Every flight sends out where it is (its transponder). Real ones also bounce
 -- back the radar's own beam, so a faint return shows under them as the sweep
--- passes. EON's ghosts only send: no return, a return somewhere else, a hop no
+-- passes. EON's drones hide under stolen callsigns, and only send ("ghosts", in
+-- here): no return, a return somewhere else, a hop no
 -- plane could make between two sweeps, or a spot right beside a real one.
 --
 -- Positions are on a unit scope: 0, 0 is the middle and 1 is the edge. y grows
@@ -329,6 +330,19 @@ end
 function Radar.isGhost(puzzle: Puzzle, index: number): boolean
 	local flight = puzzle.flights[index]
 	return flight ~= nil and flight.isGhost
+end
+
+-- A ghost gives its callsign up and hides under a real plane's, whose return stops.
+-- Nothing moves, so two consoles that are told of it keep the same picture. False
+-- if it cannot: one that hops about would leave a real plane hopping.
+function Radar.trade(puzzle: Puzzle, ghost: number, real: number): boolean
+	local from, to = puzzle.flights[ghost], puzzle.flights[real]
+	if not from or not to or not from.isGhost or to.isGhost or from.trick == "Jump" then
+		return false
+	end
+	from.isGhost, from.trick, from.partner = false, "None", 0
+	to.isGhost, to.trick, to.partner = true, "Silent", 0
+	return true
 end
 
 -- True if the radar's own return sits under where the flight says it is.

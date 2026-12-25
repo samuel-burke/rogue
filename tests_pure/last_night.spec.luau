@@ -9,6 +9,13 @@ local Pretend = require("./support/roblox")
 local seeded = require("./support/random")
 local LastNight = require("../src/shared/LastNight")
 
+-- The missiles are left out here: silo.spec.luau.
+local function newNight(...)
+	local night = LastNight.new(...)
+	night.silo.stage = "Shut"
+	return night
+end
+
 local function run(night, seconds, crew, onEffect)
 	local seen = {}
 	for _ = 1, math.ceil(seconds / 0.1) do
@@ -83,6 +90,7 @@ local function setup(count)
 		player.Character.HumanoidRootPart.Position = roblox.Vector3.new(x, y, z)
 	end
 	function s.go(options)
+		world.services.Workspace:SetAttribute("HuntSilo", "Shut")
 		world.spawn(function()
 			s.result = Night.run(function() return count end, options, function() s.isOpen = true end)
 		end)
@@ -114,7 +122,7 @@ end
 return function(t)
 	t.test("every alarm that is beaten rules one out, never the one it is", function()
 		for seed = 1, 60 do
-			local night = LastNight.new(seeded(seed), 4)
+			local night = newNight(seeded(seed), 4)
 			run(night, 60, { home = 3, aboard = 1 }, function(e)
 				if e.kind == "Alarm" then
 					LastNight.cleared(night, e.site, 0.2)
@@ -134,7 +142,7 @@ return function(t)
 
 	t.test("the right one ends it, one wrong one is forgiven, two are not", function()
 		for seed = 1, 30 do
-			local night = LastNight.new(seeded(seed), 2)
+			local night = newNight(seeded(seed), 2)
 			t.ok(not LastNight.shut(night, night.copy), "not from the ground")
 			t.ok(toOrbit(night, { home = 1, aboard = 1 }))
 			local wrong = {}
@@ -160,7 +168,7 @@ return function(t)
 	end)
 
 	t.test("nobody aboard, or no time left up there: the main switch, once", function()
-		local night = LastNight.new(seeded(1), 1)
+		local night = newNight(seeded(1), 1)
 		local seen = run(night, LastNight.COUNT + 1, { home = 1, aboard = 0 })
 		t.eq(night.stage, "Switch")
 		t.eq(seen.Away, 1)
@@ -168,13 +176,13 @@ return function(t)
 		t.ok(LastNight.pull(night))
 		t.eq(night.effects[#night.effects].result, "Switch")
 
-		night = LastNight.new(seeded(2), 1)
+		night = newNight(seeded(2), 1)
 		t.ok(not LastNight.pull(night), "not before")
 		t.ok(toOrbit(night, { home = 0, aboard = 1 }))
 		run(night, LastNight.ORBIT + 1, { home = 0, aboard = 1 })
 		t.eq(night.stage, "Switch")
 		local result
-		run(night, LastNight.SWITCH + 1, { home = 1, aboard = 0 }, function(e)
+		run(night, LastNight.SWITCH + LastNight.SWITCH_ALONE + 1, { home = 1, aboard = 0 }, function(e)
 			result = e.result or result
 		end)
 		t.eq(result, "Gone", "nobody pulled it")
@@ -182,7 +190,7 @@ return function(t)
 
 	t.test("somebody alone up there is not hit at home, and the ship finds some by itself", function()
 		for seed = 1, 20 do
-			local night = LastNight.new(seeded(seed), 1)
+			local night = newNight(seeded(seed), 1)
 			local seen = run(night, LastNight.COUNT + 1, { home = 0, aboard = 1 })
 			t.eq(seen.Alarm, nil, "nobody could have got to it")
 			t.ok(toOrbit(night, { home = 0, aboard = 1 }))
@@ -193,7 +201,7 @@ return function(t)
 	end)
 
 	t.test("while the rocket leaves nothing is hit", function()
-		local night = LastNight.new(seeded(4), 4)
+		local night = newNight(seeded(4), 4)
 		local lit, after = false, 0
 		run(night, LastNight.COUNT + LastNight.CLIMB - 0.5, { home = 3, aboard = 1 }, function(e)
 			if e.kind == "Ignite" then
@@ -208,7 +216,7 @@ return function(t)
 	end)
 
 	t.test("a base that nobody holds is gone", function()
-		local night, result = LastNight.new(seeded(5), 2, { base = 40, held = { "POWER", "WATER" } }), nil
+		local night, result = newNight(seeded(5), 2, { base = 40, held = { "POWER", "WATER" } }), nil
 		run(night, 200, { home = 1, aboard = 1 }, function(e)
 			if e.kind == "Alarm" then
 				LastNight.failed(night, e.site)
@@ -219,7 +227,7 @@ return function(t)
 	end)
 
 	t.test("what a screen is told never says which one it is", function()
-		local night = LastNight.new(seeded(6), 2)
+		local night = newNight(seeded(6), 2)
 		local text = serde.encode("json", LastNight.view(night))
 		t.ok(not string.find(text, "copy"), text)
 	end)

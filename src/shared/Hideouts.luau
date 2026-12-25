@@ -204,11 +204,15 @@ Hideouts.HOLD = {
 	BOX = Vector3.new(15.5, 0, -11.5), -- the breaker, in the machine's own space
 	MIDDLE = Vector3.new(0, 0, -16), -- of the yard that has to be held
 	RING = 37, -- and how far it goes. The walkway is in it
-	STEP = 18, -- seconds for each plug
+	STEP = 18, -- seconds for each plug. Shorter would only be easier: the waves press here
 	SLIP = 0.4, -- of a second lost each second that nobody is there
 	FIRST = 1.5, -- the first wave
-	GAP = 2.5, -- after the last one of a wave is down
-	LONG = 11, -- or this long after the one before
+	-- After the last one of a wave is down, or this long after the one before. With company they
+	-- come closer together: alone, that puts somebody new down every time.
+	GAP = 2.5,
+	LONG = 11,
+	GAP_TOGETHER = 1.5,
+	LONG_TOGETHER = 9.5,
 	BREATH = 12, -- once the screen drops, to clear them out and begin on a plug
 	JAM_FROM = 2, -- from this wave on one of them goes for the breaker, every other time
 	JAM_HITS = 2,
@@ -273,8 +277,8 @@ function Hideouts.stepHold(hold: Hold, dt: number, now: { inside: number, up: nu
 		end
 	end
 	-- The next one, once they are all down, or because it has waited long enough.
-	if hold.nextAt == math.huge and (now.up == 0 or hold.clock - hold.since >= HOLD.LONG) then
-		hold.nextAt = hold.clock + HOLD.GAP
+	if hold.nextAt == math.huge and (now.up == 0 or hold.clock - hold.since >= (if now.crew > 1 then HOLD.LONG_TOGETHER else HOLD.LONG)) then
+		hold.nextAt = hold.clock + (if now.crew > 1 then HOLD.GAP_TOGETHER else HOLD.GAP)
 	end
 	if hold.clock >= hold.nextAt then
 		hold.waves += 1
@@ -299,8 +303,11 @@ Hideouts.CONVOY = {
 	STOPPING = 16, -- studs a second, each second
 	STARTS = 1.6, -- from hearing them to rolling
 	PULLS = 14, -- how fast it gets to its speed
-	STAYS = 95, -- seconds it can be chased
-	LEVEL = 8, -- fewer of those with each level
+	-- Seconds it can be chased. Half of those who are used to it have it after 34 to 43 (54 at
+	-- the last level), somebody new after 45 to 75 (tools/simulate_hideouts.luau).
+	STAYS = 72,
+	ALONE = 12, -- more, for a driver without a gun
+	LEVEL = 4, -- fewer with each level: it can lose more wheels as well
 	WARNS = 22, -- before that
 	WHEELS = 3, -- it can lose, one more after the first day, and one more at level 3
 	WHEELS_ALONE = 2, -- a driver has no gun
@@ -400,7 +407,7 @@ function Hideouts.newConvoy(crew: number, level: number?): Convoy
 		lost = 0,
 		wheels = (if crew <= 1 then CONVOY.WHEELS_ALONE else CONVOY.WHEELS) + (if (level or 0) >= 1 then 1 else 0) + (if (level or 0) >= 3 then 1 else 0),
 		clock = 0,
-		stays = CONVOY.STAYS - CONVOY.LEVEL * (level or 0),
+		stays = CONVOY.STAYS + (if crew <= 1 then CONVOY.ALONE else 0) - CONVOY.LEVEL * (level or 0),
 		isWarned = false,
 		leavesAt = nil,
 		stopsAt = nil,

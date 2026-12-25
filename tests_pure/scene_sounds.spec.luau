@@ -178,7 +178,56 @@ return function(t)
 			{ text = "It is very small in here. Do you want to hear a joke?", seconds = 4, voice = "Eon" },
 			{ text = "TRAPPED", seconds = 5, voice = "Title" },
 		}), "Trapped 1 2 3 4")
-		t.eq(Cues.nameOf("Ending", { { text = "THE LAST WAR", seconds = 5 } }), nil, "no storyboard yet")
+	end)
+
+	t.test("the last war, as the server sends it: both ways in, all four storylines", function()
+		local world = Pretend.new(".")
+		local Cues, Story = world.load("src/shared/SceneCues"), world.load("src/server/Story")
+		local random = {
+			NextInteger = function(_, low)
+				return low
+			end,
+		}
+		for _, id in Story.Ids do
+			for way, facts in {
+				["2 3 4 5 6 7 8 9"] = { result = "Lost", isLaunched = true, losses = 1, fooled = 0 },
+				["1 2 3 4 5 6 7 8 9"] = { result = "Lost", losses = 2, fooled = Story.WAR_FROM },
+			} do
+				local lines = Story.new(random, id).ending(facts).lines
+				t.eq(Cues.nameOf("Ending", lines), "LastWar")
+				local list = {}
+				for _, step in Cues.plan("LastWar", lines) do
+					table.insert(list, step.shot)
+					t.eq(step.seconds, Cues.SCENES.LastWar.shots[step.shot].seconds, `{id} {step.shot}: a line to a shot`)
+				end
+				t.eq(table.concat(list, " "), way, id)
+			end
+		end
+	end)
+
+	t.test("the last war is quiet at the end: the roar goes by, one phone, and wind", function()
+		local s = setup()
+		s.scene("Ending", s.world.load("src/server/Story").new({
+			NextInteger = function(_, low)
+				return low
+			end,
+		}).ending({ result = "Launched", losses = 0, fooled = 0 }).lines)
+		s.run(3)
+		t.eq(s.since(), "Roar Air Boom")
+		s.run(4.5)
+		t.eq(s.since(), "Jets MetalStrain")
+		s.run(3)
+		t.eq(s.since(), "RoomAir Phone")
+		t.ok(not s.on("Roar"), "far away nobody hears it")
+		s.run(5)
+		t.eq(s.since(), "Secret Siren")
+		s.run(12)
+		t.eq(s.since(), "Cello PowerDown")
+		s.run(5)
+		t.eq(s.since(), "Wind Switches")
+		t.ok(not s.on("Cello"), "only the wind")
+		s.run(4)
+		t.eq(s.any(), nil)
 	end)
 
 	t.test("the opening, start to finish", function()

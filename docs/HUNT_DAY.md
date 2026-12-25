@@ -13,24 +13,37 @@ Three days won: the rocket has fuel, guidance and keys, and the last night begin
 | THE HUNT (`First`) | Nothing. The day below | It teaches the rules |
 | DEAD AIR (`Silence`) | The line is cut. Nothing is traced until two people have mended it from two places. More of the calls are lies | It starts away from the consoles, and the wall matters more |
 | IT KEEPS MOVING (`Runner`) | Found, it stays 70 seconds and a bit, then packs up. Two dots are left of the trail | Holding out has an end |
-| IT COMES TO YOU (`Siege`) | The garage door, a flood, a fuel cell, a live cable, the fan, the eye, the walkers. No bombers | The trouble is in the building, not only at consoles |
+| IT COMES TO YOU (`Siege`) | The garage door, a flood, a fuel cell, a live cable, the fan, the eye, the walkers. No bombers, unless AVIATION is lost | The trouble is in the building, not only at consoles |
 
 **From day to day:** systems EON still holds (each costs 8% of the base in the morning, and 0.09% a second until it is taken back), how worn the base is, the rocket's parts, a reward after each win, and how far EON's takeover is. Systems won back stay weak until a new game.
 
 **From day 2 on:** FOOD joins the consoles, one alarm in a while takes two people at two places, and a spy shows up. **From day 3:** COOLANT.
 
-**EON reads the crew:** three alarms beaten quickly in a row and the clocks get shorter, up to a quarter. Lose some and they get longer, up to 45%, and the next alarms are a level easier.
+**EON reads the crew:** three alarms beaten quickly in a row and the clocks get shorter, up to a quarter. Lose some and they get longer, up to half, and the next alarms are a level easier.
 
 **EON learns the trip** (`docs/EON_LEARNS.md`): the road they take, how many plugs they wait for and which they pull first. What works once it is ready for the next time.
+
+## The world (`WorldWar.luau`, `WarMap.luau`)
+
+The computer on the command table and the big wall show how far EON has the world: blue is free, amber contested, red EON's. The hunt's own page on the wall has no room for it. Nothing is chosen by chance, so every screen shows the same.
+
+| What | On the map |
+|---|---|
+| The day goes on | EON goes to one neighbour after another, 7 regions in a day. It begins with 6 of 27 |
+| A day won, or lost | It keeps 1 of those 7, or 8 |
+| A plug pulled | It loses 1.5 for the rest of the day |
+| An alarm | The system's part of the world is contested. A line goes from a city EON has to the base, and is there when the clock is out |
+| A system lost | Its part is EON's until it is taken back: POWER Europe, WATER Africa, FOOD the Americas, AVIATION the Pacific, SILOS Asia |
+| The missiles count down | Both screens show only that, with the ways to ten cities. On the last night too |
 
 ## The last night
 
 One copy of EON is left, in one of five satellites. The state is `Launch`, then `Satellite`, then maybe `Switch`.
 
-1. **Count, 100 seconds.** The rocket leaves with whoever sits in it. Every alarm beaten at home rules a satellite out, two at the most before the ship is up.
+1. **Count, 90 seconds.** The rocket leaves with whoever sits in it. Every alarm beaten at home rules a satellite out, two at the most before the ship is up.
 2. **Climb.** Nothing hits the base while everybody watches.
-3. **Orbit, 55 seconds.** The ship's screen shuts one satellite off. Guess now, or wait for home to rule out one more. One wrong guess costs 12 seconds, a second one ends it.
-4. **Switch, 40 seconds.** If it gets away, or nobody was aboard: three seconds on the main switch in the server room turns off everything, everywhere.
+3. **Orbit, 48 seconds.** The ship's screen shuts one satellite off. Guess now, or wait for home to rule out one more. One wrong guess costs 12 seconds, a second one ends it.
+4. **Switch, 28 seconds, 40 for somebody alone.** If it gets away, or nobody was aboard: three seconds on the main switch in the server room turns off everything, everywhere.
 
 | How it went | Ending |
 |---|---|
@@ -50,8 +63,8 @@ Whoever flies has to get past them. One beat, in the count only. The climb, the 
 | 0:17 | One line: "Something is walking out to the rocket." Nothing else is said and nothing is on the screen |
 | about 0:25 | They stand at the legs of the launch mount and pry. That is for the eye and the ear: it does nothing to the rocket or the base |
 | somebody on the field | They leave the mount and come for them, at 13 studs a second (people run at 24). Both arms go up, three quarters of a second later they come down: 22 of a hundred |
-| 1:20 | Twenty seconds before it leaves. They go back to the mount and hit nobody any more |
-| 1:40 | The engines light and they fall under them. Quiet, as before |
+| 1:10 | Twenty seconds before it leaves. They go back to the mount and hit nobody any more |
+| 1:30 | The engines light and they fall under them. Quiet, as before |
 
 - **They keep somebody off a field, not off the lift.** The field is 62 studs around the rocket. Within 22 studs of the lift's button they never come, and it can be pressed from 14.
 - **Ways past:** run and do not stop, draw them to one side, let somebody else draw them, shoot them from the edge of the field (they do not leave it, and have no gun), or drive through one. One that is down stays down.
@@ -107,7 +120,7 @@ EON never hides at the same place twice in a row, and has been to all three befo
 |---|---|---|---|
 | **STATION** | **Sneak** (`Sneak.luau`) | Three search lamps go round, and the guards sleep. Keep behind the walls and every plug comes out without a shot. The road round is quiet, the jump is heard. A lamp can be shot out, but a shot is heard as well | A second and a half in the light, three shots or a car at full speed: everything wakes, with one more guard. Then it is the fight it was |
 | **PLANT** | **Hold** (`HoldOut.luau`) | A blast screen stands before the plugs. Throw the breaker, then stay in the yard, 18 seconds for each plug, while waves come. Every other wave, one drone sits on the breaker and nothing moves until it is shot. The screen drops, pull any one plug, it comes up again | Leaving the yard loses time. Going down: it is shut again |
-| **DEPOT** | **Convoy** (`Convoy.luau`) | The machine is in a trailer that runs as soon as somebody is over the river, with a truck before it that sends drones and one behind that drops charges. Ram its wheels, or shoot them from the other seat: two alone and three together on the first day, one more later. It rolls to one of two stands, its side falls open, and there is the machine | After 95 seconds (79 on later days) it drives off over the hills. The trail is still warm: two dots |
+| **DEPOT** | **Convoy** (`Convoy.luau`) | The machine is in a trailer that runs as soon as somebody is over the river, with a truck before it that sends drones and one behind that drops charges. Ram its wheels, or shoot them from the other seat: two alone and three together on the first day, one more later. It rolls to one of two stands, its side falls open, and there is the machine | After 72 seconds (84 alone, and 4 less with each level) it drives off over the hills. The trail is still warm: two dots |
 
 - **All three work alone.** The driver has no gun, so ramming is enough by itself. It fills the boost, too.
 - **All three end the same:** pull what may be pulled, take the core, drive it home. Never seen at the station: nothing follows the car for nine more seconds.
@@ -121,13 +134,22 @@ EON never hides at the same place twice in a row, and has been to all three befo
 - **The plugs:** at the station the machine is half asleep until the alarm, so its fights are a level easier, and when it calls for guards nobody comes, but it is heard. At the plant the yard stands still while a plug is being fought for. In the convoy it all begins at the stand.
 - **What EON has learned:** a block never leaves a crew without a way. With the bridge shut the station listens there, so a jump does not wake it (`SNEAK.DEAF`). The clamp goes along on the convoy. The guards of a warned road count in the waves and with the trucks.
 
+## The river
+
+Samuel, Dec 24: "I don't like that falling in the water just puts you back." On the wide map nobody is put back any more. The rules and numbers are in `src/shared/River.luau`, and `tests_pure/water.spec.luau` checks them.
+
+- **People** swim. The current takes them along at 4 studs a second, and there are ladders with a warm lamp on every bank, so that one is never more than about 38 studs away. Jetties carry them out into the lake. After 12 seconds the cold hurts, and after about 35 it is over.
+- **The car** goes down nose first. Whoever sits in it is out at the surface after 2 seconds, or sooner by themselves. From the fifth second on it is washed up on the bank where the first of them climbs out, and one go of 6 seconds under the hood gets it dry. The truck is the same, without the mending.
+- **The core** loses 20 on board, never the last 5. Dropped by a swimmer it lies behind the nearest ladder on the bank it came from, so swimming is no way to carry it across.
+- **On its roof, or off the map** on dry land: as before.
+
 ## How seriously EON takes a crew
 
 `src/shared/Nerve.luau`. Good players won every game, whatever was added, so this is the part that is for them. Every two plugs that come home quickly, to a base that is well, are a step up, three at most, and it goes on from day to day and into the last night. A lost core or day takes one step back.
 
 | Step | What is different |
 |---|---|
-| 1 to 3 | A guard more, harder fights for the plugs, alarms with less time that cost more, a readier hideout, 40 seconds less daylight |
+| 1 to 3 | A guard more, harder fights for the plugs, alarms with less time that cost more, a readier hideout, 45 seconds less daylight |
 | 2 and 3 | One more alarm at once, one more drone behind the car, and a quick answer shows one dot, not two |
 | -1 and -2 | After alarms, cores and days that were lost: a guard less, longer alarms, hits that cost less. Alone, one more dot for each alarm beaten |
 
@@ -153,6 +175,41 @@ Whole games won, of 300, going out for one, two or three plugs. Before is `cloud
 - **To watch:** new crews of three and four may have it too easy now, and somebody good who lost no day before loses about one in six.
 
 `lune run tools/simulate_hideouts` plays each of them. `ROGUE_WIDE=1 lune run tools/simulate_hunt` sends the pretend players on them from a whole day.
+
+## The clocks
+
+Samuel, Dec 24: "A lot of the missions seem to have too much time." So each was measured first and set by what it takes.
+
+**Alarms.** Each game has its own seconds by level (`HuntDay.GAMES`), the way there included. Alone there are 1, 1, 3, 4, 4 more. On the first day of a game everybody has 5, 3 and 1 more at the first three levels. Before, all had 32, 29, 26, 23, 21, four more alone, and FOOD 8 and COOLANT 4 on top.
+
+| Crew, by level | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| POWER, WATER | 19 | 23 | 25 | 23 | 21 |
+| AVIATION | 21 | 27 | 26 | 23 | 21 |
+| RELAY | 21 | 23 | 26 | 23 | 21 |
+| FUSES | 25 | 27 | 27 | 23 | 21 |
+| FOOD | 23 | 27 | 27 | 29 | 29 |
+| COOLANT | 24 | 26 | 26 | 27 | 25 |
+| For two | 42 | 40 | 38 | 36 | 35 |
+
+- At the first three levels somebody used to it has about a third left, somebody good 45%. Before, 60% and 70% at the first.
+- Levels 4 and 5 are as they were (FOOD lost 2 and 4). They were tight already: somebody used to it does not get WATER done at 5 nor RELAY at 4.
+- Quick is now 40, 38, 38, 36, 34% left (was 55, 52, 46, 40, 34), or nobody could be quick any more.
+- A crew that loses alarms gets more back than before (`PACE_SLOWER`, `Nerve.ALARM`).
+
+**In the building**, by the base's own distances:
+
+| | Seconds | Used to it, new |
+|---|---|---|
+| Flood | 26, alone 32 | 14, 19. Alone 22, 28 |
+| Fuel cell | 28 | 19, 26 |
+| Eye | 30 | 19, 24 |
+| Cable | 30, alone 40 | 16, 22 for one go |
+| Gale | 26 | 16, 20 |
+
+**Left alone, because less time is easier:** the siege (24) and the plant (18 a plug). At the plant the waves come closer together for a crew of two or more instead.
+
+**Outside:** DEAD AIR 120 (two used to it take 65, two new 95). The mast 15, alone 20.
 
 ## Against the four points
 
@@ -181,18 +238,20 @@ Always the same game at the same place, so they can be learned. Five steps of ha
 How EON fights back in each:
 
 - **POWER:** the load moves, and from the fourth step it throws one back.
-- **WATER:** one main feeds three pipes. What one wheel shuts out goes into the two others, and all three needles have to stand in their bands together, three times. In between EON takes hold of a wheel and turns it back, amber first: a hand on it stops that. After each time it sends a surge. All shut is a burst.
+- **WATER:** one main feeds three pipes. What one wheel shuts out goes into the two others, and all three needles have to stand in their bands together, twice, and three times from the third step on. In between EON takes hold of a wheel and turns it back, amber first: a hand on it stops that. After each time it sends a surge. All shut is a burst.
 - **WATER for two:** one big wheel each, a third pipe that has none, and the needle of your pipe on the other one's screen. EON turns back a wheel nobody holds, and goes for the third pipe while both are held.
 - **SILOS:** it plugs one back in. From the second step its signal also jumps to a safety line, with a spark along the rail, each time it loses a cable. A safety line pulled by mistake lets one of its cables back in.
-- **AVIATION:** it jams the scope and hides a ghost in a real plane's place, and takes over another plane.
-- **RELAY:** the line to the mast lies in fifteen pieces, and a press turns one. While the call is on its way EON turns a piece ahead of it: a press while it is amber holds it still, otherwise there are a few seconds to mend it. When a call is through it burns out a piece of that line and moves the mast. Two calls. There is always a way (`src/shared/Cyber/RelayPuzzle.luau`), and there is no version for two.
+- **AVIATION, hidden drones:** the flights with no radar return are EON's drones under stolen callsigns. Called out, one loses its callsign, a missile runs to it from the base, and it falls. They fight from the first step on: one jams the scope and hides again in a real plane's place, another steals a callsign, and one left alone breaks off and dives at the base (4 seconds, and the launcher is down for a moment). From the third step on, one shot down makes the next jam its own quarter. A shot at a real plane: it calls mayday, 4 seconds are gone and the launcher is held (for two people 8 seconds, and both tubes).
+- **RELAY:** the line to the mast lies in fifteen pieces, and a press turns one. While the call is on its way EON turns a piece ahead of it: a press while it is amber holds it still, otherwise there are a few seconds to mend it. When a call is through it burns out a piece of that line and moves the mast. One call has to arrive, two from the third step on. There is always a way (`src/shared/Cyber/RelayPuzzle.luau`), and there is no version for two.
 - **FUSES:** the links at the amber box are partly steel, and from the second step it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
 - **FOOD:** it goes on writing in the papers once a row is held back, and sometimes it only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
 - **COOLANT:** surges, on one gauge at a time, and it jams the vent that is needed next, a second after it turns amber.
 
+**What AVIATION does outside** (`AirDefence.luau`, the gun on the roof in `AirShots.luau`, drawn by `client/AirFx.luau`). Won: the gun brings down the drone on the car's tail if somebody is out (that is the one drone less, not a second one), else the bomber or the spy at the base, else one far out that falls burning behind the hills. Lost: a bomber comes for the base, unless EYES is out, one is there already or nobody is home.
+
 Nothing on these screens says what to do: names and states only.
 
-Somebody good, at the first step, seconds at the console and before Dec 24 in brackets: WATER 13 (6), RELAY 13 (7), FOOD 8 (5), COOLANT 11 (10). Somebody new wins WATER two times of three and RELAY a little less, alone, on the clocks of that day (36 seconds with the way there).
+On the clocks of a second day, alone (`simulate_games`): somebody used to it has 25 to 32 percent of the clock left at WATER and RELAY at the first three steps, and wins the fifth about every other time. Somebody new wins the first step at WATER four times of five and at RELAY every other time, and on the first day, with its longer clocks, nine times of ten at both.
 
 `lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`. `lune run tools/simulate_duo` plays WATER for two, with pairs that talk, do not, or are one.
 
@@ -214,6 +273,7 @@ All on `ReplicatedStorage.Round`. JSON unless it says otherwise, and `""` when t
 | `HuntBoard` | Hunt.luau | `{ book, names, shift }`. `book[watch][line]` is a word |
 | `HuntOrder` | Hunt.luau | `{ id, name, word, line, hour, place?, endsAt, seconds }`. Never says whether it is a lie |
 | `HuntSay` | Hunt.luau | `{ n, text, tone }`, tone is Good, Bad or Plain. One line of news. `n` goes up |
+| `AirShot` | AirDefence.luau | `{ n, what, x, y, z, at, lands, fall }`: what the roof gun fires at. `what` is Bomber, Spy, a chaser's kind or Far. On the drone that is meant, the number `n` |
 | `LastNight` | LastNight.luau | `LastNight.view`: the stage, the satellites and which are ruled out, never which one it is. `""` outside the last night |
 | `State` (plain) | Game, Hunt, LastNight | `Quiet`, `Assault` (a day), `Result`, `Launch`, `Satellite`, `Switch` |
 | `Wins`, `Losses`, `Mood`, `TakeoverStage` (plain) | Game.luau | the score, and how far EON is |
@@ -255,6 +315,20 @@ One of the troubles of a Siege day, and once on any other day from the second on
 
 In Studio: `Hazard = "Raid"` on Workspace during a day.
 
+## The helicopter (`HeliRules.luau`, `Helicopter.luau`, `client/Helicopter.luau`, `client/HeliFigure.luau`)
+
+Flown by EON, after the car, on the wide map. Never on the first trip of a first day; from the second day on a bit more than every second trip, more for a crew EON takes seriously and less right after a drive that had it. Four in ten only come for the core on the way home. One at a time, and with it there only half as many drones.
+
+- It goes by what it hears (an engine, a shot) and by its light. A white light sweeps the road ahead of the car. A third of a second in it and it is red and on you, a tone climbs for 1.2 seconds (1.5 alone), and then nine rounds walk down the road onto where you would be. Swerve, brake, or get under something. 8 off the car for each that hits, 12 off somebody on foot, times 0.7 alone.
+- It loses you under trees, roofs, the mill bridge and in the tunnel, and when you stop with the engine quiet and are not in its light. It looks round there, wider and wider, and goes after 24 seconds without anybody (18 alone).
+- Near the machine it stays back and circles for up to 40 seconds: there are guards. It comes for whoever shoots at it.
+- Shot down by anybody with a gun: 48 bullets anywhere (12 more for each other player out there, 110 at the most), the engine behind the rotor counts double and is out after 12, the tail rotor brings it down after 20. The lamp is out after 6: then it finds only what is loud and only close, and has a thin red line instead. It comes down on open ground, at least 18 studs from any road, never near the base, lies there for 80 seconds, and stays down for that day.
+- No word and no marker for any of it, only the brackets every target has.
+
+The mesh is `assets/helicopter` (`build_helicopter.py`, not uploaded). Once `assets/roblox_ids.json` has it as `RogueHelicopter`, `tools/make_models.py` writes `Models/Helicopter`, and `HeliFigure.luau` takes that instead of its parts. `tools/show_helicopter.luau` and `.py` draw the parts.
+
+In Studio: `HuntHeli = true` on Workspace sends it on every drive, and at once if somebody is out there.
+
 ## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
 
 Clicked on, they move and make a sound. No marker, no word on the screen.
@@ -280,3 +354,30 @@ The opening used to be a mode of its own that then switched to the hunt. Now the
 ## Nothing says what to do
 
 Markers show where and how far, and a clock if there is one. The words (TAKE THE JUMP, GO ROUND, SHOOT THE TURRET, SPRAY IT, DRAW YOUR GUN) are gone, and `NestRules.where` and `Hideouts.where` give a place only.
+
+## The missiles (Dec 24)
+
+Samuel: "The silos launching should basically be game over. And be the biggest deal and more
+later in." `src/shared/Silo.luau` has the rules, `HuntDay.luau` and `LastNight.luau` both use
+them, and `src/server/SiloNews.luau` tells the screens (round attribute `Silo`).
+
+- SILOS is not one of the usual alarms any more. EON goes for it when it holds enough of the
+  rest: 4 systems on day one, 2 on day two, 1 on day three, and on day four without waiting.
+- Its first hack opens the doors. The base is not hurt by it. One other wave later comes the
+  second, for the launch code.
+- Lost too, the count begins: three tries, each harder and shorter than the last (32, 27 and
+  24 s, a little more alone). With two or more people the last one is the two keys. Nothing
+  else happens as long as it counts, and no clock waits for anybody.
+- Beaten at any step the doors shut again and there are two dots for the trace. Stopped in the
+  count, EON leaves it alone for the rest of the day.
+- At zero the missiles go, and that is the end of the game: THE LAST WAR.
+- The last night begins with the doors open, and after 20 s the count begins, every time: so
+  every game has it once, however good the crew is. The rocket's clock waits meanwhile.
+- In `tools/simulate_hunt.luau` (games) a new crew loses the base to a launch in about one
+  game in ten, and people who know the consoles hardly ever do.
+- In Studio, on Workspace: `HuntSilo` = "Doors", "Open" or "Count" on a hunting day, "Shut" for
+  a last night without it.
+
+## The computer on the middle table
+
+It is back, all the time (`client/Screens.luau`), and the code book lies in front of it.

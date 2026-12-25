@@ -25,7 +25,7 @@ local GAMES = {
 	{ kind = "Breakers", title = "OVERLOAD", site = "POWER", level = 3, seed = 11 },
 	{ kind = "Valves", title = "PRESSURE", site = "WATER", level = 3, seed = 5 },
 	{ kind = "Lockout", title = "REMOTE LAUNCH", site = "SILOS", level = 3, seed = 9 },
-	{ kind = "Radar", title = "GHOST FLIGHTS", site = "AVIATION", level = 3, seed = 21 },
+	{ kind = "Radar", title = "HIDDEN DRONES", site = "AVIATION", level = 3, seed = 21 },
 	{ kind = "Firewall", title = "BROKEN LINE", site = "RELAY", level = 3, seed = 4 },
 	{ kind = "Isolate", title = "WORM", site = "FUSES", level = 3, seed = 57 },
 	{ kind = "Manifest", title = "TAMPERED FOOD", site = "FOOD", level = 4, seed = 8 },
@@ -139,13 +139,13 @@ local function open(spec, seconds)
 	rawget(services.Workspace, "_").props.CurrentCamera = camera
 	world.stubs["src/client/Sounds"] = { play = function() end }
 	world.stubs["src/client/PhaseHud"] = {
+		follow = function() end,
 		origin = function()
 			return V2(0, 0)
 		end,
 		rect = function()
 			return nil
 		end,
-		follow = function() end,
 		reserve = function() end,
 		row = function()
 			return 0, 1, false
@@ -191,7 +191,7 @@ local function open(spec, seconds)
 	end
 	function s.press(inst, x, y)
 		local at, size = inst.AbsolutePosition, inst.AbsoluteSize
-		local input = { UserInputType = Enum.UserInputType.MouseButton1, UserInputState = Enum.UserInputState.Begin, KeyCode = Enum.KeyCode.F15, Position = V3(x or at.X + size.X / 2, y or at.Y + size.Y / 2, 0) }
+		local input = { UserInputType = Enum.UserInputType.MouseButton1, UserInputState = Enum.UserInputState.Begin, Position = V3(x or at.X + size.X / 2, y or at.Y + size.Y / 2, 0) }
 		inst.InputBegan:Fire(input)
 		inst.Activated:Fire(input)
 	end
@@ -200,6 +200,24 @@ local function open(spec, seconds)
 	end
 	s.run(0.1)
 	return s
+end
+
+-- Presses one flight after the other until something with this name is on the scope.
+local function shootUntil(s, name, more)
+	for index = 1, 12 do
+		local tags = s.all("TextButton", function(b) return b.ZIndex == 6 end)
+		local sheet = s.all("TextButton", function(b) return b.Name == "Sheet" end)[1]
+		local tag = tags[(index - 1) % #tags + 1]
+		local mark = tag:GetChildren()[1]
+		s.press(sheet, mark.AbsolutePosition.X + 5, mark.AbsolutePosition.Y + 5)
+		for _ = 1, 60 do
+			s.run(1 / 30)
+			if #s.all("GuiObject", function(b) return (b.Name == name or b.Text == name) and b.Visible end) > 0 then
+				s.run(more)
+				return
+			end
+		end
+	end
 end
 
 -- What is worth seeing in each: a name, how long the clock has, and how to get there.
@@ -248,6 +266,9 @@ local MOMENTS = {
 			s.press(sheet, tag.AbsolutePosition.X + 10, tag.AbsolutePosition.Y + 13)
 			s.run(0.35)
 		end },
+		{ "mayday", 24, function(s) shootUntil(s, "CIVILIAN: MAYDAY", 0.25) end },
+		{ "falls", 24, function(s) shootUntil(s, "Wreck", 0.2) end },
+		{ "dives", 24, function(s) s.run(9.6) end },
 	},
 	Firewall = {
 		{ "board", 24, function(s) s.run(0.5) end },
@@ -275,7 +296,7 @@ local MOMENTS = {
 			local columns = s.all("TextButton", function(b) return b.Size.X.Offset == 118 end)
 			for index = 1, 40 do
 				local column = columns[(index - 1) % #columns + 1]
-				local input = { UserInputType = Enum.UserInputType.Touch, KeyCode = Enum.KeyCode.F15 }
+				local input = { UserInputType = Enum.UserInputType.Touch }
 				column.InputBegan:Fire(input)
 				s.run(0.2)
 				if index < 22 then

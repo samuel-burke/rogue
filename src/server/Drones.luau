@@ -73,6 +73,7 @@ local Drones = {}
 local hooks: Hooks
 local random = Random.new()
 local handlers: { [Body]: (player: Player, blow: Gunplay.Blow) -> () } = {}
+local falls: { [Body]: () -> () } = {} -- brings one down, whoever hit it
 local watches: { [Player]: DroneRules.Watch } = {}
 local spies: { Spy } = {}
 local isSpied = false
@@ -119,21 +120,28 @@ local function ray(drone: Body, to: Attachment, color: Color3, wide: number, wid
 end
 
 -- Hits that do not bring it down knock it back a little, so a hit is felt.
-local function onHit(drone: Body, shots: number, weak: string, onDown: (player: Player) -> ())
+local function onHit(drone: Body, shots: number, weak: string, onDown: () -> ())
+	falls[drone] = function()
+		drone.hits = math.max(drone.hits, shots)
+		drone.model:SetAttribute("Hits", 2)
+		drone.model:SetAttribute("Health", 0)
+		falls[drone] = nil
+		handlers[drone] = nil
+		hooks.lost(drone)
+		onDown()
+	end
 	handlers[drone] = function(player: Player, blow: Gunplay.Blow)
 		if drone.hits >= shots then
 			return
 		end
 		drone.hits += if hooks.oneShot() then shots else blow.much
 		local isDown = drone.hits >= shots - 0.01
-		drone.model:SetAttribute("Hits", if isDown then 2 else math.min(drone.hits / shots, 0.99))
-		drone.model:SetAttribute("Health", math.max(0, 1 - drone.hits / shots))
 		hooks.reward(player, if isDown then 2 else 1)
 		if isDown then
-			handlers[drone] = nil
-			hooks.lost(drone)
-			onDown(player)
+			falls[drone]()
 		else
+			drone.model:SetAttribute("Hits", math.min(drone.hits / shots, 0.99))
+			drone.model:SetAttribute("Health", math.max(0, 1 - drone.hits / shots))
 			local root = hooks.rootOf(player)
 			local away = if root then drone.body.Position - root.Position else Vector3.yAxis
 			drone.body.AssemblyLinearVelocity += (if away.Magnitude > 0.1 then away.Unit else Vector3.yAxis) * (15 + 7 * blow.much)
@@ -144,6 +152,7 @@ local function onHit(drone: Body, shots: number, weak: string, onDown: (player: 
 end
 
 local function forget(drone: Body)
+	falls[drone] = nil
 	if handlers[drone] then
 		handlers[drone] = nil
 		hooks.lost(drone)
@@ -493,6 +502,28 @@ end
 -- Seconds to take off the wait for the next strike.
 function Drones.hurry(dt: number): number
 	return DroneRules.hurry(dt, isSpied)
+end
+
+-- For the gun on the roof (AirDefence.luau): the drone at the base that matters most,
+-- a bomber before a spy, or nothing. And later it is brought down, if it is still up.
+function Drones.mark(): Model?
+	local best: Model? = nil
+	for drone in falls do
+		if not best or drone.model:GetAttribute("Kind") == "Bomber" then
+			best = drone.model
+		end
+	end
+	return best
+end
+
+function Drones.fell(model: Model): BasePart?
+	for drone, fall in falls do
+		if drone.model == model then
+			fall()
+			return drone.body
+		end
+	end
+	return nil
 end
 
 -- From now on bombers come one at a time and go for this, for a mission away from

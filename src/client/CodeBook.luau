@@ -101,7 +101,7 @@ function CodeBook.start(room: Instance, round: Instance)
 		local lamp = model:WaitForChild("DecorCodeLamp") :: BasePart
 		local prompt = sheet:WaitForChild("CodeBookPrompt") :: ProximityPrompt
 
-		local flat = Kit.screen(sheet, W / sheet.Size.X)
+		local flat = Kit.screen(sheet, W / sheet.Size.Z)
 		flat.Face = Enum.NormalId.Top
 		flat.LightInfluence = 0.6
 		flat.MaxDistance = 60

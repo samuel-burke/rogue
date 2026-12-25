@@ -135,6 +135,8 @@ function BrokenRoad.pit(folder: Instance, near: Vector3, far: Vector3, floor: nu
 	local low = floor - near.Y
 	-- Well under the road, so nobody hits it on the way over.
 	local top = -4.5
+	-- The span lies as high as ever, however deep the water is.
+	local rest = math.max(low, -12) * 0.62
 	part(folder, "BrokenPier", Vector3.new(15, top - low, 3), at * CFrame.new(0, (top + low) / 2, 1) * CFrame.Angles(math.rad(3), 0, math.rad(1.5)), CONCRETE, M.Concrete)
 	part(folder, "BrokenPier", Vector3.new(8, 1.6, 3.4), at * CFrame.new(-4.4, top + 0.3, 1) * CFrame.Angles(math.rad(3), 0, math.rad(9)), BROKEN, M.Concrete)
 	for index = 0, 6 do
@@ -145,7 +147,7 @@ function BrokenRoad.pit(folder: Instance, near: Vector3, far: Vector3, floor: nu
 	for side = -1, 1, 2 do
 		local long = gap * 0.36
 		local tilt = CFrame.Angles(math.rad(side * random:NextNumber(17, 24)), math.rad(random:NextNumber(-9, 9)), math.rad(side * 4))
-		local span = at * CFrame.new(side * 1.5, low * 0.62, side * (gap * 0.25)) * tilt
+		local span = at * CFrame.new(side * 1.5, rest, side * (gap * 0.25)) * tilt
 		part(folder, "FallenSpan", Vector3.new(17, 1.5, long), span, CONCRETE, M.Concrete)
 		part(folder, "FallenRoad", Vector3.new(15.6, 0.24, long * 0.94), span * CFrame.new(0, 0.84, 0), ASPHALT, M.Asphalt)
 		part(folder, "FallenLine", Vector3.new(0.4, 0.06, long * 0.4), span * CFrame.new(0, 0.98, long * 0.18), LINE, M.Asphalt)
@@ -158,8 +160,8 @@ function BrokenRoad.pit(folder: Instance, near: Vector3, far: Vector3, floor: nu
 end
 
 -- The bank beside the road: stones along the rim and loose ground under them, so the
--- cut is not one straight line. `long` is how far to each side.
-function BrokenRoad.bank(folder: Instance, edge: Vector3, way: Vector3, long: number, seed: number)
+-- cut is not one straight line. `long` is how far to each side, `isClear` where one may lie.
+function BrokenRoad.bank(folder: Instance, edge: Vector3, way: Vector3, long: number, seed: number, isClear: ((at: Vector3, wide: number) -> boolean)?)
 	local random = Random.new(seed)
 	local at = frameOf(edge, way)
 	for side = -1, 1, 2 do
@@ -167,7 +169,10 @@ function BrokenRoad.bank(folder: Instance, edge: Vector3, way: Vector3, long: nu
 		while x < long do
 			local wide = random:NextNumber(4, 9)
 			local tall = random:NextNumber(3, 6)
-			part(folder, "BankRock", Vector3.new(wide, tall, random:NextNumber(3, 5)), at * CFrame.new(side * (x + wide / 2), -tall / 2 + random:NextNumber(0.1, 0.9), random:NextNumber(-0.4, 1)) * CFrame.Angles(math.rad(random:NextNumber(-16, 22)), math.rad(random:NextNumber(-24, 24)), math.rad(random:NextNumber(-10, 10))), Color3.fromRGB(78, 78, 74), M.Slate)
+			local rock = part(folder, "BankRock", Vector3.new(wide, tall, random:NextNumber(3, 5)), at * CFrame.new(side * (x + wide / 2), -tall / 2 + random:NextNumber(0.1, 0.9), random:NextNumber(-0.4, 1)) * CFrame.Angles(math.rad(random:NextNumber(-16, 22)), math.rad(random:NextNumber(-24, 24)), math.rad(random:NextNumber(-10, 10))), Color3.fromRGB(78, 78, 74), M.Slate)
+			if isClear and not isClear(rock.Position, wide) then
+				rock:Destroy()
+			end
 			x += wide * random:NextNumber(0.75, 1.25)
 		end
 	end

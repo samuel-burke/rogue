@@ -9,8 +9,9 @@ local Pretend = require("./support/roblox")
 
 local IS_WIDE = require("@lune/process").env.ROGUE_WIDE == "1"
 
-local function setup(count)
+local function setup(count, seed)
 	local world = Pretend.new(".")
+	world.seed = seed
 	local s = { world = world, forced = {}, answered = {}, ways = 0, help = 0, wake = 0, credits = {} }
 	local hazardRules
 	world.stubs["src/server/Hazards"] = {
@@ -35,6 +36,8 @@ local function setup(count)
 		isOutAlone = function() return s.isEmpty == true end,
 		help = function() s.help += 1 end,
 		wake = function() s.wake += 1 end,
+		mark = function() return nil end,
+		fell = function() return nil end,
 	}
 	world.stubs["src/server/Props"] = { place = function() return false end }
 	world.stubs["src/server/Ranks"] = {
@@ -43,7 +46,7 @@ local function setup(count)
 	}
 	world.stubs["src/server/Upgrades"] = { has = function() return false end }
 	world.stubs["src/server/Credits"] = { add = function(player, name) s.credits[name] = (s.credits[name] or 0) + 1 end }
-	world.stubs["src/server/Drones"] = { goFor = function() end }
+	world.stubs["src/server/Drones"] = { goFor = function() end, mark = function() return nil end, fell = function() return nil end }
 	-- The way without the tower. deadair.spec.luau has the other one.
 	local config = table.clone(world.load("src/shared/Config"))
 	config.BiggerBase = false
@@ -219,6 +222,49 @@ return function(t)
 		s.world.run(0.3, 0.1)
 		t.eq(s.read("Hunt").trace, trace)
 		t.eq(s.round:GetAttribute("Integrity"), base - 10)
+	end)
+
+	t.test("AVIATION: won, the gun on the roof fires. Lost, a bomber comes, and it counts", function()
+		for _, isWon in { true, false } do
+			local isDone = false
+			for seed = 1, 12 do
+				if isDone then
+					break
+				end
+				local s = setup(1, seed * 31)
+				s.go()
+				for _ = 1, 160 do
+					s.world.run(0.5, 0.1)
+					local list = s.read("Crises")
+					local item = list and list[1]
+					if not item or s.isOver then
+						continue
+					elseif item.site ~= "AVIATION" then
+						s.beat(s.crew[1], item, 6)
+						t.eq(s.round:GetAttribute("AirShot"), "", "only for AVIATION")
+						continue
+					end
+					isDone = true
+					s.shootBomber()
+					table.clear(s.forced)
+					if isWon then
+						s.beat(s.crew[1], item, 6)
+						t.eq(s.read("AirShot").what, "Far")
+						t.eq(#s.forced, 0)
+					else
+						s.world.run(item.endsAt - s.world.clock + 0.3, 0.1)
+						t.eq(s.round:GetAttribute("AirShot"), "")
+						t.eq(s.forced[1], "Bomber")
+						local before = s.read("Hunt").base or s.round:GetAttribute("Integrity")
+						s.missBomber()
+						s.world.run(0.3, 0.1)
+						t.ok((s.read("Hunt").base or s.round:GetAttribute("Integrity")) < before, "a bomb that costs nothing")
+					end
+					break
+				end
+			end
+			t.ok(isDone, "no alarm at AVIATION")
+		end
 	end)
 
 	t.test("two who both go leave nothing at home to be hit", function()

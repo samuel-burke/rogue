@@ -11,8 +11,8 @@
 local Catch = {}
 
 Catch.STARTS = 95 -- somebody this near to the machine
-Catch.SECONDS = 20
-Catch.ALONE = 6 -- more
+Catch.SECONDS = 15 -- it begins 95 studs away: 4 to drive there, and one ram or five bullets
+Catch.ALONE = 5 -- more
 Catch.LATE = 2 -- fewer with each day, up to two
 Catch.LONGER = 5 -- more each time it has run: it gets slower
 Catch.RUNS = 2 -- on one trip

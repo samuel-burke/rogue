@@ -31,15 +31,15 @@ type Tune = {
 	back: { number }, -- turns EON takes back if nobody stops it
 }
 local TUNE: Tune = {
-	lamps = { 3, 3, 3, 3, 3 },
-	half = { 0.065, 0.065, 0.062, 0.058, 0.055 },
-	least = { 0.55, 0.6, 0.6, 0.6, 0.6 },
-	most = { 1.05, 1.1, 1.15, 1.2, 1.2 },
-	every = { 4.8, 4.5, 4.2, 3.9, 3.5 },
+	lamps = { 2, 2, 3, 3, 3 },
+	half = { 0.095, 0.08, 0.082, 0.072, 0.066 },
+	least = { 0.45, 0.5, 0.45, 0.5, 0.55 },
+	most = { 0.65, 0.9, 0.7, 0.85, 0.95 },
+	every = { 4.6, 4.2, 4.4, 4, 3.8 },
 	warn = { 1, 0.95, 0.9, 0.8, 0.75 },
 	back = { 0.6, 0.65, 0.7, 0.75, 0.8 },
 }
-local HOLD = 0.6 -- how long they have to stand
+local HOLD = 0.5 -- how long they have to stand
 local REST = 1.2 -- after a surge, before EON's next hand
 local EON_SPEED = 0.8 -- turns a second
 local FASTEST = 1.7

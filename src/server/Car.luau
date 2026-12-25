@@ -11,8 +11,12 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+
+local River = require(ReplicatedStorage.Shared.River)
+local Sinking = require(script.Parent.Sinking)
 
 export type Limits = { min: Vector3, max: Vector3 }
 -- "fell", "flipped" or "limits"
@@ -78,6 +82,7 @@ type Data = {
 	_exiting: { [Player]: {} }, -- a new table for each time out
 	_boarding: { [Player]: {} },
 	_lamps: { [string]: PointLight },
+	_sinking: Sinking.Sinking?, -- in the river
 }
 
 local Car = {}
@@ -147,7 +152,7 @@ end
 -- still up a little, it sets itself down after.
 local function mayLeave(self: Car): boolean
 	local root = self._root
-	if root.Anchored then
+	if root.Anchored or self._sinking then
 		return true
 	end
 	if root.AssemblyLinearVelocity.Magnitude > PARKED_SPEED then
@@ -188,7 +193,17 @@ local function publishSeats(self: Car)
 	self.model:SetAttribute("PassengerId", if passenger then passenger.player.UserId else 0)
 end
 
+-- Out of the river, whichever way that comes about.
+local function surface(self: Car)
+	if self._sinking then
+		Sinking.stop(self._sinking)
+		self._sinking = nil
+		self.model:SetAttribute("Sunk", nil)
+	end
+end
+
 local function park(self: Car, position: Vector3, yaw: number)
+	surface(self)
 	self._landing = nil
 	self._position.Enabled = false
 	self._orientation.Enabled = false
@@ -330,6 +345,9 @@ end
 -- wall is there.
 local function exitSpot(self: Car, side: number): CFrame
 	local root = self._root
+	if self._sinking then
+		return Sinking.beside(root, side * 5, 0)
+	end
 	local flat = CFrame.new(root.Position) * CFrame.Angles(0, yawOf(root.CFrame), 0)
 	local params = rayParams(self.model)
 	for _, direction in { side, -side } do
@@ -377,7 +395,7 @@ end
 local function board(self: Car, player: Player, wanted: BasePart)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart or self._boarding[player] then
+	if not character or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart or self._boarding[player] or self._sinking then
 		return
 	end
 	local seat = freeSeat(self, wanted)
@@ -542,7 +560,22 @@ local function check(self: Car, dt: number)
 	end
 end
 
+-- In the river. Out is out at any time, and after a moment for everybody.
+local function stepSinking(self: Car, sinking: Sinking.Sinking, dt: number)
+	updateRiders(self, true)
+	Sinking.step(sinking, dt)
+	if os.clock() - sinking.at >= River.LET_OUT then
+		for _, rider in table.clone(self._riders) do
+			exit(self, rider.player)
+		end
+	end
+end
+
 local function step(self: Car, dt: number)
+	if self._sinking then
+		stepSinking(self, self._sinking, dt)
+		return
+	end
 	local parked = isParked(self)
 	updateRiders(self, parked)
 
@@ -856,6 +889,7 @@ function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
 		_exiting = {},
 		_boarding = {},
 		_lamps = built.lamps,
+		_sinking = nil,
 	}
 	local self = setmetatable(data, Car)
 
@@ -903,6 +937,26 @@ function Car.getSeated(self: Car): { Player }
 		end
 	end
 	return seated
+end
+
+-- Into the river (server/River.luau). It is dead and goes down until it is put
+-- somewhere: Car.placeAt or Car.reset.
+function Car.sink(self: Car)
+	if self._sinking then
+		return
+	end
+	self._landing = nil
+	self._driver = nil
+	self._position.Enabled = false
+	self._orientation.Enabled = false
+	table.clear(self._boarding)
+	setThrust(self, 0)
+	self._sinking = Sinking.start(self.model, RIDE_HEIGHT)
+	self.model:SetAttribute("Sunk", true) -- for the drivers' clients, and the splash
+end
+
+function Car.isSunk(self: Car): boolean
+	return self._sinking ~= nil
 end
 
 -- Sets it down somewhere else on the ground, stopped, with everyone still

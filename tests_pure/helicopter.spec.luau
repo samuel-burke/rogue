@@ -1,0 +1,605 @@
+--!nocheck
+-- EON's helicopter: the brain (shared/HeliRules.luau) flown against drivers and people on
+-- foot, the server's side of it on a pretend strike (server/Helicopter.luau with the real
+-- Sortie.luau), and the figure and the light on a screen. What it looks and feels like is
+-- for Studio (HuntHeli = true on Workspace).
+
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local Pretend = require("./support/roblox")
+local Strike = require("./support/strike")
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+
+local DT = 1 / 20
+local FLAT = Vector3.new(1, 0, 1)
+local world = Pretend.new(".")
+local Rules = world.load("src/shared/HeliRules")
+local MapPlan = world.load("src/shared/MapPlan")
+
+local newRandom = require("./support/random")
+
+-- One player and the helicopter. `drive(t, me)` moves them.
+local function flight(seed, me, drive, options)
+	options = options or {}
+	local heli = Rules.new(newRandom(seed), me.at, options.people or 1)
+	local f = { heli = heli, me = me, time = 0, locks = 0, bursts = 0, hits = 0, lost = 0, missed = 0, events = {} }
+	function f.view()
+		return { preys = if me.isGone then {} else { me }, isAlone = options.isAlone ~= false, isOver = f.isOver == true, place = options.place }
+	end
+	function f.run(seconds, each)
+		for _ = 1, math.floor(seconds / DT + 0.5) do
+			f.time += DT
+			if drive then
+				drive(f.time, me, f)
+			end
+			for _, event in Rules.step(heli, DT, f.view()) do
+				table.insert(f.events, { at = f.time, event = event })
+				f.locks += if event.kind == "Lock" then 1 else 0
+				f.lost += if event.kind == "Lost" then 1 else 0
+				f.bursts += if event.kind == "Burst" then 1 else 0
+				f.missed += if event.kind == "Missed" then 1 else 0
+				f.hits += if event.kind == "Land" then #event.hits else 0
+			end
+			if each then
+				each(heli)
+			end
+		end
+	end
+	return f
+end
+
+local function person(at)
+	return { key = "Me", at = at, vel = Vector3.zero, isCar = false, isHidden = false, isLoud = false }
+end
+local function car(at, vel)
+	return { key = "Car", at = at, vel = vel, isCar = true, isHidden = false, isLoud = true }
+end
+-- Along a route of the map, over and over.
+local function driver(points, speed)
+	local path = MapPlan.smooth(points, 48, 4)
+	return function(t, me)
+		local far = (t * speed) % ((#path - 2) * 4)
+		local index = math.floor(far / 4) + 1
+		local a, b = path[index], path[index + 1]
+		local way = Vector3.new(b.x - a.x, 0, b.z - a.z)
+		me.at = Vector3.new(a.x, 3, a.z) + way * (far % 4 / 4)
+		me.vel = way.Unit * speed
+		me.isLoud = speed > 10
+		me.isHidden = MapPlan.isCovered(me.at.X, me.at.Z)
+	end
+end
+
+local OPEN = Vector3.new(-600, 3, 330) -- on the station road
+local SHOT = { much = 1, isWeak = false, kind = "Sidearm" }
+
+return function(t)
+	t.test("never on the first trip of the first day, and more often as the crew gets better", function()
+		for nerve = -2, 3 do
+			t.eq(Rules.chance(1, 1, nerve, false), 0)
+		end
+		t.eq(Rules.chance(1, 2, 0, false), 0, "day one, a crew EON does not take seriously")
+		t.ok(Rules.chance(1, 2, 1, false) > 0)
+		local last = 0
+		for nerve = -2, 3 do
+			local odds = Rules.chance(2, 1, nerve, false)
+			t.ok(odds > last and odds < 1, `{nerve}: {odds}`)
+			last = odds
+			t.ok(Rules.chance(2, 2, nerve, true) < odds, "less right after one")
+		end
+		t.ok(Rules.chance(2, 1, 0, false) > 0.5, "likely from day two on")
+		t.eq(Rules.share(4), 2)
+		t.eq(Rules.share(1), 0)
+	end)
+
+	t.test("no round without a tell: a lock first, and that long before anything lands", function()
+		for seed = 1, 12 do
+			for _, isAlone in { true, false } do
+				local me = if seed % 2 == 0 then person(OPEN) else car(OPEN, Vector3.zero)
+				me.isLoud = seed % 3 == 0
+				local f = flight(seed, me, if seed % 2 == 1 then driver(MapPlan.ROUTES.FUEL[2], 30 + seed * 8) else nil, { isAlone = isAlone })
+				f.run(40)
+				local lockedAt, lit = nil, 0
+				for _, item in f.events do
+					if item.event.kind == "Lock" then
+						lockedAt = item.at
+					elseif item.event.kind == "Burst" then
+						t.ok(lockedAt and item.at - lockedAt >= (if isAlone then Rules.TELL_ALONE else Rules.TELL) - DT * 1.5, `{seed}: {item.at} after {lockedAt}`)
+						lit += 1
+						lockedAt = nil
+						f.firedAt = item.at
+					elseif item.event.kind == "Land" then
+						t.ok(item.at - f.firedAt >= Rules.LEAD - DT * 1.5)
+					end
+				end
+				t.eq(f.bursts, lit)
+			end
+		end
+	end)
+
+	t.test("it finds a car on the road, and driving straight on costs something", function()
+		local bursts, hits = 0, 0
+		for seed = 1, 20 do
+			local f = flight(seed, car(Vector3.new(-262, 3, 100), Vector3.zero), driver(MapPlan.ROUTES.FUEL[2], 100))
+			f.run(14)
+			bursts += f.bursts
+			hits += f.hits
+		end
+		t.ok(bursts >= 12 and bursts <= 50, `{bursts} bursts in 20 drives`)
+		t.ok(hits > 0, "nobody was hit at all")
+	end)
+
+	t.test("a burst: straight on is hit, and turning, braking or a roof is not", function()
+		local from, at, vel = Vector3.new(0, 34, 40), Vector3.new(0, 3, 0), Vector3.new(110, 0, 0)
+		local points = Rules.aim(from, at, vel, 0.8, newRandom(3))
+		t.eq(#points, Rules.ROUNDS)
+		local function count(where, reach)
+			local hits = 0
+			for index, point in points do
+				local time = Rules.LEAD + (index - 1) * Rules.GAP
+				hits += if ((where(time) - point) * FLAT).Magnitude < reach then 1 else 0
+			end
+			return hits
+		end
+		local straight = count(function(s) return at + vel * s end, Rules.HIT_CAR)
+		t.ok(straight >= 2 and straight <= 3, `{straight} rounds`)
+		-- 215 to the side (CarRide), up to 60 studs a second of it. A third of a second late.
+		t.eq(count(function(s)
+			local late = math.max(0, s - 0.35)
+			return at + vel * s + Vector3.new(0, 0, math.min(60 * late, 107 * late * late))
+		end, Rules.HIT_CAR), 0, "swerving")
+		t.eq(count(function(s)
+			local late = math.min(math.max(0, s - 0.35), 110 / 165)
+			return at + vel * math.min(s, 0.35) + vel * late - Vector3.new(82 * late * late, 0, 0)
+		end, Rules.HIT_CAR), 0, "braking")
+		points = Rules.aim(from, at, Vector3.zero, 0.8, newRandom(4))
+		t.ok(count(function() return at end, Rules.HIT_PERSON) >= 1, "standing still")
+		t.eq(count(function(s) return at + Vector3.new(16 * math.max(0, s - 0.3), 0, 0) end, Rules.HIT_PERSON), 0, "walking out of its way")
+	end)
+
+	t.test("cover hides you: it loses you, looks round there, and then it goes", function()
+		local me = car(OPEN, Vector3.zero)
+		local f = flight(5, me, nil)
+		while f.locks == 0 and f.time < 30 do
+			f.run(DT)
+		end
+		t.eq(f.locks, 1)
+		me.isHidden = true
+		me.isLoud = false
+		f.run(Rules.SLIPS + 0.2)
+		t.eq(f.heli.mode, "Search")
+		t.eq(f.lost, 1)
+		local widest = 0
+		f.run(12, function(heli)
+			widest = math.max(widest, ((heli.spot - me.at) * FLAT).Magnitude)
+		end)
+		t.ok(widest > 15 and widest < 60, `looks {widest} studs round it`)
+		f.run(20)
+		t.eq(f.bursts, 0, "not one round")
+		t.eq(f.heli.mode, "Gone")
+	end)
+
+	t.test("quiet and out of its light, nobody is found for a while", function()
+		local found = 0
+		for seed = 1, 20 do
+			-- It heard them, and then they stopped and went forty studs to one side.
+			local me = person(OPEN)
+			local f = flight(seed, me, nil)
+			me.at = OPEN + Vector3.new(0, 0, 44)
+			f.run(9)
+			found += if f.locks > 0 then 1 else 0
+		end
+		t.ok(found <= 8, `{found} of 20`)
+	end)
+
+	t.test("where the guards are it waits, comes when it is shot at, and leaves in the end", function()
+		local place = Vector3.new(-500, 0, 398)
+		local me = person(place + Vector3.new(0, 3, -30))
+		local f = flight(8, me, nil, { place = place })
+		f.run(12)
+		t.eq(f.heli.mode, "Wait")
+		t.eq(f.bursts, 0)
+		Rules.hit(f.heli, "Hull", 1, me.at, {})
+		t.eq(f.heli.mode, "Search")
+		me.isLoud = true
+		f.run(5)
+		t.ok(f.locks >= 1, "it came")
+		me.isLoud = false
+		f.run(70)
+		t.eq(f.heli.mode, "Gone")
+		t.eq(f.heli.hasWaited, true, "and may be back for the way home")
+	end)
+
+	t.test("it keeps clear of hills, houses, towers, the base and the rocket", function()
+		for seed = 1, 10 do
+			for _, name in { "FUEL", "GUIDANCE", "KEYS" } do
+				for way = 1, 2 do
+					local f = flight(seed, car(Vector3.new(0, 3, 73), Vector3.zero), driver(MapPlan.ROUTES[name][way], 120))
+					f.run(16, function(heli)
+						local at = heli.at
+						t.ok(at.Y > MapPlan.height(at.X, at.Z) + 15, `{name}{way} {seed}: {at} over {MapPlan.height(at.X, at.Z)}`)
+						for _, house in MapPlan.HOUSES do
+							if math.abs(at.X - house.x) < house.wide / 2 + 4 and math.abs(at.Z - house.z) < house.deep / 2 + 4 then
+								t.ok(at.Y > house.tall + 3, `a house, at {at}`)
+							end
+						end
+						for _, tower in MapPlan.TOWERS do
+							t.ok(((at - Vector3.new(tower.x, 0, tower.z)) * FLAT).Magnitude > tower.wide / 2 + 2 or at.Y > tower.tall + 6, `a tower, at {at}`)
+						end
+						t.ok((at * FLAT - Vector3.new(0, 0, 20)).Magnitude > 78 or at.Y > 45, `the base, at {at}`)
+						t.ok((at * FLAT - Vector3.new(0, 0, 340)).Magnitude > 40, `the rocket, at {at}`)
+						t.ok(heli.vel.Magnitude < 185)
+					end)
+				end
+			end
+		end
+	end)
+
+	t.test("one player on foot can shoot it down, and in a sensible time", function()
+		-- Four hits in ten shots, five shots a second, sixteen to a clip.
+		local function seconds(spot, share, people)
+			local f = flight(3, person(OPEN), nil, { people = people })
+			local hits, shots, time = 0, 0, 0
+			while not Rules.isDown(f.heli) and time < 300 do
+				shots += 1
+				time += 0.21 + (if shots % 16 == 0 then 1.45 else 0)
+				if shots * share - hits >= 1 then
+					hits += 1
+					Rules.hit(f.heli, spot, 1, nil, {})
+				end
+			end
+			return time
+		end
+		local hull, engine, tail = seconds("Hull", 0.5, 1), seconds("Engine", 0.45, 1), seconds("Tail", 0.35, 1)
+		t.ok(hull > 15 and hull < 45, `hull {hull}`)
+		t.ok(engine > 10 and engine < hull, `engine {engine}`)
+		t.ok(tail > 8 and tail < hull, `tail {tail}`)
+		t.ok(seconds("Hull", 0.5, 8) < hull * 2.6, "and eight have more than twice the guns")
+	end)
+
+	t.test("what breaks shows: no light and it is half blind, no engine and it is slow", function()
+		local f = flight(4, car(OPEN, Vector3.zero), nil)
+		while f.locks == 0 and f.time < 30 do
+			f.run(DT)
+		end
+		local broke = nil
+		for _ = 1, Rules.LAMP do
+			broke = Rules.hit(f.heli, "Lamp", 1, nil, {}) or broke
+		end
+		t.eq(broke, "Lamp")
+		t.eq(f.heli.mode, "Rest", "it has let go of them")
+		t.eq(Rules.wide(f.heli), Rules.BLIND_WIDE)
+		f.me.isLoud = false
+		f.run(12)
+		t.eq(f.locks, 1, "without a light it does not find what is quiet")
+		broke = nil
+		for _ = 1, Rules.ENGINE do
+			broke = Rules.hit(f.heli, "Engine", 1, nil, {}) or broke
+		end
+		t.eq(broke, "Engine")
+		f.isOver = true
+		f.run(3)
+		t.ok((f.heli.vel * FLAT).Magnitude <= Rules.SPEED_LAME + 1)
+	end)
+
+	t.test("it never comes down on a road, the base, a place, a tree or in the water", function()
+		local random = newRandom(77)
+		local b = MapPlan.BOUNDS
+		local count = 0
+		for _ = 1, 400 do
+			local at = Vector3.new(random:NextNumber(b.x0, b.x1), 36, random:NextNumber(b.z0, b.z1))
+			if (at * FLAT - Vector3.new(0, 0, 20)).Magnitude < 95 then
+				continue -- it is never there
+			end
+			local vel = Vector3.new(random:NextNumber(-120, 120), 0, random:NextNumber(-120, 120))
+			local heli = Rules.new(random, at, 1)
+			heli.at, heli.vel = at, vel
+			Rules.hit(heli, "Tail", 999, nil, { { key = 1, at = at * FLAT, vel = Vector3.zero } })
+			t.eq(heli.mode, "Down")
+			local lands: any = nil
+			for _ = 1, 200 do
+				for _, event in Rules.step(heli, DT, { preys = {}, isAlone = true, isOver = false }) do
+					lands = event
+				end
+				local low = heli.at
+				if low.Y < 14 and heli.mode == "Down" then
+					t.ok((low * FLAT - Vector3.new(0, 0, 20)).Magnitude > 100, `over the base at {low}`)
+				end
+			end
+			t.eq(heli.mode, "Wreck")
+			t.eq(lands.kind, "Crash")
+			local x, z = lands.at.X, lands.at.Z
+			t.ok(MapPlan.toRoad(x, z) >= 18, `on a road: {x}, {z}`)
+			t.ok(x * x + (z - 20) ^ 2 >= 170 ^ 2, "on the base")
+			t.ok(not MapPlan.isWater(x, z) and not MapPlan.isBuilt(x, z, 14), `{x}, {z}`)
+			t.ok(((lands.at - at) * FLAT).Magnitude >= 24, "on somebody")
+			count += if ((lands.at - at) * FLAT).Magnitude < 260 then 1 else 0
+		end
+		t.ok(count > 300, `{count}: mostly where they can see it`)
+	end)
+
+	t.test("the joints and the shape are those of the model from Blender", function()
+		local parts = serde.decode("json", fs.readFile("assets/helicopter/parts.json"))
+		local text = fs.readFile("assets/helicopter/build_helicopter.py")
+		for name, joint in Rules.JOINTS do
+			if name == "Hull" then
+				continue
+			end
+			local x, y, z = string.match(text, `"{name}", "Hull", %(([%d%.%-]+), ([%d%.%-]+), ([%d%.%-]+)%)`)
+			t.ok(x, `{name} is not in FRAME`)
+			t.ok((Vector3.new(tonumber(x), tonumber(y), tonumber(z)) - joint).Magnitude < 0.001, name)
+		end
+		local total = 0
+		for name, part in parts.parts do
+			t.ok(Rules.JOINTS[part.bone], name)
+			t.ok(part.triangles < 10000, name)
+			total += part.triangles
+		end
+		t.ok(total < 25000, tostring(total))
+	end)
+
+	-- ON THE SERVER --------------------------------------------------------------------------
+
+	-- A strike on the wide map with somebody in the car. Everything with an AlignPosition is
+	-- where it is told to be.
+	local function strike(crew, sky)
+		local s = Strike.setup(crew or 1, { isWide = true })
+		local space = s.world.services.Workspace
+		s.world.isStudio = true -- for HuntHeli
+		s.booms, s.points = 0, {}
+		s.world.services.RunService.Heartbeat:Connect(function()
+			for _, item in s.folder and s.folder:GetDescendants() or {} do
+				if item:IsA("AlignPosition") and not item.Parent.Anchored then
+					local at = item.Parent.CFrame
+					item.Parent.CFrame = CFrame.new(item.Position) * (item.Parent.AlignOrientation.CFrame.Rotation)
+					for _, target in s.folder:GetDescendants() do
+						if target:IsA("BasePart") and target ~= item.Parent then
+							target.CFrame = item.Parent.CFrame * at:ToObjectSpace(target.CFrame)
+						end
+					end
+				end
+			end
+		end)
+		s.round.HeliFire.FireAllClients = function(_, points)
+			table.insert(s.points, points)
+		end
+		local hunt = s.Sortie.hunt
+		s.Sortie.hunt = function(options)
+			options.sky = sky
+			hunt(options)
+		end
+		function s.look()
+			s.folder = space.Sorties:FindFirstChild("Helicopter")
+			return s.folder and s.folder:FindFirstChild("HeliHull")
+		end
+		function s.mode()
+			local hull = s.look()
+			return hull and hull:GetAttribute("Mode")
+		end
+		-- Down the west road and round by the mill, as long as it takes.
+		function s.cruise(seconds, speed)
+			local path = MapPlan.smooth(MapPlan.ROUTES.FUEL[2], 48, 4)
+			s.gone = s.gone or 30
+			for _ = 1, math.floor(seconds * 10) do
+				s.gone = math.min(#path - 1, s.gone + (speed or 80) / 40)
+				local index = math.floor(s.gone)
+				local a, b = path[index], path[index + 1]
+				local chassis = s.car.model.PrimaryPart
+				chassis.CFrame = CFrame.new(a.x, 3, a.z)
+				chassis.AssemblyLinearVelocity = Vector3.new(b.x - a.x, 0, b.z - a.z).Unit * (speed or 80)
+				for _, player in s.seated do
+					s.at(player, chassis.CFrame)
+				end
+				s.world.run(0.1)
+				s.look()
+			end
+		end
+		return s
+	end
+
+	t.test("on a strike: forced it comes, one at a time, hurts the car only after its light, and goes with the strike", function()
+		local s = strike(1)
+		s.world.services.Workspace:SetAttribute("HuntHeli", true)
+		s.hunt("FUEL")
+		s.sit(s.players[1])
+		s.world.run(0.3)
+		local most, wasLocked = 0, false
+		local modes = {}
+		s.world.services.RunService.Heartbeat:Connect(function()
+			local count = 0
+			for _, item in s.world.services.Workspace.Sorties:GetChildren() do
+				count += if item.Name == "Helicopter" then 1 else 0
+			end
+			most = math.max(most, count)
+			local mode = s.mode()
+			if mode then
+				modes[mode] = true
+			end
+			wasLocked = wasLocked or mode == "Lock"
+			if not wasLocked then
+				t.eq(s.car.model:GetAttribute("Hull") or 100, 100)
+			end
+		end)
+		s.cruise(4)
+		t.ok(s.look(), "it is there")
+		s.cruise(24, 60)
+		t.eq(most, 1)
+		t.ok(modes.Search and modes.Lock and modes.Fire, "it hunted them")
+		t.ok(#s.points >= 1)
+		s.Sortie.endHunt()
+		s.world.run(20)
+		t.eq(s.look(), nil, "nothing is left of it")
+		for target in s.targets do
+			t.ok(not string.find(target.Name, "Heli"), target.Name)
+		end
+	end)
+
+	t.test("shot down: it lies there, it is not in the way, and it stays down that day", function()
+		local key = {}
+		local s = strike(1, function() return { key = key, number = 4, nerve = 3 } end)
+		s.world.services.Workspace:SetAttribute("HuntHeli", true)
+		s.hunt("FUEL")
+		s.sit(s.players[1])
+		s.world.run(0.3)
+		s.cruise(6)
+		local hull = s.look()
+		t.ok(hull)
+		t.eq(s.world.load("src/server/Helicopter").isUp(), true)
+		t.eq(s.world.load("src/server/Helicopter").share(4), 2)
+		s.world.services.Workspace:SetAttribute("HuntHeli", nil)
+		local onTail = nil
+		for target, onHit in s.targets do
+			onTail = if target.Name == "HeliTail" then onHit else onTail
+		end
+		for _ = 1, 20 do
+			onTail(s.players[1], SHOT)
+		end
+		t.eq(s.mode(), "Down")
+		t.eq(hull:GetAttribute("TailOut"), true)
+		for target in s.targets do
+			t.ok(not string.find(target.Name, "Heli"), "nobody aims at it any more")
+		end
+		t.eq(s.world.load("src/server/Helicopter").share(4), 4)
+		s.world.run(7)
+		t.eq(s.mode(), "Wreck")
+		local block = s.folder:FindFirstChild("HeliWreck")
+		t.ok(block and MapPlan.toRoad(block.CFrame.Position.X, block.CFrame.Position.Z) > 14)
+		s.world.run(Rules.WRECK + 2)
+		t.eq(s.look(), nil, "and cleared away")
+		-- Again and again on that day: never.
+		for _ = 1, 8 do
+			s.Sortie.endHunt()
+			s.gone = 30
+			s.hunt("FUEL")
+			s.world.run(0.3)
+			table.clear(s.seated)
+			s.players[1].Character.Humanoid.SeatPart = nil
+			s.sit(s.players[1])
+			s.cruise(6)
+			t.eq(s.look(), nil)
+		end
+		-- The next one it can be back.
+		key = {}
+		local came = false
+		for _ = 1, 8 do
+			s.Sortie.endHunt()
+			s.gone = 30
+			s.hunt("FUEL")
+			s.world.run(0.3)
+			table.clear(s.seated)
+			s.players[1].Character.Humanoid.SeatPart = nil
+			s.sit(s.players[1])
+			s.cruise(6)
+			came = came or s.look() ~= nil
+		end
+		t.ok(came, "another day, another one")
+	end)
+
+	t.test("the first trip of a first day is left in peace, whatever the dice say", function()
+		for seed = 1, 6 do
+			local key = {}
+			local s = strike(1, function() return { key = key, number = 1, nerve = 3 } end)
+			s.world.isStudio = false
+			s.hunt("FUEL")
+			s.sit(s.players[1])
+			s.world.run(0.3)
+			s.cruise(9)
+			t.eq(s.look(), nil, tostring(seed))
+		end
+	end)
+
+	-- ON A SCREEN ---------------------------------------------------------------------------------
+
+	local function screen(isMesh)
+		local w = Pretend.new(".")
+		w.addPlayer("Me", 1)
+		local space = w.services.Workspace
+		rawget(space, "_").props.BulkMoveTo = function(_, parts, places)
+			for index, part in parts do
+				part.CFrame = places[index]
+			end
+		end
+		space.Terrain = w.new("Terrain", "Terrain")
+		space.CurrentCamera = { CFrame = CFrame.new(0, 5, 0) }
+		w.stubs["src/client/Cinema"] = { shake = function() end }
+		local heard = {}
+		w.stubs["src/client/Foley"] = { at = function(name) heard[name] = (heard[name] or 0) + 1 return true end }
+		if isMesh then
+			local folder = w.new("Folder", "HelicopterModel")
+			for name, part in serde.decode("json", fs.readFile("assets/helicopter/parts.json")).parts do
+				local mesh = w.new("MeshPart", name)
+				mesh.Size = Vector3.new(part.size[1], part.size[2], part.size[3])
+				mesh.CFrame = CFrame.new(part.center[1], part.center[2], part.center[3])
+				mesh.Transparency = 0
+				mesh.Parent = folder
+			end
+			folder.Parent = w.services.ReplicatedStorage
+		end
+		local round = w.new("Folder", "Round")
+		w.new("RemoteEvent", "HeliFire").Parent = round
+		w.load("src/client/Helicopter").start(round)
+		local hull = w.new("Model", "HeliHull")
+		local body = w.new("Part", "Body")
+		body.Size = Rules.BOXES.Hull.size
+		body.CFrame = CFrame.new(0, 36, -40)
+		body.Parent = hull
+		hull:SetAttribute("Mode", "Search")
+		hull:SetAttribute("Spot", Vector3.new(0, 0, -70))
+		hull.Parent = space
+		w.tag(hull, "Helicopter")
+		w.run(1)
+		return w, hull, space.HelicopterFx, heard, round
+	end
+
+	for _, isMesh in { false, true } do
+		t.test(`on a screen, {if isMesh then "from Blender" else "out of parts"}: white while it looks, red when it has you, dark when it is out`, function()
+			local w, hull, fx, heard, round = screen(isMesh)
+			local figure = fx:FindFirstChild("HeliFigure")
+			t.ok(figure)
+			local count = #figure:GetChildren()
+			t.ok(count < 210 and count > (if isMesh then 20 else 100), tostring(count))
+			local nose, tail = 0, 0
+			for _, part in figure:GetChildren() do
+				if part.Name ~= "Disc" then
+					local z = part.CFrame.Position.Z + 37 -- the hull's joint is three behind the middle that is shot at
+					nose, tail = math.min(nose, z), math.max(tail, z)
+				end
+			end
+			t.ok(nose < -8 and tail > 6, `{nose} to {tail}`)
+			local pool = fx.HeliLight
+			t.ok(pool.Transparency < 1 and pool.Color.R < 0.9, "white")
+			t.ok((pool.CFrame.Position - Vector3.new(0, 0, -70)).Magnitude < 1)
+			hull:SetAttribute("Mode", "Lock")
+			w.run(0.2)
+			t.ok(pool.Color.R > 0.9 and pool.Color.G < 0.3, "red")
+			t.eq(heard.HeliSeen, 1)
+			hull:SetAttribute("Mode", "Fire")
+			local points = {}
+			for index = 1, Rules.ROUNDS do
+				points[index] = Vector3.new(index, 0, -70)
+			end
+			round.HeliFire.OnClientEvent:Fire(points)
+			w.run(2)
+			t.eq(heard.HeliShot, Rules.ROUNDS)
+			t.eq(heard.HeliRound, Rules.ROUNDS)
+			hull:SetAttribute("LampOut", true)
+			hull:SetAttribute("Mode", "Search")
+			w.run(0.2)
+			t.eq(pool.Transparency, 1)
+			-- One that is cut short stops at once.
+			round.HeliFire.OnClientEvent:Fire(points)
+			hull:SetAttribute("TailOut", true)
+			hull:SetAttribute("Mode", "Down")
+			w.run(2)
+			t.eq(heard.HeliShot, Rules.ROUNDS)
+			hull:SetAttribute("Mode", "Wreck")
+			w.run(1)
+			t.eq(heard.HeliWreck, 1)
+			hull:Destroy()
+			w.run(0.1)
+			for _, item in fx:GetChildren() do
+				t.ok(item.Name ~= "HeliFigure" and item.Name ~= "HeliLight" and item.Name ~= "HeliGround", item.Name)
+			end
+		end)
+	end
+end

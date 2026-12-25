@@ -281,39 +281,26 @@ return function(t)
 		t.eq(s.find("HereDEPOT").Visible, true)
 	end)
 
-	t.test("the table: no screen in front of the wall during a hunt, and back after it", function()
+	t.test("the computer on the middle table stays, and the code book lies under the view of it", function()
 		local world = Pretend.new(".")
 		local room = world.new("Model", "CommandRoom")
-		local function add(parent, name, clear)
-			local part = world.new("Part", name)
-			part.Transparency = clear
-			part.Parent = parent
-			return part
-		end
-		local screen, post = add(room, "TableScreen", 0), add(room, "ScreenPost", 1)
-		local top, base = add(room, "TableTop", 1), add(room, "TableBase", 1)
-		local decor = world.new("Model", "Decor")
-		decor.Parent = room
-		local model = world.new("Model", "CommandTableProp")
-		model.Parent = decor
-		local body = add(model, "Body", 0)
+		local screen = world.new("Part", "TableScreen")
+		screen.Transparency = 0
+		screen.Parent = room
 		local round = world.new("Folder", "Round")
 		round:SetAttribute("Hunt", "")
 		world.load("src/server/HuntTable").setup(room, round)
 		local low = room.HuntTable:GetChildren()
 		t.ok(#low > 5)
-		local function seen()
-			return `{screen.Transparency} {post.Transparency} {body.Transparency} {top.Transparency} {base.Transparency} {low[1].Transparency}`
-		end
-		t.eq(seen(), "0 1 0 1 1 1")
+		local prompt = room.HuntTable:FindFirstChild("CodeBookPrompt", true)
+		t.eq(prompt.Enabled, false)
 		round:SetAttribute("Hunt", "{}")
-		t.eq(seen(), "1 1 1 0 0 0")
-		round:SetAttribute("Hunt", "")
-		t.eq(seen(), "0 1 0 1 1 1")
+		t.eq(prompt.Enabled, true)
+		t.eq(screen.Transparency, 0)
 		for _, item in low do
 			t.eq(item.CanCollide, false)
-			-- Nothing on it reaches up into the view of the wall.
-			t.ok(item.Position.Y + 0.4 < 5)
+			-- The screen's lower edge is at 5.
+			t.ok(item.Position.Y + 0.4 < 5.1)
 		end
 	end)
 
