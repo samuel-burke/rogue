@@ -297,6 +297,9 @@ for n, i in info.items(): print("  ", n, i["triangles"], i["size"])
 print("TRIANGLES", sum(i["triangles"] for i in info.values()), "MESHES", len(info), "MOST", max(i["triangles"] for i in info.values()))
 os.makedirs(os.path.join(OUT, "renders"), exist_ok=True)
 json.dump(dict(convention="Studs, Roblox axes. A mesh goes at boneCFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.", frame=[dict(name=n, parent=p, at=a) for n, p, a in FRAME], parts=info), open(os.path.join(OUT, "parts.json"), "w"), indent=1)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit")); import bake
+bake.atlas([o for _, o in objs], dict(Armor=bake.paint((.105, .115, .095), wear=.4, dirt=.55, rough=.55, seams=0), Frame=bake.paint((.030, .032, .035), wear=.35, rough=.45), Steel=bake.steel(), Rubber=bake.rubber()), OUT, "Helicopter", 2048,
+    decals=[("EON-7", Matrix(((0, 0, 1, 1.9), (1, 0, 0, -1.0), (0, 1, 0, .9), (0, 0, 0, 1))), .8, (.62, .62, .58))])
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "helicopter.glb"), export_format="GLB", use_selection=True, export_yup=True)
 if "norender" in ARGS: sys.exit()
 
