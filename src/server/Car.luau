@@ -42,8 +42,9 @@ local AUTOLAND_FALL = 16
 local AUTOLAND_BRAKE = 60
 
 -- Bits sent by the driver. The others see them as its jets, and as the car's
--- attributes "Drifting", "Boosting" and "Braking" (client/CarFx.luau, Sortie.luau).
-local BOOST, LIFT, DRIFT, BRAKE = 1, 2, 4, 8
+-- attributes "Drifting", "Boosting", "Braking" and "Scraping" (client/CarFx.luau, Sortie.luau).
+-- "Tank" is how much there is left to boost with, 0 to 4.
+local BOOST, LIFT, DRIFT, BRAKE, SCRAPE = 1, 2, 4, 8, 16
 
 local DARK = Color3.fromRGB(22, 24, 28)
 local WHITE = Color3.fromRGB(215, 235, 255)
@@ -184,6 +185,7 @@ local function setThrust(self: Car, bits: number)
 	self.model:SetAttribute("Boosting", if bit32.band(bits, BOOST) ~= 0 then true else nil)
 	self.model:SetAttribute("Drifting", if bit32.band(bits, DRIFT) ~= 0 then true else nil)
 	self.model:SetAttribute("Braking", if bit32.band(bits, BRAKE) ~= 0 then true else nil)
+	self.model:SetAttribute("Scraping", if bit32.band(bits, SCRAPE) ~= 0 then true else nil)
 end
 
 local function publishSeats(self: Car)
@@ -905,8 +907,12 @@ function Car.new(parent: Instance, start: CFrame, limits: Limits?): Car
 		if message == "Exit" then
 			exit(self, player)
 		elseif message == "Thrust" and player == self._driver and type(value) == "number" then
-			if value == value and value >= 0 and value <= BOOST + LIFT + DRIFT + BRAKE then
+			if value == value and value >= 0 and value <= BOOST + LIFT + DRIFT + BRAKE + SCRAPE then
 				setThrust(self, math.floor(value))
+			end
+		elseif message == "Tank" and player == self._driver and type(value) == "number" then
+			if value == value and value >= 0 and value <= 4 then
+				self.model:SetAttribute("Tank", math.floor(value))
 			end
 		end
 	end)

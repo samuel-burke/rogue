@@ -10,15 +10,20 @@
 --                                     flies off by itself
 --   Helicopter.share(count)           how many drones may be after the car with it there
 --   Helicopter.isUp()
+--   Helicopter.look()                 what it is doing: mode, stage, where, or nil
 --
 -- Shot down it stays down for that day.
 --
 -- Shared: a model "HeliHull" with the tag Helicopter. On it Mode (HeliRules.Mode), Spot
--- (the middle of its light), LampOut, EngineOut and TailOut. "HeliEngine" and "HeliTail"
+-- (the middle of its light), Stage (HeliRules.stage),
+-- LampOut, EngineOut and TailOut. Dart is where its dart comes down, Slips and Overshoots
+-- count what they got away with, Learned is the way out it counts on. "HeliEngine" and "HeliTail"
 -- are only there to be shot at. The remote HeliFire says where the rounds of a burst land.
 --
 -- In Studio, on Workspace: HuntHeli = true sends it on every drive, whatever the day, and
--- at once if somebody is out there as it is set.
+-- at once if somebody is out there as it is set. HuntChase = true does that too, whatever
+-- the state of the day, strike or no strike, one after the other, and bold from the start:
+-- it is enough to drive the car away from the base.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -45,6 +50,7 @@ export type Info = {
 	place: Vector3?, -- where the guards are, once that is known
 	hurt: (amount: number, at: Vector3) -> (), -- the car
 	near: () -> (), -- it was close
+	jam: (() -> ())?, -- its dart has hit the car
 	shot: (player: Player) -> (), -- somebody on foot was hit
 }
 type Machine = { folder: Folder, hull: Model, engine: Model, tail: Model, body: Part, align: AlignPosition, level: AlignOrientation, wreck: Part? }
@@ -71,12 +77,16 @@ local info: Info? = nil
 local toldAt = -math.huge
 local plan: Plan? = nil
 -- The day, how many strikes it has had, and what it did on them.
-local day: { key: any, strikes: number, hadLast: boolean, isShot: boolean } = { key = nil, strikes = 0, hadLast = false, isShot = false }
+local day: { key: any, strikes: number, hadLast: boolean, isShot: boolean, habit: HeliRules.Habit } = { key = nil, strikes = 0, hadLast = false, isShot = false, habit = {} }
+local practice: (() -> Info?)? = nil -- for HuntChase, with no strike on
 local wasBroken = false
 local hidden: { [any]: { at: number, isHidden: boolean } } = {}
 
+local function isChase(): boolean
+	return RunService:IsStudio() and Workspace:GetAttribute("HuntChase") == true
+end
 local function isForced(): boolean
-	return RunService:IsStudio() and Workspace:GetAttribute("HuntHeli") == true
+	return isChase() or (RunService:IsStudio() and Workspace:GetAttribute("HuntHeli") == true)
 end
 
 -- WHAT IS MOVED ------------------------------------------------------------------------------
@@ -236,6 +246,7 @@ local function preysOf(told: Info, it: HeliRules.Heli?): { HeliRules.Prey }
 			isCar = isCar,
 			isHidden = it ~= nil and isUnder(it, key, part.Position),
 			isLoud = isLoud,
+			isBoosting = isCar and part.Parent ~= nil and part.Parent:GetAttribute("Boosting") == true,
 		})
 	end
 	local vehicle = told.vehicle
@@ -325,7 +336,7 @@ local function launch(told: Info, preys: { HeliRules.Prey }, was: HeliRules.Heli
 	for _ in told.out do
 		people += 1
 	end
-	local it = HeliRules.new(random, preys[1].at, people)
+	local it = HeliRules.new(random, preys[1].at, people, day.habit, preys[1].vel)
 	if was then
 		-- The same one, as it was when it left.
 		it.hull, it.hullMost, it.lamp, it.engine, it.tail = was.hull, was.hullMost, was.lamp, was.engine, was.tail
@@ -388,6 +399,20 @@ local function act(it: HeliRules.Heli, m: Machine, told: Info?, events: { HeliRu
 			if vehicle and event.key == vehicle and vehicle.AssemblyLinearVelocity.Magnitude > HeliRules.CLOSE_SPEED then
 				told.near()
 			end
+		elseif event.kind == "Dart" then
+			m.hull:SetAttribute("Dart", event.at)
+		elseif event.kind == "Jam" then
+			m.hull:SetAttribute("Dart", nil)
+			if told and #event.hits > 0 and told.jam then
+				told.jam()
+			elseif told then
+				told.near()
+			end
+		elseif event.kind == "Slipped" or event.kind == "Overshot" then
+			local name = if event.kind == "Slipped" then "Slips" else "Overshoots"
+			m.hull:SetAttribute(name, ((m.hull:GetAttribute(name) or 0) :: number) + 1)
+		elseif event.kind == "Learned" then
+			m.hull:SetAttribute("Learned", event.dodge)
 		elseif event.kind == "Crash" then
 			crash(m, event.at)
 		end
@@ -399,6 +424,15 @@ local function step(dt: number)
 	local told = if clock - toldAt < FRESH then info else nil
 	if told and not told.isOn then
 		told = nil
+	end
+	if isChase() then
+		if not told and practice then
+			told = practice()
+			info = told
+		end
+		if told and told.vehicle and not heli and not plan then
+			plan = { at = clock, isHomeward = false, was = nil }
+		end
 	end
 	local it, m = heli, machine
 	local preys = if told then preysOf(told, it) else {}
@@ -423,6 +457,9 @@ local function step(dt: number)
 		HeliRules.breathe(it, BREATHER)
 	end
 	wasBroken = isBroken
+	if isChase() and it.clock >= it.deafUntil then
+		it.heat = math.max(it.heat, HeliRules.HUNTED) -- slipping it still works
+	end
 	local events = HeliRules.step(it, dt, {
 		preys = preys,
 		isAlone = told ~= nil and told.isAlone,
@@ -450,6 +487,13 @@ local function step(dt: number)
 		m.align.Position = it.at + turn:VectorToWorldSpace(NOSE) + it.vel * dt
 	end
 	setMode(it, m)
+	local stage = HeliRules.stage(it)
+	if m.hull:GetAttribute("Stage") ~= stage then
+		m.hull:SetAttribute("Stage", stage)
+	end
+	if not it.dart and m.hull:GetAttribute("Dart") ~= nil then
+		m.hull:SetAttribute("Dart", nil)
+	end
 	local shown = Vector3.new(math.round(it.spot.X * 4) / 4, 0, math.round(it.spot.Z * 4) / 4)
 	if m.hull:GetAttribute("Spot") ~= shown then
 		m.hull:SetAttribute("Spot", shown)
@@ -465,7 +509,7 @@ function Helicopter.leave(sky: Sky?)
 		return
 	end
 	if sky and sky.key ~= day.key then
-		day = { key = sky.key, strikes = 0, hadLast = false, isShot = false }
+		day = { key = sky.key, strikes = 0, hadLast = false, isShot = false, habit = day.habit }
 	end
 	day.strikes += 1
 	local hadLast = day.hadLast
@@ -490,12 +534,19 @@ function Helicopter.isUp(): boolean
 	return it ~= nil and it.mode ~= "Leave" and not HeliRules.isDown(it)
 end
 
+-- For what else EON has out there (RoadTraps.luau).
+function Helicopter.look(): { mode: HeliRules.Mode, stage: number, at: Vector3 }?
+	local it = heli
+	return if it then { mode = it.mode, stage = HeliRules.stage(it), at = it.at } else nil
+end
+
 function Helicopter.share(count: number): number
 	return if Helicopter.isUp() then HeliRules.share(count) else count
 end
 
-function Helicopter.build(round: Instance, parent: Instance)
+function Helicopter.build(round: Instance, parent: Instance, newPractice: (() -> Info?)?)
 	folder = parent
+	practice = newPractice
 	-- The meshes, once they are uploaded, for client/HeliFigure.luau. Until then it makes
 	-- one of parts.
 	local source = script.Parent.Models:FindFirstChild("Helicopter")

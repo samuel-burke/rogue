@@ -36,6 +36,14 @@ CarHurt.MEND_BELOW = 75 -- better than this there is nothing to do
 CarHurt.AT_HOME = 6 -- a second, parked at the base
 CarHurt.BREATHER = 9 -- seconds until more of them come, once it has stopped
 
+-- THE THRUSTERS that push it from behind. Hit there too often, or with little of the hull
+-- left, they are out until somebody has been under the hood, or it stands at home. Hopping
+-- and hovering still work, and every jump can be done without a boost.
+CarHurt.REAR_HOLDS = 24 -- what they take from behind
+CarHurt.REAR_FROM = 2 -- studs behind the middle that are the back
+CarHurt.OUT_BELOW = 30 -- of the hull
+CarHurt.LIT_FROM = 60 -- at home, once the hull is back to this
+
 export type Kind = "Swarm" | "Bombs" | "Ram" | "Guns"
 
 -- Who comes, by the road there is. The first is what the road is known for.
@@ -52,6 +60,11 @@ end
 -- The hull after it, and what goes through to the core.
 function CarHurt.take(hull: number, amount: number): (number, number)
 	return math.max(0, hull - amount), math.max(0, amount - hull)
+end
+
+-- Whether a hit from there, in the car's own space, is one on its back.
+function CarHurt.isRear(z: number): boolean
+	return z > CarHurt.REAR_FROM
 end
 
 -- Blinks a second, with this long to go.

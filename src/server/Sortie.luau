@@ -37,6 +37,7 @@ local Workspace = game:GetService("Workspace")
 local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
+local HeliRules = require(ReplicatedStorage.Shared.HeliRules)
 local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
@@ -558,7 +559,7 @@ local function hurt(current: Run, amount: number, at: Vector3)
 	end
 	if current.place ~= "Truck" then
 		local wasBroken = CarDamage.isBroken()
-		amount = CarDamage.hit(amount)
+		amount = CarDamage.hit(amount, at)
 		if not wasBroken and CarDamage.isBroken() then
 			signal:FireAllClients("Broken", at)
 			-- Time to get out and mend it.
@@ -872,6 +873,10 @@ end
 local function tellHelicopter(current: Run)
 	local inTruck = Truck.getSeated()
 	Helicopter.tell({
+		jam = function()
+			CarDamage.jam(HeliRules.JAM_SECONDS)
+			signal:FireAllClients("Jammed", carRoot().Position)
+		end,
 		isOn = current.hasLeft,
 		isHomeward = current.place ~= "Stand",
 		isAlone = current.isAlone,
@@ -889,6 +894,34 @@ local function tellHelicopter(current: Run)
 			signal:FireClient(player, "Shot")
 		end,
 	})
+end
+
+-- The same with no strike on, for HuntChase in Studio.
+local function practiceChase(): Helicopter.Info?
+	if #car:getSeated() == 0 then
+		return nil
+	end
+	return {
+		isOn = true,
+		isHomeward = true,
+		isAlone = #Players:GetPlayers() <= 1,
+		isBroken = CarDamage.isBroken(),
+		vehicle = carRoot(),
+		out = {},
+		place = nil,
+		hurt = function(amount: number, at: Vector3)
+			CarDamage.hit(amount * CarHurt.ALONE, at)
+			signal:FireAllClients("Hit", at)
+		end,
+		near = function()
+			car.model:SetAttribute("Close", ((car.model:GetAttribute("Close") or 0) :: number) + 1)
+		end,
+		jam = function()
+			CarDamage.jam(HeliRules.JAM_SECONDS)
+			signal:FireAllClients("Jammed", carRoot().Position)
+		end,
+		shot = function() end,
+	}
 end
 
 -- A RUN --------------------------------------------------------------------------
@@ -1979,7 +2012,7 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 		Sneak.build(folder)
 		Convoy.build(folder)
 		HideSites.build(folder)
-		Helicopter.build(round, folder)
+		Helicopter.build(round, folder, practiceChase)
 	end
 	nearSite = {
 		part = "NEAR",

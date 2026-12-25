@@ -228,7 +228,7 @@ return function(t)
 						end
 						t.ok((at * FLAT - Vector3.new(0, 0, 20)).Magnitude > 78 or at.Y > 45, `the base, at {at}`)
 						t.ok((at * FLAT - Vector3.new(0, 0, 340)).Magnitude > 40, `the rocket, at {at}`)
-						t.ok(heli.vel.Magnitude < 185)
+						t.ok(heli.vel.Magnitude < Rules.SPEED_CHASE + 25)
 					end)
 				end
 			end

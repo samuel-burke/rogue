@@ -2,13 +2,15 @@
 -- The hull of the car (the numbers are in shared/CarHurt.luau).
 --
 --   CarDamage.build(car)       once
---   CarDamage.hit(amount)      gives back what is left for whatever is in it
+--   CarDamage.hit(amount, at)  gives back what is left for whatever is in it. `at` is
+--                              where it came from: from behind it wears the thrusters
+--   CarDamage.jam(seconds)     no boost for so long (the helicopter's dart)
 --   CarDamage.drown()          it went into the river: nothing left, and one long go to
 --                              get it dry
 --   CarDamage.isBroken()
 --   CarDamage.reset()          as new
 --
--- Shared, on the car's model: Hull (0 to 100) and Broken. The client that drives it
+-- Shared, on the car's model: Hull (0 to 100), Broken, ThrustOut and Jammed. The client that drives it
 -- keeps its foot off then (client/CarControls.luau), CarFx.luau shows the smoke.
 
 local Players = game:GetService("Players")
@@ -29,6 +31,9 @@ local model: Model? = nil
 local prompt: ProximityPrompt? = nil
 local hull = CarHurt.FULL
 local isWet = false
+local rear = 0 -- what its thrusters have taken
+local isOut = false
+local jammedUntil = 0
 
 local function publish()
 	if model then
@@ -41,6 +46,9 @@ local function publish()
 		if model:GetAttribute("Broken") ~= isBroken then
 			model:SetAttribute("Broken", isBroken)
 		end
+		if model:GetAttribute("ThrustOut") ~= (if isOut then true else nil) then
+			model:SetAttribute("ThrustOut", if isOut then true else nil)
+		end
 	end
 end
 
@@ -52,9 +60,31 @@ function CarDamage.isSmoking(): boolean
 	return hull < CarHurt.SMOKES
 end
 
-function CarDamage.hit(amount: number): number
+local function relight()
+	rear = 0
+	isOut = false
+end
+
+function CarDamage.jam(seconds: number)
+	jammedUntil = os.clock() + seconds
+	if model then
+		model:SetAttribute("Jammed", true)
+	end
+	task.delay(seconds, function()
+		if model and os.clock() >= jammedUntil - 0.05 then
+			model:SetAttribute("Jammed", nil)
+		end
+	end)
+end
+
+function CarDamage.hit(amount: number, at: Vector3?): number
 	local rest
+	local root = model and model.PrimaryPart
+	if at and root and CarHurt.isRear(root.CFrame:PointToObjectSpace(at).Z) then
+		rear += amount
+	end
 	hull, rest = CarHurt.take(hull, amount)
+	isOut = isOut or rear >= CarHurt.REAR_HOLDS or hull < CarHurt.OUT_BELOW
 	publish()
 	return rest
 end
@@ -62,6 +92,7 @@ end
 function CarDamage.drown()
 	hull = 0
 	isWet = true
+	isOut = true
 	if prompt then
 		prompt.HoldDuration = CarHurt.DRY_SECONDS
 	end
@@ -87,6 +118,11 @@ end
 
 function CarDamage.reset()
 	hull = CarHurt.FULL
+	relight()
+	jammedUntil = 0
+	if model then
+		model:SetAttribute("Jammed", nil)
+	end
 	dry()
 	publish()
 end
@@ -99,10 +135,11 @@ local function mend(player: Player)
 	if not root or not body or not body:IsA("BasePart") or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
 		return
 	end
-	if isSunk() or hull >= CarHurt.MEND_BELOW or (body.Position - root.CFrame:PointToWorldSpace(HOOD)).Magnitude > REACH + 4 then
+	if isSunk() or (hull >= CarHurt.MEND_BELOW and not isOut) or (body.Position - root.CFrame:PointToWorldSpace(HOOD)).Magnitude > REACH + 4 then
 		return
 	end
 	hull = math.min(CarHurt.FULL, hull + CarHurt.MENDS)
+	relight()
 	dry()
 	Credits.add(player, "Mend", 1)
 	publish()
@@ -114,14 +151,17 @@ local function step(dt: number)
 		return
 	end
 	local isStill = root.AssemblyLinearVelocity.Magnitude < 4
-	if isStill and hull < CarHurt.FULL and ((root.Position - HOME) * Vector3.new(1, 0, 1)).Magnitude < HOME_REACH then
+	if isStill and (hull < CarHurt.FULL or isOut) and ((root.Position - HOME) * Vector3.new(1, 0, 1)).Magnitude < HOME_REACH then
 		hull = math.min(CarHurt.FULL, hull + CarHurt.AT_HOME * dt)
 		if isWet then
 			dry()
 		end
+		if hull >= CarHurt.LIT_FROM then
+			relight()
+		end
 		publish()
 	end
-	local isWanted = isStill and not isSunk() and hull < CarHurt.MEND_BELOW and #Players:GetPlayers() > 0
+	local isWanted = isStill and not isSunk() and (hull < CarHurt.MEND_BELOW or isOut) and #Players:GetPlayers() > 0
 	if prompt.Enabled ~= isWanted then
 		prompt.Enabled = isWanted
 	end
