@@ -1,7 +1,7 @@
 """What stands around the base and over the river, made of steel and concrete (docs/MAP.md, "Built in Blender").
 
     tools/blender.sh -b -P assets/industry/build_industry.py -- [set=bridges] [only=JumpRamp] [shape | bake] [shots=gap,ramp] [spp=24] [wide=900]
-    tools/blender.sh -b -P assets/industry/build_industry.py -- join
+    tools/blender.sh -b -P assets/industry/build_industry.py -- join [folder=town]
 
 shape   nothing is baked, the surfaces are worked out as the picture is taken. For making the shapes.
 bake    writes textures/ and <set>.blend, one atlas for each set (SETS).
@@ -88,6 +88,7 @@ def studio(done):
 
 if "join" in ARGS:
     for folder, sets in SENT.items():
+        if opt("folder") and folder not in opt("folder"): continue
         bpy.ops.wm.read_factory_settings(use_empty=True); allp, atlases = {}, []; out = os.path.join(HERE, "..", folder)
         for s in sets:
             path = os.path.join(HERE, s + ".blend"); data = os.path.join(HERE, "textures", s + ".json")
@@ -125,6 +126,7 @@ fine_ = {h for L in highs.values() for h in L}
 if "bake" in ARGS:
     for h in fine_: bpy.data.objects.remove(h)
 done = finish(made); info = {}
+if "bake" in ARGS and CHOSEN == "town" and not ONLY: import seams; seams.mend(done.values(), os.path.join(HERE, "textures"))
 for n in WHAT:
     ms = {}
     for k, o in done.items():
