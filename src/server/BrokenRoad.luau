@@ -24,7 +24,7 @@ local ASPHALT = Color3.fromRGB(62, 64, 67)
 local CONCRETE = Color3.fromRGB(122, 120, 114)
 local BROKEN = Color3.fromRGB(104, 101, 95) -- a fresh break is darker than a worn face
 local CRACK = Color3.fromRGB(24, 25, 27)
-local RUST = Color3.fromRGB(104, 66, 46)
+local RUST = Color3.fromRGB(86, 72, 64) -- dull paint: CorrodedMetal glows orange in the sun
 local RAIL = Color3.fromRGB(118, 122, 124)
 local LINE = Color3.fromRGB(150, 122, 70)
 local PLATE = Color3.fromRGB(86, 90, 90)
@@ -74,8 +74,8 @@ local function slab(folder: Instance, at: CFrame, wide: number, long: number, ra
 		local from = at * Vector3.new(x, y, long - 0.4)
 		-- Bent on the way down, so in two pieces.
 		local middle = from + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.3, 0.3), random:NextNumber(-0.2, 0.25), random:NextNumber(0.9, 1.7)))
-		rod(folder, "Rebar", from, middle, 0.15, RUST, M.CorrodedMetal)
-		rod(folder, "Rebar", middle, middle + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.5, 0.5), random:NextNumber(-1.3, -0.3), random:NextNumber(0.3, 1))), 0.13, RUST, M.CorrodedMetal)
+		rod(folder, "Rebar", from, middle, 0.15, RUST, M.Metal)
+		rod(folder, "Rebar", middle, middle + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.5, 0.5), random:NextNumber(-1.3, -0.3), random:NextNumber(0.3, 1))), 0.13, RUST, M.Metal)
 	end
 end
 
@@ -163,7 +163,7 @@ function BrokenRoad.pit(folder: Instance, near: Vector3, far: Vector3, floor: nu
 	part(folder, "BrokenPier", Vector3.new(8, 1.6, 3.4), at * CFrame.new(-4.4, top + 0.3, 1) * CFrame.Angles(math.rad(3), 0, math.rad(9)), BROKEN, M.Concrete)
 	for index = 0, 6 do
 		local foot = at * Vector3.new(-6.6 + index * 2.2, top - 0.3, 1 + random:NextNumber(-0.8, 0.8))
-		rod(folder, "Rebar", foot, foot + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.7, 0.7), random:NextNumber(1.2, 2.3), random:NextNumber(-0.7, 0.7))), 0.16, RUST, M.CorrodedMetal)
+		rod(folder, "Rebar", foot, foot + at:VectorToWorldSpace(Vector3.new(random:NextNumber(-0.7, 0.7), random:NextNumber(1.2, 2.3), random:NextNumber(-0.7, 0.7))), 0.16, RUST, M.Metal)
 	end
 	-- Two halves of the span: one end on the pier, or in the water.
 	for side = -1, 1, 2 do
@@ -261,7 +261,7 @@ function BrokenRoad.ramp(folder: Instance, up: CFrame, wide: number, tall: numbe
 	add("RampBeam", Vector3.new(wide, 0.7, 0.5), up * CFrame.new(0, high, long / 2 - 0.5), FRAME, M.Metal)
 	for side = -1, 1, 2 do
 		local a, b = Vector3.new(side * (wide / 2 - 0.6), -tall / 2 + 0.2, long / 2 - 0.7), Vector3.new(0, high, long / 2 - 0.7)
-		add("RampBrace", Vector3.new(0.35, 0.35, (b - a).Magnitude), up * CFrame.lookAt((a + b) / 2, b), RUST, M.CorrodedMetal)
+		add("RampBrace", Vector3.new(0.35, 0.35, (b - a).Magnitude), up * CFrame.lookAt((a + b) / 2, b), RUST, M.Metal)
 	end
 	-- Two marker lamps, as on a road works. Enough to find it in the dark.
 	for side = -1, 1, 2 do

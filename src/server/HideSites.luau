@@ -61,7 +61,7 @@ local DARK = Color3.fromRGB(44, 48, 54)
 local STEEL = Color3.fromRGB(104, 112, 120)
 local BRICK = Color3.fromRGB(122, 86, 70)
 local OLIVE = Color3.fromRGB(84, 96, 78)
-local RUST = Color3.fromRGB(120, 78, 58)
+local RUST = Color3.fromRGB(86, 72, 64) -- dull paint: CorrodedMetal glows orange in the sun
 local WOOD = Color3.fromRGB(84, 68, 54)
 local WHITE = Color3.fromRGB(196, 200, 202)
 local GLASS = Color3.fromRGB(24, 30, 38)
@@ -333,7 +333,7 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 				slope.Size = Vector3.new(10.4, 6, 11.8)
 				slope.CFrame = kit.frame * CFrame.new(-1.5 + side * 5.9, TALL + 3.8, 0.6) * CFrame.Angles(0, math.rad(-90 * side), 0)
 				slope.Color = RUST
-				slope.Material = M.CorrodedMetal
+				slope.Material = M.Metal
 				slope.Parent = kit.folder
 			end
 			kit.pane(-1.5, TALL + 1.6, -4.7, 4, 2.6, 0.3)
@@ -468,7 +468,7 @@ local function buildSmall(parent: Instance, info: HidePlaces.Place): Made
 	kit.box("HideFloor", -1.5, 0.02, 0.4, 21, 0.1, 9, DARK, M.DiamondPlate)
 	local board = kit.box("HideSign", -1.5, TALL + 0.9, -4.6, math.min(20, 3 + 1.55 * #info.name), 2.8, 0.4, DARK, M.Metal)
 	kit.words(board, info.name)
-	local shutter = shaded(kit.box("HideShutter", -1.5, 0.2, -4.1, SHUT.X, SHUT.Y, SHUT.Z, STEEL, M.CorrodedMetal))
+	local shutter = shaded(kit.box("HideShutter", -1.5, 0.2, -4.1, SHUT.X, SHUT.Y, SHUT.Z, STEEL, M.Metal))
 	-- Red light comes out from under it.
 	local gap = kit.box("HideGap", -1.5, 0.12, -4.5, SHUT.X - 1, 0.3, 0.3, GLASS)
 	table.insert(kit.windows, gap)

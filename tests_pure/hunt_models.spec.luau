@@ -82,7 +82,8 @@ return function(t)
 		t.ok(#meshes > 300, `only {#meshes} meshes`)
 		for _, mesh in meshes do
 			for _, p in stands do
-				if touch(mesh, p) then
+				-- The jump ramp and the bridges, torn or whole, are what the way leads over.
+				if touch(mesh, p) and not (p.Name == "Way" and (mesh.Parent.Name == "JumpRampProp" or string.find(mesh.Parent.Name, "^Bridge") ~= nil)) then
 					t.ok(false, `{mesh.Parent.Name} {mesh.Name} at {mesh.CFrame.Position} in {p.Name} at {p.CFrame.Position}`)
 				end
 			end

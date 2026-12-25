@@ -26,7 +26,7 @@ local LINE = Color3.fromRGB(190, 145, 70)
 local CONCRETE = Color3.fromRGB(112, 116, 118)
 local DARK = Color3.fromRGB(52, 56, 62)
 local STEEL = Color3.fromRGB(104, 109, 113)
-local RUST = Color3.fromRGB(108, 70, 54)
+local RUST = Color3.fromRGB(86, 72, 64) -- dull paint: CorrodedMetal glows orange in the sun
 local OLIVE = Color3.fromRGB(70, 80, 64)
 local PALE = Color3.fromRGB(182, 184, 180)
 local GLASS = Color3.fromRGB(26, 32, 40)
@@ -463,7 +463,7 @@ local function roofUnit(model: Instance, at: CFrame)
 	if fitted("RoofUnit", model, at, Vector3.one) then
 		return
 	end
-	part(model, "RoofBox", Vector3.new(5, 2.6, 3.6), at * CFrame.new(0, 1.7, 0), STEEL, M.CorrodedMetal)
+	part(model, "RoofBox", Vector3.new(5, 2.6, 3.6), at * CFrame.new(0, 1.7, 0), STEEL, M.Metal)
 	part(model, "RoofFan", Vector3.new(0.3, 2.4, 2.4), at * CFrame.new(-1, 3.05, 0) * CFrame.Angles(0, 0, math.rad(90)), DARK, M.Metal).Shape = Enum.PartType.Cylinder
 end
 
@@ -471,7 +471,7 @@ end
 local function gable(model: Instance, at: CFrame, across: number, back: number, tall: number)
 	for side = -1, 1, 2 do
 		local slope = at * CFrame.new(side * (across + 1.4) / 4, tall + 1.5, 0) * CFrame.Angles(0, math.rad(-90 * side), 0)
-		wedge(model, "Roof", Vector3.new(back + 1.4, 3, (across + 1.4) / 2), slope, TAR, M.CorrodedMetal)
+		wedge(model, "Roof", Vector3.new(back + 1.4, 3, (across + 1.4) / 2), slope, TAR, M.Metal)
 	end
 end
 
@@ -707,7 +707,7 @@ local function buildHouse(town: Instance, house: MapPlan.House, index: number, r
 		end
 		-- Rain water comes down at one corner, and has left its mark.
 		local gutter = front * CFrame.new(across / 2 - 0.45, 0, 0)
-		fixed(model, "DrainPipe", gutter, 0, tall / 2, 0.45, tall - 0.6, 0.7, TAR:Lerp(STEEL, 0.3), M.CorrodedMetal)
+		fixed(model, "DrainPipe", gutter, 0, tall / 2, 0.45, tall - 0.6, 0.7, TAR:Lerp(STEEL, 0.3), M.Metal)
 	end
 
 	if isShop and index % 5 ~= 0 then
@@ -722,14 +722,14 @@ local function buildHouse(town: Instance, house: MapPlan.House, index: number, r
 			local long = back * 0.6
 			part(model, "Landing", Vector3.new(2.8, 0.2, long), side, DARK, M.DiamondPlate)
 			for _, high in { 1.5, 3 } do
-				part(model, "LandingRail", Vector3.new(0.14, 0.14, long), side * CFrame.new(1.3, high, 0), RUST, M.CorrodedMetal)
+				part(model, "LandingRail", Vector3.new(0.14, 0.14, long), side * CFrame.new(1.3, high, 0), RUST, M.Metal)
 			end
 			for _, z in { -0.5, 0.5 } do
-				part(model, "LandingRail", Vector3.new(0.14, 3, 0.14), side * CFrame.new(1.3, 1.5, long * z), RUST, M.CorrodedMetal)
+				part(model, "LandingRail", Vector3.new(0.14, 3, 0.14), side * CFrame.new(1.3, 1.5, long * z), RUST, M.Metal)
 			end
 			local stair = side * CFrame.new(-0.2, -4.4, 0) * CFrame.Angles(math.rad(50), 0, 0)
 			part(model, "LandingStair", Vector3.new(1.6, 0.2, 11), stair, DARK, M.DiamondPlate)
-			part(model, "LandingRail", Vector3.new(0.14, 0.14, 11), stair * CFrame.new(0.8, 2.4, 0), RUST, M.CorrodedMetal)
+			part(model, "LandingRail", Vector3.new(0.14, 0.14, 11), stair * CFrame.new(0.8, 2.4, 0), RUST, M.Metal)
 		end
 	end
 	if name ~= "" or isShop then
@@ -810,7 +810,7 @@ local function leftCar(parent: Instance, x: number, z: number, degrees: number, 
 		piece("CarArch", 0, 1.25, dz, 5.93, 2.6, 2.6, Color3.fromRGB(12, 13, 15)).Shape = Enum.PartType.Cylinder
 		-- The hub sits low in a tyre with no air in it.
 		piece("CarWheel", 0, 1, dz, 5.96, 2.1 - index * 0.1, 2.1 - index * 0.1, Color3.fromRGB(26, 27, 29)).Shape = Enum.PartType.Cylinder
-		piece("CarHub", 0, 1, dz, 6, 1.1, 1.1, STEEL, M.CorrodedMetal).Shape = Enum.PartType.Cylinder
+		piece("CarHub", 0, 1, dz, 6, 1.1, 1.1, STEEL, M.Metal).Shape = Enum.PartType.Cylinder
 	end
 	piece("CarBumper", 0, 1.55, 0, 5.8, 0.55, 13.2, Color3.fromRGB(48, 50, 52), M.Metal)
 	piece("CarGrille", 0, 2.35, -6.33, 5.4, 0.5, 0.1, Color3.fromRGB(86, 90, 92), M.Glass)
@@ -861,7 +861,7 @@ local function buildTown(country: Instance)
 			end
 		end
 		if index % 3 == 2 then
-			stood("PoleDrum", town, CFrame.new(x + 1.1, TOP + 17.5, 93.5), { drum(town, "PoleDrum", x + 1.1, 17.5, 93.5, 1.5, 3, STEEL, M.CorrodedMetal) })
+			stood("PoleDrum", town, CFrame.new(x + 1.1, TOP + 17.5, 93.5), { drum(town, "PoleDrum", x + 1.1, 17.5, 93.5, 1.5, 3, STEEL, M.Metal) })
 		end
 	end
 	rod(town, "Wire", Vector3.new(-276, 20, 93.5), Vector3.new(-248, 20, 54), 0.2, DARK)
@@ -898,9 +898,9 @@ local function buildTown(country: Instance)
 	end
 	if not isModel then
 		drum(town, "TowerPipe", tower.x, 0, tower.z, 2, tower.tall - 14, STEEL, M.Metal)
-		drum(town, "TowerDeck", tower.x, tower.tall - 14.6, tower.z, tower.wide + 3, 0.6, DARK, M.CorrodedMetal)
+		drum(town, "TowerDeck", tower.x, tower.tall - 14.6, tower.z, tower.wide + 3, 0.6, DARK, M.Metal)
 		painted(drum(town, "TowerTank", tower.x, tower.tall - 14, tower.z, tower.wide, 14, TANK))
-		drum(town, "TowerCap", tower.x, tower.tall, tower.z, tower.wide * 0.7, 2, RUST, M.CorrodedMetal)
+		drum(town, "TowerCap", tower.x, tower.tall, tower.z, tower.wide * 0.7, 2, RUST, M.Metal)
 	end
 	glow(box(town, "TowerLight", tower.x, tower.tall + 2, tower.z, 1, 1, 1, RED), RED, 24, 1.5)
 	for _, face in { 1, -1 } do
@@ -928,13 +928,13 @@ local function buildMillBridge(country: Instance)
 	local long = (x1 - x0) / bays
 	local isModel = Props.has("TrussBay")
 	for _, side in { z0 - 0.6, z1 + 0.6 } do
-		local blocks: { BasePart } = { solid(box(bridge, "Parapet", (x0 + x1) / 2, -1.5, side, x1 - x0, 5, 1, RUST, M.CorrodedMetal)) }
+		local blocks: { BasePart } = { solid(box(bridge, "Parapet", (x0 + x1) / 2, -1.5, side, x1 - x0, 5, 1, RUST, M.Metal)) }
 		if not isModel then
-			rod(bridge, "Chord", Vector3.new(x0, high, side), Vector3.new(x1, high, side), 1.2, RUST, M.CorrodedMetal)
+			rod(bridge, "Chord", Vector3.new(x0, high, side), Vector3.new(x1, high, side), 1.2, RUST, M.Metal)
 		end
 		for bay = 0, bays do
 			local x = x0 + bay * long
-			table.insert(blocks, solid(rod(bridge, "Post", Vector3.new(x, 0, side), Vector3.new(x, high, side), 1, RUST, M.CorrodedMetal)))
+			table.insert(blocks, solid(rod(bridge, "Post", Vector3.new(x, 0, side), Vector3.new(x, high, side), 1, RUST, M.Metal)))
 			if bay < bays then
 				-- The braces lean to the middle of the bridge, so the other half stands turned round.
 				local isUp = bay < bays / 2
@@ -942,7 +942,7 @@ local function buildMillBridge(country: Instance)
 					local at = CFrame.new(if isUp then x else x + long, TOP, side) * CFrame.Angles(0, if isUp then 0 else math.pi, 0)
 					Props.stretch(Props.place("TrussBay", bridge, at), at, Vector3.new(long / 11, 1, 1))
 				else
-					rod(bridge, "Brace", Vector3.new(x, if isUp then 0 else high, side), Vector3.new(x + long, if isUp then high else 0, side), 0.7, RUST, M.CorrodedMetal)
+					rod(bridge, "Brace", Vector3.new(x, if isUp then 0 else high, side), Vector3.new(x + long, if isUp then high else 0, side), 0.7, RUST, M.Metal)
 				end
 			end
 		end
@@ -962,9 +962,9 @@ local function buildMillBridge(country: Instance)
 			end
 			continue
 		end
-		rod(bridge, "RoofBeam", Vector3.new(x, high, z0 - 0.6), Vector3.new(x, high, z1 + 0.6), 0.9, RUST, M.CorrodedMetal)
+		rod(bridge, "RoofBeam", Vector3.new(x, high, z0 - 0.6), Vector3.new(x, high, z1 + 0.6), 0.9, RUST, M.Metal)
 		if bay < bays then
-			rod(bridge, "RoofBrace", Vector3.new(x, high, z0 - 0.6), Vector3.new(x + long, high, z1 + 0.6), 0.5, RUST, M.CorrodedMetal)
+			rod(bridge, "RoofBrace", Vector3.new(x, high, z0 - 0.6), Vector3.new(x + long, high, z1 + 0.6), 0.5, RUST, M.Metal)
 		end
 	end
 	glow(box(bridge, "BridgeLamp", (x0 + x1) / 2, high - 1.4, z, 5, 0.4, 0.8, WARM), WARM, 36, 1.2)
@@ -1064,15 +1064,15 @@ local function buildDepot(country: Instance)
 		end
 		drum(depot, "TankRim", tank.x, tank.tall - 0.6, tank.z, tank.wide + 0.8, 0.8, STEEL, M.Metal)
 		-- Rust has come up from the ground.
-		drum(depot, "TankBand", tank.x, 0, tank.z, tank.wide + 0.3, 1.4 + index % 3 * 0.6, RUST, M.CorrodedMetal)
-		drum(depot, "TankCap", tank.x, tank.tall, tank.z, tank.wide * 0.5, 1.4, TANK:Lerp(RUST, 0.4), M.CorrodedMetal)
+		drum(depot, "TankBand", tank.x, 0, tank.z, tank.wide + 0.3, 1.4 + index % 3 * 0.6, RUST, M.Metal)
+		drum(depot, "TankCap", tank.x, tank.tall, tank.z, tank.wide * 0.5, 1.4, TANK:Lerp(RUST, 0.4), M.Metal)
 	end
 	local lines = MapPlan.TANKS
 	for index = 1, 2 do
 		local a, b = lines[index], lines[index + 1]
 		local from, to = Vector3.new(a.x, TOP, a.z), Vector3.new(b.x, TOP, b.z)
 		if not stood("PipeRun", depot, CFrame.lookAt((from + to) / 2, to), {}, Vector3.new(1, 1, (to - from).Magnitude / 34)) then
-			rod(depot, "Pipe", Vector3.new(a.x, 1.4, a.z), Vector3.new(b.x, 1.4, b.z), 1.2, RUST, M.CorrodedMetal)
+			rod(depot, "Pipe", Vector3.new(a.x, 1.4, a.z), Vector3.new(b.x, 1.4, b.z), 1.2, RUST, M.Metal)
 		end
 	end
 
@@ -1093,12 +1093,12 @@ local function buildDepot(country: Instance)
 			painted(wagon)
 			box(depot, "Bogie", train.x, 0.4, from + 5, 6.5, 2, 6, DARK, M.Metal)
 			box(depot, "Bogie", train.x, 0.4, from + train.long - 5, 6.5, 2, 6, DARK, M.Metal)
-			box(depot, "WagonRoof", train.x, train.tall - 0.1, z, train.wide + 0.4, 0.3, train.long + 0.4, DARK, M.CorrodedMetal)
+			box(depot, "WagonRoof", train.x, train.tall - 0.1, z, train.wide + 0.4, 0.3, train.long + 0.4, DARK, M.Metal)
 			for rib = 0, 4 do
 				box(depot, "WagonRib", train.x, 2.2, from + 1 + rib * (train.long - 2) / 4, train.wide + 0.5, train.tall - 2.4, 0.35, coat:Lerp(TAR, 0.35), M.Metal)
 			end
 		end
-		local door = box(depot, "WagonDoor", train.x, 2.6, z, train.wide + 0.3, train.tall - 3.4, 9, coat:Lerp(TAR, 0.5), M.CorrodedMetal)
+		local door = box(depot, "WagonDoor", train.x, 2.6, z, train.wide + 0.3, train.tall - 3.4, 9, coat:Lerp(TAR, 0.5), M.Metal)
 		for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
 			words(door, face, `HOLLIS RAIL\n{4410 + index * 7}`, Color3.fromRGB(140, 136, 122), false)
 		end
@@ -1127,11 +1127,11 @@ local function buildDepot(country: Instance)
 	local iron: { BasePart } = {}
 	for _, x in { crane.x0, crane.x1 } do
 		for side = -1, 1, 2 do
-			table.insert(iron, solid(rod(depot, "CraneLeg", Vector3.new(x, TOP, crane.z + side * 6), Vector3.new(x, crane.tall, crane.z + side * 2), 1.4, CRANE, M.CorrodedMetal)))
+			table.insert(iron, solid(rod(depot, "CraneLeg", Vector3.new(x, TOP, crane.z + side * 6), Vector3.new(x, crane.tall, crane.z + side * 2), 1.4, CRANE, M.Metal)))
 		end
 	end
 	if not stood("YardCrane", depot, CFrame.new((crane.x0 + crane.x1) / 2, TOP, crane.z), iron) then
-		rod(depot, "CraneBeam", Vector3.new(crane.x0 - 5, crane.tall, crane.z), Vector3.new(crane.x1 + 5, crane.tall, crane.z), 2.6, CRANE, M.CorrodedMetal)
+		rod(depot, "CraneBeam", Vector3.new(crane.x0 - 5, crane.tall, crane.z), Vector3.new(crane.x1 + 5, crane.tall, crane.z), 2.6, CRANE, M.Metal)
 		rod(depot, "CraneCable", Vector3.new(-516, crane.tall, crane.z), Vector3.new(-516, 18, crane.z), 0.3, DARK)
 		box(depot, "CraneHook", -516, 16, crane.z, 5, 2, 5, DARK, M.Metal)
 	end

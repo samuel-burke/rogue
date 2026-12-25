@@ -98,7 +98,7 @@ function River.build(folder: Instance)
 			solid(jetty)
 			local blocks: { BasePart } = { jetty }
 			for side = -1, 1, 2 do
-				table.insert(blocks, part(all, "JettyPost", Vector3.new(0.8, -Shared.FLOOR - 0.6, 0.8), at * CFrame.new(side * 2, Shared.FLOOR / 2 - 0.3, -reach + 1), DARK, Enum.Material.CorrodedMetal))
+				table.insert(blocks, part(all, "JettyPost", Vector3.new(0.8, -Shared.FLOOR - 0.6, 0.8), at * CFrame.new(side * 2, Shared.FLOOR / 2 - 0.3, -reach + 1), DARK, Enum.Material.Metal))
 			end
 			local model = Props.place("Jetty", all, at)
 			if model then

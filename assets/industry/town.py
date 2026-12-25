@@ -89,7 +89,7 @@ with prop("SheetShutter", weight=1.1, place="Country.shutter: 10.5 wide and 10 t
     for s in (-1, 1): pl("Steel", "b", 0, (min(s * 5.2, s * 4.5), 0, max(s * 5.2, s * 4.5), 9), .7, .05); pl("Haz", "b", -.7, (min(s * 5.15, s * 4.55), .3, max(s * 5.15, s * 4.55), 3.4), .04, 0)
     pl("Steel", "b", 0, (-5.25, 8.8, 5.25, 10), 1.35, .12); pl("Rubber", "b", 0, (-4.6, 0, 4.6, .25), .44, .03); pl("Steel", "b", -.4, (-1.2, .5, 1.2, .8), .2, .03)
 with prop("Downpipe", weight=.7, place="Country.buildHouse: 9 tall, at the end of a wall"):
-    tube("Rust", [(0, 0.3, -1.35), (0, .75, -.95), (0, 8.2, -.95)], .24, 7, .3, 2); box("Rust", (0, 8.55, -.85), (.95, .9, .85), .06)
+    tube("Pipe", [(0, 0.3, -1.35), (0, .75, -.95), (0, 8.2, -.95)], .24, 7, .3, 2); box("Pipe", (0, 8.55, -.85), (.95, .9, .85), .06)
     for y in (2.2, 5.2, 7.6): box("Steel", (0, y, -.75), (.75, .16, .7), .02)
 with prop("RoofStack", weight=1., place="Country.roofUnit: on the roof, y 0"):
     box("Steel", (0, .2, 0), (5.4, .4, 4), .04); box("Sheet", (0, 1.7, 0), (5, 2.7, 3.6), .07)

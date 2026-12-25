@@ -21,7 +21,7 @@ LOOK = {
     "Conc": C_((.215, .203, .182), dirt=1., bump=1.4, edge=.07), "Break": dict(C_((.25, .23, .195), rough=.95, dirt=.9, bump=3.2, edge=.03), wear=.1),
     "Asph": dict(C_((.060, .062, .066), rough=.93, dirt=.35, bump=1.6, edge=.05), under=(.13, .13, .13), wear=.35), "AsphBreak": dict(C_((.040, .041, .043), rough=.96, dirt=.4, bump=3, edge=.02), under=(.09, .09, .09), wear=.1),
     "Girder": P_((.145, .185, .165), wear=1.1, dirt=.8, rough=.65, rust=1., under=(.17, .08, .045), bump=1.), "Rail": bake.steel((.22, .23, .23), rough=.62, dirt=.95, rust=1.1),
-    "Rust": bake.rusty((.20, .085, .04)), "Steel": bake.steel((.40, .40, .40), rough=.42, rust=.35), "Rock": C_((.115, .108, .094), rough=.95, dirt=.7, bump=2.6, edge=.12),
+    "Rust": bake.rusty((.095, .055, .038)), "Pipe": P_((.085, .095, .092), wear=.7, dirt=.8, rough=.65, rust=.6, under=(.10, .06, .042)), "Steel": bake.steel((.40, .40, .40), rough=.42, rust=.35), "Rock": C_((.115, .108, .094), rough=.95, dirt=.7, bump=2.6, edge=.12),
     "Olive": P_((.085, .098, .062), wear=.75, dirt=.75, rough=.65, rust=.7), "Deck": P_((.075, .080, .070), wear=.75, dirt=.6, rough=.55, rust=.6, bump=.8), "DeckBar": P_((.11, .11, .10), wear=1., dirt=.5, rough=.5, rust=.3, metal=.2),
     "Haz": bake.hazard(.8, a=(.40, .235, .03), b=(.028, .028, .028), rust=.8, wear=.85, dirt=.75),
     "TankPaint": P_((.33, .32, .28), wear=.5, dirt=.8, rough=.55, rust=1., bump=.5, seams=4.6), "TowerPaint": P_((.30, .325, .31), wear=.45, dirt=.65, rough=.55, rust=1.), "Tile": C_((.42, .43, .38), rough=.45, dirt=.9, bump=.4, edge=.02),
