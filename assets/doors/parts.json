@@ -1,0 +1,2017 @@
+{
+ "convention": "As assets/props3/parts.json: studs, Roblox axes, front -Z, a mesh goes at vehicleCFrame * CFrame.new(center). Car props are in the space of the car's chassis centre (as Car.luau), truck props in the space of the floor under the truck's middle (as Truck.luau): every part is already where it sits when shut. hinge: turn by CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot).",
+ "totalTriangles": 27134,
+ "props": {
+  "CarShell": {
+   "file": "doors.glb",
+   "triangles": 12818,
+   "size": [
+    7.935,
+    4.25,
+    15.33
+   ],
+   "low": [
+    -3.968,
+    -1.395,
+    -8.01
+   ],
+   "high": [
+    3.968,
+    2.855,
+    7.32
+   ],
+   "replaces": {
+    "CarShell_Body": "Body",
+    "CarShell_Glass": "Glass",
+    "CarShell_Trim": "Trim",
+    "CarShell_Interior": "Interior"
+   },
+   "note": "The car without its doors. LightsFront, LightsRear, InteriorSeats, Nozzles and the wheels stay as they are.",
+   "meshes": {
+    "CarShell_Body": {
+     "triangles": 5586,
+     "size": [
+      7.9353,
+      3.4816,
+      15.2314
+     ],
+     "center": [
+      -0.0,
+      0.9639,
+      -0.2957
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      162,
+      168
+     ]
+    },
+    "CarShell_Glass": {
+     "triangles": 2192,
+     "size": [
+      6.9564,
+      1.7863,
+      11.6176
+     ],
+     "center": [
+      0.0,
+      1.9623,
+      0.2939
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3
+    },
+    "CarShell_Trim": {
+     "triangles": 4032,
+     "size": [
+      7.9076,
+      4.1908,
+      15.29
+     ],
+     "center": [
+      -0.0,
+      0.7007,
+      -0.365
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      29,
+      30,
+      33
+     ]
+    },
+    "CarShell_Interior": {
+     "triangles": 976,
+     "size": [
+      6.84,
+      3.8405,
+      11.5813
+     ],
+     "center": [
+      0.0,
+      0.7598,
+      0.3393
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      48,
+      49,
+      53
+     ]
+    },
+    "CarShell_Metal": {
+     "triangles": 32,
+     "size": [
+      7.1253,
+      0.1557,
+      2.7725
+     ],
+     "center": [
+      0.0,
+      -0.6671,
+      -1.1305
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      150,
+      152,
+      156
+     ]
+    }
+   }
+  },
+  "CarDoorL": {
+   "file": "doors.glb",
+   "triangles": 1396,
+   "size": [
+    1.54,
+    3.354,
+    4.597
+   ],
+   "low": [
+    -3.816,
+    -0.757,
+    -3.049
+   ],
+   "high": [
+    -2.276,
+    2.597,
+    1.548
+   ],
+   "hinge": {
+    "pivot": [
+     -3.42,
+     1.37,
+     -3.04
+    ],
+    "axis": [
+     -0.874,
+     -0.483,
+     0.054
+    ],
+    "degrees": 70
+   },
+   "seat": [
+    -1.35,
+    -1.15,
+    1.0
+   ],
+   "note": "Left, the driver's butterfly door: up, forward and a little out.",
+   "meshes": {
+    "CarDoorL_Body": {
+     "triangles": 248,
+     "size": [
+      0.4674,
+      2.4363,
+      4.2393
+     ],
+     "center": [
+      -3.5823,
+      0.4608,
+      -0.9027
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      162,
+      168
+     ]
+    },
+    "CarDoorL_Trim": {
+     "triangles": 502,
+     "size": [
+      1.4857,
+      3.3328,
+      4.5972
+     ],
+     "center": [
+      -3.0187,
+      0.9109,
+      -0.7503
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      29,
+      30,
+      33
+     ]
+    },
+    "CarDoorL_Glass": {
+     "triangles": 272,
+     "size": [
+      1.1905,
+      1.3268,
+      4.5336
+     ],
+     "center": [
+      -2.8828,
+      1.9335,
+      -0.7477
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3
+    },
+    "CarDoorL_Interior": {
+     "triangles": 126,
+     "size": [
+      0.2574,
+      2.2757,
+      4.0051
+     ],
+     "center": [
+      -3.1613,
+      0.4492,
+      -0.9049
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      48,
+      49,
+      53
+     ]
+    },
+    "CarDoorL_Seats": {
+     "triangles": 60,
+     "size": [
+      0.21,
+      0.6793,
+      3.3188
+     ],
+     "center": [
+      -3.165,
+      0.6396,
+      -0.8883
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      206,
+      206,
+      206
+     ]
+    },
+    "CarDoorL_Metal": {
+     "triangles": 188,
+     "size": [
+      0.4619,
+      0.7893,
+      3.375
+     ],
+     "center": [
+      -3.2991,
+      0.3446,
+      -0.9325
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      150,
+      152,
+      156
+     ]
+    }
+   }
+  },
+  "CarDoorR": {
+   "file": "doors.glb",
+   "triangles": 1396,
+   "size": [
+    1.54,
+    3.354,
+    4.597
+   ],
+   "low": [
+    2.276,
+    -0.757,
+    -3.049
+   ],
+   "high": [
+    3.816,
+    2.597,
+    1.548
+   ],
+   "hinge": {
+    "pivot": [
+     3.42,
+     1.37,
+     -3.04
+    ],
+    "axis": [
+     -0.874,
+     0.483,
+     -0.054
+    ],
+    "degrees": 70
+   },
+   "seat": [
+    1.35,
+    -1.15,
+    1.0
+   ],
+   "note": "Right butterfly door: up, forward and a little out.",
+   "meshes": {
+    "CarDoorR_Body": {
+     "triangles": 248,
+     "size": [
+      0.4674,
+      2.4363,
+      4.2393
+     ],
+     "center": [
+      3.5823,
+      0.4608,
+      -0.9027
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      162,
+      168
+     ]
+    },
+    "CarDoorR_Trim": {
+     "triangles": 502,
+     "size": [
+      1.4857,
+      3.3328,
+      4.5972
+     ],
+     "center": [
+      3.0187,
+      0.9109,
+      -0.7503
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      29,
+      30,
+      33
+     ]
+    },
+    "CarDoorR_Glass": {
+     "triangles": 272,
+     "size": [
+      1.1905,
+      1.3268,
+      4.5336
+     ],
+     "center": [
+      2.8828,
+      1.9335,
+      -0.7477
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3
+    },
+    "CarDoorR_Interior": {
+     "triangles": 126,
+     "size": [
+      0.2574,
+      2.2757,
+      4.0051
+     ],
+     "center": [
+      3.1613,
+      0.4492,
+      -0.9049
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      48,
+      49,
+      53
+     ]
+    },
+    "CarDoorR_Seats": {
+     "triangles": 60,
+     "size": [
+      0.21,
+      0.6793,
+      3.3188
+     ],
+     "center": [
+      3.165,
+      0.6396,
+      -0.8883
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      206,
+      206,
+      206
+     ]
+    },
+    "CarDoorR_Metal": {
+     "triangles": 188,
+     "size": [
+      0.4619,
+      0.7893,
+      3.375
+     ],
+     "center": [
+      3.2991,
+      0.3446,
+      -0.9325
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      150,
+      152,
+      156
+     ]
+    }
+   }
+  },
+  "TruckBody": {
+   "file": "doors.glb",
+   "triangles": 4544,
+   "size": [
+    7.979,
+    6.8,
+    18.09
+   ],
+   "low": [
+    -3.989,
+    0.9,
+    -9.0
+   ],
+   "high": [
+    3.989,
+    7.7,
+    9.09
+   ],
+   "replaces": [
+    "ArmyTruck"
+   ],
+   "game": "src/server/Truck.luau",
+   "note": "The truck without doors, tailgate, wheels or canvas ends. Glow is the headlamps, Tail the rear lamps.",
+   "floorTop": 3.32,
+   "cabFloorTop": 3.38,
+   "meshes": {
+    "TruckBody_Dark": {
+     "triangles": 1926,
+     "size": [
+      7.9788,
+      6.6706,
+      17.89
+     ],
+     "center": [
+      0.0,
+      4.2647,
+      -0.025
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckBody_Body": {
+     "triangles": 484,
+     "size": [
+      7.4,
+      5.95,
+      17.72
+     ],
+     "center": [
+      0.0,
+      4.325,
+      -0.04
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckBody_Rubber": {
+     "triangles": 176,
+     "size": [
+      7.5,
+      6.05,
+      17.5182
+     ],
+     "center": [
+      0.0,
+      3.925,
+      -0.0791
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckBody_Glass": {
+     "triangles": 44,
+     "size": [
+      7.78,
+      1.5879,
+      0.3807
+     ],
+     "center": [
+      0.0,
+      5.8379,
+      -8.5365
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45
+    },
+    "TruckBody_Metal": {
+     "triangles": 816,
+     "size": [
+      7.6,
+      6.3249,
+      18.08
+     ],
+     "center": [
+      0.0,
+      4.4824,
+      0.05
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "TruckBody_Glow": {
+     "triangles": 68,
+     "size": [
+      6.02,
+      0.52,
+      0.02
+     ],
+     "center": [
+      0.0,
+      3.35,
+      -8.99
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ]
+    },
+    "TruckBody_Accent": {
+     "triangles": 264,
+     "size": [
+      7.5202,
+      5.44,
+      17.81
+     ],
+     "center": [
+      0.0028,
+      4.89,
+      -0.005
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "TruckBody_Tail": {
+     "triangles": 20,
+     "size": [
+      6.26,
+      0.26,
+      0.06
+     ],
+     "center": [
+      0.0,
+      2.3,
+      8.82
+     ],
+     "material": "Neon",
+     "color": [
+      150,
+      30,
+      24
+     ]
+    },
+    "TruckBody_Canvas": {
+     "triangles": 746,
+     "size": [
+      7.16,
+      3.25,
+      11.82
+     ],
+     "center": [
+      0.0,
+      6.075,
+      3.01
+     ],
+     "material": "Fabric",
+     "color": [
+      92,
+      90,
+      66
+     ]
+    }
+   }
+  },
+  "TruckDoorL": {
+   "file": "doors.glb",
+   "triangles": 587,
+   "size": [
+    0.695,
+    3.49,
+    3.605
+   ],
+   "low": [
+    -3.74,
+    3.43,
+    -8.09
+   ],
+   "high": [
+    -3.046,
+    6.92,
+    -4.485
+   ],
+   "game": "src/server/Truck.luau",
+   "hinge": {
+    "pivot": [
+     -3.55,
+     4.9,
+     -8.2
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": -65
+   },
+   "seat": [
+    -1.6,
+    3.6,
+    -5.1
+   ],
+   "note": "Left, the driver's cab door, hinged at its front edge.",
+   "meshes": {
+    "TruckDoorL_Body": {
+     "triangles": 94,
+     "size": [
+      0.305,
+      3.49,
+      3.56
+     ],
+     "center": [
+      -3.4625,
+      5.175,
+      -6.31
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckDoorL_Dark": {
+     "triangles": 192,
+     "size": [
+      0.56,
+      3.49,
+      3.56
+     ],
+     "center": [
+      -3.35,
+      5.175,
+      -6.31
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckDoorL_Rubber": {
+     "triangles": 74,
+     "size": [
+      0.5445,
+      2.2893,
+      2.87
+     ],
+     "center": [
+      -3.3178,
+      5.5353,
+      -6.285
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckDoorL_Glass": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      1.42,
+      2.8
+     ],
+     "center": [
+      -3.45,
+      5.94,
+      -6.285
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45
+    },
+    "TruckDoorL_Metal": {
+     "triangles": 172,
+     "size": [
+      0.6526,
+      0.5074,
+      2.8151
+     ],
+     "center": [
+      -3.4139,
+      4.5863,
+      -5.8925
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "TruckDoorL_Canvas": {
+     "triangles": 43,
+     "size": [
+      0.05,
+      1.23,
+      3.14
+     ],
+     "center": [
+      -3.285,
+      4.335,
+      -6.29
+     ],
+     "material": "Fabric",
+     "color": [
+      92,
+      90,
+      66
+     ]
+    }
+   }
+  },
+  "TruckDoorR": {
+   "file": "doors.glb",
+   "triangles": 587,
+   "size": [
+    0.695,
+    3.49,
+    3.605
+   ],
+   "low": [
+    3.046,
+    3.43,
+    -8.09
+   ],
+   "high": [
+    3.74,
+    6.92,
+    -4.485
+   ],
+   "game": "src/server/Truck.luau",
+   "hinge": {
+    "pivot": [
+     3.55,
+     4.9,
+     -8.2
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": 65
+   },
+   "seat": [
+    1.6,
+    3.6,
+    -5.1
+   ],
+   "note": "Right cab door, hinged at its front edge.",
+   "meshes": {
+    "TruckDoorR_Body": {
+     "triangles": 94,
+     "size": [
+      0.305,
+      3.49,
+      3.56
+     ],
+     "center": [
+      3.4625,
+      5.175,
+      -6.31
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckDoorR_Dark": {
+     "triangles": 192,
+     "size": [
+      0.56,
+      3.49,
+      3.56
+     ],
+     "center": [
+      3.35,
+      5.175,
+      -6.31
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckDoorR_Rubber": {
+     "triangles": 74,
+     "size": [
+      0.5445,
+      2.2893,
+      2.87
+     ],
+     "center": [
+      3.3178,
+      5.5353,
+      -6.285
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckDoorR_Glass": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      1.42,
+      2.8
+     ],
+     "center": [
+      3.45,
+      5.94,
+      -6.285
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45
+    },
+    "TruckDoorR_Metal": {
+     "triangles": 172,
+     "size": [
+      0.6526,
+      0.5074,
+      2.8151
+     ],
+     "center": [
+      3.4139,
+      4.5863,
+      -5.8925
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "TruckDoorR_Canvas": {
+     "triangles": 43,
+     "size": [
+      0.05,
+      1.23,
+      3.14
+     ],
+     "center": [
+      3.285,
+      4.335,
+      -6.29
+     ],
+     "material": "Fabric",
+     "color": [
+      92,
+      90,
+      66
+     ]
+    }
+   }
+  },
+  "TruckTailgate": {
+   "file": "doors.glb",
+   "triangles": 270,
+   "size": [
+    7.32,
+    1.22,
+    0.328
+   ],
+   "low": [
+    -3.66,
+    3.33,
+    8.825
+   ],
+   "high": [
+    3.66,
+    4.55,
+    9.153
+   ],
+   "game": "src/server/Truck.luau",
+   "hinge": {
+    "pivot": [
+     0,
+     3.3,
+     8.85
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "degrees": 95
+   },
+   "note": "Hinged along its foot, folds down and out.",
+   "meshes": {
+    "TruckTailgate_Body": {
+     "triangles": 44,
+     "size": [
+      7.32,
+      1.22,
+      0.13
+     ],
+     "center": [
+      0.0,
+      3.94,
+      8.915
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckTailgate_Dark": {
+     "triangles": 80,
+     "size": [
+      6.86,
+      1.16,
+      0.11
+     ],
+     "center": [
+      0.0,
+      3.93,
+      9.025
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckTailgate_Metal": {
+     "triangles": 146,
+     "size": [
+      7.3,
+      0.96,
+      0.3278
+     ],
+     "center": [
+      0.0,
+      3.98,
+      8.9889
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "TruckWheelFL": {
+   "file": "doors.glb",
+   "triangles": 562,
+   "size": [
+    1.1,
+    3.08,
+    3.08
+   ],
+   "low": [
+    -3.75,
+    -0.04,
+    -7.24
+   ],
+   "high": [
+    -2.65,
+    3.04,
+    -4.16
+   ],
+   "game": "src/server/Truck.luau",
+   "hub": {
+    "center": [
+     -3.2,
+     1.5,
+     -5.7
+    ],
+    "axle": [
+     1,
+     0,
+     0
+    ],
+    "radius": 1.5,
+    "steers": true
+   },
+   "meshes": {
+    "TruckWheelFL_Rubber": {
+     "triangles": 344,
+     "size": [
+      1.1,
+      3.08,
+      3.08
+     ],
+     "center": [
+      -3.2,
+      1.5,
+      -5.7
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckWheelFL_Body": {
+     "triangles": 126,
+     "size": [
+      0.32,
+      1.7159,
+      1.76
+     ],
+     "center": [
+      -3.58,
+      1.5,
+      -5.7
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckWheelFL_Dark": {
+     "triangles": 14,
+     "size": [
+      0.0,
+      1.8524,
+      1.9
+     ],
+     "center": [
+      -2.8,
+      1.5,
+      -5.7
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckWheelFL_Metal": {
+     "triangles": 78,
+     "size": [
+      0.08,
+      1.0873,
+      1.2341
+     ],
+     "center": [
+      -3.48,
+      1.5,
+      -5.7
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "TruckWheelFR": {
+   "file": "doors.glb",
+   "triangles": 562,
+   "size": [
+    1.1,
+    3.08,
+    3.08
+   ],
+   "low": [
+    2.65,
+    -0.04,
+    -7.24
+   ],
+   "high": [
+    3.75,
+    3.04,
+    -4.16
+   ],
+   "game": "src/server/Truck.luau",
+   "hub": {
+    "center": [
+     3.2,
+     1.5,
+     -5.7
+    ],
+    "axle": [
+     1,
+     0,
+     0
+    ],
+    "radius": 1.5,
+    "steers": true
+   },
+   "meshes": {
+    "TruckWheelFR_Rubber": {
+     "triangles": 344,
+     "size": [
+      1.1,
+      3.08,
+      3.08
+     ],
+     "center": [
+      3.2,
+      1.5,
+      -5.7
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckWheelFR_Body": {
+     "triangles": 126,
+     "size": [
+      0.32,
+      1.7159,
+      1.76
+     ],
+     "center": [
+      3.58,
+      1.5,
+      -5.7
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckWheelFR_Dark": {
+     "triangles": 14,
+     "size": [
+      0.0,
+      1.8524,
+      1.9
+     ],
+     "center": [
+      2.8,
+      1.5,
+      -5.7
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckWheelFR_Metal": {
+     "triangles": 78,
+     "size": [
+      0.08,
+      1.0873,
+      1.2341
+     ],
+     "center": [
+      3.48,
+      1.5,
+      -5.7
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "TruckWheelML": {
+   "file": "doors.glb",
+   "triangles": 562,
+   "size": [
+    1.1,
+    3.08,
+    3.08
+   ],
+   "low": [
+    -3.75,
+    -0.04,
+    1.96
+   ],
+   "high": [
+    -2.65,
+    3.04,
+    5.04
+   ],
+   "game": "src/server/Truck.luau",
+   "hub": {
+    "center": [
+     -3.2,
+     1.5,
+     3.5
+    ],
+    "axle": [
+     1,
+     0,
+     0
+    ],
+    "radius": 1.5,
+    "steers": false
+   },
+   "meshes": {
+    "TruckWheelML_Rubber": {
+     "triangles": 344,
+     "size": [
+      1.1,
+      3.08,
+      3.08
+     ],
+     "center": [
+      -3.2,
+      1.5,
+      3.5
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckWheelML_Body": {
+     "triangles": 126,
+     "size": [
+      0.32,
+      1.7159,
+      1.76
+     ],
+     "center": [
+      -3.58,
+      1.5,
+      3.5
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckWheelML_Dark": {
+     "triangles": 14,
+     "size": [
+      0.0,
+      1.8524,
+      1.9
+     ],
+     "center": [
+      -2.8,
+      1.5,
+      3.5
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckWheelML_Metal": {
+     "triangles": 78,
+     "size": [
+      0.08,
+      1.0873,
+      1.2341
+     ],
+     "center": [
+      -3.48,
+      1.5,
+      3.5
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "TruckWheelMR": {
+   "file": "doors.glb",
+   "triangles": 562,
+   "size": [
+    1.1,
+    3.08,
+    3.08
+   ],
+   "low": [
+    2.65,
+    -0.04,
+    1.96
+   ],
+   "high": [
+    3.75,
+    3.04,
+    5.04
+   ],
+   "game": "src/server/Truck.luau",
+   "hub": {
+    "center": [
+     3.2,
+     1.5,
+     3.5
+    ],
+    "axle": [
+     1,
+     0,
+     0
+    ],
+    "radius": 1.5,
+    "steers": false
+   },
+   "meshes": {
+    "TruckWheelMR_Rubber": {
+     "triangles": 344,
+     "size": [
+      1.1,
+      3.08,
+      3.08
+     ],
+     "center": [
+      3.2,
+      1.5,
+      3.5
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckWheelMR_Body": {
+     "triangles": 126,
+     "size": [
+      0.32,
+      1.7159,
+      1.76
+     ],
+     "center": [
+      3.58,
+      1.5,
+      3.5
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckWheelMR_Dark": {
+     "triangles": 14,
+     "size": [
+      0.0,
+      1.8524,
+      1.9
+     ],
+     "center": [
+      2.8,
+      1.5,
+      3.5
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckWheelMR_Metal": {
+     "triangles": 78,
+     "size": [
+      0.08,
+      1.0873,
+      1.2341
+     ],
+     "center": [
+      3.48,
+      1.5,
+      3.5
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "TruckWheelRL": {
+   "file": "doors.glb",
+   "triangles": 562,
+   "size": [
+    1.1,
+    3.08,
+    3.08
+   ],
+   "low": [
+    -3.75,
+    -0.04,
+    5.36
+   ],
+   "high": [
+    -2.65,
+    3.04,
+    8.44
+   ],
+   "game": "src/server/Truck.luau",
+   "hub": {
+    "center": [
+     -3.2,
+     1.5,
+     6.9
+    ],
+    "axle": [
+     1,
+     0,
+     0
+    ],
+    "radius": 1.5,
+    "steers": false
+   },
+   "meshes": {
+    "TruckWheelRL_Rubber": {
+     "triangles": 344,
+     "size": [
+      1.1,
+      3.08,
+      3.08
+     ],
+     "center": [
+      -3.2,
+      1.5,
+      6.9
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckWheelRL_Body": {
+     "triangles": 126,
+     "size": [
+      0.32,
+      1.7159,
+      1.76
+     ],
+     "center": [
+      -3.58,
+      1.5,
+      6.9
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckWheelRL_Dark": {
+     "triangles": 14,
+     "size": [
+      0.0,
+      1.8524,
+      1.9
+     ],
+     "center": [
+      -2.8,
+      1.5,
+      6.9
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckWheelRL_Metal": {
+     "triangles": 78,
+     "size": [
+      0.08,
+      1.0873,
+      1.2341
+     ],
+     "center": [
+      -3.48,
+      1.5,
+      6.9
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "TruckWheelRR": {
+   "file": "doors.glb",
+   "triangles": 562,
+   "size": [
+    1.1,
+    3.08,
+    3.08
+   ],
+   "low": [
+    2.65,
+    -0.04,
+    5.36
+   ],
+   "high": [
+    3.75,
+    3.04,
+    8.44
+   ],
+   "game": "src/server/Truck.luau",
+   "hub": {
+    "center": [
+     3.2,
+     1.5,
+     6.9
+    ],
+    "axle": [
+     1,
+     0,
+     0
+    ],
+    "radius": 1.5,
+    "steers": false
+   },
+   "meshes": {
+    "TruckWheelRR_Rubber": {
+     "triangles": 344,
+     "size": [
+      1.1,
+      3.08,
+      3.08
+     ],
+     "center": [
+      3.2,
+      1.5,
+      6.9
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckWheelRR_Body": {
+     "triangles": 126,
+     "size": [
+      0.32,
+      1.7159,
+      1.76
+     ],
+     "center": [
+      3.58,
+      1.5,
+      6.9
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckWheelRR_Dark": {
+     "triangles": 14,
+     "size": [
+      0.0,
+      1.8524,
+      1.9
+     ],
+     "center": [
+      2.8,
+      1.5,
+      6.9
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckWheelRR_Metal": {
+     "triangles": 78,
+     "size": [
+      0.08,
+      1.0873,
+      1.2341
+     ],
+     "center": [
+      3.48,
+      1.5,
+      6.9
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "TruckCab": {
+   "file": "doors.glb",
+   "triangles": 1572,
+   "size": [
+    6.4,
+    3.68,
+    4.897
+   ],
+   "low": [
+    -3.2,
+    3.38,
+    -8.497
+   ],
+   "high": [
+    3.2,
+    7.06,
+    -3.6
+   ],
+   "game": "src/server/Truck.luau",
+   "seats": {
+    "driver": [
+     -1.6,
+     3.6,
+     -5.1
+    ],
+    "passenger": [
+     1.6,
+     3.6,
+     -5.1
+    ]
+   },
+   "note": "Seats, dash, steering wheel and engine cover. Cushion tops at y 3.8.",
+   "meshes": {
+    "TruckCab_Rubber": {
+     "triangles": 334,
+     "size": [
+      6.4,
+      2.0974,
+      4.75
+     ],
+     "center": [
+      0.0,
+      4.4287,
+      -5.975
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ]
+    },
+    "TruckCab_Dark": {
+     "triangles": 478,
+     "size": [
+      6.4,
+      3.68,
+      4.7128
+     ],
+     "center": [
+      0.0,
+      5.22,
+      -6.1403
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckCab_Canvas": {
+     "triangles": 288,
+     "size": [
+      4.95,
+      3.25,
+      4.1046
+     ],
+     "center": [
+      0.0,
+      5.235,
+      -5.8327
+     ],
+     "material": "Fabric",
+     "color": [
+      78,
+      74,
+      58
+     ]
+    },
+    "TruckCab_Metal": {
+     "triangles": 252,
+     "size": [
+      5.2429,
+      2.0406,
+      3.8765
+     ],
+     "center": [
+      0.3164,
+      5.1127,
+      -5.8111
+     ],
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ]
+    },
+    "TruckCab_Accent": {
+     "triangles": 102,
+     "size": [
+      4.54,
+      1.8875,
+      3.4508
+     ],
+     "center": [
+      0.0,
+      4.86,
+      -5.8396
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    },
+    "TruckCab_Glass": {
+     "triangles": 70,
+     "size": [
+      1.29,
+      0.3334,
+      0.147
+     ],
+     "center": [
+      -1.635,
+      5.0772,
+      -7.6589
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45
+    },
+    "TruckCab_Body": {
+     "triangles": 38,
+     "size": [
+      1.0,
+      0.34,
+      0.14
+     ],
+     "center": [
+      0.05,
+      4.74,
+      -7.52
+     ],
+     "material": "Metal",
+     "color": [
+      82,
+      88,
+      66
+     ]
+    },
+    "TruckCab_Glow": {
+     "triangles": 10,
+     "size": [
+      0.7,
+      0.03,
+      0.24
+     ],
+     "center": [
+      0.0,
+      6.89,
+      -7.0
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ]
+    }
+   }
+  },
+  "TruckBenches": {
+   "file": "doors.glb",
+   "triangles": 592,
+   "size": [
+    6.86,
+    1.94,
+    9.46
+   ],
+   "low": [
+    -3.43,
+    3.32,
+    -3.36
+   ],
+   "high": [
+    3.43,
+    5.26,
+    6.1
+   ],
+   "game": "src/server/Truck.luau",
+   "seats": [
+    [
+     -2.5,
+     3.6,
+     4.6
+    ],
+    [
+     2.5,
+     3.6,
+     4.6
+    ],
+    [
+     -2.5,
+     3.6,
+     1.8
+    ],
+    [
+     2.5,
+     3.6,
+     1.8
+    ],
+    [
+     -2.5,
+     3.6,
+     -1
+    ],
+    [
+     2.5,
+     3.6,
+     -1
+    ]
+   ],
+   "note": "Two slatted benches facing each other, slat tops at y 3.8.",
+   "meshes": {
+    "TruckBenches_Wood": {
+     "triangles": 144,
+     "size": [
+      6.72,
+      1.575,
+      8.6
+     ],
+     "center": [
+      0.0,
+      4.4725,
+      1.8
+     ],
+     "material": "Wood",
+     "color": [
+      94,
+      78,
+      56
+     ]
+    },
+    "TruckBenches_Dark": {
+     "triangles": 352,
+     "size": [
+      6.86,
+      1.93,
+      7.94
+     ],
+     "center": [
+      0.0,
+      4.285,
+      1.8
+     ],
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ]
+    },
+    "TruckBenches_Accent": {
+     "triangles": 96,
+     "size": [
+      6.55,
+      0.5,
+      7.92
+     ],
+     "center": [
+      0.0,
+      4.4,
+      0.6
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      158,
+      138,
+      100
+     ]
+    }
+   }
+  }
+ }
+}
