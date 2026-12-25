@@ -91,6 +91,8 @@ def mesh_part(name, info, turn, look):
         },
     }
     if info["maps"]:
+        # AlphaMode is Overlay by itself: where the colour picture is clear, the part's own
+        # Color is seen (assets/machine).
         colour_map, normal, rough, metal = info["maps"]
         part["Children"] = [{
             "Name": "SurfaceAppearance",
@@ -112,6 +114,13 @@ def placed(name, info, center, look):
     part["Properties"]["CFrame"]["CFrame"]["position"] = center
     part["Properties"]["Anchored"] = False
     return part
+
+
+def baked(key, source, wanted):
+    """Says so if a set has a baked surface now and its ids are from before that: its meshes
+    have other UVs, so they need a new upload, with the four pictures."""
+    if source.get("atlas") and key in IDS and any(not IDS[key][n].get("maps") for n in wanted if n in IDS[key]):
+        print(f"{key}: the ids are of the plain meshes. Upload the new GLB for the surface \"{source['atlas']}\".")
 
 
 def whole(key, name, wanted):
@@ -237,14 +246,17 @@ for key, name in SETS.items():
 write("Props", props)
 
 # The walking machine. Each mesh hangs on a joint of src/client/Scenes/Figures.luau.
-# Figures.luau colours the white ones.
+# Figures.luau colours the white ones. The surface has scratches and dirt, and is clear
+# where the paint is, so one picture does for both.
 MACHINE_LOOK = {
     "Armor": ([58, 63, 55], "SmoothPlastic", 0.05, 0), "Frame": ([34, 36, 38], "Metal", 0, 0),
     "Steel": ([128, 130, 132], "Metal", 0.1, 0), "Rubber": ([29, 29, 30], "SmoothPlastic", 0, 0),
     "Glow": ([255, 40, 26], "Neon", 0, 0),
 }
 if "RogueMachine" in IDS:
-    pieces = json.load(open("assets/machine/parts.json"))["parts"]
+    source = json.load(open("assets/machine/parts.json"))
+    pieces = source["parts"]
+    baked("RogueMachine", source, [n for n, i in pieces.items() if i["material"] != "Glow"])
     if whole("RogueMachine", "Machine", pieces):
         write("Machine", [placed(n, IDS["RogueMachine"][n], i["center"], MACHINE_LOOK[i["material"]]) for n, i in sorted(pieces.items())])
 

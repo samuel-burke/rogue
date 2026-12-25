@@ -7,6 +7,7 @@ local serde = require("@lune/serde")
 local roblox = require("@lune/roblox")
 local Pretend = require("./support/roblox")
 local Puller = require("./support/puller")
+local PropsLook = require("./support/props")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
 local FRAME = 1 / 60
@@ -393,7 +394,7 @@ return function(t)
 	local function setup(crew)
 		local w = Pretend.new(".")
 		local s = { world = w, shots = {}, knocks = 0, pulls = {}, targets = {} }
-		w.stubs["src/server/Props"] = { place = function() end }
+		PropsLook.use(w)
 		w.stubs["src/server/Credits"] = { add = function() end }
 		w.stubs["src/server/Upgrades"] = { has = function() return false end }
 		w.stubs["src/server/Hazards"] = {

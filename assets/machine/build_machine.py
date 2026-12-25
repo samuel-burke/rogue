@@ -1,6 +1,11 @@
 """Builds EON's walking machine: rigid pieces for the skeleton in src/client/Scenes/Figures.luau.
 
-Run: Blender -b -P build_machine.py -- <outdir> [norender] [spp=48]
+Run: tools/blender.sh -b -P build_machine.py -- <outdir> [norender | quick] [spp=48] [size=2048] [views=walk,ally]
+
+The surface is baked (assets/kit/bake.py), one atlas "Machine" for all of it. The paint of
+Armor and Frame is clear in it: MeshPart.Color is the paint, so src/client/Scenes/Figures.luau
+makes one olive and the next one white, and the scratches, the rust and the dirt stay on both.
+quick: no bake and no files, to look at the shapes.
 
 Everything is written in Roblox axes, in studs, from the joint that a piece hangs on
 (+X its right, +Y up, front -Z). One mesh for each bone and material.
@@ -8,9 +13,12 @@ Everything is written in Roblox axes, in studs, from the joint that a piece hang
 import bpy, bmesh, json, math, os, sys
 from mathutils import Matrix, Vector, Euler
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit")); import bake
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(ARGS[0]) if ARGS else os.path.dirname(os.path.abspath(__file__))
 SPP = next((int(a[4:]) for a in ARGS if a.startswith("spp=")), 48)
+SIZE = next((int(a[5:]) for a in ARGS if a.startswith("size=")), 2048)
+VIEWS = next((a[6:].split(",") for a in ARGS if a.startswith("views=")), None)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 B = lambda v: Vector((v[0], -v[2], v[1]))          # Roblox to Blender
@@ -27,7 +35,7 @@ def put(bone, mat, bm, at, rot, mirror):
         p = r @ v.co + Vector(at)
         v.co = B((p[0]*mirror, p[1], p[2]))
     if mirror > 0: pass
-    me = bpy.data.meshes.new("t"); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bucket(bone, mat).from_mesh(me); bpy.data.meshes.remove(me); bm.free()
+    me = bpy.data.meshes.new("t"); bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bucket(bone, mat).from_mesh(me); bpy.data.meshes.remove(me); bm.free()
 
 def each(bone):
     """'*UpperArm' is made for both sides, the left one mirrored."""
@@ -141,6 +149,58 @@ G = "*Foot"
 rod(G, "Frame", (-.34, 0, 0), (.34, 0, 0), .24, seg=14, bev=.04); box(G, "Frame", (.5, .3, .8), (0, -.12, .02), bev=.05); box(G, "Armor", (1.0, .3, 1.0), (0, -.14, -.42), (-7, 0, 0), bev=.07, top=(.7, .7), push=.08)
 box(G, "Rubber", (1.1, .15, 1.0), (0, -.36, -.12), bev=.03); box(G, "Rubber", (.44, .15, .62), (.255, -.35, -.93), bev=.04, both=True); box(G, "Armor", (.42, .16, .5), (.255, -.22, -.92), (-7, 0, 0), bev=.05, top=(.8, .7), both=True); box(G, "Rubber", (.6, .15, .5), (0, -.35, .58), bev=.04)
 
+# WHAT IS ONLY IN THE PICTURE: panels let into the plates, their screws, grilles. No triangles.
+FINE, TREES = {}, {}
+def side(name, mat, spots, out):
+    """The side of the plate that most of these look at, as (point, normal). Most plates are
+    narrower at one end, so a panel has to lean along."""
+    from mathutils.bvhtree import BVHTree
+    if (name, mat) not in TREES: TREES[name, mat] = BVHTree.FromBMesh(bucket(name, mat))
+    found = {}
+    for p in spots:
+        at, normal, face, _ = TREES[name, mat].ray_cast(p + out*.13, -out, .26)
+        if at and normal.dot(out) > .9: found.setdefault(face, []).append((at, normal))
+    return max(found.values(), key=len)[0] if found else (spots[0], out)
+def skin(bone, size, at, rot, face="-z", wide=.8, tall=.8, off=(0, 0), screws=True, slats=0, mat="Armor", high=.022, r=.026):
+    """A thin panel on one face of a plate that box() made. wide, tall: its share of that face."""
+    w, h, d = size; turn = {"-z": Matrix.Identity(3), "+z": Matrix.Rotation(math.pi, 3, "Y"), "+x": Matrix.Rotation(-math.pi/2, 3, "Y"), "-x": Matrix.Rotation(math.pi/2, 3, "Y"), "+y": Matrix.Rotation(math.pi/2, 3, "X")}[face]
+    if face[1] == "x": w, d = d, w
+    if face[1] == "y": h, d = d, h
+    pw, ph = w*wide, h*tall
+    def add(kind, name, m, fill):
+        bm = bmesh.new(); fill(bm)
+        r_ = Euler([math.radians(a) for a in rot], "XYZ").to_matrix()
+        out = r_ @ turn @ Vector((0, 0, -1)); out = B((out[0]*m, out[1], out[2]))
+        def spot(x, y): q = r_ @ turn @ Vector((x + off[0], y + off[1], -d/2)) + Vector(at); return B((q[0]*m, q[1], q[2]))
+        point, normal = side(name, mat, [spot(pw*a, ph*b) for a in (-.35, 0, .35) for b in (-.35, 0, .35)], out)
+        for v in bm.verts: p = spot(v.co.x, v.co.y); v.co = p + out*((point - p).dot(normal)/out.dot(normal) - v.co.z)
+        bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("t"); bm.to_mesh(me); FINE.setdefault((name, mat), {}).setdefault(kind, bmesh.new()).from_mesh(me); bpy.data.meshes.remove(me); bm.free()
+    def slab(bm, x, y, a, b, t):
+        g = bmesh.ops.create_cube(bm, size=1)["verts"]
+        for v in g: v.co = Vector((x + v.co.x*a*(1 if v.co.z > 0 else .97), y + v.co.y*b*(1 if v.co.z > 0 else .97), v.co.z*t*2))
+    def panel(bm): slab(bm, 0, 0, pw, ph, high)
+    def grille(bm):
+        for i in range(slats): slab(bm, 0, ph*((i + .5)/slats - .5)*.8, pw*.8, ph*.42/slats, high*2)
+    def heads(bm):
+        for x in (-1, 1):
+            for y in (-1, 1):
+                g = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r, radius2=r, depth=high*4)["verts"]
+                for v in g: v.co += Vector((x*(pw/2 - r*2.2), y*(ph/2 - r*2.2), 0))
+    for name, m in each(bone):
+        add(mat, name, m, panel)
+        if screws: add("Steel", name, m, heads)
+        if slats: add("Frame", name, m, grille)
+for s in (1, -1): skin(T, (1.36, 1.26, .34), (.72*s, 1.9, -.76), (-9, 7*s, 1*s), wide=.74, tall=.36, off=(0, .27)); skin(T, (1.36, 1.26, .34), (.72*s, 1.9, -.76), (-9, 7*s, 1*s), wide=.5, tall=.2, off=(.1*s, -.42), slats=3, screws=False)
+skin(T, (.94, .56, .24), (0, 1.06, -.66), (15, 0, 0), wide=.5, tall=.55); skin(T, (2.5, .3, 1.5), (0, 2.52, .12), (-5, 0, 0), "+y", wide=.56, tall=.42)
+skin(T, (1.5, 1.55, .62), (0, 1.72, 1.0), (0, 0, 0), "+z", wide=.8, tall=.24, off=(0, .56))
+for h in ("Head", "Ally"): skin(h, (1.56, .36, 1.22), (0, .38, -.24), (3, 0, 0), "+y", wide=.55, tall=.55); skin(h, (.18, .52, .8), (.78, .13, -.12), (0, 0, 0), "+x", wide=.5, tall=.3, off=(.1, .13))
+skin(R, (.16, .56, .96), (.36, .22, .08), (0, 0, 0), "+x", wide=.7, tall=.6); skin(R, (.16, .56, .96), (-.36, .22, .08), (0, 0, 0), "-x", wide=.7, tall=.6)
+skin(A, (1.04, .5, 1.42), (.06, .36, 0), (0, 0, -4), "+y", wide=.6, tall=.6); skin(A, (.26, .95, 1.3), (.5, -.08, 0), (0, 0, 4), "+x", wide=.8, tall=.3, off=(0, -.24)); skin(A, (.76, 1.12, .84), (.03, -1.0, -.02), (0, 0, 0), wide=.66, tall=.7); skin(A, (.76, 1.12, .84), (.03, -1.0, -.02), (0, 0, 0), "+x", wide=.6, tall=.35, off=(0, -.26), slats=4)
+skin(F, (.92, 1.46, 1.0), (.02, -1.05, .02), (0, 0, 0), wide=.7, tall=.42, off=(0, -.25)); skin(F, (.16, 1.0, .56), (.5, -1.0, 0), (0, 0, 0), "+x", wide=.64, tall=.74); skin(F, (.92, 1.46, 1.0), (.02, -1.05, .02), (0, 0, 0), "+z", wide=.6, tall=.6)
+skin(U, (1.0, 1.52, .8), (.02, -1.04, -.2), (0, 0, 0), wide=.68, tall=.34, off=(0, .42)); skin(U, (1.0, 1.52, .8), (.02, -1.04, -.2), (0, 0, 0), wide=.6, tall=.16, off=(0, -.56), screws=False); skin(U, (.18, 1.2, .8), (.53, -1.0, .02), (0, 0, 0), "+x", wide=.7, tall=.75)
+skin(K, (.72, .66, .24), (0, .02, -.42), (-4, 0, 0), wide=.6, tall=.55); skin(K, (.88, 1.52, .66), (0, -1.12, -.16), (2, 0, 0), wide=.3, tall=.7, off=(.25, 0)); skin(K, (.88, 1.52, .66), (0, -1.12, -.16), (2, 0, 0), wide=.3, tall=.7, off=(-.25, 0)); skin(K, (.64, .9, .36), (0, -.82, .38), (-5, 0, 0), "+z", wide=.7, tall=.6, slats=4)
+skin(G, (1.0, .3, 1.0), (0, -.14, -.42), (-7, 0, 0), "+y", wide=.5, tall=.45, off=(0, -.04))
+
 # MATERIALS AND OBJECTS
 def material(name, col, rough, metal, wear=0, glow=0):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -161,8 +221,32 @@ for (bone, mat), bm in sorted(GEO.items()):
     info[me.name] = dict(bone=bone, material=mat, triangles=len(me.loop_triangles), size=[round(hi[0]-lo[0], 3), round(hi[2]-lo[2], 3), round(hi[1]-lo[1], 3)], center=[round((hi[0]+lo[0])/2, 3), round((hi[2]+lo[2])/2, 3), round(-(hi[1]+lo[1])/2, 3)])
 print("TRIANGLES", sum(i["triangles"] for i in info.values()), "MESHES", len(info))
 os.makedirs(os.path.join(OUT, "renders"), exist_ok=True)
-json.dump(dict(convention="Studs, Roblox axes. A mesh goes at boneCFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.", frame=[dict(name=n, parent=p, at=a) for n, p, a in FRAME], parts=info), open(os.path.join(OUT, "parts.json"), "w"), indent=1)
-bpy.ops.object.select_all(action="SELECT"); bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "machine.glb"), export_format="GLB", use_selection=True, export_yup=True)
+TINT = dict(Armor=(58, 63, 55), Frame=(34, 36, 38))                  # EON's, as tools/make_models.py has them. Ours are in Figures.luau
+OURS = dict(Armor=(170, 174, 178), Frame=(62, 66, 73))
+LOOK = dict(Armor=bake.paint((.5, .5, .5), wear=.95, dirt=.75, rough=.52, rust=.35, edge=.03, bump=.8), Frame=bake.paint((.5, .5, .5), wear=.7, dirt=.6, rough=.44, rust=.2, edge=.025, metal=.35), Steel=bake.steel((.40, .40, .41), rough=.28, dirt=.55, edge=.02), Rubber=bake.rubber(edge=.02))
+if "quick" not in ARGS:
+    # Standing, so that dirt gathers where one piece meets the next. Ours takes its head off for it.
+    fine = {}
+    for (bone, mat), kinds in FINE.items():
+        for kind, bm in kinds.items():
+            me = bpy.data.meshes.new("fine"); bm.to_mesh(me); me.materials.append(MATS[kind]); o = bpy.data.objects.new("fine", me); bpy.context.scene.collection.objects.link(o); fine.setdefault(f"{bone}_{mat}", []).append(o); objs.append((bone, o))
+    for bone, o in objs: o.matrix_world = Matrix.Translation(B(JOINT[bone] + Vector((0, 7 + (5 if bone == "Ally" else 0), 0))))
+    bpy.context.view_layer.update(); objs = [(b, o) for b, o in objs if not o.name.startswith("fine")]
+    # Stencils: frames in Blender's axes, thrown onto whatever plate is there.
+    front = lambda x, y, z: Matrix(((-1, 0, 0, x), (0, 0, 1, -z), (0, 1, 0, y + 7), (0, 0, 0, 1)))
+    right = lambda x, y, z: Matrix(((0, 0, 1, x), (1, 0, 0, -z), (0, 1, 0, y + 7), (0, 0, 0, 1)))
+    left = lambda x, y, z: Matrix(((0, 0, -1, x), (-1, 0, 0, -z), (0, 1, 0, y + 7), (0, 0, 0, 1)))
+    back = lambda x, y, z: Matrix(((1, 0, 0, x), (0, 0, -1, -z), (0, 1, 0, y + 7), (0, 0, 0, 1)))
+    pale, dark = (.50, .49, .44), (.05, .05, .05)
+    bake.atlas([o for _, o in objs], LOOK, OUT, "Machine", SIZE, highs=fine, reach=.06, tint=("Armor", "Frame"), decals=[
+        ("07", front(.66, 2.5, -.95), .26, (.45, .40, .28)), ("WS-07", right(2.6, 2.52, 0), .15, (.45, .40, .28)), ("WS-07", left(-2.6, 2.52, 0), .15, (.45, .40, .28)),
+        ("HYD 210 BAR", back(0, 1.985, 1.3), .08, (.45, .40, .28)), ("NO STEP", back(0, 1.52, 1.3), .10, (.42, .09, .05)), ("07", right(1.3, -1.0, 0), .34, (.45, .40, .28)), ("07", left(-1.3, -1.0, 0), .34, (.45, .40, .28))])
+    for _, o in objs: o.matrix_world = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    for _, o in objs: o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "machine.glb"), export_format="GLB", use_selection=True, export_yup=True)
+    json.dump(dict(convention="Studs, Roblox axes. A mesh goes at boneCFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.", atlas="Machine", clear=["Armor", "Frame"], frame=[dict(name=n, parent=p, at=a) for n, p, a in FRAME], parts=info), open(os.path.join(OUT, "parts.json"), "w"), indent=1)
 if "norender" in ARGS: sys.exit()
 
 # POSE AND PICTURES
@@ -183,12 +267,16 @@ bpy.ops.mesh.primitive_plane_add(size=200); fl = bpy.context.object; fl.data.mat
 MINE = dict(Armor=material("White", (.74, .76, .78), .42, .1), Glow=material("Blue", (.10, .55, 1), .4, 0, 0, 9), Frame=material("Dark", (.07, .08, .095), .45, .5))
 def side(isAlly):
     for b, o in objs:
-        o.hide_render = b == ("Head" if isAlly else "Ally"); n = o.name.split("_")[1]; o.data.materials[0] = MINE.get(n, MATS[n]) if isAlly else MATS[n]
+        o.hide_render = b == ("Head" if isAlly else "Ally"); n = o.name.split("_")[1]
+        if n == "Glow" or "quick" in ARGS: o.data.materials[0] = MINE.get(n, MATS[n]) if isAlly else MATS[n]
+    if "quick" not in ARGS: bake.show([o for _, o in objs], "Machine", {o.name: (OURS if isAlly else TINT).get(o.name.split("_")[1], (255, 255, 255)) for _, o in objs})
 def lamp(at, to, e, size, col=(1, 1, 1)):
     l = bpy.data.lights.new("l", "AREA"); l.energy, l.size, l.color = e, size, col; o = bpy.data.objects.new("l", l); sc.collection.objects.link(o); o.location = at; o.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
 lamp((7, 11, 12), (0, 0, 4), 2300, 5, (1, .94, .86)); lamp((-10, 5, 7), (0, 0, 4), 900, 6, (.7, .82, 1)); lamp((-4, -10, 11), (0, 0, 5), 2200, 4, (.8, .9, 1)); lamp((6, -8, 6), (0, 0, 5), 900, 3, (1, .5, .4))
 cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); sc.collection.objects.link(co); sc.camera = co; cam.lens = 62
 def shot(name, at, to, size=(900, 1200)):
+    if VIEWS and name not in VIEWS: return
     co.location = at; co.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); sc.render.resolution_x, sc.render.resolution_y = size; sc.render.filepath = os.path.join(OUT, "renders", name + ".png"); bpy.ops.render.render(write_still=True)
 side(False); posed(WALK); shot("walk", (8, 17, 5.2), (0, 0, 4.15)); posed({}); shot("front", (0, 20, 4.6), (0, 0, 4.2)); shot("back", (-10, -15, 7), (0, 0, 4.2))
+cam.lens = 90; posed(WALK); shot("close", (6, 15, 6.6), (.2, 0, 6.3), (1200, 1000)); cam.lens = 62
 side(True); posed(WALK); shot("ally", (8, 17, 5.2), (0, 0, 4.15))

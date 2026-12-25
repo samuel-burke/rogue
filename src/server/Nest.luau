@@ -22,6 +22,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -45,7 +46,8 @@ export type Hooks = {
 	onCall: ((count: number) -> boolean)?, -- the machine wants guards. True: that has been seen to
 	car: (() -> BasePart?)?, -- there may be a rope tied to it
 }
-type Plug = { name: string, socket: Part, core: Part, cable: { Part }, light: PointLight, glow: BasePart?, isOut: boolean }
+type Plug = { name: string, socket: Part, core: Part, cable: { BasePart }, light: PointLight, glow: { BasePart }, isOut: boolean }
+type Half = { mesh: BasePart, open: CFrame } -- a piece of what is over the core, and where it goes
 type Guard = {
 	drone: Hazards.Drone,
 	slot: number,
@@ -73,7 +75,9 @@ export type Nest = {
 	aimAt: number, -- nobody takes aim before this
 	holder: Part,
 	shell: { Part },
+	halves: { Half },
 	eye: Part,
+	eyeGlass: BasePart?, -- the same, of the model
 	eyeLight: PointLight,
 	hooks: Hooks,
 	crew: number,
@@ -95,6 +99,7 @@ local FONT = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.Fon
 
 -- What has come up in this game, so that nothing comes twice before all of it has.
 local bag = PlugHide.newBag()
+local CABLE = 4 -- how long a piece of it is (assets/eon)
 local FUSE = Vector3.new(7.3, 5, -1.7) -- on the side of the first rack
 
 local Nest = {}
@@ -139,13 +144,28 @@ local function glowing(parent: Instance, color: Color3, range: number, brightnes
 	return light
 end
 
--- A thick cable between two points.
-local function cable(parent: Instance, from: Vector3, to: Vector3, color: Color3): Part
+-- What is lit of a model, on the list.
+local function keep(list: { BasePart }, model: Model?, name: string)
+	local mesh = Props.layer(model, name)
+	if mesh then
+		table.insert(list, mesh)
+	end
+end
+
+-- A thick cable between two points. Gives what is lit of it.
+local function cable(into: { BasePart }, parent: Instance, from: Vector3, to: Vector3, color: Color3)
+	local run = Props.run("EonCable", parent, from, to, CABLE, color)
+	if run then
+		for _, piece in run do
+			keep(into, piece, "Glow")
+		end
+		return
+	end
 	local way = to - from
 	local at = CFrame.lookAt((from + to) / 2, to, if math.abs(way.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis)
 	local p = part(parent, "Cable", Vector3.new(way.Magnitude, 0.5, 0.5), at * CFrame.Angles(0, math.rad(90), 0), color, Enum.Material.Neon)
 	p.Shape = Enum.PartType.Cylinder
-	return p
+	table.insert(into, p)
 end
 
 local function sign(parent: Instance, text: string, at: CFrame, color: Color3)
@@ -173,13 +193,16 @@ local function buildPlug(model: Model, frame: CFrame, index: number, name: strin
 	local rack = frame * CFrame.new(x, 0, 0)
 	local size = NestRules.RACK
 	local block = solid(part(model, "Rack", size, rack * CFrame.new(0, size.Y / 2, 0), DARK, Enum.Material.Metal))
-	local prop = Props.place("ServerRack", model, rack, color)
-	local glow: Instance? = nil
+	local stack = Props.place("EonStack", model, rack, color)
+	local prop = stack or Props.place("ServerRack", model, rack, color)
+	local glow: { BasePart } = {}
 	if prop then
 		block.Transparency = 1
-		glow = prop:FindFirstChild("Glow")
+		for _, name in { "Glow", "Port", "Ember" } do
+			keep(glow, prop, name)
+		end
 	else
-		glow = part(model, "RackGlow", Vector3.new(0.4, 9, 0.1), rack * CFrame.new(1.5, 6.4, face - 0.05), color, Enum.Material.Neon)
+		table.insert(glow, part(model, "RackGlow", Vector3.new(0.4, 9, 0.1), rack * CFrame.new(1.5, 6.4, face - 0.05), color, Enum.Material.Neon))
 	end
 	-- Lying down, its round end to whoever comes. Nothing is in it: the plug itself is
 	-- somewhere else.
@@ -188,6 +211,16 @@ local function buildPlug(model: Model, frame: CFrame, index: number, name: strin
 	socket.Shape = Enum.PartType.Cylinder
 	local core = part(model, "SocketGlow", Vector3.new(0.56, 1.5, 1.5), rack * CFrame.new(0, high, face - 0.2) * out, color, Enum.Material.Neon)
 	core.Shape = Enum.PartType.Cylinder
+	if stack then
+		-- It has a socket of its own. These two only carry the light and the sparks.
+		socket.Transparency, core.Transparency = 1, 1
+		local port = Props.layer(stack, "Port")
+		if port then
+			port.Color = color
+		end
+		-- Over the head of whoever goes round it: there is nothing to bump into.
+		Props.place("EonCooler", model, rack * CFrame.new(0, 8.6, size.Z / 2))
+	end
 	sign(model, PlugNames.BY[name].sign, rack * CFrame.new(0, high + 2.3, face - 0.25), color)
 
 	-- Down to the floor, and along it to the core.
@@ -197,13 +230,17 @@ local function buildPlug(model: Model, frame: CFrame, index: number, name: strin
 	local foot = rack * Vector3.new(0, floor, ahead)
 	local last = frame * Vector3.new(stand.X + 1.2, floor, ahead)
 	local cradle = frame * (stand + Vector3.new(1.2, floor, 0))
+	local lit: { BasePart } = {}
+	cable(lit, model, from, foot, color)
+	cable(lit, model, foot, last, color)
+	cable(lit, model, last, cradle, color)
 	return {
 		name = name,
 		socket = socket,
 		core = core,
-		cable = { cable(model, from, foot, color), cable(model, foot, last, color), cable(model, last, cradle, color) },
+		cable = lit,
 		light = glowing(core, color, 12, 1.6),
-		glow = if glow and glow:IsA("BasePart") then glow else nil,
+		glow = glow,
 		isOut = false,
 	}
 end
@@ -218,15 +255,34 @@ local function darken(plug: Plug)
 		p.Color = DEAD
 		p.Material = Enum.Material.SmoothPlastic
 	end
-	if plug.glow then
-		plug.glow.Color = DEAD
-		plug.glow.Material = Enum.Material.SmoothPlastic
+	for _, p in plug.glow do
+		p.Color = DEAD
+		p.Material = Enum.Material.SmoothPlastic
 	end
 end
 
 local function share(nest: Nest)
 	nest.model:SetAttribute("Guards", #nest.guards)
 	nest.model:SetAttribute("Pulled", HttpService:JSONEncode(nest.pulled))
+end
+
+-- What is over the core: two halves, back to back. They lean outwards when it opens.
+local LEAN = CFrame.new(1.7, 0.3, 0) * CFrame.Angles(0, 0, math.rad(-18)) * CFrame.new(-1.45, -0.3, 0)
+local function buildShell(model: Model, core: CFrame, blocks: { BasePart }): { Half }
+	local halves: { Half } = {}
+	for _, degrees in { 0, 180 } do
+		local at = core * CFrame.Angles(0, math.rad(degrees), 0)
+		local prop = Props.place("EonShell", model, at, RED)
+		for _, mesh in if prop then prop:GetChildren() else {} do
+			if mesh:IsA("BasePart") then
+				table.insert(halves, { mesh = mesh, open = at * LEAN * at:ToObjectSpace(mesh.CFrame) })
+			end
+		end
+	end
+	if #halves > 0 then
+		Props.hide(blocks)
+	end
+	return halves
 end
 
 -- `plugs` are the ones still in. `stand` is where it is if it is not at its usual
@@ -249,10 +305,14 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 		end
 	end
 	local eyeAt = frame * CFrame.new(0, NestRules.RACK.Y + 2, -0.4)
-	part(model, "Stalk", Vector3.new(0.6, 2, 0.6), eyeAt * CFrame.new(0, -1.4, 0.4), DARK, Enum.Material.Metal)
-	part(model, "EyeRim", Vector3.new(3, 3, 1), eyeAt * CFrame.new(0, 0, 0.6), DARK, Enum.Material.Metal)
+	local stalk = part(model, "Stalk", Vector3.new(0.6, 2, 0.6), eyeAt * CFrame.new(0, -1.4, 0.4), DARK, Enum.Material.Metal)
+	local rim = part(model, "EyeRim", Vector3.new(3, 3, 1), eyeAt * CFrame.new(0, 0, 0.6), DARK, Enum.Material.Metal)
 	local eye = part(model, "Eye", Vector3.new(2.3, 2.3, 2.3), eyeAt, RED, Enum.Material.Neon)
 	eye.Shape = Enum.PartType.Ball
+	local head = Props.stand("EonEye", model, eyeAt, { stalk, rim }, RED)
+	if head then
+		eye.Transparency = 1
+	end
 
 	-- The cradle: a shut box until the first plug is out.
 	local size = NestRules.CRADLE
@@ -261,7 +321,9 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 		solid(part(model, "Cradle", size, core * CFrame.new(0, size.Y / 2, 0), DARK, Enum.Material.Metal)),
 		part(model, "CradleSeam", Vector3.new(size.X + 0.1, 0.2, size.Z + 0.1), core * CFrame.new(0, size.Y * 0.7, 0), RED, Enum.Material.Neon),
 	}
-	part(model, "CradleBase", Vector3.new(size.X + 0.8, 0.15, size.Z + 0.8), core * CFrame.new(0, 0.08, 0), STEEL, Enum.Material.DiamondPlate)
+	local base = part(model, "CradleBase", Vector3.new(size.X + 0.8, 0.15, size.Z + 0.8), core * CFrame.new(0, 0.08, 0), STEEL, Enum.Material.DiamondPlate)
+	Props.stand("EonCradle", model, core, { base }, RED)
+	local halves = buildShell(model, core, shell)
 
 	for _, cover in place.covers do
 		local at = NestRules.coverFrame(cover)
@@ -289,7 +351,9 @@ function Nest.build(parent: Instance, swarm: Instance, name: string, plugs: { st
 		aimAt = 0,
 		holder = holder,
 		shell = shell,
+		halves = halves,
 		eye = eye,
+		eyeGlass = Props.layer(head, "Glow"),
 		eyeLight = glowing(eye, RED, 50, 3),
 		hooks = hooks,
 		crew = 1,
@@ -381,6 +445,10 @@ function Nest.open(nest: Nest)
 		p.CanCollide = false
 		p.CanQuery = false
 	end
+	for _, half in nest.halves do
+		TweenService:Create(half.mesh, TweenInfo.new(1.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = half.open }):Play()
+	end
+	table.clear(nest.halves)
 end
 
 -- This one is out: dark, with sparks.
@@ -419,6 +487,10 @@ end
 function Nest.blind(nest: Nest)
 	nest.eye.Color = DEAD
 	nest.eye.Material = Enum.Material.SmoothPlastic
+	if nest.eyeGlass then
+		nest.eyeGlass.Color = DEAD
+		nest.eyeGlass.Material = Enum.Material.SmoothPlastic
+	end
 	nest.eyeLight.Enabled = false
 end
 

@@ -314,7 +314,7 @@ local function makeCase(): (Part, ProximityPrompt)
 	body.CanQuery = false
 	body.CanTouch = false
 	body.Massless = true
-	Props.fit("FuelCell", body, CFrame.new(0, -tall / 2, 0), RED)
+	Props.fit(if Props.has("EonCore") then "EonCore" else "FuelCell", body, CFrame.new(0, -tall / 2, 0), RED)
 	local light = Instance.new("PointLight")
 	light.Color = RED
 	light.Range = 24

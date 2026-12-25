@@ -14,7 +14,7 @@
 --
 -- Every place is a bay for the machine with a building round it. In the bay's own space
 -- the front is -Z, as with every prop. All of it is Parts and models that are uploaded
--- already. TO ADD A LOOK: a function in LOOKS, named as in HidePlaces.LIST.
+-- already, but for the mast and the lamps (assets/eon), which are Parts until then. TO ADD A LOOK: a function in LOOKS, named as in HidePlaces.LIST.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,12 +25,12 @@ local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Search = require(ReplicatedStorage.Shared.Search)
 local Props = require(script.Parent.Props)
 
-export type Mast = { model: Model, head: Part, foot: Vector3 }
+export type Mast = { model: Model, head: BasePart, foot: Vector3 }
 type Piece = { part: BasePart, at: CFrame }
 type Made = {
 	windows: { BasePart }, -- red while EON is there
 	shutter: Part?,
-	lamp: Part,
+	lamp: BasePart,
 	light: PointLight,
 	glow: PointLight?, -- under the shutter
 	smoke: ParticleEmitter?,
@@ -107,7 +107,7 @@ local function shaded(p: Part): Part
 	return solid(p)
 end
 
-local function lampOn(p: Part, range: number, brightness: number): PointLight
+local function lampOn(p: BasePart, range: number, brightness: number): PointLight
 	local light = Instance.new("PointLight")
 	light.Color = RED
 	light.Range = range
@@ -394,11 +394,11 @@ local function puffs(parent: BasePart): ParticleEmitter
 end
 
 -- The red lamp on its pole.
-local function beacon(folder: Instance, at: Vector3, low: number): (Part, PointLight)
+local function beacon(folder: Instance, at: Vector3, low: number): (BasePart, PointLight)
 	if at.Y - 0.6 > low + 0.5 then
 		part(folder, "HidePole", Vector3.new(0.6, at.Y - 0.6 - low, 0.6), CFrame.new(at.X, (at.Y - 0.6 + low) / 2, at.Z), STEEL, M.Metal)
 	end
-	local lamp = part(folder, "HideLamp", Vector3.new(1.8, 1.8, 1.8), CFrame.new(at), DULL)
+	local lamp = Props.swap("EonMastHead", part(folder, "HideLamp", Vector3.new(1.8, 1.8, 1.8), CFrame.new(at), DULL))
 	return lamp, lampOn(lamp, 60, 5)
 end
 
@@ -408,22 +408,26 @@ local function buildMast(folder: Instance, foot: Vector3, toward: Vector3): (Mas
 	model.Name = "HideMast"
 	local at = CFrame.lookAt(foot, Vector3.new(toward.X, foot.Y, toward.Z))
 	-- Nothing to bump into: a car goes through it, and down it comes.
+	local blocks: { BasePart } = {}
 	part(model, "MastFoot", Vector3.new(3.4, 0.5, 3.4), at * CFrame.new(0, 0.25, 0), CONCRETE, M.Concrete)
 	for _, x in { -0.8, 0.8 } do
-		part(model, "MastLeg", Vector3.new(0.35, MAST_TALL, 0.35), at * CFrame.new(x, MAST_TALL / 2, 0), STEEL, M.Metal)
+		table.insert(blocks, part(model, "MastLeg", Vector3.new(0.35, MAST_TALL, 0.35), at * CFrame.new(x, MAST_TALL / 2, 0), STEEL, M.Metal))
 	end
 	for index = 1, 6 do
-		part(model, "MastRung", Vector3.new(1.9, 0.25, 0.25), at * CFrame.new(0, index * 3, 0) * CFrame.Angles(0, 0, math.rad(if index % 2 == 0 then 22 else -22)), STEEL, M.Metal)
+		table.insert(blocks, part(model, "MastRung", Vector3.new(1.9, 0.25, 0.25), at * CFrame.new(0, index * 3, 0) * CFrame.Angles(0, 0, math.rad(if index % 2 == 0 then 22 else -22)), STEEL, M.Metal))
 	end
 	local dish = part(model, "MastDish", Vector3.new(0.8, 5, 5), at * CFrame.new(0, MAST_TALL - 2.4, -0.9) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(0, 0, math.rad(12)), PALE, M.Metal)
 	dish.Shape = Enum.PartType.Cylinder
-	local head = part(model, "Body", Vector3.new(2, 2, 2), at * CFrame.new(0, MAST_TALL - 2.2, -1.9), DULL)
-	head.Shape = Enum.PartType.Ball
+	table.insert(blocks, dish)
+	Props.stand("EonMast", model, at, blocks)
+	local ball = part(model, "Body", Vector3.new(2, 2, 2), at * CFrame.new(0, MAST_TALL - 2.2, -1.9), DULL)
+	ball.Shape = Enum.PartType.Ball
+	local head = Props.swap("EonMastHead", ball)
 	lampOn(head, 34, 4)
 	model.PrimaryPart = head
 	model.Parent = folder
 	local pieces: { Piece } = {}
-	for _, p in model:GetChildren() do
+	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") and p.Name ~= "MastFoot" then
 			table.insert(pieces, { part = p, at = p.CFrame })
 		end
