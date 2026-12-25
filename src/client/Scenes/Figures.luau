@@ -255,17 +255,25 @@ end
 -- EON'S MACHINES ---------------------------------------------------------------------
 
 -- Built for carrying and for doors: a hull with no face, set forward, and one
--- slit of light in it. About eight and a half studs tall, 23 parts.
+-- slit of light in it. About eight and a half studs tall, some 60 parts.
 local HULL = Color3.fromRGB(62, 67, 70)
 local LIMB = Color3.fromRGB(44, 47, 50)
 local JOINT = Color3.fromRGB(30, 32, 34)
 Figures.SLIT = Color3.fromRGB(255, 40, 26)
+-- The ones on our side: the same machine in white, and a blue eye.
+Figures.OUR_SLIT = Color3.fromRGB(96, 178, 255)
+local OURS: { [Color3]: Color3 } = {
+	[HULL] = Color3.fromRGB(222, 226, 226),
+	[LIMB] = Color3.fromRGB(158, 164, 168),
+	[JOINT] = Color3.fromRGB(74, 80, 86),
+}
 
 type Block = { bone: string, size: Vector3, at: CFrame, color: Color3 }
 local FRAME: { { any } } = {
 	{ "LowerTorso", "", NONE },
 	{ "UpperTorso", "LowerTorso", CFrame.new(0, 0.4, 0) },
 	{ "Head", "UpperTorso", CFrame.new(0, 2.5, -0.9) },
+	{ "Turret", "UpperTorso", CFrame.new(1.9, 3.3, -0.35) }, -- as RaidRules.TURRET has it
 	{ "LeftUpperArm", "UpperTorso", CFrame.new(-1.95, 2.2, 0) },
 	{ "LeftLowerArm", "LeftUpperArm", CFrame.new(0, -2, 0) },
 	{ "RightUpperArm", "UpperTorso", CFrame.new(1.95, 2.2, 0) },
@@ -284,6 +292,30 @@ local BLOCKS: { Block } = {
 	{ bone = "UpperTorso", size = Vector3.new(2.2, 2, 0.8), at = CFrame.new(0, 1.6, 1.3), color = JOINT },
 	{ bone = "UpperTorso", size = Vector3.new(0.12, 1.2, 0.12), at = CFrame.new(0.9, 3.2, 1.3), color = JOINT },
 	{ bone = "Head", size = Vector3.new(1.5, 0.6, 1), at = CFrame.new(0, 0.1, -0.35), color = HULL },
+	-- What makes it a machine that was built and not a block: seams, vents, a brow, cables.
+	{ bone = "Head", size = Vector3.new(1.66, 0.16, 1.1), at = CFrame.new(0, 0.42, -0.38) * CFrame.Angles(-0.1, 0, 0), color = LIMB },
+	{ bone = "Head", size = Vector3.new(1.1, 0.24, 0.7), at = CFrame.new(0, -0.3, -0.3), color = JOINT },
+	{ bone = "Head", size = Vector3.new(0.12, 0.4, 0.8), at = CFrame.new(-0.8, 0.1, -0.3), color = JOINT },
+	{ bone = "Head", size = Vector3.new(0.12, 0.4, 0.8), at = CFrame.new(0.8, 0.1, -0.3), color = JOINT },
+	{ bone = "UpperTorso", size = Vector3.new(1.5, 0.5, 1.2), at = CFrame.new(0, 3, -0.3), color = JOINT }, -- collar
+	{ bone = "UpperTorso", size = Vector3.new(1.3, 1.1, 0.16), at = CFrame.new(0, 1.35, -1.06), color = HULL },
+	{ bone = "UpperTorso", size = Vector3.new(0.9, 0.08, 0.06), at = CFrame.new(0, 1.6, -1.16), color = JOINT },
+	{ bone = "UpperTorso", size = Vector3.new(0.9, 0.08, 0.06), at = CFrame.new(0, 1.35, -1.16), color = JOINT },
+	{ bone = "UpperTorso", size = Vector3.new(0.9, 0.08, 0.06), at = CFrame.new(0, 1.1, -1.16), color = JOINT },
+	{ bone = "UpperTorso", size = Vector3.new(3.36, 0.1, 2.34), at = CFrame.new(0, 2.02, -0.02) * CFrame.Angles(-0.12, 0, 0), color = JOINT },
+	{ bone = "UpperTorso", size = Vector3.new(0.7, 1.5, 0.3), at = CFrame.new(-0.55, 1.6, 1.75), color = LIMB },
+	{ bone = "UpperTorso", size = Vector3.new(0.7, 1.5, 0.3), at = CFrame.new(0.55, 1.6, 1.75), color = LIMB },
+	{ bone = "LowerTorso", size = Vector3.new(0.9, 0.7, 0.2), at = CFrame.new(0, -0.1, -0.7), color = HULL },
+	{ bone = "LowerTorso", size = Vector3.new(1.3, 0.7, 0.9), at = CFrame.new(0, 0.55, 0), color = JOINT },
+}
+-- Only on those that carry one.
+local GUN: { Block } = {
+	{ bone = "Turret", size = Vector3.new(0.5, 0.7, 0.5), at = CFrame.new(0, -0.45, 0), color = JOINT },
+	{ bone = "Turret", size = Vector3.new(0.8, 0.62, 1), at = NONE, color = HULL },
+	{ bone = "Turret", size = Vector3.new(0.94, 0.3, 0.6), at = CFrame.new(0, 0, 0.1), color = LIMB },
+	{ bone = "Turret", size = Vector3.new(0.2, 0.2, 0.9), at = CFrame.new(-0.2, 0.05, -0.85), color = JOINT },
+	{ bone = "Turret", size = Vector3.new(0.2, 0.2, 0.9), at = CFrame.new(0.2, 0.05, -0.85), color = JOINT },
+	{ bone = "Turret", size = Vector3.new(0.5, 0.3, 0.4), at = CFrame.new(0, 0.42, 0.15), color = JOINT },
 }
 for side = -1, 1, 2 do
 	local name = if side < 0 then "Left" else "Right"
@@ -297,13 +329,26 @@ for side = -1, 1, 2 do
 			{ bone = name .. "UpperLeg", size = Vector3.new(0.9, 2.3, 1.1), at = CFrame.new(0, -1.1, 0), color = HULL },
 			{ bone = name .. "LowerLeg", size = Vector3.new(0.75, 2.3, 0.9), at = CFrame.new(0, -1.1, 0.05), color = LIMB },
 			{ bone = name .. "Foot", size = Vector3.new(1.1, 0.45, 2), at = CFrame.new(0, -0.2, -0.3), color = JOINT },
+			-- An edge to the shoulder, elbows and knees that are joints, a piston down the shin.
+			{ bone = "UpperTorso", size = Vector3.new(1.08, 0.14, 1.7), at = CFrame.new(side * 1.98, 3, 0), color = LIMB },
+			{ bone = "UpperTorso", size = Vector3.new(0.08, 0.5, 1), at = CFrame.new(side * 2.48, 2.4, 0), color = JOINT },
+			{ bone = name .. "LowerArm", size = Vector3.new(0.95, 0.5, 0.6), at = CFrame.new(0, 0, 0), color = JOINT },
+			{ bone = name .. "LowerArm", size = Vector3.new(0.1, 1.5, 0.6), at = CFrame.new(side * 0.46, -1.15, 0), color = LIMB },
+			{ bone = name .. "LowerArm", size = Vector3.new(0.9, 0.14, 1), at = CFrame.new(0, -1.95, 0), color = JOINT },
+			{ bone = name .. "UpperLeg", size = Vector3.new(0.6, 1.2, 0.14), at = CFrame.new(0, -1, -0.6), color = LIMB },
+			{ bone = name .. "LowerLeg", size = Vector3.new(0.85, 0.7, 0.4), at = CFrame.new(0, 0, -0.42), color = HULL },
+			{ bone = name .. "LowerLeg", size = Vector3.new(0.55, 1.4, 0.14), at = CFrame.new(0, -1.2, -0.46), color = HULL },
+			{ bone = name .. "LowerLeg", size = Vector3.new(0.16, 1.6, 0.16), at = CFrame.new(side * 0.42, -1.1, 0.35), color = JOINT },
+			{ bone = name .. "Foot", size = Vector3.new(0.9, 0.3, 0.7), at = CFrame.new(0, 0.05, -0.85), color = LIMB },
 		} :: { Block }
 	do
 		table.insert(BLOCKS, block)
 	end
 end
 
-function Figures.machine(stage: Types.Stage): Figure
+export type Look = { isOurs: boolean?, isArmed: boolean? }
+function Figures.machine(stage: { folder: Instance }, look: Look?): Figure
+	local isOurs = look ~= nil and look.isOurs == true
 	local model = Instance.new("Model")
 	model.Name = "SceneMachine"
 	local bones: { Bone } = {}
@@ -328,10 +373,15 @@ function Figures.machine(stage: Types.Stage): Figure
 		table.insert(parts, p)
 		return p
 	end
-	for _, block in BLOCKS do
-		add(block.bone, block.size, block.at, block.color)
+	for _, list in if look and look.isArmed then { BLOCKS, GUN } else { BLOCKS } do
+		for _, block in list do
+			local p = add(block.bone, block.size, block.at, if isOurs then OURS[block.color] else block.color)
+			-- The small ones throw no shadow of their own.
+			p.CastShadow = block.size.X * block.size.Y * block.size.Z > 0.5
+		end
 	end
-	local slit = add("Head", Vector3.new(1.1, 0.09, 0.06), CFrame.new(0, 0.1, -0.86), Figures.SLIT)
+	local slit = add("Head", Vector3.new(1.1, 0.12, 0.06), CFrame.new(0, 0.1, -0.86), if isOurs then Figures.OUR_SLIT else Figures.SLIT)
+	slit.Name = "Slit"
 	slit.Material = Enum.Material.Neon
 	slit.CastShadow = false
 	local figure: Figure = {
@@ -419,6 +469,72 @@ function Figures.cheer(t: number, seed: number, share: number): Pose
 		},
 		lift = bounce * 0.55 * share,
 	}
+end
+
+-- WHAT THE WALKERS DO (client/Walkers.luau) --------------------------------------------
+
+-- At a box on the wall, both hands in it. `t` in seconds.
+function Figures.pry(t: number): Pose
+	-- A long pull, and then it lets go for a moment.
+	local turn = t % 1.7 / 1.7
+	local pull = if turn < 0.75 then math.sin(turn / 0.75 * math.pi / 2) else (1 - turn) / 0.25
+	local shake = if turn > 0.35 and turn < 0.75 then math.sin(t * 46) * 0.025 else 0
+	local pose = Figures.stand(-0.15)
+	pose.joints.UpperTorso = CFrame.Angles(-0.32 + 0.4 * pull, shake, 0)
+	pose.joints.LeftUpperArm = CFrame.Angles(1.15 - 0.25 * pull + shake, 0, 0.12)
+	pose.joints.RightUpperArm = CFrame.Angles(1.15 - 0.25 * pull - shake, 0, -0.12)
+	pose.joints.LeftLowerArm = lean(0.35 + 0.75 * pull)
+	pose.joints.RightLowerArm = lean(0.35 + 0.75 * pull)
+	leg(pose.joints, "Left", 0.42, 0.5)
+	leg(pose.joints, "Right", -0.3, 0.2)
+	return pose
+end
+
+-- Both arms up, `share` 0 to 1, and then down on somebody: `down` 0 to 1.
+function Figures.blow(share: number, down: number): Pose
+	local pose = Figures.stand(0.1 * share - 0.25 * down)
+	local up = 2.9 * share * (1 - down) + 0.75 * down
+	pose.joints.UpperTorso = lean(0.3 * share * (1 - down) - 0.55 * down)
+	pose.joints.LeftUpperArm = CFrame.Angles(up, 0, 0.08)
+	pose.joints.RightUpperArm = CFrame.Angles(up, 0, -0.08)
+	pose.joints.LeftLowerArm = lean(0.25)
+	pose.joints.RightLowerArm = lean(0.25)
+	leg(pose.joints, "Left", 0.45 * math.max(share * 0.5, down), 0.5 * down)
+	leg(pose.joints, "Right", -0.35 * down, 0.15 * down)
+	return pose
+end
+
+-- Nobody steers it: it hangs in its own joints.
+function Figures.hang(t: number, seed: number): Pose
+	local sway = math.sin(t * 1.1 + seed) * 0.03
+	local joints: { [string]: CFrame } = {
+		UpperTorso = CFrame.Angles(-0.62, sway, sway),
+		Head = CFrame.Angles(-0.5, 0, sway * 2),
+		LeftUpperArm = lean(0.6 + sway),
+		RightUpperArm = lean(0.6 - sway),
+		LeftLowerArm = lean(0.08),
+		RightLowerArm = lean(0.08),
+		Turret = lean(-0.5),
+	}
+	leg(joints, "Left", 0.42, 0.75)
+	leg(joints, "Right", 0.36, 0.68)
+	return { joints = joints, lift = 0 }
+end
+
+-- On the ground with its back straight, legs out: one of ours that has had enough.
+function Figures.slump(): Pose
+	local joints: { [string]: CFrame } = {
+		UpperTorso = lean(-0.3),
+		Head = lean(-0.55),
+		LeftUpperArm = CFrame.Angles(0.25, 0, -0.12),
+		RightUpperArm = CFrame.Angles(0.25, 0, 0.12),
+		LeftLowerArm = lean(0.35),
+		RightLowerArm = lean(0.35),
+		Turret = lean(-0.45),
+	}
+	leg(joints, "Left", 1.5, 0.12)
+	leg(joints, "Right", 1.42, 0.05)
+	return { joints = joints, lift = 0.55 }
 end
 
 -- At a desk. `hands` lifts one hand and lowers the other, `turn` is the head's.

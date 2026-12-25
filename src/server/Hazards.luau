@@ -14,6 +14,7 @@
 --   Cell    a fuel cell about to blow. Too hot to hold for long: pass it on,
 --           and get it out of the garage
 --   Eye, Cable, Gale   in MoreHazards.luau
+--   Raid    EON's walkers come up the road and break things (Raid.luau)
 --
 -- Hazards.build(room, round)   once
 -- Hazards.start(rules)         begin. Nothing comes until it is sent
@@ -34,14 +35,16 @@ local FireCauses = require(ReplicatedStorage.Shared.FireCauses)
 local Credits = require(script.Parent.Credits)
 local Drones = require(script.Parent.Drones)
 local Hands = require(script.Parent.Hands)
+local HuntNews = require(script.Parent.HuntNews)
 local MoreHazards = require(script.Parent.MoreHazards)
 local Moves = require(script.Parent.Moves)
 local Props = require(script.Parent.Props)
+local Raid = require(script.Parent.Raid)
 local Sidearm = require(script.Parent.Sidearm)
 local Upgrades = require(script.Parent.Upgrades)
 local WaterRoom = require(script.Parent.WaterRoom)
 
-export type Kind = "Fire" | "Bomber" | "Spy" | "Siege" | "Cell" | "Flood" | "Eye" | "Cable" | "Gale"
+export type Kind = "Fire" | "Bomber" | "Spy" | "Siege" | "Cell" | "Flood" | "Eye" | "Cable" | "Gale" | "Raid"
 export type Rules = {
 	crew: number,
 	isEasy: boolean?, -- the first one of a game
@@ -1075,7 +1078,7 @@ local function isBlocked(kind: Kind): boolean
 		end
 	end
 	for _, item in live do
-		if Drones.clash(kind, item.kind) then
+		if Drones.clash(kind, item.kind) or Raid.clash(kind, item.kind) then
 			return true
 		end
 	end
@@ -1111,6 +1114,8 @@ local function begin(kind: Kind): boolean
 		startSiege(item)
 	elseif kind == "Flood" then
 		startFlood(item)
+	elseif kind == "Raid" then
+		Raid.begin(item, crew)
 	elseif not Drones.begin(kind, item, crew) and not MoreHazards.begin(kind, item, crew) then
 		startCell(item)
 	end
@@ -1368,6 +1373,38 @@ function Hazards.build(room: Model, newRound: Instance)
 		end,
 		reward = function(player, amount)
 			Credits.add(player, "Swat", amount)
+		end,
+	})
+	Raid.build(room, {
+		folder = folder,
+		round = round,
+		push = function(from, player, strength)
+			push:FireClient(player, from, strength)
+			Moves.hit(player, from, strength)
+		end,
+		rootOf = rootOf,
+		damage = function(amount, kind)
+			if rules then
+				rules.onDamage(amount, kind)
+			end
+		end,
+		burn = function(at)
+			Hazards.burn("Surge", at)
+		end,
+		isOn = function()
+			return rules ~= nil
+		end,
+		isEasy = function()
+			return rules ~= nil and rules.isEasy == true
+		end,
+		oneShot = function()
+			return Upgrades.has("Shock")
+		end,
+		reward = function(player, amount)
+			Credits.add(player, "Swat", amount)
+		end,
+		say = function(text, tone)
+			HuntNews.say(text, tone)
 		end,
 	})
 	local function watch(player: Player)

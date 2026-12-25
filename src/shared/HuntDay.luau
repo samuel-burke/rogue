@@ -49,7 +49,7 @@ export type Plug = "STRIKE" | "RADAR" | "COMMS"
 export type Stage = "Hold" | "Strike" | "Over"
 export type Tone = "Good" | "Bad" | "Plain"
 export type Kind = "First" | "Silence" | "Runner" | "Siege"
-export type Trouble = "Siege" | "Flood" | "Cell" | "Cable" | "Gale" | "Eye"
+export type Trouble = "Siege" | "Flood" | "Cell" | "Cable" | "Gale" | "Eye" | "Raid"
 export type Options = {
 	kind: Kind?,
 	number: number?, -- which day of the game it is
@@ -118,6 +118,7 @@ export type Day = {
 	hasBomber: boolean,
 	trouble: Trouble?, -- in the building, now
 	troubles: { Trouble }, -- a bag, as for the consoles
+	isRaided: boolean, -- the walkers have been here today, on a day that is not a Siege
 	isSilent: boolean, -- the line is dead
 	movesAt: number, -- when it leaves the place it was found at, or math.huge
 	isWarned: boolean, -- that it is about to
@@ -170,7 +171,7 @@ HuntDay.GAMES = {
 } :: { Game }
 -- What EON can take. The rest are only consoles.
 HuntDay.SYSTEMS = { POWER = true, WATER = true, FOOD = true, AVIATION = true, SILOS = true } :: { [string]: boolean }
-HuntDay.TROUBLES = { "Siege", "Flood", "Cell", "Cable", "Gale", "Eye" } :: { Trouble }
+HuntDay.TROUBLES = { "Siege", "Flood", "Cell", "Cable", "Gale", "Eye", "Raid" } :: { Trouble }
 -- By notches: 0 none yet, 1 to 3 that many.
 local BREATH = { [0] = 8, 8, 6, 4 }
 local ALARM_SECONDS = { 32, 29, 26, 23, 21 } -- by level
@@ -206,6 +207,8 @@ local MOVE_WARNING = 22
 local MOVED_DOTS = 2 -- the trail is still warm
 -- Siege
 local TROUBLE_DAMAGE, TROUBLE_DOTS = 14, 2
+-- The walkers on any other day (Raid.luau): from which day, and not before which wave
+local RAID_FROM, RAID_WAVE = 2, 4
 -- A spy every so often, from the second day on. It makes the next wave come sooner.
 local SPY_EVERY = 5
 
@@ -537,6 +540,7 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		hasBomber = false,
 		trouble = nil,
 		troubles = {},
+		isRaided = false,
 		isSilent = kind == "Silence",
 		movesAt = math.huge,
 		isWarned = false,
@@ -675,6 +679,12 @@ local function wave(day: Day)
 	elseif has(day, "RADAR") and HuntDay.ready(day) >= 1 and day.waves % 3 == 0 and day.stage == "Hold" and not day.hasBomber then
 		day.hasBomber = true
 		table.insert(day.effects, { kind = "Bomber" })
+		size = math.max(if day.crew == 1 then 0 else 1, size - 1)
+	-- Once a day, from the second day on, its walkers come up the road.
+	elseif day.number >= RAID_FROM and not day.isRaided and day.waves >= RAID_WAVE and day.stage == "Hold" and not day.trouble then
+		day.isRaided = true
+		day.trouble = "Raid"
+		table.insert(day.effects, { kind = "Trouble", trouble = "Raid" })
 		size = math.max(if day.crew == 1 then 0 else 1, size - 1)
 	end
 	if day.number >= 2 and day.kind ~= "Siege" and has(day, "RADAR") and day.stage == "Hold" and day.waves % SPY_EVERY == 2 then

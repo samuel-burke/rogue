@@ -1,0 +1,194 @@
+--!strict
+-- EON's walkers, in numbers: machines that come up the road, break what is on the front
+-- of the base, and then go in at the garage. server/Raid.luau moves them by this and
+-- client/Walkers.luau draws them.
+--
+--   THE JOB      each goes for a power box on the front wall and pries at it. A box that
+--                gives costs the base. Then it walks in and goes for the motor of the garage door
+--   THE TURRET   on its shoulder, so the hands are free: it works and shoots at once. A
+--                thin red line follows you, stands still, and then it fires along it, as
+--                the drones do (NestRules.luau). Shoot the turret off and it can only hit
+--                with its hands, and comes after whoever is near
+--   THE MAST     on the roof, with a red line up from it. That is what steers them. Smash
+--                it and all of them hang limp for a while, and take twice as much. Then
+--                EON puts up another, somewhere else on the roof
+--   OURS         two white ones by the garage door. Their line is blue, they shoot at the
+--                walkers, and get shot at. One that is down gets up again after the raid
+--
+-- No `game` in here, so tests_pure/raid.spec.luau can check it all.
+
+export type JobName = "WEST" | "EAST" | "DOORS"
+export type Job = {
+	name: JobName,
+	title: string,
+	at: Vector3, -- what is being broken
+	stand: Vector3, -- where a walker stands for it, on the floor
+	way: { Vector3 }, -- there, from the corner of the yard on that side
+	seconds: number, -- of prying by one of them
+	damage: number, -- to the base, once it gives
+}
+
+local RaidRules = {}
+
+local V = Vector3.new
+
+-- THE WAY -------------------------------------------------------------------------
+
+RaidRules.MIDDLE = 5 -- the middle of a walker over the floor
+RaidRules.BODY = V(4, 6, 2.2) -- what a shot can hit
+RaidRules.TURRET = CFrame.new(1.9, 3.75, -0.35) -- from the middle, over the right shoulder
+RaidRules.EYE = CFrame.new(0, 3.05, -1.75)
+RaidRules.SPEED = 9 -- a brisk walk. People run at 16
+RaidRules.CHASE = 11.5
+RaidRules.APART = 5 -- two of them never closer than this
+
+-- Up the road, from both sides, where the lamps do not reach.
+RaidRules.FROM = { V(-112, 0, 73), V(122, 0, 73) }
+
+RaidRules.JOBS = {
+	WEST = { name = "WEST", title = "THE WEST BOX", at = V(-18.6, 4.4, 35.4), stand = V(-18.6, 0, 38.6), way = { V(-6.5, 0, 71), V(-6.5, 0, 41.5), V(-13, 0, 41.2) }, seconds = 15, damage = 7 },
+	EAST = { name = "EAST", title = "THE EAST BOX", at = V(18.6, 4.4, 35.4), stand = V(18.6, 0, 38.6), way = { V(6.5, 0, 71), V(6.5, 0, 41.5), V(13, 0, 41.2) }, seconds = 15, damage = 7 },
+	-- Beside the garage door, on the inside.
+	DOORS = { name = "DOORS", title = "THE DOOR MOTOR", at = V(11.4, 4.4, 33), stand = V(11.4, 0, 29.4), way = { V(0, 0, 43.5), V(0, 0, 29.4) }, seconds = 16, damage = 9 },
+} :: { [string]: Job }
+
+-- The way from where it is to the job, points on the floor. `side` is -1 or 1. `slot`
+-- keeps two at one job from standing in one another.
+function RaidRules.route(job: Job, isOnRoad: boolean, slot: number): { Vector3 }
+	local list = {}
+	if isOnRoad or job.name == "DOORS" then
+		for _, point in job.way do
+			table.insert(list, point)
+		end
+	end
+	local aside = if slot % 2 == 0 then RaidRules.APART else 0
+	-- Away from the garage outside, and back towards it inside.
+	local out = if job.name == "DOORS" then -1 else math.sign(job.stand.X)
+	table.insert(list, job.stand + V(out * aside, 0, if aside > 0 then 0.6 else 0))
+	return list
+end
+
+-- And out again, when it is over.
+function RaidRules.leave(at: Vector3, side: number): { Vector3 }
+	local list = {}
+	if at.Z < 35 then
+		table.insert(list, V(0, 0, 29.4))
+		table.insert(list, V(0, 0, 43.5))
+	end
+	-- Between the two parked cars' places.
+	local lane = if side < 0 then -6.5 else 6.5
+	table.insert(list, V(lane, 0, 41.5))
+	table.insert(list, V(lane, 0, 71))
+	table.insert(list, RaidRules.FROM[if side < 0 then 1 else 2])
+	return list
+end
+
+-- One step towards a point on the floor. True once it is there.
+function RaidRules.walk(at: Vector3, to: Vector3, studs: number): (Vector3, boolean)
+	local way = V(to.X - at.X, 0, to.Z - at.Z)
+	if way.Magnitude <= math.max(studs, 0.05) then
+		return V(to.X, at.Y, to.Z), true
+	end
+	return at + way.Unit * studs, false
+end
+
+-- Where one that comes after somebody may go: the front yard, clear of the wall, and not
+-- off down the road. Inside it stays by its job.
+function RaidRules.mayStand(at: Vector3, isInside: boolean): boolean
+	if isInside then
+		local stand = RaidRules.JOBS.DOORS.stand
+		return V(at.X - stand.X, 0, at.Z - stand.Z).Magnitude < 12 and at.Z < 31.5
+	end
+	return at.X > -66 and at.X < 92 and at.Z > 37.5 and at.Z < 100
+end
+
+-- HOW MANY ------------------------------------------------------------------------
+
+RaidRules.SECONDS = 85 -- then what is left of them goes home
+RaidRules.LEAVE_SECONDS = 14
+RaidRules.STAGGER = 3.5 -- between two of them
+
+-- Never more than one crew can take, and a game for one stays a game for one.
+function RaidRules.count(crew: number, isEasy: boolean?): number
+	local count = if crew <= 1 then 2 elseif crew == 2 then 3 elseif crew <= 4 then 4 elseif crew <= 6 then 5 else 6
+	return if isEasy then math.max(2, count - 1) else count
+end
+
+-- Which job each is sent to first: turn and turn about, so both sides are under attack.
+function RaidRules.first(slot: number): JobName
+	return if slot % 2 == 1 then "WEST" else "EAST"
+end
+
+-- And after that one gave: inside.
+RaidRules.LAST = "DOORS" :: JobName
+
+-- WHAT THEY TAKE ------------------------------------------------------------------
+
+RaidRules.TURRET_HITS = 2 -- shots in the turret, and it flies off
+RaidRules.TURRET_BLAST = 3 -- a blast this hard takes it off as well
+RaidRules.LIMP_TIMES = 2 -- while they hang limp
+RaidRules.RAM_SPEED = 32 -- studs a second: this fast and the car goes through one
+RaidRules.RAM_REACH = 7.5
+
+function RaidRules.hits(crew: number): number
+	return if crew <= 1 then 8 elseif crew <= 4 then 10 else 12
+end
+
+export type Hull = { left: number, most: number, turret: number }
+
+function RaidRules.newHull(crew: number): Hull
+	local hits = RaidRules.hits(crew)
+	return { left = hits, most = hits, turret = RaidRules.TURRET_HITS }
+end
+
+-- One hit. Gives back whether it is down, and whether that took the turret off.
+function RaidRules.hit(hull: Hull, much: number, isWeak: boolean, isLimp: boolean): (boolean, boolean)
+	if hull.left <= 0 then
+		return true, false
+	end
+	local isOff = false
+	if hull.turret > 0 then
+		hull.turret -= if much >= RaidRules.TURRET_BLAST then RaidRules.TURRET_HITS elseif isWeak then 1 else 0
+		isOff = hull.turret <= 0
+	end
+	hull.left = math.max(0, hull.left - much * (if isLimp then RaidRules.LIMP_TIMES else 1))
+	return hull.left <= 0, isOff
+end
+
+-- WITH ITS HANDS ------------------------------------------------------------------
+
+RaidRules.ANGRY = 30 -- without a turret it comes after whoever is this near
+RaidRules.REACH = 6.5
+RaidRules.WIND = 0.75 -- it lifts both arms before it hits: time to step back
+RaidRules.BLOW_REST = 1.5
+RaidRules.BLOW = 22 -- of somebody's hundred
+RaidRules.THROW = 46
+
+-- THE MAST ------------------------------------------------------------------------
+
+RaidRules.LIMP = 14 -- seconds they hang there
+RaidRules.MAST_HITS = 5 -- presses, or shots from up there
+RaidRules.MAST_GAP = 0.28 -- between two presses that count
+RaidRules.MAST_UP = 6 -- after the first of them comes
+RaidRules.MAST_AGAIN = 24 -- after one is smashed
+
+-- On the deck, off the painted way and clear of what stands there (RoofDecor.luau). Low
+-- enough that the wall round the roof hides it: it has to be done up there.
+RaidRules.MASTS = { V(-20, 27, 6), V(-6, 27, 22), V(30, 27, 4), V(6, 27, -24) }
+RaidRules.MAST_TALL = 3.4
+
+function RaidRules.mastAt(turn: number, roll: number): Vector3
+	-- Another place than the one before.
+	return RaidRules.MASTS[(math.floor(roll * #RaidRules.MASTS) + turn - 1) % #RaidRules.MASTS + 1]
+end
+
+-- OURS ----------------------------------------------------------------------------
+
+RaidRules.POSTS = { V(-9.5, 0, 37.6), V(9.5, 0, 37.6) }
+RaidRules.OUR_REST = 3 -- between two shots of one of ours
+RaidRules.OUR_MUCH = 1 -- they help. They do not do it for you
+RaidRules.OUR_HITS = 4 -- and then it sits down
+RaidRules.OUR_RANGE = 55
+RaidRules.BACK_UP = 12 -- after the raid
+
+return RaidRules

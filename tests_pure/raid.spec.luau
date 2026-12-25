@@ -1,0 +1,526 @@
+--!nocheck
+-- EON's walkers: the rules (src/shared/RaidRules.luau) and the real server/Hazards.luau
+-- and server/Raid.luau in a pretend Roblox.
+
+local serde = require("@lune/serde")
+local roblox = require("@lune/roblox")
+local Pretend = require("./support/roblox")
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+
+local ONE = { much = 1, isWeak = false, kind = "Sidearm", from = Vector3.new(0, 3, 60) }
+local WEAK = { much = 2, isWeak = true, kind = "Sidearm", from = Vector3.new(0, 3, 60) }
+
+local function setup(count, isEasy)
+	local world = Pretend.new(".")
+	local function no() end
+	local shots, weak = {}, {}
+	world.stubs["src/server/Sidearm"] = {
+		track = function(model, _, onHit, how)
+			shots[model] = onHit
+			weak[model] = how and how.weak
+			model:SetAttribute("Health", 1)
+		end,
+		drop = function(model)
+			shots[model] = nil
+		end,
+		firedAt = function()
+			return -100
+		end,
+	}
+	world.stubs["src/server/MoreHazards"] = { build = no, begin = function() return false end, clash = function() return false end }
+	world.stubs["src/server/Credits"] = { add = no }
+	world.stubs["src/server/Moves"] = { hit = no }
+	world.stubs["src/server/Hands"] = { take = function() return true end, free = no, load = no }
+	world.stubs["src/server/Props"] = { has = function() return false end, place = no, fit = no, wear = no }
+	world.stubs["src/server/Upgrades"] = { has = function() return false end }
+	world.stubs["src/server/WaterRoom"] = { works = no }
+	local said = {}
+	world.stubs["src/server/HuntNews"] = { say = function(text)
+		table.insert(said, text)
+	end }
+	local space = rawget(world.services.Workspace, "_").props
+	space.Raycast = function(_, from, way)
+		-- The front wall, open only at the garage.
+		local to = from + way
+		if (from.Z - 34) * (to.Z - 34) < 0 then
+			local at = from + way * ((34 - from.Z) / way.Z)
+			if math.abs(at.X) > 6 or at.Y > 10 then
+				return { Position = at, Instance = world.new("Part", "Wall") }
+			end
+		end
+		return nil
+	end
+	world.services.Workspace.Terrain = world.new("Terrain", "Terrain")
+	local crew = {}
+	for index = 1, count do
+		local player = world.addPlayer("P" .. index, index)
+		rawget(player, "_").props.GetNetworkPing = function()
+			return 0.05
+		end
+		local human = player.Character:FindFirstChildOfClass("Humanoid")
+		rawget(human, "_").props.TakeDamage = function(_, amount)
+			human.Health = math.max(0, human.Health - amount)
+		end
+		crew[index] = player
+	end
+	local round, room = world.new("Folder", "Round"), world.new("Model", "CommandRoom")
+	world.new("Folder", "Consoles").Parent = room
+	local Hazards = world.load("src/server/Hazards")
+	Hazards.build(room, round)
+	local s = {
+		world = world, round = round, crew = crew, Hazards = Hazards, Rules = world.load("src/shared/RaidRules"),
+		shots = shots, weak = weak, hurt = {}, folder = room.Hazards, raid = room.Raid, cleared = {}, said = said,
+	}
+	Hazards.start({
+		crew = count,
+		isEasy = isEasy,
+		onDamage = function(amount, kind)
+			s.hurt[kind] = (s.hurt[kind] or 0) + amount
+		end,
+		onClear = function(kind)
+			table.insert(s.cleared, kind)
+		end,
+	})
+	function s.run(seconds, each)
+		for _ = 1, math.ceil(seconds * 10) do
+			world.run(0.1)
+			if each then
+				each()
+			end
+			Hazards.step()
+		end
+	end
+	function s.put(player, x, z, y)
+		player.Character.HumanoidRootPart.Position = Vector3.new(x, y or 3, z)
+	end
+	function s.walkers()
+		local list = {}
+		for _, child in s.folder:GetChildren() do
+			if child.Name == "Walker" and child:GetAttribute("Mode") ~= "Down" then
+				table.insert(list, child)
+			end
+		end
+		return list
+	end
+	function s.at(model)
+		return model.Body:FindFirstChildOfClass("AlignPosition").Position
+	end
+	function s.mast()
+		return s.folder:FindFirstChild("ControlMast")
+	end
+	function s.isOn()
+		for _, item in serde.decode("json", round:GetAttribute("Hazards")) do
+			if item.kind == "Raid" then
+				return item
+			end
+		end
+		return nil
+	end
+	-- Ours out of the way, for what is about the others.
+	function s.disarm()
+		for _, model in s.raid:GetChildren() do
+			if model.Name == "OurWalker" then
+				model.Name = "Gone"
+			end
+		end
+		s.Rules.OUR_RANGE = 0
+	end
+	-- Everybody where nothing can see them.
+	for index, player in crew do
+		s.put(player, -30 + index, -20)
+	end
+	return s
+end
+
+return function(t)
+	local Rules = Pretend.new(".").load("src/shared/RaidRules")
+
+	t.test("their way goes through the garage and never through a wall", function()
+		for _, from in Rules.FROM do
+			for name, job in Rules.JOBS do
+				for slot = 1, 3 do
+					local side = if from.X < 0 then -1 else 1
+					local list = Rules.route(job, true, slot)
+					if name == "DOORS" then
+						for index, point in Rules.JOBS[if side < 0 then "WEST" else "EAST"].way do
+							table.insert(list, index, point)
+						end
+					elseif math.sign(job.stand.X) ~= side then
+						continue
+					end
+					local leave = Rules.leave(list[#list], side)
+					table.move(leave, 1, #leave, #list + 1, list)
+					local at = from
+					for _, to in list do
+						local isThere = false
+						for _ = 1, 400 do
+							at, isThere = Rules.walk(at, to, 0.9)
+							local isInWall = math.abs(at.Z - 34) < 2.2 and math.abs(at.X) > 3.8 and math.abs(at.X) < 44
+							t.ok(not isInWall, `{name} {slot} at {at}`)
+							if isThere then
+								break
+							end
+						end
+						t.ok(isThere, `{name} never gets to {to}`)
+					end
+				end
+			end
+		end
+	end)
+
+	t.test("two at one job do not stand in one another", function()
+		for _, job in Rules.JOBS do
+			local a, b = Rules.route(job, false, 1), Rules.route(job, false, 2)
+			t.ok((a[#a] - b[#b]).Magnitude >= Rules.APART)
+		end
+	end)
+
+	t.test("the mast is low enough for the wall round the roof, and moves", function()
+		for roll = 0, 0.99, 0.09 do
+			local last = nil
+			for turn = 1, 6 do
+				local at = Rules.mastAt(turn, roll)
+				t.ok(at ~= last, "a new place")
+				t.ok(at.Y + Rules.MAST_TALL < 31, "seen from the yard")
+				t.ok(math.abs(at.X) < 40 and math.abs(at.Z) < 32, "on the roof")
+				-- Not on the room up there.
+				t.ok(not (at.X > 18 and at.Z > 6), tostring(at))
+				last = at
+			end
+		end
+	end)
+
+	t.test("the turret goes with two shots or one blast", function()
+		local hull = Rules.newHull(1)
+		local _, isOff = Rules.hit(hull, 1, false, false)
+		t.eq(isOff, false)
+		_, isOff = Rules.hit(hull, 2, true, false)
+		t.eq(isOff, false)
+		_, isOff = Rules.hit(hull, 2, true, false)
+		t.eq(isOff, true)
+		_, isOff = Rules.hit(hull, 1, true, false)
+		t.eq(isOff, false, "only once")
+		hull = Rules.newHull(1)
+		_, isOff = Rules.hit(hull, 4, false, false)
+		t.eq(isOff, true)
+		t.eq(Rules.hit(hull, 2, false, true), true, "limp, everything counts twice")
+	end)
+
+	t.test("left alone they break the boxes, come in and set fire to the motor, then go", function()
+		local s = setup(1)
+		s.disarm()
+		t.ok(s.Hazards.force("Raid"))
+		s.run(4)
+		t.eq(#s.walkers(), 2)
+		local isInside = false
+		s.run(70, function()
+			for _, model in s.walkers() do
+				isInside = isInside or s.at(model).Z < 33
+			end
+		end)
+		t.ok(isInside, "nobody went in")
+		t.eq(s.hurt.Raid, 7 + 7 + 9)
+		t.ok(s.hurt.Burn, "and it burns")
+		s.run(35)
+		t.eq(s.isOn(), nil)
+		t.eq(#s.walkers(), 0)
+		t.eq(s.cleared[1], "Raid")
+		t.eq(s.round:GetAttribute("RaidMast"), nil)
+	end)
+
+	t.test("shot in time they cost nothing", function()
+		local s = setup(2)
+		s.Hazards.force("Raid")
+		s.run(24, function()
+			for _, model in s.walkers() do
+				if s.shots[model] and s.at(model).Z < 60 then
+					s.shots[model](s.crew[1], ONE)
+				end
+			end
+		end)
+		s.run(8)
+		t.eq(s.hurt.Raid, nil)
+		t.eq(#s.walkers(), 0)
+		t.eq(s.isOn(), nil)
+		t.eq(next(s.shots), nil, "nothing left to shoot")
+	end)
+
+	t.test("one with a turret shoots whoever is in the open, after its line has stood still", function()
+		local s = setup(1)
+		s.disarm()
+		s.Hazards.force("Raid")
+		s.run(12)
+		s.put(s.crew[1], 0, 60)
+		local human = s.crew[1].Character:FindFirstChildOfClass("Humanoid")
+		local how = {}
+		for _, model in s.walkers() do
+			model:GetAttributeChangedSignal("Aim"):Connect(function()
+				table.insert(how, model:GetAttribute("Aim") or "Off")
+			end)
+		end
+		s.run(5)
+		t.ok(string.find(table.concat(how, " "), "Follow Lock Fire", 1, true), table.concat(how, " "))
+		t.ok(human.Health < 100 and human.Health > 40, `{human.Health}`)
+	end)
+
+	t.test("alone there is never more than one line", function()
+		local s = setup(1)
+		s.Hazards.force("Raid")
+		s.run(12)
+		s.put(s.crew[1], 0, 60)
+		s.run(8, function()
+			s.crew[1].Character:FindFirstChildOfClass("Humanoid").Health = 100
+			local lines = 0
+			for _, model in s.walkers() do
+				local how = model:GetAttribute("Aim")
+				lines += if how == "Follow" or how == "Lock" then 1 else 0
+			end
+			t.ok(lines <= 1, `{lines} lines`)
+		end)
+	end)
+
+	t.test("without its turret it comes after them, and lifts its arms before it hits", function()
+		local s = setup(1, true)
+		s.disarm()
+		s.Hazards.force("Raid")
+		s.run(12)
+		for _, model in s.walkers() do
+			s.shots[model](s.crew[1], WEAK)
+			s.shots[model](s.crew[1], WEAK)
+			t.eq(model:GetAttribute("Turret"), false)
+			t.eq(s.weak[model], "Eye")
+		end
+		local one = s.walkers()[1]
+		local at = s.at(one)
+		s.put(s.crew[1], at.X, 70)
+		local human = s.crew[1].Character:FindFirstChildOfClass("Humanoid")
+		local swungAt, hitAt
+		s.run(9, function()
+			if not swungAt and one:GetAttribute("Swing") > 0 then
+				swungAt = s.world.clock
+			end
+			if not hitAt and human.Health < 100 then
+				hitAt = s.world.clock
+			end
+			for _, model in s.walkers() do
+				t.eq(model:GetAttribute("Aim"), nil, "it has nothing to shoot with")
+			end
+		end)
+		t.ok(swungAt and hitAt and hitAt - swungAt >= 0.7, "time to step back")
+	end)
+
+	t.test("the mast smashed, they hang for a while, and then it is somewhere else", function()
+		local s = setup(1)
+		s.disarm()
+		s.Hazards.force("Raid")
+		s.run(11)
+		local mast = s.mast()
+		t.ok(mast, "one on the roof")
+		t.eq(s.round:GetAttribute("RaidMast"), 1)
+		local at = mast.Body.CFrame.Position
+		s.put(s.crew[1], 0, 60)
+		s.shots[mast](s.crew[1], ONE)
+		t.eq(mast:GetAttribute("Health"), 1, "not from the yard")
+		s.put(s.crew[1], at.X + 3, at.Z, 30)
+		local prompt = mast.Body:FindFirstChildOfClass("ProximityPrompt")
+		for _ = 1, 5 do
+			prompt.Triggered:Fire(s.crew[1])
+			s.run(0.4)
+		end
+		t.eq(mast:GetAttribute("Hits"), 2)
+		local held = {}
+		for _, model in s.walkers() do
+			t.eq(model:GetAttribute("Mode"), "Limp")
+			held[model] = s.at(model)
+		end
+		s.run(10)
+		for model, was in held do
+			t.eq(s.at(model), was, "it moved")
+		end
+		s.run(5)
+		for model in held do
+			t.ok(model:GetAttribute("Mode") ~= "Limp")
+		end
+		s.run(12)
+		t.ok(s.mast() and (s.mast().Body.CFrame.Position - at).Magnitude > 5, "another place")
+	end)
+
+	t.test("ours shoot at them, are shot down, and get up again when it is over", function()
+		local s = setup(1)
+		s.Hazards.force("Raid")
+		local isDown, shots = false, 0
+		s.run(70, function()
+			for _, model in s.raid:GetChildren() do
+				if model.Name == "OurWalker" then
+					isDown = isDown or model:GetAttribute("Mode") == "Down"
+					shots += if model:GetAttribute("Shots") then 1 else 0
+				end
+			end
+		end)
+		t.ok(shots > 0, "they never fired")
+		t.ok(isDown, "nobody shot at them")
+		s.run(60)
+		for _, model in s.raid:GetChildren() do
+			if model.Name == "OurWalker" then
+				t.eq(model:GetAttribute("Mode"), "Stand")
+			end
+		end
+	end)
+
+	t.test("a car at speed goes through one", function()
+		local s = setup(1)
+		s.disarm()
+		s.Hazards.force("Raid")
+		s.run(8)
+		local one = s.walkers()[1]
+		local car = s.world.new("Model", "Car")
+		local chassis = s.world.new("Part", "Chassis")
+		chassis.Position = s.at(one)
+		chassis.CFrame = CFrame.new(s.at(one))
+		chassis.AssemblyLinearVelocity = Vector3.new(10, 0, 0)
+		chassis.Parent = car
+		car.Parent = s.world.services.Workspace
+		s.run(0.2)
+		t.eq(one:GetAttribute("Hits") == 2, false, "slowly it does not")
+		chassis.CFrame = CFrame.new(s.at(one))
+		chassis.Position = s.at(one)
+		chassis.AssemblyLinearVelocity = Vector3.new(50, 0, 0)
+		s.run(0.2)
+		t.eq(one:GetAttribute("Hits"), 2)
+	end)
+
+	t.test("not with the door shut, and the end of the round clears it", function()
+		local s = setup(1)
+		s.Hazards.force("Siege")
+		t.eq(s.Hazards.force("Raid"), false)
+		s = setup(1)
+		s.Hazards.force("Raid")
+		t.eq(s.Hazards.force("Siege"), false)
+		s.run(12)
+		s.Hazards.stop()
+		t.eq(#s.walkers(), 0)
+		t.eq(s.mast(), nil)
+		t.eq(next(s.shots), nil)
+	end)
+
+	t.test("nothing real stands in their way, and the boxes and posts are where there is room", function()
+		local world = Pretend.new(".")
+		world.useModels("Props")
+		world.useModels("Rocket")
+		world.stubs["src/server/Hazards"] = { force = function() end }
+		world.stubs["src/server/Ranks"] = { cleared = function() end }
+		world.stubs["src/server/Upgrades"] = { has = function() return false end }
+		local workspace = world.services.Workspace
+		local room = world.load("src/server/Room").build()
+		world.load("src/server/WaterRoom").build(room)
+		world.load("src/server/Decor").build(room)
+		world.load("src/server/SystemsDecor").build(room)
+		world.load("src/server/StationDecor").build(room)
+		world.load("src/server/Outside").build()
+		world.load("src/server/Basement").build(room)
+		world.load("src/server/ControlRoom").build(room)
+		local solid = {}
+		for _, p in workspace:GetDescendants() do
+			-- What is drawn, or what stops somebody. Nothing flat on the ground, and no roof.
+			if p:IsA("BasePart") and p.Name ~= "Hill" and p.Size.Magnitude < 60 and (p.CanCollide ~= false or (p.Transparency or 0) < 0.9) then
+				local at = p.CFrame.Position
+				if math.abs(at.X) < 130 and at.Z > 20 and at.Z < 90 then
+					table.insert(solid, p)
+				end
+			end
+		end
+		local function holds(p, at)
+			local own = p.CFrame:PointToObjectSpace(at)
+			return math.abs(own.X) <= p.Size.X / 2 and math.abs(own.Y) <= p.Size.Y / 2 and math.abs(own.Z) <= p.Size.Z / 2
+		end
+		-- As wide as its shoulders.
+		local function check(at, what, wide)
+			for _, p in solid do
+				if (p.CFrame.Position - at).Magnitude < p.Size.Magnitude / 2 + 12 then
+					for _, y in { 1.5, 4, 6.5, 8.5 } do
+						for _, x in { -wide, 0, wide } do
+							for _, z in { -1, 0, 1 } do
+								t.ok(not holds(p, at + Vector3.new(x, y, z)), `{what}: {p.Parent and p.Parent.Name}.{p.Name} at {at}`)
+							end
+						end
+					end
+				end
+			end
+		end
+		for index, from in Rules.FROM do
+			local side = if index == 1 then -1 else 1
+			for slot = 1, 2 do
+				local list = Rules.route(Rules.JOBS[if side < 0 then "WEST" else "EAST"], true, slot)
+				table.move(Rules.route(Rules.JOBS.DOORS, false, slot), 1, 9, #list + 1, list)
+				table.move(Rules.leave(list[#list], side), 1, 9, #list + 1, list)
+				local at = from
+				for _, to in list do
+					local isThere = false
+					while not isThere do
+						at, isThere = Rules.walk(at, to, 1)
+						check(at, `the way from {index}`, 1.6)
+					end
+				end
+			end
+		end
+		for _, at in Rules.POSTS do
+			check(at, "a post", 2)
+		end
+		-- The masts, with room for somebody beside each.
+		solid = {}
+		for _, p in workspace:GetDescendants() do
+			if p:IsA("BasePart") and p.CFrame.Position.Y > 20 and p.CFrame.Position.Y < 45 and p.Size.Magnitude < 60 and (p.CanCollide ~= false or (p.Transparency or 0) < 0.9) then
+				table.insert(solid, p)
+			end
+		end
+		for _, at in Rules.MASTS do
+			check(at + Vector3.new(0, 0.2, 0), "a mast", 1.6)
+		end
+		for name, job in Rules.JOBS do
+			for x = -1.4, 1.4, 0.7 do
+				for y = -1.8, 1.8, 0.6 do
+					local at = job.at + Vector3.new(x, y, if job.stand.Z > job.at.Z then 0.5 else -0.5)
+					for _, p in solid do
+						t.ok(not holds(p, at), `the box {name}: {p.Parent and p.Parent.Name}.{p.Name}`)
+					end
+				end
+			end
+		end
+	end)
+
+	t.test("what is drawn stands where the shots count, and keeps on its feet in everything it does", function()
+		local world = Pretend.new(".")
+		rawget(world.services.Workspace, "_").props.BulkMoveTo = function(_, parts, places)
+			for index, part in parts do
+				part.CFrame = places[index]
+			end
+		end
+		world.addPlayer("Me", 1)
+		local Figures = world.load("src/client/Scenes/Figures")
+		local figure = Figures.machine({ folder = world.new("Folder", "F") }, { isOurs = false, isArmed = true })
+		Figures.put(figure, CFrame.new(), Figures.stand(0))
+		local middle = CFrame.new(0, Rules.MIDDLE, 0)
+		local gun = Figures.spot(figure, "Turret").Position
+		t.ok((gun - (middle * Rules.TURRET).Position).Magnitude < 0.5, `the turret is at {gun}`)
+		for _, part in figure.parts do
+			if part.Name == "Slit" then
+				t.ok((part.CFrame.Position - (middle * Rules.EYE).Position).Magnitude < 0.5, `the eye is at {part.CFrame.Position}`)
+			end
+		end
+		local function low()
+			local least = math.huge
+			for _, part in figure.parts do
+				local c, h = part.CFrame, part.Size / 2
+				least = math.min(least, c.Position.Y - math.abs(c.RightVector.Y) * h.X - math.abs(c.UpVector.Y) * h.Y - math.abs(c.LookVector.Y) * h.Z)
+			end
+			return least
+		end
+		for time = 0, 4, 0.13 do
+			for name, pose in { pry = Figures.pry(time), hang = Figures.hang(time, 1), blow = Figures.blow(math.min(time, 1), math.clamp(time - 1, 0, 1)), slump = Figures.slump(), walk = Figures.walk(time, 1, 0.34) } do
+				Figures.put(figure, CFrame.new(), pose)
+				local y = low()
+				t.ok(y > -0.7 and y < 0.4, `{name} at {time}: its lowest is {y}`)
+			end
+		end
+	end)
+end

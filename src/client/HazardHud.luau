@@ -28,6 +28,7 @@ local LOOKS: { [string]: { title: string, note: string, color: Color3 } } = {
 	Eye = { title = "THE EYE", note = "CUT ITS POWER", color = Color3.fromRGB(255, 178, 70) },
 	Cable = { title = "LIVE CABLE", note = "HOLD THE SWITCH", color = Color3.fromRGB(130, 200, 255) },
 	Gale = { title = "GALE", note = "STOP THE FAN", color = Color3.fromRGB(214, 206, 184) },
+	Raid = { title = "WALKERS", note = "SHOOT THE TURRET", color = Color3.fromRGB(255, 70, 60) },
 	Cell = { title = "FUEL CELL", note = "GET IT OUTSIDE", color = Color3.fromRGB(255, 190, 70) },
 }
 local OUTSIDE = Vector3.new(0, 4, 43)

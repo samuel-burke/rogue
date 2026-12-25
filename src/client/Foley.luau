@@ -174,6 +174,9 @@ local SOUNDS: { [string]: Entry } = {
 	ArmSlam = { ids = { 9116546593 }, volume = 0.9, cut = 1.4, speed = 0.7, near = 18, far = 150, gap = 0.3 },
 	-- Robot Debris Metal Parts Target Drone 2: shot limp
 	ArmLimp = { ids = { 9118201896 }, volume = 0.5, cut = 2, speed = 0.8, near = 16, far = 120, gap = 0.3 },
+	-- Foot Stomp 3, slower: a walker puts its foot down (Walkers.luau). Hardly there: a
+	-- line of them must not become a drum
+	WalkerStep = { ids = { 9114523345 }, volume = 0.13, cut = 0.35, speed = 0.85, near = 10, far = 55, gap = 0.16 },
 	-- Switch Impact On Flip Up Large Metal 2: the light goes out, and on again on you
 	EyeDark = { ids = { 9119727134 }, volume = 0.8, speed = 0.6, near = 22, far = 140 },
 	EyeOpen = { ids = { 9119727134 }, volume = 0.9, speed = 0.95, near = 22, far = 140 },
@@ -189,7 +192,7 @@ local SOUNDS: { [string]: Entry } = {
 Foley.SOUNDS = SOUNDS
 -- What loads first is what a player meets first.
 local ORDER = {
-	"DoorOpen", "Air", "DoorShut", "SmashFence", "SmashPole", "SmashWood", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
+	"DoorOpen", "Air", "DoorShut", "SmashFence", "SmashPole", "SmashWood", "WalkerStep", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "RadioDial",

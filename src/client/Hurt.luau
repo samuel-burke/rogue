@@ -13,6 +13,7 @@
 -- Off switch: Hurt.ENABLED = false, and being shot is the shake and the red flash of
 -- before, with nothing to tell how badly.
 
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -54,12 +55,16 @@ function Hurt.shares(toward: Vector2?): { number }
 end
 
 -- The guard that has just fired, if it can be seen which: the one that was after you,
--- or else any whose shot is in the air (server/Nest.luau).
+-- or else any whose shot is in the air (server/Nest.luau, server/Raid.luau).
 local function shooter(userId: number): Vector3?
 	local sorties = Workspace:FindFirstChild("Sorties")
 	local swarm = sorties and sorties:FindFirstChild("Swarm")
 	local found: Vector3? = nil
-	for _, drone in if swarm then swarm:GetChildren() else {} do
+	local list = if swarm then swarm:GetChildren() else {}
+	for _, walker in CollectionService:GetTagged("Walker") do
+		table.insert(list, walker)
+	end
+	for _, drone in list do
 		local core = if drone:GetAttribute("Aim") == "Fire" then drone:FindFirstChild("Body") else nil
 		if core and core:IsA("BasePart") then
 			if drone:GetAttribute("Target") == userId then

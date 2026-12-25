@@ -13,7 +13,7 @@ Three days won: the rocket has fuel, guidance and keys, and the last night begin
 | THE HUNT (`First`) | Nothing. The day below | It teaches the rules |
 | DEAD AIR (`Silence`) | The line is cut. Nothing is traced until two people have mended it from two places. More of the calls are lies | It starts away from the consoles, and the wall matters more |
 | IT KEEPS MOVING (`Runner`) | Found, it stays 70 seconds and a bit, then packs up. Two dots are left of the trail | Holding out has an end |
-| IT COMES TO YOU (`Siege`) | The garage door, a flood, a fuel cell, a live cable, the fan, the eye. No bombers | The trouble is in the building, not only at consoles |
+| IT COMES TO YOU (`Siege`) | The garage door, a flood, a fuel cell, a live cable, the fan, the eye, the walkers. No bombers | The trouble is in the building, not only at consoles |
 
 **From day to day:** systems EON still holds (each costs 8% of the base in the morning, and 0.09% a second until it is taken back), how worn the base is, the rocket's parts, a reward after each win, and how far EON's takeover is. Systems won back stay weak until a new game.
 
@@ -202,3 +202,16 @@ Effects read the round's attributes (`src/client/HuntSound.luau`). `HuntSay.cue`
 - **The win:** `Round.Dawn` = true for 10 seconds before the card. The building jolts, two seconds of dark, the sky goes round to 7 in the morning in 6 seconds, and the Hero music. The clock goes away.
 - **Home at speed:** a core on the car counts when it goes past the front door faster than 60, not only when it stops.
 - **The core** is offered from 4.5 studs (was 7), so nobody takes it by mistake in front of the last plug. Lifting it still ends the pulling.
+
+## The walkers (`RaidRules.luau`, `Raid.luau`, `client/Walkers.luau`)
+
+One of the troubles of a Siege day, and once on any other day from the second one on, not before the fourth wave.
+
+- Two to six of them come up the road, by the size of the crew. Each pries at a power box on the front wall (7 percent of the base each). Once a box has given they walk in at the garage and go for the door motor (9 percent, and a fire).
+- The turret on the shoulder shoots while the hands work: a red line follows, stands still, fires. Two shots in it, or one close blast, take it off. Then the walker comes after whoever is near and hits with both arms. It lifts them first.
+- A mast on the roof steers them, with a red line up from it. Five blows or shots, up there, and all of them hang limp for 14 seconds and take double. After 24 seconds there is another one, somewhere else on the roof.
+- Two white ones of ours stand by the garage. Their line is blue, they help a little, they can be shot down, and they get up again 12 seconds after the raid.
+- A car at speed goes through one.
+- Held (less than 10 percent lost, so at most one box) counts as any other trouble held.
+
+In Studio: `Hazard = "Raid"` on Workspace during a day.

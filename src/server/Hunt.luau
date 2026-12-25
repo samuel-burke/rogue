@@ -69,6 +69,7 @@ local TROUBLES: { [string]: string } = {
 	Cable = "A live cable is down. Somebody on the main switch.",
 	Gale = "It has the fans. Get on the brake.",
 	Eye = "It is watching the hall. Stand still in the light.",
+	Raid = "Walkers on the road. They are after the boxes by the garage.",
 }
 
 export type Result = {

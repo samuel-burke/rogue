@@ -1,0 +1,995 @@
+--!strict
+-- EON's walkers and the two white ones that are ours (the rules are in
+-- shared/RaidRules.luau). Hazards.luau starts a raid as it does any other trouble.
+--
+--   Raid.build(room, hooks)     once: the boxes on the wall, and ours
+--   Raid.begin(item, crew)      they come
+--   Raid.clash(kind, other)     two that would not be fair together
+--
+-- What is moved here is one block for each, that nobody sees. The machine itself is drawn
+-- by every client (client/Walkers.luau), so its legs are smooth and cost the server
+-- nothing. A client reads this off its model, tagged "Walker":
+--   Ours       true on the white ones
+--   Mode       "Walk", "Work", "Fight", "Limp", "Down", "Stand"
+--   Turret     false once it is off
+--   Swing      goes up by one as it lifts its arms for a blow
+--   Aim, Target   as on a guard of the hideout (Nest.luau)
+-- And on the round: RaidMast, how many masts have stood on the roof, while one does.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+local NestRules = require(ReplicatedStorage.Shared.NestRules)
+local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
+local Kit = require(script.Parent.DecorKit)
+local Sidearm = require(script.Parent.Sidearm)
+
+export type Item = {
+	endsAt: number,
+	at: Vector3,
+	level: number,
+	what: string?,
+	step: (dt: number) -> boolean,
+	finish: () -> (),
+}
+export type Hooks = {
+	folder: Folder,
+	round: Instance,
+	push: (from: Vector3, player: Player, strength: number) -> (),
+	rootOf: (player: Player) -> BasePart?,
+	damage: (amount: number, kind: string) -> (),
+	burn: (at: Vector3) -> (),
+	isOn: () -> boolean,
+	isEasy: () -> boolean,
+	oneShot: () -> boolean,
+	reward: (player: Player, amount: number) -> (),
+	say: (text: string, tone: "Good" | "Bad" | "Plain") -> (),
+}
+type Frame = { model: Model, body: Part, align: AlignPosition, level: AlignOrientation, line: Beam, far: Attachment }
+type Walker = {
+	frame: Frame,
+	slot: number,
+	side: number, -- -1 came from the west, 1 from the east
+	at: Vector3, -- on the floor
+	look: Vector3,
+	job: RaidRules.JobName?,
+	route: { Vector3 },
+	hull: RaidRules.Hull,
+	aim: NestRules.Aim,
+	person: Player?, -- its line is on them
+	friend: Friend?, -- or on one of ours
+	spot: Vector3, -- the end of its line
+	offAt: number,
+	swings: number,
+	blowAt: number, -- when lifted arms come down, or 0
+	restAt: number,
+	isGone: boolean,
+}
+type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean }
+type Box = { model: Model, job: RaidRules.Job, left: number, lid: Part, lamp: Part, light: PointLight, sparks: ParticleEmitter, smoke: ParticleEmitter, shut: CFrame }
+type Mast = { model: Model, at: Vector3, left: number, pressedAt: number }
+
+local RED, BRIGHT, BLUE = Color3.fromRGB(255, 40, 25), Color3.fromRGB(255, 120, 90), Color3.fromRGB(90, 170, 255)
+local FLASH = Color3.fromRGB(255, 235, 225)
+local MIDDLE = Vector3.new(0, RaidRules.MIDDLE, 0)
+local FLAT = Vector3.new(1, 0, 1)
+local ANGRY = Color3.fromRGB(255, 70, 44)
+local CALM = Color3.fromRGB(96, 190, 110)
+local DEAD_SECONDS = 6 -- a wreck lies there this long
+
+local Raid = {}
+
+local hooks: Hooks
+local random = Random.new()
+local walkers: { Walker } = {}
+local friends: { Friend } = {}
+local boxes: { [string]: Box } = {}
+local raids = 0 -- how many there have been, so that nothing late belongs to the next one
+local sight = RaycastParams.new()
+sight.FilterType = Enum.RaycastFilterType.Exclude
+sight.RespectCanCollide = true
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function set(model: Model, name: string, value: any)
+	if model:GetAttribute(name) ~= value then
+		model:SetAttribute(name, value)
+	end
+end
+
+-- ONE OF THEM ------------------------------------------------------------------------
+
+local function unseen(parent: Instance, name: string, size: Vector3, cframe: CFrame): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cframe
+	p.Transparency = 1
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+	p.Parent = parent
+	return p
+end
+
+local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: Instance): Frame
+	local cframe = CFrame.lookAt(at + MIDDLE, at + MIDDLE + look)
+	local model = Instance.new("Model")
+	model.Name = if isOurs then "OurWalker" else "Walker"
+	local body = unseen(model, "Body", RaidRules.BODY, cframe)
+	for name, place in { Turret = RaidRules.TURRET, Eye = RaidRules.EYE } do
+		local p = unseen(model, name, if name == "Turret" then Vector3.new(1.1, 0.9, 1.1) else Vector3.new(0.9, 0.5, 0.4), cframe * place)
+		p.Massless = true
+		local joint = Instance.new("WeldConstraint")
+		joint.Part0 = body
+		joint.Part1 = p
+		joint.Parent = p
+	end
+	model.PrimaryPart = body
+	local hold = Instance.new("Attachment")
+	hold.Parent = body
+	local align = Instance.new("AlignPosition")
+	align.Mode = Enum.PositionAlignmentMode.OneAttachment
+	align.Attachment0 = hold
+	align.ApplyAtCenterOfMass = true
+	align.MaxForce = 1e6
+	align.MaxVelocity = RaidRules.CHASE * 1.6
+	align.Responsiveness = 14
+	align.Position = cframe.Position
+	align.Parent = body
+	local level = Instance.new("AlignOrientation")
+	level.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	level.Attachment0 = hold
+	level.MaxTorque = 1e6
+	level.Responsiveness = 9
+	level.CFrame = cframe.Rotation
+	level.Parent = body
+
+	local muzzle = Instance.new("Attachment")
+	muzzle.Name = "Muzzle"
+	muzzle.CFrame = RaidRules.TURRET * CFrame.new(0, 0, -1)
+	muzzle.Parent = body
+	local far = Instance.new("Attachment")
+	far.Name = "LineEnd"
+	far.Parent = Workspace.Terrain
+	local line = Instance.new("Beam")
+	line.Attachment0 = muzzle
+	line.Attachment1 = far
+	line.FaceCamera = true
+	line.LightEmission = 1
+	line.LightInfluence = 0
+	line.Segments = 1
+	line.Enabled = false
+	line.Parent = body
+
+	model:SetAttribute("Ours", isOurs)
+	model:SetAttribute("Turret", true)
+	model:SetAttribute("Swing", 0)
+	model:SetAttribute("Mode", if isOurs then "Stand" else "Walk")
+	model.Parent = parent
+	body:SetNetworkOwner(nil)
+	CollectionService:AddTag(model, "Walker")
+	return { model = model, body = body, align = align, level = level, line = line, far = far }
+end
+
+local function drawLine(frame: Frame, how: string?)
+	local line = frame.line
+	line.Enabled = how ~= nil
+	if how == "Follow" then
+		line.Color = ColorSequence.new(RED)
+		line.Transparency = NumberSequence.new(0.35)
+		line.Width0, line.Width1 = 0.1, 0.16
+	elseif how == "Lock" then
+		line.Color = ColorSequence.new(BRIGHT)
+		line.Transparency = NumberSequence.new(0)
+		line.Width0, line.Width1 = 0.34, 0.34
+	elseif how == "Fire" or how == "Ours" then
+		line.Color = ColorSequence.new(if how == "Ours" then BLUE else FLASH)
+		line.Transparency = NumberSequence.new(0)
+		line.Width0, line.Width1 = 0.5, 0.2
+	end
+end
+
+local function setLine(walker: Walker, how: string?)
+	drawLine(walker.frame, how)
+	set(walker.frame.model, "Target", if how and walker.person then walker.person.UserId else nil)
+	set(walker.frame.model, "Aim", how)
+end
+
+local function place(frame: Frame, at: Vector3, look: Vector3)
+	frame.align.Position = at + MIDDLE
+	frame.level.CFrame = CFrame.lookAt(Vector3.zero, look)
+end
+
+-- Where its shots come from. Worked out, not read off the block, which comes after.
+local function muzzleOf(at: Vector3, look: Vector3): Vector3
+	return (CFrame.lookAt(at + MIDDLE, at + MIDDLE + look) * RaidRules.TURRET * CFrame.new(0, 0, -1)).Position
+end
+
+local function clear(from: Vector3, to: Vector3): boolean
+	return Workspace:Raycast(from, to - from, sight) == nil
+end
+
+-- What can be seen of somebody from there, or nil.
+local function seenAt(from: Vector3, player: Player, root: BasePart): Vector3?
+	if clear(from, root.Position) then
+		return root.Position
+	end
+	local head = root.Position + Vector3.new(0, NestRules.HEAD, 0)
+	return if os.clock() - Sidearm.firedAt(player) < NestRules.PEEK and clear(from, head) then head else nil
+end
+
+local function humanoidOf(root: BasePart): Humanoid?
+	return (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
+end
+
+-- THE BOXES ON THE WALL ----------------------------------------------------------------
+
+local function makeBox(parent: Instance, job: RaidRules.Job): Box
+	-- Its front looks at whoever stands there.
+	local at = CFrame.lookAt(job.at, job.at + Vector3.new(0, 0, job.stand.Z - job.at.Z))
+	local model = Instance.new("Model")
+	model.Name = "WallBox" .. job.name
+	local function add(name: string, size: Vector3, offset: CFrame, color: Color3): Part
+		return Kit.metal(Kit.part(model, name, size, at * offset, color))
+	end
+	Kit.solid(add("Case", Vector3.new(3, 3.8, 0.8), CFrame.new(0, 0, 0.35), Color3.fromRGB(92, 98, 92)))
+	add("Inside", Vector3.new(2.6, 3.4, 0.06), CFrame.new(0, 0, -0.06), Color3.fromRGB(28, 30, 31))
+	for index = -1, 1 do
+		add("Fuse", Vector3.new(0.4, 1.4, 0.16), CFrame.new(index * 0.7, 0.5, -0.12), Color3.fromRGB(176, 104, 58))
+	end
+	for _, x in { -0.9, 0.9 } do
+		add("Pipe", Vector3.new(0.28, 9, 0.28), CFrame.new(x, 6.3, 0.35), Color3.fromRGB(74, 78, 78))
+	end
+	add("Hood", Vector3.new(3.3, 0.16, 1.2), CFrame.new(0, 1.98, 0.2), Color3.fromRGB(74, 78, 78))
+	local shut = at * CFrame.new(0, 0, -0.2)
+	local lid = add("Lid", Vector3.new(2.7, 3.5, 0.14), CFrame.new(0, 0, -0.2), Color3.fromRGB(118, 124, 112))
+	-- A stripe across it, painted on the same sheet.
+	local stripe = add("Stripe", Vector3.new(2.7, 0.35, 0.02), CFrame.new(0, -1.1, -0.28), Kit.HAZARD)
+	local joint = Instance.new("WeldConstraint")
+	joint.Part0 = lid
+	joint.Part1 = stripe
+	joint.Parent = stripe
+	stripe.Anchored = false
+	stripe.Massless = true
+	local lamp = Kit.neon(Kit.part(model, "Lamp", Vector3.new(0.36, 0.36, 0.3), at * CFrame.new(1.1, 2.3, -0.1), CALM))
+	local light = Instance.new("PointLight")
+	light.Color = CALM
+	light.Range = 8
+	light.Brightness = 0.5
+	light.Shadows = false
+	light.Parent = lamp
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Enabled = false
+	sparks.Rate = 26
+	sparks.Lifetime = NumberRange.new(0.3, 0.8)
+	sparks.Speed = NumberRange.new(9, 22)
+	sparks.SpreadAngle = Vector2.new(60, 60)
+	sparks.EmissionDirection = Enum.NormalId.Front
+	sparks.Acceleration = Vector3.new(0, -50, 0)
+	sparks.Size = NumberSequence.new(0.3, 0)
+	sparks.LightEmission = 1
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 190, 90))
+	sparks.Parent = lid
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Enabled = false
+	smoke.Rate = 9
+	smoke.Lifetime = NumberRange.new(1.5, 3)
+	smoke.Speed = NumberRange.new(2, 4)
+	smoke.Acceleration = Vector3.new(0, 3, 0)
+	smoke.Size = NumberSequence.new(0.8, 3.4)
+	smoke.Transparency = NumberSequence.new(0.5, 1)
+	smoke.Color = ColorSequence.new(Color3.fromRGB(45, 44, 46))
+	smoke.Parent = lamp
+	model.Parent = parent
+	CollectionService:AddTag(model, "WallBox")
+	return { model = model, job = job, left = job.seconds, lid = lid, lamp = lamp, light = light, sparks = sparks, smoke = smoke, shut = shut }
+end
+
+local function showBox(box: Box, how: "Calm" | "Pried" | "Broken")
+	local color = if how == "Calm" then CALM else ANGRY
+	if box.lamp.Color ~= color then
+		box.lamp.Color = color
+		box.light.Color = color
+	end
+	set(box.model, "Broken", how == "Broken")
+	box.sparks.Enabled = how == "Pried"
+	box.smoke.Enabled = how == "Broken"
+	-- The lid comes away at the top the further they are, and then hangs by a corner.
+	local share = 1 - math.clamp(box.left / box.job.seconds, 0, 1)
+	box.lid.CFrame = if how == "Broken"
+		then box.shut * CFrame.new(0.5, -1.5, -0.5) * CFrame.Angles(math.rad(-16), 0, math.rad(-38))
+		elseif how == "Pried" then box.shut * CFrame.new(0, -1.7, 0) * CFrame.Angles(math.rad(24 * share) + random:NextNumber(-0.02, 0.02), 0, 0) * CFrame.new(0, 1.7, 0)
+		else box.shut
+end
+
+local function resetBoxes()
+	for _, box in boxes do
+		box.left = box.job.seconds
+		showBox(box, "Calm")
+	end
+end
+
+-- OURS ---------------------------------------------------------------------------------
+
+local function friendDown(friend: Friend)
+	friend.isDown = true
+	friend.offAt = 0
+	drawLine(friend.frame, nil)
+	set(friend.frame.model, "Mode", "Down")
+end
+
+local function friendsUp()
+	for _, friend in friends do
+		friend.isDown = false
+		friend.left = RaidRules.OUR_HITS
+		friend.look = Vector3.zAxis
+		place(friend.frame, friend.at, friend.look)
+		set(friend.frame.model, "Mode", "Stand")
+	end
+end
+
+local hurt: (walker: Walker, player: Player?, much: number, isWeak: boolean) -> ()
+
+local function stepFriends(isLimp: boolean)
+	local clock = os.clock()
+	for _, friend in friends do
+		if friend.isDown then
+			continue
+		end
+		if friend.offAt > 0 and clock >= friend.offAt then
+			friend.offAt = 0
+			drawLine(friend.frame, nil)
+		end
+		local from = muzzleOf(friend.at, friend.look)
+		local best: Walker?, least = nil, RaidRules.OUR_RANGE
+		for _, walker in walkers do
+			local away = (walker.at - friend.at).Magnitude
+			if away < least and clear(from, walker.at + MIDDLE) then
+				best, least = walker, away
+			end
+		end
+		if not best then
+			continue
+		end
+		local way = (best.at - friend.at) * FLAT
+		if way.Magnitude > 0.5 then
+			friend.look = way.Unit
+			place(friend.frame, friend.at, friend.look)
+		end
+		if clock >= friend.restAt then
+			friend.restAt = clock + RaidRules.OUR_REST * random:NextNumber(0.85, 1.2)
+			friend.offAt = clock + 0.15
+			friend.frame.far.WorldPosition = best.at + MIDDLE
+			drawLine(friend.frame, "Ours")
+			set(friend.frame.model, "Shots", ((friend.frame.model:GetAttribute("Shots") or 0) :: number) + 1)
+			hurt(best, nil, RaidRules.OUR_MUCH, false)
+		end
+	end
+end
+
+-- THEIRS -------------------------------------------------------------------------------
+
+local function remove(walker: Walker)
+	walker.isGone = true
+	local at = table.find(walkers, walker)
+	if at then
+		table.remove(walkers, at)
+	end
+	Sidearm.drop(walker.frame.model)
+	setLine(walker, nil)
+	walker.frame.far:Destroy()
+end
+
+function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
+	if walker.isGone then
+		return
+	end
+	local model = walker.frame.model
+	local isLimp = model:GetAttribute("Mode") == "Limp"
+	local isDown, isOff = RaidRules.hit(walker.hull, if player and hooks.oneShot() then much * 2 else much, isWeak, isLimp)
+	if player then
+		hooks.reward(player, if isDown then 3 else 1)
+	end
+	if isOff and not isDown then
+		walker.aim = NestRules.newAim(0)
+		walker.person, walker.friend = nil, nil
+		setLine(walker, nil)
+		set(model, "Turret", false)
+		-- From now on it is the eye that counts double.
+		Raid.track(walker)
+	elseif walker.hull.turret > 0 and NestRules.flinch(walker.aim, much, isWeak) then
+		walker.person, walker.friend = nil, nil
+		setLine(walker, nil)
+	end
+	model:SetAttribute("Health", walker.hull.left / walker.hull.most)
+	if isDown then
+		remove(walker)
+		set(model, "Mode", "Down")
+		model:SetAttribute("Hits", 2)
+		task.delay(DEAD_SECONDS, function()
+			model:Destroy()
+		end)
+	else
+		model:SetAttribute("Hits", math.min(1 - walker.hull.left / walker.hull.most, 0.99))
+	end
+end
+
+function Raid.track(walker: Walker)
+	Sidearm.track(walker.frame.model, walker.frame.body, function(player: Player, blow: Gunplay.Blow)
+		hurt(walker, player, blow.much, blow.isWeak)
+	end, { weak = if walker.hull.turret > 0 then "Turret" else "Eye", takesBlow = true })
+end
+
+local function send(walker: Walker, name: RaidRules.JobName, isOnRoad: boolean)
+	walker.job = name
+	walker.route = RaidRules.route(RaidRules.JOBS[name], isOnRoad, (walker.slot + 1) // 2)
+end
+
+local function add(slot: number, crew: number)
+	local side = if slot % 2 == 1 then -1 else 1
+	local from = RaidRules.FROM[if side < 0 then 1 else 2] + Vector3.new(0, 0, (slot % 3 - 1) * 3)
+	local look = Vector3.new(-side, 0, 0)
+	local walker: Walker = {
+		frame = makeFrame(from, look, false, hooks.folder),
+		slot = slot,
+		side = side,
+		at = from,
+		look = look,
+		job = nil,
+		route = {},
+		hull = RaidRules.newHull(crew),
+		aim = NestRules.newAim(NestRules.ARRIVE),
+		person = nil,
+		friend = nil,
+		spot = from,
+		offAt = 0,
+		swings = 0,
+		blowAt = 0,
+		restAt = 0,
+		isGone = false,
+	}
+	table.insert(walkers, walker)
+	Raid.track(walker)
+	send(walker, RaidRules.first(slot), true)
+end
+
+type Near = { player: Player, root: BasePart }
+
+local function people(): { Near }
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		local root = hooks.rootOf(player)
+		if root then
+			table.insert(list, { player = player, root = root })
+		end
+	end
+	return list
+end
+
+local aimAt = 0
+
+local function fire(walker: Walker, crowd: { Near })
+	local from, to = muzzleOf(walker.at, walker.look), walker.spot
+	for _, near in crowd do
+		if NestRules.isOnLine(near.root.Position, from, to) and seenAt(from, near.player, near.root) then
+			local humanoid = humanoidOf(near.root)
+			if humanoid then
+				humanoid:TakeDamage(NestRules.DAMAGE)
+			end
+			hooks.push(from, near.player, 20)
+		end
+	end
+	for _, friend in friends do
+		if not friend.isDown and NestRules.isOnLine(friend.at + MIDDLE, from, to) then
+			friend.left -= 1
+			set(friend.frame.model, "Knock", ((friend.frame.model:GetAttribute("Knock") or 0) :: number) + 1)
+			if friend.left <= 0 then
+				friendDown(friend)
+			end
+		end
+	end
+end
+
+-- Its line: on whoever is in sight, or else on one of ours.
+local function shoot(walker: Walker, dt: number, crowd: { Near })
+	local clock = os.clock()
+	if walker.offAt > 0 and clock >= walker.offAt then
+		walker.offAt = 0
+		if walker.aim.mood == "Rest" then
+			setLine(walker, nil)
+		end
+	end
+	if walker.hull.turret <= 0 then
+		return
+	end
+	local from = muzzleOf(walker.at, walker.look)
+	local isSeen = false
+	local ping = 0
+	if walker.aim.mood == "Follow" then
+		local goal: Vector3? = nil
+		local friend = walker.friend
+		if walker.person then
+			for _, near in crowd do
+				if near.player == walker.person then
+					goal = seenAt(from, near.player, near.root)
+					ping = near.player:GetNetworkPing()
+				end
+			end
+		elseif friend and not friend.isDown and clear(from, friend.at + MIDDLE) then
+			goal = friend.at + MIDDLE
+		end
+		if goal then
+			isSeen = true
+			walker.spot = NestRules.chase(walker.spot, goal, dt)
+			walker.frame.far.WorldPosition = walker.spot
+		end
+	end
+	local what = NestRules.step(walker.aim, dt, isSeen, ping)
+	if what == "Lock" then
+		-- A little further, so it can be seen to go past.
+		walker.frame.far.WorldPosition = walker.spot + (walker.spot - from).Unit * 3
+		setLine(walker, "Lock")
+	elseif what == "Fire" then
+		setLine(walker, "Fire")
+		walker.offAt = clock + 0.14
+		fire(walker, crowd)
+		walker.person, walker.friend = nil, nil
+		aimAt = clock + NestRules.BREATH
+	elseif what == "Lost" then
+		walker.person, walker.friend = nil, nil
+		setLine(walker, nil)
+	end
+	if walker.aim.mood ~= "Rest" or walker.aim.left > 0 or clock < aimAt then
+		return
+	end
+	local aiming = 0
+	for _, other in walkers do
+		if other.aim.mood ~= "Rest" then
+			aiming += 1
+		end
+	end
+	if aiming >= NestRules.aimers(#crowd) then
+		return
+	end
+	local least = NestRules.RANGE
+	local spot: Vector3? = nil
+	for _, near in crowd do
+		local away = (near.root.Position - from).Magnitude
+		local seen = if away < least then seenAt(from, near.player, near.root) else nil
+		if seen then
+			walker.person, walker.friend, spot, least = near.player, nil, seen, away
+		end
+	end
+	if not spot then
+		for _, friend in friends do
+			local away = (friend.at - walker.at).Magnitude
+			if not friend.isDown and away < least and clear(from, friend.at + MIDDLE) then
+				walker.friend, spot, least = friend, friend.at + MIDDLE, away
+			end
+		end
+	end
+	if spot then
+		-- It starts a little to the side, and finds them.
+		walker.spot = spot + Vector3.new(random:NextNumber(-4, 4), -2, random:NextNumber(-4, 4))
+		walker.frame.far.WorldPosition = walker.spot
+		NestRules.follow(walker.aim)
+		setLine(walker, "Follow")
+	end
+end
+
+local function turn(walker: Walker, way: Vector3, dt: number)
+	way *= FLAT
+	if way.Magnitude < 0.05 then
+		return
+	end
+	local new = walker.look:Lerp(way.Unit, math.min(1, 7 * dt))
+	walker.look = if new.Magnitude > 0.05 then new.Unit else way.Unit
+end
+
+-- Without a turret: after whoever is near. True while it is busy with somebody.
+local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
+	local clock = os.clock()
+	local isInside = walker.at.Z < 34
+	local best: Near?, least = nil, RaidRules.ANGRY
+	for _, near in crowd do
+		local way = (near.root.Position - walker.at) * FLAT
+		-- Not somebody on the roof over it.
+		if way.Magnitude < least and math.abs(near.root.Position.Y - walker.at.Y) < 9 and (near.root.Position.Z < 34) == isInside and clear(walker.at + MIDDLE, near.root.Position) then
+			best, least = near, way.Magnitude
+		end
+	end
+	if walker.blowAt > 0 then
+		if best then
+			turn(walker, best.root.Position - walker.at, dt)
+		end
+		if clock >= walker.blowAt then
+			walker.blowAt = 0
+			walker.restAt = clock + RaidRules.BLOW_REST
+			for _, near in crowd do
+				local way = (near.root.Position - walker.at) * FLAT
+				local isAhead = way.Magnitude < 2 or way.Unit:Dot(walker.look) > 0.3
+				if way.Magnitude < RaidRules.REACH + 1 and math.abs(near.root.Position.Y - walker.at.Y) < 8 and isAhead then
+					local humanoid = humanoidOf(near.root)
+					if humanoid then
+						humanoid:TakeDamage(RaidRules.BLOW)
+					end
+					hooks.push(walker.at + Vector3.new(0, 2, 0), near.player, RaidRules.THROW)
+				end
+			end
+		end
+		return true
+	end
+	if not best then
+		return false
+	end
+	turn(walker, best.root.Position - walker.at, dt)
+	if least <= RaidRules.REACH then
+		if clock >= walker.restAt then
+			walker.swings += 1
+			walker.blowAt = clock + RaidRules.WIND
+			set(walker.frame.model, "Swing", walker.swings)
+		end
+		return true
+	end
+	local to = RaidRules.walk(walker.at, best.root.Position, RaidRules.CHASE * dt)
+	if not RaidRules.mayStand(to, isInside) then
+		return false
+	end
+	walker.at = to
+	return true
+end
+
+-- On its way, or at work. `isLeaving`: only away.
+local function go(walker: Walker, dt: number, isLeaving: boolean): string
+	local next = walker.route[1]
+	if next then
+		for _, other in walkers do
+			-- The one behind waits.
+			local gap = (other.at - walker.at) * FLAT
+			if other ~= walker and other.slot < walker.slot and other.route[1] and gap.Magnitude < RaidRules.APART and gap:Dot(next - walker.at) > 0 then
+				return "Walk"
+			end
+		end
+		turn(walker, next - walker.at, dt)
+		local at, isThere = RaidRules.walk(walker.at, next, (if isLeaving then RaidRules.CHASE else RaidRules.SPEED) * dt)
+		walker.at = at
+		if isThere then
+			table.remove(walker.route, 1)
+		end
+		return "Walk"
+	end
+	local job = if walker.job then RaidRules.JOBS[walker.job] else nil
+	if isLeaving or not job then
+		return "Stand"
+	end
+	turn(walker, job.at - walker.at, dt)
+	return "Work"
+end
+
+-- One that has been fighting may stand anywhere: from there straight to its job.
+local function backToWork(walker: Walker)
+	if walker.job and #walker.route == 0 and ((RaidRules.JOBS[walker.job].stand - walker.at) * FLAT).Magnitude > RaidRules.APART + 2 then
+		walker.route = { RaidRules.JOBS[walker.job].stand }
+	end
+end
+
+-- THE MAST ON THE ROOF --------------------------------------------------------------------
+
+local function makeMast(at: Vector3, onHit: (player: Player) -> ()): Mast
+	local tall = RaidRules.MAST_TALL
+	local model = Instance.new("Model")
+	model.Name = "ControlMast"
+	local base = CFrame.new(at)
+	local function add(name: string, size: Vector3, offset: CFrame, color: Color3): Part
+		local p = Kit.metal(Kit.part(model, name, size, base * offset, color))
+		p.CastShadow = true
+		return p
+	end
+	local body = add("Body", Vector3.new(0.9, tall, 0.9), CFrame.new(0, tall / 2, 0), Color3.fromRGB(50, 54, 57))
+	body.Name = "Body" -- what a shot looks for
+	add("Foot", Vector3.new(2.6, 0.3, 2.6), CFrame.new(0, 0.15, 0), Color3.fromRGB(34, 36, 38))
+	for index = 0, 2 do
+		local turned = CFrame.Angles(0, index / 3 * math.pi * 2, 0)
+		add("Leg", Vector3.new(0.22, 2.3, 0.22), turned * CFrame.new(0, 0.95, -0.95) * CFrame.Angles(math.rad(38), 0, 0), Color3.fromRGB(62, 67, 70))
+		add("Blade", Vector3.new(1.5, 0.5, 0.08), turned * CFrame.new(0, tall - 0.5, -0.65), Color3.fromRGB(62, 67, 70))
+	end
+	local eye = Kit.neon(Kit.part(model, "Glow", Vector3.new(0.96, 0.2, 0.96), base * CFrame.new(0, tall - 1.3, 0), RED))
+	local light = Instance.new("PointLight")
+	light.Color = RED
+	light.Range = 18
+	light.Brightness = 3
+	light.Shadows = false
+	light.Parent = eye
+	-- Seen from the yard: something up there is on.
+	local ray = Kit.neon(Kit.part(model, "Ray", Vector3.new(0.18, 60, 0.18), base * CFrame.new(0, tall + 30, 0), RED))
+	ray.Transparency = 0.55
+	model.PrimaryPart = body
+
+	local mast: Mast = { model = model, at = at, left = RaidRules.MAST_HITS, pressedAt = 0 }
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Smash it"
+	prompt.ObjectText = "CONTROL MAST"
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = body
+	prompt.Triggered:Connect(function(player: Player)
+		local clock = os.clock()
+		if clock - mast.pressedAt >= RaidRules.MAST_GAP then
+			mast.pressedAt = clock
+			onHit(player)
+		end
+	end)
+	model.Parent = hooks.folder
+	CollectionService:AddTag(model, "ControlMast")
+	Sidearm.track(model, body, function(player: Player)
+		-- Only from up there.
+		local root = hooks.rootOf(player)
+		if root and root.Position.Y > at.Y - 1 then
+			onHit(player)
+		end
+	end)
+	return mast
+end
+
+local function mastDown(mast: Mast)
+	Sidearm.drop(mast.model)
+	for _, item in mast.model:GetDescendants() do
+		if item:IsA("ProximityPrompt") or item:IsA("PointLight") then
+			item:Destroy()
+		elseif item:IsA("BasePart") and (item.Name == "DecorRay" or item.Name == "DecorGlow") then
+			item.Transparency = 1
+		end
+	end
+	local model = mast.model
+	-- It lies there bent.
+	model:PivotTo(CFrame.new(mast.at + Vector3.new(0, 0.7, 0)) * CFrame.Angles(math.rad(82), random:NextNumber(0, 6), 0))
+	task.delay(DEAD_SECONDS, function()
+		model:Destroy()
+	end)
+end
+
+-- A CAR THROUGH ONE -------------------------------------------------------------------------
+
+local function ram()
+	for _, name in { "Car", "Truck" } do
+		local car = Workspace:FindFirstChild(name)
+		local chassis = car and car:FindFirstChild("Chassis")
+		if chassis and chassis:IsA("BasePart") and chassis.AssemblyLinearVelocity.Magnitude >= RaidRules.RAM_SPEED then
+			for _, walker in table.clone(walkers) do
+				if ((walker.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - walker.at.Y) < 8 then
+					hurt(walker, nil, walker.hull.most, false)
+				end
+			end
+		end
+	end
+end
+
+-- FOR HAZARDS.LUAU --------------------------------------------------------------------------
+
+function Raid.begin(item: Item, crew: number)
+	raids += 1
+	local id = raids
+	local wanted = RaidRules.count(crew, hooks.isEasy())
+	local sent, beaten = 0, 0
+	local clock = 0
+	local limpFor = 0
+	local mast: Mast? = nil
+	local mastIn = RaidRules.STAGGER + RaidRules.MAST_UP
+	local mastTurn, mastRoll = 0, random:NextNumber(0, 0.999)
+	local isLeaving = false
+	aimAt = 0
+	resetBoxes()
+	friendsUp()
+	item.endsAt = now() + RaidRules.SECONDS
+
+	local function smash(player: Player)
+		local current = mast
+		if not current then
+			return
+		end
+		current.left -= 1
+		hooks.reward(player, 1)
+		set(current.model, "Knock", ((current.model:GetAttribute("Knock") or 0) :: number) + 1)
+		current.model:SetAttribute("Health", math.max(0, current.left / RaidRules.MAST_HITS))
+		if current.left > 0 then
+			return
+		end
+		current.model:SetAttribute("Hits", 2)
+		mast = nil
+		mastIn = RaidRules.MAST_AGAIN
+		limpFor = RaidRules.LIMP
+		mastDown(current)
+		hooks.round:SetAttribute("RaidMast", nil)
+		hooks.say("The mast is down. They cannot move. Now!", "Good")
+	end
+
+	local function show()
+		-- The one nearest to breaking something, or the nearest to the door.
+		local best: Walker?, least = nil, math.huge
+		for _, walker in walkers do
+			local far = (walker.at * FLAT - Vector3.new(0, 0, 36)).Magnitude + (if walker.frame.model:GetAttribute("Mode") == "Work" then -200 else 0)
+			if far < least then
+				best, least = walker, far
+			end
+		end
+		if best then
+			item.at = best.at + Vector3.new(0, 7, 0)
+		end
+		item.level = beaten / wanted
+	end
+
+	item.step = function(dt)
+		clock += dt
+		limpFor = math.max(0, limpFor - dt)
+		local isLimp = limpFor > 0
+		if sent < wanted and clock >= sent * RaidRules.STAGGER and not isLeaving then
+			sent += 1
+			add(sent, crew)
+		end
+		mastIn -= dt
+		if not mast and mastIn <= 0 and not isLeaving then
+			mastTurn += 1
+			mast = makeMast(RaidRules.mastAt(mastTurn, mastRoll), smash)
+			hooks.round:SetAttribute("RaidMast", mastTurn)
+			if mastTurn == 1 then
+				hooks.say("A mast on the roof steers them. Smash it and they hang.", "Plain")
+			end
+		end
+
+		local ignore: { Instance } = { hooks.folder }
+		for _, player in Players:GetPlayers() do
+			if player.Character then
+				table.insert(ignore, player.Character)
+			end
+		end
+		for _, friend in friends do
+			table.insert(ignore, friend.frame.model)
+		end
+		sight.FilterDescendantsInstances = ignore
+
+		local isAllBroken = true
+		for _, box in boxes do
+			isAllBroken = isAllBroken and box.left <= 0
+		end
+		if not isLeaving and (clock >= RaidRules.SECONDS or isAllBroken) then
+			isLeaving = true
+			item.endsAt = 0
+			clock = RaidRules.SECONDS
+			for _, walker in walkers do
+				walker.job = nil
+				walker.route = RaidRules.leave(walker.at, walker.side)
+			end
+		end
+
+		ram()
+		local crowd = people()
+		local pried: { [string]: boolean } = {}
+		for _, walker in table.clone(walkers) do
+			if walker.isGone then
+				continue
+			end
+			local model = walker.frame.model
+			if isLimp then
+				if model:GetAttribute("Mode") ~= "Limp" then
+					walker.aim = NestRules.newAim(random:NextNumber(0.5, 1.5))
+					walker.person, walker.friend = nil, nil
+					walker.blowAt = 0
+					setLine(walker, nil)
+					set(model, "Mode", "Limp")
+				end
+				continue
+			end
+			if walker.hull.turret <= 0 and not isLeaving and brawl(walker, dt, crowd) then
+				set(model, "Mode", "Fight")
+			else
+				if not isLeaving then
+					backToWork(walker)
+				end
+				local mode = go(walker, dt, isLeaving)
+				local box = if walker.job then boxes[walker.job] else nil
+				if mode == "Work" and box and walker.job then
+					if box.left > 0 then
+						pried[walker.job] = true
+						box.left -= dt
+						if box.left <= 0 then
+							showBox(box, "Broken")
+							hooks.damage(box.job.damage, "Raid")
+							if not hooks.isOn() then
+								return true
+							end
+							if walker.job == RaidRules.LAST then
+								hooks.burn(Vector3.new(box.job.at.X, 0, box.job.at.Z - 3))
+							else
+								hooks.say(`{box.job.title} is gone. They are coming in.`, "Bad")
+							end
+						end
+					elseif walker.job ~= RaidRules.LAST then
+						send(walker, RaidRules.LAST, false)
+					end
+				end
+				set(model, "Mode", mode)
+			end
+			shoot(walker, dt, crowd)
+			place(walker.frame, walker.at, walker.look)
+		end
+		stepFriends(isLimp)
+		-- Those shot since the last step are gone from the list by now.
+		beaten = sent - #walkers
+		for name, box in boxes do
+			if box.left > 0 then
+				showBox(box, if pried[name] then "Pried" elseif box.left < box.job.seconds then "Pried" else "Calm")
+				box.sparks.Enabled = pried[name] == true
+			end
+		end
+		show()
+		if #walkers == 0 and sent >= wanted then
+			return true
+		end
+		return isLeaving and clock > RaidRules.SECONDS + RaidRules.LEAVE_SECONDS
+	end
+	item.finish = function()
+		for _, walker in table.clone(walkers) do
+			local model = walker.frame.model
+			remove(walker)
+			model:Destroy()
+		end
+		if mast then
+			Sidearm.drop(mast.model)
+			mast.model:Destroy()
+			mast = nil
+		end
+		hooks.round:SetAttribute("RaidMast", nil)
+		for _, friend in friends do
+			friend.offAt = 0
+			drawLine(friend.frame, nil)
+		end
+		for _, box in boxes do
+			box.sparks.Enabled = false
+		end
+		task.delay(RaidRules.BACK_UP, function()
+			if raids == id then
+				resetBoxes()
+				friendsUp()
+			end
+		end)
+	end
+end
+
+-- The siege shuts the door they go in by, the cell has to be carried out through it, and
+-- nobody can stand still for the light while they are shot at.
+local NOT_WITH: { [string]: boolean } = { Siege = true, Cell = true, Eye = true }
+function Raid.clash(kind: string, other: string): boolean
+	return (kind == "Raid" and NOT_WITH[other] == true) or (other == "Raid" and NOT_WITH[kind] == true)
+end
+
+function Raid.build(room: Instance, new: Hooks)
+	hooks = new
+	table.clear(walkers)
+	table.clear(friends)
+	table.clear(boxes)
+	local folder = Instance.new("Folder")
+	folder.Name = "Raid"
+	folder.Parent = room
+	for name, job in RaidRules.JOBS do
+		boxes[name] = makeBox(folder, job)
+	end
+	for _, at in RaidRules.POSTS do
+		table.insert(friends, {
+			frame = makeFrame(at, Vector3.zAxis, true, folder),
+			at = at,
+			look = Vector3.zAxis,
+			left = RaidRules.OUR_HITS,
+			restAt = 0,
+			offAt = 0,
+			isDown = false,
+		})
+	end
+end
+
+return Raid

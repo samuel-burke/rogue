@@ -1,0 +1,409 @@
+--!strict
+-- What EON's walkers, ours, and the mast on the roof look and sound like from here. The
+-- server moves one unseen block for each (server/Raid.luau, which says what is on it).
+-- This puts the machine there (Scenes/Figures.luau) and makes it walk, pry, hit, hang and
+-- fall. Nothing here changes the round.
+--
+-- Off switch: Walkers.ENABLED = false, and there is nothing to see of them.
+
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
+local Cinema = require(script.Parent.Cinema)
+local Figures = require(script.Parent.Scenes.Figures)
+local Foley = require(script.Parent.Foley)
+
+local Walkers = { ENABLED = true }
+
+local SEEN = 330 -- studs from the camera: further off nobody misses them
+local EASE = 16 -- how fast a pose follows
+local STEP = 3.4 -- studs from one foot to the other
+local BLOW_SECONDS = 0.16
+local FALL_SECONDS = 0.7
+local DARK = Color3.fromRGB(26, 8, 7)
+local MIDDLE = Vector3.new(0, RaidRules.MIDDLE, 0)
+local FLAT = Vector3.new(1, 0, 1)
+
+type Walker = {
+	model: Model,
+	body: BasePart,
+	line: Beam?,
+	figure: Figures.Figure,
+	slit: BasePart?,
+	light: PointLight,
+	color: Color3,
+	isOurs: boolean,
+	seed: number,
+	shown: { [string]: CFrame },
+	lift: number,
+	last: Vector3,
+	walked: number, -- in steps
+	pace: number,
+	mode: string,
+	since: number, -- when it began with that
+	swungAt: number,
+	hasHit: boolean,
+	knock: number,
+	isParked: boolean,
+	links: { RBXScriptConnection },
+}
+
+local walkers: { [Model]: Walker } = {}
+local folder: Folder
+local me = Players.LocalPlayer
+
+local function bitsOf(figure: Figures.Figure, bone: string): { BasePart }
+	local list = {}
+	for _, bit in figure.bits do
+		if figure.bones[bit.bone].name == bone then
+			table.insert(list, bit.part)
+		end
+	end
+	return list
+end
+
+local function sparks(at: Vector3, count: number)
+	local spot = Instance.new("Attachment")
+	spot.WorldPosition = at
+	spot.Parent = Workspace.Terrain
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Enabled = false
+	e.Lifetime = NumberRange.new(0.3, 0.9)
+	e.Speed = NumberRange.new(10, 30)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Acceleration = Vector3.new(0, -55, 0)
+	e.Size = NumberSequence.new(0.4, 0)
+	e.LightEmission = 1
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 200, 110), Color3.fromRGB(255, 90, 30))
+	e.Parent = spot
+	e:Emit(count)
+	Debris:AddItem(spot, 2)
+end
+
+-- It comes off its shoulder in pieces, and lies in the yard for a while.
+local function throwTurret(walker: Walker)
+	local at = Figures.spot(walker.figure, "Turret").Position
+	for _, part in bitsOf(walker.figure, "Turret") do
+		if not walker.isParked then
+			local copy = part:Clone()
+			copy.Anchored = false
+			copy.CanCollide = true
+			copy.CollisionGroup = "Default"
+			copy.AssemblyLinearVelocity = Vector3.new(math.random(-14, 14), math.random(16, 30), math.random(-14, 14))
+			copy.AssemblyAngularVelocity = Vector3.new(math.random(-14, 14), math.random(-14, 14), math.random(-14, 14))
+			copy.Parent = folder
+			Debris:AddItem(copy, 5)
+		end
+		part.Transparency = 1
+	end
+	sparks(at, 30)
+	Foley.at("PryBreak", at)
+end
+
+local function add(model: Instance)
+	if not model:IsA("Model") or walkers[model] then
+		return
+	end
+	local body = model:WaitForChild("Body", 10)
+	if not body or not body:IsA("BasePart") or not model:IsDescendantOf(Workspace) or walkers[model] then
+		return
+	end
+	local isOurs = model:GetAttribute("Ours") == true
+	local figure = Figures.machine({ folder = folder }, { isOurs = isOurs, isArmed = true })
+	local slit: BasePart? = nil
+	for _, part in figure.parts do
+		if part.Name == "Slit" then
+			slit = part
+		end
+	end
+	local color = if isOurs then Figures.OUR_SLIT else Figures.SLIT
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = if isOurs then 8 else 12
+	light.Brightness = if isOurs then 1 else 2
+	light.Shadows = false
+	light.Parent = slit
+	local walker: Walker = {
+		model = model,
+		body = body,
+		line = body:FindFirstChildOfClass("Beam"),
+		figure = figure,
+		slit = slit,
+		light = light,
+		color = color,
+		isOurs = isOurs,
+		seed = math.random() * 10,
+		shown = {},
+		lift = 0,
+		last = body.Position,
+		walked = 0,
+		pace = 0,
+		mode = (model:GetAttribute("Mode") or "Stand") :: string,
+		since = os.clock(),
+		swungAt = -10,
+		hasHit = true,
+		knock = 0,
+		isParked = false,
+		links = {},
+	}
+	walkers[model] = walker
+	local function on(name: string, fn: () -> ())
+		table.insert(walker.links, model:GetAttributeChangedSignal(name):Connect(fn))
+	end
+	on("Mode", function()
+		local before = walker.mode
+		walker.mode = (model:GetAttribute("Mode") or "Stand") :: string
+		walker.since = os.clock()
+		local isOut = walker.mode == "Limp" or walker.mode == "Down"
+		if slit then
+			slit.Color = if isOut then DARK else color
+		end
+		light.Enabled = not isOut
+		if walker.mode == "Limp" then
+			Foley.at("ArmLimp", body.Position)
+		elseif walker.mode == "Down" then
+			Foley.at("DroneSmash", body.Position)
+			task.delay(FALL_SECONDS, function()
+				Foley.at("DroneCrash", body.Position)
+			end)
+		elseif before == "Limp" then
+			Foley.at("ArmWind", body.Position)
+		end
+	end)
+	on("Turret", function()
+		if model:GetAttribute("Turret") == false then
+			throwTurret(walker)
+		end
+	end)
+	on("Swing", function()
+		walker.swungAt = os.clock()
+		walker.hasHit = false
+		Foley.at("ArmWind", body.Position)
+	end)
+	on("Health", function()
+		walker.knock = 1
+	end)
+	on("Knock", function()
+		walker.knock = 1
+		sparks(body.Position + Vector3.new(0, 1.5, 0), 14)
+		Foley.at("DroneHit", body.Position)
+	end)
+	on("Shots", function()
+		Foley.at("GuardShot", body.Position, 0.45)
+	end)
+	on("Aim", function()
+		local how = model:GetAttribute("Aim")
+		local isMine = model:GetAttribute("Target") == me.UserId
+		if how == "Follow" and isMine then
+			Foley.at("GuardAim", body.Position)
+		elseif how == "Lock" and isMine then
+			Foley.at("GuardLock", body.Position)
+		elseif how == "Fire" then
+			Foley.at("GuardShot", body.Position)
+		end
+	end)
+end
+
+local function remove(model: Instance)
+	local walker = walkers[model :: Model]
+	if not walker then
+		return
+	end
+	walkers[model :: Model] = nil
+	for _, link in walker.links do
+		link:Disconnect()
+	end
+	local first = walker.figure.parts[1]
+	if first and first.Parent then
+		first.Parent:Destroy()
+	end
+end
+
+-- WHAT IT DOES NOW ----------------------------------------------------------------------
+
+local function poseOf(walker: Walker, clock: number): Figures.Pose
+	local mode = walker.mode
+	local swing = clock - walker.swungAt
+	if mode == "Down" then
+		return if walker.isOurs then Figures.slump() else Figures.hang(0, walker.seed)
+	elseif mode == "Limp" then
+		return Figures.hang(clock, walker.seed)
+	elseif swing < RaidRules.WIND + 0.5 then
+		local share = math.clamp(swing / (RaidRules.WIND * 0.8), 0, 1)
+		return Figures.blow(share * share * (3 - 2 * share), math.clamp((swing - RaidRules.WIND) / BLOW_SECONDS, 0, 1))
+	elseif walker.pace > 1.5 then
+		return Figures.walk(walker.walked, 1, 0.34)
+	elseif mode == "Work" then
+		return Figures.pry(clock + walker.seed)
+	end
+	-- Standing: it breathes no air, but its head keeps looking.
+	local pose = Figures.stand(0)
+	pose.joints.Head = CFrame.Angles(0, math.sin(clock * 0.5 + walker.seed) * 0.5, 0)
+	return pose
+end
+
+-- Where its gun points: along its line, or ahead.
+local function gunTurn(walker: Walker): CFrame
+	local line = walker.line
+	local far = if line and line.Enabled then line.Attachment1 else nil
+	if not far or walker.mode == "Limp" or walker.mode == "Down" then
+		return walker.shown.Turret or CFrame.identity
+	end
+	local torso = Figures.spot(walker.figure, "UpperTorso")
+	local way = torso:PointToObjectSpace(far.WorldPosition) - RaidRules.TURRET.Position + Vector3.new(0, 0.45, 0)
+	return if way.Magnitude > 1 then CFrame.lookAt(Vector3.zero, way) else CFrame.identity
+end
+
+local function step(walker: Walker, dt: number, eye: Vector3)
+	local clock = os.clock()
+	local body = walker.body
+	local at = body.Position
+	if (at - eye).Magnitude > SEEN then
+		if not walker.isParked then
+			walker.isParked = true
+			Figures.park(walker.figure)
+			walker.light.Enabled = false
+		end
+		walker.last = at
+		return
+	elseif walker.isParked then
+		walker.isParked = false
+		walker.light.Enabled = walker.mode ~= "Limp" and walker.mode ~= "Down"
+	end
+
+	local moved = ((at - walker.last) * FLAT).Magnitude
+	walker.last = at
+	if dt > 0 then
+		walker.pace += (moved / dt - walker.pace) * math.min(1, 8 * dt)
+	end
+	local steps = walker.walked + math.min(moved, 3) / STEP
+	if math.floor(steps) > math.floor(walker.walked) and walker.pace > 1.5 then
+		Foley.at("WalkerStep", at - MIDDLE)
+	end
+	walker.walked = steps
+	if not walker.hasHit and clock - walker.swungAt >= RaidRules.WIND then
+		walker.hasHit = true
+		Foley.at("ArmSlam", at)
+		local near = 1 - math.clamp((at - eye).Magnitude / 50, 0, 1)
+		if near > 0 then
+			Cinema.shake(0.35 * near)
+		end
+	end
+	if walker.mode == "Work" and walker.pace < 1.5 and math.random() < dt * 0.5 then
+		Foley.at("Pry", at)
+	end
+
+	-- One pose runs into the next.
+	local pose = poseOf(walker, clock)
+	local turned = gunTurn(walker)
+	if walker.mode ~= "Limp" and walker.mode ~= "Down" then
+		pose.joints.Turret = turned
+	end
+	local share = 1 - math.exp(-EASE * dt)
+	local isWalking = walker.pace > 1.5
+	for _, bone in walker.figure.bones do
+		local name = bone.name
+		local goal = pose.joints[name] or CFrame.identity
+		local was = walker.shown[name] or goal
+		walker.shown[name] = was:Lerp(goal, if isWalking then math.min(1, share * 2) else share)
+	end
+	walker.lift += (pose.lift - walker.lift) * share
+	local joints = walker.shown
+	walker.knock *= math.exp(-9 * dt)
+	if walker.knock > 0.02 then
+		joints = table.clone(joints)
+		joints.UpperTorso = joints.UpperTorso * CFrame.Angles(0.22 * walker.knock, 0.1 * walker.knock, 0)
+	end
+
+	local look = body.CFrame.LookVector * FLAT
+	local floor = at - MIDDLE
+	local base = if look.Magnitude > 0.05 then CFrame.lookAt(floor, floor + look) else CFrame.new(floor)
+	if walker.mode == "Down" and not walker.isOurs then
+		-- Over on its back, slowly at first, and it bounces once.
+		local t = math.clamp((clock - walker.since) / FALL_SECONDS, 0, 1)
+		local fall = t * t
+		local bounce = math.clamp((clock - walker.since - FALL_SECONDS) / 0.25, 0, 1)
+		fall -= math.sin(bounce * math.pi) * 0.04
+		base *= CFrame.new(0, 1.2 * t, 0) * CFrame.Angles(math.rad(86) * fall, 0, 0)
+	end
+	Figures.put(walker.figure, base, { joints = joints, lift = walker.lift })
+end
+
+-- THE MAST AND THE BOXES ------------------------------------------------------------------
+
+local function watchMast(model: Instance)
+	local body = model:WaitForChild("Body", 5)
+	if not body or not body:IsA("BasePart") then
+		return
+	end
+	Foley.at("ArmWind", body.Position)
+	model:GetAttributeChangedSignal("Knock"):Connect(function()
+		if model:GetAttribute("Hits") == 2 then
+			return
+		end
+		sparks(body.Position + Vector3.new(0, 1, 0), 12)
+		Foley.at("PryBreak", body.Position, 0.6)
+		local camera = Workspace.CurrentCamera
+		if camera and (camera.CFrame.Position - body.Position).Magnitude < 25 then
+			Cinema.shake(0.12)
+		end
+	end)
+	model:GetAttributeChangedSignal("Hits"):Connect(function()
+		sparks(body.Position + Vector3.new(0, 1, 0), 40)
+		Foley.at("EyeDark", body.Position)
+		Foley.at("DroneCrash", body.Position)
+	end)
+end
+
+local function watchBox(model: Instance)
+	model:GetAttributeChangedSignal("Broken"):Connect(function()
+		local case = model:FindFirstChild("DecorCase")
+		if model:GetAttribute("Broken") == true and case and case:IsA("BasePart") then
+			sparks(case.Position, 40)
+			Foley.at("Shock", case.Position)
+			Foley.at("PanelFall", case.Position)
+		end
+	end)
+end
+
+local function each(tag: string, came: (Instance) -> (), gone: ((Instance) -> ())?)
+	CollectionService:GetInstanceAddedSignal(tag):Connect(came)
+	if gone then
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(gone)
+	end
+	for _, item in CollectionService:GetTagged(tag) do
+		task.spawn(came, item)
+	end
+end
+
+local started = false
+function Walkers.start()
+	if started or not Walkers.ENABLED then
+		return
+	end
+	started = true
+	folder = Instance.new("Folder")
+	folder.Name = "WalkerFigures"
+	folder.Parent = Workspace
+	each("Walker", add, remove)
+	each("ControlMast", watchMast)
+	each("WallBox", watchBox)
+	RunService.RenderStepped:Connect(function(dt: number)
+		local camera = Workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local eye = camera.CFrame.Position
+		for _, walker in walkers do
+			step(walker, math.min(dt, 0.1), eye)
+		end
+	end)
+end
+
+return Walkers
