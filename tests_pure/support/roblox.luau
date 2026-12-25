@@ -432,6 +432,9 @@ local function newWorld(root: string)
 			child:Destroy()
 		end
 	end
+	function METHODS:GetExtentsSize()
+		return roblox.Vector3.new(1, 1, 1)
+	end
 	function METHODS:GetBoundingBox()
 		return self:GetPivot(), roblox.Vector3.new(1, 1, 1)
 	end

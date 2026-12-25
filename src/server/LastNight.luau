@@ -1,6 +1,7 @@
 --!strict
 -- Plays the last night (shared/LastNight.luau has the rules and the numbers): the
--- alarms at the base, the rocket, the copy in orbit and the main switch.
+-- alarms at the base, the rocket, the copy in orbit and the main switch. The walkers out
+-- at the rocket are in PadWalkers.luau.
 --
 --   LastNight.build(room, round, rocket)   once, before the round folder is shared
 --   LastNight.run(count, options)          the whole night. Gives back how it went
@@ -23,6 +24,7 @@ local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
 local LaunchSite = require(script.Parent.LaunchSite)
+local PadWalkers = require(script.Parent.PadWalkers)
 local Props = require(script.Parent.Props)
 local Upgrades = require(script.Parent.Upgrades)
 
@@ -140,6 +142,7 @@ function LastNight.run(count: () -> number, options: Rules.Options?, openRoom: (
 		end,
 	})
 
+	local pad = PadWalkers.start()
 	local last = os.clock()
 	while result == nil do
 		task.wait(BEAT)
@@ -165,6 +168,9 @@ function LastNight.run(count: () -> number, options: Rules.Options?, openRoom: (
 		end
 		Crisis.step()
 		Hazards.step()
+		if current.stage == "Count" then
+			pad.step(dt, current.clock, current.endsAt - current.clock, current.crew)
+		end
 		if current.stage == "Climb" and rocket:getPhase() == "Orbit" then
 			Rules.reached(current)
 		end
@@ -177,6 +183,7 @@ function LastNight.run(count: () -> number, options: Rules.Options?, openRoom: (
 				rocket:launch(Rules.IGNITE, true)
 				round:SetAttribute("Phase", 3)
 			elseif effect.kind == "Away" then
+				pad.burn() -- they stood under it
 				-- The film reads this as the moment they are in orbit (Cinema.luau).
 				round:SetAttribute("Missed", not effect.isManned)
 				if effect.isManned then
@@ -220,6 +227,7 @@ function LastNight.run(count: () -> number, options: Rules.Options?, openRoom: (
 	night = nil
 	setSwitch(false)
 	Crisis.stop()
+	pad.stop()
 	Hazards.stop()
 	rocket:comeHome()
 	if how == "Copy" or how == "Switch" then

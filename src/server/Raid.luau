@@ -83,6 +83,8 @@ export type Pack = {
 	clear: () -> (),
 	dropOne: () -> boolean,
 	due: number, -- still to come (Raid.hunt)
+	-- What else they do, after each step of each (PadWalkers.luau). May say the mode.
+	after: ((walker: Walker, isBusy: boolean, dt: number) -> string?)?,
 }
 type Near = { player: Player, root: BasePart }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean }
@@ -873,7 +875,9 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 			look(folder)
 			ram(list)
 			for _, walker in table.clone(list) do
-				set(walker.frame.model, "Mode", if brawl(walker, dt, crowd) then "Fight" else "Stand")
+				local isBusy = brawl(walker, dt, crowd)
+				local mode = if pack.after then pack.after(walker, isBusy, dt) else nil
+				set(walker.frame.model, "Mode", mode or (if isBusy then "Fight" else "Stand"))
 				place(walker.frame, walker.at, walker.look)
 			end
 		end,

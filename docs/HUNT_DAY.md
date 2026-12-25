@@ -40,6 +40,26 @@ One copy of EON is left, in one of five satellites. The state is `Launch`, then 
 | It got away | IT LET YOU WIN, which counts as lost |
 | The base fell, or two days were lost | OVERRUN, or THE LAST WAR if two or more of EON's calls were believed |
 
+### The walkers at the rocket (`PadRules.luau`, `PadWalkers.luau`)
+
+Whoever flies has to get past them. One beat, in the count only. The climb, the orbit and the switch stay as they were.
+
+| When, on the count | What happens |
+|---|---|
+| 0:08 | The first comes out of the dark, 120 studs west of the rocket. The next ones 3 seconds apart, east and west in turn. Alone one, two people two, three or four people three, from five on four |
+| 0:17 | One line: "Something is walking out to the rocket." Nothing else is said and nothing is on the screen |
+| about 0:25 | They stand at the legs of the launch mount and pry. That is for the eye and the ear: it does nothing to the rocket or the base |
+| somebody on the field | They leave the mount and come for them, at 13 studs a second (people run at 24). Both arms go up, three quarters of a second later they come down: 22 of a hundred |
+| 1:20 | Twenty seconds before it leaves. They go back to the mount and hit nobody any more |
+| 1:40 | The engines light and they fall under them. Quiet, as before |
+
+- **They keep somebody off a field, not off the lift.** The field is 62 studs around the rocket. Within 22 studs of the lift's button they never come, and it can be pressed from 14.
+- **Ways past:** run and do not stop, draw them to one side, let somebody else draw them, shoot them from the edge of the field (they do not leave it, and have no gun), or drive through one. One that is down stays down.
+- **They block nothing:** nobody bumps into them. An alarm still waits while the only one there is out by the rocket.
+- They are a pack of `Raid.luau`, which got one thing for it: `pack.after`, called for each after its step.
+
+In Studio: `HuntNight = true` on Workspace before Play. It is read when a game begins, which then starts with the last night. `HuntSkip = "Copy"` ends it.
+
 ## The day in one breath
 
 EON runs from a machine hidden at one of three places. Every alarm you beat traces it. Once you know where it is you choose: go now and pull one plug, or stay under fire until you can pull two or three. Then you drive out, shoot your way in, pull the plugs and carry the core home. Pull all three before dark.
