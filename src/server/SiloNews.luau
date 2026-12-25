@@ -15,7 +15,7 @@ function SiloNews.tell(round: Instance, silo: Silo.Silo?, crew: number?)
 	local text = ""
 	if silo then
 		-- Between two tries there is no alarm for a moment: the time stays what it was.
-		local endsAt = if silo.stage == "Count" then Crisis.endsAt(Silo.SITE) else nil
+		local endsAt = if silo.stage == "Count" then Crisis.endsAt(Silo.CORE) else nil
 		if endsAt then
 			local at = endsAt + Silo.after(silo, crew or 1)
 			if not launchAt or math.abs(at - launchAt) > 0.5 then

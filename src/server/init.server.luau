@@ -184,10 +184,36 @@ kitPrompt.Triggered:Connect(function(player: Player)
 	end
 end)
 
+-- The server room. Nobody ever saw it (Samuel, Dec 25): it was shut until the very last
+-- moment of a last night. Now it opens for whoever walks up to it, and stands open while
+-- the missiles count down, which are stopped in there (Silo.luau).
+local DOOR_REACH, DOOR_LEAVE = 13, 17
+local isDoorOpen, isDoorHeld = false, false
 local function moveDoor(isOpen: boolean)
+	if isOpen == isDoorOpen then
+		return
+	end
+	isDoorOpen = isOpen
 	local lift = if isOpen then door.Size.Y - 0.5 else 0
-	TweenService:Create(door, TweenInfo.new(3), { CFrame = closedDoor + Vector3.new(0, lift, 0) }):Play()
+	TweenService:Create(door, TweenInfo.new(if isOpen then 1.1 else 2), { CFrame = closedDoor + Vector3.new(0, lift, 0) }):Play()
 end
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		local silo = round:GetAttribute("Silo")
+		local isWanted = isDoorHeld or (type(silo) == "string" and string.find(silo, '"Count"', 1, true) ~= nil)
+		local reach = if isDoorOpen then DOOR_LEAVE else DOOR_REACH
+		for _, player in Players:GetPlayers() do
+			if isWanted then
+				break
+			end
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			isWanted = root ~= nil and root:IsA("BasePart") and (root.Position - Vector3.new(closedDoor.X, 3, closedDoor.Z)).Magnitude < reach
+		end
+		moveDoor(isWanted)
+	end
+end)
 
 -- The crew in a row at the edge of the platform, backs to the wall screen, for
 -- the picture at the end of a win (Cinema.luau).
@@ -243,7 +269,7 @@ local function resetGame()
 			player:LoadCharacterAsync()
 		end)
 	end
-	moveDoor(false)
+	isDoorHeld = false
 end
 
 Game.build({
@@ -252,6 +278,7 @@ Game.build({
 	count = countReady,
 	lineUp = lineUp,
 	openServerRoom = function()
+		isDoorHeld = true
 		moveDoor(true)
 	end,
 	reset = resetGame,

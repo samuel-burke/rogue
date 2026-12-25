@@ -268,10 +268,18 @@ local function all(t)
 		x.world.run(20)
 		t.ok(x.beats() == 1)
 		x.set("Shut")
-		x.world.run(0.1)
-		t.ok(not x.find("Steam").Enabled)
+		x.world.run(1)
+		t.ok(x.find("Fire").Enabled, "the engines have caught, held down")
 		t.ok(x.leaf() > shut + 16, "not at once")
+		x.world.run(1)
+		t.ok(not x.find("Fire").Enabled, "and they choke")
+		local slams = 0
 		x.world.run(8)
+		for _, name in x.seen.foley do
+			slams += if name == "Slam" then 1 else 0
+		end
+		t.ok(slams >= 3, "one after the other")
+		t.ok(not x.find("Steam").Enabled)
 		t.ok(math.abs(x.leaf() - shut) < 0.01 and math.abs(x.nose() - low) < 0.01)
 		t.eq(x.seen.foley[#x.seen.foley], "Slam")
 		t.eq(countOn(x.field), 0)

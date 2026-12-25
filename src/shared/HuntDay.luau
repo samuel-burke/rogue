@@ -123,7 +123,8 @@ export type Day = {
 	hasBomber: boolean,
 	trouble: Trouble?, -- in the building, now
 	troubles: { Trouble }, -- a bag, as for the consoles
-	isRaided: boolean, -- the walkers have been here today, on a day that is not a Siege
+	raids: number, -- how often the walkers have been here today, on a day that is not a Siege
+	raidWave: number, -- and with which wave the last time
 	isSilent: boolean, -- the line is dead
 	movesAt: number, -- when it leaves the place it was found at, or math.huge
 	isWarned: boolean, -- that it is about to
@@ -218,8 +219,13 @@ local MOVE_WARNING = 22
 local MOVED_DOTS = 2 -- the trail is still warm
 -- Siege
 local TROUBLE_DAMAGE, TROUBLE_DOTS = 14, 2
--- The walkers on any other day (Raid.luau): from which day, and not before which wave
-local RAID_FROM, RAID_WAVE = 2, 4
+-- The walkers on any other day (Raid.luau): with which wave they first come, how many more
+-- waves until they come again, and how often in a day. Samuel, Dec 25: more bots, and more
+-- often. Before that nobody met one on the first day.
+local RAID_WAVE, RAID_AGAIN = 3, 4
+local function raidsOf(number: number): number
+	return if number <= 1 then 1 else 2
+end
 -- A spy every so often, from the second day on. It makes the next wave come sooner.
 local SPY_EVERY = 5
 
@@ -553,7 +559,8 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		hasBomber = false,
 		trouble = nil,
 		troubles = {},
-		isRaided = false,
+		raids = 0,
+		raidWave = 0,
 		isSilent = kind == "Silence",
 		movesAt = math.huge,
 		isWarned = false,
@@ -672,9 +679,9 @@ end
 -- EON goes for the missiles, and for nothing else as long as it does.
 local function silo(day: Day)
 	local try = Silo.attempt(day.silo, HuntDay.level(day), day.crew)
-	day.live[Silo.SITE] = try.level
+	day.live[try.site] = try.level
 	day.nextAt = math.huge
-	table.insert(day.effects, { kind = "Alarm", site = Silo.SITE, game = try.game, level = try.level, seconds = try.seconds, isDuo = try.game == "Keys" })
+	table.insert(day.effects, { kind = "Alarm", site = try.site, game = try.game, level = try.level, seconds = try.seconds, isDuo = false })
 end
 
 local function heldCount(day: Day): number
@@ -703,6 +710,9 @@ local function wave(day: Day)
 			if #day.troubles == 0 then
 				day.troubles = table.clone(HuntDay.TROUBLES)
 				day.random:Shuffle(day.troubles)
+				-- The walkers first, whatever else is in it.
+				table.remove(day.troubles, table.find(day.troubles, "Raid") :: number)
+				table.insert(day.troubles, "Raid")
 			end
 			local trouble = table.remove(day.troubles) :: Trouble
 			day.trouble = trouble
@@ -715,9 +725,10 @@ local function wave(day: Day)
 		day.hasBomber = true
 		table.insert(day.effects, { kind = "Bomber" })
 		size = math.max(if day.crew == 1 then 0 else 1, size - 1)
-	-- Once a day, from the second day on, its walkers come up the road.
-	elseif day.number >= RAID_FROM and not day.isRaided and day.waves >= RAID_WAVE and day.stage == "Hold" and not day.trouble then
-		day.isRaided = true
+	-- Its walkers come up the road: once on the first day, twice on any other.
+	elseif day.raids < raidsOf(day.number) and day.waves >= (if day.raids == 0 then RAID_WAVE else day.raidWave + RAID_AGAIN) and day.stage == "Hold" and not day.trouble then
+		day.raids += 1
+		day.raidWave = day.waves
 		day.trouble = "Raid"
 		table.insert(day.effects, { kind = "Trouble", trouble = "Raid" })
 		size = math.max(if day.crew == 1 then 0 else 1, size - 1)
@@ -910,7 +921,7 @@ function HuntDay.cleared(day: Day, site: string, left: number)
 		return
 	end
 	day.live[site] = nil
-	if site == Silo.SITE then
+	if Silo.isSite(site) then
 		siloOver(day, true)
 		return
 	end
@@ -943,7 +954,7 @@ function HuntDay.failed(day: Day, site: string)
 	end
 	day.live[site] = nil
 	day.duos[site] = nil
-	if site == Silo.SITE then
+	if Silo.isSite(site) then
 		siloOver(day, false)
 		return
 	end
@@ -1315,7 +1326,7 @@ end
 
 -- For trying things in Studio: EON goes for the doors, they stand open, or it counts.
 function HuntDay.setSilo(day: Day, stage: string)
-	if day.stage == "Over" or day.live[Silo.SITE] then
+	if day.stage == "Over" or day.live[Silo.SITE] or day.live[Silo.CORE] then
 		return
 	end
 	local isOpen = stage ~= "Doors"

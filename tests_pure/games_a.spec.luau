@@ -6,5 +6,5 @@
 local Hand = require("./support/hand")
 
 return function(t)
-	Hand.always(t, { "Breakers", "Valves", "Lockout" })
+	Hand.always(t, { "Breakers", "Valves", "Lockout", "Abort" })
 end

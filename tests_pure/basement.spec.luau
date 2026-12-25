@@ -86,7 +86,7 @@ return function(t)
 
 	t.test("every console below or in the hall can be stood at", function()
 		for name, console in Base.Consoles do
-			if console.area == "CONTROL" then
+			if console.area == "CONTROL" or console.area == "SERVER" then
 				continue
 			end
 			local spot, best = Base.standAt(console), 1e9

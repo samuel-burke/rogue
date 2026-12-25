@@ -317,7 +317,7 @@ In Studio: `Hazard = "Raid"` on Workspace during a day.
 
 ## The helicopter (`HeliRules.luau`, `Helicopter.luau`, `client/Helicopter.luau`, `client/HeliFigure.luau`)
 
-Flown by EON, after the car, on the wide map. Never on the first trip of a first day; from the second day on a bit more than every second trip, more for a crew EON takes seriously and less right after a drive that had it. Four in ten only come for the core on the way home. One at a time, and with it there only half as many drones.
+Flown by EON, after the car, on the wide map. On the first trip of a first day always, but only for the core on the way home. After that on more than half of the trips of day one and four in five from the second day on, more for a crew EON takes seriously and less right after a drive that had it. Four in ten of those only come on the way home. One at a time, and with it there only half as many drones.
 
 - It goes by what it hears (an engine, a shot) and by its light. A white light sweeps the road ahead of the car. A quarter of a second in it (a third on foot) and it is red and on you, a tone climbs for 1.2 seconds (1.5 alone), and then nine rounds walk down the road onto where you would be. Swerve, brake, or get under something. 10 off the car for each that hits, 12 off somebody on foot, times 0.7 alone.
 - It loses you under trees, roofs, the mill bridge and in the tunnel, and when you stop with the engine quiet and are not in its light. It looks round there, wider and wider, and goes after 24 seconds without anybody (18 alone).

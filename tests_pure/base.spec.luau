@@ -124,17 +124,17 @@ return function(t)
 		end
 	end)
 
-	t.test("ten consoles, each inside its area with room to stand", function()
+	t.test("eleven consoles, each inside its area with room to stand", function()
 		local count = 0
 		for name, console in Base.Consoles do
 			count += 1
 			local room = boxOf(console.area)
 			t.ok(inside(room, console.base.Position, 0.3), `{name} is in its room`)
 			t.ok(inside(room, Base.standAt(console), 1), `{name}: standing room`)
-			t.eq(Base.areaOf(Base.standAt(console)), console.area, name)
-			t.eq(Base.areaOf(Base.markerOf(console).Position), console.area, `{name}'s alarm`)
+			t.eq(Base.placeOf(Base.standAt(console)), console.area, name)
+			t.eq(Base.placeOf(Base.markerOf(console).Position), console.area, `{name}'s alarm`)
 		end
-		t.eq(count, 10)
+		t.eq(count, 11)
 	end)
 
 	t.test("two consoles never answer to one player", function()

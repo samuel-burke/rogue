@@ -61,6 +61,7 @@ local KINDS: { [string]: { title: string } } = {
 	Isolate = { title = "WORM" },
 	Manifest = { title = "TAMPERED FOOD" },
 	Pressure = { title = "COOLANT SURGE" },
+	Abort = { title = "LAUNCH" }, -- at the core, only while the missiles count (Silo.luau)
 	-- These need two people.
 	Keys = { title = "TWO KEYS" },
 	RadarTwo = { title = "HIDDEN DRONES" }, -- one spots, one fires
@@ -91,7 +92,7 @@ local PARTNER_TEXT: { [string]: string } = {
 	ValvesTwo = "Man the second valve",
 }
 
-type Site = { name: string, area: Base.Area, part: BasePart, prompt: ProximityPrompt }
+type Site = { name: string, area: Base.Place, part: BasePart, prompt: ProximityPrompt }
 type Live = {
 	id: number,
 	kind: string,
@@ -469,7 +470,7 @@ local function partnerFor(site: Site, kind: string, free: { Site }): Site?
 	for _, other in free do
 		local distance = (other.part.Position - site.part.Position).Magnitude
 		local isApart = not Config.BiggerBase or other.area ~= site.area
-		if other ~= site and isApart and distance > best then
+		if other ~= site and other.name ~= "SERVERS" and isApart and distance > best then
 			far, best = other, distance
 			if kind ~= "Keys" then
 				break -- `free` is shuffled
@@ -854,6 +855,10 @@ function Crisis.build(room: Model, newRound: Instance)
 	wall("RELAY", 40.6, -4, 90)
 	wall("AIR", -27, 32.6, 0)
 	wall("DOORS", 27, 32.6, 0)
+	-- The core has its own screen and cabinet already (Room.luau, LastNight.luau).
+	if Config.BiggerBase then
+		add("SERVERS", Base.markerOf(Base.Consoles.SERVERS))
+	end
 
 	local remote = Instance.new("RemoteEvent")
 	remote.Name = "RequestCrisis"
@@ -890,8 +895,9 @@ function Crisis.build(room: Model, newRound: Instance)
 				for name, own in SYSTEMS do
 					wanted = if own == kind then name else wanted
 				end
+				wanted = if kind == "Abort" then "SERVERS" else wanted
 				for _, site in freeSites() do
-					if not wanted or site.name == wanted then
+					if (not wanted and site.name ~= "SERVERS") or site.name == wanted then
 						Crisis.strikeAt(site.name, kind, Workspace:GetAttribute("StrikeLevel") or 1, 90, 0.5)
 						return
 					end

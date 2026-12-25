@@ -38,15 +38,21 @@ return function(t)
 			last = now
 			t.eq(Silo.lost(silo), if try < #Silo.TRIES then "Count" else "Gone")
 		end
-		t.eq(last.game, "Keys")
+		t.eq(last.game, "Abort")
+		t.eq(last.site, Silo.CORE)
 		t.eq(Silo.won(silo), false) -- too late
 	end)
 
-	t.test("alone nobody has to turn two keys", function()
+	t.test("the doors are fought at the desk, the count in the server room, alone too", function()
 		local silo = Silo.new(true)
 		Silo.lost(silo)
 		silo.try = #Silo.TRIES
-		t.eq(Silo.attempt(silo, 5, 1).game, "Lockout")
+		t.eq(Silo.attempt(silo, 5, 1).game, "Abort")
+		t.eq(Silo.attempt(silo, 5, 1).site, "SERVERS")
+		for _, isOpen in { false, true } do
+			local desk = Silo.attempt(Silo.new(isOpen), 2, 3)
+			t.eq(desk.game .. desk.site, "LockoutSILOS")
+		end
 	end)
 
 	t.test("stopped in the count it is over for the day, stopped before it comes back", function()
@@ -72,7 +78,7 @@ return function(t)
 		local result
 		for _ = 1, seconds * 10 do
 			for _, e in HuntDay.step(day, 0.1) do
-				if e.kind == "Alarm" and e.site == "SILOS" then
+				if e.kind == "Alarm" and Silo.isSite(e.site) then
 					onSilo(e)
 				elseif e.kind == "Alarm" then
 					HuntDay.cleared(day, e.site, 0.1)
@@ -95,14 +101,14 @@ return function(t)
 		local day = HuntDay.new(seeded(3), 3, { number = 4, held = { "POWER", "WATER" } })
 		local games = {}
 		local result = play(day, 400, function(e)
-			t.eq(e.isDuo, e.game == "Keys")
+			t.eq(e.isDuo, false)
 			table.insert(games, e.game)
-			HuntDay.failed(day, "SILOS")
+			HuntDay.failed(day, if day.live.SERVERS then "SERVERS" else "SILOS")
 		end)
 		t.eq(result, false)
 		t.eq(day.isLaunched, true)
 		t.ok(day.base > 0)
-		t.eq(table.concat(games, " "), "Lockout Lockout Lockout Lockout Keys")
+		t.eq(table.concat(games, " "), "Lockout Lockout Abort Abort Abort")
 		t.eq(table.find(HuntDay.heldList(day), "SILOS"), nil)
 	end)
 
@@ -113,10 +119,10 @@ return function(t)
 		for _ = 1, 100 do
 			for _, e in HuntDay.step(day, 0.1) do
 				t.ok(e.kind ~= "Over" and e.kind ~= "Order" and e.kind ~= "Bomber", e.kind)
-				t.ok(e.kind ~= "Alarm" or e.site == "SILOS", e.site)
+				t.ok(e.kind ~= "Alarm" or Silo.isSite(e.site), e.site)
 			end
 		end
-		HuntDay.cleared(day, "SILOS", 0.1)
+		HuntDay.cleared(day, if day.live.SERVERS then "SERVERS" else "SILOS", 0.1)
 		t.eq(day.silo.stage, "Shut")
 		t.eq(play(day, 3, function() end), false) -- and then it is dark
 		t.eq(day.isLaunched, false)
@@ -139,7 +145,7 @@ return function(t)
 		while not result and seconds < 500 do
 			seconds += 0.1
 			for _, e in LastNight.step(it, 0.1, { home = crew, aboard = 0 }) do
-				if e.kind == "Alarm" and e.site == "SILOS" then
+				if e.kind == "Alarm" and Silo.isSite(e.site) then
 					onSilo(it)
 				elseif e.kind == "Alarm" then
 					LastNight.cleared(it, e.site, 0.1)
@@ -155,7 +161,7 @@ return function(t)
 
 	t.test("the last night begins with the doors open, and it can end with the launch", function()
 		local result, lit = night(2, function(it)
-			LastNight.failed(it, "SILOS")
+			LastNight.failed(it, "SERVERS")
 		end)
 		t.eq(result, "Launched")
 		t.eq(lit, nil)
@@ -165,7 +171,7 @@ return function(t)
 		local count = 0
 		local result, lit = night(2, function(it)
 			count += 1
-			LastNight.cleared(it, "SILOS", 0.1)
+			LastNight.cleared(it, "SERVERS", 0.1)
 		end)
 		t.eq(count, 1)
 		t.ok(lit)

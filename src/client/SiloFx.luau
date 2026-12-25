@@ -10,15 +10,21 @@
 --           round the clock, and a rumble that grows until the ground shakes
 --   Gone    they leave one after the other, each on its own fire. Then it is dark and quiet
 --
--- Back to Shut from Open or Count: the steam dies, the noses sink and the doors close.
+-- Back to Shut from Open: the steam dies, the noses sink and the doors close.
+-- Back to Shut from Count is the crew stopping it, and that is the big moment (Samuel, Dec
+-- 25: it was "anticlimactic"). The engines have caught already. They burn, held down, and
+-- choke. The missiles drop, and the doors slam over them, one, two, three. Whoever is at
+-- the base sees it from the field. Any key ends that.
 -- Back from Gone, or when a game ends, it is all as before at once.
 --
 -- No alarm that goes on and on, and no beat: it wails, and then it is the rumble that
 -- says how long there is. All recordings are ones the game has already.
 
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
@@ -38,6 +44,10 @@ SiloFx.CLOSE_SECONDS = 3
 SiloFx.BETWEEN, SiloFx.HOLD, SiloFx.CLIMB, SiloFx.FLIGHT, SiloFx.OVER = 1.4, 0.5, 60, 5, 8.5
 -- Seconds before launch from which the camera shakes, and it is loud.
 local SHAKES, GROWS = 16, 60
+-- The stop, in seconds after it: the fire chokes, the noses are down, the first doors
+-- slam, how long that takes, how long until the next ones, and when it is over.
+SiloFx.CHOKE, SiloFx.DROPPED, SiloFx.SLAM, SiloFx.SLAMS, SiloFx.NEXT, SiloFx.STILL = 1.5, 2.05, 2.1, 0.32, 0.5, 4.6
+local WATCH_REACH = 100 -- from the hall: whoever is further out keeps the wheel
 local WAIL = 7 -- seconds of the siren, then it fades
 
 -- Air Raid Siren Old Fashioned 1, as in SoundSwap.luau. Spaceship Interior Rocket Engine
@@ -334,6 +344,8 @@ function SiloFx.start(round: Instance)
 	local state: State = SiloFx.read(nil)
 	local doors, lift = 0, 0 -- 0 shut and down, 1 open and up
 	local goneAt = 0 -- os.clock() of the first engine
+	local stoppedAt: number? = nil -- of the crew stopping it
+	local slammed = 0
 	local countFull = 1 -- seconds the ring of lamps stands for
 	local held = 0 -- the shake there is now
 	local turn = 0
@@ -574,7 +586,102 @@ function SiloFx.start(round: Instance)
 		end
 	end
 
+	-- The field, for whoever is at the base with nothing in their hands.
+	local function watch()
+		local me = Players.LocalPlayer
+		local body = me and me.Character
+		local root = body and body:FindFirstChild("HumanoidRootPart")
+		local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+		if not (root and root:IsA("BasePart") and humanoid) or humanoid.Health <= 0 or humanoid.SeatPart or root.Position.Magnitude > WATCH_REACH then
+			return
+		end
+		task.wait(0.15)
+		local release = Cinema.hold()
+		if not release then
+			return
+		end
+		local began = os.clock()
+		local isSkipped = false
+		local link_ = UserInputService.InputBegan:Connect(function(input)
+			if os.clock() - began > 0.7 and Cinema.isPress(input) then
+				isSkipped = true
+			end
+		end)
+		local function isLive(): boolean
+			return stoppedAt ~= nil and not isSkipped and humanoid.Health > 0
+		end
+		-- Low over the ground, the three of them in a row. Then up, as they shut.
+		local ok, err = pcall(Cinema.shoot, {
+			from = CFrame.lookAt(center + Vector3.new(-58, 7, -46), center + Vector3.new(-6, 7, 0)),
+			to = CFrame.lookAt(center + Vector3.new(-40, 21, -58), center + Vector3.new(4, 1, 0)),
+			seconds = SiloFx.STILL - 0.5,
+			view = 58,
+		} :: any, began, isLive)
+		link_:Disconnect()
+		release()
+		if not ok then
+			warn("SiloFx: " .. tostring(err))
+		end
+	end
+
+	-- They were nearly away. True once it is all over.
+	local function choke(since: number, dt: number): boolean
+		local share = SiloFx.share(away())
+		local isBurning = since < SiloFx.CHOKE
+		local drop = math.clamp((since - SiloFx.CHOKE) / (SiloFx.DROPPED - SiloFx.CHOKE), 0, 1) ^ 2
+		for index, silo in silos do
+			local fx = silo.fx
+			if fx then
+				fx.fire.Enabled, fx.burst.Enabled, fx.blaze.Enabled = isBurning, isBurning, isBurning
+				fx.burst.Rate = 40
+				fx.blaze.Brightness = 7 * math.clamp(since / 0.2, 0, 1) * (0.75 + 0.5 * math.noise(since * 14, index))
+				fx.steam.Rate = if isBurning then 30 else 8
+				if since >= SiloFx.SLAM + index * SiloFx.NEXT then
+					fx.steam.Enabled = false
+				end
+			end
+			-- It strains against the ground, and then it has nothing left.
+			local strain = if isBurning then 0.5 * math.noise(since * 20, index) + 0.8 * math.clamp(since / SiloFx.CHOKE, 0, 1) else 0.8 * (1 - drop)
+			placeMissile(silo, Vector3.new(0, smooth(lift) * LIFT * (1 - drop) + strain * lift, 0), 0)
+			local shut = math.clamp((since - SiloFx.SLAM - (index - 1) * SiloFx.NEXT) / SiloFx.SLAMS, 0, 1)
+			for _, leaf in silo.leaves do
+				leaf.model:PivotTo(CFrame.new(0, 0, leaf.way * smooth(doors) * SLIDE * (1 - shut * shut)) * leaf.home)
+			end
+			glow(silo, if isBurning then 3 else math.max(0, 1 - drop) * (1 - shut), if isBurning then FIRE else WARM)
+			if shut >= 1 and slammed < index then
+				slammed = index
+				setLit(silo.beacon, false, GLASS)
+				if fx then
+					fx.turning.Enabled = false
+					for _, ray in fx.rays do
+						ray.Enabled = false
+					end
+				end
+				lampsTo(silo, 0, AMBER)
+				heard("Slam", 1)
+				Cinema.shake(0.5 * share)
+			end
+		end
+		setLoop("Rumble", RUMBLE, 220, if isBurning then 1.4 else 0, 1)
+		setLoop("Steam", STEAM, 60, if since < SiloFx.STILL - 1 then 0.5 else 0, 0.8)
+		if isBurning then
+			shakeAt(0.6 * share, dt)
+		end
+		return since >= SiloFx.STILL
+	end
+
 	local function step(dt: number)
+		local stopped = stoppedAt
+		if stopped then
+			if choke(os.clock() - stopped, dt) then
+				stoppedAt = nil
+				doors, lift, isMoving, isLifting = 0, 0, false, false
+				place()
+				setLook()
+				stop()
+			end
+			return
+		end
 		local stage = state.stage
 		if stage == "Gone" then
 			local since = os.clock() - goneAt
@@ -689,6 +796,21 @@ function SiloFx.start(round: Instance)
 			end
 		end
 		local isEnd = value == nil or value == ""
+		if stoppedAt and (now.stage ~= "Shut" or isEnd) then
+			-- Something else is going on already.
+			stoppedAt = nil
+			doors, lift, isMoving, isLifting = 0, 0, false, false
+			rest()
+			place()
+		end
+		if now.stage == "Shut" and before.stage == "Count" and not isEnd and not isFirst then
+			stoppedAt, slammed = os.clock(), 0
+			hush(0.3)
+			Cinema.flash(Color3.fromRGB(255, 214, 170), 1)
+			heard("Blast", 0.8)
+			task.spawn(watch)
+			return
+		end
 		if now.stage == "Shut" and (isEnd or before.stage == "Gone") then
 			-- A new game, or none.
 			doors, lift, isMoving, isLifting = 0, 0, false, false

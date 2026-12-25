@@ -31,7 +31,7 @@ local Types = require(script.Parent.MiniGames.Types)
 local REACH = 11 -- of a console's button, as in server/Crisis.luau
 
 local GAMES: { [string]: Types.Game } = {}
-for _, name in { "Pressure", "Firewall", "Breakers", "Valves", "Lockout", "Manifest", "Radar", "Isolate" } do
+for _, name in { "Pressure", "Firewall", "Breakers", "Valves", "Lockout", "Abort", "Manifest", "Radar", "Isolate" } do
 	GAMES[name] = require((script.Parent.MiniGames :: any)[name]) :: any
 end
 -- The two-person games, which the server plays.
@@ -201,7 +201,7 @@ function CrisisHud.away(silo: any): { Item }
 	if type(silo) ~= "table" or silo.stage ~= "Count" or type(silo.launchAt) ~= "number" then
 		return {}
 	end
-	return { { id = -1, kind = "Lockout", site = "SILOS", endsAt = silo.launchAt, seconds = LAUNCH_SECONDS, users = {} } :: any }
+	return { { id = -1, kind = "Abort", site = "SILOS", endsAt = silo.launchAt, seconds = LAUNCH_SECONDS, users = {} } :: any }
 end
 
 -- What is left of the clock as two shares of the whole bar, one after the other:

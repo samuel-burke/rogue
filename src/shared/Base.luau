@@ -36,7 +36,7 @@ export type Door = {
 export type Flight = { place: Place, from: Vector3, to: Vector3, width: number }
 -- "Wall" is a cabinet (Crisis.luau's wallConsole), and looks along its -Z.
 -- "Desk" is a station (Room.luau's buildStation), and the player stands at +Z.
-export type Console = { area: Area, kind: "Wall" | "Desk", base: CFrame }
+export type Console = { area: Place, kind: "Wall" | "Desk", base: CFrame }
 export type Step = { door: Door, isBack: boolean, near: Vector3, far: Vector3 }
 
 local RUN_SPEED = 24 -- client/View.luau
@@ -135,6 +135,9 @@ Base.Consoles = {
 	WATER = { area = "WATER", kind = "Wall", base = turned(61.6, 0, 9, 90) + Base.WATER_SHIFT },
 	FOOD = { area = "FOOD", kind = "Wall", base = turned(-22, DOWN, -30.1, 180) },
 	AIR = { area = "FOOD", kind = "Wall", base = turned(-35.1, DOWN, -13, -90) },
+	-- The core, under its screen at the end of the server room. Only while the missiles
+	-- count down (Silo.luau). EON never picks it for anything else.
+	SERVERS = { area = "SERVER", kind = "Wall", base = turned(69.4, 0, -14, 90) },
 } :: { [string]: Console }
 
 -- Where the alarm hangs, as Crisis.luau puts it.

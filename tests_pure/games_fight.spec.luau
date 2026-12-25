@@ -67,6 +67,13 @@ return function(t)
 		end
 	end)
 
+	t.test("the launch is not stopped by somebody who only hangs on", function()
+		for _, level in { 3, 4, 5 } do
+			local won = mashed("Abort", "SERVERS", level, 20)
+			t.ok(won <= 5, `Abort {level}: won {won} of 20 without a look`)
+		end
+	end)
+
 	t.test("water and the relay are not won without a thought at any level", function()
 		for _, info in { { "Valves", "WATER" }, { "Firewall", "RELAY" } } do
 			for _, level in { 1, 3, 5 } do

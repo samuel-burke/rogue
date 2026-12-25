@@ -342,6 +342,61 @@ function Players.Lockout(s)
 	end
 end
 
+-- What the arms look like. By the colour of the slot, as somebody sees it.
+local function readArms(s)
+	local slots = s.all("Frame", function(part)
+		return part.Name == "Slot"
+	end)
+	local list = {}
+	for index, slot in slots do
+		local edge = slot:FindFirstChildOfClass("UIStroke").Color
+		list[index] = {
+			isRed = edge.R > 0.9 and edge.G < 0.3,
+			isAmber = edge.R > 0.9 and edge.G > 0.5,
+			isDown = edge.G > 0.9,
+		}
+	end
+	return list, s.all("TextButton", function(button)
+		return button.Name == "Arm"
+	end)
+end
+
+-- One hand. Holds an arm until it goes amber, and takes it again when that is over.
+function Players.Abort(s)
+	s.wait(0.8)
+	local holding = nil
+	local function letGo()
+		if holding then
+			s.release(holding)
+			holding = nil
+		end
+	end
+	for _ = 1, 900 do
+		if s.wins > 0 then
+			break
+		end
+		local arms, buttons = readArms(s)
+		local want = nil
+		for index, arm in arms do
+			if not arm.isDown and not arm.isAmber and not arm.isRed and not want then
+				want = buttons[index]
+			end
+		end
+		if want ~= holding then
+			s.wait(if want then FIND else 0.2)
+			letGo()
+			local now, nowButtons = readArms(s)
+			for index, button in nowButtons do
+				if button == want and not now[index].isRed then
+					holding = s.press(button)
+				end
+			end
+		end
+		s.wait(0.05)
+	end
+	letGo()
+end
+
 -- The sky that is on the screen: the short game picks one of several.
 local function skyOf(s)
 	local shown
@@ -751,6 +806,31 @@ Careless.Lockout = {
 		end)
 	end,
 }
+Careless.Abort = {
+	-- Holds on, whatever happens.
+	function(s, most)
+		while s.wins == 0 and s.at < most do
+			local arms, buttons = readArms(s)
+			local held = {}
+			for index, button in buttons do
+				held[index] = s.press(button)
+			end
+			s.wait(0.5)
+			for _, input in held do
+				s.release(input)
+			end
+		end
+	end,
+	-- On and off.
+	function(s, most)
+		mash(s, most, function()
+			local _, buttons = readArms(s)
+			local input = s.press(s.pick(buttons))
+			s.wait(0.3)
+			s.release(input)
+		end)
+	end,
+}
 Careless.Radar = {
 	-- Every plane, one after the other.
 	function(s, most)
@@ -902,6 +982,8 @@ local TAKES = { Valves = { 5, 9, 11, 16, 30 }, Firewall = { 5, 9, 10, 15, 30 }, 
 
 -- Can each game be done, every time, and how long does it take somebody who knows
 -- it? HUNT_TABLE=1 lune run tests_pure/run games_a games_b prints what it took.
+-- Abort: the clocks for it are in Silo.luau, 24 seconds at the least.
+TAKES.Abort = { 9, 16, 13, 22, 28 }
 local function always(t, names)
 	for _, name in names do
 		t.test(`{name}: can always be done, no sooner at the next level, and never a slip for one who knows it`, function()

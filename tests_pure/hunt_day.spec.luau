@@ -41,6 +41,9 @@ return function(t)
 			if day.hasBomber then
 				HuntDay.bomberOver(day, true)
 			end
+			if day.trouble then
+				HuntDay.noTrouble(day)
+			end
 		end
 		error("the trace never got there")
 	end
@@ -56,6 +59,7 @@ return function(t)
 		HuntDay.cleared(day, liveSite(day), 0.9)
 		t.eq(day.trace, 3)
 		local base = day.base
+		day.raids = 9 -- its walkers have been there
 		day.nextAt = day.clock
 		HuntDay.answer(day, day.order and day.order.id or 0, false)
 		local before = day.trace
@@ -396,6 +400,29 @@ return function(t)
 		end
 	end)
 
+	t.test("its walkers come on the first day, and twice on any other", function()
+		for number, most in { 1, 2, 2 } do
+			local seen = 0
+			for seed = 1, 6 do
+				local day = HuntDay.new(Pretend(seed), 2, { number = number })
+				local raids = 0
+				run(day, HuntDay.SECONDS, function(e)
+					if e.kind == "Alarm" then
+						HuntDay.cleared(day, e.site, 0.5)
+					elseif e.kind == "Bomber" then
+						HuntDay.bomberOver(day, true)
+					elseif e.kind == "Trouble" then
+						raids += if e.trouble == "Raid" then 1 else 0
+						HuntDay.troubleOver(day, true)
+					end
+				end)
+				t.ok(raids >= 1 and (day.kind == "Siege" or raids <= most), `day {number}, seed {seed}: {raids}`)
+				seen = math.max(seen, raids)
+			end
+			t.ok(seen >= most, `day {number}: {seen} at the most`)
+		end
+	end)
+
 	t.test("the day always ends, whatever the crew does", function()
 		for crew = 1, 8 do
 			for seed = 1, 15 do
@@ -413,6 +440,8 @@ return function(t)
 						end
 					elseif e.kind == "Bomber" then
 						HuntDay.bomberOver(day, pretend:NextNumber() < 0.5)
+					elseif e.kind == "Trouble" then
+						HuntDay.troubleOver(day, pretend:NextNumber() < 0.5)
 					end
 				end)
 				t.eq(over, 1, `crew {crew}, seed {seed}`)

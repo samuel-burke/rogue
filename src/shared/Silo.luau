@@ -7,8 +7,8 @@
 --   Open    it got them: the doors over the silo stand open. The next one is for the launch
 --   Count   it got that too, and the missiles leave when the count is out. The crew can
 --           stop it to the last second, but each time their clock runs out EON changes
---           the locks, and the next try is harder. With two people the last one is the two
---           keys, turned together
+--           the locks, and the next try is harder. The desk in the hall is locked out by
+--           then: this is done at the core, in the server room (Cyber/AbortPuzzle.luau)
 --   Gone    they are away
 --
 -- Beating EON at any step shuts the doors again. Stopped in the count it has shown its
@@ -27,11 +27,12 @@ export type Silo = {
 	rest: number, -- waves until it may come for them again
 	isSpent: boolean, -- not again
 }
-export type Attempt = { game: string, level: number, seconds: number }
+export type Attempt = { site: string, game: string, level: number, seconds: number }
 
 local Silo = {}
 
-Silo.SITE = "SILOS"
+Silo.SITE = "SILOS" -- the desk, for the doors and the code
+Silo.CORE = "SERVERS" -- and the server room, once they count
 -- Systems EON has to hold before it goes for the doors, by the day of the game. On the
 -- fourth it does not wait any more.
 Silo.NEED = { 4, 2, 1, 0 }
@@ -42,6 +43,10 @@ Silo.ALONE = 6 -- and for somebody alone, who has to come back from outside for 
 Silo.REST = 3
 Silo.STOPPED_DOTS = 2
 local HARD = 3 -- once the doors are open no try is easier than this
+
+function Silo.isSite(site: string): boolean
+	return site == Silo.SITE or site == Silo.CORE
+end
 
 function Silo.new(isOpen: boolean?): Silo
 	return { stage = if isOpen then "Open" else "Shut", try = 0, rest = if isOpen then 0 else 1, isSpent = false }
@@ -69,14 +74,15 @@ end
 -- What the crew has to beat now.
 function Silo.attempt(silo: Silo, level: number, crew: number): Attempt
 	if silo.stage == "Count" then
-		local isLast = silo.try >= #Silo.TRIES
 		return {
-			game = if isLast and crew >= 2 then "Keys" else "Lockout",
+			site = Silo.CORE,
+			game = "Abort",
 			level = math.clamp(math.max(level, if crew == 1 then HARD - 1 else HARD) + silo.try - 1, 1, 5),
 			seconds = Silo.seconds(silo.try, crew),
 		}
 	end
 	return {
+		site = Silo.SITE,
 		game = "Lockout",
 		level = math.clamp(if silo.stage == "Open" then math.max(level, HARD) else level, 1, 5),
 		seconds = if silo.stage == "Open" then Silo.CODE_SECONDS else Silo.DOORS_SECONDS,

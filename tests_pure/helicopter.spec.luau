@@ -75,12 +75,12 @@ local OPEN = Vector3.new(-600, 3, 330) -- on the station road
 local SHOT = { much = 1, isWeak = false, kind = "Sidearm" }
 
 return function(t)
-	t.test("never on the first trip of the first day, and more often as the crew gets better", function()
+	t.test("always on the first trip, on the way home, and more often as the crew gets better", function()
 		for nerve = -2, 3 do
-			t.eq(Rules.chance(1, 1, nerve, false), 0)
+			t.eq(Rules.chance(1, 1, nerve, false), 1)
 		end
-		t.eq(Rules.chance(1, 2, 0, false), 0, "day one, a crew EON does not take seriously")
-		t.ok(Rules.chance(1, 2, 1, false) > 0)
+		t.ok(Rules.isFirst(1, 1) and not Rules.isFirst(1, 2) and not Rules.isFirst(2, 1))
+		t.ok(Rules.chance(1, 2, 0, false) > 0.5 and Rules.chance(1, 2, 0, false) < Rules.chance(2, 1, 0, false))
 		local last = 0
 		for nerve = -2, 3 do
 			local odds = Rules.chance(2, 1, nerve, false)

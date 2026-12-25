@@ -220,8 +220,8 @@ local function wave(night: Night, home: number)
 	local level = math.clamp((if night.crew == 1 then LEVEL_ALONE else LEVEL) + night.nerve, 1, 5)
 	if LastNight.isCounting(night) then
 		local try = Silo.attempt(night.silo, level, night.crew)
-		night.live[Silo.SITE] = try.level
-		table.insert(night.effects, { kind = "Alarm", site = Silo.SITE, game = try.game, level = try.level, seconds = try.seconds })
+		night.live[try.site] = try.level
+		table.insert(night.effects, { kind = "Alarm", site = try.site, game = try.game, level = try.level, seconds = try.seconds })
 		night.nextAt = math.huge
 		return
 	end
@@ -397,7 +397,7 @@ function LastNight.cleared(night: Night, site: string, left: number)
 		return
 	end
 	night.live[site] = nil
-	if site == Silo.SITE then
+	if Silo.isSite(site) then
 		siloOver(night, true)
 		return
 	end
@@ -414,7 +414,7 @@ function LastNight.failed(night: Night, site: string)
 		return
 	end
 	night.live[site] = nil
-	if site == Silo.SITE then
+	if Silo.isSite(site) then
 		siloOver(night, false)
 		return
 	end

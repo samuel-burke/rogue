@@ -543,7 +543,7 @@ function Helicopter.leave(sky: Sky?): number
 	if random:NextNumber() < odds then
 		plan = {
 			at = os.clock() + random:NextNumber(HeliRules.AFTER[1], HeliRules.AFTER[2]),
-			isHomeward = not isForced() and random:NextNumber() < HeliRules.HOMEWARD,
+			isHomeward = not isForced() and ((sky ~= nil and HeliRules.isFirst(sky.number, day.strikes)) or random:NextNumber() < HeliRules.HOMEWARD),
 			was = nil,
 		}
 	end

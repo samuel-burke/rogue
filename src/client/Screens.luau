@@ -215,10 +215,6 @@ function Screens.start(room: Instance, round: Instance)
 		panelBar.bar.BackgroundColor3 = if isDead then RED else GREEN
 		panelLine.Text = if isDead then "NO SIGNAL" else "LINE OPEN"
 		panelLine.TextColor3 = if isDead then RED else GREEN
-		local isSwitch = state == "Switch"
-		coreBar.bar.BackgroundColor3 = if isSwitch then RED else DIM
-		coreText.Text = if isSwitch then "HOLD IT DOWN.\nEVERYTHING GOES OFF." else "LOCKED"
-		coreText.TextColor3 = if isSwitch then WHITE else DIM
 	end
 
 	-- How far EON has the world. The table and the wall are given the same.
@@ -314,7 +310,19 @@ function Screens.start(room: Instance, round: Instance)
 		if isFight then
 			wallClock.Text = clock(seconds)
 		end
-		coreBar.time.Text = if state == "Switch" then clock(seconds) else ""
+		-- The core: the main switch on the last night, and the launch while it counts.
+		local isSwitch = state == "Switch"
+		local launch = if isSwitch then nil else read("Silo")
+		local isCount = launch ~= nil and launch.stage == "Count" and type(launch.launchAt) == "number"
+		coreBar.bar.BackgroundColor3 = if isSwitch or isCount then RED else DIM
+		coreBar.title.Text = if isCount then "LAUNCH" else "MAIN SWITCH"
+		coreBar.time.Text = if isSwitch then clock(seconds) else ""
+		coreText.Text = if isSwitch
+			then "HOLD IT DOWN.\nEVERYTHING GOES OFF."
+			elseif isCount then clock(launch.launchAt - Workspace:GetServerTimeNow())
+			else "LOCKED"
+		coreText.TextSize = if isCount then 130 else 44
+		coreText.TextColor3 = if isCount then RED elseif isSwitch then WHITE else DIM
 		local camera = Workspace.CurrentCamera
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
 		local size = Config.RoomSize

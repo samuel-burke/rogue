@@ -127,9 +127,10 @@ local HeliRules = {}
 -- NUMBERS -------------------------------------------------------------------------------
 
 -- WHEN IT COMES. `strike` is which trip of the day this is.
-HeliRules.DAY_ONE = { [1] = 0.25, [2] = 0.4, [3] = 0.5 } :: { [number]: number } -- for a crew EON takes seriously
-HeliRules.LATER = { [-2] = 0.2, [-1] = 0.35, [0] = 0.55, [1] = 0.67, [2] = 0.78, [3] = 0.85 } :: { [number]: number }
-HeliRules.AGAIN = 0.5 -- times that, right after a drive that had it
+-- Samuel, Dec 25, after playing: "Is the heli in the game?" Nobody new could meet it.
+HeliRules.DAY_ONE = { [-2] = 0.3, [-1] = 0.4, [0] = 0.55, [1] = 0.65, [2] = 0.75, [3] = 0.8 } :: { [number]: number } -- after the first trip
+HeliRules.LATER = { [-2] = 0.5, [-1] = 0.65, [0] = 0.8, [1] = 0.87, [2] = 0.93, [3] = 0.97 } :: { [number]: number }
+HeliRules.AGAIN = 0.75 -- times that, right after a drive that had it
 HeliRules.HOMEWARD = 0.4 -- this many of them only come for the core on the way home
 HeliRules.AFTER = { 0.2, 1.2 } -- seconds on the road until it is sent
 
@@ -234,10 +235,18 @@ local FLAT = Vector3.new(1, 0, 1)
 
 -- WHEN IT COMES --------------------------------------------------------------------------
 
--- `nerve` is Nerve.step. Never on the very first trip.
+-- `nerve` is Nerve.step. On the very first trip it always comes, but only for the core on
+-- the way home: the way out is quiet, to learn the road.
+function HeliRules.isFirst(number: number, strike: number): boolean
+	return number <= 1 and strike <= 1
+end
+
 function HeliRules.chance(number: number, strike: number, nerve: number, hadLast: boolean): number
 	local step = math.clamp(nerve, -2, 3)
-	local odds = if number <= 1 then (if strike <= 1 then 0 else HeliRules.DAY_ONE[step] or 0) else HeliRules.LATER[step]
+	if HeliRules.isFirst(number, strike) then
+		return 1
+	end
+	local odds = if number <= 1 then HeliRules.DAY_ONE[step] else HeliRules.LATER[step]
 	return odds * (if hadLast then HeliRules.AGAIN else 1)
 end
 
