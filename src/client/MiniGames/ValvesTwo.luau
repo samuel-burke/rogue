@@ -1,7 +1,8 @@
 --!strict
--- PRESSURE for two. A big wheel at each console, wound shut by dragging round
--- and round. It kicks back in a surge unless the hands are off it, and the gauge
--- that shows a surge coming is on the partner's screen.
+-- PRESSURE for two. A big wheel at each console, wound by dragging round and round: to
+-- the right is shut, to the left is open. The needle it moves is on the partner's
+-- screen, and here is the partner's, beside the one of the main, which both of them
+-- move. EON's hand on a wheel shows on the partner's screen first.
 --
 -- The server plays it (shared/Cyber/ValvesDuo.luau). This only draws and asks.
 
@@ -22,11 +23,12 @@ local HOT = Color3.fromRGB(255, 90, 60)
 local RADIUS = 100
 local CENTRE_X, CENTRE_Y = 128, 135
 local SIDE_X, SIDE_W = 272, 248
-local STEADY = 0.45 -- just holding on, without dragging
 local KEY_SPEED = 0.8
 local SEND_EVERY = 0.15
--- How high the gauge stands in each state.
-local LEVELS = { Calm = 0.3, Warn = 0.74, Surge = 1, Shut = 0.06 }
+local HOLD_EVERY = 0.25 -- to say that a hand is still on it
+local GAUGE_Y, GAUGE_H, GAUGE_W = 58, 192, 34
+
+type Gauge = { back: Frame, tube: Frame, glass: UIStroke, band: Frame, needle: Frame, label: TextLabel, shown: number }
 
 local function round(target: Instance, radius: number)
 	local c = Instance.new("UICorner")
@@ -46,10 +48,8 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 	local grabbed: InputObject? = nil
 	local pointer = Vector2.zero
 	local lastAngle = 0
-	local isKeyDown = false
+	local shutKey, openKey = false, false
 	local clock, creakAt = 0, 0
-	local level = LEVELS.Calm
-	local kicked = 0
 
 	local pipe = Kit.frame(root, CENTRE_X - 30, 0, 60, H, PIPE)
 	local flow = Kit.frame(pipe, 10, 0, 40, H, TEAL)
@@ -80,27 +80,28 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 	local panel = Kit.frame(root, SIDE_X, 2, SIDE_W, 266, Kit.INK, 0.2)
 	round(panel, 6)
 	local panelStroke = Kit.stroke(panel, TEAL, 0.4)
-	local title = Kit.centered(panel, 6, 6, SIDE_W - 12, 24, 18, TEAL)
-	Kit.fit(title)
-	local tube = Kit.frame(panel, 14, 38, 44, 150, Kit.ROW)
-	round(tube, 6)
-	-- Where it starts to be dangerous.
-	Kit.frame(tube, 0, 150 * 0.4, 44, 3, Kit.AMBER).ZIndex = 4
-	local mercury = Kit.frame(tube, 4, 4, 36, 142, TEAL)
-	local order = Kit.centered(panel, 66, 44, SIDE_W - 76, 138, 38, Kit.WHITE)
-	Kit.fit(order)
-	local bars: { { label: TextLabel, fill: Frame } } = {}
-	for index = 1, 2 do
-		local y = 196 + (index - 1) * 20
-		local label = Kit.text(panel, 14, y, 66, 16, 14, Kit.DIM)
-		local back = Kit.frame(panel, 82, y + 3, SIDE_W - 96, 10, Kit.ROW)
-		round(back, 5)
-		local fill = Kit.frame(back, 0, 0, 0, 10, TEAL)
-		round(fill, 5)
-		bars[index] = { label = label, fill = fill }
+	local lamps: { Frame } = {}
+
+	-- A gauge for each pipe. Which of them show depends on who is there.
+	local gauges: { Gauge } = {}
+	for pipe = 1, 3 do
+		local back = Kit.frame(panel, 0, 30, 80, 232, Kit.INK, 1)
+		local label = Kit.centered(back, 0, 0, 80, 20, 14, Kit.DIM)
+		Kit.fit(label)
+		local tube = Kit.frame(back, (80 - GAUGE_W) / 2, GAUGE_Y - 30, GAUGE_W, GAUGE_H, Kit.ROW)
+		tube.Name = `Gauge{pipe}`
+		round(tube, 5)
+		local band = Kit.frame(tube, 0, 0, GAUGE_W, 10, Kit.GREEN, 0.55)
+		band.Name = "Band"
+		band.ZIndex = 4
+		-- Past this it bursts.
+		Kit.frame(tube, 0, 0, GAUGE_W, 10, HOT, 0.35).ZIndex = 4
+		local needle = Kit.frame(tube, -9, 0, GAUGE_W + 18, 6, Kit.WHITE)
+		needle.Name = "Needle"
+		needle.AnchorPoint = Vector2.new(0, 0.5)
+		needle.ZIndex = 6
+		gauges[pipe] = { back = back, tube = tube, glass = Kit.stroke(tube, PIPE, 0, 3), band = band, needle = needle, label = label, shown = 0.5 }
 	end
-	local foot = Kit.centered(panel, 8, 238, SIDE_W - 16, 24, 15, Kit.DIM)
-	Kit.fit(foot)
 	local turn = Kit.button(root, 2, 226, 110, 44, 16, function() end)
 	turn.Text = "OTHER WHEEL"
 	turn.TextColor3 = Kit.AMBER
@@ -111,7 +112,8 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		return not state.manned[3 - side]
 	end
 	local function letGo()
-		grabbed, isKeyDown = nil, false
+		grabbed = nil
+		shutKey, openKey = false, false
 	end
 	local function turnOver()
 		if state and isAlone() then
@@ -126,7 +128,7 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 
 	holder.InputBegan:Connect(function(input: InputObject)
 		local isPress = input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
-		if isPress and input.UserInputState == Enum.UserInputState.Begin and state and state.wheels[shown].mode ~= "Shut" then
+		if isPress and input.UserInputState == Enum.UserInputState.Begin and state then
 			grabbed = input
 			pointer = Vector2.new(input.Position.X, input.Position.Y)
 			local middle = holder.AbsolutePosition + holder.AbsoluteSize / 2
@@ -144,20 +146,24 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		local held = grabbed
 		if held and (input == held or (input.UserInputType == Enum.UserInputType.MouseButton1 and held.UserInputType == Enum.UserInputType.MouseButton1)) then
 			grabbed = nil
-		elseif input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
-			isKeyDown = false
+		elseif input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.ButtonA then
+			shutKey = false
+		elseif input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.ButtonX then
+			openKey = false
 		end
 	end)
 	local began = UserInputService.InputBegan:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
-			isKeyDown = true
+		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.ButtonA then
+			shutKey = true
+		elseif input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.ButtonX then
+			openKey = true
 		elseif input.KeyCode == Enum.KeyCode.Tab or input.KeyCode == Enum.KeyCode.ButtonY then
 			turnOver()
 		end
 	end)
 
-	-- How far the hands move the wheel this frame, in turns.
-	local function pushed(dt: number): number
+	-- How far the hands move the wheel this frame, in turns, and whether one is on it.
+	local function pushed(dt: number): (number, boolean)
 		if grabbed then
 			local middle = holder.AbsolutePosition + holder.AbsoluteSize / 2
 			local away = pointer - middle
@@ -168,12 +174,44 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 				lastAngle = angle
 				push = delta / (math.pi * 2)
 			end
-			-- Clockwise tightens. The other way does nothing.
-			return if push < 0 then 0 else math.clamp(push, STEADY * dt, Rules.FASTEST * dt)
-		elseif isKeyDown then
-			return KEY_SPEED * dt
+			return math.clamp(push, -Rules.FASTEST * dt, Rules.FASTEST * dt), true
 		end
-		return 0
+		return ((if shutKey then 1 else 0) - (if openKey then 1 else 0)) * KEY_SPEED * dt, shutKey or openKey
+	end
+
+	local function drawGauges(dt: number, alone: boolean)
+		-- The partner's and the main's, or with nobody there, all three.
+		local order = if alone then { side, Rules.MIDDLE, 3 - side } else { 3 - side, Rules.MIDDLE }
+		local edge = TEAL
+		for pipe, gauge in gauges do
+			local place = table.find(order, pipe)
+			gauge.back.Visible = place ~= nil
+			if not place then
+				continue
+			end
+			local info = state.pipes[pipe]
+			local wheel = state.wheels[pipe]
+			gauge.back.Position = UDim2.fromOffset(SIDE_W * (place - 0.5) / #order - 40, 30)
+			gauge.shown += (info.at - gauge.shown) * (1 - math.exp(-9 * dt))
+			gauge.band.Position = UDim2.fromScale(0, 1 - info.target - state.half)
+			gauge.band.Size = UDim2.fromScale(1, state.half * 2)
+			gauge.band.BackgroundTransparency = if info.isIn then 0.15 else 0.55
+			gauge.needle.Position = UDim2.new(0, -9, 1 - math.clamp(gauge.shown, 0.01, 0.99), 0)
+			gauge.needle.BackgroundColor3 = if info.isIn then Kit.GREEN elseif info.at > 0.85 then HOT else Kit.WHITE
+			local mode = if wheel then wheel.mode else "Calm"
+			local isEon = mode ~= "Calm"
+			local tint = if mode == "Eon" then HOT elseif isEon then Kit.AMBER elseif info.isIn then Kit.GREEN else PIPE
+			-- EON's hand on it: the glass blinks.
+			gauge.glass.Color = if isEon and math.sin(clock * 20) < 0 then PIPE else tint
+			gauge.glass.Thickness = if isEon then 6 else 3
+			if isEon then
+				edge = tint
+			end
+			gauge.label.Text = if pipe == Rules.MIDDLE then "MAIN" elseif isEon then "EON" elseif alone then (if pipe == shown then "THIS" else "OTHER") else "PARTNER"
+			gauge.label.TextColor3 = if isEon then tint else Kit.DIM
+		end
+		panelStroke.Color = edge
+		panelStroke.Thickness = if edge == TEAL then 1 else 4
 	end
 
 	local step = RunService.RenderStepped:Connect(function(delta: number)
@@ -186,95 +224,83 @@ local function start(area: Frame, side: number, api: Types.DuoApi): Types.DuoVie
 		if not alone and shown ~= side then
 			shown = side
 			turned = state.wheels[side].turned
+			unsent = 0
 		end
 		local wheel = state.wheels[shown]
-		local push = if wheel.mode == "Shut" then 0 else pushed(dt)
+		local push, isHeld = pushed(dt)
 		turned += push
 		unsent += push
 		sinceSend += dt
-		if unsent > 0 and sinceSend >= SEND_EVERY then
+		if (unsent ~= 0 and sinceSend >= SEND_EVERY) or (isHeld and sinceSend >= HOLD_EVERY) then
 			api.send(if shown == side then "Wind" else "WindOther", unsent)
 			unsent, sinceSend = 0, 0
 		end
 		-- Towards what the server says, gently.
-		turned += (wheel.turned + unsent - turned) * (1 - math.exp(-3 * dt))
-		if push > 0 and clock >= creakAt then
+		turned += (wheel.turned + unsent - turned) * (1 - math.exp(-4 * dt))
+		if push ~= 0 and clock >= creakAt then
 			creakAt = clock + 0.24
 			api.sound("Tick")
 		end
 
-		kicked = math.max(0, kicked - dt * 1.6)
-		local isShut = wheel.mode == "Shut"
-		local color = (if isShut then Kit.GREEN else TEAL):Lerp(HOT, kicked)
+		-- Its own wheel only shows EON once it turns.
+		local isTurning = wheel.mode == "Eon" or (alone and wheel.mode == "Warn")
+		local color = if wheel.mode == "Eon" then HOT elseif isTurning then Kit.AMBER else TEAL
 		rim.Color = color
-		local shake = if GuiService.ReducedMotionEnabled then 0 else math.sin(clock * 60) * 5 * kicked
+		local shake = if GuiService.ReducedMotionEnabled or not isTurning then 0 else math.sin(clock * 60) * 3
 		holder.Position = UDim2.fromOffset(CENTRE_X + shake, CENTRE_Y)
 		holder.Rotation = turned * 360
-		local open = 1 - math.clamp(turned / state.need, 0, 1)
-		flow.Size = UDim2.fromOffset(40 * open, H)
-		flow.Position = UDim2.fromOffset(30 - 20 * open, 0)
+		-- The water in this pipe says little: only that there is some.
 		flow.BackgroundColor3 = color
-
-		-- The other pipe's gauge, or with nobody there, this one's.
-		local watched = if alone then shown else 3 - side
-		local gauge = state.wheels[watched]
-		level += ((LEVELS :: any)[gauge.mode] - level) * (1 - math.exp(-7 * dt))
-		local tint = if gauge.mode == "Surge" then HOT elseif gauge.mode == "Warn" then Kit.AMBER elseif gauge.mode == "Shut" then Kit.GREEN else TEAL
-		mercury.Size = UDim2.fromOffset(36, 142 * level)
-		mercury.Position = UDim2.fromOffset(4, 4 + 142 * (1 - level))
-		mercury.BackgroundColor3 = tint
-		panelStroke.Color = tint
-		panelStroke.Thickness = if gauge.mode == "Warn" or gauge.mode == "Surge" then 4 else 1
-		title.Text = if alone then "THIS PIPE'S PRESSURE" else "YOUR PARTNER'S PRESSURE"
-		title.TextColor3 = tint
-		order.TextColor3 = tint
-		if gauge.mode == "Shut" then
-			order.Text = "SHUT"
-		elseif gauge.mode == "Calm" then
-			order.Text = if alone then "WIND" else "STEADY"
-		else
-			order.Text = if alone then "LET GO" else "SAY:\nLET GO!"
+		for index, lamp in lamps do
+			lamp.BackgroundColor3 = if index <= state.lit then Kit.GREEN else DEEP
 		end
-		for index, bar in bars do
-			local at = if index == 1 then side else 3 - side
-			bar.label.Text = if index == 1 then "YOURS" else "THEIRS"
-			local part = math.clamp(state.wheels[at].turned / state.need, 0, 1)
-			bar.fill.Size = UDim2.fromOffset((SIDE_W - 96) * part, 10)
-			bar.fill.BackgroundColor3 = if state.wheels[at].mode == "Shut" then Kit.GREEN else TEAL
-		end
-		foot.Text = if alone
-			then "Nobody is at the other wheel."
-			elseif isShut then "Yours is shut. Watch theirs."
-			else "They see your pressure. Listen."
+		drawGauges(dt, alone)
 		turn.Visible = alone
 	end)
+
+	local function drawLamps(many: number)
+		for index = #lamps + 1, many do
+			local lamp = Kit.frame(panel, SIDE_W / 2 + (index - (many + 1) / 2) * 24 - 8, 8, 16, 16, DEEP)
+			lamp.Name = "Lamp"
+			lamp.ZIndex = 5
+			round(lamp, 8)
+			Kit.stroke(lamp, Kit.WHITE, 0.3, 2)
+			lamps[index] = lamp
+		end
+	end
 
 	return {
 		draw = function(new: any)
 			local old = state
 			state = new
+			drawLamps(new.lamps)
 			if not old then
 				turned = new.wheels[shown].turned
+				for pipe, gauge in gauges do
+					gauge.shown = new.pipes[pipe].at
+				end
 				return
 			end
-			if new.wheels[shown].kicks > old.wheels[shown].kicks then
+			if new.bursts > old.bursts then
+				-- Too much in one pipe, and the wheels spin back.
 				letGo()
 				unsent = 0
-				kicked = 1
 				api.sound("Bad")
+				api.sound("Hiss")
 				api.shake()
+			elseif new.lit > old.lit then
+				api.sound("Good")
+				api.sound("Hiss")
 			end
 			for index = 1, 2 do
-				if new.wheels[index].mode == "Shut" and old.wheels[index].mode ~= "Shut" then
+				-- The partner's wheel, or either of them for somebody alone.
+				local isSeen = index ~= side or isAlone()
+				local mode, before = new.wheels[index].mode, old.wheels[index].mode
+				if mode == "Warn" and before ~= "Warn" and isSeen then
+					api.sound("Thunk")
+				elseif mode == "Eon" and before ~= "Eon" then
 					api.sound("Valve")
-					if index == shown then
-						letGo()
-					end
 				end
-			end
-			local watched = if isAlone() then shown else 3 - side
-			if new.wheels[watched].mode == "Warn" and old.wheels[watched].mode ~= "Warn" then
-				api.sound("Hiss")
 			end
 		end,
 		stop = function()

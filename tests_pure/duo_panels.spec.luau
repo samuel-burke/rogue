@@ -64,17 +64,48 @@ end
 
 return function(t)
 
-	t.test("pressure: holding the wheel winds it, and the partner's warning is heard", function()
+	t.test("pressure: the wheel winds both ways, the partner's gauge shows and one's own does not", function()
 		local s = setup("ValvesTwo", "ValvesDuo", 1, 3, 3, true)
-		local wheel = s.find("Wheel")
-		wheel.AbsolutePosition, wheel.AbsoluteSize = roblox.Vector2.new(0, 0), roblox.Vector2.new(200, 200)
-		s.touch("Wheel")
-		s.run(1.5)
+		local input = s.world.services.UserInputService
+		local function key(name, isUp)
+			input[if isUp then "InputEnded" else "InputBegan"]:Fire({ KeyCode = roblox.Enum.KeyCode[name], UserInputType = roblox.Enum.UserInputType.Keyboard })
+		end
+		s.run(0.2)
+		t.ok(s.find("Gauge2").Parent.Visible and s.find("Gauge3").Parent.Visible)
+		t.ok(not s.find("Gauge1").Parent.Visible, "sees its own needle")
+		key("Left")
+		s.run(1)
+		key("Left", true)
 		t.eq(s.sent[1].action, "Wind")
-		t.ok(s.game.wheels[1].turned > 0.4, `{s.game.wheels[1].turned}`)
-		s.run(10)
-		t.ok((s.heard.Hiss or 0) >= 1, "no warning for the partner's pipe")
-		t.ok(s.shakes >= 1, "never let go, and no kick")
+		local opened = s.game.water.turned[1]
+		t.ok(opened < -0.3, `opened {opened}`)
+		key("Space")
+		s.run(1)
+		key("Space", true)
+		t.ok(s.game.water.turned[1] > opened + 0.3, `shut {s.game.water.turned[1]}`)
+		-- A hand that only holds is heard of too, so that EON cannot turn it.
+		local before = #s.sent
+		s.touch("Wheel")
+		s.run(1.2)
+		t.ok(#s.sent >= before + 3, "a still hand says nothing")
+		t.ok(s.Rules.isHeld(s.game, 1, s.clock()))
+		s.view.stop()
+
+		s = setup("ValvesTwo", "ValvesDuo", 1, 3, 3, true)
+		s.run(15)
+		t.ok((s.heard.Thunk or 0) + (s.heard.Valve or 0) >= 1, "EON's hand is not heard")
+		s.view.stop()
+
+		-- Alone: all of them, and the other wheel.
+		s = setup("ValvesTwo", "ValvesDuo", 1, 3, 3, false)
+		s.run(0.2)
+		for pipe = 1, 3 do
+			t.ok(s.find("Gauge" .. pipe).Parent.Visible, `alone, gauge {pipe}`)
+		end
+		s.world.services.UserInputService.InputBegan:Fire({ KeyCode = roblox.Enum.KeyCode.Tab, UserInputType = roblox.Enum.UserInputType.Keyboard })
+		s.world.services.UserInputService.InputBegan:Fire({ KeyCode = roblox.Enum.KeyCode.Space, UserInputType = roblox.Enum.UserInputType.Keyboard })
+		s.run(0.6)
+		t.eq(s.sent[1].action, "WindOther")
 		s.view.stop()
 	end)
 

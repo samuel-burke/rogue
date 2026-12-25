@@ -53,6 +53,29 @@ local function setup(name, level, seed, options)
 		end
 	end
 	s.puzzles = puzzles
+	-- The line at RELAY, and by which side the call came into each piece.
+	local Relay = world.load("src/shared/Cyber/RelayPuzzle")
+	s.RelayPuzzle = Relay
+	local newBoard, route = Relay.new, Relay.route
+	Relay.new = function(...)
+		s.board = newBoard(...)
+		return s.board
+	end
+	Relay.route = function(board, from, side)
+		if from then
+			s.at_ = { [from] = side }
+		end
+		return route(board, from, side)
+	end
+	function s.burnList(board)
+		local list = {}
+		for index = 1, 15 do
+			if board.burnt[index] then
+				table.insert(list, index)
+			end
+		end
+		return list
+	end
 	-- Where the worm has been and what is cut, as the screen has it.
 	local nextHop = s.IsolatePuzzle.nextHop
 	s.IsolatePuzzle.nextHop = function(puzzle, cut, infected)
@@ -174,48 +197,96 @@ function Players.Breakers(s)
 	end
 end
 
-function Players.Valves(s)
-	local input = s.world.services.UserInputService
-	local wheels = s.all("Frame", function(part)
-		return isSize(part, 132, 132)
-	end)
-	local function look(wheel)
-		local color = wheel:FindFirstChildOfClass("UIStroke").Color
-		if color.G > 0.95 and color.R < 0.5 then
-			return "Shut"
-		end
-		return if color.R > 0.9 then "Hot" else "Calm"
+-- The three wheels, and how far each needle is from the middle of its band, as a share
+-- of the gauge.
+local function readWater(s)
+	local wheels, off, isIn = {}, {}, true
+	for index = 1, 3 do
+		local gauge = s.area:FindFirstChild("Gauge" .. index, true)
+		local band, needle = gauge.Band, gauge.Needle
+		wheels[index] = s.area:FindFirstChild("Wheel" .. index, true)
+		off[index] = 1 - needle.Position.Y.Scale - (1 - band.Position.Y.Scale - band.Size.Y.Scale / 2)
+		isIn = isIn and math.abs(off[index]) <= band.Size.Y.Scale / 2
 	end
-	s.wait(0.5)
+	return wheels, off, isIn
+end
+
+-- The wheel EON has its hand on, or is about to.
+local function eonsWheel(wheels)
+	for index, wheel in wheels do
+		if wheel:FindFirstChildOfClass("UIStroke").Color.R > 0.9 then
+			return index
+		end
+	end
+	return nil
+end
+
+-- Goes round with a thumb: `turns` to the right, or to the left. Stops early when `isOver`.
+local function windWheel(s, wheel, turns, isOver)
+	local input = s.world.services.UserInputService
+	wheel.AbsolutePosition, wheel.AbsoluteSize = roblox.Vector2.new(0, 0), roblox.Vector2.new(116, 116)
+	local touch = s.press(wheel, 118, 58)
+	local angle, left = 0, math.abs(turns)
+	while left > 0 and s.wins == 0 and not (isOver and isOver()) do
+		local much = math.min(left, TURN / math.sqrt(s.pace) / 30)
+		left -= much
+		angle += much * math.pi * 2 * (if turns > 0 then 1 else -1)
+		touch.Position = roblox.Vector3.new(58 + math.cos(angle) * 60, 58 + math.sin(angle) * 60, 0)
+		input.InputChanged:Fire(touch)
+		s.world.run(1 / 30, 1 / 30)
+		s.at += 1 / 30
+	end
+	return touch
+end
+
+-- Shuts the fullest and opens the emptiest. Somebody who knows it knows how far. Somebody
+-- new winds until that one needle is right, and finds that the others have moved.
+function Players.Valves(s)
+	local knows = math.clamp((2 - s.pace) / 0.8, 0, 1)
+	s.wait(1.2)
 	for _ = 1, 80 do
-		local target
-		for _, wheel in wheels do
-			if look(wheel) == "Calm" and (not target or wheel.Rotation > target.Rotation) then
-				target = wheel
+		if s.wins > 0 then
+			return
+		end
+		local wheels, off, isIn = readWater(s)
+		local theirs = eonsWheel(wheels)
+		if theirs then
+			s.wait(FIND + TAP)
+			if s.wins > 0 then
+				return
 			end
+			wheels = readWater(s)
+			if eonsWheel(wheels) == theirs then
+				local touch = windWheel(s, wheels[theirs], 0)
+				s.wait(0.15)
+				s.release(touch)
+			end
+			continue
+		elseif isIn then
+			s.wait(0.1)
+			continue
+		end
+		local order = { 1, 2, 3 }
+		table.sort(order, function(a, b)
+			return off[a] > off[b]
+		end)
+		local middle = off[order[2]]
+		local at = if off[order[1]] - middle > middle - off[order[3]] then order[1] else order[3]
+		s.wait(THINK + TAP)
+		if s.isWrong() then
+			at = s.pick(order)
 		end
 		if s.wins > 0 then
 			return
-		elseif not target then
-			s.wait(0.05)
-			continue
 		end
-		s.wait(TAP)
-		if look(target) ~= "Calm" then
-			continue
+		local full = off[at] / 0.2
+		local right = (off[at] - middle) / 0.3
+		local turns = (full + (right - full) * knows) * (1 + (s.roll() - 0.5) * 0.3 * s.pace)
+		if math.abs(turns) < 0.08 then
+			turns = right
 		end
-		local touch = s.press(target, 166, 66)
-		target.AbsolutePosition, target.AbsoluteSize = roblox.Vector2.new(0, 0), roblox.Vector2.new(132, 132)
-		local angle, warned = 0, 0
-		while look(target) ~= "Shut" and warned < 0.3 * s.pace and s.wins == 0 do
-			angle += TURN / s.pace * math.pi * 2 / 30
-			touch.Position = roblox.Vector3.new(66 + math.cos(angle) * 60, 66 + math.sin(angle) * 60, 0)
-			input.InputChanged:Fire(touch)
-			s.world.run(1 / 30, 1 / 30)
-			s.at += 1 / 30
-			warned = if look(target) == "Hot" then warned + 1 / 30 else 0
-		end
-		s.release(touch)
+		s.release(windWheel(s, wheels[at], turns))
+		s.wait(0.15)
 	end
 end
 
@@ -330,34 +401,99 @@ function Players.Radar(s)
 	end
 end
 
+-- The board that is up, and what is on it: the pieces, the one EON has its hand on, and
+-- where a call is (the screen keeps that to itself, so from where the dot is drawn).
+local function readLine(s)
+	local pieces, held = {}, nil
+	for index = 1, 15 do
+		pieces[index] = s.area:FindFirstChild("Piece" .. index, true)
+		if pieces[index]:FindFirstChildOfClass("UIStroke").Thickness == 4 then
+			held = index
+		end
+	end
+	return s.board, pieces, held, s.area:FindFirstChild("Call", true)
+end
+
+-- Finds a line, lays it piece by piece, and stands by while the call is on it. Somebody
+-- who knows it sees the shortest one. Somebody new sees one that will do.
 function Players.Firewall(s)
-	local tiles = s.all("TextButton")
-	for _ = 1, 400 do
-		if s.wins > 0 then
+	local Relay = s.RelayPuzzle
+	local plan, seen
+	for _ = 1, 4000 do
+		if s.wins > 0 or s.at > 200 then
 			return
 		end
-		local target
-		for _, tile in tiles do
-			if tile.Text == "!" then
-				target = tile
-				break
+		local board, pieces, held, dot = readLine(s)
+		if held then
+			s.wait(FIND + TAP * 0.8)
+			local _, _, now = readLine(s)
+			if now == held and s.wins == 0 then
+				s.press(pieces[held])
 			end
+			continue
 		end
-		if not target then
+		if dot.Visible and dot.BackgroundColor3.G > 0.9 then
 			s.wait(1 / 30)
 			continue
 		end
-		s.wait(FIND + TAP)
-		if s.isWrong() then
-			-- The blue one beside it, or thin air.
-			for _, tile in tiles do
-				if tile:FindFirstChildOfClass("Frame").Visible then
-					target = tile
+		-- Broken under a call: whatever joins it again from there. Without one: a line.
+		local from, side
+		if dot.Visible then
+			for index, piece in pieces do
+				local dx, dy = dot.Position.X.Offset - piece.Position.X.Offset, dot.Position.Y.Offset - piece.Position.Y.Offset
+				if math.abs(dx) <= 37 and math.abs(dy) <= 37 and s.at_ and s.at_[index] then
+					from, side = index, s.at_[index]
 				end
 			end
-			s.press(target)
-		elseif target.Text == "!" then
-			s.press(target)
+		end
+		local key = `{board.to} {table.concat(s.burnList(board), " ")} {from or 0}`
+		if key ~= seen then
+			-- A look at the whole of a new board, and a short one at a break.
+			s.wait(if seen == nil then 1.9 elseif from then 0.3 else 1.3)
+			seen, plan = key, nil
+			continue
+		end
+		local lines = Relay.lines(board, 14, from, side)
+		if #lines == 0 then
+			s.wait(0.1)
+			continue
+		end
+		if not plan then
+			table.sort(lines, function(a, b)
+				return a.taps < b.taps
+			end)
+			local far = lines[1].taps + (if s.pace > 1.8 then 2 elseif s.pace > 1.3 then 1 else 0)
+			local fit = {}
+			for _, line in lines do
+				if line.taps <= far then
+					table.insert(fit, line)
+				end
+			end
+			plan = s.pick(fit)
+		end
+		-- The next piece of it that does not stand right.
+		local todo
+		for _, step in plan.steps do
+			local tile = board.tiles[step.index]
+			if tile.turn ~= step.turn and not (tile.kind == "I" and (tile.turn - step.turn) % 2 == 0) then
+				todo = step
+				break
+			end
+		end
+		if not todo then
+			plan = nil
+			s.wait(0.1)
+			continue
+		end
+		s.wait(FIND)
+		for tap = 1, 3 do
+			s.wait(if tap == 1 then TAP else 0.2)
+			local tile = board.tiles[todo.index]
+			local _, _, now = readLine(s)
+			if s.wins > 0 or tile.turn == todo.turn or (tile.kind == "I" and (tile.turn - todo.turn) % 2 == 0) or now then
+				break
+			end
+			s.press(if s.isWrong() then s.pick(pieces) else pieces[todo.index])
 		end
 	end
 end
@@ -531,7 +667,12 @@ function Players.Pressure(s)
 		end
 		local worst, most = nil, 0.58
 		for _, gauge in gauges do
-			if value(gauge) > most then
+			-- Not a jammed one: its vent is red.
+			local isJammed = false
+			for _, part in gauge:GetChildren() do
+				isJammed = isJammed or (part:IsA("Frame") and isSize(part, 102, 48) and part.BackgroundColor3.R > 0.2)
+			end
+			if value(gauge) > most and not isJammed then
 				worst, most = gauge, value(gauge)
 			end
 		end
@@ -608,16 +749,34 @@ Careless.Radar = {
 	end,
 }
 Careless.Firewall = {
-	-- Anything that lights up.
+	-- Any piece.
 	function(s, most)
-		local tiles = s.all("TextButton")
 		mash(s, most, function()
-			for _, tile in tiles do
-				if tile.Text == "!" or tile:FindFirstChildOfClass("Frame").Visible then
-					s.press(tile)
-					return
+			local _, pieces = readLine(s)
+			s.press(s.pick(pieces))
+		end)
+	end,
+	-- The first one the line does not reach yet, until it does, with no thought of where
+	-- it goes from there.
+	function(s, most)
+		local Relay = s.RelayPuzzle
+		mash(s, most, function(count)
+			local board, pieces, held = readLine(s)
+			local live = Relay.live(board)
+			local edge = {}
+			for index in live do
+				for side = 0, 3 do
+					local other = Relay.beside(index, side)
+					if other and not live[other] and not board.burnt[other] and Relay.isOpen(board.tiles[index].kind, board.tiles[index].turn, side) then
+						table.insert(edge, other)
+					end
+				end
+				if count % 4 == 0 then
+					table.insert(edge, index)
 				end
 			end
+			table.sort(edge)
+			s.press(pieces[held or (if #edge > 0 then s.pick(edge) else Relay.at(1, board.from))])
 		end)
 	end,
 }
@@ -694,47 +853,42 @@ Careless.Pressure = {
 	end,
 }
 Careless.Valves = {
-	-- Never lets go.
+	-- Every wheel shut, one after the other.
 	function(s, most)
-		local input = s.world.services.UserInputService
-		local wheels = s.all("Frame", function(part)
-			return isSize(part, 132, 132)
+		mash(s, most, function(count)
+			local wheels = readWater(s)
+			s.release(windWheel(s, wheels[count % 3 + 1], 1))
 		end)
+	end,
+	-- Any wheel, any way, for a moment.
+	function(s, most)
 		mash(s, most, function()
-			for _, wheel in wheels do
-				local color = wheel:FindFirstChildOfClass("UIStroke").Color
-				if color.G > 0.95 and color.R < 0.5 then
-					continue
-				end
-				local slips, angle = s.slips, 0
-				local touch = s.press(wheel, 166, 66)
-				wheel.AbsolutePosition, wheel.AbsoluteSize = roblox.Vector2.new(0, 0), roblox.Vector2.new(132, 132)
-				for _ = 1, 30 * 6 do
-					color = wheel:FindFirstChildOfClass("UIStroke").Color
-					if s.slips > slips or s.wins > 0 or (color.G > 0.95 and color.R < 0.5) then
-						break
-					end
-					angle += TURN * math.pi * 2 / 30
-					touch.Position = roblox.Vector3.new(66 + math.cos(angle) * 60, 66 + math.sin(angle) * 60, 0)
-					input.InputChanged:Fire(touch)
-					s.world.run(1 / 30, 1 / 30)
-					s.at += 1 / 30
-				end
-				s.release(touch)
-				return
-			end
+			local wheels = readWater(s)
+			s.release(windWheel(s, s.pick(wheels), s.roll() * 2 - 1))
+		end)
+	end,
+	-- Only what is amber or red, and a wheel at random.
+	function(s, most)
+		mash(s, most, function()
+			local wheels = readWater(s)
+			local at = eonsWheel(wheels)
+			s.release(windWheel(s, if at then wheels[at] else s.pick(wheels), if at then 0 else s.roll() - 0.5))
 		end)
 	end,
 }
 
 -- What the coordinator's plan asks for: about 5 to 7 seconds at the first level,
--- 11 to 14 at the last, a second or so either way.
+-- 11 to 14 at the last, a second or so either way. Then, Dec 24, "some of the mini games
+-- are a little too easy": those that take more, with the least and the most at the first
+-- level and at the last, and the longest there may be. Water has no longest: its needles
+-- can be missed again and again.
+local TAKES = { Valves = { 11, 16, 13, 19, 40 }, Firewall = { 10, 16, 12, 19, 40 }, Isolate = { 4, 8, 10, 15, 19 } }
 
 -- Can each game be done, every time, and how long does it take somebody who knows
 -- it? HUNT_TABLE=1 lune run tests_pure/run games_a games_b prints what it took.
 local function always(t, names)
 	for _, name in names do
-		t.test(`{name}: can always be done, takes longer each level, and never a slip for one who knows it`, function()
+		t.test(`{name}: can always be done, no sooner at the next level, and never a slip for one who knows it`, function()
 			local row = {}
 			for level = 1, 5 do
 				local sum, taps, longest = 0, 0, 0
@@ -757,12 +911,15 @@ local function always(t, names)
 				end
 				print(line .. "   (seconds, taps, longest, for each level)")
 			end
+			local takes = TAKES[name] or { 4, 7.5, 10, 14.5, 19 }
 			for level = 1, 4 do
-				t.ok(row[level + 1].seconds > row[level].seconds, `level {level + 1} is over sooner than level {level}`)
+				-- Those that take long from the start are harder by their clocks and by EON.
+				local least = if TAKES[name] then row[level].seconds - 1.6 else row[level].seconds
+				t.ok(row[level + 1].seconds > least, `level {level + 1} is over sooner than level {level}`)
 			end
-			t.ok(row[1].seconds >= 4 and row[1].seconds <= 7.5, `level 1 takes {row[1].seconds}`)
-			t.ok(row[5].seconds >= 10 and row[5].seconds <= 14.5, `level 5 takes {row[5].seconds}`)
-			t.ok(row[5].longest < 19, `level 5 can take {row[5].longest}`)
+			t.ok(row[1].seconds >= takes[1] and row[1].seconds <= takes[2], `level 1 takes {row[1].seconds}`)
+			t.ok(row[5].seconds >= takes[3] and row[5].seconds <= takes[4], `level 5 takes {row[5].seconds}`)
+			t.ok(row[5].longest < takes[5], `level 5 can take {row[5].longest}`)
 		end)
 
 		t.test(`{name}: somebody slow gets there too`, function()
@@ -778,4 +935,4 @@ local function always(t, names)
 	end
 end
 
-return { setup = setup, isSize = isSize, readBreakers = readBreakers, toThrow = toThrow, readCables = readCables, skyOf = skyOf, readWorm = readWorm, wormAnswer = wormAnswer, Enum = Enum, TAP = TAP, FIND = FIND, THINK = THINK, TURN = TURN, PHONE = PHONE, THUMB = THUMB, SEEDS = SEEDS, Players = Players, Careless = Careless, readPapers = readPapers, isHeldRow = isHeldRow, readGauges = readGauges, always = always }
+return { setup = setup, isSize = isSize, readBreakers = readBreakers, toThrow = toThrow, readCables = readCables, skyOf = skyOf, readWorm = readWorm, wormAnswer = wormAnswer, Enum = Enum, TAP = TAP, FIND = FIND, THINK = THINK, TURN = TURN, PHONE = PHONE, THUMB = THUMB, SEEDS = SEEDS, Players = Players, Careless = Careless, readPapers = readPapers, isHeldRow = isHeldRow, readGauges = readGauges, readWater = readWater, readLine = readLine, windWheel = windWheel, always = always }

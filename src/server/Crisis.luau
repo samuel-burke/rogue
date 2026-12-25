@@ -55,7 +55,7 @@ local KINDS: { [string]: { title: string } } = {
 	Valves = { title = "PRESSURE" },
 	Lockout = { title = "REMOTE LAUNCH" },
 	Radar = { title = "GHOST FLIGHTS" },
-	Firewall = { title = "BREACH" },
+	Firewall = { title = "BROKEN LINE" },
 	Isolate = { title = "WORM" },
 	Manifest = { title = "TAMPERED FOOD" },
 	Pressure = { title = "COOLANT SURGE" },

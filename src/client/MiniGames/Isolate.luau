@@ -60,20 +60,19 @@ local WORM = Color3.fromRGB(120, 14, 12)
 -- A small network with its cut marks far apart, so a thumb takes
 -- the right one. Some links are steel and cannot be cut, one at the amber box
 -- first, so the way to stop it has to be looked for. One worm comes after another.
--- Each level adds one thing: steel and a slow weld, a bigger network with no cut to
+-- Each level adds one thing: a slow weld, a bigger network with no cut to
 -- spare, more steel, then a third worm. `weld` is how long EON takes over a weld, 0
 -- for none. It makes one, at the last worm.
 type Tune = { worms: number, steel: number, weld: number, shape: IsolatePuzzle.Shape }
 local SMALL, BIG, GAP = { 2, 2 }, { 2, 2, 2 }, 0.36
 local TUNES: { Tune } = {
-	{ worms = 2, steel = 0, weld = 0, shape = { columns = SMALL, gap = GAP, slack = 1, hop = 4.5 } },
-	{ worms = 2, steel = 1, weld = 1.4, shape = { columns = SMALL, gap = GAP, slack = 1, hop = 4.2 } },
+	{ worms = 2, steel = 1, weld = 0, shape = { columns = SMALL, gap = GAP, slack = 0, hop = 4.5 } },
+	{ worms = 2, steel = 1, weld = 1.1, shape = { columns = SMALL, gap = GAP, slack = 0, hop = 4.2 } },
 	{ worms = 2, steel = 2, weld = 1.2, shape = { columns = BIG, gap = GAP, slack = 0, hop = 4 } },
 	{ worms = 2, steel = 4, weld = 1, shape = { columns = BIG, gap = GAP, slack = 0, hop = 3.6 } },
 	{ worms = 3, steel = 3, weld = 0.8, shape = { columns = BIG, gap = GAP, slack = 0, hop = 3.4 } },
 }
 local PRESS = 62 -- how near a thumb must come to a cut mark
-local HINT_AFTER = 4 -- level 1 shows where to cut
 -- Hitting steel is heard: seconds off the hop, by level. From the third on the worm
 -- hops there and then. Not twice for a double press, nor for a weld that is new.
 local NOISE = { 0, 1.5, 99, 99, 99 }
@@ -494,14 +493,6 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 		drawBar()
 	end
 
-	local hinted: IsolatePuzzle.Set = {}
-	local function hint()
-		table.clear(hinted)
-		for _, index in answer(puzzle, steel, infected) or {} do
-			hinted[index] = true
-		end
-	end
-
 	local function weld()
 		local index = welding :: number
 		welding = nil
@@ -512,9 +503,6 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			links[index].flash = 1
 			links[index].flashColor = Kit.WHITE
 			sound("Bolt")
-			if next(hinted) then
-				hint()
-			end
 		end
 	end
 
@@ -554,9 +542,6 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 				end
 			end
 			budget = math.max(budget, if found then #found else budget)
-			if next(hinted) then
-				hint()
-			end
 		end
 	end
 
@@ -637,9 +622,6 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 			local done = 1 - math.clamp(weldIn / math.max(weldSeconds, 0.01), 0, 1)
 			link.mark.Size = UDim2.fromOffset(MARK - (MARK - 8) * done, MARK)
 		end
-		if hinted[index] and not isCut and not won then
-			link.mark.BackgroundColor3 = color:Lerp(Kit.WHITE, 0.5 + 0.5 * math.sin(clock * 9))
-		end
 	end
 
 	local function paint(dt: number)
@@ -677,11 +659,7 @@ local function play(area: Frame, level: number, seed: number, api: Types.Api, ro
 
 	table.insert(connections, RunService.RenderStepped:Connect(function(delta: number)
 		local dt = math.min(delta, 0.1)
-		local before = clock
 		clock += dt
-		if tier == 1 and before < HINT_AFTER and clock >= HINT_AFTER then
-			hint()
-		end
 		if not won then
 			if breach > 0 then
 				breach -= dt
@@ -751,7 +729,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Isolate: Types.Game = {
-	goal = "Cut links until the worm cannot reach the amber node",
+	goal = "",
 	start = start,
 }
 

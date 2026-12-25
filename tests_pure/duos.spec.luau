@@ -4,99 +4,124 @@
 -- of the callout buttons, for every game for two.
 
 local Valves = require("../src/shared/Cyber/ValvesDuo")
+local Water = require("../src/shared/Cyber/WaterBalance")
+local HuntDay = require("../src/shared/HuntDay")
+local Pair = require("./support/pair")
 local Callouts = require("../src/shared/Callouts")
 
-local SEEDS = 150
-
-local function each(run)
-	for level = 1, 5 do
-		for seed = 1, SEEDS do
-			run(seed * 7919, level, `level {level} seed {seed}`)
-		end
-	end
-end
-
--- Runs a game with both ends manned, 10 steps a second, with `play` each step.
--- Gives back how long it took, or nil.
-local function run(Rules, seed, level, isFirst, isSecond, limit, play)
-	local game = Rules.new(seed, level, 100)
-	local clock = 100
-	local paid = 0
-	while clock < 100 + limit do
-		clock += 0.1
-		Rules.step(game, clock, isFirst, isSecond)
-		play(game, clock)
-		paid += game.cost
-		game.cost = 0
-		if game.isWon then
-			return clock - 100, paid, game
-		end
-	end
-	return nil, paid, game
-end
+local SEEDS = 60
 
 return function(t)
 	-- PRESSURE ----------------------------------------------------------------
+	t.test("water: there is never more or less of it, and it takes both wheels", function()
+		for level = 1, 5 do
+			for seed = 1, SEEDS * 3 do
+				local game = Valves.new(seed * 7919, level, 0)
+				local tag = `level {level} seed {seed}`
+				local function sum()
+					local all = 0
+					for pipe = 1, 3 do
+						all += Water.pressure(game.water, pipe)
+					end
+					return all
+				end
+				t.ok(math.abs(sum() - 1.5) < 1e-6, tag)
+				for pipe = 1, 3 do
+					local at = Water.pressure(game.water, pipe)
+					t.ok(at > 0.05 and at < 0.92, `{tag}: pipe {pipe} begins at {at}`)
+				end
+				t.ok(not Water.isBalanced(game.water), `{tag}: nothing to do`)
+				-- With the pipe in the middle left alone there is one answer, and one wheel is
+				-- never enough.
+				local turns = Water.answer(game.water, Valves.MIDDLE)
+				t.ok(math.abs(turns[1]) > 0.5 and math.abs(turns[2]) > 0.5, `{tag}: {turns[1]} and {turns[2]} turns`)
+				Water.wind(game.water, 1, turns[1])
+				t.ok(not Water.isBalanced(game.water), `{tag}: one wheel did it`)
+				Water.wind(game.water, 2, turns[2])
+				t.ok(Water.isBalanced(game.water), `{tag}: the answer is not it`)
+				t.ok(math.abs(sum() - 1.5) < 1e-6, tag)
+			end
+		end
+	end)
+
 	t.test("pressure: a wheel turns no faster than hands can, whatever is asked for", function()
 		local game = Valves.new(3, 5, 0)
 		Valves.step(game, 0.1, true, true)
+		Water.wind(game.water, 1, -3) -- plenty to shut
+		local before = game.water.turned[1]
 		for tick = 1, 20 do
 			Valves.act(game, 1, "Wind", 1000, 0.1 + tick * 0.1)
 		end
-		t.ok(game.wheels[1].turned <= 2.6 * Valves.FASTEST, `{game.wheels[1].turned} turns in 2 s`)
-		for _, bad in { -1, 0, 0 / 0, "1" } do
-			t.ok(not Valves.act(game, 1, "Wind", bad, 3), `took {bad}`)
+		local much = game.water.turned[1] - before
+		t.ok(much > 1 and much <= 2.6 * Valves.FASTEST, `{much} turns in 2 s`)
+		for _, bad in { 0 / 0, "far", {} } do
+			t.ok(not Valves.act(game, 1, "Wind", bad, 3), "took nonsense")
 		end
+		t.ok(not Valves.act(game, 1, "Wind", 0, 3), "a hand that only holds moved it")
 		t.ok(not Valves.act(game, 1, "WindOther", 1, 3), "wound the partner's")
+		before = game.water.turned[1]
+		t.ok(Valves.act(game, 1, "Wind", -0.1, 3.2), "it can be opened too")
+		t.ok(game.water.turned[1] < before)
 	end)
 
-	t.test("pressure: winding through a surge kicks back once, letting go does not", function()
-		local game = Valves.new(3, 3, 0)
-		Valves.step(game, 0.1, true, true)
-		game.wheels[1].turned = 4
-		local clock = 0.1
-		while game.wheels[1].mode ~= "Surge" do
-			clock += 0.1
-			Valves.step(game, clock, true, true)
-		end
-		t.ok(not Valves.act(game, 1, "Wind", 0.1, clock + 0.05), "kicked at once")
-		t.ok(Valves.act(game, 1, "Wind", 0.1, clock + 0.5))
-		t.ok(not Valves.act(game, 1, "Wind", 0.1, clock + 0.7), "kicked twice")
-		t.ok(math.abs(game.wheels[1].turned - (4 - Valves.KICK)) < 0.01)
-		t.eq(game.wheels[1].kicks, 1)
-		t.eq(game.wheels[2].kicks, 0)
-	end)
-
-	t.test("pressure: listening wins in time, winding blind loses far more, alone is possible", function()
-		local careful, blind = 0, 0
-		each(function(seed, level, tag)
-			local function play(isListening, isPair)
-				return function(game, clock)
+	t.test("pressure: EON turns back a wheel nobody holds, and not one that is held", function()
+		for seed = 1, 40 do
+			local game = Valves.new(seed * 331, 2, 0)
+			local clock, moved = 0, false
+			local function on(isHeld)
+				for _ = 1, 400 do
+					clock += 0.1
+					if isHeld then
+						Valves.act(game, 1, "Wind", 0, clock)
+						Valves.act(game, 2, "Wind", 0, clock)
+					end
+					local before = table.clone(game.water.turned)
+					Valves.step(game, clock, true, true)
 					for side = 1, 2 do
-						local at = side
-						if not isPair then
-							at = if game.wheels[1].mode ~= "Shut" then 1 else 2
-						end
-						local wheel = game.wheels[at]
-						-- They hear it half a second after the warning.
-						local isTold = wheel.mode == "Surge" or (wheel.mode == "Warn" and wheel.modeEnds - clock < Valves.WARN_SECONDS - 0.9)
-						if not (isListening and isTold) then
-							Valves.act(game, if isPair then side else 1, if isPair or at == 1 then "Wind" else "WindOther", 0.09, clock)
-						end
-						if not isPair then
-							break
-						end
+						t.ok(not isHeld or game.water.turned[side] == before[side], "turned under a hand")
+						moved = moved or game.water.turned[side] ~= before[side]
+					end
+					if game.kicks >= 3 or game.bursts > 0 then
+						break
 					end
 				end
 			end
-			local took, paid = run(Valves, seed, level, true, true, 50, play(true, true))
-			t.ok(took, `{tag}: a careful pair ran out of time`)
-			careful += took + paid
-			local tookBlind, paidBlind = run(Valves, seed, level, true, true, 200, play(false, true))
-			blind += (tookBlind or 200) + paidBlind
-			t.ok(run(Valves, seed, level, true, false, 58, play(true, false)), `{tag}: one ran out of time`)
-		end)
-		t.ok(blind > careful * 1.25, `blind {blind} against {careful}`)
+			on(true)
+			-- With both held it goes for the third pipe.
+			t.ok(game.kicks >= 3 or game.bursts > 0, `seed {seed}: it sat still`)
+			t.eq(game.water.turned[1], 0)
+			game.kicks, game.bursts = 0, 0
+			on(false)
+			t.ok(moved, `seed {seed}: it left the wheels alone`)
+		end
+	end)
+
+	t.test("pressure: nobody at the wheels, and it waits", function()
+		local game = Valves.new(9, 3, 0)
+		for tick = 1, 600 do
+			Valves.step(game, tick * 0.1, false, false)
+		end
+		t.eq(game.kicks, 0)
+		t.eq(game.lit, 0)
+	end)
+
+	t.test("pressure: a pair that talks wins in time, one that does not hardly ever, alone is possible", function()
+		for level = 1, 5 do
+			local talked, quiet, alone, seconds = 0, 0, 0, 0
+			for seed = 1, SEEDS do
+				local clock = HuntDay.DUO_SECONDS[level] - 8
+				local took = Pair.play(seed * 7919, level, Pair.GOOD, clock)
+				talked += if took then 1 else 0
+				seconds += took or clock
+				quiet += if Pair.play(seed * 7919, level, Pair.QUIET, clock) then 1 else 0
+				alone += if Pair.play(seed * 7919, level, Pair.ALONE, clock) then 1 else 0
+			end
+			local tag = `level {level}: {talked} talked, {quiet} did not, {alone} alone, of {SEEDS}, {seconds / SEEDS} s`
+			t.ok(talked >= SEEDS * (if level <= 3 then 0.9 else 0.6), tag)
+			t.ok(quiet <= SEEDS * 0.15, tag)
+			t.ok(alone >= SEEDS * 0.9, tag)
+			t.ok(seconds / SEEDS > 12, tag .. ": too easy")
+		end
 	end)
 
 	-- CALLOUTS ----------------------------------------------------------------

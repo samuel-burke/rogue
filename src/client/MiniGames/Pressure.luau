@@ -1,6 +1,9 @@
 --!strict
--- Climbing gauges. Hold a gauge to vent it, which pushes the others up a little.
+-- COOLANT. Climbing gauges. Hold a gauge to vent it, which pushes the others up a little.
 -- Keep every gauge in the green together until the bar at the top is full.
+--
+-- EON fights for it: gauges surge, and it jams a vent for a moment, one that is needed
+-- soon. The vent is amber before it goes, so there is just time to let it out first.
 
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -24,6 +27,8 @@ type Gauge = {
 	shown: number,
 	rate: number,
 	surge: number,
+	warn: number, -- seconds until EON jams its vent
+	jam: number, -- seconds it is jammed for
 	flash: number,
 	venting: boolean,
 }
@@ -33,6 +38,9 @@ local TUBE_Y, TUBE_H = 46, 156
 local COLUMN_Y = 28
 local BAND_LOW, BAND_HIGH = 0.34, 0.68
 local DRAIN = 0.25
+local JAM_WARN = 1.1
+local JAM_SECONDS = { 1.6, 1.7, 1.8, 2, 2.2 } -- by level
+local JAM_EVERY = { 5.5, 5.2, 5, 4.8, 4.5 }
 
 local function start(area: Frame, level: number, seed: number, api: Types.Api): () -> ()
 	local old = area:FindFirstChild("MiniGame")
@@ -52,7 +60,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local climb = if tier >= 4 then 0.034 + tier * 0.003 else 0.04 + tier * 0.005
 	local ventSpeed = 0.6
 	local push = 0.02
-	local needed = 5.5 + tier * 0.6
+	local needed = 7 + tier * 0.4
 
 	local track = Kit.frame(root, 8, 4, W - 16, 16, Kit.ROW)
 	local trackStroke = Kit.stroke(track, Kit.CYAN, 0.5)
@@ -101,7 +109,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		corner.CornerRadius = UDim.new(0, 6)
 		corner.Parent = valve
 		local valveText = Kit.centered(valve, 0, 0, columnW - 16, 48, 18, Kit.WHITE)
-		valveText.Text = "HOLD"
+		valveText.Text = "VENT"
 
 		gauges[index] = {
 			button = button,
@@ -118,6 +126,8 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			shown = 0,
 			rate = climb * rng:NextNumber(0.75, 1.25),
 			surge = 0,
+			warn = 0,
+			jam = 0,
 			flash = 0,
 			venting = false,
 		}
@@ -170,6 +180,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 	local steady = 0
 	local wasGreen = false
 	local surgeIn = 2.5
+	local jamIn = JAM_EVERY[tier] * 0.7
 	local tickIn = 0
 	local goodIn = 0
 
@@ -210,12 +221,14 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		end
 		gauge.status.TextColor3 = if gauge.surge > 0 and not danger then Kit.AMBER else color
 
-		gauge.valve.BackgroundColor3 = if gauge.venting then Kit.CYAN else Kit.ROW
+		local isJammed, isGoing = gauge.jam > 0, gauge.warn > 0 and blink
+		gauge.valve.BackgroundColor3 = if isJammed then Color3.fromRGB(70, 14, 12) elseif gauge.venting then Kit.CYAN else Kit.ROW
 		gauge.valveText.TextColor3 = if gauge.venting then Kit.INK else Kit.WHITE
-		gauge.valveText.Text = if gauge.venting then "VENTING" else "HOLD"
+		gauge.valveText.Text = if isJammed then "JAMMED" elseif gauge.venting then "VENTING" else "VENT"
 		local shake = if gauge.venting then math.sin(clock * 70) * 1.5 else 0
 		gauge.valveText.Position = UDim2.fromOffset(shake, 0)
-		gauge.valveStroke.Thickness = if gauge.venting then 3 else 1
+		gauge.valveStroke.Color = if isJammed then Kit.RED elseif gauge.warn > 0 then Kit.AMBER else Kit.CYAN
+		gauge.valveStroke.Thickness = if gauge.venting or isJammed or isGoing then 3 else 1
 	end
 
 	local function drawBar(allGreen: boolean)
@@ -224,7 +237,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 		bar.BackgroundColor3 = if allGreen then Kit.GREEN else Kit.AMBER
 		bar.BackgroundTransparency = if allGreen then 0.25 + 0.15 * math.sin(clock * 10) else 0.5
 		trackStroke.Color = if allGreen then Kit.GREEN else Kit.AMBER
-		barText.Text = if won then "PRESSURE STABLE" elseif allGreen then `HOLD IT  {math.floor(part * 100)}%` else "GET ALL GAUGES IN THE GREEN"
+		barText.Text = if won then "PRESSURE STABLE" elseif allGreen then `{math.floor(part * 100)}%` else "UNSTABLE"
 	end
 
 	table.insert(connections, RunService.RenderStepped:Connect(function(delta: number)
@@ -244,12 +257,36 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			gauges[rng:NextInteger(1, count)].surge = 1.2
 		end
 
+		-- EON's hand on a vent: the fullest one that is not burning yet.
+		jamIn -= dt
+		if jamIn <= 0 then
+			jamIn = JAM_EVERY[tier] * rng:NextNumber(0.85, 1.2)
+			local fullest: Gauge? = nil
+			for _, gauge in gauges do
+				if gauge.value < 0.75 and (not fullest or gauge.value > fullest.value) then
+					fullest = gauge
+				end
+			end
+			if fullest then
+				fullest.warn = JAM_WARN
+				sound("Thunk")
+			end
+		end
+
 		local venting = 0
 		for _, gauge in gauges do
 			gauge.venting = false
+			gauge.jam = math.max(0, gauge.jam - dt)
+			if gauge.warn > 0 then
+				gauge.warn = math.max(0, gauge.warn - dt)
+				if gauge.warn <= 0 then
+					gauge.jam = JAM_SECONDS[tier]
+					sound("Bolt")
+				end
+			end
 		end
 		for _, index in holds do
-			gauges[index].venting = true
+			gauges[index].venting = gauges[index].jam <= 0
 		end
 		for _, gauge in gauges do
 			if gauge.venting then
@@ -346,7 +383,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Pressure: Types.Game = {
-	goal = "Hold to vent. Keep every gauge in the green",
+	goal = "",
 	start = start,
 }
 

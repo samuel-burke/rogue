@@ -49,13 +49,13 @@ export type Puzzle = {
 local Manifest = {}
 
 -- How many of each, by level 1 to 5.
-Manifest.ROWS = { 4, 5, 5, 6, 7 }
-Manifest.BAD = { 1, 1, 2, 2, 3 }
-Manifest.LOOKALIKES = { 0, 1, 1, 2, 3 }
-Manifest.FORGED = { 0, 0, 1, 1, 1 }
+Manifest.ROWS = { 6, 6, 7, 7, 7 }
+Manifest.BAD = { 2, 2, 2, 3, 3 }
+Manifest.LOOKALIKES = { 1, 1, 2, 2, 3 }
+Manifest.FORGED = { 0, 1, 1, 1, 1 }
 -- Good rows EON changes while the player is at it, and rows it only seems to.
-Manifest.REWRITES = { 0, 1, 1, 1, 2 }
-Manifest.FEINTS = { 0, 0, 1, 1, 1 }
+Manifest.REWRITES = { 1, 2, 2, 2, 2 }
+Manifest.FEINTS = { 1, 1, 1, 1, 2 }
 -- It never spoils more than this leaves, so there is always something to release.
 Manifest.FEWEST_GOOD = 2
 

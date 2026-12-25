@@ -181,15 +181,20 @@ Always the same game at the same place, so they can be learned. Five steps of ha
 How EON fights back in each:
 
 - **POWER:** the load moves, and from the fourth step it throws one back.
-- **WATER:** surges. Let go of an amber wheel or it kicks back.
+- **WATER:** one main feeds three pipes. What one wheel shuts out goes into the two others, and all three needles have to stand in their bands together, three times. In between EON takes hold of a wheel and turns it back, amber first: a hand on it stops that. After each time it sends a surge. All shut is a burst.
+- **WATER for two:** one big wheel each, a third pipe that has none, and the needle of your pipe on the other one's screen. EON turns back a wheel nobody holds, and goes for the third pipe while both are held.
 - **SILOS:** it plugs one back in. From the second step its signal also jumps to a safety line, with a spark along the rail, each time it loses a cable. A safety line pulled by mistake lets one of its cables back in.
 - **AVIATION:** it jams the scope and hides a ghost in a real plane's place, and takes over another plane.
-- **RELAY:** blue tiles that turn red.
-- **FUSES:** from the second step the links at the amber box are partly steel, and it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
-- **FOOD:** from the second step it goes on writing in the papers once a row is held back, and later it sometimes only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
-- **COOLANT:** surges, on one gauge at a time.
+- **RELAY:** the line to the mast lies in fifteen pieces, and a press turns one. While the call is on its way EON turns a piece ahead of it: a press while it is amber holds it still, otherwise there are a few seconds to mend it. When a call is through it burns out a piece of that line and moves the mast. Two calls. There is always a way (`src/shared/Cyber/RelayPuzzle.luau`), and there is no version for two.
+- **FUSES:** the links at the amber box are partly steel, and from the second step it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
+- **FOOD:** it goes on writing in the papers once a row is held back, and sometimes it only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
+- **COOLANT:** surges, on one gauge at a time, and it jams the vent that is needed next, a second after it turns amber.
 
-`lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`.
+Nothing on these screens says what to do: names and states only.
+
+Somebody good, at the first step, seconds at the console and before Dec 24 in brackets: WATER 13 (6), RELAY 13 (7), FOOD 8 (5), COOLANT 11 (10). Somebody new wins WATER two times of three and RELAY a little less, alone, on the clocks of that day (36 seconds with the way there).
+
+`lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`. `lune run tools/simulate_duo` plays WATER for two, with pairs that talk, do not, or are one.
 
 ## What the simulator says
 
