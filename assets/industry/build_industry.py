@@ -12,9 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forge import *
 import shapes
 here(__file__); HERE = os.path.dirname(os.path.abspath(__file__))
-SETS = {"bridges": ("Industry", 2048), "plant": ("Industry2", 2048), "town": ("Town", 2048), "yard": ("Yard", 2048), "hides": ("Hides", 2048), "hidegates": ("HideGates", 2048)}
+SETS = {"bridges": ("Industry", 2048), "plant": ("Industry2", 2048), "town": ("Town", 2048), "yard": ("Yard", 2048), "hides": ("Hides", 2048), "hidegates": ("HideGates", 2048), "roadside": ("Roadside", 2048)}
 # The town is a set of its own for the game (assets/town, RogueTown): a set has 40 meshes at most.
-SENT = {"industry": ("bridges", "plant"), "town": ("town",), "yard": ("yard",), "hides": ("hides",), "hidegates": ("hidegates",)}
+SENT = {"industry": ("bridges", "plant"), "town": ("town",), "yard": ("yard",), "hides": ("hides",), "hidegates": ("hidegates",), "roadside": ("roadside",)}
 CHOSEN = (opt("set") or ["bridges"])[0]
 P_ = bake.paint; C_ = bake.concrete
 LOOK = {

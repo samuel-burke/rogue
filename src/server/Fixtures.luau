@@ -510,7 +510,7 @@ end
 local ON_WALLS = { wallLamp, breakerBox, wallValve, knifeSwitch }
 
 -- Not on these, whatever their size.
-local NOT_ON = { "Glass", "Door", "Window", "Pane", "Screen", "Board", "Cover", "Car", "Truck", "Wagon", "Sign", "Hall", "Trunk", "Panel", "Console" }
+local NOT_ON = { "Glass", "Door", "Window", "Pane", "Screen", "Board", "Cover", "Car", "Truck", "Wagon", "Sign", "Hall", "Trunk", "Panel", "Console", "Shutter", "HideSide", "HideBack" }
 
 local function wallAt(from: Vector3, way: Vector3, reach: number): (CFrame?, BasePart?)
 	local params = RaycastParams.new()

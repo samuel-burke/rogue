@@ -26,6 +26,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Rules = require(ReplicatedStorage.Shared.RoadTrapRules)
 local Credits = require(script.Parent.Credits)
+local Facade = require(script.Parent.Facade)
 local Helicopter = require(script.Parent.Helicopter)
 local Mission = require(script.Parent.Mission)
 local Props = require(script.Parent.Props)
@@ -116,12 +117,30 @@ local function weldTo(root: BasePart, item: BasePart)
 	joint.Parent = item
 end
 
+-- What is seen of it, from Blender. The blocks named keep their work, unseen.
+local function skin(parent: Instance, name: string, at: CFrame, by: Vector3, blocks: { BasePart }, root: BasePart?)
+	local mesh = Facade.put(name, parent, at, by)
+	if not mesh then
+		return
+	end
+	mesh.CastShadow = true
+	mesh.CanCollide, mesh.CanQuery, mesh.CanTouch = false, false, false
+	for _, block in blocks do
+		block.Transparency = 1
+	end
+	if root then
+		weldTo(root, mesh)
+	end
+end
+
 -- A message board on two legs, beside the road, as road works have them.
 local function buildSign(parent: Instance, at: CFrame): Sign
+	local legs: { BasePart } = {}
 	for _, x in { -2.6, 2.6 } do
-		Mission.part(parent, "SignLeg", Vector3.new(0.3, 5, 0.3), at * CFrame.new(x, 2.5, 0.2), STEEL)
+		table.insert(legs, Mission.part(parent, "SignLeg", Vector3.new(0.3, 5, 0.3), at * CFrame.new(x, 2.5, 0.2), STEEL))
 	end
 	local board = Mission.part(parent, "SignBoard", Vector3.new(7.4, 3, 0.4), at * CFrame.new(0, 6.2, 0), DARK)
+	skin(parent, "TrapSign", at, Vector3.one, legs)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -148,8 +167,9 @@ local function buildArm(parent: Instance, spot: Rules.Spot): Trap
 	local long = Rules.armLong(spot)
 	for _, side in { -1, 1 } do
 		local at = verge(spot, side, 2)
-		Mission.part(trap.model, "ArmFoot", Vector3.new(1.8, 0.4, 1.8), at * CFrame.new(-0.3, 0.2, 0), DARK, M.Concrete)
-		Mission.part(trap.model, "ArmPost", Vector3.new(1.1, 3.6, 1.1), at * CFrame.new(-0.3, 1.8, 0), YELLOW)
+		local foot = Mission.part(trap.model, "ArmFoot", Vector3.new(1.8, 0.4, 1.8), at * CFrame.new(-0.3, 0.2, 0), DARK, M.Concrete)
+		local post = Mission.part(trap.model, "ArmPost", Vector3.new(1.1, 3.6, 1.1), at * CFrame.new(-0.3, 1.8, 0), YELLOW)
+		skin(trap.model, "TrapPost", at * CFrame.new(-0.3, 0, 0), Vector3.one, { foot, post })
 		local lamp = Mission.part(trap.model, "TrapLamp", Vector3.new(0.7, 0.7, 0.7), at * CFrame.new(-0.3, 4, 0), GREEN, M.Neon)
 		Mission.light(lamp, GREEN, 14, 1.2)
 		table.insert(trap.lamps, lamp)
@@ -161,9 +181,13 @@ local function buildArm(parent: Instance, spot: Rules.Spot): Trap
 		local flat = hinge * CFrame.new(long / 2, 0, 0)
 		local up = hinge * CFrame.Angles(0, 0, math.rad(84)) * CFrame.new(long / 2, 0, 0)
 		local bar = Mission.part(one, "Bar", Vector3.new(long, 0.5, 0.3), up, WHITE)
+		local seen: { BasePart } = { bar }
 		for index = 1, math.floor(long / 2.4) do
-			weldTo(bar, Mission.part(one, "Stripe", Vector3.new(1.1, 0.54, 0.34), up * CFrame.new(index * 2.4 - long / 2 - 0.8, 0, 0), WARN))
+			local stripe = Mission.part(one, "Stripe", Vector3.new(1.1, 0.54, 0.34), up * CFrame.new(index * 2.4 - long / 2 - 0.8, 0, 0), WARN)
+			weldTo(bar, stripe)
+			table.insert(seen, stripe)
 		end
+		skin(one, "TrapBar", up, Vector3.new(long / 15, 1, 1), seen, bar)
 		local block = Mission.part(one, "ArmBlock", Vector3.new(long, 3.4, 0.8), hinge * CFrame.new(long / 2, -1.4, 0), DARK)
 		block.Transparency = 1
 		one.PrimaryPart = block
@@ -237,8 +261,10 @@ local function buildPole(parent: Instance, spot: Rules.Spot): Trap
 	local lean = foot * CFrame.Angles(math.rad(14), 0, 0)
 	local mast = Mission.part(trap.model, "Mast", Vector3.new(1.1, 22, 1.1), lean * CFrame.new(0, 11, 0), TIMBER, M.Wood)
 	mast.CastShadow = true
+	local seen: { BasePart } = { mast }
 	local function on(name: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material?): Part
 		local p = Mission.part(trap.model, name, size, lean * at, color, material)
+		table.insert(seen, p)
 		weldTo(mast, p)
 		return p
 	end
@@ -253,14 +279,23 @@ local function buildPole(parent: Instance, spot: Rules.Spot): Trap
 	local lamp = on("TrapLamp", Vector3.new(0.5, 0.5, 0.5), CFrame.new(1.7, 13.9, 0), DARK, M.SmoothPlastic)
 	Mission.light(lamp, AMBER, 26, 2).Enabled = false
 	table.insert(trap.lamps, lamp)
+	table.remove(seen) -- the lamp stays
+	skin(trap.model, "TrapPole", lean, Vector3.one, seen, mast)
+	-- The sawn end, seen once it lies there.
+	local sawn = on("PoleEnd", Vector3.new(0.3, 1.24, 1.24), CFrame.new(0, 0.17, 0) * CFrame.Angles(0, 0, math.rad(90)), TIMBER:Lerp(Color3.new(1, 0.9, 0.7), 0.25), M.Wood)
+	sawn.Shape = Enum.PartType.Cylinder
 	-- The prop: a striped strut from beside the road up to it. All that keeps it standing.
 	local from = (verge(spot, side, Rules.PROP_OFF) * CFrame.new(0, 0, 0)).Position
 	local to = (lean * CFrame.new(0, 10.5, 0)).Position
 	local long = (to - from).Magnitude
 	local prop = Mission.part(trap.model, "Prop", Vector3.new(0.6, 0.6, long), CFrame.lookAt((from + to) / 2, to), YELLOW)
+	local strut: { BasePart } = { prop }
 	for index = 1, 4 do
-		weldTo(prop, Mission.part(trap.model, "PropBand", Vector3.new(0.64, 0.64, long / 10), prop.CFrame * CFrame.new(0, 0, (index / 4 - 0.6) * long), DARK))
+		local band = Mission.part(trap.model, "PropBand", Vector3.new(0.64, 0.64, long / 10), prop.CFrame * CFrame.new(0, 0, (index / 4 - 0.6) * long), DARK)
+		weldTo(prop, band)
+		table.insert(strut, band)
 	end
+	skin(trap.model, "TrapStrut", prop.CFrame, Vector3.new(1, 1, long / 11.6), strut, prop)
 	local shoe = Mission.part(trap.model, "PropFoot", Vector3.new(1.8, 0.5, 1.8), CFrame.new(from + Vector3.new(0, 0.25, 0)), YELLOW)
 	weldTo(prop, shoe)
 	trap.prop, trap.mast, trap.head = prop, mast, head
@@ -440,6 +475,15 @@ local function blow(trap: Trap, told: Info?)
 	mast.CanQuery = false
 end
 
+local function showProp(trap: Trap, isShown: boolean)
+	local isModel = trap.model:FindFirstChild("TrapStrut") ~= nil
+	for _, item in trap.model:GetChildren() do
+		if item.Name == "PropFoot" or item.Name == "TrapStrut" or not isModel and (item == trap.prop or item.Name == "PropBand") then
+			(item :: BasePart).Transparency = if isShown then 0 else 1
+		end
+	end
+end
+
 -- Its prop is gone: over it goes, along the verge.
 local function topple(trap: Trap, player: Player?)
 	if trap.state ~= "Live" then
@@ -449,13 +493,8 @@ local function topple(trap: Trap, player: Player?)
 	if player then
 		Credits.add(player, "Swat", 1)
 	end
-	local prop, mast = trap.prop :: Part, trap.mast :: Part
-	prop.Transparency = 1
-	for _, item in trap.model:GetChildren() do
-		if item.Name == "PropBand" or item.Name == "PropFoot" then
-			(item :: BasePart).Transparency = 1
-		end
-	end
+	local mast = trap.mast :: Part
+	showProp(trap, false)
 	setState(trap, "Falls")
 	local foot = verge(trap.spot, trap.spot.side or 1, 6.5)
 	TweenService:Create(mast, TweenInfo.new(Rules.POLE_CREAKS, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
@@ -465,13 +504,8 @@ end
 
 local function standUp(trap: Trap)
 	Sidearm.drop(trap.model)
-	local prop, mast, head = trap.prop :: Part, trap.mast :: Part, trap.head :: Part
-	prop.Transparency = 0
-	for _, item in trap.model:GetChildren() do
-		if item.Name == "PropBand" or item.Name == "PropFoot" then
-			(item :: BasePart).Transparency = 0
-		end
-	end
+	local mast, head = trap.mast :: Part, trap.head :: Part
+	showProp(trap, true)
 	mast.CFrame = trap.stood :: CFrame
 	head.Color = STEEL
 	trap.hits = 0

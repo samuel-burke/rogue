@@ -43935,6 +43935,346 @@
    ]
   },
   {
+   "Name": "TrapPole_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://108408433283260",
+    "InitialSize": [
+     6.199999809265137,
+     22.049999237060547,
+     2.4200000762939453
+    ],
+    "Size": [
+     6.199999809265137,
+     22.049999237060547,
+     2.4200000762939453
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       11.025,
+       0.05
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://118705104233994",
+      "NormalMap": "rbxassetid://119094197017056",
+      "RoughnessMap": "rbxassetid://76873363314858",
+      "MetalnessMap": "rbxassetid://81289970931114"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "TrapStrut_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://124828646871899",
+    "InitialSize": [
+     1.0,
+     0.6200000047683716,
+     11.649999618530273
+    ],
+    "Size": [
+     1.0,
+     0.6200000047683716,
+     11.649999618530273
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.025
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://118705104233994",
+      "NormalMap": "rbxassetid://119094197017056",
+      "RoughnessMap": "rbxassetid://76873363314858",
+      "MetalnessMap": "rbxassetid://81289970931114"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "TrapPost_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://122070379786423",
+    "InitialSize": [
+     1.899999976158142,
+     3.68999981880188,
+     1.899999976158142
+    ],
+    "Size": [
+     1.899999976158142,
+     3.68999981880188,
+     1.899999976158142
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.845,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://118705104233994",
+      "NormalMap": "rbxassetid://119094197017056",
+      "RoughnessMap": "rbxassetid://76873363314858",
+      "MetalnessMap": "rbxassetid://81289970931114"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "TrapBar_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://133681657458181",
+    "InitialSize": [
+     15.870000839233398,
+     2.0099997520446777,
+     0.5
+    ],
+    "Size": [
+     15.870000839233398,
+     2.0099997520446777,
+     0.5
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.415,
+       -0.555,
+       -0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://118705104233994",
+      "NormalMap": "rbxassetid://119094197017056",
+      "RoughnessMap": "rbxassetid://76873363314858",
+      "MetalnessMap": "rbxassetid://81289970931114"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "TrapSign_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://104791861212516",
+    "InitialSize": [
+     7.900000095367432,
+     8.619999885559082,
+     1.9083590507507324
+    ],
+    "Size": [
+     7.900000095367432,
+     8.619999885559082,
+     1.9083590507507324
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       4.31,
+       0.3042
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://118705104233994",
+      "NormalMap": "rbxassetid://119094197017056",
+      "RoughnessMap": "rbxassetid://76873363314858",
+      "MetalnessMap": "rbxassetid://81289970931114"
+     }
+    }
+   ]
+  },
+  {
    "Name": "TruckBody_Body",
    "ClassName": "MeshPart",
    "Properties": {

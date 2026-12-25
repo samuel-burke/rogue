@@ -1,0 +1,145 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "Roadside",
+ "atlases": [
+  "Roadside"
+ ],
+ "totalTriangles": 5276,
+ "props": {
+  "TrapPole": {
+   "file": "roadside.glb",
+   "atlas": "Roadside",
+   "triangles": 2956,
+   "place": "RoadTraps buildPole: a timber pole 22 tall from its foot, the transformer on its +X side at 16. Leant by the game",
+   "meshes": {
+    "TrapPole_Body": {
+     "triangles": 2956,
+     "size": [
+      6.2,
+      22.05,
+      2.42
+     ],
+     "center": [
+      0.0,
+      11.025,
+      0.05
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "TrapStrut": {
+   "file": "roadside.glb",
+   "atlas": "Roadside",
+   "triangles": 558,
+   "place": "RoadTraps buildPole: the strut, 11.6 long along Z about its middle, its foot at +Z. The game stretches it",
+   "meshes": {
+    "TrapStrut_Body": {
+     "triangles": 558,
+     "size": [
+      1.0,
+      0.62,
+      11.65
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.025
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "TrapPost": {
+   "file": "roadside.glb",
+   "atlas": "Roadside",
+   "triangles": 442,
+   "place": "RoadTraps buildArm: the post of the barrier, 1.1 square and 3.6 tall from its foot, the road at +X, the arm on +Z",
+   "meshes": {
+    "TrapPost_Body": {
+     "triangles": 442,
+     "size": [
+      1.9,
+      3.69,
+      1.9
+     ],
+     "center": [
+      0.0,
+      1.845,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "TrapBar": {
+   "file": "roadside.glb",
+   "atlas": "Roadside",
+   "triangles": 634,
+   "place": "RoadTraps buildArm: the arm, 15 long along X about its middle, its hinge at -X. The game stretches it",
+   "meshes": {
+    "TrapBar_Body": {
+     "triangles": 634,
+     "size": [
+      15.87,
+      2.01,
+      0.5
+     ],
+     "center": [
+      -0.415,
+      -0.555,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "TrapSign": {
+   "file": "roadside.glb",
+   "atlas": "Roadside",
+   "triangles": 686,
+   "place": "RoadTraps buildSign: a message board on two legs from the ground, its face 7.4 x 3 at 6.2 up, seen from -Z",
+   "meshes": {
+    "TrapSign_Body": {
+     "triangles": 686,
+     "size": [
+      7.9,
+      8.62,
+      1.9084
+     ],
+     "center": [
+      0.0,
+      4.31,
+      0.3042
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  }
+ }
+}
