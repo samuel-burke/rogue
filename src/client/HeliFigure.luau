@@ -294,11 +294,14 @@ function HeliFigure.new(parent: Instance): Figure
 			local p = mesh:Clone() :: BasePart
 			p.CastShadow = look == "Armor" or look == "Frame"
 			hang(figure, p, bone, mesh.CFrame)
+			if p:FindFirstChildOfClass("SurfaceAppearance") then
+				p.Color = Color3.new(1, 1, 1) -- its paint is in the picture: a colour under it would tint that
+			end
 			if look == "Glow" then
 				p.Color = if bone == "Lamp" then HeliFigure.LENS elseif bone == "Engine" then HeliFigure.HEAT else HeliFigure.SLIT
 				table.insert(if bone == "Lamp" then figure.lens elseif bone == "Engine" then figure.heat else figure.slit, p)
-			elseif (bone == "Rotor" or bone == "TailRotor") and look == "Frame" then
-				table.insert(figure.blades, p)
+			elseif (bone == "Rotor" or bone == "TailRotor") and (look == "Frame" or look == "Rubber") then
+				table.insert(figure.blades, p) -- Rubber: the blades. Frame: what holds them
 			end
 		end
 	else

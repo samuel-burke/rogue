@@ -4,13 +4,15 @@ plates, black frame and red slit as its walking machine (assets/machine).
 Run: Blender -b -P build_helicopter.py -- <outdir> [norender] [spp=48] [only=quarter,side]
 
 Everything is written in Roblox axes, in studs, from the joint that a piece hangs on
-(+X its right, +Y up, front -Z). One mesh for each bone and material. The joints are
-the same as HeliRules.JOINTS (src/shared/HeliRules.luau): tests_pure/helicopter.spec.luau
+(+X its right, +Y up, front -Z). One mesh for each bone and material, all of them on one
+baked atlas (kit/bake.py). Bolts, rivets, panel lines and small hatches are only baked: they
+are `high` shapes here and cost no triangles. The joints are the same as HeliRules.JOINTS (src/shared/HeliRules.luau): tests_pure/helicopter.spec.luau
 compares the two.
 """
 import bpy, bmesh, json, math, os, sys
 from mathutils import Matrix, Vector, Euler
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import compat
+from mathutils.bvhtree import BVHTree
+ASSETS = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [ASSETS, os.path.join(ASSETS, "kit")]; import compat, bake
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(ARGS[0]) if ARGS else os.path.dirname(os.path.abspath(__file__))
 SPP = next((int(a[4:]) for a in ARGS if a.startswith("spp=")), 48)
@@ -20,14 +22,14 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 B = lambda v: Vector((v[0], -v[2], v[1]))          # Roblox to Blender
 FRAME = [("Hull", None, (0, 0, 0)), ("Engine", "Hull", (0, 2.1, 2.6)), ("Rotor", "Hull", (0, 4.5, -.4)),
          ("TailRotor", "Hull", (.95, 3.5, 17.1)), ("Lamp", "Hull", (0, -2.75, -4.2)), ("Cannon", "Hull", (0, -2.0, -7.5))]
-GEO = {}
-def bucket(bone, mat): return GEO.setdefault((bone, mat), bmesh.new())
+GEO, HIGH = {}, {}      # HIGH: finer shapes that are only baked onto the mesh of the same name
+def bucket(bone, mat, high=False): return (HIGH if high else GEO).setdefault((bone, mat), bmesh.new())
 
-def put(bone, mat, bm, at=(0, 0, 0), rot=(0, 0, 0), mirror=1):
+def put(bone, mat, bm, at=(0, 0, 0), rot=(0, 0, 0), mirror=1, high=False):
     r = Euler([math.radians(a) for a in rot], "XYZ").to_matrix()
     for v in bm.verts:
         p = r @ v.co + Vector(at); v.co = B((p[0]*mirror, p[1], p[2]))
-    me = bpy.data.meshes.new("t"); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bucket(bone, mat).from_mesh(me); bpy.data.meshes.remove(me); bm.free()
+    me = bpy.data.meshes.new("t"); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bucket(bone, mat, high).from_mesh(me); bpy.data.meshes.remove(me); bm.free()
 
 def sides(both): return (1, -1) if both else (1,)
 
@@ -75,8 +77,17 @@ def piston(bone, a, b, r=.12, both=False):
     rod(bone, "Frame", a, m, r, seg=10, both=both); rod(bone, "Steel", m, b, r*.55, seg=8, both=both)
     for p, k in ((a, 1.15), (b, 1.05)): rod(bone, "Frame", p - Vector((r*1.3, 0, 0)), p + Vector((r*1.3, 0, 0)), r*k, seg=8, both=both)
 
-def bolts(bone, spots, way, r=.06, both=False):
-    for s in spots: rod(bone, "Steel", s, Vector(s) + Vector(way)*.06, r, seg=6, both=both)
+def bolts(bone, spots, way, r=.06, both=False, mat="Armor", tall=.05):
+    """Heads that stand on the mesh of `mat`. Only baked."""
+    way = Vector(way).normalized(); q = Vector((0, 0, 1)).rotation_difference(way).to_matrix()
+    for m in sides(both):
+        bm = bmesh.new()
+        for s in spots:
+            R = [[bm.verts.new(q @ Vector((math.cos(i/6*math.tau)*k, math.sin(i/6*math.tau)*k, z)) + Vector(s)) for i in range(6)] for k, z in ((r, -.03), (r, tall*.6), (r*.7, tall))]
+            bm.faces.new(R[2])
+            for u, w in zip(R, R[1:]):
+                for i in range(6): bm.faces.new((u[i], u[(i+1) % 6], w[(i+1) % 6], w[i]))
+        put(bone, mat, bm, mirror=m, high=True)
 
 def plate(bone, mat, outline, thick, at=(0, 0, 0), rot=(0, 0, 0), bev=.05, both=False):
     """A flat plate cut to an outline in (z, y), `thick` along x."""
@@ -123,7 +134,35 @@ def skin(mat, u0, u1, z0, z1, off=.13, thick=.17, bone="Hull", bev=.045, both=Tr
         if bev:
             sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .9]
             bmesh.ops.bevel(bm, geom=sharp, offset=bev, segments=1, affect="EDGES", clamp_overlap=True)
+        bmesh.ops.triangulate(bm, faces=bm.faces); tree = BVHTree.FromBMesh(bm)
         put(bone, mat, bm, mirror=m)
+    if mat == "Armor": sheets(bone, u0, u1, z0, z1, off, both, skew, tree)
+def sheets(bone, u0, u1, z0, z1, off, both, skew, tree):
+    """What is baked on one plate of armour: thin sheets with gaps between them, which are its panel
+    lines, and rivets along every sheet. tree: the plate itself. Its sides are a little twisted, so
+    the sheets are laid on what is really there."""
+    faces = [(a, b) for a, b in zip(us_of(u0, u1), us_of(u0, u1)[1:])]; many = max(1, round((z1 - z0)/1.7))
+    for ua, ub in faces:
+        wide = (on((z0+z1)/2, ub - 1e-4, 0) - on((z0+z1)/2, ua + 1e-4, 0)).length
+        if wide < .3: continue
+        for k in range(many):
+            za, zb = z0 + (z1-z0)*k/many, z0 + (z1-z0)*(k+1)/many; g = .055; du = g/wide*(ub-ua)
+            # the outer ends lean with the plate, the lines between do not
+            la, lb = (skew if k == 0 else 0), (skew if k == many-1 else 0)
+            def spot(s, t, o, e=0):
+                """s, t: 0 to 1 along and across the sheet. e: how far in from its edge."""
+                u = ua + du + (ub-ua-2*du)*(e/wide + t*(1 - 2*e/wide)); f = (u-u0)/(u1-u0); a, b = za + la*f + g + e, zb + lb*f - g - e; z = a + (b-a)*s; u = min(max(u, ua + 1e-3), ub - 1e-3); p = on(z, u, off); d = (on(z, u, off + 1) - p).normalized(); hit, n, _, _ = tree.ray_cast(p + d*.3, -d, .6); return (hit or p) + d*o
+            if zb - za < .5: continue
+            n = max(2, int((zb-za)/.4))
+            for m in sides(both):
+                bm = bmesh.new(); T = [[bm.verts.new(spot(i/n, t, .028)) for t in (0, 1)] for i in range(n+1)]; D = [[bm.verts.new(spot(i/n, t, -.03)) for t in (0, 1)] for i in range(n+1)]
+                for i in range(n):
+                    bm.faces.new((T[i][0], T[i+1][0], T[i+1][1], T[i][1])); bm.faces.new((T[i][0], T[i+1][0], D[i+1][0], D[i][0])); bm.faces.new((T[i][1], T[i+1][1], D[i+1][1], D[i][1]))
+                bm.faces.new((T[0][0], T[0][1], D[0][1], D[0][0])); bm.faces.new((T[n][0], T[n][1], D[n][1], D[n][0])); put(bone, "Armor", bm, mirror=m, high=True)
+            c = max(1, round((zb-za)/.34)); w = max(1, round(wide/.34)); e = .1
+            spots = [spot(i/c, t, .028, e) for i in range(c+1) for t in (0, 1)] + [spot(s, j/w, .028, e) for j in range(1, w) for s in (0, 1)]
+            out = (spot(.5, .5, 1) - spot(.5, .5, 0)); bolts(bone, spots, out, .032, both, tall=.024)
+def us_of(u0, u1): return sorted({u0, u1, *[k for k in range(1, 4) if u0 + .02 < k < u1 - .02]})
 
 H = "Hull"
 # the core under it
@@ -290,17 +329,37 @@ JOINT = {}
 for n, p, at in FRAME: JOINT[n] = (JOINT[p] if p else Vector((0, 0, 0))) + Vector(at)
 objs = []; info = {}
 for (bone, mat), bm in sorted(GEO.items()):
-    me = bpy.data.meshes.new(f"{bone}_{mat}"); bm.to_mesh(me); me.materials.append(MATS[mat]); o = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(o); objs.append((bone, o))
+    me = bpy.data.meshes.new(f"{bone}_{mat}"); bm.to_mesh(me); me.materials.append(MATS[mat]); me.polygons.foreach_set("use_smooth", [True]*len(me.polygons)); compat.auto_smooth(me, math.radians(32)); o = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(o); objs.append((bone, o))
     lo = [min(v.co[i] for v in me.vertices) for i in range(3)]; hi = [max(v.co[i] for v in me.vertices) for i in range(3)]; me.calc_loop_triangles()
     info[me.name] = dict(bone=bone, material=mat, triangles=len(me.loop_triangles), size=[round(hi[0]-lo[0], 3), round(hi[2]-lo[2], 3), round(hi[1]-lo[1], 3)], center=[round((hi[0]+lo[0])/2, 3), round((hi[2]+lo[2])/2, 3), round(-(hi[1]+lo[1])/2, 3)])
+    if mat == "Glow": info[me.name]["plain"] = True        # not on the atlas: the game lights it
 for n, i in info.items(): print("  ", n, i["triangles"], i["size"])
 print("TRIANGLES", sum(i["triangles"] for i in info.values()), "MESHES", len(info), "MOST", max(i["triangles"] for i in info.values()))
+highs = {}
+for (bone, mat), bm in HIGH.items():
+    me = bpy.data.meshes.new(f"{bone}_{mat}_high"); bm.to_mesh(me); me.materials.append(MATS[mat]); o = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(o); highs[f"{bone}_{mat}"] = [o]
 os.makedirs(os.path.join(OUT, "renders"), exist_ok=True)
-json.dump(dict(convention="Studs, Roblox axes. A mesh goes at boneCFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.", frame=[dict(name=n, parent=p, at=a) for n, p, a in FRAME], parts=info), open(os.path.join(OUT, "parts.json"), "w"), indent=1)
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit")); import bake
-bake.atlas([o for _, o in objs], dict(Armor=bake.paint((.105, .115, .095), wear=.4, dirt=.55, rough=.55, seams=0), Frame=bake.paint((.030, .032, .035), wear=.35, rough=.45), Steel=bake.steel(), Rubber=bake.rubber()), OUT, "Helicopter", 2048,
-    decals=[("EON-7", Matrix(((0, 0, 1, 1.9), (1, 0, 0, -1.0), (0, 1, 0, .9), (0, 0, 0, 1))), .8, (.62, .62, .58))])
-bpy.ops.object.select_all(action="SELECT"); bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "helicopter.glb"), export_format="GLB", use_selection=True, export_yup=True)
+json.dump(dict(convention="Studs, Roblox axes. A mesh goes at boneCFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.", atlas="Helicopter", frame=[dict(name=n, parent=p, at=a) for n, p, a in FRAME], parts=info), open(os.path.join(OUT, "parts.json"), "w"), indent=1)
+
+# THE SURFACE: one atlas for all that does not glow
+def word(text, at, tall, side=1, up=(0, 1, 0), col=(.50, .50, .46)):
+    """A stencil on the right (side 1) or left flank, read from outside. at: in Roblox axes."""
+    y = B(up).normalized(); z = B((side, 0, 0)); x = y.cross(z).normalized(); z = x.cross(y); p = B(at)
+    return text, Matrix(((x.x, y.x, z.x, p.x), (x.y, y.y, z.y, p.y), (x.z, y.z, z.z, p.z), (0, 0, 0, 1))), tall, col
+decals = []
+for side in (1, -1):
+    decals += [word("EON 07", (side*1.75, 1.10, -1.4), .62, side, (-side*.36, 1, 0)), word("NO STEP", (side*1.6, 1.25, 1.65), .17, side, (-side*.36, 1, 0)),
+               word("DANGER", (side*.5, 1.12, 12.3), .28, side, (0, 1, 0), (.45, .045, .03)), word("U-07", (side*.55, 1.2, 9.0), .42, side)]
+# Each piece stands where it hangs while it is baked, so that dirt gathers where they really meet.
+for o in [o for _, o in objs] + [h for hs in highs.values() for h in hs]: o.location = B(JOINT[o.name.split("_")[0]])
+bpy.context.view_layer.update()
+bake.atlas([o for _, o in objs], dict(Armor=bake.paint((.105, .115, .095), wear=.42, dirt=.55, rough=.58, rust=.2, edge=.035), Frame=bake.paint((.032, .034, .037), wear=.30, dirt=.4, rough=.5, rust=.15, edge=.03), Steel=bake.steel(dirt=.55), Rubber=bake.rubber(dirt=.25)), OUT, "Helicopter", 2048,
+    highs=highs, reach=.12, decals=decals)
+for _, o in objs: o.location = (0, 0, 0)
+bpy.context.view_layer.update()
+bpy.ops.object.select_all(action="DESELECT")
+for _, o in objs: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "helicopter.glb"), export_format="GLB", use_selection=True, export_yup=True)
 if "norender" in ARGS: sys.exit()
 
 # PICTURES
