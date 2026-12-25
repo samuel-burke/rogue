@@ -103,40 +103,7 @@ function View.start()
 	dotCorner.Parent = dot
 	dot.Parent = screen
 
-	-- The buttons stay inside the safe area, clear of notches, unlike the dot.
-	local buttonScreen = Instance.new("ScreenGui")
-	buttonScreen.Name = "ViewButtons"
-	buttonScreen.ResetOnSpawn = false
-	buttonScreen.DisplayOrder = 1
-
-	local function touchButton(text: string): TextButton
-		local button = Instance.new("TextButton")
-		button.Name = text
-		button.Text = text
-		button.AnchorPoint = Vector2.new(0.5, 0.5)
-		button.Size = UDim2.fromOffset(58, 58)
-		button.BackgroundColor3 = INK
-		button.BackgroundTransparency = 0.4
-		button.TextColor3 = WHITE
-		button.TextSize = 13
-		button.FontFace = Kit.MEDIUM
-		button.Visible = false
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(1, 0)
-		corner.Parent = button
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = WHITE
-		stroke.Thickness = 1
-		stroke.Transparency = 0.7
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Parent = button
-		button.Parent = buttonScreen
-		View.placeThumb(buttonScreen, button, text)
-		return button
-	end
-	local runButton = touchButton("RUN")
 	screen.Parent = playerGui
-	buttonScreen.Parent = playerGui
 	Pointer.start()
 
 	-- The box drawn around a button picked with a gamepad.
@@ -198,7 +165,7 @@ function View.start()
 		return result
 	end
 	local runHold = action("Run", { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
-	local runToggle = action("RunToggle", { Enum.KeyCode.ButtonL3 }, runButton)
+	local runToggle = action("RunToggle", { Enum.KeyCode.ButtonL3 })
 	local flashlight = action("Flashlight", { Enum.KeyCode.F, Enum.KeyCode.ButtonY })
 
 	local runOn = false
@@ -521,9 +488,10 @@ function View.start()
 		end
 		local firstPerson = distance < 1
 
-		-- Walking and running
+		-- Walking and running. A thumb always runs, and pushed only a little it walks, so there
+		-- is no button for it (Samuel, Dec 25).
 		local moving = humanoid.MoveDirection.Magnitude > 0.1
-		local running = moving and not seated and (runOn or runHold:GetState() == true)
+		local running = moving and not seated and (runOn or runHold:GetState() == true or UserInputService.PreferredInput == Enum.PreferredInput.Touch)
 		if moving and not seated then
 			-- Something heavy in both hands (server/Hazards.luau).
 			local burden = math.min((player:GetAttribute("Burden") or 1) :: number, (player:GetAttribute("Wade") or 1) :: number)
@@ -618,10 +586,6 @@ function View.start()
 		local alive = humanoid.Health > 0
 		-- A mini game is open and wants the pointer (CrisisHud.luau).
 		local inPanel = player:GetAttribute("InPanel") == true
-		local canPress = touch and not seated and alive and not inPanel and player:GetAttribute("InScene") ~= true
-		runButton.Visible = canPress
-		runButton.BackgroundColor3 = if runOn then WHITE else INK
-		runButton.TextColor3 = if runOn then INK else WHITE
 		local isPad = preferred == Enum.PreferredInput.Gamepad
 		local hasDot = if touch
 			then firstPerson
