@@ -12,9 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forge import *
 import shapes
 here(__file__); HERE = os.path.dirname(os.path.abspath(__file__))
-SETS = {"bridges": ("Industry", 2048), "plant": ("Industry2", 2048), "town": ("Town", 2048)}
+SETS = {"bridges": ("Industry", 2048), "plant": ("Industry2", 2048), "town": ("Town", 2048), "yard": ("Yard", 2048)}
 # The town is a set of its own for the game (assets/town, RogueTown): a set has 40 meshes at most.
-SENT = {"industry": ("bridges", "plant"), "town": ("town",)}
+SENT = {"industry": ("bridges", "plant"), "town": ("town",), "yard": ("yard",)}
 CHOSEN = (opt("set") or ["bridges"])[0]
 P_ = bake.paint; C_ = bake.concrete
 LOOK = {
@@ -38,6 +38,7 @@ LOOK = {
     "Solar": P_((.012, .020, .045), wear=0, dirt=.35, rough=.14, rust=0, bump=.1), "Crane": P_((.34, .20, .035), wear=.9, dirt=.85, rough=.65, rust=1.2, under=(.17, .08, .045)),
     "WagonRed": P_((.185, .055, .035), wear=.9, dirt=.9, rough=.7, rust=1.2, under=(.15, .07, .04)), "WagonGreen": P_((.085, .105, .080), wear=.9, dirt=.9, rough=.7, rust=1.2, under=(.17, .08, .045)), "RoofTin": P_((.13, .13, .125), wear=.8, dirt=.9, rough=.7, rust=1.2, under=(.15, .07, .04)),
     "PanelC": C_((.17, .185, .18), dirt=.9, bump=1.5, edge=.04), "Slats": P_((.30, .275, .22), wear=.1, dirt=.7, rough=.8, rust=0, metal=0.), "Cloth": P_((.15, .085, .070), wear=.1, dirt=.7, rough=.95, rust=0, metal=0.),
+    "Board": C_((.21, .16, .105), rough=.9, dirt=.8, bump=2.2, edge=.04), "CrateWood": C_((.15, .112, .072), rough=.9, dirt=.8, bump=2.2, edge=.04),
     "Hollow": P_((.012, .012, .013), wear=0, dirt=.3, rough=.95, rust=0),
 }
 for k in ("Mortar", "BrickA", "BrickB", "BrickC", "BrickD", "Stone", "Panel", "PanelB"): LOOK[k]["cracks"] = False

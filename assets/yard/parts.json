@@ -1,0 +1,199 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "Yard",
+ "atlases": [
+  "Yard"
+ ],
+ "totalTriangles": 4557,
+ "props": {
+  "WagonDoorRed": {
+   "file": "yard.glb",
+   "atlas": "Yard",
+   "triangles": 892,
+   "place": "Country: the sliding door of a wagon, 9 wide and 7.6 tall, one on each side",
+   "meshes": {
+    "WagonDoorRed_Body": {
+     "triangles": 892,
+     "size": [
+      9.0,
+      7.7,
+      0.46
+     ],
+     "center": [
+      0.0,
+      3.85,
+      -0.23
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "WagonDoorGreen": {
+   "file": "yard.glb",
+   "atlas": "Yard",
+   "triangles": 892,
+   "place": "Country: the sliding door of a wagon, 9 wide and 7.6 tall, one on each side",
+   "meshes": {
+    "WagonDoorGreen_Body": {
+     "triangles": 892,
+     "size": [
+      9.0,
+      7.7,
+      0.46
+     ],
+     "center": [
+      0.0,
+      3.85,
+      -0.23
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HallFrame": {
+   "file": "yard.glb",
+   "atlas": "Yard",
+   "triangles": 178,
+   "place": "Country.cladHouse: round the small steel door of a hall, with its lamp and its step. The wall is at z .05",
+   "meshes": {
+    "HallFrame_Body": {
+     "triangles": 178,
+     "size": [
+      4.2,
+      8.29,
+      1.17
+     ],
+     "center": [
+      0.0,
+      4.015,
+      -0.535
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HallLeaf": {
+   "file": "yard.glb",
+   "atlas": "Yard",
+   "triangles": 342,
+   "place": "Country.cladHouse: that door, 3.24 by 7.14, about its middle, .17 thick from z .085 to -.085. It opens (Fixtures.luau)",
+   "meshes": {
+    "HallLeaf_Body": {
+     "triangles": 342,
+     "size": [
+      3.24,
+      7.14,
+      0.42
+     ],
+     "center": [
+      0.01,
+      -0.0,
+      -0.125
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "WoodCrate": {
+   "file": "yard.glb",
+   "atlas": "Yard",
+   "triangles": 1164,
+   "place": "Country: a crate 4.5 wide, 3 tall and 2.4 deep",
+   "meshes": {
+    "WoodCrate_Body": {
+     "triangles": 1164,
+     "size": [
+      4.44,
+      3.06,
+      2.56
+     ],
+     "center": [
+      0.0,
+      1.5,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "CrossingPlanks": {
+   "file": "yard.glb",
+   "atlas": "Yard",
+   "triangles": 880,
+   "place": "Country: between and beside the rails, 9 wide in X and 24 long in Z. y 0 is the middle of the old block",
+   "meshes": {
+    "CrossingPlanks_Body": {
+     "triangles": 880,
+     "size": [
+      8.95,
+      0.3357,
+      23.9832
+     ],
+     "center": [
+      0.0,
+      -0.0019,
+      -0.0007
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "NailedBoards": {
+   "file": "yard.glb",
+   "atlas": "Yard",
+   "triangles": 209,
+   "place": "Country: planks nailed over a broken window, 4 wide and 4.5 tall, about its middle, the wall behind it at z 0",
+   "meshes": {
+    "NailedBoards_Body": {
+     "triangles": 209,
+     "size": [
+      4.2527,
+      4.5755,
+      0.25
+     ],
+     "center": [
+      -0.0023,
+      0.043,
+      -0.145
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  }
+ }
+}

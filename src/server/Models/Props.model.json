@@ -42439,6 +42439,482 @@
    ]
   },
   {
+   "Name": "WagonDoorRed_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://81420183088643",
+    "InitialSize": [
+     9.0,
+     7.699999809265137,
+     0.46000000834465027
+    ],
+    "Size": [
+     9.0,
+     7.699999809265137,
+     0.46000000834465027
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.85,
+       -0.23
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://138068731921950",
+      "NormalMap": "rbxassetid://106851557374963",
+      "RoughnessMap": "rbxassetid://129990324899493",
+      "MetalnessMap": "rbxassetid://111497929794326"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "WagonDoorGreen_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://138470724805275",
+    "InitialSize": [
+     9.0,
+     7.699999809265137,
+     0.46000000834465027
+    ],
+    "Size": [
+     9.0,
+     7.699999809265137,
+     0.46000000834465027
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.85,
+       -0.23
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://138068731921950",
+      "NormalMap": "rbxassetid://106851557374963",
+      "RoughnessMap": "rbxassetid://129990324899493",
+      "MetalnessMap": "rbxassetid://111497929794326"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "HallFrame_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://115888390948495",
+    "InitialSize": [
+     4.199999809265137,
+     8.289999961853027,
+     1.1700000762939453
+    ],
+    "Size": [
+     4.199999809265137,
+     8.289999961853027,
+     1.1700000762939453
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       4.015,
+       -0.535
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://138068731921950",
+      "NormalMap": "rbxassetid://106851557374963",
+      "RoughnessMap": "rbxassetid://129990324899493",
+      "MetalnessMap": "rbxassetid://111497929794326"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "HallLeaf_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://72420482569277",
+    "InitialSize": [
+     3.240000009536743,
+     7.139999866485596,
+     0.42000001668930054
+    ],
+    "Size": [
+     3.240000009536743,
+     7.139999866485596,
+     0.42000001668930054
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.01,
+       -0.0,
+       -0.125
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://138068731921950",
+      "NormalMap": "rbxassetid://106851557374963",
+      "RoughnessMap": "rbxassetid://129990324899493",
+      "MetalnessMap": "rbxassetid://111497929794326"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "WoodCrate_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://75156515564930",
+    "InitialSize": [
+     4.440000057220459,
+     3.059999942779541,
+     2.559999942779541
+    ],
+    "Size": [
+     4.440000057220459,
+     3.059999942779541,
+     2.559999942779541
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.5,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://138068731921950",
+      "NormalMap": "rbxassetid://106851557374963",
+      "RoughnessMap": "rbxassetid://129990324899493",
+      "MetalnessMap": "rbxassetid://111497929794326"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "CrossingPlanks_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://88868018134660",
+    "InitialSize": [
+     8.949999809265137,
+     0.335674524307251,
+     23.983219146728516
+    ],
+    "Size": [
+     8.949999809265137,
+     0.335674524307251,
+     23.983219146728516
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0019,
+       -0.0007
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://138068731921950",
+      "NormalMap": "rbxassetid://106851557374963",
+      "RoughnessMap": "rbxassetid://129990324899493",
+      "MetalnessMap": "rbxassetid://111497929794326"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "NailedBoards_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://85828487125433",
+    "InitialSize": [
+     4.252731800079346,
+     4.575482368469238,
+     0.25
+    ],
+    "Size": [
+     4.252731800079346,
+     4.575482368469238,
+     0.25
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0023,
+       0.043,
+       -0.145
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://138068731921950",
+      "NormalMap": "rbxassetid://106851557374963",
+      "RoughnessMap": "rbxassetid://129990324899493",
+      "MetalnessMap": "rbxassetid://111497929794326"
+     }
+    }
+   ]
+  },
+  {
    "Name": "TruckBody_Body",
    "ClassName": "MeshPart",
    "Properties": {

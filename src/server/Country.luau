@@ -352,6 +352,11 @@ local function tint(prop: Model?, layer: string, color: Color3)
 	end
 end
 
+-- Planks nailed over a broken window. `at` is its middle, on what they are nailed to.
+local function boards(model: Instance, at: CFrame, wide: number, tall: number): boolean
+	return Facade.put("NailedBoards", model, at, Vector3.new(wide / 4, tall / 4.5, 1)) ~= nil
+end
+
 -- An old sash window: a painted frame, and in it two panes with the rail between them.
 -- `kind`, from 0 to 1, says what became of it.
 local function window(model: Instance, face: CFrame, x: number, y: number, wide: number, tall: number, trim: Color3, kind: number, isPlain: boolean)
@@ -362,7 +367,9 @@ local function window(model: Instance, face: CFrame, x: number, y: number, wide:
 		local prop = fitted("HouseWindow", model, at, Vector3.new(wide / 3.2, tall / 4, 1))
 		tint(prop, "Body", trim)
 		tint(prop, "Glass", glass)
-		if isBoarded then
+		if isBoarded and boards(model, face * CFrame.new(x, y, -0.12), wide + 0.4, tall * 0.94) then
+			return
+		elseif isBoarded then
 			fixed(model, "Board", face, x, y, wide + 0.4, tall * 0.9, 0.34, PLY, M.WoodPlanks).CFrame *= CFrame.Angles(0, 0, math.rad(kind * 40 - 2))
 		elseif isLit then
 			glow(fixed(model, "HousePane", face, x, y - tall / 4, wide * 0.84, tall * 0.42, 0.06, LEFT_ON), LEFT_ON)
@@ -373,7 +380,9 @@ local function window(model: Instance, face: CFrame, x: number, y: number, wide:
 		end
 		return
 	end
-	if isBoarded then
+	if isBoarded and boards(model, face * CFrame.new(x, y, 0), wide + 0.5, tall + 0.4) then
+		return
+	elseif isBoarded then
 		fixed(model, "Board", face, x, y, wide + 0.5, tall + 0.4, 0.2, PLY, M.WoodPlanks).CFrame *= CFrame.Angles(0, 0, math.rad(kind * 30 - 2))
 		return
 	end
@@ -519,7 +528,9 @@ local function cladHouse(model: Instance, look: string, tall: number, size: { nu
 			end,
 			each = function(at: CFrame, wide: number, tall: number)
 				local fate = random:NextNumber()
-				if fate < 0.13 then
+				if fate < 0.13 and boards(model, at * CFrame.new(0, 0, -out), wide + 0.5, tall * 0.94) then
+					return
+				elseif fate < 0.13 then
 					fixed(model, "Board", at * CFrame.new(0, 0, -out), 0, 0, wide + 0.5, tall * 0.92, 0.12, PLY, M.WoodPlanks).CFrame *= CFrame.Angles(0, 0, math.rad(fate * 40 - 2))
 				elseif fate < 0.4 and not isHall then
 					-- Not every window is black.
@@ -542,7 +553,21 @@ local function cladHouse(model: Instance, look: string, tall: number, size: { nu
 		if across > 34 then
 			Facade.put("SheetShutter", model, before * CFrame.new(across * 0.06, 0, 0), Vector3.new(1, math.min(1, (tall - 1.8) / 10), 1))
 		end
-		painted(fixed(model, "Door", before, if across > 28 then across * 0.36 else across * 0.3, 3.6, 3.4, 7.2, 0.2, DARK))
+		local x = if across > 28 then across * 0.36 else across * 0.3
+		if Facade.put("HallFrame", model, before * CFrame.new(x, 0, 0), Vector3.new(1, 1, 1.5)) then
+			-- What opens is the part called Door, which is not seen, and the leaf with it.
+			-- The concrete foot of the wall stands 0.2 out, and the door before it.
+			local middle = before * CFrame.new(x, 3.63, -0.19)
+			local door = part(model, "Door", Vector3.new(3.24, 7.14, 0.17), middle, DARK, M.Metal)
+			door.Transparency = 1
+			door:SetAttribute("HasGrip", true)
+			local leaf = Facade.put("HallLeaf", model, middle, Vector3.one)
+			if leaf then
+				leaf.Name = "DoorGlass"
+			end
+		else
+			painted(fixed(model, "Door", before, x, 3.6, 3.4, 7.2, 0.2, DARK))
+		end
 	elseif isShop then
 		local bays = math.max(2, math.round((across + out * 2) / 5.6))
 		local step = (across + out * 2) / bays
@@ -554,7 +579,9 @@ local function cladHouse(model: Instance, look: string, tall: number, size: { nu
 				entry(model, at, Vector3.new(step / 5.4, 0.95, 1))
 			else
 				Facade.put("ShopBay", model, at, Vector3.new(step / 5.6, 1, 1))
-				if bay == broken then
+				if bay == broken and boards(model, at * CFrame.new(0, 4.25, -0.32), step * 0.92, 4.3) then
+					continue
+				elseif bay == broken then
 					-- One pane is gone, and somebody nailed boards over it.
 					for plank = 0, 1 do
 						fixed(model, "Board", at, 0, 3.2 + plank * 2.1, step * 0.92, 2, 0.6 + plank * 0.06, PLY, M.WoodPlanks).CFrame *= CFrame.Angles(0, 0, math.rad(plank * 3 - 1))
@@ -1105,7 +1132,15 @@ local function buildDepot(country: Instance)
 			end
 		end
 		local door = box(depot, "WagonDoor", train.x, 2.6, z, train.wide + 0.3, train.tall - 3.4, 9, coat:Lerp(TAR, 0.5), M.Metal)
-		for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+		for side = -1, 1, 2 do
+			local face = if side < 0 then Enum.NormalId.Left else Enum.NormalId.Right
+			local at = Vector3.new(train.x + side * (train.wide / 2 + 0.1), TOP + 2.6, z)
+			local skin = Facade.put(if index % 2 == 0 then "WagonDoorGreen" else "WagonDoorRed", depot, CFrame.lookAlong(at, Vector3.new(side, 0, 0)), Vector3.new(1, (train.tall - 3.4) / 7.6, 1))
+			if skin then
+				skin.Name = "WagonSkin"
+				door.Transparency = 1
+				continue
+			end
 			words(door, face, `HOLLIS RAIL\n{4410 + index * 7}`, Color3.fromRGB(140, 136, 122), false)
 		end
 	end
@@ -1114,10 +1149,12 @@ local function buildDepot(country: Instance)
 	ladder(depot, train.x + train.wide / 2 + 1, train.starts[2] + train.long - 4, train.tall + 1)
 	-- Something to crouch behind up there.
 	for _, z in { train.starts[2] + 8, train.starts[2] + 25, train.starts[3] + 11, train.starts[3] + 27 } do
-		solid(box(depot, "RoofCrate", train.x + 1.5, train.tall, z, 4.5, 3, 2.4, OLIVE, M.Metal))
+		local crate = solid(box(depot, "RoofCrate", train.x + 1.5, train.tall, z, 4.5, 3, 2.4, OLIVE, M.Metal))
+		stood("WoodCrate", depot, CFrame.new(train.x + 1.5, TOP + train.tall, z), { crate })
 	end
 	-- The level crossing: planks, and two lamps that no longer blink.
-	box(depot, "Planks", train.x, 0.06, 73, 9, 0.3, 24, TRUNK, M.WoodPlanks)
+	local planks = box(depot, "Planks", train.x, 0.06, 73, 9, 0.3, 24, TRUNK, M.WoodPlanks)
+	stood("CrossingPlanks", depot, CFrame.new(train.x, TOP + 0.21, 73), { planks })
 	for side = -1, 1, 2 do
 		local x, z = train.x - side * 9, 73 + side * 13.5
 		local signal: { BasePart } = { solid(box(depot, "CrossingPost", x, 0, z, 0.6, 9, 0.6, PALE, M.Metal)) }

@@ -106,24 +106,14 @@ local function swingDoor(leaf: BasePart)
 	end
 	local hall = Kit.part(parent, "Hall", Vector3.new(size.X - 0.06, size.Y - 0.04, 0.05), leaf.CFrame * CFrame.new(0, 0, -size.Z / 2 + 0.055), HALL)
 	hall.CanQuery = true
-	local knob = Kit.metal(Kit.part(parent, "Knob", Vector3.new(0.16, 0.36, 0.2), leaf.CFrame * CFrame.new(-size.X / 2 + 0.35, -0.2, -size.Z / 2 - 0.08), Kit.METAL))
-	table.insert(parts, knob)
+	if not leaf:GetAttribute("HasGrip") then
+		local knob = Kit.metal(Kit.part(parent, "Knob", Vector3.new(0.16, 0.36, 0.2), leaf.CFrame * CFrame.new(-size.X / 2 + 0.35, -0.2, -size.Z / 2 - 0.08), Kit.METAL))
+		table.insert(parts, knob)
+	end
 	leaf.CanCollide = false -- the wall behind it is what stops anybody
 	add(parent, leaf.CFrame * CFrame.new(size.X / 2, 0, -size.Z / 2), parts, {
 		turn = Vector3.new(0, math.rad(-104), 0),
 		seconds = 0.7,
-		on = "DoorOpen",
-		off = "DoorShut",
-	})
-end
-
-local function wagonDoor(leaf: BasePart)
-	local parent = leaf.Parent :: Instance
-	local dark = Kit.part(parent, "Hall", leaf.Size - Vector3.new(0.08, 0.1, 0.1), leaf.CFrame, HALL)
-	dark.CanQuery = true
-	add(parent, leaf.CFrame, { leaf }, {
-		slide = Vector3.new(0, 0, leaf.Size.Z * 0.92),
-		seconds = 1.3,
 		on = "DoorOpen",
 		off = "DoorShut",
 	})
@@ -137,6 +127,20 @@ local function near(parent: Instance, name: string, at: Vector3, reach: number):
 		end
 	end
 	return list
+end
+
+local function wagonDoor(leaf: BasePart)
+	local parent = leaf.Parent :: Instance
+	local dark = Kit.part(parent, "Hall", leaf.Size - Vector3.new(0.08, 0.1, 0.1), leaf.CFrame, HALL)
+	dark.CanQuery = true
+	local parts = near(parent, "WagonSkin", leaf.Position, leaf.Size.X)
+	table.insert(parts, leaf)
+	add(parent, leaf.CFrame, parts, {
+		slide = Vector3.new(0, 0, leaf.Size.Z * 0.92),
+		seconds = 1.3,
+		on = "DoorOpen",
+		off = "DoorShut",
+	})
 end
 
 local function drawer(plate: BasePart)
