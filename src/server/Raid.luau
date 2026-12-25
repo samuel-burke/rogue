@@ -84,6 +84,8 @@ export type Pack = {
 	clear: () -> (),
 	dropOne: () -> boolean,
 	due: number, -- still to come (Raid.hunt)
+	-- What else they do, after each step of each (PadWalkers.luau). May say the mode.
+	after: ((walker: Walker, isBusy: boolean, dt: number) -> string?)?,
 }
 type Near = { player: Player, root: BasePart }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean }
@@ -199,15 +201,15 @@ local function drawLine(frame: Frame, how: string?)
 	if how == "Follow" then
 		line.Color = ColorSequence.new(RED)
 		line.Transparency = NumberSequence.new(0.35)
-		line.Width0, line.Width1 = 0.1, 0.16
+		line.Width0, line.Width1 = 0.06, 0.09
 	elseif how == "Lock" then
 		line.Color = ColorSequence.new(BRIGHT)
 		line.Transparency = NumberSequence.new(0)
-		line.Width0, line.Width1 = 0.34, 0.34
+		line.Width0, line.Width1 = 0.16, 0.16
 	elseif how == "Fire" or how == "Ours" then
 		line.Color = ColorSequence.new(if how == "Ours" then BLUE else FLASH)
 		line.Transparency = NumberSequence.new(0)
-		line.Width0, line.Width1 = 0.5, 0.2
+		line.Width0, line.Width1 = 0.2, 0.08
 	end
 end
 
@@ -913,13 +915,16 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 			ram(list)
 			for _, walker in table.clone(list) do
 				-- Nobody can shoot what nobody can see. With all of them in the car it waits.
+				-- Those with something else to do (PadWalkers) stay.
 				walker.lostFor = if #crowd == 0 then walker.lostFor elseif isSeen(walker, crowd) then 0 else walker.lostFor + dt
-				if walker.lostFor >= RaidRules.HUNT_LOST then
+				if not pack.after and walker.lostFor >= RaidRules.HUNT_LOST then
 					remove(walker)
 					walker.frame.model:Destroy()
 					continue
 				end
-				set(walker.frame.model, "Mode", if brawl(walker, dt, crowd) then "Fight" else "Stand")
+				local isBusy = brawl(walker, dt, crowd)
+				local mode = if pack.after then pack.after(walker, isBusy, dt) else nil
+				set(walker.frame.model, "Mode", mode or (if isBusy then "Fight" else "Stand"))
 				place(walker.frame, walker.at, walker.look)
 			end
 		end,

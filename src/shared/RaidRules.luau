@@ -36,7 +36,7 @@ local V = Vector3.new
 
 RaidRules.MIDDLE = 5 -- the middle of a walker over the floor
 RaidRules.BODY = V(4, 6, 2.2) -- what a shot can hit
-RaidRules.TURRET = CFrame.new(1, 3.7, 0.1) -- from the middle, beside the head
+RaidRules.TURRET = CFrame.new(2, 3.75, -0.1) -- from the middle, on the right shoulder
 RaidRules.EYE = CFrame.new(0, 3.05, -1.75)
 RaidRules.SPEED = 9
 RaidRules.CHASE = 13 -- as fast as people walk. They run at 24
@@ -221,7 +221,7 @@ end
 -- OURS ----------------------------------------------------------------------------
 
 RaidRules.POSTS = { V(-9.5, 0, 37.6), V(9.5, 0, 37.6) }
-RaidRules.OUR_REST = 3 -- between two shots of one of ours
+RaidRules.OUR_REST = 5 -- between two shots of one of ours: two of them need 20 seconds for one, nearly as long as it needs
 RaidRules.OUR_MUCH = 1 -- they help. They do not do it for you
 RaidRules.OUR_HITS = 4 -- and then it sits down
 RaidRules.OUR_RANGE = 55

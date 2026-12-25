@@ -41,6 +41,9 @@ local function setup(count)
 		stop = function() end,
 		hurry = function() return 0 end,
 	}
+	-- The walkers out at the rocket have tests of their own (pad.spec.luau).
+	local function no() end
+	world.stubs["src/server/PadWalkers"] = { start = function() return { step = no, burn = no, stop = no } end }
 	world.stubs["src/server/LaunchSite"] = { Pad = roblox.CFrame.new(300, 8, 0) }
 	world.stubs["src/server/Props"] = { place = function() return false end }
 	world.stubs["src/server/Ranks"] = { cleared = function() end }

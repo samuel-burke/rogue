@@ -262,7 +262,7 @@ end
 Figures.SLIT = Color3.fromRGB(255, 40, 26)
 Figures.OUR_SLIT = Color3.fromRGB(96, 200, 255)
 local OURS: { [string]: Color3 } = {
-	Armor = Color3.fromRGB(226, 228, 230),
+	Armor = Color3.fromRGB(170, 174, 178),
 	Frame = Color3.fromRGB(62, 66, 73),
 	Glow = Figures.OUR_SLIT,
 }
@@ -270,7 +270,7 @@ local FRAME: { { any } } = {
 	{ "LowerTorso", "", NONE },
 	{ "UpperTorso", "LowerTorso", CFrame.new(0, 0.4, 0) },
 	{ "Head", "UpperTorso", CFrame.new(0, 2.5, -0.9) },
-	{ "Turret", "UpperTorso", CFrame.new(1, 3.02, 0.28) }, -- as RaidRules.TURRET has it
+	{ "Turret", "UpperTorso", CFrame.new(2, 3.08, 0) }, -- as RaidRules.TURRET has it
 	{ "LeftUpperArm", "UpperTorso", CFrame.new(-1.95, 2.2, 0) },
 	{ "LeftLowerArm", "LeftUpperArm", CFrame.new(0, -2, 0) },
 	{ "RightUpperArm", "UpperTorso", CFrame.new(1.95, 2.2, 0) },

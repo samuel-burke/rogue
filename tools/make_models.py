@@ -232,8 +232,8 @@ write("Props", props)
 # The walking machine. Each mesh hangs on a joint of src/client/Scenes/Figures.luau.
 # Figures.luau colours the white ones.
 MACHINE_LOOK = {
-    "Armor": ([95, 99, 92], "SmoothPlastic", 0.05, 0), "Frame": ([46, 48, 50], "Metal", 0, 0),
-    "Steel": ([173, 175, 176], "Metal", 0.1, 0), "Rubber": ([29, 29, 30], "SmoothPlastic", 0, 0),
+    "Armor": ([58, 63, 55], "SmoothPlastic", 0.05, 0), "Frame": ([34, 36, 38], "Metal", 0, 0),
+    "Steel": ([128, 130, 132], "Metal", 0.1, 0), "Rubber": ([29, 29, 30], "SmoothPlastic", 0, 0),
     "Glow": ([255, 40, 26], "Neon", 0, 0),
 }
 if "RogueMachine" in IDS:
