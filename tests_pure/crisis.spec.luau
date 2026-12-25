@@ -99,7 +99,7 @@ local function gateLinks(game): { number }
 end
 
 return function(t)
-	t.test("Ghost flights for two: lock, fire, all down, both thanked", function()
+	t.test("Hidden drones for two: lock, fire, all down, both thanked", function()
 		local s = setup(2)
 		local item = s.strike("AVIATION", "RadarTwo", 3)
 		t.eq(item.kind, "RadarTwo")
@@ -108,8 +108,9 @@ return function(t)
 		s.man(item)
 		t.eq(s.duo(item).manned[1], true, "spotter in")
 		t.eq(s.duo(item).manned[2], true, "gunner in")
-		for index in item.duo.puzzle.flights do
-			if Radar.isGhost(item.duo.puzzle, index) then
+		for turn = 1, 12 do
+			local index = (turn - 1) % #item.duo.puzzle.flights + 1
+			if s.Crisis.count() > 0 and Radar.isGhost(item.duo.puzzle, index) and not item.duo.down[index] then
 				-- The wrong way round does nothing.
 				s.ask(s.crew[2], "Lock", item.id, index)
 				t.eq(s.duo(item).lock, 0, "the gunner cannot lock")
@@ -141,8 +142,8 @@ return function(t)
 			end
 		end
 		s.run(2)
-		t.eq(s.duo(item).news.kind, "Abort")
-		t.ok(math.abs(before - item.endsAt - 6) < 0.01, `took {before - item.endsAt}`)
+		t.eq(s.duo(item).news.kind, "Mayday")
+		t.ok(math.abs(before - item.endsAt - 8) < 0.01, `took {before - item.endsAt}`)
 		t.eq(s.read("Crises")[1].endsAt, item.endsAt, "told to the panels")
 	end)
 

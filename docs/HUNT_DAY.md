@@ -13,7 +13,7 @@ Three days won: the rocket has fuel, guidance and keys, and the last night begin
 | THE HUNT (`First`) | Nothing. The day below | It teaches the rules |
 | DEAD AIR (`Silence`) | The line is cut. Nothing is traced until two people have mended it from two places. More of the calls are lies | It starts away from the consoles, and the wall matters more |
 | IT KEEPS MOVING (`Runner`) | Found, it stays 70 seconds and a bit, then packs up. Two dots are left of the trail | Holding out has an end |
-| IT COMES TO YOU (`Siege`) | The garage door, a flood, a fuel cell, a live cable, the fan, the eye, the walkers. No bombers | The trouble is in the building, not only at consoles |
+| IT COMES TO YOU (`Siege`) | The garage door, a flood, a fuel cell, a live cable, the fan, the eye, the walkers. No bombers, unless AVIATION is lost | The trouble is in the building, not only at consoles |
 
 **From day to day:** systems EON still holds (each costs 8% of the base in the morning, and 0.09% a second until it is taken back), how worn the base is, the rocket's parts, a reward after each win, and how far EON's takeover is. Systems won back stay weak until a new game.
 
@@ -183,11 +183,13 @@ How EON fights back in each:
 - **POWER:** the load moves, and from the fourth step it throws one back.
 - **WATER:** surges. Let go of an amber wheel or it kicks back.
 - **SILOS:** it plugs one back in. From the second step its signal also jumps to a safety line, with a spark along the rail, each time it loses a cable. A safety line pulled by mistake lets one of its cables back in.
-- **AVIATION:** it jams the scope and hides a ghost in a real plane's place, and takes over another plane.
+- **AVIATION, hidden drones:** the flights with no radar return are EON's drones under stolen callsigns. Called out, one loses its callsign, a missile runs to it from the base, and it falls. They fight from the first step on: one jams the scope and hides again in a real plane's place, another steals a callsign, and one left alone breaks off and dives at the base (4 seconds, and the launcher is down for a moment). From the third step on, one shot down makes the next jam its own quarter. A shot at a real plane: it calls mayday, 4 seconds are gone and the launcher is held (for two people 8 seconds, and both tubes).
 - **RELAY:** blue tiles that turn red.
 - **FUSES:** from the second step the links at the amber box are partly steel, and it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
 - **FOOD:** from the second step it goes on writing in the papers once a row is held back, and later it sometimes only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
 - **COOLANT:** surges, on one gauge at a time.
+
+**What AVIATION does outside** (`AirDefence.luau`, the gun on the roof in `AirShots.luau`, drawn by `client/AirFx.luau`). Won: the gun brings down the drone on the car's tail if somebody is out (that is the one drone less, not a second one), else the bomber or the spy at the base, else one far out that falls burning behind the hills. Lost: a bomber comes for the base, unless EYES is out, one is there already or nobody is home.
 
 `lune run tools/simulate_games` plays them all with five kinds of players, one of whom does not look. `save` keeps the times for `ROGUE_GAMES=build/games.json lune run tools/simulate_hunt`.
 
@@ -209,6 +211,7 @@ All on `ReplicatedStorage.Round`. JSON unless it says otherwise, and `""` when t
 | `HuntBoard` | Hunt.luau | `{ book, names, shift }`. `book[watch][line]` is a word |
 | `HuntOrder` | Hunt.luau | `{ id, name, word, line, hour, place?, endsAt, seconds }`. Never says whether it is a lie |
 | `HuntSay` | Hunt.luau | `{ n, text, tone }`, tone is Good, Bad or Plain. One line of news. `n` goes up |
+| `AirShot` | AirDefence.luau | `{ n, what, x, y, z, at, lands, fall }`: what the roof gun fires at. `what` is Bomber, Spy, a chaser's kind or Far. On the drone that is meant, the number `n` |
 | `LastNight` | LastNight.luau | `LastNight.view`: the stage, the satellites and which are ruled out, never which one it is. `""` outside the last night |
 | `State` (plain) | Game, Hunt, LastNight | `Quiet`, `Assault` (a day), `Result`, `Launch`, `Satellite`, `Switch` |
 | `Wins`, `Losses`, `Mood`, `TakeoverStage` (plain) | Game.luau | the score, and how far EON is |

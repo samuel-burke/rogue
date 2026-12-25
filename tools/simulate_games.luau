@@ -30,7 +30,7 @@ local PLAYERS = {
 	{ name = "careless", walk = 5.7 },
 }
 local RUNS = tonumber(process.env.RUNS) or 20
-local SLIP = 2 -- seconds, as in server/Crisis.luau
+local SLIPS = setmetatable({ Radar = 4 }, { __index = function() return 2 end }) -- seconds, as in server/Crisis.luau
 
 local wanted = {}
 for index = 2, #process.args do
@@ -39,6 +39,7 @@ end
 
 -- One go. The seconds with what the mistakes cost, or nil when the clock was out.
 local function go(name, level, seed, who, clock, way)
+	local SLIP = SLIPS[name]
 	local s = Hand.setup(name, level, seed, { pace = who.pace, err = who.err })
 	-- It stops by itself when the clock is out, so a hopeless one takes no time.
 	local wait = s.wait

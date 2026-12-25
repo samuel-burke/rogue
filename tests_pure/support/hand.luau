@@ -283,7 +283,7 @@ local function skyOf(s)
 end
 
 function Players.Radar(s)
-	for _ = 1, 40 do
+	for _ = 1, 400 do
 		if s.wins > 0 then
 			return
 		end
@@ -294,6 +294,22 @@ function Players.Radar(s)
 		local puzzle
 		for _, each in s.puzzles do
 			puzzle = if names[each.flights[1].callsign] and names[each.flights[2].callsign] then each else puzzle
+		end
+		-- All down: the next sky is on its way.
+		local isClear = true
+		for _, flight in puzzle.flights do
+			isClear = isClear and not (flight.isGhost and names[flight.callsign].Visible)
+		end
+		if isClear then
+			s.wait(0.05)
+			continue
+		end
+		-- One has jammed its own quarter.
+		for _ = 1, 20 do
+			if not s.area:FindFirstChild("Sector", true).Visible then
+				break
+			end
+			s.wait(0.1)
 		end
 		s.wait(0.4 + 0.25 * #puzzle.flights)
 		-- EON jammed it: wait for the sweep to go round once and show who is real.

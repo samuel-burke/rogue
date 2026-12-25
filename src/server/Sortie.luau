@@ -422,6 +422,8 @@ end
 
 -- THE PURSUIT -------------------------------------------------------------------
 
+local MARKED_SECONDS = 1 -- the help it stands for comes with the next step (Hunt.luau)
+local markedAt = -math.huge
 local function kill(current: Run, chaser: Chaser)
 	local at = table.find(current.chasers, chaser)
 	if at then
@@ -1725,10 +1727,38 @@ function Sortie.endHunt(isKept: boolean?)
 	end
 end
 
+-- The gun at the base (AirDefence.luau) has the drone on the car's tail. That is the
+-- help that comes with this alarm, so there is no second one a moment later.
+function Sortie.mark(): Model?
+	local current = run
+	local chaser = if current and current.hasLeft then current.chasers[#current.chasers] else nil
+	if chaser then
+		markedAt = os.clock()
+		return chaser.drone.model
+	end
+	return nil
+end
+
+-- And now it is hit, if nobody else was quicker.
+function Sortie.fell(model: Model): BasePart?
+	local current = run
+	for _, chaser in if current then current.chasers else {} do
+		if chaser.drone.model == model then
+			model:SetAttribute("Hits", 2)
+			kill(current :: Run, chaser)
+			return chaser.drone.body
+		end
+	end
+	return nil
+end
+
 -- The crew at home beat an alarm: one drone less out there.
 function Sortie.help()
 	local current = run
 	if not current or not current.hasLeft then
+		return
+	elseif os.clock() - markedAt < MARKED_SECONDS then
+		markedAt = -math.huge
 		return
 	end
 	local hunt = current.hunt

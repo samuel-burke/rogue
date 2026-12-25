@@ -1,5 +1,5 @@
 --!strict
--- GHOST FLIGHTS: the puzzle maker and the checks the screen uses.
+-- HIDDEN DRONES: the puzzle maker and the checks the screen uses.
 
 local Radar = require("../src/shared/Cyber/RadarPuzzle")
 

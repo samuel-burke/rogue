@@ -264,14 +264,18 @@ local function run()
 		RadarTwo = function(item, fire, isAlone, isDone)
 			local Puzzle = rulesOf("RadarPuzzle")
 			local duo = item.duo
-			for index in duo.puzzle.flights do
-				if not Puzzle.isGhost(duo.puzzle, index) then
+			-- More than once round: one of them hides again under another callsign.
+			for turn = 1, #duo.puzzle.flights * 3 do
+				local index = (turn - 1) % #duo.puzzle.flights + 1
+				if isDone() then
+					break
+				elseif duo.down[index] or not Puzzle.isGhost(duo.puzzle, index) then
 					continue
 				end
 				fire(1, "Lock", index)
 				task.wait(0.2)
 				local giveUp = os.clock() + 8
-				while not duo.down[index] and os.clock() < giveUp do
+				while not duo.down[index] and Puzzle.isGhost(duo.puzzle, index) and os.clock() < giveUp do
 					-- Alone, it goes up by itself.
 					if not isAlone and #duo.shots == 0 then
 						fire(2, "Fire", index)
