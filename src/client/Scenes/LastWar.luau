@@ -1007,7 +1007,7 @@ local shots: { [number]: Types.Picture } = {
 			war.sky.set("")
 			war.sky.air(Color3.fromRGB(74, 80, 74))
 			local room = war.room
-			room.key.Brightness, room.screen.Brightness, room.day.Brightness = 2.2, 1.6, 0
+			room.key.Brightness, room.screen.Brightness, room.day.Brightness = 5, 3, 0
 			room.screen.Color = Color3.fromRGB(120, 230, 170)
 			room.pane.Color = Color3.fromRGB(20, 28, 48)
 			return function(t)
@@ -1081,12 +1081,12 @@ local shots: { [number]: Types.Picture } = {
 			return function(t)
 				local now = if set.isStill then 2.4 else t
 				room.eye.draw(ramp(now, 0, 0.8), if set.isStill then 0 else t)
-				room.screen.Brightness = 1.6
+				room.screen.Brightness = 3
 				-- And outside it gets light here too.
 				local day = ramp(now, 0.4, 4.6)
 				room.pane.Color = Color3.fromRGB(96, 74, 84):Lerp(HOT, day)
 				room.day.Brightness = 7 * day
-				room.key.Brightness = 0.9 * (1 - day)
+				room.key.Brightness = 3 * (1 - day)
 				war.sky.air(Color3.fromRGB(58, 56, 62):Lerp(Color3.fromRGB(170, 146, 120), day))
 			end
 		end,
