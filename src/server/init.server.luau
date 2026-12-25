@@ -51,6 +51,7 @@ local Surfaces = require(script.Surfaces)
 local Story = require(script.Story)
 local Truck = require(script.Truck)
 local Upgrades = require(script.Upgrades)
+local Watch = require(script.Watch)
 
 -- Before anything waits, so the first player gets a suit too.
 Lobby.prepare()
@@ -118,6 +119,7 @@ local carLimits = if Config.WideMap
 local car = Car.new(Workspace, CFrame.new(18, -0.1, 56) * CFrame.Angles(0, math.rad(-90), 0), carLimits)
 Truck.start()
 Sortie.build(round, car, rocket.model)
+Watch.build(round, room)
 Range.build()
 Surfaces.dress(Workspace) -- after everything that builds
 do
