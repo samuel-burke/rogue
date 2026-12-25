@@ -112,6 +112,16 @@ end
 
 -- On a bridge that stands: that is over the water and not in it. Not the plant's, which
 -- EON has blown whenever there is a core to carry there.
+-- Somebody in the water here, who wants to go that way, has a ladder in reach. A body
+-- that swims does not take hold of one by itself: client/River.luau does it for them.
+function River.isReaching(x: number, z: number, wayX: number, wayZ: number): boolean
+	local ladder = River.nearest(x, z)
+	local dx, dz = x - ladder.x, z - ladder.z
+	local out = dx * ladder.outX + dz * ladder.outZ
+	local along = math.abs(dx * ladder.outZ + dz * ladder.outX)
+	return along < River.WIDE / 2 + 1.5 and out > ladder.reach and out < ladder.reach + 4.5 and wayX * ladder.outX + wayZ * ladder.outZ < -0.3
+end
+
 function River.isOnBridge(x: number, z: number): boolean
 	for _, bridge in MapPlan.BRIDGES do
 		if MapPlan.isIn({ bridge.lane }, x, z, 1) then

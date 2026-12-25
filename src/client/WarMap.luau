@@ -21,6 +21,7 @@ local FREE = Color3.fromRGB(22, 96, 128)
 local CONTESTED = Color3.fromRGB(196, 126, 36)
 local EON = Color3.fromRGB(186, 30, 22)
 local HEAD = Color3.fromRGB(255, 226, 214)
+local FAINT = Color3.fromRGB(110, 30, 24)
 
 local STEPS = 40
 local MOST = 6 -- attacks at once
@@ -157,8 +158,8 @@ type Arc = { set: (x1: number, y1: number, x2: number, y2: number, lift: number)
 local function newArc(parent: Instance, thickness: number, radius: number): Arc
 	local layer = Kit.frame(parent, 0, 0, 0, 0, Kit.BACK, 1)
 	layer.Visible = false
-	local way = Kit.path(layer, { 0, 0, 0, 0 }, Kit.RED, thickness * 0.6)
-	way.Transparency = 0.6
+	-- A script cannot make a Path2D see-through (Studio, Dec 24), so this one is a dark red.
+	local way = Kit.path(layer, { 0, 0, 0, 0 }, FAINT, thickness * 0.6)
 	local trail = Kit.path(layer, { 0, 0, 0, 0 }, Kit.RED, thickness)
 	local head = disc(layer, radius, HEAD)
 	head.ZIndex = 2

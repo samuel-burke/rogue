@@ -148,6 +148,17 @@ return function(t)
 		t.ok(fx == 0 and fz == 0, "on land")
 	end)
 
+	t.test("swimming against a ladder takes hold of it, swimming past it does not", function()
+		local River = world.load("src/shared/River")
+		for _, ladder in River.LADDERS do
+			local x, z = ladder.x + ladder.outX * (ladder.reach + 3.6), ladder.z + ladder.outZ * (ladder.reach + 3.6)
+			t.eq(River.isReaching(x, z, -ladder.outX, -ladder.outZ), true)
+			t.eq(River.isReaching(x, z, ladder.outX, ladder.outZ), false)
+			t.eq(River.isReaching(x, z, ladder.outZ, ladder.outX), false)
+			t.eq(River.isReaching(x + ladder.outX * 6, z + ladder.outZ * 6, -ladder.outX, -ladder.outZ), false)
+		end
+	end)
+
 	t.test("the cold: 12 seconds for nothing, then slowly, and it always ends", function()
 		local health, cold, clock, first = 100, 0, 0, nil
 		while health > 0 and clock < 100 do

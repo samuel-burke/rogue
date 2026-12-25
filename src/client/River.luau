@@ -152,11 +152,30 @@ function River.start()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.RespectCanCollide = true
 	params.IgnoreWater = true
+	-- While they swim against a ladder they are not swimmers, and so they climb it.
+	local held: Humanoid? = nil
+	local function reach(humanoid: Humanoid, root: BasePart): boolean
+		local at, way = root.Position, humanoid.MoveDirection
+		local isUp = held == humanoid
+		local isReaching = at.Y < Rules.OUT and (isUp or humanoid:GetState() == Enum.HumanoidStateType.Swimming) and Rules.isReaching(at.X, at.Z, way.X, way.Z)
+		if isReaching ~= isUp then
+			held = if isReaching then humanoid else nil
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, not isReaching)
+			if isReaching then
+				humanoid:ChangeState(Enum.HumanoidStateType.Climbing)
+			end
+		end
+		return isReaching
+	end
+
 	local function drift(dt: number)
 		local character = me.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if not character or not humanoid or not root or not root:IsA("BasePart") or root.Anchored then
+			return
+		end
+		if reach(humanoid, root) then
 			return
 		end
 		if humanoid.Health <= 0 or humanoid.SeatPart or humanoid:GetState() ~= Enum.HumanoidStateType.Swimming then

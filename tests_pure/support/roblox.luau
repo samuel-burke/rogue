@@ -219,6 +219,8 @@ local function newWorld(root: string)
 			tellGui(inst, value, "DescendantAdded")
 			return
 		end
+		-- Studio stops a script that sets this (Dec 24).
+		assert(key ~= "Transparency" or own.props.ClassName ~= "Path2D", "a script cannot write Path2D.Transparency")
 		if own.props[key] ~= value then
 			own.props[key] = value
 			changed(inst, key)
