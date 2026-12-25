@@ -497,30 +497,79 @@ return function(t)
 		end
 		world.addPlayer("Me", 1)
 		local Figures = world.load("src/client/Scenes/Figures")
-		local figure = Figures.machine({ folder = world.new("Folder", "F") }, { isOurs = false, isArmed = true })
-		Figures.put(figure, CFrame.new(), Figures.stand(0))
-		local middle = CFrame.new(0, Rules.MIDDLE, 0)
-		local gun = Figures.spot(figure, "Turret").Position
-		t.ok((gun - (middle * Rules.TURRET).Position).Magnitude < 0.5, `the turret is at {gun}`)
-		for _, part in figure.parts do
-			if part.Name == "Slit" then
-				t.ok((part.CFrame.Position - (middle * Rules.EYE).Position).Magnitude < 0.5, `the eye is at {part.CFrame.Position}`)
+		for _, isOurs in { false, true } do
+			local figure = Figures.machine({ folder = world.new("Folder", "F") }, { isOurs = isOurs, isArmed = true })
+			t.ok(#figure.parts <= 85, `{#figure.parts} parts`)
+			Figures.put(figure, CFrame.new(), Figures.stand(0))
+			local middle = CFrame.new(0, Rules.MIDDLE, 0)
+			local gun = Figures.spot(figure, "Turret").Position
+			t.ok((gun - (middle * Rules.TURRET).Position).Magnitude < 0.5, `the turret is at {gun}`)
+			for _, part in figure.parts do
+				if part.Name == "Slit" then
+					t.ok((part.CFrame.Position - (middle * Rules.EYE).Position).Magnitude < 0.5, `the eye is at {part.CFrame.Position}`)
+				end
+			end
+			local function low()
+				local least = math.huge
+				for _, part in figure.parts do
+					local c, h = part.CFrame, part.Size / 2
+					least = math.min(least, c.Position.Y - math.abs(c.RightVector.Y) * h.X - math.abs(c.UpVector.Y) * h.Y - math.abs(c.LookVector.Y) * h.Z)
+				end
+				return least
+			end
+			for time = 0, 4, 0.13 do
+				for name, pose in { pry = Figures.pry(time), hang = Figures.hang(time, 1), blow = Figures.blow(math.min(time, 1), math.clamp(time - 1, 0, 1)), slump = Figures.slump(), walk = Figures.walk(time, 1, 0.34) } do
+					Figures.put(figure, CFrame.new(), pose)
+					local y = low()
+					t.ok(y > -0.7 and y < 0.4, `{name} at {time}: its lowest is {y}`)
+				end
 			end
 		end
-		local function low()
+	end)
+
+	t.test("its hands are at the box it breaks, and its arm goes past the turret and not through it", function()
+		local world = Pretend.new(".")
+		rawget(world.services.Workspace, "_").props.BulkMoveTo = function(_, parts, places)
+			for index, part in parts do
+				part.CFrame = places[index]
+			end
+		end
+		world.addPlayer("Me", 1)
+		local Figures = world.load("src/client/Scenes/Figures")
+		local figure = Figures.machine({ folder = world.new("Folder", "F") }, { isOurs = false, isArmed = true })
+		local job = Rules.JOBS.WEST
+		local box = CFrame.lookAt(job.stand, job.stand + (job.at - job.stand) * Vector3.new(1, 0, 1)):PointToObjectSpace(job.at)
+		for time = 0, 1.7, 0.1 do
+			Figures.put(figure, CFrame.new(), Figures.pry(time))
+			for _, name in { "LeftLowerArm", "RightLowerArm" } do
+				local tip = Figures.spot(figure, name) * CFrame.new(0, -2.85, 0)
+				local off = tip.Position - box
+				-- The case is 3 by 3.8 and its front 0.3 before the middle of the job.
+				t.ok(math.abs(off.X) < 1.7 and math.abs(off.Y) < 1.9 and off.Z > -0.4 and off.Z < 1.2, `{name} at {time}: {off} from the box`)
+			end
+		end
+		for share = 0, 1, 0.05 do
+			Figures.put(figure, CFrame.new(), Figures.blow(1, share))
+			local gun = Figures.spot(figure, "Turret")
+			local arm, elbow = Figures.spot(figure, "RightUpperArm"), Figures.spot(figure, "RightLowerArm")
+			for along = 0.9, 2, 0.1 do
+				local p = gun:PointToObjectSpace((arm * CFrame.new(0, -along, 0)).Position)
+				t.ok(math.abs(p.X) > 0.46 or math.abs(p.Y) > 0.3 or math.abs(p.Z) > 0.6, `the upper arm is in the turret at {share}`)
+			end
+			for along = 0, 2.8, 0.1 do
+				local p = gun:PointToObjectSpace((elbow * CFrame.new(0, -along, 0)).Position)
+				t.ok(math.abs(p.X) > 0.46 or math.abs(p.Y) > 0.3 or math.abs(p.Z) > 0.6, `the forearm is in the turret at {share}`)
+			end
+		end
+		-- Down on its back, the way Walkers.luau lays it: on the ground, not in it or over it.
+		for seed = 0, 1 do
+			Figures.put(figure, CFrame.new(0, 1.2, 0) * CFrame.Angles(math.rad(86), 0, 0), Figures.sprawl(seed))
 			local least = math.huge
 			for _, part in figure.parts do
 				local c, h = part.CFrame, part.Size / 2
 				least = math.min(least, c.Position.Y - math.abs(c.RightVector.Y) * h.X - math.abs(c.UpVector.Y) * h.Y - math.abs(c.LookVector.Y) * h.Z)
 			end
-			return least
-		end
-		for time = 0, 4, 0.13 do
-			for name, pose in { pry = Figures.pry(time), hang = Figures.hang(time, 1), blow = Figures.blow(math.min(time, 1), math.clamp(time - 1, 0, 1)), slump = Figures.slump(), walk = Figures.walk(time, 1, 0.34) } do
-				Figures.put(figure, CFrame.new(), pose)
-				local y = low()
-				t.ok(y > -0.7 and y < 0.4, `{name} at {time}: its lowest is {y}`)
-			end
+			t.ok(least > -0.7 and least < 0.3, `on its back its lowest is {least}`)
 		end
 	end)
 end
