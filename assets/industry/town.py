@@ -43,6 +43,19 @@ with prop("StoneBlind", weight=.9, place="Country.buildHouse: a floor of cast pa
     pl("Panel", "b", 0, (-3.5, 0, 3.5, 9), OUT_, 0); pl("Panel", "b", -OUT_, (-3.5, 8.35, 3.5, 8.95), .3, .05)
     for x in (-3.5, 3.26): pl("Panel", "b", -OUT_, (x, 0, x + .24, 8.35), .22, .03)
     pl("PanelB", "b", -OUT_, (-2.9, .5, -.1, 7.9), .06, .03); pl("PanelB", "b", -OUT_, (.1, .5, 2.9, 7.9), .06, .03)
+with prop("StoneCracked", weight=.9, place="Country.buildHouse: StoneBlind with a crack through it, for one here and there"):
+    pl("Panel", "b", 0, (-3.5, 0, 3.5, 9), OUT_, 0); pl("Panel", "b", -OUT_, (-3.5, 8.35, 3.5, 8.95), .3, .05)
+    for x in (-3.5, 3.26): pl("Panel", "b", -OUT_, (x, 0, x + .24, 8.35), .22, .03)
+    pl("PanelC", "b", -OUT_, (-2.9, .5, -.1, 7.9), .06, .03); pl("PanelC", "b", -OUT_, (.1, .5, 2.9, 7.9), .06, .03)
+with prop("WindowSlats", weight=.8, place="Country.cladHouse: a blind pulled down behind some windows, about the middle of a pane 3.5 by 4.5"):
+    pl("Slats", "b", 0, [(-1.55, -.55), (1.55, -.95), (1.55, 2.05), (-1.55, 2.05)], .03, 0)
+    with fine():
+        for k in range(13): pl("Slats", "b", -.03, [(-1.55, -.5 + k * .2), (1.55, -.9 + k * .228), (1.55, -.9 + k * .228 + .16), (-1.55, -.5 + k * .2 + .14)], .05, .02)
+with prop("WindowCloth", weight=.8, place="Country.cladHouse: curtains behind some windows, about the middle of a pane 3.5 by 4.5"):
+    for s in (-1, 1):
+        pl("Cloth", "b", 0, [(s * 1.55, -2.05), (s * (.75 if s > 0 else .95), -2.05), (s * (.35 if s > 0 else .6), 2.05), (s * 1.55, 2.05)], .03, 0)
+        with fine():
+            for k in range(5): x = s * (1.45 - k * .19); pl("Cloth", "b", -.03, [(x - .05, -2.05), (x + .05, -2.05), (x * .92 + .05, 2.05), (x * .92 - .05, 2.05)], .07, .03)
 with prop("WallTop", weight=1.1, place="Country.buildHouse: along the top of a wall, 7 long, y 0 is 2.2 under the roof, and it stands 1.9 over it"):
     pl("Panel", "b", .6, (-3.5, 0, 3.5, 3.75), 1.1, 0)
     pl("Stone", "b", -OUT_, (-3.5, .15, 3.5, .6), .3, .06); pl("Stone", "b", -OUT_, (-3.5, 1.75, 3.5, 2.05), .75, .06); pl("Stone", "b", -OUT_, (-3.5, 1.45, 3.5, 1.75), .45, .05)
@@ -262,7 +275,8 @@ def shots(S, put, block, bank, far, mv, Y, MAT):
             for f in range(floors):
                 for i in range(n):
                     name = names[(i * 3 + f * 5 + i // 2) % len(names)] if f or i != n // 2 else names[0].replace("Window", "Blind")
-                    put(name, at_ @ mv((i - (n - 1) / 2) * w, f * h, 0), (w / 7, h / 9, 1))
+                    put("StoneCracked" if name == "StoneBlind" and (f * 3 + i * 5) % 6 == 0 else name, at_ @ mv((i - (n - 1) / 2) * w, f * h, 0), (w / 7, h / 9, 1))
+                    if "Window" in name and (i + f * 2) % 3 == 0: put(("WindowSlats", "WindowCloth")[(i + f) % 2], at_ @ mv((i - (n - 1) / 2) * w, f * h + (5.45 if "Brick" in name else 5.4) * h / 9, -.09), (w / 7 * (1 if "Brick" in name else 5 / 3.5), h / 9 * (1 if "Brick" in name else 4.8 / 4.5), 1))
             for i in range(n): put("WallTop", at_ @ mv((i - (n - 1) / 2) * w, floors * h, 0), (w / 7, 1, 1))
         for x, wide, deep, floors, h, names in ((-34, 30, 24, 2, 9, ["BrickWindow", "BrickWindow", "BrickWindow", "BrickBlind"]), (2, 34, 24, 2, 9.4, ["StoneWindow", "StoneWindow", "StoneWindow", "StoneBlind"])):
             block((wide, floors * h + 2.2, deep), (x, (floors * h + 2.2) / 2, 0), "white")

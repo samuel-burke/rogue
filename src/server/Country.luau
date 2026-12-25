@@ -484,11 +484,8 @@ local function entry(model: Instance, at: CFrame, by: Vector3)
 	local door = part(model, "Door", size, middle, DARK, M.Wood)
 	door.Transparency = 1
 	local leaf = Facade.put("HouseLeaf", model, middle, Vector3.new(by.X, by.Y, 1))
-	local mesh = Props.layer(leaf, "Body")
-	if mesh and leaf then
-		mesh.Name = "DoorGlass"
-		mesh.Parent = model
-		leaf:Destroy()
+	if leaf then
+		leaf.Name = "DoorGlass"
 	end
 end
 
@@ -524,6 +521,9 @@ local function cladHouse(model: Instance, look: string, tall: number, size: { nu
 				local fate = random:NextNumber()
 				if fate < 0.13 then
 					fixed(model, "Board", at * CFrame.new(0, 0, -out), 0, 0, wide + 0.5, tall * 0.92, 0.12, PLY, M.WoodPlanks).CFrame *= CFrame.Angles(0, 0, math.rad(fate * 40 - 2))
+				elseif fate < 0.4 and not isHall then
+					-- Not every window is black.
+					Facade.put(if fate < 0.28 then "WindowSlats" else "WindowCloth", model, at * CFrame.new(0, 0, -0.09), Vector3.new(wide / 3.5, tall / 4.5, 1))
 				elseif fate > 0.965 then
 					-- Somebody left a lamp on.
 					glow(fixed(model, "HousePane", at, 0, -tall * 0.24, wide * 0.84, tall * 0.4, 0.12, LEFT_ON), LEFT_ON)

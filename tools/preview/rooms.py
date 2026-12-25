@@ -64,8 +64,8 @@ for p in WORLD["parts"]:
     if p.get("mesh"):
         made_up = re.match(r"rbxassetid://0\?(.+)", p["mesh"])
         wanted[p["mesh"]] = (None, made_up[1]) if made_up else by_id.get(p["mesh"])
-for key, file in FILES.items():
-    names = {n: m for m, k in wanted.items() if k and k[0] in (key, None) for n in [k[1]]}
+for key, file in [*FILES.items(), ("RogueIndustry", "industry/industry2.glb")]:
+    names = {n: m for m, k in wanted.items() if k and k[0] in (key, None) for n in [k[1]]} if os.path.exists(os.path.join(A, file)) else {}
     if not names:
         continue
     before = set(bpy.data.objects)

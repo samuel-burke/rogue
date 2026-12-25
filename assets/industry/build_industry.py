@@ -5,7 +5,7 @@
 
 shape   nothing is baked, the surfaces are worked out as the picture is taken. For making the shapes.
 bake    writes textures/ and <set>.blend, one atlas for each set (SETS).
-join    puts the sets together: industry.glb and parts.json. What the game gets.
+join    puts the sets together, what the game gets: industry.glb, industry2.glb and parts.json here, and assets/town.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,8 +37,10 @@ LOOK = {
     "Wood": C_((.10, .072, .050), rough=.9, dirt=.7, bump=2.2, edge=.04), "Porcelain": P_((.17, .085, .055), wear=.1, dirt=.5, rough=.25, rust=0), "Grey": P_((.21, .23, .23), wear=.6, dirt=.8, rough=.6, rust=1.), "White": P_((.44, .43, .39), wear=.7, dirt=.8, rough=.6, rust=1.),
     "Solar": P_((.012, .020, .045), wear=0, dirt=.35, rough=.14, rust=0, bump=.1), "Crane": P_((.34, .20, .035), wear=.9, dirt=.85, rough=.65, rust=1.2, under=(.17, .08, .045)),
     "WagonRed": P_((.185, .055, .035), wear=.9, dirt=.9, rough=.7, rust=1.2, under=(.15, .07, .04)), "WagonGreen": P_((.085, .105, .080), wear=.9, dirt=.9, rough=.7, rust=1.2, under=(.17, .08, .045)), "RoofTin": P_((.13, .13, .125), wear=.8, dirt=.9, rough=.7, rust=1.2, under=(.15, .07, .04)),
+    "PanelC": C_((.17, .185, .18), dirt=.9, bump=1.5, edge=.04), "Slats": P_((.30, .275, .22), wear=.1, dirt=.7, rough=.8, rust=0, metal=0.), "Cloth": P_((.15, .085, .070), wear=.1, dirt=.7, rough=.95, rust=0, metal=0.),
     "Hollow": P_((.012, .012, .013), wear=0, dirt=.3, rough=.95, rust=0),
 }
+for k in ("Mortar", "BrickA", "BrickB", "BrickC", "BrickD", "Stone", "Panel", "PanelB"): LOOK[k]["cracks"] = False
 __import__(CHOSEN)
 WHAT = [n for n in ORDER if not ONLY or n in ONLY]
 
@@ -92,13 +94,18 @@ if "join" in ARGS:
             if not os.path.exists(path): print("not baked yet:", s); continue
             with bpy.data.libraries.load(path) as (a, b): b.objects = [n for n in a.objects]
             for o in b.objects: bpy.context.scene.collection.objects.link(o)
-            allp.update(json.load(open(data))); atlases.append(SETS[s][0])
+            mine = json.load(open(data)); atlases.append(SETS[s][0]); glb = folder + (str(len(atlases)) if len(atlases) > 1 else "") + ".glb"
+            for p in mine.values(): p["file"] = glb
+            allp.update(mine)
+            # A file for each atlas: with its pictures it has to stay under 20 MB.
+            bpy.ops.object.select_all(action="DESELECT")
+            for o in b.objects: o.select_set(True)
+            os.makedirs(out, exist_ok=True); bpy.ops.export_scene.gltf(filepath=os.path.join(out, glb), export_format="GLB", use_selection=True, export_yup=True)
+            print("FILE", glb, round(os.path.getsize(os.path.join(out, glb)) / 1e6, 1), "MB")
         if not allp: continue
-        for p in allp.values(): p["file"] = folder + ".glb"
-        total = sum(p["triangles"] for p in allp.values()); os.makedirs(out, exist_ok=True)
+        total = sum(p["triangles"] for p in allp.values())
         json.dump(dict(convention="Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
                        atlas=atlases[0], atlases=atlases, totalTriangles=total, props=allp), open(os.path.join(out, "parts.json"), "w"), indent=1)
-        bpy.ops.object.select_all(action="SELECT"); bpy.ops.export_scene.gltf(filepath=os.path.join(out, folder + ".glb"), export_format="GLB", use_selection=True, export_yup=True)
         print("JOINED", folder, len(allp), "props", sum(len(p["meshes"]) for p in allp.values()), "meshes", total, "triangles")
     sys.exit()
 

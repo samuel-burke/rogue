@@ -43,13 +43,19 @@ function Facade.has(): boolean
 end
 
 -- One made `by` as large. A shadow of each would cost, and the box under it has one.
-function Facade.put(name: string, parent: Instance, at: CFrame, by: Vector3): Model?
+-- There are hundreds, each of one mesh: without a model round it that is half the things.
+function Facade.put(name: string, parent: Instance, at: CFrame, by: Vector3): BasePart?
 	local prop = Props.place(name, parent, at)
-	Props.stretch(prop, at, by)
-	for _, mesh in if prop then prop:GetChildren() else {} do
-		(mesh :: BasePart).CastShadow = false
+	local mesh = Props.layer(prop, "Body")
+	if not prop or not mesh then
+		return nil
 	end
-	return prop
+	Props.stretch(prop, at, by)
+	mesh.CastShadow = false
+	mesh.Name = name
+	mesh.Parent = parent
+	prop:Destroy()
+	return mesh
 end
 
 function Facade.wall(parent: Instance, face: CFrame, info: Wall)
@@ -63,7 +69,9 @@ function Facade.wall(parent: Instance, face: CFrame, info: Wall)
 			local what = info.pick(floor, bay, bays)
 			if what then
 				local at = face * CFrame.new((bay - (bays + 1) / 2) * step, (floor - 1) * high, 0)
-				Facade.put(info.kind .. what, parent, at, by)
+				-- A crack in one here and there. In each of them it would be a stamp.
+				local isCracked = info.kind == "Stone" and what == "Blind" and (floor * 3 + bay * 5 + math.floor(face.Position.X + face.Position.Z)) % 6 == 0
+				Facade.put(if isCracked then "StoneCracked" else info.kind .. what, parent, at, by)
 				if what == "Window" and info.each then
 					info.each(at * CFrame.new(0, pane.y * by.Y, 0), pane.wide * by.X, pane.tall * by.Y)
 				end
