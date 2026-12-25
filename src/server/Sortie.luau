@@ -60,6 +60,7 @@ local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
 local RoadTraps = require(script.Parent.RoadTraps)
+local RoadWalkers = require(script.Parent.RoadWalkers)
 local River = require(script.Parent.River)
 local RocketParts = require(script.Parent.RocketParts)
 local Sidearm = require(script.Parent.Sidearm)
@@ -931,7 +932,7 @@ end
 -- What EON has along the road (RoadTraps.luau). It never bothers the truck.
 local function tellRoad(current: Run)
 	local riders = car:getSeated()
-	RoadTraps.tell({
+	local road: RoadTraps.Info = {
 		car = if #riders > 0 and current.hasLeft and current.place ~= "Truck" and not CarDamage.isBroken() then carRoot() else nil,
 		riders = riders,
 		isHomeward = current.place ~= "Stand",
@@ -949,7 +950,9 @@ local function tellRoad(current: Run)
 				end
 			end
 		end,
-	})
+	}
+	RoadTraps.tell(road)
+	RoadWalkers.tell(road)
 end
 
 -- The same with no strike on, for HuntChase in Studio.
@@ -964,7 +967,7 @@ local function practiceChase(): Helicopter.Info?
 	local function near()
 		car.model:SetAttribute("Close", ((car.model:GetAttribute("Close") or 0) :: number) + 1)
 	end
-	RoadTraps.tell({
+	local road: RoadTraps.Info = {
 		car = carRoot(),
 		riders = car:getSeated(),
 		isHomeward = false,
@@ -972,7 +975,9 @@ local function practiceChase(): Helicopter.Info?
 		hurt = hit,
 		near = near,
 		drop = function() end,
-	})
+	}
+	RoadTraps.tell(road)
+	RoadWalkers.tell(road)
 	return {
 		isOn = true,
 		isHomeward = true,
@@ -1272,7 +1277,9 @@ local function leave(current: Run, hunt: HuntState)
 	if Config.WideMap then
 		tellAt = 0
 		local sky = if hunt.options.sky then hunt.options.sky() else nil
-		RoadTraps.leave(if sky then sky.number else 1, Helicopter.leave(sky))
+		local number, trip = if sky then sky.number else 1, Helicopter.leave(sky)
+		RoadTraps.leave(number, trip)
+		RoadWalkers.leave(number, trip)
 	end
 	hunt.allowed = hunt.options.allowed()
 	hunt.goneFor = 0
@@ -2111,6 +2118,7 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 		HideSites.build(folder)
 		Helicopter.build(round, folder, practiceChase)
 		RoadTraps.build(folder)
+		RoadWalkers.build()
 	end
 	nearSite = {
 		part = "NEAR",

@@ -29,6 +29,7 @@ local Credits = require(script.Parent.Credits)
 local Helicopter = require(script.Parent.Helicopter)
 local Mission = require(script.Parent.Mission)
 local Props = require(script.Parent.Props)
+local RoadWalkers = require(script.Parent.RoadWalkers)
 local Sidearm = require(script.Parent.Sidearm)
 
 export type Info = {
@@ -537,7 +538,7 @@ local function step(dt: number)
 		if trap.state == "Rest" and told and car then
 			local way = if told.isHomeward then "home" else "out"
 			local isOpen = isForced() or ((budget :: any)[way] > 0 and not trap.isSpent and areUsedToIt(told.riders))
-			if isOpen and isAfter and Rules.mayFire(trap.spot, car.Position, car.AssemblyLinearVelocity) then
+			if isOpen and isAfter and not RoadWalkers.isNear(trap.spot.x, trap.spot.z) and Rules.mayFire(trap.spot, car.Position, car.AssemblyLinearVelocity) then
 				(budget :: any)[way] -= 1
 				fire(trap, car.Position)
 			end

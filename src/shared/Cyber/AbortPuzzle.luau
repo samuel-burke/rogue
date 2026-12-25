@@ -12,8 +12,9 @@
 --           Whoever let go in time loses nothing
 --
 -- From the second level on some warnings are a bluff. The third missile has two arms, and
--- each has its own surges. An arm that nobody holds creeps back up; one that is all the
--- way down stays there.
+-- each has its own surges. An arm that nobody holds creeps back up. One that is all the way
+-- down locks, but with two of them EON works at the lock: it shakes, and after a while it
+-- slips. A hand on it in time holds it.
 
 export type Mode = "Calm" | "Warn" | "Surge"
 export type Arm = {
@@ -22,6 +23,7 @@ export type Arm = {
 	ends: number, -- on the clock of the game
 	isBluff: boolean,
 	numbUntil: number, -- it was torn away: no grip before this
+	slipsAt: number, -- once it is down, and there is another
 }
 export type Abort = {
 	clock: number,
@@ -32,7 +34,7 @@ export type Abort = {
 	random: () -> number,
 }
 -- What happened in a step.
-export type Event = { kind: "Warn" | "Surge" | "Torn" | "Locked", arm: number } | { kind: "Stopped", arm: number } | { kind: "Won", arm: number }
+export type Event = { kind: "Warn" | "Surge" | "Torn" | "Locked" | "Slipped", arm: number } | { kind: "Stopped", arm: number } | { kind: "Won", arm: number }
 
 local Abort = {}
 
@@ -49,6 +51,9 @@ Abort.KEEP = 0.15 -- of the way down that is left when it is torn away
 Abort.GRACE = 0.14 -- red for this long before it bites
 Abort.NUMB = 0.45
 Abort.CREEP = 0.05 -- a second, with nobody on it
+Abort.LOCK = { 9, 8.5, 8, 7.5, 7 } -- seconds one of two stays down
+Abort.SHAKES = 1.6 -- before it slips
+Abort.SLIP = 0.7 -- of the way down that is left then
 
 function Abort.rng(seed: number): () -> number
 	local state = seed % 2147483646 + 1
@@ -67,7 +72,7 @@ end
 local function arms(game_: Abort): { Arm }
 	local list = {}
 	for index = 1, Abort.ARMS[game_.missile] do
-		local arm: Arm = { pull = 0, mode = "Calm", ends = 0, isBluff = false, numbUntil = 0 }
+		local arm: Arm = { pull = 0, mode = "Calm", ends = 0, isBluff = false, numbUntil = 0, slipsAt = math.huge }
 		-- The second one never comes in step with the first.
 		calm(game_, arm, game_.nextAt + (index - 1) * 0.6)
 		table.insert(list, arm)
@@ -103,6 +108,14 @@ function Abort.step(game_: Abort, dt: number, held: { boolean }): { Event }
 	local isDown = true
 	for index, arm in game_.arms do
 		if arm.pull >= 1 then
+			if held[index] and arm.slipsAt - clock < Abort.SHAKES then
+				arm.slipsAt = clock + Abort.LOCK[level]
+			elseif clock >= arm.slipsAt then
+				arm.pull = Abort.SLIP
+				calm(game_, arm, clock)
+				isDown = false
+				table.insert(events, { kind = "Slipped", arm = index })
+			end
 			continue
 		end
 		if clock >= arm.ends then
@@ -129,6 +142,7 @@ function Abort.step(game_: Abort, dt: number, held: { boolean }): { Event }
 			arm.pull = math.min(1, arm.pull + dt / Abort.PULL[level])
 			if arm.pull >= 1 then
 				arm.mode = "Calm"
+				arm.slipsAt = if #game_.arms > 1 then clock + Abort.LOCK[level] else math.huge
 				table.insert(events, { kind = "Locked", arm = index })
 			end
 		else

@@ -82,4 +82,37 @@ return function(t)
 			end
 		end
 	end)
+
+	t.test("one of two works loose again, unless there is a hand on it in time", function()
+		for level = 1, 5 do
+			local game_ = Abort.new(4, level)
+			local locked, slipped = nil, nil
+			for _ = 1, 100 * 60 do
+				local held = {}
+				for index, arm in game_.arms do
+					held[index] = arm.mode == "Calm" and (game_.missile < 3 or (index == 1 and arm.pull < 1))
+				end
+				local isLast = game_.missile == 3
+				for _, event in Abort.step(game_, DT, held) do
+					if event.kind == "Locked" and isLast then
+						locked = locked or game_.clock
+					elseif event.kind == "Slipped" then
+						slipped = slipped or game_.clock
+					end
+				end
+				if slipped then
+					break
+				end
+			end
+			t.ok(slipped and math.abs(slipped - locked - Abort.LOCK[level]) < 0.1, `level {level}`)
+			t.eq(game_.arms[1].pull, Abort.SLIP)
+			-- And with a hand on it.
+			game_ = Abort.new(4, level)
+			local seen = play(game_, 60, function(arm, index)
+				return arm.mode == "Calm" and (game_.missile < 3 or index == 1)
+			end)
+			t.eq(seen.Slipped, nil)
+			t.eq(game_.missile, 3)
+		end
+	end)
 end

@@ -18,7 +18,7 @@
 local MapPlan = require("./MapPlan")
 
 export type Spot = {
-	kind: "Arm" | "Hauler" | "Pole",
+	kind: "Arm" | "Hauler" | "Pole" | "Walkers",
 	x: number,
 	z: number,
 	half: number, -- of the road
@@ -89,7 +89,7 @@ function RoadTrapRules.least(spot: Spot): number
 end
 
 -- Never with a jump still to come: they would land in it.
-local function isPastJumps(spot: Spot, at: Vector3): boolean
+function RoadTrapRules.isPastJumps(spot: Spot, at: Vector3): boolean
 	for _, jump in MapPlan.JUMPS do
 		local low, high = math.min(at.X, spot.x), math.max(at.X, spot.x)
 		local near, far = math.min(jump.near.x, jump.far.x), math.max(jump.near.x, jump.far.x)
@@ -114,7 +114,7 @@ function RoadTrapRules.mayFire(spot: Spot, at: Vector3, vel: Vector3): boolean
 	if math.abs(way:Dot(across)) > spot.half or MapPlan.toRoad(at.X, at.Z) > 1 then
 		return false
 	end
-	if not isPastJumps(spot, at) then
+	if not RoadTrapRules.isPastJumps(spot, at) then
 		return false
 	end
 	local lead = far / math.max(speed, RoadTrapRules.LEAST_PACE)

@@ -360,6 +360,16 @@ Off switch: `Config.RoadTraps = false`. Only on the wide map, only with drones o
 
 In Studio `HuntChase = true` lets every one of them go off each time.
 
+### Walkers on the road (`RoadWalkerRules.luau`, `RoadWalkers.luau`)
+
+Off switch: `Config.RoadWalkers = false`. Only on the wide map, never for the truck.
+
+- **From the first trip on**: once on the way out, once on the way home (not on the first way home, that is the helicopter's). One on day 1, two on day 2, three on day 3, one more for four people or more. The last is a heavy one on the way home of day 2 and always on day 3.
+- They wait off the verge at one of six places and walk into the car's lane 2.4 seconds before it is there. 0.9 seconds before, they have made up their minds, so they can be steered round. Every second one takes the other half of the road.
+- At 32 studs a second or more the car goes through one: 4 off the hull, 16 for a heavy one. Fast and close past is a near miss. Beside a car that crawls or stands they hit it: 7 or 12 a blow. They can be shot, and they go for people on foot.
+
+In Studio `HuntChase = true` has them at every place.
+
 ## Things that work and have no use (`Fixtures.luau`, `client/Keyboards.luau`)
 
 Clicked on, they move and make a sound. No marker, no word on the screen.

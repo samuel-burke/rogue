@@ -5,6 +5,7 @@
 -- On the left the three tubes, each with its missile burning. On the right the arm, or
 -- both: hold it and it comes down. The slot goes amber when EON is about to pull, and
 -- red when it does. An arm that is down locks, and that tube goes dark and shuts.
+-- Of two arms the one that is down shakes before it slips again.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -216,6 +217,10 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 				api.slip()
 			elseif event.kind == "Locked" then
 				api.sound("Breaker")
+			elseif event.kind == "Slipped" then
+				handles[event.arm].thrownAt = clock
+				jolt = 0.4
+				api.sound("Thunk")
 			elseif event.kind == "Stopped" then
 				shut(event.arm)
 				build()
@@ -254,18 +259,21 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 			end
 			local isDown = arm.pull >= 1 or wonAt ~= nil
 			local pull = if wonAt then 1 else arm.pull
+			local isLoose = isDown and wonAt == nil and arm.slipsAt - game_.clock < AbortPuzzle.SHAKES
 			local color = if isDown then Kit.GREEN elseif arm.mode == "Surge" then RED elseif arm.mode == "Warn" then AMBER else STEEL
 			handle.stroke.Color = color
 			handle.slot.BackgroundColor3 = if isDown or arm.mode == "Calm" then SLOT else SLOT:Lerp(color, 0.45)
 			handle.bar.Size = UDim2.fromOffset(24, math.max(0, pull * SLOT_LONG))
 			-- It trembles in the hand, and it kicks when EON has it.
-			local tremble = if isDown then 0 elseif arm.mode == "Surge" then 5 elseif arm.mode == "Warn" then 2 elseif held[index] then 1 else 0
+			local tremble = if isLoose then 4 elseif isDown then 0 elseif arm.mode == "Surge" then 5 elseif arm.mode == "Warn" then 2 elseif held[index] then 1 else 0
 			local thrown = math.max(0, 1 - (clock - handle.thrownAt) / 0.3)
 			handle.grip.Position = UDim2.fromOffset(
 				handle.x - 58 + math.noise(clock * 30, index) * 2 * tremble,
 				SLOT_TOP + pull * SLOT_LONG - thrown * 12 + math.noise(clock * 30, index + 5) * 2 * tremble
 			)
-			handle.grip.BackgroundColor3 = if isDown
+			handle.grip.BackgroundColor3 = if isLoose and clock * 6 % 1 < 0.5
+				then AMBER
+				elseif isDown
 				then Color3.fromRGB(44, 92, 60)
 				elseif held[index] and clock - handle.thrownAt > AbortPuzzle.NUMB then Color3.fromRGB(206, 40, 28)
 				else Color3.fromRGB(150, 24, 18)

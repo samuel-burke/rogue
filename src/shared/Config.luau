@@ -47,6 +47,8 @@ return table.freeze({
 	-- lamps and signs that turn on a car it is after, and poles to bring down on what flies
 	-- behind. Only on the wide map. Off, the roads are as they were.
 	RoadTraps = true,
+	-- And its walkers that step out in front of the car (shared/RoadWalkerRules.luau).
+	RoadWalkers = true,
 
 	-- Room size in studs. Y is up.
 	RoomSize = Vector3.new(84, 26, 68),
