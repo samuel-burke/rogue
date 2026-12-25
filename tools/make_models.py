@@ -241,6 +241,12 @@ if "RogueMachine" in IDS:
     if whole("RogueMachine", "Machine", pieces):
         write("Machine", [placed(n, IDS["RogueMachine"][n], i["center"], MACHINE_LOOK[i["material"]]) for n, i in sorted(pieces.items())])
 
+# The pursuit helicopter (src/client/HeliFigure.luau, which colours what is lit).
+if "RogueHelicopter" in IDS:
+    pieces = json.load(open("assets/helicopter/parts.json"))["parts"]
+    if whole("RogueHelicopter", "Helicopter", pieces):
+        write("Helicopter", [placed(n, IDS["RogueHelicopter"][n], i["center"], MACHINE_LOOK[i["material"]]) for n, i in sorted(pieces.items())])
+
 if "--pretend" in sys.argv:
     sys.exit()
 

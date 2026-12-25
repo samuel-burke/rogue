@@ -19,6 +19,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
 local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
+local Nerve = require(ReplicatedStorage.Shared.Nerve)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Search = require(ReplicatedStorage.Shared.Search)
 local Credits = require(script.Parent.Credits)
@@ -131,6 +132,9 @@ local function wayTo(current: HuntDay.Day): Sortie.Hunt
 			-- In Studio, on Workspace: HuntHounds = 2 sends that many.
 			local wanted = if RunService:IsStudio() then Workspace:GetAttribute("HuntHounds") else nil
 			return if type(wanted) == "number" then wanted else HuntDay.hounds(current)
+		end,
+		sky = function()
+			return { key = current, number = current.number, nerve = Nerve.step(current.nerve) }
 		end,
 		fury = function()
 			return HuntDay.fury(current)
