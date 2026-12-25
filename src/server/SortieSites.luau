@@ -29,7 +29,8 @@ local Props = require(script.Parent.Props)
 export type Rect = { x0: number, x1: number, z0: number, z1: number }
 export type Side = "near" | "far"
 export type Ramp = { wedge: WedgePart, lip: Part, up: CFrame, lipUp: CFrame, height: number, spot: Vector3, middle: Vector3, isUp: boolean, pieces: { BrokenRoad.Piece } }
-export type Bridge = { deck: Part, broken: { Part }, lane: Rect, isUp: boolean }
+-- `whole` is the model over the deck, if there is one: then the deck is not seen.
+export type Bridge = { deck: Part, whole: { BasePart }, broken: { BasePart }, lane: Rect, isUp: boolean }
 export type Mode = "Swarm" | "Bombs" | "Ram"
 export type Site = {
 	part: string,
@@ -210,7 +211,10 @@ function Sites.setBridge(it: Bridge, isUp: boolean)
 	it.isUp = isUp
 	it.deck.CanCollide = isUp
 	it.deck.CanQuery = isUp
-	it.deck.Transparency = if isUp then 0 else 1
+	it.deck.Transparency = if isUp and #it.whole == 0 then 0 else 1
+	for _, p in it.whole do
+		p.Transparency = if isUp then 0 else 1
+	end
 	for _, p in it.broken do
 		p.Transparency = if isUp then 1 else 0
 	end
@@ -343,6 +347,32 @@ local function station(folder: Instance): Site
 	}
 end
 
+-- The bridge to the plant, which EON blows.
+local function buildBridge(folder: Instance): Bridge
+	local lane = rect(148, 204, 64, 82)
+	local deck = part(folder, "PlantBridge", Vector3.new(56, 1.5, 18), CFrame.new(176, TOP - 0.72, 73), ROAD, true)
+	local broken: { BasePart } = {}
+	-- The span with its girders and kerbs, and the pier it lies on. Its ends lie on the
+	-- abutments (BrokenRoad.shore).
+	local whole: { BasePart } = {}
+	local middle = CFrame.new(176, TOP + 0.03, 73) * CFrame.Angles(0, math.rad(90), 0)
+	for _, prop in { Props.place("BridgeSpan", folder, middle), Props.place("BridgePier", folder, CFrame.new(176, TOP - 2.4, 73)) } do
+		for _, mesh in prop:GetChildren() do
+			table.insert(whole, mesh :: BasePart)
+		end
+	end
+	if #whole > 0 then
+		deck.Transparency = 1
+	end
+	for _, info in if #whole > 0 then {} else { { 148.2, 1 }, { 203.8, -1 } } do
+		local at = CFrame.new(info[1], TOP - 0.9, 73) * CFrame.Angles(0, 0, math.rad(-55 * info[2])) * CFrame.new(6.5 * info[2], 0, 0)
+		local p = part(folder, "BrokenDeck", Vector3.new(13, 1.4, 17), at, ROAD, false)
+		p.Transparency = 1
+		table.insert(broken, p)
+	end
+	return { deck = deck, whole = whole, broken = broken, lane = lane, isUp = true }
+end
+
 local function plant(folder: Instance): Site
 	local pits = { rect(148, 204, -60, 114), rect(204, 220, 98, 114) }
 	wall(folder, 148, 149, -60, 114)
@@ -351,15 +381,7 @@ local function plant(folder: Instance): Site
 	wall(folder, 219, 220, 98, 114)
 	wall(folder, 148, 220, 113, 114)
 	wall(folder, 148, 204, -60, -59)
-	local lane = rect(148, 204, 64, 82)
-	local deck = part(folder, "PlantBridge", Vector3.new(56, 1.5, 18), CFrame.new(176, TOP - 0.72, 73), ROAD, true)
-	local broken: { Part } = {}
-	for _, info in { { 148.2, 1 }, { 203.8, -1 } } do
-		local at = CFrame.new(info[1], TOP - 0.9, 73) * CFrame.Angles(0, 0, math.rad(-55 * info[2])) * CFrame.new(6.5 * info[2], 0, 0)
-		local p = part(folder, "BrokenDeck", Vector3.new(13, 1.4, 17), at, ROAD, false)
-		p.Transparency = 1
-		table.insert(broken, p)
-	end
+	local bridge = buildBridge(folder)
 	local put, block = dresser(folder)
 	put("GuardBooth", 257, 38, 180, AMBER)
 	block(257, 38, 10, 12, 10)
@@ -377,25 +399,12 @@ local function plant(folder: Instance): Site
 		nearRamp = ramp(folder, Vector3.new(148, 0, 73), X, 6),
 		farRamp = ramp(folder, Vector3.new(204, 0, 73), -X, 6),
 		case = Vector3.new(250, TOP, 24),
-		bridge = { deck = deck, broken = broken, lane = lane, isUp = true },
+		bridge = bridge,
 		side = "near",
 	}
 end
 
 -- THE SAME THREE ON THE WIDE MAP ----------------------------------------------------
-
-local function buildBridge(folder: Instance): Bridge
-	local lane = rect(148, 204, 64, 82)
-	local deck = part(folder, "PlantBridge", Vector3.new(56, 1.5, 18), CFrame.new(176, TOP - 0.72, 73), ROAD, true)
-	local broken: { Part } = {}
-	for _, info in { { 148.2, 1 }, { 203.8, -1 } } do
-		local at = CFrame.new(info[1], TOP - 0.9, 73) * CFrame.Angles(0, 0, math.rad(-55 * info[2])) * CFrame.new(6.5 * info[2], 0, 0)
-		local p = part(folder, "BrokenDeck", Vector3.new(13, 1.4, 17), at, ROAD, false)
-		p.Transparency = 1
-		table.insert(broken, p)
-	end
-	return { deck = deck, broken = broken, lane = lane, isUp = true }
-end
 
 -- What a gap looks like: both torn ends, what lies in it, and the banks beside it. With
 -- a bridge that still stands, the ends are not torn yet.
@@ -411,12 +420,14 @@ local function tear(folder: Instance, near: Vector3, far: Vector3, bridge: Bridg
 	local torn = Instance.new("Folder")
 	torn.Name = "BrokenBridge"
 	torn.Parent = folder
+	BrokenRoad.shore(folder, near, way)
+	BrokenRoad.shore(folder, far, -way)
 	BrokenRoad.edge(torn, near, way, seed + 3)
 	BrokenRoad.edge(torn, far, -way, seed + 4)
 	BrokenRoad.pit(torn, near, far, TOP - DEPTH, seed + 5)
 	if bridge then
-		for _, item in torn:GetChildren() do
-			if item:IsA("Part") then
+		for _, item in torn:GetDescendants() do
+			if item:IsA("BasePart") then
 				item.Transparency = if bridge.isUp then 1 else 0
 				table.insert(bridge.broken, item)
 			end

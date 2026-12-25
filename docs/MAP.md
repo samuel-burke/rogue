@@ -74,6 +74,15 @@ The whole look is parts in `Country.luau`, 3,859 of them (3,292 before the house
 - **Painted steel** uses `ArmorPaint`, the surface the props have.
 - What is solid is checked against a sum in `tests_pure/map.spec.luau`, so the look can change and the drive cannot.
 
+## Built in Blender: `assets/industry` (RogueIndustry) and `assets/town` (RogueTown)
+
+One script makes both: `assets/industry/build_industry.py` (its head says how). Until they are uploaded the parts above are what stands there. With them the solid parts stay where they are, unseen, and the decoration round them is not built.
+
+- **Industry**, two atlases (`Industry` for the bridges, `Industry2` for the rest; `atlas` of each prop in parts.json): torn road ends, abutments, the fallen spans and pier, rocks of the bank, the jump ramp, the whole bridge, oil tanks, pipes, water tower, cooling tower, tunnel, mill bridge, dam.
+- **Town**, one atlas: bays of brick, cast panels and sheet steel that `server/Facade.luau` lays on the plain boxes (houses, the station's house, the hideouts, the Power Plant's hall), and poles, sign frames, solar tables, wagons, the crane, the switchyard, jetties and cover walls.
+- A bay stands 0.45 out from the wall that is felt. The block has the attribute `Clad`, which `Fixtures.luau` asks before it hangs a switch there.
+- `ROGUE_MODELS=DIR lune run tools/preview/country` and `tools/preview/rooms.py` show the country with them, atlas and all.
+
 ## Not made, worth asking for
 
 - **Eleven models** (`assets/country/country.glb`, key `RogueCountry`, list in `docs/MODELS.md`). They need an upload. Until then `Country.luau` and `World.luau` build the same things from parts, and take each model by its name as soon as it is there.
