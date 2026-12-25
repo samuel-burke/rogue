@@ -7,6 +7,8 @@
 --   Raid.clash(kind, other)     two that would not be fair together
 --   Raid.pack(folder, middle, radius), Raid.hunt(...)
 --                               somewhere else: ones without a gun, after whoever is near
+--   Raid.flicker(), turnGuard(), stepGuard(), giveBack(), resetGuards()
+--                               one of ours that goes over to EON (Turncoat.luau)
 --
 -- What is moved here is one block for each, that nobody sees. The machine itself is drawn
 -- by every client (client/Walkers.luau), so its legs are smooth and cost the server
@@ -27,6 +29,7 @@ local Workspace = game:GetService("Workspace")
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
+local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
 local Kit = require(script.Parent.DecorKit)
 local Sidearm = require(script.Parent.Sidearm)
 
@@ -89,9 +92,13 @@ export type Pack = {
 	due: number, -- still to come (Raid.hunt)
 	-- What else they do, after each step of each (PadWalkers.luau). May say the mode.
 	after: ((walker: Walker, isBusy: boolean, dt: number) -> string?)?,
+	-- Where to go first on the way somewhere (indoors), and how far off it sees anybody.
+	via: ((at: Vector3, to: Vector3) -> Vector3)?,
+	sees: number?,
+	rest: number?, -- after a blow. It stands still for that long
 }
 type Near = { player: Player, root: BasePart }
-type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean }
+type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3 }
 type Box = { model: Model, job: RaidRules.Job, left: number, lid: Part, lamp: Part, light: PointLight, sparks: ParticleEmitter, smoke: ParticleEmitter, shut: CFrame }
 type Mast = { model: Model, at: Vector3, left: number, pressedAt: number }
 
@@ -109,6 +116,7 @@ local hooks: Hooks
 local random = Random.new()
 local walkers: { Walker } = {}
 local friends: { Friend } = {}
+local posts: Folder -- what they are in
 local boxes: { [string]: Box } = {}
 local raids = 0 -- how many there have been, so that nothing late belongs to the next one
 local sight = RaycastParams.new()
@@ -358,6 +366,9 @@ end
 
 local function friendsUp()
 	for _, friend in friends do
+		if friend.isTaken or friend.isLost then
+			continue
+		end
 		friend.isDown = false
 		friend.left = RaidRules.OUR_HITS
 		friend.look = Vector3.zAxis
@@ -395,7 +406,7 @@ local function stepFriends(isLimp: boolean)
 			place(friend.frame, friend.at, friend.look)
 		end
 		if clock >= friend.restAt then
-			friend.restAt = clock + RaidRules.OUR_REST * random:NextNumber(0.85, 1.2)
+			friend.restAt = clock + RaidRules.OUR_REST * (if friend.isTough then 0.5 else 1) * random:NextNumber(0.85, 1.2)
 			friend.offAt = clock + 0.15
 			friend.frame.far.WorldPosition = best.at + MIDDLE
 			drawLine(friend.frame, "Ours")
@@ -473,9 +484,9 @@ local function send(walker: Walker, name: RaidRules.JobName, isOnRoad: boolean)
 	walker.route = RaidRules.route(RaidRules.JOBS[name], isOnRoad, placeAt(walker, name))
 end
 
-local function newWalker(slot: number, from: Vector3, look: Vector3, crew: number, folder: Instance, isHeavy: boolean?): Walker
+local function newWalker(slot: number, from: Vector3, look: Vector3, crew: number, folder: Instance, isHeavy: boolean?, frame: Frame?): Walker
 	return {
-		frame = makeFrame(from, look, false, folder, isHeavy),
+		frame = frame or makeFrame(from, look, false, folder, isHeavy),
 		slot = slot,
 		side = if slot % 2 == 1 then -1 else 1,
 		at = from,
@@ -694,7 +705,7 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 	local clock = os.clock()
 	local pack = walker.pack
 	local isInside = pack == nil and walker.at.Z < 34
-	local best: Near?, least = nil, if pack then pack.radius * 2 else RaidRules.ANGRY
+	local best: Near?, least = nil, if pack then pack.sees or pack.radius * 2 else RaidRules.ANGRY
 	for _, near in crowd do
 		local way = (near.root.Position - walker.at) * FLAT
 		-- Not somebody on the roof over it.
@@ -709,7 +720,7 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 		end
 		if clock >= walker.blowAt then
 			walker.blowAt = 0
-			walker.restAt = clock + RaidRules.BLOW_REST
+			walker.restAt = clock + (pack and pack.rest or RaidRules.BLOW_REST)
 			for _, near in crowd do
 				local way = (near.root.Position - walker.at) * FLAT
 				local isAhead = way.Magnitude < 2 or way.Unit:Dot(walker.look) > 0.3
@@ -726,6 +737,8 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 	end
 	if not best then
 		return false
+	elseif pack and pack.rest and clock < walker.restAt then
+		return true
 	end
 	turn(walker, best.root.Position - walker.at, dt)
 	-- With a wall in between it has to come round first.
@@ -738,7 +751,7 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 		return true
 	end
 	if pack then
-		stalk(walker, pack, best.root.Position, dt)
+		stalk(walker, pack, if pack.via then pack.via(walker.at, best.root.Position) else best.root.Position, dt)
 		return true
 	end
 	local to = RaidRules.walk(walker.at, best.root.Position, RaidRules.CHASE * dt)
@@ -1002,6 +1015,186 @@ function Raid.hunt(folder: Instance, frame: CFrame, level: number, crew: number)
 	return pack
 end
 
+-- ONE OF OURS GOES OVER -----------------------------------------------------------------------
+
+-- Which day is on, nil between two.
+function Raid.day(): number?
+	return if hooks.isOn() then today() else nil
+end
+
+-- Those EON could take now: none while a raid is on, and never the last one.
+function Raid.freeGuards(): { number }
+	local list, standing = {}, 0
+	for index, friend in friends do
+		if not friend.isDown and not friend.isTaken and not friend.isLost then
+			standing += 1
+			if not friend.isTough then
+				table.insert(list, index)
+			end
+		end
+	end
+	return if #walkers > 0 or standing < 2 then {} else list
+end
+
+function Raid.guardBody(index: number): BasePart
+	return friends[index].frame.body
+end
+
+function Raid.guardAt(index: number): (Vector3, Vector3)
+	local friend = friends[index]
+	local walker = friend.coat and friend.coat.list[1]
+	if walker then
+		return walker.at, walker.look
+	end
+	return friend.stands, friend.look
+end
+
+function Raid.flicker(index: number)
+	friends[index].frame.model:SetAttribute("Turned", "Flicker")
+end
+
+-- It is EON's. False if it was shot down in the meantime.
+function Raid.turnGuard(index: number, crew: number, isArmed: boolean): boolean
+	local friend = friends[index]
+	local model = friend.frame.model
+	if friend.isDown then
+		model:SetAttribute("Turned", nil)
+		return false
+	end
+	friend.isDown, friend.isTaken, friend.offAt = true, true, 0
+	drawLine(friend.frame, nil)
+	local pack = Raid.pack(hooks.folder, TurncoatRules.MIDDLE, TurncoatRules.RADIUS)
+	local walker = newWalker(1, friend.at, friend.look, crew, hooks.folder, false, friend.frame)
+	walker.pack = pack
+	if not isArmed then
+		walker.hull.turret = 0
+	end
+	pack.via, pack.sees, pack.rest = TurncoatRules.via, TurncoatRules.SEES, TurncoatRules.REST
+	local job = RaidRules.JOBS[RaidRules.LAST]
+	local worked = 0
+	pack.after = function(it: Walker, isBusy: boolean, dt: number): string?
+		shoot(it, dt, people())
+		if isBusy then
+			return nil
+		elseif ((job.stand - it.at) * FLAT).Magnitude > 1.5 then
+			stalk(it, pack, TurncoatRules.via(it.at, job.stand), dt)
+			return "Walk"
+		end
+		turn(it, job.at - it.at, dt)
+		worked += dt
+		if worked >= TurncoatRules.WORK then
+			worked = 0
+			hooks.burn(Vector3.new(job.at.X, 0, job.at.Z - 3))
+			hooks.damage(TurncoatRules.HARM, "Raid")
+		end
+		return "Work"
+	end
+	friend.coat = pack
+	table.insert(pack.list, walker)
+	model:SetAttribute("Turned", "Red")
+	Raid.track(walker)
+	return true
+end
+
+-- One step of it, away from its post. "Gone": it was shot. "Home": it stands there again.
+function Raid.stepGuard(index: number, dt: number): ("Gone" | "Home")?
+	local friend = friends[index]
+	local model = friend.frame.model
+	local pack = friend.coat
+	if pack then
+		pack.step(dt, people())
+		if #pack.list == 0 then
+			friend.coat, friend.isLost = nil, true
+			return "Gone"
+		end
+		return nil
+	elseif os.clock() < friend.limpTill then
+		return nil
+	end
+	local goal = TurncoatRules.via(friend.stands, friend.at)
+	local way = (goal - friend.stands) * FLAT
+	local at, isThere = RaidRules.walk(friend.stands, goal, RaidRules.SPEED * dt)
+	friend.stands = at
+	if isThere and goal == friend.at then
+		friend.isTaken, friend.isDown = false, false
+		friend.left, friend.look = RaidRules.OUR_HITS, Vector3.zAxis
+		place(friend.frame, friend.at, friend.look)
+		set(model, "Mode", "Stand")
+		return "Home"
+	end
+	if way.Magnitude > 0.1 then
+		friend.look = way.Unit
+	end
+	place(friend.frame, at, friend.look)
+	set(model, "Mode", "Walk")
+	return nil
+end
+
+-- Its battery is out, and in again.
+function Raid.giveBack(index: number, player: Player)
+	local friend = friends[index]
+	local model = friend.frame.model
+	friend.stands, friend.look = Raid.guardAt(index)
+	local pack = friend.coat
+	local walker = pack and pack.list[1]
+	if walker then
+		walker.isGone = true
+		setLine(walker, nil)
+		Sidearm.drop(model)
+	end
+	friend.coat = nil
+	friend.isDown, friend.isTaken, friend.isTough = true, true, true
+	friend.limpTill = os.clock() + TurncoatRules.LIMP
+	model:SetAttribute("Health", 1)
+	model:SetAttribute("Hits", nil)
+	model:SetAttribute("Turned", nil)
+	set(model, "Mode", "Limp")
+	hooks.reward(player, 4)
+end
+
+local function newFriend(at: Vector3): Friend
+	return {
+		frame = makeFrame(at, Vector3.zAxis, true, posts),
+		at = at,
+		look = Vector3.zAxis,
+		left = RaidRules.OUR_HITS,
+		restAt = 0,
+		offAt = 0,
+		isDown = false,
+		isTaken = false,
+		isLost = false,
+		isTough = false,
+		coat = nil,
+		limpTill = 0,
+		stands = at,
+	}
+end
+
+-- A new day: both stand there, and are ours.
+function Raid.resetGuards()
+	for index, friend in friends do
+		local model = friend.frame.model
+		local pack = friend.coat
+		if friend.isLost or pack then
+			if pack then
+				pack.clear()
+			else
+				model:Destroy()
+			end
+			friends[index] = newFriend(friend.at)
+			continue
+		end
+		if friend.isTaken then
+			friend.isDown, friend.isTaken = false, false
+			friend.left, friend.look = RaidRules.OUR_HITS, Vector3.zAxis
+			place(friend.frame, friend.at, friend.look)
+			set(model, "Mode", "Stand")
+		end
+		friend.isTough, friend.stands = false, friend.at
+		set(model, "Turned", nil)
+	end
+end
+
 -- FOR HAZARDS.LUAU --------------------------------------------------------------------------
 
 function Raid.begin(item: Item, crew: number)
@@ -1204,16 +1397,9 @@ function Raid.build(room: Instance, new: Hooks)
 	for name, job in RaidRules.JOBS do
 		boxes[name] = makeBox(folder, job)
 	end
+	posts = folder
 	for _, at in RaidRules.POSTS do
-		table.insert(friends, {
-			frame = makeFrame(at, Vector3.zAxis, true, folder),
-			at = at,
-			look = Vector3.zAxis,
-			left = RaidRules.OUR_HITS,
-			restAt = 0,
-			offAt = 0,
-			isDown = false,
-		})
+		table.insert(friends, newFriend(at))
 	end
 end
 

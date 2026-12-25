@@ -441,3 +441,11 @@ A catch played in Studio (moved about with commands): EON got away from the town
 The falling power pole, its strut, the road barrier and the message board come from Blender (assets/roadside). Seen standing, the barrier down, the pole laid down by hand; not seen: shot down in a chase.
 
 The city in the films (assets/city, client/Scenes/City.luau): three kinds of tower, street lamps, pavement; the lit rooms sit in the windows, and so do the candles of the Blackout ending. Seen in Studio with a camera of its own, not in the running films. About 330,000 triangles while it stands there: watch the frame rate on a phone.
+
+## Dec 25, evening: for version 21
+
+- Samuel, on another device: "I don't hear a sound for the gun". Measured in Studio: the pistol
+  peaked at 0.15, less than the click of its own slide (0.20), and 0.07 after the mix. The pistol,
+  the shotgun, the silenced spare and what others hear of the pistol are about three times louder.
+- EON turns one of our white guards. Seen in Studio: flicker, red, in by the garage, blows, the
+  battery pulled from behind, back at its post and shooting at walkers again.

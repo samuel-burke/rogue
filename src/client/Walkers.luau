@@ -44,6 +44,7 @@ type Walker = {
 	light: PointLight,
 	color: Color3,
 	isOurs: boolean,
+	turned: string?,
 	seed: number,
 	shown: { [string]: CFrame },
 	lift: number,
@@ -132,6 +133,7 @@ local function add(model: Instance)
 		light = light,
 		color = color,
 		isOurs = isOurs,
+		turned = nil,
 		seed = math.random() * 10,
 		shown = {},
 		lift = 0,
@@ -159,7 +161,7 @@ local function add(model: Instance)
 	local function glow()
 		local isOut = walker.mode == "Limp" or walker.mode == "Down"
 		if slit then
-			slit.Color = if isOut then DARK else color
+			slit.Color = if isOut then DARK else walker.color
 		end
 		light.Enabled = not isOut
 	end
@@ -201,6 +203,22 @@ local function add(model: Instance)
 		walker.knock = 1
 		walker.health = (model:GetAttribute("Health") or 1) :: number
 	end)
+	-- EON has got into one of ours, or is about to (server/Turncoat.luau).
+	on("Turned", function()
+		local how = model:GetAttribute("Turned")
+		walker.turned = if type(how) == "string" then how else nil
+		walker.color = if how == "Red" then Figures.SLIT else color
+		light.Color = walker.color
+		light.Range = if isOurs and how ~= "Red" then 8 else 12
+		if how == "Flicker" then
+			Foley.at("ArmLimp", body.Position)
+		elseif how == "Red" then
+			sparks(body.Position + Vector3.new(0, 3, 0), 26)
+			Foley.at("WalkerWake", body.Position)
+		else
+			Foley.at("ArmWind", body.Position)
+		end
+	end)
 	on("Knock", function()
 		walker.knock = 1
 		sparks(body.Position + Vector3.new(0, 1.5, 0), 14)
@@ -209,7 +227,7 @@ local function add(model: Instance)
 	local function shoots()
 		walker.shotAt = os.clock()
 		if not walker.isParked then
-			WalkerFx.flash((Figures.spot(figure, "Turret") * MUZZLE).Position, color)
+			WalkerFx.flash((Figures.spot(figure, "Turret") * MUZZLE).Position, walker.color)
 		end
 	end
 	on("Shots", function()
@@ -268,7 +286,7 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 	local sway = math.sin(clock * 0.8 + walker.seed)
 	local turn = math.sin(clock * 0.5 + walker.seed) * 0.5
 	local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
-	if walker.isOurs and root and root:IsA("BasePart") then
+	if walker.isOurs and not walker.turned and root and root:IsA("BasePart") then
 		local way = walker.body.CFrame:PointToObjectSpace(root.Position)
 		if way.Magnitude < 16 and way.Z < 0 then
 			turn = math.clamp(math.atan2(-way.X, -way.Z), -0.9, 0.9)
@@ -276,6 +294,15 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 	end
 	pose.joints.UpperTorso = CFrame.Angles(0.02 * sway, 0.05 * sway, 0) * (pose.joints.UpperTorso or CFrame.identity)
 	pose.joints.Head = CFrame.Angles(0, turn, 0)
+	if walker.turned == "Flicker" then
+		-- Something in there pulls at it.
+		local function jerk(index: number): number
+			return math.max(-0.5, math.min(0.5, math.noise(clock * 6, index * 7.7, walker.seed) * 1.5))
+		end
+		pose.joints.Head = CFrame.Angles(jerk(1) * 0.5, jerk(2) * 1.6, jerk(3) * 0.6)
+		pose.joints.RightUpperArm = CFrame.Angles(jerk(4), 0, 0) * (pose.joints.RightUpperArm or CFrame.identity)
+		pose.joints.UpperTorso = CFrame.Angles(jerk(5) * 0.3, jerk(6) * 0.4, 0)
+	end
 	return pose
 end
 
@@ -298,6 +325,13 @@ local function show(walker: Walker, clock: number, far: number)
 	local lit = WalkerFx.visor(isOut, since)
 	if not isOut and walker.health < FLICKERS and math.noise(clock * 9, walker.seed) > 0.25 then
 		lit = 0.12
+	end
+	if walker.turned == "Flicker" then
+		-- Its own light, EON's, and nothing, over and over, faster to the end.
+		local beat = math.noise(clock * 5, walker.seed)
+		walker.color = if beat > 0.08 then Figures.SLIT else Figures.OUR_SLIT
+		walker.light.Color = walker.color
+		lit = if math.noise(clock * 13, walker.seed + 4) > 0.2 then 0.1 else 1
 	end
 	if walker.slit then
 		walker.slit.Color = DARK:Lerp(walker.color, lit)

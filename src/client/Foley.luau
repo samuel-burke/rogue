@@ -115,7 +115,7 @@ local SOUNDS: { [string]: Entry } = {
 	-- GUNS (GunFx.luau, Sidearm.luau). Whoever fires hears their own from GunSound.luau.
 	-- Picked by title only.
 	-- Gun 9 Mm Beretta 102, 12 Gauge Shotgun 1: somebody else's
-	SidearmFar = { ids = { 9114692325 }, volume = 0.4, cut = 0.9, near = 16, far = 230, gap = 0.1 },
+	SidearmFar = { ids = { 9114692325 }, volume = 0.9, cut = 0.9, near = 16, far = 230, gap = 0.1 },
 	ShotgunFar = { ids = { 9112910429 }, volume = 0.6, cut = 1.6, near = 20, far = 260 },
 	-- Bullet Impact 9, and Metal Impact 3
 	BulletStone = { ids = { 9113632396 }, volume = 0.3, cut = 0.5, near = 10, far = 90, gap = 0.1 },

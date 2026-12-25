@@ -18,11 +18,11 @@ type Entry = { ids: { number }, volume: number, cut: number, speed: number?, cop
 -- `cut` fades it out after so many seconds, `copies` lets it sound over itself.
 local SOUNDS: { [string]: Entry } = {
 	-- Gun 9 Mm Beretta 102 and 901
-	Sidearm = { ids = { 9114692325, 9114693911 }, volume = 0.2, cut = 0.75, copies = 2, spare = "Soft" },
+	Sidearm = { ids = { 9114692325, 9114693911 }, volume = 0.7, cut = 0.75, copies = 2, spare = "Soft" },
 	-- 12 Gauge Shotgun 1
-	Shotgun = { ids = { 9112910429 }, volume = 0.32, cut = 1.3, copies = 2, spare = "Soft" },
+	Shotgun = { ids = { 9112910429 }, volume = 0.9, cut = 1.3, copies = 2, spare = "Soft" },
 	-- Soft, silenced shots, by players of Roblox
-	Soft = { ids = { 138728682241099, 83499239189264, 128372311890958 }, volume = 0.16, cut = 0.6, copies = 2 },
+	Soft = { ids = { 138728682241099, 83499239189264, 128372311890958 }, volume = 0.45, cut = 0.6, copies = 2 },
 	-- Ammo Magazine 3
 	MagOut = { ids = { 9113104337 }, volume = 0.3, cut = 0.5, speed = 1.12, bus = "Small" },
 	MagIn = { ids = { 9113104337 }, volume = 0.42, cut = 0.5, speed = 0.96, bus = "Small" },
