@@ -286,6 +286,66 @@ return function(t)
 		t.eq(s.passenger.Occupant, nil)
 	end)
 
+	t.test("in the river: it goes down, everybody is up at the surface in 2 seconds, and it drives again", function()
+		local s = setup({ two = true })
+		s.tap(s.one, "Drive")
+		s.tap(s.two, "Ride")
+		s.world.run(1)
+		t.eq(#s.car:getSeated(), 2)
+		s.root.CanCollide = true -- as Roblox has it by itself
+		s.root.CFrame = CFrame.new(-370, -6, 73) * CFrame.Angles(0, 1.5, 0)
+		s.root.AssemblyLinearVelocity = Vector3.new(-50, -20, 0)
+		s.car:sink()
+		s.car:sink() -- twice is once
+		t.eq(s.model:GetAttribute("Sunk"), true)
+		t.eq(s.root.CanCollide, false)
+		local function hold()
+			local found = {}
+			for _, item in s.root:GetChildren() do
+				if item.ClassName == "AlignPosition" and item.RigidityEnabled and item.Attachment0 and item.Attachment0.Name == "Sinking" then
+					table.insert(found, item)
+				end
+			end
+			t.eq(#found, 1)
+			return found[1].Position
+		end
+		-- Out before that, whoever wants to.
+		s.world.run(0.8)
+		s.out(s.two)
+		s.world.run(0.3)
+		t.eq(s.passenger.Occupant, nil)
+		t.ok(s.isIn(s.one, s.driver))
+		t.eq(s.root.Owner, nil, "the server has it")
+		s.world.run(1.4)
+		isEmpty(t, s, "still in it")
+		for _, player in { s.one, s.two } do
+			local at = player.Character.HumanoidRootPart.CFrame.Position
+			t.ok(math.abs(at.Y + 8) < 1.5, `at the surface: {at}`)
+			t.ok(at.X > -392 and at.X < -348 and math.abs(at.Z - 73) < 20, `in the water beside it: {at}`)
+		end
+		s.tap(s.one, "Drive")
+		s.world.run(0.8)
+		isEmpty(t, s, "nobody gets in down there")
+		s.world.run(2)
+		local at = hold()
+		t.ok(at.Y < -13 and at.X > -384 and at.X < -356, `{at}`)
+		s.car:placeAt(CFrame.new(-260, 0, 73))
+		t.eq(s.car:isSunk(), false)
+		t.eq(s.model:GetAttribute("Sunk"), nil)
+		t.eq(s.root.CanCollide, true)
+		t.eq(s.root:FindFirstChild("Sinking"), nil)
+		s.world.run(1)
+		s.one.Character.HumanoidRootPart.CFrame = s.root.CFrame * CFrame.new(-5, 1, 0)
+		s.tap(s.one, "Drive")
+		s.world.run(0.6)
+		t.ok(s.isIn(s.one, s.driver))
+		-- And a new round fetches it out of there.
+		s.car:sink()
+		s.car:reset()
+		t.eq(s.car:isSunk(), false)
+		t.eq(s.root.CanCollide, true)
+	end)
+
 	-- THE CLIENT ----------------------------------------------------------------------
 
 	local function client(options)

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
+local River = require(ReplicatedStorage.Shared.River)
 
 local CELL = 4
 local CHUNK = 64 -- cells along each side of what is written at once
@@ -16,7 +17,7 @@ local X0, X1, Z0, Z1 = -896, 832, -320, 704
 local LOW, HIGH = -8, 104
 -- Over the tunnel the hill starts here: the roof is under it.
 local ROOF = 20
-local WATER_LOW, WATER_HIGH = -12, -8
+local WATER_LOW, WATER_HIGH = River.FLOOR, River.SURFACE -- deep enough to swim
 local BANK_CLEAR = 24 -- from the middle of the road, where it breaks off
 
 local Land = {}
@@ -79,7 +80,7 @@ end
 
 -- Loose rock down the sides of the pits, so they are river banks and no clean cut in
 -- the ground. All of it is below the ground a car drives on, and there is none where
--- the road breaks off: BrokenRoad.luau has that part.
+-- the road breaks off: BrokenRoad.luau has that part. And none at a ladder.
 function Land.banks(): { { at: Vector3, radius: number } }
 	local random = Random.new(31)
 	local list = {}
@@ -120,7 +121,9 @@ function Land.banks(): { { at: Vector3, radius: number } }
 						local radius = random:NextNumber(4.5, 8)
 						local into = radius * random:NextNumber(0.1, 0.45)
 						local top = random:NextNumber(-5, -1.6)
-						table.insert(list, { at = Vector3.new(x - side[6] * into, top - radius, z - side[7] * into), radius = radius })
+						if not River.isAtLadder(x, z, radius + 1.5) then
+							table.insert(list, { at = Vector3.new(x - side[6] * into, top - radius, z - side[7] * into), radius = radius })
+						end
 					end
 					along += random:NextNumber(5, 9)
 				end

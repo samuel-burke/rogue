@@ -377,7 +377,7 @@ function CarControls.start()
 			end
 		end
 		local isRide = driverId ~= 0 or (rides[model] == true and passengerId == 0)
-		local canBoard = not aboard and root.AssemblyLinearVelocity.Magnitude < TOO_FAST
+		local canBoard = not aboard and model:GetAttribute("Sunk") ~= true and root.AssemblyLinearVelocity.Magnitude < TOO_FAST
 		for name, isShown in { Drive = driverId == 0 and not isRide, Ride = passengerId == 0 and isRide } do
 			local prompt = wayIn:FindFirstChild(name)
 			if prompt and prompt:IsA("ProximityPrompt") then
@@ -405,6 +405,7 @@ function CarControls.start()
 		end
 		if found ~= car or driver ~= isDriver then
 			local wasIn = car ~= nil
+			local wasSunk = car ~= nil and (car :: Model):GetAttribute("Sunk") == true
 			leave()
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -412,7 +413,8 @@ function CarControls.start()
 				enter(found, driver)
 			elseif wasIn and humanoid and humanoid.Health > 0 then
 				humanoid.Sit = false
-				humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+				-- Into the water it is a fall: from there they swim.
+				humanoid:ChangeState(if wasSunk then Enum.HumanoidStateType.Freefall else Enum.HumanoidStateType.GettingUp)
 			end
 		end
 	end
@@ -489,8 +491,9 @@ function CarControls.start()
 		if not model or not root or not isDriver then
 			return
 		end
-		if root.Anchored then
-			-- Parked, or just put down somewhere: nothing carries over.
+		if root.Anchored or model:GetAttribute("Sunk") == true then
+			-- Parked, just put down somewhere, or in the river, where the server has it
+			-- (server/Sinking.luau): nothing carries over.
 			CarRide.rest(motion)
 			hopUntil = 0
 			return

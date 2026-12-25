@@ -121,6 +121,15 @@ EON never hides at the same place twice in a row, and has been to all three befo
 - **The plugs:** at the station the machine is half asleep until the alarm, so its fights are a level easier, and when it calls for guards nobody comes, but it is heard. At the plant the yard stands still while a plug is being fought for. In the convoy it all begins at the stand.
 - **What EON has learned:** a block never leaves a crew without a way. With the bridge shut the station listens there, so a jump does not wake it (`SNEAK.DEAF`). The clamp goes along on the convoy. The guards of a warned road count in the waves and with the trucks.
 
+## The river
+
+Samuel, Dec 24: "I don't like that falling in the water just puts you back." On the wide map nobody is put back any more. The rules and numbers are in `src/shared/River.luau`, and `tests_pure/water.spec.luau` checks them.
+
+- **People** swim. The current takes them along at 4 studs a second, and there are ladders with a warm lamp on every bank, so that one is never more than about 38 studs away. Jetties carry them out into the lake. After 12 seconds the cold hurts, and after about 35 it is over.
+- **The car** goes down nose first. Whoever sits in it is out at the surface after 2 seconds, or sooner by themselves. From the fifth second on it is washed up on the bank where the first of them climbs out, and one go of 6 seconds under the hood gets it dry. The truck is the same, without the mending.
+- **The core** loses 20 on board, never the last 5. Dropped by a swimmer it lies behind the nearest ladder on the bank it came from, so swimming is no way to carry it across.
+- **On its roof, or off the map** on dry land: as before.
+
 ## How seriously EON takes a crew
 
 `src/shared/Nerve.luau`. Good players won every game, whatever was added, so this is the part that is for them. Every two plugs that come home quickly, to a base that is well, are a step up, three at most, and it goes on from day to day and into the last night. A lost core or day takes one step back.

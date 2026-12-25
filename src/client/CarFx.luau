@@ -155,12 +155,12 @@ end
 
 local function show(model: Model, fx: Fx, isNear: boolean)
 	local root = fx.root
-	local velocity = if root.Anchored then Vector3.zero else root.AssemblyLinearVelocity
+	local velocity = if root.Anchored or model:GetAttribute("Sunk") == true then Vector3.zero else root.AssemblyLinearVelocity
 	local speed = (velocity * Vector3.new(1, 0, 1)).Magnitude
 	local across = math.abs(velocity:Dot(root.CFrame.RightVector))
 
 	local isDown = false
-	if isNear and not root.Anchored then
+	if isNear and not root.Anchored and model:GetAttribute("Sunk") ~= true then
 		local ignore: { Instance } = { model }
 		for _, player in Players:GetPlayers() do
 			if player.Character then

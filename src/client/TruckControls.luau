@@ -423,7 +423,7 @@ local function show(dt: number)
 		end
 		local look = looks[model] or newLook(model, root)
 		local forward, yawRate = 0, 0
-		if not root.Anchored then
+		if not root.Anchored and model:GetAttribute("Sunk") ~= true then
 			forward = root.AssemblyLinearVelocity:Dot(root.CFrame.LookVector)
 			yawRate = root.AssemblyAngularVelocity.Y
 		end
@@ -555,7 +555,7 @@ function TruckControls.start()
 				found, driver = model, mine == 1
 			end
 			local root = model.PrimaryPart
-			local slow = root ~= nil and (root.Anchored or root.AssemblyLinearVelocity.Magnitude < BOARD_SPEED)
+			local slow = root ~= nil and model:GetAttribute("Sunk") ~= true and (root.Anchored or root.AssemblyLinearVelocity.Magnitude < BOARD_SPEED)
 			for name, isFree in room do
 				local handle = model:FindFirstChild(name .. "Handle")
 				local prompt = handle and handle:FindFirstChildOfClass("ProximityPrompt")
@@ -624,7 +624,7 @@ function TruckControls.start()
 		if not model or not root or not isDriver then
 			return
 		end
-		if root.Anchored then
+		if root.Anchored or model:GetAttribute("Sunk") == true then
 			motion = TruckRide.newMotion()
 			return
 		end

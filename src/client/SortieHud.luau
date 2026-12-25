@@ -243,7 +243,10 @@ function SortieHud.start(round: Instance)
 		local hasRolled = 0
 		signal.OnClientEvent:Connect(function(what: unknown, at: unknown, to: unknown)
 			if what == "Missed" then
-				Sounds.play("Bad")
+				-- Into the river, sitting in it: the splash is in the world (WorldSounds.luau).
+				if car:GetAttribute("Sunk") ~= true then
+					Sounds.play("Bad")
+				end
 				Cinema.flash(Color3.fromRGB(150, 160, 175), 0.7)
 				Cinema.shake(0.5)
 				return

@@ -57,7 +57,7 @@ local RECORDED: { [string]: { ids: { number }, gain: number, cut: number? } } = 
 	Slide = { ids = { 9119186021 }, gain = 0.8 },
 	-- Water Wake Constant 2: a hissing roar and deep wind, the air past the car
 	Rush = { ids = { 9120610374 }, gain = 0.7 },
-	-- The same: a body going into the water, and through it
+	-- The same: a body or a car going into the water, and through it
 	Water = { ids = { 9120610374 }, gain = 0.7 },
 	StepGround = { ids = { 9118688017, 9118686201, 9118687051 }, gain = 0.6, cut = 0.35 }, -- Rocks Dirt Impacts In Ground 46, 23, 34
 }
@@ -68,6 +68,7 @@ local LANDING = 1.35 -- both feet at once, in steps
 local PUSH_OFF = 0.55
 local RUNG = 0.6
 local SPLASH, STROKE = 0.4, 0.12
+local PLUNGE = 1.1 -- a car into the river
 local FALL_VOLUME = 0.7 -- a body's own weight on the floor
 local CAR_VOLUME = 0.5
 local SLIDE_VOLUME = 0.55
@@ -264,6 +265,7 @@ function WorldSounds.start(_room: Instance)
 	local drop = pool("Drop", 2, 8, 80)
 	local fall = pool("Fall", 3, 8, 90)
 	local water = pool("Water", 2, 8, 70)
+	local river = pool("Water", 2, 22, 260)
 	local click = flat("Click", 0.25)
 	local torch = flat("Torch", 0.3)
 	local wind = loop("Wind", Mix.bus("Room"))
@@ -448,6 +450,28 @@ function WorldSounds.start(_room: Instance)
 
 	---------------------------------------------------------------- car
 
+	-- Into the river, and out of it again (server/River.luau).
+	local function watchSunk(model: Instance)
+		if not model:IsA("Model") then
+			return
+		end
+		model:GetAttributeChangedSignal("Sunk"):Connect(function()
+			local at = model:GetPivot().Position
+			if model:GetAttribute("Sunk") == true then
+				playAt(river, at, PLUNGE, 0.72, 2.6)
+				Foley.at("WaterBurst", at)
+			else
+				playAt(river, at, PLUNGE * 0.45, 0.95, 1.8)
+			end
+		end)
+	end
+	for _, tag in { "ThrusterCar", "ArmyTruck" } do
+		CollectionService:GetInstanceAddedSignal(tag):Connect(watchSunk)
+		for _, model in CollectionService:GetTagged(tag) do
+			watchSunk(model)
+		end
+	end
+
 	type CarState = {
 		root: BasePart,
 		whine: Loop,
@@ -538,8 +562,9 @@ function WorldSounds.start(_room: Instance)
 				findJets(model, state)
 			end
 			local root = state.root
-			local velocity = if root.Anchored then Vector3.zero else root.AssemblyLinearVelocity
-			local driven = model:GetAttribute("DriverId") ~= 0
+			local isSunk = model:GetAttribute("Sunk") == true -- the motor is dead, and that was no landing
+			local velocity = if root.Anchored or isSunk then Vector3.zero else root.AssemblyLinearVelocity
+			local driven = not isSunk and model:GetAttribute("DriverId") ~= 0
 			local quick = math.clamp(velocity.Magnitude / 150, 0, 1)
 			-- The motor climbs with the speed, and sings a little while it pulls.
 			local flatSpeed = (velocity * Vector3.new(1, 0, 1)).Magnitude
@@ -567,11 +592,11 @@ function WorldSounds.start(_room: Instance)
 
 			-- Brakes take 165 a second, so a drop like this is a wall.
 			local lost = state.quick - flatSpeed
-			if not root.Anchored and lost > 34 then
+			if not root.Anchored and not isSunk and lost > 34 then
 				Foley.at("CarCrash", root.Position, math.clamp(lost / 80, 0.4, 1))
 				state.quick = flatSpeed
 			end
-			state.quick = if root.Anchored then 0 else state.quick + (flatSpeed - state.quick) * math.min(dt * 10, 1)
+			state.quick = if root.Anchored or isSunk then 0 else state.quick + (flatSpeed - state.quick) * math.min(dt * 10, 1)
 			local close = (model:GetAttribute("Close") or 0) :: number
 			if close ~= state.close then
 				state.close = close
@@ -587,7 +612,7 @@ function WorldSounds.start(_room: Instance)
 				playAt(hiss, root.Position, JET_VOLUME, 1.1, 0.6)
 			end
 			state.slow += (up - state.slow) * math.min(dt * 6, 1)
-			if root.Anchored then
+			if root.Anchored or isSunk then
 				state.fall = 0
 			elseif up > -6 then
 				if state.fall < -25 then
