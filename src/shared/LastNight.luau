@@ -78,15 +78,16 @@ local LastNight = {}
 -- NUMBERS ----------------------------------------------------------------------
 
 LastNight.SATELLITES = { "KESTREL", "HERON", "PLOVER", "SWIFT", "ORIOLE" }
-LastNight.COUNT = 100
+LastNight.COUNT = 90 -- two alarms, one after the other, and the way to the rocket
 LastNight.IGNITE = 10 -- before the end of it, the ship is locked
 LastNight.CLIMB = 34 -- at the most. The server says when the ship is there
-LastNight.ORBIT = 55
-LastNight.SWITCH = 40
+LastNight.ORBIT = 48
+LastNight.SWITCH = 28
+LastNight.SWITCH_ALONE = 12 -- more, for the only one, who comes from the rocket
 LastNight.WRONG_ALLOWED = 1
 LastNight.OUT_EARLY = 2 -- no more than this before the ship is up there
 local WRONG_SECONDS = 12
-local SCAN_SECONDS = 13 -- a ship with nobody at home has to look for itself
+local SCAN_SECONDS = 10 -- a ship with nobody at home has to look for itself
 local FIRST_AT = 7
 local SILO_AT = 20 -- when the missiles begin to count
 local GAP = 9
@@ -185,7 +186,7 @@ end
 -- The other end of the game: turn off everything there is.
 local function toSwitch(night: Night)
 	night.stage = "Switch"
-	night.endsAt = night.clock + LastNight.SWITCH
+	night.endsAt = night.clock + LastNight.SWITCH + (if night.crew == 1 then LastNight.SWITCH_ALONE else 0)
 	night.scanAt = math.huge
 	night.nextAt = math.huge
 	table.insert(night.effects, { kind = "Home" })

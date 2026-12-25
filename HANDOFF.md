@@ -15,7 +15,7 @@ Samuel, 10:52 AM: "Is this just too easy and repeatable to win the day that way?
 
 1. **Holding on to a plug while jumping and stepping aside.** Does Roblox keep the button held through a jump, and 4 studs to the side? If not, raise `PlugRules.REACH`. The rest of that list is in `docs/PLUG_FIGHTS.md`.
 2. **Convoy, alone.** Everything hangs on physics here. The trucks keep to their lane and do not shake or tip. Drive at the hauler's wheels: does a hit feel like a hit, does the car bounce off, not climb it or stick? Two hits and it rolls to a stand, the side falls open, the machine is inside, and there is room to fight for the plugs.
-3. **Convoy, let it go.** Stay behind it for 95 seconds: it drives off, and home hears why.
+3. **Convoy, let it go.** Stay behind it for 72 seconds (84 alone): it drives off, and home hears why.
 4. **Sneak, alone.** Take the road round, stop short, walk in behind the walls. Can you see where the light is and where it goes next? Does a second and a half in it feel fair? A plug takes a while now: is it fun to let go, hide and come back, or only a nuisance?
 5. **Sneak, loud.** Jump the river instead, or shoot out a lamp. Everything wakes: is it clear why?
 6. **Hold, alone.** The breaker, 18 seconds in the yard, the screen drops, one plug, the screen comes up. Is the yard's edge clear without a ring on the ground? Can you find the drone that sits on the breaker?
@@ -73,7 +73,7 @@ While it runs: `HuntSkip` = `Win` or `Lose` ends a day (`Copy`, `Switch`, `Gone`
 
 **The last night** (`HuntNight` = true)
 
-10. **Get to the rocket.** The markers lead to the lift. The count is 100 seconds: enough from the basement?
+10. **Get to the rocket.** The markers lead to the lift. The count is 90 seconds: enough from the basement?
 11. **In orbit.** The ship's screen shows five satellites with the ruled out ones struck through. Shut the right one. Then again with two wrong ones: the ship comes home and the main switch in the server room lights up. Hold it for three seconds.
 12. **The endings:** `Copy` is SHUT DOWN, or TRAPPED if somebody carries the blank drive. `Switch` is BLACKOUT. `Gone` is IT LET YOU WIN, which counts as lost. `Base` is OVERRUN.
 13. **The card at the end,** then GO AGAIN. The second game starts clean: no parts on the rocket, no held systems.

@@ -153,7 +153,9 @@ HuntDay.ALONE = 90 -- more of it for one person, who has to do everything
 HuntDay.OVERTIME = 75 -- for a strike that is out when it gets dark
 HuntDay.DOTS = 4 -- in a notch
 -- This much of an alarm's time left when it is beaten, by level: two dots.
-HuntDay.QUICK = { 0.55, 0.52, 0.46, 0.4, 0.34 }
+-- Somebody good is that quick up to the fourth step (tools/simulate_games.luau). Somebody
+-- used to it only at some of them, mostly on the first day.
+HuntDay.QUICK = { 0.4, 0.38, 0.38, 0.36, 0.34 }
 HuntDay.SITES = {
 	{ part = "FUEL", name = "DEPOT", way = "WEST" },
 	{ part = "GUIDANCE", name = "STATION", way = "NORTH" },
@@ -161,25 +163,29 @@ HuntDay.SITES = {
 }
 HuntDay.PLUGS = { "STRIKE", "RADAR", "COMMS" } :: { Plug }
 -- One console, one game, always the same, so they can be learned. `duo` is the
--- same trouble for two people at two consoles, `from` the day it is there from, and
--- `extra` more seconds for a game that takes some reading.
-export type Game = { site: string, game: string, duo: string?, from: number, extra: number? }
+-- same trouble for two people at two consoles, `from` the day it is there from.
+-- `seconds` is its clock by level, for a crew, with the way there. Samuel, Dec 24: "A lot
+-- of the missions seem to have too much time." So each has its own, by what it takes
+-- (tools/simulate_games.luau): at the first three steps somebody used to it has about a
+-- third left. The last two were tight already and are as they were.
+export type Game = { site: string, game: string, duo: string?, from: number, seconds: { number } }
 HuntDay.GAMES = {
-	{ site = "POWER", game = "Breakers", from = 1 },
-	{ site = "WATER", game = "Valves", duo = "ValvesTwo", from = 1 },
+	{ site = "POWER", game = "Breakers", from = 1, seconds = { 19, 23, 25, 23, 21 } },
+	{ site = "WATER", game = "Valves", duo = "ValvesTwo", from = 1, seconds = { 19, 23, 25, 23, 21 } },
 	-- SILOS is not one of them: EON goes for the missiles when it has the rest (Silo.luau).
-	{ site = "AVIATION", game = "Radar", duo = "RadarTwo", from = 1 },
-	{ site = "RELAY", game = "Firewall", from = 1 },
-	{ site = "FUSES", game = "Isolate", duo = "IsolateTwo", from = 1 },
-	{ site = "FOOD", game = "Manifest", from = 2, extra = 8 },
-	{ site = "COOLANT", game = "Pressure", from = 3, extra = 4 },
+	{ site = "AVIATION", game = "Radar", duo = "RadarTwo", from = 1, seconds = { 21, 27, 26, 23, 21 } },
+	{ site = "RELAY", game = "Firewall", from = 1, seconds = { 21, 23, 26, 23, 21 } },
+	{ site = "FUSES", game = "Isolate", duo = "IsolateTwo", from = 1, seconds = { 25, 27, 27, 23, 21 } },
+	{ site = "FOOD", game = "Manifest", from = 2, seconds = { 23, 27, 27, 29, 29 } },
+	{ site = "COOLANT", game = "Pressure", from = 3, seconds = { 24, 26, 26, 27, 25 } },
 } :: { Game }
 -- What EON can take. The rest are only consoles.
 HuntDay.SYSTEMS = { POWER = true, WATER = true, FOOD = true, AVIATION = true } :: { [string]: boolean }
 HuntDay.TROUBLES = { "Siege", "Flood", "Cell", "Cable", "Gale", "Eye", "Raid" } :: { Trouble }
 -- By notches: 0 none yet, 1 to 3 that many.
 local BREATH = { [0] = 8, 8, 6, 4 }
-local ALARM_SECONDS = { 32, 29, 26, 23, 21 } -- by level
+local ALARM_ALONE = { 1, 1, 3, 4, 4 } -- more of an alarm's clock for one person, by level
+local ALARM_FIRST_DAY = { 5, 3, 1, 0, 0 } -- and for everybody on the first day, who has to find the console
 local DAMAGE = { [0] = 13, 15, 18, 22 }
 local BOMB_DAMAGE = 10
 local SECOND_AFTER = 5 -- a wave of two does not land all at once
@@ -193,16 +199,16 @@ local MEND = 10 -- for each plug, once home
 local CORE_LOST_TRACE = 1
 HuntDay.BLEED = 0.09 -- of the base, a second, for each system EON has
 -- For two people. From the second day on, and one at a time.
-HuntDay.DUO_SECONDS = { 50, 47, 44, 41, 38 } -- by level
+HuntDay.DUO_SECONDS = { 42, 40, 38, 36, 35 } -- by level. Not measured: nobody pretends to talk
 HuntDay.DUO_FROM = 2
 local DUO_CHANCE = 0.4
 -- More is hit at once, so each costs less, by the size of the crew.
 local HARM = { 1, 0.85, 0.75, 0.65 }
 -- EON reads the crew (HuntDay.pace).
 local PACE_FROM, PACE_MOST = 3, 5
-local PACE_FASTER, PACE_SLOWER = 0.05, 0.09
+local PACE_FASTER, PACE_SLOWER = 0.05, 0.1
 -- Silence
-local SILENCE_SECONDS = 90 -- more daylight, for the mending
+local SILENCE_SECONDS = 75 -- more daylight, for the mending: it takes 55 to 95
 local LINKED_DOTS, UNLINKED_DAMAGE = 2, 8
 local SILENCE_FAKES = 0.68
 -- Runner
@@ -621,9 +627,9 @@ function HuntDay.pace(streak: number): number
 	return if streak < 0 then 1 + PACE_SLOWER * math.min(PACE_MOST, -streak) else 1 - PACE_FASTER * math.clamp(streak - PACE_FROM, 0, PACE_MOST)
 end
 
--- What an alarm gets on its clock.
-function HuntDay.seconds(info: Game, level: number, crew: number, isDuo: boolean?): number
-	return if isDuo then HuntDay.DUO_SECONDS[level] else ALARM_SECONDS[level] + (info.extra or 0) + (if crew == 1 then 4 else 0)
+-- What an alarm gets on its clock. `number` is the day.
+function HuntDay.seconds(info: Game, level: number, crew: number, isDuo: boolean?, number: number?): number
+	return if isDuo then HuntDay.DUO_SECONDS[level] else info.seconds[level] + (if crew == 1 then ALARM_ALONE[level] else 0) + (if number == 1 then ALARM_FIRST_DAY[level] else 0)
 end
 
 local function alarm(day: Day, info: Game, level: number, isDuo: boolean)
@@ -634,7 +640,7 @@ local function alarm(day: Day, info: Game, level: number, isDuo: boolean)
 		site = info.site,
 		game = if isDuo then info.duo :: string else info.game,
 		level = level,
-		seconds = math.round(HuntDay.seconds(info, level, day.crew, isDuo) * HuntDay.pace(day.streak) * Nerve.ALARM[Nerve.step(day.nerve)]),
+		seconds = math.round(HuntDay.seconds(info, level, day.crew, isDuo, day.number) * HuntDay.pace(day.streak) * Nerve.ALARM[Nerve.step(day.nerve)]),
 		isDuo = isDuo,
 	})
 end
