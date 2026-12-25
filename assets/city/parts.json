@@ -1,0 +1,118 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "City",
+ "atlases": [
+  "City"
+ ],
+ "totalTriangles": 22096,
+ "props": {
+  "CityLow": {
+   "file": "city.glb",
+   "atlas": "City",
+   "triangles": 5178,
+   "place": "client/Scenes/City: 60 tall, 8 floors",
+   "meshes": {
+    "CityLow_Body": {
+     "triangles": 5178,
+     "size": [
+      30.0,
+      69.0,
+      50.0
+     ],
+     "center": [
+      -0.0,
+      34.5,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "CityMid": {
+   "file": "city.glb",
+   "atlas": "City",
+   "triangles": 7262,
+   "place": "client/Scenes/City: 90 tall, 13 floors",
+   "meshes": {
+    "CityMid_Body": {
+     "triangles": 7262,
+     "size": [
+      30.0,
+      107.0,
+      50.0
+     ],
+     "center": [
+      -0.0,
+      53.5,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "CityHigh": {
+   "file": "city.glb",
+   "atlas": "City",
+   "triangles": 9452,
+   "place": "client/Scenes/City: 120 tall, 18 floors",
+   "meshes": {
+    "CityHigh_Body": {
+     "triangles": 9452,
+     "size": [
+      30.0,
+      137.0,
+      50.0
+     ],
+     "center": [
+      -0.0,
+      68.5,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "CityLamp": {
+   "file": "city.glb",
+   "atlas": "City",
+   "triangles": 204,
+   "place": "client/Scenes/City: 9 tall from its foot, its arm 3.4 out along -Z, the lamp's underside at y 8.75, z -3",
+   "meshes": {
+    "CityLamp_Body": {
+     "triangles": 204,
+     "size": [
+      0.9511,
+      9.08,
+      4.1
+     ],
+     "center": [
+      0.0,
+      4.54,
+      -1.55
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  }
+ }
+}

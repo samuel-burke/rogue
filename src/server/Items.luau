@@ -612,7 +612,7 @@ local started = false
 function Items.build()
 	-- For the hotbar's pictures and the cutters (client/ItemsHud.luau, MoveProps.luau).
 	Props.shareMachine()
-	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirCharge" })
+	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirCharge", "CityLow", "CityMid", "CityHigh", "CityLamp" })
 	if started then
 		return
 	end

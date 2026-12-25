@@ -1396,7 +1396,7 @@ local function prepareBlackout(stage: Stage)
 	end
 	local windows = {}
 	for index, place in WINDOWS do
-		windows[index] = part(stage, "Window", Vector3.new(1.9, 2.4, 0.15), city.at * CFrame.new(place), FLAME, Enum.Material.Neon)
+		windows[index] = part(stage, "Window", Vector3.new(1.9, 2.4, 0.15), city.at * CFrame.new(City.window(city, place)), FLAME, Enum.Material.Neon)
 		show(windows[index], false)
 	end
 	blackout = {
@@ -1407,7 +1407,7 @@ local function prepareBlackout(stage: Stage)
 		candle = buildCandle(stage, city.at),
 		street = glow(stage, (city.at * CFrame.new(-4, 9, 42)).Position, 46, COLD),
 		windows = windows,
-		window = glow(stage, (city.at * CFrame.new(WINDOWS[1] + Vector3.new(0, 0, 3))).Position, 24, FLAME),
+		window = glow(stage, (city.at * CFrame.new(City.window(city, WINDOWS[1]) + Vector3.new(0, 0, 3))).Position, 24, FLAME),
 	}
 end
 

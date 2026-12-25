@@ -434,3 +434,5 @@ The hideouts from Blender (assets/hides, assets/hidegates): clock tower, lookout
 A catch played in Studio (moved about with commands): EON got away from the town hall and the pumps, had nowhere left at the lookout, the shutter rolled up and the machine stood there. Found there: the wall switches (Fixtures.luau) took a closed shutter for a wall and hung in front of a plug when it opened, in version 18 too. Now they keep off shutters and out of the bays (none counted there).
 
 The falling power pole, its strut, the road barrier and the message board come from Blender (assets/roadside). Seen standing, the barrier down, the pole laid down by hand; not seen: shot down in a chase.
+
+The city in the films (assets/city, client/Scenes/City.luau): three kinds of tower, street lamps, pavement; the lit rooms sit in the windows, and so do the candles of the Blackout ending. Seen in Studio with a camera of its own, not in the running films. About 330,000 triangles while it stands there: watch the frame rate on a phone.
