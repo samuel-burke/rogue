@@ -31,6 +31,7 @@ type Piece = { part: BasePart, at: CFrame }
 type Made = {
 	windows: { BasePart }, -- red while EON is there
 	shutter: Part?,
+	skin: { mesh: BasePart, size: Vector3, at: CFrame }?, -- what is seen of it, and where on it
 	lamp: BasePart,
 	light: PointLight,
 	glow: PointLight?, -- under the shutter
@@ -157,6 +158,10 @@ local function newKit(folder: Instance, frame: CFrame): Kit
 			-- Deep enough to come out of the bays.
 			local p = box("HideWindow", x, low, z, wide, tall, if Facade.has() and not isBare then deep + 1 else deep, GLASS)
 			table.insert(windows, p)
+			if Facade.has() and not isBare and tall >= 1.4 then
+				-- Its bars are just before the pane.
+				Facade.put("HideFrame", folder, p.CFrame * CFrame.new(0, 0, 0.62 - p.Size.Z / 2), Vector3.new(wide / 3, tall / 5, 1))
+			end
 			return p
 		end,
 		-- A model with the plain block it is bumped into by.
@@ -273,9 +278,10 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 		wall = CONCRETE,
 		material = M.Concrete,
 		build = function(kit: Kit): Vector3
-			shaded(kit.box("HideWing", -19, 0, 1.6, 12, 15, 8, CONCRETE, M.Concrete))
+			kit.house("HideWing", -19, 0, 1.6, 12, 15, 8, CONCRETE, M.Concrete, { [90] = "Blind", [180] = "Blind", [270] = "Blind" })
+			local out = if Facade.has() then Facade.OUT.Stone else 0
 			local function disc(name: string, wide: number, z: number, color: Color3): Part
-				local p = part(kit.folder, name, Vector3.new(0.5, wide, wide), kit.frame * CFrame.new(-19, 7.4, z) * CFrame.Angles(0, math.rad(90), 0), color, M.Metal)
+				local p = part(kit.folder, name, Vector3.new(0.5, wide, wide), kit.frame * CFrame.new(-19, 7.4, z - out) * CFrame.Angles(0, math.rad(90), 0), color, M.Metal)
 				p.Shape = Enum.PartType.Cylinder
 				return p
 			end
@@ -283,15 +289,13 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 			table.insert(kit.windows, disc("HideFan", 9.8, -2.65, GLASS))
 			table.insert(blocks, disc("HideHub", 2.6, -3.1, STEEL))
 			for index = 0, 5 do
-				local at = kit.frame * CFrame.new(-19, 7.4, -3) * CFrame.Angles(0, 0, math.rad(index * 60)) * CFrame.new(0, 2.9, 0) * CFrame.Angles(0, math.rad(28), 0)
+				local at = kit.frame * CFrame.new(-19, 7.4, -3 - out) * CFrame.Angles(0, 0, math.rad(index * 60)) * CFrame.new(0, 2.9, 0) * CFrame.Angles(0, math.rad(28), 0)
 				table.insert(blocks, part(kit.folder, "HideBlade", Vector3.new(1.9, 4, 0.2), at, DARK, M.Metal))
 			end
-			kit.stand("HideFan", CFrame.new(-19, 7.4, -2.4), blocks)
-			for _, x in { -22, -16.4 } do
-				kit.prop("CoolingStack", x, 1.6, 0, Vector3.new(0.5, 0.5, 0.5))
+			kit.stand("HideFan", CFrame.new(-19, 7.4, -2.4 - out), blocks)
+			for _, x in { -21.6, -16.6 } do
+				kit.stand("HideStack", CFrame.new(x, 15, 2), { kit.drum("HideStack", x, 15, 2, 3.4, 8, STEEL) })
 			end
-			kit.drum("HideStack", -21.6, 15, 2, 3.4, 8, STEEL)
-			kit.drum("HideStack", -16.6, 15, 2, 3.4, 8, STEEL)
 			return Vector3.new(7, 23, 3)
 		end,
 	},
@@ -411,7 +415,7 @@ local LOOKS: { [string]: { wall: Color3, material: Enum.Material, build: (kit: K
 				table.insert(blocks, kit.box("HideFrame", x, 15, 2, 0.4, 4.3, 8.7, DARK))
 			end
 			kit.stand("HideDamTop", CFrame.new(14.6, 15, 2), blocks)
-			kit.pane(14.6, 5, -2.6, 5, 3, 0.3)
+			kit.pane(14.6, 2.6, -2.6, 5, 3.4, 0.3)
 			return Vector3.new(14.6, 25, 2)
 		end,
 	},
@@ -502,6 +506,12 @@ local function buildSmall(parent: Instance, info: HidePlaces.Place): Made
 	local board = kit.box("HideSign", -1.5, TALL + 0.9, -4.6, math.min(20, 3 + 1.55 * #info.name), 2.8, 0.4, DARK, M.Metal)
 	kit.words(board, info.name)
 	local shutter = shaded(kit.box("HideShutter", -1.5, 0.2, -4.1, SHUT.X, SHUT.Y, SHUT.Z, STEEL, M.Metal))
+	local skin: { mesh: BasePart, size: Vector3, at: CFrame }? = nil
+	local mesh = Facade.put("HideGate", folder, shutter.CFrame, Vector3.one)
+	if mesh then
+		shutter.Transparency = 1
+		skin = { mesh = mesh, size = mesh.Size, at = shutter.CFrame:ToObjectSpace(mesh.CFrame) }
+	end
 	-- Red light comes out from under it.
 	local gap = kit.box("HideGap", -1.5, 0.12, -4.5, SHUT.X - 1, 0.3, 0.3, GLASS)
 	table.insert(kit.windows, gap)
@@ -524,7 +534,7 @@ local function buildSmall(parent: Instance, info: HidePlaces.Place): Made
 	end
 	local mast, pieces = buildMast(folder, Vector3.new(info.mast.x, TOP, info.mast.z), frame.Position)
 	folder.Parent = parent
-	return { windows = kit.windows, shutter = shutter, lamp = lamp, light = light, glow = glow, smoke = puffs(vent), mast = mast, pieces = pieces, top = lamp.Position }
+	return { windows = kit.windows, shutter = shutter, skin = skin, lamp = lamp, light = light, glow = glow, smoke = puffs(vent), mast = mast, pieces = pieces, top = lamp.Position }
 end
 
 -- At a big one there is the machine itself to see, and the same lamp over it.
@@ -532,7 +542,7 @@ local function buildBig(parent: Instance, name: string): Made
 	local place = MapPlan.PLACES[name]
 	local frame = CFrame.new(place.x, TOP, place.z) * CFrame.Angles(0, math.rad(place.degrees), 0)
 	local lamp, light = beacon(parent, frame * Vector3.new(14, 30, 9), TOP)
-	return { windows = {}, shutter = nil, lamp = lamp, light = light, glow = nil, smoke = nil, mast = nil, pieces = {}, top = lamp.Position }
+	return { windows = {}, shutter = nil, skin = nil, lamp = lamp, light = light, glow = nil, smoke = nil, mast = nil, pieces = {}, top = lamp.Position }
 end
 
 function HideSites.build(parent: Instance)
@@ -586,7 +596,13 @@ local function dress(one: Made, isHere: boolean, isOpen: boolean)
 			foot *= CFrame.new(0, 1 - SHUT.Y, 0)
 		end
 		local goal = foot * CFrame.new(0, if isOpen then SHUT.Y - 0.5 else SHUT.Y / 2, 0)
-		TweenService:Create(shutter, TweenInfo.new(SHUTTER_SECONDS, Enum.EasingStyle.Quad), { Size = Vector3.new(SHUT.X, tall, SHUT.Z), CFrame = goal }):Play()
+		local how = TweenInfo.new(SHUTTER_SECONDS, Enum.EasingStyle.Quad)
+		TweenService:Create(shutter, how, { Size = Vector3.new(SHUT.X, tall, SHUT.Z), CFrame = goal }):Play()
+		local skin = one.skin
+		if skin then
+			local by = Vector3.new(1, tall / SHUT.Y, 1)
+			TweenService:Create(skin.mesh, how, { Size = skin.size * by, CFrame = goal * (skin.at.Rotation + skin.at.Position * by) }):Play()
+		end
 	end
 end
 

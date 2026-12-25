@@ -1,0 +1,91 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "HideGates",
+ "atlases": [
+  "HideGates"
+ ],
+ "totalTriangles": 1992,
+ "props": {
+  "HideGate": {
+   "file": "hidegates.glb",
+   "atlas": "HideGates",
+   "triangles": 704,
+   "place": "HideSites: the shutter, 21 wide, 15.4 tall and .5 deep, about its middle. The game squashes it when it rolls up",
+   "meshes": {
+    "HideGate_Body": {
+     "triangles": 704,
+     "size": [
+      21.0,
+      15.4,
+      0.67
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.085
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideFrame": {
+   "file": "hidegates.glb",
+   "atlas": "HideGates",
+   "triangles": 180,
+   "place": "HideSites: round a window 3 wide and 5 tall, about its middle, on a wall at z 0. Its bars stand .75 out, before the pane",
+   "meshes": {
+    "HideFrame_Body": {
+     "triangles": 180,
+     "size": [
+      4.1,
+      6.25,
+      0.9
+     ],
+     "center": [
+      0.0,
+      0.005,
+      -0.36
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "HideStack": {
+   "file": "hidegates.glb",
+   "atlas": "HideGates",
+   "triangles": 1108,
+   "place": "HideSites Tunnel: what blows the air out, 3.4 across and 8 tall, from its foot",
+   "meshes": {
+    "HideStack_Body": {
+     "triangles": 1108,
+     "size": [
+      4.2,
+      8.0,
+      4.2
+     ],
+     "center": [
+      0.0,
+      4.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  }
+ }
+}
