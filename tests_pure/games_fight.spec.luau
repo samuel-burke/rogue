@@ -36,7 +36,7 @@ end
 
 -- How many of `seeds` goes the best careless way wins before its clock is out.
 local function mashed(name, site, level, seeds)
-	local clock
+	local clock = 21 -- the missiles have their own (Silo.luau): the last try, once there
 	for _, info in HuntDay.GAMES do
 		clock = if info.site == site then HuntDay.seconds(info, level, 1) - 5.7 else clock
 	end

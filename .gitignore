@@ -13,3 +13,4 @@ assets/materials/renders/
 assets/boxy/renders/
 assets/boxy/*.blend
 assets/props2/renders/
+assets/*/textures/
