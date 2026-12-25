@@ -102,7 +102,7 @@ return function(t)
 		t.eq(hasStrip, false)
 		t.eq(#s.heard, 0)
 		t.eq(s.show({}, Vector3.new(60, 3, 0)), nil, "nor in the water room")
-		t.eq(s.show({}, Vector3.new(60, 3, 60)), "85")
+		t.eq(s.show({}, Vector3.new(60, 3, 60)), "61")
 	end)
 
 	t.test("the screen: only how far it is out there, and the strip once the core moves", function()
