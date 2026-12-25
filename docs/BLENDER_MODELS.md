@@ -42,3 +42,9 @@ Every bake and render goes through `tools/blender.sh` (one at a time; it waits).
 render small and few: `spp=24`, 900 px, one or two views, no bake. Bake when the shape is right.
 Look at your own pictures, hard, before you say it is done: would somebody take it for a photo of
 a model kit, or for Roblox parts?
+
+## Before an upload
+
+`python3 tools/one_mesh.py assets/silo/silo.glb OUT.glb`, and OUT is what goes up. Roblox makes a MeshPart of every primitive, and a bake leaves one for each material a mesh had: 21 meshes came in as 74.
+
+Baked surfaces are pale next to plain parts. Lights set for the parts burn them white: about a quarter of the brightness was right at the silos.
