@@ -45,6 +45,7 @@ return function(t)
 	local outside = world.load("src/server/Outside").build()
 	world.load("src/server/PowerPlant").build()
 	world.load("src/server/LaunchSite").build()
+	world.load("src/server/SiloField").build()
 	local folder, sites = world.load("src/server/SortieSites").build()
 	local Sites = world.load("src/server/SortieSites")
 	local TOP = Plan.TOP

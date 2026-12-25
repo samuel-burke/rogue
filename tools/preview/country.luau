@@ -8,6 +8,7 @@
 -- With ROGUE_BLOCK=1 EON has blocked the depot's jump and both bridges
 -- (server/EonReady.luau), and there is a car: shots shut, shutfork and shutbridge.
 -- The third plug at the depot has its clamp: shot clamp.
+-- With ROGUE_SILO=1 the missile field stands open: shots silos, silofar and siloroad.
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -29,6 +30,23 @@ local room = world.load("src/server/Room").build()
 world.load("src/server/Outside").build()
 world.load("src/server/PowerPlant").build()
 world.load("src/server/LaunchSite").build()
+local Silos = world.load("src/server/SiloField")
+local field = Silos.build()
+if process.env.ROGUE_SILO then
+	for _, silo in field:GetChildren() do
+		if string.match(silo.Name, "^Silo%d") then
+			for name, off in { LeafNorth = { 0, 0, -Silos.SLIDE }, LeafSouth = { 0, 0, Silos.SLIDE }, Missile = { 0, Silos.LIFT, 0 } } do
+				silo[name]:PivotTo(roblox.CFrame.new(off[1], off[2], off[3]) * silo[name]:GetPivot())
+			end
+			for _, lamp in silo.Lamps:GetChildren() do
+				lamp.Material, lamp.Color = roblox.Enum.Material.Neon, roblox.Color3.fromRGB(255, 160, 60)
+			end
+			local light = world.new("PointLight")
+			light.Range, light.Brightness, light.Color = 44, 3.5, roblox.Color3.fromRGB(255, 196, 124)
+			light.Parent = silo.Floor
+		end
+	end
+end
 local Sites = world.load("src/server/SortieSites")
 local folder, sites = Sites.build()
 local Nest = world.load("src/server/Nest")
@@ -82,7 +100,7 @@ for _, item in workspace:GetDescendants() do
 		table.insert(parts, {
 			name = item.Name,
 			class = item.ClassName,
-			shape = if item.Shape then item.Shape.Name else nil,
+			shape = if item:FindFirstChildOfClass("SpecialMesh") then "Ball" elseif item.Shape then item.Shape.Name else nil,
 			mesh = item.MeshId,
 			size = { item.Size.X, item.Size.Y, item.Size.Z },
 			at = numbers(item.CFrame),
@@ -145,6 +163,9 @@ local shots = {
 	shutfork = { { -236, 11, 84 }, { -340, 8, 70 }, 28, -0.8, 1.1 },
 	shutbridge = { { -290, 8, 221 }, { -334, 8.5, 212 }, 24, -0.8, 1.1 },
 	clamp = { { -474, 6, 19 }, { -467, 4.4, 6 }, 26, -0.8, 1.1 },
+	silos = { { 14, 9, 176 }, { 62, 4, 212 }, 22, -0.8, 1.1 },
+	silofar = { { 2, 6, 40 }, { 66, 9, 211 }, 34, -0.8, 1.1 },
+	siloroad = { { 95, 24, 160 }, { 66, 3, 212 }, 22, -0.8, 1.1 },
 	yard = { { 520, 17, 62 }, { 462, 5, 22 }, 20, -0.8, 1.1 },
 }
 fs.writeFile(process.args[1], serde.encode("json", { parts = parts, lights = lights, land = land, water = water, shots = shots }))
