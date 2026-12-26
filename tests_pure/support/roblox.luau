@@ -590,9 +590,15 @@ local function newWorld(root: string)
 	function world.addPlayer(name, id)
 		local player = new("Player", name)
 		player.UserId = id
+		rawget(player, "_").props.GetNetworkPing = function()
+			return 0.05
+		end
 		local character = new("Model", "Character")
 		local human = new("Humanoid", "Humanoid")
 		human.Health = 100
+		rawget(human, "_").props.TakeDamage = function(self, amount)
+			self.Health = math.max(0, self.Health - amount)
+		end
 		human.Parent = character
 		local body = new("Part", "HumanoidRootPart")
 		body.Position = roblox.Vector3.new(0, 3, 0)

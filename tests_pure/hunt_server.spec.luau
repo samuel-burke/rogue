@@ -46,7 +46,7 @@ local function setup(count, seed)
 	}
 	world.stubs["src/server/Upgrades"] = { has = function() return false end }
 	world.stubs["src/server/Credits"] = { add = function(player, name) s.credits[name] = (s.credits[name] or 0) + 1 end }
-	world.stubs["src/server/Drones"] = { goFor = function() end, mark = function() return nil end, fell = function() return nil end }
+	world.stubs["src/server/Drones"] = { goFor = function() end, mark = function() return nil end, fell = function() return nil end, wasTurned = function() return s.isTurned == true end }
 	-- The way without the tower. deadair.spec.luau has the other one.
 	local config = table.clone(world.load("src/shared/Config"))
 	config.BiggerBase = false
@@ -90,6 +90,7 @@ local function setup(count, seed)
 		world.run(0.2, 0.1)
 	end
 	function s.shootBomber()
+		s.isTurned = true
 		if s.forced[1] == "Bomber" then
 			table.clear(s.forced)
 			hazardRules.onClear("Bomber")
@@ -97,6 +98,7 @@ local function setup(count, seed)
 	end
 	-- It gets through: first what it breaks, then it is over (Drones.luau).
 	function s.missBomber()
+		s.isTurned = false
 		table.clear(s.forced)
 		hazardRules.onDamage(12, "Bomb")
 		hazardRules.onClear("Bomber")
@@ -254,7 +256,7 @@ return function(t)
 		s.missBomber()
 		s.world.run(0.3, 0.1)
 		t.eq(s.read("Hunt").trace, trace)
-		t.eq(s.round:GetAttribute("Integrity"), base - 10)
+		t.eq(s.round:GetAttribute("Integrity"), base - 12)
 	end)
 
 	t.test("AVIATION: won, the gun on the roof fires. Lost, a bomber comes, and it counts", function()
@@ -337,6 +339,10 @@ return function(t)
 		for _ = 1, 400 do
 			s.world.run(0.5, 0.1)
 			s.shootBomber()
+			-- And the walkers, that can come first now.
+			if s.forced[1] == "Raid" then
+				s.trouble(0)
+			end
 			local seen = {}
 			for _, item in s.read("Crises") or {} do
 				t.ok(not seen[item.site], item.site)
