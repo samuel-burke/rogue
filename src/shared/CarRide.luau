@@ -46,6 +46,16 @@ local BRAKE_TURN = 1.25 -- the nose bites while it brakes
 local GRIP = 8.5
 local KEEP = 0.6 -- of the speed that a slide would cost
 
+-- WEIGHT. Samuel, Dec 26: "Is there any way to make the driving mechanics feel a little bit
+-- more realistic?" The faster, the slower the wheel comes round. Foot down in a bend the nose
+-- runs wide, off the gas it tucks in. Off the road there is less of everything: of grip, of
+-- speed, of brakes, and it is shaken.
+local STEER_HEAVY = 0.42 -- of STEER_IN is gone at the top
+local POWER_WIDE, LIFT_TUCK = 0.9, 1.08 -- times what it corners
+local SOFT_GRIP, SOFT_PULL, SOFT_TOP, SOFT_LAUNCH, SOFT_BRAKES = 0.6, 0.74, 0.86, 0.8, 0.7
+local SOFT_IN = 5 -- a second, from one to the other
+local SHAKES = 9 -- radians a second, a second
+
 -- DRIFTING. Brake while steering, and the back lets go. It slides for as long as
 -- you steer into it. Let go of the wheel, or steer against it, and it catches.
 local DRIFT_FROM, DRIFT_TO = 55, 38
@@ -71,9 +81,9 @@ local STEP_UP, REACH = 2.6, 0.8
 local LEDGE = 0.9 -- a step this high with a flat top is in the way, not a road
 local SPRING, DAMPING = 300, 23
 local HANG = 160 -- the hardest it is pulled down to the road
-local PITCH, ROLL = 0.0005, 0.00034 -- radians for each stud a second, a second
-local MOST_PITCH, MOST_ROLL = 0.075, 0.075
-local BODY_SPRING, BODY_DAMPING = 130, 11
+local PITCH, ROLL = 0.0005, 0.00046
+local MOST_PITCH, MOST_ROLL = 0.075, 0.1
+local BODY_SPRING, BODY_DAMPING = 98, 9
 local LEVEL_RATE = 15
 
 -- IN THE AIR
@@ -160,6 +170,7 @@ export type Input = {
 	pitch: number, -- nose down is positive
 	roll: number, -- right is positive
 	drag: number, -- 1, or less with drones on it
+	soft: number?, -- 1 in the grass, 0 on the road
 }
 
 -- What happened this frame, for the camera, the sounds and the dust.
@@ -192,6 +203,7 @@ export type Motion = {
 	slip: number, -- radians between where it points and where it goes
 	push: number, -- how hard it speeds up or brakes
 	height: number, -- above where it should ride
+	soft: number,
 	events: { Event },
 }
 
@@ -235,6 +247,7 @@ function CarRide.newMotion(gas: number?): Motion
 		slip = 0,
 		push = 0,
 		height = 0,
+		soft = 0,
 		events = {},
 	}
 end
@@ -355,7 +368,13 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 	local brake = input.brake and not input.stop
 	local wanted = math.clamp(input.steer, -1, 1)
 	local isReturning = math.abs(wanted) < math.abs(motion.steer) or wanted * motion.steer < 0
-	motion.steer = approach(motion.steer, wanted, (if isReturning then STEER_OUT else STEER_IN) * dt)
+	motion.soft = approach(motion.soft, input.soft or 0, SOFT_IN * dt)
+	local soft = motion.soft
+	local function on(share: number): number
+		return 1 + (share - 1) * soft
+	end
+	local hurry = math.clamp((velocity * FLAT).Magnitude / of.most, 0, 1)
+	motion.steer = approach(motion.steer, wanted, (if isReturning then STEER_OUT else STEER_IN * (1 - STEER_HEAVY * hurry)) * dt)
 	local steer = motion.steer
 
 	local ground = feel(cframe, velocity, cast, of)
@@ -410,7 +429,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		end
 		local isDrifting = motion.drift ~= 0
 		motion.grip = if isDrifting then approach(motion.grip, 0, 9 * dt) else approach(motion.grip, 1, GRIP_BACK * dt)
-		local grip = of.driftGrip + (of.grip - of.driftGrip) * motion.grip
+		local grip = (of.driftGrip + (of.grip - of.driftGrip) * motion.grip) * on(SOFT_GRIP)
 		local keep = DRIFT_KEEP + (KEEP - DRIFT_KEEP) * motion.grip
 		local held = slide * math.exp(-grip * dt)
 		if forward > 5 then
@@ -419,7 +438,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		slide = held
 
 		-- PULLING AND STOPPING
-		local top = of.top * math.clamp(input.drag, 0.5, 1)
+		local top = of.top * math.clamp(input.drag, 0.5, 1) * on(SOFT_TOP)
 		if boosting then
 			local most = of.most * (0.5 + 0.5 * math.clamp(input.drag, 0.5, 1))
 			if not motion.wasBoosting and motion.kickIn == 0 then
@@ -432,7 +451,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 			forward -= (if go then DRIFT_LOSS else 45) * dt
 		elseif brake or input.stop then
 			forward = if forward > 2 or input.stop
-				then approach(forward, 0, of.braking * dt)
+				then approach(forward, 0, of.braking * on(SOFT_BRAKES) * dt)
 				else approach(forward, -of.reverse, of.launch * 0.5 * dt)
 		elseif go and forward < 0 then
 			forward = approach(forward, 0, of.braking * dt)
@@ -440,7 +459,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 			forward = math.max(top, forward - ((forward - top) * FALL_BACK + 12) * dt)
 		elseif go then
 			local share = math.clamp(forward / top, 0, 1)
-			forward = approach(forward, top, (of.launch * (1 - share ^ 1.8) + 8) * dt)
+			forward = approach(forward, top, (of.launch * on(SOFT_LAUNCH) * (1 - share ^ 1.8) + 8) * dt)
 		else
 			forward = approach(forward, 0, (COASTING + math.abs(forward) * DRAG) * dt)
 		end
@@ -451,7 +470,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		if isDrifting then
 			rate = -motion.drift * (DRIFT_YAW + DRIFT_REACH * steer * motion.drift)
 		else
-			local pull = of.pull * (if brake and forward > 2 then BRAKE_TURN else 1)
+			local pull = of.pull * (if brake and forward > 2 then BRAKE_TURN elseif go or boosting then POWER_WIDE else LIFT_TUCK) * on(SOFT_PULL)
 			rate = -steer * math.sign(forward) * math.min(of.yaw, pull / math.max(quick, 1)) * math.min(quick / 18, 1)
 		end
 		rate += math.clamp(scraping * 40, -2.5, 2.5)
@@ -470,8 +489,15 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		local rollTo = math.clamp(forward * rate * ROLL * of.lean, -MOST_ROLL, MOST_ROLL)
 		motion.pitchRate += ((pitchTo - motion.pitch) * BODY_SPRING - motion.pitchRate * BODY_DAMPING) * dt
 		motion.rollRate += ((rollTo - motion.roll) * BODY_SPRING - motion.rollRate * BODY_DAMPING) * dt
+		if soft > 0 and quick > 8 then
+			-- What it runs over lies where it lies: the same bump for the same place.
+			local at = cframe.Position
+			local much = SHAKES * soft * hurry * of.lean
+			motion.pitchRate += math.noise(at.X * 0.11, at.Z * 0.11, 3.7) * much * dt
+			motion.rollRate += math.noise(at.X * 0.13, at.Z * 0.13, 9.2) * much * 0.8 * dt
+		end
 		motion.pitch = math.clamp(motion.pitch + motion.pitchRate * dt, -0.14, 0.14)
-		motion.roll = math.clamp(motion.roll + motion.rollRate * dt, -0.12, 0.12)
+		motion.roll = math.clamp(motion.roll + motion.rollRate * dt, -0.14, 0.14)
 		local goal = (up - heading * motion.pitch + side * motion.roll).Unit
 		turn = align(cframe, goal) * LEVEL_RATE + Vector3.new(0, rate, 0)
 		motion.slip = if forward > 12 then math.atan2(slide, forward) else 0

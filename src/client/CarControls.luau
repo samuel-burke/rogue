@@ -20,6 +20,7 @@ local CarRide = require(ReplicatedStorage.Shared.CarRide)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
 local Kit = require(script.Parent.ScreenKit)
+local Underwheel = require(script.Parent.Underwheel)
 
 local GAS_FULL = CarRide.GAS_FULL
 local REFILL = 5 -- a second, while nobody drives it
@@ -519,9 +520,11 @@ function CarControls.start()
 			pitch = axis(actions, "PitchDown", "PitchUp", stick.Y),
 			roll = axis(actions, "RollRight", "RollLeft", 0),
 			-- Drones hanging on slow it down (server/Sortie.luau).
+			soft = 0,
 			drag = ((model:GetAttribute("Drag") or 1) :: number) * (if hull < CarHurt.SMOKES then CarHurt.SLOW else 1),
 		}
 		local params = groundParams(model)
+		input.soft = Underwheel.soft(root, params)
 		local function cast(from: Vector3, down: number): CarRide.Hit?
 			local hit = Workspace:Raycast(from, Vector3.new(0, -down, 0), params)
 			return if hit then { y = hit.Position.Y, normal = hit.Normal or Vector3.yAxis } else nil

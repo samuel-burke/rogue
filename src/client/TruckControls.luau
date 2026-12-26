@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Kit = require(script.Parent.ScreenKit)
+local Underwheel = require(script.Parent.Underwheel)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 local Breaking = require(script.Parent.Breaking)
@@ -730,6 +731,7 @@ function TruckControls.start()
 			pitch = 0,
 			roll = 0,
 			drag = 1,
+			soft = Underwheel.soft(root, params),
 		}, cast, dt, handling)
 		ride.gas = 0
 		for _, event in ride.events do

@@ -204,7 +204,35 @@ return function(t)
 		car.drive(0.6, { go = true }, function()
 			return car.cframe.Position.Z < -36
 		end)
-		t.ok(car.cframe.Position.Y < 1.9, "it climbs onto a crate")
+		t.ok(car.cframe.Position.Y < 1.9, `it climbs onto a crate: {car.cframe.Position.Y}, {car.cframe.LookVector.Y}, {car.cframe.Position.Z}`)
+	end)
+
+	t.test("weight: foot down it runs wide, off the gas it tucks in, and in the grass there is less of everything", function()
+		local function bend(input, soft)
+			local car = Track.new(Track.flat, { speed = 110 })
+			local all = table.clone(input)
+			all.steer, all.soft = 1, soft
+			car.drive(0.9, all)
+			return math.deg(math.acos(math.clamp(car.cframe.LookVector.Z * -1, -1, 1))), car
+		end
+		local power, lift = bend({ go = true }), bend({})
+		t.ok(lift > power * 1.08, `{lift} and {power}`)
+		t.ok(bend({ go = true }, 1) < power * 0.9)
+		local function top(soft)
+			local car = Track.new(Track.flat)
+			car.drive(6, { go = true, soft = soft })
+			return car.speed(), car
+		end
+		local road = top(0)
+		local grass, car = top(1)
+		t.ok(grass < road * 0.9 and grass > road * 0.8, `{grass} of {road}`)
+		t.ok(math.abs(car.cframe.UpVector.Y) > 0.985, "shaken, not thrown about")
+		local function stop(soft)
+			local it = Track.new(Track.flat, { speed = 100 })
+			it.drive(3, { brake = true, soft = soft }, function() return it.speed() < 3 end)
+			return -it.cframe.Position.Z
+		end
+		t.ok(stop(1) > stop(0) * 1.2)
 	end)
 
 	-- THE CAMERA -------------------------------------------------------------------
