@@ -13,6 +13,46 @@ ask.OnClientInvoke = function(what: string, name: string?, ...: any): any
 		(ReplicatedStorage:WaitForChild("Round"):WaitForChild(name :: string) :: RemoteEvent):FireServer(...)
 	elseif what == "Exit" then
 		(workspace:WaitForChild("Car"):WaitForChild("Remote") :: RemoteEvent):FireServer("Exit")
+	elseif what == "Drive" then
+		-- Along the town road and round again, as fast as `...` says, for `name` seconds.
+		local speed, seconds = ... :: number, tonumber(name) or 10
+		local car = workspace:WaitForChild("Car") :: Model
+		local chassis = car:WaitForChild("Chassis") :: BasePart
+		task.spawn(function()
+			local ends = os.clock() + seconds
+			while os.clock() < ends do
+				if chassis.Position.X < -200 then
+					car:PivotTo(car:GetPivot() + Vector3.new(160, 0, 0))
+				end
+				chassis.AssemblyLinearVelocity = Vector3.new(-speed, chassis.AssemblyLinearVelocity.Y, (73 - chassis.Position.Z) * 2)
+				chassis.AssemblyAngularVelocity = Vector3.zero
+				task.wait()
+			end
+		end)
+	elseif what == "Hold" then
+		-- A prompt, from close by and in sight of it.
+		local prompt = ... :: ProximityPrompt
+		local at = (prompt.Parent :: Attachment).WorldPosition
+		local camera = workspace.CurrentCamera
+		camera.CameraType = Enum.CameraType.Scriptable
+		local root = (Players.LocalPlayer.Character :: Model):WaitForChild("HumanoidRootPart") :: BasePart
+		camera.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 2, 0), at)
+		task.wait(0.4)
+		prompt:InputHoldBegin()
+		task.wait(prompt.HoldDuration + 0.4)
+		prompt:InputHoldEnd()
+		camera.CameraType = Enum.CameraType.Custom
+	elseif what == "Panel" then
+		-- How many pieces of the RELAY board are marked as EON's on this screen.
+		local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild("CrisisPanel")
+		local list = {}
+		for _, item in if gui then gui:GetDescendants() else {} do
+			local edge = if item:IsA("TextButton") and string.match(item.Name, "^Piece%d+$") then item:FindFirstChildOfClass("UIStroke") else nil
+			if edge and edge.Thickness == 5 then
+				table.insert(list, tonumber(string.match(item.Name, "%d+")))
+			end
+		end
+		return list
 	elseif what == "Move" then
 		local character = Players.LocalPlayer.Character
 		if character then
