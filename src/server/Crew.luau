@@ -60,6 +60,25 @@ local FACES: { { skin: Color3, hair: string, tint: Color3 } } = {
 	{ skin = Color3.fromRGB(222, 176, 148), hair = "HairCurly", tint = Color3.fromRGB(150, 118, 76) },
 }
 
+-- What each of the eight has on, so that you know somebody from behind and from far off
+-- (they all had the same green jacket and tan trousers until Dec 26). Worn work clothes:
+-- nothing bright, the arm band has the bright colour.
+type Clothes = { jacket: Color3, trousers: Color3, shirt: Color3 }
+local CLOTHES: { Clothes } = {
+	{ jacket = Color3.fromRGB(58, 64, 42), trousers = Color3.fromRGB(96, 86, 66), shirt = Color3.fromRGB(41, 41, 40) }, -- olive
+	{ jacket = Color3.fromRGB(32, 44, 70), trousers = Color3.fromRGB(74, 77, 82), shirt = Color3.fromRGB(120, 118, 112) }, -- navy
+	{ jacket = Color3.fromRGB(116, 62, 32), trousers = Color3.fromRGB(50, 54, 42), shirt = Color3.fromRGB(46, 42, 38) }, -- rust canvas
+	{ jacket = Color3.fromRGB(142, 122, 88), trousers = Color3.fromRGB(58, 47, 38), shirt = Color3.fromRGB(34, 34, 36) }, -- sand
+	{ jacket = Color3.fromRGB(92, 30, 34), trousers = Color3.fromRGB(44, 46, 52), shirt = Color3.fromRGB(110, 106, 100) }, -- dark red
+	{ jacket = Color3.fromRGB(104, 111, 118), trousers = Color3.fromRGB(38, 46, 62), shirt = Color3.fromRGB(40, 42, 46) }, -- grey
+	{ jacket = Color3.fromRGB(27, 28, 31), trousers = Color3.fromRGB(110, 100, 74), shirt = Color3.fromRGB(88, 40, 30) }, -- black
+	{ jacket = Color3.fromRGB(30, 78, 78), trousers = Color3.fromRGB(118, 104, 80), shirt = Color3.fromRGB(36, 38, 40) }, -- teal
+}
+local PIECES: { [string]: string } = {
+	Jacket = "jacket", JacketLong = "jacket", Collar = "jacket", CollarHigh = "jacket",
+	Trousers = "trousers", PatrolCap = "trousers", Shirt = "shirt",
+}
+
 local SUIT_NAMES =
 	{ "CYAN", "AMBER", "GREEN", "VIOLET", "RED", "WHITE", "BLUE", "PINK", "YELLOW", "BROWN", "MAROON", "GREY" }
 
@@ -228,6 +247,10 @@ local function buildGear(character: Model, slot: number, look: number, isSuit: b
 			own = source:GetAttribute(who) :: Color3?
 			if not own then
 				continue -- somebody else's
+			end
+			local piece = PIECES[layer]
+			if piece then
+				own = (CLOTHES[(look - 1) % #CLOTHES + 1] :: any)[piece]
 			end
 		elseif set == people and (CrewFace.REPLACES[layer] or string.find(layer, "Hair") and layer ~= face.hair) then
 			continue

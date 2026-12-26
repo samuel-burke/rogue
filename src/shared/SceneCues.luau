@@ -369,7 +369,7 @@ local PICTURES: { [string]: Shot } = {
 	-- The base from outside, with the day's name over it.
 	Dawn2 = { seconds = 3, cues = with(WIND, { at = 0.3, sound = "Thump", share = 0.5 }) },
 	Dawn3 = { seconds = 3, cues = with(WIND, { at = 0.3, sound = "Thump", share = 0.5 }, { at = 1.2, sound = "MetalStrain", share = 0.35 }) },
-	Dawn4 = { seconds = 3, cues = with(WIND, { at = 0.3, sound = "Thump", share = 0.6 }, { at = 1.5, sound = "CarDoor", share = 0.3 }) },
+	Dawn4 = { seconds = 3.4, cues = with(WIND, { at = 0.02, sound = "Machines", share = 0.6 }, { at = 0.62, sound = "Machines", share = 0.7 }, { at = 1.24, sound = "Machines", share = 0.8 }, { at = 1.86, sound = "Machines", share = 0.9 }, { at = 2.48, sound = "Machines" }) },
 	Dawn5 = { seconds = 3, cues = with(WIND, { at = 0.3, sound = "Thump", share = 0.7 }, { at = 0.8, sound = "Siren", share = 0.8 }) },
 	Dawn6 = {
 		seconds = 3,

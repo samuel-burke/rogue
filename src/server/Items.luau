@@ -337,7 +337,8 @@ local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left"
 		grip = CFrame.new(0, 0.05, limb.Size.Z / 2 + (if item.kind == "RepairKit" then 0.55 else 0.2))
 	else
 		local side = if place == "Left" then -1 else 1
-		grip = CFrame.new(side * (limb.Size.X / 2 + 0.2), 0, 0)
+		-- Against the hip, not beside it.
+		grip = CFrame.new(side * (limb.Size.X / 2 + (if item.kind == "RepairKit" then 0.2 else 0.04)), 0, 0)
 		if item.kind == "RepairKit" then
 			grip *= CFrame.new(side * 0.4, -0.5, 0) * CFrame.Angles(0, math.rad(90), 0)
 		else

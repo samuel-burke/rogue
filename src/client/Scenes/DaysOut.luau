@@ -59,29 +59,6 @@ local function tracks(set: Stage, points: { Vector3 })
 end
 local ON_ROAD = -0.05
 
--- What somebody left standing in the yard, seen from out here. Only what shows.
-local SHOWS = { Body = true, Glass = true, Interior = true, Trim = true, LightsFront = true, LightsRear = true }
-local function silverCar(set: Stage, at: CFrame)
-	local source = Workspace:FindFirstChild("Car")
-	local root = if source and source:IsA("Model") then source.PrimaryPart else nil
-	assert(source and root, "there is no car")
-	for _, item in source:GetChildren() do
-		if not item:IsA("BasePart") or item.Transparency >= 1 or not (SHOWS[item.Name] or string.match(item.Name, "^Wheel%u%u$")) then
-			continue
-		end
-		local copy = item:Clone()
-		for _, child in copy:GetChildren() do
-			if not child:IsA("SurfaceAppearance") then
-				child:Destroy()
-			end
-		end
-		copy.Anchored = true
-		copy.CanCollide, copy.CanQuery, copy.CanTouch = false, false, false
-		copy.CFrame = at * root.CFrame:ToObjectSpace(item.CFrame)
-		copy.Parent = set.folder
-	end
-end
-
 -- THE SUNRISES -----------------------------------------------------------------------
 
 Out.Dawn2 = function(kit)
@@ -124,25 +101,32 @@ Out.Dawn3 = function(kit, set)
 	}
 end
 
+-- EON's machines come up the road to the base, all in step.
+local MARCH = 0.62 -- seconds a step, as the sound has it (SceneCues.luau)
 Out.Dawn4 = function(kit, set)
-	-- Two rows across the road to the plant, noses to the base.
-	for row = 0, 1 do
-		for index = 0, 4 do
-			local at = CFrame.new(136 + row * 21, 1.5, 53 + index * 10 + row * 2)
-			silverCar(set, at * CFrame.Angles(0, math.pi / 2, 0))
-		end
+	local machines = {}
+	for index = 1, 9 do
+		machines[index] = Figures.machine(set, { isArmed = index % 3 == 1 })
 	end
 	return {
 		camera = {
-			from = look(Vector3.new(190, 17, 98), Vector3.new(104, 5, 62)),
-			to = look(Vector3.new(182, 14, 94), Vector3.new(100, 6, 62)),
-			view = 50,
+			from = look(Vector3.new(124, 2.2, 83), Vector3.new(158, 5.6, 74)),
+			to = look(Vector3.new(121, 2.6, 82), Vector3.new(156, 5.4, 74)),
+			view = 46,
 		},
 		start = function(stage)
-			kit.sky.set("White")
-			-- A street lamp stands where they parked, and went up through one of them.
+			kit.sky.set("Dust")
+			-- What stands beside the road there would be in the middle of them.
 			Sets.clear(stage, 122, 172, 44, 104)
-			return nil
+			local pace = Figures.pace(machines[1], MARCH)
+			return function(t)
+				local walked = if stage.isStill then 1 else t
+				for index, one in machines do
+					local row, place = (index - 1) // 3, (index - 1) % 3
+					local at = Vector3.new(151 + row * 8.5 + place * 0.8 - pace * walked, 0, 69 + place * 5.5)
+					Figures.put(one, look(at, at - Vector3.xAxis), Figures.walk(walked, MARCH, 0.14))
+				end
+			end
 		end,
 	}
 end

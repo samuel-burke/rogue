@@ -252,7 +252,7 @@ The rules at the top of this file hold: any press skips it, only for whoever pre
 |---|---|---|---|
 | Dawn2 | 3 | The base from outside, clear pale sunrise | The far shot from the opening, new sky |
 | Dawn3 | 3 | Dust, weak sun, tire tracks past the gate | Same place, camera low at the gate |
-| Dawn4 | 3 | Hard white light. Silver cars in rows, facing the base | The car model, 8 to 10 copies, no scripts |
+| Dawn4 | 3.4 | Dust. EON's machines come up the road to the base, in step (it was ten parked cars until Dec 26: nobody knew what they meant) | Figures.machine, nine |
 | Dawn5 | 3 | Red sky, smoke on the horizon | Same place, three smoke columns |
 | Dawn6 | 3 | Hardly any sunrise. Red lights along the ridge | Same place, a row of small neon parts |
 | News1 | 3.5 | A wall of screens, the same face on each | The map wall as a 4 by 3 grid |

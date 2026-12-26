@@ -136,6 +136,27 @@ function Crews.remove(board: Board, user: number)
 	take(board, user)
 end
 
+-- Everybody in a crew wears something else: `want`, or the next one nobody has.
+function Crews.freeLook(taken: { [number]: boolean }, want: number): number
+	for step = 0, Crews.LOOKS - 1 do
+		local look = (want - 1 + step) % Crews.LOOKS + 1
+		if not taken[look] then
+			return look
+		end
+	end
+	return want
+end
+
+local function worn(crew: Crew, but: number): { [number]: boolean }
+	local taken = {}
+	for _, member in crew.members do
+		if member.id ~= but then
+			taken[member.look] = true
+		end
+	end
+	return taken
+end
+
 -- True if they are in it now.
 function Crews.join(board: Board, user: number, crew: Crew): boolean
 	local own = Crews.of(board, user)
@@ -150,6 +171,7 @@ function Crews.join(board: Board, user: number, crew: Crew): boolean
 		return false
 	end
 	member.isReady = false
+	member.look = Crews.freeLook(worn(crew, user), member.look)
 	table.insert(crew.members, member)
 	crew.leavesAt = 0
 	return true
@@ -178,6 +200,9 @@ function Crews.act(board: Board, user: number, action: string, value: unknown, c
 	local isLeader = Crews.leads(crew, user)
 	if action == "Look" then
 		if type(value) ~= "number" or value % 1 ~= 0 or value < 1 or value > Crews.LOOKS then
+			return false
+		end
+		if worn(crew, user)[value] then
 			return false
 		end
 		member.look = value

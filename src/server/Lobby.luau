@@ -509,6 +509,17 @@ local function welcome(player: Player)
 	if not isLook(look) then
 		look = (player.UserId % Crews.LOOKS) + 1
 	end
+	if mode == "Crew" or mode == "Skip" then
+		-- Everybody in this game is one crew.
+		local taken = {}
+		for _, other in Players:GetPlayers() do
+			local worn = if other ~= player then other:GetAttribute("Look") else nil
+			if type(worn) == "number" then
+				taken[worn] = true
+			end
+		end
+		look = Crews.freeLook(taken, look :: number)
+	end
 	player:SetAttribute("Look", look)
 
 	if mode == "Crew" then

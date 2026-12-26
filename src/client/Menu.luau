@@ -709,8 +709,14 @@ local function build(room: Instance)
 		openButton.Text = if crew.open then "ANYONE CAN JOIN YOU" else "FRIENDS ONLY"
 		openStroke.Color = if crew.open then Kit.GREEN else Kit.CYAN
 		leaveButton.Visible = #crew.members > 1
+		local taken = {}
+		for _, member in crew.members do
+			taken[member.look] = true
+		end
 		for index, card in cards do
 			local isOwn = index == own.look
+			-- Somebody else in the crew has it on.
+			card.view.ImageTransparency = if taken[index] and not isOwn then 0.75 else 0
 			card.stroke.Color = if isOwn then Kit.AMBER else Kit.CYAN
 			card.stroke.Thickness = if isOwn then 3 else 1
 			card.stroke.Transparency = if isOwn then 0 else 0.6
