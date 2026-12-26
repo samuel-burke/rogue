@@ -73,19 +73,6 @@ local KINDS: { [string]: Kind } = {
 		lamp = Vector3.new(1.85, 3, -6.6),
 		exhaust = Vector3.new(2.5, 2, 6.5),
 	},
-	Rover = {
-		title = "Rover",
-		doors = { Canopy = { prop = "RoverCanopy", handle = Vector3.new(0, 3.2, -0.4) } },
-		seats = {
-			{ name = "DriverSeat", at = Vector3.new(0, 0.85, -1.5), turn = 0, door = "Canopy", lean = 25 },
-			{ name = "PassengerSeat", at = Vector3.new(0, 0.95, 0.5), turn = 0, door = "Canopy", lean = 25 },
-		},
-		half = Vector3.new(3.1, 2.9, 6.1),
-		size = Vector3.new(5.6, 1.4, 11.4),
-		cabin = { Vector3.new(3.6, 2, 7), Vector3.new(0, 3.6, 0) },
-		wheels = { x = 2.55, y = 1.12, z = { -4.2, -0.1, 4 } },
-		lamp = Vector3.new(1, 2, -6),
-	},
 }
 do
 	local carrier = KINDS.Carrier
@@ -96,7 +83,7 @@ do
 		end
 	end
 end
-local ORDER = { "Interceptor", "Scout", "Carrier", "Rover" }
+local ORDER = { "Interceptor", "Scout", "Carrier" }
 
 local TownCars = {}
 local cars: { Truck.Handle } = {}

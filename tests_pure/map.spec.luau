@@ -120,7 +120,7 @@ return function(t)
 			end
 		end
 		t.eq(#list, 521) -- the ten vehicles of the town drive (Dec 26)
-		t.eq(sum, 370955292, "the sum of all solid things")
+		t.eq(sum, 1248303615, "the sum of all solid things")
 	end)
 
 	t.test("a way round is longer than the jump, and both are a real drive", function()

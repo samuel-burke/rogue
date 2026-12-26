@@ -134,12 +134,6 @@ CarRide.HANDLING = {
 		yaw = 1.7, pull = 92, grip = 7, driftFrom = 48, driftTo = 34, driftGrip = 3,
 		ride = 2.3, x = 2.6, front = -4.35, back = 4.75, step = 2.8, lean = 1.4,
 	},
-	-- Light, on six wheels: it darts.
-	Rover = {
-		top = 74, most = 92, reverse = 28, launch = 88, braking = 125,
-		yaw = 3, pull = 160, grip = 5.8, driftFrom = 36, driftTo = 25, driftGrip = 2.3,
-		ride = 2.05, x = 2.55, front = -4.2, back = 4, step = 2.7, lean = 1.4,
-	},
 } :: { [string]: Handling }
 
 -- What a ray down found: how high, and which way it faces.

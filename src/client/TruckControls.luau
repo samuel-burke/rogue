@@ -40,7 +40,7 @@ local ENGINE_VOLUME = 0.55
 local HUM_VOLUME = 0.3
 local LOAD_AFTER = 13 -- WorldSounds.luau has asked for its files by then
 local LOAD_AGAIN = 10
-local CAMERA_SIZE = { Truck = 1.45, Interceptor = 1, Scout = 1.12, Carrier = 1.2, Rover = 1.05 }
+local CAMERA_SIZE = { Truck = 1.45, Interceptor = 1, Scout = 1.12, Carrier = 1.2 }
 -- What each sounds like. `real` is the recording, `whine` an electric motor; the other two
 -- are pieces of our own. How loud, how fast at rest, and how much faster at its top speed.
 -- The truck's stand-ins are only for as long as its recording is not there.
@@ -49,7 +49,6 @@ local TONES: { [string]: { [string]: Tone } } = {
 	Interceptor = { whine = { volume = 0.42, rest = 0.42, climb = 0.75 }, hum = { volume = 0.2, rest = 0.6, climb = 0.9 } },
 	Scout = { real = { volume = 0.5, rest = 1.15, climb = 0.5 }, hum = { volume = 0.12, rest = 1, climb = 1.2 } },
 	Carrier = { real = { volume = 0.6, rest = 0.74, climb = 0.22 }, chug = { volume = 0.3, rest = 0.6, climb = 0.6 } },
-	Rover = { whine = { volume = 0.2, rest = 0.95, climb = 0.9 }, hum = { volume = 0.24, rest = 1.35, climb = 1.3 } },
 }
 local GROUP = "Rogue" -- the listener on the camera is made by Sounds
 
