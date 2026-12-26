@@ -98,7 +98,7 @@ local function setup(count, day)
 		return list
 	end
 	function s.fell(guard)
-		for _ = 1, 200 do if shots[guard.model] then guard.hit(crew[1], { much = 1, isWeak = true, kind = "Rifle" }) end end
+		for _ = 1, 600 do if shots[guard.model] then guard.hit(crew[1], { much = 1, isWeak = true, kind = "Rifle" }) end end
 	end
 	function s.post(index)
 		world.services.Workspace:SetAttribute("HuntPost", index)

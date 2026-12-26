@@ -94,11 +94,14 @@ return function(t)
 	end)
 
 	t.test("there is time to run out and shoot enough of them", function()
+		local RIFLE = require("./support/roblox").new(".").load("src/shared/Gunplay").GUNS.Rifle
 		for crew = 1, 8 do
 			t.ok(Rules.enough(crew) < Rules.bombers(crew))
 			-- In reach of a gun this long before the last one it has to be lets go.
 			local reach = 120 / Rules.SPEED + (Rules.bombers(crew) - 1) * Rules.GAP
-			local needs = Rules.enough(crew) * Rules.BOMBER_SHOTS * 3 * 0.21 / crew + Rules.enough(crew)
+			-- With the rifle, one round in three hits, and it has to be loaded in between.
+			local rounds = Rules.enough(crew) * math.ceil(Rules.BOMBER_SHOTS / RIFLE.much) * 3 / crew
+			local needs = rounds * RIFLE.heldGap + (math.ceil(rounds / RIFLE.clip) - 1) * RIFLE.reload + Rules.enough(crew)
 			t.ok(reach > needs, `crew of {crew}: {reach} for {needs}`)
 			t.ok(Rules.aimSeconds(crew) + Rules.IN_SECONDS > 12)
 			t.ok(Rules.aimSeconds(crew, true) > Rules.aimSeconds(crew))

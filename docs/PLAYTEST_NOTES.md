@@ -14,7 +14,7 @@ Samuel, playing 43: "Heli was too easy to take down", "Every single AI should be
 | The large walker | 1.6 times that, half through its plates | 5 times, 0.4 through its plates. A car takes 12 % and not half |
 | The siege machine, plate and vent (three of each) | 16, 13 | 45, 38 |
 | Guard drones, alone / 3 and more | 9 / 12 | 18 / 24 |
-| Bombers, spy, jammer, courier, chasers | 8, 5, 2, 2, 2 to 3 | 16, 9, 5, 5, 4 to 6 |
+| Bombers, spy, jammer, courier, chasers | 8, 5, 2, 2, 2 to 3 | 12, 9, 5, 5, 4 to 6 (16 for a bomber left one person no time) |
 
 A rifle hit is 1.15, thirty to a magazine, 180 carried.
 

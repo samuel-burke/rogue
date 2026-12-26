@@ -244,7 +244,7 @@ return function(t)
 		s.put(s.crew[1], -30, -20, 30) -- on the roof
 		s.run(50)
 		t.ok((s.hurt.Raid or 0) >= R.HARM, "nothing was broken")
-		for _ = 1, 20 do
+		for _ = 1, 60 do
 			if s.shots[model] then
 				s.shots[model](s.crew[1], ONE)
 			end

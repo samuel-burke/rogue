@@ -214,11 +214,11 @@ return function(t)
 		end
 	end)
 
-	t.test("the turret goes with five shots or two blasts", function()
+	t.test("the turret goes with eight shots or three blasts", function()
 		local hull = Rules.newHull(1)
 		local _, isOff = Rules.hit(hull, 1, false, false)
 		t.eq(isOff, false)
-		for _ = 1, 4 do
+		for _ = 1, Rules.TURRET_HITS - 1 do
 			_, isOff = Rules.hit(hull, 1, true, false)
 			t.eq(isOff, false)
 		end
@@ -227,11 +227,11 @@ return function(t)
 		_, isOff = Rules.hit(hull, 1, true, false)
 		t.eq(isOff, false, "only once")
 		hull = Rules.newHull(1)
-		_, isOff = Rules.hit(hull, 4, false, false)
-		t.eq(isOff, false)
-		_, isOff = Rules.hit(hull, 4, false, false)
-		t.eq(isOff, true)
-		t.eq(Rules.hit(hull, 6, false, true), true, "limp, everything counts twice")
+		for blast = 1, 3 do
+			_, isOff = Rules.hit(hull, 4, false, false)
+			t.eq(isOff, blast == 3)
+		end
+		t.eq(Rules.hit(hull, 9, false, true), true, "limp, everything counts twice")
 	end)
 
 	t.test("more of them from the second day on, and never more than can stand at the motor", function()
@@ -249,13 +249,13 @@ return function(t)
 		end
 	end)
 
-	t.test("the plates of a heavy one turn half of a shot, but not in the turret, limp or in a blast", function()
+	t.test("the plates of a heavy one turn more than half of a shot, but not in the turret, limp or in a blast", function()
 		local function left(much, isWeak, isLimp)
 			local hull = Rules.newHull(1, 2, true)
 			Rules.hit(hull, much, isWeak, isLimp)
 			return hull.most - hull.left
 		end
-		t.eq(left(1, false, false), 0.5)
+		t.ok(math.abs(left(1, false, false) - Rules.HEAVY.PLATES) < 1e-6)
 		t.eq(left(2, true, false), 2)
 		t.eq(left(1, false, true), 2)
 		t.eq(left(4, false, false), 4)
@@ -327,7 +327,7 @@ return function(t)
 		s.run(38, function()
 			for _, model in s.walkers() do
 				if s.shots[model] and s.at(model).Z < 60 then
-					s.shots[model](s.crew[1], ONE)
+					s.shots[model](s.crew[1], if model:GetAttribute("Heavy") then WEAK else ONE)
 				end
 			end
 		end)
@@ -379,7 +379,7 @@ return function(t)
 		s.run(12)
 		for _, model in s.walkers() do
 			-- A heavy one's takes more.
-			for _ = 1, 12 do
+			for _ = 1, 24 do
 				if model:GetAttribute("Turret") ~= false then
 					s.shots[model](s.crew[1], WEAK)
 				end
@@ -503,7 +503,7 @@ return function(t)
 		local one = s.walkers()[1]
 		t.eq(one:GetAttribute("Mode"), "Work")
 		local at = s.at(one)
-		for _ = 1, 5 do
+		for _ = 1, Rules.TURRET_HITS do
 			s.shots[one](s.crew[1], WEAK)
 		end
 		-- In front of it until it lifts them, and then behind the wall.

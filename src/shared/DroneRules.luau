@@ -27,7 +27,7 @@ local DroneRules = {}
 
 -- THE BOMBER --------------------------------------------------------------------
 
-DroneRules.BOMBER_SHOTS = 16 -- its bomb counts double (shared/Gunplay.luau)
+DroneRules.BOMBER_SHOTS = 12 -- more, and one person alone has no time for two of them; its bomb counts double (shared/Gunplay.luau)
 DroneRules.LOCKS = 4 -- so long before it dives its line is on
 DroneRules.ALL_DAMAGE = 16 -- percent of the base, when every one of them gets through
 DroneRules.BLAST_REACH = 18 -- people this near are thrown

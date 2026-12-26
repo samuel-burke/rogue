@@ -350,8 +350,8 @@ return function(t)
 		t.eq(s.health(s.players[1]), health, "and it never fired")
 	end)
 
-	t.test("nine hits bring one down alone, twelve with three or more", function()
-		for crew, needed in { [1] = 9, [3] = 12 } do
+	t.test("eighteen hits bring one down alone, twenty-four with three or more", function()
+		for crew, needed in { [1] = 18, [3] = 24 } do
 			local s = setup(crew)
 			s.guards = 1
 			s.hunt()
