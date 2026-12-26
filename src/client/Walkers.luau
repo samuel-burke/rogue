@@ -55,6 +55,7 @@ type Walker = {
 	since: number, -- when it began with that
 	swungAt: number,
 	hasHit: boolean,
+	isQuick: boolean, -- a runner
 	pounds: number, -- how many blows on a door or a desk have landed
 	knock: number,
 	shotAt: number,
@@ -111,7 +112,9 @@ local function add(model: Instance)
 		return
 	end
 	local isOurs = model:GetAttribute("Ours") == true
-	local figure = Figures.machine({ folder = folder }, { isOurs = isOurs, isArmed = model:GetAttribute("Turret") ~= false, tall = if model:GetAttribute("Heavy") == true then RaidRules.HEAVY.TALL else nil })
+	local isQuick = model:GetAttribute("Quick") == true
+	local tall = if model:GetAttribute("Heavy") == true then RaidRules.HEAVY.TALL elseif isQuick then RaidRules.QUICK.TALL else nil
+	local figure = Figures.machine({ folder = folder }, { isOurs = isOurs, isArmed = model:GetAttribute("Turret") ~= false, tall = tall })
 	local slit: BasePart? = nil
 	for _, part in figure.parts do
 		if part.Name == "Slit" then
@@ -146,6 +149,7 @@ local function add(model: Instance)
 		swungAt = -10,
 		hasHit = true,
 		pounds = -1,
+		isQuick = isQuick,
 		knock = 0,
 		shotAt = -10,
 		smoke = nil,
@@ -278,7 +282,15 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 		local share = math.clamp(swing / (RaidRules.WIND * 0.8), 0, 1)
 		return Figures.blow(share * share * (3 - 2 * share), math.clamp((swing - RaidRules.WIND) / BLOW_SECONDS, 0, 1))
 	elseif walker.pace > 1.5 then
-		return Figures.walk(walker.walked, 1, 0.34)
+		local pose = Figures.walk(walker.walked, 1, if walker.isQuick then 0.9 else 0.34)
+		if walker.isQuick then
+			-- Bent far forward, and its arms with it.
+			pose.joints.UpperTorso = CFrame.Angles(-0.42, 0, 0) * (pose.joints.UpperTorso or CFrame.identity)
+			pose.joints.Head = CFrame.Angles(0.36, 0, 0)
+			pose.joints.LeftLowerArm = CFrame.Angles(1.25, 0, 0)
+			pose.joints.RightLowerArm = CFrame.Angles(1.25, 0, 0)
+		end
+		return pose
 	elseif mode == "Pound" then
 		return (Figures.pound(clock, walker.seed))
 	elseif mode == "Work" then
@@ -394,7 +406,7 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 	if dt > 0 then
 		walker.pace += (moved / dt - walker.pace) * math.min(1, 8 * dt)
 	end
-	local steps = walker.walked + math.min(moved, 3) / STEP
+	local steps = walker.walked + math.min(moved, 3) / (if walker.isQuick then STEP * 1.15 else STEP)
 	if math.floor(steps) > math.floor(walker.walked) and walker.pace > 1.5 then
 		Foley.at("WalkerStep", at - MIDDLE)
 		local foot = Figures.spot(walker.figure, if math.floor(steps) % 2 == 0 then "LeftFoot" else "RightFoot").Position

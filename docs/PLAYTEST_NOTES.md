@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 29 (mac/machines, seen in Studio, alone, PC)
+
+- Runners: from the second wave on every other hunter is a small one that comes bent over at 23 studs a second (people run at 24), hits half as hard and is down with half the shots. As many machines in a wave as before.
+- Waves measured in Studio with a stand-in that stands in the yard and hits 3.5 times a second (a good player) or 1.4 (a new one), damage taken without ever dying. Good, wave 1: 28 s and 50 damage. Wave 2: 47 s, 176. Wave 3: 66 s, 1477, the door at 14. New, wave 1: 53 s, 900. Wave 2: not beaten, 3234. With runners, good: 26 s and 0, 54 s and 267, 70 s and 1388.
+
 ## Dec 26: for version 28 (mac/machines, seen in Studio, alone, PC)
 
 - About one in ten felled machines leaves something lying for 24 seconds, and never more than twelve go without. Walk over it: a battery (guns hit twice as hard for 15 seconds), a power cell (the wave hangs limp for 6), a repair kit (the garage door whole, 6 percent of the base).

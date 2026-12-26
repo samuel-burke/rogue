@@ -45,13 +45,16 @@ RaidRules.EYE = CFrame.new(0, 3.05, -1.75)
 -- The heavy one stands this much taller. `place` is from the middle of a usual one, and
 -- both have their middle at the same height, so what is up on it is further up.
 RaidRules.HEAVY = { TALL = 1.2, HITS = 1.8, TURRET = 4, PLATES = 0.5, BLOW = 36, SHOTS = 2, FOLLOW = 0.55 }
-function RaidRules.onBody(place: CFrame, isHeavy: boolean?): CFrame
-	if not isHeavy then
+function RaidRules.onBody(place: CFrame, isHeavy: boolean?, isQuick: boolean?): CFrame
+	local tall = if isHeavy then RaidRules.HEAVY.TALL elseif isQuick then RaidRules.QUICK.TALL else 1
+	if tall == 1 then
 		return place
 	end
 	local up = V(0, RaidRules.MIDDLE, 0)
-	return place.Rotation + ((place.Position + up) * RaidRules.HEAVY.TALL - up)
+	return place.Rotation + ((place.Position + up) * tall - up)
 end
+-- The runner: small, and gone with a few shots, but it comes nearly as fast as you run.
+RaidRules.QUICK = { TALL = 0.76, HITS = 0.45, PACE = 1.7, BLOW = 12 }
 RaidRules.SPEED = 9
 RaidRules.CHASE = 13 -- as fast as people walk. They run at 24
 RaidRules.APART = 5 -- two of them never closer than this

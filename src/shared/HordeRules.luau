@@ -83,6 +83,11 @@ function HordeRules.hasHeavy(push: number, day: number): boolean
 	return push + day >= 4
 end
 
+-- Every other hunter is a runner, but for the very first wave of all.
+function HordeRules.isRunner(push: number, day: number, number: number): boolean
+	return push + day >= 3 and number % 2 == 0
+end
+
 -- Bombers as well.
 function HordeRules.hasBombers(push: number): boolean
 	return push >= 3 and push % 2 == 1

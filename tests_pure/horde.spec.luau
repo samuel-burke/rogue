@@ -215,6 +215,38 @@ return function(t)
 		t.ok(most >= 2 and most <= 3, `{most} at once`)
 		t.eq(close, 0, "none stands inside another")
 	end)
+	t.test("runners: small, quick and soon down, and none in the first wave of the first day", function()
+		for number = 1, 8 do t.ok(not Rules.isRunner(1, 1, number)) end
+		local function quick(push)
+			local s = setup(1)
+			s.crew[1].Character.HumanoidRootPart.Position = Vector3.new(0, 3, 60)
+			s.world.services.Workspace:SetAttribute("HuntHorde", push)
+			local seen = {}
+			s.run(30, false, function()
+				for model in s.shots do
+					local body = model:FindFirstChild("Body")
+					local align = body and body:FindFirstChildOfClass("AlignPosition")
+					if align then
+						local was = seen[model] or { quick = model:GetAttribute("Quick") == true, far = 0, at = align.Position, most = 0 }
+						was.most = math.max(was.most, ((align.Position - was.at) * Vector3.new(1, 0, 1)).Magnitude / 0.1)
+						was.at = align.Position
+						seen[model] = was
+					end
+				end
+			end)
+			local count, fast, slow = 0, 0, 0
+			for _, was in seen do
+				if was.quick then count += 1 fast = math.max(fast, was.most) else slow = math.max(slow, was.most) end
+			end
+			return count, fast, slow
+		end
+		t.eq((quick(1)), 0)
+		local count, fast, slow = quick(2)
+		t.ok(count >= 1, count)
+		t.ok(fast > slow * 1.3 and fast < 26, `{fast} and {slow}`)
+		local _, later = quick(6)
+		t.ok(later < 26, `a late wave: {later}`)
+	end)
 	t.test("now and then a felled one leaves something, never the same twice running", function()
 		local Drop = Pretend.new(".").load("src/shared/DropRules")
 		local luck, last, count = Drop.new(), nil, 0

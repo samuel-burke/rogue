@@ -16,7 +16,7 @@
 --   Ours       true on the white ones
 --   Mode       "Walk", "Work", "Pound" (on a door or a desk), "Fight", "Limp", "Down", "Stand"
 --   Turret     false once it is off
---   Heavy      true on the big ones
+--   Heavy      true on the big ones, Quick on the runners
 --   Swing      goes up by one as it lifts its arms for a blow
 --   Aim, Target   as on a guard of the hideout (Nest.luau)
 -- And on the round: RaidMast, how many masts have stood on the roof, while one does.
@@ -82,6 +82,7 @@ type Walker = {
 	mind: MindRules.Mind,
 	dodgedAt: Vector3?, -- where it left its way to step aside
 	isHeavy: boolean,
+	isQuick: boolean,
 	shots: number, -- it has fired in a row
 	lean: number, -- which side it went round the last thing on
 	lostFor: number, -- seconds that it has seen nobody, away from the base
@@ -94,7 +95,7 @@ export type Pack = {
 	folder: Instance,
 	middle: Vector3, -- it stays this near to
 	radius: number,
-	send: (from: Vector3, crew: number, isHeavy: boolean?) -> (),
+	send: (from: Vector3, crew: number, isHeavy: boolean?, isQuick: boolean?) -> (),
 	step: (dt: number, crowd: { Near }) -> (),
 	count: () -> number,
 	clear: () -> (),
@@ -168,13 +169,13 @@ local function today(): number
 	return if type(day) == "number" then day else 1
 end
 
-local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: Instance, isHeavy: boolean?): Frame
+local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: Instance, isHeavy: boolean?, isQuick: boolean?): Frame
 	local cframe = CFrame.lookAt(at + MIDDLE, at + MIDDLE + look)
 	local model = Instance.new("Model")
 	model.Name = if isOurs then "OurWalker" else "Walker"
-	local body = unseen(model, "Body", RaidRules.BODY * (if isHeavy then RaidRules.HEAVY.TALL else 1), cframe)
+	local body = unseen(model, "Body", RaidRules.BODY * (if isHeavy then RaidRules.HEAVY.TALL elseif isQuick then RaidRules.QUICK.TALL else 1), cframe)
 	for name, place in { Turret = RaidRules.TURRET, Eye = RaidRules.EYE } do
-		local p = unseen(model, name, if name == "Turret" then Vector3.new(1.1, 0.9, 1.1) else Vector3.new(0.9, 0.5, 0.4), cframe * RaidRules.onBody(place, isHeavy))
+		local p = unseen(model, name, if name == "Turret" then Vector3.new(1.1, 0.9, 1.1) else Vector3.new(0.9, 0.5, 0.4), cframe * RaidRules.onBody(place, isHeavy, isQuick))
 		p.Massless = true
 		local joint = Instance.new("WeldConstraint")
 		joint.Part0 = body
@@ -189,7 +190,7 @@ local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: In
 	align.Attachment0 = hold
 	align.ApplyAtCenterOfMass = true
 	align.MaxForce = 1e6
-	align.MaxVelocity = RaidRules.CHASE * 1.6
+	align.MaxVelocity = RaidRules.CHASE * (if isQuick then 2.6 else 1.6)
 	align.Responsiveness = 14
 	align.Position = cframe.Position
 	align.Parent = body
@@ -220,6 +221,7 @@ local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: In
 
 	model:SetAttribute("Ours", isOurs)
 	model:SetAttribute("Heavy", isHeavy == true)
+	model:SetAttribute("Quick", isQuick == true)
 	model:SetAttribute("Turret", true)
 	model:SetAttribute("Swing", 0)
 	model:SetAttribute("Mode", if isOurs then "Stand" else "Walk")
@@ -519,16 +521,23 @@ local function send(walker: Walker, name: RaidRules.JobName, isOnRoad: boolean)
 	walker.route = RaidRules.route(RaidRules.JOBS[name], isOnRoad, placeAt(walker, name))
 end
 
-local function newWalker(slot: number, from: Vector3, look: Vector3, crew: number, folder: Instance, isHeavy: boolean?, frame: Frame?): Walker
+local function newWalker(slot: number, from: Vector3, look: Vector3, crew: number, folder: Instance, isHeavy: boolean?, frame: Frame?, isQuick: boolean?): Walker
+	local hull = RaidRules.newHull(crew, today(), isHeavy)
+	local mind = MindRules.new(random, if isQuick then "Bold" else nil)
+	if isQuick then
+		hull.most = math.max(1, math.ceil(hull.most * RaidRules.QUICK.HITS))
+		hull.left = hull.most
+		mind.pace *= RaidRules.QUICK.PACE
+	end
 	return {
-		frame = frame or makeFrame(from, look, false, folder, isHeavy),
+		frame = frame or makeFrame(from, look, false, folder, isHeavy, isQuick),
 		slot = slot,
 		side = if slot % 2 == 1 then -1 else 1,
 		at = from,
 		look = look,
 		job = nil,
 		route = {},
-		hull = RaidRules.newHull(crew, today(), isHeavy),
+		hull = hull,
 		aim = NestRules.newAim(NestRules.ARRIVE),
 		person = nil,
 		friend = nil,
@@ -540,12 +549,13 @@ local function newWalker(slot: number, from: Vector3, look: Vector3, crew: numbe
 		isGone = false,
 		pack = nil,
 		isHeavy = isHeavy == true,
+		isQuick = isQuick == true,
 		shots = 0,
 		lean = 1,
 		lostFor = 0,
 		foe = nil,
 		foeTill = 0,
-		mind = MindRules.new(random),
+		mind = mind,
 	}
 end
 
@@ -827,7 +837,7 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 				if way.Magnitude < RaidRules.REACH + 1 and math.abs(near.root.Position.Y - walker.at.Y) < 8 and isAhead and clear(walker.at + MIDDLE, near.root.Position) then -- not through a wall
 					local humanoid = humanoidOf(near.root)
 					if humanoid then
-						humanoid:TakeDamage(if walker.isHeavy then RaidRules.HEAVY.BLOW else RaidRules.BLOW)
+						humanoid:TakeDamage(if walker.isHeavy then RaidRules.HEAVY.BLOW elseif walker.isQuick then RaidRules.QUICK.BLOW else RaidRules.BLOW)
 					end
 					hooks.push(walker.at + Vector3.new(0, 2, 0), near.player, RaidRules.THROW)
 				end
@@ -1050,13 +1060,13 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 		middle = middle,
 		radius = radius,
 		due = 0,
-		send = function(from: Vector3, crew: number, isHeavy: boolean?)
+		send = function(from: Vector3, crew: number, isHeavy: boolean?, isQuick: boolean?)
 			look(folder)
 			sent += 1
 			local ground = Workspace:Raycast(from + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), sight)
 			local at = if ground then ground.Position else from
 			local way = (middle - at) * FLAT
-			local walker = newWalker(sent, at, if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis, crew, folder, isHeavy)
+			local walker = newWalker(sent, at, if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis, crew, folder, isHeavy, nil, isQuick)
 			walker.pack = pack
 			walker.hull.turret = 0
 			walker.frame.model:SetAttribute("Turret", false)
