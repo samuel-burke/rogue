@@ -326,8 +326,10 @@ return function(t)
 	t.test("the station: a car at full speed wakes it, a slow one does not", function()
 		for speed, step in { [40] = "Dark", [120] = "Alarm" } do
 			local s = there("GUIDANCE", 1, Vector3.new(-600, 3, 330))
+			local floor = s.world.new("Part", "Floor")
+			floor.Size = Vector3.new(4, 1, 4)
 			s.world.services.Workspace.Raycast = function()
-				return { Position = Vector3.zero }
+				return { Position = Vector3.zero, Instance = floor }
 			end
 			s.root.AssemblyLinearVelocity = Vector3.new(speed, 0, 0)
 			s.world.run(4)
