@@ -268,17 +268,27 @@ local function chin(figure: Figure)
 	rod(figure, "Cannon", "Frame", Vector3.new(0, -0.42, -3.45), Vector3.new(0, -0.42, -4.1), 0.33)
 end
 
-local function disc(figure: Figure, bone: string, span: number, at: CFrame)
+-- A cylinder's edge has corners. Three in one another, each turned a little from the last and
+-- a little smaller, and the edge is round and fades out.
+local RINGS = { 1, 0.95, 0.88 }
+local function ring(figure: Figure, bone: string, span: number, at: CFrame)
 	local p = Instance.new("Part")
 	p.Name = "Disc"
 	p.Shape = Enum.PartType.Cylinder
 	p.Size = Vector3.new(0.05, span * 2, span * 2)
 	p.Color = Color3.fromRGB(40, 42, 46)
 	p.Material = Enum.Material.SmoothPlastic
-	p.Transparency = 0.84
+	p.Transparency = 0.94
 	p.CastShadow = false
 	hang(figure, p, bone, at)
 	table.insert(figure.discs, p)
+end
+
+local function disc(figure: Figure, bone: string, span: number, at: CFrame)
+	for index, share in RINGS do
+		-- Not quite in one plane, or they flicker through one another.
+		ring(figure, bone, span * share, at * CFrame.new(0.02 * index, 0, 0) * CFrame.Angles(math.rad(5 * index), 0, 0))
+	end
 end
 
 function HeliFigure.new(parent: Instance): Figure

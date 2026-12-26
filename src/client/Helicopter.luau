@@ -537,7 +537,7 @@ local function show(heli: Heli, dt: number, clock: number)
 	local isBlur = heli.pace > 0.55
 	for _, disc in heli.figure.discs do
 		local isTail = disc.Size.Y < 10
-		disc.Transparency = if isBlur and not (isTail and heli.hull:GetAttribute("TailOut")) then 0.84 + 0.05 * math.sin(clock * 47) else 1
+		disc.Transparency = if isBlur and not (isTail and heli.hull:GetAttribute("TailOut")) then 0.94 + 0.02 * math.sin(clock * 47) else 1
 	end
 
 	local look = aimed(base, "Lamp", spot, 1.9)
