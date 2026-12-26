@@ -777,7 +777,7 @@ return function(t)
 				for name, pose in { pry = Figures.pry(time), hang = Figures.hang(time, 1), blow = Figures.blow(math.min(time, 1), math.clamp(time - 1, 0, 1)), slump = Figures.slump(), walk = Figures.walk(time, 1, 0.34) } do
 					Figures.put(figure, CFrame.new(), pose)
 					local y = low()
-					t.ok(y > -0.7 and y < 0.4, `{name} at {time}: its lowest is {y}`)
+					t.ok(y > -0.7 * (if isHeavy then Rules.HEAVY.TALL / 1.2 else 1) and y < 0.4, `{name} at {time}: its lowest is {y}`)
 				end
 			end
 		end

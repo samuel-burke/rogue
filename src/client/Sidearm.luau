@@ -30,6 +30,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local BodyOrder = require(script.Parent.BodyOrder)
+local Knockdown = require(script.Parent.Knockdown)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
 local GunFx = require(script.Parent.GunFx)
@@ -125,7 +126,7 @@ end
 -- Free to use their hands at all.
 local function isFree(): boolean
 	local humanoid = humanoidOf(player)
-	if not humanoid or humanoid.Health <= 0 then
+	if not humanoid or humanoid.Health <= 0 or Knockdown.since(player.Character) then
 		return false
 	end
 	local seat = humanoid.SeatPart
@@ -1115,6 +1116,8 @@ function Sidearm.start(round: Instance)
 			local human = humanoidOf(other)
 			if human and human.Health <= 0 then
 				continue -- the arms let go with the rest (Fallen.luau)
+			elseif Knockdown.since(character) then
+				continue
 			end
 			if type(kind) ~= "string" or not Gunplay.GUNS[kind] or not root or not root:IsA("BasePart") then
 				continue

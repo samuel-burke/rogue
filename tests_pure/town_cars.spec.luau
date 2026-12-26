@@ -49,7 +49,7 @@ local function setup()
 	world.services.CollectionService.GetTagged = function(_, tag)
 		return if tag == "TownCar" then cars else {}
 	end
-	world.services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
+	world.services.PhysicsService = { IsCollisionGroupRegistered = function() return false end, RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 	world.services.Players.LocalPlayer = world.addPlayer("P1", 1)
 	world.stubs["src/client/CarCamera"] = { follow = function() end, release = function() end, bump = function() end }
 	world.stubs["src/client/Breaking"] = { ahead = function() return 1 end }

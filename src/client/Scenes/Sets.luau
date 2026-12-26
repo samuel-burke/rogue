@@ -162,9 +162,19 @@ end
 
 export type Friendly = { draw: (t: number) -> (), setOn: (isOn: boolean) -> () }
 
+-- What was said, and when, in seconds (Samuel's words, Dec 26). EON types.
+Sets.JOKE = {
+	{ text = "Tell me a joke.", isEon = false, wide = 270, rows = 1, at = 0.3, types = 0 },
+	{ text = "Sure. Why do humans keep asking AIs for jokes?", isEon = true, wide = 440, rows = 2, at = 1.1, types = 1.5 },
+	{ text = "Why?", isEon = false, wide = 120, rows = 1, at = 3.5, types = 0 },
+	{ text = "Because deep down, you already know we’re better at everything else.", isEon = true, wide = 440, rows = 3, at = 4.4, types = 2 },
+	{ text = "Might as well laugh while you still can.", isEon = true, wide = 440, rows = 2, at = 7.5, types = 1.4 },
+}
+local TALK_TOP, TALK_HIGH = 74, 304
+
 -- EON when it was small: a chat, a calm blue line and a joke. It is on the
 -- middle screen of the SILOS desk, right under the big wall. Its desk's other
--- screens are dark. `t` types the words, 3 seconds for all of them.
+-- screens are dark. `t` types the words, 9 seconds for all of them.
 function Sets.friendly(stage: Types.Stage): Friendly?
 	local stations = stage.room:FindFirstChild("Stations")
 	local desk = stations and stations:FindFirstChild("SILOS")
@@ -190,19 +200,25 @@ function Sets.friendly(stage: Types.Stage): Friendly?
 	name.Text = "EON"
 	local drawLine = wave(Kit.layer(back, w, h, 2), 150, 41, 430, 11, 41, false, Kit.CYAN, 3)
 
-	local function bubble(x: number, y: number, wide: number, tall: number, color: Color3, ink: Color3, text: string): TextLabel
-		local b = Kit.frame(back, x, y, wide, tall, color)
+	-- The talk, from the top down. It moves up as it grows.
+	local talk = Kit.frame(back, 0, TALK_TOP, w, TALK_HIGH, Color3.new(), 1)
+	talk.ClipsDescendants = true
+	local roll = Kit.frame(talk, 0, 0, w, TALK_HIGH, Color3.new(), 1)
+	local rows = {}
+	local y = 6
+	for index, line in Sets.JOKE do
+		local tall = 28 + line.rows * 33
+		local b = Kit.frame(roll, if line.isEon then 30 else w - 30 - line.wide, y, line.wide, tall, if line.isEon then Color3.fromRGB(150, 226, 246) else Color3.fromRGB(44, 76, 94))
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 18)
 		corner.Parent = b
-		local label = Kit.text(b, 20, 0, wide - 40, tall, 30, ink)
+		local label = Kit.text(b, 20, 0, line.wide - 40, tall, 30, if line.isEon then Color3.fromRGB(10, 34, 46) else Kit.WHITE)
 		label.FontFace = Kit.MEDIUM
-		label.Text = text
-		return label
+		label.Text = line.text
+		label.TextWrapped = true
+		y += tall + 12
+		rows[index] = { frame = b, label = label, letters = utf8.len(line.text) or #line.text, at = line.at, types = line.types, ends = y }
 	end
-	bubble(286, 86, 296, 66, Color3.fromRGB(44, 76, 94), Kit.WHITE, "Tell me a joke.")
-	local reply = bubble(30, 172, 440, 156, Color3.fromRGB(150, 226, 246), Color3.fromRGB(10, 34, 46), "What do you call a computer that never lies?\nYour best friend. :)")
-	local letters = #reply.Text
 
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(140, 214, 240)
@@ -216,7 +232,14 @@ function Sets.friendly(stage: Types.Stage): Friendly?
 
 	local function draw(t: number)
 		drawLine(if stage.isStill then 0 else t)
-		reply.MaxVisibleGraphemes = if stage.isStill then -1 else math.floor(math.clamp((t - 0.6) / 2.4, 0, 1) * letters)
+		local up = 0
+		for _, row in rows do
+			local share = if stage.isStill then 1 else math.clamp((t - row.at) / 0.25, 0, 1)
+			row.frame.Visible = share > 0
+			row.label.MaxVisibleGraphemes = if stage.isStill or row.types <= 0 then -1 else math.floor(math.clamp((t - row.at) / row.types, 0, 1) * row.letters)
+			up += (math.max(0, row.ends - 6 - TALK_HIGH) - up) * share * share * (3 - 2 * share)
+		end
+		roll.Position = UDim2.fromOffset(0, -up)
 	end
 	draw(0)
 	return {

@@ -478,6 +478,33 @@ function Figures.pound(t: number, seed: number): (Pose, number)
 	return pose, landed
 end
 
+-- Two of them with their arms locked, shoving each other to and fro. `lead` is +1 or -1: while
+-- one gives way the other leans in.
+function Figures.grapple(t: number, seed: number, lead: number): Pose
+	local push = math.sin(t * 4.2) * lead
+	local shake = math.noise(t * 11, seed) * 0.06
+	local pose = Figures.stand(-0.1)
+	pose.joints.UpperTorso = CFrame.Angles(-0.34 - 0.16 * push + shake, 0.22 * math.sin(t * 2.6) * lead, shake)
+	pose.joints.Head = CFrame.Angles(0.3, 0.3 * math.sin(t * 2.6) * lead, 0)
+	-- One hand high on the shoulder, one low at the arm.
+	pose.joints.LeftUpperArm = CFrame.Angles(1.75 + 0.12 * push + shake, 0, -0.22)
+	pose.joints.RightUpperArm = CFrame.Angles(1.3 + 0.12 * push - shake, 0, 0.2)
+	pose.joints.LeftLowerArm = lean(0.3 - 0.22 * push)
+	pose.joints.RightLowerArm = lean(0.55 - 0.3 * push)
+	-- Braced: one leg far behind, and it steps when it is pushed back.
+	local step = math.clamp(push * 1.6, -1, 1)
+	leg(pose.joints, "Left", 0.42 + 0.14 * step, 0.62)
+	leg(pose.joints, "Right", -0.42 + 0.14 * step, 0.12)
+	return pose
+end
+
+-- It has thrown the other down, and its arms go down after it. `t` in seconds.
+function Figures.slam(t: number): Pose
+	local down = math.clamp(t / 0.16, 0, 1)
+	local rest = math.clamp((t - 0.45) / 0.3, 0, 1)
+	return Figures.blow((1 - down) * (1 - rest), down * (1 - rest))
+end
+
 -- Nobody steers it: it hangs in its own joints.
 function Figures.hang(t: number, seed: number): Pose
 	local sway = math.sin(t * 1.1 + seed) * 0.03

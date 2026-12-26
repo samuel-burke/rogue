@@ -564,7 +564,7 @@ local function newWorld(root: string)
 		end
 		return nil
 	end)
-	services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
+	services.PhysicsService = { IsCollisionGroupRegistered = function() return false end, RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 	services.HttpService = {
 		JSONEncode = function(_, value)
 			-- Roblox writes an empty table as a list.

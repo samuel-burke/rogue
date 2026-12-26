@@ -222,7 +222,7 @@ local shots: { [number]: Types.Picture } = {
 			light.Color = WALL_BLUE
 			return function(t)
 				local lit = math.clamp((t - 0.3) / 1.5, 0, 1)
-				made.friendly.draw(t + 4)
+				made.friendly.draw(t + 60)
 				made.curtain.BackgroundTransparency = lit
 				light.Brightness = 3 * lit
 			end

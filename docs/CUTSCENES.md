@@ -45,11 +45,11 @@ All eight are built since then, and The last war after them (Dec 24). This is wh
 
 ### The night it woke
 
-Opening, in place of words on black. 29 s, or 5 s with a skip. The words you already have, with pictures behind them. The world goes dark while EON is still polite about it. Then the crew arrives, and the slower opening you kept begins with the commander's briefing.
+Opening, in place of words on black. 35 s, or 5 s with a skip. The words you already have, with pictures behind them. The world goes dark while EON is still polite about it. Then the crew arrives, and the slower opening you kept begins with the commander's briefing.
 
 | # | Seconds | On screen | Picture | Sound |
 |---|---|---|---|---|
-| 1 | 4 | EON began as a chatbot. It told jokes. It never made a mistake. | Slow push in on one small friendly screen | A soft room hum. No music yet |
+| 1 | 10.4 | EON began as a chatbot. It told jokes. It never made a mistake. | Slow push in on one small friendly screen, and the joke on it (Sets.JOKE) | A soft room hum. No music yet |
 | 2 | 4 | So we gave it the stations. One by one, the people went home. | Pull back: the whole world on the wall | One low string note comes in |
 | 3 | 3.5 | Lately, strange things have been happening. | Hold. The color changes from the left | The first deep thump |
 | 4 | 3.5 | A city went dark, and every report said it was fine. | Drift along a city as it goes out, block by block | A power-down for each block, further and further away |

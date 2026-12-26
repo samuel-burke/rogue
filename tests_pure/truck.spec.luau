@@ -36,7 +36,7 @@ local function setup(hasOwn)
 	world.services.CollectionService.GetTagged = function(_, tag)
 		return if tag == "ArmyTruck" then trucks else {}
 	end
-	world.services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
+	world.services.PhysicsService = { IsCollisionGroupRegistered = function() return false end, RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 	world.services.Players.LocalPlayer = world.addPlayer("P1", 1)
 	world.stubs["src/client/CarCamera"] = { follow = function() end, release = function() end, bump = function() end }
 	world.stubs["src/client/Breaking"] = { ahead = function() return 1 end }
@@ -170,7 +170,7 @@ return function(t)
 		world.services.CollectionService.AddTag = function(_, item)
 			made = item
 		end
-		world.services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
+		world.services.PhysicsService = { IsCollisionGroupRegistered = function() return false end, RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 		local player = world.addPlayer("P1", 1)
 		world.services.Players.GetPlayerFromCharacter = function()
 			return player

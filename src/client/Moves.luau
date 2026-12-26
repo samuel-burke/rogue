@@ -31,6 +31,7 @@ local BodyOrder = require(script.Parent.BodyOrder)
 local Cinema = require(script.Parent.Cinema)
 local Fallen = require(script.Parent.Fallen)
 local Gait = require(script.Parent.Gait)
+local Knockdown = require(script.Parent.Knockdown)
 local MoveData = require(ReplicatedStorage.Shared.MoveData)
 local MoveProps = require(script.Parent.MoveProps)
 
@@ -734,6 +735,12 @@ local function step(dt: number)
 			or not body.root:IsDescendantOf(Workspace)
 			or (body.root.Position - eye).Magnitude > FAR
 			or (body.isOwn and isScene)
+		if not isOut and not isScene and Knockdown.pose(body.character, body.joints) then
+			body.isTouched = true
+			Gait.pause(body.walker)
+			body.ours = 0
+			continue
+		end
 		if isOut then
 			letGo(body)
 			Gait.pause(body.walker)

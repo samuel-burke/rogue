@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
+local DuelRules = require(ReplicatedStorage.Shared.DuelRules)
 local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local Cinema = require(script.Parent.Cinema)
 local Figures = require(script.Parent.Scenes.Figures)
@@ -221,6 +222,15 @@ local function add(model: Instance)
 			task.delay(if walker.thrown then math.max(0, walker.thrownAt + ThrowRules.airTime(walker.thrown) - os.clock()) else FALL_SECONDS, function()
 				Foley.at("DroneCrash", body.Position)
 			end)
+		elseif walker.mode == "Grapple" then
+			Foley.at("ArmSlam", body.Position)
+			sparks(body.Position + body.CFrame.LookVector * 2, 14)
+		elseif walker.mode == "Slam" then
+			Foley.at("ArmSlam", body.Position)
+			local near = 1 - math.clamp((body.Position - (Workspace.CurrentCamera :: Camera).CFrame.Position).Magnitude / 50, 0, 1)
+			if near > 0 then
+				Cinema.shake(0.4 * near)
+			end
 		elseif walker.mode == "Rise" then
 			Foley.at("WalkerWake", body.Position)
 			Foley.at("ArmWind", body.Position)
@@ -232,7 +242,7 @@ local function add(model: Instance)
 	-- Comes before what it does to it.
 	on("Thrown", function()
 		local v = model:GetAttribute("Thrown")
-		if typeof(v) == "Vector3" and not walker.isOurs then
+		if typeof(v) == "Vector3" then
 			walker.thrown, walker.from, walker.thrownAt = v, walker.base, os.clock()
 			walker.up, walker.landed = 0, false
 			Foley.at("DroneSmash", body.Position)
@@ -330,7 +340,7 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 	local mode = walker.mode
 	local swing = clock - walker.swungAt
 	if mode == "Down" then
-		return if walker.isOurs then Figures.slump() else Figures.sprawl(walker.seed)
+		return if walker.isOurs and not walker.thrown then Figures.slump() else Figures.sprawl(walker.seed)
 	elseif mode == "Floored" then
 		return Figures.sprawl(walker.seed)
 	elseif mode == "Rise" then
@@ -344,6 +354,10 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 		return Figures.cling(clock, walker.seed, lifted, down * rest, if walker.seed % 2 < 1 then 1 else -1)
 	elseif mode == "Limp" then
 		return Figures.hang(clock, walker.seed)
+	elseif mode == "Grapple" then
+		return Figures.grapple(clock - walker.since, walker.seed, if walker.isOurs then 1 else -1)
+	elseif mode == "Slam" then
+		return Figures.slam(clock - walker.since)
 	elseif swing < RaidRules.WIND + 0.5 then
 		local share = math.clamp(swing / (RaidRules.WIND * 0.8), 0, 1)
 		return Figures.blow(share * share * (3 - 2 * share), math.clamp((swing - RaidRules.WIND) / BLOW_SECONDS, 0, 1))
@@ -557,6 +571,13 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 		end
 	else
 		walker.pounds = -1
+	end
+	-- Metal on metal, once for the two of them.
+	if walker.mode == "Grapple" and walker.isOurs and clock >= walker.pops then
+		walker.pops = clock + 0.45 + math.random() * 0.35
+		local between = at + body.CFrame.LookVector * (DuelRules.GAP / 2) + Vector3.new(0, 2 + math.random(), 0)
+		Foley.at(if math.random() < 0.5 then "ArmSlam" else "DroneHit", between, 0.6)
+		sparks(between, math.random(3, 7))
 	end
 	if walker.mode == "Work" and walker.pace < 1.5 and math.random() < dt * 0.5 then
 		Foley.at("Pry", at)

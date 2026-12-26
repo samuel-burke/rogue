@@ -24,6 +24,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local PhysicsService = game:GetService("PhysicsService")
 local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
@@ -32,6 +33,7 @@ local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
+local DuelRules = require(ReplicatedStorage.Shared.DuelRules)
 local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
 local CarDamage = require(script.Parent.CarDamage)
@@ -96,6 +98,8 @@ type Walker = {
 	safeTill: number, -- a car threw it: in the air until then
 	riseAt: number, -- and on its back until then
 	upAt: number, -- and on its feet from then on
+	duel: Friend?, -- has hold of one of ours (DuelRules.luau)
+	slamTill: number, -- it has just thrown that down
 }
 type Near = { player: Player, root: BasePart }
 export type Pack = {
@@ -130,7 +134,9 @@ export type Pack = {
 	rides: ((walker: Walker, dt: number) -> ())?,
 	struck: ((walker: Walker, chassis: BasePart) -> ())?, -- a car went through it, and it flew
 }
-type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3, with: Player?, isWalking: boolean, lostFor: number, stuckFor: number, lean: number }
+type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3, with: Player?, isWalking: boolean, lostFor: number, stuckFor: number, lean: number, duel: Duel?, duelAt: number, slamTill: number, riseAt: number, upAt: number }
+-- `a` and `b`: where ours and EON's stood when it began, `way` from the one to the other.
+type Duel = { walker: Walker, at: number, a: Vector3, b: Vector3, way: Vector3, seed: number, wins: boolean }
 type Box = { model: Model, job: RaidRules.Job, left: number, lid: Part, lamp: Part, light: PointLight, sparks: ParticleEmitter, smoke: ParticleEmitter, shut: CFrame }
 type Mast = { model: Model, at: Vector3, left: number, pressedAt: number }
 
@@ -139,6 +145,7 @@ local FLASH = Color3.fromRGB(255, 235, 225)
 local MIDDLE = Vector3.new(0, RaidRules.MIDDLE, 0)
 local FLAT = Vector3.new(1, 0, 1)
 local ANGRY = Color3.fromRGB(255, 70, 44)
+local SOLID = "Machine"
 local CALM = Color3.fromRGB(96, 190, 110)
 local DEAD_SECONDS = 6 -- a wreck lies there this long
 
@@ -151,6 +158,8 @@ local friends: { Friend } = {}
 local posts: Folder -- what they are in
 local boxes: { [string]: Box } = {}
 local raids = 0 -- how many there have been, so that nothing late belongs to the next one
+local tracked: { [Model]: Walker } = {} -- all of EON's that are on their feet, wherever
+local knockedAt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 local sight = RaycastParams.new()
 sight.FilterType = Enum.RaycastFilterType.Exclude
 sight.RespectCanCollide = true
@@ -205,7 +214,7 @@ local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: In
 	align.Attachment0 = hold
 	align.ApplyAtCenterOfMass = true
 	align.MaxForce = 1e6
-	align.MaxVelocity = RaidRules.CHASE * (if isQuick then 2.6 else 1.6)
+	align.MaxVelocity = RaidRules.CHASE * (if isQuick then 3.4 else 1.6)
 	align.Responsiveness = 14
 	align.Position = cframe.Position
 	align.Parent = body
@@ -242,6 +251,15 @@ local function makeFrame(at: Vector3, look: Vector3, isOurs: boolean, parent: In
 	model:SetAttribute("Mode", if isOurs then "Stand" else "Walk")
 	model.Parent = parent
 	body:SetNetworkOwner(nil)
+	-- Nobody walks through one that is on its feet (Samuel, Dec 26). Only people are stopped by
+	-- it: its own way round everything else is worked out, and a car goes through it.
+	body.CollisionGroup = SOLID
+	local function solid()
+		local mode = model:GetAttribute("Mode")
+		body.CanCollide = mode ~= "Down" and mode ~= "Floored" and mode ~= "Rise" and mode ~= "Cling"
+	end
+	model:GetAttributeChangedSignal("Mode"):Connect(solid)
+	solid()
 	CollectionService:AddTag(model, "Walker")
 	return { model = model, body = body, align = align, level = level, line = line, far = far }
 end
@@ -405,6 +423,8 @@ local function friendsUp()
 			continue
 		end
 		friend.isDown = false
+		friend.riseAt, friend.upAt = 0, 0
+		friend.frame.model:SetAttribute("Thrown", nil)
 		friend.left = RaidRules.OUR_HITS
 		friend.look = Vector3.zAxis
 		place(friend.frame, friend.stands, friend.look)
@@ -417,7 +437,7 @@ local hurt: (walker: Walker, player: Player?, much: number, isWeak: boolean) -> 
 local function stepFriends(isLimp: boolean, others: { Walker }?)
 	local clock = os.clock()
 	for _, friend in friends do
-		if friend.isDown or friend.with or friend.stands ~= friend.at then
+		if friend.isDown or friend.with or friend.stands ~= friend.at or friend.duel or friend.upAt > 0 then
 			continue -- one that is taken along shoots for itself (Raid.stepEscort)
 		end
 		if friend.offAt > 0 and clock >= friend.offAt then
@@ -455,6 +475,7 @@ end
 
 local function remove(walker: Walker)
 	walker.isGone = true
+	tracked[walker.frame.model] = nil
 	local list = if walker.pack then walker.pack.list else walkers
 	local at = table.find(list, walker)
 	if at then
@@ -483,10 +504,13 @@ local function fling(walker: Walker, speed: Vector3, side: number): Vector3?
 end
 
 -- A car went through it. The first time it gets up again, where it came down.
-local function knock(walker: Walker, speed: Vector3)
+-- Or one of ours has slammed it down, and then `share` is what that costs.
+local function knock(walker: Walker, speed: Vector3, share: number?)
 	local clock = os.clock()
 	local v = fling(walker, speed, walker.side)
-	local much = math.max(math.ceil(walker.hull.most * (if walker.isHeavy then ThrowRules.HEAVY_COSTS else ThrowRules.COSTS)), RaidRules.TURRET_BLAST)
+	local much = if share
+		then math.ceil(walker.hull.most * share)
+		else math.max(math.ceil(walker.hull.most * (if walker.isHeavy then ThrowRules.HEAVY_COSTS else ThrowRules.COSTS)), RaidRules.TURRET_BLAST)
 	hurt(walker, nil, much, false)
 	if walker.isGone or not v then
 		return
@@ -519,6 +543,17 @@ local function isFloored(walker: Walker): boolean
 	walker.upAt = 0
 	set(model, "Mode", "Stand")
 	model:SetAttribute("Thrown", nil)
+	return false
+end
+
+-- Whether one of ours has hold of it (Raid.stepEscort moves both), or it has just thrown that.
+local function isDueling(walker: Walker): boolean
+	if walker.duel then
+		return true
+	elseif os.clock() < walker.slamTill then
+		place(walker.frame, walker.at, walker.look)
+		return true
+	end
 	return false
 end
 
@@ -596,6 +631,7 @@ function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 end
 
 function Raid.track(walker: Walker)
+	tracked[walker.frame.model] = walker
 	Sidearm.track(walker.frame.model, walker.frame.body, function(player: Player, blow: Gunplay.Blow)
 		hurt(walker, player, blow.much, blow.isWeak)
 	end, { weak = if walker.hull.turret > 0 then "Turret" else "Eye", takesBlow = true })
@@ -650,6 +686,8 @@ local function newWalker(slot: number, from: Vector3, look: Vector3, crew: numbe
 		foe = nil,
 		foeTill = 0,
 		mind = mind,
+		duel = nil,
+		slamTill = 0,
 	}
 end
 
@@ -923,6 +961,23 @@ local function wide(near: Near): number
 	return if Ride.of(humanoidOf(near.root)) then IN_CAR else 0
 end
 
+-- Off their feet, limp, and away from it (client/Knockdown.luau). Nobody who sits or is down.
+local function knockDown(walker: Walker, near: Near, humanoid: Humanoid): boolean
+	local clock = os.clock()
+	local character = near.player.Character
+	if not character or humanoid.Health <= 0 or humanoid.SeatPart or near.root.Anchored then
+		return false
+	elseif not DuelRules.knocks(walker.isHeavy, walker.isQuick, clock - (knockedAt[near.player] or -100), random:NextNumber()) then
+		return false
+	end
+	knockedAt[near.player] = clock
+	local way = (near.root.Position - walker.at) * FLAT
+	way = if way.Magnitude > 0.5 then way.Unit else walker.look
+	character:SetAttribute("KnockedBy", way * (if walker.isHeavy then DuelRules.HEAVY_FLIES else DuelRules.FLIES) + Vector3.new(0, DuelRules.UP, 0))
+	character:SetAttribute("Knocked", now())
+	return true
+end
+
 -- Without a turret: after whoever is near. True while it is busy with somebody.
 local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 	local clock = os.clock()
@@ -961,7 +1016,9 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 					if humanoid then
 						Ride.harm(humanoid, if walker.isHeavy then RaidRules.HEAVY.BLOW elseif walker.isQuick then RaidRules.QUICK.BLOW else RaidRules.BLOW, near.root.Position, 0.5)
 					end
-					hooks.push(walker.at + Vector3.new(0, 2, 0), near.player, RaidRules.THROW)
+					if not humanoid or not knockDown(walker, near, humanoid) then
+						hooks.push(walker.at + Vector3.new(0, 2, 0), near.player, RaidRules.THROW)
+					end
 				end
 			end
 		end
@@ -1350,7 +1407,7 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 						Raid.letGo(walker)
 					end
 					continue
-				elseif isFloored(walker) then
+				elseif isFloored(walker) or isDueling(walker) then
 					continue
 				end
 				if pack.isHeld and pack.isHeld(walker) then
@@ -1618,6 +1675,11 @@ local function newFriend(at: Vector3): Friend
 		lostFor = 0,
 		stuckFor = 0,
 		lean = 1,
+		duel = nil,
+		duelAt = 0,
+		slamTill = 0,
+		riseAt = 0,
+		upAt = 0,
 	}
 end
 
@@ -1662,6 +1724,151 @@ local function stroll(friend: Friend, goal: Vector3, dt: number)
 	local closer = way.Magnitude - ((to - mover.at) * FLAT).Magnitude
 	friend.stuckFor = if closer > RaidRules.CHASE * dt * 0.2 then math.max(0, friend.stuckFor - dt * 2) else friend.stuckFor + dt
 	friend.stands, friend.look, friend.lean = mover.at, mover.look, mover.lean
+end
+
+-- HAND TO HAND --------------------------------------------------------------------------------
+
+-- They let go of each other.
+function Raid.part(friend: Friend)
+	local duel = friend.duel
+	friend.duel = nil
+	if duel and duel.walker.duel == friend then
+		duel.walker.duel = nil
+	end
+end
+
+-- The nearest of EON's on its feet, with nothing in between.
+local function rival(friend: Friend): Walker?
+	local best: Walker?, least = nil, DuelRules.NEAR
+	for model, walker in tracked do
+		local away = walker.at - friend.stands
+		local mode = model:GetAttribute("Mode")
+		if
+			not walker.isGone
+			and not walker.duel
+			and not walker.grip
+			and walker.upAt == 0
+			and walker.blowAt == 0
+			and mode ~= "Limp"
+			and mode ~= "Cling"
+			and not model:GetAttribute("Ours")
+			and math.abs(away.Y) < 2
+			and away.Magnitude < least
+			and away.Magnitude > 0.5
+			and clear(friend.stands + MIDDLE, walker.at + MIDDLE)
+		then
+			best, least = walker, away.Magnitude
+		end
+	end
+	return best
+end
+
+local function slammed(friend: Friend, way: Vector3)
+	local model = friend.frame.model
+	local clock = os.clock()
+	local v = ThrowRules.away(way * DuelRules.THROWN, if random:NextNumber() < 0.5 then -1 else 1, false)
+	local reach = ThrowRules.reach(v)
+	local hit = Workspace:Raycast(friend.stands + MIDDLE, (v * FLAT).Unit * (reach + 4), sight)
+	if hit then
+		local share = math.clamp((hit.Distance - 4) / reach, 0, 1)
+		v = Vector3.new(v.X * share, v.Y, v.Z * share)
+	end
+	model:SetAttribute("Thrown", v)
+	friend.stands += ThrowRules.at(v, ThrowRules.landed(v)) * FLAT
+	place(friend.frame, friend.stands, friend.look)
+	friend.left -= DuelRules.HURTS
+	if friend.left <= 0 then
+		friendDown(friend)
+		return
+	end
+	friend.riseAt = clock + ThrowRules.landed(v) + ThrowRules.LIES
+	friend.upAt = friend.riseAt + ThrowRules.RISES
+	set(model, "Mode", "Floored")
+end
+
+-- One of ours. True while it has hold of one of EON's, has just thrown it, or lies there itself.
+local function wrestles(friend: Friend): boolean
+	local clock = os.clock()
+	local model = friend.frame.model
+	if friend.isDown or friend.isTaken or friend.isLost or model:GetAttribute("Turned") then
+		Raid.part(friend)
+		friend.riseAt, friend.upAt = 0, 0
+		return false
+	end
+	if friend.upAt > 0 then
+		place(friend.frame, friend.stands, friend.look)
+		if clock < friend.upAt then
+			set(model, "Mode", if clock < friend.riseAt then "Floored" else "Rise")
+			return true
+		end
+		friend.upAt = 0
+		model:SetAttribute("Thrown", nil)
+		set(model, "Mode", "Stand")
+	end
+	if clock < friend.slamTill then
+		return true
+	end
+	local duel = friend.duel
+	if not duel then
+		local walker = if clock >= friend.duelAt then rival(friend) else nil
+		if not walker then
+			return false
+		end
+		local way = ((walker.at - friend.stands) * FLAT).Unit
+		duel = {
+			walker = walker,
+			at = clock,
+			a = friend.stands,
+			b = walker.at,
+			way = way,
+			seed = random:NextNumber(0, 6),
+			wins = DuelRules.wins(walker.isHeavy, walker.isQuick, friend.isTough, random:NextNumber()),
+		}
+		friend.duel, walker.duel = duel, friend
+		friend.offAt = 0
+		drawLine(friend.frame, nil)
+		walker.person, walker.friend = nil, nil
+		walker.aim = NestRules.newAim(1)
+		setLine(walker, nil)
+	end
+	assert(duel)
+	local walker = duel.walker
+	local way = duel.way
+	if walker.isGone or walker.upAt > 0 or walker.grip then
+		-- Shot, or a car went through it.
+		Raid.part(friend)
+		friend.duelAt = clock + DuelRules.REST
+		set(model, "Mode", "Stand")
+		return false
+	end
+	local t = clock - duel.at
+	local share = math.clamp(t / DuelRules.CLOSE, 0, 1)
+	local shove = DuelRules.shove(math.max(0, t - DuelRules.CLOSE), duel.seed, duel.wins)
+	local middle = (duel.a + duel.b) / 2 + way * shove * share
+	local half = way * DuelRules.GAP / 2
+	friend.stands = duel.a:Lerp(Vector3.new(middle.X, duel.a.Y, middle.Z) - half, share)
+	walker.at = duel.b:Lerp(Vector3.new(middle.X, duel.b.Y, middle.Z) + half, share)
+	friend.look, walker.look = way, -way
+	place(friend.frame, friend.stands, friend.look)
+	place(walker.frame, walker.at, walker.look)
+	if t < DuelRules.CLOSE + DuelRules.HOLDS then
+		local mode = if share < 1 then "Walk" else "Grapple"
+		set(model, "Mode", mode)
+		set(walker.frame.model, "Mode", mode)
+		return true
+	end
+	Raid.part(friend)
+	friend.duelAt = clock + DuelRules.REST * random:NextNumber(0.8, 1.3)
+	if duel.wins then
+		friend.slamTill = clock + DuelRules.SLAM
+		set(model, "Mode", "Slam")
+		knock(walker, way * DuelRules.THROWN, DuelRules.COSTS)
+	else
+		walker.slamTill = clock + DuelRules.SLAM
+		set(walker.frame.model, "Mode", "Slam")
+		slammed(friend, -way)
+	end
+	return true
 end
 
 local function stepOne(friend: Friend, dt: number)
@@ -1723,7 +1930,9 @@ end
 function Raid.stepEscort(dt: number)
 	look()
 	for _, friend in friends do
-		stepOne(friend, dt)
+		if not wrestles(friend) then
+			stepOne(friend, dt)
+		end
 	end
 end
 
@@ -1743,11 +1952,14 @@ function Raid.resetGuards()
 		end
 		if friend.isTaken then
 			friend.isDown, friend.isTaken = false, false
+			model:SetAttribute("Thrown", nil)
 			friend.left, friend.look = RaidRules.OUR_HITS, Vector3.zAxis
 			place(friend.frame, friend.at, friend.look)
 			set(model, "Mode", "Stand")
 		end
 		friend.isTough, friend.stands, friend.with = false, friend.at, nil
+		Raid.part(friend)
+		friend.riseAt, friend.upAt, friend.duelAt = 0, 0, 0
 		if not friend.isDown then
 			place(friend.frame, friend.at, friend.look)
 		end
@@ -1849,7 +2061,7 @@ function Raid.begin(item: Item, crew: number)
 		local pried: { [string]: boolean } = {}
 		for _, walker in table.clone(walkers) do
 			mend(walker, dt)
-			if walker.isGone or isFloored(walker) then
+			if walker.isGone or isFloored(walker) or isDueling(walker) then
 				continue
 			end
 			local model = walker.frame.model
@@ -1949,6 +2161,14 @@ end
 
 function Raid.build(room: Instance, new: Hooks)
 	hooks = new
+	table.clear(tracked)
+	-- Only people bump into a machine.
+	for _, group in { SOLID, "Default", "TruckAboard", "TruckParked", "TruckRolling" } do
+		if not PhysicsService:IsCollisionGroupRegistered(group) then
+			PhysicsService:RegisterCollisionGroup(group)
+		end
+		PhysicsService:CollisionGroupSetCollidable(SOLID, group, false)
+	end
 	table.clear(walkers)
 	table.clear(friends)
 	table.clear(boxes)

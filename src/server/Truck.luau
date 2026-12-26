@@ -224,7 +224,9 @@ local function watchPeople()
 	end
 	isWatching = true
 	for _, name in { ON_FOOT, ABOARD, PARKED, ROLLING } do
-		PhysicsService:RegisterCollisionGroup(name)
+		if not PhysicsService:IsCollisionGroupRegistered(name) then -- Raid.luau may have been first
+			PhysicsService:RegisterCollisionGroup(name)
+		end
 	end
 	PhysicsService:CollisionGroupSetCollidable(ON_FOOT, ROLLING, false)
 	PhysicsService:CollisionGroupSetCollidable(ABOARD, ROLLING, false)
