@@ -2,6 +2,28 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 44: hard to take down, and weight in the cars (Dec 26)
+
+Samuel, playing 43: "Heli was too easy to take down", "Every single AI should be hard to take down", "Make sure the large ai bot is really hard to take down", "Current death animation, the player falls through the map", "Is there any way to make the driving mechanics feel a little bit more realistic?"
+
+| | Before | Now |
+|---|---|---|
+| Helicopter, one person / each more | 48 / 12 | 180 / 80 |
+| Its engine, tail, lamp | 12, 20, 6 | 36, 60, 14 |
+| A walker, alone / 2 to 4 / more | 20 / 27 / 34 | 30 / 40 / 50, and 7 more a day |
+| The large walker | 1.6 times that, half through its plates | 3 times, 0.4 through its plates. A car takes 12 % and not half |
+| The siege machine, plate and vent (three of each) | 16, 13 | 45, 38 |
+| Guard drones, alone / 3 and more | 9 / 12 | 18 / 24 |
+| Bombers, spy, jammer, courier, chasers | 8, 5, 2, 2, 2 to 3 | 16, 9, 5, 5, 4 to 6 |
+
+A rifle hit is 1.15, thirty to a magazine, 180 carried.
+
+- Each time a fifth of the helicopter is gone it breaks off for 3 seconds, to a side or right over people's heads (`HeliRules.DUCKS`).
+- One guard at each mast has a gun that reaches 115 studs, further than the mast can be shot from. At a car it aims where the car will be (`NestRules.lead`). Seen in Studio: a car that held its turn was hit, one that sped off was missed.
+- Dying: Roblox switches a character's joints off now, so the body fell to pieces through the ground. `shared/HoldTogether.luau` keeps them on. The eyes stay above the body. Both seen in Studio.
+- Cars: the nose runs wide with the foot down and tucks in off the gas, the wheel is slower at speed, more lean, and in the grass less grip, speed and brakes, and shaking (`CarRide.luau`, `client/Underwheel.luau`). Jumps are as long as before.
+- Not seen: the helicopter breaking off, how long the siege machine now lasts, a whole day with these numbers.
+
 ## For version 43: EON's masts in the open country (Dec 26)
 
 - Two a day, at two of six places beside the southern roads (`shared/OutpostRules.luau`, `server/Outposts.luau`, off switch `Config.Outposts`). The first goes up 20 to 40 seconds into the day, the second after 130 to 190. A red line over each can be seen from far off.

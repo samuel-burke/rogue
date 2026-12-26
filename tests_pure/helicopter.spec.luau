@@ -364,6 +364,26 @@ return function(t)
 		t.ok(seconds("Hull", 0.5, 8) < hull * 4.5, "and eight have more than twice the guns")
 	end)
 
+	t.test("hurt it breaks off, well away from them, and comes back for more", function()
+		local f = flight(3, person(OPEN), nil, { people = 1 })
+		f.heli.mode, f.heli.at = "Search", OPEN + Vector3.new(20, 40, 0)
+		f.heli.guess = OPEN * FLAT
+		for _ = 1, math.ceil(Rules.HULL * Rules.DUCKS) do Rules.hit(f.heli, "Hull", 1, nil, {}) end
+		t.eq(f.heli.mode, "Rest")
+		t.ok(f.heli.duckTill > f.heli.clock)
+		local far, isBack = 0, false
+		local view = { preys = { person(OPEN) }, place = nil, isOver = false, isAlone = true }
+		for _ = 1, 60 * 12 do
+			Rules.step(f.heli, 1 / 60, view)
+			local off = ((f.heli.at - OPEN) * FLAT).Magnitude
+			far = math.max(far, off)
+			isBack = isBack or (far > 90 and off < 60)
+		end
+		t.ok(far > 90, `only {far}`)
+		t.ok(isBack, "it stays away")
+		t.ok(not Rules.isDown(f.heli))
+	end)
+
 	t.test("what breaks shows: no light and it is half blind, no engine and it is slow", function()
 		local f = flight(4, car(OPEN, Vector3.zero), nil)
 		while f.locks == 0 and f.time < 30 do
