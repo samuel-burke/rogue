@@ -241,7 +241,7 @@ function River.start()
 			end)
 		end)
 	end
-	for _, tag in { "ThrusterCar", "ArmyTruck" } do
+	for _, tag in { "ThrusterCar", "ArmyTruck", "TownCar" } do
 		CollectionService:GetInstanceAddedSignal(tag):Connect(watch)
 		for _, model in CollectionService:GetTagged(tag) do
 			watch(model)

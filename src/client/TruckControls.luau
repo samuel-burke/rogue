@@ -1,5 +1,5 @@
 --!strict
--- Driving the army truck (server/Truck.luau), and what everyone sees and hears
+-- Driving the army truck (server/Truck.luau) and the town's vehicles (server/TownCars.luau), and what everyone sees and hears
 -- of it: doors, wheels, dust and engine. The driver's client runs the physics
 -- (shared/TruckRide.luau). Anyone else aboard only gets the "Get out" control.
 
@@ -17,16 +17,15 @@ local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
 
-local SEATS = 8 -- the driver is seat 1, then the cab, then the benches
+local TAGS = { "ArmyTruck", "TownCar" }
 local GO, BACK, BRAKE = 1, 2, 4
 local BOARD_SPEED = 6
 
 local CAMERA_DISTANCE = 27 -- it is a long truck
 local CAMERA_AFTER = 1.2 -- View.luau has settled on the car's distance by then
 
-local DOORS = { "DoorL", "DoorR", "Tailgate" }
+local DOORS = { "DoorL", "DoorR", "Tailgate", "RearL", "RearR", "Canopy" }
 local DOOR_SECONDS = 0.45
-local WHEELS = { "WheelFL", "WheelFR", "WheelML", "WheelMR", "WheelRL", "WheelRR" }
 local MAX_STEER = math.rad(28)
 local MAX_SPIN = 0.24 -- radians a frame; more and the tread seems to turn back
 local SEE_FAR = 350
@@ -35,6 +34,16 @@ local ENGINE_VOLUME = 0.55
 local HUM_VOLUME = 0.3
 local LOAD_AFTER = 13 -- WorldSounds.luau has asked for its files by then
 local LOAD_AGAIN = 10
+-- What each sounds like. `real` is the recording, `whine` an electric motor; the other two
+-- are pieces of our own. How loud, how fast at rest, and how much faster at its top speed.
+-- The truck's stand-ins are only for as long as its recording is not there.
+type Tone = { volume: number, rest: number, climb: number }
+local TONES: { [string]: { [string]: Tone } } = {
+	Interceptor = { whine = { volume = 0.42, rest = 0.42, climb = 0.75 }, hum = { volume = 0.2, rest = 0.6, climb = 0.9 } },
+	Scout = { real = { volume = 0.5, rest = 1.15, climb = 0.5 }, hum = { volume = 0.12, rest = 1, climb = 1.2 } },
+	Carrier = { real = { volume = 0.6, rest = 0.74, climb = 0.22 }, chug = { volume = 0.3, rest = 0.6, climb = 0.6 } },
+	Rover = { whine = { volume = 0.2, rest = 0.95, climb = 0.9 }, hum = { volume = 0.24, rest = 1.35, climb = 1.3 } },
+}
 local GROUP = "Rogue" -- the listener on the camera is made by Sounds
 
 local PANEL = Color3.fromRGB(12, 14, 18)
@@ -157,11 +166,13 @@ end
 
 type Sound = { player: AudioPlayer, volume: number }
 -- `real` is a recording of a truck. The other two stand in until it is here.
-type Engine = { real: Sound, chug: Sound, hum: Sound, hiss: Sound }
+type Engine = { real: Sound?, whine: Sound?, chug: Sound?, hum: Sound?, hiss: Sound? }
 
 local folder: Folder? = nil
+local startedAt = os.clock()
 
 local REAL_ENGINE = 9112736299 -- a 1995 Peterbilt, 46 seconds: driving, speeding up, idle
+local WHINE = 9117726024 -- as the roadster's (WorldSounds.luau), slower or faster
 
 -- With an `id` it is that whole file, else a piece of our own.
 local function newSound(name: string, target: Instance, loops: boolean, id: number?): Sound
@@ -189,7 +200,7 @@ local function newSound(name: string, target: Instance, loops: boolean, id: numb
 	wire.TargetInstance = target
 	wire.Parent = target
 	-- Roblox refuses sounds that all load at once.
-	task.delay(LOAD_AFTER + math.random(), function()
+	task.delay(math.max(0, LOAD_AFTER - os.clock() + startedAt) + math.random() * 0.3, function()
 		for _ = 1, 4 do
 			if not p.Parent or p.IsReady then
 				return
@@ -202,12 +213,22 @@ local function newSound(name: string, target: Instance, loops: boolean, id: numb
 	return { player = p, volume = 0 }
 end
 
-local function newEngine(root: BasePart): Engine
+local function newEngine(root: BasePart, kind: string): Engine
 	local emitter = Instance.new("AudioEmitter")
 	emitter.AudioInteractionGroup = GROUP
 	emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
 	emitter.DistanceAttenuationBounds = NumberRange.new(30, 300) -- the camera is well behind it
 	emitter.Parent = root
+	local tones = TONES[kind]
+	if tones then
+		return {
+			real = if tones.real then newSound("Truck", emitter, true, REAL_ENGINE) else nil,
+			whine = if tones.whine then newSound("CarWhine", emitter, true, WHINE) else nil,
+			chug = if tones.chug then newSound("Rumble", emitter, true) else nil,
+			hum = if tones.hum then newSound("Hum1", emitter, true) else nil,
+			hiss = if kind == "Carrier" then newSound("Hiss", emitter, false) else nil,
+		}
+	end
 	return {
 		real = newSound("Truck", emitter, true, REAL_ENGINE),
 		-- The rocket's rumble has a beat in it. Slowed down it is a diesel.
@@ -250,7 +271,10 @@ type Hinge = { joint: Weld, rest: CFrame, axis: Vector3, angle: number }
 type Wheel = { joint: Weld, rest: CFrame, radius: number, steers: boolean, spin: number, most: number, out: number }
 type Look = {
 	root: BasePart,
-	engine: Engine,
+	kind: string,
+	shape: TruckRide.Shape,
+	engine: Engine?, -- once somebody has driven it
+	names: { string }, -- of its wheels
 	hinges: { [string]: Hinge },
 	wheels: { [string]: Wheel },
 	open: { [string]: number }, -- how far, 0 to 1
@@ -262,11 +286,17 @@ type Look = {
 local looks: { [Model]: Look } = {}
 
 local function newLook(model: Model, root: BasePart): Look
-	local engine = newEngine(root)
-	local look: Look = { root = root, engine = engine, hinges = {}, wheels = {}, open = {}, steer = 0, pull = 0, quick = 0 }
+	local kind = (model:GetAttribute("Kind") or "Truck") :: string
+	local names: { string } = {}
+	for _, item in model:GetChildren() do
+		if item:GetAttribute("Radius") then
+			table.insert(names, item.Name)
+		end
+	end
+	local look: Look = { root = root, kind = kind, shape = TruckRide.SHAPES[kind] or TruckRide.SHAPES.Truck, engine = nil, names = names, hinges = {}, wheels = {}, open = {}, steer = 0, pull = 0, quick = 0 }
 	looks[model] = look
 	model.Destroying:Once(function()
-		for _, sound in { engine.real, engine.chug, engine.hum, engine.hiss } do
+		for _, sound in (look.engine or {}) :: { [string]: Sound } do
 			sound.player:Destroy()
 		end
 		looks[model] = nil
@@ -362,7 +392,7 @@ local function turnWheels(model: Model, look: Look, forward: number, yawRate: nu
 	local goal = 0
 	if math.abs(forward) > 1.5 then
 		-- The angle that would drive this curve. Also right in reverse.
-		goal = math.clamp(math.atan(TruckRide.WHEELBASE * yawRate / forward), -MAX_STEER, MAX_STEER)
+		goal = math.clamp(math.atan(look.shape.base * yawRate / forward), -MAX_STEER, MAX_STEER)
 	end
 	local steer = look.steer + (goal - look.steer) * (1 - math.exp(-8 * dt))
 	if math.abs(steer - goal) < 0.001 then
@@ -370,7 +400,7 @@ local function turnWheels(model: Model, look: Look, forward: number, yawRate: nu
 	end
 	local steered = steer ~= look.steer
 	look.steer = steer
-	for _, name in WHEELS do
+	for _, name in look.names do
 		local wheel = wheelOf(model, look, name)
 		if not wheel then
 			continue
@@ -411,9 +441,29 @@ local function puff(model: Model, forward: number, pull: number, driven: boolean
 	end
 end
 
+local function tagged(): { Instance }
+	local list: { Instance } = {}
+	for _, tag in TAGS do
+		for _, model in CollectionService:GetTagged(tag) do
+			table.insert(list, model)
+		end
+	end
+	return list
+end
+
+-- The town's: what TONES says.
+local function hum(look: Look, engine: Engine, share: number, loud: number, dt: number)
+	for name, tone in TONES[look.kind] do
+		local sound = (engine :: any)[name] :: Sound?
+		if sound then
+			setLoop(sound, tone.volume * loud, tone.rest + tone.climb * share + 0.1 * look.pull, dt)
+		end
+	end
+end
+
 local function show(dt: number)
 	local camera = Workspace.CurrentCamera
-	for _, model in CollectionService:GetTagged("ArmyTruck") do
+	for _, model in tagged() do
 		if not model:IsA("Model") or not model:IsDescendantOf(Workspace) then
 			continue
 		end
@@ -444,16 +494,30 @@ local function show(dt: number)
 			puff(model, forward, look.pull, driven)
 		end
 
-		local share = math.clamp(look.quick / TruckRide.TOP_SPEED, 0, 1)
+		local share = math.clamp(look.quick / look.shape.top, 0, 1)
 		local loud = if driven then 0.5 + 0.25 * share + 0.25 * look.pull else 0
-		local isReal = look.engine.real.player.IsReady
+		if driven and not look.engine then
+			look.engine = newEngine(root, look.kind)
+		end
+		local engine = look.engine
+		if not engine then
+			continue
+		elseif TONES[look.kind] then
+			hum(look, engine, share, loud, dt)
+			if engine.hiss and speed < 1 and before >= 3 and look.quick < 3 then
+				playOnce(engine.hiss, 0.35, 1)
+			end
+			continue
+		end
+		local real, chug, low = engine.real :: Sound, engine.chug :: Sound, engine.hum :: Sound
+		local isReal = real.player.IsReady
 		local standIn = if isReal then 0 else loud
-		setLoop(look.engine.real, if isReal then ENGINE_VOLUME * loud else 0, 0.9 + 0.3 * share + 0.05 * look.pull, dt)
-		setLoop(look.engine.chug, ENGINE_VOLUME * standIn, 0.75 + 0.95 * share + 0.15 * look.pull, dt)
-		setLoop(look.engine.hum, HUM_VOLUME * standIn, 0.7 + 1.1 * share + 0.1 * look.pull, dt)
+		setLoop(real, if isReal then ENGINE_VOLUME * loud else 0, 0.9 + 0.3 * share + 0.05 * look.pull, dt)
+		setLoop(chug, ENGINE_VOLUME * standIn, 0.75 + 0.95 * share + 0.15 * look.pull, dt)
+		setLoop(low, HUM_VOLUME * standIn, 0.7 + 1.1 * share + 0.1 * look.pull, dt)
 		-- Air brakes, as it comes to rest.
 		if speed < 1 and before >= 3 and look.quick < 3 then
-			playOnce(look.engine.hiss, 0.45, 0.85)
+			playOnce(engine.hiss :: Sound, 0.45, 0.85)
 		end
 	end
 end
@@ -537,18 +601,20 @@ function TruckControls.start()
 	local function watchSeat()
 		local found: Model? = nil
 		local driver = false
-		for _, model in CollectionService:GetTagged("ArmyTruck") do
+		for _, model in tagged() do
 			if not model:IsA("Model") then
 				continue
 			end
 			local mine = 0
-			local room: { [string]: boolean } = { DoorL = false, DoorR = false, Tailgate = false }
-			for index = 1, SEATS do
+			local room: { [string]: boolean } = {}
+			for index = 1, (model:GetAttribute("Seats") or 0) :: number do
+				local door = model:GetAttribute(`Door{index}`) :: string
+				room[door] = room[door] == true
 				local id = model:GetAttribute(`Seat{index}`)
 				if id == player.UserId then
 					mine = index
 				elseif id == 0 then
-					room[if index == 1 then "DoorL" elseif index == 2 then "DoorR" else "Tailgate"] = true
+					room[door] = true
 				end
 			end
 			if mine > 0 then
@@ -611,7 +677,8 @@ function TruckControls.start()
 
 		-- Further back than for the car. Never below the minimum on the way.
 		local distance = player.CameraMaxZoomDistance
-		if since > CAMERA_AFTER and humanoid and humanoid.SeatPart and distance < CAMERA_DISTANCE then
+		local isBig = model ~= nil and model:GetAttribute("Kind") == "Truck"
+		if isBig and since > CAMERA_AFTER and humanoid and humanoid.SeatPart and distance < CAMERA_DISTANCE then
 			distance = math.min(distance + math.max(CAMERA_DISTANCE - distance, 1) * math.min(dt * 5, 1), CAMERA_DISTANCE)
 			player.CameraMaxZoomDistance = distance
 			player.CameraMinZoomDistance = distance
@@ -635,7 +702,8 @@ function TruckControls.start()
 		end
 		local go, back = gas:GetState() == true, brake:GetState() == true
 		local input = { go = go, back = back, stop = false, steer = steer }
-		local braking = TruckRide.step(root, TruckRide.rayParams(model), motion, input, dt)
+		local shape = TruckRide.SHAPES[(model:GetAttribute("Kind") or "Truck") :: string]
+		local braking = TruckRide.step(root, TruckRide.rayParams(model), motion, input, dt, shape)
 
 		-- For the brake lights, and so the server can tell when it is stuck.
 		local bits = (if go then GO else 0) + (if back then BACK else 0) + (if braking then BRAKE else 0)

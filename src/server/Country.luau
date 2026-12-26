@@ -15,6 +15,7 @@ local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local River = require(ReplicatedStorage.Shared.River)
 local Facade = require(script.Parent.Facade)
 local Props = require(script.Parent.Props)
+local TownCars = require(script.Parent.TownCars)
 
 local TOP = MapPlan.TOP
 local BED = River.FLOOR -- of the river
@@ -780,7 +781,8 @@ local function buildHouse(town: Instance, house: MapPlan.House, index: number, r
 	end
 end
 
--- Left at the kerb years ago, `degrees` from facing north. What you bump into is two
+-- At the kerb, `degrees` from facing north: one that can be driven (TownCars.luau). Without
+-- its model, one that was left there years ago. What you bump into is two
 -- blocks; the car round them is a saloon, a pickup or a van.
 local COATS = { Color3.fromRGB(88, 94, 98), Color3.fromRGB(84, 44, 38), Color3.fromRGB(118, 116, 108), Color3.fromRGB(46, 56, 66), Color3.fromRGB(92, 84, 64) }
 local CAR_MODELS = { "ParkedSedan", "ParkedPickup", "ParkedVan" }
@@ -793,6 +795,9 @@ local SHAPES = {
 local function leftCar(parent: Instance, x: number, z: number, degrees: number, index: number)
 	local at = CFrame.new(x, TOP, z) * CFrame.Angles(0, math.rad(-degrees), 0)
 	local coat = COATS[(index - 1) % #COATS + 1]
+	if TownCars.add(parent, at, index) then
+		return
+	end
 	local kind = ({ 1, 1, 2, 3, 1 })[(index - 1) % 5 + 1]
 	unseen(part(parent, "CarBody", Vector3.new(6, 2.1, 13), at * CFrame.new(0, 1.9, 0), coat, M.Metal))
 	unseen(part(parent, "CarCabin", Vector3.new(5.2, 1.7, 6.6), at * CFrame.new(0, 3.7, 0.7), GLASS, M.Glass))

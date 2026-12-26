@@ -1,6 +1,7 @@
 --!strict
 -- The army truck: slow, heavy and big enough for the whole crew. Two sit in the
--- cab and six on benches in the back. There is one, so this is not a class.
+-- cab and six on benches in the back. There is one. The vehicles of the
+-- town (TownCars.luau) are run by the same code.
 --
 -- It works like the car (Car.luau). The whole truck is one welded assembly,
 -- anchored while parked. Driven, it belongs to the driver's client, which runs
@@ -18,6 +19,7 @@
 -- Truck.sink()              into the river (server/River.luau), until it is put back or
 -- Truck.placeAt(at)         down somewhere: a point on the ground, facing its look
 -- Truck.isSunk()
+-- Truck.add(spec, parent)   one of the town's; gives back the same for that one
 
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
@@ -80,7 +82,7 @@ local PANE = Color3.fromRGB(44, 58, 64)
 local HAS_OWN_BODY = Props.has("TruckBody")
 local BODY = if HAS_OWN_BODY then "TruckBody" else "ArmyTruck"
 local FITTINGS = { "TruckCab", "TruckBenches", "TruckBench" }
-type DoorInfo = { prop: string, pivot: Vector3, axis: Vector3, degrees: number, handle: Vector3 }
+type DoorInfo = { prop: string, pivot: Vector3?, axis: Vector3?, degrees: number?, handle: Vector3?, also: string? }
 local DOORS: { [string]: DoorInfo } = {
 	DoorL = {
 		prop = "TruckDoorL",
@@ -114,7 +116,7 @@ local WHEELS = {
 }
 
 -- The driver is first. `turn` is in degrees: the benches face each other.
-type SeatInfo = { name: string, at: Vector3, turn: number, door: string }
+type SeatInfo = { name: string, at: Vector3, turn: number, door: string, lean: number? }
 local SEATS: { SeatInfo } = {
 	{ name = "DriverSeat", at = Vector3.new(-1.6, 3.6, -5.1), turn = 0, door = "DoorL" },
 	{ name = "PassengerSeat", at = Vector3.new(1.6, 3.6, -5.1), turn = 0, door = "DoorR" },
@@ -126,6 +128,18 @@ local SEATS: { SeatInfo } = {
 	{ name = "BenchSeat", at = Vector3.new(-2.5, 3.6, -1), turn = -90, door = "Tailgate" },
 	{ name = "BenchSeat", at = Vector3.new(2.5, 3.6, -1), turn = 90, door = "Tailgate" },
 }
+
+-- What one of them is: the truck, or one of the town's (server/TownCars.luau).
+export type Spec = {
+	kind: string,
+	title: string,
+	start: CFrame, -- on the ground
+	shape: TruckRide.Shape,
+	doors: { [string]: DoorInfo },
+	seats: { SeatInfo },
+	half: Vector3, -- to its side, its roof (from the root) and its end
+}
+local TRUCK: Spec = { kind = "Truck", title = "Army truck", start = START, shape = TruckRide.SHAPES.Truck, doors = DOORS, seats = SEATS, half = Vector3.new(3.7, 5.2, 8.9) }
 local BED_TOP = 3.35
 local CARGO_Z = 7.2
 
@@ -139,6 +153,7 @@ type Rider = {
 }
 
 type Data = {
+	spec: Spec,
 	model: Model,
 	root: Part,
 	seats: { Seat | VehicleSeat },
@@ -175,6 +190,7 @@ local cargoSpots: { Attachment } = {}
 Truck.CargoSpots = cargoSpots
 
 local truck: Data? = nil
+local others: { Data } = {} -- the town's
 
 ---------------------------------------------------------------- people
 
@@ -199,7 +215,12 @@ local function setGroup(character: Model?, group: string)
 	end
 end
 
+local isWatching = false
 local function watchPeople()
+	if isWatching then
+		return
+	end
+	isWatching = true
 	for _, name in { ON_FOOT, ABOARD, PARKED, ROLLING } do
 		PhysicsService:RegisterCollisionGroup(name)
 	end
@@ -226,8 +247,7 @@ local function watchPeople()
 		welcome(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		local self = truck
-		if self then
+		for _, self in if truck then { truck, table.unpack(others) } else others do
 			self.busy[player] = nil
 			self.leaving[player] = nil
 		end
@@ -237,7 +257,8 @@ end
 ---------------------------------------------------------------- doors and lights
 
 local function setDoor(self: Data, name: string, isOpen: boolean, seconds: number?)
-	if not DOORS[name] then
+	local info = self.spec.doors[name]
+	if not info then
 		return
 	end
 	if isOpen then
@@ -247,11 +268,14 @@ local function setDoor(self: Data, name: string, isOpen: boolean, seconds: numbe
 		self.shutAt[name] = nil
 	end
 	self.model:SetAttribute(name, isOpen)
+	if info.also then
+		self.model:SetAttribute(info.also, isOpen) -- the other leaf
+	end
 end
 
 local function shutDoors(self: Data, isRolling: boolean)
 	local now = os.clock()
-	for name in DOORS do
+	for name in self.spec.doors do
 		local at = self.shutAt[name]
 		if at and (now >= at or (at == math.huge and isRolling)) then
 			setDoor(self, name, false)
@@ -295,13 +319,14 @@ local function isParked(self: Data): boolean
 	if root.AssemblyLinearVelocity.Magnitude > PARKED_SPEED or root.CFrame.UpVector.Y < 0.85 then
 		return false
 	end
-	return TruckRide.ground(root, TruckRide.rayParams(self.model)).supported
+	return TruckRide.ground(root, TruckRide.rayParams(self.model), self.spec.shape).supported
 end
 
 -- Inside the walls of the truck, with `margin` around it.
 local function isInside(self: Data, position: Vector3, margin: number): boolean
 	local at = self.root.CFrame:PointToObjectSpace(position)
-	return math.abs(at.X) < 3.7 + margin and math.abs(at.Z) < 8.9 + margin and at.Y > -1 and at.Y < 5.2
+	local half = self.spec.half
+	return math.abs(at.X) < half.X + margin and math.abs(at.Z) < half.Z + margin and at.Y > -1 and at.Y < half.Y
 end
 
 local function halt(self: Data)
@@ -339,7 +364,7 @@ end
 
 local function toStart(self: Data)
 	halt(self)
-	self.root.CFrame = START * CFrame.new(0, RIDE, 0)
+	self.root.CFrame = self.spec.start * CFrame.new(0, self.spec.shape.ride, 0)
 	self.motion = TruckRide.newMotion()
 	restartChecks(self)
 	-- If someone is still driving, stay anchored for a moment so that old
@@ -353,25 +378,27 @@ end
 -- far side of a wall.
 local function exitSpot(self: Data, index: number): CFrame
 	local root = self.root
-	local info = SEATS[index]
+	local info = self.spec.seats[index]
+	local half = self.spec.half
+	local aside, behind = half.X + 2.5, half.Z + 2.6
 	local flat = CFrame.new(root.Position) * CFrame.Angles(0, yawOf(root.CFrame), 0)
 	local side = math.sign(info.at.X)
 	local z = info.at.Z
 	if self.sinking then
-		return Sinking.beside(root, side * 6, z)
+		return Sinking.beside(root, side * (half.X + 2.3), z)
 	end
 	local spots: { Vector3 } = {}
-	if info.door == "Tailgate" then
+	if info.door == "Tailgate" or info.door == "RearL" then
 		local row = (index - 3) // 2
-		table.insert(spots, Vector3.new(side * 1.8, 0, 11.5 + row * 2))
+		table.insert(spots, Vector3.new(side * 1.8, 0, behind + row * 2))
 	end
 	for _, direction in { side, -side } do
-		for _, along in { z, 0, 6, -6 } do
-			table.insert(spots, Vector3.new(direction * 6.2, 0, along))
+		for _, along in { z, 0, half.Z * 0.7, -half.Z * 0.7 } do
+			table.insert(spots, Vector3.new(direction * aside, 0, along))
 		end
 	end
-	table.insert(spots, Vector3.new(side * 1.8, 0, 11.5))
-	table.insert(spots, Vector3.new(side * 1.8, 0, -11.5))
+	table.insert(spots, Vector3.new(side * 1.8, 0, behind))
+	table.insert(spots, Vector3.new(side * 1.8, 0, -behind))
 
 	local rays = TruckRide.rayParams(self.model)
 	local overlap = OverlapParams.new()
@@ -379,7 +406,7 @@ local function exitSpot(self: Data, index: number): CFrame
 	overlap.FilterDescendantsInstances = rays.FilterDescendantsInstances
 	overlap.RespectCanCollide = true
 	for _, spot in spots do
-		local from = flat * Vector3.new(0, 1.2, math.clamp(spot.Z, -8, 8))
+		local from = flat * Vector3.new(0, 1.2, math.clamp(spot.Z, -half.Z + 0.9, half.Z - 0.9))
 		local to = flat * Vector3.new(spot.X, 1.2, spot.Z)
 		if Workspace:Raycast(from, to - from, rays) then
 			continue
@@ -395,7 +422,7 @@ local function exitSpot(self: Data, index: number): CFrame
 			return CFrame.lookAt(stand, stand + away)
 		end
 	end
-	return flat * CFrame.new(0, 8.5, 0)
+	return flat * CFrame.new(0, half.Y + 3.3, 0)
 end
 
 local function unlock(rider: Rider)
@@ -422,9 +449,14 @@ local function setLocked(rider: Rider, locked: boolean)
 end
 
 local function publishSeats(self: Data)
-	for index in SEATS do
+	for index in self.spec.seats do
 		local rider = self.riders[index]
 		self.model:SetAttribute(`Seat{index}`, if rider then rider.player.UserId else 0)
+	end
+	if self ~= truck then
+		-- A driver alone in one of these has a hand free (shared/Gunplay.luau).
+		local beside = self.riders[2]
+		self.model:SetAttribute("PassengerId", if beside then beside.player.UserId else 0)
 	end
 end
 
@@ -445,7 +477,7 @@ local function putOut(self: Data, index: number, rider: Rider)
 	publishSeats(self)
 	emptySeat(self, index)
 	humanoid.Sit = false
-	setDoor(self, SEATS[index].door, true, DOOR_SECONDS)
+	setDoor(self, self.spec.seats[index].door, true, DOOR_SECONDS)
 	local turn = self.turn
 	task.delay(0.1, function()
 		local character, current = living(player)
@@ -485,7 +517,7 @@ local function board(self: Data, door: string, player: Player)
 		return
 	end
 	local index: number? = nil
-	for number, info in SEATS do
+	for number, info in self.spec.seats do
 		if info.door == door and not self.seats[number].Occupant and not self.riders[number] and not self.reserved[number] then
 			index = number
 			break
@@ -609,7 +641,7 @@ end
 -- Back to its place once everyone has left it far away.
 local function checkEmpty(self: Data, dt: number)
 	local position = self.root.Position
-	if next(self.riders) or next(self.reserved) or (position - START.Position).Magnitude < FAR then
+	if next(self.riders) or next(self.reserved) or (position - self.spec.start.Position).Magnitude < FAR then
 		self.emptyFor = 0
 		return
 	end
@@ -629,8 +661,9 @@ local function checkEmpty(self: Data, dt: number)
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.FilterDescendantsInstances = { self.model :: Instance }
 	overlap.RespectCanCollide = true
-	local box = START * CFrame.new(0, RIDE + 1.5, 0)
-	if #Workspace:GetPartBoundsInBox(box, Vector3.new(7.6, 5, 17.6), overlap) == 0 then
+	local spec = self.spec
+	local box = spec.start * CFrame.new(0, spec.shape.ride + 1.5, 0)
+	if #Workspace:GetPartBoundsInBox(box, Vector3.new(spec.half.X * 2 + 0.2, 5, spec.half.Z * 2 - 0.2), overlap) == 0 then
 		toStart(self)
 	end
 end
@@ -700,11 +733,11 @@ local function stepStopping(self: Data, dt: number)
 		return
 	end
 	local params = TruckRide.rayParams(self.model)
-	TruckRide.step(root, params, self.motion, { go = false, back = false, stop = true, steer = 0 }, dt)
+	TruckRide.step(root, params, self.motion, { go = false, back = false, stop = true, steer = 0 }, dt, self.spec.shape)
 	-- The step's own push against gravity is in the velocity, so look only at
 	-- how fast it goes along the ground, and give it a moment to level.
 	local flat = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-	local ground = TruckRide.ground(root, params)
+	local ground = TruckRide.ground(root, params, self.spec.shape)
 	if flat.Magnitude < 0.5 and ground.supported and math.abs(ground.height) < 0.15 and root.CFrame.UpVector.Y > 0.85 then
 		halt(self)
 	end
@@ -999,20 +1032,13 @@ local function buildWheels(self: Data, floor: CFrame)
 	end
 end
 
-local function build(): Data
-	local floor = START
-	local function at(x: number, y: number, z: number): CFrame
-		return floor * CFrame.new(x, y, z)
-	end
-
+-- One with nothing in it yet but its chassis: the only part with weight. No friction:
+-- TruckRide does the grip.
+local function newData(spec: Spec, name: string, size: Vector3): Data
 	local model = Instance.new("Model")
-	model.Name = "Truck"
-	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-
-	-- The chassis: the only part with weight. No friction: TruckRide does the
-	-- grip. Its underside is 1.55 up, so it rolls over kerbs but not walls.
+	model.Name = name
 	local root = Instance.new("Part")
-	setUp(root, "Chassis", Vector3.new(7.4, 1.7, 17.4), at(0, RIDE, 0), DARK)
+	setUp(root, "Chassis", size, spec.start * CFrame.new(0, spec.shape.ride, 0), DARK)
 	root.Anchored = true
 	root.RootPriority = 127
 	root.CustomPhysicalProperties = PhysicalProperties.new(8, 0, 0, 100, 100)
@@ -1020,8 +1046,13 @@ local function build(): Data
 	root.CastShadow = false
 	root.Parent = model
 	model.PrimaryPart = root
-
-	local self: Data = {
+	model:SetAttribute("Kind", spec.kind)
+	model:SetAttribute("Seats", #spec.seats)
+	for index, info in spec.seats do
+		model:SetAttribute(`Door{index}`, info.door)
+	end
+	return {
+		spec = spec,
 		model = model,
 		root = root,
 		seats = {},
@@ -1051,21 +1082,124 @@ local function build(): Data
 		emptyFor = 0,
 		nextCheck = 0,
 	}
+end
+
+local function newPlain(self: Data, name: string, size: Vector3, cframe: CFrame, color: Color3): Part
+	local p = Instance.new("Part")
+	setUp(p, name, size, cframe, color)
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CastShadow = false
+	attach(self.root, p)
+	p.Parent = self.model
+	return p
+end
+local function newHidden(self: Data, name: string, size: Vector3, cframe: CFrame): Part
+	local p = newPlain(self, name, size, cframe, DARK)
+	p.Transparency = 1
+	return p
+end
+
+-- Unseen, so that people bump into it.
+local function addWall(self: Data, size: Vector3, cframe: CFrame)
+	local wall = newHidden(self, "Wall", size, cframe)
+	wall.CanCollide = true
+	wall.CanQuery = true
+	wall.CustomPhysicalProperties = PhysicalProperties.new(1, 0, 0, 100, 100)
+	wall.CollisionGroup = PARKED
+	table.insert(self.solids, wall)
+end
+
+local function addSeats(self: Data, floor: CFrame)
+	for index, info in self.spec.seats do
+		local seat: Seat | VehicleSeat
+		if index == 1 then
+			local wheel = Instance.new("VehicleSeat")
+			wheel.HeadsUpDisplay = false
+			seat = wheel
+		else
+			seat = Instance.new("Seat")
+		end
+		setUp(seat, info.name, Vector3.new(1.8, 0.4, 1.8), floor * CFrame.new(info.at) * CFrame.Angles(math.rad(info.lean or 0), math.rad(info.turn), 0), DARK)
+		seat.Transparency = 1
+		seat.CanCollide = false
+		seat.CanQuery = false
+		seat.CastShadow = false
+		attach(self.root, seat)
+		seat.Parent = self.model
+		self.seats[index] = seat
+	end
+end
+
+local function addPrompts(self: Data, floor: CFrame)
+	for name, info in self.spec.doors do
+		self.model:SetAttribute(name, false)
+		if info.also then
+			self.model:SetAttribute(info.also, false)
+		end
+		if not info.handle then
+			continue
+		end
+		local handle = newHidden(self, name .. "Handle", Vector3.new(0.4, 0.4, 0.4), floor * CFrame.new(info.handle))
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = if name == "DoorL" then "Drive" elseif name == "DoorR" then "Ride" else "Climb in"
+		prompt.ObjectText = self.spec.title
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = handle
+		prompt.Triggered:Connect(function(player: Player)
+			board(self, name, player)
+		end)
+	end
+end
+
+local function addBeams(self: Data, floor: CFrame, x: number, y: number, z: number)
+	for side = -1, 1, 2 do
+		local holder = newHidden(self, "Headlight", Vector3.new(1, 0.1, 0.1), floor * CFrame.new(side * x, y, z))
+		local beam = Instance.new("SpotLight")
+		beam.Face = Enum.NormalId.Front
+		beam.Angle = 65
+		beam.Range = 60
+		beam.Brightness = 3.5
+		beam.Color = LAMP
+		beam.Shadows = false
+		beam.Enabled = false
+		beam.Parent = holder
+		table.insert(self.beams, beam)
+	end
+end
+
+-- Each client turns these on and off by how it moves.
+local function addSmoke(self: Data, name: string, cframe: CFrame, color: Color3, from: number, to: number, seconds: number)
+	local holder = newHidden(self, name, Vector3.new(0.4, 0.2, 0.4), cframe)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	emitter.EmissionDirection = Enum.NormalId.Top
+	emitter.Color = ColorSequence.new(color)
+	emitter.Size = NumberSequence.new(from, to)
+	emitter.Transparency = NumberSequence.new(0.65, 1)
+	emitter.Lifetime = NumberRange.new(seconds * 0.7, seconds)
+	emitter.Speed = NumberRange.new(1.5, 3)
+	emitter.SpreadAngle = Vector2.new(30, 30)
+	emitter.Rate = 0
+	emitter.Enabled = false
+	emitter.Parent = holder
+end
+local DUST = Color3.fromRGB(150, 145, 130)
+
+local function build(): Data
+	local floor = START
+	local function at(x: number, y: number, z: number): CFrame
+		return floor * CFrame.new(x, y, z)
+	end
+
+	-- Its underside is 1.55 up, so it rolls over kerbs but not walls.
+	local self = newData(TRUCK, "Truck", Vector3.new(7.4, 1.7, 17.4))
+	local model, root = self.model, self.root
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 	local function plain(name: string, size: Vector3, cframe: CFrame, color: Color3): Part
-		local p = Instance.new("Part")
-		setUp(p, name, size, cframe, color)
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CastShadow = false
-		attach(root, p)
-		p.Parent = model
-		return p
-	end
-	local function hidden(name: string, size: Vector3, cframe: CFrame): Part
-		local p = plain(name, size, cframe, DARK)
-		p.Transparency = 1
-		return p
+		return newPlain(self, name, size, cframe, color)
 	end
 
 	-- Unseen walls and a roof, so that people bump into it.
@@ -1076,15 +1210,9 @@ local function build(): Data
 		{ Vector3.new(7.2, 4.2, 0.3), Vector3.new(0, 5.3, 8.75) },
 		{ Vector3.new(7.2, 0.3, 17.4), Vector3.new(0, 7.45, 0) },
 	} do
-		local wall = hidden("Wall", info[1], floor * CFrame.new(info[2]))
-		wall.CanCollide = true
-		wall.CanQuery = true
-		wall.CustomPhysicalProperties = PhysicalProperties.new(1, 0, 0, 100, 100)
-		table.insert(self.solids, wall)
+		addWall(self, info[1], floor * CFrame.new(info[2]))
 	end
-	for _, solid in self.solids do
-		solid.CollisionGroup = PARKED
-	end
+	root.CollisionGroup = PARKED
 
 	-- The look of it.
 	local down = CFrame.new(0, -RIDE, 0)
@@ -1149,72 +1277,12 @@ local function build(): Data
 		end
 	end
 
-	for index, info in SEATS do
-		local seat: Seat | VehicleSeat
-		if index == 1 then
-			local wheel = Instance.new("VehicleSeat")
-			wheel.HeadsUpDisplay = false
-			seat = wheel
-		else
-			seat = Instance.new("Seat")
-		end
-		setUp(seat, info.name, Vector3.new(1.8, 0.4, 1.8), floor * CFrame.new(info.at) * CFrame.Angles(0, math.rad(info.turn), 0), DARK)
-		seat.Transparency = 1
-		seat.CanCollide = false
-		seat.CanQuery = false
-		seat.CastShadow = false
-		attach(root, seat)
-		seat.Parent = model
-		self.seats[index] = seat
-	end
-
-	for name, info in DOORS do
-		local handle = hidden(name .. "Handle", Vector3.new(0.4, 0.4, 0.4), floor * CFrame.new(info.handle))
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = if name == "DoorL" then "Drive" elseif name == "DoorR" then "Ride" else "Climb in"
-		prompt.ObjectText = "Army truck"
-		prompt.MaxActivationDistance = 8
-		prompt.RequiresLineOfSight = false
-		prompt.Parent = handle
-		prompt.Triggered:Connect(function(player: Player)
-			board(self, name, player)
-		end)
-		model:SetAttribute(name, false)
-	end
-
-	for _, x in { -2.75, 2.75 } do
-		local holder = hidden("Headlight", Vector3.new(1, 0.1, 0.1), at(x, 3.35, -9.1))
-		local beam = Instance.new("SpotLight")
-		beam.Face = Enum.NormalId.Front
-		beam.Angle = 65
-		beam.Range = 60
-		beam.Brightness = 3.5
-		beam.Color = LAMP
-		beam.Shadows = false
-		beam.Enabled = false
-		beam.Parent = holder
-		table.insert(self.beams, beam)
-	end
-
-	-- Each client turns these on and off by how the truck moves.
-	local function smoke(name: string, cframe: CFrame, color: Color3, from: number, to: number, seconds: number)
-		local holder = hidden(name, Vector3.new(0.4, 0.2, 0.4), cframe)
-		local emitter = Instance.new("ParticleEmitter")
-		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		emitter.EmissionDirection = Enum.NormalId.Top
-		emitter.Color = ColorSequence.new(color)
-		emitter.Size = NumberSequence.new(from, to)
-		emitter.Transparency = NumberSequence.new(0.65, 1)
-		emitter.Lifetime = NumberRange.new(seconds * 0.7, seconds)
-		emitter.Speed = NumberRange.new(1.5, 3)
-		emitter.SpreadAngle = Vector2.new(30, 30)
-		emitter.Rate = 0
-		emitter.Enabled = false
-		emitter.Parent = holder
-	end
-	smoke("Exhaust", at(2.6, 7.6, -2.95), Color3.fromRGB(70, 70, 72), 0.4, 2, 1.2)
+	addSeats(self, floor)
+	addPrompts(self, floor)
+	addBeams(self, floor, 2.75, 3.35, -9.1)
+	addSmoke(self, "Exhaust", at(2.6, 7.6, -2.95), Color3.fromRGB(70, 70, 72), 0.4, 2, 1.2)
 	for _, x in { -3.2, 3.2 } do
-		smoke("Dust", at(x, 0.3, 7.8), Color3.fromRGB(150, 145, 130), 1, 4.5, 1.6)
+		addSmoke(self, "Dust", at(x, 0.3, 7.8), DUST, 1, 4.5, 1.6)
 	end
 
 	for index, x in { -2, 0, 2 } do
@@ -1227,15 +1295,72 @@ local function build(): Data
 	return self
 end
 
+---------------------------------------------------------------- the town's
+
+-- Where the wheels are, from the floor under the middle, and the hood lamps.
+export type Town = Spec & { prop: string, wheels: { Vector3 }, radius: number, size: Vector3, cabin: { Vector3 }, lamp: Vector3, exhaust: Vector3? }
+
+-- One of the town's, from the props of assets/patrol: `prop` .. "Body", "Wheel" and the doors.
+local function buildTown(spec: Town, parent: Instance): Data
+	local floor = spec.start
+	local self = newData(spec, spec.kind, spec.size)
+	self.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	self.root.CollisionGroup = PARKED
+	addWall(self, spec.cabin[1], floor * CFrame.new(spec.cabin[2]))
+	local body = Props.fit(spec.prop .. "Body", self.root, CFrame.new(0, -spec.shape.ride, 0))
+	for _, mesh in if body then meshesOf(body) else {} do
+		mesh.CanCollide, mesh.CanQuery, mesh.CanTouch = false, false, false
+		if mesh.Name == "Glow" then
+			table.insert(self.lamps, mesh)
+		elseif mesh.Name == "Tail" then
+			table.insert(self.tails, mesh)
+		end
+	end
+	local function hinged(name: string, prop: string)
+		local model = Props.place(prop, self.model, floor)
+		if not model then
+			return
+		end
+		local meshes = meshesOf(model)
+		local pivot = meshes[1]:GetAttribute("Hinge") :: Vector3
+		local hinge = newPivot(self, floor, name, pivot)
+		hinge:SetAttribute("Axis", meshes[1]:GetAttribute("Axis"))
+		hinge:SetAttribute("Angle", meshes[1]:GetAttribute("Angle"))
+		tieAll(meshes, floor, Vector3.zero, hinge)
+	end
+	for name, info in spec.doors do
+		hinged(name, info.prop)
+		if info.also then
+			hinged(info.also, spec.prop .. info.also)
+		end
+	end
+	for index, at in spec.wheels do
+		local name = `Wheel{index}{if at.X < 0 then "L" else "R"}`
+		-- It is drawn for the left.
+		local model = Props.place(spec.prop .. "Wheel", self.model, floor * CFrame.new(at) * CFrame.Angles(0, if at.X > 0 then math.pi else 0, 0))
+		local hub = newPivot(self, floor, name, at)
+		hub:SetAttribute("Radius", spec.radius)
+		hub:SetAttribute("Steers", at.Z < -2)
+		if model then
+			tieAll(meshesOf(model), floor, Vector3.zero, hub)
+		end
+	end
+	addSeats(self, floor)
+	addPrompts(self, floor)
+	addBeams(self, floor, spec.lamp.X, spec.lamp.Y, spec.lamp.Z)
+	if spec.exhaust then
+		addSmoke(self, "Exhaust", floor * CFrame.new(spec.exhaust), Color3.fromRGB(70, 70, 72), 0.3, 1.5, 1)
+	end
+	for side = -1, 1, 2 do
+		addSmoke(self, "Dust", floor * CFrame.new(side * spec.shape.x, 0.3, spec.shape.back + 1), DUST, 0.8, 3.6, 1.4)
+	end
+	self.model.Parent = parent
+	return self
+end
+
 ---------------------------------------------------------------- for other code
 
-function Truck.start()
-	if truck then
-		return
-	end
-	watchPeople()
-	local self = build()
-	truck = self
+local function bring(self: Data, tag: string)
 	publishSeats(self)
 	setLights(self)
 
@@ -1252,21 +1377,18 @@ function Truck.start()
 			end
 		end
 	end)
-
-	self.model.Parent = Workspace
-	CollectionService:AddTag(self.model, "ArmyTruck")
+	if self == truck then
+		self.model.Parent = Workspace
+	end
+	CollectionService:AddTag(self.model, tag)
 	RunService.Heartbeat:Connect(function(dt: number)
 		step(self, dt)
 	end)
 end
 
-function Truck.root(): Part?
-	return if truck then truck.root else nil
-end
-
-function Truck.getSeated(): { Player }
+local function seatedIn(self: Data): { Player }
 	local seated: { Player } = {}
-	for _, seat in if truck then truck.seats else {} do
+	for _, seat in self.seats do
 		local occupant = seat.Occupant
 		local player = occupant and occupant.Parent and Players:GetPlayerFromCharacter(occupant.Parent :: Model)
 		if player and occupant and occupant.Health > 0 then
@@ -1276,47 +1398,27 @@ function Truck.getSeated(): { Player }
 	return seated
 end
 
-function Truck.setDoor(name: string, isOpen: boolean)
-	if truck then
-		setDoor(truck, name, isOpen)
-	end
-end
-
-function Truck.sink()
-	local self = truck
-	if not self or self.sinking then
+local function sinkIt(self: Data)
+	if self.sinking then
 		return
 	end
 	self.driver = nil
 	self.pedal = 0
 	self.stopping = nil
 	setLights(self)
-	self.sinking = Sinking.start(self.model, RIDE)
+	self.sinking = Sinking.start(self.model, self.spec.shape.ride)
 	self.model:SetAttribute("Sunk", true)
 end
 
-function Truck.isSunk(): boolean
-	return truck ~= nil and truck.sinking ~= nil
+local function placeIt(self: Data, at: CFrame)
+	halt(self)
+	self.root.CFrame = CFrame.new(at.Position + Vector3.new(0, self.spec.shape.ride, 0)) * CFrame.Angles(0, yawOf(at), 0)
+	self.motion = TruckRide.newMotion()
+	restartChecks(self)
+	self.holdUntil = os.clock() + 0.4
 end
 
-function Truck.placeAt(at: CFrame)
-	local self = truck
-	if self then
-		halt(self)
-		self.root.CFrame = CFrame.new(at.Position + Vector3.new(0, RIDE, 0)) * CFrame.Angles(0, yawOf(at), 0)
-		self.motion = TruckRide.newMotion()
-		restartChecks(self)
-		self.holdUntil = os.clock() + 0.4
-	end
-end
-
--- Straight back to its place, for a new round. Anyone aboard is set down
--- beside it. What is welded to it goes with it.
-function Truck.reset()
-	local self = truck
-	if not self then
-		return
-	end
+local function resetIt(self: Data)
 	self.turn += 1
 	table.clear(self.reserved)
 	local aboard: { [number]: Player } = {}
@@ -1345,7 +1447,7 @@ function Truck.reset()
 	self.pedal = 0
 	toStart(self)
 	setLights(self)
-	for name in DOORS do
+	for name in self.spec.doors do
 		setDoor(self, name, false)
 	end
 	for index, player in aboard do
@@ -1361,6 +1463,91 @@ function Truck.reset()
 				setGroup(player.Character, ON_FOOT)
 			end
 		end)
+	end
+end
+
+function Truck.start()
+	if truck then
+		return
+	end
+	watchPeople()
+	local self = build()
+	truck = self
+	bring(self, "ArmyTruck")
+end
+
+export type Handle = {
+	root: () -> BasePart,
+	seated: () -> { Player },
+	sink: () -> (),
+	isSunk: () -> boolean,
+	placeAt: (at: CFrame) -> (),
+	reset: () -> (),
+}
+
+-- One more, for the town. It may come before Truck.start().
+function Truck.add(spec: Town, parent: Instance): Handle
+	watchPeople()
+	local self = buildTown(spec, parent)
+	table.insert(others, self)
+	bring(self, "TownCar")
+	return {
+		root = function()
+			return self.root
+		end,
+		seated = function()
+			return seatedIn(self)
+		end,
+		sink = function()
+			sinkIt(self)
+		end,
+		isSunk = function()
+			return self.sinking ~= nil
+		end,
+		placeAt = function(at: CFrame)
+			placeIt(self, at)
+		end,
+		reset = function()
+			resetIt(self)
+		end,
+	}
+end
+
+function Truck.root(): Part?
+	return if truck then truck.root else nil
+end
+
+function Truck.getSeated(): { Player }
+	return if truck then seatedIn(truck) else {}
+end
+
+function Truck.setDoor(name: string, isOpen: boolean)
+	if truck then
+		setDoor(truck, name, isOpen)
+	end
+end
+
+function Truck.sink()
+	if truck then
+		sinkIt(truck)
+	end
+end
+
+function Truck.isSunk(): boolean
+	return truck ~= nil and truck.sinking ~= nil
+end
+
+function Truck.placeAt(at: CFrame)
+	if truck then
+		placeIt(truck, at)
+	end
+end
+
+-- Straight back to its place, for a new round. Anyone aboard is set down
+-- beside it. What is welded to it goes with it.
+function Truck.reset()
+	if truck then
+		resetIt(truck)
 	end
 end
 

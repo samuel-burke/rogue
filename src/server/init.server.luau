@@ -60,6 +60,7 @@ local SiloField = require(script.SiloField)
 local Sortie = require(script.Sortie)
 local Surfaces = require(script.Surfaces)
 local Story = require(script.Story)
+local TownCars = require(script.TownCars)
 local Truck = require(script.Truck)
 local Upgrades = require(script.Upgrades)
 local Watch = require(script.Watch)
@@ -245,15 +246,16 @@ end)
 local LINE_Z, LINE_GAP = 7, 3.4
 local function lineUp()
 	-- Moving someone in a seat moves the car with them.
-	if #car:getSeated() + #Truck.getSeated() > 0 then
+	if #car:getSeated() + #Truck.getSeated() + TownCars.seated() > 0 then
 		car:reset()
 		Breakables.reset()
 		Truck.reset()
+		TownCars.reset()
 		-- Letting go of a seat takes a moment, more on a slow server.
 		local giveUp = os.clock() + 1.5
 		repeat
 			task.wait(0.1)
-		until #car:getSeated() + #Truck.getSeated() == 0 or os.clock() > giveUp
+		until #car:getSeated() + #Truck.getSeated() + TownCars.seated() == 0 or os.clock() > giveUp
 		task.wait(0.15)
 	end
 	local here = {}
@@ -287,6 +289,7 @@ local function resetGame()
 	car:reset()
 	Breakables.reset()
 	Truck.reset()
+	TownCars.reset()
 	rocket:reset()
 	Sortie.reset()
 	for _, player in Players:GetPlayers() do

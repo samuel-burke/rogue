@@ -306,9 +306,9 @@ end
 -- Whoever is at a wheel. Only their own client is told which seat they are in.
 local function findDrivers()
 	table.clear(drivers)
-	for _, tag in { "ThrusterCar", "ArmyTruck" } do
+	for _, tag in { "ThrusterCar", "ArmyTruck", "TownCar" } do
 		for _, model in CollectionService:GetTagged(tag) do
-			local isTruck = tag == "ArmyTruck"
+			local isTruck = tag ~= "ThrusterCar"
 			local id = model:GetAttribute(if isTruck then "Seat1" else "DriverId")
 			if model:IsA("Model") and type(id) == "number" and id ~= 0 then
 				drivers[id] = { model = model, isTruck = isTruck }

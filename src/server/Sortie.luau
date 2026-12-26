@@ -67,6 +67,7 @@ local RocketParts = require(script.Parent.RocketParts)
 local Sidearm = require(script.Parent.Sidearm)
 local Sites = require(script.Parent.SortieSites)
 local Sneak = require(script.Parent.Sneak)
+local TownCars = require(script.Parent.TownCars)
 local Truck = require(script.Parent.Truck)
 local Upgrades = require(script.Parent.Upgrades)
 
@@ -1653,6 +1654,26 @@ local function watchRiver()
 		end,
 	}
 	vehicles = { ofCar, ofTruck }
+	for _, one in TownCars.all() do
+		table.insert(vehicles, {
+			root = one.root,
+			level = RiverRules.TRUCK_IN - 0.3,
+			seated = one.seated,
+			sink = one.sink,
+			isSunk = one.isSunk,
+			onIn = function() end,
+			wash = function(at: CFrame, isAnybodyLeft: boolean)
+				if isAnybodyLeft then
+					one.placeAt(at)
+				else
+					one.reset()
+				end
+			end,
+			isFree = function(at: Vector3)
+				return isFreeOf(carRoot(), at) and isFreeOf(Truck.root(), at)
+			end,
+		} :: River.Vehicle)
+	end
 end
 
 -- THE TRENCHES, ALWAYS --------------------------------------------------------------
