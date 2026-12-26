@@ -39,6 +39,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
 local HeliRules = require(ReplicatedStorage.Shared.HeliRules)
 local HidePlaces = require(ReplicatedStorage.Shared.HidePlaces)
+local FlyRules = require(ReplicatedStorage.Shared.FlyRules)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local PlugHide = require(ReplicatedStorage.Shared.PlugHide)
@@ -122,7 +123,7 @@ type HuntState = {
 type Site = Sites.Site
 type Place = "Stand" | "Ground" | "Hand" | "Car" | "Truck"
 type Mood = "Chase" | "Latched" | "Above" | "Beside" | "Charge" | "Behind"
-type Chaser = { drone: Hazards.Drone, mood: Mood, since: number, slot: number, joint: Weld?, nextAt: number, aim: Vector3, nearest: number, gun: Gun?, blowAt: number }
+type Chaser = { drone: Hazards.Drone, mood: Mood, since: number, slot: number, joint: Weld?, nextAt: number, aim: Vector3, nearest: number, gun: Gun?, blowAt: number, mind: FlyRules.Mind }
 -- `way`: how the car went when the line locked.
 type Gun = { line: Beam, far: Attachment, mood: "Rest" | "Follow" | "Lock", way: Vector3 }
 type Mark = { part: Part, at: Vector3, blowAt: number }
@@ -502,12 +503,18 @@ local function hit(current: Run, chaser: Chaser, player: Player)
 	if drone.hits >= needed or Upgrades.has("Shock") then
 		drone.model:SetAttribute("Hits", 2)
 		kill(current, chaser)
+		for _, other in current.chasers do
+			if other.mood ~= "Latched" and other.mood ~= "Charge" and FlyRules.saw(other.mind, os.clock(), random) then
+				other.nextAt = math.max(other.nextAt, os.clock() + FlyRules.BACKS)
+			end
+		end
 		if current.hunt.mission then
 			current.hunt.mission.downed()
 		end
 	else
 		drone.model:SetAttribute("Hits", drone.hits / needed)
 		drone.model:SetAttribute("Health", 1 - drone.hits / needed)
+		FlyRules.struck(chaser.mind, os.clock(), random)
 		if chaser.joint then
 			unlatch(chaser)
 		end
@@ -559,6 +566,7 @@ local function launch(current: Run, target: BasePart, wanted: Sites.Mode?)
 		nearest = math.huge,
 		gun = if mode == "Guns" then makeGun(drone.body) else nil,
 		blowAt = math.huge,
+		mind = FlyRules.new(random),
 	}
 	drone.model:SetAttribute("Kind", mode) -- what it is up to, for whoever looks at it
 	table.insert(current.chasers, chaser)
@@ -661,7 +669,7 @@ local function stepGun(current: Run, chaser: Chaser, target: BasePart)
 	local back = if speed.Magnitude > 12 then -speed.Unit else -(target.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
 	local side = Vector3.new(-back.Z, 0, back.X) * (if chaser.slot % 2 == 0 then 9 else -9)
 	local spot = Vector3.new(here.X, math.min(here.Y, 8), here.Z) + back * 30 + side + Vector3.new(0, 9, 0)
-	chaser.drone.align.Position = spot + speed * 0.12
+	chaser.drone.align.Position = spot + speed * 0.12 + FlyRules.sway(chaser.mind, clock)
 	local function setLine(mood: "Rest" | "Follow" | "Lock")
 		gun.mood = mood
 		chaser.since = clock
@@ -691,7 +699,7 @@ local function stepGun(current: Run, chaser: Chaser, target: BasePart)
 			model:SetAttribute("Aim", "Fire")
 			local isHit = CarHurt.isHit(chaser.aim.X, chaser.aim.Z, gun.way.X, gun.way.Z, here.X, here.Z) and here.Y < 8
 			setLine("Rest")
-			chaser.nextAt = clock + CarHurt.REST * (if current.isAlone then 1.3 else 1)
+			chaser.nextAt = clock + FlyRules.wait(chaser.mind, CarHurt.REST * (if current.isAlone then 1.3 else 1), random)
 			signal:FireAllClients("Tracer", body.Position, gun.far.WorldPosition)
 			if isHit then
 				hurt(current, CarHurt.SHOT, here)
@@ -768,9 +776,9 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 		end
 	elseif chaser.mood == "Above" then
 		local side = if chaser.slot % 2 == 0 then 7 else -7
-		align.Position = here + speed * 0.5 + Vector3.new(side, 17, 0)
+		align.Position = here + speed * 0.5 + Vector3.new(side, 17, 0) + FlyRules.sway(chaser.mind, clock)
 		if clock >= chaser.nextAt and flat(body.Position, here) < 45 then
-			chaser.nextAt = clock + (if current.isAlone then 3.4 else 2.3)
+			chaser.nextAt = clock + FlyRules.wait(chaser.mind, if current.isAlone then 3.4 else 2.3, random)
 			local at = here + speed * CHARGE_FUSE
 			at = Vector3.new(at.X, TOP + 0.12, at.Z)
 			if not Sites.isIn(current.site.pits, at) and not isUnderRoof(at) then
@@ -782,8 +790,8 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 	elseif chaser.mood == "Beside" then
 		local side = if chaser.slot % 2 == 0 then 15 else -15
 		local spot = target.CFrame:PointToWorldSpace(Vector3.new(side, 5, -3))
-		align.Position = spot + speed * 0.15
-		if (body.Position - spot).Magnitude > 14 then
+		align.Position = spot + speed * 0.15 + FlyRules.sway(chaser.mind, clock)
+		if (body.Position - spot).Magnitude > 20 then
 			chaser.nextAt = math.max(chaser.nextAt, clock + (if current.isAlone then 2.6 else 1.7))
 		elseif clock >= chaser.nextAt then
 			-- Straight at where it will be. A change of speed or a hop beats it.
@@ -791,6 +799,9 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 			chaser.since = clock
 			chaser.nearest = math.huge
 			chaser.aim = here + speed * 0.7 + extra * 0.5
+			if FlyRules.feints(chaser.mind, random) then
+				chaser.aim += Vector3.new(0, FlyRules.LUFT, 0)
+			end
 			align.MaxVelocity = 190
 			align.Responsiveness = 60
 			chaser.drone.model:SetAttribute("Charging", true)
@@ -809,7 +820,7 @@ local function stepChaser(current: Run, chaser: Chaser, target: BasePart, dt: nu
 			end
 			backBeside(chaser)
 			chaser.slot = if chaser.slot % 2 == 0 then chaser.slot - 1 else chaser.slot + 1
-			chaser.nextAt = clock + 2
+			chaser.nextAt = clock + (if chaser.mind.hasFeinted then FlyRules.FEINT_REST else FlyRules.wait(chaser.mind, 2, random))
 		end
 	end
 end
