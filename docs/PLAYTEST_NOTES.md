@@ -2,6 +2,10 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 41: vehicles look hurt (Dec 26)
+
+- The army truck and the town's vehicles: soot from 80 of hull, sparks with every hit, door windows gone under 55, all windows under 25, lamps flicker under 40 and are dead at 0, fire on the hood under 22. Repaired, all of it is back. `client/VehicleHurt.luau`. Seen in Studio on all five. The roadster keeps its own.
+
 ## For version 40: rounder town vehicles (Dec 26)
 
 - Interceptor, scout and carrier rebuilt with soft shapes, and a bronze four-door with four seats (kind "Warden") in place of the canopy car. `assets/patrol2`, asset 107739198237893, key RoguePatrol.
