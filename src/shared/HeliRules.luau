@@ -185,6 +185,7 @@ HeliRules.TAILS, HeliRules.LEADS = 25, 85 -- studs behind and in front
 -- Beside a car it keeps so far ahead of it and to one side: there the driver sees it. (Dec
 -- 25: "I still don't see much of the heli". It was in the picture a third of the time.)
 HeliRules.BESIDE_AHEAD, HeliRules.BESIDE_OFF = 75, 26
+HeliRules.BESIDE_PACE = 60 -- a slower car has it nearer, where a lamp still blinds it (WatchRules.luau)
 HeliRules.AHEAD_MOST = 90 -- with what the car does meanwhile. Its light has to reach back to it
 HeliRules.BRAKED = 50 -- studs a second lost at once, and slower than STOPPED now: a hard stop
 HeliRules.STOPPED = 48 -- no bend of the roads needs that
@@ -740,7 +741,7 @@ local function stay(heli: Heli, dt: number)
 		local along = heli.guessVel.Unit
 		local right = Vector3.new(-along.Z, 0, along.X)
 		local off = right * (if side:Dot(right) < 0 then -HeliRules.BESIDE_OFF else HeliRules.BESIDE_OFF)
-		fly(heli, heli.guess + along * math.min(pace * 0.45 + HeliRules.BESIDE_AHEAD, HeliRules.AHEAD_MOST) + off, dt, heli.guessVel)
+		fly(heli, heli.guess + along * math.min(pace * 0.45 + HeliRules.BESIDE_AHEAD * math.min(1, pace / HeliRules.BESIDE_PACE), HeliRules.AHEAD_MOST) + off, dt, heli.guessVel)
 		face(heli, heli.spot - heli.at, dt)
 		return
 	end
