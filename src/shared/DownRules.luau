@@ -3,7 +3,10 @@
 
 local DownRules = {}
 
-DownRules.HOLD = 5 -- seconds of somebody's hands
+-- Seconds of somebody's hands. In a wave whoever helps loses about 25 health a second (two
+-- real clients, Dec 26): at 5 it killed them both, every time.
+DownRules.HOLD = 3
+DownRules.DAZED = 2.5 -- seconds in which nothing hurts whoever has just been got up
 DownRules.REACH = 9
 DownRules.HEALTH = 0.5 -- of what they had
 DownRules.LOST_AFTER = 3 -- seconds with nobody standing, and the day is over

@@ -41,7 +41,7 @@ local function finish()
 	say(`SUMMARY {passes} passed, {fails} failed`)
 	StudioTestService:EndTest(table.concat(report, "\n"))
 end
-task.delay(620, function()
+task.delay(800, function()
 	check("finished in time", false)
 	finish()
 end)
@@ -202,6 +202,90 @@ local function run()
 		ask:InvokeClient(two, "Fire", "Turret", "Leave")
 		task.wait(0.5)
 		check("and leaves it", two:GetAttribute("Turret") == nil and two:GetAttribute("Tool") == nil)
+	end)
+
+	section("in the middle of a wave", function()
+		local Drops = require(Server:WaitForChild("Drops")) :: any
+		local Sidearm = require(Server:WaitForChild("Sidearm")) :: any
+		local function shoot()
+			human(one).Health, human(two).Health = 100, 100
+			for _, player in { one, two } do
+				Sidearm.help(player, where(player) + Vector3.new(0, 1.5, 0), 200, true)
+			end
+			return (round:GetAttribute("Horde") or 0) == 0
+		end
+		ask:InvokeClient(one, "Move", nil, CFrame.new(-6, 3.5, 62))
+		ask:InvokeClient(two, "Move", nil, CFrame.new(6, 3.5, 62))
+		check("the wave before is over", waitFor(shoot, 60) ~= nil and one:GetAttribute("Down") == nil)
+		Workspace:SetAttribute("HuntBase", 100)
+		human(one).Health, human(two).Health = 100, 100
+		ask:InvokeClient(one, "Move", nil, CFrame.new(0, 3.5, 62))
+		ask:InvokeClient(two, "Move", nil, CFrame.new(28, 3.5, 20))
+		Workspace:SetAttribute("HuntHorde", 2)
+		local went = os.clock()
+		local isDown = waitFor(function()
+			human(two).Health = 100
+			return one:GetAttribute("Down") ~= nil
+		end, 90)
+		check("the machines bring somebody down", isDown ~= nil, `after {math.floor(os.clock() - went)} s, at {where(one)}`)
+		if not isDown then return end
+		local prompt = waitFor(function()
+			for _, item in Workspace:GetDescendants() do
+				if item:IsA("ProximityPrompt") and item.Name == "Revive" and item.Enabled then return item end
+			end
+			return nil
+		end, 8)
+		check("can be helped", prompt ~= nil)
+		if not prompt then return end
+		local body = prompt.Parent :: any
+		local at = if body:IsA("Attachment") then body.WorldPosition else body.Position
+		local lost, last, isUp = 0, human(two).Health, false
+		ask:InvokeClient(two, "Move", nil, CFrame.new(at.X + 3, at.Y + 1.9, at.Z))
+		task.wait(0.3)
+		say(`     {math.floor((where(two) - at).Magnitude * 10) / 10} studs from the prompt`)
+		prompt.PromptButtonHoldBegan:Connect(function() say("     held") end)
+		prompt.PromptButtonHoldEnded:Connect(function() say("     let go") end)
+		task.spawn(function() ask:InvokeClient(two, "Hold", nil, prompt) end)
+		went = os.clock()
+		while os.clock() - went < 12 do
+			task.wait(0.05)
+			local now = human(two).Health
+			if now < last then lost += last - now end
+			human(two).Health = 100
+			last = 100
+			if one:GetAttribute("Down") == nil and one.Character and one.Character.Parent and human(one).Health > 0 then isUp = true break end
+		end
+		check("is got up under attack", isUp, `{math.floor((os.clock() - went) * 10) / 10} s, the helper lost {math.floor(lost)} of 100; prompt {prompt.HoldDuration} s`)
+		if isUp then
+			task.wait(2)
+			check("and is not down again at once", one:GetAttribute("Down") == nil and human(one).Health > 0, `health {math.floor(human(one).Health)}`)
+		end
+		-- A drop, walked over by the other one.
+		ask:InvokeClient(two, "Move", nil, CFrame.new(-34, 3.5, 60))
+		task.wait(0.5)
+		local shown = round:GetAttribute("DropTaken")
+		local tries = 0
+		repeat
+			tries += 1
+			Drops.fell(Vector3.new(-34, 0, 66))
+		until tries >= 14
+		task.wait(1)
+		ask:InvokeClient(two, "Move", nil, CFrame.new(-34, 3.5, 66))
+		check("a drop is taken", waitFor(function()
+			human(one).Health, human(two).Health = 100, 100
+			return round:GetAttribute("DropTaken") ~= shown
+		end, 5) ~= nil, round:GetAttribute("DropKind"))
+		went = os.clock()
+		while (round:GetAttribute("Horde") or 0) ~= 0 and os.clock() - went < 100 do
+			human(one).Health, human(two).Health = 100, 100
+			for _, player in { one, two } do
+				if player.Character and player.Character.PrimaryPart then
+					Sidearm.help(player, player.Character.PrimaryPart.Position + Vector3.new(0, 1.5, 0), 120, true)
+				end
+			end
+			task.wait(0.28)
+		end
+		check("two shooters beat it", (round:GetAttribute("Horde") or 0) == 0, `{math.floor(os.clock() - went)} s`)
 	end)
 
 	section("everybody down", function()

@@ -59,6 +59,12 @@ local function back(player: Player, at: Vector3?)
 	if at and root and humanoid and player.Character then
 		player.Character:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
 		humanoid.Health = humanoid.MaxHealth * DownRules.HEALTH
+		local guard = Instance.new("ForceField")
+		guard.Visible = false
+		guard.Parent = player.Character
+		task.delay(DownRules.DAZED, function()
+			guard:Destroy()
+		end)
 	end
 end
 

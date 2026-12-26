@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 31 (mac/machines, two real clients in Studio)
+
+- Getting somebody up in the middle of wave 2, with no machine shot before: at 5 s of holding the helper lost 137 health of 100. Now it takes 3 s: 124 in the 4.4 s from arriving to the other one standing, about 28 a second, so about 84 for the hold alone. Whoever is got up cannot be hurt for 2.5 s, and was still up 2 s later with 27 health.
+- Two players: the garage door, getting up, the roof gun, a drop, two shooters against a wave, everybody down. 21 of 21.
+
 ## Dec 26: for version 30 (mac/machines, seen in Studio, alone, PC)
 
 - Frame rate with a full fifth wave (16 machines): 59.6 a second, worst frame 28 ms. The quiet yard: 60.0 and 26 ms. Server step 0.3 ms. On this Mac only, not on a phone.
