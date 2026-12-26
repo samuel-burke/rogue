@@ -21,7 +21,7 @@ function Armory.build(room: Instance)
 	model.Name = "Armory"
 	local case = Kit.part(model, "ArmoryCase", Vector3.new(5, 7.4, 2), AT * CFrame.new(0, 3.7, 0), Kit.DARK)
 	case.CanCollide = true
-	if Props.place("WeaponLocker", model, AT * CFrame.Angles(0, math.pi, 0), AMBER) then
+	if Props.place("WeaponLocker", model, AT, AMBER) then
 		case.Transparency = 1
 	end
 	Props.place("SupplyCrateLarge", model, AT * CFrame.new(5.2, 0, -0.4) * CFrame.Angles(0, math.rad(4), 0), AMBER)

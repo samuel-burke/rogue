@@ -600,6 +600,9 @@ function ItemsHud.start()
 		lay()
 	end)
 	player:GetAttributeChangedSignal("GunWanted"):Connect(lay)
+	for kind in Gunplay.GUNS do
+		player:GetAttributeChangedSignal("Spare" .. kind):Connect(lay)
+	end
 	for _, name in { "InHand", "Load", "Can" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			swap()

@@ -673,6 +673,10 @@ local function startWall(round: Instance)
 		elseif not data then
 			view = nil
 		end
+		-- Films that have the world on this wall (Scenes/Opening.luau, Endings.luau).
+		if Players.LocalPlayer:GetAttribute("WallCalm") or Players.LocalPlayer:GetAttribute("WallWorld") then
+			view = nil
+		end
 		if not view then
 			lastShift = nil
 			if page then
@@ -729,6 +733,9 @@ local function startWall(round: Instance)
 	round:GetAttributeChangedSignal("Hunt"):Connect(drawSoon)
 	for _, name in { "HuntBoard", "OnShift", "State", "Wins", "Scene" } do
 		round:GetAttributeChangedSignal(name):Connect(drawSoon)
+	end
+	for _, name in { "WallCalm", "WallWorld" } do
+		Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(draw)
 	end
 	draw()
 end

@@ -9,6 +9,7 @@
 -- real body is moved or filmed: the crew are copies (Figures.luau).
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -742,6 +743,12 @@ local overrunShots: { [number]: Types.Picture } = {
 			viewTo = 62,
 		},
 		start = function(set)
+			-- The world, and not the land round the base (HuntHud.luau).
+			local me = Players.LocalPlayer
+			me:SetAttribute("WallWorld", true)
+			set.own(function()
+				me:SetAttribute("WallWorld", nil)
+			end)
 			lightOverrun(0.3, 0, 0, 3)
 			overrun.sky.air(Color3.fromRGB(96, 40, 34))
 			Sets.tintWall(set, Kit.RED).draw(1)

@@ -205,7 +205,7 @@ local function buildRoof(room: Model)
 	end
 
 	-- Up from the hall: HallStairs.luau. What says so hangs beside them, to be read from the hall.
-	local sign = part(roof, "LadderSign", Vector3.new(5, 1.4, 0.3), CFrame.new(29.5, 10.6, 17) * CFrame.Angles(0, math.pi / 2, 0), BLACK)
+	local sign = part(roof, "LadderSign", Vector3.new(5, 1.4, 0.3), CFrame.new(29.5, 10.6, 17) * CFrame.Angles(0, -math.pi / 2, 0), BLACK)
 	sign.CanCollide = false
 	part(roof, "SignRod", Vector3.new(0.15, 15, 0.15), CFrame.new(29.5, 18.6, 17), DARK).CanCollide = false
 
