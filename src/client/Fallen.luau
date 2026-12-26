@@ -228,6 +228,22 @@ function Fallen.darkFrom(respawnIn: number): number
 	return math.max(SHOWN, respawnIn - BLACK_FOR - FADE_OUT)
 end
 
+-- Where their eyes stay while they lie there: where they were, but above the body and a few
+-- steps off. Roblox takes them down with the head, and into the ground.
+local EYE_UP, EYE_BACK = 6.5, 9
+local EYE_GOES = 0.7 -- seconds
+local function eyeFor(from: Vector3, look: Vector3, body: Vector3): Vector3
+	local flat = (from - body) * Vector3.new(1, 0, 1)
+	if flat.Magnitude < 3 then
+		flat = -look * Vector3.new(1, 0, 1) -- they saw through their own eyes
+	end
+	flat = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
+	local start = body + Vector3.new(0, 1.5, 0)
+	local way = body + flat * EYE_BACK + Vector3.new(0, EYE_UP, 0) - start
+	local hit = cast(start, way)
+	return start + way * (if hit then math.max(0.15, hit.Distance / way.Magnitude - 0.08) else 1)
+end
+
 local function smooth(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
@@ -253,6 +269,32 @@ function Fallen.start()
 	black.BorderSizePixel = 0
 	black.Parent = gui
 	gui.Parent = me:WaitForChild("PlayerGui")
+
+	local eye: { from: CFrame, to: Vector3?, at: number }? = nil
+	RunService:BindToRenderStep("FallenEye", Enum.RenderPriority.Camera.Value + 1, function()
+		local camera = Workspace.CurrentCamera
+		local character = me.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not camera or not humanoid or not root or not root:IsA("BasePart") or humanoid.Health > 0 or camera.CameraSubject ~= humanoid or camera.CameraType == Enum.CameraType.Scriptable then
+			eye = nil
+			return
+		end
+		local now = eye or { from = camera.CFrame, to = nil, at = os.clock() }
+		eye = now
+		local seconds = os.clock() - now.at
+		local body = root.Position
+		if not now.to and seconds > 0.1 then -- the body is where it stays, and `params` know it
+			now.to = eyeFor(now.from.Position, now.from.LookVector, body)
+		end
+		local to = now.to
+		if to then
+			local share = smooth((seconds - 0.1) / EYE_GOES)
+			camera.CFrame = now.from:Lerp(CFrame.lookAt(to, body), share)
+		else
+			camera.CFrame = now.from
+		end
+	end)
 
 	local diedAt: number? = nil
 	local darkFrom = 0

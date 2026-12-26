@@ -108,6 +108,9 @@ local function wake(post: Post)
 	end
 	pack.after = function(walker: any, isBusy: boolean, dt: number): string?
 		local place = post.places[walker]
+		if isBusy and not post.isRoused then
+			rouse(post) -- one of them is at it, so all of them are
+		end
 		if isBusy or not place then
 			return nil
 		elseif ((place - walker.at) * FLAT).Magnitude > 2.2 then
