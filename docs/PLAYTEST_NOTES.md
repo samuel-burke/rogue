@@ -2,6 +2,19 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 38: rifle, ammo, bridges, stairs, the way there (Dec 26)
+
+- Rifle in the inventory (3). Ammo is limited: 80 and 150, filled at the armory in the hall with one press. Seen in Studio.
+- Health top right, the vehicle's under it while inside. The red at the edges follows the player's health.
+- One machine alone needs about 5 seconds for somebody who stands still (tested with the pretend Roblox); a group is faster.
+- All three river crossings have a bridge. In about 3 of 10 strikes EON blows one up some 90 studs in front of a driver, the ramps come up, and every vehicle can jump the gap. Never with somebody on it. Seen in Studio with the truck. Test switch HuntBlow (true: down from the start, false: never, a number: the chance).
+- Stairs from the hall to the roof in place of the ladder; walked in 10 s.
+- When an alarm goes off, small arrows of light on the floor lead there, downstairs too. Seen in Studio.
+- Day 2 opens in several ways; a siege seen once.
+- A console that was hacked says RESTARTING for 25 s before NORMAL. Not seen in Studio, only tested.
+- First film: the map all blue, then red sweeps over it. The last dot of the takeover ending is in the US.
+- The screens say EON, not HUNTING EON.
+
 ## For version 37: the town's vehicles can be driven (Dec 26)
 
 - Ten parked vehicles in Hollis: interceptor, scout truck, troop carrier (four more on the benches), rover. `assets/patrol`, `server/TownCars.luau`; run by the army truck's code (`Truck.add`, `TruckRide.SHAPES`).
