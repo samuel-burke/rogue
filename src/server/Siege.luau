@@ -326,7 +326,7 @@ local function fight(it: Machine, day: number)
 end
 
 local function mayBegin(): boolean
-	if Hazards.count() > 0 or Storm.thick() > 0 or #Raid.freeGuards() == 0 or ((round:GetAttribute("Blackout") or 0) :: number) > now() then
+	if ((round:GetAttribute("Horde") or 0) :: number) > 0 or Hazards.count() > 0 or Storm.thick() > 0 or #Raid.freeGuards() == 0 or ((round:GetAttribute("Blackout") or 0) :: number) > now() then
 		return false
 	end
 	for _, one in people() do

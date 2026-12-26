@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
 local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
+local HordeRules = require(ReplicatedStorage.Shared.HordeRules)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local Nerve = require(ReplicatedStorage.Shared.Nerve)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
@@ -26,6 +27,7 @@ local AirDefence = require(script.Parent.AirDefence)
 local Credits = require(script.Parent.Credits)
 local CoreLever = require(script.Parent.CoreLever)
 local Crisis = require(script.Parent.Crisis)
+local Horde = require(script.Parent.Horde)
 local Hazards = require(script.Parent.Hazards)
 local Drones = require(script.Parent.Drones)
 local HideSites = require(script.Parent.HideSites)
@@ -367,6 +369,17 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		if Upgrades.has("Medic") and Crisis.count() == 0 and Hazards.count() == 0 and next(current.held) == nil then
 			HuntDay.mend(current, MEDIC * dt)
 		end
+		local push = Horde.step(dt, current.clock, isOutAlone or current.stage ~= "Hold")
+		if push == "Bombers" and not current.hasBomber and Hazards.force("Bomber") then
+			current.hasBomber = true
+		elseif push == "Beaten" then
+			HuntDay.mend(current, HordeRules.MENDS)
+		end
+		if current.isPushed and not Horde.isOn() then
+			-- Quiet, to mend and get ready.
+			current.nextAt = math.max(current.nextAt, current.clock + HordeRules.BREATH)
+		end
+		current.isPushed = Horde.isOn()
 		for _, effect in HuntDay.step(current, dt, isOutAlone) do
 			if effect.kind == "Alarm" then
 				if not Crisis.strikeAt(effect.site, effect.game, effect.level, effect.seconds, HuntDay.quick(effect.level)) then
@@ -479,6 +492,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	Crisis.stop()
 	CoreLever.rest()
 	Hazards.stop()
+	Horde.stop()
 	Line.stop()
 	Sortie.endHunt()
 	HideSites.show(nil)

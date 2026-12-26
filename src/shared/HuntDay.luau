@@ -126,6 +126,7 @@ export type Day = {
 	isLaunched: boolean, -- and they are away: that is the end of the game
 	hasBomber: boolean,
 	opening: string,
+	isPushed: boolean, -- machines are coming (server/Horde.luau), and EON leaves the consoles alone
 	raidFrom: number, -- the wave the walkers first come with
 	trouble: Trouble?, -- in the building, now
 	troubles: { Trouble }, -- a bag, as for the consoles
@@ -579,6 +580,7 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		raidWave = 0,
 		raidFrom = if set.opening then random:NextInteger(RAID_WAVE - 1, RAID_WAVE + 1) else RAID_WAVE,
 		opening = set.opening or "Console",
+		isPushed = false,
 		isSilent = kind == "Silence",
 		movesAt = math.huge,
 		isWarned = false,
@@ -829,6 +831,19 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 		if day.isSilent then
 			-- EON is busy with the line. `linked` ends it.
 			day.nextAt += dt
+		elseif day.isPushed and not isOut then
+			-- What is on already runs on. Nothing new.
+			day.nextAt += dt
+			if day.second then
+				day.second.at += dt
+			end
+			local held = 0
+			for _ in day.held do
+				held += 1
+			end
+			if held > 0 then
+				hurt(day, HuntDay.BLEED * held * dt)
+			end
 		elseif isOut and (day.crew == 1 or isEmpty) then
 			-- Nobody home: EON has eyes only for the one who is coming.
 			if day.nextAt < math.huge then

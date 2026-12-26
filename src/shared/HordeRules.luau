@@ -1,0 +1,145 @@
+--!strict
+-- EON's pushes: machines in waves, each harder than the last, with quiet in between to mend
+-- things and get ready. Samuel, Dec 25: "The game can sometimes feel like a zombie game but
+-- evil bots, helis, drones instead of zombies ... They can either come to the base or guard
+-- critical points on the map or chase you." server/Horde.luau runs it. No `game` in here.
+--
+--   BREAKERS  come over the field and tear at the front of the base
+--   HUNTERS   come for people, wherever they are around the base
+--   GUARDS    stand round a relay EON has put down at one of the key points. While it stands
+--             more of them keep coming. Smash it and the push has only those already here
+--
+-- While one is on EON leaves the consoles alone. After it there is a quiet it keeps to.
+
+export type Role = "Breaker" | "Hunter" | "Guard"
+export type State = { day: number, push: number, left: number, isOn: boolean, ran: number, sent: { [Role]: number }, sendIn: number, isCut: boolean, harm: number }
+
+local HordeRules = {}
+
+HordeRules.FIRST = { 48, 66 } -- seconds into the day
+HordeRules.QUIET = { 68, 88 } -- from the end of one to the next
+HordeRules.ASKS = 5
+HordeRules.LASTS = 80 -- and then what is left of them is called back
+HordeRules.LATEST = 480 -- no new one after this
+HordeRules.MOST = 9 -- standing at once
+HordeRules.EVERY = { 5, 2.4 } -- seconds between two of them, in the first push and in later ones
+HordeRules.WARNS = 5 -- from the words to the first of them
+HordeRules.BREATH = 14 -- seconds after it before the next alarm
+
+HordeRules.RADIUS = 165
+HordeRules.MIDDLE = Vector3.new(0, 0, 60)
+HordeRules.HUNT_SEES = 170
+HordeRules.BREAK_SEES = 20 -- a breaker turns on whoever is this near
+HordeRules.GUARD_SEES = 40
+HordeRules.GUARD_KEEPS = 34 -- it goes no further than this from what it guards
+HordeRules.WORK = 0.22 -- percent of the base a second, for each that tears at it
+HordeRules.HARM_MOST = 11 -- in one push
+HordeRules.RELAY_HITS = 9
+HordeRules.MENDS = 5 -- percent back when a push is beaten
+
+-- Out of the dark at the ends of the road, and over the field.
+HordeRules.FROM = { Vector3.new(-112, 0, 73), Vector3.new(122, 0, 73), Vector3.new(-104, 0, 112), Vector3.new(-88, 0, 146) }
+HordeRules.RELAYS = {
+	{ name = "by the west road", at = Vector3.new(-62, 0, 92) },
+	{ name = "at the comms tower", at = Vector3.new(60, 0, 118) },
+	{ name = "at the crossing", at = Vector3.new(26, 0, 104) },
+}
+-- Before the front wall, where there is something to tear at.
+HordeRules.WORKS = { Vector3.new(-18.6, 0, 38.8), Vector3.new(18.6, 0, 38.8), Vector3.new(-28, 0, 38.8), Vector3.new(28, 0, 38.8), Vector3.new(-23.4, 0, 44.4), Vector3.new(23.4, 0, 44.4) }
+
+local function between(range: { number }, roll: number): number
+	return range[1] + (range[2] - range[1]) * roll
+end
+
+function HordeRules.new(day: number, roll: number): State
+	return { day = day, push = 0, left = between(HordeRules.FIRST, roll), isOn = false, ran = 0, sent = { Breaker = 0, Hunter = 0, Guard = 0 }, sendIn = 0, isCut = false, harm = 0 }
+end
+
+-- How many of each a push has. The first one is short, so that everybody sees one.
+function HordeRules.counts(push: number, crew: number, day: number): { [Role]: number }
+	local hard = push - 1 + (math.min(day, 4) - 1)
+	local more = math.max(crew, 1) - 1
+	return {
+		Breaker = 2 + hard + math.floor(more * 0.8),
+		Hunter = 1 + math.floor(hard * 0.6 + more * 0.7),
+		Guard = if push < 2 then 0 else 1 + math.floor((hard + more) / 3),
+	}
+end
+
+-- And the last of the breakers is a heavy one, from here on.
+function HordeRules.hasHeavy(push: number, day: number): boolean
+	return push + day >= 4
+end
+
+-- Bombers as well.
+function HordeRules.hasBombers(push: number): boolean
+	return push >= 3 and push % 2 == 1
+end
+
+function HordeRules.every(push: number): number
+	return math.max(HordeRules.EVERY[2], HordeRules.EVERY[1] - (push - 1) * 0.8)
+end
+
+-- "Begin" when the next one comes.
+function HordeRules.wait(state: State, dt: number, clock: number, mayBegin: boolean): boolean
+	state.left -= dt
+	if state.left > 0 or clock > HordeRules.LATEST then
+		return false
+	elseif not mayBegin then
+		state.left = HordeRules.ASKS
+		return false
+	end
+	state.push += 1
+	state.isOn, state.isCut, state.ran, state.harm = true, false, 0, 0
+	state.sent = { Breaker = 0, Hunter = 0, Guard = 0 }
+	state.sendIn = HordeRules.WARNS
+	return true
+end
+
+-- Who comes next, or nil when nobody does now. Guards first: they come with the relay.
+function HordeRules.send(state: State, dt: number, crew: number, standing: number): Role?
+	state.ran += dt
+	state.sendIn -= dt
+	if state.isCut or state.sendIn > 0 or standing >= HordeRules.MOST then
+		return nil
+	end
+	local counts = HordeRules.counts(state.push, crew, state.day)
+	local best: Role?, least = nil, 1
+	for _, role in { "Guard", "Breaker", "Hunter" } :: { Role } do
+		local share = if counts[role] > 0 then state.sent[role] / counts[role] else 1
+		if share < least then
+			best, least = role, share
+		end
+	end
+	if best then
+		state.sent[best] += 1
+		state.sendIn = if best == "Guard" then 0.1 else HordeRules.every(state.push)
+	end
+	return best
+end
+
+function HordeRules.isAllSent(state: State, crew: number): boolean
+	if state.isCut then
+		return true
+	end
+	for role, count in HordeRules.counts(state.push, crew, state.day) do
+		if state.sent[role] < count then
+			return false
+		end
+	end
+	return true
+end
+
+-- What tearing at it for that long costs now.
+function HordeRules.tear(state: State, dt: number, hands: number): number
+	local much = math.min(HordeRules.WORK * hands * dt, HordeRules.HARM_MOST - state.harm)
+	state.harm += much
+	return much
+end
+
+function HordeRules.over(state: State, roll: number)
+	state.isOn = false
+	state.left = between(HordeRules.QUIET, roll)
+end
+
+return HordeRules

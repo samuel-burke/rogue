@@ -39,6 +39,12 @@ local function setup(count, seed)
 		mark = function() return nil end,
 		fell = function() return nil end,
 	}
+	-- The pushes have tests of their own (horde.spec.luau). Here one is on when s.isPushed.
+	world.stubs["src/server/Horde"] = {
+		isOn = function() return s.isPushed == true end,
+		step = function() local said = s.pushSays s.pushSays = nil return said end,
+		stop = function() s.isPushed = false end,
+	}
 	world.stubs["src/server/Props"] = { has = function() return false end, place = function() return false end }
 	world.stubs["src/server/Ranks"] = {
 		cleared = function() end,
@@ -233,6 +239,23 @@ return function(t)
 		t.ok(s.taken, "EON takes systems on the way")
 		t.ok(#ending.held > 0, "and keeps them for the next day")
 		t.eq(s.round:GetAttribute("Owned"), "[]", "the screens are clear once it is over")
+	end)
+
+	t.test("while machines are coming no console rings, and after it there is a breath", function()
+		local s = setup(1)
+		s.isPushed = true
+		s.go()
+		s.world.run(60, 0.1)
+		t.eq(#(s.read("Crises") or {}), 0)
+		s.isPushed = false
+		s.world.run(10, 0.1)
+		t.eq(#(s.read("Crises") or {}), 0)
+		local isRung = false
+		for _ = 1, 60 do
+			s.world.run(1, 0.1)
+			isRung = isRung or #(s.read("Crises") or {}) > 0 or #s.forced > 0
+		end
+		t.ok(isRung, "and then it goes on")
 	end)
 
 	t.test("a bomber that gets through costs the base and gives no dot", function()

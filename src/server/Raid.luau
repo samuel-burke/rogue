@@ -1098,6 +1098,19 @@ end
 -- ONE OF OURS GOES OVER -----------------------------------------------------------------------
 
 -- Which day is on, nil between two.
+-- For the pushes (Horde.luau): over open country, and a mast that stands somewhere else.
+function Raid.stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
+	stalk(walker, pack, to, dt)
+end
+
+function Raid.mast(at: Vector3, onHit: (player: Player) -> ()): Mast
+	return makeMast(at, onHit)
+end
+
+function Raid.mastDown(mast: Mast)
+	mastDown(mast)
+end
+
 function Raid.day(): number?
 	return if hooks.isOn() then today() else nil
 end
