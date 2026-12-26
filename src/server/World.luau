@@ -89,8 +89,8 @@ if Config.WideMap then
 	EDGES = {
 		{ from = Vector3.new(west, 0, north), to = Vector3.new(east, 0, north), out = Vector3.new(0, 0, -1), near = 6, far = 90, pines = 46, rocks = 8 },
 		{ from = Vector3.new(west, 0, south), to = Vector3.new(east, 0, south), out = Vector3.new(0, 0, 1), near = 6, far = 90, pines = 46, rocks = 8 },
-		{ from = Vector3.new(west, 0, north), to = Vector3.new(west, 0, south), out = Vector3.new(-1, 0, 0), near = 6, far = 80, pines = 22, rocks = 5 },
-		{ from = Vector3.new(east, 0, north), to = Vector3.new(east, 0, south), out = Vector3.new(1, 0, 0), near = 6, far = 80, pines = 22, rocks = 5 },
+		{ from = Vector3.new(west, 0, north), to = Vector3.new(west, 0, south), out = Vector3.new(-1, 0, 0), near = 6, far = 80, pines = 46, rocks = 10 },
+		{ from = Vector3.new(east, 0, north), to = Vector3.new(east, 0, south), out = Vector3.new(1, 0, 0), near = 6, far = 80, pines = 46, rocks = 10 },
 	}
 end
 
@@ -153,7 +153,7 @@ local function buildLand(world: Instance)
 		local b = MapPlan.BOUNDS
 		sheets = {
 			{ -1050, 990, -1050, b.z0 },
-			{ -1050, 990, b.z1, 1450 },
+			{ -1050, 990, b.z1, b.z1 + 900 },
 			{ -1050, b.x0, b.z0, b.z1 },
 			{ b.x1, 990, b.z0, b.z1 },
 		}

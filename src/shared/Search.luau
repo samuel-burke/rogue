@@ -39,7 +39,7 @@ local Search = {}
 Search.REACH = { 330, 290, 260, 230, 210, 195, 180, 165, 150, 135, 120, 100 }
 Search.GROWS = 100 -- by that much when it moves
 Search.WIDEST = 330
-Search.FAR = 420 -- it goes no further than this at once
+Search.FAR = 520 -- it goes no further than this at once
 -- How long it stays, in seconds.
 -- A shorter stay at the small ones only helps EON: the best crews then lose it one game more
 -- in ten.
@@ -146,6 +146,16 @@ function Search.flee(random: Random, from: number, been: { [number]: number }): 
 	for index, site in Search.SITES do
 		if index ~= from and site.small and site.bank == here.bank and away(here, site) <= Search.FAR then
 			table.insert(list, index)
+		end
+	end
+	if #list == 0 then
+		-- Far out in the south: the nearest one there is.
+		local least = math.huge
+		for index, site in Search.SITES do
+			local far = away(here, site)
+			if index ~= from and site.small and site.bank == here.bank and far < least then
+				list, least = { index }, far
+			end
 		end
 	end
 	return pick(random, list, been)

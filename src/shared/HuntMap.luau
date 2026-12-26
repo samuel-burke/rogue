@@ -19,7 +19,20 @@ local HuntMap = {}
 -- the empty hills.
 HuntMap.SCALE = 0.66
 HuntMap.X0, HuntMap.X1 = -1300, 1246
-HuntMap.Z0, HuntMap.Z1 = -190, 538
+HuntMap.Z0, HuntMap.Z1 = -190, 1426
+-- The wall shows this much of it at once, from north to south, and moves along.
+HuntMap.SHOWS = 728
+
+-- How far down the wall has to look, in pixels, for that to be in its middle. 0 is the base
+-- and everything around it, where it stays as long as it can.
+function HuntMap.look(z: number, reach: number): number
+	local most = (HuntMap.Z1 - HuntMap.Z0 - HuntMap.SHOWS) * HuntMap.SCALE
+	local low = z + math.min(reach, 150) + 60
+	if low <= HuntMap.Z0 + HuntMap.SHOWS then
+		return 0
+	end
+	return math.clamp((z - HuntMap.Z0 - HuntMap.SHOWS * 0.56) * HuntMap.SCALE, 0, most)
+end
 
 -- A Path2D takes a limited number of points.
 HuntMap.MOST = 180

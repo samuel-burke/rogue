@@ -72,7 +72,7 @@ return function(t)
 			end
 		end)
 		t.ok(count > 10000, `{count}`)
-		t.ok(worst < 38, `{worst} studs at {where}`)
+		t.ok(worst < 40, `{worst} studs at {where}`)
 		t.ok(over / count < 0.01, `{over} of {count} are over 35`)
 	end)
 
@@ -281,7 +281,7 @@ return function(t)
 				for _, p in solids do
 					t.ok(apart(item, p, -0.1), `{item.Name} at {at} is in {p.Name} at {p.CFrame.Position}`)
 				end
-				t.ok(Plan.toRoad(at.X, at.Z) > 1 or Plan.isWater(at.X, at.Z) and not Plan.isIn({ Plan.BRIDGES[1].lane, Plan.BRIDGES[2].lane }, at.X, at.Z, 4), `{item.Name} at {at} is on a road`)
+				t.ok(Plan.toRoad(at.X, at.Z) > 1 or Plan.isWater(at.X, at.Z) and not Plan.isIn({ Plan.BRIDGES[1].lane, Plan.BRIDGES[2].lane, Plan.BRIDGES[3].lane }, at.X, at.Z, 4), `{item.Name} at {at} is on a road`)
 				t.ok(not Plan.isIn(Plan.runways(), at.X, at.Z, 4), `{item.Name} at {at} is where a car jumps`)
 				t.ok(not (item.Name == "Ladder" or item.Name == "Jetty") or not Places.isOn(at.X, at.Z, 1), `{item.Name} at {at} is in a hiding place`)
 				if item.Name == "Ladder" then
@@ -295,7 +295,7 @@ return function(t)
 		end
 		t.eq(count, 2 * #River.LADDERS)
 		t.eq(lamps, #River.LADDERS)
-		t.ok(#River.LADDERS < 70, `{#River.LADDERS} lamps`)
+		t.ok(#River.LADDERS < 95, `{#River.LADDERS} lamps`)
 	end)
 
 	t.test("whoever climbs out can walk on, and the core can be reached there", function()

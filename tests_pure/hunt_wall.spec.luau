@@ -226,17 +226,17 @@ return function(t)
 	t.test("the map: every line fits one Path2D, stays near the wall, and joins what it is cut from", function()
 		local Map = setup().world.load("src/shared/HuntMap")
 		local heights = Map.heights()
-		t.ok(#heights > 40 and #heights < 260, `{#heights} lines`)
+		t.ok(#heights > 40 and #heights < 420, `{#heights} lines`)
 		local total = 0
 		for _, line in heights do
 			total += #line.points // 2
 			t.ok(#line.points // 2 <= Map.MOST)
 			for index = 1, #line.points, 2 do
 				local x, y = Map.toWall(line.points[index], line.points[index + 1])
-				t.ok(x > -20 and x < 1700 and y > -20 and y < 500, `{x}, {y}`)
+				t.ok(x > -20 and x < 1700 and y > -20 and y < (Map.Z1 - Map.Z0) * Map.SCALE + 20, `{x}, {y}`)
 			end
 		end
-		t.ok(total < 9000, `{total} points`)
+		t.ok(total < 16000, `{total} points`)
 		local long = {}
 		for index = 1, 1000 do
 			long[index] = index

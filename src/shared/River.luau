@@ -45,9 +45,9 @@ River.INLAND = 7 -- from the edge to where somebody or something stands safely
 local BANKS: { { alongX: boolean, out: number, line: number, reach: number?, at: { number } } } = {
 	-- The river, the base's side and the other one.
 	{ alongX = false, out = -1, line = -348, at = { -40, 4, 48, 98 } },
-	{ alongX = false, out = -1, line = -340, at = { 138, 166, 194, 234, 264, 305, 355, 393, 431, 462 } },
+	{ alongX = false, out = -1, line = -340, at = { 138, 166, 194, 234, 264, 305, 355, 393, 431, 462, 508, 560, 614, 668, 722, 778, 834, 886, 940, 994, 1048, 1102, 1156, 1210, 1264, 1310, 1345 } },
 	{ alongX = false, out = 1, line = -392, at = { -40, 4, 48, 94 } },
-	{ alongX = false, out = 1, line = -400, at = { 138, 166, 194, 234, 270, 305, 355, 393, 431, 462 } },
+	{ alongX = false, out = 1, line = -400, at = { 138, 166, 194, 234, 270, 305, 355, 393, 431, 462, 508, 560, 614, 668, 722, 778, 834, 886, 940, 994, 1048, 1102, 1156, 1210, 1264, 1310, 1345 } },
 	-- The canal, down past the plant's bridge and round the corner.
 	{ alongX = false, out = 1, line = 148, at = { -38, 5, 48, 98, 147 } },
 	{ alongX = false, out = -1, line = 204, at = { -38, 5, 48, 98 } },
@@ -259,6 +259,12 @@ spot(170, 215, 0, 1, false) -- on the launch site's loop, by the corner of the c
 spot(400, 301, 1, 0, false) -- between the tunnel and the dam road
 spot(509, 256, 0, -1, false) -- before the dam
 spot(509, 84, 0, 1, false) -- and past it
+-- Down the river in the south there is a flat strip along both banks.
+for _, z in { 560, 740, 960, 1140, 1300 } do
+	local way = if z < 860 then 1 else -1 -- to the bridge
+	spot(-326, z, 0, way, false)
+	spot(-414, z, 0, way, false)
+end
 
 -- The one for whoever climbs out here, or for a car that went in here. `isFree` leaves
 -- out those that something stands on, unless all are taken.

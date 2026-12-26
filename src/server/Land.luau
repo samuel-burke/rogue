@@ -13,7 +13,7 @@ local River = require(ReplicatedStorage.Shared.River)
 local CELL = 4
 local CHUNK = 64 -- cells along each side of what is written at once
 -- What is written, on the terrain's own grid.
-local X0, X1, Z0, Z1 = -896, 832, -320, 704
+local X0, X1, Z0, Z1 = -896, 896, -320, 1728
 local LOW, HIGH = -8, 104
 -- Over the tunnel the hill starts here: the roof and the concrete at both ends are under it.
 local ROOF = 24

@@ -4,7 +4,7 @@
 --
 --   TOP     how far the trace is, a notch for every plug still in, and how many
 --           plugs that puts in reach. Up here no desk stands in front of it
---   MAP     the three places, and nine small ones that EON slips away to. The red circle
+--   MAP     the three places, and the small ones that EON slips away to. The red circle
 --           is as near as the trace has come: it is somewhere in it. One that is out goes dim, and where EON is there is
 --           the only red on the wall, with the road to it. A road that EON has blocked
 --           has a cross on it, one that it only watches a ring, and the line goes the
@@ -33,6 +33,7 @@ local Search = require(ReplicatedStorage.Shared.Search)
 local Kit = require(script.Parent.ScreenKit)
 
 local W, H = 1680, 480
+local TALL = math.ceil((HuntMap.Z1 - HuntMap.Z0) * HuntMap.SCALE) -- all of the country, of which it shows H
 
 local INK = Color3.fromRGB(5, 8, 11)
 local PAPER = Color3.fromRGB(214, 224, 230) -- what is read
@@ -130,7 +131,7 @@ end
 
 -- The country, once. Without the wide map there is none, only the way to each place.
 local function drawCountry(parent: Instance)
-	local land = Kit.layer(parent, W, H, 1)
+	local land = Kit.layer(parent, W, TALL, 1)
 	if Config.WideMap then
 		for _, height in HuntMap.heights() do
 			line(land, height.points, if height.isStrong then HIGH_STRONG else HIGH, 1.3)
@@ -142,7 +143,7 @@ local function drawCountry(parent: Instance)
 			box(land, water, 0, WATER)
 		end
 	end
-	local roads = Kit.layer(parent, W, H, 2)
+	local roads = Kit.layer(parent, W, TALL, 2)
 	if Config.WideMap then
 		for _, road in HuntMap.roads() do
 			line(roads, road, ROAD, 2.6)
@@ -186,32 +187,40 @@ type Place = { ways: { [string]: { route: Frame, shut: Frame, watched: Frame } }
 
 function HuntWall.new(page: Frame): Wall
 	page.BackgroundColor3 = LAND
-	drawCountry(page)
+	page.ClipsDescendants = true
+	-- Two sheets that move together when EON is far in the south: the country, and what is
+	-- marked on it. The words beside it stay where they are.
+	local country = Kit.layer(page, W, TALL, 1)
+	country.Name = "Country"
+	drawCountry(country)
+	local marked = Kit.layer(page, W, TALL, 4)
+	marked.Name = "Marked"
 	shade(page, 0, 0, 470, H, 0, 0.04, 1)
 	shade(page, W - 470, 0, 470, H, 0, 1, 0.04)
 	shade(page, 0, 0, W, 120, 90, 0, 1)
-	local top = Kit.layer(page, W, H, 4)
-	local red = Kit.layer(page, W, H, 5)
+	local top = Kit.layer(page, W, H, 6)
+	local pins = Kit.layer(marked, W, TALL, 1)
+	local red = Kit.layer(marked, W, TALL, 2)
 
 	local baseX, baseY = HuntMap.toWall(HuntMap.BASE.x, HuntMap.BASE.z)
-	Kit.frame(top, baseX - 8, baseY - 8, 16, 16, PAPER)
-	Kit.text(top, baseX + 38, baseY - 16, 90, 32, 28, PAPER).Text = "BASE"
+	Kit.frame(pins, baseX - 8, baseY - 8, 16, 16, PAPER)
+	Kit.text(pins, baseX + 38, baseY - 16, 90, 32, 28, PAPER).Text = "BASE"
 
 	local places: { [string]: Place } = {}
 	for _, mark in HuntMap.MARKS do
 		local x, y = HuntMap.toWall(mark.x, mark.z)
-		local ring = disc(top, x, y, 9, INK)
+		local ring = disc(pins, x, y, 9, INK)
 		local edge = Kit.stroke(ring, PAPER, 0, 3)
-		local name = Kit.text(top, if mark.isNameLeft then x - 224 else x + 20, y - 20, 204, 40, 36, PAPER)
+		local name = Kit.text(pins, if mark.isNameLeft then x - 224 else x + 20, y - 20, 204, 40, 36, PAPER)
 		name.Name = mark.name
 		name.TextXAlignment = if mark.isNameLeft then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 		name.Text = mark.name
-		local here = Kit.layer(red, W, H)
+		local here = Kit.layer(red, W, TALL)
 		here.Name = `Here{mark.name}`
 		here.Visible = false
 		local ways: { [string]: { route: Frame, shut: Frame, watched: Frame } } = {}
 		for _, way in if Config.WideMap then { "JUMP", "ROUND" } else { "JUMP" } do
-			local route, shut, watched = Kit.layer(here, W, H), Kit.layer(here, W, H), Kit.layer(here, W, H)
+			local route, shut, watched = Kit.layer(here, W, TALL), Kit.layer(here, W, TALL), Kit.layer(here, W, TALL)
 			route.Name, shut.Name, watched.Name = `Route{way}`, `Shut{way}`, `Watched{way}`
 			route.Visible, shut.Visible, watched.Visible = way == "JUMP", false, false
 			line(route, HuntMap.route(mark, way == "ROUND"), RED, 6)
@@ -238,7 +247,7 @@ function HuntWall.new(page: Frame): Wall
 	end
 
 	-- The small ones: a dot, and the name under it.
-	local others = Kit.layer(top, W, H)
+	local others = Kit.layer(pins, W, TALL)
 	others.Name = "Others"
 	others.Visible = false
 	for _, info in if Config.WideMap then HidePlaces.LIST else {} do
@@ -249,7 +258,7 @@ function HuntWall.new(page: Frame): Wall
 		name.Name = info.name
 		name.TextWrapped = false
 		name.Text = info.name
-		local here = Kit.layer(red, W, H)
+		local here = Kit.layer(red, W, TALL)
 		here.Name = `Here{info.name}`
 		here.Visible = false
 		local halo = disc(here, x, y, 23, RED, 0.75)
@@ -262,7 +271,7 @@ function HuntWall.new(page: Frame): Wall
 		places[info.name] = { ways = {}, name = name, ring = ring, edge = edge, here = here, halo = halo, tag = tag, last = "" }
 	end
 	-- As near as the trace has come.
-	local circle = disc(top, 0, 0, 10, RED, 0.9)
+	local circle = disc(pins, 0, 0, 10, RED, 0.9)
 	circle.Name = "Circle"
 	circle.Visible = false
 	Kit.stroke(circle, RED, 0, 5)
@@ -320,6 +329,7 @@ function HuntWall.new(page: Frame): Wall
 
 	local lastTrace, lastMost = -1, -1
 	local wasFixed = false
+	local looksAt = 0
 	local function write(label: TextLabel, text: string, isNews: boolean)
 		if label.Text ~= text then
 			label.Text = text
@@ -381,6 +391,27 @@ function HuntWall.new(page: Frame): Wall
 
 		others.Visible = state.isNet == true
 		local fix = state.fix
+		local look = if fix and Config.WideMap then HuntMap.look(fix.z, fix.r) else 0
+		for _, info in state.places do
+			if info.mark == "Here" then
+				for _, place in if Config.WideMap then HidePlaces.LIST else {} do
+					if place.name == info.name then
+						look = HuntMap.look(place.z, 0)
+					end
+				end
+			end
+		end
+		if look ~= looksAt then
+			looksAt = look
+			for _, sheet in { country, marked } do
+				local goal = { Position = UDim2.fromOffset(0, -look) }
+				if isReduced() then
+					sheet.Position = goal.Position
+				else
+					TweenService:Create(sheet, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), goal):Play()
+				end
+			end
+		end
 		circle.Visible = fix ~= nil
 		if fix then
 			local x, y = HuntMap.toWall(fix.x, fix.z)

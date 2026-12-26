@@ -308,6 +308,12 @@ local function buildSigns(country: Instance)
 	sign(signs, -240, 90, Vector3.xAxis, { "< MILL BRIDGE", "^ RAIL DEPOT" })
 	sign(signs, -276, 196, -Vector3.zAxis, { "MILL BRIDGE >" })
 	sign(signs, 146, 192, -Vector3.xAxis, { "TUNNEL >", "DAM ROAD" })
+	-- Into the open country, and out of it.
+	sign(signs, 528, 300, Vector3.zAxis, { "^ DAM ROAD", "< TUNNEL" })
+	sign(signs, 489, 214, -Vector3.zAxis, { "^ FREIGHT", "TUNNEL >" })
+	sign(signs, 160, 440, -Vector3.zAxis, { "^ FREIGHT" })
+	sign(signs, 162, 1206, -Vector3.zAxis, { "< DAM ROAD", "RIVER >" })
+	sign(signs, -284, 836, Vector3.xAxis, { "^ DISH STATION" })
 	sign(signs, -446, 230, Vector3.xAxis, { "> RAIL DEPOT", "< DISH STATION" })
 end
 
@@ -951,9 +957,9 @@ end
 
 -- BRIDGES AND THE TUNNEL ---------------------------------------------------------------------
 
-local function buildMillBridge(country: Instance)
-	local bridge = folder(country, "MillBridge")
-	local lane = MapPlan.BRIDGES[1].lane
+-- The mill bridge, and the one of the highway in the south.
+local function buildTrussBridge(country: Instance, name: string, lane: MapPlan.Rect)
+	local bridge = folder(country, name)
 	local x0, x1, z0, z1 = lane.x0 - 3, lane.x1 + 3, lane.z0, lane.z1
 	local z = (z0 + z1) / 2
 	solid(box(bridge, "Deck", (x0 + x1) / 2, -1.5, z, x1 - x0, 1.5, z1 - z0, ROAD, M.Concrete))
@@ -1457,7 +1463,8 @@ function Country.build(parent: Instance): Folder
 	buildRoads(country)
 	buildSigns(country)
 	buildTown(country)
-	buildMillBridge(country)
+	buildTrussBridge(country, "MillBridge", MapPlan.BRIDGES[1].lane)
+	buildTrussBridge(country, "SouthBridge", MapPlan.BRIDGES[3].lane)
 	buildDamRoad(country)
 	buildTunnel(country)
 	buildDepot(country)

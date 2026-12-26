@@ -36,7 +36,10 @@ end
 
 MapPlan.TOP = -0.1
 -- As far as anybody can go.
-MapPlan.BOUNDS = rect(-660, 600, -60, 472)
+-- South of 472 is the open country (Samuel, Dec 26: "very fun to drive. I may need a
+-- larger map with longer roads"): long straights and wide bends, for driving fast.
+MapPlan.BOUNDS = rect(-660, 600, -60, 1360)
+MapPlan.SOUTH = 472
 -- The launch site has a ground of its own (LaunchSite.luau).
 MapPlan.SITE = rect(-220, 220, 110, 430)
 -- The base and its yard, which stay as they are.
@@ -44,26 +47,27 @@ MapPlan.YARD = rect(-74, 106, -60, 112)
 
 -- Where a car or the truck is put back home (Car.luau, TruckRide.luau).
 MapPlan.LOW = { x = -675, y = -15, z = -75 }
-MapPlan.HIGH = { x = 615, y = 120, z = 487 }
+MapPlan.HIGH = { x = 615, y = 120, z = 1375 }
 
 -- WATER ---------------------------------------------------------------------------
 
 -- The river in the west, and the plant's canal with the lake it runs into.
 MapPlan.PITS = {
 	FUEL = { rect(-392, -348, -60, 132) },
-	GUIDANCE = { rect(-400, -340, 132, 472) },
+	GUIDANCE = { rect(-400, -340, 132, 1360) },
 	KEYS = { rect(148, 204, -60, 156), rect(204, 332, 112, 156), rect(332, 600, 112, 200) },
 } :: { [string]: { Rect } }
 -- The ground past the water. The west bank is one piece, half for each place.
 MapPlan.ISLANDS = {
 	FUEL = { rect(-662, -392, -62, 236) },
-	GUIDANCE = { rect(-662, -400, 236, 474) },
+	GUIDANCE = { rect(-662, -400, 236, 1362) },
 	KEYS = { rect(204, 602, -62, 112) },
 } :: { [string]: { Rect } }
 -- The bridges that always stand. The one at the plant (SortieSites) is blown.
 MapPlan.BRIDGES = {
 	{ name = "Mill bridge", lane = rect(-400, -340, 202, 226), isAlongX = true },
 	{ name = "Dam road", lane = rect(497, 521, 112, 200), isAlongX = false },
+	{ name = "South bridge", lane = rect(-400, -340, 847, 873), isAlongX = true },
 }
 -- Where the car jumps: the middle of the near edge and of the far one.
 MapPlan.JUMPS = {
@@ -105,6 +109,15 @@ MapPlan.ROADS = {
 	{ name = "Station road", wide = 20, points = { at(-400, 330), at(-634, 330) } },
 	{ name = "Plant road", wide = 20, bend = 30, points = { at(239, 73), at(430, 73), at(430, 40) } },
 	{ name = "Tunnel road", wide = 22, bend = 66, points = { at(181, 301), at(509, 301), at(509, 84), at(548, 50), at(548, 16) } },
+	-- THE OPEN COUNTRY. From the tunnel all the way round to the dishes, every bend of it
+	-- taken flat out by whoever holds the line.
+	{ name = "South highway", wide = 26, bend = 175, points = { at(509, 228), at(509, 760), at(300, 1230), at(-150, 1230), at(-150, 860), at(-560, 860), at(-634, 690), at(-634, 400) } },
+	-- Straight out of the launch site: 800 studs without a bend.
+	{ name = "The mile", wide = 26, points = { at(140, 405), at(140, 1230) } },
+	-- Through the woods, one bend into the other.
+	{ name = "Pine road", wide = 24, bend = 90, points = { at(-206, 262), at(-206, 520), at(-60, 600), at(-60, 720), at(-240, 790), at(-240, 882) } },
+	-- Across, from the mile to the highway, between the rocks.
+	{ name = "Canyon road", wide = 24, bend = 110, isDirt = true, points = { at(140, 640), at(260, 640), at(330, 880), at(439, 917) } },
 } :: { Road }
 
 -- The road goes through the ridge here, with a roof over it.
@@ -172,7 +185,7 @@ function MapPlan.smooth(points: { Spot }, bend: number, step: number): { Spot }
 		local from = math.atan2(p.z + uz * cut - cz, p.x + ux * cut - cx)
 		local turn = math.atan2(p.z + vz * cut - cz, p.x + vx * cut - cx) - from
 		turn = (turn + math.pi) % (2 * math.pi) - math.pi
-		local parts = math.max(4, math.ceil(math.abs(turn) * radius / 8))
+		local parts = math.max(4, math.ceil(math.abs(turn) * radius / (if radius > 80 then 15 else 8)))
 		for part = 0, parts do
 			local angle = from + turn * part / parts
 			add(cx + math.cos(angle) * radius, cz + math.sin(angle) * radius)
@@ -197,7 +210,7 @@ local function fromLine(x: number, z: number, a: Spot, b: Spot): number
 end
 
 -- Under a roof: a drone has no room beside or above a car there.
-local COVERED = { MapPlan.TUNNEL.lane, MapPlan.BRIDGES[1].lane }
+local COVERED = { MapPlan.TUNNEL.lane, MapPlan.BRIDGES[1].lane, MapPlan.BRIDGES[3].lane }
 function MapPlan.isCovered(x: number, z: number): boolean
 	return MapPlan.isIn(COVERED, x, z)
 end
@@ -315,11 +328,22 @@ MapPlan.RIDGES = {
 	{ from = at(-420, -180), to = at(60, -200), reach = 120, tall = 40 },
 	{ from = at(60, -200), to = at(420, -190), reach = 118, tall = 46 },
 	{ from = at(420, -180), to = at(760, -140), reach = 112, tall = 66 },
-	{ from = at(-770, -140), to = at(-770, 560), reach = 106, tall = 74 },
-	{ from = at(-740, 590), to = at(-330, 590), reach = 116, tall = 70 },
-	{ from = at(-330, 600), to = at(200, 610), reach = 136, tall = 48 },
-	{ from = at(200, 600), to = at(720, 580), reach = 108, tall = 68 },
-	{ from = at(712, -120), to = at(712, 580), reach = 108, tall = 80 },
+	{ from = at(-770, -140), to = at(-770, 1450), reach = 106, tall = 74 },
+	{ from = at(-740, 1478), to = at(-330, 1478), reach = 116, tall = 70 },
+	{ from = at(-330, 1488), to = at(200, 1498), reach = 136, tall = 48 },
+	{ from = at(200, 1488), to = at(720, 1468), reach = 108, tall = 68 },
+	{ from = at(712, -120), to = at(712, 1470), reach = 108, tall = 80 },
+	-- The open country: the canyon, the two table hills in the loop, and the rises that
+	-- hide what is behind the next bend.
+	{ from = at(236, 780), to = at(262, 960), reach = 78, tall = 62 },
+	{ from = at(400, 660), to = at(420, 800), reach = 74, tall = 66 },
+	{ from = at(20, 900), to = at(-10, 1090), reach = 96, tall = 58 },
+	{ from = at(300, 1060), to = at(230, 1110), reach = 58, tall = 34 },
+	{ from = at(40, 520), to = at(60, 700), reach = 62, tall = 40 },
+	{ from = at(-245, 1040), to = at(-232, 1270), reach = 74, tall = 56 },
+	{ from = at(-520, 620), to = at(-470, 730), reach = 84, tall = 52 },
+	{ from = at(-540, 1010), to = at(-500, 1240), reach = 104, tall = 64 },
+	{ from = at(470, 1130), to = at(520, 1240), reach = 90, tall = 58 },
 } :: { Ridge }
 
 local function wave(x: number, z: number): number
@@ -345,6 +369,10 @@ function MapPlan.height(x: number, z: number): number
 		if away < 14 then
 			high *= math.clamp((away - 3) / 11, 0, 1)
 		end
+	end
+	-- In the south the river keeps a flat bank, to climb out on.
+	if z > MapPlan.SOUTH then
+		high *= math.clamp((math.abs(x + 370) - 58) / 16, 0, 1)
 	end
 	return if high < 0.5 or MapPlan.isWater(x, z) then 0 else high
 end
@@ -513,6 +541,12 @@ MapPlan.WOODS = {
 	{ area = rect(-336, -80, -58, -38), count = 14 },
 	{ area = rect(-140, -84, 100, 158), count = 5 },
 	{ area = rect(-656, -404, 452, 468), count = 14 },
+	{ area = rect(-330, -30, 480, 830), count = 62 },
+	{ area = rect(-656, -410, 480, 840), count = 24 },
+	{ area = rect(-130, 120, 1000, 1210), count = 10 },
+	{ area = rect(-330, -170, 890, 1340), count = 18 },
+	{ area = rect(170, 480, 420, 1200), count = 26 },
+	{ area = rect(50, 480, 1255, 1345), count = 14 },
 } :: { Wood }
 -- The films (client/Scenes) look from here. Nothing grows or stands in the way.
 MapPlan.CAMERAS = {
@@ -573,7 +607,7 @@ function MapPlan.trees(): { Tree }
 			local tall = 17 + 17 * random()
 			local isFree = MapPlan.toRoad(x, z) > 7 and not MapPlan.isBuilt(x, z, 7)
 			for _, pits in MapPlan.PITS do
-				isFree = isFree and not MapPlan.isIn(pits, x, z, 5)
+				isFree = isFree and not MapPlan.isIn(pits, x, z, if z > 440 then 26 else 5)
 			end
 			isFree = isFree and not MapPlan.isIn(MapPlan.runways(), x, z, 5)
 			for _, eye in MapPlan.CAMERAS do

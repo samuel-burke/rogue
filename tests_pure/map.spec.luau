@@ -83,8 +83,8 @@ return function(t)
 			-- A baked surface is part of its mesh, not one more thing to draw.
 			own += if item.ClassName == "SurfaceAppearance" then 0 else 1
 		end
-		t.ok(own < 4500, `{own} things in the country`)
-		-- 3292 before the houses, cars and trees were made real, and 700 more at the most.
+		t.ok(own < 5900, `{own} things in the country`)
+		-- The open country in the south came to it on Dec 26. 3292 before the houses, cars and trees were made real, and 700 more at the most.
 		local parts, shadows = 0, 0
 		for _, p in outside.Country:GetDescendants() do
 			if p:IsA("BasePart") then
@@ -94,7 +94,7 @@ return function(t)
 				t.ok(p.CanCollide or p.ClassName == "TrussPart" or not (p.CanQuery or p.CanTouch), `{p.Name} can be hit`)
 			end
 		end
-		t.ok(parts <= 3992, `{parts} parts in the country`)
+		t.ok(parts <= 4800, `{parts} parts in the country`)
 		t.ok(shadows < 60, `{shadows} parts with a shadow`)
 	end)
 
@@ -119,8 +119,8 @@ return function(t)
 				sum = (sum * 31 + string.byte(line, index)) % 2147483647
 			end
 		end
-		t.eq(#list, 523) -- the ten vehicles of the town drive (Dec 26)
-		t.eq(sum, 1698309182, "the sum of all solid things")
+		t.eq(#list, 676) -- the ten vehicles of the town drive, and the open country (Dec 26)
+		t.eq(sum, 488366506, "the sum of all solid things")
 	end)
 
 	t.test("a way round is longer than the jump, and both are a real drive", function()
@@ -165,7 +165,7 @@ return function(t)
 	end)
 
 	t.test("drones follow a car through the tunnel and over the mill bridge, never through the rock", function()
-		for _, lane in { Plan.TUNNEL.lane, Plan.BRIDGES[1].lane } do
+		for _, lane in { Plan.TUNNEL.lane, Plan.BRIDGES[1].lane, Plan.BRIDGES[3].lane } do
 			local middle = (lane.z0 + lane.z1) / 2
 			for _, way in { 1, -1 } do
 				for _, speed in { 60, 120, 185 } do
@@ -223,7 +223,7 @@ return function(t)
 				table.insert(grounds, item)
 			end
 		end
-		for _, name in { "MillBridge", "DamRoad" } do
+		for _, name in { "MillBridge", "DamRoad", "SouthBridge" } do
 			table.insert(grounds, outside.Country[name].Deck)
 		end
 		local function isGround(x, z)
