@@ -77,6 +77,7 @@ local HEARS_AFTER = 12 -- seconds somebody on foot who keeps quiet has before it
 local LOUD_SHOT = 2.5 -- seconds a shot is heard
 local TRUNK = 8 -- studs from a tree that are under it
 local BREATHER = 8 -- seconds of peace for a car that has just stopped
+local TOLD_AFTER = 3 -- seconds without them
 local FRESH = 0.5 -- told nothing for this long: it is over
 
 local Helicopter = {}
@@ -89,6 +90,7 @@ local machine: Machine? = nil
 local info: Info? = nil
 local toldAt = -math.huge
 local roaming: Info?, roamAt = nil, -math.huge
+local toldNext = 0
 local comesAt: number? = nil -- without a strike, once somebody is out there
 local plan: Plan? = nil
 -- The day, how many strikes it has had, and what it did on them.
@@ -544,6 +546,22 @@ local function step(dt: number)
 	wasBroken = isBroken
 	if isChase() and it.clock >= it.deafUntil then
 		it.heat = math.max(it.heat, HeliRules.HUNTED) -- slipping it still works
+	end
+	-- It is out for them: the roads are long, and now and then it learns where they went.
+	if told and told.isRoaming and it.mode == "Search" and it.lostFor > TOLD_AFTER and clock >= toldNext and #preys > 0 then
+		toldNext = clock + TOLD_AFTER
+		local near, least = preys[1], math.huge
+		for _, prey in preys do
+			local far = ((prey.at - it.at) * Vector3.new(1, 0, 1)).Magnitude
+			if far < least then
+				near, least = prey, far
+			end
+		end
+		if least > HeliRules.REACH and not near.isHidden then
+			it.guess = near.at * Vector3.new(1, 0, 1)
+			it.heardAt, it.silentFor = it.guess, 0
+			it.guessVel = near.vel * Vector3.new(1, 0, 1)
+		end
 	end
 	local events = HeliRules.step(it, dt, {
 		preys = heard(it, preys),
