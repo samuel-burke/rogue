@@ -484,3 +484,15 @@ one goes for the switch. Somebody alone can dazzle it: two seconds of light hold
 and a half more. After 48 seconds the emergency power is up, and that costs the base 9.
 
 Never during a hazard, a storm or a raid. In Studio: Workspace `HuntProwl` = true.
+
+## EON's roadster
+
+`shared/RivalRules.luau`, `server/Rival.luau`, `client/RivalFx.luau`. The crew's car in black
+with nobody in it. On the first trip of day 1 for certain, on the way out, and on 70% of
+trips from day 2. It comes from behind, draws level, flares its lamps, and rams 1.1 seconds
+later. Somebody who has changed speed by 16 studs a second by then, or is off the ground, is
+missed. Two misses in the first two days, three after that, or 9 shots, and it rolls over.
+Above 158 studs a second they leave it behind. Never together with the helicopter or drones.
+
+The server says how far behind and beside the car it is. Each client draws it beside the car
+that it sees, so a slow line does not put it in the wrong place. In Studio: `HuntRival` = true.

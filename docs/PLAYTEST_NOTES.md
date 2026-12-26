@@ -466,6 +466,12 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
   not in the pictures; it was there and enabled. Not tried: a second player, EON turning it while
   it follows (tests only).
 
+## For version 25
+
+- EON's roadster, on the town road at 120 studs a second: rammed 5.5 seconds after it came (10 of
+  the hull, alone), missed twice when the car braked, and rolled over. No script errors.
+- Not tried: a real trip with it, a second player who shoots at it, a phone, its sound.
+
 ## For version 24
 
 - Lights out: the walker held still in the light (0.02 studs in 2 seconds), crossed the dark
