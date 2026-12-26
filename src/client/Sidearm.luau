@@ -17,7 +17,8 @@
 -- A gun is a thing on the belt (ItemsHud.luau): its number takes it out and puts it
 -- away. With nothing in the hand and a drone near, a press draws the sidearm. A
 -- passenger has no hands free, so theirs is out only while they fire, and the mouse
--- is only locked while they aim.
+-- is only locked while they aim. A driver with nobody beside them can do the same with
+-- the mouse, one-handed: slower, and without aiming.
 
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
@@ -100,10 +101,20 @@ local function isPassenger(): boolean
 	return seat ~= nil and seat.Name ~= "ChairSeat"
 end
 
+local function isAtWheel(): boolean
+	local humanoid = humanoidOf(player)
+	return humanoid ~= nil and Gunplay.isAtWheel(humanoid.SeatPart)
+end
+
 -- Free to use their hands at all.
 local function isFree(): boolean
 	local humanoid = humanoidOf(player)
-	if not humanoid or humanoid.Health <= 0 or (humanoid.SeatPart and humanoid.SeatPart:IsA("VehicleSeat")) then
+	if not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+	-- On a gamepad or a phone the same fingers drive.
+	local seat = humanoid.SeatPart
+	if seat and Gunplay.isAtWheel(seat) and (not Gunplay.hasHandFree(seat) or inputKind() ~= "Mouse") then
 		return false
 	end
 	for _, name in { "InPanel", "InScene", "InMenu", "Tool", "Burden", "HeldSince" } do
@@ -479,7 +490,7 @@ local lastPress = -10 -- a dry click for each press, not for each frame of one
 local function fire(remote: RemoteEvent, camera: Camera, gun: Gunplay.Gun, isFresh: boolean)
 	local clock = os.clock()
 	local clip = clips[gun.kind]
-	if clock - drawnAt < DRAW_SECONDS then
+	if clock - drawnAt < DRAW_SECONDS or (isAtWheel() and clock - firedAt < Gunplay.WHEEL_GAP) then
 		return
 	elseif not Gunplay.shoot(clip, clock, not isFresh) then
 		if isFresh and clip.left <= 0 and clock - lastPress > 0.2 then
@@ -648,7 +659,7 @@ end
 -- Only that the magazine is empty. Everybody knows how a gun works, and that it is time
 -- to draw it is for them to notice.
 local function hintFor(gun: Gunplay.Gun?, kind: Gunplay.Input): string?
-	if gun and clips[gun.kind].left <= 0 and not clips[gun.kind].isReloading then
+	if gun and not isAtWheel() and clips[gun.kind].left <= 0 and not clips[gun.kind].isReloading then
 		return `{if kind == "Gamepad" then "X" else "R"}  RELOAD`
 	end
 	return nil
@@ -746,7 +757,8 @@ function Sidearm.start(round: Instance)
 				isHeld, wants = true, true
 			end
 		elseif input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonX then
-			local gun = gunNow()
+			-- In a car R is the boost, and an empty one loads by itself.
+			local gun = if isAtWheel() then nil else gunNow()
 			if gun then
 				Gunplay.reload(clips[gun.kind], os.clock())
 			end
@@ -833,7 +845,7 @@ function Sidearm.start(round: Instance)
 		-- AIMING. Not while it is being loaded: both hands are busy.
 		-- A thumb has no button for it: holding FIRE does it.
 		local wantsNow = if kind == "Touch" then thumb ~= nil and isHeld and clock - heldAt > THUMB_AIM else wantsAim
-		local isAiming = gun ~= nil and wantsNow and not isTyping and not (clip and clip.isReloading and not gun.isByShell)
+		local isAiming = gun ~= nil and wantsNow and not isTyping and not isAtWheel() and not (clip and clip.isReloading and not gun.isByShell)
 		aim = math.clamp(aim + (if isAiming then dt else -dt) * AIM_SPEED / 1.6, 0, 1)
 		local eased = GunPose.smooth(aim)
 

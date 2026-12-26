@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
 local Kit = require(script.Parent.ScreenKit)
 local Sounds = require(script.Parent.Sounds)
@@ -259,7 +260,7 @@ function ItemsHud.start()
 			local human = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			local seat = human and human.SeatPart
 			-- A passenger's gun comes out by itself (Sidearm.luau).
-			say(if seat and seat:IsA("VehicleSeat") then "Both hands on the wheel" elseif slots[place].kind == "Sidearm" then "It comes out when there is something to shoot" else "Not in here")
+			say(if seat and seat:IsA("VehicleSeat") and not (Gunplay.hasHandFree(seat) and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and slots[place].kind == "Sidearm") then "Both hands on the wheel" elseif slots[place].kind == "Sidearm" then "It comes out when there is something to shoot" else "Not in here")
 		elseif not isFree() then
 			return
 		elseif place == placeInHand() then

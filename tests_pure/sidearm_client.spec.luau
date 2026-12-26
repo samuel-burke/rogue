@@ -458,6 +458,28 @@ return function(t)
 		t.ok(table.find(s.played, "DroneCrash"))
 	end)
 
+	t.test("a driver alone fires with the mouse, slower, never down the sights; not with a passenger or a pad", function()
+		local function count(beside, input)
+			local s = setup(input or Enum.PreferredInput.KeyboardAndMouse, false)
+			local car = s.world.new("Model", "Car")
+			car:SetAttribute("PassengerId", beside)
+			local seat = s.world.new("VehicleSeat", "DriverSeat")
+			seat.Parent = car
+			s.me.Character.Humanoid.SeatPart = seat
+			s.load()
+			local lens = s.camera.FieldOfView
+			s.press("Right")
+			s.press("Left")
+			s.frames(120)
+			t.eq(s.camera.FieldOfView, lens)
+			return #s.sent
+		end
+		local shots = count(0)
+		t.ok(shots >= 4 and shots <= 6, `{shots} in two seconds`)
+		t.eq(count(77), 0)
+		t.eq(count(0, Enum.PreferredInput.Gamepad), 0)
+	end)
+
 	t.test("not at a console, not with an extinguisher", function()
 		for _, name in { "InPanel", "Tool", "HeldSince" } do
 			local s = setup(Enum.PreferredInput.Touch)

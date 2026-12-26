@@ -49,7 +49,7 @@ local seen: UnreliableRemoteEvent
 local wall = RaycastParams.new()
 wall.FilterType = Enum.RaycastFilterType.Exclude
 
--- Whoever can use their hands: not the driver, nobody with a heavy load, and
+-- Whoever can use their hands: no driver with somebody beside them, nobody with a heavy load, and
 -- nobody spraying. Gives back the root and the seat.
 local function bodyOf(player: Player): (BasePart?, BasePart?)
 	local character = player.Character
@@ -59,7 +59,7 @@ local function bodyOf(player: Player): (BasePart?, BasePart?)
 		return nil, nil
 	end
 	local seat = humanoid.SeatPart
-	if seat and seat:IsA("VehicleSeat") then
+	if seat and Gunplay.isAtWheel(seat) and not Gunplay.hasHandFree(seat) then
 		return nil, nil
 	elseif seat and seat.Name == "ChairSeat" then
 		seat = nil -- as good as on foot: something can be in the hand there
@@ -197,6 +197,9 @@ local function shoot(player: Player, eye: unknown, way: unknown, hits: unknown)
 	if not rate then
 		rate = Gunplay.newRate(gun, clock)
 		shooter.rates[gun.kind] = rate
+	end
+	if seat and Gunplay.isAtWheel(seat) and clock - shooter.firedAt < Gunplay.WHEEL_GAP * 0.75 then
+		return
 	end
 	if not Gunplay.allow(rate, gun, clock) then
 		return

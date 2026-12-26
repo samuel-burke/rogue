@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 35 (mac/machines, seen in Studio, alone, PC)
+- A driver with nobody beside them fires the sidearm with the left mouse button: one shot in 0.36 s, no aiming down the sights, mouse and keyboard only. With a passenger, and in the truck, both hands stay on the wheel.
+- In Studio with the button held and a script turning the view to the helicopter: 57 hits of 94 shots, down after about 38 s. A person aims worse, so longer. The car was mended every second, so nobody has seen who wins.
+- The view waits 2.4 s instead of 1.1 before it swings back while the gun is out.
+
 ## Dec 26: for version 34 (mac/machines, seen in Studio, alone, PC)
 - The helicopter chased from behind: in a drive at 60 the driver never saw it. Now it flies ahead and to one side, aims and shoots from there, and the car's camera tips up to 13 degrees for it.
 - In Studio, round the town at 60: on screen 45 % of the chase, and 6 of 11 bursts came from where the driver sees it. It still falls behind in the corners. Driven by a script, with the car mended every second, so not how much it hurts.

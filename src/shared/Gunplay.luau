@@ -321,6 +321,24 @@ function Gunplay.allow(rate: Rate, gun: Gun, clock: number): boolean
 	return true
 end
 
+-- AT THE WHEEL. With nobody beside them a driver has one hand for the sidearm: slower, and
+-- never down the sights. With a passenger it is the passenger's job.
+Gunplay.WHEEL_GAP = 0.36 -- seconds between two shots
+function Gunplay.isAtWheel(seat: BasePart?): boolean
+	return seat ~= nil and seat:IsA("VehicleSeat")
+end
+function Gunplay.hasHandFree(seat: BasePart): boolean
+	local car: Instance? = seat.Parent
+	while car do
+		local beside = car:GetAttribute("PassengerId")
+		if beside ~= nil then
+			return beside == 0
+		end
+		car = car.Parent
+	end
+	return false -- the truck: no
+end
+
 function Gunplay.isNumber(v: Vector3): boolean
 	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 1e6
 end

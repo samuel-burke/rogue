@@ -251,12 +251,36 @@ return function(t)
 		t.eq(s.player:GetAttribute("Drawn"), nil)
 	end)
 
-	t.test("the driver has both hands on the wheel", function()
+	t.test("a driver with somebody beside them has both hands on the wheel, and so has one in the truck", function()
+		for _, beside in { 77, false } do
+			local s = setup()
+			local car = s.world.new("Model", "Car")
+			if beside then
+				car:SetAttribute("PassengerId", beside)
+			end
+			local seat = s.world.new("VehicleSeat", "Seat")
+			seat.Parent = car
+			s.player.Character.Humanoid.SeatPart = seat
+			s.shoot()
+			t.eq(s.hits(), 0)
+			t.eq(s.player:GetAttribute("Drawn"), nil)
+		end
+	end)
+
+	t.test("a driver alone shoots with one hand, and no faster than that", function()
 		local s = setup()
-		s.player.Character.Humanoid.SeatPart = s.world.new("VehicleSeat", "Seat")
+		local car = s.world.new("Model", "Car")
+		car:SetAttribute("PassengerId", 0)
+		local seat = s.world.new("VehicleSeat", "Seat")
+		seat.Parent = car
+		s.player.Character.Humanoid.SeatPart = seat
 		s.shoot()
-		t.eq(s.hits(), 0)
-		t.eq(s.player:GetAttribute("Drawn"), nil)
+		s.shoot()
+		t.eq(s.hits(), 1, "two at once")
+		t.eq(s.player:GetAttribute("Drawn"), "Sidearm")
+		s.world.run(0.4)
+		s.shoot()
+		t.eq(s.hits(), 1)
 	end)
 
 	local function withRack()

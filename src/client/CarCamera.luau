@@ -38,7 +38,7 @@ local FALL_BACK = 0.017 -- studs for each stud a second, a second
 local TIP = 0.85 -- of the body's lean
 local TREMBLE_FROM = 135
 local DIP_SPRING, DIP_DAMPING = 150, 15
-local LOOK_BACK_AFTER = 1.1
+local LOOK_BACK_AFTER, LOOK_BACK_ARMED = 1.1, 2.4 -- the second with the sidearm out
 local WALL = 0.8 -- off a wall behind it
 local NUDGE = 2.5 * 0.005 -- a hand resting on the mouse does not hold the view aside
 
@@ -127,7 +127,7 @@ local function look(dt: number, isMoving: boolean)
 		aside = math.clamp(aside - moved.X, -math.pi, math.pi)
 		over = math.clamp(over + moved.Y, -0.35, 0.9)
 	end
-	if isMoving and os.clock() - lookedAt > LOOK_BACK_AFTER then
+	if isMoving and os.clock() - lookedAt > (if player:GetAttribute("Drawn") then LOOK_BACK_ARMED else LOOK_BACK_AFTER) then
 		local ease = math.exp(-4 * dt)
 		aside *= ease
 		over *= ease
@@ -228,8 +228,10 @@ function CarCamera.step(dt: number, kick: number)
 	eye = room(model, middle, eye)
 	local target = middle + way.LookVector * LOOK_AHEAD
 	local place = CFrame.lookAt(eye, target)
-	local nods = 0
-	if math.abs(over) < 0.05 then
+	-- Whoever looks round by hand has it stay where it was: it does not pull at their aim.
+	local isByHand = math.abs(over) + math.abs(aside) > 0.05
+	local nods = if isByHand then nod else 0
+	if not isByHand then
 		for _, hull in CollectionService:GetTagged("Helicopter") do
 			local mode = hull:GetAttribute("Mode")
 			local body = hull:IsA("Model") and hull.PrimaryPart
