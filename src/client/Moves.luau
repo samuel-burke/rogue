@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local BodyOrder = require(script.Parent.BodyOrder)
 local Cinema = require(script.Parent.Cinema)
 local Fallen = require(script.Parent.Fallen)
 local Gait = require(script.Parent.Gait)
@@ -881,7 +882,7 @@ function Moves.start(room: Instance, round: Instance)
 		hazards = room:WaitForChild("Hazards")
 	end)
 	local lookAt = 0
-	RunService.PreSimulation:Connect(function(dt: number)
+	BodyOrder.add(BodyOrder.MOVES, function(dt: number)
 		local clock = os.clock()
 		if clock >= lookAt then
 			lookAt = clock + LOOK_GAP

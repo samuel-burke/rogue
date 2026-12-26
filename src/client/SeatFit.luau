@@ -5,8 +5,9 @@
 --   SeatFit.start()   once
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+
+local BodyOrder = require(script.Parent.BodyOrder)
 
 local IN = 0.72 -- studs
 
@@ -46,8 +47,7 @@ local function step()
 end
 
 function SeatFit.start()
-	-- After the animations of this frame.
-	RunService.PreSimulation:Connect(step)
+	BodyOrder.add(BodyOrder.SEAT, step)
 end
 
 return SeatFit

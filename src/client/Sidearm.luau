@@ -29,6 +29,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local BodyOrder = require(script.Parent.BodyOrder)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
 local GunFx = require(script.Parent.GunFx)
@@ -1105,7 +1106,7 @@ function Sidearm.start(round: Instance)
 		GunFx.step(dt)
 	end)
 
-	RunService.PreSimulation:Connect(function()
+	BodyOrder.add(BodyOrder.GUN, function()
 		local clock = os.clock()
 		for _, other in Players:GetPlayers() do
 			local kind = other:GetAttribute("Drawn")
