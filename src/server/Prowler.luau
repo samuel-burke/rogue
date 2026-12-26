@@ -20,6 +20,7 @@ local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
 local Raid = require(script.Parent.Raid)
 local Storm = require(script.Parent.Storm)
+local Today = require(script.Parent.Today)
 
 local STEP = 1 / 20
 local HALL = Vector3.new(41.5, 20, 33.5)
@@ -192,7 +193,7 @@ local function step(dt: number)
 	local current = state
 	if not current or current.day ~= day then
 		clear()
-		current = Rules.new(day, random:NextNumber())
+		current = Rules.new(day, random:NextNumber(), Today.span("Dark"))
 		state = current
 	end
 	assert(current)

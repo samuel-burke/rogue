@@ -51,6 +51,8 @@ local MEDIC = 0.35 -- and what comes back a second with the other, while it is c
 local TROUBLE_LEAST = 10
 
 -- What command says as a day begins.
+local Today = require(script.Parent.Today)
+
 local OPENINGS: { [string]: { { at: number, text: string } } } = {
 	First = {
 		{ at = 0.5, text = "Five consoles in here can still say no to EON, for the whole world." },
@@ -67,6 +69,28 @@ local OPENINGS: { [string]: { { at: number, text: string } } } = {
 	Siege = {
 		{ at = 0.5, text = "Today it comes to you. Watch the building." },
 		{ at = 4.6, text = "What it breaks, it breaks from close by." },
+	},
+}
+-- The first day, by how it begins (shared/DayPlan.luau).
+local BEGINS: { [string]: { { at: number, text: string } } } = {
+	Road = {
+		{ at = 0.5, text = "They are already on the road." },
+		{ at = 5, text = "Five consoles in here can still say no to EON. It has sent walkers for them." },
+	},
+	Air = {
+		{ at = 0.5, text = "Something is over the yard." },
+		{ at = 5, text = "Five consoles in here can still say no to EON. It would like the building flat." },
+	},
+	Phone = {
+		{ at = 0.5, text = "Five consoles in here can still say no to EON, for the whole world." },
+	},
+	Hush = {
+		{ at = 0.5, text = "It is quiet. It has not been quiet for days." },
+		{ at = 14, text = "Every other station went quiet like this, first." },
+	},
+	Rush = {
+		{ at = 0.5, text = "It is in the wires. Two at once." },
+		{ at = 6, text = "Five consoles in here can still say no to EON. It wants all five before dark." },
 	},
 }
 local TROUBLES: { [string]: string } = {
@@ -193,6 +217,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	local set: HuntDay.Options = table.clone(options or {})
 	set.hasRoads = Config.WideMap
 	set.net = Config.WideMap
+	set.opening = Today.opening()
 	local current = HuntDay.new(random, count(), set)
 	day = current
 	if set.isTraced then
@@ -203,7 +228,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	local result: boolean? = nil
 	local isBombed = false
 	local toldAt = 0
-	local opening = OPENINGS[current.kind]
+	local opening = if current.kind == "First" then BEGINS[current.opening] or OPENINGS.First else OPENINGS[current.kind]
 	-- What the trouble in the building has done so far.
 	local hurtBy = 0
 	local movesAt: number? = nil

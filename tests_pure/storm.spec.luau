@@ -41,7 +41,7 @@ return function(t)
 			Storm.begin(round, day, flat)
 			t.eq(round:GetAttribute("StormAt"), 0)
 			local events, sawThick = {}, false
-			for tick = 1, 800 do
+			for tick = 1, 1000 do
 				w.run(0.5)
 				local event = Storm.step(tick * 0.5)
 				if event then

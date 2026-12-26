@@ -18,6 +18,8 @@ local Rules = require(ReplicatedStorage.Shared.StormRules)
 
 export type Event = "Seen" | "Here" | "Walkers" | "Gone"
 
+local Today = require(script.Parent.Today)
+
 local Storm = {}
 
 local round: Instance? = nil
@@ -43,11 +45,12 @@ end
 
 function Storm.begin(newRound: Instance, day: number, random: Random)
 	round, number = newRound, day
-	plan, storm = Rules.plan(random, day), nil
+	plan, storm = Rules.plan(random, day, Today.span("Storm")), nil
 	share()
 end
 
 function Storm.stop()
+	Today.over()
 	plan, storm = nil, nil
 	share()
 end

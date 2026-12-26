@@ -38,8 +38,8 @@ local function between(range: { number }, roll: number): number
 	return range[1] + (range[2] - range[1]) * roll
 end
 
-function ProwlRules.new(day: number, roll: number): State
-	return { mood = "Quiet", left = between(if day <= 1 then ProwlRules.FIRST else ProwlRules.LATER, roll), times = 0, day = day }
+function ProwlRules.new(day: number, roll: number, when: { number }?): State
+	return { mood = "Quiet", left = between(when or if day <= 1 then ProwlRules.FIRST else ProwlRules.LATER, roll), times = 0, day = day }
 end
 
 function ProwlRules.most(day: number): number

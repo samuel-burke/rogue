@@ -59,6 +59,7 @@ type Bomber = {
 	seed: number,
 	line: Beam,
 	mark: Part,
+	rounds: number, -- how often it has come past
 	onBomb: (() -> ())?, -- instead of the usual damage
 }
 type Spy = { drone: Body, look: Vector3, beam: Beam, lamp: SpotLight, far: Attachment, index: number }
@@ -227,7 +228,37 @@ local function makeBomber(target: DroneRules.Target, delay: number, aim: number)
 	glow.Parent = mark
 	local line = ray(drone, attach(mark, Vector3.zero), RED, 0.18, 0.5, 0.25)
 	line.Enabled = false
-	return { drone = drone, target = target, from = from, clock = -delay, steppedAt = os.clock(), aim = aim, seed = random:NextNumber(0, 6), line = line, mark = mark }
+	return { drone = drone, target = target, from = from, clock = -delay, steppedAt = os.clock(), aim = aim, seed = random:NextNumber(0, 6), line = line, mark = mark, rounds = 0 }
+end
+
+-- A small one, out of its belly as it comes past.
+local function letGo(from: Vector3)
+	local bomb = Instance.new("Part")
+	bomb.Name = "SmallBomb"
+	bomb.Shape = Enum.PartType.Ball
+	bomb.Size = Vector3.one * 1.3
+	bomb.Color = RED
+	bomb.Material = Enum.Material.Neon
+	bomb.Anchored = true
+	bomb.CanCollide, bomb.CanQuery, bomb.CanTouch = false, false, false
+	bomb.Position = from
+	bomb.Parent = hooks.folder
+	-- In front of the door, wherever it flew.
+	local to = Vector3.new(math.clamp(from.X, -30, 30), 1, math.clamp(from.Z, 44, 74))
+	local began = os.clock()
+	local fall: RBXScriptConnection
+	fall = RunService.Heartbeat:Connect(function()
+		local t = math.min(1, (os.clock() - began) / DroneRules.FALLS)
+		bomb.Position = Vector3.new(from.X + (to.X - from.X) * t, from.Y + (to.Y - from.Y) * t * t, from.Z + (to.Z - from.Z) * t)
+		if t >= 1 then
+			fall:Disconnect()
+			bomb:Destroy()
+			if hooks.isOn() then
+				boom(to)
+				hooks.damage(DroneRules.DROP_DAMAGE, "Bomb")
+			end
+		end
+	end)
 end
 
 local function startBombers(item: Item, crew: number)
@@ -279,7 +310,13 @@ local function startBombers(item: Item, crew: number)
 			local at = DroneRules.bomberAt(bomber.target, bomber.from, ran, bomber.aim, bomber.seed)
 			bomber.drone.align.Position = at
 			local way = bomber.target.at - at
-			face(bomber.drone, if DroneRules.phase(ran, bomber.aim) == "Dive" then way else way * FLAT)
+			local phase = DroneRules.phase(ran, bomber.aim)
+			if phase == "Aim" then
+				-- Along the way it flies.
+				local next = DroneRules.bomberAt(bomber.target, bomber.from, ran + 0.12, bomber.aim, bomber.seed) - at
+				way = if next.Magnitude > 0.3 then next else way * FLAT
+			end
+			face(bomber.drone, if phase == "In" then way * FLAT else way)
 		end
 	end)
 	item.step = function(dt)
@@ -303,7 +340,15 @@ local function startBombers(item: Item, crew: number)
 				end
 				continue
 			end
-			bomber.line.Enabled = phase == "Aim" or phase == "Dive"
+			local ran = clock - DroneRules.IN_SECONDS
+			bomber.line.Enabled = phase == "Dive" or (phase == "Aim" and bomber.aim - ran < DroneRules.LOCKS)
+			local round = if phase == "Aim" then math.floor(DroneRules.turn(ran, bomber.aim, bomber.seed)) else bomber.rounds
+			if round > bomber.rounds then
+				bomber.rounds = round
+				if round < DroneRules.rounds(bomber.aim) and not bomber.onBomb then
+					letGo(drone.body.Position)
+				end
+			end
 			local glow = bomber.mark:FindFirstChildOfClass("PointLight")
 			if glow then
 				glow.Brightness = if bomber.line.Enabled then 3 else 0

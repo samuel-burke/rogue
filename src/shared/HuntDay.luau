@@ -63,6 +63,7 @@ export type Options = {
 	nerve: Nerve.Nerve?, -- how seriously it takes them. Goes on from day to day
 	isTraced: boolean?, -- the attack before the day was stopped: one dot (server/Hunt.luau)
 	mind: Habits.Mind?, -- what EON has learned so far. Goes on learning
+	opening: string?, -- how it begins (DayPlan.luau), "Console" if it does not say
 	hasRoads: boolean?, -- there are two ways to every place
 	net: boolean?, -- it moves about between all the places of Search.luau
 }
@@ -124,6 +125,8 @@ export type Day = {
 	owed: number, -- consoles more in the next wave, for that
 	isLaunched: boolean, -- and they are away: that is the end of the game
 	hasBomber: boolean,
+	opening: string,
+	raidFrom: number, -- the wave the walkers first come with
 	trouble: Trouble?, -- in the building, now
 	troubles: { Trouble }, -- a bag, as for the consoles
 	raids: number, -- how often the walkers have been here today, on a day that is not a Siege
@@ -195,6 +198,9 @@ local DAMAGE = { [0] = 13, 15, 18, 22 }
 local BOMB_DAMAGE = 10
 local SECOND_AFTER = 5 -- a wave of two does not land all at once
 local FIRST_AT = 10
+-- With the walkers already on the road, a bomber in the air, the phone first, a long quiet
+-- and then two at once, or two at once right away.
+local BEGINS: { [string]: number } = { Road = 7, Air = 7, Phone = 24, Hush = 26, Rush = 4 }
 local CALL_CHANCE = { [0] = 0, 0.7, 1 } -- by breaths since the last one
 local FAKE_SHARE = 0.5
 local CUT_DOTS = 1 -- lost with the line, when the core is cut off
@@ -564,18 +570,20 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		silo = Silo.new(),
 		isCut = false,
 		isCutTold = false,
-		owed = 0,
+		owed = if set.opening == "Hush" or set.opening == "Rush" then 1 else 0,
 		isLaunched = false,
 		hasBomber = false,
 		trouble = nil,
 		troubles = {},
 		raids = 0,
 		raidWave = 0,
+		raidFrom = if set.opening then random:NextInteger(RAID_WAVE - 1, RAID_WAVE + 1) else RAID_WAVE,
+		opening = set.opening or "Console",
 		isSilent = kind == "Silence",
 		movesAt = math.huge,
 		isWarned = false,
 		waves = 0,
-		nextAt = FIRST_AT,
+		nextAt = BEGINS[set.opening or ""] or FIRST_AT,
 		second = nil,
 		bag = {},
 		streak = 0,
@@ -736,12 +744,12 @@ local function wave(day: Day)
 		end
 	-- Every third one from the first notch on brings a bomber instead of its
 	-- second console. It has to be shot from the yard.
-	elseif has(day, "RADAR") and HuntDay.ready(day) >= 1 and day.waves % 3 == 0 and day.stage == "Hold" and not day.hasBomber then
+	elseif has(day, "RADAR") and ((HuntDay.ready(day) >= 1 and day.waves % 3 == 0) or (day.opening == "Air" and day.waves == 1)) and day.stage == "Hold" and not day.hasBomber then
 		day.hasBomber = true
 		table.insert(day.effects, { kind = "Bomber" })
 		size = math.max(if day.crew == 1 then 0 else 1, size - 1)
 	-- Its walkers come up the road: once on the first day, twice on any other.
-	elseif day.raids < raidsOf(day) and day.waves >= (if day.raids == 0 then RAID_WAVE else day.raidWave + RAID_AGAIN) and day.stage == "Hold" and not day.trouble then
+	elseif day.raids < raidsOf(day) and day.waves >= (if day.raids == 0 then (if day.opening == "Road" then 1 else day.raidFrom) else day.raidWave + RAID_AGAIN) and day.stage == "Hold" and not day.trouble then
 		day.raids += 1
 		day.raidWave = day.waves
 		day.trouble = "Raid"
@@ -800,7 +808,7 @@ local function rest(day: Day)
 end
 
 local function settle(day: Day)
-	if liveCount(day) == 0 and not day.second and not day.hasBomber and not day.trouble and day.nextAt == math.huge then
+	if liveCount(day) == 0 and not day.second and not day.trouble and day.nextAt == math.huge then
 		rest(day)
 	end
 end
@@ -852,6 +860,8 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 					say(day, "Nobody answered. The line is dead.", "Plain", "Dead")
 					hangUp(day)
 				end
+			elseif day.opening == "Phone" and day.calls == 0 and day.clock >= 5 and day.waves == 0 then
+				call(day, false)
 			elseif day.clock >= day.nextAt then
 				wave(day)
 				settle(day) -- if there was nothing left to go for

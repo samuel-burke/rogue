@@ -24,11 +24,11 @@ StormRules.FAR = 1500 -- studs off when it is first seen
 
 export type Storm = { at: number, ends: number } -- when it is here, and gone
 
-function StormRules.plan(random: Random, day: number): { at: number, seconds: number }?
+function StormRules.plan(random: Random, day: number, when: { number }?): { at: number, seconds: number }?
 	if day > 1 and random:NextNumber() > StormRules.ODDS then
 		return nil
 	end
-	local span = if day <= 1 then StormRules.FIRST else StormRules.LATER
+	local span = when or if day <= 1 then StormRules.FIRST else StormRules.LATER
 	return { at = random:NextNumber(span[1], span[2]), seconds = random:NextNumber(StormRules.LASTS[1], StormRules.LASTS[2]) }
 end
 

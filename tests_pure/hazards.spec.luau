@@ -227,7 +227,9 @@ return function(t)
 			local at = drone and drone.Body.Position
 			t.ok(not at or math.abs(at.X) > 42 or math.abs(at.Z) > 34.5 or at.Y > 31, tostring(at))
 		end)
-		t.eq(s.hurt.Bomb, 12)
+		-- The big one, and a small one each time it comes past before that.
+		local Rules = s.world.load("src/shared/DroneRules")
+		t.eq(s.hurt.Bomb, 12 + (Rules.rounds(Rules.aimSeconds(1)) - 1) * Rules.DROP_DAMAGE)
 		t.eq(s.find("Bomber"), nil)
 		t.eq(next(s.shots), nil)
 	end)

@@ -27,6 +27,9 @@ local DroneRules = {}
 -- THE BOMBER --------------------------------------------------------------------
 
 DroneRules.BOMBER_SHOTS = 6 -- its bomb counts double (shared/Gunplay.luau)
+DroneRules.ROUND = 5.2 -- seconds for one time round
+DroneRules.LOCKS = 3.4 -- so long before it dives its line is on
+DroneRules.DROP_DAMAGE, DroneRules.FALLS = 2, 1.1 -- a small one each time it comes past
 DroneRules.BOMB_DAMAGE = 12 -- percent of the base
 DroneRules.BLAST_REACH = 18 -- people this near are thrown
 DroneRules.IN_SECONDS = 4.5
@@ -60,6 +63,8 @@ end
 -- Seconds the one after waits, so they never hit together.
 DroneRules.STAGGER = 5
 
+local pass: (turn: number, seed: number) -> Vector3
+
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
@@ -90,18 +95,41 @@ local function dive(target: Target, t: number): Vector3
 	return if t < split then from:Lerp(over, (t / split) ^ 1.6) else over:Lerp(to, (t - split) / (1 - split))
 end
 
+-- How many times it comes past before it means it.
+function DroneRules.rounds(aim: number): number
+	return math.max(1, math.floor(aim / DroneRules.ROUND + 0.5))
+end
+
+-- How far round it is after `ran` seconds of `aim`, in rounds. Now quicker, now slower, and
+-- not alike for two of them.
+function DroneRules.turn(ran: number, aim: number, seed: number): number
+	local t = math.clamp(ran / aim, 0, 1)
+	local ease = 0.55 * t + 0.45 * smooth(t)
+	local uneven = math.sin(t * math.pi) * 0.045 * math.sin(t * math.pi * 4 + seed * 2)
+	return math.clamp(ease + uneven, 0, 1) * DroneRules.rounds(aim)
+end
+
+-- From where it holds, at that point of its round. Nothing at the start and the end of each.
+function pass(turn: number, seed: number): Vector3
+	local round = math.floor(turn)
+	local a = (turn - round) * math.pi * 2
+	-- Each round is a little different from the last.
+	local own = math.sin(seed * 3.7 + round * 2.3)
+	local way = if math.sin(seed * 5.1 + round * 1.7) > 0 then 1 else -1
+	local out = (1 - math.cos(a)) / 2
+	return Vector3.new(math.sin(a) * way * (30 + 8 * own), out * (10 + 6 * own) - math.sin(a) ^ 2 * 5, out * (52 + 12 * own))
+end
+
 -- Where it should be then. `seed` keeps two of them from moving alike.
 function DroneRules.bomberAt(target: Target, from: Vector3, clock: number, aim: number, seed: number): Vector3
 	local phase = DroneRules.phase(clock, aim)
 	if phase == "In" then
 		return from:Lerp(target.hold, smooth(clock / DroneRules.IN_SECONDS))
 	elseif phase == "Aim" then
-		-- A slow figure of eight: a moving target, but one that can be led. It
-		-- settles as it is about to go.
+		-- Round and round over the yard: low past the front of the building, wide out over
+		-- the field and back. It used to stand there and wait to be shot.
 		local ran = clock - DroneRules.IN_SECONDS
-		local sway = math.min(1, ran / 1.5) * math.min(1, (aim - ran) / 2)
-		local turn = ran * 0.9
-		return target.hold + Vector3.new(math.sin(turn + seed) - math.sin(seed), math.sin(turn * 2) * 0.35, 0) * 7 * sway
+		return target.hold + pass(DroneRules.turn(ran, aim, seed), seed)
 	end
 	return dive(target, math.clamp((clock - DroneRules.IN_SECONDS - aim) / DroneRules.DIVE_SECONDS, 0, 1))
 end

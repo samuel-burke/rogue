@@ -59,8 +59,8 @@ local function between(range: { number }, roll: number): number
 	return range[1] + (range[2] - range[1]) * roll
 end
 
-function SiegeRules.new(day: number, roll: number): State
-	return { left = between(if day <= 1 then SiegeRules.FIRST else SiegeRules.LATER, roll), isDone = false, day = day }
+function SiegeRules.new(day: number, roll: number, when: { number }?): State
+	return { left = between(when or if day <= 1 then SiegeRules.FIRST else SiegeRules.LATER, roll), isDone = false, day = day }
 end
 
 -- True when it comes. Once a day.
