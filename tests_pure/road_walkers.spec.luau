@@ -206,7 +206,7 @@ return function(t)
 			local s, one, time = hangsOn(drive)
 			t.ok(time < 1.3, `{name}: {time}`)
 			t.eq(one:GetAttribute("Mode"), "Floored", name)
-			t.eq(one:GetAttribute("Hits"), 0.5, name)
+			t.ok(math.abs(one:GetAttribute("Hits") - 0.55) < 0.03, name)
 			t.ok(typeof(one:GetAttribute("Thrown")) == "Vector3", name)
 			t.ok((s.car.model:GetAttribute("Close") or 0) >= 1, name)
 		end

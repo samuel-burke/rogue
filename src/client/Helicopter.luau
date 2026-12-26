@@ -70,6 +70,10 @@ type Heli = {
 	since: number,
 	spot: Vector3,
 	burst: number, -- which one: the rounds of an older one stop
+	base: CFrame, -- as it is shown now
+	gun: CFrame, -- how the cannon is turned now
+	gunAt: Vector3?, -- what it shoots at, or nil: it goes with the light
+	gunTill: number,
 	pool: Part, -- where its light falls. Unseen: the lamp lights the ground by itself, and any disc has an edge
 	poolLight: PointLight,
 	eye: Attachment,
@@ -343,6 +347,10 @@ local function add(hull: Instance)
 		since = 0,
 		spot = if typeof(spot) == "Vector3" then spot else body.Position * FLAT,
 		burst = 0,
+		base = CFrame.identity,
+		gun = CFrame.identity,
+		gunAt = nil,
+		gunTill = 0,
 		pool = pool,
 		poolLight = poolLight,
 		eye = eye,
@@ -518,6 +526,10 @@ local function aimed(base: CFrame, bone: string, at: Vector3, most: number): CFr
 	return CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
 end
 
+-- The cannon hangs on a ring under the nose: nearly all the way round.
+local GUN_MOST = 2.7
+local GUN_SPEED = 22 -- it is there in a fifth of a second (the first shot is HeliRules.LEAD away)
+
 local function show(heli: Heli, dt: number, clock: number)
 	heli.since += dt
 	local mode = heli.mode
@@ -538,12 +550,17 @@ local function show(heli: Heli, dt: number, clock: number)
 		disc.Transparency = if isBlur and not (isTail and heli.hull:GetAttribute("TailOut")) then 0.94 + 0.02 * math.sin(clock * 47) else 1
 	end
 
+	-- Where it shoots, not where the light is.
+	local target = if heli.gunAt and clock < heli.gunTill then heli.gunAt else spot
+	heli.gun = heli.gun:Lerp(aimed(base, "Cannon", target, GUN_MOST), 1 - math.exp(-GUN_SPEED * dt))
+	heli.base = base
+
 	local look = aimed(base, "Lamp", spot, 1.9)
 	HeliFigure.put(heli.figure, base, {
 		Rotor = CFrame.Angles(0, heli.spin, 0),
 		TailRotor = CFrame.Angles(heli.spin * TAIL_ROTOR / ROTOR, 0, 0),
 		Lamp = look,
-		Cannon = aimed(base, "Cannon", spot, 1.2),
+		Cannon = heli.gun,
 	})
 
 	-- THE LIGHT: white while it looks. On you it goes red at once, and then it burns.
@@ -583,7 +600,7 @@ local function show(heli: Heli, dt: number, clock: number)
 		end
 	end
 	-- Without it there is only a thread, and only when it means it.
-	local cannon = HeliFigure.joint(base, "Cannon", aimed(base, "Cannon", spot, 1.2))
+	local cannon = HeliFigure.joint(base, "Cannon", heli.gun)
 	heli.thread.Enabled = isUp and isLampOut and isOnYou
 	if heli.thread.Attachment0 then
 		(heli.thread.Attachment0 :: Attachment).WorldPosition = cannon * MUZZLE
@@ -668,14 +685,19 @@ local function burst(points: { Vector3 })
 	local it = heli
 	it.burst += 1
 	local own = it.burst
+	local places = {}
 	for index, point in points do
-		local at = Vector3.new(point.X, math.max(groundAt(point.X, point.Z), point.Y), point.Z) -- or a roof
+		places[index] = Vector3.new(point.X, math.max(groundAt(point.X, point.Z), point.Y), point.Z) -- or a roof
+	end
+	it.gunAt, it.gunTill = places[1], os.clock() + HeliRules.LEAD + #places * HeliRules.GAP + 0.3
+	for index, at in places do
 		task.delay(math.max(0, HeliRules.LEAD + (index - 1) * HeliRules.GAP - ROUND_FLIES), function()
 			if it.burst ~= own or helis[it.hull] ~= it then
 				return
 			end
-			local base = CFrame.new(it.at) * CFrame.Angles(0, it.yaw, 0) * CFrame.Angles(it.pitch, 0, it.roll)
-			local muzzle = HeliFigure.joint(base, "Cannon", aimed(base, "Cannon", at, 1.2)) * MUZZLE
+			-- Out of the barrel as it is seen, and on to the next one.
+			it.gunAt = places[index + 1] or at
+			local muzzle = HeliFigure.joint(it.base, "Cannon", it.gun) * MUZZLE
 			WalkerFx.flash(muzzle, TRACER)
 			Foley.at("HeliShot", muzzle)
 			trace(muzzle, at)

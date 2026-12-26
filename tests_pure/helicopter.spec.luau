@@ -791,6 +791,29 @@ return function(t)
 		return w, hull, space.HelicopterFx, heard, round
 	end
 
+	t.test("its gun points at what it shoots at, also when that is behind it", function()
+		local w, hull, fx, _, round = screen(false)
+		-- The light is ahead of it, and who it shoots at is not.
+		for _, at in { Vector3.new(60, 0, -10), Vector3.new(-50, 0, 10), Vector3.new(20, 0, 30), Vector3.new(0, 0, -90) } do
+			hull:SetAttribute("Mode", "Fire")
+			local points = {}
+			for index = 1, Rules.ROUNDS do
+				points[index] = at
+			end
+			round.HeliFire.OnClientEvent:Fire(points)
+			w.run(Rules.LEAD + Rules.GAP * 2)
+			local gun = nil
+			for _, part in fx.HeliFigure:GetChildren() do
+				if part.Size == Vector3.new(0.72, 0.62, 1.5) then
+					gun = part.CFrame -- its housing (HeliFigure.luau, the cannon)
+				end
+			end
+			local off = math.deg(math.acos(math.clamp(gun.LookVector:Dot((at - gun.Position).Unit), -1, 1)))
+			t.ok(off < 14, `{at}: {off} degrees off`)
+			w.run(2)
+		end
+	end)
+
 	for _, isMesh in { false, true } do
 		t.test(`on a screen, {if isMesh then "from Blender" else "out of parts"}: white while it looks, red when it has you, dark when it is out`, function()
 			local w, hull, fx, heard, round = screen(isMesh)
