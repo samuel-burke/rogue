@@ -2,6 +2,22 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 40: rounder town vehicles (Dec 26)
+
+- Interceptor, scout and carrier rebuilt with soft shapes, and a bronze four-door with four seats (kind "Warden") in place of the canopy car. `assets/patrol2`, asset 107739198237893, key RoguePatrol.
+- Seen in Studio: all four from outside, doors (the back ones too), somebody in the driver's seat of each, carrier and four-door driven at 60 fps, the helicopter after the four-door. Where EON's core stands on each was checked with a block of its size, not with the core.
+- At the four-door the front seats are offered first, a back seat once the front one on that side is taken.
+- `client/SeatFit.luau` keeps the arms in, or elbows come through the doors. The carrier driver's boot still shows a little above the front wheel.
+- Not seen: four real people in one.
+
+## For version 39: open country, and machines that hunt people (Dec 26)
+
+- The map goes on in the south: long roads and a highway loop.
+- The helicopter hunts anybody away from the base (more than 130 studs), hunt or no hunt, and never comes to the base. Shot down it stays down for the day. On foot and in a car seen in Studio.
+- Every machine goes for people. A vehicle is hit only with somebody in it (`server/Ride.luau`), its plates take it first; empty ones are left alone, sticky bombs excepted.
+- Any vehicle opens the hunt and can carry the core.
+- Not seen: walkers on the new roads.
+
 ## For version 38: rifle, ammo, bridges, stairs, the way there (Dec 26)
 
 - Rifle in the inventory (3). Ammo is limited: 80 and 150, filled at the armory in the hall with one press. Seen in Studio.
