@@ -5,6 +5,8 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 ## Dec 26: for version 35 (mac/machines, seen in Studio, alone, PC)
 - A driver with nobody beside them fires the sidearm with the left mouse button: one shot in 0.36 s, no aiming down the sights, mouse and keyboard only. With a passenger, and in the truck, both hands stay on the wheel.
 - In Studio with the button held and a script turning the view to the helicopter: 57 hits of 94 shots, down after about 38 s. A person aims worse, so longer. The car was mended every second, so nobody has seen who wins.
+- The whole duel, car not mended, a scripted driver who never dodges and hits with 54 of 144: the car was dead after about 60 s, the helicopter had between 6 and 23 % left. Close, so the numbers stay.
+- The drive in a dust storm: the helicopter is called off as the dust comes, the road can be read, 58 frames a second on the Mac.
 - The view waits 2.4 s instead of 1.1 before it swings back while the gun is out.
 
 ## Dec 26: for version 34 (mac/machines, seen in Studio, alone, PC)
