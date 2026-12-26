@@ -1,0 +1,1625 @@
+{
+ "convention": "As assets/tower/parts.json: studs, Roblox axes, front -Z, a mesh goes at vehicleCFrame * CFrame.new(center). The car is in the space of its chassis centre (Car.luau), the rest in the space of the floor under the middle. Everything is where it sits when shut. hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). `of`: that mesh again, in this size, half round about Y if `turn`; it is not in the GLB and needs no upload. `#` and what follows is not part of the name.",
+ "atlas": [
+  "Patrol"
+ ],
+ "totalTriangles": 26972,
+ "props": {
+  "InterceptorBody": {
+   "triangles": 3804,
+   "size": [
+    6.32,
+    6.083,
+    13.398
+   ],
+   "low": [
+    -3.16,
+    0.72,
+    -6.723
+   ],
+   "high": [
+    3.16,
+    6.803,
+    6.675
+   ],
+   "wheels": {
+    "of": "InterceptorWheel",
+    "x": 2.52,
+    "y": 1.22,
+    "z": [
+     -4.15,
+     4.15
+    ]
+   },
+   "seats": {
+    "driver": [
+     -1.2,
+     2.0,
+     -0.3
+    ],
+    "passenger": [
+     1.2,
+     2.0,
+     -0.3
+    ]
+   },
+   "note": "Without doors and wheels.",
+   "meshes": {
+    "InterceptorBody_Body": {
+     "triangles": 3598,
+     "size": [
+      6.32,
+      6.0831,
+      13.3977
+     ],
+     "center": [
+      0.0,
+      3.7616,
+      -0.0239
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "InterceptorBody_Glass": {
+     "triangles": 48,
+     "size": [
+      4.6791,
+      1.541,
+      7.1316
+     ],
+     "center": [
+      0.0,
+      3.6987,
+      0.8032
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    },
+    "InterceptorBody_Pixel": {
+     "triangles": 60,
+     "size": [
+      1.935,
+      0.162,
+      0.0639
+     ],
+     "center": [
+      -0.7175,
+      2.624,
+      -1.9221
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "InterceptorBody_Amberlight": {
+     "triangles": 10,
+     "size": [
+      0.3,
+      0.03,
+      0.008
+     ],
+     "center": [
+      0.0,
+      2.53,
+      -1.95
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "InterceptorBody_Glow": {
+     "triangles": 16,
+     "size": [
+      4.5,
+      0.29,
+      0.28
+     ],
+     "center": [
+      0.0,
+      2.095,
+      -6.4
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "plain": true
+    },
+    "InterceptorBody_Tail": {
+     "triangles": 12,
+     "size": [
+      4.6,
+      0.1,
+      0.12
+     ],
+     "center": [
+      0.0,
+      2.95,
+      6.34
+     ],
+     "material": "Neon",
+     "color": [
+      150,
+      30,
+      24
+     ],
+     "plain": true
+    },
+    "InterceptorBody_Alert": {
+     "triangles": 60,
+     "size": [
+      2.0,
+      0.08,
+      0.34
+     ],
+     "center": [
+      0.0,
+      4.81,
+      1.0
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      70,
+      40
+     ],
+     "plain": true
+    }
+   }
+  },
+  "InterceptorDoorL": {
+   "triangles": 406,
+   "size": [
+    1.861,
+    2.88,
+    4.109
+   ],
+   "low": [
+    -3.161,
+    1.526,
+    -2.705
+   ],
+   "high": [
+    -1.3,
+    4.406,
+    1.405
+   ],
+   "hinge": {
+    "pivot": [
+     -2.75,
+     2.9,
+     -2.6
+    ],
+    "axis": [
+     -0.92,
+     -0.36,
+     0
+    ],
+    "degrees": 68
+   },
+   "seat": [
+    -1.2,
+    2.0,
+    -0.3
+   ],
+   "note": "Goes up and forward.",
+   "meshes": {
+    "InterceptorDoorL_Body": {
+     "triangles": 394,
+     "size": [
+      1.8612,
+      2.8804,
+      4.1092
+     ],
+     "center": [
+      -2.2306,
+      2.966,
+      -0.65
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "InterceptorDoorL_Glass": {
+     "triangles": 12,
+     "size": [
+      0.4131,
+      1.14,
+      3.23
+     ],
+     "center": [
+      -2.1445,
+      3.69,
+      -0.435
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    }
+   }
+  },
+  "InterceptorDoorR": {
+   "triangles": 406,
+   "size": [
+    1.861,
+    2.88,
+    4.109
+   ],
+   "low": [
+    1.3,
+    1.526,
+    -2.705
+   ],
+   "high": [
+    3.161,
+    4.406,
+    1.405
+   ],
+   "hinge": {
+    "pivot": [
+     2.75,
+     2.9,
+     -2.6
+    ],
+    "axis": [
+     -0.92,
+     0.36,
+     0
+    ],
+    "degrees": 68
+   },
+   "seat": [
+    1.2,
+    2.0,
+    -0.3
+   ],
+   "note": "Goes up and forward.",
+   "meshes": {
+    "InterceptorDoorR_Body": {
+     "triangles": 394,
+     "size": [
+      1.8612,
+      2.8804,
+      4.1092
+     ],
+     "center": [
+      2.2306,
+      2.966,
+      -0.65
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "InterceptorDoorR_Glass": {
+     "triangles": 12,
+     "size": [
+      0.4131,
+      1.14,
+      3.23
+     ],
+     "center": [
+      2.1445,
+      3.69,
+      -0.435
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    }
+   }
+  },
+  "InterceptorWheel": {
+   "triangles": 1008,
+   "size": [
+    1.05,
+    2.44,
+    2.44
+   ],
+   "low": [
+    -0.55,
+    -1.22,
+    -1.22
+   ],
+   "high": [
+    0.5,
+    1.22,
+    1.22
+   ],
+   "room": {
+    "Rubber": 1.3
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game.",
+   "meshes": {
+    "InterceptorWheel_Rubber": {
+     "triangles": 1008,
+     "size": [
+      1.05,
+      2.44,
+      2.44
+     ],
+     "center": [
+      -0.025,
+      0.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    }
+   }
+  },
+  "ScoutBody": {
+   "triangles": 5180,
+   "size": [
+    6.8,
+    7.053,
+    13.947
+   ],
+   "low": [
+    -3.4,
+    1.15,
+    -6.95
+   ],
+   "high": [
+    3.4,
+    8.203,
+    6.997
+   ],
+   "wheels": {
+    "of": "ScoutWheel",
+    "x": 2.55,
+    "y": 1.55,
+    "z": [
+     -4.05,
+     4.05
+    ]
+   },
+   "seats": {
+    "driver": [
+     -1.2,
+     3.1,
+     -0.35
+    ],
+    "passenger": [
+     1.2,
+     3.1,
+     -0.35
+    ]
+   },
+   "note": "Without doors and wheels.",
+   "meshes": {
+    "ScoutBody_Body": {
+     "triangles": 4924,
+     "size": [
+      6.8,
+      7.053,
+      13.9469
+     ],
+     "center": [
+      0.0,
+      4.6765,
+      0.0235
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "ScoutBody_Glass": {
+     "triangles": 24,
+     "size": [
+      4.6,
+      1.8021,
+      3.8551
+     ],
+     "center": [
+      0.0,
+      4.9721,
+      -0.7976
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    },
+    "ScoutBody_Pixel": {
+     "triangles": 60,
+     "size": [
+      1.935,
+      0.162,
+      0.0639
+     ],
+     "center": [
+      -0.7175,
+      3.724,
+      -1.8721
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "ScoutBody_Amberlight": {
+     "triangles": 10,
+     "size": [
+      0.3,
+      0.03,
+      0.008
+     ],
+     "center": [
+      0.0,
+      3.63,
+      -1.9
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "ScoutBody_Glow": {
+     "triangles": 138,
+     "size": [
+      4.52,
+      3.71,
+      4.82
+     ],
+     "center": [
+      0.0,
+      4.855,
+      -4.085
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "plain": true
+    },
+    "ScoutBody_Tail": {
+     "triangles": 24,
+     "size": [
+      5.32,
+      0.7,
+      0.06
+     ],
+     "center": [
+      0.0,
+      3.4,
+      6.36
+     ],
+     "material": "Neon",
+     "color": [
+      150,
+      30,
+      24
+     ],
+     "plain": true
+    }
+   }
+  },
+  "ScoutDoorL": {
+   "triangles": 468,
+   "size": [
+    1.361,
+    3.466,
+    3.272
+   ],
+   "low": [
+    -3.061,
+    2.481,
+    -2.505
+   ],
+   "high": [
+    -1.7,
+    5.947,
+    0.767
+   ],
+   "hinge": {
+    "pivot": [
+     -2.9,
+     3.2,
+     -2.4
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": -66
+   },
+   "seat": [
+    -1.2,
+    3.1,
+    -0.35
+   ],
+   "note": "Hinged at its front edge.",
+   "meshes": {
+    "ScoutDoorL_Body": {
+     "triangles": 456,
+     "size": [
+      1.3612,
+      3.4655,
+      3.272
+     ],
+     "center": [
+      -2.3806,
+      4.2142,
+      -0.8689
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "ScoutDoorL_Glass": {
+     "triangles": 12,
+     "size": [
+      0.2357,
+      1.54,
+      2.64
+     ],
+     "center": [
+      -2.4053,
+      4.97,
+      -0.8
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    }
+   }
+  },
+  "ScoutDoorR": {
+   "triangles": 468,
+   "size": [
+    1.361,
+    3.466,
+    3.272
+   ],
+   "low": [
+    1.7,
+    2.481,
+    -2.505
+   ],
+   "high": [
+    3.061,
+    5.947,
+    0.767
+   ],
+   "hinge": {
+    "pivot": [
+     2.9,
+     3.2,
+     -2.4
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": 66
+   },
+   "seat": [
+    1.2,
+    3.1,
+    -0.35
+   ],
+   "note": "Hinged at its front edge.",
+   "meshes": {
+    "ScoutDoorR_Body": {
+     "triangles": 456,
+     "size": [
+      1.3612,
+      3.4655,
+      3.272
+     ],
+     "center": [
+      2.3806,
+      4.2142,
+      -0.8689
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "ScoutDoorR_Glass": {
+     "triangles": 12,
+     "size": [
+      0.2357,
+      1.54,
+      2.64
+     ],
+     "center": [
+      2.4053,
+      4.97,
+      -0.8
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    }
+   }
+  },
+  "ScoutWheel": {
+   "triangles": 1194,
+   "size": [
+    1.238,
+    3.127,
+    3.127
+   ],
+   "low": [
+    -0.619,
+    -1.564,
+    -1.564
+   ],
+   "high": [
+    0.619,
+    1.564,
+    1.564
+   ],
+   "room": {
+    "Rubber": 1.3
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game.",
+   "meshes": {
+    "ScoutWheel_Rubber": {
+     "triangles": 1194,
+     "size": [
+      1.238,
+      3.1275,
+      3.1275
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    }
+   }
+  },
+  "CarrierBody": {
+   "triangles": 5822,
+   "size": [
+    7.04,
+    9.003,
+    13.6
+   ],
+   "low": [
+    -3.52,
+    1.0,
+    -6.7
+   ],
+   "high": [
+    3.52,
+    10.003,
+    6.9
+   ],
+   "wheels": {
+    "of": "CarrierWheel",
+    "x": 2.6,
+    "y": 1.4,
+    "z": [
+     -4.35,
+     1.55,
+     4.75
+    ]
+   },
+   "seats": {
+    "driver": [
+     -1.15,
+     3.05,
+     -2.1
+    ],
+    "passenger": [
+     1.15,
+     3.05,
+     -2.1
+    ]
+   },
+   "note": "Without doors and wheels. Two at the back, benches along the sides.",
+   "meshes": {
+    "CarrierBody_Body": {
+     "triangles": 5596,
+     "size": [
+      7.04,
+      9.0031,
+      13.6
+     ],
+     "center": [
+      0.0,
+      5.5015,
+      0.1
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "CarrierBody_Glass": {
+     "triangles": 96,
+     "size": [
+      5.196,
+      1.273,
+      10.456
+     ],
+     "center": [
+      0.0,
+      4.8367,
+      0.072
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    },
+    "CarrierBody_Pixel": {
+     "triangles": 60,
+     "size": [
+      1.885,
+      0.162,
+      0.0639
+     ],
+     "center": [
+      -0.6925,
+      3.724,
+      -3.6221
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "CarrierBody_Amberlight": {
+     "triangles": 10,
+     "size": [
+      0.3,
+      0.03,
+      0.008
+     ],
+     "center": [
+      0.0,
+      3.63,
+      -3.65
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "CarrierBody_Glow": {
+     "triangles": 30,
+     "size": [
+      4.4,
+      3.0,
+      4.655
+     ],
+     "center": [
+      0.0,
+      4.455,
+      -4.2275
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "plain": true
+    },
+    "CarrierBody_Tail": {
+     "triangles": 20,
+     "size": [
+      5.2,
+      0.8,
+      0.04
+     ],
+     "center": [
+      0.0,
+      3.4,
+      6.47
+     ],
+     "material": "Neon",
+     "color": [
+      150,
+      30,
+      24
+     ],
+     "plain": true
+    },
+    "CarrierBody_Alert": {
+     "triangles": 10,
+     "size": [
+      0.16,
+      0.12,
+      0.02
+     ],
+     "center": [
+      -0.75,
+      7.02,
+      1.97
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      70,
+      40
+     ],
+     "plain": true
+    }
+   }
+  },
+  "CarrierDoorL": {
+   "triangles": 452,
+   "size": [
+    1.581,
+    3.232,
+    2.727
+   ],
+   "low": [
+    -3.211,
+    2.582,
+    -3.507
+   ],
+   "high": [
+    -1.63,
+    5.814,
+    -0.78
+   ],
+   "hinge": {
+    "pivot": [
+     -3.05,
+     3.4,
+     -3.55
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": -66
+   },
+   "seat": [
+    -1.15,
+    3.05,
+    -2.1
+   ],
+   "note": "Cab door, hinged at its front edge.",
+   "meshes": {
+    "CarrierDoorL_Body": {
+     "triangles": 440,
+     "size": [
+      1.5812,
+      3.2325,
+      2.7272
+     ],
+     "center": [
+      -2.4206,
+      4.1982,
+      -2.1436
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "CarrierDoorL_Glass": {
+     "triangles": 12,
+     "size": [
+      0.422,
+      1.25,
+      1.84
+     ],
+     "center": [
+      -2.5595,
+      4.825,
+      -2.2
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    }
+   }
+  },
+  "CarrierDoorR": {
+   "triangles": 452,
+   "size": [
+    1.581,
+    3.232,
+    2.727
+   ],
+   "low": [
+    1.63,
+    2.582,
+    -3.507
+   ],
+   "high": [
+    3.211,
+    5.814,
+    -0.78
+   ],
+   "hinge": {
+    "pivot": [
+     3.05,
+     3.4,
+     -3.55
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": 66
+   },
+   "seat": [
+    1.15,
+    3.05,
+    -2.1
+   ],
+   "note": "Cab door, hinged at its front edge.",
+   "meshes": {
+    "CarrierDoorR_Body": {
+     "triangles": 440,
+     "size": [
+      1.5812,
+      3.2325,
+      2.7272
+     ],
+     "center": [
+      2.4206,
+      4.1982,
+      -2.1436
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "CarrierDoorR_Glass": {
+     "triangles": 12,
+     "size": [
+      0.422,
+      1.25,
+      1.84
+     ],
+     "center": [
+      2.5595,
+      4.825,
+      -2.2
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    }
+   }
+  },
+  "CarrierRearL": {
+   "triangles": 284,
+   "size": [
+    2.263,
+    3.274,
+    0.72
+   ],
+   "low": [
+    -2.307,
+    2.388,
+    5.9
+   ],
+   "high": [
+    -0.044,
+    5.662,
+    6.62
+   ],
+   "hinge": {
+    "pivot": [
+     -2.36,
+     4,
+     6.42
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": -108
+   },
+   "seat": null,
+   "note": "Back door, hinged at its outer edge.",
+   "meshes": {
+    "CarrierRearL_Body": {
+     "triangles": 272,
+     "size": [
+      2.263,
+      3.2744,
+      0.7197
+     ],
+     "center": [
+      -1.1756,
+      4.0248,
+      6.2599
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "CarrierRearL_Glass": {
+     "triangles": 12,
+     "size": [
+      1.0,
+      0.6,
+      0.03
+     ],
+     "center": [
+      -1.0,
+      4.9,
+      6.205
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    }
+   }
+  },
+  "CarrierRearR": {
+   "triangles": 284,
+   "size": [
+    2.263,
+    3.274,
+    0.72
+   ],
+   "low": [
+    0.044,
+    2.388,
+    5.9
+   ],
+   "high": [
+    2.307,
+    5.662,
+    6.62
+   ],
+   "hinge": {
+    "pivot": [
+     2.36,
+     4,
+     6.42
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "degrees": 108
+   },
+   "seat": null,
+   "note": "Back door, hinged at its outer edge.",
+   "meshes": {
+    "CarrierRearR_Body": {
+     "triangles": 272,
+     "size": [
+      2.263,
+      3.2744,
+      0.7197
+     ],
+     "center": [
+      1.1756,
+      4.0248,
+      6.2599
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "CarrierRearR_Glass": {
+     "triangles": 12,
+     "size": [
+      1.0,
+      0.6,
+      0.03
+     ],
+     "center": [
+      1.0,
+      4.9,
+      6.205
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    }
+   }
+  },
+  "CarrierWheel": {
+   "triangles": 1194,
+   "size": [
+    1.129,
+    2.826,
+    2.826
+   ],
+   "low": [
+    -0.565,
+    -1.413,
+    -1.413
+   ],
+   "high": [
+    0.565,
+    1.413,
+    1.413
+   ],
+   "room": {
+    "Rubber": 1.3
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game.",
+   "meshes": {
+    "CarrierWheel_Rubber": {
+     "triangles": 1194,
+     "size": [
+      1.129,
+      2.8257,
+      2.8257
+     ],
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    }
+   }
+  },
+  "RoverBody": {
+   "triangles": 3808,
+   "size": [
+    6.1,
+    6.306,
+    12.139
+   ],
+   "low": [
+    -3.05,
+    0.997,
+    -6.399
+   ],
+   "high": [
+    3.05,
+    7.303,
+    5.74
+   ],
+   "wheels": {
+    "of": "RoverWheel",
+    "x": 2.55,
+    "y": 1.12,
+    "z": [
+     -4.2,
+     -0.1,
+     4.0
+    ]
+   },
+   "seats": {
+    "driver": [
+     0,
+     2.2,
+     -1.0
+    ],
+    "passenger": [
+     0,
+     2.4,
+     1.0
+    ]
+   },
+   "note": "Without canopy and wheels. Two seats, one behind the other.",
+   "meshes": {
+    "RoverBody_Body": {
+     "triangles": 3616,
+     "size": [
+      6.1,
+      6.3056,
+      12.1387
+     ],
+     "center": [
+      0.0,
+      4.1503,
+      -0.3293
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "RoverBody_Pixel": {
+     "triangles": 60,
+     "size": [
+      1.685,
+      0.162,
+      0.0639
+     ],
+     "center": [
+      -0.3575,
+      2.724,
+      -2.5221
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "RoverBody_Amberlight": {
+     "triangles": 10,
+     "size": [
+      0.3,
+      0.03,
+      0.008
+     ],
+     "center": [
+      -0.95,
+      2.63,
+      -2.55
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "RoverBody_Glow": {
+     "triangles": 20,
+     "size": [
+      2.4,
+      0.16,
+      0.03
+     ],
+     "center": [
+      0.0,
+      2.02,
+      -5.88
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      236,
+      200
+     ],
+     "plain": true
+    },
+    "RoverBody_Tail": {
+     "triangles": 24,
+     "size": [
+      2.8,
+      0.12,
+      0.08
+     ],
+     "center": [
+      0.0,
+      2.6,
+      5.68
+     ],
+     "material": "Neon",
+     "color": [
+      150,
+      30,
+      24
+     ],
+     "plain": true
+    },
+    "RoverBody_Warm": {
+     "triangles": 68,
+     "size": [
+      2.58,
+      0.48,
+      0.02
+     ],
+     "center": [
+      0.0,
+      3.55,
+      5.535
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      150,
+      60
+     ],
+     "plain": true
+    },
+    "RoverBody_Alert": {
+     "triangles": 10,
+     "size": [
+      0.3,
+      0.0918,
+      0.0468
+     ],
+     "center": [
+      0.0,
+      2.7404,
+      -5.6424
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      70,
+      40
+     ],
+     "plain": true
+    }
+   }
+  },
+  "RoverCanopy": {
+   "triangles": 548,
+   "size": [
+    4.1,
+    2.244,
+    6.543
+   ],
+   "low": [
+    -2.05,
+    2.786,
+    -4.505
+   ],
+   "high": [
+    2.05,
+    5.03,
+    2.039
+   ],
+   "hinge": {
+    "pivot": [
+     0,
+     3.4,
+     2.35
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "degrees": 58
+   },
+   "note": "The whole glass house, hinged behind the seats: it is the door for both.",
+   "meshes": {
+    "RoverCanopy_Body": {
+     "triangles": 440,
+     "size": [
+      4.1,
+      2.2333,
+      6.5433
+     ],
+     "center": [
+      0.0,
+      3.9031,
+      -1.233
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    },
+    "RoverCanopy_Glass": {
+     "triangles": 64,
+     "size": [
+      3.6545,
+      1.7652,
+      5.8912
+     ],
+     "center": [
+      0.0,
+      3.7294,
+      -1.3456
+     ],
+     "material": "Glass",
+     "color": [
+      44,
+      58,
+      64
+     ],
+     "transparency": 0.45,
+     "plain": true
+    },
+    "RoverCanopy_Alert": {
+     "triangles": 44,
+     "size": [
+      0.24,
+      0.16,
+      0.12
+     ],
+     "center": [
+      0.0,
+      4.95,
+      1.55
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      70,
+      40
+     ],
+     "plain": true
+    }
+   }
+  },
+  "RoverWheel": {
+   "triangles": 1194,
+   "size": [
+    0.961,
+    2.265,
+    2.265
+   ],
+   "low": [
+    -0.48,
+    -1.132,
+    -1.132
+   ],
+   "high": [
+    0.48,
+    1.132,
+    1.132
+   ],
+   "room": {
+    "Rubber": 1.3
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game.",
+   "meshes": {
+    "RoverWheel_Rubber": {
+     "triangles": 1194,
+     "size": [
+      0.9607,
+      2.2649,
+      2.2649
+     ],
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Patrol"
+    }
+   }
+  }
+ }
+}
