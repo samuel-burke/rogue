@@ -51,6 +51,7 @@ return table.freeze({
 	RoadWalkers = true,
 	Downed = true, -- who is killed is out for the day, unless somebody gets them up (server/Downed.luau)
 	Horde = true, -- machines come in waves (server/Horde.luau)
+	Outposts = true, -- EON's masts in the open country, under guard (server/Outposts.luau)
 
 	-- Room size in studs. Y is up.
 	RoomSize = Vector3.new(84, 26, 68),

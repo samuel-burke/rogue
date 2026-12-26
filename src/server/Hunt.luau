@@ -19,6 +19,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
 local Hideouts = require(ReplicatedStorage.Shared.Hideouts)
 local HordeRules = require(ReplicatedStorage.Shared.HordeRules)
+local OutpostRules = require(ReplicatedStorage.Shared.OutpostRules)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local Nerve = require(ReplicatedStorage.Shared.Nerve)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
@@ -28,6 +29,7 @@ local Credits = require(script.Parent.Credits)
 local CoreLever = require(script.Parent.CoreLever)
 local Crisis = require(script.Parent.Crisis)
 local Horde = require(script.Parent.Horde)
+local Outposts = require(script.Parent.Outposts)
 local Hazards = require(script.Parent.Hazards)
 local Downed = require(script.Parent.Downed)
 local Drones = require(script.Parent.Drones)
@@ -407,6 +409,10 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		elseif push == "Beaten" then
 			HuntDay.beaten(current, HordeRules.MENDS, HordeRules.DOTS)
 		end
+		if current.stage ~= "Over" and Outposts.step(dt, current.clock, current.number) then
+			HuntDay.beaten(current, 0, OutpostRules.DOTS)
+			HuntDay.hurry(current, -OutpostRules.DEAF)
+		end
 		local isOn = Horde.isOn()
 		if wasPushed and not isOn then
 			-- Quiet, to mend and get ready.
@@ -527,6 +533,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	CoreLever.rest()
 	Hazards.stop()
 	Horde.stop()
+	Outposts.stop()
 	Line.stop()
 	Sortie.endHunt()
 	HideSites.show(nil)

@@ -48,6 +48,10 @@ local function setup(count, seed)
 		step = function() local said = s.pushSays s.pushSays = nil return said end,
 		stop = function() s.isPushed = false end,
 	}
+	world.stubs["src/server/Outposts"] = {
+		step = function() local fell = s.mastFell == true s.mastFell = nil return fell end,
+		stop = function() end,
+	}
 	world.stubs["src/server/Props"] = { has = function() return false end, place = function() return false end }
 	world.stubs["src/server/Ranks"] = {
 		cleared = function() end,
