@@ -119,8 +119,8 @@ return function(t)
 				sum = (sum * 31 + string.byte(line, index)) % 2147483647
 			end
 		end
-		t.eq(#list, 676) -- the ten vehicles of the town drive, and the open country (Dec 26)
-		t.eq(sum, 488366506, "the sum of all solid things")
+		t.eq(#list, 674) -- the ten vehicles of the town drive, two of them four-doors, and the open country (Dec 26)
+		t.eq(sum, 96734768, "the sum of all solid things")
 	end)
 
 	t.test("a way round is longer than the jump, and both are a real drive", function()
