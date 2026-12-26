@@ -1,0 +1,279 @@
+{
+ "convention": "Studs, the game's axes: a mesh goes at propCFrame * CFrame.new(center). Origins are said in 'place'. Body is on an atlas ('atlas' of the prop, the first one unless it says otherwise), Glow is plain and the game lights it. Studio's importer turns a GLB half round about Y: turn each part back with [[-1,0,0],[0,1,0],[0,0,-1]].",
+ "atlas": "Siege",
+ "atlases": [
+  "Siege"
+ ],
+ "totalTriangles": 8078,
+ "props": {
+  "SiegeHull": {
+   "file": "siege.glb",
+   "atlas": "Siege",
+   "triangles": 3830,
+   "place": "server/Siege: about the middle of its body, 17 over the ground, the front at -Z; hips at x 6, y -1.5, z 5.5",
+   "meshes": {
+    "SiegeHull_Body": {
+     "triangles": 3722,
+     "size": [
+      12.5,
+      12.6617,
+      18.05
+     ],
+     "center": [
+      0.0,
+      1.8808,
+      -0.125
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "SiegeHull_Glow": {
+     "triangles": 108,
+     "size": [
+      10.86,
+      5.04,
+      11.38
+     ],
+     "center": [
+      0.0,
+      1.31,
+      -1.89
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    }
+   }
+  },
+  "SiegePlateSide": {
+   "file": "siege.glb",
+   "atlas": "Siege",
+   "triangles": 330,
+   "place": "server/Siege: on a side, turned so that its -Z looks out, at x 6, y .2, z 0",
+   "meshes": {
+    "SiegePlateSide_Body": {
+     "triangles": 330,
+     "size": [
+      10.6061,
+      6.4,
+      1.7573
+     ],
+     "center": [
+      -0.0,
+      0.0,
+      -0.1213
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SiegePlateFront": {
+   "file": "siege.glb",
+   "atlas": "Siege",
+   "triangles": 374,
+   "place": "server/Siege: over the shoulders at the front, left and right of the gun, x 3.4, y .8, z -7.6",
+   "meshes": {
+    "SiegePlateFront_Body": {
+     "triangles": 374,
+     "size": [
+      4.6894,
+      5.4,
+      1.2657
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.3672
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SiegeVent": {
+   "file": "siege.glb",
+   "atlas": "Siege",
+   "triangles": 792,
+   "place": "server/Siege: what a plate covered, its back at the origin, its face at -Z",
+   "meshes": {
+    "SiegeVent_Body": {
+     "triangles": 672,
+     "size": [
+      4.2,
+      4.2,
+      0.7
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.35
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "SiegeVent_Glow": {
+     "triangles": 120,
+     "size": [
+      3.16,
+      3.16,
+      0.05
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.335
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    }
+   }
+  },
+  "SiegeCannon": {
+   "file": "siege.glb",
+   "atlas": "Siege",
+   "triangles": 1626,
+   "place": "server/Siege: from its pivot at y -.6, z -9 of the hull, along -Z",
+   "meshes": {
+    "SiegeCannon_Body": {
+     "triangles": 1554,
+     "size": [
+      3.4,
+      3.3654,
+      14.9
+     ],
+     "center": [
+      -0.0,
+      0.0,
+      -4.05
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "SiegeCannon_Glow": {
+     "triangles": 72,
+     "size": [
+      1.62,
+      1.6,
+      7.8
+     ],
+     "center": [
+      0.0,
+      -0.0,
+      -6.8
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    }
+   }
+  },
+  "SiegeThigh": {
+   "file": "siege.glb",
+   "atlas": "Siege",
+   "triangles": 548,
+   "place": "server/Siege: from the hip, along -Y, 10 long; -Z is outwards, away from the body",
+   "meshes": {
+    "SiegeThigh_Body": {
+     "triangles": 548,
+     "size": [
+      2.5,
+      12.85,
+      3.11
+     ],
+     "center": [
+      0.0,
+      -4.925,
+      -0.055
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "SiegeShin": {
+   "file": "siege.glb",
+   "atlas": "Siege",
+   "triangles": 578,
+   "place": "server/Siege: from the knee, along -Y, 16 to the ground; -Z is outwards",
+   "meshes": {
+    "SiegeShin_Body": {
+     "triangles": 566,
+     "size": [
+      7.4148,
+      15.7,
+      6.6461
+     ],
+     "center": [
+      -0.0,
+      -8.15,
+      -0.727
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "SiegeShin_Glow": {
+     "triangles": 12,
+     "size": [
+      0.3,
+      3.2,
+      0.1
+     ],
+     "center": [
+      0.0,
+      -9.4,
+      -0.74
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    }
+   }
+  }
+ }
+}

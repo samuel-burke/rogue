@@ -44795,6 +44795,706 @@
    }
   },
   {
+   "Name": "SiegeHull_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://104803179299740",
+    "InitialSize": [
+     12.5,
+     12.6617,
+     18.05
+    ],
+    "Size": [
+     12.5,
+     12.6617,
+     18.05
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.8808,
+       -0.125
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiegeHull_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://80071206333234",
+    "InitialSize": [
+     10.86,
+     5.04,
+     11.38
+    ],
+    "Size": [
+     10.86,
+     5.04,
+     11.38
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.31,
+       -1.89
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.6667,
+     0.2745
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "SiegePlateSide_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://130168968745396",
+    "InitialSize": [
+     10.6061,
+     6.4,
+     1.7573
+    ],
+    "Size": [
+     10.6061,
+     6.4,
+     1.7573
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       0.0,
+       -0.1213
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiegePlateFront_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://108718629929720",
+    "InitialSize": [
+     4.6894,
+     5.4,
+     1.2657
+    ],
+    "Size": [
+     4.6894,
+     5.4,
+     1.2657
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.3672
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiegeVent_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://140600291089618",
+    "InitialSize": [
+     4.2,
+     4.2,
+     0.7
+    ],
+    "Size": [
+     4.2,
+     4.2,
+     0.7
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.35
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiegeVent_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://73594215077571",
+    "InitialSize": [
+     3.16,
+     3.16,
+     0.05
+    ],
+    "Size": [
+     3.16,
+     3.16,
+     0.05
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.0,
+       -0.335
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.6667,
+     0.2745
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "SiegeCannon_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://86399037248818",
+    "InitialSize": [
+     3.4,
+     3.3654,
+     14.9
+    ],
+    "Size": [
+     3.4,
+     3.3654,
+     14.9
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       0.0,
+       -4.05
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiegeCannon_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://122945962141052",
+    "InitialSize": [
+     1.62,
+     1.6,
+     7.8
+    ],
+    "Size": [
+     1.62,
+     1.6,
+     7.8
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0,
+       -6.8
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.6667,
+     0.2745
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "SiegeThigh_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://75381249996828",
+    "InitialSize": [
+     2.5,
+     12.85,
+     3.11
+    ],
+    "Size": [
+     2.5,
+     12.85,
+     3.11
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -4.925,
+       -0.055
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiegeShin_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://82077865181304",
+    "InitialSize": [
+     7.4148,
+     15.7,
+     6.6461
+    ],
+    "Size": [
+     7.4148,
+     15.7,
+     6.6461
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       -8.15,
+       -0.727
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "SiegeShin_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://rbxassetid://77146549325835",
+    "InitialSize": [
+     0.3,
+     3.2,
+     0.1
+    ],
+    "Size": [
+     0.3,
+     3.2,
+     0.1
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -9.4,
+       -0.74
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.6667,
+     0.2745
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
    "Name": "TruckBody_Body",
    "ClassName": "MeshPart",
    "Properties": {

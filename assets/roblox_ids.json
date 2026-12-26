@@ -11979,5 +11979,141 @@
    ],
    "maps": []
   }
+ },
+ "RogueSiege": {
+  "SiegeCannon_Body": {
+   "mesh": "rbxassetid://rbxassetid://86399037248818",
+   "size": [
+    3.4,
+    3.3654,
+    14.9
+   ],
+   "maps": [
+    "rbxassetid://rbxassetid://115978952195728",
+    "rbxassetid://rbxassetid://126649639987104",
+    "rbxassetid://rbxassetid://115447245657027",
+    "rbxassetid://rbxassetid://129894762802502"
+   ]
+  },
+  "SiegeHull_Body": {
+   "mesh": "rbxassetid://rbxassetid://104803179299740",
+   "size": [
+    12.5,
+    12.6617,
+    18.05
+   ],
+   "maps": [
+    "rbxassetid://rbxassetid://115978952195728",
+    "rbxassetid://rbxassetid://126649639987104",
+    "rbxassetid://rbxassetid://115447245657027",
+    "rbxassetid://rbxassetid://129894762802502"
+   ]
+  },
+  "SiegeCannon_Glow": {
+   "mesh": "rbxassetid://rbxassetid://122945962141052",
+   "size": [
+    1.62,
+    1.6,
+    7.8
+   ],
+   "maps": []
+  },
+  "SiegeHull_Glow": {
+   "mesh": "rbxassetid://rbxassetid://80071206333234",
+   "size": [
+    10.86,
+    5.04,
+    11.38
+   ],
+   "maps": []
+  },
+  "SiegePlateSide_Body": {
+   "mesh": "rbxassetid://rbxassetid://130168968745396",
+   "size": [
+    10.6061,
+    6.4,
+    1.7573
+   ],
+   "maps": [
+    "rbxassetid://rbxassetid://115978952195728",
+    "rbxassetid://rbxassetid://126649639987104",
+    "rbxassetid://rbxassetid://115447245657027",
+    "rbxassetid://rbxassetid://129894762802502"
+   ]
+  },
+  "SiegeVent_Body": {
+   "mesh": "rbxassetid://rbxassetid://140600291089618",
+   "size": [
+    4.2,
+    4.2,
+    0.7
+   ],
+   "maps": [
+    "rbxassetid://rbxassetid://115978952195728",
+    "rbxassetid://rbxassetid://126649639987104",
+    "rbxassetid://rbxassetid://115447245657027",
+    "rbxassetid://rbxassetid://129894762802502"
+   ]
+  },
+  "SiegeShin_Body": {
+   "mesh": "rbxassetid://rbxassetid://82077865181304",
+   "size": [
+    7.4148,
+    15.7,
+    6.6461
+   ],
+   "maps": [
+    "rbxassetid://rbxassetid://115978952195728",
+    "rbxassetid://rbxassetid://126649639987104",
+    "rbxassetid://rbxassetid://115447245657027",
+    "rbxassetid://rbxassetid://129894762802502"
+   ]
+  },
+  "SiegePlateFront_Body": {
+   "mesh": "rbxassetid://rbxassetid://108718629929720",
+   "size": [
+    4.6894,
+    5.4,
+    1.2657
+   ],
+   "maps": [
+    "rbxassetid://rbxassetid://115978952195728",
+    "rbxassetid://rbxassetid://126649639987104",
+    "rbxassetid://rbxassetid://115447245657027",
+    "rbxassetid://rbxassetid://129894762802502"
+   ]
+  },
+  "SiegeShin_Glow": {
+   "mesh": "rbxassetid://rbxassetid://77146549325835",
+   "size": [
+    0.3,
+    3.2,
+    0.1
+   ],
+   "maps": []
+  },
+  "SiegeThigh_Body": {
+   "mesh": "rbxassetid://rbxassetid://75381249996828",
+   "size": [
+    2.5,
+    12.85,
+    3.11
+   ],
+   "maps": [
+    "rbxassetid://rbxassetid://115978952195728",
+    "rbxassetid://rbxassetid://126649639987104",
+    "rbxassetid://rbxassetid://115447245657027",
+    "rbxassetid://rbxassetid://129894762802502"
+   ]
+  },
+  "SiegeVent_Glow": {
+   "mesh": "rbxassetid://rbxassetid://73594215077571",
+   "size": [
+    3.16,
+    3.16,
+    0.05
+   ],
+   "maps": []
+  }
  }
 }
