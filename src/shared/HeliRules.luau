@@ -804,7 +804,7 @@ local function stepFire(heli: Heli, view: View, events: { Event })
 		local hits: { Prey } = {}
 		for _, prey in view.preys do
 			local reach = if prey.isCar then HeliRules.HIT_CAR else HeliRules.HIT_PERSON
-			if not prey.isHidden and away(prey.at, at) < reach and prey.at.Y < MapPlan.height(at.X, at.Z) + 9 then
+			if not prey.isHidden and away(prey.at, at) < reach and prey.at.Y < math.max(at.Y, MapPlan.height(at.X, at.Z)) + 9 and prey.at.Y > at.Y - 6 then
 				table.insert(hits, prey)
 				burst.isHit = true
 			end
@@ -1077,6 +1077,12 @@ function HeliRules.step(heli: Heli, dt: number, view: View): { Event }
 					table.insert(events, { kind = "Learned", dodge = expects } :: Event)
 				end
 				local points = HeliRules.aim(heli.at, prey.at, prey.vel, if heli.lamp > 0 then 0.8 else 4, heli.random, expects, if prey.isCar then heli.push else nil)
+				-- Somebody up on the roof: that is where they land, and not in the yard below.
+				if not prey.isCar and prey.at.Y > MapPlan.height(prey.at.X, prey.at.Z) + 9 then
+					for index, point in points do
+						points[index] = Vector3.new(point.X, prey.at.Y - 3, point.Z)
+					end
+				end
 				heli.burst = { from = prey.at, vel = prey.vel, points = points, shot = 0, isHit = false }
 				set(heli, "Fire")
 				table.insert(events, { kind = "Burst", points = points } :: Event)

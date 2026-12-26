@@ -2,6 +2,12 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 25, night: for version 25 (mac/machines, seen in Studio, two clients, PC)
+
+- Seen working: the garage door shuts, opens, is beaten in and falls; screens smashed; the car dented, wrecked and mended with the wrench; somebody down, helped up; the roof gun; everybody down ends the day; the helicopter over the yard, shooting.
+- Fixed on the way: a body lay in different places on different screens, so nobody could be helped up. The helicopter's rounds went through the roof into the yard.
+- To try with real people: is a wave with the door and the guns still hard enough for good players? Are the guns too strong? Is it clear that somebody is down? Not looked at: phones, sounds.
+
 ## Dec 25, afternoon: for version 20 (mac/machines, seen in Studio, alone, PC)
 
 - **The crew's own drone.** On a stand right of the garage door. It takes off, flies, hits walkers and is hit back, falls when the battery is empty, and a new one stands there after 38 seconds. Not tried yet: against the helicopter, and one person driving while another flies. To try: is 85 seconds enough, and is the red line seen in time?

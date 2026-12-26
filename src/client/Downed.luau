@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local DownRules = require(ReplicatedStorage.Shared.DownRules)
+local Kit = require(script.Parent.ScreenKit)
 
 local RED = Color3.fromRGB(255, 60, 45)
 
@@ -35,7 +36,7 @@ function Downed.start()
 	name.Position = UDim2.new(0.5, 0, 1, -28)
 	name.Size = UDim2.fromOffset(320, 26)
 	name.BackgroundTransparency = 1
-	name.Font = Enum.Font.GothamMedium
+	name.FontFace = Kit.MEDIUM
 	name.TextSize = 18
 	name.TextColor3 = Color3.new(1, 1, 1)
 	name.TextStrokeTransparency = 0.6

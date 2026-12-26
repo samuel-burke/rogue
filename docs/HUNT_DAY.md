@@ -520,11 +520,18 @@ Samuel: the start felt like the same sequence every time, and the bomber that hu
 Samuel: it could feel like a zombie game with evil bots, helicopters and drones. "They can either come to the base or guard critical points on the map or chase you."
 
 - `shared/HordeRules.luau` has the numbers, `server/Horde.luau` runs it, `Config.Horde` turns it off. In Studio `HuntHorde` = a number on Workspace begins that push.
-- **Three jobs.** Breakers tear at the front of the base (up to 11% a wave). Hunters come for people, into the hall too. From the second wave guards stand round a **relay**, and as long as it stands the rest keep coming: nine shots bring it down.
-- **When:** the first 48 to 66 seconds into the day, then 68 to 88 seconds of quiet from the end of one to the next. A wave that is due holds back new alarms until it can come. While one is on no new console rings, and none for 14 seconds after it.
-- **How hard:** 3 machines alone in the first. More with every wave, day and person, nine standing at most. A heavy one from the third on day 1. Bombers with the third and fifth.
-- **Beaten:** 5% back for the base and two dots on the trace. Not beaten after 80 seconds they are called back.
-- The white guards at the garage shoot at them. Somebody who has just got up is left alone for 7 seconds. Somebody alone who drives off takes the wave with them.
-- A day is 110 seconds longer. Simulated with `PUSH=1` (day 1, two people, going at 2): new players win 80% (72% without waves), used to it 100% (100%).
+- **Low survival rates** (Samuel, Dec 25: "I need low survival rates"). Do not soften the waves to get old win rates back.
+- **Three jobs.** Breakers tear at the front of the base (up to 40% a wave). Hunters come for people, spread over the crew and from all sides, into the hall too. Guards stand round a **relay**, and as long as it stands the rest keep coming: nine shots bring it down.
+- **When:** the first 34 to 48 seconds into the day, then 34 to 48 seconds of quiet. While one is on no new console rings, and none for 14 seconds after it.
+- **How hard:** up to 16 standing at once, each wave tougher (15%) and faster (5%). Somebody alone meets machines that take 1.4 times as much.
+- **Beaten:** 3% back for the base and one dot on the trace. Not beaten after 110 seconds they are called back.
+- **The helicopter** comes with every second wave and with all late ones, and shoots at whoever is in the yard or on the roof. On the road it comes on 3 drives in 4 or more.
+- **The garage door** (`shared/DoorRules.luau`, `server/GarageDoor.luau`) opens for people and shuts behind them. Machines beat it in: dents, then holes, then it falls. Five seconds with the wrench put half of it back.
+- **They smash things** (`server/Smash.luau`): the hall's screens, and the parked car. A smashed desk is no use until it is repaired. The car mends itself only slowly, and not until 10 seconds after a hit.
+- **Two guns on the roof's front edge** (`server/RoofTurret.luau`) are there to be used. They run hot.
+- **Down is down for the day** (`server/Downed.luau`), until somebody spends five seconds helping you up. You watch the others meanwhile. Nobody left standing: the day is lost.
+- **The car shows it**: dents and cracked glass below 78, a wreck below 40, on fire below 22.
+- Simulated day 1, before the door and the roof guns were in: new players win 0 to 2%, used to it 27 to 50% alone and 0 to 22% in crews, good ones 82 to 87% alone and 3 to 63% in crews. Somebody good and alone still wins too often.
+- Two real clients try it all with `tests_play/NewPartsServer.server.luau`.
 
 **Drones after the car** fly each in their own way (`shared/FlyRules.luau`): eager, nervous or cunning. They weave, jump aside when hit, hang back when one near them falls, and some dive only for show and mean it the next time.

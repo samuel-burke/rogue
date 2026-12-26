@@ -25,7 +25,7 @@ local Downed = {}
 local isOn = false
 local links: { [Player]: { RBXScriptConnection } } = {}
 local prompts: { [Player]: ProximityPrompt } = {}
-local places: { [Player]: Part } = {} -- where there is no body to be found
+local places: { [Player]: Part } = {} -- where they lie
 local lostFor = 0
 
 local function bodyOf(player: Player): (BasePart?, Humanoid?)
@@ -84,29 +84,33 @@ local function fell(player: Player)
 		return
 	end
 	local root = (bodyOf(player))
-	local where: BasePart
-	if root and not DownRules.isLost(root.Position) then
-		where = root
-	else
-		-- In the river or out of the world. They are found before the garage.
-		local spot = Instance.new("Part")
-		spot.Name = "FoundHere"
-		spot.Size = Vector3.one
-		spot.Transparency = 1
-		spot.Anchored = true
-		spot.CanCollide = false
-		spot.CanQuery = false
-		spot.CanTouch = false
-		spot.Position = DownRules.FOUND
-		spot.Parent = Workspace
-		places[player] = spot
-		where = spot
-		local character = player.Character
-		if character and root then
-			root.Anchored = true
-			character:PivotTo(CFrame.new(DownRules.FOUND))
+	-- In the river or out of the world: they are found before the garage.
+	local at = if root and not DownRules.isLost(root.Position) then root.Position else DownRules.FOUND
+	-- The same place on every screen (Dec 25: to the others a dead body was still where it had
+	-- come in), so it lies still, and what they are helped up by is not on it.
+	local character = player.Character
+	if character and root then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { character }
+		local ground = Workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -30, 0), params)
+		if ground then
+			at = ground.Position
 		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local ahead = if look.Magnitude > 0.1 then look.Unit else Vector3.zAxis
+		root.Anchored = true
+		character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 0.9, 0), at + Vector3.new(0, 0.9, 0) + ahead) * CFrame.Angles(math.rad(90), 0, 0))
 	end
+	local where = Instance.new("Part")
+	where.Name = "FoundHere"
+	where.Size = Vector3.one
+	where.Transparency = 1
+	where.Anchored = true
+	where.CanCollide, where.CanQuery, where.CanTouch = false, false, false
+	where.Position = at + Vector3.new(0, 1.2, 0)
+	where.Parent = Workspace
+	places[player] = where
 	player:SetAttribute("Down", Workspace:GetServerTimeNow())
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Revive"
@@ -130,6 +134,7 @@ local function watch(player: Player)
 	local function arrive(character: Model)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.BreakJointsOnDeath = false -- they lie there whole
 			humanoid.Died:Connect(function()
 				if player.Character == character then
 					fell(player)

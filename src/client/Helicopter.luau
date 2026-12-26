@@ -672,7 +672,7 @@ local function burst(points: { Vector3 })
 	it.burst += 1
 	local own = it.burst
 	for index, point in points do
-		local at = Vector3.new(point.X, groundAt(point.X, point.Z), point.Z)
+		local at = Vector3.new(point.X, math.max(groundAt(point.X, point.Z), point.Y), point.Z) -- or a roof
 		task.delay(math.max(0, HeliRules.LEAD + (index - 1) * HeliRules.GAP - ROUND_FLIES), function()
 			if it.burst ~= own or helis[it.hull] ~= it then
 				return

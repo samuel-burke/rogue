@@ -31,7 +31,13 @@ local function setup(count)
 		human.Died:Fire()
 		world.run(0.1, 0.1)
 	end
-	function s.prompt(player) return player.Character.HumanoidRootPart:FindFirstChild("Revive") end
+	function s.prompt(player)
+		for _, spot in world.services.Workspace:GetChildren() do
+			local prompt = spot.Name == "FoundHere" and spot:FindFirstChild("Revive")
+			if prompt and prompt.ObjectText == player.DisplayName then return prompt end
+		end
+		return nil
+	end
 	return s
 end
 

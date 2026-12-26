@@ -291,6 +291,19 @@ return function(t)
 		end
 	end)
 
+	t.test("somebody standing about on the roof is no safer than in the yard", function()
+		local roof, yard = 0, 0
+		for seed = 1, 6 do
+			local up = flight(seed, person(Vector3.new(-12, 30, 28)))
+			up.run(60)
+			roof += up.hits
+			local below = flight(seed, person(Vector3.new(-12, 3, 60)))
+			below.run(60)
+			yard += below.hits
+		end
+		t.ok(roof > 6 and yard > 6, `{roof} on the roof, {yard} in the yard`)
+	end)
+
 	t.test("one player on foot can shoot it down, and in a sensible time", function()
 		-- Four hits in ten shots, five shots a second, sixteen to a clip.
 		local function seconds(spot, share, people)

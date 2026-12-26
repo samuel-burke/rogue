@@ -32,7 +32,8 @@ ask.OnClientInvoke = function(what: string, name: string?, ...: any): any
 	elseif what == "Hold" then
 		-- A prompt, from close by and in sight of it.
 		local prompt = ... :: ProximityPrompt
-		local at = (prompt.Parent :: Attachment).WorldPosition
+		local holder = prompt.Parent :: any
+		local at = if holder:IsA("Attachment") then holder.WorldPosition else holder.Position
 		local camera = workspace.CurrentCamera
 		camera.CameraType = Enum.CameraType.Scriptable
 		local root = (Players.LocalPlayer.Character :: Model):WaitForChild("HumanoidRootPart") :: BasePart
