@@ -71,6 +71,7 @@ type Heli = {
 	spot: Vector3,
 	burst: number, -- which one: the rounds of an older one stop
 	pool: Part,
+	inner: { Part }, -- brighter to the middle: no hard edge to it
 	poolLight: PointLight,
 	eye: Attachment,
 	beams: { Beam }, -- one in the other, the narrow bright one first
@@ -280,6 +281,8 @@ local function dart(heli: Heli, at: Vector3)
 	end)
 end
 
+local INNER = { 0.86, 0.7, 0.52, 0.32 } -- of the pool of its light
+
 local function add(hull: Instance)
 	if not Helicopter.ENABLED or not hull:IsA("Model") or helis[hull] then
 		return
@@ -293,6 +296,14 @@ local function add(hull: Instance)
 	local pool = pane("HeliLight", Vector3.new(0.06, wide * 2, wide * 2))
 	pool.Shape = Enum.PartType.Cylinder
 	pool.Material = Enum.Material.Neon
+	local inner = {}
+	for index, share in INNER do
+		local p = pane("HeliLight", Vector3.new(0.06 + 0.02 * index, wide * 2 * share, wide * 2 * share))
+		p.Shape = Enum.PartType.Cylinder
+		p.Material = Enum.Material.Neon
+		p.Parent = pool
+		inner[index] = p
+	end
 	local far = Instance.new("Attachment")
 	far.Parent = pool
 	local poolLight = Instance.new("PointLight")
@@ -346,6 +357,7 @@ local function add(hull: Instance)
 		spot = if typeof(spot) == "Vector3" then spot else body.Position * FLAT,
 		burst = 0,
 		pool = pool,
+		inner = inner,
 		poolLight = poolLight,
 		eye = eye,
 		beams = beams,
@@ -562,7 +574,12 @@ local function show(heli: Heli, dt: number, clock: number)
 	heli.lens.Color = if isLit then color else DARK
 	heli.lens.Material = if isLit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	heli.pool.CFrame = CFrame.new(spot) * CFrame.Angles(0, 0, math.rad(90))
-	heli.pool.Transparency = if isLit then (if isOnYou then 0.6 else 0.74) else 1
+	heli.pool.Transparency = if isLit then (if isOnYou then 0.9 else 0.93) else 1
+	for index, p in heli.inner do
+		p.CFrame = heli.pool.CFrame * CFrame.Angles(math.rad(6 * index), 0, 0)
+		p.Transparency = heli.pool.Transparency
+		p.Color = color
+	end
 	heli.eye.WorldPosition = lamp * Vector3.new(0, 0, -0.8)
 	if isLit then
 		heli.pool.Color = color

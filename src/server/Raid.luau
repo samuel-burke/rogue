@@ -107,6 +107,9 @@ export type Pack = {
 	sees: number?,
 	crowds: ((walker: Walker, near: Near) -> number)?, -- studs further off that somebody seems, when others are after them
 	rest: number?, -- after a blow. It stands still for that long
+	fell: ((at: Vector3) -> ())?, -- somebody felled one
+	harder: (() -> number)?, -- times as much from every shot
+	isStunned: (() -> boolean)?, -- all of them hang limp now
 	holds: boolean?, -- one that is shot may leave its work for whoever did it
 	isWild: boolean?, -- and now all of them come for anybody on their side of the front wall
 	isHeld: ((walker: Walker) -> boolean)?, -- it cannot move at all now (Prowler.luau)
@@ -451,6 +454,10 @@ function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 	end
 	local model = walker.frame.model
 	local isLimp = model:GetAttribute("Mode") == "Limp"
+	local pack = walker.pack
+	if player and pack and pack.harder then
+		much *= pack.harder()
+	end
 	local isDown, isOff = RaidRules.hit(walker.hull, if player and hooks.oneShot() then much * 2 else much, isWeak, isLimp)
 	if player then
 		hooks.reward(player, if isDown then 3 else 1)
@@ -485,6 +492,9 @@ function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 		end
 		set(model, "Mode", "Down")
 		model:SetAttribute("Hits", 2)
+		if player and pack and pack.fell then
+			pack.fell(walker.at)
+		end
 		task.delay(DEAD_SECONDS, function()
 			model:Destroy()
 		end)
@@ -1074,6 +1084,12 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 						walker.blowAt += dt
 					end
 					set(walker.frame.model, "Mode", "Stand")
+					place(walker.frame, walker.at, walker.look)
+					continue
+				end
+				if pack.isStunned and pack.isStunned() then
+					walker.blowAt = 0 -- the arms that were up come down on nobody
+					set(walker.frame.model, "Mode", "Limp")
 					place(walker.frame, walker.at, walker.look)
 					continue
 				end

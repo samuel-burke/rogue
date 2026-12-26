@@ -129,14 +129,9 @@ function GarageDoor.pass(at: Vector3)
 	end
 end
 
-local function mend(player: Player)
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") or left >= Rules.FULL or ((root.Position - MIDDLE) * FLAT).Magnitude > 16 then
-		return
-	end
+local function mendBy(amount: number)
 	local wasBroken = left <= 0
-	left = math.min(Rules.FULL, left + Rules.MENDS)
-	Credits.add(player, "Mend", 1)
+	left = math.min(Rules.FULL, left + amount)
 	publish()
 	wear(Rules.look(left))
 	if wasBroken and leaf then
@@ -144,6 +139,22 @@ local function mend(player: Player)
 		leaf.CFrame = SHUT + UP
 		move(true)
 		openUntil = os.clock() + Rules.STAYS
+	end
+end
+
+local function mend(player: Player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") or left >= Rules.FULL or ((root.Position - MIDDLE) * FLAT).Magnitude > 16 then
+		return
+	end
+	Credits.add(player, "Mend", 1)
+	mendBy(Rules.MENDS)
+end
+
+-- Whole at once (Drops.luau).
+function GarageDoor.patch()
+	if leaf and left < Rules.FULL then
+		mendBy(Rules.FULL)
 	end
 end
 

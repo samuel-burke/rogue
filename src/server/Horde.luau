@@ -23,7 +23,9 @@ local Rules = require(ReplicatedStorage.Shared.HordeRules)
 local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
 local Credits = require(script.Parent.Credits)
 local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
+local DropRules = require(ReplicatedStorage.Shared.DropRules)
 local GarageDoor = require(script.Parent.GarageDoor)
+local Drops = require(script.Parent.Drops)
 local Helicopter = require(script.Parent.Helicopter)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
@@ -34,6 +36,7 @@ local FLAT = Vector3.new(1, 0, 1)
 local HOME = 190 -- studs from the middle that still count as being here
 
 local Horde = {}
+Horde.onPatch = nil :: ((amount: number) -> ())? -- Hunt.luau: some of the base is mended
 
 local random = Random.new()
 local round: Instance
@@ -205,6 +208,13 @@ local function makePacks()
 	local function make(role: Rules.Role, middle: Vector3, radius: number, sees: number): Raid.Pack
 		local pack = Raid.pack(folder, middle, radius)
 		pack.sees = sees
+		pack.fell = Drops.fell
+		pack.harder = function(): number
+			return if Drops.isOn("Charge") then DropRules.TIMES else 1
+		end
+		pack.isStunned = function(): boolean
+			return Drops.isOn("Pulse")
+		end
 		packs[role] = pack
 		return pack
 	end
@@ -414,10 +424,12 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 	local current = state
 	if not current or current.day ~= day then
 		clearAll()
+		Drops.clear()
 		current = Rules.new(day, random:NextNumber())
 		state = current
 	end
 	assert(current)
+	Drops.step()
 	local crew = #Players:GetPlayers()
 	local forced = if RunService:IsStudio() then Workspace:GetAttribute("HuntHorde") else nil
 	if type(forced) == "number" and not current.isOn then
@@ -486,6 +498,7 @@ end
 
 function Horde.stop()
 	clearAll()
+	Drops.clear()
 	state = nil
 end
 
@@ -495,6 +508,12 @@ function Horde.build(newRound: Instance, room: Instance)
 	folder = Instance.new("Folder")
 	folder.Name = "Horde"
 	folder.Parent = room
+	Drops.build(round, room, function()
+		GarageDoor.patch()
+		if Horde.onPatch then
+			Horde.onPatch(DropRules.MENDS)
+		end
+	end)
 end
 
 return Horde

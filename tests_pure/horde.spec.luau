@@ -215,6 +215,58 @@ return function(t)
 		t.ok(most >= 2 and most <= 3, `{most} at once`)
 		t.eq(close, 0, "none stands inside another")
 	end)
+	t.test("now and then a felled one leaves something, never the same twice running", function()
+		local Drop = Pretend.new(".").load("src/shared/DropRules")
+		local luck, last, count = Drop.new(), nil, 0
+		for index = 1, 60 do
+			local kind = Drop.roll(luck, 0.99, (index * 0.37) % 1, 0)
+			if kind then
+				count += 1
+				t.ok(kind ~= last, kind)
+				last = kind
+			end
+		end
+		t.eq(count, 60 / Drop.SURE)
+		t.eq(Drop.roll(Drop.new(), 0, 0.5, Drop.MOST), nil, "enough lying about")
+	end)
+	t.test("what they leave: guns hit harder, all hang limp, the door is mended", function()
+		local s = setup(1)
+		local Rules = s.world.load("src/shared/DropRules")
+		local Drops = s.world.load("src/server/Drops")
+		local root = s.crew[1].Character:FindFirstChild("HumanoidRootPart")
+		local mended = 0
+		s.Horde.onPatch = function(amount) mended += amount end
+		s.world.services.Workspace:SetAttribute("HuntHorde", 1)
+		root.Position = Vector3.new(0, 3, -20)
+		s.run(16)
+		t.ok(s.count() > 0, "some are here")
+		s.Door.hit(50)
+		local seen = {}
+		for _ = 1, 200 do
+			Drops.fell(Vector3.new(0, 0, -20))
+			s.run(0.1)
+			for _, kind in Rules.KINDS do
+				if s.round:GetAttribute("DropKind") == kind and not seen[kind] then
+					seen[kind] = true
+					if kind == "Pulse" then
+						t.ok(Drops.isOn("Pulse"))
+						s.run(0.2)
+						local limp = 0
+						for model in s.shots do limp += if model:GetAttribute("Mode") == "Limp" then 1 else 0 end
+						t.ok(limp > 0, "limp")
+						s.run(Rules.SECONDS.Pulse + 0.5)
+						t.ok(not Drops.isOn("Pulse"))
+					elseif kind == "Charge" then
+						t.ok(Drops.isOn("Charge"))
+					end
+				end
+			end
+		end
+		t.ok(seen.Charge and seen.Pulse and seen.Patch, "all three")
+		t.ok(mended >= Rules.MENDS)
+		s.Horde.stop()
+		t.ok(not Drops.isOn("Charge"))
+	end)
 	t.test("whoever waits behind can step up to the door from there", function()
 		local Door = Pretend.new(".").load("src/shared/DoorRules")
 		for number = 1, 30 do

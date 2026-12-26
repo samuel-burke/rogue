@@ -2,6 +2,12 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 28 (mac/machines, seen in Studio, alone, PC)
+
+- About one in ten felled machines leaves something lying for 24 seconds, and never more than twelve go without. Walk over it: a battery (guns hit twice as hard for 15 seconds), a power cell (the wave hangs limp for 6), a repair kit (the garage door whole, 6 percent of the base).
+- The light of the helicopter on the ground fades out to its edge. It was a flat disc.
+- In Studio, `require` from outside gives modules of its own, not the ones the game runs. Use `ServerStorage.Bridge` in the test place (tests_play/Bridge.server.luau). The check of version 27 made without it showed nothing; done again with it: of two shot at the wall one came, one worked on.
+
 ## Dec 26: for version 27 (mac/machines, seen in Studio, alone, PC)
 
 - A machine at its work that is shot may drop it and come for whoever did it, for 7 to 15 seconds. Bold ones mostly do, wary ones seldom. Before, the ones at the door took every bullet and never turned round.

@@ -16,6 +16,9 @@
       "Server": {
         "$path": "src/server"
       },
+      "Bridge": {
+        "$path": "tests_play/Bridge.server.luau"
+      },
       "NewPartsServer": {
         "$path": "tests_play/NewPartsServer.server.luau"
       }

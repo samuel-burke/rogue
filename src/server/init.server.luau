@@ -141,6 +141,9 @@ Siege.build(round)
 GarageDoor.build(round, room)
 Smash.build(room)
 Horde.build(round, room)
+Horde.onPatch = function(amount: number)
+	Hunt.mend(amount)
+end
 RoofTurret.build(round, room)
 Range.build()
 Surfaces.dress(Workspace) -- after everything that builds
