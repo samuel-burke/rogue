@@ -20,12 +20,18 @@ local Rules = require(ReplicatedStorage.Shared.OutpostRules)
 local Credits = require(script.Parent.Credits)
 local Drops = require(script.Parent.Drops)
 local HuntNews = require(script.Parent.HuntNews)
+local Props = require(script.Parent.Props)
 local Raid = require(script.Parent.Raid)
 local Ride = require(script.Parent.Ride)
+local Sidearm = require(script.Parent.Sidearm)
 
 type Post = { site: Rules.Site, mast: any, left: number, guards: number, hasHeavy: boolean, pack: Raid.Pack?, places: { [any]: Vector3 }, isRoused: boolean, hasCalled: boolean, isCalling: boolean }
 
 local FLAT = Vector3.new(1, 0, 1)
+local RED = Color3.fromRGB(255, 40, 25)
+local HEAD = Vector3.new(0, 18.8, -1.9) -- its red eye, from the foot. That is what a shot looks for
+local TALL = 23
+local FALLS, LIES = 1.3, 12 -- seconds
 
 local Outposts = {}
 
@@ -119,6 +125,59 @@ local function sleep(post: Post)
 	end
 end
 
+-- EON's own mast from Blender in place of the short one on the base's roof.
+local function dress(model: Model, at: Vector3)
+	local foot = CFrame.new(at) * CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
+	local isModelled = Props.place("EonMast", model, foot) ~= nil
+	local body = model.PrimaryPart
+	for _, item in model:GetDescendants() do
+		if item:IsA("ProximityPrompt") then
+			item:Destroy() -- this one is for guns
+		elseif item:IsA("BasePart") and item.Name == "DecorRay" then
+			local low = if isModelled then TALL else item.Position.Y - item.Size.Y / 2 - at.Y
+			item.Size = Vector3.new(0.22, Rules.RAY, 0.22)
+			item.CFrame = CFrame.new(at + Vector3.new(0, low + Rules.RAY / 2, 0))
+		elseif isModelled and item:IsA("BasePart") and (item == body or string.sub(item.Name, 1, 5) == "Decor") then
+			item.Transparency = 1
+			item.CastShadow = false
+		end
+	end
+	if isModelled and body then
+		local light = model:FindFirstChildWhichIsA("PointLight", true)
+		body.CFrame = foot * CFrame.new(HEAD)
+		if light then
+			light.Range = 34
+			light.Brightness = 1.6
+			light.Parent = body
+		end
+		Props.place("EonMastHead", model, body.CFrame, RED)
+	end
+	if body then
+		body.PivotOffset = body.CFrame:ToObjectSpace(foot) -- it falls round its foot
+	end
+end
+
+-- Over it goes, and lies there for a while.
+local function topple(model: Model)
+	Sidearm.drop(model)
+	for _, item in model:GetDescendants() do
+		if item:IsA("PointLight") or (item:IsA("BasePart") and (item.Name == "DecorRay" or string.find(item.Name, "Glow"))) then
+			item:Destroy()
+		end
+	end
+	local foot = model:GetPivot()
+	task.spawn(function()
+		local began = os.clock()
+		repeat
+			task.wait()
+			local far = math.min(1, (os.clock() - began) / FALLS)
+			model:PivotTo(foot * CFrame.Angles(math.rad(-84) * far * far * far, 0, 0))
+		until far >= 1 or not model.Parent
+		task.wait(LIES)
+		model:Destroy()
+	end)
+end
+
 local function hit(post: Post, player: Player)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -136,7 +195,7 @@ local function hit(post: Post, player: Player)
 	end
 	if post.left <= 0 then
 		model:SetAttribute("Hits", 1)
-		Raid.mastDown(post.mast)
+		topple(model)
 		Credits.add(player, "Swat", 1)
 		HuntNews.say(`EON's mast {post.site.name} is down.`, "Good")
 		fallen += 1
@@ -158,16 +217,7 @@ local function put(site: Rules.Site, day: number)
 	post.mast = Raid.mast(site.at, function(player: Player)
 		hit(post, player)
 	end)
-	local model = post.mast.model
-	for _, item in model:GetDescendants() do
-		if item:IsA("ProximityPrompt") then
-			item:Destroy() -- this one is for guns
-		elseif item:IsA("BasePart") and item.Name == "DecorRay" then
-			local foot = item.Position.Y - item.Size.Y / 2
-			item.Size = Vector3.new(0.35, Rules.RAY, 0.35)
-			item.Position = Vector3.new(item.Position.X, foot + Rules.RAY / 2, item.Position.Z)
-		end
-	end
+	dress(post.mast.model, site.at)
 	table.insert(posts, post)
 	HuntNews.say(`EON has put up a mast {site.name}. It listens to us.`, "Bad")
 end
@@ -209,7 +259,7 @@ function Outposts.stop()
 	for _, post in posts do
 		sleep(post)
 		if post.left > 0 then
-			Raid.mastDown(post.mast)
+			topple(post.mast.model)
 			post.left = 0
 		end
 	end

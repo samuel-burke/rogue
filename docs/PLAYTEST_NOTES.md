@@ -2,6 +2,13 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 43: EON's masts in the open country (Dec 26)
+
+- Two a day, at two of six places beside the southern roads (`shared/OutpostRules.luau`, `server/Outposts.luau`, off switch `Config.Outposts`). The first goes up 20 to 40 seconds into the day, the second after 130 to 190. A red line over each can be seen from far off.
+- Two guards on day 1, more later and with more people, a heavy one from day 2. They stand still until somebody is within 60 studs or shoots; then all of them come. At half, two runners come as well. 45 shots bring the mast down, from no further than 90 studs.
+- A mast down: one dot on the trace, and EON's next alarm rings 12 seconds later.
+- Seen in Studio: the mast by the long straight, both guards coming, the runners, the mast falling. Test switch HuntPost = 1 to 6. Not seen: the five other places up close, a fight from the car, and whether the trip is worth the time away from the base.
+
 ## For version 42: machines on the road with no hunt on (Dec 26)
 
 - Whoever is out driving meets walkers now and then, hunt or not: the first after 15 to 35 seconds, then 35 to 75 seconds between them. They are put down at least 210 studs off. `RoadWalkers.roam`, `Sortie.prowl`. Seen in Studio once, on the southern road with the four-door and the helicopter.
