@@ -492,3 +492,4 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
 - Two real clients in Studio: 16 of 16. They brought the siege walker down in 72 seconds of shooting. The panels took 11 and 20 seconds to open because this Mac runs both games; that was the earlier failure.
 - Convoy in Studio: two shot down from the yard at 144 studs, the others turned back, the base stayed at 100%. Left alone they hit the garage.
 - Not tried: a phone, the sounds (the Mac is muted), frame rate with the siege walker, a whole day played by a person.
+- No tags in the air any more (Samuel: "I don't love tags on everything"): bombers, fires, walkers and consoles have no box. Out of sight, one small dot.
