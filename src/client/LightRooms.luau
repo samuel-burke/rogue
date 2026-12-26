@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Rooms = require(ReplicatedStorage.Shared.LightRooms)
 
 local LOOK_EVERY = 0.2
+local DARK = 0.02
 local JUMP = 10 -- studs in one frame: a cut in a film
 local ROOTS = { "CommandRoom", "Outside", "SiloField", "LaunchSite", "PowerPlant", "CommsTower", "Range", "Doors", "WallSwitches", "Sorties" }
 
@@ -47,7 +48,8 @@ function LightRooms.look(eye: Vector3)
 		if light.Range > 0 then
 			lamp.reach = light.Range -- somebody may have changed it
 		end
-		local isOut = not Rooms.isSeen(lamp.room, lamp.at, lamp.reach, eye)
+		-- One that is turned all the way down still costs what it covers.
+		local isOut = light.Brightness < DARK or not Rooms.isSeen(lamp.room, lamp.at, lamp.reach, eye)
 		if isOut and light.Range > 0 then
 			light.Range = 0
 		elseif lamp.isOut and not isOut then

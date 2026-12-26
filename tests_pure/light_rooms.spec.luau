@@ -44,6 +44,7 @@ return function(t)
 		lamp.Position = BELOW
 		local light = world.new("PointLight", "Light")
 		light.Range = 21
+		light.Brightness = 1
 		light.Enabled = true
 		light.Parent = lamp
 		lamp.Parent = room
@@ -57,6 +58,13 @@ return function(t)
 		light.Range = 30
 		C.look(HALL)
 		t.eq(light.Range, 0)
+		C.look(BELOW)
+		t.eq(light.Range, 30)
+		-- Turned down to nothing it is out, and comes back with its brightness.
+		light.Brightness = 0
+		C.look(BELOW)
+		t.eq(light.Range, 0)
+		light.Brightness = 0.5
 		C.look(BELOW)
 		t.eq(light.Range, 30)
 	end)

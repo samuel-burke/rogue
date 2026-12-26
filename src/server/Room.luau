@@ -116,11 +116,12 @@ local function buildShell(room: Model)
 			local light = Instance.new("SpotLight")
 			light.Face = Enum.NormalId.Bottom
 			light.Angle = 140
-			light.Range = 38
-			light.Brightness = 0.85
+			light.Range = 33
+			light.Brightness = 0.88
 			light.Color = WHITE
-			-- Shadows cost the most, so only the one in the middle casts them.
-			light.Shadows = x == 0 and z == 0
+			-- No shadows, and no further than the floor: with both, and the dark lamps out
+			-- (client/LightRooms.luau), the hall went from 52 to 59 frames a second (Dec 25).
+			light.Shadows = false
 			light.Parent = panel
 			-- The frame around it, kept out of the bank: Lights.luau takes everything
 			-- in there for a lamp. Its own lens would hide the panel, which changes
