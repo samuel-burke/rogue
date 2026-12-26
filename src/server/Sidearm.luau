@@ -81,17 +81,22 @@ local function share(player: Player, seated: string?)
 end
 
 -- The gun this shot comes from, or nil if none is out. A passenger draws the
--- sidearm by firing it.
+-- rifle by firing it, or the sidearm without one; a driver the sidearm.
 local function gunOf(player: Player, shooter: Shooter, seat: BasePart?): Gunplay.Gun?
 	if not seat then
 		local inHand = player:GetAttribute("InHand")
 		return if type(inHand) == "string" then Gunplay.GUNS[inHand] else nil
-	elseif not Items.brandish(player, "Sidearm") then
+	end
+	local kind: Gunplay.Kind = Gunplay.fromSeat(seat, shooter.rounds.Rifle or Gunplay.carries(Gunplay.GUNS.Rifle))
+	if kind == "Rifle" and not Items.brandish(player, kind) then
+		kind = "Sidearm" -- it is not on them
+	end
+	if not Items.brandish(player, kind) then
 		return nil
 	end
 	shooter.awayAt = os.clock() + AWAY_SECONDS
-	share(player, "Sidearm")
-	return Gunplay.GUNS.Sidearm
+	share(player, kind)
+	return Gunplay.GUNS[kind]
 end
 
 -- Only walls, roofs and floors stop a shot.

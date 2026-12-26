@@ -6,6 +6,8 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 
 - Whoever is out driving meets walkers now and then, hunt or not: the first after 15 to 35 seconds, then 35 to 75 seconds between them. They are put down at least 210 studs off. `RoadWalkers.roam`, `Sortie.prowl`. Seen in Studio once, on the southern road with the four-door and the helicopter.
 
+- Passengers fire the rifle, if they carry one with rounds left; else the sidearm. A driver alone still has the sidearm in one hand. Seen in Studio from the four-door's front passenger seat, against the helicopter. Not seen: from the back seats, or with a second player driving.
+
 ## For version 41: vehicles look hurt (Dec 26)
 
 - The army truck and the town's vehicles: soot from 80 of hull, sparks with every hit, door windows gone under 55, all windows under 25, lamps flicker under 40 and are dead at 0, fire on the hood under 22. Repaired, all of it is back. `client/VehicleHurt.luau`. Seen in Studio on all five. The roadster keeps its own.

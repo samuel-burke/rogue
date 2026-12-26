@@ -479,6 +479,25 @@ return function(t)
 		t.eq(count(77), 0)
 	end)
 
+	t.test("a passenger holds the rifle's trigger, and without one it is the sidearm", function()
+		local function count(kinds)
+			local s = setup(Enum.PreferredInput.KeyboardAndMouse, false)
+			local list = {}
+			for slot, kind in kinds do
+				table.insert(list, { kind = kind, slot = slot })
+			end
+			s.me:SetAttribute("Carrying", serde.encode("json", list))
+			s.me.Character.Humanoid.SeatPart = s.world.new("Seat", "PassengerSeat")
+			s.load()
+			s.press("Left")
+			s.frames(90)
+			return #s.sent
+		end
+		local rifle, sidearm = count({ "Flashlight", "Sidearm", "Rifle" }), count({ "Flashlight", "Sidearm" })
+		t.ok(rifle >= 12 and rifle <= 16, `{rifle} in a second and a half`)
+		t.ok(sidearm >= 1 and sidearm < rifle, `{sidearm} with the sidearm`)
+	end)
+
 	t.test("a driver on a pad or a phone pulls a trigger of its own, and it finds the target", function()
 		for _, how in { "Gamepad", "Touch" } do
 			local s = setup(Enum.PreferredInput[how], false)

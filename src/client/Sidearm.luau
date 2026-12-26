@@ -161,7 +161,14 @@ local function gunNow(): Gunplay.Gun?
 	if not isFree() then
 		return nil
 	elseif isPassenger() then
-		return if #targets > 0 and slotOf("Sidearm") then Gunplay.GUNS.Sidearm else nil
+		if #targets == 0 then
+			return nil
+		end
+		local humanoid = humanoidOf(player)
+		local clip = clips.Rifle
+		local rounds = if slotOf("Rifle") then clip.left + clip.spare else 0
+		local kind = Gunplay.fromSeat(humanoid and humanoid.SeatPart, rounds)
+		return if slotOf(kind) then Gunplay.GUNS[kind] else nil
 	end
 	local inHand = player:GetAttribute("InHand")
 	return if type(inHand) == "string" then Gunplay.GUNS[inHand] else nil

@@ -251,6 +251,37 @@ return function(t)
 		t.eq(s.player:GetAttribute("Drawn"), nil)
 	end)
 
+	t.test("a passenger with a rifle fires that, until it is empty; a driver never does", function()
+		local s = setup()
+		s.Items.issue("Rifle")
+		s.world.run(0.2)
+		local seat = s.world.new("Seat", "PassengerSeat")
+		s.player.Character.Humanoid.SeatPart = seat
+		s.shoot()
+		t.eq(s.hits(), 1)
+		t.eq(s.player:GetAttribute("Drawn"), "Rifle")
+		t.eq(select(2, s.gun("Rifle")), "RightHand")
+		for _ = 1, 400 do
+			s.world.run(0.12)
+			s.shoot()
+			if s.player:GetAttribute("Drawn") ~= "Rifle" then
+				break
+			end
+		end
+		t.eq(s.player:GetAttribute("Drawn"), "Sidearm", "none left")
+
+		s = setup()
+		s.Items.issue("Rifle")
+		s.world.run(0.2)
+		local car = s.world.new("Model", "Car")
+		car:SetAttribute("PassengerId", 0)
+		local wheel = s.world.new("VehicleSeat", "Seat")
+		wheel.Parent = car
+		s.player.Character.Humanoid.SeatPart = wheel
+		s.shoot()
+		t.eq(s.player:GetAttribute("Drawn"), "Sidearm")
+	end)
+
 	t.test("a driver with somebody beside them has both hands on the wheel, and so has one in the truck", function()
 		for _, beside in { 77, false } do
 			local s = setup()

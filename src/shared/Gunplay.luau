@@ -360,6 +360,11 @@ end
 function Gunplay.isAtWheel(seat: BasePart?): boolean
 	return seat ~= nil and seat:IsA("VehicleSeat")
 end
+-- What comes out in a seat. The wheel leaves one hand, so that is the sidearm; a passenger has
+-- both, for the rifle, as long as it is on them and has rounds.
+function Gunplay.fromSeat(seat: BasePart?, rifleRounds: number): Kind
+	return if rifleRounds > 0 and not Gunplay.isAtWheel(seat) then "Rifle" else "Sidearm"
+end
 function Gunplay.hasHandFree(seat: BasePart): boolean
 	local car: Instance? = seat.Parent
 	while car do
