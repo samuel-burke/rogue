@@ -51,7 +51,7 @@ local WatchRules = {}
 
 WatchRules.REST = { Horn = 26, Flood = 16, Gate = 22 } :: { [Kind]: number } -- seconds to load again
 WatchRules.LASTS = { Horn = 7, Flood = 1.1, Gate = 7 } :: { [Kind]: number }
-WatchRules.REACH = { Horn = HeliRules.HEARS, Flood = 72, Gate = 80 } :: { [Kind]: number }
+WatchRules.REACH = { Horn = HeliRules.HEARS, Flood = 102, Gate = 80 } :: { [Kind]: number }
 WatchRules.DRONES_HEAR = 170
 WatchRules.BLIND = 4.5 -- seconds the helicopter sees nothing
 WatchRules.FALL = 0.9 -- of the seconds a shutter is on, until it is down

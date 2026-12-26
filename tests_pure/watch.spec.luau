@@ -432,7 +432,7 @@ return function(t)
 		for _ = 1, 100 do
 			s.world.run(0.2)
 			local state = s.Heli.state()
-			if state and state.mode == "Search" and far(state.at, chassis.Position) < 60 then
+			if state and state.mode ~= "Come" and far(state.at, chassis.Position) < 80 then
 				break
 			end
 		end

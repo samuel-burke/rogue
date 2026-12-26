@@ -6,6 +6,7 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 - The helicopter chased from behind: in a drive at 60 the driver never saw it. Now it flies ahead and to one side, aims and shoots from there, and the car's camera tips up to 13 degrees for it.
 - In Studio, round the town at 60: on screen 45 % of the chase, and 6 of 11 bursts came from where the driver sees it. It still falls behind in the corners. Driven by a script, with the car mended every second, so not how much it hurts.
 - At 100 it is on screen about a quarter of the time (pretend flights only).
+- It hangs about 30 studs further off than before, so the street lamps the desk can flash reach 102 instead of 72.
 - Calls for the table no longer cover a driver's screen. With a crew, those at home answer.
 
 ## Dec 26: for version 33 (mac/machines, seen in Studio, alone, PC)
