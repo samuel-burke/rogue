@@ -11,6 +11,7 @@
 
 local RaidRules = require("./RaidRules")
 local RoadTrapRules = require("./RoadTrapRules")
+local ThrowRules = require("./ThrowRules")
 
 type Spot = RoadTrapRules.Spot
 
@@ -33,7 +34,7 @@ RoadWalkerRules.GONE = 200 -- past them by this much, and they are gone
 RoadWalkerRules.LEAD = { 0.6, 2.4 } -- seconds before it is there: they step out
 RoadWalkerRules.SET = 0.9 -- and from here on they go where they were going: it can be steered round
 RoadWalkerRules.LEAST_PACE = 70
-RoadWalkerRules.DENT, RoadWalkerRules.HEAVY_DENT = 4, 16 -- of the hull, for going through one
+RoadWalkerRules.DENT, RoadWalkerRules.HEAVY_DENT = ThrowRules.DENT, ThrowRules.HEAVY_DENT -- of the hull, for going through one
 -- Beside a car that stands or crawls.
 RoadWalkerRules.REACH = 10.5
 RoadWalkerRules.BLOW, RoadWalkerRules.HEAVY_BLOW = 7, 12

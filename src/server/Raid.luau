@@ -34,6 +34,7 @@ local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
+local CarDamage = require(script.Parent.CarDamage)
 local GarageDoor = require(script.Parent.GarageDoor)
 local Kit = require(script.Parent.DecorKit)
 local Sidearm = require(script.Parent.Sidearm)
@@ -90,6 +91,9 @@ type Walker = {
 	foe: Player?, -- who shot it, and it goes after them
 	foeTill: number,
 	grip: Weld?, -- it hangs on a car
+	safeTill: number, -- a car threw it: in the air until then
+	riseAt: number, -- and on its back until then
+	upAt: number, -- and on its feet from then on
 }
 type Near = { player: Player, root: BasePart }
 export type Pack = {
@@ -120,6 +124,7 @@ export type Pack = {
 	-- it from then on, until Raid.letGo or Raid.throw.
 	grabs: ((walker: Walker, chassis: BasePart) -> boolean)?,
 	rides: ((walker: Walker, dt: number) -> ())?,
+	struck: ((walker: Walker, chassis: BasePart) -> ())?, -- a car went through it, and it flew
 }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3, with: Player?, isWalking: boolean, lostFor: number, stuckFor: number, lean: number }
 type Box = { model: Model, job: RaidRules.Job, left: number, lid: Part, lamp: Part, light: PointLight, sparks: ParticleEmitter, smoke: ParticleEmitter, shut: CFrame }
@@ -457,10 +462,10 @@ local function remove(walker: Walker)
 end
 
 -- Where it lands is worked out here once, so that it is not inside a wall.
-local function fling(walker: Walker, speed: Vector3, side: number)
+local function fling(walker: Walker, speed: Vector3, side: number): Vector3?
 	local v = ThrowRules.away(speed, side, walker.isHeavy)
 	if v == Vector3.zero then
-		return
+		return nil
 	end
 	local flat = v * FLAT
 	local far = ThrowRules.reach(v)
@@ -470,6 +475,47 @@ local function fling(walker: Walker, speed: Vector3, side: number)
 		v = Vector3.new(v.X * share, v.Y, v.Z * share)
 	end
 	walker.frame.model:SetAttribute("Thrown", v)
+	return v
+end
+
+-- A car went through it. The first time it gets up again, where it came down.
+local function knock(walker: Walker, speed: Vector3)
+	local clock = os.clock()
+	local v = fling(walker, speed, walker.side)
+	local much = math.max(math.ceil(walker.hull.most * ThrowRules.COSTS), RaidRules.TURRET_BLAST)
+	hurt(walker, nil, much, false)
+	if walker.isGone or not v then
+		return
+	end
+	local reach = ThrowRules.at(v, ThrowRules.landed(v))
+	local to = walker.at + reach * FLAT
+	local ground = Workspace:Raycast(to + Vector3.new(0, 6, 0), Vector3.new(0, -30, 0), sight)
+	walker.at = Vector3.new(to.X, if ground and ground.Position.Y < walker.at.Y + 2.5 then ground.Position.Y else walker.at.Y, to.Z)
+	walker.safeTill = clock + ThrowRules.landed(v)
+	walker.riseAt = walker.safeTill + ThrowRules.LIES
+	walker.upAt = walker.riseAt + ThrowRules.RISES
+	walker.blowAt = 0
+	walker.person, walker.friend = nil, nil
+	setLine(walker, nil)
+	set(walker.frame.model, "Mode", "Floored")
+end
+
+-- Whether it is still on the ground after that.
+local function isFloored(walker: Walker): boolean
+	if walker.upAt == 0 then
+		return false
+	end
+	local clock = os.clock()
+	local model = walker.frame.model
+	place(walker.frame, walker.at, walker.look)
+	if clock < walker.upAt then
+		set(model, "Mode", if clock < walker.riseAt then "Floored" else "Rise")
+		return true
+	end
+	walker.upAt = 0
+	set(model, "Mode", "Stand")
+	model:SetAttribute("Thrown", nil)
+	return false
 end
 
 function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
@@ -581,6 +627,9 @@ local function newWalker(slot: number, from: Vector3, look: Vector3, crew: numbe
 		shots = 0,
 		lean = 1,
 		grip = nil,
+		safeTill = 0,
+		riseAt = 0,
+		upAt = 0,
 		lostFor = 0,
 		foe = nil,
 		foeTill = 0,
@@ -1093,8 +1142,38 @@ end
 -- Off the car, with the pace it still has.
 function Raid.throw(walker: Walker, speed: Vector3)
 	Raid.letGo(walker)
-	fling(walker, speed, walker.side)
-	hurt(walker, nil, walker.hull.most * 4, false)
+	knock(walker, speed)
+end
+
+-- A heavy one takes the car and throws it. The client that drives it does the flying
+-- (client/CarControls.luau). Gives back whether it did.
+local tossedAt = -math.huge
+function Raid.toss(walker: Walker, chassis: BasePart): boolean
+	local car = chassis.Parent
+	local forced = Workspace:GetAttribute("HuntToss")
+	local clock = os.clock()
+	if not car or car.Name ~= "Car" or walker.isGone or walker.upAt > 0 or forced == false then
+		return false
+	elseif forced ~= true and not ThrowRules.tosses(walker.isHeavy, clock - tossedAt, random:NextNumber()) then
+		return false
+	end
+	tossedAt = clock
+	local speed = chassis.AssemblyLinearVelocity
+	-- Past itself, on the side it is not on.
+	local along = speed * FLAT
+	local away = (chassis.Position - walker.at) * FLAT
+	if along.Magnitude > 8 then
+		away -= along.Unit * away:Dot(along.Unit)
+	end
+	if away.Magnitude < 0.5 then
+		away = chassis.CFrame.RightVector * -walker.side
+	end
+	walker.safeTill = clock + 3
+	walker.swings += 1
+	walker.look = if along.Magnitude > 8 then -along.Unit else walker.look
+	walker.frame.model:SetAttribute("Swing", walker.swings)
+	car:SetAttribute("Toss", ThrowRules.toss(speed, away))
+	return true
 end
 
 local function ram(list: { Walker }, pack: Pack?)
@@ -1103,7 +1182,7 @@ local function ram(list: { Walker }, pack: Pack?)
 		local chassis = car and car:FindFirstChild("Chassis")
 		if car and chassis and chassis:IsA("BasePart") and chassis.AssemblyLinearVelocity.Magnitude >= RaidRules.RAM_SPEED then
 			for _, walker in table.clone(list) do
-				if not walker.grip and ((walker.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - walker.at.Y) < 8 then
+				if not walker.grip and os.clock() >= walker.safeTill and ((walker.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - walker.at.Y) < 8 then
 					local speed = chassis.AssemblyLinearVelocity
 					local off = (walker.at - chassis.Position) * FLAT
 					walker.side = if off:Dot(Vector3.new(-speed.Z, 0, speed.X)) < 0 then -1 else 1
@@ -1111,8 +1190,14 @@ local function ram(list: { Walker }, pack: Pack?)
 					local count = if typeof(before) == "Vector2" then before.X else 0
 					car:SetAttribute("Slam", Vector2.new(count + 1, if walker.isHeavy then ThrowRules.HEAVY_KEEPS else ThrowRules.KEEPS))
 					if not (pack and pack.grabs and pack.grabs(walker, chassis)) then
-						fling(walker, speed, walker.side)
-						hurt(walker, nil, walker.hull.most * 4, false)
+						if pack and pack.struck then
+							pack.struck(walker, chassis)
+						elseif name == "Car" then
+							CarDamage.hit(if walker.isHeavy then ThrowRules.HEAVY_DENT else ThrowRules.DENT, chassis.Position:Lerp(walker.at + Vector3.new(0, 3, 0), 0.5))
+						end
+						if not Raid.toss(walker, chassis) then
+							knock(walker, speed)
+						end
 					end
 				end
 			end
@@ -1197,6 +1282,8 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 					else
 						Raid.letGo(walker)
 					end
+					continue
+				elseif isFloored(walker) then
 					continue
 				end
 				if pack.isHeld and pack.isHeld(walker) then
@@ -1682,7 +1769,7 @@ function Raid.begin(item: Item, crew: number)
 		local crowd = people()
 		local pried: { [string]: boolean } = {}
 		for _, walker in table.clone(walkers) do
-			if walker.isGone then
+			if walker.isGone or isFloored(walker) then
 				continue
 			end
 			local model = walker.frame.model

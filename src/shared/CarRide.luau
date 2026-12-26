@@ -129,6 +129,7 @@ export type Motion = {
 	airFor: number,
 	fall: number, -- the fastest it came down
 	liftFor: number,
+	tumble: number, -- thrown: how fast it rolls over by itself, right is positive
 	isDry: boolean, -- hovered until the tank was empty: let go first
 	kickIn: number,
 	stunFor: number,
@@ -145,6 +146,13 @@ export type Motion = {
 -- How full it looks, 0 to TANKS. Nothing left to boost with is 0.
 function CarRide.tank(gas: number): number
 	return math.clamp(math.ceil((gas - CarRide.RESERVE - CarRide.START) / (CarRide.GAS_FULL - CarRide.RESERVE - CarRide.START) * CarRide.TANKS), 0, CarRide.TANKS)
+end
+
+-- Something threw it (server/Raid.luau): off the ground, and rolling.
+function CarRide.toss(motion: Motion, roll: number)
+	motion.liftFor = math.max(motion.liftFor, LIFT_SECONDS)
+	motion.tumble = roll
+	motion.drift = 0
 end
 
 function CarRide.newMotion(gas: number?): Motion
@@ -164,6 +172,7 @@ function CarRide.newMotion(gas: number?): Motion
 		airFor = 0,
 		fall = 0,
 		liftFor = 0,
+		tumble = 0,
 		isDry = false,
 		kickIn = 0,
 		stunFor = 0,
@@ -469,6 +478,9 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		if nearGround then
 			motion.up = if below and below.normal.Y > 0.7 then below.normal else Vector3.yAxis
 			turn = align(cframe, motion.up) * 11 + yaw
+		elseif motion.tumble ~= 0 then
+			-- Whoever drives can roll against it.
+			turn = cframe:VectorToWorldSpace(Vector3.new(-input.pitch * PITCH_RATE, -steer * AIR_YAW, -motion.tumble - input.roll * ROLL_RATE))
 		elseif input.pitch ~= 0 or input.roll ~= 0 then
 			turn = cframe:VectorToWorldSpace(Vector3.new(-input.pitch * PITCH_RATE, -steer * AIR_YAW, -input.roll * ROLL_RATE))
 		elseif hovering then
@@ -481,6 +493,9 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		end
 	end
 	motion.isGrounded = grounded
+	if grounded and motion.liftFor == 0 then
+		motion.tumble = 0
+	end
 
 	-- No faster than the server lets it go.
 	local along = velocity * FLAT

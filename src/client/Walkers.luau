@@ -66,6 +66,8 @@ type Walker = {
 	landed: boolean,
 	thrown: Vector3?, -- a car went through it: how it flew off
 	from: CFrame?, -- and out of what
+	thrownAt: number,
+	up: number, -- 0 it lies there, 1 it stands again
 	base: CFrame,
 	slidAt: number,
 	isParked: boolean,
@@ -164,6 +166,8 @@ local function add(model: Instance)
 		landed = model:GetAttribute("Mode") == "Down",
 		thrown = nil,
 		from = nil,
+		thrownAt = 0,
+		up = 0,
 		base = body.CFrame,
 		slidAt = 0,
 		isParked = false,
@@ -198,18 +202,35 @@ local function add(model: Instance)
 			Foley.at("ArmSlam", body.Position)
 			sparks(body.Position, 24)
 		elseif walker.mode == "Down" then
-			local v = model:GetAttribute("Thrown")
-			if typeof(v) == "Vector3" and not walker.isOurs then
-				walker.thrown, walker.from = v, walker.base
-			end
 			Foley.at("DroneSmash", body.Position)
 			sparks(body.Position + Vector3.new(0, 1.5, 0), 36)
-			task.delay(if walker.thrown then ThrowRules.airTime(walker.thrown) else FALL_SECONDS, function()
+			task.delay(if walker.thrown then math.max(0, walker.thrownAt + ThrowRules.airTime(walker.thrown) - os.clock()) else FALL_SECONDS, function()
 				Foley.at("DroneCrash", body.Position)
 			end)
+		elseif walker.mode == "Rise" then
+			Foley.at("WalkerWake", body.Position)
+			Foley.at("ArmWind", body.Position)
 		elseif before == "Limp" then
 			Foley.at("ArmWind", body.Position)
 			Foley.at("WalkerWake", body.Position)
+		end
+	end)
+	-- Comes before what it does to it.
+	on("Thrown", function()
+		local v = model:GetAttribute("Thrown")
+		if typeof(v) == "Vector3" and not walker.isOurs then
+			walker.thrown, walker.from, walker.thrownAt = v, walker.base, os.clock()
+			walker.up, walker.landed = 0, false
+			Foley.at("DroneSmash", body.Position)
+			sparks(body.Position + Vector3.new(0, 1.5, 0), 30)
+			task.delay(ThrowRules.airTime(v), function()
+				if walker.thrown == v then
+					Foley.at("DroneCrash", body.Position)
+				end
+			end)
+		elseif walker.mode ~= "Down" then
+			walker.thrown, walker.from = nil, nil
+			walker.landed = false
 		end
 	end)
 	on("Turret", function()
@@ -293,6 +314,11 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 	local swing = clock - walker.swungAt
 	if mode == "Down" then
 		return if walker.isOurs then Figures.slump() else Figures.sprawl(walker.seed)
+	elseif mode == "Floored" then
+		return Figures.sprawl(walker.seed)
+	elseif mode == "Rise" then
+		-- Onto one knee, and up.
+		return if walker.up < 0.65 then Figures.cling(clock, walker.seed, 0, 0, 1) else Figures.stand(0)
 	elseif mode == "Cling" then
 		local share = math.clamp(swing / (RaidRules.WIND * 0.8), 0, 1)
 		local down = math.clamp((swing - RaidRules.WIND) / BLOW_SECONDS, 0, 1)
@@ -413,7 +439,7 @@ end
 -- ground with sparks under it. `floor` is where the server has it.
 local HIPS = Vector3.new(0, 3.2, 0)
 local function tumble(walker: Walker, v: Vector3, from: CFrame, floor: Vector3, clock: number, eye: Vector3): CFrame
-	local since = clock - walker.since
+	local since = clock - walker.thrownAt
 	local air = ThrowRules.airTime(v)
 	local t = math.clamp(since / air, 0, 1)
 	local way = v * FLAT
@@ -564,7 +590,10 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 	if walker.mode == "Cling" then
 		base = body.CFrame * CFrame.new(-MIDDLE)
 	elseif walker.thrown and walker.from then
-		base = tumble(walker, walker.thrown, walker.from, floor, clock, eye)
+		walker.up = math.clamp(walker.up + (if walker.mode == "Rise" or walker.mode == "Stand" then dt / ThrowRules.RISES else -dt / 0.4), 0, 1)
+		local lies = tumble(walker, walker.thrown, walker.from, floor, clock, eye)
+		local share = walker.up * walker.up * (3 - 2 * walker.up)
+		base = if share > 0 then lies:Lerp(base, share) else lies
 	elseif walker.mode == "Down" and not walker.isOurs then
 		-- Over on its back, slowly at first, and it bounces once.
 		local t = math.clamp((clock - walker.since) / FALL_SECONDS, 0, 1)

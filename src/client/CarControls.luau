@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Breaking = require(script.Parent.Breaking)
 local CarCamera = require(script.Parent.CarCamera)
 local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
+local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local CarRide = require(ReplicatedStorage.Shared.CarRide)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
@@ -488,6 +489,7 @@ function CarControls.start()
 	end
 
 	local slammed = 1 -- of its pace, in the next step
+	local tossed: Vector3? = nil -- what a machine threw it off with, in the next step
 	local function drive(dt: number)
 		local model = car
 		local root = model and model.PrimaryPart
@@ -526,14 +528,19 @@ function CarControls.start()
 		end
 		local left = Breaking.ahead(root) * slammed
 		slammed = 1
+		if tossed then
+			CarRide.toss(motion, (if root.CFrame.RightVector:Dot(tossed) < 0 then -1 else 1) * ThrowRules.TOSS_ROLL)
+			motion.last = tossed
+		end
 		if left < 1 and motion.last then
 			motion.last *= left -- not a crash
 		end
 		local body: CarRide.Body = {
 			cframe = root.CFrame,
-			velocity = root.AssemblyLinearVelocity * left,
+			velocity = tossed or root.AssemblyLinearVelocity * left,
 			spin = root.AssemblyAngularVelocity,
 		}
+		tossed = nil
 		local velocity, spin = CarRide.step(motion, body, input, cast, dt)
 		for _, event in motion.events do
 			react(event)
@@ -595,12 +602,31 @@ function CarControls.start()
 		end)
 	end
 
+	-- A heavy one has thrown it (server/Raid.luau).
+	local function watchToss(item: Instance)
+		item:GetAttributeChangedSignal("Toss"):Connect(function()
+			local toss = item:GetAttribute("Toss")
+			if car ~= item or typeof(toss) ~= "Vector3" then
+				return
+			end
+			if isDriver then
+				tossed = toss
+			end
+			CarCamera.bump(45)
+			Cinema.kick(7)
+			Cinema.shake(0.8)
+			Foley.at("ArmWind", (item :: Model):GetPivot().Position)
+			Foley.at("CarCrash", (item :: Model):GetPivot().Position)
+		end)
+	end
+
 	-- A near miss fills the tank (server/Sortie.luau).
 	local function watchClose(item: Instance)
 		if not item:IsA("Model") then
 			return
 		end
 		watchSlam(item)
+		watchToss(item)
 		item:GetAttributeChangedSignal("Close"):Connect(function()
 			if car == item then
 				if isDriver then

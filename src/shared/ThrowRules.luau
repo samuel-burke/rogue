@@ -3,6 +3,8 @@
 -- No `game` in here.
 --
 -- It is thrown: up and to the side it was hit on, over and over, down, and along the ground.
+-- That costs it half of what it can take. It lies there, gets up again, and the second time
+-- it stays down (Samuel, Dec 26).
 -- A heavy one hardly flies, and takes the pace out of the car. And some get hold of the
 -- bonnet (server/RoadWalkers.luau) and beat on it from there. They come off when the car is
 -- rolled, when it brakes hard or is thrown about, or when somebody shoots them.
@@ -13,6 +15,32 @@ ThrowRules.PULL = 62 -- studs a second, a second: down
 ThrowRules.SLIDE = 0.55 -- seconds along the ground
 ThrowRules.MOST = 50 -- studs a second along
 ThrowRules.KEEPS, ThrowRules.HEAVY_KEEPS = 0.9, 0.55 -- of the car's pace
+
+ThrowRules.COSTS = 0.5 -- of all it can take
+ThrowRules.DENT, ThrowRules.HEAVY_DENT = 4, 16 -- and what it costs the car
+ThrowRules.LIES, ThrowRules.RISES = 1.1, 1 -- seconds on its back, and getting up
+
+-- THROWING THE CAR (Samuel, Dec 26: "sometimes the bot maybe can grab the car and toss it")
+-- Only a heavy one can: it stands, takes the car by the nose and throws it past itself.
+-- In the air it rolls over once, and whoever drives can roll against that.
+ThrowRules.TOSSES = 0.4 -- of the times, driven into or stood beside
+ThrowRules.TOSS_REST = 20 -- seconds before one throws again
+ThrowRules.TOSS_UP, ThrowRules.TOSS_OUT, ThrowRules.TOSS_KEEPS = 46, 26, 0.45
+ThrowRules.TOSS_ROLL = 6.6 -- radians a second
+
+-- What the car flies off with. `side` is the side of it the machine is on.
+function ThrowRules.toss(speed: Vector3, away: Vector3): Vector3
+	local flat = Vector3.new(speed.X, 0, speed.Z) * ThrowRules.TOSS_KEEPS
+	local out = Vector3.new(away.X, 0, away.Z)
+	if out.Magnitude > 0.1 then
+		flat += out.Unit * ThrowRules.TOSS_OUT
+	end
+	return flat + Vector3.new(0, ThrowRules.TOSS_UP, 0)
+end
+
+function ThrowRules.tosses(isHeavy: boolean, since: number, roll: number): boolean
+	return isHeavy and since > ThrowRules.TOSS_REST and roll < ThrowRules.TOSSES
+end
 
 -- HOLDING ON
 ThrowRules.SURE, ThrowRules.RARE = 40, 130 -- studs a second: nearly always, hardly ever
@@ -57,6 +85,11 @@ end
 -- How far along it comes to rest.
 function ThrowRules.reach(v: Vector3): number
 	return ThrowRules.at(v, ThrowRules.airTime(v) + ThrowRules.SLIDE).Magnitude
+end
+
+-- Until it lies still. From then on a car can hit it again.
+function ThrowRules.landed(v: Vector3): number
+	return ThrowRules.airTime(v) + ThrowRules.SLIDE
 end
 
 -- Whether it gets hold of the car. `roll` is 0 to 1.

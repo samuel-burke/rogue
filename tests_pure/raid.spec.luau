@@ -519,7 +519,7 @@ return function(t)
 		end
 	end)
 
-	t.test("a car at speed goes through one", function()
+	t.test("a car at speed floors one, it gets up, and the second time it is down", function()
 		local s = setup(1)
 		s.disarm()
 		s.Hazards.force("Raid")
@@ -538,7 +538,25 @@ return function(t)
 		chassis.Position = s.at(one)
 		chassis.AssemblyLinearVelocity = Vector3.new(50, 0, 0)
 		s.run(0.2)
+		-- The first time costs it half. It lies there, and gets up.
+		t.eq(one:GetAttribute("Hits"), 0.5)
+		t.eq(one:GetAttribute("Mode"), "Floored")
+		chassis.CFrame, chassis.Position = CFrame.new(900, 3, 900), Vector3.new(900, 3, 900)
+		local seen = {}
+		for _ = 1, 100 do
+			s.run(0.05)
+			seen[one:GetAttribute("Mode")] = true
+		end
+		t.ok(seen.Rise, "it gets up")
+		t.ok(one:GetAttribute("Mode") ~= "Floored" and one:GetAttribute("Mode") ~= "Rise", one:GetAttribute("Mode"))
+		t.eq(one:GetAttribute("Thrown"), nil)
+		t.eq(one:GetAttribute("Hits"), 0.5)
+		-- The second time it stays down.
+		chassis.CFrame = CFrame.new(s.at(one))
+		chassis.Position = s.at(one)
+		s.run(0.2)
 		t.eq(one:GetAttribute("Hits"), 2)
+		t.eq(one:GetAttribute("Mode"), "Down")
 	end)
 
 	t.test("not with the door shut, and the end of the round clears it", function()

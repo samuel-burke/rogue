@@ -106,6 +106,7 @@ local function act(own: Group, one: One, dt: number): string
 				one.blowAt, one.restAt = 0, clock + RaidRules.BLOW_REST
 				if isBeside then
 					told.hurt(if walker.isHeavy then Rules.HEAVY_BLOW else Rules.BLOW, car.Position:Lerp(walker.at + Vector3.new(0, 3, 0), 0.4))
+					Raid.toss(walker, car)
 				end
 			end
 			return "Fight"
@@ -223,6 +224,17 @@ local function put(spot: any, isHomeward: boolean)
 		end
 		return false
 	end
+	pack.struck = function(walker: any, chassis: BasePart)
+		local told = if os.clock() - toldAt < FRESH * 2 then info else nil
+		for _, one in own.ones do
+			if one.walker == walker then
+				one.isPassed = true
+				if told then
+					told.hurt(if walker.isHeavy then Rules.HEAVY_DENT else Rules.DENT, chassis.Position:Lerp(walker.at + Vector3.new(0, 3, 0), 0.5))
+				end
+			end
+		end
+	end
 	pack.rides = function(walker: any, dt: number)
 		for _, one in own.ones do
 			if one.walker == walker then
@@ -292,10 +304,6 @@ local function step(dt: number)
 		local one = own.ones[index]
 		if one.walker.isGone then
 			table.remove(own.ones, index)
-			-- Down with the car on it at speed: that was the car.
-			if told and car and not one.wasOn and Rules.isRam(one.gap, fastest) then
-				told.hurt(if one.walker.isHeavy then Rules.HEAVY_DENT else Rules.DENT, car.Position:Lerp(one.at + Vector3.new(0, 3, 0), 0.5))
-			end
 		elseif car and own.isOut and not one.isPassed then
 			local along = TrapRules.along(own.spot)
 			local past = (car.Position - one.walker.at):Dot(along) * math.sign(car.AssemblyLinearVelocity:Dot(along))

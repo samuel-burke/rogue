@@ -110,13 +110,15 @@ return function(t)
 	t.test("it comes out into the lane, and at speed the car goes through it for a dent", function()
 		for _, spot in Rules.SPOTS do
 			local s = setup()
-			local seen, was, down = 0, s.hull(), 0
+			local seen, was, floored = 0, s.hull(), false
 			s.pass(spot, 1, 250, 90, 4, function()
 				seen = math.max(seen, #s.walkers())
-				down = math.max(down, #s.world.services.Workspace.RoadWalkers:GetChildren() - #s.walkers())
+				for _, one in s.walkers() do
+					floored = floored or one:GetAttribute("Mode") == "Floored"
+				end
 			end)
 			t.eq(seen, 1, `{spot.x}, {spot.z}`)
-			t.eq(down, 1, `{spot.x}: down`)
+			t.ok(floored, `{spot.x}: floored`)
 			local lost = was - s.hull()
 			t.ok(lost > 1 and lost <= Rules.DENT + 1, `{spot.x}: lost {lost}`)
 		end
@@ -203,7 +205,8 @@ return function(t)
 		} do
 			local s, one, time = hangsOn(drive)
 			t.ok(time < 1.3, `{name}: {time}`)
-			t.eq(one:GetAttribute("Mode"), "Down", name)
+			t.eq(one:GetAttribute("Mode"), "Floored", name)
+			t.eq(one:GetAttribute("Hits"), 0.5, name)
 			t.ok(typeof(one:GetAttribute("Thrown")) == "Vector3", name)
 			t.ok((s.car.model:GetAttribute("Close") or 0) >= 1, name)
 		end
@@ -225,6 +228,17 @@ return function(t)
 		local was = s.hull()
 		s.world.run(3)
 		t.eq(s.hull(), was)
+	end)
+
+	t.test("a heavy one can take the car and throw it, off the ground and past itself", function()
+		local s = setup()
+		s.world.services.Workspace:SetAttribute("HuntToss", true)
+		s.pass(Rules.SPOTS[2], 1, 250, 90, 4)
+		local toss = s.car.model:GetAttribute("Toss")
+		t.ok(typeof(toss) == "Vector3" and toss.Y > 30, `{toss}`)
+		t.eq(#s.walkers(), 1)
+		t.ok(s.walkers()[1]:GetAttribute("Mode") ~= "Floored", "it stands there")
+		t.ok(s.hull() < 100)
 	end)
 
 	t.test("over, and they are gone", function()

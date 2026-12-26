@@ -559,3 +559,13 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
 - Convoy in Studio: two shot down from the yard at 144 studs, the others turned back, the base stayed at 100%. Left alone they hit the garage.
 - Not tried: a phone, the sounds (the Mac is muted), frame rate with the siege walker, a whole day played by a person.
 - No tags in the air any more (Samuel: "I don't love tags on everything"): bombers, fires, walkers and consoles have no box. Out of sight, one small dot.
+
+## Version 36: hitting machines with the car (Dec 26)
+
+- A machine the car hits is thrown and lies there, gets up at half of what it can take, and is down for good the second time. One already shot to half goes down the first time. Seen in Studio at 70: floored, on its feet again after 3.5 s.
+- It costs the car 4 of its hull, a heavy one 16; now at the base as well as on the road.
+- Some get hold of the bonnet and pound. A hard brake threw one off after 0.6 s.
+- A heavy one sometimes (4 in 10, at most every 20 s) takes the car and throws it over: 0.8 s in the air, one roll, and the driver can roll against it. Seen in Studio with the switch HuntToss.
+- The roof turret has FIRE and LEAVE for thumbs; a thumb anywhere else only aims. Tested with the pretend Roblox only, not on a phone.
+- Not seen in Studio: a heavy one's slowdown on the car, shooting one off the bonnet.
+- Test switches on Workspace: HuntGrab, HuntToss (true or false).

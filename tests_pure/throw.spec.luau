@@ -42,4 +42,11 @@ return function(t)
 		t.ok(share(185, false) < 0.25)
 		t.eq(share(40, true), 0)
 	end)
+
+	t.test("only a heavy one throws the car, not every time and not twice in a row", function()
+		t.ok(not Rules.tosses(false, 100, 0))
+		t.ok(Rules.tosses(true, 100, 0.1))
+		t.ok(not Rules.tosses(true, 100, 0.9))
+		t.ok(not Rules.tosses(true, 5, 0.1))
+	end)
 end
