@@ -561,7 +561,7 @@ local function watchCars()
 		end
 	end)
 	watch("TownCar", function(model)
-		for _, name in { "DoorL", "DoorR", "RearL", "Canopy" } do
+		for _, name in { "DoorL", "DoorR", "RearL", "BackL", "BackR" } do
 			model:GetAttributeChangedSignal(name):Connect(function()
 				Foley.at(if model:GetAttribute("Kind") == "Carrier" then "TruckDoor" else "CarDoor", model:GetPivot().Position)
 			end)

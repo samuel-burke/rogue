@@ -51,7 +51,7 @@ local KINDS: { [string]: Kind } = {
 		cabin = { Vector3.new(5, 2, 7), Vector3.new(0, 3.6, 0.8) },
 		wheels = { x = 2.52, y = 1.22, z = { -4.15, 4.15 } },
 		lamp = Vector3.new(1.55, 1.6, -6.7),
-		cargo = Vector3.new(0, 3.4, 5),
+		cargo = Vector3.new(0, 3.36, 5.3),
 	},
 	Scout = {
 		title = "Scout truck",
@@ -63,19 +63,19 @@ local KINDS: { [string]: Kind } = {
 		wheels = { x = 2.55, y = 1.55, z = { -4.05, 4.05 } },
 		lamp = Vector3.new(2, 3.1, -6.6),
 		exhaust = Vector3.new(-2.2, 1.7, 6.6),
-		cargo = Vector3.new(0, 3.5, 4.9),
+		cargo = Vector3.new(0, 3, 4.9),
 	},
 	Carrier = {
 		title = "Troop carrier",
 		doors = pair("Carrier", 3.2, 3.4, -2),
-		seats = two(0.9, 2.2, -1.9, 8),
+		seats = two(0.9, 2.2, -0.9, 8),
 		half = Vector3.new(3.3, 4.4, 6.8),
 		size = Vector3.new(6.2, 1.5, 12.8),
 		cabin = { Vector3.new(5.6, 3.2, 10.4), Vector3.new(0, 4.7, 0.9) },
 		wheels = { x = 2.6, y = 1.4, z = { -4.35, 1.55, 4.75 } },
 		lamp = Vector3.new(1.85, 3, -6.6),
 		exhaust = Vector3.new(2.5, 2, 6.5),
-		cargo = Vector3.new(0, 6.9, 4.4),
+		cargo = Vector3.new(0, 6.88, 4.5),
 	},
 	-- Four doors, four seats (Samuel, Dec 26: instead of the one with the canopy).
 	Warden = {
@@ -88,7 +88,7 @@ local KINDS: { [string]: Kind } = {
 		wheels = { x = 2.6, y = 1.5, z = { -4.15, 4.15 } },
 		lamp = Vector3.new(1.85, 2.9, -6.7),
 		exhaust = Vector3.new(-1.75, 1.45, 6.5),
-		cargo = Vector3.new(0, 4.2, 5.2),
+		cargo = Vector3.new(0, 6.5, 2.5),
 	},
 }
 do

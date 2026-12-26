@@ -49988,13 +49988,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -50411,13 +50411,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -50573,13 +50573,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -50784,13 +50784,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -51151,13 +51151,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -51313,13 +51313,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -52644,13 +52644,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -53011,13 +53011,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -53173,13 +53173,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -53335,13 +53335,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,
@@ -53497,13 +53497,13 @@
      }
     },
     "Color": [
-     0.1725,
-     0.2275,
-     0.251
+     0.0941,
+     0.1333,
+     0.1569
     ],
-    "Material": "Glass",
+    "Material": "SmoothPlastic",
     "Reflectance": 0,
-    "Transparency": 0.45,
+    "Transparency": 0.35,
     "Anchored": false,
     "CanCollide": false,
     "CanTouch": false,

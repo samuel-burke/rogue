@@ -59,7 +59,7 @@ TRUCKL = dict(
 TRUCKL.update(Metal=TRUCKL["Steel"], Accent=TRUCKL["Strap"], Body=TRUCKL["Olive"])          # what the tools of shapes.py call them
 ATLAS = {"Patrol": ("patrol",)}
 # Outside the atlases: what light goes through or comes from.
-PLAIN = {"Alert": ("Neon", [255, 70, 40], 0), "Warm": ("Neon", [255, 150, 60], 0), "Amberlight": ("Neon", [255, 170, 70], 0), "Pixel": ("Neon", [110, 210, 235], 0), "CarShell_Glass": ("SmoothPlastic", [39, 30, 22], .3), "Glass": ("Glass", [44, 58, 64], .45), "LightsFront": ("Neon", [237, 247, 255], 0), "LightsRear": ("Neon", [255, 39, 25], 0),
+PLAIN = {"Alert": ("Neon", [255, 70, 40], 0), "Warm": ("Neon", [255, 150, 60], 0), "Amberlight": ("Neon", [255, 170, 70], 0), "Pixel": ("Neon", [110, 210, 235], 0), "CarShell_Glass": ("SmoothPlastic", [39, 30, 22], .3), "Glass": ("SmoothPlastic", [24, 34, 40], .35), "LightsFront": ("Neon", [237, 247, 255], 0), "LightsRear": ("Neon", [255, 39, 25], 0),
          "Glow": ("Neon", [255, 236, 200], 0), "Tail": ("Neon", [150, 30, 24], 0), "Slit": ("Neon", [255, 50, 30], 0)}
 def plain(prop, layer):
     if layer == "Glass" and prop.startswith("Car"): return PLAIN["CarShell_Glass"]

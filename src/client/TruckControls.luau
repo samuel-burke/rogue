@@ -30,7 +30,7 @@ local BOARD_SPEED = 6
 local CAMERA_DISTANCE = 27 -- it is a long truck
 local CAMERA_AFTER = 1.2 -- View.luau has settled on the car's distance by then
 
-local DOORS = { "DoorL", "DoorR", "Tailgate", "RearL", "RearR", "Canopy" }
+local DOORS = { "DoorL", "DoorR", "Tailgate", "RearL", "RearR", "BackL", "BackR" }
 local DOOR_SECONDS = 0.45
 local MAX_STEER = math.rad(28)
 local MAX_SPIN = 0.24 -- radians a frame; more and the tread seems to turn back
@@ -651,7 +651,10 @@ function TruckControls.start()
 				local handle = model:FindFirstChild(name .. "Handle")
 				local prompt = handle and handle:FindFirstChildOfClass("ProximityPrompt")
 				if prompt then
-					prompt.Enabled = isFree and slow and mine == 0
+					-- A back door is so near to the front one that only one of them is offered:
+					-- the front seat goes first.
+					local isBehind = (name == "BackL" and room.DoorL) or (name == "BackR" and room.DoorR)
+					prompt.Enabled = isFree and slow and mine == 0 and not isBehind
 				end
 			end
 		end

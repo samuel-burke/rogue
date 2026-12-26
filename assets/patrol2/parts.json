@@ -77,13 +77,13 @@
       3.7459,
       1.049
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     },
     "InterceptorBody_Pixel": {
@@ -257,13 +257,13 @@
       3.6902,
       -0.4313
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     }
    }
@@ -337,13 +337,13 @@
       3.6902,
       -0.4313
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     }
    }
@@ -464,13 +464,13 @@
       4.9164,
       -0.7465
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     },
     "ScoutBody_Pixel": {
@@ -624,13 +624,13 @@
       4.97,
       -0.8
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     }
    }
@@ -704,13 +704,13 @@
       4.97,
       -0.8
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     }
    }
@@ -1381,13 +1381,13 @@
       4.5636,
       1.3497
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     },
     "WardenBody_Pixel": {
@@ -1541,13 +1541,13 @@
       4.55,
       -0.86
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     }
    }
@@ -1621,13 +1621,13 @@
       4.57,
       1.82
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     }
    }
@@ -1701,13 +1701,13 @@
       4.55,
       -0.86
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     }
    }
@@ -1781,13 +1781,13 @@
       4.57,
       1.82
      ],
-     "material": "Glass",
+     "material": "SmoothPlastic",
      "color": [
-      44,
-      58,
-      64
+      24,
+      34,
+      40
      ],
-     "transparency": 0.45,
+     "transparency": 0.35,
      "plain": true
     }
    }

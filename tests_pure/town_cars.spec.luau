@@ -91,6 +91,23 @@ return function(t)
 		end
 	end)
 
+	t.test("at the four-door the front seats are offered first, the back ones once those are taken", function()
+		local s = setup()
+		local car = s.cars[4]
+		local function shown(door)
+			return car[door .. "Handle"]:FindFirstChildOfClass("ProximityPrompt").Enabled
+		end
+		step(s, 1)
+		t.eq(shown("DoorL"), true)
+		t.eq(shown("BackL"), false)
+		t.eq(shown("BackR"), false)
+		car:SetAttribute("Seat1", 99)
+		step(s, 1)
+		t.eq(shown("DoorL"), false)
+		t.eq(shown("BackL"), true)
+		t.eq(shown("BackR"), false)
+	end)
+
 	t.test("the wheels roll, the front ones steer, and the doors move", function()
 		local s = setup()
 		for _, car in s.cars do
@@ -112,14 +129,16 @@ return function(t)
 			end
 			t.ok(math.abs(front.Joint.C0.RightVector.Z) > 0.1, "steers")
 			t.ok(math.abs(back.Joint.C0.RightVector.Z) < 0.01, "does not")
-			local name = car:GetAttribute("Door1")
-			local rest = car[name].Joint.C0
-			car:SetAttribute(name, true)
-			step(s, 1)
-			t.ok(car[name].Joint.C0 ~= rest, name)
-			car:SetAttribute(name, false)
-			step(s, 1)
-			t.ok((car[name].Joint.C0.Position - rest.Position).Magnitude < 0.01)
+			for index = 1, car:GetAttribute("Seats") do
+				local name = car:GetAttribute(`Door{index}`)
+				local rest = car[name].Joint.C0
+				car:SetAttribute(name, true)
+				step(s, 1)
+				t.ok(car[name].Joint.C0 ~= rest, `{car:GetAttribute("Kind")} {name}`)
+				car:SetAttribute(name, false)
+				step(s, 1)
+				t.ok((car[name].Joint.C0.Position - rest.Position).Magnitude < 0.01)
+			end
 		end
 	end)
 

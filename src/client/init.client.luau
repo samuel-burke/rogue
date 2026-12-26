@@ -42,6 +42,7 @@ require(script.Range).start()
 require(script.TruckControls).start()
 require(script.ItemsHud).start()
 require(script.Comforts).start(round)
+require(script.SeatFit).start()
 if not wasInMenu then
 	require(script.Lights).start(room, round)
 end
