@@ -467,35 +467,22 @@ return function(t)
 		end
 	end)
 
-	t.test("the markers say what it is, how long, and not what to do", function()
+	t.test("no words hang in the air: a dot at most, and nothing on what is in sight", function()
 		local s = setup(Enum.PreferredInput.Touch)
 		s.load()
 		local clock = s.world.clock
 		s.round:SetAttribute("Hazards", serde.encode("json", {
 			{ id = 1, kind = "Fire", x = 0, y = 0, z = -20, endsAt = clock + 7, level = 0, what = "FRIED SERVER" },
-			{ id = 2, kind = "Bomber", x = 27, y = 40, z = 52, endsAt = clock + 14, level = 0, what = "THE POWER LINE" },
+			{ id = 2, kind = "Bomber", x = 27, y = 40, z = 52, endsAt = clock + 14, level = 0, what = "THE BASE" },
 			{ id = 3, kind = "Spy", x = 0, y = 8, z = 54, endsAt = 0, level = 0 },
 		}))
 		s.frames(5)
-		local words = {}
-		local up = 0
 		for _, frame in s.me.PlayerGui.HazardMarkers:GetChildren() do
-			up += if frame.Visible then 1 else 0
-			for _, label in if frame.Visible then frame:GetDescendants() else {} do
-				if label.ClassName == "TextLabel" then
-					words[label.Text] = true
-				end
+			t.ok(frame.Size.X.Offset <= 12, frame.Name)
+			for _, inst in frame:GetDescendants() do
+				t.ok(inst.ClassName ~= "TextLabel", frame.Name)
 			end
 		end
-		t.eq(up, 3)
-		t.ok(words["FRIED SERVER  7"], "fire")
-		t.ok(words["BOMBER  14"], "bomber")
-		for text in words do
-			for _, order in { "SHOOT", "SPRAY", "HEADS", "TURN", "HOLD" } do
-				t.ok(not string.find(text, order, 1, true), text)
-			end
-		end
-		t.ok(words["SPY DRONE"], "spy")
 		local klaxons = 0
 		for _, name in s.played do
 			klaxons += if name == "Klaxon" then 1 else 0

@@ -230,7 +230,7 @@ return function(t)
 		t.eq(#s.line(), 0)
 	end)
 
-	t.test("walking close to one moves it out of the line and onto its marker, never both", function()
+	t.test("close by or far off, every alarm is once in the line and nothing hangs in the air", function()
 		local s = setup()
 		s.set("Hunt", HUNT)
 		s.start()
@@ -239,20 +239,10 @@ return function(t)
 		for z = 60, -80, -4 do
 			s.walk(Vector3.new(-30, 4, z))
 			s.run(0.15)
-			local line, markers = s.line(), s.markers()
-			t.eq(#line + #markers, 2, `at {z}`)
-			for _, name in markers do
-				for _, words in line do
-					t.ok(not string.find(words, name), `{name} is there twice at {z}`)
-				end
-			end
-			local isNear = math.abs(z) <= 26 or math.abs(z + 80) <= 26
-			t.eq(#markers, if isNear then 1 else 0, `markers at {z}`)
+			t.eq(#s.line(), 2, `at {z}`)
+			t.eq(#s.markers(), 0, `at {z}`)
+			t.ok(string.find(s.line()[1], "POWER"), "the most urgent first")
 		end
-		s.walk(Vector3.new(-30, 4, 10))
-		s.run(0.2)
-		t.eq(s.markers()[1], "POWER")
-		t.eq(#s.line(), 1)
 	end)
 
 	t.test("close to two, only the nearest has a marker", function()

@@ -526,6 +526,14 @@ function CrisisHud.start(room: Instance, round: Instance)
 		else
 			far = CrisisHud.away(readSilo())
 		end
+		-- The one right here is in the line with the others: it has no tag of its own any more.
+		-- The console is lit red and its screen says the rest.
+		if near and not near.retake and (not panel or panel.id ~= near.id) and not table.find(far, near) then
+			table.insert(far, near)
+			table.sort(far, function(a, b)
+				return a.endsAt < b.endsAt
+			end)
+		end
 		local time = now()
 
 		PhaseHud.reserve("Alarms", if #far > 0 then LINE_H else 0)
@@ -1034,7 +1042,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 		for name in beacons do
 			local item = touched[name]
 			local marker = markerFor(name)
-			marker.frame.Visible = item ~= nil and name == nearName
+			marker.frame.Visible = false
 			if item then
 				marker.bar.back.Visible = not item.retake
 				marker.title.Text = if item.retake then "EON HAS IT" else item.title
@@ -1136,7 +1144,7 @@ function CrisisHud.start(room: Instance, round: Instance)
 					marker.frame.Visible = false
 					continue
 				end
-				marker.frame.Visible = p == nil
+				marker.frame.Visible = false
 				local at = camera:WorldToViewportPoint(Markers.toward(myPlace, spot.Position) + Vector3.new(0, 3.2, 0))
 				local away = Vector2.new(at.X, at.Y) - middle
 				if at.Z < 0 then

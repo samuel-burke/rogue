@@ -17,7 +17,7 @@ local Pack = require(script.Parent.Pack)
 local Sounds = require(script.Parent.Sounds)
 
 type Item = { id: number, kind: string, x: number, y: number, z: number, endsAt: number, level: number, what: string? }
-type Marker = { frame: Frame, title: TextLabel, bar: Frame, stroke: UIStroke, scale: UIScale }
+type Marker = { dot: Frame, sees: boolean, lookAt: number }
 
 -- What it is and where. Never what to do about it (Samuel, Dec 24: "I don't like all the
 -- mission instructions on the screen. It seems to make it too easy").
@@ -33,6 +33,7 @@ local LOOKS: { [string]: { title: string, color: Color3 } } = {
 	Raid = { title = "WALKERS", color = Color3.fromRGB(255, 70, 60) },
 	Cell = { title = "FUEL CELL", color = Color3.fromRGB(255, 190, 70) },
 }
+local DOT = 12
 local OUTSIDE = Vector3.new(0, 4, 43)
 local BANGS = { "rbxassetid://9113432336", "rbxassetid://9113431774", "rbxassetid://9113431334" }
 local CRACKLE = "rbxassetid://9112747580"
@@ -57,6 +58,15 @@ local function layer(name: string, order: number, insets: Enum.ScreenInsets): Sc
 	return gui
 end
 
+-- Whether nothing stands between the eye and it. What it is part of does not count.
+function HazardHud.isInSight(from: Vector3, to: Vector3, character: Instance?): boolean
+	local how = RaycastParams.new()
+	how.FilterType = Enum.RaycastFilterType.Exclude
+	how.FilterDescendantsInstances = if character then { character } else {}
+	local hit = Workspace:Raycast(from, to - from, how)
+	return hit == nil or (hit.Position - to).Magnitude < 7
+end
+
 local started = false
 function HazardHud.start(room: Instance, round: Instance)
 	if started then
@@ -73,19 +83,15 @@ function HazardHud.start(room: Instance, round: Instance)
 	local over = layer("HazardMarkers", 4, Enum.ScreenInsets.None)
 	local markers: { [string]: Marker } = {}
 	for kind, info in LOOKS do
-		local f = Kit.frame(over, 0, 0, 158, 30, Kit.INK, 0.2)
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Visible = false
-		local scale = Instance.new("UIScale")
-		scale.Parent = f
-		local title = Kit.text(f, 10, 3, 140, 20, 18, info.color)
-		markers[kind] = {
-			frame = f,
-			title = title,
-			bar = Kit.frame(f, 0, 26, 158, 4, info.color),
-			stroke = Kit.stroke(f, info.color, 0.5, 1),
-			scale = scale,
-		}
+		-- No box and no words (Samuel, Dec 25: "I don't love tags on everything"). What is in
+		-- sight has nothing on it at all. What is not is one dot, that way.
+		local dot = Kit.frame(over, 0, 0, DOT, DOT, info.color)
+		dot.Name = kind
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Visible = false
+		corner(dot, DOT)
+		Kit.stroke(dot, Kit.INK, 0.4, 2)
+		markers[kind] = { dot = dot, sees = false, lookAt = 0 }
 	end
 
 	-- WHAT THE HANDS CAN DO
@@ -345,18 +351,8 @@ function HazardHud.start(room: Instance, round: Instance)
 		local view = camera.ViewportSize
 		local middle = view / 2
 		local seen: { [string]: boolean } = {}
-		local taken: { Vector2 } = {}
-		local tags = player.PlayerGui:FindFirstChild("CrisisMarkers")
-		if tags and #items > 0 then
-			for _, tag in tags:GetChildren() do
-				if tag:IsA("Frame") and tag.Visible then
-					table.insert(taken, Vector2.new(tag.Position.X.Offset, tag.Position.Y.Offset))
-				end
-			end
-		end
 		for _, item in items do
 			local marker = markers[item.kind]
-			local info = LOOKS[item.kind]
 			if not marker then
 				continue
 			end
@@ -371,41 +367,32 @@ function HazardHud.start(room: Instance, round: Instance)
 			-- Some move on as the job does, and differ for each player.
 			local moreSpot = More.mark(item.kind)
 			spot = moreSpot or spot
-			seen[item.kind] = true
-			marker.frame.Visible = not isBusy
-			marker.scale.Scale = if isSmall then 0.85 else 1
 			local at = camera:WorldToViewportPoint(if isDrone then spot else Markers.toward(root and root.Position, spot))
+			local isAhead = at.Z > 0 and at.X > 0 and at.X < view.X and at.Y > 0 and at.Y < view.Y
+			if os.clock() >= marker.lookAt then
+				marker.lookAt = os.clock() + 0.2
+				marker.sees = HazardHud.isInSight(camera.CFrame.Position, spot, player.Character)
+			end
+			if isBusy or (isAhead and (isDrone or marker.sees)) then
+				continue
+			end
+			seen[item.kind] = true
 			local away = Vector2.new(at.X, at.Y) - middle
 			if at.Z < 0 then
 				away = -away
 				away = (if away.Magnitude < 1 then Vector2.yAxis else away.Unit) * view.Magnitude
 			end
-			local put = Markers.place(away, Vector2.new(162, 34) * marker.scale.Scale, view)
-			-- Clear of the tags already there (CrisisHud.luau's, and ours).
-			local tall = 36 * marker.scale.Scale
-			local wide = 166 * marker.scale.Scale
-			for _ = 1, 4 do
-				local isClear = true
-				for _, other in taken do
-					if math.abs(other.X - put.X) < wide and math.abs(other.Y - put.Y) < tall then
-						put = Vector2.new(put.X, other.Y + tall)
-						isClear = false
-					end
-				end
-				if isClear then
-					break
-				end
-			end
-			table.insert(taken, put)
-			marker.frame.Position = UDim2.fromOffset(put.X, put.Y)
-			-- What failed, while it only smokes. What a bomber is going for.
-			local title = if item.kind == "Fire" and item.what then item.what else info.title
-			marker.title.Text = if item.endsAt > 0 then `{title}  {math.max(0, math.ceil(item.endsAt - time))}` else title
-			marker.bar.Size = UDim2.fromOffset(158 * math.clamp(item.level, 0, 1), 4)
+			local put = Markers.place(away, Vector2.new(DOT + 4, DOT + 4), view)
+			marker.dot.Position = UDim2.fromOffset(put.X, put.Y)
+			marker.dot.Visible = true
+			-- The less time there is, the quicker it blinks.
+			local left = if item.endsAt > 0 then math.max(0, item.endsAt - time) else math.huge
+			local rate = if left < 4 then 4 elseif left < 10 then 2 else 0
+			marker.dot.BackgroundTransparency = if rate > 0 and (time * rate) % 1 > 0.5 then 0.65 else 0
 		end
 		for kind, marker in markers do
 			if not seen[kind] then
-				marker.frame.Visible = false
+				marker.dot.Visible = false
 			end
 		end
 
