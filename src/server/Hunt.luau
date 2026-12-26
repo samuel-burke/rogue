@@ -223,6 +223,9 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	set.opening = Today.opening()
 	local current = HuntDay.new(random, count(), set)
 	day = current
+	if Config.Horde then
+		current.endsAt += HordeRules.LONGER
+	end
 	if set.isTraced then
 		HuntDay.setTrace(current, 1)
 	end

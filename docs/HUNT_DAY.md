@@ -514,3 +514,17 @@ Samuel: the start felt like the same sequence every time, and the bomber that hu
 - **The big things** (storm, dark, siege walker) come in a shuffled order. It was storm, dark, walker on every first day.
 - **Bombers are a convoy** (`DroneRules.convoyAt`, `Drones.startConvoy`): 4 alone, 5 for two, up to 9. They fly straight over the base and each drops one bomb. 2 of 4 shot down (3 of 5, 4 of 7, 6 of 9) and the rest turn back. All of them through costs 16%. They keep to lanes clear of the rocket and the comms tower. In Dead air it is still one, straight at the tower.
 - **Walkers have a temper** (`shared/MindRules.luau`): bold, wary, curious, sly. They stop to look about, turn to shots, step aside when hit, size somebody up, come round the side. How they attack and warn is unchanged.
+
+## Waves of machines (Dec 25, for version 25)
+
+Samuel: it could feel like a zombie game with evil bots, helicopters and drones. "They can either come to the base or guard critical points on the map or chase you."
+
+- `shared/HordeRules.luau` has the numbers, `server/Horde.luau` runs it, `Config.Horde` turns it off. In Studio `HuntHorde` = a number on Workspace begins that push.
+- **Three jobs.** Breakers tear at the front of the base (up to 11% a wave). Hunters come for people, into the hall too. From the second wave guards stand round a **relay**, and as long as it stands the rest keep coming: nine shots bring it down.
+- **When:** the first 48 to 66 seconds into the day, then 68 to 88 seconds of quiet from the end of one to the next. A wave that is due holds back new alarms until it can come. While one is on no new console rings, and none for 14 seconds after it.
+- **How hard:** 3 machines alone in the first. More with every wave, day and person, nine standing at most. A heavy one from the third on day 1. Bombers with the third and fifth.
+- **Beaten:** 5% back for the base and two dots on the trace. Not beaten after 80 seconds they are called back.
+- The white guards at the garage shoot at them. Somebody who has just got up is left alone for 7 seconds. Somebody alone who drives off takes the wave with them.
+- A day is 110 seconds longer. Simulated with `PUSH=1` (day 1, two people, going at 2): new players win 80% (72% without waves), used to it 100% (100%).
+
+**Drones after the car** fly each in their own way (`shared/FlyRules.luau`): eager, nervous or cunning. They weave, jump aside when hit, hang back when one near them falls, and some dive only for show and mean it the next time.

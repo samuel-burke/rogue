@@ -30,6 +30,10 @@ local Campaign = Pretend.new(".").load("src/shared/Campaign")
 -- CUTS=0.7: how often somebody pulls the core's cut-off rather than lose an alarm.
 local CUTS = tonumber(process.env.CUTS) or 0
 local cuts = 0
+-- PUSH=1: with the waves of machines (HordeRules). How long one takes goes by who shoots.
+local PUSH = process.env.PUSH == "1"
+local Horde = Pretend.new(".").load("src/shared/HordeRules")
+local pushes = { came = 0, beaten = 0, days = 0 }
 
 local function newRandom(seed)
 	local self, state = {}, seed % 2147483647
@@ -187,7 +191,42 @@ local function play(seed, crew, who, goal, options, habits)
 	local function later(seconds, fn)
 		table.insert(jobs, { at = day.clock + seconds, fn = fn })
 	end
+	local push = Horde.new(options.number or 1, random:NextNumber())
+	pushes.days += 1
+	if PUSH then
+		day.endsAt += Horde.LONGER
+	end
 	while result == nil do
+		if PUSH then
+			if push.isOn then
+				push.ran += STEP
+				if day.clock > push.endsAt then
+					Horde.over(push, random:NextNumber())
+					day.nextAt = math.max(day.nextAt, day.clock + Horde.BREATH)
+					if push.isWon then
+						pushes.beaten += 1
+						HuntDay.beaten(day, Horde.MENDS, Horde.DOTS)
+					end
+				end
+			elseif Horde.wait(push, STEP, day.clock, day.stage == "Hold" and #alarms == 0 and not out) then
+				pushes.came += 1
+				local counts, count = Horde.counts(push.push, crew, push.day), 0
+				for _, n in counts do
+					count += n
+				end
+				local hits = (if crew <= 1 then 8 elseif crew <= 4 then 11 else 14)
+				local kills = count * (hits * 0.45 / (who.bomber * 0.75) + 1.5) / crew
+				local seconds = 12 + math.max(count * Horde.every(push.push), kills) * random:NextNumber(0.85, 1.4)
+				push.isWon = seconds < Horde.LASTS
+				seconds = math.min(seconds, Horde.LASTS)
+				push.endsAt = day.clock + seconds
+				HuntDay.mend(day, -math.min(Horde.HARM_MOST, math.max(0, seconds - 18) * Horde.WORK * counts.Breaker * 0.6))
+				for _, hand in hands do
+					hand.freeAt = math.max(hand.freeAt, push.endsAt)
+				end
+			end
+			day.isPushed = push.isOn or (push.isDue and day.clock < Horde.LATEST)
+		end
 		if not habits or habits == "Forget" then
 			table.clear(day.mind)
 			day.prep = nil

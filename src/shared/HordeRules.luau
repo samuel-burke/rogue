@@ -36,6 +36,7 @@ HordeRules.GUARD_KEEPS = 34 -- it goes no further than this from what it guards
 HordeRules.WORK = 0.22 -- percent of the base a second, for each that tears at it
 HordeRules.HARM_MOST = 11 -- in one push
 HordeRules.RELAY_HITS = 9
+HordeRules.LONGER = 110 -- seconds more to a day, for the time they take
 HordeRules.MENDS = 5 -- percent back when a push is beaten
 HordeRules.DOTS = 2 -- and what their radios give away about where EON is
 
