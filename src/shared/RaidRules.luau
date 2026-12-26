@@ -168,6 +168,7 @@ RaidRules.TURRET_BLAST = 3 -- a blast this hard takes it off as well
 RaidRules.LIMP_TIMES = 2 -- while they hang limp
 RaidRules.RAM_SPEED = 32 -- studs a second: this fast and the car goes through one
 RaidRules.RAM_REACH = 7.5
+RaidRules.ON_BONNET = 0.75 -- its soles over the top of the chassis block, when it hangs on
 
 function RaidRules.hits(crew: number, day: number?, isHeavy: boolean?): number
 	local hits = (if crew <= 1 then 8 elseif crew <= 4 then 11 else 14) + 2 * (math.clamp(day or 1, 1, 3) - 1)

@@ -487,6 +487,7 @@ function CarControls.start()
 		end
 	end
 
+	local slammed = 1 -- of its pace, in the next step
 	local function drive(dt: number)
 		local model = car
 		local root = model and model.PrimaryPart
@@ -523,7 +524,8 @@ function CarControls.start()
 			local hit = Workspace:Raycast(from, Vector3.new(0, -down, 0), params)
 			return if hit then { y = hit.Position.Y, normal = hit.Normal or Vector3.yAxis } else nil
 		end
-		local left = Breaking.ahead(root)
+		local left = Breaking.ahead(root) * slammed
+		slammed = 1
 		if left < 1 and motion.last then
 			motion.last *= left -- not a crash
 		end
@@ -577,11 +579,28 @@ function CarControls.start()
 		end
 	end
 
+	-- Into one of EON's walkers (server/Raid.luau): it takes some of the pace.
+	local function watchSlam(item: Instance)
+		item:GetAttributeChangedSignal("Slam"):Connect(function()
+			local slam = item:GetAttribute("Slam")
+			if car ~= item or typeof(slam) ~= "Vector2" then
+				return
+			end
+			if isDriver then
+				slammed = slam.Y
+			end
+			CarCamera.bump(60 * (1 - slam.Y))
+			Cinema.shake(0.35 + 0.8 * (1 - slam.Y))
+			Foley.at("CarCrash", (item :: Model):GetPivot().Position)
+		end)
+	end
+
 	-- A near miss fills the tank (server/Sortie.luau).
 	local function watchClose(item: Instance)
 		if not item:IsA("Model") then
 			return
 		end
+		watchSlam(item)
 		item:GetAttributeChangedSignal("Close"):Connect(function()
 			if car == item then
 				if isDriver then

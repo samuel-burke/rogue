@@ -86,6 +86,7 @@ local function setup(crew, options)
 	local model = world.new("Model", "Car")
 	local chassis = world.new("Part", "Chassis")
 	chassis.CFrame = HOME
+	chassis.Size = Vector3.new(6.6, 0.8, 13)
 	chassis.Parent = model
 	model.PrimaryPart = chassis
 	model.Parent = services.Workspace

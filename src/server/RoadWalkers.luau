@@ -1,7 +1,8 @@
 --!strict
 -- EON's walkers on the road, during a strike (shared/RoadWalkerRules.luau has where, when and
 -- how many). They are a pack of Raid.luau's: shots, wrecks, the car going through one and
--- blows at people on foot are all in there. In here is what they do about a car.
+-- blows at people on foot are all in there. In here is what they do about a car, and what
+-- one does that has got hold of it (shared/ThrowRules.luau).
 --
 --   RoadWalkers.leave(day, trip)    a strike goes out
 --   RoadWalkers.tell(info)          ten times a second while it lasts, as RoadTraps.tell
@@ -9,6 +10,7 @@
 --   RoadWalkers.isNear(x, z)        some stand there now: no trap of the road's as well
 --
 -- In Studio, on Workspace: HuntChase = true has them at every place, every time.
+-- HuntGrab = true: every one gets hold of the car. False: none does.
 -- Off switch: Config.RoadWalkers = false.
 
 local Players = game:GetService("Players")
@@ -19,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local Rules = require(ReplicatedStorage.Shared.RoadWalkerRules)
+local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local TrapRules = require(ReplicatedStorage.Shared.RoadTrapRules)
 local Raid = require(script.Parent.Raid)
 
@@ -29,7 +32,7 @@ export type Info = {
 	hurt: (amount: number, at: Vector3) -> (),
 	near: () -> (),
 }
-type One = { walker: any, index: number, blowAt: number, restAt: number, isPassed: boolean, gap: number, at: Vector3, goal: Vector3? }
+type One = { walker: any, index: number, blowAt: number, restAt: number, isPassed: boolean, gap: number, at: Vector3, goal: Vector3?, wasOn: boolean, left: number, pace: Vector3, top: number }
 type Group = { spot: any, pack: Raid.Pack, ones: { One }, count: number, isOut: boolean, wasAhead: boolean }
 
 local FLAT = Vector3.new(1, 0, 1)
@@ -45,10 +48,19 @@ local day = 1
 local budget = { out = 0, home = 0 }
 local spent: { [any]: boolean } = {}
 local group: Group? = nil
+local random = Random.new()
 local fastest, fastestAt = 0, 0 -- the car, in the last moment
 
 local function isForced(): boolean
 	return RunService:IsStudio() and Workspace:GetAttribute("HuntChase") == true
+end
+
+local function grabs(walker: any, pace: number): boolean
+	local forced = if RunService:IsStudio() then Workspace:GetAttribute("HuntGrab") else nil
+	if forced ~= nil then
+		return forced == true and not walker.isHeavy
+	end
+	return ThrowRules.grabs(pace, walker.isHeavy, random:NextNumber())
 end
 
 local function crowd(): { any }
@@ -129,6 +141,47 @@ local function act(own: Group, one: One, dt: number): string
 	return "Stand"
 end
 
+-- On the bonnet. It beats on it until it is shaken off, shot, or the car stands.
+local function ride(own: Group, one: One, dt: number)
+	local walker, clock = one.walker, os.clock()
+	local told = if clock - toldAt < FRESH * 2 then info else nil
+	local car = told and told.car
+	local body = walker.frame.body
+	walker.at = body.Position - Vector3.new(0, RaidRules.MIDDLE, 0)
+	local speed = if car then car.AssemblyLinearVelocity * FLAT else Vector3.zero
+	if not told or not car or (speed.Magnitude < ThrowRules.STOPPED and one.pace.Magnitude < ThrowRules.STOPPED) then
+		Raid.letGo(walker)
+		-- What it stays near to is where it got off.
+		own.pack.middle = walker.at
+		one.blowAt, one.restAt = 0, clock + 0.8
+		return
+	end
+	-- How hard the car pulls away from under it. Speeding up only presses it to the glass.
+	local pull = (speed - one.pace) / ThrowRules.TIRED
+	one.pace += (speed - one.pace) * math.min(1, dt / ThrowRules.TIRED)
+	-- What it had a moment ago it still has when the car stops under it.
+	one.top = math.max(one.pace.Magnitude, one.top - ThrowRules.FORGETS * dt)
+	local ahead = pull:Dot(car.CFrame.LookVector)
+	if ahead > 0 then
+		pull -= car.CFrame.LookVector * ahead
+	end
+	one.left = ThrowRules.hold(one.left, pull.Magnitude, dt)
+	if one.left <= 0 or car.CFrame.UpVector.Y < ThrowRules.OVER then
+		walker.side = if pull:Dot(car.CFrame.RightVector) > 0 then -1 else 1
+		Raid.throw(walker, if one.pace.Magnitude > 1 then one.pace.Unit * one.top else one.pace)
+		told.near()
+	elseif one.blowAt > 0 then
+		if clock >= one.blowAt then
+			one.blowAt, one.restAt = 0, clock + ThrowRules.EVERY - RaidRules.WIND
+			told.hurt(ThrowRules.BLOW, body.Position)
+		end
+	elseif clock >= one.restAt then
+		one.blowAt = clock + RaidRules.WIND
+		walker.swings += 1
+		walker.frame.model:SetAttribute("Swing", walker.swings)
+	end
+end
+
 local function put(spot: any, isHomeward: boolean)
 	local crew = #Players:GetPlayers()
 	local count = Rules.count(day, crew)
@@ -136,7 +189,7 @@ local function put(spot: any, isHomeward: boolean)
 	local own: Group = { spot = spot, pack = pack, ones = {}, count = count, isOut = false, wasAhead = false }
 	for index = 1, count do
 		pack.send(Rules.standAt(spot, index, count, Rules.OFF), crew, index == count and Rules.hasHeavy(day, isHomeward))
-		table.insert(own.ones, { walker = pack.list[#pack.list], index = index, blowAt = 0, restAt = 0, isPassed = false, gap = math.huge, at = Vector3.zero, goal = nil })
+		table.insert(own.ones, { walker = pack.list[#pack.list], index = index, blowAt = 0, restAt = 0, isPassed = false, gap = math.huge, at = Vector3.zero, goal = nil, wasOn = false, left = ThrowRules.HOLDS, pace = Vector3.zero, top = 0 })
 	end
 	pack.after = function(walker: any, isBusy: boolean, dt: number): string?
 		if isBusy then
@@ -148,6 +201,34 @@ local function put(spot: any, isHomeward: boolean)
 			end
 		end
 		return nil
+	end
+	pack.grabs = function(walker: any, chassis: BasePart): boolean
+		local speed = chassis.AssemblyLinearVelocity * FLAT
+		for _, one in own.ones do
+			-- One at a time.
+			if one.walker.grip then
+				return false
+			end
+		end
+		for _, one in own.ones do
+			local told = if os.clock() - toldAt < FRESH then info else nil
+			if one.walker == walker and told and told.car == chassis and not one.wasOn and grabs(walker, speed.Magnitude) then
+				one.wasOn, one.isPassed = true, true
+				one.left, one.pace, one.top = ThrowRules.HOLDS, speed, speed.Magnitude
+				one.blowAt, one.restAt = 0, os.clock() + 0.7
+				Raid.grab(walker, chassis)
+				told.hurt(Rules.DENT, chassis.Position:Lerp(walker.at + Vector3.new(0, 3, 0), 0.5))
+				return true
+			end
+		end
+		return false
+	end
+	pack.rides = function(walker: any, dt: number)
+		for _, one in own.ones do
+			if one.walker == walker then
+				ride(own, one, dt)
+			end
+		end
 	end
 	group = own
 end
@@ -186,7 +267,6 @@ local function step(dt: number)
 		end
 	end
 
-	local middle = Vector3.new(own.spot.x, 0, own.spot.z)
 	if car then
 		local speed = (car.AssemblyLinearVelocity * FLAT).Magnitude
 		if speed > fastest or clock - fastestAt > 0.4 then
@@ -213,7 +293,7 @@ local function step(dt: number)
 		if one.walker.isGone then
 			table.remove(own.ones, index)
 			-- Down with the car on it at speed: that was the car.
-			if told and car and Rules.isRam(one.gap, fastest) then
+			if told and car and not one.wasOn and Rules.isRam(one.gap, fastest) then
 				told.hurt(if one.walker.isHeavy then Rules.HEAVY_DENT else Rules.DENT, car.Position:Lerp(one.at + Vector3.new(0, 3, 0), 0.5))
 			end
 		elseif car and own.isOut and not one.isPassed then
@@ -229,6 +309,12 @@ local function step(dt: number)
 	end
 
 	-- Out of sight, or it is all over.
+	for _, one in own.ones do
+		if one.walker.grip and clock - toldAt <= STAY then
+			return
+		end
+	end
+	local middle = own.pack.middle
 	local far = if car then ((car.Position - middle) * FLAT).Magnitude else 0
 	local isAhead = car ~= nil and ((middle - car.Position) * FLAT):Dot(car.AssemblyLinearVelocity) > 0
 	local isLeft = car ~= nil and ((own.isOut and far > Rules.GONE and not isAhead) or far > Rules.SEEN * 1.3 or (not own.isOut and far > Rules.NEAREST * 1.5 and not isAhead and car.AssemblyLinearVelocity.Magnitude > 20))

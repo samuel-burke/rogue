@@ -1,6 +1,7 @@
 --!strict
 -- Behind one of the guns on the edge of the roof (server/RoofTurret.luau): the mouse, a
--- stick or a thumb turns it, the trigger held fires it, and a step away or E leaves it. The
+-- stick or a thumb turns it, the trigger held fires it, and a step away or E leaves it. On a
+-- touch screen there is a button for each, and a thumb anywhere else only aims. The
 -- barrels glow as they get hot, and glowing white it has to cool.
 --
 --   RoofTurret.start(room, round)
@@ -18,6 +19,7 @@ local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
 local GunFx = require(script.Parent.GunFx)
 local GunSound = require(script.Parent.GunSound)
+local Kit = require(script.Parent.ScreenKit)
 
 local HOT = Color3.fromRGB(255, 96, 30)
 local LEAVES = { [Enum.KeyCode.W] = true, [Enum.KeyCode.A] = true, [Enum.KeyCode.S] = true, [Enum.KeyCode.D] = true, [Enum.KeyCode.Space] = true, [Enum.KeyCode.E] = true, [Enum.KeyCode.ButtonB] = true }
@@ -25,6 +27,26 @@ local MOUSE, STICK, THUMB = 0.0032, 2.6, 0.006
 local SETTLES = 0.35 -- seconds before a key leaves it again
 
 local RoofTurret = {}
+
+local function makeButton(parent: Instance, name: string, text: string, size: number, color: Color3): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Size = UDim2.fromOffset(size, size)
+	button.BackgroundColor3 = color
+	button.BackgroundTransparency = 0.25
+	button.AutoButtonColor = false
+	button.TextColor3 = Kit.WHITE
+	button.TextSize = if size > 80 then 18 else 14
+	button.FontFace = Kit.BOLD
+	button.Text = text
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = button
+	Kit.stroke(button, Kit.WHITE, 0.4, 2)
+	button.Parent = parent
+	return button
+end
 
 function RoofTurret.start(room: Instance, round: Instance)
 	local me = Players.LocalPlayer :: Player
@@ -48,12 +70,23 @@ function RoofTurret.start(room: Instance, round: Instance)
 		line.Parent = gui
 	end
 	gui.Parent = me:WaitForChild("PlayerGui")
+	-- For thumbs. In the places of the sidearm's trigger and the car's way out.
+	local thumbs = Instance.new("ScreenGui")
+	thumbs.Name = "TurretThumbs"
+	thumbs.ResetOnSpawn = false
+	thumbs.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	thumbs.DisplayOrder = 8
+	thumbs.Enabled = false
+	thumbs.Parent = me:WaitForChild("PlayerGui")
+	local trigger = makeButton(thumbs, "Trigger", "FIRE", 88, Color3.fromRGB(190, 48, 32))
+	local wayOut = makeButton(thumbs, "Leave", "LEAVE", 66, Kit.INK)
 
 	local index: number? = nil
 	local turn, tilt = 0, 0
 	local isHeld = false
 	local stick = Vector2.zero
-	local thumb: InputObject? = nil
+	local thumb: InputObject? = nil -- it aims
+	local finger: InputObject? = nil -- on the trigger, and it aims as well
 	local since, nextShot = 0, 0
 	local heat = Rules.newHeat(os.clock())
 	local shots = 0
@@ -142,7 +175,8 @@ function RoofTurret.start(room: Instance, round: Instance)
 		local camera = Workspace.CurrentCamera
 		index = number
 		gui.Enabled = number ~= nil
-		isHeld, stick, thumb = false, Vector2.zero, nil
+		thumbs.Enabled = false
+		isHeld, stick, thumb, finger = false, Vector2.zero, nil, nil
 		if number then
 			since = os.clock()
 			turn, tilt = 0, -0.35
@@ -176,14 +210,29 @@ function RoofTurret.start(room: Instance, round: Instance)
 			ask:FireServer("Leave")
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
 			isHeld = true
-		elseif input.UserInputType == Enum.UserInputType.Touch and not isTaken then
-			thumb, isHeld = input, true
+		elseif input.UserInputType == Enum.UserInputType.Touch and not isTaken and not thumb and input ~= finger then
+			thumb = input
+		end
+	end)
+	trigger.InputBegan:Connect(function(input: InputObject)
+		if index and input.UserInputType == Enum.UserInputType.Touch then
+			finger, isHeld = input, true
+			if thumb == input then
+				thumb = nil
+			end
+		end
+	end)
+	wayOut.Activated:Connect(function()
+		if index then
+			ask:FireServer("Leave")
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input == thumb or input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
-			isHeld = false
+		if input == thumb then
 			thumb = nil
+		elseif input == finger or input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
+			isHeld = false
+			finger = nil
 		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
 			stick = Vector2.zero
 		end
@@ -194,7 +243,7 @@ function RoofTurret.start(room: Instance, round: Instance)
 		elseif input.UserInputType == Enum.UserInputType.MouseMovement then
 			turn -= input.Delta.X * MOUSE
 			tilt -= input.Delta.Y * MOUSE
-		elseif input == thumb then
+		elseif input == thumb or input == finger then
 			turn -= input.Delta.X * THUMB
 			tilt -= input.Delta.Y * THUMB
 		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
@@ -220,6 +269,15 @@ function RoofTurret.start(room: Instance, round: Instance)
 			return
 		end
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		thumbs.Enabled = isTouch
+		if isTouch then
+			local view = camera.ViewportSize
+			local isBig = math.min(view.X, view.Y) > 500
+			trigger.Position = if isBig then UDim2.new(1, -230, 1, -150) else UDim2.new(1, -138, 1, -120)
+			wayOut.Position = trigger.Position + UDim2.fromOffset(-20, -98)
+			trigger.BackgroundTransparency = if isHeld then 0 else 0.25
+		end
 		if stick.Magnitude > 0.15 then
 			turn -= stick.X * STICK * dt
 			tilt += stick.Y * STICK * 0.7 * dt

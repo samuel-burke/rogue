@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
+local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local Cinema = require(script.Parent.Cinema)
 local Figures = require(script.Parent.Scenes.Figures)
 local Foley = require(script.Parent.Foley)
@@ -63,6 +64,10 @@ type Walker = {
 	health: number,
 	pops: number, -- when sparks next fly off it
 	landed: boolean,
+	thrown: Vector3?, -- a car went through it: how it flew off
+	from: CFrame?, -- and out of what
+	base: CFrame,
+	slidAt: number,
 	isParked: boolean,
 	links: { RBXScriptConnection },
 }
@@ -157,6 +162,10 @@ local function add(model: Instance)
 		health = (model:GetAttribute("Health") or 1) :: number,
 		pops = 0,
 		landed = model:GetAttribute("Mode") == "Down",
+		thrown = nil,
+		from = nil,
+		base = body.CFrame,
+		slidAt = 0,
 		isParked = false,
 		links = {},
 	}
@@ -185,10 +194,17 @@ local function add(model: Instance)
 		walker.since = os.clock()
 		if walker.mode == "Limp" then
 			Foley.at("ArmLimp", body.Position)
+		elseif walker.mode == "Cling" then
+			Foley.at("ArmSlam", body.Position)
+			sparks(body.Position, 24)
 		elseif walker.mode == "Down" then
+			local v = model:GetAttribute("Thrown")
+			if typeof(v) == "Vector3" and not walker.isOurs then
+				walker.thrown, walker.from = v, walker.base
+			end
 			Foley.at("DroneSmash", body.Position)
 			sparks(body.Position + Vector3.new(0, 1.5, 0), 36)
-			task.delay(FALL_SECONDS, function()
+			task.delay(if walker.thrown then ThrowRules.airTime(walker.thrown) else FALL_SECONDS, function()
 				Foley.at("DroneCrash", body.Position)
 			end)
 		elseif before == "Limp" then
@@ -277,6 +293,12 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 	local swing = clock - walker.swungAt
 	if mode == "Down" then
 		return if walker.isOurs then Figures.slump() else Figures.sprawl(walker.seed)
+	elseif mode == "Cling" then
+		local share = math.clamp(swing / (RaidRules.WIND * 0.8), 0, 1)
+		local down = math.clamp((swing - RaidRules.WIND) / BLOW_SECONDS, 0, 1)
+		local rest = 1 - math.clamp((swing - RaidRules.WIND - 0.3) / 0.35, 0, 1)
+		local lifted = share * share * (3 - 2 * share) * rest
+		return Figures.cling(clock, walker.seed, lifted, down * rest, if walker.seed % 2 < 1 then 1 else -1)
 	elseif mode == "Limp" then
 		return Figures.hang(clock, walker.seed)
 	elseif swing < RaidRules.WIND + 0.5 then
@@ -387,6 +409,51 @@ local function show(walker: Walker, clock: number, far: number)
 	end
 end
 
+-- Where one is that a car went through: over and over, down on its back, and along the
+-- ground with sparks under it. `floor` is where the server has it.
+local HIPS = Vector3.new(0, 3.2, 0)
+local function tumble(walker: Walker, v: Vector3, from: CFrame, floor: Vector3, clock: number, eye: Vector3): CFrame
+	local since = clock - walker.since
+	local air = ThrowRules.airTime(v)
+	local t = math.clamp(since / air, 0, 1)
+	local way = v * FLAT
+	local along = if way.Magnitude > 0.1 then way.Unit else Vector3.xAxis
+	local start = from * HIPS
+	-- From where its hips were, to just over the ground where it ends.
+	local over = ThrowRules.at(v, since)
+	local low = floor.Y + 1.3
+	local at = Vector3.new(start.X, start.Y + (low - start.Y) * t, start.Z) + over
+	if t >= 1 then
+		at = Vector3.new(at.X, low, at.Z)
+	end
+	-- Head first, round the axis across its way. It ends flat on its back.
+	local across = Vector3.yAxis:Cross(along)
+	local flat = CFrame.lookAlong(Vector3.zero, along) * CFrame.Angles(math.pi / 2, 0, 0)
+	local turns = if v.Y > 18 then 2 else 1
+	local left = (1 - t) * math.pi * 2 * turns
+	local spun = CFrame.fromAxisAngle(across, -left) * flat
+	local turned = from.Rotation:Lerp(spun, math.clamp(since / 0.18, 0, 1))
+	if t >= 1 then
+		-- It slews round as it slides.
+		local slid = math.clamp((since - air) / ThrowRules.SLIDE, 0, 1)
+		turned = CFrame.Angles(0, (1 - (1 - slid) ^ 2) * (0.5 + walker.seed * 0.08), 0) * flat
+		if not walker.landed then
+			walker.landed = true
+			WalkerFx.dust(at - Vector3.new(0, 1, 0), 22, 2.6)
+			sparks(at, 30)
+			local near = 1 - math.clamp((at - eye).Magnitude / 60, 0, 1)
+			if near > 0 then
+				Cinema.shake(0.35 * near)
+			end
+		elseif slid < 0.8 and clock >= walker.slidAt then
+			walker.slidAt = clock + 0.07
+			WalkerFx.dust(at - Vector3.new(0, 1, 0), 3, 1.4)
+			sparks(at - Vector3.new(0, 1, 0), 5)
+		end
+	end
+	return CFrame.new(at) * turned * CFrame.new(-HIPS)
+end
+
 local function step(walker: Walker, dt: number, eye: Vector3)
 	local clock = os.clock()
 	local body = walker.body
@@ -403,7 +470,7 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 		walker.isParked = false
 	end
 
-	local moved = ((at - walker.last) * FLAT).Magnitude
+	local moved = if walker.mode == "Cling" or walker.thrown then 0 else ((at - walker.last) * FLAT).Magnitude
 	walker.last = at
 	if dt > 0 then
 		walker.pace += (moved / dt - walker.pace) * math.min(1, 8 * dt)
@@ -494,7 +561,11 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 	local look = body.CFrame.LookVector * FLAT
 	local floor = at - MIDDLE
 	local base = if look.Magnitude > 0.05 then CFrame.lookAt(floor, floor + look) else CFrame.new(floor)
-	if walker.mode == "Down" and not walker.isOurs then
+	if walker.mode == "Cling" then
+		base = body.CFrame * CFrame.new(-MIDDLE)
+	elseif walker.thrown and walker.from then
+		base = tumble(walker, walker.thrown, walker.from, floor, clock, eye)
+	elseif walker.mode == "Down" and not walker.isOurs then
 		-- Over on its back, slowly at first, and it bounces once.
 		local t = math.clamp((clock - walker.since) / FALL_SECONDS, 0, 1)
 		local fall = t * t
@@ -512,6 +583,7 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 		end
 		base *= CFrame.new(0, 1.2 * t, 0) * CFrame.Angles(math.rad(86) * fall, 0, 0)
 	end
+	walker.base = base
 	Figures.put(walker.figure, base, { joints = joints, lift = walker.lift })
 end
 

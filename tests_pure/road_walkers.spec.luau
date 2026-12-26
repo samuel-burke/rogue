@@ -15,6 +15,7 @@ local function setup()
 	s.round.HeliFire.FireAllClients = function() end
 	s.world.isStudio = true
 	s.world.services.Workspace:SetAttribute("HuntChase", true)
+	s.world.services.Workspace:SetAttribute("HuntGrab", false)
 	s.sit(s.players[1])
 	function s.walkers()
 		local list = {}
@@ -150,6 +151,80 @@ return function(t)
 			end
 		end)
 		t.eq(s.hull(), 100)
+	end)
+
+	-- One that has got hold of the car. The car goes on as `drive` says, a step at a time.
+	local function hangsOn(drive)
+		local s = setup()
+		s.world.services.Workspace:SetAttribute("HuntGrab", true)
+		s.pass(Rules.SPOTS[2], 1, 250, 90, 4)
+		local one = s.walkers()[1]
+		t.ok(one and one:GetAttribute("Mode") == "Cling", `it is on the car: {one and one:GetAttribute("Mode")} {#s.world.services.Workspace.RoadWalkers:GetChildren()} {s.hull()}`)
+		t.eq(#s.walkers(), 1)
+		local after = s.hull()
+		t.ok(after < 100 and after >= 100 - Rules.DENT - 10, `{after}`)
+		local chassis = s.car.model.PrimaryPart
+		local along = chassis.AssemblyLinearVelocity.Unit
+		local time = 0
+		while time < 12 and #s.walkers() == 1 and one:GetAttribute("Mode") == "Cling" do
+			local speed, turned = drive(time, along)
+			chassis.AssemblyLinearVelocity = speed
+			chassis.CFrame = (turned or CFrame.lookAlong(chassis.Position, along)) + Vector3.zero
+			one.Body.CFrame = chassis.CFrame * CFrame.new(0, 3, -4)
+			one.Body.AssemblyLinearVelocity = speed
+			time += 0.05
+			s.world.run(0.05)
+		end
+		return s, one, time
+	end
+
+	t.test("one that gets hold of the car beats on it for as long as it is let", function()
+		local s, one, time = hangsOn(function(_, along)
+			return along * 90
+		end)
+		t.ok(time >= 12, `{time}`)
+		t.ok(s.hull() < 80 and s.hull() > 40, `{s.hull()}`)
+		-- A bend taken at a common pace does not get rid of it.
+		s, one, time = hangsOn(function(now, along)
+			local turn = CFrame.Angles(0, math.min(now, 1.6), 0)
+			return turn * along * 90, CFrame.lookAlong(Vector3.new(0, 3, 0), turn * along)
+		end)
+		t.ok(time >= 12, `a bend: {time}`)
+	end)
+
+	t.test("a hard brake, a roll or a shot takes it off, thrown, and the driver has the tank for it", function()
+		for name, drive in {
+			brake = function(now, along)
+				return along * math.max(20, 90 - now * 165)
+			end,
+			roll = function(now, along)
+				return along * 90, CFrame.lookAlong(Vector3.new(0, 3, 0), along) * CFrame.Angles(0, 0, math.min(now * 4, 3))
+			end,
+		} do
+			local s, one, time = hangsOn(drive)
+			t.ok(time < 1.3, `{name}: {time}`)
+			t.eq(one:GetAttribute("Mode"), "Down", name)
+			t.ok(typeof(one:GetAttribute("Thrown")) == "Vector3", name)
+			t.ok((s.car.model:GetAttribute("Close") or 0) >= 1, name)
+		end
+	end)
+
+	t.test("stopped, it climbs down and goes on beside the car, and it can be shot off", function()
+		local s, one, time = hangsOn(function(now, along)
+			return along * 0.1
+		end)
+		t.ok(time < 1.5, `{time}`)
+		local away = one.Body.CFrame.Position - s.car.model.PrimaryPart.CFrame.Position
+		t.ok(math.abs(away.X) + math.abs(away.Z) > 5, `beside it: {away}`)
+		s = setup()
+		s.world.services.Workspace:SetAttribute("HuntGrab", true)
+		s.pass(Rules.SPOTS[2], 1, 250, 90, 4)
+		one = s.walkers()[1]
+		s.targets[one](s.players[1], { much = 50, isWeak = false, kind = "Sidearm" })
+		t.eq(one:GetAttribute("Mode"), "Down")
+		local was = s.hull()
+		s.world.run(3)
+		t.eq(s.hull(), was)
 	end)
 
 	t.test("over, and they are gone", function()

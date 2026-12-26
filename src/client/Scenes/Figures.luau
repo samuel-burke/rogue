@@ -495,6 +495,25 @@ function Figures.hang(t: number, seed: number): Pose
 	return { joints = joints, lift = 0 }
 end
 
+-- On a car's bonnet: down on its knees, one hand holds on, the other beats on the glass.
+-- `share` and `down` as in Figures.blow, `side` the arm that holds.
+function Figures.cling(t: number, seed: number, share: number, down: number, side: number): Pose
+	local shudder = math.noise(t * 9, seed) * 0.07
+	local lift = share * (1 - down)
+	local own, other = if side > 0 then "Left" else "Right", if side > 0 then "Right" else "Left"
+	local joints: { [string]: CFrame } = {
+		UpperTorso = CFrame.Angles(-0.75 + 0.42 * lift - 0.12 * down + shudder, side * (0.35 * lift - 0.2 * down), shudder),
+		Head = CFrame.Angles(0.5 - 0.2 * lift, 0, shudder * 2),
+		[own .. "UpperArm"] = CFrame.Angles(1.15 + shudder, 0, -side * 0.35),
+		[own .. "LowerArm"] = lean(0.35),
+		[other .. "UpperArm"] = CFrame.Angles(0.9 + 1.9 * lift + 0.5 * down, 0, side * 0.35 * lift),
+		[other .. "LowerArm"] = lean(0.5 + 0.7 * lift - 0.3 * down),
+	}
+	leg(joints, "Left", 1.35, 2.3)
+	leg(joints, "Right", 1.1, 2.2)
+	return { joints = joints, lift = 0 }
+end
+
 -- Sat down on the ground, one knee up, hands beside it: one of ours that has had enough.
 function Figures.slump(): Pose
 	local joints: { [string]: CFrame } = {

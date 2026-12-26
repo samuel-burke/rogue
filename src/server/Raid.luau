@@ -32,6 +32,7 @@ local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
+local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
 local GarageDoor = require(script.Parent.GarageDoor)
 local Kit = require(script.Parent.DecorKit)
@@ -88,6 +89,7 @@ type Walker = {
 	lostFor: number, -- seconds that it has seen nobody, away from the base
 	foe: Player?, -- who shot it, and it goes after them
 	foeTill: number,
+	grip: Weld?, -- it hangs on a car
 }
 type Near = { player: Player, root: BasePart }
 export type Pack = {
@@ -114,6 +116,10 @@ export type Pack = {
 	holds: boolean?, -- one that is shot may leave its work for whoever did it
 	isWild: boolean?, -- and now all of them come for anybody on their side of the front wall
 	isHeld: ((walker: Walker) -> boolean)?, -- it cannot move at all now (Prowler.luau)
+	-- A car goes through it. True: it has got hold of that (Raid.grab), and `rides` sees to
+	-- it from then on, until Raid.letGo or Raid.throw.
+	grabs: ((walker: Walker, chassis: BasePart) -> boolean)?,
+	rides: ((walker: Walker, dt: number) -> ())?,
 }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3, with: Player?, isWalking: boolean, lostFor: number, stuckFor: number, lean: number }
 type Box = { model: Model, job: RaidRules.Job, left: number, lid: Part, lamp: Part, light: PointLight, sparks: ParticleEmitter, smoke: ParticleEmitter, shut: CFrame }
@@ -450,6 +456,22 @@ local function remove(walker: Walker)
 	walker.frame.far:Destroy()
 end
 
+-- Where it lands is worked out here once, so that it is not inside a wall.
+local function fling(walker: Walker, speed: Vector3, side: number)
+	local v = ThrowRules.away(speed, side, walker.isHeavy)
+	if v == Vector3.zero then
+		return
+	end
+	local flat = v * FLAT
+	local far = ThrowRules.reach(v)
+	local hit = Workspace:Raycast(walker.at + MIDDLE, flat.Unit * (far + 4), sight)
+	if hit then
+		local share = math.clamp((hit.Distance - 4) / far, 0, 1)
+		v = Vector3.new(v.X * share, v.Y, v.Z * share)
+	end
+	walker.frame.model:SetAttribute("Thrown", v)
+end
+
 function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 	if walker.isGone then
 		return
@@ -487,6 +509,12 @@ function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 		MindRules.hit(walker.mind, random, walker.at, root.Position)
 	end
 	if isDown then
+		if walker.grip then
+			-- Off the car it was hanging on, and it goes on the way that went.
+			local speed = walker.frame.body.AssemblyLinearVelocity
+			Raid.letGo(walker)
+			fling(walker, speed, walker.side)
+		end
 		remove(walker)
 		if isOff then
 			-- The shot that felled it took this off as well.
@@ -552,6 +580,7 @@ local function newWalker(slot: number, from: Vector3, look: Vector3, crew: numbe
 		isQuick = isQuick == true,
 		shots = 0,
 		lean = 1,
+		grip = nil,
 		lostFor = 0,
 		foe = nil,
 		foeTill = 0,
@@ -1005,14 +1034,86 @@ end
 
 -- A CAR THROUGH ONE -------------------------------------------------------------------------
 
-local function ram(list: { Walker })
+-- On the bonnet, its face to the glass.
+function Raid.grab(walker: Walker, chassis: BasePart)
+	local frame = walker.frame
+	local body = frame.body
+	local size = chassis.Size
+	local seat = CFrame.new(walker.side * 1.2, size.Y / 2 + RaidRules.ON_BONNET + RaidRules.MIDDLE, -size.Z * 0.49) * CFrame.Angles(0, math.pi, 0)
+	frame.align.Enabled, frame.level.Enabled = false, false
+	body.CFrame = chassis.CFrame * seat
+	body.Massless = true
+	local grip = Instance.new("Weld")
+	grip.Part0, grip.Part1 = chassis, body
+	grip.C0 = seat
+	grip.Parent = body
+	walker.grip = grip
+	walker.blowAt = 0
+	set(frame.model, "Mode", "Cling")
+end
+
+-- Off it, and on its feet where it is.
+function Raid.letGo(walker: Walker)
+	local frame, grip = walker.frame, walker.grip
+	if not grip then
+		return
+	end
+	walker.grip = nil
+	local chassis = grip.Part0
+	local under = sight
+	-- First of all: while it holds, whose it is is whose the car is.
+	grip:Destroy()
+	local body = frame.body
+	body.Massless = false
+	if body:CanSetNetworkOwnership() then
+		body:SetNetworkOwner(nil)
+	end
+	-- Down beside the car, not on it.
+	local from = body.Position
+	if chassis then
+		local right = chassis.CFrame.RightVector * FLAT
+		if right.Magnitude > 0.3 then
+			from = chassis.Position + right.Unit * walker.side * (chassis.Size.X / 2 + 3) + chassis.CFrame.LookVector * FLAT * 3
+		end
+		local rays = RaycastParams.new()
+		rays.FilterType = Enum.RaycastFilterType.Exclude
+		rays.FilterDescendantsInstances = { chassis.Parent :: Instance, frame.model.Parent :: Instance }
+		under = rays
+	end
+	local ground = Workspace:Raycast(from + Vector3.new(0, 4, 0), Vector3.new(0, -60, 0), under)
+	walker.at = Vector3.new(from.X, if ground then ground.Position.Y else from.Y - RaidRules.MIDDLE, from.Z)
+	local look = body.CFrame.LookVector * FLAT
+	walker.look = if look.Magnitude > 0.05 then look.Unit else walker.look
+	body.CFrame = CFrame.lookAlong(walker.at + MIDDLE, walker.look)
+	body.AssemblyLinearVelocity, body.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+	frame.align.Enabled, frame.level.Enabled = true, true
+	place(frame, walker.at, walker.look)
+end
+
+-- Off the car, with the pace it still has.
+function Raid.throw(walker: Walker, speed: Vector3)
+	Raid.letGo(walker)
+	fling(walker, speed, walker.side)
+	hurt(walker, nil, walker.hull.most * 4, false)
+end
+
+local function ram(list: { Walker }, pack: Pack?)
 	for _, name in { "Car", "Truck" } do
 		local car = Workspace:FindFirstChild(name)
 		local chassis = car and car:FindFirstChild("Chassis")
-		if chassis and chassis:IsA("BasePart") and chassis.AssemblyLinearVelocity.Magnitude >= RaidRules.RAM_SPEED then
+		if car and chassis and chassis:IsA("BasePart") and chassis.AssemblyLinearVelocity.Magnitude >= RaidRules.RAM_SPEED then
 			for _, walker in table.clone(list) do
-				if ((walker.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - walker.at.Y) < 8 then
-					hurt(walker, nil, walker.hull.most, false)
+				if not walker.grip and ((walker.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - walker.at.Y) < 8 then
+					local speed = chassis.AssemblyLinearVelocity
+					local off = (walker.at - chassis.Position) * FLAT
+					walker.side = if off:Dot(Vector3.new(-speed.Z, 0, speed.X)) < 0 then -1 else 1
+					local before = car:GetAttribute("Slam")
+					local count = if typeof(before) == "Vector2" then before.X else 0
+					car:SetAttribute("Slam", Vector2.new(count + 1, if walker.isHeavy then ThrowRules.HEAVY_KEEPS else ThrowRules.KEEPS))
+					if not (pack and pack.grabs and pack.grabs(walker, chassis)) then
+						fling(walker, speed, walker.side)
+						hurt(walker, nil, walker.hull.most * 4, false)
+					end
 				end
 			end
 		end
@@ -1078,7 +1179,7 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 				return
 			end
 			look(folder)
-			ram(list)
+			ram(list, pack)
 			for _, walker in table.clone(list) do
 				-- Nobody can shoot what nobody can see. With all of them in the car it waits.
 				-- Those with something else to do (PadWalkers) stay.
@@ -1086,6 +1187,16 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 				if not pack.after and walker.lostFor >= RaidRules.HUNT_LOST then
 					remove(walker)
 					walker.frame.model:Destroy()
+					continue
+				end
+				if walker.isGone then
+					continue
+				elseif walker.grip then
+					if pack.rides then
+						pack.rides(walker, dt)
+					else
+						Raid.letGo(walker)
+					end
 					continue
 				end
 				if pack.isHeld and pack.isHeld(walker) then
