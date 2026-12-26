@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 33 (mac/machines, seen in Studio, alone, PC)
+
+- A power cut (7 to 14 s) with machines in the hall was black toward the back wall, and the gun and the torch cannot be held together. Now eyes get used to it within 2.5 s: still dark and red, but the floor, the desks and the machines can be made out. Back to normal with the power.
+- Wave 3 through the broken door: they get to somebody at the back of the hall within about 24 s, and none got stuck on the way.
+
 ## Dec 26: for version 32 (mac/machines, seen in Studio, alone, PC)
 
 - Machines at the front wall hammer on it with both fists, with sparks and the sound of it. Before, they stood with their arms down while the base lost health.

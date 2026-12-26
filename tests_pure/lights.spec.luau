@@ -195,4 +195,24 @@ return function(t)
 		s.world.run(10)
 		t.ok(math.abs(light.Brightness - 0.8) < 0.001)
 	end)
+
+	t.test("with the power out eyes get used to it, and it is over when the power is back", function()
+		local s = setup()
+		local lighting = s.world.services.Lighting
+		s.set({ State = "Assault" })
+		s.world.run(3, 0.1)
+		local exposure, air = lighting.ExposureCompensation, lighting.Ambient.R
+		s.set({ Blackout = s.world.services.Workspace:GetServerTimeNow() + 5 })
+		s.world.run(4, 0.1)
+		t.ok(lighting.ExposureCompensation > exposure + 0.3, lighting.ExposureCompensation)
+		t.ok(lighting.Ambient.R > air + 0.1)
+		s.world.run(4, 0.1)
+		t.ok(math.abs(lighting.ExposureCompensation - exposure) < 0.02, lighting.ExposureCompensation)
+		-- A day lost in the dark does not keep it.
+		s.set({ Blackout = s.world.services.Workspace:GetServerTimeNow() + 20 })
+		s.world.run(3, 0.1)
+		s.set({ State = "Result", Outcome = "Loss" })
+		s.world.run(3, 0.1)
+		t.ok(lighting.ExposureCompensation < exposure + 0.1, lighting.ExposureCompensation)
+	end)
 end

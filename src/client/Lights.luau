@@ -62,6 +62,9 @@ local PULSES: { [string]: { to: number, hold: number, back: number } } = {
 	Low = { to = 0.15, hold = 0.45, back = 1.4 },
 }
 local PULSE_REST = 1
+-- With the power out, eyes get used to it in a few seconds: dark, but whoever has a gun in
+-- their hand and so no torch still sees what comes at them.
+local NIGHT_EYES, NIGHT_AIR, NIGHT_SECONDS = 0.45, Color3.fromRGB(104, 92, 98), 2.5
 local ROOMS_LOW = 0.22 -- the other rooms' lamps in a blackout, red
 
 local Lights = {}
@@ -107,6 +110,7 @@ function Lights.start(room: Instance, round: Instance)
 	local inside = { exposure = Lighting.ExposureCompensation, sky = Lighting.OutdoorAmbient }
 	local air = Lighting.Ambient
 	local isOut = false
+	local isNight = false -- the power is out
 	local look = Decline.look(0, 0)
 	-- Everything that hangs on both where the camera is and how dark the base is.
 	local function setAir(seconds: number)
@@ -114,9 +118,9 @@ function Lights.start(room: Instance, round: Instance)
 		local open = DaySky.look()
 		local place = if isOut then { exposure = open.exposure, sky = open.sky } else inside
 		TweenService:Create(Lighting, TweenInfo.new(seconds, Enum.EasingStyle.Sine), {
-			ExposureCompensation = place.exposure + (if isOut then -look.outside else look.inside),
+			ExposureCompensation = place.exposure + (if isOut then -look.outside else look.inside + (if isNight then NIGHT_EYES else 0)),
 			OutdoorAmbient = place.sky,
-			Ambient = air:Lerp(WORN_AIR, look.red),
+			Ambient = if isNight and not isOut then NIGHT_AIR else air:Lerp(WORN_AIR, look.red),
 		}):Play()
 	end
 	DaySky.follow(function()
@@ -397,7 +401,8 @@ function Lights.start(room: Instance, round: Instance)
 		lastState = state
 		local settle = if settledAt - os.clock() > 0.5 then settledAt - os.clock() else nil
 		readLook()
-		setAir(settle or 0.7)
+		isNight = RoundState.isFight(state) and ((round:GetAttribute("Blackout") or 0) :: number) > Workspace:GetServerTimeNow()
+		setAir(settle or (if isNight then NIGHT_SECONDS else 0.7))
 		if RoundState.isFight(state) then
 			-- The room follows EON's phases: calm white, warm, red, then nearly
 			-- dark. When the power goes, only the red emergency strips stay on.
