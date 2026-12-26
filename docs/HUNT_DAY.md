@@ -228,7 +228,7 @@ Samuel, Dec 24: "A lot of the missions seem to have too much time." So each was 
 | WATER | Valves | ValvesTwo |
 | SILOS | Lockout | Keys |
 | AVIATION | Radar | RadarTwo |
-| RELAY | Firewall | |
+| RELAY | Firewall | RelayTwo |
 | SERVERS | Isolate | IsolateTwo |
 | FOOD, from day 2 | Manifest | |
 | COOLANT, from day 3 | Pressure | |
@@ -242,7 +242,8 @@ How EON fights back in each:
 - **WATER for two:** one big wheel each, a third pipe that has none, and the needle of your pipe on the other one's screen. EON turns back a wheel nobody holds, and goes for the third pipe while both are held.
 - **SILOS:** it plugs one back in. From the second step its signal also jumps to a safety line, with a spark along the rail, each time it loses a cable. A safety line pulled by mistake lets one of its cables back in.
 - **AVIATION, hidden drones:** the flights with no radar return are EON's drones under stolen callsigns. Called out, one loses its callsign, a missile runs to it from the base, and it falls. They fight from the first step on: one jams the scope and hides again in a real plane's place, another steals a callsign, and one left alone breaks off and dives at the base (4 seconds, and the launcher is down for a moment). From the third step on, one shot down makes the next jam its own quarter. A shot at a real plane: it calls mayday, 4 seconds are gone and the launcher is held (for two people 8 seconds, and both tubes).
-- **RELAY:** the line to the mast lies in fifteen pieces, and a press turns one. While the call is on its way EON turns a piece ahead of it: a press while it is amber holds it still, otherwise there are a few seconds to mend it. When a call is through it burns out a piece of that line and moves the mast. One call has to arrive, two from the third step on. There is always a way (`src/shared/Cyber/RelayPuzzle.luau`), and there is no version for two.
+- **RELAY:** the line to the mast lies in fifteen pieces, and a press turns one. While the call is on its way EON turns a piece ahead of it: a press while it is amber holds it still, otherwise there are a few seconds to mend it. When a call is through it burns out a piece of that line and moves the mast. One call has to arrive, two from the third step on. There is always a way (`src/shared/Cyber/RelayPuzzle.luau`).
+- **RELAY for two** (`RelayDuo.luau`)**:** every other piece is the partner's. EON's hand on a piece shows only on the screen of the one who cannot press it, so they say its number, or send it with a button. A piece it does turn cuts the call off: 4 seconds, and send it again. Pretend pairs that talk win 57 to 60 times of 60, silent ones 16 to 26 from the second step on.
 - **SERVERS** (the server room, at FUSES until Dec 25)**:** the links at the amber box are partly steel, and from the second step it welds the link that would finish the job unless you are quicker. Hitting steel brings the worm on. There is always another way.
 - **FOOD:** it goes on writing in the papers once a row is held back, and sometimes it only seems to. Nothing says whether a row was right before RELEASE. A second press lets a row go.
 - **COOLANT:** surges, on one gauge at a time, and it jams the vent that is needed next, a second after it turns amber.

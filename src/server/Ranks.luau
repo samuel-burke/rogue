@@ -51,7 +51,7 @@ local TEAM: { [string]: string } = {
 	Keys = "TwoKeys",
 }
 -- These can also be beaten alone, and then count as any other console.
-local TEAM_OF_TWO = { RadarTwo = true, IsolateTwo = true, ValvesTwo = true, AbortTwo = true }
+local TEAM_OF_TWO = { RadarTwo = true, IsolateTwo = true, ValvesTwo = true, RelayTwo = true, AbortTwo = true }
 local IDLE = { Quiet = true, Result = true }
 
 local Ranks = {}

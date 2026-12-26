@@ -4,6 +4,8 @@
 -- of the callout buttons, for every game for two.
 
 local Valves = require("../src/shared/Cyber/ValvesDuo")
+local Relay = require("../src/shared/Cyber/RelayDuo")
+local RelayPuzzle = require("../src/shared/Cyber/RelayPuzzle")
 local Water = require("../src/shared/Cyber/WaterBalance")
 local HuntDay = require("../src/shared/HuntDay")
 local Pair = require("./support/pair")
@@ -124,12 +126,110 @@ return function(t)
 		end
 	end)
 
+	-- RELAY -------------------------------------------------------------------
+	-- A pretend pair. `press` seconds between presses, `say` to see EON's hand, say it, be
+	-- heard and press (0 for never), `alone` for one person with everything.
+	local function relay(seed, level, who, most)
+		local game = Relay.new(seed, level, 0)
+		local free = { 1, 1 } -- when each has a hand free
+		local saidAt, said = nil, nil
+		local clock = 0
+		while clock < most do
+			clock += 0.1
+			Relay.step(game, clock, true, not who.alone)
+			if game.isWon then
+				return clock + game.cost, game
+			end
+			local grip = game.grip
+			if grip and grip ~= said then
+				said, saidAt = grip, clock + who.say
+			end
+			if grip and who.say > 0 and clock >= saidAt then
+				Relay.act(game, if who.alone then 1 else Relay.owner(grip.index), "Turn", grip.index, clock)
+			end
+			local call = game.call
+			local way = if call then RelayPuzzle.route(game.board, call.index, call.side) else nil
+			if way then
+				continue
+			end
+			local best = nil
+			for _, line in RelayPuzzle.lines(game.board, 12, call and call.index, call and call.side) do
+				best = if not best or line.taps < best.taps then line else best
+			end
+			if not best then
+				continue
+			end
+			for side = 1, if who.alone then 1 else 2 do
+				if clock >= free[side] then
+					for _, one in best.steps do
+						if one.taps > 0 and (who.alone or Relay.owner(one.index) == side) then
+							Relay.act(game, side, "Turn", one.index, clock)
+							free[side] = clock + who.press
+							break
+						end
+					end
+				end
+			end
+		end
+		return nil, game
+	end
+
+	t.test("relay for two: only one's own pieces, and only a hold saves the one EON has", function()
+		local game = Relay.new(5, 3, 0)
+		Relay.step(game, 0.1, true, true)
+		t.ok(Relay.act(game, 1, "Turn", 1, 0.2) and not Relay.act(game, 1, "Turn", 2, 0.2), "turned the partner's")
+		t.ok(Relay.act(game, 2, "Turn", 2, 0.2))
+		for _, bad in { 0, 16, 1.5, 0 / 0, "1", {} } do
+			t.ok(not Relay.act(game, 1, "Turn", bad, 0.3), "took nonsense")
+		end
+		local stood = game.board.tiles[3].turn
+		game.grip = { index = 3, at = 9 }
+		t.ok(Relay.act(game, 1, "Turn", 3, 0.4))
+		t.eq(game.board.tiles[3].turn, stood, "a hold turned it")
+		t.eq(game.grip, nil)
+		-- The partner leaves, and every piece is free.
+		Relay.step(game, 0.5, true, false)
+		t.ok(Relay.act(game, 1, "Turn", 2, 0.6))
+		local before = game.board.tiles[3].turn
+		game.grip = { index = 3, at = 0.7 }
+		Relay.step(game, 0.6, false, false)
+		Relay.step(game, 5, false, false)
+		t.eq(game.board.tiles[3].turn, before, "it went on with nobody there")
+	end)
+
+	t.test("relay for two: a pair that talks wins in time, one that does not is worse off, alone is possible", function()
+		for level = 1, 5 do
+			local clock = HuntDay.DUO_SECONDS[level] - 8
+			local won, sums = {}, {}
+			for name, who in {
+				talk = { press = 0.9, say = 1.5 },
+				quiet = { press = 0.9, say = 0 },
+				alone = { press = 0.7, say = 0.8, alone = true },
+			} do
+				won[name], sums[name] = 0, 0
+				for seed = 1, SEEDS do
+					local took = relay(seed * 7919, level, who, clock)
+					took = if took and took <= clock then took else nil
+					won[name] += if took then 1 else 0
+					sums[name] += took or clock
+				end
+			end
+			local tag = `level {level}: {won.talk} talked ({sums.talk / SEEDS} s), {won.quiet} did not, {won.alone} alone, of {SEEDS}`
+			t.ok(won.talk >= SEEDS * (if level <= 3 then 0.9 else 0.7), tag)
+			-- The first step forgives it.
+			t.ok(level == 1 or won.quiet <= won.talk * 0.5, tag)
+			t.ok(won.alone >= SEEDS * 0.7, tag)
+			t.ok(sums.talk / SEEDS > 11, tag .. ": too easy")
+		end
+	end)
+
 	-- CALLOUTS ----------------------------------------------------------------
 	t.test("callouts: every game for two has words for both sides that fit", function()
 		local games = {
 			RadarTwo = false,
 			IsolateTwo = require("../src/shared/Cyber/IsolateDuo"),
 			ValvesTwo = Valves,
+			RelayTwo = Relay,
 			Keys = false,
 		}
 		for kind, Rules in games do

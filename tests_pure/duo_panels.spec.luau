@@ -109,6 +109,38 @@ return function(t)
 		s.view.stop()
 	end)
 
+	t.test("relay: one's own pieces turn, and EON's hand shows on the partner's only", function()
+		for side = 1, 2 do
+			for _, isPair in { true, false } do
+				local s = setup("RelayTwo", "RelayDuo", side, 77, 3, isPair)
+				s.run(0.2)
+				t.ok(s.find("Piece15") and s.find("Call"))
+				local mine, theirs = side, 3 - side
+				local stood = s.game.board.tiles[mine].turn
+				s.touch("Piece" .. mine)
+				t.eq(s.sent[1].extra, mine)
+				t.eq(s.game.board.tiles[mine].turn, (stood + 1) % 4)
+				s.touch("Piece" .. theirs)
+				t.eq(#s.sent, if isPair then 1 else 2, "the partner's piece")
+				local function edge(index)
+					for _, inst in s.find("Piece" .. index):GetChildren() do
+						if inst:IsA("UIStroke") then
+							return inst.Thickness
+						end
+					end
+				end
+				for _, index in { mine, theirs } do
+					s.game.grip = { index = index, at = s.clock() + 50 }
+					s.draw()
+					s.world.run(0.1, 1 / 30)
+					t.eq(edge(index) == 5, not isPair or index == theirs, `side {side}, piece {index}`)
+				end
+				s.run(12)
+				s.view.stop()
+			end
+		end
+	end)
+
 	t.test("the launch: one's own arm comes down under any key, the partner's only when nobody is there", function()
 		for side = 1, 2 do
 			for _, isPair in { true, false } do

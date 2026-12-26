@@ -33,6 +33,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local AbortDuo = require(ReplicatedStorage.Shared.Cyber.AbortDuo)
 local IsolateDuo = require(ReplicatedStorage.Shared.Cyber.IsolateDuo)
 local RadarDuo = require(ReplicatedStorage.Shared.Cyber.RadarDuo)
+local RelayDuo = require(ReplicatedStorage.Shared.Cyber.RelayDuo)
 local ValvesDuo = require(ReplicatedStorage.Shared.Cyber.ValvesDuo)
 local Props = require(script.Parent.Props)
 local Ranks = require(script.Parent.Ranks)
@@ -68,6 +69,7 @@ local KINDS: { [string]: { title: string } } = {
 	RadarTwo = { title = "HIDDEN DRONES" }, -- one spots, one fires
 	IsolateTwo = { title = "WORM" }, -- half the network each
 	ValvesTwo = { title = "PRESSURE" }, -- each has the other's gauge
+	RelayTwo = { title = "BROKEN LINE" }, -- every other piece each
 	AbortTwo = { title = "LAUNCH" }, -- an arm each, at the core and at the silo desk
 }
 -- The game a system is won back with.
@@ -86,6 +88,7 @@ local DUO_RULES: { [string]: DuoRules } = {
 	RadarTwo = RadarDuo :: any,
 	IsolateTwo = IsolateDuo :: any,
 	ValvesTwo = ValvesDuo :: any,
+	RelayTwo = RelayDuo :: any,
 	AbortTwo = AbortDuo :: any,
 }
 -- What the prompt says at the second console.
@@ -93,6 +96,7 @@ local PARTNER_TEXT: { [string]: string } = {
 	RadarTwo = "Man the launcher",
 	IsolateTwo = "Cut from this side",
 	ValvesTwo = "Man the second valve",
+	RelayTwo = "Take the other pieces",
 	AbortTwo = "Take the second arm",
 }
 

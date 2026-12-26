@@ -25,6 +25,11 @@ local WORDS: { [string]: { { string } } } = {
 		{ "SHUT IT", "OPEN IT", "STOP", "A LITTLE", "HOLD IT" },
 		{ "SHUT IT", "OPEN IT", "STOP", "A LITTLE", "HOLD IT" },
 	},
+	-- The partner's pieces by number: turn it, or hold it. The first side has eight.
+	RelayTwo = {
+		{ "1", "2", "3", "4", "5", "6", "7", "YES", "WAIT" },
+		{ "1", "2", "3", "4", "5", "6", "7", "8", "YES", "WAIT" },
+	},
 	AbortTwo = { { "PULL", "HOLD IT", "WAIT", "MINE IS DOWN" }, { "PULL", "HOLD IT", "WAIT", "MINE IS DOWN" } },
 }
 
