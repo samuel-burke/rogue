@@ -667,6 +667,10 @@ local function newWorld(root: string)
 				end
 			end
 			for key, value in item.attributes or {} do
+				if type(value) ~= "table" then
+					inst:SetAttribute(key, value)
+					continue
+				end
 				local at = value.Vector3
 				inst:SetAttribute(key, if at then roblox.Vector3.new(at[1], at[2], at[3]) else value.Float64)
 			end

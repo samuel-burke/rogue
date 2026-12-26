@@ -8,7 +8,7 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 - Own pace and engine each: interceptor 84 and a deep electric whine, scout 64 diesel, rover 58 light electric hum, carrier 48 slow heavy diesel.
 - Seen in Studio: getting in, doors, seats, driving, sound and getting out for the interceptor and the carrier; how people fit in all four. Not seen: rover and scout driven, two real people in one, the river with one.
 - Leaning on something, the driver can get out now (the truck too).
-- They take no damage and do not run machines over yet.
+- They knock machines down as the roadster does, and lose pace by it. They take no damage.
 
 ## For version 37: the driver's gun on a pad and a phone (Dec 26)
 
