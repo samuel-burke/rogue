@@ -373,7 +373,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		if Upgrades.has("Medic") and Crisis.count() == 0 and Hazards.count() == 0 and next(current.held) == nil then
 			HuntDay.mend(current, MEDIC * dt)
 		end
-		local push = Horde.step(dt, current.clock, isOutAlone, current.stage == "Hold")
+		local push = Horde.step(dt, current.clock, isOutAlone, current.stage ~= "Over")
 		if push == "Bombers" and not current.hasBomber and Hazards.force("Bomber") then
 			current.hasBomber = true
 		elseif push == "Beaten" then

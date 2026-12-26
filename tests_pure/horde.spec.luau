@@ -101,7 +101,7 @@ return function(t)
 			end
 			t.ok(total(Rules.counts(1, crew, 1)) >= 3)
 		end
-		t.eq(total(Rules.counts(1, 1, 1)), 3)
+		t.eq(total(Rules.counts(1, 1, 1)), 5)
 	end)
 	t.test("the first comes within the first minute or so, and there is quiet after it", function()
 		local state = Rules.new(1, 0.5)
@@ -112,7 +112,7 @@ return function(t)
 		end
 		t.ok(began < 70)
 		Rules.over(state, 0)
-		t.ok(state.left >= 60)
+		t.ok(state.left >= 30)
 	end)
 	t.test("tearing at the front has an end", function()
 		local state, sum = Rules.new(1, 0), 0
@@ -126,8 +126,8 @@ return function(t)
 		local most = 0
 		s.run(2)
 		t.eq(s.round:GetAttribute("Horde"), 1)
-		s.run(90, false, function() most = math.max(most, s.count()) end)
-		t.eq(most, 3)
+		s.run(Rules.LASTS + 8, false, function() most = math.max(most, s.count()) end)
+		t.eq(most, 5)
 		t.ok(s.harm() > 1 and s.harm() <= Rules.HARM_MOST, s.harm())
 		t.eq(s.round:GetAttribute("Horde"), 0)
 		t.eq(s.count(), 0)
@@ -136,7 +136,7 @@ return function(t)
 		local s = setup(1)
 		s.world.services.Workspace:SetAttribute("HuntHorde", 1)
 		local got
-		for _ = 1, 30 do got = s.run(1) or got s.shootAll() end
+		for _ = 1, 45 do got = s.run(1) or got s.shootAll() end
 		t.eq(got, "Beaten")
 		t.eq(s.round:GetAttribute("Horde"), 0)
 	end)

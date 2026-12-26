@@ -161,6 +161,8 @@ local function send(current: Rules.State, role: Rules.Role, crew: number)
 	local isHeavy = role == "Breaker" and Rules.hasHeavy(current.push, current.day) and number == Rules.counts(current.push, crew, current.day).Breaker
 	pack.send(from, crew, isHeavy)
 	local walker = pack.list[#pack.list]
+	walker.hull.most = math.ceil(walker.hull.most * Rules.tough(current.push, crew))
+	walker.hull.left = walker.hull.most
 	if role == "Guard" then
 		places[walker] = from
 	elseif role == "Breaker" then
@@ -261,7 +263,7 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 	end
 	working = 0
 	for _, pack in packs do
-		pack.step(dt, crowd)
+		pack.step(dt * Rules.quick(current.push), crowd)
 	end
 	local all = {}
 	for _, pack in packs do

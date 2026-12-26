@@ -208,21 +208,36 @@ local function play(seed, crew, who, goal, options, habits)
 						HuntDay.beaten(day, Horde.MENDS, Horde.DOTS)
 					end
 				end
-			elseif Horde.wait(push, STEP, day.clock, day.stage == "Hold" and #alarms == 0 and not out) then
+			elseif Horde.wait(push, STEP, day.clock, #alarms == 0 and not (out and crew == 1)) then
 				pushes.came += 1
 				local counts, count = Horde.counts(push.push, crew, push.day), 0
 				for _, n in counts do
 					count += n
 				end
-				local hits = (if crew <= 1 then 8 elseif crew <= 4 then 11 else 14)
-				local kills = count * (hits * 0.45 / (who.bomber * 0.75) + 1.5) / crew
-				local seconds = 12 + math.max(count * Horde.every(push.push), kills) * random:NextNumber(0.85, 1.4)
+				-- One after the other, as they come: hunters first, since they are at your throat.
+				-- A breaker that waits its turn tears at the base.
+				local hits = (if crew <= 1 then 8 elseif crew <= 4 then 11 else 14) * Horde.tough(push.push, crew)
+				local each = (hits * 0.45 / (who.bomber * 0.6) + 1.5) * random:NextNumber(0.8, 1.4) / (if out then crew - 1 else crew)
+				local free, harm, sent = 0, 0, 0
+				for wave = 1, math.max(counts.Breaker, counts.Hunter) do
+					for _, role in { "Hunter", "Breaker" } do
+						if wave <= counts[role] then
+							local at = 14 + sent * Horde.every(push.push)
+							sent += 1
+							-- Somebody hit has to get away first, or up again.
+							free = math.max(free, at) + each * (if role == "Hunter" then 1 + (1 - who.bomber) * 1.5 else 1)
+							if role == "Breaker" then
+								harm += (math.min(free, Horde.LASTS) - at) * Horde.WORK
+							end
+						end
+					end
+				end
+				local seconds = free + counts.Guard * each + (if counts.Guard > 0 then 6 else 0)
 				push.isWon = seconds < Horde.LASTS
-				seconds = math.min(seconds, Horde.LASTS)
-				push.endsAt = day.clock + seconds
-				HuntDay.mend(day, -math.min(Horde.HARM_MOST, math.max(0, seconds - 18) * Horde.WORK * counts.Breaker * 0.6))
-				for _, hand in hands do
-					hand.freeAt = math.max(hand.freeAt, push.endsAt)
+				push.endsAt = day.clock + math.min(seconds, Horde.LASTS)
+				HuntDay.mend(day, -math.min(Horde.HARM_MOST, harm))
+				for index, hand in hands do
+					hand.freeAt = if out and index == 1 then hand.freeAt else math.max(hand.freeAt, push.endsAt)
 				end
 			end
 			day.isPushed = push.isOn or (push.isDue and day.clock < Horde.LATEST)

@@ -16,13 +16,13 @@ export type State = { day: number, push: number, left: number, isOn: boolean, is
 
 local HordeRules = {}
 
-HordeRules.FIRST = { 48, 66 } -- seconds into the day
-HordeRules.QUIET = { 68, 88 } -- from the end of one to the next
+HordeRules.FIRST = { 34, 48 } -- seconds into the day
+HordeRules.QUIET = { 34, 48 } -- from the end of one to the next
 HordeRules.ASKS = 5
-HordeRules.LASTS = 80 -- and then what is left of them is called back
-HordeRules.LATEST = 480 -- no new one after this
-HordeRules.MOST = 9 -- standing at once
-HordeRules.EVERY = { 5, 2.4 } -- seconds between two of them, in the first push and in later ones
+HordeRules.LASTS = 110 -- and then what is left of them is called back
+HordeRules.LATEST = 600 -- no new one after this
+HordeRules.MOST = 16 -- standing at once
+HordeRules.EVERY = { 3.2, 1 } -- seconds between two of them, in the first push and in later ones
 HordeRules.WARNS = 5 -- from the words to the first of them
 HordeRules.BREATH = 14 -- seconds after it before the next alarm
 
@@ -33,12 +33,16 @@ HordeRules.BREAK_SEES = 20 -- a breaker turns on whoever is this near
 HordeRules.GUARD_SEES = 40
 HordeRules.GRACE = 7 -- seconds that they leave somebody alone who has just got up again
 HordeRules.GUARD_KEEPS = 34 -- it goes no further than this from what it guards
-HordeRules.WORK = 0.22 -- percent of the base a second, for each that tears at it
-HordeRules.HARM_MOST = 11 -- in one push
+HordeRules.WORK = 0.5 -- percent of the base a second, for each that tears at it
+HordeRules.HARM_MOST = 40 -- in one push
 HordeRules.RELAY_HITS = 9
-HordeRules.LONGER = 110 -- seconds more to a day, for the time they take
-HordeRules.MENDS = 5 -- percent back when a push is beaten
-HordeRules.DOTS = 2 -- and what their radios give away about where EON is
+HordeRules.LONGER = 60 -- seconds more to a day, for the time they take
+HordeRules.TOUGHER = 0.15 -- so much more each of them takes, with every wave
+HordeRules.ALONE = 1.4 -- times as much for somebody alone, who gets none while out
+HordeRules.QUICKER = 0.05 -- and so much faster they are, up to
+HordeRules.QUICKEST = 1.35
+HordeRules.MENDS = 3 -- percent back when a push is beaten
+HordeRules.DOTS = 1 -- and what their radios give away about where EON is
 
 -- Out of the dark at the ends of the road, and over the field.
 HordeRules.FROM = { Vector3.new(-112, 0, 73), Vector3.new(122, 0, 73), Vector3.new(-104, 0, 112), Vector3.new(-88, 0, 146) }
@@ -63,9 +67,11 @@ function HordeRules.counts(push: number, crew: number, day: number): { [Role]: n
 	local hard = push - 1 + (math.min(day, 4) - 1)
 	local more = math.max(crew, 1) - 1
 	return {
-		Breaker = 2 + hard + math.floor(more * 0.8),
-		Hunter = 1 + math.floor(hard * 0.6 + more * 0.7),
-		Guard = if push < 2 then 0 else 1 + math.floor((hard + more) / 3),
+		-- Somebody alone has every wave to themself but none while they are out. Two have
+		-- them all day long, with one at home: no more of them than for one.
+		Breaker = (if more == 0 then 3 else 2) + math.floor(hard * (if more == 0 then 2.4 else 1.5) + math.max(more - 1, 0) * 1.5),
+		Hunter = 2 + math.floor(hard * (if more == 0 then 1.8 else 1.2) + math.max(more - 1, 0) * 1.3),
+		Guard = if push < 2 then 0 else 1 + math.floor((hard + more) / 2),
 	}
 end
 
@@ -77,6 +83,15 @@ end
 -- Bombers as well.
 function HordeRules.hasBombers(push: number): boolean
 	return push >= 3 and push % 2 == 1
+end
+
+-- How much more one takes, and how much faster it is.
+function HordeRules.tough(push: number, crew: number): number
+	return (if crew <= 1 then HordeRules.ALONE else 1) + (push - 1) * HordeRules.TOUGHER
+end
+
+function HordeRules.quick(push: number): number
+	return math.min(HordeRules.QUICKEST, 1 + (push - 1) * HordeRules.QUICKER)
 end
 
 function HordeRules.every(push: number): number
