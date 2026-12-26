@@ -647,11 +647,13 @@ return function(t)
 				end
 			end
 			local pool = fx.HeliLight
-			t.ok(pool.Transparency < 1 and pool.Color.R < 0.9, "white")
+			local light = pool:FindFirstChildOfClass("PointLight")
+			t.eq(pool.Transparency, 1, "no disc on the ground")
+			t.ok(light.Enabled and light.Color.G > 0.7, "white")
 			t.ok((pool.CFrame.Position - Vector3.new(0, 0, -70)).Magnitude < 1)
 			hull:SetAttribute("Mode", "Lock")
 			w.run(0.2)
-			t.ok(pool.Color.R > 0.9 and pool.Color.G < 0.3, "red")
+			t.ok(light.Color.R > 0.9 and light.Color.G < 0.3, "red")
 			t.eq(heard.HeliSeen, 1)
 			hull:SetAttribute("Mode", "Fire")
 			local points = {}
@@ -665,7 +667,7 @@ return function(t)
 			-- The dart: blue, down, a ring, and nothing left of it.
 			hull:SetAttribute("Mode", "Pulse")
 			w.run(0.2)
-			t.ok(pool.Color.B > 0.9 and pool.Color.R < 0.4, "blue")
+			t.ok(light.Color.B > 0.9 and light.Color.R < 0.4, "blue")
 			hull:SetAttribute("Dart", Vector3.new(4, 0, -60))
 			w.run(0.2)
 			t.ok(fx:FindFirstChild("HeliDart"))
@@ -676,7 +678,7 @@ return function(t)
 			hull:SetAttribute("LampOut", true)
 			hull:SetAttribute("Mode", "Search")
 			w.run(0.2)
-			t.eq(pool.Transparency, 1)
+			t.eq(light.Enabled, false)
 			-- One that is cut short stops at once.
 			round.HeliFire.OnClientEvent:Fire(points)
 			hull:SetAttribute("TailOut", true)

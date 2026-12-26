@@ -2,6 +2,12 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 30 (mac/machines, seen in Studio, alone, PC)
+
+- Frame rate with a full fifth wave (16 machines): 59.6 a second, worst frame 28 ms. The quiet yard: 60.0 and 26 ms. Server step 0.3 ms. On this Mac only, not on a phone.
+- The searchlight no longer draws a disc on the ground (it had hard edges). Red is less than half as bright, and each machine gives less red light in a crowd, so they can be told apart.
+- A blow blurs the picture at most once in 3 seconds. Before, a crowd kept it blurred all the time.
+
 ## Dec 26: for version 29 (mac/machines, seen in Studio, alone, PC)
 
 - Runners: from the second wave on every other hunter is a small one that comes bent over at 23 studs a second (people run at 24), hits half as hard and is down with half the shots. As many machines in a wave as before.

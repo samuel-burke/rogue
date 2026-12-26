@@ -68,6 +68,7 @@ type Walker = {
 }
 
 local walkers: { [Model]: Walker } = {}
+local glare = 1 -- how much light each of EON's gives, 1 with a few of them near
 local folder: Folder
 local me = Players.LocalPlayer
 
@@ -360,7 +361,8 @@ local function show(walker: Walker, clock: number, far: number)
 	end
 	walker.light.Enabled = lit > 0.5
 	local aim = walker.model:GetAttribute("Aim")
-	walker.light.Brightness = (if walker.isOurs then 1 else 2) * (if aim == "Lock" then 2 else 1)
+	-- A crowd of them would paint everything red, so each gives less of it.
+	walker.light.Brightness = (if walker.isOurs then 1 else 1.5 * glare) * (if aim == "Lock" then 2 else 1)
 
 	local isHurt = walker.health < SMOKES or walker.mode == "Down"
 	if walker.smoke then
@@ -578,9 +580,14 @@ function Walkers.start()
 			return
 		end
 		local eye = camera.CFrame.Position
+		local near = 0
 		for _, walker in walkers do
 			step(walker, math.min(dt, 0.1), eye)
+			if not walker.isOurs and walker.mode ~= "Down" and (walker.last - eye).Magnitude < 60 then
+				near += 1
+			end
 		end
+		glare += (math.min(1, 3 / math.max(1, near)) - glare) * math.min(1, 2 * dt)
 	end)
 end
 

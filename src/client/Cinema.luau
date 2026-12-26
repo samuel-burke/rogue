@@ -87,10 +87,15 @@ function Cinema.flash(color: Color3, seconds: number)
 	TweenService:Create(grade, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { TintColor = Color3.new(1, 1, 1), Contrast = 0 }):Play()
 end
 
+-- One blow blurs the picture. The ones right after it do not, or whoever has a crowd
+-- round them would see nothing at all.
+local BLUR_REST = 3
+local blurAt = -BLUR_REST
 function Cinema.blur(size: number, seconds: number)
-	if not blur or GuiService.ReducedMotionEnabled then
+	if not blur or GuiService.ReducedMotionEnabled or os.clock() - blurAt < BLUR_REST then
 		return
 	end
+	blurAt = os.clock()
 	blur.Size = size
 	TweenService:Create(blur, TweenInfo.new(seconds), { Size = 0 }):Play()
 end
