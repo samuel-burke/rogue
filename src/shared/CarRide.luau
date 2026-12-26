@@ -90,6 +90,58 @@ local CRASH = 26 -- studs a second lost in one frame
 local SCRAPE = 0.015 -- radians that something turned it by
 local CRASH_SECONDS = 0.35 -- without power after it
 
+-- OTHER VEHICLES ON THE SAME ROAD. Samuel, Dec 26, of the ones in the town: "The roadster
+-- driving mechanics are great. Do they use the same driving engine?" They do, each with its
+-- own numbers for what is above, and no thrusters (client/TruckControls.luau hands in no
+-- boost and no hover). `lean`: how much more than the roadster it dips and rolls.
+export type Handling = {
+	top: number, most: number, reverse: number, launch: number, braking: number,
+	yaw: number, pull: number, grip: number,
+	driftFrom: number, driftTo: number, driftGrip: number,
+	ride: number, x: number, front: number, back: number, step: number,
+	lean: number,
+}
+local ROADSTER: Handling = {
+	top = TOP_SPEED, most = BOOST_SPEED, reverse = REVERSE_SPEED, launch = LAUNCH, braking = BRAKING,
+	yaw = MOST_YAW, pull = SIDE_PULL, grip = GRIP,
+	driftFrom = DRIFT_FROM, driftTo = DRIFT_TO, driftGrip = DRIFT_GRIP,
+	ride = CarRide.RIDE_HEIGHT, x = WHEEL_X, front = FRONT_Z, back = REAR_Z, step = STEP_UP,
+	lean = 1,
+}
+CarRide.HANDLING = {
+	-- The army truck, long and heavy (Samuel, Dec 26: "Can the big truck use the same
+	-- driving too?"). It rolls into a bend and wants room to stop.
+	Truck = {
+		top = 60, most = 82, reverse = 16, launch = 38, braking = 80,
+		yaw = 1.4, pull = 82, grip = 6.5, driftFrom = 46, driftTo = 33, driftGrip = 3,
+		ride = 2.4, x = 3.2, front = -5.7, back = 5.9, step = 2.8, lean = 1.6,
+	},
+	-- Low, quick, and it lets go at the back when asked.
+	Interceptor = {
+		top = 108, most = 125, reverse = 30, launch = 105, braking = 150,
+		yaw = 2.6, pull = 195, grip = 8, driftFrom = 48, driftTo = 34, driftGrip = 2.2,
+		ride = 1.95, x = 2.5, front = -4.15, back = 4.15, step = 2.4, lean = 1.2,
+	},
+	-- Tall and soft: it leans, and slides on gravel tyres.
+	Scout = {
+		top = 82, most = 100, reverse = 24, launch = 72, braking = 115,
+		yaw = 2.3, pull = 135, grip = 6.2, driftFrom = 40, driftTo = 28, driftGrip = 2.5,
+		ride = 2.45, x = 2.55, front = -4.05, back = 4.05, step = 2.8, lean = 1.6,
+	},
+	-- Heavy. It takes its time and does not like to turn.
+	Carrier = {
+		top = 64, most = 85, reverse = 18, launch = 42, braking = 85,
+		yaw = 1.7, pull = 92, grip = 7, driftFrom = 48, driftTo = 34, driftGrip = 3,
+		ride = 2.3, x = 2.6, front = -4.35, back = 4.75, step = 2.8, lean = 1.4,
+	},
+	-- Light, on six wheels: it darts.
+	Rover = {
+		top = 74, most = 92, reverse = 28, launch = 88, braking = 125,
+		yaw = 3, pull = 160, grip = 5.8, driftFrom = 36, driftTo = 25, driftGrip = 2.3,
+		ride = 2.05, x = 2.55, front = -4.2, back = 4, step = 2.7, lean = 1.4,
+	},
+} :: { [string]: Handling }
+
 -- What a ray down found: how high, and which way it faces.
 export type Hit = { y: number, normal: Vector3 }
 export type Cast = (from: Vector3, down: number) -> Hit?
@@ -211,13 +263,13 @@ end
 type Ground = { up: Vector3?, height: number, wheels: number, rear: number }
 
 -- The road under the four wheels. `up` is nil when it cannot be told.
-local function feel(cframe: CFrame, velocity: Vector3, cast: Cast): Ground
+local function feel(cframe: CFrame, velocity: Vector3, cast: Cast, of: Handling): Ground
 	local lead = velocity * FLAT * LEAD
 	local feet: { Vector3 }, hits: { Hit? } = {}, {}
-	for index, spot in { { -WHEEL_X, FRONT_Z }, { WHEEL_X, FRONT_Z }, { -WHEEL_X, REAR_Z }, { WHEEL_X, REAR_Z } } do
-		local foot = cframe * Vector3.new(spot[1], -CarRide.RIDE_HEIGHT, spot[2])
+	for index, spot in { { -of.x, of.front }, { of.x, of.front }, { -of.x, of.back }, { of.x, of.back } } do
+		local foot = cframe * Vector3.new(spot[1], -of.ride, spot[2])
 		feet[index] = foot + lead
-		hits[index] = cast(feet[index] + Vector3.new(0, STEP_UP, 0), STEP_UP + REACH)
+		hits[index] = cast(feet[index] + Vector3.new(0, of.step, 0), of.step + REACH)
 	end
 	local total, count, rear = 0, 0, 0
 	local gaps: { number? } = {}
@@ -250,7 +302,8 @@ end
 
 -- One frame. Gives back the speed and the turn the chassis should have. The
 -- engine takes gravity off during its own step, so the caller adds that.
-function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, frame: number): (Vector3, Vector3)
+function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, frame: number, handling: Handling?): (Vector3, Vector3)
+	local of = handling or ROADSTER
 	local dt = math.clamp(frame, 1 / 1000, 1 / 20)
 	local cframe, velocity = body.cframe, body.velocity
 	table.clear(motion.events)
@@ -305,7 +358,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 	motion.steer = approach(motion.steer, wanted, (if isReturning then STEER_OUT else STEER_IN) * dt)
 	local steer = motion.steer
 
-	local ground = feel(cframe, velocity, cast)
+	local ground = feel(cframe, velocity, cast, of)
 	-- Off the end of a ramp the front hangs over nothing while the back still rolls.
 	local isHeld = ground.wheels >= 3 or (motion.isGrounded and ground.rear == 2)
 	local climbing = velocity.Y + (motion.up.X * velocity.X + motion.up.Z * velocity.Z) / math.max(motion.up.Y, 0.5)
@@ -341,7 +394,7 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		local before = forward
 
 		-- SLIDING
-		if motion.drift == 0 and brake and forward > DRIFT_FROM and math.abs(wanted) > 0.5 then
+		if motion.drift == 0 and brake and forward > of.driftFrom and math.abs(wanted) > 0.5 then
 			motion.drift = math.sign(wanted)
 			motion.driftFor = 0
 			motion.letGoFor = 0
@@ -351,13 +404,13 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 			motion.driftFor += dt
 			local isOut = wanted * motion.drift <= 0.05
 			motion.letGoFor = if isOut then motion.letGoFor + dt else 0
-			if motion.letGoFor > DRIFT_LET_GO or forward < DRIFT_TO or input.stop then
+			if motion.letGoFor > DRIFT_LET_GO or forward < of.driftTo or input.stop then
 				motion.drift = 0
 			end
 		end
 		local isDrifting = motion.drift ~= 0
 		motion.grip = if isDrifting then approach(motion.grip, 0, 9 * dt) else approach(motion.grip, 1, GRIP_BACK * dt)
-		local grip = DRIFT_GRIP + (GRIP - DRIFT_GRIP) * motion.grip
+		local grip = of.driftGrip + (of.grip - of.driftGrip) * motion.grip
 		local keep = DRIFT_KEEP + (KEEP - DRIFT_KEEP) * motion.grip
 		local held = slide * math.exp(-grip * dt)
 		if forward > 5 then
@@ -366,9 +419,9 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		slide = held
 
 		-- PULLING AND STOPPING
-		local top = TOP_SPEED * math.clamp(input.drag, 0.5, 1)
+		local top = of.top * math.clamp(input.drag, 0.5, 1)
 		if boosting then
-			local most = BOOST_SPEED * (0.5 + 0.5 * math.clamp(input.drag, 0.5, 1))
+			local most = of.most * (0.5 + 0.5 * math.clamp(input.drag, 0.5, 1))
 			if not motion.wasBoosting and motion.kickIn == 0 then
 				motion.kickIn = KICK_AGAIN
 				forward = math.min(forward + BOOST_KICK, math.max(most, forward))
@@ -379,15 +432,15 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 			forward -= (if go then DRIFT_LOSS else 45) * dt
 		elseif brake or input.stop then
 			forward = if forward > 2 or input.stop
-				then approach(forward, 0, BRAKING * dt)
-				else approach(forward, -REVERSE_SPEED, LAUNCH * 0.5 * dt)
+				then approach(forward, 0, of.braking * dt)
+				else approach(forward, -of.reverse, of.launch * 0.5 * dt)
 		elseif go and forward < 0 then
-			forward = approach(forward, 0, BRAKING * dt)
+			forward = approach(forward, 0, of.braking * dt)
 		elseif forward > top then
 			forward = math.max(top, forward - ((forward - top) * FALL_BACK + 12) * dt)
 		elseif go then
 			local share = math.clamp(forward / top, 0, 1)
-			forward = approach(forward, top, (LAUNCH * (1 - share ^ 1.8) + 8) * dt)
+			forward = approach(forward, top, (of.launch * (1 - share ^ 1.8) + 8) * dt)
 		else
 			forward = approach(forward, 0, (COASTING + math.abs(forward) * DRAG) * dt)
 		end
@@ -398,8 +451,8 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		if isDrifting then
 			rate = -motion.drift * (DRIFT_YAW + DRIFT_REACH * steer * motion.drift)
 		else
-			local pull = SIDE_PULL * (if brake and forward > 2 then BRAKE_TURN else 1)
-			rate = -steer * math.sign(forward) * math.min(MOST_YAW, pull / math.max(quick, 1)) * math.min(quick / 18, 1)
+			local pull = of.pull * (if brake and forward > 2 then BRAKE_TURN else 1)
+			rate = -steer * math.sign(forward) * math.min(of.yaw, pull / math.max(quick, 1)) * math.min(quick / 18, 1)
 		end
 		rate += math.clamp(scraping * 40, -2.5, 2.5)
 
@@ -413,8 +466,8 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 
 		-- THE BODY: it squats, dives and leans, and swings a little past.
 		motion.push = (forward - before) / dt
-		local pitchTo = math.clamp(motion.push * PITCH, -MOST_PITCH, MOST_PITCH)
-		local rollTo = math.clamp(forward * rate * ROLL, -MOST_ROLL, MOST_ROLL)
+		local pitchTo = math.clamp(motion.push * PITCH * of.lean, -MOST_PITCH, MOST_PITCH)
+		local rollTo = math.clamp(forward * rate * ROLL * of.lean, -MOST_ROLL, MOST_ROLL)
 		motion.pitchRate += ((pitchTo - motion.pitch) * BODY_SPRING - motion.pitchRate * BODY_DAMPING) * dt
 		motion.rollRate += ((rollTo - motion.roll) * BODY_SPRING - motion.rollRate * BODY_DAMPING) * dt
 		motion.pitch = math.clamp(motion.pitch + motion.pitchRate * dt, -0.14, 0.14)
@@ -447,9 +500,9 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 		motion.rollRate *= math.exp(-10 * dt)
 		local flat, vertical = velocity * FLAT, velocity.Y
 		local below = cast(cframe.Position, 300)
-		local height = if below then cframe.Position.Y - below.y - CarRide.RIDE_HEIGHT else math.huge
+		local height = if below then cframe.Position.Y - below.y - of.ride else math.huge
 		if go then
-			flat += heading * math.clamp(TOP_SPEED - flat:Dot(heading), 0, AIR_PUSH * dt)
+			flat += heading * math.clamp(of.top - flat:Dot(heading), 0, AIR_PUSH * dt)
 		elseif brake or input.stop then
 			flat -= heading * math.min(AIR_PUSH * dt, math.max(flat:Dot(heading), 0))
 		end
@@ -499,8 +552,8 @@ function CarRide.step(motion: Motion, body: Body, input: Input, cast: Cast, fram
 
 	-- No faster than the server lets it go.
 	local along = velocity * FLAT
-	if along.Magnitude > BOOST_SPEED then
-		along = along.Unit * BOOST_SPEED
+	if along.Magnitude > of.most then
+		along = along.Unit * of.most
 	end
 	velocity = Vector3.new(along.X, math.min(velocity.Y, CarRide.LIFT_SPEED + 18), along.Z)
 

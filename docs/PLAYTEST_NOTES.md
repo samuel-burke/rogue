@@ -5,7 +5,8 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 ## For version 37: the town's vehicles can be driven (Dec 26)
 
 - Ten parked vehicles in Hollis: interceptor, scout truck, troop carrier (four more on the benches), rover. `assets/patrol`, `server/TownCars.luau`; run by the army truck's code (`Truck.add`, `TruckRide.SHAPES`).
-- Own pace and engine each: interceptor 84 and a deep electric whine, scout 64 diesel, rover 58 light electric hum, carrier 48 slow heavy diesel.
+- Own pace and engine each: interceptor 108 and a deep electric whine, scout 82 diesel, rover 74 light electric hum, carrier 64 slow heavy diesel.
+- They and the army truck (60, was 52) drive on the roadster's engine now (`CarRide.HANDLING`): slides, lean, jumps, landings and its camera, without boost or hover. They break fences as it does.
 - Seen in Studio: getting in, doors, seats, driving, sound and getting out for the interceptor and the carrier; how people fit in all four. Not seen: rover and scout driven, two real people in one, the river with one.
 - Leaning on something, the driver can get out now (the truck too).
 - They knock machines down as the roadster does, and lose pace by it. They take no damage.

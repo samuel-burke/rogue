@@ -38,7 +38,7 @@ function Track.new(road, options)
 	local car = {
 		Ride = Ride,
 		motion = Ride.newMotion(options.gas),
-		cframe = options.cframe or CFrame.new(0, 1.6, options.z or 0),
+		cframe = options.cframe or CFrame.new(0, if options.handling then Ride.HANDLING[options.handling].ride else 1.6, options.z or 0),
 		velocity = (options.cframe or CFrame.identity).LookVector * (options.speed or 0),
 		spin = Vector3.zero,
 		time = 0,
@@ -59,7 +59,7 @@ function Track.new(road, options)
 		for key, value in input or {} do
 			all[key] = value
 		end
-		car.velocity, car.spin = Ride.step(car.motion, { cframe = car.cframe, velocity = car.velocity, spin = car.spin }, all, cast, dt)
+		car.velocity, car.spin = Ride.step(car.motion, { cframe = car.cframe, velocity = car.velocity, spin = car.spin }, all, cast, dt, options.handling and Ride.HANDLING[options.handling])
 		for _, event in car.motion.events do
 			table.insert(car.log, { what = event.what, much = event.much, at = car.time })
 		end

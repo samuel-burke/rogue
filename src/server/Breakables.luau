@@ -230,7 +230,16 @@ function Breakables.build(roots: { Instance }, car: Model)
 			return
 		end
 		local root, p = car.PrimaryPart, model.PrimaryPart
-		if not root or not p or car:GetAttribute("DriverId") ~= player.UserId then
+		local isOurs = car:GetAttribute("DriverId") == player.UserId
+		if not isOurs then
+			root = nil
+			for _, other in CollectionService:GetTagged("TownCar") do
+				if other:GetAttribute("Seat1") == player.UserId then
+					root = (other :: Model).PrimaryPart
+				end
+			end
+		end
+		if not root or not p then
 			return
 		end
 		if (root.Position - p.Position).Magnitude > REACH + p.Size.Magnitude / 2 then
@@ -238,7 +247,9 @@ function Breakables.build(roots: { Instance }, car: Model)
 		end
 		local kind = Breaks.KINDS[model:GetAttribute("Kind") :: string]
 		fall(model, root.AssemblyLinearVelocity)
-		CarDamage.scrape(kind)
+		if isOurs then
+			CarDamage.scrape(kind)
+		end
 	end)
 	for _, root in roots do
 		dress(root)

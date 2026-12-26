@@ -15,7 +15,11 @@ local Workspace = game:GetService("Workspace")
 local Kit = require(script.Parent.ScreenKit)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
+local Breaking = require(script.Parent.Breaking)
+local CarCamera = require(script.Parent.CarCamera)
+local CarRide = require(ReplicatedStorage.Shared.CarRide)
 local Cinema = require(script.Parent.Cinema)
+local Foley = require(script.Parent.Foley)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
 
 local TAGS = { "ArmyTruck", "TownCar" }
@@ -35,6 +39,7 @@ local ENGINE_VOLUME = 0.55
 local HUM_VOLUME = 0.3
 local LOAD_AFTER = 13 -- WorldSounds.luau has asked for its files by then
 local LOAD_AGAIN = 10
+local CAMERA_SIZE = { Truck = 1.45, Interceptor = 1, Scout = 1.12, Carrier = 1.2, Rover = 1.05 }
 -- What each sounds like. `real` is the recording, `whine` an electric motor; the other two
 -- are pieces of our own. How loud, how fast at rest, and how much faster at its top speed.
 -- The truck's stand-ins are only for as long as its recording is not there.
@@ -167,12 +172,13 @@ end
 
 type Sound = { player: AudioPlayer, volume: number }
 -- `real` is a recording of a truck. The other two stand in until it is here.
-type Engine = { real: Sound?, whine: Sound?, chug: Sound?, hum: Sound?, hiss: Sound? }
+type Engine = { real: Sound?, whine: Sound?, chug: Sound?, hum: Sound?, hiss: Sound?, skid: Sound? }
 
 local folder: Folder? = nil
 local startedAt = os.clock()
 
 local REAL_ENGINE = 9112736299 -- a 1995 Peterbilt, 46 seconds: driving, speeding up, idle
+local SKID = 9119186021 -- grinding, squeals and stones, as the roadster's
 local WHINE = 9117726024 -- as the roadster's (WorldSounds.luau), slower or faster
 
 -- With an `id` it is that whole file, else a piece of our own.
@@ -227,10 +233,12 @@ local function newEngine(root: BasePart, kind: string): Engine
 			whine = if tones.whine then newSound("CarWhine", emitter, true, WHINE) else nil,
 			chug = if tones.chug then newSound("Rumble", emitter, true) else nil,
 			hum = if tones.hum then newSound("Hum1", emitter, true) else nil,
+			skid = newSound("Skid", emitter, true, SKID),
 			hiss = if kind == "Carrier" then newSound("Hiss", emitter, false) else nil,
 		}
 	end
 	return {
+		skid = newSound("Skid", emitter, true, SKID),
 		real = newSound("Truck", emitter, true, REAL_ENGINE),
 		-- The rocket's rumble has a beat in it. Slowed down it is a diesel.
 		chug = newSound("Rumble", emitter, true),
@@ -420,7 +428,7 @@ local function turnWheels(model: Model, look: Look, forward: number, yawRate: nu
 	end
 end
 
-local function puff(model: Model, forward: number, pull: number, driven: boolean)
+local function puff(model: Model, forward: number, pull: number, driven: boolean, slides: number)
 	for _, part in model:GetChildren() do
 		if part.Name ~= "Dust" and part.Name ~= "Exhaust" then
 			continue
@@ -431,7 +439,7 @@ local function puff(model: Model, forward: number, pull: number, driven: boolean
 		end
 		local rate = 0
 		if part.Name == "Dust" then
-			rate = if math.abs(forward) > 8 then math.abs(forward) * 0.45 else 0
+			rate = if math.abs(forward) > 8 then math.abs(forward) * 0.45 + slides * 1.6 else 0
 		elseif driven then
 			rate = 5 + math.clamp(pull, 0, 1) * 22
 		end
@@ -492,7 +500,8 @@ local function show(dt: number)
 		moveDoors(model, look, dt)
 		if camera and (camera.CFrame.Position - root.Position).Magnitude < SEE_FAR then
 			turnWheels(model, look, forward, yawRate, dt)
-			puff(model, forward, look.pull, driven)
+			local across = if root.Anchored then 0 else math.abs(root.AssemblyLinearVelocity:Dot(root.CFrame.RightVector))
+			puff(model, forward, look.pull, driven, if across > 9 then across else 0)
 		end
 
 		local share = math.clamp(look.quick / look.shape.top, 0, 1)
@@ -503,7 +512,11 @@ local function show(dt: number)
 		local engine = look.engine
 		if not engine then
 			continue
-		elseif TONES[look.kind] then
+		end
+		local across = if root.Anchored then 0 else math.abs(root.AssemblyLinearVelocity:Dot(root.CFrame.RightVector))
+		local slides = if speed > 15 and math.abs(root.AssemblyLinearVelocity.Y) < 12 then math.clamp((across - 9) / 30, 0, 1) else 0
+		setLoop(engine.skid :: Sound, 0.4 * slides, 0.85 + 0.25 * share, dt)
+		if TONES[look.kind] then
 			hum(look, engine, share, loud, dt)
 			if engine.hiss and speed < 1 and before >= 3 and look.quick < 3 then
 				playOnce(engine.hiss, 0.35, 1)
@@ -552,6 +565,7 @@ function TruckControls.start()
 	local enteredAt = 0
 	local jumpBlocked: Humanoid? = nil
 	local motion = TruckRide.newMotion()
+	local ride = CarRide.newMotion(0) -- in one of the town's: an empty tank
 	local pedal = 0
 
 	local function send(message: string, value: number?)
@@ -570,6 +584,7 @@ function TruckControls.start()
 
 	local function leave()
 		allowJump()
+		CarCamera.release()
 		truck = nil
 		isDriver = false
 		driving.Enabled = false
@@ -584,6 +599,7 @@ function TruckControls.start()
 		isDriver = driver
 		enteredAt = os.clock()
 		motion = TruckRide.newMotion()
+		ride = CarRide.newMotion(0)
 		pedal = 0
 		driving.Enabled = driver
 		riding.Enabled = not driver
@@ -591,6 +607,10 @@ function TruckControls.start()
 		player:SetAttribute("InCar", true) -- what is carried steps aside (ItemsHud.luau)
 		if driver then
 			GuiService.TouchControlsEnabled = false
+			local kind = model:GetAttribute("Kind")
+			if CarRide.HANDLING[kind] then
+				CarCamera.follow(model, ride, CAMERA_SIZE[kind])
+			end
 		end
 	end
 
@@ -688,6 +708,53 @@ function TruckControls.start()
 		end
 	end
 
+	-- As the roadster, without what its thrusters do.
+	local function roll(model: Model, root: BasePart, input: TruckRide.Input, handling: CarRide.Handling, dt: number): boolean
+		local params = TruckRide.rayParams(model)
+		local function cast(from: Vector3, down: number): CarRide.Hit?
+			local hit = Workspace:Raycast(from, Vector3.new(0, -down, 0), params)
+			return if hit then { y = hit.Position.Y, normal = hit.Normal or Vector3.yAxis } else nil
+		end
+		local velocity, spin = CarRide.step(ride, { cframe = root.CFrame, velocity = root.AssemblyLinearVelocity, spin = root.AssemblyAngularVelocity }, {
+			go = input.go,
+			brake = input.back,
+			boost = false,
+			hover = false,
+			stop = input.stop,
+			steer = input.steer,
+			pitch = 0,
+			roll = 0,
+			drag = 1,
+		}, cast, dt, handling)
+		ride.gas = 0
+		for _, event in ride.events do
+			if event.what == "Land" then
+				CarCamera.bump(event.much)
+				Cinema.shake(math.clamp((event.much - 22) / 70, 0, 0.5))
+			elseif event.what == "Crash" then
+				CarCamera.bump(event.much * 0.4)
+				Cinema.shake(math.clamp(event.much / 110, 0.25, 0.9))
+			elseif event.what == "Scrape" then
+				Cinema.shake(0.026)
+				Foley.at("CarScrape", root.Position)
+			end
+		end
+		-- Not past the edges of the map.
+		local position, low, high = root.Position, TruckRide.LIMIT_MIN, TruckRide.LIMIT_MAX
+		local x, z = velocity.X, velocity.Z
+		if (position.X < low.X + 12 and x < 0) or (position.X > high.X - 12 and x > 0) then
+			x = 0
+		end
+		if (position.Z < low.Z + 12 and z < 0) or (position.Z > high.Z - 12 and z > 0) then
+			z = 0
+		end
+		ride.last = Vector3.new(x, velocity.Y, z)
+		-- The engine takes gravity off during this step, so add it back first.
+		root.AssemblyLinearVelocity = Vector3.new(x, velocity.Y + Workspace.Gravity * math.min(dt, 1 / 20), z)
+		root.AssemblyAngularVelocity = spin
+		return ride.isGrounded and ride.push < -20 and (input.back or input.stop)
+	end
+
 	local function drive(dt: number)
 		local model = truck
 		local root = model and model.PrimaryPart
@@ -696,6 +763,7 @@ function TruckControls.start()
 		end
 		if root.Anchored or model:GetAttribute("Sunk") == true then
 			motion = TruckRide.newMotion()
+			CarRide.rest(ride)
 			return
 		end
 		local steer = (if right:GetState() == true then 1 else 0) - (if left:GetState() == true then 1 else 0)
@@ -717,11 +785,21 @@ function TruckControls.start()
 		else
 			seen[model] = 0
 		end
-		if slammed > 0 then
-			root.AssemblyLinearVelocity *= Vector3.new(slammed, 1, slammed)
-			slammed = 0
+		local handling = CarRide.HANDLING[model:GetAttribute("Kind") :: string]
+		local left = (if slammed > 0 then slammed else 1) * (if handling then Breaking.ahead(root) else 1)
+		slammed = 0
+		if left < 1 then
+			root.AssemblyLinearVelocity *= Vector3.new(left, 1, left)
+			if ride.last then
+				ride.last *= left -- not a crash
+			end
 		end
-		local braking = TruckRide.step(root, TruckRide.rayParams(model), motion, input, dt, shape)
+		local braking
+		if handling then
+			braking = roll(model, root, input, handling, dt)
+		else
+			braking = TruckRide.step(root, TruckRide.rayParams(model), motion, input, dt, shape)
+		end
 
 		-- For the brake lights, and so the server can tell when it is stuck.
 		local bits = (if go then GO else 0) + (if back then BACK else 0) + (if braking then BRAKE else 0)

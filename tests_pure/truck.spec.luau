@@ -38,6 +38,9 @@ local function setup(hasOwn)
 	end
 	world.services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 	world.services.Players.LocalPlayer = world.addPlayer("P1", 1)
+	world.stubs["src/client/CarCamera"] = { follow = function() end, release = function() end, bump = function() end }
+	world.stubs["src/client/Breaking"] = { ahead = function() return 1 end }
+	world.stubs["src/client/Foley"] = { at = function() end }
 	world.stubs["src/client/Cinema"] = { shake = function() end }
 	world.stubs["src/client/SoundSwap"] = { asset = function() return "" end }
 	world.load("src/server/Truck").start()

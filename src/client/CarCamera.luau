@@ -50,6 +50,7 @@ local CarCamera = {}
 local car: Model? = nil
 local motion: CarRide.Motion? = nil
 local blend = 0
+local size = 1
 local from = CFrame.identity
 local yaw = 0
 local back, up, high = NEAR, 0, 0
@@ -70,7 +71,9 @@ local function yawOf(way: Vector3): number
 	return math.atan2(-way.X, -way.Z)
 end
 
-function CarCamera.follow(model: Model, newMotion: CarRide.Motion)
+-- `size`: 1 for the roadster, more for something taller.
+function CarCamera.follow(model: Model, newMotion: CarRide.Motion, newSize: number?)
+	size = newSize or 1
 	car, motion = model, newMotion
 	blend = 0
 	dip, dipSpeed, aside, over, tip, nod = 0, 0, 0, 0, 0, 0
@@ -199,9 +202,9 @@ function CarCamera.step(dt: number, kick: number)
 
 	-- How far, how high, and through which lens.
 	local pull = math.clamp(now.push * FALL_BACK, -2, 3)
-	local far = NEAR + (FAR - NEAR) * share + pull + (if isFlying then IN_AIR.Z else 0)
+	local far = (NEAR + (FAR - NEAR) * share) * size + pull + (if isFlying then IN_AIR.Z else 0)
 	back += (far - back) * (1 - math.exp(-4.5 * dt))
-	local rise = HIGH + (LOW - HIGH) * share + (if isFlying then IN_AIR.Y else 0)
+	local rise = (HIGH + (LOW - HIGH) * share) * size + (if isFlying then IN_AIR.Y else 0)
 	up += (rise - up) * (1 - math.exp((if up == 0 then -1000 else -3.5) * dt))
 	-- It follows the road's height, not every bump in it.
 	local tall = root.Position.Y

@@ -48,6 +48,9 @@ local function setup()
 	end
 	world.services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 	world.services.Players.LocalPlayer = world.addPlayer("P1", 1)
+	world.stubs["src/client/CarCamera"] = { follow = function() end, release = function() end, bump = function() end }
+	world.stubs["src/client/Breaking"] = { ahead = function() return 1 end }
+	world.stubs["src/client/Foley"] = { at = function() end }
 	world.stubs["src/client/Cinema"] = { shake = function() end }
 	world.stubs["src/client/SoundSwap"] = { asset = function() return "" end }
 	local Town = world.load("src/server/TownCars")
@@ -151,6 +154,29 @@ return function(t)
 		t.ok(human ~= nil)
 	end)
 
+	t.test("they drive as the roadster does: each to its own top, it slides, jumps and lands", function()
+		local Track = require("./support/track")
+		for kind, handling in Pretend.new(".").load("src/shared/CarRide").HANDLING do
+			local car = Track.new(Track.flat, { handling = kind, gas = 0 })
+			car.drive(6, { go = true })
+			t.ok(math.abs(car.speed() - handling.top) < 2, `{kind} {car.speed()}`)
+			t.ok(math.abs(car.cframe.Position.Y - handling.ride) < 0.3, `{kind} stands {car.cframe.Position.Y} up`)
+			car.drive(1.2, { go = true, brake = true, steer = 1 })
+			t.eq(car.count("Drift"), 1, kind)
+			t.ok(car.cframe.UpVector.Y > 0.95, kind)
+			-- Braking gets it to a stand, and then back.
+			car = Track.new(Track.flat, { handling = kind, gas = 0, speed = handling.top })
+			car.drive(4, { brake = true })
+			t.ok(math.abs(car.speed() - handling.reverse) < 2, `{kind} back {car.speed()}`)
+			-- Off a ramp and down on its wheels.
+			car = Track.new(Track.jump(4, 24, 0), { handling = kind, gas = 0, z = 60, speed = handling.top })
+			car.drive(3, { go = true })
+			t.eq(car.count("Land"), 1, kind)
+			t.ok(car.motion.isGrounded and car.cframe.UpVector.Y > 0.98, kind)
+			t.eq(car.count("Kick") + car.count("Lift"), 0, "no thrusters")
+		end
+	end)
+
 	t.test("each goes as fast as its kind, on its own wheels", function()
 		local world = Pretend.new(".")
 		local Ride = world.load("src/shared/TruckRide")
@@ -159,8 +185,10 @@ return function(t)
 			t.ok(shape.front < 0 and shape.back > 0 and shape.ride > 1.5, name)
 			t.ok(math.abs(shape.base - (shape.back - shape.front)) < 1, name)
 			tops[name] = shape.top
+			local handling = world.load("src/shared/CarRide").HANDLING[name]
+			t.ok(handling.top == shape.top and handling.ride == shape.ride, name)
 		end
 		t.ok(tops.Interceptor > tops.Scout and tops.Scout > tops.Rover and tops.Rover > tops.Carrier)
-		t.ok(tops.Interceptor < 100, "the roadster stays the fast one")
+		t.ok(tops.Interceptor < 120, "the roadster stays the fast one")
 	end)
 end
