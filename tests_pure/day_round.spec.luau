@@ -158,6 +158,7 @@ return function(t)
 		lighting.ClockTime, lighting.Brightness = 2.2, 4
 		local haze = world.new("Atmosphere", "Haze")
 		haze.Color, haze.Decay = roblox.Color3.new(0.3, 0.4, 0.6), roblox.Color3.new(0.1, 0.2, 0.3)
+		haze.Density, haze.Haze = 0.3, 1
 		haze.Parent = lighting
 		local round = world.new("Folder", "Round")
 		for key, value in attributes do

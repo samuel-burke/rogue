@@ -78,6 +78,12 @@ return function(t)
 		end
 	end)
 
+	t.test("a lamp post or a parked car does not call it off, a house does", function()
+		t.eq(Rules.isWall(Vector3.new(1, 18, 1)), false)
+		t.eq(Rules.isWall(Vector3.new(7, 5, 15)), false)
+		t.eq(Rules.isWall(Vector3.new(40, 30, 28)), true)
+	end)
+
 	t.test("behind, it is where the car was, bends and all", function()
 		local trail = Rules.trail()
 		for x = 0, 60, 2 do Rules.mark(trail, Vector3.new(x, 3, 0), Vector3.xAxis) end

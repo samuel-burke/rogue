@@ -38,6 +38,7 @@ export type Rival = {
 	hull: number,
 	hullMost: number,
 	slow: number, -- seconds that they have hardly moved
+	shut: number, -- seconds with a wall where it is
 	roll: () -> number,
 }
 export type Event = "Tell" | "Hit" | "Miss" | "Down" | "Gone"
@@ -51,7 +52,7 @@ RivalRules.AFTER = { 1.5, 4 } -- seconds on the road. A trip is 8 to 15 of them
 RivalRules.FROM_SPEED = 55 -- it comes for a car that is under way
 RivalRules.FAR = 120 -- behind them, when it comes
 RivalRules.TAIL = 19
-RivalRules.BESIDE, RivalRules.LEANS = 12.5, 15
+RivalRules.BESIDE, RivalRules.LEANS = 11.5, 13.5
 RivalRules.TOUCHES = 7.4 -- side by side, metal on metal
 RivalRules.COMES, RivalRules.STALKS, RivalRules.DRAWS = 2.2, { 0.7, 1.8 }, 1.1
 RivalRules.TELLS, RivalRules.CROSSES, RivalRules.SLIDES = 0.85, 0.26, 2
@@ -63,6 +64,7 @@ RivalRules.HULL, RivalRules.HULL_MORE = 9, 3 -- shots, and for each more in the 
 RivalRules.MISSES = 3
 RivalRules.TOP = 158 -- what it does. With the thrusters on they leave it
 RivalRules.LOST = 150 -- studs behind
+RivalRules.WALL = 0.35 -- seconds with no room before it drops back
 RivalRules.CRAWL = 25
 RivalRules.CRAWLS = 5 -- seconds of that, and it goes by and is gone
 RivalRules.LIES = 7 -- seconds that the wreck is there
@@ -82,6 +84,11 @@ function RivalRules.plan(day: number, trip: number, chance: number, leg: number,
 	return { isHomeward = leg >= RivalRules.OUTWARD, after = after }
 end
 
+-- Whether something beside the road is a wall to it: no lamp, sign, fence or parked car.
+function RivalRules.isWall(size: Vector3): boolean
+	return size.Y >= 6 and math.max(size.X, size.Z) >= 16
+end
+
 function RivalRules.new(day: number, crew: number, roll: () -> number): Rival
 	local hull = (RivalRules.HULL + RivalRules.HULL_MORE * (crew - 1)) * (if day <= 1 then 0.7 else 1)
 	return {
@@ -98,6 +105,7 @@ function RivalRules.new(day: number, crew: number, roll: () -> number): Rival
 		hull = hull,
 		hullMost = hull,
 		slow = 0,
+		shut = 0,
 		roll = roll,
 	}
 end
@@ -178,7 +186,9 @@ function RivalRules.step(it: Rival, dt: number, view: View): Event?
 		if math.abs(it.side) > 9 then
 			it.gap = toward(it.gap, 0, dt * RivalRules.TAIL / (RivalRules.DRAWS * 0.6))
 		end
-		if not (if it.way > 0 then view.right else view.left) then
+		it.shut = if (if it.way > 0 then view.right else view.left) then 0 else it.shut + dt
+		if it.shut >= RivalRules.WALL then
+			it.shut = 0
 			stalk(it) -- a wall is coming
 		elseif it.since >= RivalRules.DRAWS and it.gap <= 0.5 then
 			it.was = view.speed

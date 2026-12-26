@@ -39,7 +39,7 @@ local FRESH = 0.5
 local PAINT = Color3.fromRGB(26, 27, 30)
 local GLASS = Color3.fromRGB(6, 6, 8)
 local RED = Color3.fromRGB(255, 36, 22)
-local ROOM = 17 -- studs beside the car that have to be free
+local ROOM = 15 -- studs beside the car that have to be free
 
 local Rival = {}
 
@@ -193,9 +193,15 @@ local function viewOf(told: Info, car: BasePart): Rules.View
 	local from = car.Position + Vector3.new(0, 1.2, 0)
 	local right = trail.look:Cross(Vector3.yAxis)
 	-- A little ahead as well: that is where it will be.
-	local ahead = trail.look * math.clamp(car.AssemblyLinearVelocity.Magnitude * 0.8, 10, 90)
+	local ahead = trail.look * math.clamp(car.AssemblyLinearVelocity.Magnitude * 0.5, 10, 60)
 	local function isFree(way: number): boolean
-		return Workspace:Raycast(from, right * way * ROOM, look) == nil and Workspace:Raycast(from + ahead, right * way * ROOM, look) == nil
+		for _, at in { from, from + ahead } do
+			local hit = Workspace:Raycast(at, right * way * ROOM, look)
+			if hit and (not hit.Instance:IsA("BasePart") or hit.Instance == Workspace.Terrain or Rules.isWall(hit.Instance.Size)) then
+				return false
+			end
+		end
+		return true
 	end
 	local ground = Workspace:Raycast(from, Vector3.new(0, -60, 0), look)
 	return {
