@@ -165,10 +165,10 @@ return function(t)
 		t.eq(Rules.aimers(2), 1)
 		t.eq(Rules.aimers(3), 2)
 		t.eq(Rules.aimers(8), 4)
-		t.eq(Rules.hits(1), 7)
-		t.eq(Rules.hits(3), 9)
-		-- Five shots to go down, so mistakes are allowed.
-		t.ok(Rules.DAMAGE * 4 < 100)
+		t.eq(Rules.hits(1), 9)
+		t.eq(Rules.hits(3), 12)
+		-- Four shots to go down (Samuel, Dec 26: they have to be dangerous).
+		t.ok(Rules.DAMAGE * 3 < 100)
 	end)
 
 	-- Where people stand in a fight: all over the ground before the machine, and at

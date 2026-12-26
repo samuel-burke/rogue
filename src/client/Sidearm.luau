@@ -59,6 +59,7 @@ local DRAW_SECONDS = 0.28
 local NEAR_ENOUGH = 120 -- a press with an empty hand draws only for something this near
 local LOW = 4 -- this few left and the number goes red
 local RED = Color3.fromRGB(255, 64, 44)
+local WARM = Color3.fromRGB(255, 196, 140)
 local AMBER = Color3.fromRGB(255, 196, 90)
 local FLAT = Vector3.new(1, 0, 1)
 
@@ -1000,8 +1001,14 @@ function Sidearm.start(round: Instance)
 		number.Enabled = clip ~= nil and counter ~= nil
 		if clip and counter and counter:IsA("BasePart") then
 			number.Adornee = counter
+			-- The rifle's sits in the foot of its sight, smaller, and as warm as the dot in it.
+			local isRifle = clip.gun.kind == "Rifle"
+			number.PixelsPerStud = if isRifle then 85 / counter.Size.X else 500
+
+			digits.Size = UDim2.fromOffset(85, if isRifle then 53 else 65)
+			digits.TextSize = if isRifle then 48 else 62
 			digits.Text = if clip.isReloading and not clip.gun.isByShell then "--" else tostring(clip.left)
-			digits.TextColor3 = if clip.left <= LOW and clip.left < clip.gun.clip / 2 then RED else Kit.CYAN
+			digits.TextColor3 = if clip.left <= LOW and clip.left < clip.gun.clip / 2 then RED elseif isRifle then WARM else Kit.CYAN
 		end
 
 		-- THE SCREEN

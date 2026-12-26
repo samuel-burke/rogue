@@ -37,7 +37,7 @@ local NestRules = {}
 NestRules.FOLLOW = 1.1 -- seconds the line follows
 NestRules.LOCK = 0.45 -- and stands still before it fires
 NestRules.LAG_MOST = 0.2 -- a slow connection sees the lock later, so it gets that back
-NestRules.REST = 1.9 -- between a guard's own shots
+NestRules.REST = 1.4 -- between a guard's own shots
 NestRules.BREATH = 0.5 -- between one guard's shot and the next one's line
 NestRules.BLIND = 0.35 -- out of sight this long and it gives up
 NestRules.BLIND_REST = 0.8
@@ -49,7 +49,7 @@ NestRules.JOLT_MOST = 0.6 -- of that for one line
 NestRules.STEADY = 4.5 -- seconds after a spoilt aim that nothing spoils the next
 NestRules.PEEK = 0.8 -- this long after a shot a head over a wall can be seen
 NestRules.HEAD = 2.4 -- that much over the middle of the body
-NestRules.DAMAGE = 24
+NestRules.DAMAGE = 26
 NestRules.WIDTH = 2.5 -- studs from the line that still count
 NestRules.RANGE = 70
 NestRules.WAKE = 2.5 -- after somebody lands
@@ -59,7 +59,7 @@ NestRules.MOST = 7 -- in the air at once
 local CATCH_UP = 11 -- how fast the line follows
 
 function NestRules.hits(crew: number): number
-	return if crew >= 3 then 9 else 7
+	return if crew >= 3 then 12 else 9
 end
 
 -- How many may aim at once at this many people.

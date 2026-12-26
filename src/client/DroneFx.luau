@@ -27,7 +27,6 @@ local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local BLAST_FAR = 260 -- not drawn beyond this
-local RED = Color3.fromRGB(255, 40, 25)
 
 type Bomber = { model: Model, light: PointLight?, line: Beam?, turn: number }
 
@@ -179,19 +178,6 @@ local function makeSign(): (Frame, TextLabel)
 	frame.BackgroundTransparency = 1
 	frame.Visible = false
 	frame.Parent = gui
-	-- Only the edges, so nothing is covered.
-	for _, info in { { 0, 0, 1, 0.13, 90 }, { 0, 0.87, 1, 0.13, -90 }, { 0, 0, 0.07, 1, 0 }, { 0.93, 0, 0.07, 1, 180 } } do
-		local edge = Instance.new("Frame")
-		edge.Position = UDim2.fromScale(info[1], info[2])
-		edge.Size = UDim2.fromScale(info[3], info[4])
-		edge.BackgroundColor3 = RED
-		edge.BorderSizePixel = 0
-		edge.Parent = frame
-		local fade = Instance.new("UIGradient")
-		fade.Rotation = info[5]
-		fade.Transparency = NumberSequence.new(0.62, 1)
-		fade.Parent = edge
-	end
 	local label = Kit.centered(frame, 0, 0, 320, 26, 20, Color3.fromRGB(255, 120, 100))
 	label.AnchorPoint = Vector2.new(0.5, 0)
 	label.Position = UDim2.new(0.5, 0, 0.2, 72) -- under the top box and the lines people say, also on a phone

@@ -64,7 +64,7 @@ Gunplay.GUNS = {
 	},
 	Rifle = {
 		kind = "Rifle", clip = 30, gap = 0.1, heldGap = 0.1, reload = 1.9, emptyReload = 2.3, isByShell = false, range = 170,
-		kickUp = 24, kickSide = 11, bloomEach = 0.24, bloomMost = 2.8, bloomBack = 2.4, cone = 0, view = 40, walk = 9, much = 1.4, burst = 5,
+		kickUp = 24, kickSide = 11, bloomEach = 0.24, bloomMost = 2.8, bloomBack = 2.4, cone = 0, view = 40, walk = 9, much = 1.15, burst = 5,
 	},
 	Shotgun = {
 		kind = "Shotgun", clip = 6, gap = 0.95, heldGap = 0.95, reload = 0.46, emptyReload = 0.75, isByShell = true, range = 62,

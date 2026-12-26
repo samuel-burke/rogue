@@ -811,7 +811,7 @@ function Cinema.start(room: Instance, round: Instance)
 		if ((round:GetAttribute("Phase") or 0) :: number) > 1 then
 			task.wait(0.8)
 			Cinema.shake(0.4)
-			Cinema.flash(Color3.fromRGB(255, 150, 120), 0.9)
+			Cinema.flash(Color3.fromRGB(214, 218, 226), 0.9)
 		end
 	end)
 
@@ -823,7 +823,8 @@ function Cinema.start(room: Instance, round: Instance)
 			-- The picture lurches in, and the colour goes out of it.
 			Cinema.shake(0.6)
 			Cinema.kick(-7)
-			Cinema.flash(Color3.fromRGB(255, 70, 60), 1.4)
+			-- Red is only for whoever is hurt (Hurt.luau).
+			Cinema.flash(Color3.fromRGB(190, 200, 214), 1.4)
 			Cinema.blur(16, 0.8)
 			tone(-0.5, 0.3, 1.6)
 		elseif name == "Freed" then
@@ -832,7 +833,7 @@ function Cinema.start(room: Instance, round: Instance)
 			Cinema.flash(Color3.fromRGB(200, 236, 255), 1)
 			tone(0.25, 0.2, 1.4)
 		elseif name == "Struck" then
-			Cinema.flash(Color3.fromRGB(255, 130, 110), 0.7)
+			Cinema.flash(Color3.fromRGB(255, 226, 190), 0.7)
 			Cinema.kick(5)
 		elseif name == "Low" then
 			-- Clear of the hit that did it.

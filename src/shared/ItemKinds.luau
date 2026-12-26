@@ -95,7 +95,7 @@ local KINDS: { [string]: Kind } = {
 			piece(0.19, 0.02, 0.24, CFrame.new(0, 1.01, -0.17), BLACK, METAL),
 			piece(0.1, 0.12, 0.4, CFrame.new(0, 0.5, 0.45), GUNMETAL, METAL),
 			piece(0.15, 0.55, 0.22, CFrame.new(0, 0.33, 0.7), BLACK),
-			named("Counter", 0.17, 0.13, 0.02, CFrame.new(0, 0.745, 0.016), LENS),
+			named("Counter", 0.12, 0.075, 0.06, CFrame.new(0, 0.747, -0.03), Color3.fromRGB(16, 16, 17), METAL),
 		},
 	},
 	-- Two of them stand in the rack by the garage (server/GunRack.luau).

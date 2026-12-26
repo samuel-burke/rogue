@@ -1,14 +1,13 @@
 --!strict
 -- The last seconds before something lands. Every light in the hall sinks with
--- each beat, the edges of the picture close in red, and the lens creeps nearer.
--- The beats come faster until it lands, or until somebody stops it, and then it
+-- each beat, and the lens creeps nearer. Nothing red at the edges: that is only for
+-- whoever is hurt (Hurt.luau; Samuel, Dec 26). The beats come faster until it lands, or until somebody stops it, and then it
 -- all lets go at once. The sound of it is the music's (Soundtrack.luau), with a
 -- heartbeat that rises and races along.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
@@ -19,7 +18,6 @@ local Soundtrack = require(script.Parent.Soundtrack)
 local YARD, AWAY = Vector3.new(0, 0, 50), 70
 local FROM = 8 -- seconds left when it starts
 local SLOW, FAST = 0.95, 0.3 -- between beats, at the start and at the end
-local RED = Color3.fromRGB(190, 12, 8)
 local TIMED: { [string]: boolean } = { Assault = true, Launch = true, Satellite = true, Switch = true }
 
 local player = Players.LocalPlayer
@@ -31,42 +29,6 @@ function Countdown.start(round: Instance)
 		return
 	end
 	started = true
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Countdown"
-	gui.ResetOnSpawn = false
-	gui.ScreenInsets = Enum.ScreenInsets.None
-	gui.DisplayOrder = -1
-	gui.Enabled = false
-	-- One soft edge for each side, thickest at the rim.
-	local edges: { Frame } = {}
-	for index, side in {
-		{ at = UDim2.fromScale(0, 0), size = UDim2.fromScale(0.2, 1), turn = 0 },
-		{ at = UDim2.fromScale(0.8, 0), size = UDim2.fromScale(0.2, 1), turn = 180 },
-		{ at = UDim2.fromScale(0, 0), size = UDim2.fromScale(1, 0.24), turn = 90 },
-		{ at = UDim2.fromScale(0, 0.76), size = UDim2.fromScale(1, 0.24), turn = 270 },
-	} do
-		local edge = Instance.new("Frame")
-		edge.BorderSizePixel = 0
-		edge.BackgroundColor3 = RED
-		edge.BackgroundTransparency = 1
-		edge.Position = side.at
-		edge.Size = side.size
-		local fade = Instance.new("UIGradient")
-		fade.Rotation = side.turn
-		fade.Transparency = NumberSequence.new(0, 1)
-		fade.Parent = edge
-		edge.Parent = gui
-		edges[index] = edge
-	end
-	gui.Parent = player:WaitForChild("PlayerGui")
-
-	local function setEdges(clear: number, seconds: number)
-		local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine)
-		for _, edge in edges do
-			TweenService:Create(edge, info, { BackgroundTransparency = clear }):Play()
-		end
-	end
 
 	-- Seconds until the next bad thing, whichever clock it is on.
 	local function left(): number?
@@ -102,17 +64,12 @@ function Countdown.start(round: Instance)
 			if isOn then
 				isOn = false
 				Soundtrack.race(0)
-				setEdges(1, 0.5)
-				task.delay(0.55, function()
-					gui.Enabled = isOn
-				end)
 			end
 			return
 		end
 		if not isOn then
 			isOn = true
 			beatAt = 0
-			gui.Enabled = true
 		end
 		if clock < beatAt then
 			return
@@ -122,16 +79,8 @@ function Countdown.start(round: Instance)
 		local gap = SLOW + (FAST - SLOW) * near
 		beatAt = clock + gap
 		if GuiService.ReducedMotionEnabled then
-			-- Steady, with nothing flashing.
-			setEdges(0.6 - 0.3 * near, 0.6)
 			return
 		end
-		setEdges(0.45 - 0.35 * near, 0.07)
-		task.delay(0.09, function()
-			if isOn then
-				setEdges(0.85 - 0.35 * near, gap * 0.8)
-			end
-		end)
 		Lights.beat(0.75 - 0.5 * near, gap)
 		Cinema.kick(-0.6 - 1.4 * near)
 	end)

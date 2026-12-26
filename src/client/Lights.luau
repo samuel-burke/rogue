@@ -32,12 +32,10 @@ local OFF = Color3.fromRGB(16, 18, 22)
 local LINE_WHITE = Color3.fromRGB(255, 234, 202)
 local LINE_RED = Color3.fromRGB(255, 70, 52)
 local CALM = Color3.fromRGB(255, 252, 246)
-local WARM = Color3.fromRGB(255, 232, 226)
 -- What white, the picture and the air in the hall turn into at the very worst.
 -- This air is as bright as the calm one, so faces and floors stay readable.
 local WORN = Color3.fromRGB(255, 178, 138)
-local WORN_GRADE = Color3.fromRGB(255, 220, 206)
-local WORN_AIR = Color3.new(0.41, 0.29, 0.27)
+local WORN_AIR = Color3.new(0.36, 0.32, 0.31)
 local STEP_SECONDS = 4 -- to sink one step, and from a result back into the round
 local RELIEF = 1.2 -- the lamps after a win
 -- A system won back is weak: its lamp and its panel burn low and sputter.
@@ -171,7 +169,8 @@ function Lights.start(room: Instance, round: Instance)
 		end
 		-- The whole picture leans the same way.
 		TweenService:Create(grade, TweenInfo.new(seconds or 0.8), {
-			TintColor = (if mode == "White" then CALM else WARM):Lerp(WORN_GRADE, look.red),
+			-- Never redder: a red picture means that you are hurt (Hurt.luau). The lamps may be.
+			TintColor = CALM,
 			Contrast = if mode == "White" then look.contrast else look.fight,
 			Brightness = (if mode == "Off" then -0.04 else 0) + look.lift,
 		}):Play()

@@ -44,7 +44,7 @@ RaidRules.EYE = CFrame.new(0, 3.05, -1.75)
 
 -- The heavy one stands this much taller. `place` is from the middle of a usual one, and
 -- both have their middle at the same height, so what is up on it is further up.
-RaidRules.HEAVY = { TALL = 1.2, HITS = 1.8, TURRET = 10, PLATES = 0.5, BLOW = 45, SHOTS = 2, FOLLOW = 0.55 }
+RaidRules.HEAVY = { TALL = 1.2, HITS = 1.6, TURRET = 10, PLATES = 0.5, BLOW = 42, SHOTS = 2, FOLLOW = 0.55 }
 function RaidRules.onBody(place: CFrame, isHeavy: boolean?, isQuick: boolean?): CFrame
 	local tall = if isHeavy then RaidRules.HEAVY.TALL elseif isQuick then RaidRules.QUICK.TALL else 1
 	if tall == 1 then
@@ -54,7 +54,7 @@ function RaidRules.onBody(place: CFrame, isHeavy: boolean?, isQuick: boolean?): 
 	return place.Rotation + ((place.Position + up) * tall - up)
 end
 -- The runner: small, and gone with a few shots, but it comes nearly as fast as you run.
-RaidRules.QUICK = { TALL = 0.76, HITS = 0.45, PACE = 1.7, BLOW = 17 }
+RaidRules.QUICK = { TALL = 0.76, HITS = 0.45, PACE = 1.7, BLOW = 16 }
 RaidRules.SPEED = 9
 RaidRules.CHASE = 13 -- as fast as people walk. They run at 24
 RaidRules.APART = 5 -- two of them never closer than this
@@ -171,7 +171,7 @@ RaidRules.RAM_REACH = 7.5
 RaidRules.ON_BONNET = 0.75 -- its soles over the top of the chassis block, when it hangs on
 
 function RaidRules.hits(crew: number, day: number?, isHeavy: boolean?): number
-	local hits = (if crew <= 1 then 14 elseif crew <= 4 then 19 else 24) + 4 * (math.clamp(day or 1, 1, 3) - 1)
+	local hits = (if crew <= 1 then 20 elseif crew <= 4 then 27 else 34) + 5 * (math.clamp(day or 1, 1, 3) - 1)
 	return if isHeavy then math.ceil(hits * RaidRules.HEAVY.HITS) else hits
 end
 
@@ -202,9 +202,9 @@ end
 
 RaidRules.ANGRY = 30 -- without a turret it comes after whoever is this near
 RaidRules.REACH = 6.5
-RaidRules.WIND = 0.6 -- it lifts both arms before it hits: time to step back
+RaidRules.WIND = 0.55 -- it lifts both arms before it hits: time to step back
 RaidRules.BLOW_REST = 1.2
-RaidRules.BLOW = 32 -- of somebody's hundred
+RaidRules.BLOW = 26 -- of somebody's hundred
 RaidRules.THROW = 46
 
 -- AT THE HIDEOUTS (HoldOut.luau) ----------------------------------------------------
@@ -270,7 +270,7 @@ end
 
 RaidRules.POSTS = { V(-9.5, 0, 37.6), V(9.5, 0, 37.6) }
 RaidRules.OUR_REST = 5 -- between two shots of one of ours: two of them need 20 seconds for one, nearly as long as it needs
-RaidRules.OUR_MUCH = 1 -- they help. They do not do it for you
+RaidRules.OUR_MUCH = 2 -- they help. They do not do it for you
 RaidRules.OUR_HITS = 4 -- and then it sits down
 RaidRules.OUR_RANGE = 55
 RaidRules.BACK_UP = 12 -- after the raid

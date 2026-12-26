@@ -231,7 +231,7 @@ return function(t)
 		t.eq(isOff, false)
 		_, isOff = Rules.hit(hull, 4, false, false)
 		t.eq(isOff, true)
-		t.eq(Rules.hit(hull, 3, false, true), true, "limp, everything counts twice")
+		t.eq(Rules.hit(hull, 6, false, true), true, "limp, everything counts twice")
 	end)
 
 	t.test("more of them from the second day on, and never more than can stand at the motor", function()

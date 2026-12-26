@@ -13,7 +13,7 @@ TurretRules.BARREL = 6
 TurretRules.DOWN, TurretRules.UP = math.rad(-66), math.rad(62)
 TurretRules.SIDE = math.rad(100) -- to either side of straight out
 TurretRules.GUN = {
-	kind = "Sidearm", clip = 999, gap = 0.11, heldGap = 0.11, reload = 0, emptyReload = 0, isByShell = false, range = 170, much = 2,
+	kind = "Sidearm", clip = 999, gap = 0.11, heldGap = 0.11, reload = 0, emptyReload = 0, isByShell = false, range = 170, much = 3,
 	kickUp = 0, kickSide = 0, bloomEach = 0, bloomMost = 0, bloomBack = 1, cone = 0, view = 62, walk = 0, burst = 5,
 }
 TurretRules.HEATS = 1 / 42 -- a shot

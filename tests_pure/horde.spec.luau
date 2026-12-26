@@ -85,7 +85,7 @@ local function setup(count, day)
 	function s.shootAll()
 		for model, hit in table.clone(shots) do
 			if model.Name ~= "ControlMast" then
-				for _ = 1, 40 do
+				for _ = 1, 90 do
 					if shots[model] then hit(crew[1], { much = 1, isWeak = true, kind = "Sidearm" }) end
 				end
 			end
@@ -182,7 +182,7 @@ return function(t)
 		end
 		t.ok(held and fell and fell - held >= 8 and fell - held < 45, `hit at {held}, down at {fell}`)
 		root.Position = Vector3.new(0, 40, 0) -- on the roof
-		for _ = 1, 40 do
+		for _ = 1, 90 do
 			s.run(1)
 		end
 		t.ok(s.Smash.isDown("TABLE"), "the table is smashed")
@@ -329,7 +329,7 @@ return function(t)
 			walker.mind.temper, walker.mind.calm = "Bold", 0
 			prepare(pack, walker)
 			local from = walker.at
-			for _ = 1, 40 do
+			for _ = 1, 90 do
 				s.world.run(0.1, 0.1)
 				pack.step(0.1, { { player = s.crew[1], root = root } })
 			end
