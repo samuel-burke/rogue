@@ -243,7 +243,7 @@ local function makePacks()
 		end
 		walker.look = -Vector3.zAxis
 		working += 1
-		return "Work"
+		return "Pound"
 	end
 	local hunters = make("Hunter", Rules.MIDDLE, Rules.RADIUS, Rules.HUNT_SEES)
 	-- Into the hall by the garage door, as the turned guard goes.

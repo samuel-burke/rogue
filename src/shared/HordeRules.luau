@@ -54,8 +54,12 @@ HordeRules.RELAYS = {
 	{ name = "at the comms tower", at = Vector3.new(60, 0, 118) },
 	{ name = "at the crossing", at = Vector3.new(26, 0, 104) },
 }
--- Before the front wall, where there is something to tear at.
-HordeRules.WORKS = { Vector3.new(-18.6, 0, 38.8), Vector3.new(18.6, 0, 38.8), Vector3.new(-28, 0, 38.8), Vector3.new(28, 0, 38.8), Vector3.new(-23.4, 0, 44.4), Vector3.new(23.4, 0, 44.4) }
+-- At the front wall (its face is at z = 34.5), each with an arm's length of it to itself.
+HordeRules.WORKS = {}
+for _, x in { 18.6, 28, 23.3, 37.4 } do
+	table.insert(HordeRules.WORKS, Vector3.new(-x, 0, 38.2))
+	table.insert(HordeRules.WORKS, Vector3.new(x, 0, 38.2))
+end
 
 local function between(range: { number }, roll: number): number
 	return range[1] + (range[2] - range[1]) * roll

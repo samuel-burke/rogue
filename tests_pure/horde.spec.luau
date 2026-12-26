@@ -247,6 +247,13 @@ return function(t)
 		local _, later = quick(6)
 		t.ok(later < 26, `a late wave: {later}`)
 	end)
+	t.test("every breaker has a piece of the wall within reach, and none shares it", function()
+		t.eq(#Rules.WORKS, 8)
+		for index, at in Rules.WORKS do
+			t.ok(at.Z - 34.5 < 5 and math.abs(at.X) < 38, tostring(at))
+			for other = 1, index - 1 do t.ok((Rules.WORKS[other] - at).Magnitude > 4.5) end
+		end
+	end)
 	t.test("now and then a felled one leaves something, never the same twice running", function()
 		local Drop = Pretend.new(".").load("src/shared/DropRules")
 		local luck, last, count = Drop.new(), nil, 0

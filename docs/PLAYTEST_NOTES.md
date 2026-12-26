@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 32 (mac/machines, seen in Studio, alone, PC)
+
+- Machines at the front wall hammer on it with both fists, with sparks and the sound of it. Before, they stood with their arms down while the base lost health.
+- Eight places along the wall, all at arm's length (z = 38.2). Before, six, two of them ten studs off the wall, and the seventh and eighth machine shared a place.
+
 ## Dec 26: for version 31 (mac/machines, two real clients in Studio)
 
 - Getting somebody up in the middle of wave 2, with no machine shot before: at 5 s of holding the helper lost 137 health of 100. Now it takes 3 s: 124 in the 4.4 s from arriving to the other one standing, about 28 a second, so about 84 for the hold alone. Whoever is got up cannot be hurt for 2.5 s, and was still up 2 s later with 27 health.
