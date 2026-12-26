@@ -292,6 +292,12 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 			turn = math.clamp(math.atan2(-way.X, -way.Z), -0.9, 0.9)
 		end
 	end
+	local goal = walker.model:GetAttribute("LookAt")
+	if typeof(goal) == "Vector3" then
+		-- It has heard or seen something.
+		local way = walker.body.CFrame:PointToObjectSpace(goal)
+		turn = math.clamp(math.atan2(-way.X, -way.Z), -1.3, 1.3)
+	end
 	pose.joints.UpperTorso = CFrame.Angles(0.02 * sway, 0.05 * sway, 0) * (pose.joints.UpperTorso or CFrame.identity)
 	pose.joints.Head = CFrame.Angles(0, turn, 0)
 	if walker.turned == "Flicker" then

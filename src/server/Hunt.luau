@@ -27,6 +27,7 @@ local Credits = require(script.Parent.Credits)
 local CoreLever = require(script.Parent.CoreLever)
 local Crisis = require(script.Parent.Crisis)
 local Hazards = require(script.Parent.Hazards)
+local Drones = require(script.Parent.Drones)
 local HideSites = require(script.Parent.HideSites)
 local HuntNews = require(script.Parent.HuntNews)
 local Storm = require(script.Parent.Storm)
@@ -226,7 +227,6 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	local harm = current.harm
 	local startedAt = Workspace:GetServerTimeNow()
 	local result: boolean? = nil
-	local isBombed = false
 	local toldAt = 0
 	local opening = if current.kind == "First" then BEGINS[current.opening] or OPENINGS.First else OPENINGS[current.kind]
 	-- What the trouble in the building has done so far.
@@ -285,8 +285,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		isEasy = current.number <= 1,
 		onDamage = function(amount: number, kind: string)
 			if kind == "Bomb" then
-				-- The rules know what a bomb costs.
-				isBombed = true
+				HuntDay.bombed(current, amount)
 			elseif kind == current.trouble then
 				hurtBy += amount
 			else
@@ -296,8 +295,10 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		end,
 		onClear = function(kind: string)
 			if kind == "Bomber" then
-				HuntDay.bomberOver(current, not isBombed)
-				isBombed = false
+				HuntDay.bomberOver(current, Drones.wasTurned(), 0)
+				if Drones.wasTurned() then
+					say("That is enough of them. The rest have turned back.", "Good")
+				end
 			elseif kind == current.trouble then
 				HuntDay.troubleOver(current, hurtBy < TROUBLE_LEAST)
 			end
@@ -372,7 +373,6 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 					HuntDay.cancel(current, effect.site)
 				end
 			elseif effect.kind == "Bomber" then
-				isBombed = false
 				if Hazards.force("Bomber") then
 					say("Something is coming over the yard.", "Bad")
 				else

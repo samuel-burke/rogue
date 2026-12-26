@@ -6,7 +6,6 @@ return function(t)
 	local world = Pretend.new(".")
 	local DayPlan = world.load("src/shared/DayPlan")
 	local HuntDay = world.load("src/shared/HuntDay")
-	local Drones = world.load("src/shared/DroneRules")
 	local newRandom = require("./support/random")
 	t.test("each of the three comes first sometimes", function()
 		local first = {}
@@ -48,26 +47,6 @@ return function(t)
 			t.eq(begin("Phone", crew)[1].kind, "Order")
 			t.ok(begin("Hush", crew)[1].at > 20)
 			t.ok(begin("Rush", crew)[1].at < 6)
-		end
-	end)
-	t.test("a bomber never hangs in one place, never jumps, and ends where it dives from", function()
-		for _, target in Drones.TARGETS do
-			for seed = 0, 6 do
-				local aim, last, still = 15, nil, 0
-				for tick = 0, math.floor(aim * 30) do
-					local clock = Drones.IN_SECONDS + tick / 30
-					local at = Drones.bomberAt(target, Drones.FROM[1], clock, aim, seed)
-					t.ok(at.Y > 12, "low " .. at.Y) t.ok(at.Z > 45, "into the wall " .. at.Z)
-					if last then
-						local speed = (at - last).Magnitude * 30
-						t.ok(speed < 95, "too quick " .. speed)
-						still = if speed < 8 then still + 1 / 30 else 0
-						t.ok(still < 1.3, "hangs")
-					end
-					last = at
-				end
-				t.ok((last - target.hold).Magnitude < 2)
-			end
 		end
 	end)
 end

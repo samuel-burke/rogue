@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+local MindRules = require(ReplicatedStorage.Shared.MindRules)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
@@ -76,6 +77,8 @@ type Walker = {
 	restAt: number,
 	isGone: boolean,
 	pack: Pack?, -- away from the base
+	mind: MindRules.Mind,
+	dodgedAt: Vector3?, -- where it left its way to step aside
 	isHeavy: boolean,
 	shots: number, -- it has fired in a row
 	lean: number, -- which side it went round the last thing on
@@ -457,6 +460,10 @@ function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 		setLine(walker, nil)
 	end
 	model:SetAttribute("Health", walker.hull.left / walker.hull.most)
+	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not isDown and not isLimp and not walker.isHeavy and walker.blowAt == 0 and root and root:IsA("BasePart") then
+		MindRules.hit(walker.mind, random, walker.at, root.Position)
+	end
 	if isDown then
 		remove(walker)
 		if isOff then
@@ -513,6 +520,7 @@ local function newWalker(slot: number, from: Vector3, look: Vector3, crew: numbe
 		shots = 0,
 		lean = 1,
 		lostFor = 0,
+		mind = MindRules.new(random),
 	}
 end
 
@@ -672,11 +680,62 @@ end
 local function isCrowded(list: { Walker }, walker: Walker, to: Vector3): boolean
 	for _, other in list do
 		local gap = ((other.at - to) * FLAT).Magnitude
-		if other.slot < walker.slot and gap < RaidRules.APART and gap < ((other.at - walker.at) * FLAT).Magnitude then
+		-- And round one that has stopped to look at something, whichever came first.
+		local isFirst = other.slot < walker.slot or (other ~= walker and other.mind ~= nil and other.mind.act ~= nil)
+		if (isFirst or (other ~= walker and gap < RaidRules.APART * 0.7)) and gap < RaidRules.APART and gap < ((other.at - walker.at) * FLAT).Magnitude then
 			return true
 		end
 	end
 	return false
+end
+
+-- Where somebody has just shot, if it can hear that.
+local function noise(walker: Walker, crowd: { Near }): Vector3?
+	local best: Vector3?, least = nil, MindRules.HEARS
+	for _, near in crowd do
+		local away = (near.root.Position - walker.at).Magnitude
+		if away < least and os.clock() - Sidearm.firedAt(near.player) < 0.4 then
+			best, least = near.root.Position, away
+		end
+	end
+	return best
+end
+
+-- What goes on in its head. True while that keeps it from its work. The one that is looked
+-- at is told to every screen, for the head.
+local function ponder(walker: Walker, dt: number, crowd: { Near }): boolean
+	local act = MindRules.step(walker.mind, random, dt, walker.at, walker.at + walker.look * 20, noise(walker, crowd))
+	set(walker.frame.model, "LookAt", if act and act.kind == "Look" then act.at else nil)
+	if not act then
+		return false
+	elseif act.kind == "Look" then
+		-- The head goes first, the body a little after it.
+		turn(walker, act.at - walker.at, dt * 0.35)
+		return true
+	end
+	-- Aside, if there is room, and not where it could not get back from.
+	local to = walker.at + act.at * MindRules.DODGE_SPEED * dt
+	local isFree = clear(walker.at + MIDDLE, walker.at + MIDDLE + act.at * 4) and clear(walker.at + Vector3.new(0, 1.6, 0), walker.at + Vector3.new(0, 1.6, 0) + act.at * 4)
+	local pack = walker.pack
+	if not isFree or isCrowded(if pack then pack.list else walkers, walker, to) then
+		return false
+	elseif pack then
+		if ((to - pack.middle) * FLAT).Magnitude > pack.radius then
+			return false
+		end
+		local ground = Workspace:Raycast(to + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), sight)
+		walker.at = if ground then Vector3.new(to.X, ground.Position.Y, to.Z) else to
+		return true
+	elseif walker.at.Z < 38 or not RaidRules.mayStand(to, false) then
+		return false
+	end
+	if walker.route[1] and walker.dodgedAt == nil then
+		-- Back to where it left its way.
+		table.insert(walker.route, 1, walker.at)
+		walker.dodgedAt = walker.at
+	end
+	walker.at = to
+	return true
 end
 
 -- Over open country: round what is in the way, and on the ground, whatever that does.
@@ -686,10 +745,12 @@ local function stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
 		return
 	end
 	way = way.Unit
+	-- One of ours that was turned comes this way too, and has no mind of its own.
+	local pace = if walker.mind then MindRules.speed(walker.mind, walker.hull.left / walker.hull.most) else 1
 	for _, degrees in RaidRules.HUNT_TURNS do
 		local turned = CFrame.Angles(0, math.rad(degrees * walker.lean), 0) * way
 		local ahead = turned * RaidRules.HUNT_FEEL
-		local at = walker.at + turned * RaidRules.CHASE * dt
+		local at = walker.at + turned * RaidRules.CHASE * pace * dt
 		if not isCrowded(pack.list, walker, at) and clear(walker.at + Vector3.new(0, 1.6, 0), walker.at + Vector3.new(0, 1.6, 0) + ahead) and clear(walker.at + MIDDLE, walker.at + MIDDLE + ahead) then
 			if degrees < 0 then
 				walker.lean = -walker.lean -- on round the same side
@@ -756,7 +817,11 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 		return true
 	end
 	if pack then
-		stalk(walker, pack, if pack.via then pack.via(walker.at, best.root.Position) else best.root.Position, dt)
+		local to = best.root.Position
+		if MindRules.sizes(walker.mind, random, least, to) or ponder(walker, dt, crowd) then
+			return true
+		end
+		stalk(walker, pack, if pack.via then pack.via(walker.at, to) else MindRules.goal(walker.mind, walker.at, to), dt)
 		return true
 	end
 	local to = RaidRules.walk(walker.at, best.root.Position, RaidRules.CHASE * dt)
@@ -781,10 +846,11 @@ local function go(walker: Walker, dt: number, isLeaving: boolean): string
 			end
 		end
 		turn(walker, next - walker.at, dt)
-		local at, isThere = RaidRules.walk(walker.at, next, (if isLeaving then RaidRules.CHASE else RaidRules.SPEED) * dt)
+		local at, isThere = RaidRules.walk(walker.at, next, (if isLeaving then RaidRules.CHASE else RaidRules.SPEED) * MindRules.speed(walker.mind, walker.hull.left / walker.hull.most) * dt)
 		walker.at = at
 		if isThere then
 			table.remove(walker.route, 1)
+			walker.dodgedAt = nil
 		end
 		return "Walk"
 	end
@@ -1442,7 +1508,7 @@ function Raid.begin(item: Item, crew: number)
 				if not isLeaving then
 					backToWork(walker)
 				end
-				local mode = go(walker, dt, isLeaving)
+				local mode = if not isLeaving and ponder(walker, dt, crowd) then "Stand" else go(walker, dt, isLeaving)
 				local box = if walker.job then boxes[walker.job] else nil
 				if mode == "Work" and box and walker.job then
 					if box.left > 0 then

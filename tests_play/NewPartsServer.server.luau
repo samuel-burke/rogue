@@ -140,19 +140,20 @@ local function run()
 			return
 		end
 		local places = { item.site.name, item.partner.name }
-		local opened = {}
+		local opened, took, asked = {}, {}, os.clock()
 		for side, player in { one, two } do
 			task.spawn(function()
 				local spot = if Config.BiggerBase then Base.standAt(Base.Consoles[places[side]]) else (consoles:FindFirstChild(places[side]) :: BasePart).Position + Vector3.new(0, 0, 2)
 				ask:InvokeClient(player, "Move", nil, CFrame.new(spot))
 				task.wait(0.8)
 				opened[side] = ask:InvokeClient(player, "Open", places[side]) == true
+				took[side] = math.floor((os.clock() - asked) * 10) / 10
 			end)
 		end
 		waitFor(function()
 			return opened[1] ~= nil and opened[2] ~= nil
-		end, 10)
-		check("both open their panel", opened[1] == true and opened[2] == true, `{places[1]} {opened[1]}, {places[2]} {opened[2]}`)
+		end, 30)
+		check("both open their panel", opened[1] == true and opened[2] == true, `{places[1]} {opened[1]}, {places[2]} {opened[2]}, after {took[1]} and {took[2]} s`)
 		local duo = item.duo
 		local from, seenRight, seenWrong = os.clock(), 0, 0
 		local lastGrip = nil

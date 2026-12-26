@@ -40,7 +40,7 @@ SiegeRules.SITES = {
 } :: { [SiteName]: CFrame }
 SiegeRules.NEED = 3 -- vents burst, and it is over. One stays on
 
-SiegeRules.PLATE, SiegeRules.VENT = 17, 14
+SiegeRules.PLATE, SiegeRules.VENT = 16, 13
 SiegeRules.CHARGE = 8 -- hits in the open muzzle, and the shot is lost
 SiegeRules.CHARGES = 4.2 -- seconds
 SiegeRules.FIRES = 12 -- seconds between
@@ -177,7 +177,7 @@ end
 
 -- Each more in the crew brings a gun, but not all of them are out there.
 function SiegeRules.tough(crew: number, day: number): number
-	return (1 + 0.6 * (math.max(1, crew) - 1)) * (1 + 0.18 * math.clamp(day - 1, 0, 5))
+	return (1 + 0.4 * (math.max(1, crew) - 1)) * (1 + 0.18 * math.clamp(day - 1, 0, 5))
 end
 
 function SiegeRules.fight(crew: number, day: number): Fight

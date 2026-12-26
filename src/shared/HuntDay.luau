@@ -1028,7 +1028,13 @@ function HuntDay.heldList(day: Day): { string }
 	return list
 end
 
-function HuntDay.bomberOver(day: Day, isShot: boolean)
+-- A bomb has landed. A convoy tells of each.
+function HuntDay.bombed(day: Day, amount: number)
+	hurt(day, amount)
+end
+
+-- `harm` when they were not sent back, or what one usually costs.
+function HuntDay.bomberOver(day: Day, isShot: boolean, harm: number?)
 	if not day.hasBomber then
 		return
 	end
@@ -1036,7 +1042,7 @@ function HuntDay.bomberOver(day: Day, isShot: boolean)
 	if isShot then
 		trace(day, 1)
 	else
-		hurt(day, BOMB_DAMAGE)
+		hurt(day, harm or BOMB_DAMAGE)
 	end
 	settle(day)
 end

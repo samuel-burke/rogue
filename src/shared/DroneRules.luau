@@ -1,9 +1,10 @@
 --!strict
 -- EON's drones, all of them outside: nothing here ever comes in.
 --
---   BOMBER   comes over the yard, stops, lines up on a part of the base with a
---            red line, then dives into it and blows up. Shoot it before that.
---            Close to where it goes off, anybody is thrown
+--   BOMBERS  a convoy of them comes out of the dark and flies straight over the base,
+--            one behind the other. Each lets a bomb go as it passes. Shoot enough of them
+--            down and the rest turn back. Nothing of it ever waits. (Samuel, Dec 25)
+--            In Dead air it is one, straight at the tower, and it dives into it
 --   SPY      hangs in front of the garage, or follows whoever is outside. While
 --            it can see somebody EON knows what the crew is up to, and its next
 --            strike comes sooner. Break its line of sight, or shoot it down
@@ -26,11 +27,9 @@ local DroneRules = {}
 
 -- THE BOMBER --------------------------------------------------------------------
 
-DroneRules.BOMBER_SHOTS = 6 -- its bomb counts double (shared/Gunplay.luau)
-DroneRules.ROUND = 5.2 -- seconds for one time round
-DroneRules.LOCKS = 3.4 -- so long before it dives its line is on
-DroneRules.DROP_DAMAGE, DroneRules.FALLS = 2, 1.1 -- a small one each time it comes past
-DroneRules.BOMB_DAMAGE = 12 -- percent of the base
+DroneRules.BOMBER_SHOTS = 4 -- its bomb counts double (shared/Gunplay.luau)
+DroneRules.LOCKS = 4 -- so long before it dives its line is on
+DroneRules.ALL_DAMAGE = 16 -- percent of the base, when every one of them gets through
 DroneRules.BLAST_REACH = 18 -- people this near are thrown
 DroneRules.IN_SECONDS = 4.5
 DroneRules.DIVE_SECONDS = 1.7
@@ -51,7 +50,12 @@ DroneRules.TOWER = { name = "TOWER", title = "THE TOWER", at = Vector3.new(78, 2
 DroneRules.FROM = { Vector3.new(-70, 60, 175), Vector3.new(0, 66, 190), Vector3.new(70, 60, 175) }
 
 function DroneRules.bombers(crew: number): number
-	return if crew <= 2 then 1 elseif crew <= 4 then 2 else 3
+	return if crew <= 1 then 4 elseif crew == 2 then 5 elseif crew <= 4 then 7 else 9
+end
+
+-- So many down, and the rest turn back.
+function DroneRules.enough(crew: number): number
+	return if crew <= 1 then 2 elseif crew == 2 then 3 elseif crew <= 4 then 4 else 6
 end
 
 -- How long it lines up. Time to run out of the hall and still get shots in.
@@ -62,8 +66,6 @@ end
 
 -- Seconds the one after waits, so they never hit together.
 DroneRules.STAGGER = 5
-
-local pass: (turn: number, seed: number) -> Vector3
 
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
@@ -95,46 +97,54 @@ local function dive(target: Target, t: number): Vector3
 	return if t < split then from:Lerp(over, (t / split) ^ 1.6) else over:Lerp(to, (t - split) / (1 - split))
 end
 
--- How many times it comes past before it means it.
-function DroneRules.rounds(aim: number): number
-	return math.max(1, math.floor(aim / DroneRules.ROUND + 0.5))
-end
-
--- How far round it is after `ran` seconds of `aim`, in rounds. Now quicker, now slower, and
--- not alike for two of them.
-function DroneRules.turn(ran: number, aim: number, seed: number): number
-	local t = math.clamp(ran / aim, 0, 1)
-	local ease = 0.55 * t + 0.45 * smooth(t)
-	local uneven = math.sin(t * math.pi) * 0.045 * math.sin(t * math.pi * 4 + seed * 2)
-	return math.clamp(ease + uneven, 0, 1) * DroneRules.rounds(aim)
-end
-
--- From where it holds, at that point of its round. Nothing at the start and the end of each.
-function pass(turn: number, seed: number): Vector3
-	local round = math.floor(turn)
-	local a = (turn - round) * math.pi * 2
-	-- Each round is a little different from the last.
-	local own = math.sin(seed * 3.7 + round * 2.3)
-	local way = if math.sin(seed * 5.1 + round * 1.7) > 0 then 1 else -1
-	local out = (1 - math.cos(a)) / 2
-	return Vector3.new(math.sin(a) * way * (30 + 8 * own), out * (10 + 6 * own) - math.sin(a) ^ 2 * 5, out * (52 + 12 * own))
-end
-
 -- Where it should be then. `seed` keeps two of them from moving alike.
 function DroneRules.bomberAt(target: Target, from: Vector3, clock: number, aim: number, seed: number): Vector3
 	local phase = DroneRules.phase(clock, aim)
-	if phase == "In" then
-		return from:Lerp(target.hold, smooth(clock / DroneRules.IN_SECONDS))
-	elseif phase == "Aim" then
-		-- Round and round over the yard: low past the front of the building, wide out over
-		-- the field and back. It used to stand there and wait to be shot.
-		local ran = clock - DroneRules.IN_SECONDS
-		return target.hold + pass(DroneRules.turn(ran, aim, seed), seed)
+	if phase == "In" or phase == "Aim" then
+		-- Straight on, all the way from far out, and it never stops.
+		local way = (target.hold - from) * Vector3.new(1, 0, 1)
+		local left = DroneRules.IN_SECONDS + aim - clock
+		return target.hold - way.Unit * DroneRules.SPEED * left + Vector3.new(0, left * 0.8 + math.sin(clock * 0.9 + seed) * 1.2 * math.min(1, left / 3), 0)
 	end
 	return dive(target, math.clamp((clock - DroneRules.IN_SECONDS - aim) / DroneRules.DIVE_SECONDS, 0, 1))
 end
 
--- When it hits, from when it set out.
+-- THE CONVOY
+
+DroneRules.SPEED = 27 -- studs a second
+DroneRules.HIGH = 45 -- over the masts on the roof
+DroneRules.GAP = 2.7 -- seconds between two of them
+DroneRules.MIDDLE = Vector3.new(0, 0, 14) -- of the base, and all of them pass over it
+DroneRules.TURNS = 0.6 -- to either side of straight in from the road
+DroneRules.BEYOND = 190 -- so far behind the base it is gone
+DroneRules.FALLS = 1.4 -- seconds a bomb falls
+DroneRules.BACK, DroneRules.BACK_SECONDS = 1.25, 9 -- how fast one swings round, and how long it is still seen
+DroneRules.DROPS_ON = { Vector3.new(-14, 1, 50), Vector3.new(16, 27, 8), Vector3.new(11, 1, 52), Vector3.new(-20, 27, 2), Vector3.new(24, 27, 18), Vector3.new(-4, 1, 58), Vector3.new(4, 27, -22), Vector3.new(-26, 1, 46), Vector3.new(0, 27, 20) }
+
+-- Which way they all fly. `roll` is 0 to 1.
+function DroneRules.way(roll: number): Vector3
+	return CFrame.Angles(0, (roll * 2 - 1) * DroneRules.TURNS, 0) * Vector3.new(0, 0, -1)
+end
+
+-- When number `index` lets go, from when they set out. The first after `aim` seconds.
+function DroneRules.dropsAt(index: number, aim: number): number
+	return DroneRules.IN_SECONDS + aim + (index - 1) * DroneRules.GAP
+end
+
+-- And where it is, any time.
+function DroneRules.convoyAt(index: number, way: Vector3, clock: number, aim: number): Vector3
+	local along = (clock - DroneRules.dropsAt(index, aim)) * DroneRules.SPEED
+	local side = Vector3.new(-way.Z, 0, way.X)
+	-- Not on a string: a little to the left and right of one another.
+	local out = (if index == 1 then 0 elseif index % 2 == 0 then 6 else -6) + math.sin(clock * 0.7 + index * 2.1) * 1.4
+	return DroneRules.MIDDLE - way * 22 + way * along + side * out + Vector3.new(0, DroneRules.HIGH + (index % 3) * 2 + math.sin(clock * 0.9 + index) * 0.8, 0)
+end
+
+function DroneRules.isPast(index: number, clock: number, aim: number): boolean
+	return (clock - DroneRules.dropsAt(index, aim)) * DroneRules.SPEED > DroneRules.BEYOND
+end
+
+-- When the one of a mission hits, from when it set out.
 function DroneRules.hitsAfter(aim: number): number
 	return DroneRules.IN_SECONDS + aim + DroneRules.DIVE_SECONDS
 end

@@ -1,7 +1,8 @@
 --!strict
 -- EON's drones, outside the base (the rules are in shared/DroneRules.luau):
 --
---   Bomber   lines up on the power line, the dish or the garage with a red line,
+--   Bomber   a convoy of them, straight over the base, one bomb each. Or for a mission
+--            one that lines up on its target with a red line,
 --            then dives into it and blows up
 --   Spy      hangs in front of the garage or follows whoever is outside. While it
 --            sees somebody EON's strikes come sooner
@@ -59,7 +60,6 @@ type Bomber = {
 	seed: number,
 	line: Beam,
 	mark: Part,
-	rounds: number, -- how often it has come past
 	onBomb: (() -> ())?, -- instead of the usual damage
 }
 type Spy = { drone: Body, look: Vector3, beam: Beam, lamp: SpotLight, far: Attachment, index: number }
@@ -228,50 +228,186 @@ local function makeBomber(target: DroneRules.Target, delay: number, aim: number)
 	glow.Parent = mark
 	local line = ray(drone, attach(mark, Vector3.zero), RED, 0.18, 0.5, 0.25)
 	line.Enabled = false
-	return { drone = drone, target = target, from = from, clock = -delay, steppedAt = os.clock(), aim = aim, seed = random:NextNumber(0, 6), line = line, mark = mark, rounds = 0 }
+	return { drone = drone, target = target, from = from, clock = -delay, steppedAt = os.clock(), aim = aim, seed = random:NextNumber(0, 6), line = line, mark = mark }
 end
 
--- A small one, out of its belly as it comes past.
-local function letGo(from: Vector3)
+-- THE CONVOY. Whether the last one was sent back.
+local wasTurned = false
+function Drones.wasTurned(): boolean
+	return wasTurned
+end
+
+local function letGo(from: Vector3, to: Vector3, onLand: () -> ())
 	local bomb = Instance.new("Part")
-	bomb.Name = "SmallBomb"
-	bomb.Shape = Enum.PartType.Ball
-	bomb.Size = Vector3.one * 1.3
-	bomb.Color = RED
-	bomb.Material = Enum.Material.Neon
+	bomb.Name = "FallingBomb"
+	bomb.Shape = Enum.PartType.Cylinder
+	bomb.Size = Vector3.new(3.4, 1.2, 1.2)
+	bomb.Color = Color3.fromRGB(60, 26, 22)
+	bomb.Material = Enum.Material.Metal
 	bomb.Anchored = true
 	bomb.CanCollide, bomb.CanQuery, bomb.CanTouch = false, false, false
 	bomb.Position = from
+	local lamp = Instance.new("PointLight")
+	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = RED, 14, 4, false
+	lamp.Parent = bomb
 	bomb.Parent = hooks.folder
-	-- In front of the door, wherever it flew.
-	local to = Vector3.new(math.clamp(from.X, -30, 30), 1, math.clamp(from.Z, 44, 74))
-	local began = os.clock()
+	local began, last = os.clock(), from
 	local fall: RBXScriptConnection
 	fall = RunService.Heartbeat:Connect(function()
 		local t = math.min(1, (os.clock() - began) / DroneRules.FALLS)
-		bomb.Position = Vector3.new(from.X + (to.X - from.X) * t, from.Y + (to.Y - from.Y) * t * t, from.Z + (to.Z - from.Z) * t)
+		local at = Vector3.new(from.X + (to.X - from.X) * t, from.Y + (to.Y - from.Y) * t * t, from.Z + (to.Z - from.Z) * t)
+		if (at - last).Magnitude > 0.01 then
+			bomb.CFrame = CFrame.lookAt(at, at + (at - last)) * CFrame.Angles(0, math.rad(90), 0)
+		end
+		last = at
 		if t >= 1 then
 			fall:Disconnect()
 			bomb:Destroy()
 			if hooks.isOn() then
 				boom(to)
-				hooks.damage(DroneRules.DROP_DAMAGE, "Bomb")
+				onLand()
 			end
 		end
 	end)
 end
 
+type Flier = { drone: Body, index: number, at: Vector3, way: Vector3, state: "In" | "Dropped" | "Back", backFor: number, side: number }
+
+local function startConvoy(item: Item, crew: number)
+	local wanted, enough = DroneRules.bombers(crew), DroneRules.enough(crew)
+	local aim = DroneRules.aimSeconds(crew, hooks.isEasy())
+	local way = DroneRules.way(random:NextNumber())
+	local list: { Flier } = {}
+	local downed, landed, falling = 0, 0, 0
+	local clock, steppedAt = 0, os.clock()
+	wasTurned = false
+	local function remove(flier: Flier)
+		local at = table.find(list, flier)
+		if at then
+			table.remove(list, at)
+		end
+		forget(flier.drone)
+	end
+	for index = 1, wanted do
+		local at = DroneRules.convoyAt(index, way, 0, aim)
+		local drone = hooks.make(at, hooks.folder, "BomberDrone")
+		drone.model:SetAttribute("Kind", "Bomber")
+		drone.model:SetAttribute("Blink", 2)
+		drone.model:ScaleTo(1.9)
+		drone.align.MaxVelocity = 260
+		drone.align.Responsiveness = 45
+		local flier: Flier = { drone = drone, index = index, at = at, way = way, state = "In", backFor = 0, side = if index % 2 == 0 then 1 else -1 }
+		table.insert(list, flier)
+		onHit(drone, DroneRules.BOMBER_SHOTS, "Bomb", function()
+			remove(flier)
+			hooks.drop(drone)
+			boom(drone.body.Position)
+			-- One that has let go of its bomb is worth nothing to anybody.
+			if flier.state ~= "In" then
+				return
+			end
+			downed += 1
+			if downed >= enough and not wasTurned then
+				for _, other in list do
+					if other.state == "In" then
+						wasTurned = true
+						other.state = "Back"
+						other.drone.model:SetAttribute("Blink", 6)
+						forget(other.drone)
+					end
+				end
+				-- Nobody left to turn: they are all down, which is better still.
+				wasTurned = true
+			end
+		end)
+	end
+	local function show()
+		local first: Flier? = nil
+		for _, flier in list do
+			if flier.state == "In" and (not first or flier.index < first.index) then
+				first = flier
+			end
+		end
+		item.what = "THE BASE"
+		if first then
+			item.at = first.drone.body.Position
+			item.endsAt = now() + DroneRules.dropsAt(first.index, aim) + DroneRules.FALLS - clock
+		else
+			item.endsAt = 0
+		end
+	end
+	show()
+	-- On every frame: the round only steps ten times a second.
+	local seen = os.clock()
+	local flight = RunService.Heartbeat:Connect(function()
+		local at = os.clock()
+		local dt = math.min(at - seen, 0.1)
+		seen = at
+		local ran = clock + math.min(at - steppedAt, 0.3)
+		for _, flier in list do
+			local before = flier.at
+			if flier.state == "Back" then
+				-- Round, and up, and off again.
+				flier.backFor += dt
+				local turned = math.min(1, flier.backFor * DroneRules.BACK / math.pi) * math.pi
+				local out = CFrame.Angles(0, turned * flier.side, 0) * flier.way
+				flier.at += (out * DroneRules.SPEED * 1.4 + Vector3.new(0, 7, 0)) * dt
+			else
+				flier.at = DroneRules.convoyAt(flier.index, way, ran, aim)
+			end
+			flier.drone.align.Position = flier.at
+			local going = (flier.at - before) * FLAT
+			face(flier.drone, if going.Magnitude > 0.02 then going else flier.way)
+		end
+	end)
+	item.step = function(dt)
+		clock += dt
+		steppedAt = os.clock()
+		for _, flier in table.clone(list) do
+			if flier.state == "In" and clock >= DroneRules.dropsAt(flier.index, aim) then
+				flier.state = "Dropped"
+				falling += 1
+				letGo(flier.drone.body.Position, DroneRules.DROPS_ON[(flier.index - 1) % #DroneRules.DROPS_ON + 1], function()
+					falling -= 1
+					landed += 1
+					hooks.damage(DroneRules.ALL_DAMAGE / wanted, "Bomb")
+					-- One of them breaks something. More would be a second day's work.
+					if landed == 1 and hooks.isOn() then
+						local target = DroneRules.pickTarget(random:NextNumber(), {})
+						hooks.struck(target.name, target.at)
+					end
+				end)
+			elseif (flier.state == "Dropped" and DroneRules.isPast(flier.index, clock, aim)) or (flier.state == "Back" and flier.backFor > DroneRules.BACK_SECONDS) then
+				remove(flier)
+				flier.drone.model:Destroy()
+			end
+		end
+		show()
+		item.level = downed / enough
+		return #list == 0 and falling <= 0
+	end
+	item.finish = function()
+		flight:Disconnect()
+		for _, flier in table.clone(list) do
+			remove(flier)
+			flier.drone.model:Destroy()
+		end
+	end
+end
+
 local function startBombers(item: Item, crew: number)
 	local mission = goal
-	local wanted = if mission then 1 else DroneRules.bombers(crew)
-	local used: { [string]: boolean } = {}
+	if not mission then
+		startConvoy(item, crew)
+		return
+	end
+	local wanted = 1
 	local list: { Bomber } = {}
 	local aim = DroneRules.aimSeconds(crew, hooks.isEasy())
 	for index = 1, wanted do
-		local target = if mission then mission.target else DroneRules.pickTarget(random:NextNumber(), used)
-		used[target.name] = true
+		local target = mission.target
 		local bomber = makeBomber(target, (index - 1) * DroneRules.STAGGER, aim)
-		bomber.onBomb = if mission then mission.onBomb else nil
+		bomber.onBomb = mission.onBomb
 		table.insert(list, bomber)
 	end
 	local function remove(bomber: Bomber)
@@ -332,23 +468,11 @@ local function startBombers(item: Item, crew: number)
 				boom(bomber.target.at)
 				if bomber.onBomb then
 					bomber.onBomb()
-					continue
-				end
-				hooks.damage(DroneRules.BOMB_DAMAGE, "Bomb")
-				if hooks.isOn() then
-					hooks.struck(bomber.target.name, bomber.target.at)
 				end
 				continue
 			end
 			local ran = clock - DroneRules.IN_SECONDS
 			bomber.line.Enabled = phase == "Dive" or (phase == "Aim" and bomber.aim - ran < DroneRules.LOCKS)
-			local round = if phase == "Aim" then math.floor(DroneRules.turn(ran, bomber.aim, bomber.seed)) else bomber.rounds
-			if round > bomber.rounds then
-				bomber.rounds = round
-				if round < DroneRules.rounds(bomber.aim) and not bomber.onBomb then
-					letGo(drone.body.Position)
-				end
-			end
 			local glow = bomber.mark:FindFirstChildOfClass("PointLight")
 			if glow then
 				glow.Brightness = if bomber.line.Enabled then 3 else 0

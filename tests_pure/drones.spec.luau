@@ -44,7 +44,7 @@ return function(t)
 		end
 	end)
 
-	t.test("it lines up in front, where the garage door looks", function()
+	t.test("what a mission sends one at is in front of the door", function()
 		for _, target in Rules.TARGETS do
 			t.ok(target.hold.Z > 45, target.name)
 			-- In range of somebody standing just outside the door.
@@ -63,20 +63,47 @@ return function(t)
 		end
 	end)
 
-	t.test("there is time to run out and shoot it", function()
+	t.test("the convoy never waits, stays over the roof, and passes over the base", function()
 		for crew = 1, 8 do
-			-- 5 seconds from the far end of the hall, 4 hits, 2 misses each.
-			local needs = 5 + Rules.BOMBER_SHOTS * 3 * 0.21
-			t.ok(Rules.aimSeconds(crew) > needs, `crew of {crew}: {Rules.aimSeconds(crew)} for {needs}`)
-			t.ok(Rules.aimSeconds(crew, true) > Rules.aimSeconds(crew))
+			for _, roll in { 0, 0.3, 0.5, 1 } do
+				local aim, way = Rules.aimSeconds(crew), Rules.way(roll)
+				for index = 1, Rules.bombers(crew) do
+					local last, nearest = nil, math.huge
+					for clock = 0, Rules.dropsAt(index, aim) + 8, 0.1 do
+						local at = Rules.convoyAt(index, way, clock, aim)
+						t.ok(at.Y > 43, `{at}`)
+						local speed = last and (at - last).Magnitude / 0.1
+						t.ok(not speed or (speed > 20 and speed < 34), `{speed}`)
+						nearest = math.min(nearest, ((at - Rules.MIDDLE) * Vector3.new(1, 0, 1)).Magnitude)
+						last = at
+					end
+					t.ok(nearest < 9, `{index} {nearest}`)
+					t.ok(Rules.isPast(index, Rules.dropsAt(index, aim) + 8, aim))
+				end
+			end
 		end
 	end)
 
-	t.test("all of them at once are not the end of a base", function()
-		for crew = 1, 8 do
-			t.ok(Rules.bombers(crew) * Rules.BOMB_DAMAGE <= 40)
-			t.ok(Rules.bombers(crew) <= #Rules.TARGETS)
+	t.test("they come one behind the other and never touch", function()
+		local aim, way = Rules.aimSeconds(6), Rules.way(0.2)
+		for clock = 0, 30, 0.5 do
+			for index = 2, Rules.bombers(6) do
+				t.ok((Rules.convoyAt(index, way, clock, aim) - Rules.convoyAt(index - 1, way, clock, aim)).Magnitude > 40)
+			end
 		end
+	end)
+
+	t.test("there is time to run out and shoot enough of them", function()
+		for crew = 1, 8 do
+			t.ok(Rules.enough(crew) < Rules.bombers(crew))
+			-- In reach of a gun this long before the last one it has to be lets go.
+			local reach = 120 / Rules.SPEED + (Rules.bombers(crew) - 1) * Rules.GAP
+			local needs = Rules.enough(crew) * Rules.BOMBER_SHOTS * 3 * 0.21 / crew + Rules.enough(crew)
+			t.ok(reach > needs, `crew of {crew}: {reach} for {needs}`)
+			t.ok(Rules.aimSeconds(crew) + Rules.IN_SECONDS > 12)
+			t.ok(Rules.aimSeconds(crew, true) > Rules.aimSeconds(crew))
+		end
+		t.ok(Rules.ALL_DAMAGE <= 20)
 	end)
 
 	t.test("two at once go for two things", function()
