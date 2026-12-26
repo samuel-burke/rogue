@@ -173,7 +173,7 @@ return function(t)
 		for seed = 1, 20 do
 			for _, isDrawn in { true, false } do
 				local f = flight(seed, car(Vector3.new(-262, 3, 100), Vector3.zero), driver(MapPlan.ROUTES.FUEL[2], 100))
-				f.run(8)
+				f.run(11)
 				if isDrawn then
 					t.ok(Rules.turnOn(f.heli, f.me.at + Vector3.new(0, 30, 60), 5))
 					t.eq(f.heli.heat, 0)
@@ -364,6 +364,27 @@ return function(t)
 		t.ok(seconds("Hull", 0.5, 8) < hull * 4.5, "and eight have more than twice the guns")
 	end)
 
+	t.test("somebody who stands still in the open is seen, its lamp shot out or not, and under a roof is not", function()
+		for _, isBlind in { false, true } do
+			for seed = 1, 6 do
+				local me = person(OPEN)
+				local f = flight(seed, me)
+				f.heli.mode, f.heli.at, f.heli.guess = "Search", OPEN + Vector3.new(19, 43, 0), OPEN * FLAT
+				if isBlind then
+					f.heli.lamp = 0
+				end
+				f.run(11)
+				t.ok(f.locks > 0, `seed {seed}, blind {isBlind}: it hangs there and does nothing`)
+			end
+		end
+		local me = person(OPEN)
+		me.isHidden = true
+		local f = flight(2, me)
+		f.heli.mode, f.heli.at, f.heli.guess, f.heli.lamp = "Search", OPEN + Vector3.new(19, 43, 0), OPEN * FLAT, 0
+		f.run(8)
+		t.eq(f.locks, 0)
+	end)
+
 	t.test("six magazines from the rifle, and no cheap way round", function()
 		local rifle = Pretend.new(".").load("src/shared/Gunplay").GUNS.Rifle
 		local function magazines(spot)
@@ -415,8 +436,11 @@ return function(t)
 		t.eq(f.heli.mode, "Rest", "it has let go of them")
 		t.eq(Rules.wide(f.heli), Rules.BLIND_WIDE)
 		f.me.isLoud = false
-		f.run(12)
+		f.run(Rules.EYES_TAKE)
 		t.eq(f.locks, 1, "without a light it does not find what is quiet")
+		f.run(14)
+		t.ok(f.locks > 1, "unless that stays right under it")
+		f.heli.engine = Rules.ENGINE
 		broke = nil
 		for _ = 1, Rules.ENGINE do
 			broke = Rules.hit(f.heli, "Engine", 1, nil, {}) or broke

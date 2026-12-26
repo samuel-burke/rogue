@@ -144,6 +144,10 @@ HeliRules.AFTER = { 0.2, 1.2 } -- seconds on the road until it is sent
 -- THE HUNT
 HeliRules.DOUBTS = 5 -- seconds without a sound until it goes back to the last one
 HeliRules.WIDE = 13 -- studs from the middle of its light to the edge
+-- It has eyes as well: somebody on foot in the open, this near for this long, is seen, lamp
+-- or no lamp. Time enough to slip away without a sound, not to stand there.
+-- With the lamp shot out it went by noise alone, and hung over people who stood still.
+HeliRules.EYES, HeliRules.EYES_TAKE = 32, 3
 HeliRules.BLIND_WIDE = 7 -- and what it sees round the point it looks at without one
 HeliRules.LIGHT_SPEED = 215 -- the car does 120, and 185 while its boost lasts
 HeliRules.REACH = 120 -- how far off it can point the light, along the ground
@@ -553,8 +557,17 @@ local function away(a: Vector3, b: Vector3): number
 	return ((a - b) * FLAT).Magnitude
 end
 
--- Whoever is in the light, the one nearest to its middle first.
-local function seen(heli: Heli, view: View): Prey?
+-- A car gets no such look: getting out of the light is how one shakes it off. Only one that
+-- stands there without a sound, when the lamp is out.
+local function isInView(heli: Heli, prey: Prey): boolean
+	return not prey.isHidden
+		and heli.clock >= heli.deafUntil
+		and away(prey.at, heli.at) < HeliRules.EYES
+		and (not prey.isCar or (heli.lamp <= 0 and not prey.isLoud))
+end
+
+-- Whoever is in the light, the one nearest to its middle first, or else right under it.
+local function seen(heli: Heli, view: View): (Prey?, boolean)
 	local best: Prey?, least = nil, HeliRules.wide(heli)
 	for _, prey in view.preys do
 		local far = away(prey.at, heli.spot)
@@ -562,7 +575,17 @@ local function seen(heli: Heli, view: View): Prey?
 			best, least = prey, far
 		end
 	end
-	return best
+	local isByEye = best == nil
+	if isByEye then
+		least = math.huge
+		for _, prey in view.preys do
+			local far = away(prey.at, heli.at)
+			if far < least and isInView(heli, prey) then
+				best, least = prey, far
+			end
+		end
+	end
+	return best, isByEye
 end
 
 -- What it hears moves its guess, never all the way: it is always a little behind a
@@ -1066,12 +1089,12 @@ function HeliRules.step(heli: Heli, dt: number, view: View): { Event }
 			sweep(heli, dt)
 		end
 		stay(heli, dt)
-		local prey = seen(heli, view)
+		local prey, isByEye = seen(heli, view)
 		heli.inLight = if prey then heli.inLight + dt else math.max(0, heli.inLight - dt * 2)
 		if prey then
 			heli.lostFor = math.min(heli.lostFor, 0)
 			heli.key = prey.key
-			if heli.inLight >= (if heli.lamp <= 0 then HeliRules.SEE_BLIND elseif prey.isCar then HeliRules.SEE_CAR else HeliRules.SEE) then
+			if heli.inLight >= (if isByEye then HeliRules.EYES_TAKE elseif heli.lamp <= 0 then HeliRules.SEE_BLIND elseif prey.isCar then HeliRules.SEE_CAR else HeliRules.SEE) then
 				heli.outOf = 0
 				if prey.isCar then
 					heli.heat = math.min(1, heli.heat + HeliRules.WARMS_LOCK)
