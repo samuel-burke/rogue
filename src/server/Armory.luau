@@ -42,14 +42,19 @@ function Armory.build(room: Instance)
 	words.TextColor3 = AMBER
 	words.Text = "ARMORY"
 	words.Parent = gui
+	-- A lamp on an arm in front of it: the corner is dark, and this has to be found in a hurry.
+	local lamp = Kit.part(model, "ArmoryLamp", Vector3.new(3.4, 0.3, 0.6), AT * CFrame.new(0, 9.9, -2.6) * CFrame.Angles(math.rad(-24), 0, 0), Kit.DARK)
+	Kit.part(model, "ArmoryLampArm", Vector3.new(0.18, 0.18, 3.4), AT * CFrame.new(0, 9.9, -0.9), Kit.DARK)
+	local tube = Kit.part(model, "ArmoryTube", Vector3.new(3, 0.1, 0.3), lamp.CFrame * CFrame.new(0, -0.18, 0), AMBER)
+	tube.Material = Enum.Material.Neon
 	local light = Instance.new("SpotLight")
-	light.Face = Enum.NormalId.Front
-	light.Angle = 100
-	light.Range = 13
-	light.Brightness = 1.4
+	light.Face = Enum.NormalId.Bottom
+	light.Angle = 130
+	light.Range = 18
+	light.Brightness = 2.6
 	light.Color = AMBER
 	light.Shadows = false
-	light.Parent = plate
+	light.Parent = lamp
 
 	local spot = Instance.new("Attachment")
 	spot.Name = "Refill"

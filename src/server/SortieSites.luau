@@ -362,9 +362,11 @@ local function buildBridge(folder: Instance, name: string, near: Vector3, far: V
 	local whole: { BasePart } = {}
 	local middle = CFrame.new(x, TOP + 0.03, z) * CFrame.Angles(0, math.rad(90), 0)
 	local span = Props.place("BridgeSpan", folder, middle)
-	Props.stretch(span, middle, Vector3.new(wide / WIDE_AS, 1, long / SPAN))
+	if span then
+		Props.stretch(span, middle, Vector3.new(wide / WIDE_AS, 1, long / SPAN))
+	end
 	for _, prop in { span, Props.place("BridgePier", folder, CFrame.new(x, TOP - 2.4, z)) } do
-		for _, mesh in prop:GetChildren() do
+		for _, mesh in (prop :: Model):GetChildren() do
 			table.insert(whole, mesh :: BasePart)
 		end
 	end
