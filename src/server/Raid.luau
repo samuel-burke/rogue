@@ -85,6 +85,8 @@ type Walker = {
 	shots: number, -- it has fired in a row
 	lean: number, -- which side it went round the last thing on
 	lostFor: number, -- seconds that it has seen nobody, away from the base
+	foe: Player?, -- who shot it, and it goes after them
+	foeTill: number,
 }
 type Near = { player: Player, root: BasePart }
 export type Pack = {
@@ -105,6 +107,8 @@ export type Pack = {
 	sees: number?,
 	crowds: ((walker: Walker, near: Near) -> number)?, -- studs further off that somebody seems, when others are after them
 	rest: number?, -- after a blow. It stands still for that long
+	holds: boolean?, -- one that is shot may leave its work for whoever did it
+	isWild: boolean?, -- and now all of them come for anybody on their side of the front wall
 	isHeld: ((walker: Walker) -> boolean)?, -- it cannot move at all now (Prowler.luau)
 }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3, with: Player?, isWalking: boolean, lostFor: number, stuckFor: number, lean: number }
@@ -465,6 +469,12 @@ function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 	model:SetAttribute("Health", walker.hull.left / walker.hull.most)
 	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not isDown and not isLimp and not walker.isHeavy and walker.blowAt == 0 and root and root:IsA("BasePart") then
+		if player and walker.pack and walker.pack.holds then
+			local seconds = MindRules.grudge(walker.mind, random)
+			if seconds > 0 then
+				walker.foe, walker.foeTill = player, os.clock() + seconds
+			end
+		end
 		MindRules.hit(walker.mind, random, walker.at, root.Position)
 	end
 	if isDown then
@@ -523,6 +533,8 @@ local function newWalker(slot: number, from: Vector3, look: Vector3, crew: numbe
 		shots = 0,
 		lean = 1,
 		lostFor = 0,
+		foe = nil,
+		foeTill = 0,
 		mind = MindRules.new(random),
 	}
 end
@@ -780,6 +792,11 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 		-- Not somebody on the roof over it.
 		local isHere = pack ~= nil or ((near.root.Position.Z < 34) == isInside and clear(walker.at + MIDDLE, near.root.Position))
 		local far = way.Magnitude + (if pack and pack.crowds then pack.crowds(walker, near) else 0)
+		local isFoe = walker.foe == near.player and clock < walker.foeTill
+		if pack and (isFoe or pack.isWild) and far < MindRules.GRUDGE_FAR and (near.root.Position.Z < 34) == (walker.at.Z < 34) then
+			-- As if they were right in front of it. Somebody who really is comes first.
+			far = math.min(far, 8 + far * 0.05)
+		end
 		if far < least and math.abs(near.root.Position.Y - walker.at.Y) < 9 and isHere then
 			best, least = near, far
 		end

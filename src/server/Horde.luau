@@ -209,9 +209,11 @@ local function makePacks()
 		return pack
 	end
 	local breakers = make("Breaker", Rules.MIDDLE, Rules.RADIUS, Rules.BREAK_SEES)
+	breakers.holds = true
 	breakers.after = function(walker: any, isBusy: boolean, dt: number): string?
 		local goal = places[walker]
 		if isBusy or not goal then
+			leaveDoor(walker) -- the next one may have its place
 			return nil
 		elseif GarageDoor.isShut() then
 			-- The door first, as many as there is room for.
@@ -453,8 +455,11 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 	end
 	choose(packs.Hunter.list, crowd)
 	working = 0
+	-- Nobody has to go and look for the last of them.
+	local isWild = current.push >= 2 and Rules.isAllSent(current, crew) and standing() <= Rules.LAST
+	packs.Breaker.isWild = isWild
 	for _, pack in packs do
-		pack.step(dt * Rules.quick(current.push), crowd)
+		pack.step(dt * Rules.quick(current.push) * (if isWild and pack ~= packs.Guard then Rules.WILD else 1), crowd)
 	end
 	local all = {}
 	for _, pack in packs do

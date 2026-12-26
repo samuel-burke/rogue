@@ -2,6 +2,12 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 27 (mac/machines, seen in Studio, alone, PC)
+
+- A machine at its work that is shot may drop it and come for whoever did it, for 7 to 15 seconds. Bold ones mostly do, wary ones seldom. Before, the ones at the door took every bullet and never turned round.
+- From the second wave on the last two do not have to be looked for: they come for you, and faster.
+- One that waits at the door steps up when a place is free. In 26 some stood just too far back for that.
+
 ## Dec 26: for version 26 (mac/machines, seen in Studio, alone, PC)
 
 - At the garage door three machines stand abreast, each at a place of its own, and pound on it with one arm, the other, then both. The rest wait behind and step up when one falls. Before, they stood still inside one another.

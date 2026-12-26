@@ -25,6 +25,7 @@ end
 -- Who stands where at it. Three abreast beat on it, each at a place of its own, and the
 -- others wait behind them and step up when one falls. `places` is what this keeps for one
 -- side of the door: who has which. `isThere` says whether that one is still about.
+DoorRules.BACK = 16 -- studs before it, the furthest that one waits
 DoorRules.ABREAST = { 0, -4.8, 4.8 }
 function DoorRules.claim(places: { [number]: any }, who: any, at: Vector3, isThere: (any) -> boolean): number?
 	local best: number?, least = nil, math.huge
@@ -39,8 +40,8 @@ function DoorRules.claim(places: { [number]: any }, who: any, at: Vector3, isThe
 			end
 		end
 	end
-	-- Only from close by: it is not kept free for one that is still a long way off.
-	if best and math.abs(at.Z - DoorRules.Z) < 16 and math.abs(at.X) < 18 then
+	-- Only from close by, the row that waits included: it is not kept for one a long way off.
+	if best and math.abs(at.Z - DoorRules.Z) < DoorRules.BACK + 3 and math.abs(at.X) < 18 then
 		places[best] = who
 		return best
 	end
@@ -52,7 +53,7 @@ function DoorRules.spot(place: number?, number: number, at: Vector3): Vector3
 	if place then
 		return Vector3.new(DoorRules.ABREAST[place], 0, DoorRules.Z + 3.6 * way)
 	end
-	return Vector3.new((number * 5) % 23 - 11, 0, DoorRules.Z + (10 + number % 3 * 3) * way)
+	return Vector3.new((number * 5) % 23 - 11, 0, DoorRules.Z + (DoorRules.BACK - 6 + number % 3 * 3) * way)
 end
 
 function DoorRules.isAt(at: Vector3): boolean

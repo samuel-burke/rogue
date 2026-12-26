@@ -40,7 +40,7 @@ ask.OnClientInvoke = function(what: string, name: string?, ...: any): any
 		camera.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 2, 0), at)
 		task.wait(0.4)
 		prompt:InputHoldBegin()
-		task.wait(prompt.HoldDuration + 0.4)
+		task.wait(prompt.HoldDuration + 3)
 		prompt:InputHoldEnd()
 		camera.CameraType = Enum.CameraType.Custom
 	elseif what == "Panel" then

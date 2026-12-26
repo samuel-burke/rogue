@@ -41,6 +41,7 @@ HordeRules.TOUGHER = 0.15 -- so much more each of them takes, with every wave
 HordeRules.ALONE = 1.8 -- times as much for somebody alone, who gets none while out
 HordeRules.QUICKER = 0.05 -- and so much faster they are, up to
 HordeRules.QUICKEST = 1.35
+HordeRules.LAST, HordeRules.WILD = 2, 1.3 -- the last ones standing come for you, so much faster
 HordeRules.CROWDS = 26 -- studs further off that somebody seems, for each hunter after them already
 HordeRules.CLOSES, HordeRules.ROUND = 15, 9 -- up to this near they come from all sides
 HordeRules.MENDS = 3 -- percent back when a push is beaten

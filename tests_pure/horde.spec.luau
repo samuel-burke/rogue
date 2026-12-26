@@ -215,6 +215,45 @@ return function(t)
 		t.ok(most >= 2 and most <= 3, `{most} at once`)
 		t.eq(close, 0, "none stands inside another")
 	end)
+	t.test("whoever waits behind can step up to the door from there", function()
+		local Door = Pretend.new(".").load("src/shared/DoorRules")
+		for number = 1, 30 do
+			for _, side in { -1, 1 } do
+				local waits = Door.spot(nil, number, Vector3.new(0, 0, Door.Z + side * 30))
+				waits += Vector3.new(0, 0, side * 2.2) -- it may stop that much short
+				t.ok(Door.claim({}, "me", waits, function() return true end) ~= nil, `{number} {side}`)
+			end
+		end
+	end)
+	t.test("one that is shot at its work goes for whoever did it, and the last ones come by themselves", function()
+		local s = setup(1)
+		local Raid = s.world.load("src/server/Raid")
+		local root = s.crew[1].Character:FindFirstChild("HumanoidRootPart")
+		root.Position = Vector3.new(0, 3, 110)
+		local function after(prepare)
+			local pack = Raid.pack(s.world.services.Workspace, Vector3.new(0, 0, 60), 165)
+			pack.sees, pack.holds = 20, true
+			pack.send(Vector3.new(0, 0, 60), 1)
+			local walker = pack.list[1]
+			walker.mind.temper, walker.mind.calm = "Bold", 0
+			prepare(pack, walker)
+			local from = walker.at
+			for _ = 1, 40 do
+				s.world.run(0.1, 0.1)
+				pack.step(0.1, { { player = s.crew[1], root = root } })
+			end
+			local went = (walker.at - from).Magnitude
+			pack.clear()
+			return went
+		end
+		t.ok(after(function() end) < 2, "it has not seen anybody")
+		t.ok(after(function(pack) pack.isWild = true end) > 12, "one of the last")
+		local most = 0
+		for _ = 1, 8 do
+			most = math.max(most, after(function(_, walker) s.shots[walker.frame.model](s.crew[1], { much = 1, isWeak = false, kind = "Sidearm" }) end))
+		end
+		t.ok(most > 12, `shot, it went {most}`)
+	end)
 	t.test("the door goes up for people", function()
 		local s = setup(1)
 		s.crew[1].Character:FindFirstChild("HumanoidRootPart").Position = Vector3.new(0, 3, 42)

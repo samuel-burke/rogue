@@ -23,22 +23,24 @@ export type Mind = {
 	calm: number, -- and until another hit makes it step aside
 	eyes: number, -- and until it stops to size somebody up again
 }
-type Nature = { pace: number, flank: number, idle: { number }, hears: number, dodges: number, sizes: number }
+type Nature = { pace: number, flank: number, idle: { number }, hears: number, dodges: number, sizes: number, grudge: number }
 
 local MindRules = {}
 
 MindRules.TEMPERS = { "Bold", "Wary", "Curious", "Sly" } :: { Temper }
 MindRules.NATURES = {
-	Bold = { pace = 1.12, flank = 0.15, idle = { 14, 24 }, hears = 0.15, dodges = 0, sizes = 0.1 },
-	Wary = { pace = 0.92, flank = 0.4, idle = { 5, 11 }, hears = 0.6, dodges = 0.75, sizes = 0.8 },
-	Curious = { pace = 0.98, flank = 0.3, idle = { 6, 13 }, hears = 0.95, dodges = 0.3, sizes = 0.5 },
-	Sly = { pace = 1.04, flank = 0.9, idle = { 9, 17 }, hears = 0.35, dodges = 0.5, sizes = 0.4 },
+	Bold = { pace = 1.12, flank = 0.15, idle = { 14, 24 }, hears = 0.15, dodges = 0, sizes = 0.1, grudge = 0.8 },
+	Wary = { pace = 0.92, flank = 0.4, idle = { 5, 11 }, hears = 0.6, dodges = 0.75, sizes = 0.8, grudge = 0.15 },
+	Curious = { pace = 0.98, flank = 0.3, idle = { 6, 13 }, hears = 0.95, dodges = 0.3, sizes = 0.5, grudge = 0.45 },
+	Sly = { pace = 1.04, flank = 0.9, idle = { 9, 17 }, hears = 0.35, dodges = 0.5, sizes = 0.4, grudge = 0.5 },
 } :: { [Temper]: Nature }
 MindRules.LOOKS = { 0.7, 1.6 } -- seconds
 MindRules.HEARS = 75 -- studs
 MindRules.DODGES = 0.55 -- seconds
 MindRules.DODGE_SPEED = 11
 MindRules.DEAF, MindRules.CALM, MindRules.EYES = 7, 5, 8
+MindRules.GRUDGE = { 7, 15 } -- seconds that it goes after whoever shot it
+MindRules.GRUDGE_FAR = 110 -- studs
 MindRules.SIZES = { 10, 22 } -- studs off, where it stops to look somebody over
 MindRules.CLOSE = 13 -- nearer than this it comes straight
 MindRules.ROUND = 15 -- studs, the furthest it goes to the side
@@ -107,6 +109,15 @@ function MindRules.hit(mind: Mind, random: Random, at: Vector3, from: Vector3)
 	elseif not mind.act then
 		mind.act = { kind = "Look", left = 0.6, at = from }
 	end
+end
+
+-- Somebody shot it at its work. For how many seconds it drops that and goes after them; 0 is
+-- not at all. It makes up its mind once for each time that it is `calm` again.
+function MindRules.grudge(mind: Mind, random: Random): number
+	if mind.calm > 0 or random:NextNumber() >= MindRules.NATURES[mind.temper].grudge then
+		return 0
+	end
+	return between(random, MindRules.GRUDGE)
 end
 
 -- Coming for somebody that far off: true when it stops first to look them over.
