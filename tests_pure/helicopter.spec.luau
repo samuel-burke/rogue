@@ -399,6 +399,26 @@ return function(t)
 		end
 	end)
 
+	t.test("left alone it mends slowly, and no more than the fifth it is in; what broke stays broken", function()
+		local me = person(OPEN)
+		me.isHidden = true
+		local f = flight(3, me)
+		f.heli.mode, f.heli.at = "Search", OPEN + Vector3.new(30, 43, 0)
+		for _ = 1, math.ceil(Rules.HULL * 0.5) do Rules.hit(f.heli, "Hull", 1, nil, {}) end
+		f.heli.lamp = 0
+		local before = f.heli.hull
+		f.run(Rules.MEND_AFTER - 1)
+		t.eq(f.heli.hull, before, "not at once")
+		f.run(4)
+		t.ok(f.heli.hull > before and f.heli.hull < before + Rules.HULL * 0.05, "slowly")
+		for _ = 1, 60 * 60 do
+			f.heli.lostFor = 0 -- it does not give up
+			f.run(DT)
+		end
+		t.ok(Rules.health(f.heli) <= 0.6 + 1e-6 and Rules.health(f.heli) > 0.58, `{Rules.health(f.heli)}`)
+		t.eq(f.heli.lamp, 0)
+	end)
+
 	t.test("six magazines from the rifle, and no cheap way round", function()
 		local rifle = Pretend.new(".").load("src/shared/Gunplay").GUNS.Rifle
 		local function magazines(spot)

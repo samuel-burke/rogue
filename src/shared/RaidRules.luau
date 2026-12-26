@@ -178,7 +178,26 @@ function RaidRules.hits(crew: number, day: number?, isHeavy: boolean?): number
 	return if isHeavy then math.ceil(hits * RaidRules.HEAVY.HITS) else hits
 end
 
-export type Hull = { left: number, most: number, turret: number, isHeavy: boolean }
+-- They mend themselves, slowly (Samuel, Dec 26: "Do bots have slow regen? they probably need
+-- it"). Left alone this long they win back this share of it all a second. A gun shot off
+-- stays off.
+RaidRules.MEND_AFTER, RaidRules.MENDS = 8, 0.015
+
+export type Hull = { left: number, most: number, turret: number, isHeavy: boolean, calm: number? }
+
+-- Gives back whether it won something back.
+function RaidRules.mend(hull: Hull, dt: number): boolean
+	if hull.left <= 0 or hull.left >= hull.most then
+		return false
+	end
+	local calm = (hull.calm or 0) + dt
+	hull.calm = calm
+	if calm < RaidRules.MEND_AFTER then
+		return false
+	end
+	hull.left = math.min(hull.most, hull.left + hull.most * RaidRules.MENDS * dt)
+	return true
+end
 
 function RaidRules.newHull(crew: number, day: number?, isHeavy: boolean?): Hull
 	local hits = RaidRules.hits(crew, day, isHeavy)
@@ -190,6 +209,7 @@ function RaidRules.hit(hull: Hull, much: number, isWeak: boolean, isLimp: boolea
 	if hull.left <= 0 then
 		return true, false
 	end
+	hull.calm = 0
 	local isOff = false
 	if hull.turret > 0 then
 		hull.turret -= if much >= RaidRules.TURRET_BLAST then 3 elseif isWeak then 1 else 0

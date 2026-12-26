@@ -357,6 +357,8 @@ local function watch(model: Instance)
 			})
 			made.Enabled = true
 			smoke = made
+		elseif smoke and not isDown then
+			smoke.Enabled = health <= 0.55 -- it mends itself
 		end
 	end)
 	model:GetAttributeChangedSignal("Hits"):Connect(function()

@@ -19,7 +19,6 @@ local FIGURES = 3 -- and the menu's people get this long to walk in
 local FADE = 0.9
 local WIDE = 120
 
-local FAMILY = "rbxasset://fonts/families/RobotoCondensed.json" -- as in client/ScreenKit.luau
 local startedAt = os.clock()
 
 local player = Players.LocalPlayer
@@ -41,19 +40,27 @@ black.BackgroundColor3 = Color3.fromRGB(3, 8, 12)
 black.BorderSizePixel = 0
 black.Parent = gui
 
--- Where Menu.luau's `cover` has it, so one becomes the other.
-local name = Instance.new("TextLabel")
+-- Where Menu.luau's `cover` has it, so one becomes the other. The picture is client/Logo.luau's.
+local LOGO = "rbxassetid://76955525375144"
+local name = Instance.new("ImageLabel")
 name.Name = "Title"
-name.AnchorPoint = Vector2.new(0, 1)
-name.Position = UDim2.fromScale(0, 0.52)
-name.Size = UDim2.new(1, 0, 0, 70)
+name.AnchorPoint = Vector2.new(0.5, 1)
+name.Position = UDim2.fromScale(0.5, 0.54)
+name.Size = UDim2.fromOffset(420, 131)
 name.BackgroundTransparency = 1
-name.TextSize = 64
-name.TextColor3 = Color3.fromRGB(225, 242, 255)
-name.Text = "ROGUE"
+name.Image = LOGO
 name.Parent = black
+-- In letters until the picture is here.
+local plain = Instance.new("TextLabel")
+plain.Name = "Plain"
+plain.Size = UDim2.fromScale(1, 1)
+plain.BackgroundTransparency = 1
+plain.TextSize = 64
+plain.TextColor3 = Color3.fromRGB(225, 242, 255)
+plain.Text = "ROGUE"
+plain.Parent = name
 pcall(function()
-	name.FontFace = Font.new(FAMILY, Enum.FontWeight.Bold)
+	plain.FontFace = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 end)
 
 local track = Instance.new("Frame")
@@ -74,6 +81,31 @@ fill.BorderSizePixel = 0
 fill.Parent = track
 
 local isGone = false
+-- A strip of it jumps to the side for a moment, now and then.
+local slip = Instance.new("ImageLabel")
+slip.Name = "Slip"
+slip.BackgroundTransparency = 1
+slip.Image = LOGO
+slip.ImageColor3 = Color3.fromRGB(70, 225, 255)
+slip.ImageTransparency = 0.25
+slip.ImageRectSize = Vector2.new(1024, 40)
+slip.Size = UDim2.fromScale(1, 40 / 320)
+slip.Visible = false
+slip.Parent = name
+task.spawn(function()
+	while not isGone do
+		task.wait(1.4 + math.random() * 2.5)
+		for _ = 1, 4 do
+			local y = math.random(4, 18) * 10
+			slip.ImageRectOffset = Vector2.new(0, y)
+			slip.Position = UDim2.fromScale((math.random() - 0.5) * 0.08, y / 320)
+			slip.Visible = not isGone and name.IsLoaded
+			task.wait(0.05)
+		end
+		slip.Visible = false
+	end
+end)
+
 local function go()
 	if isGone then
 		return
@@ -87,7 +119,8 @@ local function go()
 	pcall(function()
 		local info = TweenInfo.new(FADE, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 		TweenService:Create(black, info, { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(name, info, { TextTransparency = 1 }):Play()
+		TweenService:Create(name, info, { ImageTransparency = 1 }):Play()
+		TweenService:Create(plain, info, { TextTransparency = 1 }):Play()
 		TweenService:Create(track, info, { BackgroundTransparency = 1 }):Play()
 		TweenService:Create(fill, info, { BackgroundTransparency = 1 }):Play()
 	end)
@@ -104,6 +137,7 @@ local loadedAt: number? = nil
 local upAt: number? = nil
 while not isGone do
 	local now = os.clock()
+	plain.Visible = not name.IsLoaded
 	if not loadedAt and game:IsLoaded() then
 		loadedAt = now
 	end

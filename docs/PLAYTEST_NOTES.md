@@ -8,6 +8,7 @@ Seen in Studio with version 44, somebody standing still in the open with the aim
 
 - It breaks off as meant, to 125 studs and back, and goes down after some 160 hits.
 - With its lamp shot out it hung 19 studs off for twenty seconds and did nothing: it went by noise alone, and they had no rounds left. Now whoever is on foot in the open within 32 studs is seen after 3 seconds (`HeliRules.EYES`). A roof and trees still hide.
+- Machines mend themselves ("Do bots have slow regen? they probably need it"): 8 seconds without a hit, then 1.5 % a second for walkers, 1 % for the helicopter and never beyond the fifth it is in. A gun, lamp, engine or tail stays broken. A ram costs 55 % ("it can just do 55% damage and heal can be slow"): twice within some 15 seconds is the end. Drones and the siege machine do not mend.
 - The whole fight cost them 34 health. A round now does 26 to a person and not 12, so the third burst kills somebody alone who does not move.
 
 ## For version 44: hard to take down, and weight in the cars (Dec 26)

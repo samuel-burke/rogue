@@ -2,6 +2,7 @@
 instead of the crew, and keep the glitchy ROGUE).
 
   tools/blender.sh -b -P assets/store/build_bots.py -- icon [scale=.4] [spp=48] out=<dir> raw=<dir>
+  tools/blender.sh -b -P assets/store/build_bots.py -- logo to=<picture> out=<dir>   the name alone, on nothing
   tools/blender.sh -b -P assets/store/build_bots.py -- title from=<picture> to=<picture> out=<dir> [up=0..1: which part of a tall one] [plain: no name]
 
 The light, the lens and the grade are build_store.py's; the machine and the helicopter are the
@@ -13,7 +14,7 @@ ARGV = sys.argv[sys.argv.index("--") + 1:]; WHAT = ARGV[0]
 source = open(os.path.join(HERE, "build_store.py")).read()
 head, rest = source.split("# ================================================================ scenes. Each returns its grade"); tail = rest.split("# ================================================================ grade")[1]
 __file__ = os.path.join(HERE, "build_store.py")
-if WHAT == "title": sys.argv[sys.argv.index("--") + 1] = "hero"
+if WHAT in ("title", "logo"): sys.argv[sys.argv.index("--") + 1] = "hero"
 exec(head)
 
 FRAMES = {}
@@ -85,5 +86,19 @@ if WHAT == "title":
         a = np.clip(a + (np.clip(blur(t, 16*u)-t*.5, 0, 1)*.9 + blur(t, 46*u)*.45)[..., None]*np.array([1, .06, .03]), 0, 1)
         face_ = np.array([1, .30, .22])*(1-v)**1.2 + np.array([1, .97, .95])*(1-(1-v)**1.2); a = a*(1-t[..., None]) + face_*t[..., None]
     save(pick("to"), a)
+elif WHAT == "logo":
+    lib = tail.split("fn = dict(")[0]; exec(lib)
+    to = next(a[3:] for a in ARGV if a.startswith("to=")); w, h = 1600, 900; u = h/1080
+    t = title_mask("ROGUE", w, h, 3.1, -1.1); up = np.where(t.max(1) > .5)[0]; lo, hi = up[0], up[-1]; tall = hi-lo
+    # the same two cuts as over the pictures
+    for a0, a1, dx in ((.36, .45, .011), (.59, .66, -.009)): y0, y1 = int(lo+a0*tall), int(lo+a1*tall); t[y0:y1] = np.roll(t[y0:y1], int(dx*w), 1)
+    v = np.clip((np.arange(h)-lo)/tall, 0, 1)[:, None, None]; edge = np.clip(blur(t, 5*u)*3.2, 0, 1); halo = np.clip(np.clip(blur(t, 16*u)-t*.5, 0, 1)*.9 + blur(t, 40*u)*.35, 0, 1)
+    face_ = np.array([1, .30, .22])*(1-v)**1.2 + np.array([1, .97, .95])*(1-(1-v)**1.2)
+    rgb = np.ones((h, w, 3))*np.array([1, .06, .03]); al = halo.copy()
+    e = (edge*(1-halo*.75)*.9)[..., None]; oa = e[..., 0] + al*(1-e[..., 0]); rgb = (np.array([.08, .01, .015])*e + rgb*al[..., None]*(1-e))/np.maximum(oa, 1e-4)[..., None]; al = oa
+    T = t[..., None]; oa = t + al*(1-t); rgb = (face_*T + rgb*al[..., None]*(1-T))/np.maximum(oa, 1e-4)[..., None]
+    cols = np.where(t.max(0) > .5)[0]; mid = (cols[0]+cols[-1])//2; my = (lo+hi)//2; hw, hh = 512, 160
+    out = np.concatenate([np.clip(rgb, 0, 1), np.clip(oa, 0, 1)[..., None]], 2)[my-hh:my+hh, mid-hw:mid+hw].astype(np.float32); out[..., 3] *= np.clip(np.minimum(np.minimum(np.arange(1024), 1023-np.arange(1024))[None, :], np.minimum(np.arange(320), 319-np.arange(320))[:, None])/14, 0, 1)
+    im = bpy.data.images.new("logo", 1024, 320, alpha=True); im.pixels.foreach_set(out.ravel()); im.filepath_raw = to; im.file_format = "PNG"; im.save(); print("LOGO", cols[0]-mid, cols[-1]-mid, tall)
 else:
     globals()["hero"] = globals()["bomb"] = globals()["flood"] = globals()["fire_"] = globals()["core"] = None; exec(tail)

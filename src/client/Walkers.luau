@@ -258,8 +258,11 @@ local function add(model: Instance)
 		Foley.at("ArmWind", body.Position)
 	end)
 	on("Health", function()
-		walker.knock = 1
-		walker.health = (model:GetAttribute("Health") or 1) :: number
+		local health = (model:GetAttribute("Health") or 1) :: number
+		if health < walker.health then
+			walker.knock = 1 -- and not when it mends itself
+		end
+		walker.health = health
 	end)
 	-- EON has got into one of ours, or is about to (server/Turncoat.luau).
 	on("Turned", function()

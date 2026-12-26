@@ -55,7 +55,9 @@ return function(t)
 		t.ok(s.screen())
 		t.eq(s.removed, 1)
 		t.eq(s.wasUp, true)
-		t.eq(s.screen().Frame.Title.Text, "ROGUE")
+		t.eq(s.screen().Frame.Title.Image, (string.match(require("@lune/fs").readFile("src/client/Logo.luau"), 'Logo.IMAGE = "(.-)"')), "the same one as in the menu")
+		t.eq(s.screen().Frame.Title.Plain.Text, "ROGUE")
+		t.eq(s.screen().Frame.Title.Plain.Visible, true)
 		t.eq(s.screen().Frame.BackgroundTransparency, 0)
 	end)
 
@@ -143,7 +145,8 @@ return function(t)
 		local serde = require("@lune/serde")
 		local source = fs.readFile("src/first/Loading.client.luau")
 		t.eq(string.find(source, "require(", 1, true), nil)
-		t.eq(string.find(source, "rbxassetid", 1, true), nil)
+		-- One picture, and the name in letters for as long as that is not there.
+		t.eq(select(2, string.gsub(source, "rbxassetid", "")), 1)
 		for _, name in { "default.project.json", "test.project.json" } do
 			local tree = serde.decode("json", fs.readFile(name)).tree
 			t.eq(tree.ReplicatedFirst.First["$path"], "src/first", name)

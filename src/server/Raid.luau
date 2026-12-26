@@ -522,6 +522,18 @@ local function isFloored(walker: Walker): boolean
 	return false
 end
 
+-- In steps of a twentieth: everybody is told of each.
+local function mend(walker: Walker, dt: number)
+	if RaidRules.mend(walker.hull, dt) then
+		local shown = math.floor(walker.hull.left / walker.hull.most * 20) / 20
+		local model = walker.frame.model
+		if shown > ((model:GetAttribute("Health") or 1) :: number) then
+			model:SetAttribute("Health", shown)
+			model:SetAttribute("Hits", if shown < 1 then 1 - shown else nil)
+		end
+	end
+end
+
 function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 	if walker.isGone then
 		return
@@ -1320,6 +1332,7 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 			look(folder)
 			ram(list, pack)
 			for _, walker in table.clone(list) do
+				mend(walker, dt)
 				-- Nobody can shoot what nobody can see. With all of them in the car it waits.
 				-- Those with something else to do (PadWalkers) stay.
 				walker.lostFor = if #crowd == 0 then walker.lostFor elseif isSeen(walker, crowd) then 0 else walker.lostFor + dt
@@ -1835,6 +1848,7 @@ function Raid.begin(item: Item, crew: number)
 		local crowd = people()
 		local pried: { [string]: boolean } = {}
 		for _, walker in table.clone(walkers) do
+			mend(walker, dt)
 			if walker.isGone or isFloored(walker) then
 				continue
 			end

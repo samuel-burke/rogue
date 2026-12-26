@@ -97,6 +97,8 @@ export type Heli = {
 	hull: number,
 	hullMost: number,
 	took: number, -- since it last broke off
+	calm: number, -- seconds since it was last hit
+	mendTo: number, -- it wins back no more than this
 	duckTill: number,
 	duckTo: Vector3, -- off whoever it is after
 	lamp: number,
@@ -494,6 +496,8 @@ function HeliRules.new(random: Random, car: Vector3, people: number, habit: Habi
 		hull = hull,
 		hullMost = hull,
 		took = 0,
+		calm = 0,
+		mendTo = hull,
 		duckTill = -math.huge,
 		duckTo = Vector3.zero,
 		lamp = HeliRules.LAMP,
@@ -1008,6 +1012,16 @@ local function restFor(heli: Heli, view: View): number
 	return (if view.isAlone then HeliRules.REST_ALONE else HeliRules.REST) * (1 + (HeliRules.REST_CLOSE - 1) * heli.heat) * (if heli.isCar then HeliRules.REST_CAR else 1)
 end
 
+-- It mends itself, slowly, when nobody has hit it for a while, but never more than the fifth
+-- it is in: going home for rounds must not undo a whole fight. What broke stays broken.
+HeliRules.MEND_AFTER, HeliRules.MENDS = 8, 0.01
+local function mend(heli: Heli, dt: number)
+	heli.calm += dt
+	if heli.calm > HeliRules.MEND_AFTER and heli.hull < heli.mendTo then
+		heli.hull = math.min(heli.mendTo, heli.hull + heli.hullMost * HeliRules.MENDS * dt)
+	end
+end
+
 -- One step. What the server has to do about it comes back.
 function HeliRules.step(heli: Heli, dt: number, view: View): { Event }
 	local events: { Event } = {}
@@ -1033,6 +1047,7 @@ function HeliRules.step(heli: Heli, dt: number, view: View): { Event }
 		end
 		return events
 	end
+	mend(heli, dt)
 
 	-- What ends it, whatever it is doing.
 	local isPatient = mode == "Wait" or mode == "Come"
@@ -1300,6 +1315,9 @@ function HeliRules.hit(heli: Heli, spot: Spot, much: number, from: Vector3?, pre
 		broke = if heli.tail <= 0 then "Tail" else nil
 	end
 	heli.hull -= worth
+	local fifth = heli.hullMost * HeliRules.DUCKS
+	heli.calm = 0
+	heli.mendTo = math.min(heli.mendTo, (math.floor(math.max(0, heli.hull) / fifth) + 1) * fifth)
 	if heli.hull <= 0 or heli.tail <= 0 then
 		heli.hull = math.max(0, heli.hull)
 		heli.burst = nil

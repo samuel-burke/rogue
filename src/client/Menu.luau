@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local Crews = require(ReplicatedStorage.Shared.Crews)
 local Gait = require(script.Parent.Gait)
+local Logo = require(script.Parent.Logo)
 local Kit = require(script.Parent.ScreenKit)
 local PhaseHud = require(script.Parent.PhaseHud)
 
@@ -182,12 +183,9 @@ local function cover(parent: ScreenGui, text: string): Frame
 	local f = Kit.frame(parent, 0, 0, 0, 0, Kit.BACK)
 	f.Size = UDim2.fromScale(1, 1)
 	f.ZIndex = 50
-	local name = Kit.centered(f, 0, 0, 0, 70, 64, Kit.WHITE)
-	name.Size = UDim2.new(1, 0, 0, 70)
-	name.AnchorPoint = Vector2.new(0, 1)
-	name.Position = UDim2.fromScale(0, 0.52)
-	name.Text = "ROGUE"
-	name.ZIndex = 51
+	local name = Logo.put(f, 420, 51)
+	name.AnchorPoint = Vector2.new(0.5, 1)
+	name.Position = UDim2.fromScale(0.5, 0.54)
 	local line = Kit.centered(f, 0, 0, 0, 30, 16, Kit.DIM)
 	line.FontFace = Kit.MEDIUM
 	line.Size = UDim2.new(1, 0, 0, 30)
@@ -418,9 +416,10 @@ local function build(room: Instance)
 
 	-- Down the left.
 	local X, W = 24, 236
-	local title = Kit.text(area, X - 2, 26, 300, 62, 66, Kit.WHITE)
-	title.Text = "ROGUE"
-	title.TextWrapped = false
+	-- Its letters begin where the buttons do, and are as wide as they are.
+	local wide = W * Logo.SIZE.X / Logo.WIDE
+	local title = Logo.put(area, wide)
+	title.Position = UDim2.fromOffset(X - wide * Logo.LEFT / Logo.SIZE.X, 78 - wide * (Logo.TOP + Logo.TALL) / Logo.SIZE.X)
 	local under = Kit.text(area, X, 86, W, 20, 15, Kit.RED)
 	under.Text = "EON IS AWAKE"
 

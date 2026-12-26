@@ -214,6 +214,32 @@ return function(t)
 		end
 	end)
 
+	t.test("left alone it mends itself, and a second ram soon enough is still the end", function()
+		local Throw = Pretend.new(".").load("src/shared/ThrowRules")
+		local function rams(pause)
+			local hull = Rules.newHull(1)
+			Rules.hit(hull, math.ceil(hull.most * Throw.COSTS), false, false)
+			for _ = 1, pause * 60 do
+				Rules.mend(hull, 1 / 60)
+			end
+			return (Rules.hit(hull, math.ceil(hull.most * Throw.COSTS), false, false)), hull
+		end
+		t.ok(rams(0) and rams(8), "twice in a row")
+		t.ok(not rams(20), "it has had time")
+		local hull = Rules.newHull(1)
+		for _ = 1, Rules.TURRET_HITS do
+			Rules.hit(hull, 1, true, false)
+		end
+		for _ = 1, 60 * 60 do
+			Rules.mend(hull, 1 / 60)
+		end
+		t.eq(hull.left, hull.most)
+		t.ok(hull.turret <= 0, "its gun stays off")
+		Rules.hit(hull, 999, false, false)
+		t.eq(Rules.mend(hull, 60), false)
+		t.eq(hull.left, 0, "down is down")
+	end)
+
 	t.test("the turret goes with eight shots or three blasts", function()
 		local hull = Rules.newHull(1)
 		local _, isOff = Rules.hit(hull, 1, false, false)

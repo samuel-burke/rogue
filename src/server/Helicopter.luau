@@ -590,6 +590,11 @@ local function step(dt: number)
 		m.align.Position = it.at + turn:VectorToWorldSpace(NOSE) + it.vel * dt
 	end
 	setMode(it, m)
+	-- It mends itself: told in steps of a twentieth.
+	local health = math.floor(HeliRules.health(it) * 20) / 20
+	if health > ((m.hull:GetAttribute("Health") or 1) :: number) then
+		m.hull:SetAttribute("Health", health)
+	end
 	local stage = HeliRules.stage(it)
 	if m.hull:GetAttribute("Stage") ~= stage then
 		m.hull:SetAttribute("Stage", stage)
