@@ -602,6 +602,8 @@ local function newWorld(root: string)
 		human.Parent = character
 		local body = new("Part", "HumanoidRootPart")
 		body.Position = roblox.Vector3.new(0, 3, 0)
+		body.Size = roblox.Vector3.new(2, 2, 1)
+		human.HipHeight = 2
 		body.Parent = character
 		player.Character = character
 		new("PlayerGui", "PlayerGui").Parent = player

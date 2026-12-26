@@ -178,6 +178,10 @@ return function(t)
 			seen[name] = (seen[name] or "") .. " | " .. reading(s)
 		end
 		t.ok(s.until_(1500, function()
+			-- Nobody comes back to life in here, and the walkers can come first.
+			for _, who in s.crew do
+				who.Character.Humanoid.Health = 100
+			end
 			local state = s.round:GetAttribute("State")
 			if state ~= last then
 				last, since = state, s.world.clock
