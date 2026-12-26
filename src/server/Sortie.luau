@@ -35,6 +35,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
+local RivalRules = require(ReplicatedStorage.Shared.RivalRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Habits = require(ReplicatedStorage.Shared.Habits)
 local HeliRules = require(ReplicatedStorage.Shared.HeliRules)
@@ -60,6 +61,7 @@ local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
 local Props = require(script.Parent.Props)
 local RoadTraps = require(script.Parent.RoadTraps)
+local Rival = require(script.Parent.Rival)
 local RoadWalkers = require(script.Parent.RoadWalkers)
 local River = require(script.Parent.River)
 local RocketParts = require(script.Parent.RocketParts)
@@ -855,7 +857,7 @@ local function stepPursuit(current: Run, target: BasePart, dt: number)
 	local clock = os.clock()
 	local most = Helicopter.share(math.min(current.hunt.options.chasers(), CHASERS_MOST))
 	-- No new ones under a roof: they would start inside the hill.
-	if clock >= current.nextWave and not isUnderRoof(target.Position) then
+	if clock >= current.nextWave and not isUnderRoof(target.Position) and not Rival.isOut() then
 		current.nextWave = clock + WAVE_SECONDS
 		for _ = #current.chasers + 1, most do
 			launch(current, target)
@@ -911,6 +913,7 @@ local function tellHelicopter(current: Run)
 			CarDamage.jam(HeliRules.JAM_SECONDS)
 		end,
 		isOn = current.hasLeft,
+		isBusy = Rival.isOut(),
 		isHomeward = current.place ~= "Stand",
 		isAlone = current.isAlone,
 		isBroken = CarDamage.isBroken(),
@@ -953,6 +956,16 @@ local function tellRoad(current: Run)
 	}
 	RoadTraps.tell(road)
 	RoadWalkers.tell(road)
+	local at = carRoot().Position
+	Rival.tell({
+		car = road.car,
+		riders = riders,
+		isHomeward = road.isHomeward,
+		isClose = flat(at, if road.isHomeward then HOME else current.hunt.nest.frame.Position) < RivalRules.NEAR,
+		isBusy = #current.chasers > 0,
+		hurt = road.hurt,
+		near = road.near,
+	})
 end
 
 -- The same with no strike on, for HuntChase in Studio.
@@ -1280,6 +1293,7 @@ local function leave(current: Run, hunt: HuntState)
 		local number, trip = if sky then sky.number else 1, Helicopter.leave(sky)
 		RoadTraps.leave(number, trip)
 		RoadWalkers.leave(number, trip)
+		Rival.leave(number, trip)
 	end
 	hunt.allowed = hunt.options.allowed()
 	hunt.goneFor = 0
@@ -2119,6 +2133,24 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 		Helicopter.build(round, folder, practiceChase)
 		RoadTraps.build(folder)
 		RoadWalkers.build()
+		Rival.build(folder, function()
+			if #car:getSeated() == 0 then
+				return nil
+			end
+			return {
+				car = carRoot(),
+				riders = car:getSeated(),
+				isHomeward = false,
+				isClose = false,
+				isBusy = false,
+				hurt = function(amount: number, at: Vector3)
+					CarDamage.hit(amount * CarHurt.ALONE, at)
+				end,
+				near = function()
+					car.model:SetAttribute("Close", ((car.model:GetAttribute("Close") or 0) :: number) + 1)
+				end,
+			}
+		end)
 	end
 	nearSite = {
 		part = "NEAR",

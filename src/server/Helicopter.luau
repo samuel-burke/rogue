@@ -44,6 +44,7 @@ local Upgrades = require(script.Parent.Upgrades)
 -- `key` is the day: the same one all day long.
 export type Sky = { key: any, number: number, nerve: number }
 export type Info = {
+	isBusy: boolean?, -- something else is after them, so it waits
 	isOn: boolean, -- somebody is out there
 	isHomeward: boolean, -- with the core
 	isAlone: boolean,
@@ -466,7 +467,7 @@ local function step(dt: number)
 	-- Time to come?
 	if told and plan and (not it or it.mode == "Gone") then
 		local coming = plan
-		if clock >= coming.at and not isGrounded and (told.isHomeward or not coming.isHomeward) and #preys > 0 and not isHome(preys) and preys[1].isLoud and not MapPlan.isCovered(preys[1].at.X, preys[1].at.Z) then
+		if clock >= coming.at and not isGrounded and not told.isBusy and (told.isHomeward or not coming.isHomeward) and #preys > 0 and not isHome(preys) and preys[1].isLoud and not MapPlan.isCovered(preys[1].at.X, preys[1].at.Z) then
 			plan = nil
 			launch(told, preys, coming.was)
 			return
