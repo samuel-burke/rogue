@@ -11,6 +11,15 @@ Seen in Studio with version 44, somebody standing still in the open with the aim
 - Machines mend themselves ("Do bots have slow regen? they probably need it"): 8 seconds without a hit, then 1.5 % a second for walkers, 1 % for the helicopter and never beyond the fifth it is in. A gun, lamp, engine or tail stays broken. A ram costs 55 % ("it can just do 55% damage and heal can be slow"): twice within some 15 seconds is the end. Drones and the siege machine do not mend.
 - The whole fight cost them 34 health. A round now does 26 to a person and not 12, so the third burst kills somebody alone who does not move.
 
+Also in 45, all from Samuel (Dec 26):
+
+- Hand to hand (`shared/DuelRules.luau`): one of ours and one of EON's lock arms, shove for 2.4 seconds, and one slams the other away. The loser is down a moment and has lost health. Seen: one thrown over the concrete barrier in front of the garage.
+- Machines are solid: nobody walks through them. Runners are faster than people (about 28 studs a second against 24). Heavy ones are 1.4 times as tall.
+- A blow knocks a person down limp for 1.25 seconds, then up again, and not twice within 4 seconds. Not in a seat. Seen: flat on the asphalt with machines standing over you.
+- The new joke at the opening, 10.5 seconds, and the last line above the subtitle.
+- ROGUE with its glitch everywhere the name stands, eight different outfits, guns at the shoulder, the helicopter's gun turns to what it shoots at, nine machines march over the bridge on the third morning, a click under every menu button.
+- Not seen: two real players in it, a whole day at the new difficulty, the click by ear (the Mac is muted).
+
 ## For version 44: hard to take down, and weight in the cars (Dec 26)
 
 Samuel, playing 43: "Heli was too easy to take down", "Every single AI should be hard to take down", "Make sure the large ai bot is really hard to take down", "Current death animation, the player falls through the map", "Is there any way to make the driving mechanics feel a little bit more realistic?"
