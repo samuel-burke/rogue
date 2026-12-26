@@ -364,6 +364,24 @@ return function(t)
 		t.ok(seconds("Hull", 0.5, 8) < hull * 4.5, "and eight have more than twice the guns")
 	end)
 
+	t.test("six magazines from the rifle, and no cheap way round", function()
+		local rifle = Pretend.new(".").load("src/shared/Gunplay").GUNS.Rifle
+		local function magazines(spot)
+			local f = flight(3, person(OPEN), nil, { people = 1 })
+			local hits = 0
+			while not Rules.isDown(f.heli) do
+				-- A dead engine is no target any more.
+				Rules.hit(f.heli, if spot == "Engine" and f.heli.engine <= 0 then "Hull" else spot, rifle.much, nil, {})
+				hits += 1
+			end
+			return hits / rifle.clip
+		end
+		local hull, engine, tail = magazines("Hull"), magazines("Engine"), magazines("Tail")
+		t.ok(hull >= 6 and hull < 6.5, `hull {hull}`)
+		t.ok(engine >= 5 and engine < hull, `engine {engine}`)
+		t.ok(tail >= 4 and tail < hull, `tail {tail}`)
+	end)
+
 	t.test("hurt it breaks off, well away from them, and comes back for more", function()
 		local f = flight(3, person(OPEN), nil, { people = 1 })
 		f.heli.mode, f.heli.at = "Search", OPEN + Vector3.new(20, 40, 0)
@@ -578,7 +596,7 @@ return function(t)
 		for target, onHit in s.targets do
 			onTail = if target.Name == "HeliTail" then onHit else onTail
 		end
-		for _ = 1, 90 do
+		for _ = 1, 145 do
 			onTail(s.players[1], SHOT)
 		end
 		t.eq(s.mode(), "Down")

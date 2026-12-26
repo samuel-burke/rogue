@@ -8,10 +8,10 @@ Samuel, playing 43: "Heli was too easy to take down", "Every single AI should be
 
 | | Before | Now |
 |---|---|---|
-| Helicopter, one person / each more | 48 / 12 | 180 / 80 |
-| Its engine, tail, lamp | 12, 20, 6 | 36, 60, 14 |
+| Helicopter, one person / each more | 48 / 12 | 210 / 90: six magazines ("Heli needs to be more like 6 mags") |
+| Its engine, tail, lamp | 12, 20, 6 | 36, 140, 14 |
 | A walker, alone / 2 to 4 / more | 20 / 27 / 34 | 30 / 40 / 50, and 7 more a day |
-| The large walker | 1.6 times that, half through its plates | 3 times, 0.4 through its plates. A car takes 12 % and not half |
+| The large walker | 1.6 times that, half through its plates | 5 times, 0.4 through its plates. A car takes 12 % and not half |
 | The siege machine, plate and vent (three of each) | 16, 13 | 45, 38 |
 | Guard drones, alone / 3 and more | 9 / 12 | 18 / 24 |
 | Bombers, spy, jammer, courier, chasers | 8, 5, 2, 2, 2 to 3 | 16, 9, 5, 5, 4 to 6 |
