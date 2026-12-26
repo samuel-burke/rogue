@@ -69,7 +69,7 @@ return function(t)
 				t.ok(not item.CanCollide and not item.CastShadow)
 			end
 		end
-		t.eq(seen.Ridge, 42)
+		t.eq(seen.Ridge, 44)
 		t.ok(seen.Tower > 60)
 	end)
 

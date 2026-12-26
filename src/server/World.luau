@@ -42,7 +42,7 @@ end
 -- valley the main street points at. Each ring is a row of hill caps close enough to
 -- have no gaps: how far out, how many, how wide and how high.
 local RIDGES = {
-	{ radius = 1010, count = 22, wide = { 230, 300 }, high = { 74, 128 }, color = Color3.fromRGB(44, 58, 56) },
+	{ radius = 1060, count = 24, wide = { 230, 300 }, high = { 74, 128 }, color = Color3.fromRGB(44, 58, 56) },
 	{ radius = 1330, count = 20, wide = { 320, 420 }, high = { 130, 215 }, color = Color3.fromRGB(56, 70, 78) },
 }
 local CITY_WAY = math.rad(183) -- from the middle, where the city is
@@ -95,6 +95,9 @@ if Config.WideMap then
 end
 
 local World = {}
+
+-- What lies far off is drawn round a country that is this much longer to the south, by half.
+local LONGER = if Config.WideMap then (MapPlan.BOUNDS.z1 - MapPlan.SOUTH) / 2 else 0
 
 local function setUp(p: BasePart, parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3)
 	p.Name = name
@@ -269,7 +272,7 @@ local function buildCity(world: Instance)
 		if index % 5 == 0 then
 			height += 60
 		end
-		local x, z = CITY_X + math.cos(angle) * radius, CITY_Z + math.sin(angle) * radius
+		local x, z = CITY_X + math.cos(angle) * radius, CITY_Z + LONGER + math.sin(angle) * (radius + LONGER)
 		local middle = CFrame.lookAt(Vector3.new(x, height / 2, z), Vector3.new(CITY_X, height / 2, CITY_Z))
 		part(world, "Tower", Vector3.new(width, height, 24), middle, CITY)
 
@@ -292,12 +295,22 @@ local function buildRidges(world: Instance)
 			local radius = random:NextNumber(ring.wide[1], ring.wide[2])
 			local height = random:NextNumber(ring.high[1], ring.high[2])
 			-- Lower where the city is, so it stands in a gap.
-			local off = math.abs(math.atan2(math.sin(angle - CITY_WAY), math.cos(angle - CITY_WAY)))
+			local x, z = CITY_X + math.cos(angle) * ring.radius, CITY_Z + LONGER + math.sin(angle) * (ring.radius + LONGER)
+			local way = math.atan2(z - CITY_Z, x - CITY_X)
+			local off = math.abs(math.atan2(math.sin(way - CITY_WAY), math.cos(way - CITY_WAY)))
 			height *= math.clamp(off / 0.6, 0.3, 1)
 			local ball = (radius ^ 2 + height ^ 2) / (2 * height)
 			-- A part can be 2048 long at most.
 			ball = math.min(ball, 1000)
-			local x, z = CITY_X + math.cos(angle) * ring.radius, CITY_Z + math.sin(angle) * ring.radius
+			-- Never onto the ground that can be reached: out from the middle until it is clear.
+			local b = MapPlan.BOUNDS
+			for _ = 1, 40 do
+				local dx, dz = math.max(b.x0 - x, x - b.x1, 0), math.max(b.z0 - z, z - b.z1, 0)
+				if math.sqrt(dx * dx + dz * dz) > radius + 12 then
+					break
+				end
+				x, z = CITY_X + (x - CITY_X) * 1.01, CITY_Z + LONGER + (z - CITY_Z - LONGER) * 1.01
+			end
 			local p = part(world, "Ridge", Vector3.one * ball * 2, CFrame.new(x, LAND_TOP + height - ball, z), ring.color)
 			p.Shape = Enum.PartType.Ball
 			p.Material = Enum.Material.Grass
@@ -344,11 +357,11 @@ end
 -- A ring of unseen panels, each carrying a gradient that is brightest at the
 -- ground and fades out upward.
 local function buildHorizon(world: Instance)
-	local width = 2 * GLOW_RADIUS * math.tan(math.pi / GLOW_SIDES)
-	local centre = Vector3.new(CITY_X, GLOW_HEIGHT / 2, CITY_Z)
+	local width = 2 * (GLOW_RADIUS + LONGER) * math.tan(math.pi / GLOW_SIDES)
+	local centre = Vector3.new(CITY_X, GLOW_HEIGHT / 2, CITY_Z + LONGER)
 	for index = 1, GLOW_SIDES do
 		local angle = index / GLOW_SIDES * math.pi * 2
-		local position = centre + Vector3.new(math.cos(angle), 0, math.sin(angle)) * GLOW_RADIUS
+		local position = centre + Vector3.new(math.cos(angle) * GLOW_RADIUS, 0, math.sin(angle) * (GLOW_RADIUS + LONGER))
 		local panel = part(world, "Horizon", Vector3.new(width, GLOW_HEIGHT, 1), CFrame.lookAt(position, centre), HORIZON)
 		panel.Transparency = 1
 

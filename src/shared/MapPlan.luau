@@ -111,7 +111,7 @@ MapPlan.ROADS = {
 	{ name = "Tunnel road", wide = 22, bend = 66, points = { at(181, 301), at(509, 301), at(509, 84), at(548, 50), at(548, 16) } },
 	-- THE OPEN COUNTRY. From the tunnel all the way round to the dishes, every bend of it
 	-- taken flat out by whoever holds the line.
-	{ name = "South highway", wide = 26, bend = 175, points = { at(509, 228), at(509, 760), at(300, 1230), at(-150, 1230), at(-150, 860), at(-560, 860), at(-634, 690), at(-634, 400) } },
+	{ name = "South highway", wide = 26, bend = 175, points = { at(509, 228), at(509, 760), at(300, 1230), at(-150, 1230), at(-150, 860), at(-560, 860), at(-634, 690), at(-634, 319) } },
 	-- Straight out of the launch site: 800 studs without a bend.
 	{ name = "The mile", wide = 26, points = { at(140, 405), at(140, 1230) } },
 	-- Through the woods, one bend into the other.
@@ -253,6 +253,23 @@ function MapPlan.toRoad(x: number, z: number): number
 		end
 	end
 	return best
+end
+
+-- Whether another paved road of ROADS, from number `first` on, covers this: there road
+-- `own` has no line painted.
+function MapPlan.isPaved(x: number, z: number, own: number, first: number, inset: number): boolean
+	for index = first, #MapPlan.ROADS do
+		if index == own or MapPlan.ROADS[index].isDirt then
+			continue
+		end
+		local line = lines[#MapPlan.BASE_ROADS + index]
+		for step = 2, #line.points do
+			if fromLine(x, z, line.points[step - 1], line.points[step]) < line.half - inset then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 function MapPlan.isIn(rects: { Rect }, x: number, z: number, margin: number?): boolean

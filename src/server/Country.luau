@@ -235,18 +235,35 @@ local function buildRoads(country: Instance)
 			local long = (to - from).Magnitude
 			-- Every other piece a hair higher: the ends of two lie over each other.
 			local at = CFrame.lookAt((from + to) / 2, to) * CFrame.new(0, if step % 2 == 0 then 0.006 else 0, 0)
-			local isBend = long < 14
+			local isBend = long < 16
 			-- A little longer in a bend, so the outside has no gaps.
 			part(roads, "Road", Vector3.new(road.wide, 0.1, long + (if isBend then road.wide * 0.16 else 0)), at, color, if road.isDirt then M.Ground else M.Asphalt)
 			if not road.isDirt then
 				for side = -1, 1, 2 do
-					part(roads, "EdgeLine", Vector3.new(0.4, 0.1, long + 0.1), at * CFrame.new(side * (road.wide / 2 - 0.8), 0.04, 0), EDGE)
+					-- Not across the mouth of another road.
+					local off, start = side * (road.wide / 2 - 0.8), nil :: number?
+					local whole = long + (if isBend then 0.1 + road.wide * long / (road.bend or 60) / 2 else 0.1)
+					local count = math.max(math.ceil(whole / 2), 1)
+					for bit = 0, count do
+						local spot = at * Vector3.new(off, 0, whole / 2 - (bit + 0.5) * whole / count)
+						local isShown = bit < count and not MapPlan.isPaved(spot.X, spot.Z, index, 1, 1.2)
+						if isShown then
+							start = start or bit
+						elseif start then
+							local size = (bit - start) * whole / count
+							part(roads, "EdgeLine", Vector3.new(0.4, 0.1, size), at * CFrame.new(off, 0.04, whole / 2 - start * whole / count - size / 2), EDGE)
+							start = nil
+						end
+					end
 				end
 				-- Dashes, 8 long and 14 apart, all the way through the bends.
 				local mark = (22 - along % 22) % 22
 				while mark < long do
 					local size = math.min(8, long - mark)
-					part(roads, "RoadLine", Vector3.new(0.4, 0.1, size), at * CFrame.new(0, 0.04, long / 2 - mark - size / 2), LINE)
+					local spot = at * CFrame.new(0, 0.04, long / 2 - mark - size / 2)
+					if not MapPlan.isPaved(spot.X, spot.Z, index, index + 1, 0) then
+						part(roads, "RoadLine", Vector3.new(0.4, 0.1, size), spot, LINE)
+					end
 					mark += 22
 				end
 			end

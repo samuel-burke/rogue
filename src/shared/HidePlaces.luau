@@ -68,9 +68,9 @@ HidePlaces.LIST = {
 	place("DAM", "Dam", "WATER", 588, 94, 90, { 0, 44 }),
 	-- The open country in the south: a long drive.
 	place("RANGER POST", "Hall", "BELLS", -134, 660, 270, { -20, 26 }),
-	place("RELAY", "Lookout", "WIND", 80, 790, 270, { -20, 26 }),
+	place("BEACON", "Lookout", "WIND", 80, 790, 270, { -20, 26 }),
 	place("FREIGHT", "Data", "ENGINES", -10, 1294, 0, { 0, 46 }),
-	place("WATERWORKS", "Pumps", "WATER", -476, 916, 0, { -20, 24 }),
+	place("SLUICE", "Pumps", "WATER", -476, 916, 0, { -20, 24 }),
 } :: { Place }
 
 -- Which side of the water that is. Nobody has to jump on the way from one place to
