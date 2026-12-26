@@ -33,6 +33,7 @@ local function setup(count, seed)
 		follow = function(options) s.way, s.follows = options, (s.follows or 0) + 1 end,
 		endHunt = function() s.way = nil end,
 		ease = function() return 1 end,
+		roaming = function() return nil end,
 		isOutAlone = function() return s.isEmpty == true end,
 		help = function() s.help += 1 end,
 		wake = function() s.wake += 1 end,
