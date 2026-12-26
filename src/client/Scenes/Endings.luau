@@ -620,7 +620,7 @@ local overrunShots: { [number]: Types.Picture } = {
 		},
 		start = function(set)
 			parkAll(overrun.machines)
-			standRows(overrun.crew, CFrame.new(0, 0, 18.5) * BACK, 0.02)
+			parkAll(overrun.crew) -- nobody of us is in it (Samuel, Dec 26): the base has fallen
 			lightOverrun(0.8, 4, 6, 0)
 			overrun.sky.air(Color3.fromRGB(122, 78, 66))
 			local heard = 0
@@ -719,8 +719,8 @@ local overrunShots: { [number]: Types.Picture } = {
 			lightOverrun(0.5, 0, 0, 5)
 			overrun.wallLight.Color = RED
 			overrun.sky.air(Color3.fromRGB(150, 34, 26))
-			standRows(overrun.crew, TO_WALL, 0.14)
-			-- One each side of them, and the rest at work.
+			parkAll(overrun.crew)
+			-- One each side of the way in, and the rest at work.
 			for index = 1, #overrun.machines do
 				if index == 1 or index == 3 then
 					Figures.put(overrun.machines[index], CFrame.new(if index == 1 then -9.6 else 9.6, 0, 13), Figures.stand(0))

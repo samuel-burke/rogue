@@ -586,8 +586,40 @@ function Cinema.start(room: Instance, round: Instance)
 		play({ shots = shots, words = "IT HELD", line = summary(), color = Kit.GREEN, reach = WIDE_REACH, grace = 1 })
 	end
 
-	-- The hall goes dark, the light of the wall lands on the crew, and then we
-	-- see what they see. Defeat.luau has the times.
+	-- Nobody is in a film of a base that has fallen (Samuel, Dec 26). Gives back what puts
+	-- everybody in sight again.
+	local function hideEverybody(): () -> ()
+		local parts: { BasePart } = {}
+		local others: { any } = {}
+		for _, somebody in Players:GetPlayers() do
+			for _, item in if somebody.Character then somebody.Character:GetDescendants() else {} do
+				if item:IsA("BasePart") then
+					table.insert(parts, item)
+				elseif (item:IsA("Light") or item:IsA("BillboardGui") or item:IsA("SurfaceGui")) and (item :: any).Enabled then
+					(item :: any).Enabled = false
+					table.insert(others, item)
+				end
+			end
+		end
+		-- Again and again: the view from the eyes sets it as well (View.luau).
+		local held = RunService.PreRender:Connect(function()
+			for _, item in parts do
+				item.LocalTransparencyModifier = 1
+			end
+		end)
+		return function()
+			held:Disconnect()
+			for _, item in parts do
+				item.LocalTransparencyModifier = 0
+			end
+			for _, item in others do
+				item.Enabled = true
+			end
+		end
+	end
+
+	-- The hall goes dark with nobody in it, and then the wall opens its eye.
+	-- Defeat.luau has the times.
 	local function lose(began: number)
 		task.wait(0.6)
 		while player:GetAttribute("InPanel") and os.clock() < began + 1.8 do
@@ -596,10 +628,7 @@ function Cinema.start(room: Instance, round: Instance)
 		if not canPlay(WIDE_REACH) or round:GetAttribute("State") ~= "Result" then
 			return
 		end
-		local here = crew()
-		local many = #here > ROW
-		local back = if many then ROW_GAP else 0
-		faceWall(here)
+		local seen = hideEverybody()
 		-- The cards of who did what would lie over it.
 		local credits = player.PlayerGui:FindFirstChild("Credits")
 		if credits and credits:IsA("ScreenGui") then
@@ -610,8 +639,8 @@ function Cinema.start(room: Instance, round: Instance)
 		play({
 			shots = {
 				{ from = look(Vector3.new(9, 15, 31), Vector3.new(0, 6, -8)), to = look(Vector3.new(5, 12, 28), Vector3.new(0, 7, -12)), seconds = math.max(0.5, began + faces - os.clock()), view = 62 },
-				{ from = look(Vector3.new(4.5, 4.4, 0), Vector3.new(0.5, 4.8, LINE_Z)), to = look(Vector3.new(2.2, 4.8, 1.2), Vector3.new(0, 4.9, LINE_Z)), seconds = reveal - faces, view = if many then 64 else 52 },
-				{ from = look(Vector3.new(-5, 8.5, 21 + back), Vector3.new(0, 10, -33)), to = look(Vector3.new(-0.5, 8, 17 + back), Vector3.new(0, 12, -33)), seconds = Defeat.CUT_AT - reveal, view = 56, viewTo = 40 },
+				{ from = look(Vector3.new(-9, 2.6, 15), Vector3.new(1, 4.6, -10)), to = look(Vector3.new(-7, 2.9, 12.5), Vector3.new(1, 5.2, -12)), seconds = reveal - faces, view = 58 },
+				{ from = look(Vector3.new(-5, 8.5, 21), Vector3.new(0, 10, -33)), to = look(Vector3.new(-0.5, 8, 17), Vector3.new(0, 12, -33)), seconds = Defeat.CUT_AT - reveal, view = 56, viewTo = 40 },
 			},
 			words = "IT GOT THROUGH",
 			line = summary(),
@@ -621,6 +650,7 @@ function Cinema.start(room: Instance, round: Instance)
 			grace = 1,
 			black = Defeat.BACK_AT - Defeat.CUT_AT,
 		})
+		seen()
 		if credits and credits:IsA("ScreenGui") then
 			credits.Enabled = true
 		end
