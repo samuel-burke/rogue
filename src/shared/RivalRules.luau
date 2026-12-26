@@ -47,14 +47,14 @@ local RivalRules = {}
 
 RivalRules.CHANCE = 0.7 -- of a trip, after the first day
 RivalRules.OUTWARD = 0.5
-RivalRules.AFTER = { 9, 18 } -- seconds on the road
+RivalRules.AFTER = { 1.5, 4 } -- seconds on the road. A trip is 8 to 15 of them
 RivalRules.FROM_SPEED = 55 -- it comes for a car that is under way
 RivalRules.FAR = 120 -- behind them, when it comes
 RivalRules.TAIL = 19
 RivalRules.BESIDE, RivalRules.LEANS = 12.5, 15
 RivalRules.TOUCHES = 7.4 -- side by side, metal on metal
-RivalRules.COMES, RivalRules.STALKS, RivalRules.DRAWS = 3.6, { 1.6, 3.4 }, 1.5
-RivalRules.TELLS, RivalRules.CROSSES, RivalRules.SLIDES = 0.85, 0.26, 2.4
+RivalRules.COMES, RivalRules.STALKS, RivalRules.DRAWS = 2.2, { 0.7, 1.8 }, 1.1
+RivalRules.TELLS, RivalRules.CROSSES, RivalRules.SLIDES = 0.85, 0.26, 2
 RivalRules.DODGE = 16 -- studs a second more or less than when it began
 RivalRules.HOPS = 4.2 -- or this high off the ground
 RivalRules.HARM = 15
@@ -66,7 +66,7 @@ RivalRules.LOST = 150 -- studs behind
 RivalRules.CRAWL = 25
 RivalRules.CRAWLS = 5 -- seconds of that, and it goes by and is gone
 RivalRules.LIES = 7 -- seconds that the wreck is there
-RivalRules.NEAR = 170 -- studs from where they are going
+RivalRules.NEAR = 110 -- studs from where they are going
 
 local TRAIL_STEP, TRAIL_MOST = 3, 70
 
@@ -93,7 +93,7 @@ function RivalRules.new(day: number, crew: number, roll: () -> number): Rival
 		wait = 0,
 		was = 0,
 		misses = 0,
-		mostMisses = if day <= 1 then RivalRules.MISSES - 1 else RivalRules.MISSES,
+		mostMisses = if day <= 2 then RivalRules.MISSES - 1 else RivalRules.MISSES,
 		rams = 0,
 		hull = hull,
 		hullMost = hull,

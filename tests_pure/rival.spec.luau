@@ -44,12 +44,19 @@ return function(t)
 		t.eq(dodge(-5, 0), "Hit")
 	end)
 
+	t.test("it gets to them within a trip", function()
+		local it, time = Rules.new(1, 1, half), Rules.AFTER[2]
+		repeat time += 0.05 until Rules.step(it, 0.05, view(100)) == "Hit"
+		t.ok(time < 10.5, time)
+	end)
+
 	t.test("it warns long enough to do something about it", function()
 		t.ok(Rules.TELLS + Rules.CROSSES >= 1)
 	end)
 
-	t.test("missing three times finishes it, and so do shots", function()
-		local it = Rules.new(2, 1, half)
+	t.test("missing three times finishes it, two in the first days,, and so do shots", function()
+		t.eq(Rules.new(1, 1, half).mostMisses, 2)
+		local it = Rules.new(3, 1, half)
 		local list = {}
 		for _ = 1, 3 do
 			table.insert(list, untilEvent(it, 120, function(now)
