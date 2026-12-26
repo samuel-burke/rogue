@@ -20,6 +20,14 @@ local SiegeFx = {}
 local RED, HOT, COLD = Color3.fromRGB(255, 58, 34), Color3.fromRGB(255, 176, 90), Color3.fromRGB(46, 14, 10)
 local FELT = 150 -- how far off the ground still shakes
 
+local LAMPS = {
+	{ at = CFrame.new(-2.6, 2.4, -8.6) * CFrame.Angles(math.rad(-24), math.rad(10), 0), isBeam = true },
+	{ at = CFrame.new(2.6, 2.4, -8.6) * CFrame.Angles(math.rad(-24), math.rad(-10), 0), isBeam = true },
+	{ at = CFrame.new(0, -7, -11), isBeam = false },
+	{ at = CFrame.new(-11, -5, 3), isBeam = false },
+	{ at = CFrame.new(11, -5, 3), isBeam = false },
+}
+
 type Bit = { part: BasePart, rest: CFrame, isGlow: boolean }
 type Site = { model: Model, plate: { Bit }, vent: { Bit }, light: PointLight, smoke: ParticleEmitter, at: CFrame, offAt: number?, from: CFrame?, way: Vector3, landed: boolean, state: string }
 type One = {
@@ -34,6 +42,7 @@ type One = {
 	barrel: CFrame,
 	laser: Part,
 	muzzle: PointLight,
+	lamps: { Light },
 	kick: number,
 	shots: number,
 	choked: number,
@@ -50,7 +59,7 @@ local places: { CFrame } = {}
 local function copy(name: string, parent: Instance, size: Vector3, middle: Vector3): { Bit }
 	local list: { Bit } = {}
 	local models = ReplicatedStorage:FindFirstChild("HandModels")
-	local source = models and models:FindFirstChild(name)
+	local source = models and models:FindFirstChild(name .. "Prop")
 	if source then
 		for _, item in source:GetChildren() do
 			if item:IsA("BasePart") then
@@ -177,6 +186,7 @@ local function add(model: Instance)
 		barrel = CFrame.identity,
 		laser = neon(Vector3.new(0.12, 0.12, 1), RED, look),
 		muzzle = lamp(cannon[1].part, 0, 0),
+		lamps = {},
 		kick = 0,
 		shots = 0,
 		choked = 0,
@@ -185,6 +195,26 @@ local function add(model: Instance)
 		isLying = false,
 	}
 	new.laser.Transparency = 1
+	-- What it lights the field with, and itself: on the first part of its hull.
+	local on = hull[1]
+	for _, spot in LAMPS do
+		local at = Instance.new("Attachment")
+		at.CFrame = on.rest:Inverse() * spot.at
+		at.Parent = on.part
+		if spot.isBeam then
+			local light = Instance.new("SpotLight")
+			light.Face = Enum.NormalId.Front
+			light.Angle = 46
+			light.Range = 60
+			light.Brightness = 5
+			light.Color = Color3.fromRGB(255, 226, 200)
+			light.Shadows = false
+			light.Parent = at
+			table.insert(new.lamps, light)
+		else
+			table.insert(new.lamps, lamp(at, 18, 1.3))
+		end
+	end
 	for index = 1, 4 do
 		new.thighs[index] = copy("SiegeThigh", look, Vector3.new(2, 10, 2), Vector3.new(0, -5, 0))
 		new.shins[index] = copy("SiegeShin", look, Vector3.new(1.6, 16, 1.8), Vector3.new(0, -8, 0))
@@ -270,6 +300,9 @@ local function show(it: One, time: number, dt: number)
 			WalkerFx.dust(hull.Position - Vector3.new(0, 4, 0), 40, 11)
 			Foley.at("SiegeFall", hull.Position)
 			shake(hull.Position, 1)
+			for _, light in it.lamps do
+				light.Enabled = false
+			end
 			glow(it.hull, COLD)
 			glow(it.cannon, COLD)
 			for index = 1, 4 do
@@ -334,7 +367,7 @@ local function show(it: One, time: number, dt: number)
 	if isCharging then
 		local full = math.clamp(1 - (charge - time) / Rules.CHARGES, 0, 1)
 		glow(it.cannon, RED:Lerp(Color3.fromRGB(255, 232, 200), full))
-		it.muzzle.Range, it.muzzle.Brightness = 14 + 26 * full, 1 + 6 * full
+		it.muzzle.Range, it.muzzle.Brightness = 12 + 16 * full, 0.6 + 2.2 * full
 		local long = ((aim :: Vector3) - muzzle).Magnitude
 		it.laser.Transparency = 0.75 - 0.55 * full
 		it.laser.Size = Vector3.new(0.1 + 0.12 * full, 0.1 + 0.12 * full, long)

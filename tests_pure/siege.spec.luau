@@ -58,7 +58,7 @@ return function(t)
 
 	t.test("it comes over the field and ends up before the door, looking at it", function()
 		local ends = Rules.place(Rules.WAY)
-		t.ok((ends.Position - Vector3.new(-28, 0, 105)).Magnitude < 1)
+		t.ok((ends.Position - Vector3.new(-36, 0, 112)).Magnitude < 1)
 		t.ok(ends.LookVector:Dot((Vector3.new(0, 0, 36) - ends.Position).Unit) > 0.97)
 		t.ok(Rules.MARCH > 15 and Rules.MARCH < 32)
 	end)

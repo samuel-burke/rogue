@@ -152,7 +152,7 @@ local function run()
 		waitFor(function()
 			return opened[1] ~= nil and opened[2] ~= nil
 		end, 10)
-		check("both open their panel", opened[1] == true and opened[2] == true)
+		check("both open their panel", opened[1] == true and opened[2] == true, `{places[1]} {opened[1]}, {places[2]} {opened[2]}`)
 		local duo = item.duo
 		local from, seenRight, seenWrong = os.clock(), 0, 0
 		local lastGrip = nil
@@ -263,7 +263,10 @@ local function run()
 			return
 		end
 		-- One in front, one at its side, and it stands there by now.
-		siege:SetAttribute("Test", true)
+		local Items = require(Server.Items) :: any
+		for _, player in { one, two } do
+			say(`     {player.Name} draws: {Items.brandish(player, "Sidearm")}`)
+		end
 		task.wait(26)
 		local went = os.clock()
 		local spots = { CFrame.new(-6, 3.5, 62), CFrame.new(20, 3.5, 118) }
@@ -272,6 +275,7 @@ local function run()
 			for index, player in { one, two } do
 				human(player).Health = 100
 				ask:InvokeClient(player, "Move", nil, spots[index])
+				Items.brandish(player, "Sidearm")
 				local root = (player.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
 				local eye = root.Position + Vector3.new(0, 1.8, 0)
 				for _, part in siege:GetChildren() do

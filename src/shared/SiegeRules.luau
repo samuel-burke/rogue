@@ -28,7 +28,7 @@ local PHASE = { 0, 0.5, 0.5, 0 }
 local SWINGS = 0.6 -- of a step it stands, then it goes
 
 -- Out of the dark past the town, over the open field, to before the door (docs/MAP.md).
-local A, B, C = Vector3.new(-152, 0, 196), Vector3.new(-51, 0, 160), Vector3.new(-28, 0, 105)
+local A, B, C = Vector3.new(-152, 0, 196), Vector3.new(-63, 0, 166), Vector3.new(-36, 0, 112)
 
 SiegeRules.PIVOT = Vector3.new(0, -0.6, -9)
 SiegeRules.BARREL = 11.6
@@ -40,7 +40,7 @@ SiegeRules.SITES = {
 } :: { [SiteName]: CFrame }
 SiegeRules.NEED = 3 -- vents burst, and it is over. One stays on
 
-SiegeRules.PLATE, SiegeRules.VENT = 13, 10
+SiegeRules.PLATE, SiegeRules.VENT = 17, 14
 SiegeRules.CHARGE = 8 -- hits in the open muzzle, and the shot is lost
 SiegeRules.CHARGES = 4.2 -- seconds
 SiegeRules.FIRES = 12 -- seconds between

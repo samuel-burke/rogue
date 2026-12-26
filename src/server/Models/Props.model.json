@@ -44798,7 +44798,7 @@
    "Name": "SiegeHull_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://104803179299740",
+    "MeshId": "rbxassetid://104803179299740",
     "InitialSize": [
      12.5,
      12.6617,
@@ -44854,10 +44854,10 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
-      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
-      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
-      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+      "ColorMap": "rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://129894762802502"
      }
     }
    ]
@@ -44866,7 +44866,7 @@
    "Name": "SiegeHull_Glow",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://80071206333234",
+    "MeshId": "rbxassetid://80071206333234",
     "InitialSize": [
      10.86,
      5.04,
@@ -44922,7 +44922,7 @@
    "Name": "SiegePlateSide_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://130168968745396",
+    "MeshId": "rbxassetid://130168968745396",
     "InitialSize": [
      10.6061,
      6.4,
@@ -44978,10 +44978,10 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
-      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
-      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
-      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+      "ColorMap": "rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://129894762802502"
      }
     }
    ]
@@ -44990,7 +44990,7 @@
    "Name": "SiegePlateFront_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://108718629929720",
+    "MeshId": "rbxassetid://108718629929720",
     "InitialSize": [
      4.6894,
      5.4,
@@ -45046,10 +45046,10 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
-      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
-      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
-      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+      "ColorMap": "rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://129894762802502"
      }
     }
    ]
@@ -45058,7 +45058,7 @@
    "Name": "SiegeVent_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://140600291089618",
+    "MeshId": "rbxassetid://140600291089618",
     "InitialSize": [
      4.2,
      4.2,
@@ -45114,10 +45114,10 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
-      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
-      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
-      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+      "ColorMap": "rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://129894762802502"
      }
     }
    ]
@@ -45126,7 +45126,7 @@
    "Name": "SiegeVent_Glow",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://73594215077571",
+    "MeshId": "rbxassetid://73594215077571",
     "InitialSize": [
      3.16,
      3.16,
@@ -45182,7 +45182,7 @@
    "Name": "SiegeCannon_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://86399037248818",
+    "MeshId": "rbxassetid://86399037248818",
     "InitialSize": [
      3.4,
      3.3654,
@@ -45238,10 +45238,10 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
-      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
-      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
-      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+      "ColorMap": "rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://129894762802502"
      }
     }
    ]
@@ -45250,7 +45250,7 @@
    "Name": "SiegeCannon_Glow",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://122945962141052",
+    "MeshId": "rbxassetid://122945962141052",
     "InitialSize": [
      1.62,
      1.6,
@@ -45306,7 +45306,7 @@
    "Name": "SiegeThigh_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://75381249996828",
+    "MeshId": "rbxassetid://75381249996828",
     "InitialSize": [
      2.5,
      12.85,
@@ -45362,10 +45362,10 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
-      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
-      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
-      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+      "ColorMap": "rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://129894762802502"
      }
     }
    ]
@@ -45374,7 +45374,7 @@
    "Name": "SiegeShin_Body",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://82077865181304",
+    "MeshId": "rbxassetid://82077865181304",
     "InitialSize": [
      7.4148,
      15.7,
@@ -45430,10 +45430,10 @@
      "Name": "SurfaceAppearance",
      "ClassName": "SurfaceAppearance",
      "Properties": {
-      "ColorMap": "rbxassetid://rbxassetid://115978952195728",
-      "NormalMap": "rbxassetid://rbxassetid://126649639987104",
-      "RoughnessMap": "rbxassetid://rbxassetid://115447245657027",
-      "MetalnessMap": "rbxassetid://rbxassetid://129894762802502"
+      "ColorMap": "rbxassetid://115978952195728",
+      "NormalMap": "rbxassetid://126649639987104",
+      "RoughnessMap": "rbxassetid://115447245657027",
+      "MetalnessMap": "rbxassetid://129894762802502"
      }
     }
    ]
@@ -45442,7 +45442,7 @@
    "Name": "SiegeShin_Glow",
    "ClassName": "MeshPart",
    "Properties": {
-    "MeshId": "rbxassetid://rbxassetid://77146549325835",
+    "MeshId": "rbxassetid://77146549325835",
     "InitialSize": [
      0.3,
      3.2,
