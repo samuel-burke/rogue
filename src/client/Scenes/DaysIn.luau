@@ -707,17 +707,13 @@ In.Lost1 = function(kit, set)
 	}
 end
 
--- On the floor of the hall, under an eye that is not asleep.
+-- The hall at night with nobody in it (Samuel, Dec 26: no people in the films of a loss),
+-- and an eye that is not asleep.
 local function lullaby(isLast: boolean): DayKit.Builder
 	return function(kit, set)
 		local light = Sets.wallLight(set, RED)
 		local eye = Sets.eye(set, wallOf(set))
 		eye.gui.Enabled = false
-		local BEDS = { { -5.4, 13.5, 0.12 }, { 0.6, 14.6, -0.08 }, { 6.2, 13.2, 0.2 }, { -9.8, 15.6, -0.15 }, { 10.6, 15.4, 0.05 }, { -2.6, 20.6, 0.3 }, { 4.2, 21, -0.2 }, { 8.8, 21.4, 0.1 } }
-		local function bedOf(index: number): CFrame
-			local info = BEDS[index]
-			return CFrame.new(info[1], 0, info[2]) * CFrame.Angles(0, info[3], 0)
-		end
 		return {
 			camera = {
 				from = look(Vector3.new(-3.6, 9, 31), Vector3.new(0, -0.6, -33)),
@@ -732,18 +728,8 @@ local function lullaby(isLast: boolean): DayKit.Builder
 				stage.own(function()
 					eye.gui.Enabled = false
 				end)
-				local crew = kit.crew()
-				for index, one in crew do
-					local bed = bedOf(index)
-					part(stage, "Bedroll", Vector3.new(3, 0.22, 6.6), bed * CFrame.new(0, 0.11, 2.6), Color3.fromRGB(58, 64, 52))
-					part(stage, "Pillow", Vector3.new(1.7, 0.4, 1), bed * CFrame.new(0, 0.42, 5.4), Color3.fromRGB(92, 94, 86))
-					-- Over them, from the feet to the chest.
-					local cover = part(stage, "Blanket", Vector3.new(2.7, 0.9, 3.9), bed * CFrame.new(0, 0.86, 1.5) * CFrame.Angles(-0.03, 0, 0), Color3.fromRGB(70, 74, 66):Lerp(Color3.fromRGB(86, 70, 58), index % 2))
-					cover.Material = Enum.Material.Fabric
-					local pose = Figures.stand(0)
-					pose.joints.Head = CFrame.Angles(0, if index % 2 == 0 then 0.6 else -0.45, 0)
-					pose.joints.LeftUpperArm = CFrame.Angles(0.2, 0, -0.1)
-					Figures.put(one, bed * CFrame.new(0, 0.86, 0) * CFrame.Angles(math.pi / 2, 0, 0), pose)
+				for _, one in kit.crew() do -- the real ones are out of sight with it
+					Figures.park(one)
 				end
 				return function(t)
 					-- The lids come down a little, as if it were tired too. Not on the last.

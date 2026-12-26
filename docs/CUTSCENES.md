@@ -269,7 +269,7 @@ The rules at the top of this file hold: any press skips it, only for whoever pre
 | Held3 | 4 | Loading the truck, garage half open | The garage |
 | Lost1 | 3 | Two flashlights, a broom, glass on the floor | The hall, lamps off |
 | Lost2 | 3 | Planks over the garage door | The garage door from inside |
-| Lullaby1, Lullaby2 | 2.5 | The crew asleep on the floor, the eye on the wall half open | `Defeat`'s eye, lids halfway |
+| Lullaby1, Lullaby2 | 2.5 | The hall at night with nobody in it, the eye on the wall half open | `Defeat`'s eye, lids halfway |
 
 All 27 are built. Their framing was checked with a rough drawing of boxes and camera angles, so shapes and positions are about right, and light, color and brightness are guesses. Change a camera or a light in the picture's own block. The skies are in one table, `DayKit.SKIES`.
 

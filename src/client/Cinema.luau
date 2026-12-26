@@ -621,14 +621,15 @@ function Cinema.start(room: Instance, round: Instance)
 	-- The hall goes dark with nobody in it, and then the wall opens its eye.
 	-- Defeat.luau has the times.
 	local function lose(began: number)
+		local seen = hideEverybody() -- at once: no last look at yourself in the hall
 		task.wait(0.6)
 		while player:GetAttribute("InPanel") and os.clock() < began + 1.8 do
 			task.wait(0.05)
 		end
 		if not canPlay(WIDE_REACH) or round:GetAttribute("State") ~= "Result" then
+			seen()
 			return
 		end
-		local seen = hideEverybody()
 		-- The cards of who did what would lie over it.
 		local credits = player.PlayerGui:FindFirstChild("Credits")
 		if credits and credits:IsA("ScreenGui") then
