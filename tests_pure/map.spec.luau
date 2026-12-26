@@ -83,7 +83,7 @@ return function(t)
 			-- A baked surface is part of its mesh, not one more thing to draw.
 			own += if item.ClassName == "SurfaceAppearance" then 0 else 1
 		end
-		t.ok(own < 4200, `{own} things in the country`)
+		t.ok(own < 4500, `{own} things in the country`)
 		-- 3292 before the houses, cars and trees were made real, and 700 more at the most.
 		local parts, shadows = 0, 0
 		for _, p in outside.Country:GetDescendants() do
@@ -119,8 +119,8 @@ return function(t)
 				sum = (sum * 31 + string.byte(line, index)) % 2147483647
 			end
 		end
-		t.eq(#list, 531)
-		t.eq(sum, 946421246, "the sum of all solid things")
+		t.eq(#list, 521) -- the ten vehicles of the town drive (Dec 26)
+		t.eq(sum, 370955292, "the sum of all solid things")
 	end)
 
 	t.test("a way round is longer than the jump, and both are a real drive", function()

@@ -2,6 +2,14 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 37: the town's vehicles can be driven (Dec 26)
+
+- Ten parked vehicles in Hollis: interceptor, scout truck, troop carrier (four more on the benches), rover. `assets/patrol`, `server/TownCars.luau`; run by the army truck's code (`Truck.add`, `TruckRide.SHAPES`).
+- Own pace and engine each: interceptor 84 and a deep electric whine, scout 64 diesel, rover 58 light electric hum, carrier 48 slow heavy diesel.
+- Seen in Studio: getting in, doors, seats, driving, sound and getting out for the interceptor and the carrier; how people fit in all four. Not seen: rover and scout driven, two real people in one, the river with one.
+- Leaning on something, the driver can get out now (the truck too).
+- They take no damage and do not run machines over yet.
+
 ## For version 37: the driver's gun on a pad and a phone (Dec 26)
 
 - A driver alone can fire on a phone (FIRE above the pedals) and on a pad (Y, which was a second key for hover). Before, mouse only.

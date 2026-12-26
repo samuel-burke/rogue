@@ -26,6 +26,7 @@ type Kind = {
 	exhaust: Vector3?,
 }
 
+-- `lean`: how far back, in degrees. In the low ones that keeps their heads under the roof.
 local function two(x: number, y: number, z: number, lean: number): { any }
 	return {
 		{ name = "DriverSeat", at = Vector3.new(-x, y, z), turn = 0, door = "DoorL", lean = lean },
@@ -43,7 +44,7 @@ local KINDS: { [string]: Kind } = {
 	Interceptor = {
 		title = "Interceptor",
 		doors = pair("Interceptor", 3.2, 2.6, 0),
-		seats = two(1.2, 1.25, 0.1, 14),
+		seats = two(1.05, 0.56, -0.1, 25),
 		half = Vector3.new(3.2, 3, 6.7),
 		size = Vector3.new(5.8, 1.4, 12.8),
 		cabin = { Vector3.new(5, 2, 7), Vector3.new(0, 3.6, 0.8) },
@@ -53,7 +54,7 @@ local KINDS: { [string]: Kind } = {
 	Scout = {
 		title = "Scout truck",
 		doors = pair("Scout", 3.1, 3.4, -0.4),
-		seats = two(1.2, 2.55, 0, 6),
+		seats = two(0.95, 2.3, 0, 8),
 		half = Vector3.new(3.3, 4.2, 6.9),
 		size = Vector3.new(6, 1.5, 13.2),
 		cabin = { Vector3.new(5.2, 3, 4.4), Vector3.new(0, 4.7, -0.6) },
@@ -64,7 +65,7 @@ local KINDS: { [string]: Kind } = {
 	Carrier = {
 		title = "Troop carrier",
 		doors = pair("Carrier", 3.2, 3.4, -2),
-		seats = two(1.15, 2.6, -1.9, 4),
+		seats = two(0.9, 2.2, -1.9, 8),
 		half = Vector3.new(3.3, 4.4, 6.8),
 		size = Vector3.new(6.2, 1.5, 12.8),
 		cabin = { Vector3.new(5.6, 3.2, 10.4), Vector3.new(0, 4.7, 0.9) },
@@ -76,8 +77,8 @@ local KINDS: { [string]: Kind } = {
 		title = "Rover",
 		doors = { Canopy = { prop = "RoverCanopy", handle = Vector3.new(0, 3.2, -0.4) } },
 		seats = {
-			{ name = "DriverSeat", at = Vector3.new(0, 1.45, -0.75), turn = 0, door = "Canopy", lean = 12 },
-			{ name = "PassengerSeat", at = Vector3.new(0, 1.65, 1), turn = 0, door = "Canopy", lean = 12 },
+			{ name = "DriverSeat", at = Vector3.new(0, 0.85, -1.5), turn = 0, door = "Canopy", lean = 25 },
+			{ name = "PassengerSeat", at = Vector3.new(0, 0.95, 0.5), turn = 0, door = "Canopy", lean = 25 },
 		},
 		half = Vector3.new(3.1, 2.9, 6.1),
 		size = Vector3.new(5.6, 1.4, 11.4),
@@ -91,7 +92,7 @@ do
 	carrier.doors.RearL = { prop = "CarrierRearL", handle = Vector3.new(0, 3.4, 6.7), also = "RearR" }
 	for _, z in { 4, 1.6 } do
 		for side = -1, 1, 2 do
-			table.insert(carrier.seats, { name = "BenchSeat", at = Vector3.new(side * 1.75, 2.65, z), turn = side * 90, door = "RearL" })
+			table.insert(carrier.seats, { name = "BenchSeat", at = Vector3.new(side * 1.3, 2.1, z), turn = side * 90, door = "RearL" })
 		end
 	end
 end

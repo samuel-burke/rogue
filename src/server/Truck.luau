@@ -37,6 +37,7 @@ local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
 local START = CFrame.new(-58, -0.1, 25) * CFrame.Angles(0, math.pi, 0)
 local RIDE = TruckRide.RIDE_HEIGHT
 
+local WEDGED_SPEED = 10 -- it can shake
 local PARKED_SPEED = 3
 local BOARD_SPEED = 6 -- nobody climbs onto a truck going faster than this
 local BOARD_SECONDS = 0.4 -- the door is most of the way open
@@ -495,7 +496,10 @@ local function putOut(self: Data, index: number, rider: Rider)
 end
 
 local function exit(self: Data, player: Player)
-	if not isParked(self) then
+	-- On its side or up against something counts too, or they would be shut in.
+	local root = self.root
+	local isWedged = root.CFrame.UpVector.Y < 0.85 and root.AssemblyLinearVelocity.Magnitude < WEDGED_SPEED
+	if not isParked(self) and not isWedged then
 		return
 	end
 	for index, rider in self.riders do
