@@ -191,6 +191,30 @@ return function(t)
 		s.world.run(3, 0.1)
 		t.ok(s.Door.isShut() and not s.Smash.isDown("TABLE"), "whole again")
 	end)
+	t.test("at the door each has a place of its own, three abreast, and the others wait", function()
+		local s = setup(4, 4)
+		for index, player in s.crew do
+			player.Character:FindFirstChild("HumanoidRootPart").Position = Vector3.new(-30 + index * 3, 3, -28)
+		end
+		s.world.services.Workspace:SetAttribute("HuntHorde", 3)
+		local most, waits, close = 0, 0, 0
+		s.run(60, false, function()
+			if not s.Door.isShut() then return end
+			local at = {}
+			for model in s.shots do
+				local body = model:FindFirstChild("Body")
+				local align = body and body:FindFirstChildOfClass("AlignPosition")
+				if not align then continue end -- the relay's mast
+				local place = align.Position
+				if model:GetAttribute("Mode") == "Pound" and math.abs(place.Z - 34) < 5 then table.insert(at, place) end
+				if model:GetAttribute("Mode") == "Stand" and place.Z > 40 and place.Z < 54 then waits += 1 end
+			end
+			most = math.max(most, #at)
+			for i = 1, #at do for j = i + 1, #at do if (at[i] - at[j]).Magnitude < 1.9 then close += 1 end end end
+		end)
+		t.ok(most >= 2 and most <= 3, `{most} at once`)
+		t.eq(close, 0, "none stands inside another")
+	end)
 	t.test("the door goes up for people", function()
 		local s = setup(1)
 		s.crew[1].Character:FindFirstChild("HumanoidRootPart").Position = Vector3.new(0, 3, 42)

@@ -449,6 +449,35 @@ function Figures.blow(share: number, down: number): Pose
 	return pose
 end
 
+-- Beating on something in front of it: one arm, the other, and then both. Every one of them
+-- at its own pace. The number goes up by one with each blow that lands.
+function Figures.pound(t: number, seed: number): (Pose, number)
+	local each = 1.05 + (seed * 7.3) % 1 * 0.45
+	local count = math.floor(t / each)
+	local turn = t / each - count
+	local wind = math.clamp(turn / 0.6, 0, 1)
+	wind = wind * wind * (3 - 2 * wind)
+	local down = math.clamp((turn - 0.6) / 0.1, 0, 1)
+	-- It stays there for a moment, and comes back up out of it.
+	local rest = math.clamp((turn - 0.82) / 0.18, 0, 1)
+	local landed = count + (if turn >= 0.7 then 1 else 0)
+	if count % 3 == 2 then
+		return Figures.blow(wind * (1 - rest), down * (1 - rest)), landed
+	end
+	local side = if count % 3 == 0 then 1 else -1
+	local lift, hit = wind * (1 - down), down * (1 - rest)
+	local pose = Figures.stand(-0.1 - 0.12 * hit)
+	pose.joints.UpperTorso = CFrame.Angles(0.12 * lift - 0.34 * hit, side * (-0.42 * lift + 0.5 * hit), 0)
+	local arm, other = if side == 1 then "Right" else "Left", if side == 1 then "Left" else "Right"
+	pose.joints[arm .. "UpperArm"] = CFrame.Angles(0.3 + 2.1 * lift + 1.0 * hit, 0, side * 0.5 * lift)
+	pose.joints[arm .. "LowerArm"] = lean(0.5 + 1.0 * lift - 0.35 * hit)
+	pose.joints[other .. "UpperArm"] = CFrame.Angles(0.5 - 0.2 * hit, 0, -side * 0.12)
+	pose.joints[other .. "LowerArm"] = lean(1.1)
+	leg(pose.joints, other, 0.36 + 0.1 * hit, 0.42)
+	leg(pose.joints, arm, -0.24, 0.06)
+	return pose, landed
+end
+
 -- Nobody steers it: it hangs in its own joints.
 function Figures.hang(t: number, seed: number): Pose
 	local sway = math.sin(t * 1.1 + seed) * 0.03

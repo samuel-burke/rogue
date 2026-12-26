@@ -72,10 +72,36 @@ local function standing(): number
 	return count
 end
 
+local atDoor: { [boolean]: { [number]: any } } = { [true] = {}, [false] = {} }
+local function isAbout(walker: any): boolean
+	for _, pack in packs do
+		if table.find(pack.list, walker) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Where it stands before the shut door, and whether that is in the front row.
+local function doorSpot(walker: any): (Vector3, boolean)
+	local place = DoorRules.claim(atDoor[walker.at.Z > DoorRules.Z], walker, walker.at, isAbout)
+	return DoorRules.spot(place, walker.slot, walker.at), place ~= nil
+end
+
+local function leaveDoor(walker: any)
+	for _, places in atDoor do
+		for index, who in places do
+			if who == walker then
+				places[index] = nil
+			end
+		end
+	end
+end
+
 -- With the door shut in the way: to a place before it.
 local function via(walker: any, to: Vector3): Vector3
 	if DoorRules.isAcross(walker.at, to) and GarageDoor.isShut() then
-		return DoorRules.spot(walker.slot, walker.at)
+		return (doorSpot(walker))
 	end
 	return TurncoatRules.via(walker.at, to)
 end
@@ -85,29 +111,45 @@ local function beats(walker: any, dt: number): string?
 	if not GarageDoor.isShut() or not DoorRules.isAt(walker.at) then
 		return nil
 	end
+	local spot, isFront = doorSpot(walker)
+	local gap = (spot - walker.at) * FLAT
+	if not isFront or gap.Magnitude > 2.8 then
+		return nil
+	end
+	walker.at += gap * math.min(1, 4 * dt)
 	walker.look = Vector3.new(0, 0, if walker.at.Z > DoorRules.Z then -1 else 1)
 	if GarageDoor.hit(DoorRules.BLOW * dt) then
 		HuntNews.say("The garage door is down. They are inside.", "Bad")
 	end
-	return "Work"
+	return "Pound"
 end
 
 local goTo: (pack: Raid.Pack, walker: any, goal: Vector3, dt: number) -> boolean
 
+local atDesk: { [any]: { who: any, till: number } } = {}
+
 -- Something to wreck, with nobody near: the car in the yard, or a desk in the hall.
 local function wreck(pack: Raid.Pack, walker: any, dt: number): string?
-	local car = if walker.slot % 3 == 0 then Smash.car() else nil
+	local car = if walker.slot % 3 == 0 then Smash.car(walker.slot // 3) else nil
 	if car and walker.at.Z > DoorRules.Z then
 		if not goTo(pack, walker, car, dt) then
 			return "Walk"
 		end
+		walker.look = ((Smash.carAt() or car) - walker.at) * FLAT
+		walker.look = if walker.look.Magnitude > 0.1 then walker.look.Unit else -Vector3.zAxis
 		Smash.hitCar(dt)
-		return "Work"
+		return "Pound"
 	end
-	local thing = Smash.near(walker.at)
+	-- One machine to a desk, so that they spread over the hall.
+	local clock = os.clock()
+	local thing = Smash.near(walker.at, function(it: any): boolean
+		local has = atDesk[it]
+		return has == nil or has.who == walker or clock > has.till
+	end)
 	if not thing then
 		return nil
 	end
+	atDesk[thing] = { who = walker, till = clock + 0.6 }
 	if DoorRules.isAcross(walker.at, thing.stands) then
 		local doing = beats(walker, dt)
 		if doing then
@@ -127,7 +169,7 @@ local function wreck(pack: Raid.Pack, walker: any, dt: number): string?
 			HuntNews.say("They are smashing the computers in the hall.", "Bad")
 		end
 	end
-	return "Work"
+	return "Pound"
 end
 
 goTo = function(pack: Raid.Pack, walker: any, goal: Vector3, dt: number): boolean
@@ -173,11 +215,11 @@ local function makePacks()
 			return nil
 		elseif GarageDoor.isShut() then
 			-- The door first, as many as there is room for.
-			local spot = DoorRules.spot(walker.slot, walker.at)
-			if DoorRules.isAt(walker.at) or goTo(breakers, walker, spot, dt) then
-				return beats(walker, dt)
+			local doing = beats(walker, dt)
+			if doing then
+				return doing
 			end
-			return "Walk"
+			return if goTo(breakers, walker, (doorSpot(walker)), dt) then "Stand" else "Walk"
 		elseif walker.slot % 2 == 0 or walker.at.Z < DoorRules.Z then
 			local doing = wreck(breakers, walker, dt)
 			if doing then
@@ -212,7 +254,11 @@ local function makePacks()
 	hunters.after = function(walker: any, isBusy: boolean, dt: number): string?
 		if isBusy then
 			local prey = after[walker]
-			return if prey and DoorRules.isAcross(walker.at, prey.root.Position) then beats(walker, dt) else nil
+			if prey and DoorRules.isAcross(walker.at, prey.root.Position) then
+				return beats(walker, dt)
+			end
+			leaveDoor(walker)
+			return nil
 		end
 		-- Nobody to be seen: then whatever can be broken.
 		local doing = wreck(hunters, walker, dt)
@@ -292,6 +338,9 @@ local function clearAll()
 	end
 	table.clear(packs)
 	table.clear(places)
+	table.clear(atDesk)
+	table.clear(atDoor[true])
+	table.clear(atDoor[false])
 	if relay then
 		drop(relay.mast)
 		relay = nil

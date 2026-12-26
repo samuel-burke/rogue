@@ -14,7 +14,7 @@
 -- by every client (client/Walkers.luau), so its legs are smooth and cost the server
 -- nothing. A client reads this off its model, tagged "Walker":
 --   Ours       true on the white ones
---   Mode       "Walk", "Work", "Fight", "Limp", "Down", "Stand"
+--   Mode       "Walk", "Work", "Pound" (on a door or a desk), "Fight", "Limp", "Down", "Stand"
 --   Turret     false once it is off
 --   Heavy      true on the big ones
 --   Swing      goes up by one as it lifts its arms for a blow
@@ -857,9 +857,9 @@ local function go(walker: Walker, dt: number, isLeaving: boolean): string
 			if isLeaving or walker.at.Z < DoorRules.Z then
 				GarageDoor.pass(walker.at)
 			else
-				GarageDoor.hit(DoorRules.BLOW * 2 * dt)
+				GarageDoor.hit(DoorRules.BLOW * dt)
 				walker.look = -Vector3.zAxis
-				return "Work"
+				return "Pound"
 			end
 		end
 		turn(walker, next - walker.at, dt)

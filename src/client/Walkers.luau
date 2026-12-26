@@ -55,6 +55,7 @@ type Walker = {
 	since: number, -- when it began with that
 	swungAt: number,
 	hasHit: boolean,
+	pounds: number, -- how many blows on a door or a desk have landed
 	knock: number,
 	shotAt: number,
 	smoke: ParticleEmitter?,
@@ -144,6 +145,7 @@ local function add(model: Instance)
 		since = os.clock(),
 		swungAt = -10,
 		hasHit = true,
+		pounds = -1,
 		knock = 0,
 		shotAt = -10,
 		smoke = nil,
@@ -277,6 +279,8 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 		return Figures.blow(share * share * (3 - 2 * share), math.clamp((swing - RaidRules.WIND) / BLOW_SECONDS, 0, 1))
 	elseif walker.pace > 1.5 then
 		return Figures.walk(walker.walked, 1, 0.34)
+	elseif mode == "Pound" then
+		return (Figures.pound(clock, walker.seed))
 	elseif mode == "Work" then
 		return Figures.pry(clock + walker.seed)
 	end
@@ -413,6 +417,22 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 		if near > 0 then
 			Cinema.shake(0.35 * near)
 		end
+	end
+	if walker.mode == "Pound" and walker.pace < 1.5 then
+		local _, landed = Figures.pound(clock, walker.seed)
+		if landed ~= walker.pounds then
+			local isNew = walker.pounds >= 0
+			walker.pounds = landed
+			local far = (at - eye).Magnitude
+			if isNew and far < 120 then
+				local fist = Figures.spot(walker.figure, if landed % 3 == 2 then "LeftLowerArm" else "RightLowerArm") * CFrame.new(0, -2.6, 0)
+				Foley.at("ArmSlam", fist.Position)
+				WalkerFx.sparks(fist.Position, 7)
+				Cinema.shake(0.12 * math.clamp(1 - far / 45, 0, 1))
+			end
+		end
+	else
+		walker.pounds = -1
 	end
 	if walker.mode == "Work" and walker.pace < 1.5 and math.random() < dt * 0.5 then
 		Foley.at("Pry", at)

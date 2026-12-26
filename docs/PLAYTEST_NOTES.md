@@ -2,6 +2,12 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## Dec 26: for version 26 (mac/machines, seen in Studio, alone, PC)
+
+- At the garage door three machines stand abreast, each at a place of its own, and pound on it with one arm, the other, then both. The rest wait behind and step up when one falls. Before, they stood still inside one another.
+- In the hall one machine goes to each computer. A computer takes 12 seconds (it was 7, when several stood at one).
+- To try: is there time to save the hall once the door is down?
+
 ## Dec 25, night: for version 25 (mac/machines, seen in Studio, two clients, PC)
 
 - Seen working: the garage door shuts, opens, is beaten in and falls; screens smashed; the car dented, wrecked and mended with the wrench; somebody down, helped up; the roof gun; everybody down ends the day; the helicopter over the yard, shooting.

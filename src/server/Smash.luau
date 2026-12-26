@@ -4,7 +4,7 @@
 -- and nothing can be done at it until somebody has been there with a wrench.
 --
 --   Smash.build(room)          once
---   Smash.near(at)             the nearest thing left: where to stand, and what it is
+--   Smash.near(at, isFree)     the nearest thing left: where to stand, and what it is
 --   Smash.hit(thing, dt)       true if that was the end of it
 --   Smash.car(), Smash.hitCar(dt)   where to stand at the car if it is parked at home
 --   Smash.reset()              all whole, for a new day
@@ -148,11 +148,11 @@ local function smash(thing: Thing)
 	thing.prompt = prompt
 end
 
-function Smash.near(at: Vector3): Thing?
+function Smash.near(at: Vector3, isFree: ((Thing) -> boolean)?): Thing?
 	local best: Thing?, least = nil, math.huge
 	for _, thing in things do
 		local away = ((thing.stands - at) * FLAT).Magnitude
-		if not thing.isDown and away < least then
+		if not thing.isDown and away < least and (not isFree or isFree(thing)) then
 			best, least = thing, away
 		end
 	end
@@ -185,7 +185,8 @@ function Smash.hit(thing: Thing, dt: number): boolean
 end
 
 -- Beside it, if it stands in the yard with nobody in it and something left to break.
-function Smash.car(): Vector3?
+-- Where the one with this number stands at it: some on its left, some on its right.
+function Smash.car(number: number?): Vector3?
 	local car = Workspace:FindFirstChild("Car")
 	local root = car and car:IsA("Model") and car.PrimaryPart
 	if not root or CarDamage.isBroken() or root.AssemblyLinearVelocity.Magnitude > 3 or ((root.Position - HOME) * FLAT).Magnitude > 60 then
@@ -198,7 +199,14 @@ function Smash.car(): Vector3?
 			return nil
 		end
 	end
-	return (root.CFrame * CFrame.new(5.6, 0, -4)).Position * FLAT
+	local side = if (number or 0) % 2 == 0 then 1 else -1
+	return (root.CFrame * CFrame.new(5.6 * side, 0, if (number or 0) % 4 < 2 then -4 else 3)).Position * FLAT
+end
+
+function Smash.carAt(): Vector3?
+	local car = Workspace:FindFirstChild("Car")
+	local root = car and car:IsA("Model") and car.PrimaryPart
+	return if root then root.Position else nil
 end
 
 function Smash.hitCar(dt: number)
