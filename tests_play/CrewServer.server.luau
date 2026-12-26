@@ -113,8 +113,9 @@ local ok, message = pcall(function()
 	check("in by the code", waitUntil(3, function()
 		return #info(one).members == 2 and info(two).id == info(one).id
 	end))
-	fire(one, "CrewAsk", "Look", 3)
+	-- No two in a crew wear the same, so the second one lets go of theirs first.
 	fire(two, "CrewAsk", "Look", 6)
+	fire(one, "CrewAsk", "Look", 3)
 	check("looks chosen", one:GetAttribute("Look") == 3 and two:GetAttribute("Look") == 6)
 	fire(two, "CrewAsk", "Start")
 	check("only the leader starts", info(one).leavesAt == 0)

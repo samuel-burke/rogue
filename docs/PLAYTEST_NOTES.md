@@ -13,6 +13,7 @@ Seen in Studio with version 44, somebody standing still in the open with the aim
 
 Also in 45, all from Samuel (Dec 26):
 
+- Nobody of the crew stands in the films of a lost day ("IT GOT THROUGH") and of the fallen base any more: an empty hall, and then the machines.
 - Hand to hand (`shared/DuelRules.luau`): one of ours and one of EON's lock arms, shove for 2.4 seconds, and one slams the other away. The loser is down a moment and has lost health. Seen: one thrown over the concrete barrier in front of the garage.
 - Machines are solid: nobody walks through them. Runners are faster than people (about 28 studs a second against 24). Heavy ones are 1.4 times as tall.
 - A blow knocks a person down limp for 1.25 seconds, then up again, and not twice within 4 seconds. Not in a seat. Seen: flat on the asphalt with machines standing over you.
