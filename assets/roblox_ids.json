@@ -12373,99 +12373,76 @@
   }
  },
  "RoguePatrol": {
-  "RoverWheel_Rubber": {
-   "mesh": "rbxassetid://125646608253165",
+  "WardenRearR_Glass": {
+   "mesh": "rbxassetid://133758112087140",
    "size": [
-    0.9607,
-    2.2649,
-    2.2649
+    0.241,
+    1.18,
+    1.72
+   ],
+   "maps": []
+  },
+  "WardenRearR_Body": {
+   "mesh": "rbxassetid://139718468596367",
+   "size": [
+    1.571,
+    3.366,
+    2.18
    ],
    "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
    ]
   },
-  "RoverBody_Alert": {
-   "mesh": "rbxassetid://126214487262293",
+  "WardenDoorR_Glass": {
+   "mesh": "rbxassetid://125181385683577",
    "size": [
-    0.3,
-    0.0918,
-    0.0468
+    0.244,
+    1.14,
+    2.64
    ],
    "maps": []
   },
-  "RoverBody_Amberlight": {
-   "mesh": "rbxassetid://135969721288235",
+  "WardenDoorR_Body": {
+   "mesh": "rbxassetid://137969761742720",
    "size": [
-    0.3,
-    0.03,
-    0.008
-   ],
-   "maps": []
-  },
-  "RoverBody_Pixel": {
-   "mesh": "rbxassetid://87333644303580",
-   "size": [
-    1.685,
-    0.162,
-    0.0639
-   ],
-   "maps": []
-  },
-  "RoverBody_Body": {
-   "mesh": "rbxassetid://113787605467692",
-   "size": [
-    6.1,
-    6.3056,
-    12.1387
+    1.571,
+    3.374,
+    3.575
    ],
    "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
    ]
   },
-  "CarrierRearR_Body": {
-   "mesh": "rbxassetid://95936131735980",
+  "WardenDoorL_Glass": {
+   "mesh": "rbxassetid://111026806503540",
    "size": [
-    2.263,
-    3.2744,
-    0.7197
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
-  "CarrierDoorL_Glass": {
-   "mesh": "rbxassetid://119109229013256",
-   "size": [
-    0.422,
-    1.25,
-    1.84
+    0.244,
+    1.14,
+    2.64
    ],
    "maps": []
   },
-  "ScoutBody_Pixel": {
-   "mesh": "rbxassetid://89020080281865",
+  "CarrierBody_Alert": {
+   "mesh": "rbxassetid://81483483542516",
    "size": [
-    1.935,
-    0.162,
-    0.0639
-   ],
-   "maps": []
-  },
-  "RoverBody_Tail": {
-   "mesh": "rbxassetid://132653586019593",
-   "size": [
-    2.8,
+    0.16,
     0.12,
-    0.08
+    0.02
+   ],
+   "maps": []
+  },
+  "WardenBody_Glow": {
+   "mesh": "rbxassetid://114378437706417",
+   "size": [
+    4.978,
+    3.064,
+    5.793
    ],
    "maps": []
   },
@@ -12478,70 +12455,6 @@
    ],
    "maps": []
   },
-  "CarrierDoorL_Body": {
-   "mesh": "rbxassetid://102180367268185",
-   "size": [
-    1.5812,
-    3.2325,
-    2.7272
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
-  "CarrierBody_Alert": {
-   "mesh": "rbxassetid://81483483542516",
-   "size": [
-    0.16,
-    0.12,
-    0.02
-   ],
-   "maps": []
-  },
-  "RoverCanopy_Alert": {
-   "mesh": "rbxassetid://70393826342493",
-   "size": [
-    0.24,
-    0.16,
-    0.12
-   ],
-   "maps": []
-  },
-  "CarrierBody_Tail": {
-   "mesh": "rbxassetid://81632138458942",
-   "size": [
-    5.2,
-    0.8,
-    0.04
-   ],
-   "maps": []
-  },
-  "CarrierBody_Glow": {
-   "mesh": "rbxassetid://96171143510608",
-   "size": [
-    4.4,
-    3.0,
-    4.655
-   ],
-   "maps": []
-  },
-  "RoverCanopy_Body": {
-   "mesh": "rbxassetid://123637501905150",
-   "size": [
-    4.1,
-    2.2333,
-    6.5433
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
   "CarrierBody_Amberlight": {
    "mesh": "rbxassetid://122440991479708",
    "size": [
@@ -12551,259 +12464,127 @@
    ],
    "maps": []
   },
-  "CarrierBody_Glass": {
-   "mesh": "rbxassetid://113179868180567",
+  "WardenBody_Glass": {
+   "mesh": "rbxassetid://72693113541901",
    "size": [
-    5.196,
-    1.273,
-    10.456
+    4.925,
+    1.612,
+    8.216
    ],
    "maps": []
   },
-  "RoverCanopy_Glass": {
-   "mesh": "rbxassetid://74837610090410",
+  "WardenBody_Body": {
+   "mesh": "rbxassetid://99528543575064",
    "size": [
-    3.6545,
-    1.7652,
-    5.8912
-   ],
-   "maps": []
-  },
-  "ScoutDoorL_Body": {
-   "mesh": "rbxassetid://83433432923478",
-   "size": [
-    1.3612,
-    3.4655,
-    3.272
+    6.683,
+    8.053,
+    14.037
    ],
    "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
    ]
   },
-  "RoverBody_Warm": {
-   "mesh": "rbxassetid://113180461252824",
+  "CarrierRearR_Body": {
+   "mesh": "rbxassetid://105453654160735",
    "size": [
-    2.58,
-    0.48,
-    0.02
-   ],
-   "maps": []
-  },
-  "CarrierBody_Body": {
-   "mesh": "rbxassetid://131728885765908",
-   "size": [
-    7.04,
-    9.0031,
-    13.6
+    2.263,
+    3.274,
+    0.72
    ],
    "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
    ]
   },
-  "ScoutWheel_Rubber": {
-   "mesh": "rbxassetid://94697850111938",
+  "WardenWheel_Rubber": {
+   "mesh": "rbxassetid://134286481184794",
    "size": [
-    1.238,
-    3.1275,
-    3.1275
+    1.234,
+    3.029,
+    3.029
    ],
    "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "CarrierRearL_Body": {
+   "mesh": "rbxassetid://137704414885440",
+   "size": [
+    2.263,
+    3.274,
+    0.72
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
    ]
   },
   "CarrierDoorR_Glass": {
-   "mesh": "rbxassetid://117436325176120",
+   "mesh": "rbxassetid://133302183035293",
    "size": [
-    0.422,
+    0.526,
     1.25,
     1.84
    ],
    "maps": []
   },
-  "ScoutBody_Glow": {
-   "mesh": "rbxassetid://131588907547519",
+  "CarrierDoorL_Glass": {
+   "mesh": "rbxassetid://80885761901330",
    "size": [
-    4.52,
-    3.71,
-    4.82
+    0.526,
+    1.25,
+    1.84
    ],
    "maps": []
   },
-  "ScoutBody_Glass": {
-   "mesh": "rbxassetid://96464457874864",
+  "CarrierBody_Tail": {
+   "mesh": "rbxassetid://114299422295240",
    "size": [
-    4.6,
-    1.8021,
-    3.8551
+    5.1,
+    0.8,
+    0.06
+   ],
+   "maps": []
+  },
+  "WardenDoorL_Body": {
+   "mesh": "rbxassetid://120601326889635",
+   "size": [
+    1.571,
+    3.374,
+    3.575
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "CarrierBody_Glow": {
+   "mesh": "rbxassetid://112233173908361",
+   "size": [
+    5.24,
+    2.975,
+    4.496
    ],
    "maps": []
   },
   "InterceptorBody_Glass": {
-   "mesh": "rbxassetid://111219353386660",
+   "mesh": "rbxassetid://140473518663356",
    "size": [
-    4.6791,
-    1.541,
-    7.1316
-   ],
-   "maps": []
-  },
-  "CarrierWheel_Rubber": {
-   "mesh": "rbxassetid://88220573300116",
-   "size": [
-    1.129,
-    2.8257,
-    2.8257
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
-  "InterceptorDoorL_Glass": {
-   "mesh": "rbxassetid://109853168946466",
-   "size": [
-    0.4131,
-    1.14,
-    3.23
-   ],
-   "maps": []
-  },
-  "ScoutBody_Body": {
-   "mesh": "rbxassetid://128446689090287",
-   "size": [
-    6.8,
-    7.053,
-    13.9469
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
-  "CarrierRearL_Glass": {
-   "mesh": "rbxassetid://121871258476405",
-   "size": [
-    1.0,
-    0.6,
-    0.03
-   ],
-   "maps": []
-  },
-  "RoverBody_Glow": {
-   "mesh": "rbxassetid://119941915151217",
-   "size": [
-    2.4,
-    0.16,
-    0.03
-   ],
-   "maps": []
-  },
-  "InterceptorBody_Tail": {
-   "mesh": "rbxassetid://78042965155288",
-   "size": [
-    4.6,
-    0.1,
-    0.12
-   ],
-   "maps": []
-  },
-  "ScoutDoorL_Glass": {
-   "mesh": "rbxassetid://135554365154078",
-   "size": [
-    0.2357,
-    1.54,
-    2.64
-   ],
-   "maps": []
-  },
-  "InterceptorWheel_Rubber": {
-   "mesh": "rbxassetid://92606063376318",
-   "size": [
-    1.05,
-    2.44,
-    2.44
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
-  "CarrierDoorR_Body": {
-   "mesh": "rbxassetid://103944672562243",
-   "size": [
-    1.5812,
-    3.2325,
-    2.7272
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
-  "ScoutDoorR_Glass": {
-   "mesh": "rbxassetid://104148644031494",
-   "size": [
-    0.2357,
-    1.54,
-    2.64
-   ],
-   "maps": []
-  },
-  "ScoutBody_Amberlight": {
-   "mesh": "rbxassetid://113059896333773",
-   "size": [
-    0.3,
-    0.03,
-    0.008
-   ],
-   "maps": []
-  },
-  "InterceptorDoorR_Glass": {
-   "mesh": "rbxassetid://134730756695633",
-   "size": [
-    0.4131,
-    1.14,
-    3.23
-   ],
-   "maps": []
-  },
-  "InterceptorDoorR_Body": {
-   "mesh": "rbxassetid://70446058509466",
-   "size": [
-    1.8612,
-    2.8804,
-    4.1092
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
-  "InterceptorBody_Pixel": {
-   "mesh": "rbxassetid://120652868361064",
-   "size": [
-    1.935,
-    0.162,
-    0.0639
+    4.495,
+    1.453,
+    6.343
    ],
    "maps": []
   },
@@ -12812,55 +12593,23 @@
    "size": [
     1.885,
     0.162,
-    0.0639
+    0.064
    ],
    "maps": []
   },
-  "InterceptorBody_Alert": {
-   "mesh": "rbxassetid://77345173323403",
+  "CarrierBody_Body": {
+   "mesh": "rbxassetid://91812582044659",
    "size": [
-    2.0,
-    0.08,
-    0.34
-   ],
-   "maps": []
-  },
-  "CarrierRearL_Body": {
-   "mesh": "rbxassetid://95460901299405",
-   "size": [
-    2.263,
-    3.2744,
-    0.7197
+    7.005,
+    9.003,
+    13.887
    ],
    "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
    ]
-  },
-  "ScoutDoorR_Body": {
-   "mesh": "rbxassetid://83100396565197",
-   "size": [
-    1.3612,
-    3.4655,
-    3.272
-   ],
-   "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
-   ]
-  },
-  "ScoutBody_Tail": {
-   "mesh": "rbxassetid://132873494863325",
-   "size": [
-    5.32,
-    0.7,
-    0.06
-   ],
-   "maps": []
   },
   "InterceptorBody_Amberlight": {
    "mesh": "rbxassetid://113059896333773",
@@ -12871,41 +12620,343 @@
    ],
    "maps": []
   },
-  "InterceptorBody_Glow": {
-   "mesh": "rbxassetid://86459667482206",
+  "ScoutDoorR_Body": {
+   "mesh": "rbxassetid://138243362645503",
    "size": [
-    4.22,
-    0.265,
-    0.03
+    1.361,
+    3.466,
+    3.272
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "CarrierDoorR_Body": {
+   "mesh": "rbxassetid://133772176059924",
+   "size": [
+    1.581,
+    3.232,
+    2.727
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "ScoutDoorL_Glass": {
+   "mesh": "rbxassetid://109696338352284",
+   "size": [
+    0.257,
+    1.54,
+    2.64
+   ],
+   "maps": []
+  },
+  "WardenRearL_Glass": {
+   "mesh": "rbxassetid://124759653750324",
+   "size": [
+    0.241,
+    1.18,
+    1.72
+   ],
+   "maps": []
+  },
+  "WardenBody_Tail": {
+   "mesh": "rbxassetid://72512946315615",
+   "size": [
+    5.27,
+    0.12,
+    0.179
+   ],
+   "maps": []
+  },
+  "ScoutWheel_Rubber": {
+   "mesh": "rbxassetid://109428054424332",
+   "size": [
+    1.238,
+    3.128,
+    3.128
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "ScoutBody_Amberlight": {
+   "mesh": "rbxassetid://113059896333773",
+   "size": [
+    0.3,
+    0.03,
+    0.008
+   ],
+   "maps": []
+  },
+  "ScoutDoorL_Body": {
+   "mesh": "rbxassetid://128610173251530",
+   "size": [
+    1.361,
+    3.466,
+    3.272
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "InterceptorWheel_Rubber": {
+   "mesh": "rbxassetid://71720378540222",
+   "size": [
+    1.008,
+    2.44,
+    2.44
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "CarrierDoorL_Body": {
+   "mesh": "rbxassetid://115165235301219",
+   "size": [
+    1.581,
+    3.232,
+    2.727
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "ScoutDoorR_Glass": {
+   "mesh": "rbxassetid://120010559566056",
+   "size": [
+    0.257,
+    1.54,
+    2.64
+   ],
+   "maps": []
+  },
+  "WardenBody_Pixel": {
+   "mesh": "rbxassetid://77517916971272",
+   "size": [
+    1.935,
+    0.162,
+    0.064
+   ],
+   "maps": []
+  },
+  "ScoutBody_Glass": {
+   "mesh": "rbxassetid://125817143954779",
+   "size": [
+    4.59,
+    1.909,
+    3.753
+   ],
+   "maps": []
+  },
+  "ScoutBody_Tail": {
+   "mesh": "rbxassetid://101649732308895",
+   "size": [
+    4.98,
+    0.34,
+    0.08
+   ],
+   "maps": []
+  },
+  "WardenRearL_Body": {
+   "mesh": "rbxassetid://126239975506287",
+   "size": [
+    1.571,
+    3.366,
+    2.18
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "CarrierWheel_Rubber": {
+   "mesh": "rbxassetid://100944364064658",
+   "size": [
+    1.129,
+    2.826,
+    2.826
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "InterceptorBody_Alert": {
+   "mesh": "rbxassetid://138214695313386",
+   "size": [
+    2.039,
+    0.105,
+    0.34
+   ],
+   "maps": []
+  },
+  "ScoutBody_Body": {
+   "mesh": "rbxassetid://112960559634933",
+   "size": [
+    6.744,
+    7.053,
+    14.008
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "ScoutBody_Glow": {
+   "mesh": "rbxassetid://137800564105054",
+   "size": [
+    4.32,
+    4.064,
+    4.85
+   ],
+   "maps": []
+  },
+  "ScoutBody_Pixel": {
+   "mesh": "rbxassetid://89020080281865",
+   "size": [
+    1.935,
+    0.162,
+    0.064
    ],
    "maps": []
   },
   "InterceptorDoorL_Body": {
-   "mesh": "rbxassetid://100801584436627",
+   "mesh": "rbxassetid://86317037830236",
    "size": [
-    1.8612,
-    2.8804,
-    4.1092
+    1.861,
+    2.88,
+    4.109
    ],
    "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
    ]
   },
-  "InterceptorBody_Body": {
-   "mesh": "rbxassetid://75017032549334",
+  "InterceptorDoorR_Body": {
+   "mesh": "rbxassetid://106937965511859",
    "size": [
-    6.32,
-    6.0831,
-    13.3977
+    1.861,
+    2.88,
+    4.109
    ],
    "maps": [
-    "rbxassetid://127295060801512",
-    "rbxassetid://106575454110310",
-    "rbxassetid://106737270324003",
-    "rbxassetid://118301302519145"
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
+   ]
+  },
+  "InterceptorBody_Tail": {
+   "mesh": "rbxassetid://75865309176220",
+   "size": [
+    5.12,
+    0.12,
+    0.38
+   ],
+   "maps": []
+  },
+  "InterceptorBody_Pixel": {
+   "mesh": "rbxassetid://120652868361064",
+   "size": [
+    1.935,
+    0.162,
+    0.064
+   ],
+   "maps": []
+  },
+  "InterceptorDoorL_Glass": {
+   "mesh": "rbxassetid://118214266682711",
+   "size": [
+    1.069,
+    1.14,
+    3.223
+   ],
+   "maps": []
+  },
+  "CarrierBody_Glass": {
+   "mesh": "rbxassetid://121154092183816",
+   "size": [
+    5.21,
+    1.293,
+    10.454
+   ],
+   "maps": []
+  },
+  "InterceptorBody_Glow": {
+   "mesh": "rbxassetid://99543458876442",
+   "size": [
+    4.895,
+    0.27,
+    0.684
+   ],
+   "maps": []
+  },
+  "CarrierRearL_Glass": {
+   "mesh": "rbxassetid://121871258476405",
+   "size": [
+    1.0,
+    0.6,
+    0.03
+   ],
+   "maps": []
+  },
+  "InterceptorDoorR_Glass": {
+   "mesh": "rbxassetid://122266732555842",
+   "size": [
+    1.069,
+    1.14,
+    3.223
+   ],
+   "maps": []
+  },
+  "WardenBody_Amberlight": {
+   "mesh": "rbxassetid://122440991479708",
+   "size": [
+    0.3,
+    0.03,
+    0.008
+   ],
+   "maps": []
+  },
+  "InterceptorBody_Body": {
+   "mesh": "rbxassetid://78239783788979",
+   "size": [
+    6.44,
+    5.983,
+    13.055
+   ],
+   "maps": [
+    "rbxassetid://88819621744734",
+    "rbxassetid://77233244162774",
+    "rbxassetid://129022550561803",
+    "rbxassetid://134565227723042"
    ]
   }
  },
