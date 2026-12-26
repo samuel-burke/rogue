@@ -150,7 +150,7 @@ local function look(camera: Camera)
 	table.clear(targets)
 	for _, model in CollectionService:GetTagged(TAG) do
 		local body = if model:IsA("Model") then model:FindFirstChild("Body") else nil
-		if body and body:IsA("BasePart") and model:GetAttribute("Hits") ~= 2 and (body.Position - camera.CFrame.Position).Magnitude < SEEN_FROM then
+		if body and body:IsA("BasePart") and model:GetAttribute("Hits") ~= 2 and (not model:GetAttribute("Faces") or body.CFrame.LookVector:Dot(camera.CFrame.Position - body.Position) > 0) and (body.Position - camera.CFrame.Position).Magnitude < SEEN_FROM then
 			local name = model:GetAttribute("Weak")
 			local weak = if type(name) == "string" then model:FindFirstChild(name, true) else nil
 			local isPart = weak ~= nil and weak:IsA("BasePart")

@@ -155,7 +155,8 @@ local function judge(player: Player, gun: Gunplay.Gun, root: BasePart, ride: num
 		struck[target.model] = true
 		local spot = target.body.Position
 		local speed = target.body.AssemblyLinearVelocity.Magnitude
-		if (spot - root.Position).Magnitude > gun.range + 12
+		if (target.model:GetAttribute("Faces") and target.body.CFrame.LookVector:Dot(root.Position - spot) < -2)
+			or (spot - root.Position).Magnitude > gun.range + 12
 			or not Gunplay.isHit(root.Position, eye, way, spot, target.radius, speed, lag, ride)
 			or not hasLine(root, eye, spot)
 		then

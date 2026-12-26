@@ -178,7 +178,7 @@ local function clear()
 end
 
 local function mayBegin(): boolean
-	return #inHall() > 0 and Hazards.count() == 0 and Storm.thick() == 0 and #Raid.freeGuards() > 0 and ((round:GetAttribute("Blackout") or 0) :: number) < Workspace:GetServerTimeNow()
+	return round:GetAttribute("Siege") ~= true and #inHall() > 0 and Hazards.count() == 0 and Storm.thick() == 0 and #Raid.freeGuards() > 0 and ((round:GetAttribute("Blackout") or 0) :: number) < Workspace:GetServerTimeNow()
 end
 
 local function step(dt: number)

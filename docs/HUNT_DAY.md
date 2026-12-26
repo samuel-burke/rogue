@@ -486,14 +486,22 @@ and a half more. After 48 seconds the emergency power is up, and that costs the 
 
 Never during a hazard, a storm or a raid. In Studio: Workspace `HuntProwl` = true.
 
-## EON's roadster
+## The siege walker
 
-`shared/RivalRules.luau`, `server/Rival.luau`, `client/RivalFx.luau`. The crew's car in black
-with nobody in it. On the first trip of day 1 for certain, on the way out, and on 70% of
-trips from day 2. It comes from behind, draws level, flares its lamps, and rams 1.1 seconds
-later. Somebody who has changed speed by 16 studs a second by then, or is off the ground, is
-missed. Two misses in the first two days, three after that, or 9 shots, and it rolls over.
-Above 158 studs a second they leave it behind. Never together with the helicopter or drones.
+`shared/SiegeRules.luau`, `server/Siege.luau`, `client/SiegeFx.luau`, model `assets/industry/siege.py`.
+Once a day, 325 to 370 seconds into the first one. It walks out of the dark past the town, over
+the field, and stands 70 studs before the door. Both sides work out where it is from the clock.
 
-The server says how far behind and beside the car it is. Each client draws it beside the car
-that it sees, so a slow line does not put it in the wrong place. In Studio: `HuntRival` = true.
+- **Armour:** four plates, two in front and one on each side. Each comes off by itself and
+  leaves a glowing vent. Three vents burst and it is down. A plate cannot be hit from behind,
+  so somebody has to go round it.
+- **Its gun:** 4.2 seconds of charge, then 5 (later 6) off the base. Enough hits in the open
+  muzzle and that shot is lost. After six shots it walks away.
+- **Its mortar:** at whoever is outside, 2.5 seconds in the air, with a red ring where it lands.
+- **Its feet** hurt whoever stands under them.
+- Somebody alone gets no new alarms while it is there. A crew does.
+
+Never begins during a hazard, a storm, a raid or with the lights out. In Studio: `HuntSiege` = true.
+
+(EON's roadster, from version 23, was taken out: Samuel, Dec 25, "works terrible. Maybe scratch
+it". It is in git before this.)

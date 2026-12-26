@@ -303,6 +303,9 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		local dt = math.min(clock - last, 1)
 		last = clock
 		HuntDay.setCrew(current, count())
+		if round:GetAttribute("Siege") == true and current.crew == 1 and current.nextAt < math.huge then
+			current.nextAt += dt -- one of them cannot be in two places
+		end
 		current.harm = harm * (if Upgrades.has("Armor") then ARMOR else 1)
 		local line = opening[toldAt + 1]
 		if line and current.clock >= line.at then

@@ -12,9 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forge import *
 import shapes
 here(__file__); HERE = os.path.dirname(os.path.abspath(__file__))
-SETS = {"bridges": ("Industry", 2048), "plant": ("Industry2", 2048), "town": ("Town", 2048), "yard": ("Yard", 2048), "hides": ("Hides", 2048), "hidegates": ("HideGates", 2048), "roadside": ("Roadside", 2048), "city": ("City", 2048), "kite": ("Kite", 1024)}
+SETS = {"bridges": ("Industry", 2048), "plant": ("Industry2", 2048), "town": ("Town", 2048), "yard": ("Yard", 2048), "hides": ("Hides", 2048), "hidegates": ("HideGates", 2048), "roadside": ("Roadside", 2048), "city": ("City", 2048), "kite": ("Kite", 1024), "siege": ("Siege", 2048)}
 # The town is a set of its own for the game (assets/town, RogueTown): a set has 40 meshes at most.
-SENT = {"industry": ("bridges", "plant"), "town": ("town",), "yard": ("yard",), "hides": ("hides",), "hidegates": ("hidegates",), "roadside": ("roadside",), "city": ("city",), "kite": ("kite",)}
+SENT = {"industry": ("bridges", "plant"), "town": ("town",), "yard": ("yard",), "hides": ("hides",), "hidegates": ("hidegates",), "roadside": ("roadside",), "city": ("city",), "kite": ("kite",), "siege": ("siege",)}
 CHOSEN = (opt("set") or ["bridges"])[0]
 P_ = bake.paint; C_ = bake.concrete
 LOOK = {
@@ -41,6 +41,7 @@ LOOK = {
     "Board": C_((.21, .16, .105), rough=.9, dirt=.8, bump=2.2, edge=.04), "CrateWood": C_((.15, .112, .072), rough=.9, dirt=.8, bump=2.2, edge=.04),
     "SlateTile": C_((.075, .082, .092), rough=.8, dirt=.8, bump=1.6, edge=.05), "Lens": P_((.30, .30, .26), wear=.1, dirt=.4, rough=.15, rust=0, metal=0.),
     "Orange": P_((.46, .16, .03), wear=.5, dirt=.5, rough=.5),
+    "Hull": P_((.040, .043, .048), wear=.8, dirt=.7, rough=.5, rust=.5), "Armour": P_((.075, .080, .086), wear=1., dirt=.7, rough=.45, rust=.5, seams=3.1),
     "Hollow": P_((.012, .012, .013), wear=0, dirt=.3, rough=.95, rust=0),
 }
 for k in ("Mortar", "BrickA", "BrickB", "BrickC", "BrickD", "Stone", "Panel", "PanelB", "Wood", "Board", "CrateWood", "SlateTile"): LOOK[k]["cracks"] = False

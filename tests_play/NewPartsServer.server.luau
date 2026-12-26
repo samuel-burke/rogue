@@ -1,5 +1,5 @@
 -- Test build only (newparts.project.json). Two players try the newest parts together:
--- RELAY for two, lights out, the roadster with a passenger who shoots. From Edit:
+-- RELAY for two, lights out, a drive with a passenger, the siege walker. From Edit:
 --   game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "NewParts")
 -- It gives back a report.
 local LogService = game:GetService("LogService")
@@ -235,7 +235,7 @@ local function run()
 		check("one draws it off, the other throws the switch", round:GetAttribute("Prowl") == 0)
 	end)
 
-	section("roadster", function()
+	section("drive", function()
 		local car = Workspace:WaitForChild("Car", 5) :: any
 		car:PivotTo(CFrame.lookAt(Vector3.new(-20, 2.5, 73), Vector3.new(-300, 2.5, 73)))
 		task.wait(0.3)
@@ -246,27 +246,49 @@ local function run()
 		ask:InvokeClient(one, "Drive", "50", 110)
 		task.wait(2)
 		check("it drives", car.Chassis.AssemblyLinearVelocity.Magnitude > 60, math.floor(car.Chassis.AssemblyLinearVelocity.Magnitude))
-		Workspace:SetAttribute("HuntRival", true)
-		local rivals = waitFor(function()
-			return Workspace:FindFirstChild("Rivals", true)
-		end, 3)
-		local rival = rivals and waitFor(function()
-			return rivals:FindFirstChildOfClass("Model")
-		end, 12)
-		check("the roadster comes", rival ~= nil and rival ~= false)
-		if not rival then
+		car.Chassis.AssemblyLinearVelocity = Vector3.zero
+	end)
+
+	section("siege walker", function()
+		for _, player in { one, two } do
+			human(player).Sit = false
+		end
+		task.wait(0.5)
+		Workspace:SetAttribute("HuntSiege", true)
+		local siege = waitFor(function()
+			return Workspace.Sieges:FindFirstChild("Siege")
+		end, 5)
+		check("the siege walker comes", siege ~= nil)
+		if not siege then
 			return
 		end
-		local shots, first = 0, os.clock()
-		while rival.Parent and rival:GetAttribute("Mode") ~= "Down" and os.clock() - first < 40 do
-			local root = (two.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
-			local eye = root.Position + Vector3.new(0, 1.8, 0)
-			local way = (rival.PrimaryPart.Position - eye).Unit
-			ask:InvokeClient(two, "Fire", "Shoot", eye, way, { { rival, false } })
-			shots += 1
-			task.wait(0.35)
+		-- One in front, one at its side, and it stands there by now.
+		siege:SetAttribute("Test", true)
+		task.wait(26)
+		local went = os.clock()
+		local spots = { CFrame.new(-6, 3.5, 62), CFrame.new(20, 3.5, 118) }
+		local shots, chokes = 0, 0
+		while siege.Parent and siege:GetAttribute("Mode") ~= "Down" and os.clock() - went < 80 do
+			for index, player in { one, two } do
+				human(player).Health = 100
+				ask:InvokeClient(player, "Move", nil, spots[index])
+				local root = (player.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
+				local eye = root.Position + Vector3.new(0, 1.8, 0)
+				for _, part in siege:GetChildren() do
+					local body = part:FindFirstChild("Body")
+					if body and part:HasTag("Shootable") and (not part:GetAttribute("Faces") or body.CFrame.LookVector:Dot(eye - body.Position) > 0) then
+						ask:InvokeClient(player, "Fire", "Shoot", eye, (body.Position - eye).Unit, { { part, false } })
+						shots += 1
+						break
+					end
+				end
+			end
+			chokes = siege:GetAttribute("Choked") or 0
+			task.wait(0.16)
 		end
-		check("shot off the road by the passenger", rival:GetAttribute("Mode") == "Down" and (rival:GetAttribute("Health") or 1) <= 0, `{shots} shots, {math.floor(os.clock() - first)} s, health {rival:GetAttribute("Health")}, mode {rival:GetAttribute("Mode")}, rams {rival:GetAttribute("Rams")}`)
+		check("two of them bring it down", siege:GetAttribute("Mode") == "Down", `{shots} shots, {math.floor(os.clock() - went)} s, {chokes} of its shots stopped, {siege:GetAttribute("Shots") or 0} landed`)
+		task.wait(3)
+		check("its wreck can be stood behind", siege:FindFirstChild("Wreck") ~= nil)
 	end)
 
 	for index, player in { one, two } do

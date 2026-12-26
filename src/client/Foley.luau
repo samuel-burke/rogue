@@ -230,6 +230,16 @@ local SOUNDS: { [string]: Entry } = {
 	CableCut = { ids = { 9116699396 }, volume = 0.5, cut = 1.2, speed = 1.3, near = 14, far = 100 },
 	-- Old Radio Click On Off Tuning Buzz 1: it opens its mouth
 	VoiceHiss = { ids = { 9117158538 }, volume = 1, cut = 0.8, speed = 0.8, near = 14, far = 90 },
+	-- The siege walker (SiegeFx.luau): what the others have, bigger and lower
+	SiegeHorn = { ids = { 9116983417 }, volume = 2.4, cut = 3.4, speed = 0.42, near = 90, far = 520, hunt = true },
+	SiegeStep = { ids = { 9116546593, 9116546326 }, volume = 1.1, cut = 1.3, speed = 0.5, near = 40, far = 330, gap = 0.1, hunt = true },
+	SiegePlate = { ids = { 9116669896 }, volume = 1.4, cut = 2.4, speed = 0.38, near = 40, far = 320, gap = 0.2, hunt = true },
+	SiegeBurst = { ids = { 9114224432 }, volume = 0.8, cut = 2.6, speed = 1.25, near = 40, far = 340, gap = 0.2, hunt = true },
+	SiegeCharge = { ids = { 9118327718 }, volume = 2, cut = 4, speed = 0.3, near = 60, far = 380, hunt = true },
+	SiegeShot = { ids = { 9112910429 }, volume = 1.3, cut = 2, speed = 0.45, near = 60, far = 420, hunt = true },
+	SiegeHit = { ids = { 9114205783, 9114206542 }, volume = 1, cut = 3, speed = 0.8, near = 40, far = 340, hold = 0.5, hunt = true },
+	SiegeMortar = { ids = { 9116495977 }, volume = 1.6, cut = 0.8, speed = 0.6, near = 40, far = 300, gap = 0.1, hunt = true },
+	SiegeFall = { ids = { 9114205783 }, volume = 1.4, cut = 4, speed = 0.5, near = 60, far = 460, hold = 1.2, hunt = true },
 	-- Relay Clicks 15, 14: the big wall clicks over on a hunting day
 	BoardFlip = { ids = { 9118138693, 9118138684 }, volume = 0.5, near = 20, far = 90, gap = 0.5, hunt = true },
 }
@@ -240,7 +250,7 @@ local ORDER = {
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",
-	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "HeliCharge", "HeliDart", "HeliPulse", "HeliWash", "HeliOver", "PassBy", "BoostDies", "BoostBack", "ArmMotor", "HaulerWakes", "HaulerDoor", "PoleCreak", "PoleBlast", "PlugOut", "BoardFlip", "PlugLast",
+	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "HeliCharge", "HeliDart", "HeliPulse", "HeliWash", "HeliOver", "PassBy", "BoostDies", "BoostBack", "ArmMotor", "HaulerWakes", "HaulerDoor", "PoleCreak", "PoleBlast", "PlugOut", "BoardFlip", "PlugLast", "SiegeHorn", "SiegeStep", "SiegeCharge", "SiegeShot", "SiegeHit", "SiegeMortar", "SiegePlate", "SiegeBurst", "SiegeFall",
 }
 
 local NEAR, FAR = 9, 80
