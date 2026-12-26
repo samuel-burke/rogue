@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Cinema = require(script.Parent.Cinema)
 local Kit = require(script.Parent.ScreenKit)
+local Guide = require(script.Parent.Guide)
 local Markers = require(script.Parent.Markers)
 local More = require(script.Parent.MoreHazardsHud)
 local Pack = require(script.Parent.Pack)
@@ -351,6 +352,7 @@ function HazardHud.start(room: Instance, round: Instance)
 		local view = camera.ViewportSize
 		local middle = view / 2
 		local seen: { [string]: boolean } = {}
+		local leads: Vector3? = nil
 		for _, item in items do
 			local marker = markers[item.kind]
 			if not marker then
@@ -367,6 +369,8 @@ function HazardHud.start(room: Instance, round: Instance)
 			-- Some move on as the job does, and differ for each player.
 			local moreSpot = More.mark(item.kind)
 			spot = moreSpot or spot
+			-- The floor leads there (Guide.luau), while no console is ringing.
+			leads = leads or (if isDrone or item.kind == "Cell" then nil else spot)
 			local at = camera:WorldToViewportPoint(if isDrone then spot else Markers.toward(root and root.Position, spot))
 			local isAhead = at.Z > 0 and at.X > 0 and at.X < view.X and at.Y > 0 and at.Y < view.Y
 			if os.clock() >= marker.lookAt then
@@ -390,6 +394,7 @@ function HazardHud.start(room: Instance, round: Instance)
 			local rate = if left < 4 then 4 elseif left < 10 then 2 else 0
 			marker.dot.BackgroundTransparency = if rate > 0 and (time * rate) % 1 > 0.5 then 0.65 else 0
 		end
+		Guide.to("Trouble", leads)
 		for kind, marker in markers do
 			if not seen[kind] then
 				marker.dot.Visible = false

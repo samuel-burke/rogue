@@ -276,4 +276,27 @@ return function(t)
 		t.eq(Gun.pitch(1), 1)
 		t.ok(Gun.pitch(0.25) > Gun.pitch(0.5))
 	end)
+	t.test("what is carried runs out, and the armory fills it", function()
+		local Gunplay = require("./support/roblox").new(".").load("src/shared/Gunplay")
+		for _, kind in { "Rifle", "Sidearm", "Shotgun" } do
+			local clip = Gunplay.newClip(Gunplay.GUNS[kind])
+			local all, shots, now = Gunplay.carries(clip.gun), 0, 0
+			for _ = 1, 20000 do
+				now += 0.05
+				Gunplay.refill(clip, now)
+				if clip.left == 0 then
+					Gunplay.reload(clip, now)
+				elseif not clip.isReloading then
+					clip.left -= 1
+					shots += 1
+				end
+			end
+			t.eq(shots, all, kind)
+			t.eq(clip.spare, 0)
+			t.eq(Gunplay.reload(clip, now) == true, false, "nothing to load")
+			Gunplay.fill(clip)
+			t.eq(clip.left + clip.spare, all)
+		end
+	end)
+
 end

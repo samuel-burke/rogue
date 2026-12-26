@@ -76,6 +76,7 @@ function DayFilms.finish(result: Result)
 		-- What EON takes in a break counts for the day after it.
 		stageBefore = stageBefore,
 		dead = table.clone(result.dead),
+		roll = math.random(),
 	}
 	stageBefore = result.stage
 	waiting = if Days.hasNext(facts) then { night = Days.night(facts, shown), morning = Days.morning(facts, shown) } else {}

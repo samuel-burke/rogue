@@ -28,6 +28,7 @@
 --
 -- In Studio, on Workspace: RocketParts = 0 to 3 puts that many aboard the rocket.
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1719,6 +1720,22 @@ local function stepPits()
 	end
 end
 
+-- Somebody in the truck or one of the town's vehicles on this side of it. The roadster may
+-- be anywhere: theirs have to get over as well (shared/Leap.luau).
+local COMING = 240
+local function isComing(site: Site, side: "near" | "far"): boolean
+	local from, other = if side == "near" then site.nearRamp.spot else site.farRamp.spot, if side == "near" then site.farRamp.spot else site.nearRamp.spot
+	for _, tag in { "ArmyTruck", "TownCar" } do
+		for _, model in CollectionService:GetTagged(tag) do
+			local root = if model:IsA("Model") then model.PrimaryPart else nil
+			if root and (model:GetAttribute("Seat1") or 0) ~= 0 and flat(root.Position, from) < COMING and flat(root.Position, from) < flat(root.Position, other) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function stepRamps()
 	local function isClear(ramp: Sites.Ramp): boolean
 		return isFree(ramp.middle, 30)
@@ -1729,8 +1746,8 @@ local function stepRamps()
 		local isLive = run ~= nil and (run.site == site or not isKnown((run :: Run).hunt))
 		-- Where EON has blocked the jump there is none, from either side.
 		local isShut = isLive and (run :: Run).site == site and (run :: Run).hunt.road.shut == "JUMP"
-		local wantsNear = isOpen and isLive and not isShut and site.side == "near"
-		local wantsFar = isOpen and not isShut and site.side == "far"
+		local wantsNear = isOpen and not isShut and ((isLive and site.side == "near") or isComing(site, "near"))
+		local wantsFar = isOpen and not isShut and (site.side == "far" or isComing(site, "far"))
 		if not wantsNear or isClear(site.nearRamp) then
 			Sites.setRamp(site.nearRamp, wantsNear)
 		end

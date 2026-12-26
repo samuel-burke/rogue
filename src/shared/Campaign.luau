@@ -57,9 +57,17 @@ Campaign.NAMES = {
 } :: { [HuntDay.Kind]: { name: string, line: string } }
 
 -- `known` is how well EON knows them from other games (Nerve.known).
-function Campaign.new(random: Random, known: number?): Game
+-- `turn` is how many games they have played: the second day is another kind than in their last
+-- one, every time (Samuel, Dec 26: "Day 2 seems to always start the same way").
+function Campaign.new(random: Random, known: number?, turn: number?): Game
 	local kinds: { HuntDay.Kind } = { "Silence", "Runner", "Siege" }
 	random:Shuffle(kinds)
+	if turn then
+		local all: { HuntDay.Kind } = { "Runner", "Siege", "Silence" }
+		local second = all[turn % #all + 1]
+		table.remove(kinds, table.find(kinds, second) :: number)
+		table.insert(kinds, 1, second)
+	end
 	return {
 		random = random,
 		kinds = kinds,

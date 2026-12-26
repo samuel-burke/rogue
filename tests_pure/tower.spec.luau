@@ -192,7 +192,7 @@ return function(t)
 			for _, p in solidRoom do
 				-- What holds the pole's top is far over anybody's head.
 				if p.Name ~= "DecorPoleHanger" and not string.find(p.Name, "^DecorRib") and not string.find(p.Name, "^DecorRoof") then
-					t.ok(not crosses(p, hole.x0, hole.x1, box.y0, box.y1, hole.z0, hole.z1), `{p.Name} is over the {name}`)
+					t.ok(not crosses(p, hole.x0, hole.x1, box.y0, box.y0 + 9, hole.z0, hole.z1), `{p.Name} at {p.Position} {p.Size} is over the {name}`)
 				end
 			end
 		end
@@ -210,10 +210,10 @@ return function(t)
 			end
 		end
 		local ladder = door.Ladder.far
-		walk(t, solidRoom, { V(33.4, 0, 20) + up, ladder, V(28.5, 0, 26) + up, desk }, "ladder to the desk")
-		walk(t, solidRoom, { ladder, V(30, 0, 14) + up, relay }, "ladder to the relay")
-		walk(t, solidRoom, { ladder, door.RoofDoor.near, door.RoofDoor.far, V(14, 0, 20) + up }, "ladder to the roof")
-		walk(t, solidRoom, { ladder, door.PoleTop.near, V(23.5, 0, 25.9) + up }, "ladder to the pole")
+		walk(t, solidRoom, { ladder, desk }, "ladder to the desk")
+		walk(t, solidRoom, { ladder, V(31.5, 0, 25.6) + up, V(30, 0, 14) + up, relay }, "ladder to the relay")
+		walk(t, solidRoom, { ladder, V(31.5, 0, 25.6) + up, door.RoofDoor.near, door.RoofDoor.far, V(14, 0, 20) + up }, "ladder to the roof")
+		walk(t, solidRoom, { ladder, V(31.5, 0, 25.6) + up, V(31, 0, 21.5) + up, V(23.5, 0, 21.5) + up, door.PoleTop.near, V(23.5, 0, 25.9) + up }, "ladder to the pole")
 	end)
 
 	t.test("its lamps cast shadows, and are few", function()

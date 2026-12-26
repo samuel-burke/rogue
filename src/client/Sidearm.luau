@@ -677,7 +677,7 @@ end
 -- to draw it is for them to notice.
 local function hintFor(gun: Gunplay.Gun?, kind: Gunplay.Input): string?
 	if gun and not isAtWheel() and clips[gun.kind].left <= 0 and not clips[gun.kind].isReloading then
-		return `{if kind == "Gamepad" then "X" else "R"}  RELOAD`
+		return if clips[gun.kind].spare <= 0 then "OUT OF AMMO" else `{if kind == "Gamepad" then "X" else "R"}  RELOAD`
 	end
 	return nil
 end
@@ -799,6 +799,18 @@ function Sidearm.start(round: Instance)
 		end
 	end)
 
+	player:GetAttributeChangedSignal("AmmoFills"):Connect(function()
+		local isMore = false
+		for _, clip in clips do
+			isMore = isMore or clip.left + clip.spare < Gunplay.carries(clip.gun)
+			Gunplay.fill(clip)
+		end
+		if isMore then
+			GunSound.play("MagIn")
+			task.delay(0.25, GunSound.play, "Rack")
+		end
+	end)
+
 	seen.OnClientEvent:Connect(function(who: Player, to: Vector3, kind: string)
 		local gun = Gunplay.GUNS[kind]
 		local from = if gun then muzzleOf(who, kind) else nil
@@ -846,6 +858,12 @@ function Sidearm.start(round: Instance)
 			look(camera)
 		end
 		local gun = gunNow()
+		-- What is left besides, on its slot (ItemsHud.luau). Only on this screen.
+		for name, clip in clips do
+			if player:GetAttribute("Spare" .. name) ~= clip.spare then
+				player:SetAttribute("Spare" .. name, clip.spare)
+			end
+		end
 		local kind = inputKind()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")

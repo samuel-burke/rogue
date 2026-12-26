@@ -203,6 +203,7 @@ end
 RaidRules.ANGRY = 30 -- without a turret it comes after whoever is this near
 RaidRules.REACH = 6.5
 RaidRules.WIND = 0.55 -- it lifts both arms before it hits: time to step back
+RaidRules.TURNS = 1.35 -- seconds between two swings at the same person: beside them you last about five
 RaidRules.BLOW_REST = 1.2
 RaidRules.BLOW = 26 -- of somebody's hundred
 RaidRules.THROW = 46

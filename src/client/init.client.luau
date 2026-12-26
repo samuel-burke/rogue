@@ -79,6 +79,7 @@ require(script.Hurt).start()
 require(script.HealthHud).start()
 if require(ReplicatedStorage.Shared.Config).BiggerBase then
 	require(script.PoleSlide).start()
+	require(script.Guide).start()
 	require(script.DeadAirHud).start(round)
 end
 require(script.Briefing).start(room, round)

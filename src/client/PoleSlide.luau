@@ -14,19 +14,6 @@ local REACH = 1.7 -- inside the opening, which is 3.6 wide
 local PULL = 6 -- how firmly you are drawn to the pole
 local STEP_OFF = 18
 local HEIGHT = 3 -- a body's root above its feet
--- The ladder comes up at the edge of its opening. From one side you would go over
--- the top and fall again, from another your head meets the floor. So the last
--- piece of the climb is ours, from any side.
-local TAKE_AT = Base.UP - 4.4 -- a body's root, before its head is at the floor
-local OUT_SECONDS = 0.55
-local ladder = (function(): Base.Box
-	for _, door in Base.Doors do
-		if door.name == "Ladder" then
-			return door.hole
-		end
-	end
-	error("Base has no ladder")
-end)()
 
 local PoleSlide = {}
 
@@ -54,86 +41,15 @@ function PoleSlide.pull(at: Vector3, move: Vector3): Vector3?
 	return Vector3.new(pull.X, -SPEED, pull.Z)
 end
 
--- The way off the ladder: up beside it, then west onto the floor. `share` is 0 to 1.
-function PoleSlide.climbOut(from: Vector3, share: number): Vector3
-	local over = Vector3.new(from.X, Base.UP + HEIGHT + 0.3, from.Z)
-	local to = Vector3.new(ladder.x0 - 2, Base.UP + HEIGHT + 0.1, (ladder.z0 + ladder.z1) / 2)
-	if share < 0.6 then
-		return from:Lerp(over, share / 0.6)
-	end
-	return over:Lerp(to, math.min(1, (share - 0.6) / 0.4))
-end
-
-function PoleSlide.isAtTop(at: Vector3): boolean
-	return at.Y > TAKE_AT
-		and at.Y < Base.UP + HEIGHT + 1
-		and at.X > ladder.x0 - 2.5
-		and at.X < ladder.x1
-		and at.Z > ladder.z0
-		and at.Z < ladder.z1
-end
-
--- Whoever climbs from the west still holds the key that walks them east, back into
--- the opening. Until they let go or turn, they wait at its edge: how far to put
--- them back, or nil. Their speed alone will not do: walking wins it back at once.
-function PoleSlide.wait(at: Vector3): number?
-	local edge = ladder.x0 - 1.6
-	if at.X <= edge or at.X > ladder.x0 + 2 or at.Y < Base.UP + 1 or at.Z < ladder.z0 - 1 or at.Z > ladder.z1 + 1 then
-		return nil
-	end
-	return edge - at.X
-end
-
-function PoleSlide.isStillGoing(move: Vector3): boolean
-	return move.X > 0.3
-end
-
 function PoleSlide.start()
-	local from: Vector3? = nil
-	local isWaiting = false
-	local began = 0
 	RunService.Heartbeat:Connect(function()
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 or humanoid.Sit then
-			from = nil
-			isWaiting = false
 			return
 		end
 		local at = root.Position
-		if from then
-			local share = (os.clock() - began) / OUT_SECONDS
-			-- Upright all the way, or the body tumbles and stays down.
-			local look = root.CFrame.LookVector
-			local flat = Vector3.new(look.X, 0, look.Z)
-			local place = PoleSlide.climbOut(from, share)
-			root.CFrame = if flat.Magnitude > 0.1 then CFrame.lookAt(place, place + flat) else CFrame.new(place)
-			root.AssemblyLinearVelocity = Vector3.zero
-			root.AssemblyAngularVelocity = Vector3.zero
-			if share >= 1 then
-				from = nil
-				isWaiting = true
-				humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
-				humanoid:ChangeState(Enum.HumanoidStateType.Running)
-			end
-			return
-		end
-		if humanoid:GetState() == Enum.HumanoidStateType.Climbing and root.AssemblyLinearVelocity.Y > 1 and PoleSlide.isAtTop(at) then
-			from, began = at, os.clock()
-			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
-			return
-		end
-		if isWaiting then
-			isWaiting = PoleSlide.isStillGoing(humanoid.MoveDirection)
-			local back = if isWaiting then PoleSlide.wait(at) else nil
-			if back then
-				local speed = root.AssemblyLinearVelocity
-				root.CFrame += Vector3.new(back, 0, 0)
-				root.AssemblyLinearVelocity = Vector3.new(0, speed.Y, speed.Z)
-				return
-			end
-		end
 		local speed = PoleSlide.pull(at, humanoid.MoveDirection)
 		if speed then
 			root.AssemblyLinearVelocity = speed

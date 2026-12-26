@@ -26,7 +26,7 @@
 export type Kind = "Sidearm" | "Shotgun" | "Rifle"
 export type Input = "Touch" | "Gamepad" | "Mouse"
 export type Recoil = { pitch: number, yaw: number, pitchSpeed: number, yawSpeed: number, bloom: number, count: number, idle: number }
-export type Clip = { gun: Gun, left: number, readyAt: number, isReloading: boolean, fullAt: number }
+export type Clip = { gun: Gun, left: number, spare: number, readyAt: number, isReloading: boolean, fullAt: number }
 export type Rate = { tokens: number, at: number }
 -- `isWeakRound`: the weak spot stands out of it and is there from every side, as the
 -- turret on a walker's shoulder is. An eye is only in front.
@@ -51,6 +51,7 @@ export type Gun = {
 	view: number, -- field of view when aimed
 	walk: number, -- walking speed when aimed
 	much: number?, -- what a hit takes, 1 if it does not say
+	spare: number?, -- rounds carried besides, for one that runs out
 	burst: number, -- shots the server lets arrive together after a hiccup
 }
 
@@ -60,15 +61,15 @@ Gunplay.RANGE = 170 -- the furthest of them
 Gunplay.GUNS = {
 	Sidearm = {
 		kind = "Sidearm", clip = 16, gap = 0.14, heldGap = 0.21, reload = 1.15, emptyReload = 1.45, isByShell = false, range = 170,
-		kickUp = 32, kickSide = 9, bloomEach = 0.36, bloomMost = 2, bloomBack = 1.5, cone = 0, view = 48, walk = 10, burst = 4,
+		kickUp = 32, kickSide = 9, bloomEach = 0.36, bloomMost = 2, bloomBack = 1.5, cone = 0, view = 48, walk = 10, burst = 4, spare = 80,
 	},
 	Rifle = {
 		kind = "Rifle", clip = 30, gap = 0.1, heldGap = 0.1, reload = 1.9, emptyReload = 2.3, isByShell = false, range = 170,
-		kickUp = 24, kickSide = 11, bloomEach = 0.24, bloomMost = 2.8, bloomBack = 2.4, cone = 0, view = 40, walk = 9, much = 1.15, burst = 5,
+		kickUp = 24, kickSide = 11, bloomEach = 0.24, bloomMost = 2.8, bloomBack = 2.4, cone = 0, view = 40, walk = 9, much = 1.15, burst = 5, spare = 150,
 	},
 	Shotgun = {
 		kind = "Shotgun", clip = 6, gap = 0.95, heldGap = 0.95, reload = 0.46, emptyReload = 0.75, isByShell = true, range = 62,
-		kickUp = 100, kickSide = 16, bloomEach = 0, bloomMost = 0, bloomBack = 5, cone = 3.4, view = 56, walk = 9, burst = 2,
+		kickUp = 100, kickSide = 16, bloomEach = 0, bloomMost = 0, bloomBack = 5, cone = 3.4, view = 56, walk = 9, burst = 2, spare = 24,
 	},
 } :: { [string]: Gun }
 local AIMED = 0.45 -- what is left of the spread when aimed
@@ -240,7 +241,7 @@ end
 -- THE CLIP -----------------------------------------------------------------------
 
 function Gunplay.newClip(gun: Gun): Clip
-	return { gun = gun, left = gun.clip, readyAt = 0, isReloading = false, fullAt = 0 }
+	return { gun = gun, left = gun.clip, spare = gun.spare or math.huge, readyAt = 0, isReloading = false, fullAt = 0 }
 end
 
 -- Call before anything else each frame. "Full" at the moment it is full again,
@@ -248,19 +249,32 @@ end
 function Gunplay.refill(clip: Clip, clock: number): ("Full" | "Shell")?
 	if not clip.isReloading or clock < clip.fullAt then
 		return nil
-	elseif clip.gun.isByShell and clip.left + 1 < clip.gun.clip then
+	elseif clip.gun.isByShell and clip.left + 1 < clip.gun.clip and clip.spare > 1 then
 		clip.left += 1
+		clip.spare -= 1
 		clip.fullAt = clock + clip.gun.reload
 		return "Shell"
 	end
 	clip.isReloading = false
-	clip.left = clip.gun.clip
+	local more = math.min(if clip.gun.isByShell then 1 else clip.gun.clip - clip.left, clip.spare)
+	clip.left += more
+	clip.spare -= more
 	return "Full"
+end
+
+-- At the armory (server/Armory.luau): all of it, at once.
+function Gunplay.fill(clip: Clip)
+	clip.left, clip.spare, clip.isReloading = clip.gun.clip, clip.gun.spare or math.huge, false
+end
+
+-- All that somebody can carry for it.
+function Gunplay.carries(gun: Gun): number
+	return gun.clip + (gun.spare or math.huge)
 end
 
 -- True if it starts now.
 function Gunplay.reload(clip: Clip, clock: number): boolean
-	if clip.isReloading or clip.left >= clip.gun.clip then
+	if clip.isReloading or clip.left >= clip.gun.clip or clip.spare <= 0 then
 		return false
 	end
 	clip.isReloading = true

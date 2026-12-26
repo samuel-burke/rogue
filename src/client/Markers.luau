@@ -132,6 +132,12 @@ local BLOCK = 4 -- studs. What moves is not looked up again for every step it ta
 type Way = { at: number, spot: Vector3? }
 local ways: { [Vector3]: Way } = {}
 
+local LANDING = Vector3.new((Base.Rise.turn.X + Base.Rise.back.X) / 2, Base.Rise.turn.Y + 3, (Base.Rise.turn.Z + Base.Rise.landing) / 2)
+local FOOT = Base.Rise.foot + Vector3.new(0, 3, 2.5)
+local function flat(way: Vector3): number
+	return (way * Vector3.new(1, 0, 1)).Magnitude
+end
+
 -- Where to go from here to get there: there itself, or the next doorway.
 function Markers.next(from: Vector3, to: Vector3): Vector3
 	if not Config.BiggerBase then
@@ -139,6 +145,17 @@ function Markers.next(from: Vector3, to: Vector3): Vector3
 	end
 	local steps = Base.route(from, to)
 	local step = steps[1]
+	-- On the stairs in the hall: the landing, and then the end of them.
+	local on = Base.onRise(from)
+	local isUp = step ~= nil and step.door.name == "Ladder" and not step.isBack
+	if on then
+		if isUp then
+			return if on == "Low" then LANDING else step.far
+		end
+		return if on == "High" then LANDING else FOOT
+	elseif isUp and flat(step.near - from) <= THROUGH then
+		return LANDING
+	end
 	if not step then
 		return to
 	end

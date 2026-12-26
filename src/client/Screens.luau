@@ -296,9 +296,10 @@ function Screens.start(room: Instance, round: Instance)
 		wall:setWorld(world, progress ~= nil)
 		wall.caption.Text = if ownedCount > 0 and not progress
 			then `SYSTEMS DOWN: {ownedCount}`
+			elseif strikes ~= "" and strikes ~= "[]" then "SYSTEM UNDER ATTACK"
 			elseif world.held > 0 then `EON: {world.held} OF {#WorldWar.ORDER} REGIONS`
 			else "GRID LOAD NORMAL"
-		wall.caption.TextColor3 = if world.held > 0 or ownedCount > 0 then RED else CYAN
+		wall.caption.TextColor3 = if world.held > 0 or ownedCount > 0 or (strikes ~= "" and strikes ~= "[]") then RED else CYAN
 	end
 
 	-- Countdowns, and which screens are lit. A screen that is out of reach or

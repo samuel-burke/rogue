@@ -23,6 +23,7 @@ local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Callouts = require(script.Parent.Callouts)
 local Kit = require(script.Parent.ScreenKit)
+local Guide = require(script.Parent.Guide)
 local Markers = require(script.Parent.Markers)
 local PhaseHud = require(script.Parent.PhaseHud)
 local Sounds = require(script.Parent.Sounds)
@@ -60,6 +61,7 @@ local LINE_MOST = 3
 local LINE_W, LINE_H = 330, 22
 local LINE_EXTRA = 24 -- for how many more there are
 local LINE_HURRY = 8
+local SETTLES = 25 -- seconds until a console that was hacked says NORMAL again
 
 type Item = {
 	id: number,
@@ -535,6 +537,10 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end)
 		end
 		local time = now()
+		-- The floor leads to the one that is out of time first (Guide.luau).
+		local leader = far[1]
+		local leads = if leader then spots[placesOf(leader, from)[1]] else nil
+		Guide.to("Alarm", leads, leader ~= nil and leader.endsAt - time <= LINE_HURRY)
 
 		PhaseHud.reserve("Alarms", if #far > 0 then LINE_H else 0)
 		putLine()
@@ -996,6 +1002,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 		return if there > 0 then "NEEDS ONE MORE" else "NEEDS TWO"
 	end
 
+	local hitAt: { [string]: number } = {}
+	local drawAgain: () -> ()
 	-- Drawn when the list changes.
 	local function draw()
 		local ok, list = pcall(function()
@@ -1031,6 +1039,13 @@ function CrisisHud.start(room: Instance, round: Instance)
 
 		sortOut()
 
+		local owned: { [string]: boolean } = {}
+		local okOwned, names = pcall(function()
+			return HttpService:JSONDecode(round:GetAttribute("Owned") :: string)
+		end)
+		for _, name in if okOwned and type(names) == "table" then names else {} do
+			owned[name] = true
+		end
 		local touched: { [string]: Item } = {}
 		for _, item in items do
 			touched[item.site] = item
@@ -1050,9 +1065,19 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end
 			local face = faces[name]
 			if face then
-				face.title.TextColor3 = if item then Kit.RED else Kit.CYAN
-				face.note.Text = if item then item.title else "NORMAL"
-				face.note.TextColor3 = if item then Kit.WHITE else Kit.DIM
+				-- Samuel, Dec 26: "The systems seem to sometimes say all normal just after a
+				-- hack." What EON has is not normal, and what was just won back is not yet.
+				if item then
+					hitAt[name] = os.clock()
+				end
+				local isEon = not item and owned[name] == true
+				local isFresh = not item and not isEon and os.clock() - (hitAt[name] or -math.huge) < SETTLES
+				face.title.TextColor3 = if item or isEon then Kit.RED elseif isFresh then Kit.AMBER else Kit.CYAN
+				face.note.Text = if item then item.title elseif isEon then "EON HAS IT" elseif isFresh then "RESTARTING" else "NORMAL"
+				face.note.TextColor3 = if item then Kit.WHITE elseif isEon then Kit.RED elseif isFresh then Kit.AMBER else Kit.DIM
+				if isFresh then
+					task.delay(SETTLES + 0.2, drawAgain)
+				end
 			end
 		end
 
@@ -1191,7 +1216,8 @@ function CrisisHud.start(room: Instance, round: Instance)
 			end)
 		end
 	end
-	for _, name in { "Crises", "State" } do
+	drawAgain = drawSoon
+	for _, name in { "Crises", "State", "Owned" } do
 		round:GetAttributeChangedSignal(name):Connect(drawSoon)
 	end
 	-- "NEEDS TWO" depends on how many there are.

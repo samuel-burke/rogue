@@ -33,6 +33,7 @@ export type Facts = {
 	stage: number, -- the takeover, 0 to 5 (Campaign.luau)
 	stageBefore: number, -- the same when the day began
 	dead: { string }, -- systems that are down, the newest last
+	roll: number?, -- 0 to 1, so that two games do not have the same mornings
 }
 -- Pictures this game has shown already. The server keeps one, empty in a new game.
 export type Shown = { [string]: boolean }
@@ -50,8 +51,8 @@ local DAWN: { [number]: string } = {
 }
 -- What the day is worth says more than the weather, once it matters.
 local DECIDES = "Today decides it."
-local ONE_MORE = "Win today, and you can reach it."
-local ONE_LEFT = "Lose today, and it is over."
+local ONE_MORE = { "Win today, and you can reach it.", "One more day like that, and it runs out of places." }
+local ONE_LEFT = { "Lose today, and it is over.", "There is no third try.", "It only needs one more day." }
 
 local NEWS = {
 	"Every channel has the same face this morning.",
@@ -163,10 +164,18 @@ function Days.morning(facts: Facts, shown: Shown): Film
 	-- Five sunrises, each worse than the one before. A lost day skips ahead.
 	local dawn = math.clamp(day + 2 * facts.losses, 2, 6)
 	local isLastWin, isLastLoss = facts.wins >= Days.WINS_NEEDED - 1, facts.losses >= Days.LOSSES_ALLOWED - 1
+	-- One sunrise further, half the time, and other words under it.
+	local roll = facts.roll or 0
+	if roll >= 0.5 and dawn < 5 and not shown[`Dawn{dawn + 1}`] then
+		dawn += 1
+	end
+	local function one(list: { string }): string
+		return list[math.floor(roll * 97) % #list + 1]
+	end
 	local words = if isLastWin and isLastLoss
 		then DECIDES
-		elseif isLastWin then ONE_MORE
-		elseif isLastLoss then ONE_LEFT
+		elseif isLastWin then one(ONE_MORE)
+		elseif isLastLoss then one(ONE_LEFT)
 		else DAWN[dawn]
 	return {
 		kind = "Morning",

@@ -8,7 +8,7 @@ local TurretRules = {}
 -- On the low wall at the front of the roof.
 TurretRules.PIVOTS = { Vector3.new(-23, 33.6, 34.2), Vector3.new(23, 33.6, 34.2) }
 TurretRules.STAND = Vector3.new(0, -3.5, -3.4) -- the root, from there
-TurretRules.EYE = Vector3.new(0, 1.5, 0)
+TurretRules.EYE = 1.6 -- over the barrels, whichever way they point
 TurretRules.BARREL = 6
 TurretRules.DOWN, TurretRules.UP = math.rad(-66), math.rad(62)
 TurretRules.SIDE = math.rad(100) -- to either side of straight out
@@ -48,6 +48,14 @@ end
 -- `turn` is to the side, 0 straight out over the yard.
 function TurretRules.way(turn: number, tilt: number): Vector3
 	return Vector3.new(math.sin(turn) * math.cos(tilt), math.sin(tilt), math.cos(turn) * math.cos(tilt))
+end
+
+-- Where the eye is. It goes round with the gun: straight over the pivot the barrels swung
+-- up into the sights as soon as it looked down (Samuel, Dec 26).
+function TurretRules.eye(pivot: Vector3, way: Vector3): Vector3
+	local flat = (way * Vector3.new(1, 0, 1)).Unit
+	local tilt = math.asin(math.clamp(way.Unit.Y, -1, 1))
+	return pivot + (Vector3.yAxis * math.cos(tilt) - flat * math.sin(tilt)) * TurretRules.EYE
 end
 
 function TurretRules.isInReach(way: Vector3): boolean

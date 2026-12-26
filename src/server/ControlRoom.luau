@@ -220,15 +220,13 @@ local function buildFloor(parent: Instance)
 		return Vector3.new(x, room.y0, z)
 	end
 
-	-- Around the ladder on three sides. You step off it to the west, so that side
-	-- only has a short piece at each corner.
-	local off = 0.3
-	local x0, x1, z0, z1 = ladder.x0, ladder.x1 + off, ladder.z0 - off, ladder.z1 + off
+	-- Around the opening on three sides. The stairs come up to the south.
+	local off = 0.2
+	local x0, x1, z0, z1 = ladder.x0 - off, ladder.x1 + off, ladder.z0 - off, ladder.z1
 	rail(parent, at(x0, z0), at(x1, z0))
-	rail(parent, at(x0, z1), at(x1, z1))
+	rail(parent, at(x0, z0), at(x0, z1))
 	rail(parent, at(x1, z0), at(x1, z1))
-	rail(parent, at(x0 - off, z0), at(x0 - off, z0 + 1.6))
-	rail(parent, at(x0 - off, z1 - 1.6), at(x0 - off, z1))
+	block(parent, "StairLine", ladder.x0, ladder.x1, LIFT, LIFT + 0.02, ladder.z1 + 0.1, ladder.z1 + 0.5, Kit.PAINT)
 
 	-- Around the pole, open to the north, where you take hold of it.
 	local px0, px1, pz1 = pole.x0 - 0.2, pole.x1 + 0.2, pole.z1 + 0.2

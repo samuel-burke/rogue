@@ -164,6 +164,12 @@ local function prepare(stage: Types.Stage)
 	-- The hall is dark until the crew walks in. First, so it leaves our own
 	-- lights alone.
 	local lightsOn = Sets.dim(stage, stage.room)
+	-- The map is all ours until the film turns it (WarMap.luau).
+	local me = game:GetService("Players").LocalPlayer
+	me:SetAttribute("WallCalm", true)
+	stage.own(function()
+		me:SetAttribute("WallCalm", nil)
+	end)
 	local friendly = Sets.friendly(stage)
 	local wall = stage.room:FindFirstChild("MapWall")
 	assert(friendly and wall and wall:IsA("BasePart"), "the hall is not there")

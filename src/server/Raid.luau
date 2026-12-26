@@ -896,6 +896,8 @@ local function stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
 	end
 end
 
+local swungAt: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 -- Without a turret: after whoever is near. True while it is busy with somebody.
 local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 	local clock = os.clock()
@@ -948,7 +950,9 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 	turn(walker, best.root.Position - walker.at, dt)
 	-- With a wall in between it has to come round first.
 	if least <= RaidRules.REACH and (not pack or clear(walker.at + MIDDLE, best.root.Position)) then
-		if clock >= walker.restAt then
+		-- One at a time at the same person: several of them are no quicker than one.
+		if clock >= walker.restAt and clock - (swungAt[best.root] or -10) >= RaidRules.TURNS then
+			swungAt[best.root] = clock
 			walker.swings += 1
 			walker.blowAt = clock + RaidRules.WIND
 			set(walker.frame.model, "Swing", walker.swings)

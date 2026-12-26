@@ -132,7 +132,8 @@ function RoofTurret.start(room: Instance, round: Instance)
 	end
 
 	local function fire(number: number)
-		local eye, way = Rules.PIVOTS[number] + Rules.EYE, Rules.way(turn, tilt)
+		local way = Rules.way(turn, tilt)
+		local eye = Rules.eye(Rules.PIVOTS[number], way)
 		local wall = wallAt(eye, way)
 		local best: Model?, least = nil, if wall then wall.Distance else Rules.GUN.range
 		for _, model in CollectionService:GetTagged("Shootable") do
@@ -285,7 +286,7 @@ function RoofTurret.start(room: Instance, round: Instance)
 		turn = math.clamp(turn, -Rules.SIDE, Rules.SIDE)
 		tilt = math.clamp(tilt, Rules.DOWN, Rules.UP)
 		local way = Rules.way(turn, tilt)
-		local eye = Rules.PIVOTS[number] + Rules.EYE
+		local eye = Rules.eye(Rules.PIVOTS[number], way)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.FieldOfView = Rules.GUN.view
 		camera.CFrame = CFrame.lookAt(eye, eye + way)

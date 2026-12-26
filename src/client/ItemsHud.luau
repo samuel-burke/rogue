@@ -117,6 +117,12 @@ function ItemsHud.start()
 		local number = words(slot, UDim2.new(0, 10, 0, 18), UDim2.fromOffset(16, 16), 12)
 		number.Text = tostring(index)
 		number.ZIndex = 2
+		-- And of a gun, the rounds besides what is in it.
+		local rounds = words(slot, UDim2.new(1, -19, 1, -10), UDim2.fromOffset(34, 14), 12)
+		rounds.Name = "Rounds"
+		rounds.TextXAlignment = Enum.TextXAlignment.Right
+		rounds.ZIndex = 2
+		rounds.Text = ""
 		slots[index] = { button = slot, stroke = slot:FindFirstChildOfClass("UIStroke") :: UIStroke, view = view, kind = "" }
 	end
 	-- How full the extinguisher is, along the bottom of its slot.
@@ -466,6 +472,10 @@ function ItemsHud.start()
 				end
 			end
 			picture(slot, mine)
+			local spare = player:GetAttribute("Spare" .. mine)
+			local rounds = slot.button:FindFirstChild("Rounds") :: TextLabel
+			rounds.Text = if type(spare) == "number" and spare < 10000 then tostring(spare) else ""
+			rounds.TextColor3 = if spare == 0 then RED else WHITE
 			slot.button.Visible = mine ~= ""
 			if mine ~= "" then
 				slot.button.Position = UDim2.fromOffset(shown * (SLOT + GAP), 0)

@@ -234,10 +234,11 @@ local function dressCeiling(parent: Instance)
 	local halfX, halfZ = Config.RoomSize.X / 2, Config.RoomSize.Z / 2
 	local height = Config.RoomSize.Y
 
-	-- Deep steel beams between the three banks of lights, missing the ladder
-	-- hole, and one along the top of each side wall.
+	-- Deep steel beams between the three banks of lights, missing the stairs, and one along the top of each side wall.
 	for _, z in { -28.5, -13.5, -7, 7, 13.5, 28.5 } do
-		metal(box(parent, "Beam", 0, height - 1, z, 83, 2, 1.5, TRIM))
+		-- One of them ends before the stairs, or their steps have no head room.
+		local ends = if z == 13.5 then 33.6 else 41.5
+		metal(box(parent, "Beam", (ends - 41.5) / 2, height - 1, z, ends + 41.5, 2, 1.5, TRIM))
 	end
 	-- Short strips under two beams keep the ceiling from reading as a void, and
 	-- turn red with the others.

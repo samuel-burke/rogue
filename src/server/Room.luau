@@ -4,6 +4,7 @@
 
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Base = require(ReplicatedStorage.Shared.Base)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Props = require(script.Parent.Props)
 local WaterRoom = require(script.Parent.WaterRoom)
@@ -15,12 +16,19 @@ local BLACK = Color3.fromRGB(12, 14, 18)
 -- Neutral, a little warm. Lights.luau uses the same.
 local WHITE = Color3.fromRGB(255, 244, 226)
 local DISH = Color3.fromRGB(204, 204, 198)
-local LADDER = Color3.fromRGB(196, 158, 64)
 local AMBER = Color3.fromRGB(255, 175, 70)
 
--- The opening in the ceiling above the ladder.
-local HOLE_X = NumberRange.new(32, 40)
-local HOLE_Z = NumberRange.new(16, 24)
+-- The opening in the ceiling above the stairs.
+local HOLE = (function(): Base.Box
+	for _, door in Base.Doors do
+		if door.name == "Ladder" then
+			return door.hole
+		end
+	end
+	error("Base has no way up")
+end)()
+local HOLE_X = NumberRange.new(HOLE.x0, HOLE.x1)
+local HOLE_Z = NumberRange.new(HOLE.z0, HOLE.z1)
 
 -- The doorway to the server room, in the right wall.
 local DOOR_Z = NumberRange.new(-18, -10)
@@ -96,7 +104,7 @@ local function buildShell(room: Model)
 	concrete(part(room, "RightWall", Vector3.new(1, height - wetHeight, wetZ1 - wetZ0), CFrame.new(halfX, (height + wetHeight) / 2, (wetZ0 + wetZ1) / 2), WALL))
 	concrete(part(room, "RightWall", Vector3.new(1, height - DOOR_HEIGHT, doorZ1 - doorZ0), CFrame.new(halfX, (height + DOOR_HEIGHT) / 2, (doorZ0 + doorZ1) / 2), WALL))
 
-	-- Ceiling in four pieces, around the ladder opening.
+	-- Ceiling in four pieces, around that opening.
 	local function ceiling(x0: number, x1: number, z0: number, z1: number)
 		concrete(part(room, "Ceiling", Vector3.new(x1 - x0, 1, z1 - z0), CFrame.new((x0 + x1) / 2, height + 0.5, (z0 + z1) / 2), DARK))
 	end
@@ -196,17 +204,10 @@ local function buildRoof(room: Model)
 		concrete(part(roof, "Edge", Vector3.new(1, 4, size.Z), CFrame.new(x, top + 2, 0), WALL))
 	end
 
-	-- The ladder stands at the edge of the opening, so climbing over the top
-	-- puts you on the roof.
-	local ladder = Instance.new("TrussPart")
-	ladder.Name = "Ladder"
-	ladder.Anchored = true
-	ladder.Size = Vector3.new(2, top, 2)
-	ladder.CFrame = CFrame.new(Config.LadderPosition + Vector3.new(0, top / 2, 0))
-	ladder.Color = LADDER
-	ladder.Parent = roof
-	local sign = part(roof, "LadderSign", Vector3.new(5, 1.4, 0.3), CFrame.new(Config.LadderPosition + Vector3.new(-4, 9, 0)), BLACK)
-	sign.CanCollide = false -- it hangs in the way of whoever climbs that side
+	-- Up from the hall: HallStairs.luau. What says so hangs beside them, to be read from the hall.
+	local sign = part(roof, "LadderSign", Vector3.new(5, 1.4, 0.3), CFrame.new(29.5, 10.6, 17) * CFrame.Angles(0, math.pi / 2, 0), BLACK)
+	sign.CanCollide = false
+	part(roof, "SignRod", Vector3.new(0.15, 15, 0.15), CFrame.new(29.5, 18.6, 17), DARK).CanCollide = false
 
 	local panel = Config.RoofPanelPosition
 	part(roof, "PanelPost", Vector3.new(1, 3, 1), CFrame.new(panel.X, top + 1.5, panel.Z), DARK)

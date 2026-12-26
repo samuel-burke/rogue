@@ -11,6 +11,7 @@
 -- new end a few dozen times on its whole way.
 
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -55,6 +56,16 @@ end
 
 -- WHAT THE ROUND SAYS ------------------------------------------------------------------
 
+-- As it was before EON had any of it, for the first pictures of the opening
+-- (Scenes/Opening.luau). Samuel, Dec 26: "It should be all blue -> sweep over to all red".
+local function calmWorld(): WorldWar.World
+	local regions = {}
+	for _, name in WorldWar.ORDER do
+		regions[name] = { state = "Free" :: any, hold = 0 }
+	end
+	return { regions = regions, held = 0, attacks = {} }
+end
+
 -- Reads the round into what WorldWar.luau needs. What is written as JSON is only read
 -- again when it has changed.
 function WarMap.reader(round_: Instance): () -> (WorldWar.World, any)
@@ -77,6 +88,9 @@ function WarMap.reader(round_: Instance): () -> (WorldWar.World, any)
 	local known: { [string]: WorldWar.City } = {}
 
 	return function()
+		if Players.LocalPlayer:GetAttribute("WallCalm") then
+			return calmWorld(), nil
+		end
 		local state = round_:GetAttribute("State")
 		local owned: { [string]: boolean } = {}
 		for _, name in read("Owned") or {} do

@@ -33,6 +33,7 @@ local function setup(isOn)
 	if isOn then
 		world.load("src/server/Basement").build(room)
 		world.load("src/server/ControlRoom").build(room)
+		world.load("src/server/HallStairs").build(room)
 	end
 	local round = world.new("Folder", "Round")
 	world.load("src/server/Crisis").build(room, round)
@@ -144,26 +145,21 @@ return function(t)
 		t.eq(slide(body + V(0, 45, 0), still), nil)
 	end)
 
-	t.test("the top of the ladder puts you on the floor from any side", function()
-		local slide = s.world.load("src/client/PoleSlide")
-		for _, from in { V(33, 0, 17.8), V(33, 0, 22.2), V(35.2, 0, 20), V(31, 0, 20) } do
-			local at = V(from.X, Base.UP - 4, from.Z)
-			t.ok(slide.isAtTop(at), `from {from}`)
-			local to = slide.climbOut(at, 1)
-			t.ok(to.X < 32 and to.Y >= Base.UP + 3 and to.Z == 20, `from {from} to {to}`)
-			t.ok(slide.climbOut(at, 0).Y == at.Y, "no jump at the start")
+	t.test("the stairs in the hall go up to the control room, with head room", function()
+		local it = Base.Rise
+		for _, info in { { it.foot, it.turn }, { it.turn - V(0, 0, 2.4), it.back - V(0, 0, 2.4) }, { it.back, it.top } } do
+			for step = 1, 39 do
+				local at = info[1]:Lerp(info[2], step / 40)
+				local y = walker.ground(at.X, at.Y, at.Z)
+				t.ok(y and math.abs(y - at.Y) < 0.25, `{at}: {y}`)
+				local isClear, hit = walker.clear(at.X, at.Y + 0.2, at.Z)
+				t.ok(isClear, `{hit and hit.Name} at {at}`)
+			end
 		end
-		-- The key that climbed also walks back into the opening: not until they let go.
-		local top = slide.climbOut(V(31, Base.UP - 4, 20), 1)
-		t.eq(slide.wait(top), nil, "free where the climb ends")
-		t.ok(slide.wait(V(30.8, Base.UP + 3, 20)) < 0, "but no further")
-		t.eq(slide.wait(V(30.8, 3, 20)), nil, "not down in the hall")
-		t.eq(slide.wait(V(30.8, Base.UP + 3, 12)), nil, "not elsewhere in the room")
-		t.eq(slide.isStillGoing(V(1, 0, 0)), true)
-		t.eq(slide.isStillGoing(V(0, 0, 0)), false)
-		t.eq(slide.isStillGoing(V(-1, 0, 0)), false)
-		t.ok(not slide.isAtTop(V(33, 10, 20)), "not on the way up")
-		t.ok(not slide.isAtTop(V(12, 25, 20)), "not anywhere else")
+		t.eq(Base.onRise(it.foot:Lerp(it.turn, 0.5) + V(0, 3, 0)), "Low")
+		t.eq(Base.onRise(it.back + V(-2, 3, -2)), "Turn")
+		t.eq(Base.onRise(it.back:Lerp(it.top, 0.5) + V(0, 3, 0)), "High")
+		t.eq(Base.onRise(V(36.5, 3, 16)), nil, "under them is the hall")
 	end)
 
 	t.test("the water room is all below, and knows it", function()

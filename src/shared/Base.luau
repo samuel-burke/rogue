@@ -104,7 +104,7 @@ Base.Doors = {
 	{ name = "Water", from = "COOLING", to = "WATER", hole = box(14.5, 15.5, DOWN, DOWN + 9, -26.8, -19.7), near = at(12.5, DOWN, -23.25), far = at(17.5, DOWN, -23.25) },
 	{ name = "Food", from = "COOLING", to = "FOOD", hole = box(-9, -8, DOWN, DOWN + 9, -26, -19), near = at(-6, DOWN, -22.5), far = at(-11, DOWN, -22.5) },
 	-- A climb is slower than a run. A guess, until it is timed in Studio.
-	{ name = "Ladder", from = "COMMAND", to = "CONTROL", hole = box(32, 40, 26, UP, 16, 24), near = at(36, 0, 20), far = at(30.5, UP, 20), studs = 56 },
+	{ name = "Ladder", from = "COMMAND", to = "CONTROL", hole = box(34.3, 38.7, 26, UP, 13, 24), near = at(32, 0, 26.5), far = at(36.5, UP, 25.8), studs = 52 },
 	{ name = "RoofDoor", from = "CONTROL", to = "ROOF", hole = box(20, 20.5, UP, UP + 8, 18.2, 21.8), near = at(22.5, UP, 20), far = at(17.5, UP, 20) },
 	{ name = "Server", from = "COMMAND", to = "SERVER", hole = box(41.5, 42.5, 0, 11, -18, -10), near = at(38.5, 0, -14), far = at(45, 0, -14) },
 	{ name = "Garage", from = "COMMAND", to = "OUTSIDE", hole = box(-6, 6, 0, 10, 33.5, 34.5), near = at(0, 0, 30), far = at(0, 0, 38) },
@@ -221,6 +221,34 @@ local function within(place: Place, a: Vector3, b: Vector3): number
 		return math.max(straight, math.abs(a.Y - b.Y) * 1.56 + 9)
 	end
 	return straight
+end
+
+-- The stairs from the hall to the control room (server/HallStairs.luau), where the ladder
+-- was: up to the north, a landing, and back up to the south. Feet, in the middle of a flight.
+Base.Rise = {
+	foot = Vector3.new(32, 0, 24),
+	turn = Vector3.new(32, UP / 2, 8),
+	back = Vector3.new(36.5, UP / 2, 8),
+	top = Vector3.new(36.5, UP, 24),
+	landing = 3.2, -- z of its far edge
+	width = 4.2,
+}
+
+-- Which piece of them somebody is on, for whoever shows the way. `p` is a body's root.
+function Base.onRise(p: Vector3): ("Low" | "Turn" | "High")?
+	local it = Base.Rise
+	local y = p.Y - EYE
+	if p.X < it.foot.X - 2.8 or p.X > it.top.X + 2.8 or p.Z < it.landing - 0.5 or p.Z > it.foot.Z + 0.5 then
+		return nil
+	elseif p.Z <= it.turn.Z then
+		return if math.abs(y - it.turn.Y) < 3 then "Turn" else nil
+	end
+	local share = (p.Z - it.turn.Z) / (it.foot.Z - it.turn.Z)
+	if p.X < (it.foot.X + it.top.X) / 2 then
+		local rise = it.turn.Y * (1 - share)
+		return if rise > 1 and math.abs(y - rise) < 3 then "Low" else nil
+	end
+	return if math.abs(y - it.turn.Y * (1 + share)) < 3 then "High" else nil
 end
 
 -- The shortest way from point to point, doorway by doorway, and its length in

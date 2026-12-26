@@ -99,6 +99,13 @@ local BEGINS: { [string]: { { at: number, text: string } } } = {
 		{ at = 6, text = "Five consoles in here can still say no to EON. It wants all five before dark." },
 	},
 }
+local LATER: { [string]: { string } } = {
+	Road = { "Movement on the road, and the coffee is not even hot.", "They walked all night. They are here." },
+	Air = { "Engines. High up, and not ours.", "Look up. It did not wait for the sun." },
+	Phone = { "The phone. At this hour?", "Somebody is on the line already." },
+	Hush = { "Nothing. Not one alarm all night.", "It is letting us wake up. I do not like it." },
+	Rush = { "Two alarms before breakfast.", "It was in the wires all night. Go." },
+}
 local TROUBLES: { [string]: string } = {
 	Siege = "Something is at the garage door.",
 	Flood = "The water room is flooding.",
@@ -237,6 +244,11 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	local result: boolean? = nil
 	local toldAt = 0
 	local opening = if current.kind == "First" then BEGINS[current.opening] or OPENINGS.First else OPENINGS[current.kind]
+	-- On any other day what it starts with is said first, and then what kind of day it is.
+	local starts = LATER[current.opening]
+	if current.kind ~= "First" and starts then
+		opening = { { at = 0.5, text = starts[random:NextInteger(1, #starts)] }, { at = 5, text = opening[1].text }, { at = 9.5, text = opening[2].text } }
+	end
 	-- What the trouble in the building has done so far.
 	local hurtBy = 0
 	local movesAt: number? = nil

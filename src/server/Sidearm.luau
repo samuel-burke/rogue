@@ -18,6 +18,7 @@
 -- Sidearm.firedAt(player)                  os.clock() of their last shot
 -- Sidearm.from(player, body, gun, ...)     a shot from something they steer (Kite.luau).
 --                                          Gives back what it hit
+-- Sidearm.fill(player?)                    all the ammo they can carry
 -- Sidearm.start(round)
 --
 -- Shared: the tag Shootable on what can be shot, Health (0 to 1) and Weak (that
@@ -35,7 +36,7 @@ local Items = require(script.Parent.Items)
 export type How = { weak: string?, takesBlow: boolean? }
 type OnHit = (player: Player, blow: Gunplay.Blow) -> ()
 type Target = { model: Model, body: BasePart, radius: number, weak: BasePart?, onHit: OnHit, takesBlow: boolean }
-type Shooter = { rates: { [string]: Gunplay.Rate }, awayAt: number, firedAt: number }
+type Shooter = { rates: { [string]: Gunplay.Rate }, awayAt: number, firedAt: number, rounds: { [string]: number } }
 
 local TAG = "Shootable"
 local AWAY_SECONDS = 5
@@ -204,6 +205,12 @@ local function shoot(player: Player, eye: unknown, way: unknown, hits: unknown)
 	if not Gunplay.allow(rate, gun, clock) then
 		return
 	end
+	-- None left: the armory (Armory.luau).
+	local rounds = shooter.rounds[gun.kind] or Gunplay.carries(gun)
+	if rounds <= 0 then
+		return
+	end
+	shooter.rounds[gun.kind] = rounds - 1
 	shooter.firedAt = clock
 	for _, other in Players:GetPlayers() do
 		local body = if other ~= player then bodyOf(other) else nil
@@ -269,6 +276,17 @@ function Sidearm.help(player: Player, from: Vector3, range: number, isHit: boole
 	return at
 end
 
+-- Every gun full again, for one of them or for all. AmmoFills on the player goes up, and
+-- their screen does the same (client/Sidearm.luau).
+function Sidearm.fill(player: Player?)
+	for one, shooter in shooters do
+		if player == nil or one == player then
+			table.clear(shooter.rounds)
+			one:SetAttribute("AmmoFills", ((one:GetAttribute("AmmoFills") or 0) :: number) + 1)
+		end
+	end
+end
+
 function Sidearm.firedAt(player: Player): number
 	local shooter = shooters[player]
 	return if shooter then shooter.firedAt else -math.huge
@@ -284,7 +302,7 @@ function Sidearm.start(round: Instance)
 	remote.OnServerEvent:Connect(shoot)
 
 	local function add(player: Player)
-		shooters[player] = { rates = {}, awayAt = 0, firedAt = -math.huge }
+		shooters[player] = { rates = {}, awayAt = 0, firedAt = -math.huge, rounds = {} }
 		player:GetAttributeChangedSignal("InHand"):Connect(function()
 			share(player)
 		end)

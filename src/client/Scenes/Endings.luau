@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local WorldWar = require(ReplicatedStorage.Shared.WorldWar)
 local Cinema = require(script.Parent.Parent.Cinema)
 local Kit = require(script.Parent.Parent.ScreenKit)
 local Build = require(script.Parent.Build)
@@ -486,7 +487,9 @@ local HITS = { 0, 1.1, 2.5 } -- as they are heard
 local STEP = 0.75 -- and their steps
 local DOORWAY = CFrame.new(0, 5, 33.4)
 local TORN = CFrame.new(10.6, 4.7, 31) * CFrame.Angles(0.16, 0.5, -0.12) -- thrown aside
-local DOT = Vector2.new(1010, 150) -- on the map wall's canvas
+-- On the map wall's canvas: this base, in the west of the United States. It is the last one.
+local DOT = Vector2.new(WorldWar.BASE.x, WorldWar.BASE.y)
+local DOT_X, DOT_Y = (DOT.X - 840) / 1680 * 57.4, 12.8 + (240 - DOT.Y) / 480 * 16.4
 
 type Overrun = {
 	crew: { Figure },
@@ -733,8 +736,8 @@ local overrunShots: { [number]: Types.Picture } = {
 	-- The last blue dot goes red.
 	{
 		camera = {
-			from = look(Vector3.new(5.8, 15.4, -23), Vector3.new(5.8, 15.9, -33)),
-			to = look(Vector3.new(1.4, 13, -9), Vector3.new(0.6, 12.8, -33)),
+			from = look(Vector3.new(DOT_X, DOT_Y - 0.5, -23), Vector3.new(DOT_X, DOT_Y, -33)),
+			to = look(Vector3.new(DOT_X / 4, 13, -9), Vector3.new(DOT_X / 9, 12.8, -33)),
 			view = 44,
 			viewTo = 62,
 		},

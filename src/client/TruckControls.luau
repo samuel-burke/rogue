@@ -20,6 +20,7 @@ local CarCamera = require(script.Parent.CarCamera)
 local CarRide = require(ReplicatedStorage.Shared.CarRide)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
+local Leap = require(ReplicatedStorage.Shared.Leap)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
 
 local TAGS = { "ArmyTruck", "TownCar" }
@@ -567,6 +568,7 @@ function TruckControls.start()
 	local motion = TruckRide.newMotion()
 	local ride = CarRide.newMotion(0) -- in one of the town's: an empty tank
 	local pedal = 0
+	local leaptAt = -10
 
 	local function send(message: string, value: number?)
 		local remote = truck and truck:FindFirstChild("Remote")
@@ -748,9 +750,20 @@ function TruckControls.start()
 		if (position.Z < low.Z + 12 and z < 0) or (position.Z > high.Z - 12 and z > 0) then
 			z = 0
 		end
-		ride.last = Vector3.new(x, velocity.Y, z)
+		-- Over the river: the ramp gives it what it lacks (shared/Leap.luau). Not where there
+		-- is a bridge again.
+		local up = velocity.Y
+		if os.clock() - leaptAt > Leap.AGAIN then
+			local leap, over = Leap.over(position, velocity, handling.most, CarRide.GRAVITY)
+			if leap and over and not Workspace:Raycast(over + Vector3.new(0, 6, 0), Vector3.new(0, -10, 0), params) then
+				leaptAt = os.clock()
+				x, up, z = leap.X, leap.Y, leap.Z
+				Cinema.shake(0.25)
+			end
+		end
+		ride.last = Vector3.new(x, up, z)
 		-- The engine takes gravity off during this step, so add it back first.
-		root.AssemblyLinearVelocity = Vector3.new(x, velocity.Y + Workspace.Gravity * math.min(dt, 1 / 20), z)
+		root.AssemblyLinearVelocity = Vector3.new(x, up + Workspace.Gravity * math.min(dt, 1 / 20), z)
 		root.AssemblyAngularVelocity = spin
 		return ride.isGrounded and ride.push < -20 and (input.back or input.stop)
 	end
