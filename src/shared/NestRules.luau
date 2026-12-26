@@ -59,7 +59,7 @@ NestRules.MOST = 7 -- in the air at once
 local CATCH_UP = 11 -- how fast the line follows
 
 function NestRules.hits(crew: number): number
-	return if crew >= 3 then 12 else 9
+	return if crew >= 3 then 24 else 18
 end
 
 -- How many may aim at once at this many people.
@@ -132,14 +132,33 @@ function NestRules.chase(from: Vector3, to: Vector3, dt: number): Vector3
 	return from:Lerp(to, 1 - math.exp(-CATCH_UP * dt))
 end
 
+-- SOMEBODY AT A WHEEL. A line that stands still never hits what drives, so this one goes to
+-- where they will be if they keep on as they do, in the same curve. It takes longer over it:
+-- whoever turns, brakes or speeds up when it goes bright is somewhere else.
+NestRules.RIDE_FROM = 12 -- studs a second. Slower than that counts as standing
+NestRules.RIDE_LOCK = 0.3 -- on top of LOCK
+NestRules.RIDE_WIDTH = 4.5
+
+function NestRules.lead(at: Vector3, speed: Vector3, spin: number, seconds: number): Vector3
+	local x, z = at.X, at.Z
+	local STEPS = 8
+	for step = 1, STEPS do
+		local turned = spin * seconds * (step - 0.5) / STEPS
+		x += (speed.X * math.cos(turned) + speed.Z * math.sin(turned)) * seconds / STEPS
+		z += (speed.Z * math.cos(turned) - speed.X * math.sin(turned)) * seconds / STEPS
+	end
+	return Vector3.new(x, at.Y, z)
+end
+
 -- Whether somebody at `at` is on the line, which runs a little past its end.
-function NestRules.isOnLine(at: Vector3, from: Vector3, to: Vector3): boolean
+function NestRules.isOnLine(at: Vector3, from: Vector3, to: Vector3, width: number?): boolean
 	local way = to - from
+	local wide = width or NestRules.WIDTH
 	if way.Magnitude < 0.01 then
 		return false
 	end
-	local along = math.clamp((at - from):Dot(way.Unit), 0, way.Magnitude + NestRules.WIDTH)
-	return (from + way.Unit * along - at).Magnitude <= NestRules.WIDTH
+	local along = math.clamp((at - from):Dot(way.Unit), 0, way.Magnitude + wide)
+	return (from + way.Unit * along - at).Magnitude <= wide
 end
 
 -- WHAT TO DO NEXT, for the one marker of whoever is on it (client/SortieHud.luau) --

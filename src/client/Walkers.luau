@@ -79,6 +79,20 @@ local glare = 1 -- how much light each of EON's gives, 1 with a few of them near
 local folder: Folder
 local me = Players.LocalPlayer
 
+-- On me, or on whoever sits in the same car: the driver has to hear it too.
+local function isAtMe(id: any): boolean
+	if id == me.UserId then
+		return true
+	end
+	local other = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+	local function seatOf(player: Player?): BasePart?
+		local human = player and player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		return human and human.SeatPart
+	end
+	local mine, theirs = seatOf(me), seatOf(other)
+	return mine ~= nil and theirs ~= nil and mine.AssemblyRootPart == theirs.AssemblyRootPart
+end
+
 local function bitsOf(figure: Figures.Figure, bone: string): { BasePart }
 	local list = {}
 	for _, bit in figure.bits do
@@ -280,7 +294,7 @@ local function add(model: Instance)
 	end)
 	on("Aim", function()
 		local how = model:GetAttribute("Aim")
-		local isMine = model:GetAttribute("Target") == me.UserId
+		local isMine = isAtMe(model:GetAttribute("Target"))
 		if how == "Follow" and isMine then
 			Foley.at("GuardAim", body.Position)
 		elseif how == "Lock" and isMine then

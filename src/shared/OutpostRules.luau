@@ -30,6 +30,9 @@ OutpostRules.WAKES, OutpostRules.SLEEPS = 300, 380 -- its guards are there with 
 OutpostRules.SEES, OutpostRules.KEEPS = 60, 45
 -- Once somebody shoots at it, or at one of them, all of them come.
 OutpostRules.ROUSED_SEES, OutpostRules.ROUSED_KEEPS = 130, 120
+-- One with a gun on its shoulder stands by the mast and shoots further than anybody can shoot
+-- at the mast from, so going round it in a car is no safe place (NestRules.lead).
+OutpostRules.REACH = 115
 OutpostRules.CALLS = 2 -- runners that come up when it is half gone
 OutpostRules.ALONE = 1.5 -- times as much each of them takes, for somebody alone
 OutpostRules.DOTS = 1
@@ -64,6 +67,10 @@ end
 
 function OutpostRules.guards(day: number, crew: number): number
 	return math.clamp(day, 1, 3) + 1 + (if crew >= 3 then 1 else 0) + (if crew >= 6 then 1 else 0)
+end
+
+function OutpostRules.gunners(day: number): number
+	return if day >= 3 then 2 else 1
 end
 
 function OutpostRules.hasHeavy(day: number): boolean

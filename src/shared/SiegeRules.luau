@@ -40,8 +40,8 @@ SiegeRules.SITES = {
 } :: { [SiteName]: CFrame }
 SiegeRules.NEED = 3 -- vents burst, and it is over. One stays on
 
-SiegeRules.PLATE, SiegeRules.VENT = 16, 13
-SiegeRules.CHARGE = 8 -- hits in the open muzzle, and the shot is lost
+SiegeRules.PLATE, SiegeRules.VENT = 45, 38
+SiegeRules.CHARGE = 15 -- hits in the open muzzle, and the shot is lost
 SiegeRules.CHARGES = 4.2 -- seconds
 SiegeRules.FIRES = 12 -- seconds between
 SiegeRules.OPENS = 13 -- seconds after it is first seen

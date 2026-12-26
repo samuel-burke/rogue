@@ -209,4 +209,48 @@ return function(t)
 		t.eq(#s.guards(), all - 1)
 		for _, guard in s.guards() do t.ok(not guard.model:GetAttribute("Heavy")) end
 	end)
+
+	t.test("one of them has a gun, and it reaches further than anybody can shoot at the mast from", function()
+		t.ok(Rules.REACH > Rules.FROM)
+		local s = setup(1)
+		s.post(1)
+		s.at(1, Rules.SITES[1].at + Vector3.new(0, 3, 85))
+		s.run(4)
+		local armed = 0
+		for _, guard in s.guards() do armed += if guard.model:GetAttribute("Turret") then 1 else 0 end
+		t.eq(armed, Rules.gunners(1))
+		t.eq(s.blows(), 0, "it leaves people be who have done nothing")
+		s.masts()[1].hit(s.crew[1])
+		local first
+		for tick = 1, 60 do
+			s.run(0.1)
+			if s.blows() > 0 then first = first or tick / 10 end
+		end
+		t.ok(first and first > 1.4 and first < 4, `the first shot after {first}`)
+	end)
+
+	t.test("its line goes where a car will be: whoever keeps on is hit, whoever brakes is not", function()
+		local Nest = Pretend.new(".").load("src/shared/NestRules")
+		local seconds = Nest.LOCK + Nest.RIDE_LOCK
+		for _, spin in { 0, 0.8, -0.8 } do
+			local speed = Vector3.new(0, 0, -90)
+			local at = Vector3.new(60, 3, 0)
+			local function drive(turn, brake)
+				local here, v = at, speed
+				for _ = 1, 100 do
+					local dt = seconds / 100
+					local a = turn * dt
+					v = Vector3.new(v.X * math.cos(a) + v.Z * math.sin(a), 0, v.Z * math.cos(a) - v.X * math.sin(a))
+					if v.Magnitude > 1 then v -= v.Unit * brake * dt end
+					here += v * dt
+				end
+				return here
+			end
+			local spot = Nest.lead(at, speed, spin, seconds)
+			t.ok((spot - drive(spin, 0)).Magnitude < 0.6, "the same curve")
+			local from = Vector3.new(0, 4, -40)
+			t.ok(Nest.isOnLine(drive(spin, 0), from, spot, Nest.RIDE_WIDTH))
+			t.ok(not Nest.isOnLine(drive(spin, 60), from, spot, Nest.RIDE_WIDTH), "braking")
+		end
+	end)
 end

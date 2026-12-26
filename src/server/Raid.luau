@@ -103,7 +103,9 @@ export type Pack = {
 	folder: Instance,
 	middle: Vector3, -- it stays this near to
 	radius: number,
-	send: (from: Vector3, crew: number, isHeavy: boolean?, isQuick: boolean?) -> (),
+	send: (from: Vector3, crew: number, isHeavy: boolean?, isQuick: boolean?, isArmed: boolean?) -> (),
+	reach: number?, -- how far those with a turret shoot
+	aimAt: number?, -- none of them takes aim before this
 	step: (dt: number, crowd: { Near }) -> (),
 	count: () -> number,
 	clear: () -> (),
@@ -484,7 +486,7 @@ end
 local function knock(walker: Walker, speed: Vector3)
 	local clock = os.clock()
 	local v = fling(walker, speed, walker.side)
-	local much = math.max(math.ceil(walker.hull.most * ThrowRules.COSTS), RaidRules.TURRET_BLAST)
+	local much = math.max(math.ceil(walker.hull.most * (if walker.isHeavy then ThrowRules.HEAVY_COSTS else ThrowRules.COSTS)), RaidRules.TURRET_BLAST)
 	hurt(walker, nil, much, false)
 	if walker.isGone or not v then
 		return
@@ -663,10 +665,16 @@ local aimAt = 0
 
 local function fire(walker: Walker, crowd: { Near })
 	local from, to = muzzleOf(walker.at, walker.look, walker.isHeavy), walker.spot
+	local struck: { [Model]: boolean } = {}
 	for _, near in crowd do
-		if NestRules.isOnLine(near.root.Position, from, to) and seenAt(from, near.player, near.root) then
-			local humanoid = humanoidOf(near.root)
-			if humanoid then
+		local humanoid = humanoidOf(near.root)
+		local ride = Ride.of(humanoid)
+		if NestRules.isOnLine(near.root.Position, from, to, if ride then NestRules.RIDE_WIDTH else nil) and seenAt(from, near.player, near.root) then
+			-- One shot is one hole, however many sit in there.
+			if humanoid and not (ride and struck[ride.model]) then
+				if ride then
+					struck[ride.model] = true
+				end
 				-- In a car the plates take it, until there is nothing left of them.
 				Ride.harm(humanoid, NestRules.DAMAGE, near.root.Position, 0.5)
 			end
@@ -687,6 +695,7 @@ end
 -- Its line: on whoever is in sight, or else on one of ours.
 local function shoot(walker: Walker, dt: number, crowd: { Near })
 	local clock = os.clock()
+	local pack = walker.pack
 	if walker.offAt > 0 and clock >= walker.offAt then
 		walker.offAt = 0
 		if walker.aim.mood == "Rest" then
@@ -722,6 +731,14 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 	end
 	local what = NestRules.step(walker.aim, dt, isSeen, ping)
 	if what == "Lock" then
+		for _, near in crowd do
+			local ride = if near.player == walker.person then Ride.of(humanoidOf(near.root)) else nil
+			if ride and ride.root.AssemblyLinearVelocity.Magnitude > NestRules.RIDE_FROM then
+				walker.aim.left += NestRules.RIDE_LOCK
+				-- What they do gets here late by as much as their connection takes.
+				walker.spot = NestRules.lead(near.root.Position, ride.root.AssemblyLinearVelocity, ride.root.AssemblyAngularVelocity.Y, walker.aim.left + math.min(ping, NestRules.LAG_MOST))
+			end
+		end
 		-- A little further, so it can be seen to go past.
 		walker.frame.far.WorldPosition = walker.spot + (walker.spot - from).Unit * 3
 		setLine(walker, "Lock")
@@ -738,17 +755,21 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 		end
 		walker.shots = 0
 		walker.person, walker.friend = nil, nil
-		aimAt = clock + NestRules.BREATH
+		if pack then
+			pack.aimAt = clock + NestRules.BREATH
+		else
+			aimAt = clock + NestRules.BREATH
+		end
 	elseif what == "Lost" then
 		walker.shots = 0
 		walker.person, walker.friend = nil, nil
 		setLine(walker, nil)
 	end
-	if walker.aim.mood ~= "Rest" or walker.aim.left > 0 or clock < aimAt then
+	if walker.aim.mood ~= "Rest" or walker.aim.left > 0 or clock < (if pack then pack.aimAt or 0 else aimAt) then
 		return
 	end
 	local aiming = 0
-	for _, other in walkers do
+	for _, other in if pack then pack.list else walkers do
 		if other.aim.mood ~= "Rest" then
 			aiming += 1
 		end
@@ -756,7 +777,7 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 	if aiming >= NestRules.aimers(#crowd) then
 		return
 	end
-	local least = NestRules.RANGE * StormRules.sight(Storm.thick())
+	local least = (pack and pack.reach or NestRules.RANGE) * StormRules.sight(Storm.thick())
 	local spot: Vector3? = nil
 	for _, near in crowd do
 		local away = (near.root.Position - from).Magnitude
@@ -765,7 +786,7 @@ local function shoot(walker: Walker, dt: number, crowd: { Near })
 			walker.person, walker.friend, spot, least = near.player, nil, seen, away
 		end
 	end
-	if not spot then
+	if not spot and not pack then
 		for _, friend in friends do
 			local away = (friend.stands - walker.at).Magnitude
 			if not friend.isDown and away < least and clear(from, friend.stands + MIDDLE) then
@@ -1277,7 +1298,7 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 		middle = middle,
 		radius = radius,
 		due = 0,
-		send = function(from: Vector3, crew: number, isHeavy: boolean?, isQuick: boolean?)
+		send = function(from: Vector3, crew: number, isHeavy: boolean?, isQuick: boolean?, isArmed: boolean?)
 			look(folder)
 			sent += 1
 			local ground = Workspace:Raycast(from + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), sight)
@@ -1285,8 +1306,10 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 			local way = (middle - at) * FLAT
 			local walker = newWalker(sent, at, if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis, crew, folder, isHeavy, nil, isQuick)
 			walker.pack = pack
-			walker.hull.turret = 0
-			walker.frame.model:SetAttribute("Turret", false)
+			if not isArmed then
+				walker.hull.turret = 0
+				walker.frame.model:SetAttribute("Turret", false)
+			end
 			table.insert(list, walker)
 			Raid.track(walker)
 		end,
@@ -1328,13 +1351,25 @@ function Raid.pack(folder: Instance, middle: Vector3, radius: number): Pack
 				end
 				if pack.isStunned and pack.isStunned() then
 					walker.blowAt = 0 -- the arms that were up come down on nobody
+					if walker.aim.mood ~= "Rest" then
+						walker.aim = NestRules.newAim(1)
+						walker.person = nil
+						setLine(walker, nil)
+					end
 					set(walker.frame.model, "Mode", "Limp")
 					place(walker.frame, walker.at, walker.look)
 					continue
 				end
-				local isBusy = brawl(walker, dt, crowd)
+				local isArmed = pack.reach ~= nil and walker.hull.turret > 0
+				local isBusy = not isArmed and brawl(walker, dt, crowd)
 				local mode = if pack.after then pack.after(walker, isBusy, dt) else nil
 				set(walker.frame.model, "Mode", mode or (if isBusy then "Fight" else "Stand"))
+				if isArmed then
+					if walker.aim.mood ~= "Rest" then
+						turn(walker, walker.spot - walker.at, dt)
+					end
+					shoot(walker, dt, crowd)
+				end
 				place(walker.frame, walker.at, walker.look)
 			end
 		end,

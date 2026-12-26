@@ -96,6 +96,9 @@ export type Heli = {
 	burst: Burst?,
 	hull: number,
 	hullMost: number,
+	took: number, -- since it last broke off
+	duckTill: number,
+	duckTo: Vector3, -- off whoever it is after
 	lamp: number,
 	engine: number,
 	tail: number,
@@ -204,9 +207,16 @@ HeliRules.JAM_SECONDS = 6 -- shared/CarRide.luau has what that does
 HeliRules.PULSE_AGAIN = 20
 HeliRules.PULSE_AFTER = 4 -- seconds since it saw the boost
 
--- WHAT IT TAKES. A bullet is 1.
-HeliRules.HULL, HeliRules.HULL_EACH, HeliRules.HULL_MOST = 48, 12, 110
-HeliRules.LAMP, HeliRules.ENGINE, HeliRules.TAIL, HeliRules.TAIL_EACH = 6, 12, 20, 3
+-- WHAT IT TAKES. A bullet is 1, one from the rifle a little more. Samuel, Dec 26: "Heli was
+-- too easy to take down". It was made for the sidearm: thirty from the rifle in its engine
+-- were enough. And then: "very hard to take down". What it lost it keeps for the day.
+HeliRules.HULL, HeliRules.HULL_EACH, HeliRules.HULL_MOST = 180, 80, 640
+HeliRules.LAMP, HeliRules.ENGINE, HeliRules.TAIL, HeliRules.TAIL_EACH = 14, 36, 60, 14
+-- Each time this much of it is gone it breaks off, hard, to one side or right over them, and
+-- comes back from there. Never while it has just done so.
+HeliRules.DUCKS = 0.2
+HeliRules.DUCK_SECONDS, HeliRules.DUCK_AGAIN = 3, 7
+HeliRules.DUCK_OFF = 125
 HeliRules.BLAST = 1.25 -- times what the shotgun does: it only scratches that far up
 HeliRules.HURT = 0.5 -- with this much left it smokes
 
@@ -475,6 +485,9 @@ function HeliRules.new(random: Random, car: Vector3, people: number, habit: Habi
 		burst = nil,
 		hull = hull,
 		hullMost = hull,
+		took = 0,
+		duckTill = -math.huge,
+		duckTo = Vector3.zero,
 		lamp = HeliRules.LAMP,
 		engine = HeliRules.ENGINE,
 		tail = HeliRules.TAIL + HeliRules.TAIL_EACH * math.max(0, people - 1),
@@ -725,6 +738,11 @@ local function stay(heli: Heli, dt: number)
 	if heli.carry > 0 then
 		-- Too fast to stop: on it goes, and its light with it.
 		fly(heli, heli.at + heli.vel * FLAT * 1.2, dt)
+		return
+	end
+	if heli.clock < heli.duckTill then
+		fly(heli, heli.guess + heli.duckTo, dt, heli.guessVel)
+		face(heli, heli.vel, dt)
 		return
 	end
 	choosePose(heli)
@@ -1190,7 +1208,7 @@ function HeliRules.turnOn(heli: Heli, at: Vector3, seconds: number): boolean
 end
 
 -- Something went off right beside it (RoadTraps.luau).
-HeliRules.STUN, HeliRules.STUN_HARM = 8, 6
+HeliRules.STUN, HeliRules.STUN_HARM = 8, 14
 function HeliRules.stun(heli: Heli): boolean
 	if HeliRules.isDown(heli) or heli.mode == "Leave" then
 		return false
@@ -1201,6 +1219,29 @@ function HeliRules.stun(heli: Heli): boolean
 end
 
 -- SHOT AT -------------------------------------------------------------------------------------
+
+-- That hurt: away from there.
+local function duck(heli: Heli)
+	local mode = heli.mode
+	if heli.took < heli.hullMost * HeliRules.DUCKS or heli.clock < heli.duckTill + HeliRules.DUCK_AGAIN then
+		return
+	elseif mode ~= "Search" and mode ~= "Lock" and mode ~= "Pulse" and mode ~= "Fire" and mode ~= "Rest" then
+		return
+	end
+	heli.took = 0
+	heli.burst = nil
+	heli.dart = nil
+	heli.inLight = 0
+	local from = (heli.at - heli.guess) * FLAT
+	local out = if from.Magnitude > 1 then from.Unit else Vector3.xAxis
+	-- Off to one side, or over their heads and out on the other.
+	local turn = heli.random:NextNumber(0.5, 1.3) * (if heli.random:NextNumber() < 0.5 then -1 else 1) + (if heli.random:NextNumber() < 0.4 then math.pi else 0)
+	heli.duckTo = CFrame.Angles(0, turn, 0):VectorToWorldSpace(out) * HeliRules.DUCK_OFF
+	heli.duckTill = heli.clock + HeliRules.DUCK_SECONDS
+	heli.poseUntil = 0
+	set(heli, "Rest")
+	heli.since = HeliRules.REST * HeliRules.REST_CAR - HeliRules.DUCK_SECONDS -- and then it wants them
+end
 
 -- `preys` is who must not be under it when it comes down. Gives back what broke.
 function HeliRules.hit(heli: Heli, spot: Spot, much: number, from: Vector3?, preys: { Prey }): Spot?
@@ -1243,6 +1284,8 @@ function HeliRules.hit(heli: Heli, spot: Spot, much: number, from: Vector3?, pre
 		set(heli, "Down")
 		return if broke == "Tail" then "Tail" else "Hull"
 	end
+	heli.took += worth
+	duck(heli)
 	-- It heard where that came from.
 	if from and (heli.mode == "Search" or heli.mode == "Wait" or heli.mode == "Come") then
 		heli.guess = from * FLAT

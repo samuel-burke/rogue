@@ -342,7 +342,7 @@ return function(t)
 		t.ok(roof > 6 and yard > 6, `{roof} on the roof, {yard} in the yard`)
 	end)
 
-	t.test("one player on foot can shoot it down, and in a sensible time", function()
+	t.test("one player on foot can shoot it down, and it takes them a long time", function()
 		-- Four hits in ten shots, five shots a second, sixteen to a clip.
 		local function seconds(spot, share, people)
 			local f = flight(3, person(OPEN), nil, { people = people })
@@ -358,10 +358,10 @@ return function(t)
 			return time
 		end
 		local hull, engine, tail = seconds("Hull", 0.5, 1), seconds("Engine", 0.45, 1), seconds("Tail", 0.35, 1)
-		t.ok(hull > 15 and hull < 45, `hull {hull}`)
-		t.ok(engine > 10 and engine < hull, `engine {engine}`)
-		t.ok(tail > 8 and tail < hull, `tail {tail}`)
-		t.ok(seconds("Hull", 0.5, 8) < hull * 2.6, "and eight have more than twice the guns")
+		t.ok(hull > 80 and hull < 150, `hull {hull}`)
+		t.ok(engine > 60 and engine < hull, `engine {engine}`)
+		t.ok(tail > 35 and tail < hull, `tail {tail}`)
+		t.ok(seconds("Hull", 0.5, 8) < hull * 4.5, "and eight have more than twice the guns")
 	end)
 
 	t.test("what breaks shows: no light and it is half blind, no engine and it is slow", function()
@@ -558,7 +558,7 @@ return function(t)
 		for target, onHit in s.targets do
 			onTail = if target.Name == "HeliTail" then onHit else onTail
 		end
-		for _ = 1, 20 do
+		for _ = 1, 90 do
 			onTail(s.players[1], SHOT)
 		end
 		t.eq(s.mode(), "Down")

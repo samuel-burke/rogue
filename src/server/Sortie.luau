@@ -546,7 +546,7 @@ local function hit(current: Run, chaser: Chaser, player: Player)
 	Credits.add(player, "Swat", 1)
 	local drone = chaser.drone
 	drone.hits += 1
-	local needed = if current.site.mode ~= "Swarm" or current.isAlone then 2 else 3
+	local needed = if current.site.mode ~= "Swarm" or current.isAlone then 4 else 6
 	if drone.hits >= needed or Upgrades.has("Shock") then
 		drone.model:SetAttribute("Hits", 2)
 		kill(current, chaser)

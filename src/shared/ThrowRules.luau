@@ -17,6 +17,7 @@ ThrowRules.MOST = 50 -- studs a second along
 ThrowRules.KEEPS, ThrowRules.HEAVY_KEEPS = 0.9, 0.55 -- of the car's pace
 
 ThrowRules.COSTS = 0.5 -- of all it can take
+ThrowRules.HEAVY_COSTS = 0.12 -- a large one only gets up angry
 ThrowRules.DENT, ThrowRules.HEAVY_DENT = 4, 16 -- and what it costs the car
 ThrowRules.LIES, ThrowRules.RISES = 1.1, 1 -- seconds on its back, and getting up
 

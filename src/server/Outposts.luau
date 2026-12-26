@@ -25,7 +25,7 @@ local Raid = require(script.Parent.Raid)
 local Ride = require(script.Parent.Ride)
 local Sidearm = require(script.Parent.Sidearm)
 
-type Post = { site: Rules.Site, mast: any, left: number, guards: number, hasHeavy: boolean, pack: Raid.Pack?, places: { [any]: Vector3 }, isRoused: boolean, hasCalled: boolean, isCalling: boolean }
+type Post = { site: Rules.Site, mast: any, left: number, guards: number, gunners: number, hasHeavy: boolean, pack: Raid.Pack?, places: { [any]: Vector3 }, isRoused: boolean, hasCalled: boolean, isCalling: boolean }
 
 local FLAT = Vector3.new(1, 0, 1)
 local RED = Color3.fromRGB(255, 40, 25)
@@ -60,14 +60,14 @@ local function rouse(post: Post)
 	post.isRoused = true
 	local pack = post.pack
 	if pack then
-		pack.isWild, pack.sees, pack.radius = true, Rules.ROUSED_SEES, Rules.ROUSED_KEEPS
+		pack.isWild, pack.sees, pack.radius, pack.reach = true, Rules.ROUSED_SEES, Rules.ROUSED_KEEPS, Rules.REACH
 	end
 end
 
-local function add(post: Post, pack: Raid.Pack, turn: number, off: number, isHeavy: boolean, isQuick: boolean)
+local function add(post: Post, pack: Raid.Pack, turn: number, off: number, isHeavy: boolean, isQuick: boolean, isArmed: boolean)
 	local crew = #Players:GetPlayers()
 	local from = post.site.at + Vector3.new(math.cos(turn), 0, math.sin(turn)) * off
-	pack.send(from, crew, isHeavy, isQuick)
+	pack.send(from, crew, isHeavy, isQuick, isArmed)
 	local walker = pack.list[#pack.list]
 	if crew <= 1 then
 		walker.hull.most = math.ceil(walker.hull.most * Rules.ALONE)
@@ -77,18 +77,26 @@ local function add(post: Post, pack: Raid.Pack, turn: number, off: number, isHea
 	post.places[walker] = from
 end
 
+-- Who is still up, for when they are put there again: a gun that was shot off stays off.
+local function tally(post: Post, pack: Raid.Pack)
+	post.hasHeavy, post.gunners = false, 0
+	for _, walker in pack.list do
+		if walker.hull.left > 0 then
+			post.hasHeavy = post.hasHeavy or walker.isHeavy
+			post.gunners += if walker.hull.turret > 0 then 1 else 0
+		end
+	end
+end
+
 -- Somebody is near enough to see them.
 local function wake(post: Post)
 	local pack = Raid.pack(folder :: Folder, post.site.at, Rules.KEEPS)
 	pack.sees = Rules.SEES
+	pack.reach = Rules.SEES
 	pack.holds = true
 	pack.fell = function(at: Vector3)
 		post.guards -= 1
-		local isUp = false
-		for _, walker in pack.list do
-			isUp = isUp or (walker.isHeavy == true and walker.hull.left > 0)
-		end
-		post.hasHeavy = isUp
+		tally(post, pack)
 		Drops.fell(at)
 		rouse(post)
 	end
@@ -109,8 +117,9 @@ local function wake(post: Post)
 		return "Stand"
 	end
 	post.pack = pack
+	local gunners = post.gunners
 	for index = 1, post.guards do
-		add(post, pack, index / post.guards * math.pi * 2, Rules.STANDS, post.hasHeavy and index == post.guards, false)
+		add(post, pack, index / post.guards * math.pi * 2, Rules.STANDS, post.hasHeavy and index == post.guards, false, index <= gunners)
 	end
 	if post.isRoused then
 		rouse(post)
@@ -119,6 +128,7 @@ end
 
 local function sleep(post: Post)
 	if post.pack then
+		tally(post, post.pack)
 		post.pack.clear()
 		post.pack = nil
 		table.clear(post.places)
@@ -208,6 +218,7 @@ local function put(site: Rules.Site, day: number)
 		mast = nil,
 		left = Rules.HITS,
 		guards = Rules.guards(day, #Players:GetPlayers()),
+		gunners = Rules.gunners(day),
 		hasHeavy = Rules.hasHeavy(day),
 		places = {},
 		isRoused = false,
@@ -289,7 +300,7 @@ local function move(dt: number)
 				post.isCalling = false
 				for number = 1, Rules.CALLS do
 					post.guards += 1
-					add(post, pack, random:NextNumber(0, math.pi * 2), 30 + number * 3, false, true)
+					add(post, pack, random:NextNumber(0, math.pi * 2), 30 + number * 3, false, true, false)
 				end
 			end
 			pack.step(dt, crowd)

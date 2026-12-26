@@ -44,7 +44,7 @@ RaidRules.EYE = CFrame.new(0, 3.05, -1.75)
 
 -- The heavy one stands this much taller. `place` is from the middle of a usual one, and
 -- both have their middle at the same height, so what is up on it is further up.
-RaidRules.HEAVY = { TALL = 1.2, HITS = 1.6, TURRET = 10, PLATES = 0.5, BLOW = 42, SHOTS = 2, FOLLOW = 0.55 }
+RaidRules.HEAVY = { TALL = 1.2, HITS = 3, TURRET = 20, PLATES = 0.4, BLOW = 42, SHOTS = 2, FOLLOW = 0.55 }
 function RaidRules.onBody(place: CFrame, isHeavy: boolean?, isQuick: boolean?): CFrame
 	local tall = if isHeavy then RaidRules.HEAVY.TALL elseif isQuick then RaidRules.QUICK.TALL else 1
 	if tall == 1 then
@@ -163,15 +163,18 @@ RaidRules.LAST = "DOORS" :: JobName
 
 -- WHAT THEY TAKE ------------------------------------------------------------------
 
-RaidRules.TURRET_HITS = 5 -- shots in the turret, and it flies off
+RaidRules.TURRET_HITS = 8 -- shots in the turret, and it flies off
 RaidRules.TURRET_BLAST = 3 -- a blast this hard tears at it as well, wherever it lands
 RaidRules.LIMP_TIMES = 2 -- while they hang limp
 RaidRules.RAM_SPEED = 32 -- studs a second: this fast and the car goes through one
 RaidRules.RAM_REACH = 7.5
 RaidRules.ON_BONNET = 0.75 -- its soles over the top of the chassis block, when it hangs on
 
+-- Samuel, Dec 26: "Every single AI should be hard to take down", and "make sure the large ai
+-- bot is really hard to take down". A large one takes two magazines from the rifle in its eye,
+-- and most of what somebody carries anywhere else.
 function RaidRules.hits(crew: number, day: number?, isHeavy: boolean?): number
-	local hits = (if crew <= 1 then 20 elseif crew <= 4 then 27 else 34) + 5 * (math.clamp(day or 1, 1, 3) - 1)
+	local hits = (if crew <= 1 then 30 elseif crew <= 4 then 40 else 50) + 7 * (math.clamp(day or 1, 1, 3) - 1)
 	return if isHeavy then math.ceil(hits * RaidRules.HEAVY.HITS) else hits
 end
 

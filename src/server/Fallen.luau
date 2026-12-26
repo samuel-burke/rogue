@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local FallPose = require(ReplicatedStorage.Shared.FallPose)
+local HoldTogether = require(ReplicatedStorage.Shared.HoldTogether)
 
 local DEEPEST = 80 -- as in client/Fallen.luau
 local JUST_LEFT = 0.25 -- seconds: dying can throw them out of the seat first
@@ -74,6 +75,7 @@ local function watch(character: Model)
 		return
 	end
 	humanoid.BreakJointsOnDeath = false
+	HoldTogether.keep(character, humanoid)
 	local lastSeat: BasePart?, leftAt = nil, 0
 	local now: BasePart? = nil
 	humanoid:GetPropertyChangedSignal("SeatPart"):Connect(function()

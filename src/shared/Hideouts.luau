@@ -215,7 +215,7 @@ Hideouts.HOLD = {
 	LONG_TOGETHER = 9.5,
 	BREATH = 12, -- once the screen drops, to clear them out and begin on a plug
 	JAM_FROM = 2, -- from this wave on one of them goes for the breaker, every other time
-	JAM_HITS = 2,
+	JAM_HITS = 5,
 	SCREEN = Vector3.new(13, 9, 0.7), -- across all three plugs
 	SCREEN_AT = -4.1,
 }

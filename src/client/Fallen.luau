@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local FallPose = require(ReplicatedStorage.Shared.FallPose)
+local HoldTogether = require(ReplicatedStorage.Shared.HoldTogether)
 
 local DEEPEST = 80 -- studs down to a floor. Further, and it just falls
 local AHEAD, BEHIND = 3.4, 2.6 -- the room a body needs to lie down, headfirst and after
@@ -171,6 +172,7 @@ function Fallen.step(character: Model, humanoid: Humanoid, root: BasePart, joint
 		down = nil
 	end
 	if down == nil then
+		HoldTogether.keep(character, humanoid)
 		down = begin(character, humanoid, root, joints, stand, now)
 		downs[character] = down
 		-- Your own is yours to move until the server has heard, and would tip over like
