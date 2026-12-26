@@ -385,6 +385,9 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 			say("The air is clear again, for them too.", "Plain")
 		end
 		Helicopter.roam(if current.stage == "Over" then nil else Sortie.roaming(), { key = current, number = current.number, nerve = Nerve.step(current.nerve) })
+		if current.stage ~= "Over" then
+			Sortie.prowl(current.number)
+		end
 		local isOutAlone = Sortie.isOutAlone()
 		-- A spy that sees somebody. Not while there is nobody at home to hurry for.
 		local seen = Hazards.hurry()

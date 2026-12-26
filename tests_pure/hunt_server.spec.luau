@@ -34,6 +34,7 @@ local function setup(count, seed)
 		endHunt = function() s.way = nil end,
 		ease = function() return 1 end,
 		roaming = function() return nil end,
+		prowl = function() end,
 		isOutAlone = function() return s.isEmpty == true end,
 		help = function() s.help += 1 end,
 		wake = function() s.wake += 1 end,

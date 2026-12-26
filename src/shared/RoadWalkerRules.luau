@@ -51,6 +51,11 @@ function RoadWalkerRules.budget(day: number, trip: number): { out: number, home:
 	return { out = 1, home = if day <= 1 and trip <= 1 then 0 else 1 }
 end
 
+-- With no strike on, for whoever is out driving: seconds until the first of them, from one lot
+-- to the next, and for somebody who has just set out again.
+RoadWalkerRules.ROAM_NEAREST = 210 -- nobody sees them turn up
+RoadWalkerRules.ROAM_FIRST, RoadWalkerRules.ROAM_AGAIN, RoadWalkerRules.ROAM_FRESH = { 15, 35 }, { 35, 75 }, { 8, 20 }
+
 function RoadWalkerRules.count(day: number, crew: number): number
 	return math.clamp(day, 1, 3) + (if crew >= 4 then 1 else 0)
 end

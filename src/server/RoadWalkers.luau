@@ -1,11 +1,12 @@
 --!strict
--- EON's walkers on the road, during a strike (shared/RoadWalkerRules.luau has where, when and
+-- EON's walkers on the road, on a strike and off it (shared/RoadWalkerRules.luau has where, when and
 -- how many). They are a pack of Raid.luau's: shots, wrecks, the car going through one and
 -- blows at people on foot are all in there. In here is what they do about a car, and what
 -- one does that has got hold of it (shared/ThrowRules.luau).
 --
 --   RoadWalkers.leave(day, trip)    a strike goes out
 --   RoadWalkers.tell(info)          ten times a second while it lasts, as RoadTraps.tell
+--   RoadWalkers.roam(day, info)     the same with no strike on: now and then, all day long
 --   RoadWalkers.build()             once
 --   RoadWalkers.isNear(x, z)        some stand there now: no trap of the road's as well
 --
@@ -38,6 +39,7 @@ type Group = { spot: any, pack: Raid.Pack, ones: { One }, count: number, isOut: 
 
 local FLAT = Vector3.new(1, 0, 1)
 local FRESH = 0.5
+local SAME = 400 -- as if it were that much further off: rather not the same place twice running
 local STAY = 4 -- seconds after the strike ended
 
 local RoadWalkers = {}
@@ -50,6 +52,7 @@ local budget = { out = 0, home = 0 }
 local spent: { [any]: boolean } = {}
 local group: Group? = nil
 local random = Random.new()
+local isRoaming, nextAt = false, 0 -- with no strike on, and when the next may come
 local fastest, fastestAt = 0, 0 -- the car, in the last moment
 
 local function isForced(): boolean
@@ -262,16 +265,17 @@ local function step(dt: number)
 			return
 		end
 		local way = if told.isHomeward then "home" else "out"
-		if not own and not isForced() and (budget :: any)[way] <= 0 then
+		local isDue = if isRoaming then clock >= nextAt else (budget :: any)[way] > 0
+		if not own and not isForced() and not isDue then
 			return
 		end
 		local best, least = nil, math.huge
 		for _, spot in Rules.SPOTS do
 			local far = ((Vector3.new(spot.x, 0, spot.z) - car.Position) * FLAT)
 			local isAhead = far:Dot(car.AssemblyLinearVelocity) > 0
-			local score = far.Magnitude + (if Rules.isOnLine(spot, car.Position) then 0 else 1000)
-			local isFree = isForced() or not spent[spot]
-			if isFree and isAhead and score < least and far.Magnitude < Rules.SEEN and far.Magnitude > Rules.NEAREST then
+			local score = far.Magnitude + (if Rules.isOnLine(spot, car.Position) then 0 else 1000) + (if isRoaming and spent[spot] then SAME else 0)
+			local isFree = isForced() or isRoaming or not spent[spot]
+			if isFree and isAhead and score < least and far.Magnitude < Rules.SEEN and far.Magnitude > (if isRoaming then Rules.ROAM_NEAREST else Rules.NEAREST) then
 				best, least = spot, score
 			end
 		end
@@ -297,8 +301,13 @@ local function step(dt: number)
 		if not own.isOut and Rules.isComing(own.spot, car.Position, car.AssemblyLinearVelocity) then
 			own.isOut = true
 			if told and not isForced() then
-				local way = if told.isHomeward then "home" else "out"
-				;(budget :: any)[way] -= 1
+				if isRoaming then
+					table.clear(spent)
+					nextAt = clock + random:NextNumber(Rules.ROAM_AGAIN[1], Rules.ROAM_AGAIN[2])
+				else
+					local way = if told.isHomeward then "home" else "out"
+					;(budget :: any)[way] -= 1
+				end
 				spent[own.spot] = true
 			end
 		end
@@ -344,6 +353,7 @@ end
 
 function RoadWalkers.leave(number: number, trip: number)
 	clear()
+	isRoaming = false
 	day = number
 	table.clear(spent)
 	budget = Rules.budget(number, trip)
@@ -352,6 +362,20 @@ end
 function RoadWalkers.tell(new: Info)
 	info = new
 	toldAt = os.clock()
+end
+
+function RoadWalkers.roam(number: number, new: Info)
+	local clock = os.clock()
+	if not isRoaming then
+		clear()
+		isRoaming = true
+		table.clear(spent)
+		nextAt = clock + random:NextNumber(Rules.ROAM_FIRST[1], Rules.ROAM_FIRST[2])
+	elseif clock - toldAt > STAY then
+		nextAt = math.max(nextAt, clock + random:NextNumber(Rules.ROAM_FRESH[1], Rules.ROAM_FRESH[2]))
+	end
+	day = number
+	RoadWalkers.tell(new)
 end
 
 function RoadWalkers.build()

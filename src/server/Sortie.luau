@@ -1037,6 +1037,28 @@ function Sortie.roaming(): Helicopter.Info?
 	}
 end
 
+-- EON's walkers on the road for whoever is out driving with no strike on. Ten times a second.
+function Sortie.prowl(number: number)
+	if run or not Config.WideMap then
+		return
+	end
+	local info = Sortie.roaming()
+	local vehicle = info and info.vehicle
+	if not info or not vehicle or info.isBroken then
+		return
+	end
+	local riders = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local seat = humanoid and humanoid.SeatPart
+		if seat and seat:IsDescendantOf(vehicle.Parent :: Instance) then
+			table.insert(riders, player)
+		end
+	end
+	RoadWalkers.roam(number, { car = vehicle, riders = riders, isHomeward = true, hurt = info.hurt, near = info.near })
+end
+
 -- What the helicopter goes by on a strike (Helicopter.luau). It sees to itself.
 local function tellHelicopter(current: Run)
 	local other = if #car:getSeated() == 0 then hauling(current) else nil

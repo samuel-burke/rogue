@@ -241,6 +241,48 @@ return function(t)
 		t.ok(s.hull() < 100)
 	end)
 
+	t.test("with no strike on they turn up now and then for whoever drives, and not at once", function()
+		local s = setup()
+		s.world.services.Workspace:SetAttribute("HuntChase", nil)
+		local spot = Rules.SPOTS[7]
+		local met, first = 0, nil
+		local clock = 0
+		local stop = false
+		for _ = 1, 40 do
+			local had = false
+			s.pass(spot, 1, 300, 100, 4, function()
+				clock += 0.05
+				s.players[1].Character.HumanoidRootPart.CFrame = s.car.model.PrimaryPart.CFrame
+				s.Sortie.prowl(2)
+				if s.hull() < 100 then
+					had = true -- went through one
+					first = first or clock
+				end
+			end)
+			met += if had then 1 else 0
+			-- On round the loop, out of their sight.
+			s.pass({ x = 0, z = 2600, half = 13, alongX = false, side = 1, kind = "Walkers" }, 1, 200, 100, 0, function()
+				clock += 0.05
+				s.players[1].Character.HumanoidRootPart.CFrame = s.car.model.PrimaryPart.CFrame
+				s.Sortie.prowl(2)
+			end)
+			s.car.model:SetAttribute("Hull", 100)
+		end
+		t.ok(first and first > Rules.ROAM_FIRST[1] - 1, `the first after {first}`)
+		t.ok(met >= 2 and met <= 9, `{met} of 40 drives past`)
+	end)
+
+	t.test("at home with no strike on, nothing", function()
+		local s = setup()
+		s.world.services.Workspace:SetAttribute("HuntChase", nil)
+		s.car.model.PrimaryPart.CFrame = CFrame.new(0, 3, 0)
+		for _ = 1, 100 do
+			s.Sortie.prowl(2)
+			s.world.run(1)
+		end
+		t.eq(#s.walkers(), 0)
+	end)
+
 	t.test("over, and they are gone", function()
 		local spot = Rules.SPOTS[2]
 		local s = setup()
