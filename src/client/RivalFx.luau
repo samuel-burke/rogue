@@ -215,7 +215,7 @@ function RivalFx.start()
 		task.spawn(add, model)
 	end
 	CollectionService:GetInstanceAddedSignal("Rival"):Connect(add)
-	RunService.PreRender:Connect(function(dt: number)
+	RunService.RenderStepped:Connect(function(dt: number)
 		if next(ones) then
 			local car = carNow()
 			for _, it in ones do
