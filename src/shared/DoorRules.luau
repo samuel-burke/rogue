@@ -69,6 +69,5 @@ end
 DoorRules.SMASH_SECONDS = 12 -- of one machine, for a computer. There is one at each, so all of them go at once
 DoorRules.SMASH_HARM = 1.5 -- percent of the base for each that goes
 DoorRules.SMASH_MEND = 4 -- seconds with the wrench
-DoorRules.CAR_BLOW = 5 -- of the car's hull a second, for each machine at it
 
 return DoorRules

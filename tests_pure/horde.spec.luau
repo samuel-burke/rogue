@@ -55,8 +55,6 @@ local function setup(count, day)
 		push = no, reward = no, oneShot = function() return false end,
 		say = no, isEasy = function() return false end, burn = no,
 	})
-	local raids = {}
-	world.stubs["src/server/Helicopter"] = { raid = function(info, isNew) if isNew then table.insert(raids, info) else raids[#raids] = info end end }
 	world.stubs["src/server/Props"] = { fit = no, has = function() return false end, place = no, stand = no, hide = no, swap = function(_, p) return p end, wear = no, stretch = no }
 	world.stubs["src/server/Upgrades"] = { has = function() return false end }
 	world.stubs["src/server/CarDamage"] = { isBroken = function() return false end, hit = no }
@@ -70,7 +68,7 @@ local function setup(count, day)
 	Smash.build(room)
 	local Horde = world.load("src/server/Horde")
 	Horde.build(round, room)
-	local s = { world = world, round = round, Door = Door, Smash = Smash, crew = crew, raids = raids, said = said, shots = shots, Horde = Horde, clock = 0 }
+	local s = { world = world, round = round, Door = Door, Smash = Smash, crew = crew, said = said, shots = shots, Horde = Horde, clock = 0 }
 	function s.harm() return harm end
 	function s.run(seconds, isAway, each)
 		local last
@@ -350,17 +348,6 @@ return function(t)
 		s.crew[1].Character:FindFirstChild("HumanoidRootPart").Position = Vector3.new(0, 3, 42)
 		s.world.run(1, 0.1)
 		t.ok(not s.Door.isShut())
-	end)
-	t.test("the helicopter comes to the yard with the second one, once", function()
-		local s = setup(1)
-		s.world.services.Workspace:SetAttribute("HuntHorde", 1)
-		s.run(10)
-		t.eq(#s.raids, 0)
-		s = setup(1)
-		s.world.services.Workspace:SetAttribute("HuntHorde", 2)
-		s.run(20)
-		t.eq(#s.raids, 1)
-		t.ok(next(s.raids[1].out), "after somebody")
 	end)
 	t.test("the relay smashed, no more of them come", function()
 		local s = setup(1)

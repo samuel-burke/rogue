@@ -37,6 +37,7 @@ local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
 local CarDamage = require(script.Parent.CarDamage)
 local GarageDoor = require(script.Parent.GarageDoor)
 local Kit = require(script.Parent.DecorKit)
+local Ride = require(script.Parent.Ride)
 local Sidearm = require(script.Parent.Sidearm)
 local VehicleHull = require(script.Parent.VehicleHull)
 local Storm = require(script.Parent.Storm)
@@ -660,29 +661,14 @@ end
 
 local aimAt = 0
 
--- What they sit in, if it can still take something: the truck, or one of the town's.
-local function rideOf(humanoid: Humanoid): Instance?
-	local at: Instance? = humanoid.SeatPart
-	while at and at ~= Workspace do
-		if at:HasTag("TownCar") or at:HasTag("ArmyTruck") then
-			return if VehicleHull.isBroken(at) then nil else at
-		end
-		at = at.Parent
-	end
-	return nil
-end
-
 local function fire(walker: Walker, crowd: { Near })
 	local from, to = muzzleOf(walker.at, walker.look, walker.isHeavy), walker.spot
 	for _, near in crowd do
 		if NestRules.isOnLine(near.root.Position, from, to) and seenAt(from, near.player, near.root) then
 			local humanoid = humanoidOf(near.root)
-			local ride = if humanoid then rideOf(humanoid) else nil
-			if ride then
-				-- The plates take it, until there is nothing left of them.
-				VehicleHull.hit(ride, NestRules.DAMAGE / 2)
-			elseif humanoid then
-				humanoid:TakeDamage(NestRules.DAMAGE)
+			if humanoid then
+				-- In a car the plates take it, until there is nothing left of them.
+				Ride.harm(humanoid, NestRules.DAMAGE, near.root.Position, 0.5)
 			end
 			hooks.push(from, near.player, 20)
 		end
@@ -896,7 +882,13 @@ local function stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
 	end
 end
 
+local IN_CAR = 3
 local swungAt: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Somebody in a car is that much further in.
+local function wide(near: Near): number
+	return if Ride.of(humanoidOf(near.root)) then IN_CAR else 0
+end
 
 -- Without a turret: after whoever is near. True while it is busy with somebody.
 local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
@@ -931,10 +923,10 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 			for _, near in crowd do
 				local way = (near.root.Position - walker.at) * FLAT
 				local isAhead = way.Magnitude < 2 or way.Unit:Dot(walker.look) > 0.3
-				if way.Magnitude < RaidRules.REACH + 1 and math.abs(near.root.Position.Y - walker.at.Y) < 8 and isAhead and clear(walker.at + MIDDLE, near.root.Position) then -- not through a wall
+				if way.Magnitude < RaidRules.REACH + 1 + wide(near) and math.abs(near.root.Position.Y - walker.at.Y) < 8 and isAhead and clear(walker.at + MIDDLE, near.root.Position) then -- not through a wall
 					local humanoid = humanoidOf(near.root)
 					if humanoid then
-						humanoid:TakeDamage(if walker.isHeavy then RaidRules.HEAVY.BLOW elseif walker.isQuick then RaidRules.QUICK.BLOW else RaidRules.BLOW)
+						Ride.harm(humanoid, if walker.isHeavy then RaidRules.HEAVY.BLOW elseif walker.isQuick then RaidRules.QUICK.BLOW else RaidRules.BLOW, near.root.Position, 0.5)
 					end
 					hooks.push(walker.at + Vector3.new(0, 2, 0), near.player, RaidRules.THROW)
 				end
@@ -949,7 +941,7 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 	end
 	turn(walker, best.root.Position - walker.at, dt)
 	-- With a wall in between it has to come round first.
-	if least <= RaidRules.REACH and (not pack or clear(walker.at + MIDDLE, best.root.Position)) then
+	if least <= RaidRules.REACH + wide(best) and (not pack or clear(walker.at + MIDDLE, best.root.Position)) then
 		-- One at a time at the same person: several of them are no quicker than one.
 		if clock >= walker.restAt and clock - (swungAt[best.root] or -10) >= RaidRules.TURNS then
 			swungAt[best.root] = clock
@@ -1246,6 +1238,10 @@ local function look(more: Instance?)
 	for _, player in Players:GetPlayers() do
 		if player.Character then
 			table.insert(ignore, player.Character)
+			local ride = Ride.of(player.Character:FindFirstChildOfClass("Humanoid"))
+			if ride then
+				table.insert(ignore, ride.model)
+			end
 		end
 	end
 	for _, friend in friends do

@@ -204,6 +204,7 @@ local function setup(crew, options)
 	for key, value in (options and options.truck) or {} do
 		world.stubs["src/server/Truck"][key] = value
 	end
+	world.stubs["src/server/TownCars"] = { all = function() return (options and options.town) or {} end }
 	world.stubs["src/server/Upgrades"] = { has = function() return false end }
 	world.stubs["src/server/RocketParts"] = {
 		add = function(name) s.parts[name] = true end,

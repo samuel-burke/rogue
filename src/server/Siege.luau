@@ -22,6 +22,7 @@ local Credits = require(script.Parent.Credits)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
 local Raid = require(script.Parent.Raid)
+local Ride = require(script.Parent.Ride)
 local Sidearm = require(script.Parent.Sidearm)
 local Storm = require(script.Parent.Storm)
 local Today = require(script.Parent.Today)
@@ -84,7 +85,7 @@ local function hurt(at: Vector3, reach: number, much: number)
 	for _, one in people() do
 		local away = ((one.root.Position - at) * Vector3.new(1, 0.5, 1)).Magnitude
 		if one.isOut and away < reach then
-			one.human:TakeDamage(much * (1 - 0.5 * away / reach))
+			Ride.harm(one.human, much * (1 - 0.5 * away / reach), one.root.Position, 0.5)
 		end
 	end
 end

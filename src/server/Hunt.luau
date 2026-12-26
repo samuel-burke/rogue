@@ -31,6 +31,7 @@ local Horde = require(script.Parent.Horde)
 local Hazards = require(script.Parent.Hazards)
 local Downed = require(script.Parent.Downed)
 local Drones = require(script.Parent.Drones)
+local Helicopter = require(script.Parent.Helicopter)
 local HideSites = require(script.Parent.HideSites)
 local HuntNews = require(script.Parent.HuntNews)
 local Storm = require(script.Parent.Storm)
@@ -383,6 +384,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		elseif weather == "Gone" then
 			say("The air is clear again, for them too.", "Plain")
 		end
+		Helicopter.roam(if current.stage == "Over" then nil else Sortie.roaming(), { key = current, number = current.number, nerve = Nerve.step(current.nerve) })
 		local isOutAlone = Sortie.isOutAlone()
 		-- A spy that sees somebody. Not while there is nobody at home to hurry for.
 		local seen = Hazards.hurry()

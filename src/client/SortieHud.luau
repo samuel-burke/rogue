@@ -4,6 +4,7 @@
 -- Where the marker goes is in shared/NestRules.luau. Also the lights up the launch
 -- tower, once the rocket has its last part.
 
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -324,10 +325,19 @@ function SortieHud.start(round: Instance)
 			elseif car:GetAttribute("Broken") == true and current.hasLeft and flat(car:GetPivot().Position, root.Position) < 60 then
 				return car:GetPivot().Position
 			end
-			local truck = Workspace:FindFirstChild("Truck")
+			-- The truck or one of the town's: the one with the core on it, or the one they sit in.
+			local seat = humanoid.SeatPart
+			local truck: Instance? = nil
+			for _, tag in { "ArmyTruck", "TownCar" } do
+				for _, model in CollectionService:GetTagged(tag) do
+					if model:GetAttribute("Loaded") or (current.place ~= "Truck" and seat and seat:IsDescendantOf(model)) then
+						truck = model
+					end
+				end
+			end
 			local isInCar = car:GetAttribute("DriverId") == player.UserId or car:GetAttribute("PassengerId") == player.UserId
-			local isInTruck = humanoid.SeatPart ~= nil and truck ~= nil and humanoid.SeatPart:IsDescendantOf(truck)
-			local isRiding = isInCar or (isInTruck and current.place == "Truck")
+			local isInTruck = seat ~= nil and truck ~= nil and seat:IsDescendantOf(truck)
+			local isRiding = isInCar or isInTruck
 			local ramp = current.ramp
 			local mission = current.mission
 			local isFar = flat(root.Position, HOME) > AWAY and not isIndoors(root.Position)

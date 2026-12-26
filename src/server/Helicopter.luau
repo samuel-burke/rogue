@@ -8,13 +8,16 @@
 --   Helicopter.tell(info)             on every step of a strike (Sortie.luau). When nobody
 --                                     tells it anything any more the strike is over, and it
 --                                     flies off by itself
---   Helicopter.raid(info, isNew)      the same for a push at the base (Horde.luau), where it
---                                     goes for whoever is in the yard. isNew: one comes
+--   Helicopter.roam(info, sky)        the same all day long, strike or no strike (Hunt.luau):
+--                                     who is out there. It comes after a while by itself
 --   Helicopter.share(count)           how many drones may be after the car with it there
 --   Helicopter.isUp()
 --   Helicopter.stun(at, reach)        a blast on the road: it is blind for a while
 --   Helicopter.look()                 what it is doing: mode, stage, where, or nil
 --   Helicopter.lure(), dazzle(), state()   for whoever is at the computer at home (Watch.luau)
+--
+-- It is after people, or what they sit in, and only away from the base: it knows what the
+-- guns on that roof do. Whoever is near home does not count, and with nobody else it leaves.
 --
 -- Shot down it stays down for that day.
 --
@@ -53,13 +56,15 @@ export type Info = {
 	isBroken: boolean, -- the car has stopped
 	vehicle: BasePart?, -- with somebody in it
 	out: { [Player]: boolean }, -- who went
-	isRaid: boolean?, -- at the base, during a push
+	more: { Ride }?, -- what else has somebody in it
+	isRoaming: boolean?, -- no strike
 	place: Vector3?, -- where the guards are, once that is known
 	hurt: (amount: number, at: Vector3) -> (), -- the car
 	near: () -> (), -- it was close
 	jam: (() -> ())?, -- its dart has hit the car
 	shot: (player: Player) -> (), -- somebody on foot was hit
 }
+export type Ride = { root: BasePart, hurt: (amount: number, at: Vector3) -> () }
 type Machine = { folder: Folder, hull: Model, engine: Model, tail: Model, body: Part, align: AlignPosition, level: AlignOrientation, wreck: Part? }
 type Plan = { at: number, isHomeward: boolean, was: HeliRules.Heli? }
 
@@ -68,6 +73,7 @@ local LOOK_EVERY = 0.2 -- whether something is in between
 local NOSE = HeliRules.BOXES.Hull.at -- the middle of the hull that is shot at, from its joint
 local HOME, HOME_CLEAR = Vector3.new(0, 0, 50), 130 -- this near to the base it turns back
 local LOUD_CAR = 10 -- studs a second
+local HEARS_AFTER = 12 -- seconds somebody on foot who keeps quiet has before it comes
 local LOUD_SHOT = 2.5 -- seconds a shot is heard
 local TRUNK = 8 -- studs from a tree that are under it
 local BREATHER = 8 -- seconds of peace for a car that has just stopped
@@ -82,7 +88,8 @@ local heli: HeliRules.Heli? = nil
 local machine: Machine? = nil
 local info: Info? = nil
 local toldAt = -math.huge
-local raid: Info?, raidAt = nil, -math.huge
+local roaming: Info?, roamAt = nil, -math.huge
+local comesAt: number? = nil -- without a strike, once somebody is out there
 local plan: Plan? = nil
 -- The day, how many strikes it has had, and what it did on them.
 local day: { key: any, strikes: number, hadLast: boolean, isShot: boolean, habit: HeliRules.Habit } = { key = nil, strikes = 0, hadLast = false, isShot = false, habit = {} }
@@ -205,13 +212,13 @@ local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 
 -- A wall or a roof between them. Fences, poles and panes are not.
--- Who it is after now: whoever is out on the road, or else the base.
+-- Who it is after now: those on the strike, or else whoever is out there.
 local function current(): Info?
 	local clock = os.clock()
 	if info and info.isOn and clock - toldAt < FRESH then
 		return info
 	end
-	return if raid and clock - raidAt < FRESH then raid else nil
+	return if roaming and clock - roamAt < FRESH then roaming else nil
 end
 
 local function isBlocked(from: Vector3, to: Vector3): boolean
@@ -219,6 +226,9 @@ local function isBlocked(from: Vector3, to: Vector3): boolean
 	local told = current()
 	if told and told.vehicle and told.vehicle.Parent then
 		table.insert(ignore, told.vehicle.Parent)
+	end
+	for _, ride in told and told.more or {} do
+		table.insert(ignore, ride.root.Parent :: Instance)
 	end
 	for _, player in Players:GetPlayers() do
 		if player.Character then
@@ -255,9 +265,19 @@ local function isUnder(it: HeliRules.Heli, key: any, at: Vector3): boolean
 	return last.isHidden
 end
 
-local function preysOf(told: Info, it: HeliRules.Heli?): { HeliRules.Prey }
+local function isNearHome(at: Vector3): boolean
+	return ((at - HOME) * Vector3.new(1, 0, 1)).Magnitude <= HOME_CLEAR
+end
+
+-- Whoever is out there, and whether there were only some near home.
+local function preysOf(told: Info, it: HeliRules.Heli?): ({ HeliRules.Prey }, boolean)
 	local list: { HeliRules.Prey } = {}
+	local isAnyHome = false
 	local function add(key: any, part: BasePart, isCar: boolean, isLoud: boolean)
+		if isNearHome(part.Position) then
+			isAnyHome = true
+			return
+		end
 		table.insert(list, {
 			key = key,
 			at = part.Position,
@@ -272,6 +292,9 @@ local function preysOf(told: Info, it: HeliRules.Heli?): { HeliRules.Prey }
 	if vehicle then
 		add(vehicle, vehicle, true, vehicle.AssemblyLinearVelocity.Magnitude > LOUD_CAR)
 	end
+	for _, ride in told.more or {} do
+		add(ride.root, ride.root, true, ride.root.AssemblyLinearVelocity.Magnitude > LOUD_CAR)
+	end
 	local clock = os.clock()
 	for player in told.out do
 		local character = player.Character
@@ -281,17 +304,7 @@ local function preysOf(told: Info, it: HeliRules.Heli?): { HeliRules.Prey }
 			add(player, root, false, clock - Sidearm.firedAt(player) < LOUD_SHOT)
 		end
 	end
-	return list
-end
-
--- All of them are nearly home, where it does not go.
-local function isHome(preys: { HeliRules.Prey }): boolean
-	for _, prey in preys do
-		if ((prey.at - HOME) * Vector3.new(1, 0, 1)).Magnitude > HOME_CLEAR then
-			return false
-		end
-	end
-	return #preys > 0
+	return list, isAnyHome and #list == 0
 end
 
 -- SHOT AT ---------------------------------------------------------------------------------------
@@ -307,7 +320,7 @@ local function track(it: HeliRules.Heli, m: Machine)
 			-- The lamp is part of the hull's model, as the eye is of a guard's.
 			local where: HeliRules.Spot = if spot == "Hull" and blow.isWeak then "Lamp" else spot
 			local told = current()
-			local broke = HeliRules.hit(it, where, much, blow.from, if told then preysOf(told, nil) else {})
+			local broke = HeliRules.hit(it, where, much, blow.from, if told then (preysOf(told, nil)) else {})
 			if broke == "Lamp" then
 				m.hull:SetAttribute("LampOut", true)
 				m.hull:SetAttribute("Weak", nil)
@@ -351,12 +364,12 @@ end
 
 -- WHAT IT DOES ------------------------------------------------------------------------------------
 
-local function launch(told: Info, preys: { HeliRules.Prey }, was: HeliRules.Heli?)
+local function launch(told: Info, prey: HeliRules.Prey, was: HeliRules.Heli?)
 	local people = 0
 	for _ in told.out do
 		people += 1
 	end
-	local it = HeliRules.new(random, preys[1].at, people, day.habit, preys[1].vel)
+	local it = HeliRules.new(random, prey.at, people, day.habit, prey.vel)
 	if was then
 		-- The same one, as it was when it left.
 		it.hull, it.hullMost, it.lamp, it.engine, it.tail = was.hull, was.hullMost, was.lamp, was.engine, was.tail
@@ -375,6 +388,12 @@ local function harm(told: Info, prey: HeliRules.Prey, at: Vector3)
 		return
 	end
 	if prey.isCar then
+		for _, ride in told.more or {} do
+			if ride.root == prey.key then
+				ride.hurt(HeliRules.HARM_CAR, at)
+				return
+			end
+		end
 		told.hurt(HeliRules.HARM_CAR, at)
 		return
 	end
@@ -426,7 +445,11 @@ local function act(it: HeliRules.Heli, m: Machine, told: Info?, events: { HeliRu
 			m.hull:SetAttribute("Dart", event.at)
 		elseif event.kind == "Jam" then
 			m.hull:SetAttribute("Dart", nil)
-			if told and #event.hits > 0 and told.jam then
+			local isHit = false
+			for _, prey in event.hits do
+				isHit = isHit or (told ~= nil and prey.key == told.vehicle)
+			end
+			if told and isHit and told.jam then
 				told.jam()
 			elseif told then
 				told.near()
@@ -472,16 +495,40 @@ local function step(dt: number)
 		end
 	end
 	local it, m = heli, machine
-	local preys = if told then preysOf(told, it) else {}
+	local preys: { HeliRules.Prey }, isHome = {}, false
+	if told then
+		preys, isHome = preysOf(told, it)
+	end
 	local isGrounded = Storm.isGrounding() and not isForced()
+
+	-- With no strike on it comes by itself for whoever stays out there.
+	if not told or not told.isRoaming or #preys == 0 then
+		comesAt = nil
+	elseif it then
+		comesAt = clock + random:NextNumber(HeliRules.ROAM_AGAIN[1], HeliRules.ROAM_AGAIN[2])
+	elseif not comesAt then
+		comesAt = clock + random:NextNumber(HeliRules.ROAM_AFTER[1], HeliRules.ROAM_AFTER[2])
+	elseif clock >= comesAt and not plan and not day.isShot then
+		plan = { at = clock, isHomeward = false, was = nil }
+	end
 
 	-- Time to come?
 	if told and plan and (not it or it.mode == "Gone") then
 		local coming = plan
-		if clock >= coming.at and not isGrounded and not told.isBusy and (told.isHomeward or not coming.isHomeward) and #preys > 0 and (told.isRaid or (not isHome(preys) and preys[1].isLoud)) and not MapPlan.isCovered(preys[1].at.X, preys[1].at.Z) then
-			plan = nil
-			launch(told, preys, coming.was)
-			return
+		if clock >= coming.at and not isGrounded and not told.isBusy and (told.isHomeward or not coming.isHomeward) then
+			-- Whoever can be heard, or after a while anybody.
+			local isLate = clock >= coming.at + HEARS_AFTER
+			local list = {}
+			for _, prey in preys do
+				if (prey.isLoud or isLate) and not MapPlan.isCovered(prey.at.X, prey.at.Z) then
+					table.insert(list, prey)
+				end
+			end
+			if #list > 0 then
+				plan = nil
+				launch(told, list[random:NextInteger(1, #list)], coming.was)
+				return
+			end
 		end
 	elseif not told then
 		plan = nil
@@ -501,7 +548,7 @@ local function step(dt: number)
 	local events = HeliRules.step(it, dt, {
 		preys = heard(it, preys),
 		isAlone = told ~= nil and told.isAlone,
-		isOver = told == nil or (not told.isRaid and isHome(preys)) or isGrounded,
+		isOver = told == nil or isHome or isGrounded,
 		place = if told then told.place else nil,
 	})
 	act(it, m, told, events)
@@ -569,10 +616,10 @@ function Helicopter.tell(new: Info)
 	toldAt = os.clock()
 end
 
-function Helicopter.raid(new: Info, isNew: boolean?)
-	raid, raidAt = new, os.clock()
-	if isNew and not heli and not plan then
-		plan = { at = os.clock() + random:NextNumber(5, 12), isHomeward = false, was = nil }
+function Helicopter.roam(new: Info?, sky: Sky)
+	roaming, roamAt = new, os.clock()
+	if sky.key ~= day.key then
+		day = { key = sky.key, strikes = 0, hadLast = false, isShot = false, habit = day.habit }
 	end
 end
 

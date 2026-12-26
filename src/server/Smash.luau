@@ -1,12 +1,11 @@
 --!strict
--- What machines wreck when nobody is there to stop them: the desks in the hall, one by one, and
--- the car where it stands (shared/DoorRules.luau). A smashed one is dark, cracked and smoking,
+-- What machines wreck when nobody is there to stop them: the desks in the hall, one by one
+-- (shared/DoorRules.luau). A smashed one is dark, cracked and smoking,
 -- and nothing can be done at it until somebody has been there with a wrench.
 --
 --   Smash.build(room)          once
 --   Smash.near(at, isFree)     the nearest thing left: where to stand, and what it is
 --   Smash.hit(thing, dt)       true if that was the end of it
---   Smash.car(), Smash.hitCar(dt)   where to stand at the car if it is parked at home
 --   Smash.reset()              all whole, for a new day
 
 local Debris = game:GetService("Debris")
@@ -16,13 +15,11 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.DoorRules)
-local CarDamage = require(script.Parent.CarDamage)
 local Credits = require(script.Parent.Credits)
 
 export type Thing = { name: string, at: Vector3, stands: Vector3, screens: { BasePart }, left: number, isDown: boolean, shows: { Instance }, prompt: ProximityPrompt?, quiet: { [ProximityPrompt]: number } }
 
 local FLAT = Vector3.new(1, 0, 1)
-local HOME = Vector3.new(0, 0, 60)
 local BLACK, CRACK = Color3.fromRGB(4, 4, 5), Color3.fromRGB(150, 160, 166)
 
 local Smash = {}
@@ -182,37 +179,6 @@ function Smash.hit(thing: Thing, dt: number): boolean
 		return true
 	end
 	return false
-end
-
--- Beside it, if it stands in the yard with nobody in it and something left to break.
--- Where the one with this number stands at it: some on its left, some on its right.
-function Smash.car(number: number?): Vector3?
-	local car = Workspace:FindFirstChild("Car")
-	local root = car and car:IsA("Model") and car.PrimaryPart
-	if not root or CarDamage.isBroken() or root.AssemblyLinearVelocity.Magnitude > 3 or ((root.Position - HOME) * FLAT).Magnitude > 60 then
-		return nil
-	end
-	for _, player in Players:GetPlayers() do
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		local seat = humanoid and humanoid.SeatPart
-		if seat and seat:IsDescendantOf(car :: Model) then
-			return nil
-		end
-	end
-	local side = if (number or 0) % 2 == 0 then 1 else -1
-	return (root.CFrame * CFrame.new(5.6 * side, 0, if (number or 0) % 4 < 2 then -4 else 3)).Position * FLAT
-end
-
-function Smash.carAt(): Vector3?
-	local car = Workspace:FindFirstChild("Car")
-	local root = car and car:IsA("Model") and car.PrimaryPart
-	return if root then root.Position else nil
-end
-
-function Smash.hitCar(dt: number)
-	local car = Workspace:FindFirstChild("Car") :: Model
-	local root = car.PrimaryPart :: BasePart
-	CarDamage.hit(Rules.CAR_BLOW * dt, (root.CFrame * CFrame.new(5, 0, -4)).Position)
 end
 
 function Smash.reset()

@@ -31,7 +31,7 @@ local RoadTrapRules = {}
 
 RoadTrapRules.GAP = 9.5 -- the car is 7.9 wide
 RoadTrapRules.SPOTS = {
-	{ kind = "Hauler", x = -634, z = 397, half = 10, alongX = false, side = 1 },
+	{ kind = "Hauler", x = -470, z = 330, half = 10, alongX = true, side = -1 },
 	{ kind = "Hauler", x = 432, z = 301, half = 11, alongX = true, side = -1 },
 	{ kind = "Arm", x = -112, z = 73, half = 9, alongX = true },
 	{ kind = "Arm", x = 391, z = 301, half = 11, alongX = true },

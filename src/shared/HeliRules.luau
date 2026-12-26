@@ -134,6 +134,8 @@ HeliRules.DAY_ONE = { [-2] = 0.75, [-1] = 0.8, [0] = 0.88, [1] = 0.92, [2] = 0.9
 HeliRules.LATER = { [-2] = 0.85, [-1] = 0.9, [0] = 0.95, [1] = 0.97, [2] = 1, [3] = 1 } :: { [number]: number }
 HeliRules.AGAIN = 0.95 -- times that, right after a drive that had it
 HeliRules.HOMEWARD = 0.15 -- this many of them only come for the core on the way home
+HeliRules.ROAM_AFTER = { 14, 40 } -- with no strike on: seconds somebody is out there until it comes
+HeliRules.ROAM_AGAIN = { 45, 110 } -- and from when it left until it is back
 HeliRules.AFTER = { 0.2, 1.2 } -- seconds on the road until it is sent
 
 -- THE HUNT

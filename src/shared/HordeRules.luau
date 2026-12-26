@@ -29,7 +29,7 @@ HordeRules.BREATH = 14 -- seconds after it before the next alarm
 HordeRules.RADIUS = 165
 HordeRules.MIDDLE = Vector3.new(0, 0, 60)
 HordeRules.HUNT_SEES = 170
-HordeRules.BREAK_SEES = 20 -- a breaker turns on whoever is this near
+HordeRules.BREAK_SEES = 36 -- a breaker turns on whoever is this near
 HordeRules.GUARD_SEES = 40
 HordeRules.GRACE = 7 -- seconds that they leave somebody alone who has just got up again
 HordeRules.GUARD_KEEPS = 34 -- it goes no further than this from what it guards
@@ -104,11 +104,6 @@ end
 
 function HordeRules.quick(push: number): number
 	return math.min(HordeRules.QUICKEST, 1 + (push - 1) * HordeRules.QUICKER)
-end
-
--- The helicopter comes to the yard with it.
-function HordeRules.hasHelicopter(push: number, day: number): boolean
-	return push % 2 == 0 or push + day >= 5
 end
 
 function HordeRules.every(push: number): number

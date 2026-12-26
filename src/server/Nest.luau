@@ -36,6 +36,7 @@ local Credits = require(script.Parent.Credits)
 local Hazards = require(script.Parent.Hazards)
 local PlugBoxes = require(script.Parent.PlugBoxes)
 local Props = require(script.Parent.Props)
+local Ride = require(script.Parent.Ride)
 local Sidearm = require(script.Parent.Sidearm)
 local Storm = require(script.Parent.Storm)
 local Upgrades = require(script.Parent.Upgrades)
@@ -726,7 +727,7 @@ local function fire(nest: Nest, guard: Guard, people: { Person })
 	for _, person in people do
 		local at = seenAt(from, person)
 		if at and NestRules.isOnLine(at, from, to) then
-			person.humanoid:TakeDamage(NestRules.DAMAGE)
+			Ride.harm(person.humanoid, NestRules.DAMAGE, person.root.Position, 0.5)
 			nest.hooks.onShot(person.player)
 		end
 	end
@@ -807,7 +808,9 @@ end
 
 -- Every frame while somebody is out. `people` are those out there, alive and on
 -- foot: nobody in a seat is shot at.
-function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
+-- `riders`: who sits in something. The guards shoot at that as well.
+function Nest.step(nest: Nest, dt: number, onFoot: { Person }, crew: number, riders: { Person }?)
+	local people = onFoot
 	local clock = os.clock()
 	nest.clock += dt
 	nest.crew = crew
@@ -823,6 +826,10 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 		for _, player in Players:GetPlayers() do
 			if player.Character then
 				table.insert(ignore, player.Character)
+				local ride = Ride.of(player.Character:FindFirstChildOfClass("Humanoid"))
+				if ride then
+					table.insert(ignore, ride.model)
+				end
 			end
 		end
 		wall.FilterDescendantsInstances = ignore
@@ -852,6 +859,10 @@ function Nest.step(nest: Nest, dt: number, people: { Person }, crew: number)
 	})
 	if #nest.guards == 0 then
 		return
+	end
+	if riders and #riders > 0 then
+		people = table.clone(people)
+		table.move(riders, 1, #riders, #people + 1, people)
 	end
 	local byPlayer: { [Player]: Person } = {}
 	local least = math.huge

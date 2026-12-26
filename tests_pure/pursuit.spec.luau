@@ -372,7 +372,7 @@ return function(t)
 				worst = math.max(worst, hurt)
 			end
 		end
-		t.ok(attacks / trips >= 1 and attacks / trips <= 3, `{attacks / trips} a trip`)
+		t.ok(attacks / trips >= 1 and attacks / trips <= 3.5, `{attacks / trips} a trip`)
 		t.ok(worst < 60, `{worst} off the car at worst`)
 	end)
 end

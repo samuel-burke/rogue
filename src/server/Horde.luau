@@ -26,10 +26,10 @@ local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
 local DropRules = require(ReplicatedStorage.Shared.DropRules)
 local GarageDoor = require(script.Parent.GarageDoor)
 local Drops = require(script.Parent.Drops)
-local Helicopter = require(script.Parent.Helicopter)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
 local Raid = require(script.Parent.Raid)
+local Ride = require(script.Parent.Ride)
 local Smash = require(script.Parent.Smash)
 
 local FLAT = Vector3.new(1, 0, 1)
@@ -60,7 +60,7 @@ local function people(): { any }
 		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
 			firstSeen[character :: Model] = firstSeen[character :: Model] or clock
 		end
-		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and not humanoid.SeatPart and ((root.Position - Rules.MIDDLE) * FLAT).Magnitude < HOME then
+		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and (not humanoid.SeatPart or Ride.of(humanoid)) and ((root.Position - Rules.MIDDLE) * FLAT).Magnitude < HOME then
 			table.insert(list, { player = player, root = root })
 		end
 	end
@@ -131,18 +131,8 @@ local goTo: (pack: Raid.Pack, walker: any, goal: Vector3, dt: number) -> boolean
 
 local atDesk: { [any]: { who: any, till: number } } = {}
 
--- Something to wreck, with nobody near: the car in the yard, or a desk in the hall.
+-- Something to wreck, with nobody near: a desk in the hall. A car with nobody in it is nothing to them.
 local function wreck(pack: Raid.Pack, walker: any, dt: number): string?
-	local car = if walker.slot % 3 == 0 then Smash.car(walker.slot // 3) else nil
-	if car and walker.at.Z > DoorRules.Z then
-		if not goTo(pack, walker, car, dt) then
-			return "Walk"
-		end
-		walker.look = ((Smash.carAt() or car) - walker.at) * FLAT
-		walker.look = if walker.look.Magnitude > 0.1 then walker.look.Unit else -Vector3.zAxis
-		Smash.hitCar(dt)
-		return "Pound"
-	end
 	-- One machine to a desk, so that they spread over the hall.
 	local clock = os.clock()
 	local thing = Smash.near(walker.at, function(it: any): boolean
@@ -374,27 +364,6 @@ function Horde.isDue(): boolean
 	return state ~= nil and state.isDue
 end
 
--- It has its light and its gun on whoever is in the yard.
-local function tellHelicopter(crowd: { any }, isNew: boolean)
-	local out = {}
-	for _, near in crowd do
-		out[near.player] = true
-	end
-	Helicopter.raid({
-		isOn = true,
-		isRaid = true,
-		isHomeward = false,
-		isAlone = #Players:GetPlayers() <= 1,
-		isBroken = false,
-		vehicle = nil,
-		out = out,
-		place = nil,
-		hurt = function() end,
-		near = function() end,
-		shot = function() end,
-	}, isNew)
-end
-
 local function finish(current: Rules.State, isBeaten: boolean, isSilent: boolean?)
 	-- Whatever is still up falls where it stands: EON has let go of them.
 	for _, pack in packs do
@@ -465,9 +434,6 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 		if os.clock() - (firstSeen[near.player.Character] or 0) >= Rules.GRACE then
 			table.insert(crowd, near)
 		end
-	end
-	if Rules.hasHelicopter(current.push, current.day) then
-		tellHelicopter(crowd, current.ran - dt <= 0)
 	end
 	choose(packs.Hunter.list, crowd)
 	working = 0

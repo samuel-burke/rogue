@@ -646,7 +646,8 @@ end
 -- Back to its place once everyone has left it far away.
 local function checkEmpty(self: Data, dt: number)
 	local position = self.root.Position
-	if next(self.riders) or next(self.reserved) or (position - self.spec.start.Position).Magnitude < FAR then
+	-- Nor with EON's core on it.
+	if next(self.riders) or next(self.reserved) or self.model:GetAttribute("Loaded") or (position - self.spec.start.Position).Magnitude < FAR then
 		self.emptyFor = 0
 		return
 	end
@@ -1303,7 +1304,7 @@ end
 ---------------------------------------------------------------- the town's
 
 -- Where the wheels are, from the floor under the middle, and the hood lamps.
-export type Town = Spec & { prop: string, wheels: { Vector3 }, radius: number, size: Vector3, cabin: { Vector3 }, lamp: Vector3, exhaust: Vector3? }
+export type Town = Spec & { prop: string, wheels: { Vector3 }, radius: number, size: Vector3, cabin: { Vector3 }, lamp: Vector3, exhaust: Vector3?, cargo: Vector3? }
 
 -- One of the town's, from the props of assets/patrol: `prop` .. "Body", "Wheel" and the doors.
 local function buildTown(spec: Town, parent: Instance): Data
@@ -1490,6 +1491,7 @@ export type Handle = {
 	isSunk: () -> boolean,
 	placeAt: (at: CFrame) -> (),
 	reset: () -> (),
+	cargo: Vector3, -- where a core stands on it, from its root
 }
 
 -- One more, for the town. It may come before Truck.start().
@@ -1518,6 +1520,7 @@ function Truck.add(spec: Town, parent: Instance): Handle
 		reset = function()
 			resetIt(self)
 		end,
+		cargo = (spec.cargo or Vector3.new(0, 4, 4)) - Vector3.new(0, spec.shape.ride, 0),
 	}
 end
 

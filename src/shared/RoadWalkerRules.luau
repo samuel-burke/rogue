@@ -19,11 +19,17 @@ local RoadWalkerRules = {}
 
 RoadWalkerRules.SPOTS = {
 	{ kind = "Walkers", x = -88, z = 73, half = 9, alongX = true, side = 1 },
-	{ kind = "Walkers", x = -512, z = 214, half = 10, alongX = true, side = -1 },
+	{ kind = "Walkers", x = -509, z = 214, half = 10, alongX = true, side = -1 },
 	{ kind = "Walkers", x = -634, z = 272, half = 10, alongX = false, side = -1 },
 	{ kind = "Walkers", x = -520, z = 330, half = 10, alongX = true, side = -1 },
 	{ kind = "Walkers", x = 216, z = 301, half = 11, alongX = true, side = -1 },
 	{ kind = "Walkers", x = 330, z = 73, half = 10, alongX = true, side = -1 },
+	-- The open country in the south.
+	{ kind = "Walkers", x = 140, z = 1000, half = 13, alongX = false, side = 1 },
+	{ kind = "Walkers", x = 509, z = 560, half = 13, alongX = false, side = -1 },
+	{ kind = "Walkers", x = 60, z = 1230, half = 13, alongX = true, side = 1 },
+	{ kind = "Walkers", x = -460, z = 860, half = 13, alongX = true, side = 1 },
+	{ kind = "Walkers", x = -634, z = 540, half = 13, alongX = false, side = -1 },
 } :: { any }
 
 RoadWalkerRules.OFF = 14 -- studs off the road where they come from

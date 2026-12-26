@@ -60,6 +60,7 @@ local HideSites = require(script.Parent.HideSites)
 local HoldOut = require(script.Parent.HoldOut)
 local Mission = require(script.Parent.Mission)
 local Nest = require(script.Parent.Nest)
+local Ride = require(script.Parent.Ride)
 local Props = require(script.Parent.Props)
 local RoadTraps = require(script.Parent.RoadTraps)
 local RoadWalkers = require(script.Parent.RoadWalkers)
@@ -69,6 +70,7 @@ local Sidearm = require(script.Parent.Sidearm)
 local Sites = require(script.Parent.SortieSites)
 local Sneak = require(script.Parent.Sneak)
 local TownCars = require(script.Parent.TownCars)
+local VehicleHull = require(script.Parent.VehicleHull)
 local Truck = require(script.Parent.Truck)
 local Upgrades = require(script.Parent.Upgrades)
 
@@ -123,6 +125,8 @@ type HuntState = {
 }
 
 type Site = Sites.Site
+-- What can take the core besides the roadster.
+type Hauler = { root: BasePart, seated: () -> { Player }, isSunk: () -> boolean, spot: Vector3, isTruck: boolean }
 type Place = "Stand" | "Ground" | "Hand" | "Car" | "Truck"
 type Mood = "Chase" | "Latched" | "Above" | "Beside" | "Charge" | "Behind"
 type Chaser = { drone: Hazards.Drone, mood: Mood, since: number, slot: number, joint: Weld?, nextAt: number, aim: Vector3, nearest: number, gun: Gun?, blowAt: number, mind: FlyRules.Mind }
@@ -137,11 +141,12 @@ type Run = {
 	case: Part,
 	stand: Vector3, -- where the core is while it is in the machine
 	prompt: ProximityPrompt,
-	place: Place,
+	place: Place, -- "Truck" is the truck or one of the town's: `hauler`
+	hauler: Hauler?,
 	carrier: Player?,
 	charge: ("near" | "far")?, -- EON has one under the bridge, and for whom: on the way out or back
 	grip: Weld?,
-	from: Place?, -- what it was just lifted off, so it does not go straight back
+	from: BasePart?, -- what it was just lifted off, so it does not go straight back
 	fromAt: number,
 	condition: number, -- 100 down to 0
 	chasers: { Chaser },
@@ -182,6 +187,7 @@ local CLEAR_OF = 210 -- this near to where they are going the hounds turn away
 local ALONE_DAMAGE = 0.25
 local GONE_SECONDS = 3 -- with nobody left out there a strike is over
 local CHASERS_MOST = 5
+local OPENS = 200 -- one of the others with people in it, this near to the place, has gone for it
 local AT_SMALL = 110 -- nearer than this to a small place is there
 local UNDER_ROOF = 8 -- how high the drones fly through the tunnel
 
@@ -267,8 +273,36 @@ local function roadBy(at: Vector3): CFrame
 	return best
 end
 
-local function carrierOf(place: Place): BasePart?
-	return if place == "Car" then carRoot() elseif place == "Truck" then Truck.root() else nil
+local function carrierOf(current: Run): BasePart?
+	return if current.place == "Car" then carRoot() elseif current.place == "Truck" and current.hauler then current.hauler.root else nil
+end
+
+-- The truck and what stands in the town.
+local function haulers(): { Hauler }
+	local list: { Hauler } = {}
+	local truckRoot = Truck.root()
+	if truckRoot then
+		local spot = Truck.CargoSpots and Truck.CargoSpots[2]
+		table.insert(list, { root = truckRoot, seated = Truck.getSeated, isSunk = Truck.isSunk, spot = if spot then spot.Position else Vector3.new(0, 4, 6), isTruck = true })
+	end
+	for _, one in TownCars.all() do
+		table.insert(list, { root = one.root(), seated = one.seated, isSunk = one.isSunk, spot = one.cargo, isTruck = false })
+	end
+	return list
+end
+
+-- The one of them that is out with somebody in it. The one with the core first.
+local function hauling(current: Run): Hauler?
+	local own = if current.place == "Truck" then current.hauler else nil
+	if own and #own.seated() > 0 then
+		return own
+	end
+	for _, one in haulers() do
+		if #one.seated() > 0 and flat(one.root.Position, HOME) > AWAY then
+			return one
+		end
+	end
+	return nil
 end
 
 -- LETTING GO ----------------------------------------------------------------
@@ -345,6 +379,10 @@ local function letGo(current: Run)
 		current.grip:Destroy()
 		current.grip = nil
 	end
+	if current.hauler then
+		(current.hauler.root.Parent :: Instance):SetAttribute("Loaded", nil)
+		current.hauler = nil
+	end
 	if current.carrier then
 		current.carrier:SetAttribute("Burden", nil)
 		current.carrier = nil
@@ -412,7 +450,7 @@ local function lift(current: Run, player: Player)
 	if not torso or not torso:IsA("BasePart") or (root.Position - current.case.Position).Magnitude > REACH then
 		return
 	end
-	local vehicle = carrierOf(current.place)
+	local vehicle = carrierOf(current)
 	if vehicle and vehicle.AssemblyLinearVelocity.Magnitude > 4 then
 		return
 	end
@@ -420,7 +458,7 @@ local function lift(current: Run, player: Player)
 	if not mayTake(current, hunt) then
 		return
 	end
-	local from = current.place
+	local from = carrierOf(current)
 	for _, chaser in current.chasers do
 		if chaser.joint then
 			unlatch(chaser)
@@ -447,13 +485,15 @@ local function lift(current: Run, player: Player)
 	hold(current, torso, CFrame.new(0, -0.1, -1.9))
 end
 
-local function load(current: Run, place: Place, target: BasePart)
+local function load(current: Run, place: Place, target: BasePart, hauler: Hauler?)
 	letGo(current)
 	current.place = place
 	local tall = current.case.Size.Y / 2
 	local offset = Vector3.new(0, 1.75 + tall, 5.4)
-	if place == "Truck" then
-		offset = Truck.CargoSpots[2].Position + Vector3.new(0, tall, 0)
+	if hauler then
+		current.hauler = hauler
+		offset = hauler.spot + Vector3.new(0, tall, 0);
+		(target.Parent :: Instance):SetAttribute("Loaded", true)
 	end
 	hold(current, target, CFrame.new(offset))
 	current.homeFor = 0
@@ -602,6 +642,9 @@ local function hurt(current: Run, amount: number, at: Vector3)
 		end
 	else
 		amount *= 0.5
+		if current.hauler then
+			VehicleHull.hit(current.hauler.root.Parent :: Instance, amount)
+		end
 	end
 	if current.place == "Car" or current.place == "Truck" then
 		current.condition = math.max(0, current.condition - amount)
@@ -921,25 +964,111 @@ local function stepHounds(current: Run, chassis: BasePart)
 	end
 end
 
--- What the helicopter goes by (Helicopter.luau). It sees to itself.
+-- Everybody who is away from the base, on foot or not, and every vehicle with somebody in it
+-- but that one: the helicopter is after all of them.
+local function wanderers(but: BasePart?): ({ [Player]: boolean }, { Helicopter.Ride })
+	local out: { [Player]: boolean } = {}
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root and flat(root.Position, HOME) > AWAY then
+			out[player] = true
+		end
+	end
+	local more: { Helicopter.Ride } = {}
+	local ease = if #Players:GetPlayers() <= 1 then CarHurt.ALONE else 1
+	local function add(root: BasePart, hit: (amount: number, at: Vector3) -> ())
+		if root ~= but and flat(root.Position, HOME) > AWAY then
+			table.insert(more, {
+				root = root,
+				hurt = function(amount: number, at: Vector3)
+					hit(amount * ease, at)
+					signal:FireAllClients("Hit", at)
+				end,
+			})
+		end
+	end
+	if #car:getSeated() > 0 and not car:isSunk() then
+		add(carRoot(), function(amount: number, at: Vector3)
+			CarDamage.hit(amount, at)
+		end)
+	end
+	for _, one in haulers() do
+		if #one.seated() > 0 and not one.isSunk() then
+			add(one.root, function(amount: number)
+				VehicleHull.hit(one.root.Parent :: Instance, amount)
+			end)
+		end
+	end
+	return out, more
+end
+
+-- What it goes by all day long, strike or no strike. Nil with everybody at home.
+function Sortie.roaming(): Helicopter.Info?
+	local out, more = wanderers(nil)
+	if next(out) == nil then
+		return nil
+	end
+	local first = more[1]
+	local isCar = first ~= nil and first.root == carRoot()
+	return {
+		isOn = true,
+		isRoaming = true,
+		isHomeward = true,
+		isAlone = #Players:GetPlayers() <= 1,
+		isBroken = first ~= nil and (if isCar then CarDamage.isBroken() else VehicleHull.isBroken(first.root.Parent :: Instance)),
+		vehicle = if first then first.root else nil,
+		more = table.move(more, 2, #more, 1, {}),
+		out = out,
+		place = nil,
+		hurt = if first then first.hurt else function() end,
+		near = function()
+			if isCar then
+				car.model:SetAttribute("Close", ((car.model:GetAttribute("Close") or 0) :: number) + 1)
+			end
+		end,
+		jam = function()
+			if isCar then
+				CarDamage.jam(HeliRules.JAM_SECONDS)
+			end
+		end,
+		shot = function(player: Player)
+			signal:FireClient(player, "Shot")
+		end,
+	}
+end
+
+-- What the helicopter goes by on a strike (Helicopter.luau). It sees to itself.
 local function tellHelicopter(current: Run)
-	local inTruck = Truck.getSeated()
+	local other = if #car:getSeated() == 0 then hauling(current) else nil
+	local vehicle = if #car:getSeated() > 0 then carRoot() elseif other then other.root else nil
+	local out, more = wanderers(vehicle)
 	Helicopter.tell({
 		jam = function()
-			CarDamage.jam(HeliRules.JAM_SECONDS)
+			if not other then
+				CarDamage.jam(HeliRules.JAM_SECONDS)
+			end
 		end,
 		isOn = current.hasLeft,
 		isHomeward = current.place ~= "Stand",
 		isAlone = current.isAlone,
-		isBroken = CarDamage.isBroken(),
-		vehicle = if #car:getSeated() > 0 then carRoot() elseif current.place == "Truck" and #inTruck > 0 then Truck.root() else nil,
-		out = current.hunt.out,
+		isBroken = if other then VehicleHull.isBroken(other.root.Parent :: Instance) else CarDamage.isBroken(),
+		vehicle = vehicle,
+		more = more,
+		out = out,
 		place = if isKnown(current.hunt) then current.hunt.nest.frame.Position else nil,
 		hurt = function(amount: number, at: Vector3)
-			hurt(current, amount, at)
+			if other and not (current.place == "Truck" and current.hauler and current.hauler.root == other.root) then
+				-- Only what they sit in: the core is somewhere else.
+				VehicleHull.hit(other.root.Parent :: Instance, amount * (if current.isAlone then CarHurt.ALONE else 1))
+				signal:FireAllClients("Hit", at)
+			else
+				hurt(current, amount, at)
+			end
 		end,
 		near = function()
-			nearMiss(current, carRoot())
+			if not other then
+				nearMiss(current, carRoot())
+			end
 		end,
 		shot = function(player: Player)
 			signal:FireClient(player, "Shot")
@@ -947,19 +1076,34 @@ local function tellHelicopter(current: Run)
 	})
 end
 
--- What EON has along the road (RoadTraps.luau). It never bothers the truck.
+-- What EON has along the road (RoadTraps.luau): for the roadster, or one of the town's with
+-- somebody in it. It never bothers the truck.
 local function tellRoad(current: Run)
 	local riders = car:getSeated()
+	local root = if #riders > 0 and current.place ~= "Truck" and not CarDamage.isBroken() then carRoot() else nil
+	if #riders == 0 then
+		local other = hauling(current)
+		if other and not other.isTruck and not VehicleHull.isBroken(other.root.Parent :: Instance) then
+			root, riders = other.root, other.seated()
+		end
+	end
 	local road: RoadTraps.Info = {
-		car = if #riders > 0 and current.hasLeft and current.place ~= "Truck" and not CarDamage.isBroken() then carRoot() else nil,
+		car = if current.hasLeft then root else nil,
 		riders = riders,
 		isHomeward = current.place ~= "Stand",
 		isChased = #current.chasers > 0,
 		hurt = function(amount: number, at: Vector3)
-			hurt(current, amount, at)
+			if root and root ~= carRoot() and not (current.place == "Truck" and current.hauler and current.hauler.root == root) then
+				VehicleHull.hit(root.Parent :: Instance, amount * (if current.isAlone then CarHurt.ALONE else 1))
+				signal:FireAllClients("Hit", at)
+			else
+				hurt(current, amount, at)
+			end
 		end,
 		near = function()
-			nearMiss(current, carRoot())
+			if root == carRoot() then
+				nearMiss(current, carRoot())
+			end
 		end,
 		drop = function(at: Vector3, reach: number)
 			for _, chaser in table.clone(current.chasers) do
@@ -1275,10 +1419,22 @@ local function begin(hunt: HuntState)
 	end
 end
 
-local function leave(current: Run, hunt: HuntState)
+-- Somebody in one of the others, or on foot, is nearly there. In the roadster it is enough
+-- to leave: the others are driven about for fun as well.
+local function isBesidePlace(current: Run): boolean
+	local at = current.hunt.nest.frame.Position
+	for _, one in haulers() do
+		if #one.seated() > 0 and flat(one.root.Position, HOME) > AWAY and (flat(one.root.Position, at) < OPENS or isAtPlace(current, one.root.Position)) then
+			return true
+		end
+	end
+	return false
+end
+
+local function leave(current: Run, hunt: HuntState, isBy: boolean)
 	local clock = os.clock()
 	-- Somebody who was already driving about when this opened has not left for it.
-	if clock < hunt.askAt or not (hunt.isArmed or isAtPlace(current, carRoot().Position)) then
+	if clock < hunt.askAt or not (hunt.isArmed or isBy or isAtPlace(current, carRoot().Position)) then
 		return
 	end
 	if not hunt.options.onLeave() then
@@ -1324,10 +1480,22 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 	if current.carrier then
 		hunt.out[current.carrier] = true
 	end
-	for _, player in if current.place == "Truck" then Truck.getSeated() else {} do
-		hunt.out[player] = true
+	for _, one in haulers() do
+		if flat(one.root.Position, HOME) > AWAY or one.root == carrierOf(current) then
+			for _, player in one.seated() do
+				hunt.out[player] = true
+			end
+		end
+	end
+	-- However they got there.
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root and isFarOff(root.Position) and isAtPlace(current, root.Position) then
+			hunt.out[player] = true
+		end
 	end
 	local people: { Nest.Person } = {}
+	local seated: { Nest.Person } = {}
 	local isAnyoneOut, isThere = false, false
 	table.clear(hunt.riders)
 	for player in hunt.out do
@@ -1347,6 +1515,9 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 			table.insert(people, { player = player, root = root, humanoid = humanoid })
 		else
 			table.insert(hunt.riders, root.Position)
+			if Ride.of(humanoid) then
+				table.insert(seated, { player = player, root = root, humanoid = humanoid })
+			end
 		end
 	end
 	begin(hunt)
@@ -1358,7 +1529,7 @@ local function stepHunt(current: Run, hunt: HuntState, dt: number)
 	end
 	-- A convoy has its boxes on board until it stands.
 	Nest.offer(hunt.nest, mayPull(current, hunt), hunt.mission ~= nil and hunt.mission.isQuiet(), hunt.options.mission == "Convoy" and not mayPull(current, hunt))
-	Nest.step(hunt.nest, dt, people, #Players:GetPlayers())
+	Nest.step(hunt.nest, dt, people, #Players:GetPlayers(), seated)
 	if run ~= current then
 		return
 	end
@@ -1397,13 +1568,19 @@ end
 local function stepCase(current: Run)
 	local clock = os.clock()
 	local player = current.carrier
-	-- It can change hands from the car to the truck, on the home side.
-	local truckRoot = Truck.root()
-	local isStill = current.place == "Car" and not car:isSunk() and carRoot().AssemblyLinearVelocity.Magnitude < 4
+	-- It can change hands from one of them to another that stands next to it.
+	local under = carrierOf(current)
+	local isStill = under ~= nil and under.AssemblyLinearVelocity.Magnitude < 4 and not (if current.hauler then current.hauler.isSunk() else car:isSunk())
+	local isBeside = false
+	if under and isStill then
+		isBeside = current.place == "Truck" and flat(carRoot().Position, under.Position) < 40
+		for _, one in haulers() do
+			isBeside = isBeside or (one.root ~= under and flat(one.root.Position, under.Position) < 40)
+		end
+	end
 	local isLoose = current.place == "Stand" or current.place == "Ground"
 	isLoose = isLoose and mayTake(current, current.hunt)
-	current.prompt.Enabled = isLoose
-		or (isStill and truckRoot ~= nil and (truckRoot.Position - carRoot().Position).Magnitude < 40)
+	current.prompt.Enabled = isLoose or isBeside
 	if current.place ~= "Hand" then
 		return
 	end
@@ -1424,26 +1601,35 @@ local function stepCase(current: Run)
 			current.dryBank = HidePlaces.bank(root.Position.X, root.Position.Z)
 		end
 	end
-	local function mayLoad(place: Place): boolean
-		return current.from ~= place or clock - current.fromAt > 5
+	local function mayLoad(target: BasePart): boolean
+		return target.AssemblyLinearVelocity.Magnitude < 8 and (current.from ~= target or clock - current.fromAt > 5)
 	end
 	local chassis = carRoot()
-	if mayLoad("Car") and not car:isSunk() and (root.Position - chassis.Position).Magnitude < LOAD_REACH and chassis.AssemblyLinearVelocity.Magnitude < 8 then
+	if mayLoad(chassis) and not car:isSunk() and (root.Position - chassis.Position).Magnitude < LOAD_REACH then
 		load(current, "Car", chassis)
-	elseif truckRoot and mayLoad("Truck") and not Truck.isSunk() and truckRoot.AssemblyLinearVelocity.Magnitude < 8 then
-		local tail = truckRoot.CFrame:PointToWorldSpace(Truck.CargoSpots[2].Position)
-		if (root.Position - tail).Magnitude < LOAD_REACH then
-			Truck.setDoor("Tailgate", true)
-			load(current, "Truck", truckRoot)
+		return
+	end
+	for _, one in haulers() do
+		local tail = one.root.CFrame:PointToWorldSpace(one.spot)
+		if mayLoad(one.root) and not one.isSunk() and (root.Position - tail).Magnitude < LOAD_REACH then
+			if one.isTruck then
+				Truck.setDoor("Tailgate", true)
+			end
+			load(current, "Truck", one.root, one)
+			return
 		end
 	end
 end
 
 -- Neither a car, the truck nor anybody within that far.
 local function isFree(at: Vector3, room: number): boolean
-	local truckRoot = Truck.root()
-	if flat(carRoot().Position, at) < room or (truckRoot and flat(truckRoot.Position, at) < room) then
+	if flat(carRoot().Position, at) < room then
 		return false
+	end
+	for _, one in haulers() do
+		if flat(one.root.Position, at) < room then
+			return false
+		end
 	end
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
@@ -1460,8 +1646,9 @@ local function stepRun(current: Run, dt: number)
 	local isAway = flat(chassis.Position, HOME) > AWAY
 	local hunt = current.hunt
 	hunt.isArmed = hunt.isArmed or not isAway
-	if isAway and isRidden() and not current.hasLeft then
-		leave(current, hunt)
+	local isBy = not current.hasLeft and isBesidePlace(current)
+	if not current.hasLeft and (isBy or (isAway and isRidden())) then
+		leave(current, hunt, isBy)
 		if run ~= current then
 			return
 		end
@@ -1514,9 +1701,9 @@ local function stepRun(current: Run, dt: number)
 		tellHelicopter(current)
 		tellRoad(current)
 	end
-	local vehicle = carrierOf(current.place)
+	local vehicle = carrierOf(current)
 	-- Nothing can be done to it in the river. They wait overhead until it is out.
-	local isSunk = if current.place == "Truck" then Truck.isSunk() else car:isSunk()
+	local isSunk = if current.hauler then current.hauler.isSunk() else car:isSunk()
 	if current.place == "Stand" and Config.WideMap and not isSunk then
 		stepHounds(current, chassis)
 	end
@@ -1644,12 +1831,12 @@ local function watchRiver()
 		sink = Truck.sink,
 		isSunk = Truck.isSunk,
 		onIn = function()
-			if run and run.place == "Truck" then
+			if run and run.hauler and run.hauler.isTruck then
 				plunged(run, "Truck")
 			end
 		end,
 		wash = function(at: CFrame, isAnybodyLeft: boolean)
-			if isAnybodyLeft or (run and run.place == "Truck") then
+			if isAnybodyLeft or (run and run.hauler and run.hauler.isTruck) then
 				Truck.placeAt(at)
 			else
 				Truck.reset()
@@ -1667,9 +1854,13 @@ local function watchRiver()
 			seated = one.seated,
 			sink = one.sink,
 			isSunk = one.isSunk,
-			onIn = function() end,
+			onIn = function()
+				if run and run.hauler and run.hauler.root == one.root() then
+					plunged(run, "Truck")
+				end
+			end,
 			wash = function(at: CFrame, isAnybodyLeft: boolean)
-				if isAnybodyLeft then
+				if isAnybodyLeft or (run and run.hauler and run.hauler.root == one.root()) then
 					one.placeAt(at)
 				else
 					one.reset()
@@ -2134,10 +2325,10 @@ function Sortie.scene(): Scene?
 			table.insert(plugs, plug)
 		end
 	end
-	local truck = if #car:getSeated() == 0 and #Truck.getSeated() > 0 then Truck.root() else nil
+	local other = if #car:getSeated() == 0 then hauling(current) else nil
 	return {
 		id = current.id,
-		vehicle = truck or carRoot(),
+		vehicle = if other then other.root else carRoot(),
 		out = hunt.out,
 		place = if isKnown(hunt) then hunt.nest.frame.Position else nil,
 		plugs = plugs,
@@ -2182,7 +2373,7 @@ function Sortie.help()
 	end
 	local hunt = current.hunt
 	local chaser = current.chasers[#current.chasers]
-	if carrierOf(current.place) then
+	if carrierOf(current) then
 		if chaser then
 			kill(current, chaser)
 		else
@@ -2202,7 +2393,7 @@ function Sortie.wake()
 		return
 	end
 	local hunt = current.hunt
-	local vehicle = carrierOf(current.place)
+	local vehicle = carrierOf(current)
 	if not vehicle then
 		if not (hunt.mission and hunt.mission.wake()) then
 			Nest.send(hunt.nest, 1, 0)

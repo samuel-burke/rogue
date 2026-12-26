@@ -16,6 +16,7 @@ local PadRules = require(ReplicatedStorage.Shared.PadRules)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local HuntNews = require(script.Parent.HuntNews)
 local Raid = require(script.Parent.Raid)
+local Ride = require(script.Parent.Ride)
 
 export type Pad = {
 	step: (dt: number, clock: number, left: number, crew: number) -> (),
@@ -89,7 +90,7 @@ function PadWalkers.start(): Pad
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and not humanoid.SeatPart then
+			if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and (not humanoid.SeatPart or Ride.of(humanoid)) then
 				table.insert(list, { player = player, root = root })
 			end
 		end

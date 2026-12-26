@@ -211,21 +211,21 @@ return function(t)
 		t.eq(s.logged(), "leave")
 	end)
 
-	t.test("guards aim at people on foot only, and give them time to land", function()
+	t.test("guards aim at people, and at a car while there is somebody in it", function()
 		local s = setup()
 		s.hunt()
 		s.world.run(0.5)
 		s.go()
 		s.world.run(12)
-		t.eq(s.health(s.players[1]), 100, "nobody shoots at the car")
+		t.eq(s.health(s.players[1]), 100, "the car takes it for them")
+		t.ok((s.car.model:GetAttribute("Hull") or 100) < 100, "they shoot at it")
 		s.leaveCar(s.players[1])
 		s.at(s.players[1], s.frame * CFrame.new(0, 3, -28))
 		s.walls = {}
 		s.world.run(1)
 		t.eq(s.health(s.players[1]), 100)
-		s.world.run(1.2)
-		t.eq(s.health(s.players[1]), 74, "one shot, at somebody who stands still")
-		t.eq(s.shots, 1)
+		s.world.run(3)
+		t.ok(s.health(s.players[1]) <= 74, "somebody who stands still")
 	end)
 
 	t.test("alone there is never a second line, and the lines have room between them", function()
@@ -280,9 +280,9 @@ return function(t)
 			end
 			most = math.max(most, lines)
 		end
-		-- The third never sat in the car, so to the guards there are two of them.
-		t.eq(most, 1)
-		t.ok(both[1] and both[2] and not both[3])
+		-- However somebody got there: the third never sat in the car.
+		t.eq(most, 2)
+		t.ok(both[1] and both[2] and both[3])
 	end)
 
 	t.test("behind a wall nobody is hit", function()
@@ -466,6 +466,51 @@ return function(t)
 		s.world.services.Workspace.Car.Chassis.AssemblyLinearVelocity = Vector3.new(200, 0, 0)
 		s.drive(Vector3.new(0, 3, 73))
 		t.eq(s.logged(), "leave, pull COMMS, home")
+	end)
+
+	t.test("one of the town's cars does as well as the roadster: it opens it, and takes the core home", function()
+		local root, seated = nil, {}
+		local s = setup(1, { town = { {
+			root = function() return root end,
+			seated = function() return seated end,
+			isSunk = function() return false end,
+			sink = function() end, placeAt = function() end, reset = function() end,
+			cargo = Vector3.new(0, 3, 5),
+		} } })
+		local model = s.world.new("Model", "Scout")
+		root = s.world.new("Part", "Chassis")
+		root.CFrame = CFrame.new(40, 3, 120)
+		root.Parent = model
+		model.Parent = s.world.services.Workspace
+		s.allowed = 1
+		s.hunt()
+		s.world.run(0.5)
+		seated[1] = s.players[1]
+		s.players[1].Character.Humanoid.SeatPart = root
+		s.world.run(0.5)
+		t.ok(not s.data().hasLeft, "driving about in the town is only that")
+		local by = s.frame * CFrame.new(0, 3, -40)
+		root.CFrame = by
+		s.players[1].Character:PivotTo(by)
+		s.world.run(0.3)
+		t.ok(s.data().hasLeft)
+		s.players[1].Character.Humanoid.SeatPart = nil
+		table.clear(seated)
+		s.world.run(0.2)
+		s.shootAll()
+		s.pull("STRIKE", s.players[1])
+		s.take(s.players[1])
+		s.players[1].Character:PivotTo(root.CFrame * CFrame.new(0, 0, 8))
+		s.world.run(6)
+		t.eq(s.data().place, "Truck")
+		t.eq(model:GetAttribute("Loaded"), true)
+		seated[1] = s.players[1]
+		s.players[1].Character.Humanoid.SeatPart = root
+		root.CFrame = CFrame.new(0, 3, 50)
+		s.players[1].Character:PivotTo(root.CFrame)
+		s.world.run(8)
+		t.eq(model:GetAttribute("Loaded"), nil)
+		t.eq(s.logged(), "leave, pull STRIKE, home")
 	end)
 
 	t.test("home on foot counts as well", function()

@@ -602,6 +602,39 @@ return function(t)
 		t.ok(came, "another day, another one")
 	end)
 
+	t.test("strike or no strike: it comes for whoever is away from the base, and never to the base", function()
+		local s = strike(2, function() return { key = "day", number = 1, nerve = 0 } end)
+		local Helicopter = s.world.load("src/server/Helicopter")
+		local sky = { key = "roam", number = 1, nerve = 0 }
+		local function run(seconds, each)
+			for _ = 1, seconds * 10 do
+				if each then
+					each()
+				end
+				Helicopter.roam(s.Sortie.roaming(), sky)
+				s.world.run(0.1)
+			end
+		end
+		-- Everybody at home: nothing comes, however long.
+		for _, player in s.players do
+			s.at(player, CFrame.new(0, 3, 60))
+		end
+		run(90)
+		t.eq(s.look(), nil, "not to the base")
+		-- One of them walks about far off, with no vehicle anywhere near.
+		s.at(s.players[1], CFrame.new(-250, 3, 90))
+		local wasThere = false
+		run(80, function()
+			s.players[1].Character.Humanoid.Health = 100
+			wasThere = wasThere or s.look() ~= nil
+		end)
+		t.ok(wasThere, "after a while it comes for somebody on foot")
+		-- And it gives up at once when they are home again.
+		s.at(s.players[1], CFrame.new(0, 3, 60))
+		run(25)
+		t.eq(s.look(), nil, "home, and it is gone")
+	end)
+
 	t.test("the first trip of a first day is left in peace, whatever the dice say", function()
 		for seed = 1, 6 do
 			local key = {}

@@ -24,6 +24,7 @@ local Rules = require(ReplicatedStorage.Shared.RoadWalkerRules)
 local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local TrapRules = require(ReplicatedStorage.Shared.RoadTrapRules)
 local Raid = require(script.Parent.Raid)
+local Ride = require(script.Parent.Ride)
 
 export type Info = {
 	car: BasePart?, -- with somebody in it, or nil
@@ -63,14 +64,19 @@ local function grabs(walker: any, pace: number): boolean
 	return ThrowRules.grabs(pace, walker.isHeavy, random:NextNumber())
 end
 
+-- Whoever is on foot, or in something other than the car they are after as a car.
 local function crowd(): { any }
 	local list = {}
+	local car = if info and os.clock() - toldAt < FRESH then info.car else nil
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and not humanoid.SeatPart then
-			table.insert(list, { player = player, root = root })
+		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+			local ride = Ride.of(humanoid)
+			if not humanoid.SeatPart or (ride and ride.root ~= car) then
+				table.insert(list, { player = player, root = root })
+			end
 		end
 	end
 	return list

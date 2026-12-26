@@ -202,7 +202,7 @@ return function(t)
 		s.world.run(14)
 		t.eq(s.trap("Hauler", 1):GetAttribute("State"), "Rest")
 		s, states = go(function(far)
-			return if far < 90 then -5.2 else 0
+			return if far < 90 then -5.2 * spot.side else 0
 		end)
 		t.ok(states.Out and not states.Hit, "round it")
 		t.ok((s.car.model:GetAttribute("Close") or 0) >= 1, "and that was close")
