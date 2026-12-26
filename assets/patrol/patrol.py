@@ -6,7 +6,7 @@ out of the doorway, a little smaller, so it fits. Studs, front +Z, left +X, the 
 import sys
 from shapes import *
 GAP = .035
-VENTS = "vents" in sys.argv
+VENTS = True  # Samuel, Dec 26
 # ---------------------------------------------------------------- carving
 MATS_ = [bpy.data.materials.new(f"w{i}") for i in range(4)]            # 0 coat, 1 inside, 2 jamb, 3 second coat
 def thing(bm, k):
