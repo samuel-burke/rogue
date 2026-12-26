@@ -2,6 +2,14 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 45: the helicopter fights back (Dec 26)
+
+Seen in Studio with version 44, somebody standing still in the open with the aim of a machine:
+
+- It breaks off as meant, to 125 studs and back, and goes down after some 160 hits.
+- With its lamp shot out it hung 19 studs off for twenty seconds and did nothing: it went by noise alone, and they had no rounds left. Now whoever is on foot in the open within 32 studs is seen after 3 seconds (`HeliRules.EYES`). A roof and trees still hide.
+- The whole fight cost them 34 health. A round now does 26 to a person and not 12, so the third burst kills somebody alone who does not move.
+
 ## For version 44: hard to take down, and weight in the cars (Dec 26)
 
 Samuel, playing 43: "Heli was too easy to take down", "Every single AI should be hard to take down", "Make sure the large ai bot is really hard to take down", "Current death animation, the player falls through the map", "Is there any way to make the driving mechanics feel a little bit more realistic?"

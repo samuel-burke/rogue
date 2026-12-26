@@ -170,7 +170,9 @@ HeliRules.ROUNDS = 9
 HeliRules.LEAD, HeliRules.GAP = 0.25, 0.13
 HeliRules.FROM, HeliRules.PAST = 28, -7
 HeliRules.HIT_CAR, HeliRules.HIT_PERSON = 5.5, 3.6 -- studs from where a round lands
-HeliRules.HARM_CAR, HeliRules.HARM_PERSON = 10, 12
+-- Two rounds of a burst hit somebody who stands still: three bursts for a whole person alone.
+-- It was 12, and one could stand there and shoot it down (Dec 26).
+HeliRules.HARM_CAR, HeliRules.HARM_PERSON = 10, 26
 HeliRules.ALONE = 0.7 -- times that for people alone. Sortie.luau does it for the car
 HeliRules.CLOSE_SPEED = 55 -- a burst that misses a car this fast was a near miss
 

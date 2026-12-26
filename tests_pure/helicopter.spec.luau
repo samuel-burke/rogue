@@ -385,6 +385,20 @@ return function(t)
 		t.eq(f.locks, 0)
 	end)
 
+	t.test("nobody stands still under it for long: the third burst is the last, alone, and the second with others", function()
+		for _, case in { { isAlone = true, most = 3 }, { isAlone = false, most = 2 } } do
+			for seed = 1, 6 do
+				local f = flight(seed, person(OPEN), nil, { isAlone = case.isAlone })
+				local each = Rules.HARM_PERSON * (if case.isAlone then Rules.ALONE else 1)
+				while f.hits * each < 100 and f.time < 60 do
+					f.run(DT)
+				end
+				t.ok(f.hits * each >= 100, "still standing")
+				t.ok(f.bursts <= case.most and f.bursts > 1, `{f.bursts} bursts`)
+			end
+		end
+	end)
+
 	t.test("six magazines from the rifle, and no cheap way round", function()
 		local rifle = Pretend.new(".").load("src/shared/Gunplay").GUNS.Rifle
 		local function magazines(spot)
