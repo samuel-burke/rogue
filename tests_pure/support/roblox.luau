@@ -554,6 +554,7 @@ local function newWorld(root: string)
 		end
 		return nil
 	end)
+	services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 	services.HttpService = {
 		JSONEncode = function(_, value)
 			-- Roblox writes an empty table as a list.
@@ -664,6 +665,10 @@ local function newWorld(root: string)
 				elseif type(value) ~= "table" then
 					inst[key] = value
 				end
+			end
+			for key, value in item.attributes or {} do
+				local at = value.Vector3
+				inst:SetAttribute(key, if at then roblox.Vector3.new(at[1], at[2], at[3]) else value.Float64)
 			end
 			for _, child in item.Children or {} do
 				make(child).Parent = inst

@@ -1324,7 +1324,7 @@ local function buildTown(spec: Town, parent: Instance): Data
 		local meshes = meshesOf(model)
 		local pivot = meshes[1]:GetAttribute("Hinge") :: Vector3
 		local hinge = newPivot(self, floor, name, pivot)
-		hinge:SetAttribute("Axis", meshes[1]:GetAttribute("Axis"))
+		hinge:SetAttribute("Axis", (meshes[1]:GetAttribute("Axis") :: Vector3).Unit)
 		hinge:SetAttribute("Angle", meshes[1]:GetAttribute("Angle"))
 		tieAll(meshes, floor, Vector3.zero, hinge)
 	end
