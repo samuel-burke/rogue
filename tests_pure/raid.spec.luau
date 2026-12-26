@@ -559,6 +559,27 @@ return function(t)
 		t.eq(one:GetAttribute("Mode"), "Down")
 	end)
 
+	t.test("what people drive in the town floors one too, and tells its driver", function()
+		local s = setup(1)
+		s.disarm()
+		s.Hazards.force("Raid")
+		s.run(8)
+		local one = s.walkers()[1]
+		local car, chassis = s.world.new("Model", "Scout"), s.world.new("Part", "Chassis")
+		chassis.CFrame, chassis.Position = CFrame.new(s.at(one)), s.at(one)
+		chassis.AssemblyLinearVelocity = Vector3.new(50, 0, 0)
+		chassis.Parent = car
+		car.Parent = s.world.services.Workspace
+		local tagged = s.world.services.CollectionService.GetTagged
+		s.world.services.CollectionService.GetTagged = function(self, tag)
+			return if tag == "TownCar" then { car } else tagged(self, tag)
+		end
+		s.run(0.2)
+		t.eq(one:GetAttribute("Mode"), "Floored")
+		t.eq(one:GetAttribute("Hits"), 0.5)
+		t.ok(car:GetAttribute("Slam") ~= nil)
+	end)
+
 	t.test("not with the door shut, and the end of the round clears it", function()
 		local s = setup(1)
 		s.Hazards.force("Siege")

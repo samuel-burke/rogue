@@ -48,6 +48,7 @@ local function setup()
 	end
 	world.services.PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 	world.services.Players.LocalPlayer = world.addPlayer("P1", 1)
+	world.stubs["src/client/Cinema"] = { shake = function() end }
 	world.stubs["src/client/SoundSwap"] = { asset = function() return "" end }
 	local Town = world.load("src/server/TownCars")
 	for index = 1, 4 do

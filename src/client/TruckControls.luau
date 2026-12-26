@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Kit = require(script.Parent.ScreenKit)
 local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
+local Cinema = require(script.Parent.Cinema)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
 
 local TAGS = { "ArmyTruck", "TownCar" }
@@ -546,6 +547,8 @@ function TruckControls.start()
 
 	local truck: Model? = nil
 	local isDriver = false
+	local slammed = 0 -- what a machine it went through left of its pace
+	local seen: { [Model]: number } = {}
 	local enteredAt = 0
 	local jumpBlocked: Humanoid? = nil
 	local motion = TruckRide.newMotion()
@@ -703,6 +706,21 @@ function TruckControls.start()
 		local go, back = gas:GetState() == true, brake:GetState() == true
 		local input = { go = go, back = back, stop = false, steer = steer }
 		local shape = TruckRide.SHAPES[(model:GetAttribute("Kind") or "Truck") :: string]
+		-- Through a machine (server/Raid.luau): a jolt, and pace gone.
+		local slam = model:GetAttribute("Slam")
+		if typeof(slam) == "Vector2" then
+			if seen[model] and seen[model] ~= slam.X then
+				slammed = slam.Y
+				Cinema.shake(0.3 + 0.7 * (1 - slam.Y))
+			end
+			seen[model] = slam.X
+		else
+			seen[model] = 0
+		end
+		if slammed > 0 then
+			root.AssemblyLinearVelocity *= Vector3.new(slammed, 1, slammed)
+			slammed = 0
+		end
 		local braking = TruckRide.step(root, TruckRide.rayParams(model), motion, input, dt, shape)
 
 		-- For the brake lights, and so the server can tell when it is stuck.

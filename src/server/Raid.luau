@@ -1177,10 +1177,19 @@ function Raid.toss(walker: Walker, chassis: BasePart): boolean
 end
 
 local function ram(list: { Walker }, pack: Pack?)
+	-- What people drive in the town (server/TownCars.luau) goes through them as well. That
+	-- is not what they are after, so nobody takes hold of it and it carries nothing to hurt.
+	local cars: { Instance } = CollectionService:GetTagged("TownCar")
 	for _, name in { "Car", "Truck" } do
 		local car = Workspace:FindFirstChild(name)
-		local chassis = car and car:FindFirstChild("Chassis")
-		if car and chassis and chassis:IsA("BasePart") and chassis.AssemblyLinearVelocity.Magnitude >= RaidRules.RAM_SPEED then
+		if car then
+			table.insert(cars, car)
+		end
+	end
+	for _, car in cars do
+		local isTown = car.Name ~= "Car" and car.Name ~= "Truck"
+		local chassis = car:FindFirstChild("Chassis")
+		if chassis and chassis:IsA("BasePart") and chassis.AssemblyLinearVelocity.Magnitude >= RaidRules.RAM_SPEED then
 			for _, walker in table.clone(list) do
 				if not walker.grip and os.clock() >= walker.safeTill and ((walker.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - walker.at.Y) < 8 then
 					local speed = chassis.AssemblyLinearVelocity
@@ -1189,10 +1198,12 @@ local function ram(list: { Walker }, pack: Pack?)
 					local before = car:GetAttribute("Slam")
 					local count = if typeof(before) == "Vector2" then before.X else 0
 					car:SetAttribute("Slam", Vector2.new(count + 1, if walker.isHeavy then ThrowRules.HEAVY_KEEPS else ThrowRules.KEEPS))
-					if not (pack and pack.grabs and pack.grabs(walker, chassis)) then
+					if isTown then
+						knock(walker, speed)
+					elseif not (pack and pack.grabs and pack.grabs(walker, chassis)) then
 						if pack and pack.struck then
 							pack.struck(walker, chassis)
-						elseif name == "Car" then
+						elseif car.Name == "Car" then
 							CarDamage.hit(if walker.isHeavy then ThrowRules.HEAVY_DENT else ThrowRules.DENT, chassis.Position:Lerp(walker.at + Vector3.new(0, 3, 0), 0.5))
 						end
 						if not Raid.toss(walker, chassis) then
