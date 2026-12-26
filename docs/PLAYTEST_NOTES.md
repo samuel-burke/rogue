@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 37: the driver's gun on a pad and a phone (Dec 26)
+
+- A driver alone can fire on a phone (FIRE above the pedals) and on a pad (Y, which was a second key for hover). Before, mouse only.
+- Thumbs that drive cannot aim: it goes for what is nearest the middle of the view within 32 degrees, and 45 in 100 shots go past it (Gunplay.WHEEL_HELP, WHEEL_MISS). The marks sit on the target. Tested with the pretend Roblox only.
+
 ## Version 36: hitting machines with the car (Dec 26)
 
 - A machine the car hits is thrown and lies there, gets up at half of what it can take, and is down for good the second time. One already shot to half goes down the first time. Seen in Studio at 70: floored, on its feet again after 3.5 s.

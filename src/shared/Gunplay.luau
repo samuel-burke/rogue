@@ -324,6 +324,18 @@ end
 -- AT THE WHEEL. With nobody beside them a driver has one hand for the sidearm: slower, and
 -- never down the sights. With a passenger it is the passenger's job.
 Gunplay.WHEEL_GAP = 0.36 -- seconds between two shots
+-- Thumbs that drive cannot aim as well. The gun goes for what is nearest to the middle of the
+-- view, as wide as this, and about every other shot goes past it.
+Gunplay.WHEEL_HELP = 32 -- degrees
+Gunplay.WHEEL_MISS = 0.45
+-- A shot that goes past: `roll` and `turn` are 0 to 1.
+function Gunplay.past(eye: Vector3, target: Target, roll: number, turn: number): Vector3
+	local to = target.at - eye
+	local way = CFrame.lookAt(eye, target.at)
+	local off = target.radius + 1 + 2.5 * roll
+	local a = turn * math.pi * 2
+	return (to + way.RightVector * math.cos(a) * off + way.UpVector * math.sin(a) * off).Unit
+end
 function Gunplay.isAtWheel(seat: BasePart?): boolean
 	return seat ~= nil and seat:IsA("VehicleSeat")
 end

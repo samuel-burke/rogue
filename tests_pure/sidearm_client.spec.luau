@@ -458,7 +458,7 @@ return function(t)
 		t.ok(table.find(s.played, "DroneCrash"))
 	end)
 
-	t.test("a driver alone fires with the mouse, slower, never down the sights; not with a passenger or a pad", function()
+	t.test("a driver alone fires with the mouse, slower, never down the sights; not with a passenger", function()
 		local function count(beside, input)
 			local s = setup(input or Enum.PreferredInput.KeyboardAndMouse, false)
 			local car = s.world.new("Model", "Car")
@@ -477,7 +477,48 @@ return function(t)
 		local shots = count(0)
 		t.ok(shots >= 4 and shots <= 6, `{shots} in two seconds`)
 		t.eq(count(77), 0)
-		t.eq(count(0, Enum.PreferredInput.Gamepad), 0)
+	end)
+
+	t.test("a driver on a pad or a phone pulls a trigger of its own, and it finds the target", function()
+		for _, how in { "Gamepad", "Touch" } do
+			local s = setup(Enum.PreferredInput[how], false)
+			local car = s.world.new("Model", "Car")
+			car:SetAttribute("PassengerId", 0)
+			local seat = s.world.new("VehicleSeat", "DriverSeat")
+			seat.Parent = car
+			s.me.Character.Humanoid.SeatPart = seat
+			s.load()
+			-- Looking well past it, as somebody does who drives.
+			local at = s.drone.Body.Position
+			local eye = s.camera.CFrame.Position
+			local aside = CFrame.lookAt(eye, at) * CFrame.Angles(0, math.rad(20), 0)
+			s.camera.CFrame = aside
+			local input = s.world.services.UserInputService
+			input.InputBegan:Fire({ KeyCode = Enum.KeyCode.ButtonR2, UserInputType = Enum.UserInputType.Gamepad1 }, false)
+			s.frames(60)
+			t.eq(#s.sent, 0, "the gas is not the trigger")
+			local press = if how == "Touch" then { UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(660, 170, 0) } else { KeyCode = Enum.KeyCode.ButtonY, UserInputType = Enum.UserInputType.Gamepad1 }
+			if how == "Touch" then
+				local trigger = s.me.PlayerGui.SidearmFire.Trigger
+				t.eq(trigger.Visible, true)
+				t.ok(trigger.Position.Y.Offset < -200, "clear of the pedals")
+				trigger.InputBegan:Fire(press)
+			else
+				input.InputBegan:Fire(press, false)
+			end
+			s.frames(600)
+			local shots, hits = #s.sent, 0
+			for _, one in s.sent do
+				hits += if #one.hits > 0 then 1 else 0
+			end
+			t.ok(shots >= 14, `{how} {shots} shots`)
+			t.ok(hits >= shots * 0.25 and hits <= shots * 0.8, `{how} {hits} of {shots}`)
+			t.ok(s.camera.CFrame.LookVector:Dot(aside.LookVector) > 0.99, "the road stays in view")
+			input.InputEnded:Fire(press)
+			local before = #s.sent
+			s.frames(60)
+			t.eq(#s.sent, before, how)
+		end
 	end)
 
 	t.test("not at a console, not with an extinguisher", function()

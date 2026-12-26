@@ -190,7 +190,7 @@ local function makeDriving(context: InputContext, gui: Gui): Actions
 		RollRight = { K.E, K.Right, K.ButtonR1 },
 		Boost = { K.LeftShift, K.R, K.ButtonX },
 		LookBack = { K.C, K.ButtonR3 },
-		Hover = { K.Space, K.ButtonA, K.F, K.ButtonY },
+		Hover = { K.Space, K.ButtonA, K.F },
 		Exit = { K.G, K.ButtonB },
 	}
 	local actions: Actions = {}

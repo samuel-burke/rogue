@@ -8,7 +8,7 @@
 --   mouse     with a gun in the hand the mouse is the aim: it turns the view, as in
 --             any shooter. Left fires, a tap is quicker than holding it. Right aims:
 --             over the shoulder, or down the sights in first person. R loads
---   gamepad   the right trigger fires, the left one aims, X loads
+--   gamepad   the right trigger fires, the left one aims, X loads. At the wheel Y fires
 --   touch     its slot on the bar takes it out and puts it away. FIRE is under the
 --             right thumb: tap it, or hold it to aim closer and go on firing, and
 --             slide the thumb to go on aiming. A target near the middle is helped
@@ -106,15 +106,27 @@ local function isAtWheel(): boolean
 	return humanoid ~= nil and Gunplay.isAtWheel(humanoid.SeatPart)
 end
 
+-- On a gamepad or a phone the same fingers drive: they only pull the trigger.
+local function isThumbDriving(): boolean
+	return inputKind() ~= "Mouse" and isAtWheel()
+end
+
+-- How far off the gun still finds what it points at, as a share of what the input gets.
+local function helpFor(kind: Gunplay.Input): number
+	if kind ~= "Mouse" and isAtWheel() then
+		return Gunplay.WHEEL_HELP / Gunplay.ASSIST[kind]
+	end
+	return 1 - (1 - AIM_HELP) * (if kind == "Touch" then 0 else aim)
+end
+
 -- Free to use their hands at all.
 local function isFree(): boolean
 	local humanoid = humanoidOf(player)
 	if not humanoid or humanoid.Health <= 0 then
 		return false
 	end
-	-- On a gamepad or a phone the same fingers drive.
 	local seat = humanoid.SeatPart
-	if seat and Gunplay.isAtWheel(seat) and (not Gunplay.hasHandFree(seat) or inputKind() ~= "Mouse") then
+	if seat and Gunplay.isAtWheel(seat) and not Gunplay.hasHandFree(seat) then
 		return false
 	end
 	for _, name in { "InPanel", "InScene", "InMenu", "Tool", "Burden", "HeldSince" } do
@@ -406,7 +418,7 @@ end
 
 -- One bullet. Gives back what to tell the server, and where its line ends.
 local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunplay.Input): ({ any }, Vector3, Vector3)
-	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), 1 - (1 - AIM_HELP) * (if kind == "Touch" then 0 else aim))
+	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), helpFor(kind))
 	local target = if index then targets[index] else nil
 	local straight = way.Unit
 	-- Dead on already: then it goes where it points, and may find the eye. Otherwise
@@ -415,6 +427,9 @@ local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunpla
 		straight = (target.at - eye).Unit
 	end
 	local off = Gunplay.kick(recoil, gun, aim, if GuiService.ReducedMotionEnabled then 0.35 else 1)
+	if target and isThumbDriving() and random:NextNumber() < Gunplay.WHEEL_MISS then
+		straight = Gunplay.past(eye, target, random:NextNumber(), random:NextNumber())
+	end
 	local shot = Gunplay.spread(straight, off, random:NextNumber(), random:NextNumber())
 	local blocked = blockedBy(eye, shot, gun.range, ignored())
 	if target then
@@ -439,7 +454,7 @@ end
 
 -- A blast: everything in the cone, the nearest to its middle first.
 local function blast(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunplay.Input, muzzle: Vector3): ({ any }, Vector3)
-	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), 1 - (1 - AIM_HELP) * (if kind == "Touch" then 0 else aim))
+	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), helpFor(kind))
 	local target = if index then targets[index] else nil
 	local shot = if target and Gunplay.land(eye, way, target) == nil then (target.at - eye).Unit else way.Unit
 	Gunplay.kick(recoil, gun, aim, if GuiService.ReducedMotionEnabled then 0.35 else 1)
@@ -719,7 +734,7 @@ function Sidearm.start(round: Instance)
 		if input == thumb then
 			thumb = nil
 			isHeld = false
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == (if isThumbDriving() then Enum.KeyCode.ButtonY else Enum.KeyCode.ButtonR2) then
 			isHeld = false
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
 			wantsAim = false
@@ -752,7 +767,8 @@ function Sidearm.start(round: Instance)
 		elseif isHandled then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
+		-- At the wheel the right trigger is the gas, and Y fires.
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == (if isThumbDriving() then Enum.KeyCode.ButtonY else Enum.KeyCode.ButtonR2) then
 			if gunNow() or not drawFirst() then
 				isHeld, wants = true, true
 			end
@@ -901,20 +917,21 @@ function Sidearm.start(round: Instance)
 
 		-- THE VIEW: the kick, a sliding thumb, and a slow pull to the target.
 		local up, side = Gunplay.settle(recoil, gun or Gunplay.GUNS.Sidearm, dt)
-		if gun then
+		local isThumbs = isThumbDriving()
+		if gun and not isThumbs then
 			up -= drag.Y * DRAG
 			side += drag.X * DRAG
 			drag = Vector2.zero
 		end
 		local eye, way = sight(camera, kind)
 		local last = follow()
-		local index = if gun then Gunplay.choose(eye, way, targets :: any, kind, last, 1 - (1 - AIM_HELP) * (if kind == "Touch" then 0 else aim)) else nil
+		local index = if gun then Gunplay.choose(eye, way, targets :: any, kind, last, helpFor(kind)) else nil
 		local target = if index then targets[index] else nil
 		if target and gun and (target.at - eye).Magnitude > gun.range then
 			target = nil
 		end
 		aimed = if target then target.model else nil
-		if target and isHeld and kind ~= "Mouse" then
+		if target and isHeld and kind ~= "Mouse" and not isThumbs then
 			local want = camera.CFrame:VectorToObjectSpace((target.at - eye).Unit)
 			local most = PULL * dt
 			up += math.clamp(math.deg(math.asin(math.clamp(want.Y, -1, 1))), -most, most)
@@ -990,7 +1007,7 @@ function Sidearm.start(round: Instance)
 		local isPointed = kind == "Mouse" and not isLocked and UserInputService.MouseIconEnabled
 		screen.gui.Enabled = gun ~= nil and not isMenu
 		screen.button.Visible = gun ~= nil and kind == "Touch"
-		screen.button.Position = if math.min(camera.ViewportSize.X, camera.ViewportSize.Y) > 500 then UDim2.new(1, -230, 1, -150) else UDim2.new(1, -138, 1, -120)
+		screen.button.Position = if isThumbs then UDim2.new(1, -86, 1, -206) elseif math.min(camera.ViewportSize.X, camera.ViewportSize.Y) > 500 then UDim2.new(1, -230, 1, -150) else UDim2.new(1, -138, 1, -120)
 		screen.button.BackgroundTransparency = if isHeld then 0 else 0.25
 		if gun and clip then
 			-- A layer with DeviceSafeInsets is as big as the camera's picture, so a
@@ -1029,6 +1046,11 @@ function Sidearm.start(round: Instance)
 			-- Whoever is helped onto a target sees which one. A mouse does its own aiming.
 			local spot = if target and kind ~= "Mouse" then camera:WorldToViewportPoint(target.at) else nil
 			screen.bracket.Visible = spot ~= nil and spot.Z > 0
+			-- Thumbs that drive do not aim at the middle: the marks are where it shoots.
+			screen.centre.Visible = not isThumbs or screen.bracket.Visible
+			if isThumbs and spot and spot.Z > 0 then
+				screen.centre.Position = UDim2.fromOffset(spot.X, spot.Y)
+			end
 			if target and spot and spot.Z > 0 then
 				local wide = math.clamp(target.radius / spot.Z * pixels * 1.5, 30, 150)
 				screen.bracket.Position = UDim2.fromOffset(spot.X, spot.Y)
