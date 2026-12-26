@@ -7,7 +7,7 @@ local roblox = require("@lune/roblox")
 local Pretend = require("./support/roblox")
 
 local OPENING = {
-	{ text = "EON began as a chatbot. It told jokes. It never made a mistake.", seconds = 4 },
+	{ text = "EON began as a chatbot. It told jokes. It never made a mistake.", seconds = 10.5 },
 	{ text = "So we gave it the stations. One by one, the people went home.", seconds = 4 },
 	{ text = "Lately, strange things have been happening.", seconds = 3.5 },
 	{ text = "A city went dark, and every phone in it rang at once.", seconds = 3.5 },
@@ -158,8 +158,8 @@ return function(t)
 		local Plan = Pretend.new(".").load("src/shared/ScenePlan")
 		local steps = Plan.of("Opening", OPENING)
 		t.eq(#steps, 9)
-		t.eq(steps[8].at, 24)
-		t.ok(math.abs(Plan.length("Opening", OPENING) - 28.6) < 1e-6, "the way in is part of it")
+		t.eq(steps[8].at, 30.5)
+		t.ok(math.abs(Plan.length("Opening", OPENING) - 35.1) < 1e-6, "the way in is part of it")
 		local at = {}
 		for _, step in Plan.of("Launch", {}) do
 			table.insert(at, step.at - 16)
@@ -173,9 +173,9 @@ return function(t)
 		s.open()
 		local seen = {}
 		local before = nil
-		for step = 1, 29 * 2 do
+		for step = 1, 71 do
 			s.run(0.5)
-			t.eq(s.black(), if step <= 57 then 1 else s.black(), `a picture at {step / 2}`)
+			t.eq(s.black(), if step <= 70 then 1 else s.black(), `a picture at {step / 2}`)
 			local at = s.camera.CFrame.Position
 			if before and (at - before).Magnitude > 20 then
 				table.insert(seen, step / 2)
@@ -183,13 +183,13 @@ return function(t)
 			before = at
 		end
 		-- The cuts. Shots 1 to 3 are one move.
-		t.eq(table.concat(seen, " "), "12 15.5 19.5 22.5 24.5 26.5", "cuts")
+		t.eq(table.concat(seen, " "), "18.5 22 26 29 31 33", "cuts")
 		s.run(1.5)
 		t.ok(s.isFree(), "everything is back")
 	end)
 
 	t.test("one press skips all of it within a second, in any shot", function()
-		for _, at in { 1, 6, 10, 13, 17, 20.5, 23, 25, 28 } do
+		for _, at in { 1, 6, 12, 16.5, 19.5, 23.5, 27, 29.5, 31.5, 34.5 } do
 			local s = setup()
 			s.open()
 			s.run(at)
@@ -197,7 +197,7 @@ return function(t)
 			s.run(0.95)
 			t.ok(s.isFree(), `skipped at {at}`)
 			t.eq(s.skips, 1, "the server is told")
-			t.eq(s.stops > 0, at >= 24, "the way in's sound is stopped by hand")
+			t.eq(s.stops > 0, at >= 30.5, "the way in's sound is stopped by hand")
 		end
 	end)
 
@@ -211,7 +211,7 @@ return function(t)
 	end)
 
 	t.test("a late player starts at the right shot", function()
-		for _, late in { 16, 20, 26.7 } do
+		for _, late in { 5, 22.5, 26.5, 33.2 } do
 			local early, new = setup(), setup()
 			early.open()
 			early.run(late + 0.5)
@@ -227,7 +227,7 @@ return function(t)
 		s.open()
 		s.run(0.5)
 		local places = {}
-		for _ = 1, 28 * 4 do
+		for _ = 1, 138 do
 			places[tostring(s.camera.CFrame)] = true
 			s.run(0.25)
 		end
@@ -241,7 +241,7 @@ return function(t)
 	t.test("a death or a new state gives everything back", function()
 		local s = setup()
 		s.open()
-		s.run(17)
+		s.run(23.5)
 		s.me.Character.Humanoid.Died:Fire()
 		s.run(1)
 		t.eq(s.camera.CameraType, roblox.Enum.CameraType.Custom)
@@ -251,7 +251,7 @@ return function(t)
 
 		s = setup()
 		s.open()
-		s.run(17)
+		s.run(23.5)
 		s.round:SetAttribute("State", "Assault")
 		s.run(1)
 		t.ok(s.isFree(), "after a new state")
@@ -263,7 +263,7 @@ return function(t)
 		s.run(6)
 		t.eq(s.black(), 0)
 		t.eq(s.camera.CameraType, roblox.Enum.CameraType.Custom)
-		s.run(20)
+		s.run(27)
 		t.ok(s.isFree())
 	end)
 end

@@ -10,7 +10,7 @@ local Pretend = require("./support/roblox")
 local STORY = fs.readFile("src/server/Story.luau")
 
 local OPENING = {
-	{ text = "EON began as a chatbot. It told jokes. It never made a mistake.", seconds = 4 },
+	{ text = "EON began as a chatbot. It told jokes. It never made a mistake.", seconds = 10.5 },
 	{ text = "So we gave it the stations. One by one, the people went home.", seconds = 4 },
 	{ text = "Lately, strange things have been happening.", seconds = 3.5 },
 	{ text = "A city went dark, and every phone in it rang at once.", seconds = 3.5 },
@@ -239,7 +239,7 @@ return function(t)
 		s.run(3)
 		t.eq(s.since(), "RoomAir")
 		t.eq(s.music(), 0, "the game's music steps aside")
-		s.run(4)
+		s.run(10.5)
 		t.eq(s.since(), "Secret")
 		s.run(8.5) -- the city has gone out, and the desert is on
 		t.eq(s.since(), "Thump PowerDown PowerDown PowerDown Wind")
@@ -275,7 +275,7 @@ return function(t)
 
 	t.test("somebody who joins late starts where it is", function()
 		local s = setup(function(round, world)
-			round:SetAttribute("Scene", world.services.HttpService:JSONEncode({ number = 1, kind = "Opening", lines = OPENING, startsAt = world.clock - 15.5 }))
+			round:SetAttribute("Scene", world.services.HttpService:JSONEncode({ number = 1, kind = "Opening", lines = OPENING, startsAt = world.clock - 22 }))
 		end)
 		s.run(1)
 		t.eq(s.since(), "Wind")

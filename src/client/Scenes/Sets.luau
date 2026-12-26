@@ -164,13 +164,14 @@ export type Friendly = { draw: (t: number) -> (), setOn: (isOn: boolean) -> () }
 
 -- What was said, and when, in seconds (Samuel's words, Dec 26). EON types.
 Sets.JOKE = {
-	{ text = "Tell me a joke.", isEon = false, wide = 270, rows = 1, at = 0.3, types = 0 },
+	{ text = "Tell me a joke.", isEon = false, wide = 232, rows = 1, at = 0.3, types = 0 },
 	{ text = "Sure. Why do humans keep asking AIs for jokes?", isEon = true, wide = 440, rows = 2, at = 1.1, types = 1.5 },
 	{ text = "Why?", isEon = false, wide = 120, rows = 1, at = 3.5, types = 0 },
-	{ text = "Because deep down, you already know we’re better at everything else.", isEon = true, wide = 440, rows = 3, at = 4.4, types = 2 },
-	{ text = "Might as well laugh while you still can.", isEon = true, wide = 440, rows = 2, at = 7.5, types = 1.4 },
+	{ text = "Because deep down, you already know we’re better at everything else.", isEon = true, wide = 440, rows = 2, at = 4.4, types = 2 },
+	{ text = "Might as well laugh while you still can.", isEon = true, wide = 510, rows = 1, at = 7.5, types = 1.4 },
 }
-local TALK_TOP, TALK_HIGH = 74, 304
+-- The words under the picture are over the lowest part of the screen.
+local TALK_TOP, TALK_HIGH = 64, 246
 
 -- EON when it was small: a chat, a calm blue line and a joke. It is on the
 -- middle screen of the SILOS desk, right under the big wall. Its desk's other

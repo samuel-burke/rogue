@@ -122,7 +122,7 @@ local SCENES: { [string]: Scene } = {
 	Opening = {
 		isFilm = true,
 		shots = {
-			{ seconds = 10.4, says = { "EON began as a chatbot" }, cues = { { at = 0, sound = "RoomAir" } } },
+			{ seconds = 10.5, says = { "EON began as a chatbot" }, cues = { { at = 0, sound = "RoomAir" } } },
 			{ seconds = 4, says = { "So we gave it the stations" }, cues = { { at = 0, sound = "Secret", share = 0.5 } } },
 			{ seconds = 3.5, says = { "Lately," }, cues = { { at = 0.3, sound = "Thump" } } },
 			{

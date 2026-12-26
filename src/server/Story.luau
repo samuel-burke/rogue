@@ -91,7 +91,7 @@ local function openingScene(random: Random): Scene
 	return {
 		kind = "Opening",
 		lines = {
-			{ text = "EON began as a chatbot. It told jokes. It never made a mistake.", seconds = 4 },
+			{ text = "EON began as a chatbot. It told jokes. It never made a mistake.", seconds = 10.5 },
 			{ text = "So we gave it the stations. One by one, the people went home.", seconds = 4 },
 			{ text = "Lately, strange things have been happening.", seconds = 3.5 },
 			{ text = FIRST_SIGNS[random:NextInteger(1, #FIRST_SIGNS)], seconds = 3.5 },

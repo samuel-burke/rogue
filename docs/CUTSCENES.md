@@ -49,7 +49,7 @@ Opening, in place of words on black. 35 s, or 5 s with a skip. The words you alr
 
 | # | Seconds | On screen | Picture | Sound |
 |---|---|---|---|---|
-| 1 | 10.4 | EON began as a chatbot. It told jokes. It never made a mistake. | Slow push in on one small friendly screen, and the joke on it (Sets.JOKE) | A soft room hum. No music yet |
+| 1 | 10.5 | EON began as a chatbot. It told jokes. It never made a mistake. | Slow push in on one small friendly screen, and the joke on it (Sets.JOKE) | A soft room hum. No music yet |
 | 2 | 4 | So we gave it the stations. One by one, the people went home. | Pull back: the whole world on the wall | One low string note comes in |
 | 3 | 3.5 | Lately, strange things have been happening. | Hold. The color changes from the left | The first deep thump |
 | 4 | 3.5 | A city went dark, and every report said it was fine. | Drift along a city as it goes out, block by block | A power-down for each block, further and further away |
