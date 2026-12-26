@@ -473,3 +473,14 @@ While somebody is more than 70 studs out on a strike, the screen on the middle t
 - Alone, or with everybody out there, nobody can use it, and nothing about it does anything.
 
 In Studio, on Workspace: `HuntWatch = true` is a strike that is not there, for the screen (`WatchDrill.luau`). `HuntWatch = "Horn"`, `"Flood"` or `"Gate"` sets off the nearest of those.
+
+## The lights go out
+
+`shared/ProwlRules.luau`, `server/Prowler.luau`, `client/ProwlerFx.luau`. Once a day (twice
+from day 3) EON cuts the lights and a walker with no gun is in the hall. It stands still
+while a flashlight is on it, in plain sight, and comes for people while none is. Either MAIN
+SWITCH, held for 2.6 seconds, brings the lights back and it falls. In a crew one lights and
+one goes for the switch. Somebody alone can dazzle it: two seconds of light hold it for three
+and a half more. After 48 seconds the emergency power is up, and that costs the base 9.
+
+Never during a hazard, a storm or a raid. In Studio: Workspace `HuntProwl` = true.

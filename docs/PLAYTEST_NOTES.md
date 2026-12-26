@@ -466,6 +466,12 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
   not in the pictures; it was there and enabled. Not tried: a second player, EON turning it while
   it follows (tests only).
 
+## For version 24
+
+- Lights out: the walker held still in the light (0.02 studs in 2 seconds), crossed the dark
+  hall in 6, and fell when the switch was thrown. Tried by one player. Two are not tried.
+- Both main switches are in the hall's list as `DecorHub`: DecorKit puts "Decor" before names.
+
 ## For version 23: the dust storm (Dec 25, 2026)
 
 - Seen in Studio at half past nine in the morning of a day: the wall over the town, the thick of it
