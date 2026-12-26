@@ -13,11 +13,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SocialService = game:GetService("SocialService")
+local SoundService = game:GetService("SoundService")
 local TeleportService = game:GetService("TeleportService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Crews = require(ReplicatedStorage.Shared.Crews)
+local SoundLevels = require(ReplicatedStorage.Shared.SoundLevels)
 local Gait = require(script.Parent.Gait)
 local Logo = require(script.Parent.Logo)
 local Kit = require(script.Parent.ScreenKit)
@@ -117,8 +119,31 @@ local function canvas(parent: ScreenGui, onFit: (() -> ())?): (Frame, () -> Vect
 	end
 end
 
+-- A small dry click under every button (Samuel, Dec 26). The game's own sounds are not there yet
+-- in the menu, so this is one of theirs by itself: Relay Clicks 15 (SoundSwap.luau, Tick).
+local CLICK = 9118138693
+local clickSound: Sound? = nil
+local function click()
+	local sound = clickSound
+	if not sound then
+		sound = Instance.new("Sound")
+		sound.Name = "MenuClick"
+		sound.SoundId = `rbxassetid://{CLICK}`
+		sound.Volume = 0.4
+		sound.Parent = SoundService
+		clickSound = sound
+	end
+	assert(sound)
+	sound.PlaybackSpeed = 1.1 + math.random() * 0.1
+	sound.TimePosition = SoundLevels.starts(CLICK)
+	sound:Play()
+end
+
 local function button(parent: Instance, x: number, y: number, w: number, h: number, size: number, text: string, onPress: () -> ()): (TextButton, UIStroke)
-	local b, stroke = Kit.button(parent, x, y, w, h, size, onPress)
+	local b, stroke = Kit.button(parent, x, y, w, h, size, function()
+		click()
+		onPress()
+	end)
 	b.Text = text
 	b.AutoButtonColor = true
 	corner(b, 5)
