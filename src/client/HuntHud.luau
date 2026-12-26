@@ -564,6 +564,8 @@ local function startCall(round: Instance)
 		local current = order
 		local isWanted = current ~= nil
 			and not isBusy()
+			-- The code book is at home, and so is the phone.
+			and not player:GetAttribute("InCar")
 			and round:GetAttribute("State") ~= "Result"
 			and Workspace:GetServerTimeNow() < current.endsAt + 1
 		if isWanted ~= isShown then
@@ -604,7 +606,9 @@ local function startCall(round: Instance)
 		end
 		label()
 		refresh()
-		Sounds.play("Ring")
+		if not player:GetAttribute("InCar") then
+			Sounds.play("Ring")
+		end
 		if not isReduced() then
 			edge.Transparency = 1
 			TweenService:Create(edge, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Transparency = 0.1 }):Play()
@@ -638,15 +642,13 @@ local function startCall(round: Instance)
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.ButtonX or input.KeyCode == Enum.KeyCode.ButtonB then
-			if not player:GetAttribute("InCar") then
-				answer(input.KeyCode == Enum.KeyCode.ButtonX)
-			end
+			answer(input.KeyCode == Enum.KeyCode.ButtonX)
 		elseif not processed and (input.KeyCode == Enum.KeyCode.T or input.KeyCode == Enum.KeyCode.C) then
 			answer(input.KeyCode == Enum.KeyCode.T)
 		end
 	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(label)
-	for _, name in { "InPanel", "InScene" } do
+	for _, name in { "InPanel", "InScene", "InCar" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	round:GetAttributeChangedSignal("HuntOrder"):Connect(read)

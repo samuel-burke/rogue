@@ -130,6 +130,44 @@ return function(t)
 		t.ok(hits > 0, "nobody was hit at all")
 	end)
 
+	t.test("the driver sees it: before them for most of the chase, and when it opens fire", function()
+		-- The picture of the car's camera: 19 behind and 6.5 over the car, 8 degrees down, a lens
+		-- of 72, and as far up as it tips.
+		local function isSeen(me, at)
+			local way = me.vel.Unit
+			local eye = me.at - way * 19 + Vector3.new(0, 6.5, 0)
+			local pitch, half = math.rad(-8), math.rad(36)
+			local to = at - eye
+			local ahead = to:Dot(way)
+			local side = math.abs(to:Dot(Vector3.new(-way.Z, 0, way.X)))
+			local up = pitch + Rules.tipUp(eye, way, pitch, 72, at)
+			return ahead > 1 and side / ahead < 1.05 and math.abs(math.atan2(to.Y, ahead) - up) < half
+		end
+		-- Round the town by the mill, the rail road and the depot road, and never a jump.
+		local function at(x, z) return { x = x, z = z } end
+		local LOOP = { at(-262, 140), at(-262, 214), at(-612, 214), at(-612, 73), at(-262, 73), at(-262, 140) }
+		-- Flat out it falls behind in the bends. It was 0.19 and 0.42 at 60, and 0.03 at 100.
+		for speed, least in { [60] = { 0.5, 0.9 }, [100] = { 0.2, 0.15 } } do
+			local all, seen, shots, shown = 0, 0, 0, 0
+			for seed = 1, 20 do
+				local f = flight(seed, car(Vector3.new(-262, 3, 100), Vector3.zero), driver(LOOP, speed))
+				local told = 0
+				f.run(40, function(heli)
+					if heli.mode == "Lock" or heli.mode == "Fire" or heli.mode == "Rest" then
+						all += 1
+						seen += if isSeen(f.me, heli.at) then 1 else 0
+					end
+					if f.bursts > told then
+						told = f.bursts
+						shots += 1
+						shown += if isSeen(f.me, heli.at) then 1 else 0
+					end
+				end)
+			end
+			t.ok(seen / all > least[1] and shown / shots > least[2] and shots > 80, `at {speed}: {seen / all} and {shown / shots}`)
+		end
+	end)
+
 	t.test("the crew's drone draws it off a car it is behind, for as long as that lasts", function()
 		local with, without = 0, 0
 		for seed = 1, 20 do

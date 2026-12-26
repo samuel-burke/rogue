@@ -178,10 +178,14 @@ HeliRules.OFF_CLOSE = 22 -- instead of OFF, at full heat
 HeliRules.REST_CAR, HeliRules.REST_CLOSE = 0.7, 0.75 -- times REST after a car, and at full heat
 HeliRules.POSES = {
 	Beside = { seconds = 4.5, low = 34 },
-	Behind = { seconds = 5, low = 27 },
+	Behind = { seconds = 2.2, low = 27 },
 	Ahead = { seconds = 3.4, low = 24 },
 } :: { [string]: { seconds: number, low: number } }
-HeliRules.TAILS, HeliRules.LEADS = 25, 48 -- studs behind and in front
+HeliRules.TAILS, HeliRules.LEADS = 25, 85 -- studs behind and in front
+-- Beside a car it keeps so far ahead of it and to one side: there the driver sees it. (Dec
+-- 25: "I still don't see much of the heli". It was in the picture a third of the time.)
+HeliRules.BESIDE_AHEAD, HeliRules.BESIDE_OFF = 75, 26
+HeliRules.AHEAD_MOST = 90 -- with what the car does meanwhile. Its light has to reach back to it
 HeliRules.BRAKED = 50 -- studs a second lost at once, and slower than STOPPED now: a hard stop
 HeliRules.STOPPED = 48 -- no bend of the roads needs that
 HeliRules.CARRIED, HeliRules.CARRY_AGAIN = 1.4, 10
@@ -209,7 +213,7 @@ HeliRules.LOW = 34 -- over flat ground
 HeliRules.SPEED, HeliRules.SPEED_LAME = 165, 100
 HeliRules.SPEED_CHASE = 178 -- after a car. A little less than its boost, which does not last
 HeliRules.PULL = 110
-HeliRules.PULL_CHASE = 150
+HeliRules.PULL_CHASE = 260
 HeliRules.CLIMB = 60
 HeliRules.TURN = 2.4 -- radians a second
 HeliRules.WAIT_OFF = 135
@@ -674,6 +678,11 @@ end
 -- Where it hangs. Cool it keeps to one side. Bolder it sits on the tail, and at its boldest
 -- it comes round in front, low over the road, and looks back.
 local function choosePose(heli: Heli)
+	-- It aims and shoots from where they can see it, and shoot back.
+	local isAiming = heli.mode == "Lock" or heli.mode == "Pulse" or heli.mode == "Fire"
+	if isAiming and heli.pose == "Behind" then
+		heli.poseUntil = 0
+	end
 	if heli.clock < heli.poseUntil then
 		return
 	end
@@ -682,11 +691,30 @@ local function choosePose(heli: Heli)
 		if heli.pose == "Behind" then
 			pose = if heli.heat >= HeliRules.CLOSE and heli.engine > 0 then "Ahead" else "Beside"
 		else
-			pose = "Behind"
+			pose = if isAiming then "Beside" else "Behind"
 		end
 	end
 	heli.pose = pose
 	heli.poseUntil = heli.clock + HeliRules.POSES[pose].seconds
+end
+
+-- How far the driver's camera tips up (radians) to keep it in the picture. `eye` looks along
+-- `way`, `pitch` up from level, through a lens `lens` degrees tall.
+HeliRules.TIPS_MOST = math.rad(13)
+HeliRules.TIPS_WITHIN = 200 -- studs along the ground
+function HeliRules.tipUp(eye: Vector3, way: Vector3, pitch: number, lens: number, at: Vector3): number
+	local to = at - eye
+	local flat = way * FLAT
+	if flat.Magnitude < 0.01 then
+		return 0
+	end
+	local ahead = to:Dot(flat.Unit)
+	local far = (to * FLAT).Magnitude
+	if ahead <= 1 or far > HeliRules.TIPS_WITHIN or ahead < far * 0.6 then
+		return 0
+	end
+	-- So it is a little below the upper edge.
+	return math.clamp(math.atan2(to.Y, ahead) - pitch - math.rad(lens / 2) * 0.72, 0, HeliRules.TIPS_MOST)
 end
 
 -- Beside whoever it is after, with a view of the road ahead of them.
@@ -702,12 +730,20 @@ local function stay(heli: Heli, dt: number)
 		local along = heli.guessVel.Unit
 		local off = if heli.pose == "Ahead" then HeliRules.LEADS else -HeliRules.TAILS
 		local across = Vector3.new(-along.Z, 0, along.X) * (6 * math.sin(heli.clock * 1.3))
-		fly(heli, heli.guess + heli.guessVel * 0.45 + along * off + across, dt, heli.guessVel)
+		fly(heli, heli.guess + along * math.min(pace * 0.45 + off, HeliRules.AHEAD_MOST) + across, dt, heli.guessVel)
 		face(heli, heli.spot - heli.at, dt)
 		return
 	end
 	local ahead = heli.guess + heli.guessVel * 0.45
 	local side = (heli.at - ahead) * FLAT
+	if pace > 25 then
+		local along = heli.guessVel.Unit
+		local right = Vector3.new(-along.Z, 0, along.X)
+		local off = right * (if side:Dot(right) < 0 then -HeliRules.BESIDE_OFF else HeliRules.BESIDE_OFF)
+		fly(heli, heli.guess + along * math.min(pace * 0.45 + HeliRules.BESIDE_AHEAD, HeliRules.AHEAD_MOST) + off, dt, heli.guessVel)
+		face(heli, heli.spot - heli.at, dt)
+		return
+	end
 	-- It drifts round them slowly, so nobody can stay behind the same wall for ever.
 	local turn = CFrame.Angles(0, 0.25, 0)
 	local way = turn:VectorToWorldSpace(if side.Magnitude > 1 then side.Unit else Vector3.xAxis)

@@ -6,6 +6,7 @@
 --   - the lens opens with speed, and more on the boost
 --   - it swings round a moment after the car, and in a slide it looks where the
 --     car is going, not where it points
+--   - it tips up a little for the helicopter that is after the car
 --   - it drops on a landing, tips into a corner, and trembles only near the top
 --
 -- The mouse, or the right stick, looks round, and C looks back. It comes back by itself once the car is moving.
@@ -13,6 +14,7 @@
 -- Cinema.luau calls `step` each frame, just before it adds its own shakes. With
 -- reduced motion there is no tremble, no tipping and a calmer lens.
 
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +22,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local CarRide = require(ReplicatedStorage.Shared.CarRide)
+local HeliRules = require(ReplicatedStorage.Shared.HeliRules)
 local Pointer = require(script.Parent.Pointer)
 
 local BLEND = 0.6 -- seconds from the camera on foot to this one
@@ -52,6 +55,7 @@ local yaw = 0
 local back, up, high = NEAR, 0, 0
 local lens = LENS
 local tip = 0
+local nod = 0 -- up, for the helicopter
 local dip, dipSpeed = 0, 0
 local aside, over = 0, 0 -- where the player looks, away from ahead
 local lookedAt = -100
@@ -69,7 +73,7 @@ end
 function CarCamera.follow(model: Model, newMotion: CarRide.Motion)
 	car, motion = model, newMotion
 	blend = 0
-	dip, dipSpeed, aside, over, tip = 0, 0, 0, 0, 0
+	dip, dipSpeed, aside, over, tip, nod = 0, 0, 0, 0, 0, 0
 	isBack = false
 	back, up = NEAR, 0
 	local root = model.PrimaryPart
@@ -223,7 +227,20 @@ function CarCamera.step(dt: number, kick: number)
 	local eye = middle + way:VectorToWorldSpace(Vector3.new(0, up - LOOK_UP + lift + dip, back))
 	eye = room(model, middle, eye)
 	local target = middle + way.LookVector * LOOK_AHEAD
-	local place = CFrame.lookAt(eye, target) * CFrame.Angles(0, 0, tip)
+	local place = CFrame.lookAt(eye, target)
+	local nods = 0
+	if math.abs(over) < 0.05 then
+		for _, hull in CollectionService:GetTagged("Helicopter") do
+			local mode = hull:GetAttribute("Mode")
+			local body = hull:IsA("Model") and hull.PrimaryPart
+			if body and (mode == "Lock" or mode == "Pulse" or mode == "Fire" or mode == "Rest" or mode == "Search") then
+				local ray = place.LookVector
+				nods = math.max(nods, HeliRules.tipUp(eye, ray, math.asin(math.clamp(ray.Y, -1, 1)), lens, body.Position))
+			end
+		end
+	end
+	nod += (nods - nod) * (1 - math.exp(-3 * dt))
+	place *= CFrame.Angles(nod, 0, tip)
 	if speed > TREMBLE_FROM and not isCalm and not isFlying then
 		local much = (speed - TREMBLE_FROM) / (CarRide.BOOST_SPEED - TREMBLE_FROM) * 0.05
 		local t = time * 23
