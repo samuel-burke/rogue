@@ -3,8 +3,10 @@ an interceptor, a scout with a bed, a six-wheeled carrier and a rover with a can
 
 Each is a solid cut open: the hull less its cabin, its wheel wells, its windows and its doorways. A door is the piece that was cut
 out of the doorway, a little smaller, so it fits. Studs, front +Z, left +X, the floor at y 0 (shapes.py turns it round)."""
+import sys
 from shapes import *
 GAP = .035
+VENTS = "vents" in sys.argv
 # ---------------------------------------------------------------- carving
 MATS_ = [bpy.data.materials.new(f"w{i}") for i in range(4)]            # 0 coat, 1 inside, 2 jamb, 3 second coat
 def thing(bm, k):
@@ -199,7 +201,13 @@ def interceptor():
     solid("Plate2", [(s * x, y, z) for s in (-1, 1) for x, y, z in ((2.2, .72, 6.25), (2.3, .95, 6.75), (2.75, .72, 5.6), (2.75, .95, 5.7))], .03)
     for s in both():
         solid("Plate2", [(x, y, z) for z in (2.35, -2.6) for x, y in ((2.75, .8), (3.12, .95), (3.16, 1.42), (2.9, 1.42))], .04)
-        solid("Plate2", [(1.1, 3.03, 3.9), (2.3, 2.92, 3.9), (.9, 2.55, 5.9), (2.15, 2.5, 5.7), (1.1, 2.7, 3.9), (2.3, 2.6, 3.9), (.9, 2.3, 5.9), (2.15, 2.25, 5.7)], .04)      # hood blisters
+        # hood bulges: they rise out of the hood and run back into it at both ends
+        solid("Plate2", [(x, y, z) for x in (1.0, 2.2) for y, z in ((2.84, 3.5), (2.50, 5.45), (2.26, 5.78), (2.60, 3.5), (2.10, 5.78))] + [(x, y, z) for x in (1.12, 2.08) for y, z in ((3.0, 3.95), (2.74, 5.15))], .02)
+        if VENTS:
+            with at(mv(1.6, 2.885, 4.55), rx(12)):
+                box("Hole", (0, .0, 0), (.80, .03, 1.02), 0)
+                for q in range(5):
+                    with at(mv(0, .02, -.42 + q * .21), rx(-24)): box("Plate2", (0, 0, 0), (.82, .035, .16), .01)
         solid("Plate2", [(2.72, 3.25, -3.2), (2.72, 3.25, -6.1), (2.42, 3.95, -5.3), (2.42, 3.95, -6.35), (2.86, 3.2, -3.2), (2.86, 3.2, -6.1), (2.56, 3.95, -5.3), (2.56, 3.95, -6.35)], .03)            # fins
         # the lamps: a deep frame on the nose, two bright bars set back in it
         for y in (1.34, 1.78): box("Dark", (1.55, y, 6.52), (1.30, .07, .26), .02)
