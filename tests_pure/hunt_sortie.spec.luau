@@ -1028,6 +1028,50 @@ return function(t)
 		t.eq(deck.CanCollide, true)
 	end)
 
+	if IS_WIDE then
+		t.test("the bridges stand, and EON blows one in front of whoever comes fast", function()
+			local s = setup()
+			local w = s.world.services.Workspace
+			local root = s.car.model.PrimaryPart
+			local function come(x, pace)
+				root.CFrame = CFrame.new(x, 3, 73)
+				root.AssemblyLinearVelocity = Vector3.new(-pace, 0, 0)
+				for _, player in s.seated do
+					player.Character:PivotTo(CFrame.new(x, 3, 73))
+				end
+				s.world.run(0.3)
+			end
+			w:SetAttribute("HuntBlow", false)
+			s.hunt("FUEL")
+			local deck = w.Sorties.FUELBridge
+			s.sit(s.players[1])
+			come(-230, 60)
+			t.eq(deck.CanCollide, true, "none this time")
+			s.Sortie.endHunt()
+			w:SetAttribute("HuntBlow", 1)
+			for _ = 1, 12 do
+				s.hunt("FUEL")
+				if #s.seated == 0 then
+					s.sit(s.players[1])
+				end
+				come(-150, 60)
+				t.eq(deck.CanCollide, true, "too far off yet")
+				come(-280, 10)
+				t.eq(deck.CanCollide, true, "too slow for it")
+				come(-320, 60)
+				t.eq(deck.CanCollide, true, "too close to stop")
+				come(-240, 60)
+				local isBlown = not deck.CanCollide
+				s.Sortie.endHunt()
+				t.eq(deck.CanCollide, true, "whole again after it")
+				if isBlown then
+					return
+				end
+			end
+			t.ok(false, "never on the way out")
+		end)
+	end
+
 	t.test("alone and out there, the base is left in peace", function()
 		local s = setup()
 		s.hunt()

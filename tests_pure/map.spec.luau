@@ -219,7 +219,7 @@ return function(t)
 			end
 		end
 		for _, item in folder:GetChildren() do
-			if item.Name == "PlantBridge" then
+			if string.find(item.Name, "Bridge$") and item.ClassName == "Part" then
 				table.insert(grounds, item)
 			end
 		end
@@ -245,7 +245,10 @@ return function(t)
 		end
 		for x = Plan.BOUNDS.x0 + 3.5, Plan.BOUNDS.x1 - 3, 9 do
 			for z = Plan.BOUNDS.z0 + 3.5, Plan.BOUNDS.z1 - 3, 9 do
-				local isBridge = x > 147 and x < 205 and z > 63 and z < 83
+				local isBridge = false
+				for _, jump in Plan.JUMPS do
+					isBridge = isBridge or (x > math.min(jump.near.x, jump.far.x) - 1 and x < math.max(jump.near.x, jump.far.x) + 1 and math.abs(z - jump.near.z) < 13)
+				end
 				for _, b in Plan.BRIDGES do
 					isBridge = isBridge or Plan.isIn({ b.lane }, x, z, 0.1)
 				end

@@ -121,12 +121,12 @@ end
 -- WORDS ----------------------------------------------------------------------------
 
 local SHUT: { [string]: { plain: string, eon: string } } = {
-	JUMP = { plain = "The jump is blocked, use the bridge.", eon = "You jump too often. I took the jump away." },
-	ROUND = { plain = "The bridge is blocked, take the jump.", eon = "You came by the bridge too often. It is closed." },
+	JUMP = { plain = "The short bridge is blocked, go round.", eon = "You take the short bridge too often. I closed it." },
+	ROUND = { plain = "The long way is blocked, go straight.", eon = "You came the long way too often. It is closed." },
 }
 local WATCHED: { [string]: string } = {
-	JUMP = "I saw you jump the water. I am watching for it now.",
-	ROUND = "I know about the bridge now. I am watching it.",
+	JUMP = "You like the short bridge. I am watching it now.",
+	ROUND = "I know about the long way now. I am watching it.",
 }
 -- By how many they always come with.
 local ONCE = { "You came at once last time. My guards are waiting.", "Two again? I have sealed one of them.", "All three again? I have sealed one of them." }

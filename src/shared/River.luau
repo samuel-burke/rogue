@@ -113,8 +113,8 @@ function River.isAtLadder(x: number, z: number, margin: number): boolean
 	return false
 end
 
--- On a bridge that stands: that is over the water and not in it. Not the plant's, which
--- EON has blown whenever there is a core to carry there.
+-- On a bridge that stands: that is over the water and not in it. Not the three
+-- that EON may blow: Sortie.luau knows which of them stand.
 -- Somebody in the water here, who wants to go that way, has a ladder in reach. A body
 -- that swims does not take hold of one by itself: client/River.luau does it for them.
 function River.isReaching(x: number, z: number, wayX: number, wayZ: number): boolean

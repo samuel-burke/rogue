@@ -139,6 +139,7 @@ type Run = {
 	prompt: ProximityPrompt,
 	place: Place,
 	carrier: Player?,
+	charge: ("near" | "far")?, -- EON has one under the bridge, and for whom: on the way out or back
 	grip: Weld?,
 	from: Place?, -- what it was just lifted off, so it does not go straight back
 	fromAt: number,
@@ -364,7 +365,11 @@ end
 local function drop(current: Run)
 	local at = current.case.Position
 	if Config.WideMap then
-		local isWet = MapPlan.isWater(at.X, at.Z) and not (at.Y > -1 and RiverRules.isOnBridge(at.X, at.Z))
+		local isDry = RiverRules.isOnBridge(at.X, at.Z)
+		for _, site in sites do
+			isDry = isDry or (site.bridge ~= nil and site.bridge.isUp and Sites.isIn({ site.bridge.lane }, at))
+		end
+		local isWet = MapPlan.isWater(at.X, at.Z) and not (at.Y > -1 and isDry)
 		setDown(current, if isWet then River.shore(at, current.dryBank) elseif at.Y > -1 then at else nil)
 		return
 	end
@@ -1720,6 +1725,23 @@ local function stepPits()
 	end
 end
 
+-- Whatever somebody is driving.
+local function driven(): { BasePart }
+	local list: { BasePart } = {}
+	if #car:getSeated() > 0 then
+		table.insert(list, carRoot())
+	end
+	for _, tag in { "ArmyTruck", "TownCar" } do
+		for _, model in CollectionService:GetTagged(tag) do
+			local root = if model:IsA("Model") then model.PrimaryPart else nil
+			if root and (model:GetAttribute("Seat1") or 0) ~= 0 then
+				table.insert(list, root)
+			end
+		end
+	end
+	return list
+end
+
 -- Somebody in the truck or one of the town's vehicles on this side of it. The roadster may
 -- be anywhere: theirs have to get over as well (shared/Leap.luau).
 local COMING = 240
@@ -1910,10 +1932,58 @@ local function startMission(current: Run, hunt: HuntState)
 	end
 end
 
-local function breakBridges(current: Run)
+-- THE BRIDGES. They stand. Now and then EON has a charge under the one they are coming to,
+-- and sets it off in front of them: the ramp is up a moment later, and they jump or go
+-- round. At most one a strike. HuntBlow on Workspace: true is all of them from the start,
+-- false is none, a number is the chance.
+local BLOWS = 0.3
+local FUSE = 2.1 -- seconds of the road that are left
+local function charge(current: Run)
+	local test = Workspace:GetAttribute("HuntBlow")
+	if test == true then
+		for _, site in sites do
+			if site.bridge and (site == current.site or not isKnown(current.hunt)) then
+				Sites.setBridge(site.bridge, false)
+			end
+		end
+	end
+	current.charge = nil
+	if test ~= true and random:NextNumber() < (if type(test) == "number" then test elseif test == false then 0 else BLOWS) then
+		current.charge = if random:NextNumber() < 0.6 then "near" else "far"
+	end
+end
+
+local function stepBridges(current: Run)
+	if not current.charge then
+		return
+	end
 	for _, site in sites do
-		if site.bridge and (site == current.site or not isKnown(current.hunt)) then
-			Sites.setBridge(site.bridge, false)
+		local bridge = site.bridge
+		if not bridge or not bridge.isUp or (isKnown(current.hunt) and site ~= current.site) then
+			continue
+		end
+		local isNear = current.charge == "near"
+		local from = (if isNear then site.nearRamp else site.farRamp).spot
+		local to = (if isNear then site.farRamp else site.nearRamp).spot
+		local way = ((to - from) * Vector3.new(1, 0, 1)).Unit
+		-- Nobody goes down with it.
+		local lane, isEmpty = bridge.lane, true
+		for _, player in Players:GetPlayers() do
+			local root = rootOf(player)
+			local at = if root then root.Position else nil
+			if at and at.X > lane.x0 - 16 and at.X < lane.x1 + 16 and at.Z > lane.z0 - 10 and at.Z < lane.z1 + 10 then
+				isEmpty = false
+			end
+		end
+		for _, root in if isEmpty then driven() else {} do
+			local off = (from - root.Position) * Vector3.new(1, 0, 1)
+			local left, pace = off:Dot(way), root.AssemblyLinearVelocity:Dot(way)
+			if pace > 34 and left > 58 and left < math.max(90, pace * FUSE) and math.abs(off.Z) < 14 then
+				current.charge = nil
+				Sites.setBridge(bridge, false)
+				blast((from + to) / 2 * Vector3.new(1, 0, 1) + Vector3.new(0, 1, 0))
+				return
+			end
 		end
 	end
 end
@@ -1944,7 +2014,7 @@ function Sortie.follow(options: Hunt)
 	current.stand = hunt.nest.frame * NestRules.CORE
 	setDown(current, nil)
 	startMission(current, hunt)
-	breakBridges(current)
+	charge(current)
 	publish()
 end
 
@@ -2030,7 +2100,7 @@ function Sortie.hunt(options: Hunt)
 		lift(current, player)
 	end)
 	startMission(current, hunt)
-	breakBridges(current)
+	charge(current)
 	publish()
 end
 
@@ -2205,6 +2275,9 @@ function Sortie.build(newRound: Instance, newCar: Car.Car, rocket: Model)
 		end
 		if run then
 			stepRun(run, dt)
+		end
+		if run then
+			stepBridges(run)
 		end
 		slow += dt
 		if slow >= 0.15 then

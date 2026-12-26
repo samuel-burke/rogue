@@ -7,10 +7,10 @@
 --   FUEL      the depot on the west road. A 44 stud trench
 --   GUIDANCE  the tracking station past the far corner of the launch site. A
 --             washed out road, 64 studs
---   KEYS      the plant. Its bridge is up until the run, then it is blown: 56
+--   KEYS      the plant. A canal, 56
 --
--- A ramp comes up only for a run, and only on the side the car is on, so it is
--- never in the way of a landing or of the truck.
+-- On the wide map there is a bridge over each. A ramp comes up only where EON has blown it,
+-- and only on the side the car is on, so it is never in the way of a landing.
 
 -- With Config.WideMap they stand further out, and there is a second way to each
 -- (shared/MapPlan.luau). The machine and its walls come from there as well.
@@ -347,16 +347,23 @@ local function station(folder: Instance): Site
 	}
 end
 
--- The bridge to the plant, which EON blows.
-local function buildBridge(folder: Instance): Bridge
-	local lane = rect(148, 204, 64, 82)
-	local deck = part(folder, "PlantBridge", Vector3.new(56, 1.5, 18), CFrame.new(176, TOP - 0.72, 73), ROAD, true)
+-- The bridge over it. EON blows one up now and then, with somebody on the way to it
+-- (Sortie.luau). Samuel, Dec 26: "I don't really like the map jumps. Maybe only this is
+-- sometimes used by EON to blow up the road in front of you."
+local SPAN, WIDE_AS = 56, 18 -- what the model is made for
+local function buildBridge(folder: Instance, name: string, near: Vector3, far: Vector3, wide: number): Bridge
+	local long = (far - near).Magnitude
+	local x, z = (near.X + far.X) / 2, (near.Z + far.Z) / 2
+	local lane = rect(math.min(near.X, far.X), math.max(near.X, far.X), z - wide / 2, z + wide / 2)
+	local deck = part(folder, name, Vector3.new(long, 1.5, wide), CFrame.new(x, TOP - 0.72, z), ROAD, true)
 	local broken: { BasePart } = {}
 	-- The span with its girders and kerbs, and the pier it lies on. Its ends lie on the
 	-- abutments (BrokenRoad.shore).
 	local whole: { BasePart } = {}
-	local middle = CFrame.new(176, TOP + 0.03, 73) * CFrame.Angles(0, math.rad(90), 0)
-	for _, prop in { Props.place("BridgeSpan", folder, middle), Props.place("BridgePier", folder, CFrame.new(176, TOP - 2.4, 73)) } do
+	local middle = CFrame.new(x, TOP + 0.03, z) * CFrame.Angles(0, math.rad(90), 0)
+	local span = Props.place("BridgeSpan", folder, middle)
+	Props.stretch(span, middle, Vector3.new(wide / WIDE_AS, 1, long / SPAN))
+	for _, prop in { span, Props.place("BridgePier", folder, CFrame.new(x, TOP - 2.4, z)) } do
 		for _, mesh in prop:GetChildren() do
 			table.insert(whole, mesh :: BasePart)
 		end
@@ -364,9 +371,9 @@ local function buildBridge(folder: Instance): Bridge
 	if #whole > 0 then
 		deck.Transparency = 1
 	end
-	for _, info in if #whole > 0 then {} else { { 148.2, 1 }, { 203.8, -1 } } do
-		local at = CFrame.new(info[1], TOP - 0.9, 73) * CFrame.Angles(0, 0, math.rad(-55 * info[2])) * CFrame.new(6.5 * info[2], 0, 0)
-		local p = part(folder, "BrokenDeck", Vector3.new(13, 1.4, 17), at, ROAD, false)
+	for _, info in if #whole > 0 then {} else { { lane.x0 + 0.2, 1 }, { lane.x1 - 0.2, -1 } } do
+		local at = CFrame.new(info[1], TOP - 0.9, z) * CFrame.Angles(0, 0, math.rad(-55 * info[2])) * CFrame.new(6.5 * info[2], 0, 0)
+		local p = part(folder, "BrokenDeck", Vector3.new(13, 1.4, wide - 1), at, ROAD, false)
 		p.Transparency = 1
 		table.insert(broken, p)
 	end
@@ -381,7 +388,7 @@ local function plant(folder: Instance): Site
 	wall(folder, 219, 220, 98, 114)
 	wall(folder, 148, 220, 113, 114)
 	wall(folder, 148, 204, -60, -59)
-	local bridge = buildBridge(folder)
+	local bridge = buildBridge(folder, "PlantBridge", Vector3.new(148, 0, 73), Vector3.new(204, 0, 73), 18)
 	local put, block = dresser(folder)
 	put("GuardBooth", 257, 38, 180, AMBER)
 	block(257, 38, 10, 12, 10)
@@ -459,7 +466,7 @@ local function wideSites(folder: Instance): { Site }
 		local frame = NestRules.frame(nest)
 		local lamp = frame * Vector3.new(11, 0, 5)
 		mast(put, block, lamp.X, lamp.Z, nest.degrees)
-		local bridge = if name == "KEYS" then buildBridge(folder) else nil
+		local bridge = buildBridge(folder, if name == "KEYS" then "PlantBridge" else `{name}Bridge`, near, far, if name == "GUIDANCE" then 24 else 18)
 		tear(folder, near, far, bridge, index * 10)
 		table.insert(list, {
 			part = name,

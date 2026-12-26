@@ -188,7 +188,7 @@ function Screens.start(room: Instance, round: Instance)
 				then "THE ROCKET IS LEAVING"
 				elseif state == "Satellite" then "EON IS IN ORBIT"
 				elseif state == "Switch" then "THE MAIN SWITCH. NOW."
-				else "HUNTING EON"
+				else "EON"
 			wallNote.Text = if night and (state == "Launch" or state == "Satellite")
 				then `ONE OF {night.left} SATELLITES\nBASE: {base}%`
 				else `BASE: {base}%`
@@ -239,8 +239,8 @@ function Screens.start(room: Instance, round: Instance)
 		local percent = math.round(world.held / #WorldWar.ORDER * 100)
 		local isLost = state == "Result" and round:GetAttribute("Outcome") ~= "Win"
 		tableBar.bar.BackgroundColor3 = if isFight or isLaunch or isLost then RED else DIM
-		tableBar.title.Text = if stage == "Gone" then "MISSILES AWAY" elseif isLaunch then "MISSILE LAUNCH" elseif isFight then "HUNTING EON" elseif isLost then "NO CONTACT" else "ALL QUIET"
-		tableBar.time.Text = if isLaunch then "" else `EON {percent}%`
+		tableBar.title.Text = if stage == "Gone" then "MISSILES AWAY" elseif isLaunch then "MISSILE LAUNCH" elseif isFight then "EON" elseif isLost then "NO CONTACT" else "ALL QUIET"
+		tableBar.time.Text = if isLaunch then "" else `{percent}%`
 		tableLand.paint(world)
 		tableTime.Visible = isLaunch
 		if isLaunch then

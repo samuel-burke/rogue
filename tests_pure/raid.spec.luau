@@ -406,6 +406,39 @@ return function(t)
 		t.ok(swungAt and hitAt and hitAt - swungAt >= 0.55, "time to step back")
 	end)
 
+	t.test("one of them needs about five seconds for somebody who stands still", function()
+		local s = setup(1, true)
+		s.disarm()
+		s.Hazards.force("Raid")
+		s.run(12)
+		local one = s.walkers()[1]
+		for _, model in s.walkers() do
+			for _ = 1, if model == one then 12 else 80 do
+				if model:GetAttribute("Turret") ~= false or (model ~= one and model:GetAttribute("Mode") ~= "Down" and s.shots[model]) then
+					s.shots[model](s.crew[1], WEAK)
+				end
+			end
+		end
+		local at = s.at(one)
+		s.put(s.crew[1], at.X, 70)
+		local human = s.crew[1].Character:FindFirstChildOfClass("Humanoid")
+		local swungAt, deadAt
+		s.run(20, function()
+			local count = 0
+			for _, model in s.walkers() do
+				count += if model:GetAttribute("Swing") > 0 then 1 else 0
+			end
+			if not swungAt and count > 0 then
+				swungAt = s.world.clock
+			end
+			if not deadAt and human.Health <= 0 then
+				deadAt = s.world.clock
+				t.ok(count == 1, `{count} at it`)
+			end
+		end)
+		t.ok(deadAt and deadAt - swungAt > 4.4 and deadAt - swungAt < 5.6, `{deadAt and deadAt - swungAt}`)
+	end)
+
 	t.test("the mast smashed, they hang for a while, and then it is somewhere else", function()
 		local s = setup(1)
 		s.disarm()

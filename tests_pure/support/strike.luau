@@ -26,6 +26,7 @@ local BULLET = { much = 1, isWeak = false, kind = "Sidearm", from = Vector3.new(
 
 local function setup(crew, options)
 	local world = Pretend.new(".")
+	world.services.Workspace:SetAttribute("HuntBlow", true) -- the bridges are gone: the jump
 	world.isStudio = false
 	local isWide = IS_WIDE or (options ~= nil and options.isWide)
 	if isWide then
