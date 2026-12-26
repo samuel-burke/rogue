@@ -42,6 +42,7 @@ local function setup(count, seed)
 	-- The pushes have tests of their own (horde.spec.luau). Here one is on when s.isPushed.
 	world.stubs["src/server/Horde"] = {
 		isOn = function() return s.isPushed == true end,
+		isDue = function() return s.isDue == true end,
 		step = function() local said = s.pushSays s.pushSays = nil return said end,
 		stop = function() s.isPushed = false end,
 	}
@@ -247,8 +248,10 @@ return function(t)
 		s.go()
 		s.world.run(60, 0.1)
 		t.eq(#(s.read("Crises") or {}), 0)
-		s.isPushed = false
+		local before = s.read("Hunt").trace
+		s.pushSays, s.isPushed = "Beaten", false
 		s.world.run(10, 0.1)
+		t.eq(s.read("Hunt").trace, before + 2)
 		t.eq(#(s.read("Crises") or {}), 0)
 		local isRung = false
 		for _ = 1, 60 do

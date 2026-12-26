@@ -325,6 +325,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 
 	Storm.begin(round, current.number, Random.new())
 	local last = os.clock()
+	local wasPushed = false
 	while result == nil do
 		task.wait(BEAT)
 		local clock = os.clock()
@@ -354,7 +355,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 			say("EON is as blind in this as we are. Its helicopter cannot fly.", "Plain")
 		elseif weather == "Walkers" then
 			-- Only if there is nothing else, and somebody to see them.
-			if Hazards.count() == 0 and not Sortie.isOutAlone() and Hazards.force("Raid") then
+			if Hazards.count() == 0 and not Horde.isOn() and not Sortie.isOutAlone() and Hazards.force("Raid") then
 				say("Something is walking in the dust.", "Bad")
 			end
 		elseif weather == "Gone" then
@@ -369,17 +370,19 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		if Upgrades.has("Medic") and Crisis.count() == 0 and Hazards.count() == 0 and next(current.held) == nil then
 			HuntDay.mend(current, MEDIC * dt)
 		end
-		local push = Horde.step(dt, current.clock, isOutAlone or current.stage ~= "Hold")
+		local push = Horde.step(dt, current.clock, isOutAlone, current.stage == "Hold")
 		if push == "Bombers" and not current.hasBomber and Hazards.force("Bomber") then
 			current.hasBomber = true
 		elseif push == "Beaten" then
-			HuntDay.mend(current, HordeRules.MENDS)
+			HuntDay.beaten(current, HordeRules.MENDS, HordeRules.DOTS)
 		end
-		if current.isPushed and not Horde.isOn() then
+		local isOn = Horde.isOn()
+		if wasPushed and not isOn then
 			-- Quiet, to mend and get ready.
 			current.nextAt = math.max(current.nextAt, current.clock + HordeRules.BREATH)
 		end
-		current.isPushed = Horde.isOn()
+		wasPushed = isOn
+		current.isPushed = isOn or (Horde.isDue() and current.clock < HordeRules.LATEST)
 		for _, effect in HuntDay.step(current, dt, isOutAlone) do
 			if effect.kind == "Alarm" then
 				if not Crisis.strikeAt(effect.site, effect.game, effect.level, effect.seconds, HuntDay.quick(effect.level)) then

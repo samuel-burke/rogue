@@ -140,6 +140,17 @@ return function(t)
 		t.eq(got, "Beaten")
 		t.eq(s.round:GetAttribute("Horde"), 0)
 	end)
+	t.test("the white guards at the garage shoot back", function()
+		local s = setup(1)
+		s.crew[1].Character.HumanoidRootPart.Position = Vector3.new(0, 3, -20)
+		s.world.services.Workspace:SetAttribute("HuntHorde", 2)
+		s.run(50)
+		local shots = 0
+		for _, thing in s.world.services.Workspace:GetDescendants() do
+			if thing.Name ~= "Turret" then shots += thing:GetAttribute("Shots") or 0 end
+		end
+		t.ok(shots >= 4, shots)
+	end)
 	t.test("the relay smashed, no more of them come", function()
 		local s = setup(1)
 		s.world.services.Workspace:SetAttribute("HuntHorde", 4)

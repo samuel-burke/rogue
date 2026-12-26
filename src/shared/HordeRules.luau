@@ -12,7 +12,7 @@
 -- While one is on EON leaves the consoles alone. After it there is a quiet it keeps to.
 
 export type Role = "Breaker" | "Hunter" | "Guard"
-export type State = { day: number, push: number, left: number, isOn: boolean, ran: number, sent: { [Role]: number }, sendIn: number, isCut: boolean, harm: number }
+export type State = { day: number, push: number, left: number, isOn: boolean, isDue: boolean, ran: number, sent: { [Role]: number }, sendIn: number, isCut: boolean, harm: number }
 
 local HordeRules = {}
 
@@ -31,11 +31,13 @@ HordeRules.MIDDLE = Vector3.new(0, 0, 60)
 HordeRules.HUNT_SEES = 170
 HordeRules.BREAK_SEES = 20 -- a breaker turns on whoever is this near
 HordeRules.GUARD_SEES = 40
+HordeRules.GRACE = 7 -- seconds that they leave somebody alone who has just got up again
 HordeRules.GUARD_KEEPS = 34 -- it goes no further than this from what it guards
 HordeRules.WORK = 0.22 -- percent of the base a second, for each that tears at it
 HordeRules.HARM_MOST = 11 -- in one push
 HordeRules.RELAY_HITS = 9
 HordeRules.MENDS = 5 -- percent back when a push is beaten
+HordeRules.DOTS = 2 -- and what their radios give away about where EON is
 
 -- Out of the dark at the ends of the road, and over the field.
 HordeRules.FROM = { Vector3.new(-112, 0, 73), Vector3.new(122, 0, 73), Vector3.new(-104, 0, 112), Vector3.new(-88, 0, 146) }
@@ -52,7 +54,7 @@ local function between(range: { number }, roll: number): number
 end
 
 function HordeRules.new(day: number, roll: number): State
-	return { day = day, push = 0, left = between(HordeRules.FIRST, roll), isOn = false, ran = 0, sent = { Breaker = 0, Hunter = 0, Guard = 0 }, sendIn = 0, isCut = false, harm = 0 }
+	return { day = day, push = 0, left = between(HordeRules.FIRST, roll), isOn = false, isDue = false, ran = 0, sent = { Breaker = 0, Hunter = 0, Guard = 0 }, sendIn = 0, isCut = false, harm = 0 }
 end
 
 -- How many of each a push has. The first one is short, so that everybody sees one.
@@ -86,10 +88,11 @@ function HordeRules.wait(state: State, dt: number, clock: number, mayBegin: bool
 	if state.left > 0 or clock > HordeRules.LATEST then
 		return false
 	elseif not mayBegin then
-		state.left = HordeRules.ASKS
+		state.left, state.isDue = HordeRules.ASKS, true
 		return false
 	end
 	state.push += 1
+	state.isDue = false
 	state.isOn, state.isCut, state.ran, state.harm = true, false, 0, 0
 	state.sent = { Breaker = 0, Hunter = 0, Guard = 0 }
 	state.sendIn = HordeRules.WARNS

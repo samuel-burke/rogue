@@ -4,7 +4,9 @@
 --
 --   Horde.build(round, room)   once, after Hazards.build
 --   Horde.isOn()               one is on: EON leaves the consoles alone (Hunt.luau)
---   Horde.step(dt, clock, isAway)   by Hunt.luau. Gives back "Bombers" when they come too
+--   Horde.isDue()              one waits for the trouble there is to be over: nothing new then
+--   Horde.step(dt, clock, isAway, mayCome)   by Hunt.luau. isAway: nobody is at home.
+--                              Gives back "Bombers" when they come too, "Beaten" when it is won
 --   Horde.stop()               the day is over
 --
 -- On the round: Horde, the number of the push that is on, or 0.
@@ -38,13 +40,17 @@ local places: { [any]: Vector3 } = {} -- where each breaker works, or each guard
 local relay: { mast: any, at: Vector3, left: number }? = nil
 local lastRelay = 0
 local working = 0
+local firstSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local function people(): { any }
-	local list = {}
+	local list, clock = {}, os.clock()
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+			firstSeen[character :: Model] = firstSeen[character :: Model] or clock
+		end
 		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and not humanoid.SeatPart and ((root.Position - Rules.MIDDLE) * FLAT).Magnitude < HOME then
 			table.insert(list, { player = player, root = root })
 		end
@@ -181,6 +187,10 @@ function Horde.isOn(): boolean
 	return state ~= nil and state.isOn
 end
 
+function Horde.isDue(): boolean
+	return state ~= nil and state.isDue
+end
+
 local function finish(current: Rules.State, isBeaten: boolean, isSilent: boolean?)
 	-- Whatever is still up falls where it stands: EON has let go of them.
 	for _, pack in packs do
@@ -206,7 +216,7 @@ local function mayBegin(isAway: boolean): boolean
 		and #people() > 0
 end
 
-function Horde.step(dt: number, clock: number, isAway: boolean): ("Bombers" | "Beaten")?
+function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean?): ("Bombers" | "Beaten")?
 	local day = Raid.day()
 	if not day or not Config.Horde then
 		return nil
@@ -225,10 +235,11 @@ function Horde.step(dt: number, clock: number, isAway: boolean): ("Bombers" | "B
 		current.push, current.left = forced - 1, 0
 	end
 	if not current.isOn then
-		if Rules.wait(current, dt, clock, type(forced) == "number" or (current.left <= dt and mayBegin(isAway))) then
+		Raid.guard({}) -- the line of the last shot goes out
+		if Rules.wait(current, dt, clock, type(forced) == "number" or (current.left <= dt and mayCome ~= false and mayBegin(isAway))) then
 			makePacks()
 			round:SetAttribute("Horde", current.push)
-			HuntNews.say(if current.push == 1 then "Movement in the dark. They are walking in." else `They are coming again, and more of them.`, "Bad")
+			HuntNews.say(if current.push == 1 then "Movement out on the road. They are walking in." else `They are coming again, and more of them.`, "Bad")
 			return if Rules.hasBombers(current.push) then "Bombers" else nil
 		end
 		return nil
@@ -242,11 +253,21 @@ function Horde.step(dt: number, clock: number, isAway: boolean): ("Bombers" | "B
 	if role then
 		send(current, role, crew)
 	end
-	local crowd = people()
+	local crowd = {}
+	for _, near in people() do
+		if os.clock() - (firstSeen[near.player.Character] or 0) >= Rules.GRACE then
+			table.insert(crowd, near)
+		end
+	end
 	working = 0
 	for _, pack in packs do
 		pack.step(dt, crowd)
 	end
+	local all = {}
+	for _, pack in packs do
+		table.move(pack.list, 1, #pack.list, #all + 1, all)
+	end
+	Raid.guard(all)
 	if working > 0 then
 		local harm = Rules.tear(current, dt, working)
 		if harm > 0 then

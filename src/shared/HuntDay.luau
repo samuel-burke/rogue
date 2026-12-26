@@ -1107,6 +1107,14 @@ function HuntDay.hurry(day: Day, seconds: number)
 end
 
 -- A repair kit, or whatever else mends the base.
+-- A push of machines is beaten (server/Horde.luau).
+function HuntDay.beaten(day: Day, mends: number, dots: number)
+	HuntDay.mend(day, mends)
+	if day.stage == "Hold" then
+		trace(day, dots)
+	end
+end
+
 function HuntDay.mend(day: Day, amount: number)
 	if day.stage ~= "Over" then
 		day.base = math.clamp(day.base + amount, 0, 100)

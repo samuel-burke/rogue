@@ -387,7 +387,7 @@ end
 
 local hurt: (walker: Walker, player: Player?, much: number, isWeak: boolean) -> ()
 
-local function stepFriends(isLimp: boolean)
+local function stepFriends(isLimp: boolean, others: { Walker }?)
 	local clock = os.clock()
 	for _, friend in friends do
 		if friend.isDown or friend.with or friend.stands ~= friend.at then
@@ -399,7 +399,7 @@ local function stepFriends(isLimp: boolean)
 		end
 		local from = muzzleOf(friend.at, friend.look)
 		local best: Walker?, least = nil, RaidRules.OUR_RANGE
-		for _, walker in walkers do
+		for _, walker in others or walkers do
 			local away = (walker.at - friend.at).Magnitude
 			if away < least and clear(from, walker.at + MIDDLE) then
 				best, least = walker, away
@@ -1101,6 +1101,14 @@ end
 -- For the pushes (Horde.luau): over open country, and a mast that stands somewhere else.
 function Raid.stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
 	stalk(walker, pack, to, dt)
+end
+
+-- The white guards at the garage shoot at these too, unless they have a raid on their hands.
+function Raid.guard(list: { Walker })
+	if #walkers == 0 then
+		look(hooks.folder)
+		stepFriends(false, list)
+	end
 end
 
 function Raid.mast(at: Vector3, onHit: (player: Player) -> ()): Mast
