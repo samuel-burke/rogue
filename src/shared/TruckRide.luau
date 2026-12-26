@@ -37,6 +37,7 @@ TruckRide.SHAPES = {
 	Interceptor = { ride = 1.95, top = 108, reverse = 18, base = 8.3, turn = 19, pull = 38, corner = 62, rear = 4.1, step = 1.4, x = 2.5, front = -4.15, back = 4.15 },
 	Scout = { ride = 2.45, top = 82, reverse = 16, base = 8.1, turn = 18, pull = 28, corner = 48, rear = 4, step = 1.8, x = 2.55, front = -4.05, back = 4.05 },
 	Carrier = { ride = 2.3, top = 64, reverse = 13, base = 9.1, turn = 21, pull = 19, corner = 40, rear = 4.2, step = 1.7, x = 2.6, front = -4.35, back = 4.75 },
+	Warden = { ride = 2.4, top = 94, reverse = 17, base = 8.3, turn = 18, pull = 32, corner = 54, rear = 4.1, step = 1.7, x = 2.6, front = -4.15, back = 4.15 },
 } :: { [string]: Shape }
 
 TruckRide.RIDE_HEIGHT = TRUCK.ride

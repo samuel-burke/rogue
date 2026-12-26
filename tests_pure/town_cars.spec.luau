@@ -10,6 +10,10 @@ local HINGES = {
 	CarrierDoorL = { Vector3.new(-3, 3.4, -3.5), -66 }, CarrierDoorR = { Vector3.new(3, 3.4, -3.5), 66 },
 	CarrierRearL = { Vector3.new(-2.3, 4, 6.4), -108 }, CarrierRearR = { Vector3.new(2.3, 4, 6.4), 108 },
 }
+for side, letter in { [-1] = "L", [1] = "R" } do
+	HINGES["WardenDoor" .. letter] = { Vector3.new(side * 2.95, 3, -2.35), side * 64 }
+	HINGES["WardenRear" .. letter] = { Vector3.new(side * 2.95, 3, 0.74), side * 64 }
+end
 local function setup()
 	local world = Pretend.new(".")
 	world.useModels("Props")
@@ -29,7 +33,7 @@ local function setup()
 		end
 		m.Parent = folder
 	end
-	for _, name in { "Interceptor", "Scout", "Carrier" } do
+	for _, name in { "Interceptor", "Scout", "Carrier", "Warden" } do
 		mesh(name .. "Body")
 		mesh(name .. "Wheel")
 	end
@@ -53,7 +57,7 @@ local function setup()
 	world.stubs["src/client/Cinema"] = { shake = function() end }
 	world.stubs["src/client/SoundSwap"] = { asset = function() return "" end }
 	local Town = world.load("src/server/TownCars")
-	for index = 1, 3 do
+	for index = 1, 4 do
 		Town.add(world.services.Workspace, CFrame.new(index * 30, -0.1, 0), index)
 	end
 	local camera = world.new("Camera", "Camera")
@@ -69,10 +73,10 @@ local function step(s, seconds)
 end
 
 return function(t)
-	t.test("three kinds stand in the town, each with its wheels, doors and seats", function()
+	t.test("four kinds stand in the town, each with its wheels, doors and seats", function()
 		local s = setup()
-		t.eq(#s.cars, 3)
-		for index, info in { { "Interceptor", 4, 2 }, { "Scout", 4, 2 }, { "Carrier", 6, 6 } } do
+		t.eq(#s.cars, 4)
+		for index, info in { { "Interceptor", 4, 2 }, { "Scout", 4, 2 }, { "Carrier", 6, 6 }, { "Warden", 4, 4 } } do
 			local car = s.cars[index]
 			t.eq(car:GetAttribute("Kind"), info[1])
 			t.eq(car:GetAttribute("Seats"), info[3])
@@ -187,7 +191,7 @@ return function(t)
 			local handling = world.load("src/shared/CarRide").HANDLING[name]
 			t.ok(handling.top == shape.top and handling.ride == shape.ride, name)
 		end
-		t.ok(tops.Interceptor > tops.Scout and tops.Scout > tops.Carrier)
+		t.ok(tops.Interceptor > tops.Warden and tops.Warden > tops.Scout and tops.Scout > tops.Carrier)
 		t.ok(tops.Interceptor < 120, "the roadster stays the fast one")
 	end)
 end

@@ -73,7 +73,26 @@ local KINDS: { [string]: Kind } = {
 		lamp = Vector3.new(1.85, 3, -6.6),
 		exhaust = Vector3.new(2.5, 2, 6.5),
 	},
+	-- Four doors, four seats (Samuel, Dec 26: instead of the one with the canopy).
+	Warden = {
+		title = "Armored car",
+		doors = pair("Warden", 3.2, 3.2, -0.5),
+		seats = two(1, 1.8, -0.35, 12),
+		half = Vector3.new(3.3, 4, 6.8),
+		size = Vector3.new(6, 1.5, 13),
+		cabin = { Vector3.new(5.2, 2.6, 8.6), Vector3.new(0, 4.4, 1.4) },
+		wheels = { x = 2.6, y = 1.5, z = { -4.15, 4.15 } },
+		lamp = Vector3.new(1.85, 2.9, -6.7),
+		exhaust = Vector3.new(-1.75, 1.45, 6.5),
+	},
 }
+do
+	local warden = KINDS.Warden
+	for side, name in { [-1] = "BackL", [1] = "BackR" } do
+		warden.doors[name] = { prop = if side < 0 then "WardenRearL" else "WardenRearR", handle = Vector3.new(side * 3.2, 3.2, 1.8) }
+		table.insert(warden.seats, { name = "PassengerSeat", at = Vector3.new(side, 1.9, 2.4), turn = 0, door = name, lean = 12 })
+	end
+end
 do
 	local carrier = KINDS.Carrier
 	carrier.doors.RearL = { prop = "CarrierRearL", handle = Vector3.new(0, 3.4, 6.7), also = "RearR" }
@@ -83,7 +102,7 @@ do
 		end
 	end
 end
-local ORDER = { "Interceptor", "Scout", "Carrier" }
+local ORDER = { "Interceptor", "Scout", "Carrier", "Warden" }
 
 local TownCars = {}
 local cars: { Truck.Handle } = {}

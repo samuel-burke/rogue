@@ -134,6 +134,12 @@ CarRide.HANDLING = {
 		yaw = 1.7, pull = 92, grip = 7, driftFrom = 48, driftTo = 34, driftGrip = 3,
 		ride = 2.3, x = 2.6, front = -4.35, back = 4.75, step = 2.8, lean = 1.4,
 	},
+	-- Four doors and wide tyres: planted, quick enough, easy to hold in a slide.
+	Warden = {
+		top = 94, most = 112, reverse = 26, launch = 84, braking = 125,
+		yaw = 2.4, pull = 160, grip = 7, driftFrom = 44, driftTo = 31, driftGrip = 2.4,
+		ride = 2.4, x = 2.6, front = -4.15, back = 4.15, step = 2.7, lean = 1.35,
+	},
 } :: { [string]: Handling }
 
 -- What a ray down found: how high, and which way it faces.
