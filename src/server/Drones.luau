@@ -293,7 +293,7 @@ local function startConvoy(item: Item, crew: number)
 		local drone = hooks.make(at, hooks.folder, "BomberDrone")
 		drone.model:SetAttribute("Kind", "Bomber")
 		drone.model:SetAttribute("Blink", 2)
-		drone.model:ScaleTo(1.9)
+		drone.model:ScaleTo(3)
 		drone.align.MaxVelocity = 260
 		drone.align.Responsiveness = 45
 		local flier: Flier = { drone = drone, index = index, at = at, way = way, state = "In", backFor = 0, side = if index % 2 == 0 then 1 else -1 }

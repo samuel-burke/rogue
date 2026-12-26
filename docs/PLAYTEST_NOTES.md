@@ -484,3 +484,11 @@ The city in the films (assets/city, client/Scenes/City.luau): three kinds of tow
   outside, the hall from inside. No script errors. 41 to 42 frames a second outside on this Mac,
   the same with all the dust off.
 - Not seen: the helicopter turning back in it, driving in it, a phone, the wind (the Mac is muted).
+
+## Dec 25, before version 24
+
+- EON's roadster is out: Samuel tried it in 23 and it worked terribly.
+- New: RELAY for two, a smoother hall (52 to 59 frames in the same spot), the siege walker, the bomber convoy, six ways for a day to begin, walkers with tempers.
+- Two real clients in Studio: 16 of 16. They brought the siege walker down in 72 seconds of shooting. The panels took 11 and 20 seconds to open because this Mac runs both games; that was the earlier failure.
+- Convoy in Studio: two shot down from the yard at 144 studs, the others turned back, the base stayed at 100%. Left alone they hit the garage.
+- Not tried: a phone, the sounds (the Mac is muted), frame rate with the siege walker, a whole day played by a person.

@@ -505,3 +505,12 @@ Never begins during a hazard, a storm, a raid or with the lights out. In Studio:
 
 (EON's roadster, from version 23, was taken out: Samuel, Dec 25, "works terrible. Maybe scratch
 it". It is in git before this.)
+
+## No two days alike (Dec 25, for version 24)
+
+Samuel: the start felt like the same sequence every time, and the bomber that hung over the base was dumb.
+
+- **How a day begins** (`shared/DayPlan.luau`, `server/Today.luau`): one of six, never the same twice in a row. A console, walkers already on the road, bombers in the air, the phone, a long quiet and then two at once, or two at once right away.
+- **The big things** (storm, dark, siege walker) come in a shuffled order. It was storm, dark, walker on every first day.
+- **Bombers are a convoy** (`DroneRules.convoyAt`, `Drones.startConvoy`): 4 alone, 5 for two, up to 9. They fly straight over the base and each drops one bomb. 2 of 4 shot down (3 of 5, 4 of 7, 6 of 9) and the rest turn back. All of them through costs 16%. They keep to lanes clear of the rocket and the comms tower. In Dead air it is still one, straight at the tower.
+- **Walkers have a temper** (`shared/MindRules.luau`): bold, wary, curious, sly. They stop to look about, turn to shots, step aside when hit, size somebody up, come round the side. How they attack and warn is unchanged.

@@ -27,7 +27,7 @@ local DroneRules = {}
 
 -- THE BOMBER --------------------------------------------------------------------
 
-DroneRules.BOMBER_SHOTS = 4 -- its bomb counts double (shared/Gunplay.luau)
+DroneRules.BOMBER_SHOTS = 5 -- its bomb counts double (shared/Gunplay.luau)
 DroneRules.LOCKS = 4 -- so long before it dives its line is on
 DroneRules.ALL_DAMAGE = 16 -- percent of the base, when every one of them gets through
 DroneRules.BLAST_REACH = 18 -- people this near are thrown
@@ -112,10 +112,12 @@ end
 -- THE CONVOY
 
 DroneRules.SPEED = 27 -- studs a second
-DroneRules.HIGH = 45 -- over the masts on the roof
+DroneRules.HIGH = 52 -- over the masts and the dish on the roof
 DroneRules.GAP = 2.7 -- seconds between two of them
 DroneRules.MIDDLE = Vector3.new(0, 0, 14) -- of the base, and all of them pass over it
-DroneRules.TURNS = 0.6 -- to either side of straight in from the road
+-- Radians off straight in from the road. Between these stands the rocket, and past the last
+-- the comms tower (measured in the built map).
+DroneRules.LANES = { { -0.55, -0.1 }, { 0.35, 0.43 } }
 DroneRules.BEYOND = 190 -- so far behind the base it is gone
 DroneRules.FALLS = 1.4 -- seconds a bomb falls
 DroneRules.BACK, DroneRules.BACK_SECONDS = 1.25, 9 -- how fast one swings round, and how long it is still seen
@@ -123,7 +125,9 @@ DroneRules.DROPS_ON = { Vector3.new(-14, 1, 50), Vector3.new(16, 27, 8), Vector3
 
 -- Which way they all fly. `roll` is 0 to 1.
 function DroneRules.way(roll: number): Vector3
-	return CFrame.Angles(0, (roll * 2 - 1) * DroneRules.TURNS, 0) * Vector3.new(0, 0, -1)
+	local lane = DroneRules.LANES[if roll < 0.75 then 1 else 2]
+	local part = if roll < 0.75 then roll / 0.75 else (roll - 0.75) / 0.25
+	return CFrame.Angles(0, lane[1] + (lane[2] - lane[1]) * part, 0) * Vector3.new(0, 0, -1)
 end
 
 -- When number `index` lets go, from when they set out. The first after `aim` seconds.

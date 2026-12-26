@@ -23,7 +23,7 @@ type Marker = { frame: Frame, title: TextLabel, bar: Frame, stroke: UIStroke, sc
 -- mission instructions on the screen. It seems to make it too easy").
 local LOOKS: { [string]: { title: string, color: Color3 } } = {
 	Fire = { title = "FIRE", color = Color3.fromRGB(255, 120, 40) },
-	Bomber = { title = "BOMBER", color = Color3.fromRGB(255, 70, 60) },
+	Bomber = { title = "BOMBERS", color = Color3.fromRGB(255, 70, 60) },
 	Spy = { title = "SPY DRONE", color = Color3.fromRGB(190, 225, 255) },
 	Siege = { title = "THE DOOR", color = Color3.fromRGB(215, 222, 230) },
 	Flood = { title = "FLOOD", color = Color3.fromRGB(70, 205, 215) },
