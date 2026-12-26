@@ -157,7 +157,7 @@ local HuntDay = {}
 -- NUMBERS. Everything there is to tune about the day is here --------------------
 
 HuntDay.SECONDS = 540 -- of daylight
-HuntDay.ALONE = 90 -- more of it for one person, who has to do everything
+HuntDay.ALONE = 45 -- more of it for one person, who has to do everything
 HuntDay.OVERTIME = 75 -- for a strike that is out when it gets dark
 HuntDay.DOTS = 4 -- in a notch
 -- This much of an alarm's time left when it is beaten, by level: two dots.
@@ -193,7 +193,7 @@ HuntDay.SYSTEMS = { POWER = true, WATER = true, FOOD = true, AVIATION = true } :
 HuntDay.TROUBLES = { "Siege", "Flood", "Cell", "Cable", "Gale", "Eye", "Raid" } :: { Trouble }
 -- By notches: 0 none yet, 1 to 3 that many.
 local BREATH = { [0] = 8, 8, 6, 4 }
-local ALARM_ALONE = { 1, 1, 3, 4, 4 } -- more of an alarm's clock for one person, by level
+local ALARM_ALONE = { 1, 1, 1, 1, 1 } -- more of an alarm's clock for one person, by level
 local ALARM_FIRST_DAY = { 5, 3, 1, 0, 0 } -- and for everybody on the first day, who has to find the console
 local DAMAGE = { [0] = 13, 15, 18, 22 }
 local BOMB_DAMAGE = 10
@@ -802,7 +802,7 @@ local function call(day: Day, wanted: boolean?)
 end
 
 local function rest(day: Day)
-	day.nextAt = day.clock + BREATH[HuntDay.ready(day)] * day.gap + (if day.crew == 1 then 2 else 0)
+	day.nextAt = day.clock + BREATH[HuntDay.ready(day)] * day.gap + (if day.crew == 1 and HuntDay.ready(day) == 0 then 2 else 0)
 	-- The phone rings in the quiet, never on top of an alarm.
 	if day.stage == "Hold" and HuntDay.ready(day) < #day.plugs and day.random:NextNumber() < CALL_CHANCE[math.min(day.quiet, #CALL_CHANCE)] then
 		call(day)

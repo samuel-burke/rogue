@@ -7,6 +7,8 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 - At the garage door three machines stand abreast, each at a place of its own, and pound on it with one arm, the other, then both. The rest wait behind and step up when one falls. Before, they stood still inside one another.
 - In the hall one machine goes to each computer. A computer takes 12 seconds (it was 7, when several stood at one).
 - To try: is there time to save the hall once the door is down?
+- Harder alone: the day is 45 seconds longer than a crew's (it was 90), the hard alarms give one second more (3 to 4), no extra breath once EON has a notch, and the machines in a wave take 1.8 times as much (1.4). Simulated day 1 for good players alone: about 71 in 100 (84 before). The simulation knows nothing of the door and the desks.
+- The rotor disc is round, with a soft edge.
 
 ## Dec 25, night: for version 25 (mac/machines, seen in Studio, two clients, PC)
 
