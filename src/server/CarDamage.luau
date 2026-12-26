@@ -34,6 +34,7 @@ local isWet = false
 local rear = 0 -- what its thrusters have taken
 local isOut = false
 local jammedUntil = 0
+local hitAt = -math.huge
 
 local function publish()
 	if model then
@@ -83,6 +84,7 @@ function CarDamage.hit(amount: number, at: Vector3?): number
 	if at and root and CarHurt.isRear(root.CFrame:PointToObjectSpace(at).Z) then
 		rear += amount
 	end
+	hitAt = os.clock()
 	hull, rest = CarHurt.take(hull, amount)
 	isOut = isOut or rear >= CarHurt.REAR_HOLDS or hull < CarHurt.OUT_BELOW
 	publish()
@@ -151,7 +153,7 @@ local function step(dt: number)
 		return
 	end
 	local isStill = root.AssemblyLinearVelocity.Magnitude < 4
-	if isStill and (hull < CarHurt.FULL or isOut) and ((root.Position - HOME) * Vector3.new(1, 0, 1)).Magnitude < HOME_REACH then
+	if isStill and os.clock() - hitAt > CarHurt.LEFT_ALONE and (hull < CarHurt.FULL or isOut) and ((root.Position - HOME) * Vector3.new(1, 0, 1)).Magnitude < HOME_REACH then
 		hull = math.min(CarHurt.FULL, hull + CarHurt.AT_HOME * dt)
 		if isWet then
 			dry()

@@ -47,6 +47,7 @@ export type Gun = {
 	cone: number, -- half of the blast's cone in degrees. 0 is a single bullet
 	view: number, -- field of view when aimed
 	walk: number, -- walking speed when aimed
+	much: number?, -- what a hit takes, 1 if it does not say
 	burst: number, -- shots the server lets arrive together after a hiccup
 }
 

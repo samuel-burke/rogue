@@ -12115,5 +12115,261 @@
    ],
    "maps": []
   }
+ },
+ "RogueDamage": {
+  "DoorWreck_Body": {
+   "mesh": "rbxassetid://136322934396235",
+   "size": [
+    11.0184,
+    9.2416,
+    2.0656
+   ],
+   "maps": []
+  },
+  "DoorHurt_Rubber": {
+   "mesh": "rbxassetid://117699191628312",
+   "size": [
+    10.9899,
+    0.1288,
+    0.5236
+   ],
+   "maps": []
+  },
+  "DoorHurt_Glow": {
+   "mesh": "rbxassetid://83350552348752",
+   "size": [
+    1.3716,
+    0.4475,
+    0.1553
+   ],
+   "maps": []
+  },
+  "DoorWreck_Rubber": {
+   "mesh": "rbxassetid://117699191628312",
+   "size": [
+    10.9899,
+    0.1288,
+    0.5236
+   ],
+   "maps": []
+  },
+  "DoorHurt_Metal": {
+   "mesh": "rbxassetid://86717764018991",
+   "size": [
+    11.84,
+    9.898,
+    1.3807
+   ],
+   "maps": []
+  },
+  "DoorWreck_Metal": {
+   "mesh": "rbxassetid://72363563942228",
+   "size": [
+    11.84,
+    9.9018,
+    2.2812
+   ],
+   "maps": []
+  },
+  "CarHurt_Body": {
+   "mesh": "rbxassetid://101955122586017",
+   "size": [
+    7.9064,
+    3.5327,
+    15.2314
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  },
+  "DoorHurt_Body": {
+   "mesh": "rbxassetid://76272968612423",
+   "size": [
+    11.0184,
+    9.227,
+    1.1894
+   ],
+   "maps": []
+  },
+  "DoorHurt_Dark": {
+   "mesh": "rbxassetid://72142158517085",
+   "size": [
+    11.96,
+    10.0,
+    1.2925
+   ],
+   "maps": []
+  },
+  "CarWreck_Cracks": {
+   "mesh": "rbxassetid://94731275573942",
+   "size": [
+    4.7017,
+    1.1092,
+    6.2426
+   ],
+   "maps": []
+  },
+  "CarWreck_Holes": {
+   "mesh": "rbxassetid://136694312084324",
+   "size": [
+    7.5302,
+    2.328,
+    14.0399
+   ],
+   "maps": []
+  },
+  "CarWreck_LightsRear": {
+   "mesh": "rbxassetid://114450325177451",
+   "size": [
+    4.4348,
+    0.9528,
+    0.717
+   ],
+   "maps": []
+  },
+  "CarWreck_Trim": {
+   "mesh": "rbxassetid://134472132479834",
+   "size": [
+    7.8643,
+    4.2795,
+    15.1014
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  },
+  "DoorHurt_Accent": {
+   "mesh": "rbxassetid://122637899070787",
+   "size": [
+    10.7582,
+    5.2108,
+    0.3045
+   ],
+   "maps": []
+  },
+  "CarHurt_LightsRear": {
+   "mesh": "rbxassetid://97528589109008",
+   "size": [
+    4.4739,
+    0.9472,
+    0.6993
+   ],
+   "maps": []
+  },
+  "CarHurt_LightsFront": {
+   "mesh": "rbxassetid://97691036809212",
+   "size": [
+    3.389,
+    0.7379,
+    0.9618
+   ],
+   "maps": []
+  },
+  "CarWreck_LightsFront": {
+   "mesh": "rbxassetid://114698857819839",
+   "size": [
+    3.0225,
+    0.8349,
+    1.4019
+   ],
+   "maps": []
+  },
+  "CarWreck_Body": {
+   "mesh": "rbxassetid://131808948460758",
+   "size": [
+    7.866,
+    3.5503,
+    14.507
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  },
+  "DoorWreck_Dark": {
+   "mesh": "rbxassetid://91314524501296",
+   "size": [
+    11.96,
+    10.0,
+    2.3066
+   ],
+   "maps": []
+  },
+  "DoorWreck_Glow": {
+   "mesh": "rbxassetid://111894750133241",
+   "size": [
+    1.3747,
+    0.4441,
+    0.6457
+   ],
+   "maps": []
+  },
+  "CarHurt_Holes": {
+   "mesh": "rbxassetid://118737824299994",
+   "size": [
+    7.6022,
+    1.1172,
+    12.4233
+   ],
+   "maps": []
+  },
+  "CarHurt_Cracks": {
+   "mesh": "rbxassetid://97937866435560",
+   "size": [
+    4.5853,
+    0.8724,
+    3.0994
+   ],
+   "maps": []
+  },
+  "CarHurt_Glass": {
+   "mesh": "rbxassetid://79527678675244",
+   "size": [
+    6.9564,
+    2.1801,
+    11.6434
+   ],
+   "maps": []
+  },
+  "CarWreck_Glass": {
+   "mesh": "rbxassetid://101237478050715",
+   "size": [
+    6.9563,
+    2.1836,
+    11.692
+   ],
+   "maps": []
+  },
+  "DoorWreck_Accent": {
+   "mesh": "rbxassetid://80644087849709",
+   "size": [
+    10.7582,
+    5.2156,
+    1.119
+   ],
+   "maps": []
+  },
+  "CarHurt_Trim": {
+   "mesh": "rbxassetid://136753366226527",
+   "size": [
+    7.8964,
+    4.2801,
+    15.2922
+   ],
+   "maps": [
+    "rbxassetid://126042424912506",
+    "rbxassetid://83185353728853",
+    "rbxassetid://83670355785514",
+    "rbxassetid://93463710042166"
+   ]
+  }
  }
 }

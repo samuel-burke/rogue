@@ -1,0 +1,551 @@
+{
+ "convention": "Studs, Roblox axes, front -Z. A mesh goes at the car's or the door's frame * CFrame.new(center).",
+ "props": {
+  "CarHurt": {
+   "triangles": 16662,
+   "note": "The shell of the car, damaged (hurt_car.py). At the car's own frame.",
+   "meshes": {
+    "CarHurt_Body": {
+     "triangles": 5586,
+     "size": [
+      7.9064,
+      3.5327,
+      15.2314
+     ],
+     "center": [
+      0.0133,
+      0.9383,
+      -0.299
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarHurt_Trim": {
+     "triangles": 8264,
+     "size": [
+      7.8964,
+      4.2801,
+      15.2922
+     ],
+     "center": [
+      0.009,
+      0.6615,
+      -0.3693
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarHurt_Glass": {
+     "triangles": 2192,
+     "size": [
+      6.9564,
+      2.1801,
+      11.6434
+     ],
+     "center": [
+      -0.0,
+      1.7696,
+      0.2819
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    },
+    "CarHurt_LightsFront": {
+     "triangles": 46,
+     "size": [
+      3.389,
+      0.7379,
+      0.9618
+     ],
+     "center": [
+      -1.1726,
+      0.3642,
+      -7.4415
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "CarHurt_LightsRear": {
+     "triangles": 80,
+     "size": [
+      4.4739,
+      0.9472,
+      0.6993
+     ],
+     "center": [
+      1.5451,
+      1.1291,
+      6.892
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    },
+    "CarHurt_Holes": {
+     "material": "Metal",
+     "color": [
+      16,
+      15,
+      14
+     ],
+     "plain": true,
+     "triangles": 126,
+     "size": [
+      7.6022,
+      1.1172,
+      12.4233
+     ],
+     "center": [
+      0.304,
+      0.9632,
+      0.9998
+     ]
+    },
+    "CarHurt_Cracks": {
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      216
+     ],
+     "plain": true,
+     "triangles": 368,
+     "size": [
+      4.5853,
+      0.8724,
+      3.0994
+     ],
+     "center": [
+      0.1213,
+      2.3762,
+      -2.3559
+     ]
+    }
+   }
+  },
+  "CarWreck": {
+   "triangles": 16843,
+   "note": "The shell of the car, damaged (hurt_car.py). At the car's own frame.",
+   "meshes": {
+    "CarWreck_Body": {
+     "triangles": 5586,
+     "size": [
+      7.866,
+      3.5503,
+      14.507
+     ],
+     "center": [
+      -0.0101,
+      0.9296,
+      0.0586
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarWreck_Trim": {
+     "triangles": 8264,
+     "size": [
+      7.8643,
+      4.2795,
+      15.1014
+     ],
+     "center": [
+      -0.0086,
+      0.6491,
+      -0.2784
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Car"
+    },
+    "CarWreck_Glass": {
+     "triangles": 1819,
+     "size": [
+      6.9563,
+      2.1836,
+      11.692
+     ],
+     "center": [
+      -0.0,
+      1.754,
+      0.2594
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      39,
+      30,
+      22
+     ],
+     "transparency": 0.3,
+     "plain": true
+    },
+    "CarWreck_LightsFront": {
+     "triangles": 46,
+     "size": [
+      3.0225,
+      0.8349,
+      1.4019
+     ],
+     "center": [
+      -0.9552,
+      0.4741,
+      -6.5003
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "CarWreck_LightsRear": {
+     "triangles": 80,
+     "size": [
+      4.4348,
+      0.9528,
+      0.717
+     ],
+     "center": [
+      1.5559,
+      1.1331,
+      6.8784
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    },
+    "CarWreck_Holes": {
+     "material": "Metal",
+     "color": [
+      16,
+      15,
+      14
+     ],
+     "plain": true,
+     "triangles": 308,
+     "size": [
+      7.5302,
+      2.328,
+      14.0399
+     ],
+     "center": [
+      -0.2107,
+      1.1903,
+      0.0789
+     ]
+    },
+    "CarWreck_Cracks": {
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      216
+     ],
+     "plain": true,
+     "triangles": 740,
+     "size": [
+      4.7017,
+      1.1092,
+      6.2426
+     ],
+     "center": [
+      -0.1453,
+      2.2833,
+      -1.3972
+     ]
+    }
+   }
+  },
+  "DoorHurt": {
+   "triangles": 18354,
+   "note": "The garage door from the blast shutter, beaten in from +Z. Its foot is at y 0.",
+   "meshes": {
+    "DoorHurt_Dark": {
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ],
+     "plain": true,
+     "triangles": 4540,
+     "size": [
+      11.96,
+      10.0,
+      1.2925
+     ],
+     "center": [
+      0.0,
+      5.0,
+      -0.3163
+     ]
+    },
+    "DoorHurt_Body": {
+     "material": "DiamondPlate",
+     "color": [
+      84,
+      88,
+      82
+     ],
+     "plain": true,
+     "triangles": 6426,
+     "size": [
+      11.0184,
+      9.227,
+      1.1894
+     ],
+     "center": [
+      0.0009,
+      5.0988,
+      -0.3542
+     ]
+    },
+    "DoorHurt_Metal": {
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ],
+     "plain": true,
+     "triangles": 7054,
+     "size": [
+      11.84,
+      9.898,
+      1.3807
+     ],
+     "center": [
+      0.0,
+      5.051,
+      -0.3193
+     ]
+    },
+    "DoorHurt_Accent": {
+     "material": "Metal",
+     "color": [
+      150,
+      112,
+      40
+     ],
+     "plain": true,
+     "triangles": 272,
+     "size": [
+      10.7582,
+      5.2108,
+      0.3045
+     ],
+     "center": [
+      -0.001,
+      2.8003,
+      -0.4266
+     ]
+    },
+    "DoorHurt_Glow": {
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true,
+     "triangles": 20,
+     "size": [
+      1.3716,
+      0.4475,
+      0.1553
+     ],
+     "center": [
+      -0.0049,
+      5.108,
+      -0.6641
+     ]
+    },
+    "DoorHurt_Rubber": {
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ],
+     "plain": true,
+     "triangles": 42,
+     "size": [
+      10.9899,
+      0.1288,
+      0.5236
+     ],
+     "center": [
+      0.0035,
+      0.0709,
+      -0.033
+     ]
+    }
+   }
+  },
+  "DoorWreck": {
+   "triangles": 16556,
+   "note": "The garage door from the blast shutter, beaten in from +Z. Its foot is at y 0.",
+   "meshes": {
+    "DoorWreck_Dark": {
+     "material": "Metal",
+     "color": [
+      38,
+      40,
+      43
+     ],
+     "plain": true,
+     "triangles": 4109,
+     "size": [
+      11.96,
+      10.0,
+      2.3066
+     ],
+     "center": [
+      0.0,
+      5.0,
+      -0.8233
+     ]
+    },
+    "DoorWreck_Body": {
+     "material": "DiamondPlate",
+     "color": [
+      84,
+      88,
+      82
+     ],
+     "plain": true,
+     "triangles": 5770,
+     "size": [
+      11.0184,
+      9.2416,
+      2.0656
+     ],
+     "center": [
+      0.0009,
+      5.0916,
+      -0.8013
+     ]
+    },
+    "DoorWreck_Metal": {
+     "material": "Metal",
+     "color": [
+      118,
+      120,
+      120
+     ],
+     "plain": true,
+     "triangles": 6355,
+     "size": [
+      11.84,
+      9.9018,
+      2.2812
+     ],
+     "center": [
+      0.0,
+      5.0491,
+      -0.7738
+     ]
+    },
+    "DoorWreck_Accent": {
+     "material": "Metal",
+     "color": [
+      150,
+      112,
+      40
+     ],
+     "plain": true,
+     "triangles": 270,
+     "size": [
+      10.7582,
+      5.2156,
+      1.119
+     ],
+     "center": [
+      -0.001,
+      2.7995,
+      -0.8339
+     ]
+    },
+    "DoorWreck_Glow": {
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true,
+     "triangles": 10,
+     "size": [
+      1.3747,
+      0.4441,
+      0.6457
+     ],
+     "center": [
+      -0.0062,
+      5.11,
+      -1.3897
+     ]
+    },
+    "DoorWreck_Rubber": {
+     "material": "SmoothPlastic",
+     "color": [
+      22,
+      23,
+      24
+     ],
+     "plain": true,
+     "triangles": 42,
+     "size": [
+      10.9899,
+      0.1288,
+      0.5236
+     ],
+     "center": [
+      0.0035,
+      0.0709,
+      -0.033
+     ]
+    }
+   }
+  }
+ }
+}

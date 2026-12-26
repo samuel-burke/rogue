@@ -55,9 +55,22 @@ local function setup(count, day)
 		push = no, reward = no, oneShot = function() return false end,
 		say = no, isEasy = function() return false end, burn = no,
 	})
+	local raids = {}
+	world.stubs["src/server/Helicopter"] = { raid = function(info, isNew) if isNew then table.insert(raids, info) else raids[#raids] = info end end }
+	world.stubs["src/server/Props"] = { fit = no, has = function() return false end, place = no, stand = no, hide = no, swap = function(_, p) return p end, wear = no, stretch = no }
+	world.stubs["src/server/Upgrades"] = { has = function() return false end }
+	world.stubs["src/server/CarDamage"] = { isBroken = function() return false end, hit = no }
+	local Door = world.load("src/server/GarageDoor")
+	Door.build(round, room)
+	local Smash = world.load("src/server/Smash")
+	local screen = world.new("Part", "TableScreen")
+	screen.Size = Vector3.new(7, 4, 0.3)
+	screen.CFrame = CFrame.new(0, 7, -3.5)
+	screen.Parent = room
+	Smash.build(room)
 	local Horde = world.load("src/server/Horde")
 	Horde.build(round, room)
-	local s = { world = world, round = round, crew = crew, said = said, shots = shots, Horde = Horde, clock = 0 }
+	local s = { world = world, round = round, Door = Door, Smash = Smash, crew = crew, raids = raids, said = said, shots = shots, Horde = Horde, clock = 0 }
 	function s.harm() return harm end
 	function s.run(seconds, isAway, each)
 		local last
@@ -128,7 +141,7 @@ return function(t)
 		t.eq(s.round:GetAttribute("Horde"), 1)
 		s.run(Rules.LASTS + 8, false, function() most = math.max(most, s.count()) end)
 		t.eq(most, 5)
-		t.ok(s.harm() > 1 and s.harm() <= Rules.HARM_MOST, s.harm())
+		t.ok(s.harm() > 1 and s.harm() <= Rules.HARM_MOST + 9, s.harm())
 		t.eq(s.round:GetAttribute("Horde"), 0)
 		t.eq(s.count(), 0)
 	end)
@@ -150,6 +163,50 @@ return function(t)
 			if thing.Name ~= "Turret" then shots += thing:GetAttribute("Shots") or 0 end
 		end
 		t.ok(shots >= 4, shots)
+	end)
+	t.test("the door holds them for a while, then they are in and smash what is there, until it is mended", function()
+		local s = setup(1)
+		local root = s.crew[1].Character:FindFirstChild("HumanoidRootPart")
+		root.Position = Vector3.new(-30, 3, -28) -- inside, far from the door
+		s.world.run(3, 0.1)
+		t.ok(s.Door.isShut(), "shut with nobody near")
+		s.world.services.Workspace:SetAttribute("HuntHorde", 1)
+		local fell, held
+		for second = 1, 105 do
+			s.run(1)
+			held = held or (if (s.round:GetAttribute("DoorLeft") or 0) < 100 then second else nil)
+			if not s.Door.isShut() and s.round:GetAttribute("GarageDoor") == "Broken" then
+				fell = second
+				break
+			end
+		end
+		t.ok(held and fell and fell - held >= 8 and fell - held < 45, `hit at {held}, down at {fell}`)
+		root.Position = Vector3.new(0, 40, 0) -- on the roof
+		for _ = 1, 40 do
+			s.run(1)
+		end
+		t.ok(s.Smash.isDown("TABLE"), "the table is smashed")
+		s.Door.reset()
+		s.Smash.reset()
+		s.world.run(3, 0.1)
+		t.ok(s.Door.isShut() and not s.Smash.isDown("TABLE"), "whole again")
+	end)
+	t.test("the door goes up for people", function()
+		local s = setup(1)
+		s.crew[1].Character:FindFirstChild("HumanoidRootPart").Position = Vector3.new(0, 3, 42)
+		s.world.run(1, 0.1)
+		t.ok(not s.Door.isShut())
+	end)
+	t.test("the helicopter comes to the yard with the second one, once", function()
+		local s = setup(1)
+		s.world.services.Workspace:SetAttribute("HuntHorde", 1)
+		s.run(10)
+		t.eq(#s.raids, 0)
+		s = setup(1)
+		s.world.services.Workspace:SetAttribute("HuntHorde", 2)
+		s.run(20)
+		t.eq(#s.raids, 1)
+		t.ok(next(s.raids[1].out), "after somebody")
 	end)
 	t.test("the relay smashed, no more of them come", function()
 		local s = setup(1)

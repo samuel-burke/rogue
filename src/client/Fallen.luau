@@ -290,7 +290,9 @@ function Fallen.start()
 			return
 		end
 		local clock = os.clock()
-		if not backAt and clock - died > Players.RespawnTime + GIVE_UP then
+		-- Down for the day: they see the others from now on (client/Downed.luau).
+		local isDown = me:GetAttribute("Down") ~= nil and clock - died > darkFrom + FADE_OUT + BLACK_FOR
+		if not backAt and (isDown or clock - died > Players.RespawnTime + GIVE_UP) then
 			backAt, shadeAtBack = clock, shade
 		end
 		local back = backAt

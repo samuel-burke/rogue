@@ -162,7 +162,7 @@ local function judge(player: Player, gun: Gunplay.Gun, root: BasePart, ride: num
 		then
 			continue
 		end
-		local much, isWeak = 1, false
+		local much, isWeak = gun.much or 1, false
 		if gun.cone > 0 then
 			much = Gunplay.spray(eye, way, { at = spot, radius = target.radius }, Gunplay.SLACK + speed * lag)
 			if much <= 0 then

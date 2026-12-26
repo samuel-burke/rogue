@@ -455,12 +455,39 @@ moves.Spray = {
 }
 -- Down on one knee with the kit open.
 moves.FitKit = {
-	seconds = 1.2, loop = NumberRange.new(0.25, 1.2), faces = true, cues = { { 0.5, "Click" }, { 0.95, "Click" } },
+	seconds = 1.2, loop = NumberRange.new(0.25, 1.2), faces = true, tool = "Wrench", cues = { { 0.5, "Click" }, { 0.95, "Click" } },
 	keys = {
 		{ 0, { RS = v(50), RE = v(40), LS = v(50), LE = v(40), W = OFF, N = OFF, RI = OFF, LI = OFF, RO = v(0.4, 0, 0.3), LO = v(-0.4, 0, 0.3), RW = OFF, RH = OFF, RK = OFF, LH = OFF, LK = OFF, RA = OFF, LA = OFF } },
 		{ 0.25, { RS = v(74), RE = v(26), LS = v(70), LE = v(34), W = v(-12, 6), N = v(-4), RI = ON, LI = ON, RW = v(0, 50), RH = v(-4), RK = v(-88), RA = v(-30), LH = v(88), LK = v(-88), LA = OFF, RO = v(0.4, 0, 0.3), LO = v(-0.4, 0, 0.3) } },
 		{ 0.72, { RW = v(0, -60), RO = v(0.3, 0.1, 0.2), LO = v(-0.45, -0.1, 0.3), W = v(-16, 2) } },
 		{ 1.2, { RS = v(74), RE = v(26), LS = v(70), LE = v(34), W = v(-12, 6), N = v(-4), RI = ON, LI = ON, RW = v(0, 50), RO = v(0.4, 0, 0.3), LO = v(-0.4, 0, 0.3), RH = v(-4), RK = v(-88), RA = v(-30), LH = v(88), LK = v(-88), LA = OFF } },
+	},
+}
+
+-- Bent over an engine, one hand on the edge, and pull after pull on a bolt. Between two
+-- pulls the wrench comes off, goes back and is set again.
+moves.Wrench = {
+	seconds = 1.5, loop = NumberRange.new(0.3, 1.5), faces = true, tool = "Wrench", cues = { { 0.62, "Click" }, { 1.22, "Click" } },
+	keys = {
+		{ 0, { RS = v(50), RE = v(40), LS = v(50), LE = v(40), W = OFF, N = OFF, RI = OFF, LI = OFF, RO = v(0.5, 0.5, 0.3), LO = v(-0.8, 0.1, 0.3), RW = OFF, RH = OFF, RK = OFF, LH = OFF, LK = OFF } },
+		{ 0.3, { RS = v(78, 0, 8), RE = v(44), LS = v(66, 0, 10), LE = v(22), W = v(-26, 10), N = v(-6, 6), RI = ON, LI = ON, RO = v(0.6, 0.6, 0.25), LO = v(-0.8, 0.1, 0.3), RW = v(20, 0, 30), RH = v(-8), RK = v(-20), LH = v(34), LK = v(-36) } },
+		{ 0.62, { RO = v(-0.15, 0.1, 0.3), RW = v(-10, 0, -40), W = v(-34, -10), N = v(-10, 10) }, "in" },
+		{ 0.74, { RO = v(-0.05, 0.4, 0.55), W = v(-30, -4) }, "out" },
+		{ 0.92, { RO = v(0.6, 0.65, 0.3), RW = v(20, 0, 30), W = v(-25, 11), N = v(-5, 4) } },
+		{ 1.22, { RO = v(-0.2, 0.05, 0.3), RW = v(-14, 0, -46), W = v(-35, -12), N = v(-12, 12) }, "in" },
+		{ 1.34, { RO = v(0, 0.4, 0.55), W = v(-30, -4) }, "out" },
+		{ 1.5, { RS = v(78, 0, 8), RE = v(44), LS = v(66, 0, 10), LE = v(22), W = v(-26, 10), N = v(-6, 6), RI = ON, LI = ON, RO = v(0.6, 0.6, 0.25), LO = v(-0.8, 0.1, 0.3), RW = v(20, 0, 30), RH = v(-8), RK = v(-20), LH = v(34), LK = v(-36) } },
+	},
+}
+-- On one knee beside somebody who is down, both hands on their chest.
+moves.HelpUp = {
+	seconds = 1.05, loop = NumberRange.new(0.3, 1.05), faces = true,
+	keys = {
+		{ 0, { RS = v(50), RE = v(30), LS = v(50), LE = v(30), W = OFF, N = OFF, RI = OFF, LI = OFF, RO = v(0.15, 0.7, 0), LO = v(-0.15, 0.7, 0), RH = OFF, RK = OFF, LH = OFF, LK = OFF, RA = OFF, LA = OFF } },
+		{ 0.3, { RS = v(70, 0, -8), RE = v(10), LS = v(70, 0, 8), LE = v(10), W = v(-24), N = v(-8), RI = ON, LI = ON, RO = v(0.12, 0.55, 0), LO = v(-0.12, 0.6, 0), RH = v(-4), RK = v(-88), RA = v(-30), LH = v(88), LK = v(-88) } },
+		{ 0.52, { W = v(-34), RO = v(0.12, 0.25, 0), LO = v(-0.12, 0.3, 0) }, "in" },
+		{ 0.72, { W = v(-25), RO = v(0.12, 0.55, 0), LO = v(-0.12, 0.6, 0), N = v(2) }, "out" },
+		{ 1.05, { RS = v(70, 0, -8), RE = v(10), LS = v(70, 0, 8), LE = v(10), W = v(-24), N = v(-8), RI = ON, LI = ON, RO = v(0.12, 0.55, 0), LO = v(-0.12, 0.6, 0), RH = v(-4), RK = v(-88), RA = v(-30), LH = v(88), LK = v(-88) } },
 	},
 }
 
@@ -752,6 +779,7 @@ local BY_ACTION: { [string]: { hold: string?, done: string? } } = {
 	["Throw it"] = { hold = "Tug", done = "ThrowUp" },
 	["Hold it down"] = { hold = "HoldDown" },
 	["Fit it"] = { hold = "FitKit" },
+	["Repair"] = { hold = "Wrench" },
 	["Put the drive in"] = { hold = "Tug", done = "PlugIn" },
 	["Go down to the ground"] = { done = "OpenDoor" },
 }

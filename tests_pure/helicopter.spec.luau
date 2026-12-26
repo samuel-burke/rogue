@@ -84,7 +84,7 @@ return function(t)
 		local last = 0
 		for nerve = -2, 3 do
 			local odds = Rules.chance(2, 1, nerve, false)
-			t.ok(odds > last and odds < 1, `{nerve}: {odds}`)
+			t.ok(odds >= last and odds <= 1 and odds > 0.8, `{nerve}: {odds}`) -- nearly every drive (Samuel, Dec 25)
 			last = odds
 			t.ok(Rules.chance(2, 2, nerve, true) < odds, "less right after one")
 		end

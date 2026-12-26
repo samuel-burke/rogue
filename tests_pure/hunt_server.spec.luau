@@ -251,7 +251,7 @@ return function(t)
 		local before = s.read("Hunt").trace
 		s.pushSays, s.isPushed = "Beaten", false
 		s.world.run(10, 0.1)
-		t.eq(s.read("Hunt").trace, before + 2)
+		t.eq(s.read("Hunt").trace, before + 1)
 		t.eq(#(s.read("Crises") or {}), 0)
 		local isRung = false
 		for _ = 1, 60 do

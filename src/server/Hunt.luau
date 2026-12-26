@@ -29,6 +29,7 @@ local CoreLever = require(script.Parent.CoreLever)
 local Crisis = require(script.Parent.Crisis)
 local Horde = require(script.Parent.Horde)
 local Hazards = require(script.Parent.Hazards)
+local Downed = require(script.Parent.Downed)
 local Drones = require(script.Parent.Drones)
 local HideSites = require(script.Parent.HideSites)
 local HuntNews = require(script.Parent.HuntNews)
@@ -38,6 +39,8 @@ local Line = require(script.Parent.Line)
 local Ranks = require(script.Parent.Ranks)
 local SiloNews = require(script.Parent.SiloNews)
 local Sortie = require(script.Parent.Sortie)
+local GarageDoor = require(script.Parent.GarageDoor)
+local Smash = require(script.Parent.Smash)
 local Upgrades = require(script.Parent.Upgrades)
 
 local BEAT = 0.1
@@ -329,6 +332,10 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	Storm.begin(round, current.number, Random.new())
 	local last = os.clock()
 	local wasPushed = false
+	local isWipedOut = false
+	Downed.begin()
+	GarageDoor.reset()
+	Smash.reset()
 	while result == nil do
 		task.wait(BEAT)
 		local clock = os.clock()
@@ -372,6 +379,10 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		end
 		if Upgrades.has("Medic") and Crisis.count() == 0 and Hazards.count() == 0 and next(current.held) == nil then
 			HuntDay.mend(current, MEDIC * dt)
+		end
+		if Downed.step(dt) and current.stage ~= "Over" then
+			isWipedOut = true
+			HuntDay.finish(current, false)
 		end
 		local push = Horde.step(dt, current.clock, isOutAlone, current.stage ~= "Over")
 		if push == "Bombers" and not current.hasBomber and Hazards.force("Bomber") then
@@ -504,7 +515,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	HideSites.show(nil)
 	share("HuntOrder", nil)
 	say(
-		if isWin then "EON is dark. All of it." elseif current.isLaunched then "They are away. All of them." elseif current.base <= 0 then "The base is gone." else "It is dark. EON has the night.",
+		if isWin then "EON is dark. All of it." elseif current.isLaunched then "They are away. All of them." elseif isWipedOut then "Nobody is left standing." elseif current.base <= 0 then "The base is gone." else "It is dark. EON has the night.",
 		if isWin then "Good" else "Bad",
 		if isWin then "Won" elseif current.base <= 0 or current.isLaunched then "Gone" else "Dark"
 	)
@@ -519,6 +530,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		task.wait(if current.isLaunched then LAUNCH_SECONDS else END_SECONDS)
 	end
 	SiloNews.tell(round, nil)
+	Downed.finish()
 	day = nil
 	return {
 		isWin = isWin,

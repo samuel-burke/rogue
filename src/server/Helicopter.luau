@@ -8,6 +8,8 @@
 --   Helicopter.tell(info)             on every step of a strike (Sortie.luau). When nobody
 --                                     tells it anything any more the strike is over, and it
 --                                     flies off by itself
+--   Helicopter.raid(info, isNew)      the same for a push at the base (Horde.luau), where it
+--                                     goes for whoever is in the yard. isNew: one comes
 --   Helicopter.share(count)           how many drones may be after the car with it there
 --   Helicopter.isUp()
 --   Helicopter.stun(at, reach)        a blast on the road: it is blind for a while
@@ -51,6 +53,7 @@ export type Info = {
 	isBroken: boolean, -- the car has stopped
 	vehicle: BasePart?, -- with somebody in it
 	out: { [Player]: boolean }, -- who went
+	isRaid: boolean?, -- at the base, during a push
 	place: Vector3?, -- where the guards are, once that is known
 	hurt: (amount: number, at: Vector3) -> (), -- the car
 	near: () -> (), -- it was close
@@ -79,6 +82,7 @@ local heli: HeliRules.Heli? = nil
 local machine: Machine? = nil
 local info: Info? = nil
 local toldAt = -math.huge
+local raid: Info?, raidAt = nil, -math.huge
 local plan: Plan? = nil
 -- The day, how many strikes it has had, and what it did on them.
 local day: { key: any, strikes: number, hadLast: boolean, isShot: boolean, habit: HeliRules.Habit } = { key = nil, strikes = 0, hadLast = false, isShot = false, habit = {} }
@@ -201,9 +205,18 @@ local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 
 -- A wall or a roof between them. Fences, poles and panes are not.
+-- Who it is after now: whoever is out on the road, or else the base.
+local function current(): Info?
+	local clock = os.clock()
+	if info and info.isOn and clock - toldAt < FRESH then
+		return info
+	end
+	return if raid and clock - raidAt < FRESH then raid else nil
+end
+
 local function isBlocked(from: Vector3, to: Vector3): boolean
 	local ignore: { Instance } = { folder }
-	local told = info
+	local told = current()
 	if told and told.vehicle and told.vehicle.Parent then
 		table.insert(ignore, told.vehicle.Parent)
 	end
@@ -293,7 +306,7 @@ local function track(it: HeliRules.Heli, m: Machine)
 			local much = blow.much * (if blow.kind == "Shotgun" then HeliRules.BLAST else 1) * (if Upgrades.has("Shock") then 2 else 1)
 			-- The lamp is part of the hull's model, as the eye is of a guard's.
 			local where: HeliRules.Spot = if spot == "Hull" and blow.isWeak then "Lamp" else spot
-			local told = info
+			local told = current()
 			local broke = HeliRules.hit(it, where, much, blow.from, if told then preysOf(told, nil) else {})
 			if broke == "Lamp" then
 				m.hull:SetAttribute("LampOut", true)
@@ -309,6 +322,7 @@ local function track(it: HeliRules.Heli, m: Machine)
 			m.engine:SetAttribute("Health", math.clamp(it.engine / HeliRules.ENGINE, 0, 1))
 			m.tail:SetAttribute("Health", math.clamp(it.tail / HeliRules.TAIL, 0, 1))
 			if HeliRules.isDown(it) then
+				-- For the road there is no other one that day.
 				day.isShot = true
 				plan = nil
 				if it.tail <= 0 then
@@ -447,14 +461,11 @@ end
 
 local function step(dt: number)
 	local clock = os.clock()
-	local told = if clock - toldAt < FRESH then info else nil
-	if told and not told.isOn then
-		told = nil
-	end
+	local told = current()
 	if isChase() then
 		if not told and practice then
 			told = practice()
-			info = told
+			info, toldAt = told, clock
 		end
 		if told and told.vehicle and not heli and not plan then
 			plan = { at = clock, isHomeward = false, was = nil }
@@ -467,7 +478,7 @@ local function step(dt: number)
 	-- Time to come?
 	if told and plan and (not it or it.mode == "Gone") then
 		local coming = plan
-		if clock >= coming.at and not isGrounded and not told.isBusy and (told.isHomeward or not coming.isHomeward) and #preys > 0 and not isHome(preys) and preys[1].isLoud and not MapPlan.isCovered(preys[1].at.X, preys[1].at.Z) then
+		if clock >= coming.at and not isGrounded and not told.isBusy and (told.isHomeward or not coming.isHomeward) and #preys > 0 and (told.isRaid or (not isHome(preys) and preys[1].isLoud)) and not MapPlan.isCovered(preys[1].at.X, preys[1].at.Z) then
 			plan = nil
 			launch(told, preys, coming.was)
 			return
@@ -490,7 +501,7 @@ local function step(dt: number)
 	local events = HeliRules.step(it, dt, {
 		preys = heard(it, preys),
 		isAlone = told ~= nil and told.isAlone,
-		isOver = told == nil or isHome(preys) or isGrounded,
+		isOver = told == nil or (not told.isRaid and isHome(preys)) or isGrounded,
 		place = if told then told.place else nil,
 	})
 	act(it, m, told, events)
@@ -556,6 +567,13 @@ end
 function Helicopter.tell(new: Info)
 	info = new
 	toldAt = os.clock()
+end
+
+function Helicopter.raid(new: Info, isNew: boolean?)
+	raid, raidAt = new, os.clock()
+	if isNew and not heli and not plan then
+		plan = { at = os.clock() + random:NextNumber(5, 12), isHomeward = false, was = nil }
+	end
 end
 
 function Helicopter.isUp(): boolean

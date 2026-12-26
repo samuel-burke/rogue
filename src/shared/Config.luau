@@ -49,6 +49,7 @@ return table.freeze({
 	RoadTraps = true,
 	-- And its walkers that step out in front of the car (shared/RoadWalkerRules.luau).
 	RoadWalkers = true,
+	Downed = true, -- who is killed is out for the day, unless somebody gets them up (server/Downed.luau)
 	Horde = true, -- machines come in waves (server/Horde.luau)
 
 	-- Room size in studs. Y is up.

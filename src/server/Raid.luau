@@ -28,10 +28,12 @@ local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local MindRules = require(ReplicatedStorage.Shared.MindRules)
+local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
 local NestRules = require(ReplicatedStorage.Shared.NestRules)
 local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
+local GarageDoor = require(script.Parent.GarageDoor)
 local Kit = require(script.Parent.DecorKit)
 local Sidearm = require(script.Parent.Sidearm)
 local Storm = require(script.Parent.Storm)
@@ -84,6 +86,7 @@ type Walker = {
 	lean: number, -- which side it went round the last thing on
 	lostFor: number, -- seconds that it has seen nobody, away from the base
 }
+type Near = { player: Player, root: BasePart }
 export type Pack = {
 	list: { Walker },
 	folder: Instance,
@@ -98,12 +101,12 @@ export type Pack = {
 	-- What else they do, after each step of each (PadWalkers.luau). May say the mode.
 	after: ((walker: Walker, isBusy: boolean, dt: number) -> string?)?,
 	-- Where to go first on the way somewhere (indoors), and how far off it sees anybody.
-	via: ((at: Vector3, to: Vector3) -> Vector3)?,
+	via: ((at: Vector3, to: Vector3, walker: Walker) -> Vector3)?,
 	sees: number?,
+	crowds: ((walker: Walker, near: Near) -> number)?, -- studs further off that somebody seems, when others are after them
 	rest: number?, -- after a blow. It stands still for that long
 	isHeld: ((walker: Walker) -> boolean)?, -- it cannot move at all now (Prowler.luau)
 }
-type Near = { player: Player, root: BasePart }
 type Friend = { frame: Frame, at: Vector3, look: Vector3, left: number, restAt: number, offAt: number, isDown: boolean, isTaken: boolean, isLost: boolean, isTough: boolean, coat: Pack?, limpTill: number, stands: Vector3, with: Player?, isWalking: boolean, lostFor: number, stuckFor: number, lean: number }
 type Box = { model: Model, job: RaidRules.Job, left: number, lid: Part, lamp: Part, light: PointLight, sparks: ParticleEmitter, smoke: ParticleEmitter, shut: CFrame }
 type Mast = { model: Model, at: Vector3, left: number, pressedAt: number }
@@ -776,9 +779,13 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 		local way = (near.root.Position - walker.at) * FLAT
 		-- Not somebody on the roof over it.
 		local isHere = pack ~= nil or ((near.root.Position.Z < 34) == isInside and clear(walker.at + MIDDLE, near.root.Position))
-		if way.Magnitude < least and math.abs(near.root.Position.Y - walker.at.Y) < 9 and isHere then
-			best, least = near, way.Magnitude
+		local far = way.Magnitude + (if pack and pack.crowds then pack.crowds(walker, near) else 0)
+		if far < least and math.abs(near.root.Position.Y - walker.at.Y) < 9 and isHere then
+			best, least = near, far
 		end
+	end
+	if best then
+		least = ((best.root.Position - walker.at) * FLAT).Magnitude
 	end
 	if walker.blowAt > 0 then
 		if best then
@@ -821,7 +828,7 @@ local function brawl(walker: Walker, dt: number, crowd: { Near }): boolean
 		if MindRules.sizes(walker.mind, random, least, to) or ponder(walker, dt, crowd) then
 			return true
 		end
-		stalk(walker, pack, if pack.via then pack.via(walker.at, to) else MindRules.goal(walker.mind, walker.at, to), dt)
+		stalk(walker, pack, if pack.via then pack.via(walker.at, to, walker) else MindRules.goal(walker.mind, walker.at, to), dt)
 		return true
 	end
 	local to = RaidRules.walk(walker.at, best.root.Position, RaidRules.CHASE * dt)
@@ -843,6 +850,16 @@ local function go(walker: Walker, dt: number, isLeaving: boolean): string
 			local gap = (other.at - walker.at) * FLAT
 			if other ~= walker and other.slot < walker.slot and other.route[1] and gap.Magnitude < RaidRules.APART and gap:Dot(next - walker.at) > 0 then
 				return "Walk"
+			end
+		end
+		-- A door in the way: theirs to break, on the way in.
+		if DoorRules.isAt(walker.at) and DoorRules.isAcross(walker.at, next) and GarageDoor.isShut() then
+			if isLeaving or walker.at.Z < DoorRules.Z then
+				GarageDoor.pass(walker.at)
+			else
+				GarageDoor.hit(DoorRules.BLOW * 2 * dt)
+				walker.look = -Vector3.zAxis
+				return "Work"
 			end
 		end
 		turn(walker, next - walker.at, dt)
@@ -1209,6 +1226,7 @@ function Raid.stepGuard(index: number, dt: number): ("Gone" | "Home")?
 	local friend = friends[index]
 	local model = friend.frame.model
 	local pack = friend.coat
+	GarageDoor.pass(if pack and pack.list[1] then pack.list[1].at else friend.stands) -- it has the code
 	if pack then
 		pack.step(dt, people())
 		if #pack.list == 0 then
@@ -1313,6 +1331,7 @@ end
 local function stroll(friend: Friend, goal: Vector3, dt: number)
 	local mover: any = { at = friend.stands, look = friend.look, lean = friend.lean, slot = 0 }
 	local to = TurncoatRules.via(friend.stands, goal)
+	GarageDoor.pass(friend.stands)
 	local way = (to - friend.stands) * FLAT
 	if way.Magnitude < 1.5 or friend.stuckFor > 1.5 then
 		mover.at = RaidRules.walk(friend.stands, to, RaidRules.CHASE * dt)

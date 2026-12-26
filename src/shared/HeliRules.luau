@@ -130,10 +130,10 @@ local HeliRules = {}
 
 -- WHEN IT COMES. `strike` is which trip of the day this is.
 -- Samuel, Dec 25, after playing: "Is the heli in the game?" Nobody new could meet it.
-HeliRules.DAY_ONE = { [-2] = 0.3, [-1] = 0.4, [0] = 0.55, [1] = 0.65, [2] = 0.75, [3] = 0.8 } :: { [number]: number } -- after the first trip
-HeliRules.LATER = { [-2] = 0.5, [-1] = 0.65, [0] = 0.8, [1] = 0.87, [2] = 0.93, [3] = 0.97 } :: { [number]: number }
-HeliRules.AGAIN = 0.75 -- times that, right after a drive that had it
-HeliRules.HOMEWARD = 0.4 -- this many of them only come for the core on the way home
+HeliRules.DAY_ONE = { [-2] = 0.75, [-1] = 0.8, [0] = 0.88, [1] = 0.92, [2] = 0.96, [3] = 1 } :: { [number]: number } -- after the first trip
+HeliRules.LATER = { [-2] = 0.85, [-1] = 0.9, [0] = 0.95, [1] = 0.97, [2] = 1, [3] = 1 } :: { [number]: number }
+HeliRules.AGAIN = 0.95 -- times that, right after a drive that had it
+HeliRules.HOMEWARD = 0.15 -- this many of them only come for the core on the way home
 HeliRules.AFTER = { 0.2, 1.2 } -- seconds on the road until it is sent
 
 -- THE HUNT

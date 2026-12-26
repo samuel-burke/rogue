@@ -33,7 +33,8 @@ CarHurt.MEND_SECONDS = 4 -- under the hood
 CarHurt.MENDS = 50 -- what one go gives
 CarHurt.DRY_SECONDS = 6 -- and out of the river, for one person. It drives again after one go
 CarHurt.MEND_BELOW = 75 -- better than this there is nothing to do
-CarHurt.AT_HOME = 6 -- a second, parked at the base
+CarHurt.AT_HOME = 1.5 -- a second, parked at the base. The wrench is far quicker
+CarHurt.LEFT_ALONE = 10 -- seconds without a hit before that begins
 CarHurt.BREATHER = 9 -- seconds until more of them come, once it has stopped
 
 -- THE THRUSTERS that push it from behind. Hit there too often, or with little of the hull

@@ -45495,6 +45495,1510 @@
    }
   },
   {
+   "Name": "CarHurt_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://101955122586017",
+    "InitialSize": [
+     7.9064,
+     3.5327,
+     15.2314
+    ],
+    "Size": [
+     7.9064,
+     3.5327,
+     15.2314
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0133,
+       0.9383,
+       -0.299
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6392,
+     0.6353,
+     0.6471
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "CarHurt_Trim",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136753366226527",
+    "InitialSize": [
+     7.8964,
+     4.2801,
+     15.2922
+    ],
+    "Size": [
+     7.8964,
+     4.2801,
+     15.2922
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.009,
+       0.6615,
+       -0.3693
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6392,
+     0.6353,
+     0.6471
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "CarHurt_Glass",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://79527678675244",
+    "InitialSize": [
+     6.9564,
+     2.1801,
+     11.6434
+    ],
+    "Size": [
+     6.9564,
+     2.1801,
+     11.6434
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       1.7696,
+       0.2819
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1529,
+     0.1176,
+     0.0863
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0.3,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarHurt_LightsFront",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://97691036809212",
+    "InitialSize": [
+     3.389,
+     0.7379,
+     0.9618
+    ],
+    "Size": [
+     3.389,
+     0.7379,
+     0.9618
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -1.1726,
+       0.3642,
+       -7.4415
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.9294,
+     0.9686,
+     1.0
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarHurt_LightsRear",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://97528589109008",
+    "InitialSize": [
+     4.4739,
+     0.9472,
+     0.6993
+    ],
+    "Size": [
+     4.4739,
+     0.9472,
+     0.6993
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       1.5451,
+       1.1291,
+       6.892
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1529,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarHurt_Holes",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://118737824299994",
+    "InitialSize": [
+     7.6022,
+     1.1172,
+     12.4233
+    ],
+    "Size": [
+     7.6022,
+     1.1172,
+     12.4233
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.304,
+       0.9627,
+       0.9789
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0627,
+     0.0588,
+     0.0549
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarHurt_Cracks",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://97937866435560",
+    "InitialSize": [
+     4.5853,
+     0.8724,
+     3.0994
+    ],
+    "Size": [
+     4.5853,
+     0.8724,
+     3.0994
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1213,
+       2.3762,
+       -2.3559
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.8039,
+     0.8392,
+     0.8471
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarWreck_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://131808948460758",
+    "InitialSize": [
+     7.866,
+     3.5503,
+     14.507
+    ],
+    "Size": [
+     7.866,
+     3.5503,
+     14.507
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0101,
+       0.9296,
+       0.0586
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6392,
+     0.6353,
+     0.6471
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "CarWreck_Trim",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://134472132479834",
+    "InitialSize": [
+     7.8643,
+     4.2795,
+     15.1014
+    ],
+    "Size": [
+     7.8643,
+     4.2795,
+     15.1014
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0086,
+       0.6491,
+       -0.2784
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.6392,
+     0.6353,
+     0.6471
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://126042424912506",
+      "NormalMap": "rbxassetid://83185353728853",
+      "RoughnessMap": "rbxassetid://83670355785514",
+      "MetalnessMap": "rbxassetid://93463710042166"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "CarWreck_Glass",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://101237478050715",
+    "InitialSize": [
+     6.9563,
+     2.1836,
+     11.692
+    ],
+    "Size": [
+     6.9563,
+     2.1836,
+     11.692
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0,
+       1.754,
+       0.2594
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.1529,
+     0.1176,
+     0.0863
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0.3,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarWreck_LightsFront",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://114698857819839",
+    "InitialSize": [
+     3.0225,
+     0.8349,
+     1.4019
+    ],
+    "Size": [
+     3.0225,
+     0.8349,
+     1.4019
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.9552,
+       0.4741,
+       -6.5003
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.9294,
+     0.9686,
+     1.0
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarWreck_LightsRear",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://114450325177451",
+    "InitialSize": [
+     4.4348,
+     0.9528,
+     0.717
+    ],
+    "Size": [
+     4.4348,
+     0.9528,
+     0.717
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       1.5559,
+       1.1331,
+       6.8784
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1529,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarWreck_Holes",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136694312084324",
+    "InitialSize": [
+     7.5302,
+     2.328,
+     14.0399
+    ],
+    "Size": [
+     7.5302,
+     2.328,
+     14.0399
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1772,
+       1.1903,
+       0.1082
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0627,
+     0.0588,
+     0.0549
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "CarWreck_Cracks",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://94731275573942",
+    "InitialSize": [
+     4.7017,
+     1.1092,
+     6.2426
+    ],
+    "Size": [
+     4.7017,
+     1.1092,
+     6.2426
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1453,
+       2.2833,
+       -1.3972
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.8039,
+     0.8392,
+     0.8471
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorHurt_Dark",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://72142158517085",
+    "InitialSize": [
+     11.96,
+     10.0,
+     1.2925
+    ],
+    "Size": [
+     11.96,
+     10.0,
+     1.2925
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       5.0,
+       -0.3163
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.149,
+     0.1569,
+     0.1686
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorHurt_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://76272968612423",
+    "InitialSize": [
+     11.0184,
+     9.227,
+     1.1894
+    ],
+    "Size": [
+     11.0184,
+     9.227,
+     1.1894
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0009,
+       5.0988,
+       -0.3542
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3294,
+     0.3451,
+     0.3216
+    ],
+    "Material": "DiamondPlate",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorHurt_Metal",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://86717764018991",
+    "InitialSize": [
+     11.84,
+     9.898,
+     1.3807
+    ],
+    "Size": [
+     11.84,
+     9.898,
+     1.3807
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       5.051,
+       -0.3193
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4627,
+     0.4706,
+     0.4706
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorHurt_Accent",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://122637899070787",
+    "InitialSize": [
+     10.7582,
+     5.2108,
+     0.3045
+    ],
+    "Size": [
+     10.7582,
+     5.2108,
+     0.3045
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.001,
+       2.8003,
+       -0.4266
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5882,
+     0.4392,
+     0.1569
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorHurt_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://83350552348752",
+    "InitialSize": [
+     1.3716,
+     0.4475,
+     0.1553
+    ],
+    "Size": [
+     1.3716,
+     0.4475,
+     0.1553
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0049,
+       5.108,
+       -0.6641
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.6667,
+     0.2745
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorHurt_Rubber",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://117699191628312",
+    "InitialSize": [
+     10.9899,
+     0.1288,
+     0.5236
+    ],
+    "Size": [
+     10.9899,
+     0.1288,
+     0.5236
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0035,
+       0.0709,
+       -0.033
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0863,
+     0.0902,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorWreck_Dark",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://91314524501296",
+    "InitialSize": [
+     11.96,
+     10.0,
+     2.3066
+    ],
+    "Size": [
+     11.96,
+     10.0,
+     2.3066
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       5.0,
+       -0.8233
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.149,
+     0.1569,
+     0.1686
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorWreck_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://136322934396235",
+    "InitialSize": [
+     11.0184,
+     9.2416,
+     2.0656
+    ],
+    "Size": [
+     11.0184,
+     9.2416,
+     2.0656
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0009,
+       5.0916,
+       -0.8013
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.3294,
+     0.3451,
+     0.3216
+    ],
+    "Material": "DiamondPlate",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorWreck_Metal",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://72363563942228",
+    "InitialSize": [
+     11.84,
+     9.9018,
+     2.2812
+    ],
+    "Size": [
+     11.84,
+     9.9018,
+     2.2812
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       5.0491,
+       -0.7738
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.4627,
+     0.4706,
+     0.4706
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorWreck_Accent",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://80644087849709",
+    "InitialSize": [
+     10.7582,
+     5.2156,
+     1.119
+    ],
+    "Size": [
+     10.7582,
+     5.2156,
+     1.119
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.001,
+       2.7995,
+       -0.8339
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.5882,
+     0.4392,
+     0.1569
+    ],
+    "Material": "Metal",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorWreck_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://111894750133241",
+    "InitialSize": [
+     1.3747,
+     0.4441,
+     0.6457
+    ],
+    "Size": [
+     1.3747,
+     0.4441,
+     0.6457
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0062,
+       5.11,
+       -1.3897
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.6667,
+     0.2745
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "DoorWreck_Rubber",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://117699191628312",
+    "InitialSize": [
+     10.9899,
+     0.1288,
+     0.5236
+    ],
+    "Size": [
+     10.9899,
+     0.1288,
+     0.5236
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0035,
+       0.0709,
+       -0.033
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     0.0863,
+     0.0902,
+     0.0941
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
    "Name": "TruckBody_Body",
    "ClassName": "MeshPart",
    "Properties": {

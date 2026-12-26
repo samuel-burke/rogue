@@ -25,6 +25,7 @@ local DUST = Color3.fromRGB(150, 145, 132)
 local MARK = Color3.fromRGB(26, 26, 28)
 local BRAKE = Color3.fromRGB(255, 48, 32)
 local SOOT = Color3.fromRGB(92, 84, 78) -- over the paint when there is nothing left of it
+local FIRE_FROM = 22 -- of the hull
 local SCORCH_FROM = 70 -- of the hull
 local JET = Color3.fromRGB(150, 195, 255)
 
@@ -42,6 +43,9 @@ type Fx = {
 	sparks: ParticleEmitter,
 	hull: number,
 	scorch: number, -- 0 to 6
+	state: number, -- of its sheet metal
+	fire: ParticleEmitter,
+	glow: PointLight,
 }
 
 local CarFx = {}
@@ -134,6 +138,20 @@ local function make(model: Model): Fx?
 	sparks.Rate = 0
 	sparks.Enabled = false
 	sparks.Parent = hood
+	local fire = Instance.new("ParticleEmitter")
+	fire.Name = "HoodFire"
+	fire.Texture = "rbxasset://textures/particles/fire_main.dds"
+	fire.LightEmission = 0.9
+	fire.LightInfluence = 0
+	fire.Color = ColorSequence.new(Color3.fromRGB(255, 205, 110), Color3.fromRGB(230, 70, 20))
+	fire.Size = NumberSequence.new(2.2, 0.4)
+	fire.Transparency = NumberSequence.new(0.1, 1)
+	fire.Lifetime = NumberRange.new(0.4, 0.8)
+	fire.Speed = NumberRange.new(3, 7)
+	fire.SpreadAngle = Vector2.new(35, 35)
+	fire.Rate = 14
+	fire.Enabled = false
+	fire.Parent = hood
 	local tail = model:FindFirstChild("LightsRear")
 	local made: Fx = {
 		root = root,
@@ -149,6 +167,9 @@ local function make(model: Model): Fx?
 		sparks = sparks,
 		hull = 100,
 		scorch = 0,
+		state = 0,
+		fire = fire,
+		glow = light(hood, Color3.fromRGB(255, 140, 50), 18, 2),
 	}
 	if tail and tail:IsA("BasePart") then
 		made.tail = tail
@@ -171,6 +192,50 @@ local function scorch(model: Model, fx: Fx, hull: number)
 		local skin = mesh and mesh:FindFirstChildOfClass("SurfaceAppearance")
 		if skin then
 			(skin :: any).Color = color
+		end
+	end
+	for _, name in { "CarHurtProp", "CarWreckProp" } do
+		for _, mesh in if fx.root:FindFirstChild(name) then (fx.root:FindFirstChild(name) :: Instance):GetChildren() else {} do
+			local skin = mesh:FindFirstChildOfClass("SurfaceAppearance")
+			if skin then
+				(skin :: any).Color = color
+			end
+		end
+	end
+end
+
+-- Its sheet metal: whole, beaten in, or a wreck that still drives. The whole one and the two
+-- others are all on the car (server/Car.luau), and one is seen.
+local SHELL = { "Body", "Trim", "Glass", "LightsFront", "LightsRear" }
+local STATES = { "CarHurtProp", "CarWreckProp" }
+local HURT_FROM, WRECK_FROM = 78, 40 -- of the hull
+
+local function dent(model: Model, fx: Fx, hull: number)
+	local state = if hull < WRECK_FROM then 2 elseif hull < HURT_FROM then 1 else 0
+	if state == fx.state then
+		return
+	end
+	local worn = {}
+	for index, name in STATES do
+		worn[index] = fx.root:FindFirstChild(name)
+	end
+	if not worn[1] or not worn[2] then
+		return
+	end
+	fx.state = state
+	for _, name in SHELL do
+		local mesh = model:FindFirstChild(name)
+		if mesh and mesh:IsA("BasePart") then
+			local own = (mesh:GetAttribute("Shown") or mesh.Transparency) :: number
+			mesh:SetAttribute("Shown", own)
+			mesh.Transparency = if state == 0 then own else 1
+		end
+	end
+	for index, set in worn do
+		for _, mesh in (set :: Instance):GetChildren() do
+			if mesh:IsA("BasePart") then
+				mesh.Transparency = if index == state then (mesh:GetAttribute("Shown") or 0) :: number else 1
+			end
 		end
 	end
 end
@@ -233,6 +298,20 @@ local function show(model: Model, fx: Fx, isNear: boolean)
 	end
 	fx.hull = hull
 	scorch(model, fx, hull)
+	dent(model, fx, hull)
+	-- One headlamp left, and that one flickers. Broken down it burns under the hood.
+	local isBurning = isNear and hull < FIRE_FROM and model:GetAttribute("Sunk") ~= true
+	if fx.fire.Enabled ~= isBurning then
+		fx.fire.Enabled = isBurning
+		fx.glow.Enabled = isBurning
+	end
+	if isBurning then
+		fx.fire.Rate = if hull <= 0 then 34 else 14
+		fx.glow.Brightness = 2 + math.noise(os.clock() * 9) * 1.5
+	end
+	if hull < WRECK_FROM and isNear and math.random() < 0.03 then
+		fx.sparks:Emit(math.random(3, 7)) -- something loose drags and arcs
+	end
 	local isBad = isNear and hull < CarHurt.SMOKES
 	if fx.smoke.Enabled ~= isBad then
 		fx.smoke.Enabled = isBad

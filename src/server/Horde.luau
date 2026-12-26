@@ -22,9 +22,13 @@ local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local Rules = require(ReplicatedStorage.Shared.HordeRules)
 local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
 local Credits = require(script.Parent.Credits)
+local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
+local GarageDoor = require(script.Parent.GarageDoor)
+local Helicopter = require(script.Parent.Helicopter)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
 local Raid = require(script.Parent.Raid)
+local Smash = require(script.Parent.Smash)
 
 local FLAT = Vector3.new(1, 0, 1)
 local HOME = 190 -- studs from the middle that still count as being here
@@ -39,6 +43,8 @@ local packs: { [Rules.Role]: Raid.Pack } = {}
 local places: { [any]: Vector3 } = {} -- where each breaker works, or each guard stands
 local relay: { mast: any, at: Vector3, left: number }? = nil
 local lastRelay = 0
+local after: { [any]: any } = {} -- whom each hunter is after
+local hasSaid = false
 local working = 0
 local firstSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -66,12 +72,91 @@ local function standing(): number
 	return count
 end
 
-local function goTo(pack: Raid.Pack, walker: any, goal: Vector3, dt: number): boolean
+-- With the door shut in the way: to a place before it.
+local function via(walker: any, to: Vector3): Vector3
+	if DoorRules.isAcross(walker.at, to) and GarageDoor.isShut() then
+		return DoorRules.spot(walker.slot, walker.at)
+	end
+	return TurncoatRules.via(walker.at, to)
+end
+
+-- Beats on the shut door if it stands at it and wants to be on the other side.
+local function beats(walker: any, dt: number): string?
+	if not GarageDoor.isShut() or not DoorRules.isAt(walker.at) then
+		return nil
+	end
+	walker.look = Vector3.new(0, 0, if walker.at.Z > DoorRules.Z then -1 else 1)
+	if GarageDoor.hit(DoorRules.BLOW * dt) then
+		HuntNews.say("The garage door is down. They are inside.", "Bad")
+	end
+	return "Work"
+end
+
+local goTo: (pack: Raid.Pack, walker: any, goal: Vector3, dt: number) -> boolean
+
+-- Something to wreck, with nobody near: the car in the yard, or a desk in the hall.
+local function wreck(pack: Raid.Pack, walker: any, dt: number): string?
+	local car = if walker.slot % 3 == 0 then Smash.car() else nil
+	if car and walker.at.Z > DoorRules.Z then
+		if not goTo(pack, walker, car, dt) then
+			return "Walk"
+		end
+		Smash.hitCar(dt)
+		return "Work"
+	end
+	local thing = Smash.near(walker.at)
+	if not thing then
+		return nil
+	end
+	if DoorRules.isAcross(walker.at, thing.stands) then
+		local doing = beats(walker, dt)
+		if doing then
+			return doing
+		end
+	end
+	if ((thing.stands - walker.at) * FLAT).Magnitude > 3 then
+		goTo(pack, walker, via(walker, thing.stands), dt)
+		return "Walk"
+	end
+	local way = (thing.at - walker.at) * FLAT
+	walker.look = if way.Magnitude > 0.1 then way.Unit else walker.look
+	if Smash.hit(thing, dt) then
+		Raid.harm(DoorRules.SMASH_HARM)
+		if not hasSaid then
+			hasSaid = true
+			HuntNews.say("They are smashing the computers in the hall.", "Bad")
+		end
+	end
+	return "Work"
+end
+
+goTo = function(pack: Raid.Pack, walker: any, goal: Vector3, dt: number): boolean
 	if ((goal - walker.at) * FLAT).Magnitude < 2.2 then
 		return true
 	end
 	Raid.stalk(walker, pack, goal, dt)
 	return false
+end
+
+-- Whom each of them goes for: the nearest, but not all for the same one.
+local function choose(list: { any }, crowd: { any })
+	local counts: { [Player]: number } = {}
+	local new = {}
+	for _, walker in list do
+		local best, least = nil, math.huge
+		for _, near in crowd do
+			local old = after[walker]
+			local far = ((near.root.Position - walker.at) * FLAT).Magnitude + (counts[near.player] or 0) * Rules.CROWDS - (if old and old.player == near.player then 12 else 0)
+			if far < least then
+				best, least = near, far
+			end
+		end
+		if best then
+			new[walker] = best
+			counts[best.player] = (counts[best.player] or 0) + 1
+		end
+	end
+	after = new
 end
 
 local function makePacks()
@@ -86,7 +171,20 @@ local function makePacks()
 		local goal = places[walker]
 		if isBusy or not goal then
 			return nil
-		elseif not goTo(breakers, walker, goal, dt) then
+		elseif GarageDoor.isShut() then
+			-- The door first, as many as there is room for.
+			local spot = DoorRules.spot(walker.slot, walker.at)
+			if DoorRules.isAt(walker.at) or goTo(breakers, walker, spot, dt) then
+				return beats(walker, dt)
+			end
+			return "Walk"
+		elseif walker.slot % 2 == 0 or walker.at.Z < DoorRules.Z then
+			local doing = wreck(breakers, walker, dt)
+			if doing then
+				return doing
+			end
+		end
+		if not goTo(breakers, walker, goal, dt) then
 			return "Walk"
 		end
 		walker.look = -Vector3.zAxis
@@ -95,15 +193,33 @@ local function makePacks()
 	end
 	local hunters = make("Hunter", Rules.MIDDLE, Rules.RADIUS, Rules.HUNT_SEES)
 	-- Into the hall by the garage door, as the turned guard goes.
-	hunters.via = function(at: Vector3, to: Vector3): Vector3
-		return TurncoatRules.via(at, to)
+	hunters.via = function(at: Vector3, to: Vector3, walker: any): Vector3
+		if DoorRules.isAcross(at, to) then
+			return via(walker, to)
+		end
+		-- They close in from all sides, not in a row.
+		local way = (to - at) * FLAT
+		if way.Magnitude > Rules.CLOSES and at.Z > DoorRules.Z then
+			local turn = walker.slot * 2.4
+			return to + Vector3.new(math.cos(turn), 0, math.sin(turn)) * Rules.ROUND
+		end
+		return to
+	end
+	-- Each has somebody of its own, unless another is a good deal nearer.
+	hunters.crowds = function(walker: any, near: any): number
+		return if after[walker] == near then 0 else Rules.CROWDS
 	end
 	hunters.after = function(walker: any, isBusy: boolean, dt: number): string?
 		if isBusy then
-			return nil
+			local prey = after[walker]
+			return if prey and DoorRules.isAcross(walker.at, prey.root.Position) then beats(walker, dt) else nil
 		end
-		-- Nobody to be seen: to the yard, and look about.
-		return if goTo(hunters, walker, Vector3.new(walker.slot % 3 * 8 - 8, 0, 56), dt) then "Stand" else "Walk"
+		-- Nobody to be seen: then whatever can be broken.
+		local doing = wreck(hunters, walker, dt)
+		if doing then
+			return doing
+		end
+		return if goTo(hunters, walker, via(walker, Vector3.new(walker.slot % 5 * 9 - 18, 0, 56)), dt) then "Stand" else "Walk"
 	end
 end
 
@@ -124,7 +240,7 @@ local function placeRelay()
 		if own.left <= 0 then
 			relay = nil
 			drop(own.mast)
-			Credits.add(player, "Drone", 1)
+			Credits.add(player, "Swat", 1)
 			local current = state
 			if current then
 				current.isCut = true
@@ -193,6 +309,27 @@ function Horde.isDue(): boolean
 	return state ~= nil and state.isDue
 end
 
+-- It has its light and its gun on whoever is in the yard.
+local function tellHelicopter(crowd: { any }, isNew: boolean)
+	local out = {}
+	for _, near in crowd do
+		out[near.player] = true
+	end
+	Helicopter.raid({
+		isOn = true,
+		isRaid = true,
+		isHomeward = false,
+		isAlone = #Players:GetPlayers() <= 1,
+		isBroken = false,
+		vehicle = nil,
+		out = out,
+		place = nil,
+		hurt = function() end,
+		near = function() end,
+		shot = function() end,
+	}, isNew)
+end
+
 local function finish(current: Rules.State, isBeaten: boolean, isSilent: boolean?)
 	-- Whatever is still up falls where it stands: EON has let go of them.
 	for _, pack in packs do
@@ -240,6 +377,7 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 		Raid.guard({}) -- the line of the last shot goes out
 		if Rules.wait(current, dt, clock, type(forced) == "number" or (current.left <= dt and mayCome ~= false and mayBegin(isAway))) then
 			makePacks()
+			hasSaid = false
 			round:SetAttribute("Horde", current.push)
 			HuntNews.say(if current.push == 1 then "Movement out on the road. They are walking in." else `They are coming again, and more of them.`, "Bad")
 			return if Rules.hasBombers(current.push) then "Bombers" else nil
@@ -261,6 +399,10 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 			table.insert(crowd, near)
 		end
 	end
+	if Rules.hasHelicopter(current.push, current.day) then
+		tellHelicopter(crowd, current.ran - dt <= 0)
+	end
+	choose(packs.Hunter.list, crowd)
 	working = 0
 	for _, pack in packs do
 		pack.step(dt * Rules.quick(current.push), crowd)

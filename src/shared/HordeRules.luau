@@ -41,6 +41,8 @@ HordeRules.TOUGHER = 0.15 -- so much more each of them takes, with every wave
 HordeRules.ALONE = 1.4 -- times as much for somebody alone, who gets none while out
 HordeRules.QUICKER = 0.05 -- and so much faster they are, up to
 HordeRules.QUICKEST = 1.35
+HordeRules.CROWDS = 26 -- studs further off that somebody seems, for each hunter after them already
+HordeRules.CLOSES, HordeRules.ROUND = 15, 9 -- up to this near they come from all sides
 HordeRules.MENDS = 3 -- percent back when a push is beaten
 HordeRules.DOTS = 1 -- and what their radios give away about where EON is
 
@@ -92,6 +94,11 @@ end
 
 function HordeRules.quick(push: number): number
 	return math.min(HordeRules.QUICKEST, 1 + (push - 1) * HordeRules.QUICKER)
+end
+
+-- The helicopter comes to the yard with it.
+function HordeRules.hasHelicopter(push: number, day: number): boolean
+	return push % 2 == 0 or push + day >= 5
 end
 
 function HordeRules.every(push: number): number

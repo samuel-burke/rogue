@@ -238,11 +238,11 @@ end
 -- A tool in the right hand, for as long as the move lasts.
 function MoveProps.hold(character: Model, tool: string): Instance?
 	local hand = character:FindFirstChild("RightHand")
-	if tool ~= "Cutters" or not hand or not hand:IsA("BasePart") then
+	if (tool ~= "Cutters" and tool ~= "Wrench") or not hand or not hand:IsA("BasePart") then
 		return nil
 	end
 	local model = Instance.new("Model")
-	model.Name = "Cutters"
+	model.Name = tool
 	local function add(size: Vector3, offset: CFrame, color: Color3, material: Enum.Material)
 		local p = piece("Piece", size, hand.CFrame * offset, color, material)
 		p.Massless = true
@@ -252,6 +252,20 @@ function MoveProps.hold(character: Model, tool: string): Instance?
 		joint.C0 = offset
 		joint.Parent = p
 		p.Parent = model
+	end
+	if tool == "Wrench" then
+		-- A long flat bar in the fist, an open jaw out in front and a ring at the other end.
+		local bar = CFrame.new(0, -0.15, -0.35)
+		add(Vector3.new(0.09, 0.2, 1.5), bar, STEEL, Enum.Material.Metal)
+		add(Vector3.new(0.12, 0.3, 0.7), bar * CFrame.new(0, 0, 0.3), HANDLE, Enum.Material.SmoothPlastic)
+		add(Vector3.new(0.13, 0.46, 0.2), bar * CFrame.new(0, 0, -0.8), STEEL, Enum.Material.Metal)
+		for _, side in { -1, 1 } do
+			add(Vector3.new(0.13, 0.15, 0.36), bar * CFrame.new(0, side * 0.19, -1.02) * CFrame.Angles(math.rad(side * -10), 0, 0), STEEL, Enum.Material.Metal)
+			add(Vector3.new(0.13, 0.1, 0.34), bar * CFrame.new(0, side * 0.14, 0.88), STEEL, Enum.Material.Metal)
+		end
+		add(Vector3.new(0.13, 0.36, 0.1), bar * CFrame.new(0, 0, 1.05), STEEL, Enum.Material.Metal)
+		model.Parent = world()
+		return model
 	end
 	-- Two grips in the fist, two short jaws out in front.
 	local grip = CFrame.new(0, -0.15, -0.1)

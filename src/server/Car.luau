@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local River = require(ReplicatedStorage.Shared.River)
+local Props = require(script.Parent.Props)
 local Sinking = require(script.Parent.Sinking)
 
 export type Limits = { min: Vector3, max: Vector3 }
@@ -724,6 +725,17 @@ local function build(model: Model, origin: CFrame): Built
 	for _, source in models.Car:GetChildren() do
 		if not replaced[source.Name] then
 			wear(source :: MeshPart, source.Name)
+		end
+	end
+	-- The same shell beaten in, unseen until it is hurt (client/CarFx.luau).
+	for _, state in { "CarHurt", "CarWreck" } do
+		local worn = Props.fit(state, root, CFrame.new())
+		for _, mesh in if worn then worn:GetChildren() else {} do
+			if mesh:IsA("BasePart") then
+				mesh:SetAttribute("Shown", mesh.Transparency)
+				mesh.Transparency = 1
+				mesh.CanCollide, mesh.CanQuery, mesh.CanTouch = false, false, false
+			end
 		end
 	end
 	local function hidden(name: string, size: Vector3, cframe: CFrame): Part
