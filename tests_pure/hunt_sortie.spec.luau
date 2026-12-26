@@ -224,7 +224,7 @@ return function(t)
 		s.world.run(1)
 		t.eq(s.health(s.players[1]), 100)
 		s.world.run(1.2)
-		t.eq(s.health(s.players[1]), 82, "one shot, at somebody who stands still")
+		t.eq(s.health(s.players[1]), 76, "one shot, at somebody who stands still")
 		t.eq(s.shots, 1)
 	end)
 
@@ -350,8 +350,8 @@ return function(t)
 		t.eq(s.health(s.players[1]), health, "and it never fired")
 	end)
 
-	t.test("four hits bring one down alone, five with three or more", function()
-		for crew, needed in { [1] = 4, [3] = 5 } do
+	t.test("seven hits bring one down alone, nine with three or more", function()
+		for crew, needed in { [1] = 7, [3] = 9 } do
 			local s = setup(crew)
 			s.guards = 1
 			s.hunt()

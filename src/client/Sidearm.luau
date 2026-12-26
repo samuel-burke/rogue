@@ -69,6 +69,7 @@ local recoil = Gunplay.newRecoil()
 local clips: { [string]: Gunplay.Clip } = {
 	Sidearm = Gunplay.newClip(Gunplay.GUNS.Sidearm),
 	Shotgun = Gunplay.newClip(Gunplay.GUNS.Shotgun),
+	Rifle = Gunplay.newClip(Gunplay.GUNS.Rifle),
 }
 local random = Random.new()
 local targets: { Target } = {}
@@ -653,7 +654,7 @@ local function holdGun(who: Player, kind: string, way: Vector3, since: number, r
 	local eye = CFrame.lookAt(middle, middle + way, if math.abs(way.Unit.Y) > 0.97 then hips.CFrame.LookVector else Vector3.yAxis)
 	local neck = boneOf(character, "Head")
 	if neck then
-		turn(neck, torso, CFrame.lookAt(Vector3.zero, way) * CFrame.Angles(0, 0, math.rad(if kind == "Shotgun" then -6 else 0)))
+		turn(neck, torso, CFrame.lookAt(Vector3.zero, way) * CFrame.Angles(0, 0, math.rad(if kind ~= "Sidearm" then -6 else 0)))
 	end
 	local grip = eye * GunPose.held(kind, since)
 	if reload < 1 then
@@ -746,7 +747,7 @@ function Sidearm.start(round: Instance)
 	local function drawFirst(): boolean
 		local root = player.Character and (player.Character :: Model):FindFirstChild("HumanoidRootPart")
 		local drop = ReplicatedStorage:FindFirstChild("ItemsDrop")
-		local slot = if isFree() and not isPassenger() and player:GetAttribute("InHand") == nil then slotOf("Sidearm") else nil
+		local slot = if isFree() and not isPassenger() and player:GetAttribute("InHand") == nil then slotOf("Rifle") or slotOf("Sidearm") else nil
 		if not slot or not drop or not drop:IsA("RemoteEvent") or not root or not root:IsA("BasePart") then
 			return false
 		end
@@ -813,7 +814,7 @@ function Sidearm.start(round: Instance)
 			GunFx.trace(from, to)
 		end
 		GunFx.flash(from, way, kind)
-		Foley.at(if kind == "Shotgun" then "ShotgunFar" else "SidearmFar", from)
+		Foley.at(if kind == "Shotgun" then "ShotgunFar" elseif kind == "Rifle" then "RifleFar" else "SidearmFar", from)
 	end)
 
 	-- What is left in it, on the back of the gun itself and nowhere else.

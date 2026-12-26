@@ -1,0 +1,308 @@
+{
+ "convention": "Studs, Roblox axes, front -Z. A mesh goes at the thing's CFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.",
+ "atlas": "Rifle",
+ "fit": {
+  "AirGun": [
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.88,
+     0.285,
+     0.88
+    ],
+    "large": 1.28,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.88,
+     0.285,
+     -0.88
+    ],
+    "large": 1.28,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.88,
+     0.285,
+     -0.88
+    ],
+    "large": 1.28,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.88,
+     0.285,
+     0.88
+    ],
+    "large": 1.28,
+    "way": -1
+   }
+  ],
+  "AirMagnet": [
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.94,
+     0.265,
+     0.94
+    ],
+    "large": 1.16,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.94,
+     0.265,
+     -0.94
+    ],
+    "large": 1.16,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.94,
+     0.265,
+     -0.94
+    ],
+    "large": 1.16,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.94,
+     0.265,
+     0.94
+    ],
+    "large": 1.16,
+    "way": -1
+   }
+  ],
+  "AirRam": [
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.66,
+     0.195,
+     -0.3
+    ],
+    "large": 0.96,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.66,
+     0.195,
+     -0.3
+    ],
+    "large": 0.96,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.66,
+     0.195,
+     0.78
+    ],
+    "large": 0.96,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.66,
+     0.195,
+     0.78
+    ],
+    "large": 0.96,
+    "way": 1
+   }
+  ],
+  "AirBombs": [
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.0,
+     0.21,
+     1.03
+    ],
+    "large": 0.98,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.892,
+     0.21,
+     0.515
+    ],
+    "large": 0.98,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.892,
+     0.21,
+     -0.515
+    ],
+    "large": 0.98,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     0.0,
+     0.21,
+     -1.03
+    ],
+    "large": 0.98,
+    "way": -1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.892,
+     0.21,
+     -0.515
+    ],
+    "large": 0.98,
+    "way": 1
+   },
+   {
+    "prop": "AirRotor",
+    "at": [
+     -0.892,
+     0.21,
+     0.515
+    ],
+    "large": 0.98,
+    "way": -1
+   }
+  ],
+  "AirBomber": [
+   {
+    "prop": "AirFan",
+    "at": [
+     0.8,
+     0.02,
+     0.1
+    ],
+    "large": 1.0,
+    "way": 1
+   },
+   {
+    "prop": "AirFan",
+    "at": [
+     -0.8,
+     0.02,
+     0.1
+    ],
+    "large": 1.0,
+    "way": -1
+   }
+  ],
+  "AirSpy": [
+   {
+    "prop": "AirFan",
+    "at": [
+     0.87,
+     0.1,
+     0.1
+    ],
+    "large": 1.06,
+    "way": 1
+   },
+   {
+    "prop": "AirFan",
+    "at": [
+     -0.87,
+     0.1,
+     0.1
+    ],
+    "large": 1.06,
+    "way": -1
+   }
+  ]
+ },
+ "claw": {
+  "at": 0.4,
+  "high": -0.13
+ },
+ "props": {
+  "AirRifle": {
+   "note": "Bolt runs back .24 (ItemKinds.luau). The counter is the game's own part.",
+   "triangles": 5991,
+   "meshes": {
+    "AirRifle_Body": {
+     "triangles": 5867,
+     "size": [
+      0.3701,
+      1.4258,
+      3.0714
+     ],
+     "center": [
+      -0.041,
+      0.3041,
+      -0.7143
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirRifle_Bolt": {
+     "triangles": 88,
+     "size": [
+      0.142,
+      0.096,
+      0.325
+     ],
+     "center": [
+      0.115,
+      0.535,
+      -0.25
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "AirRifle_Glow": {
+     "triangles": 36,
+     "size": [
+      0.015,
+      0.0143,
+      0.003
+     ],
+     "center": [
+      0.0,
+      0.89,
+      -0.2135
+     ],
+     "color": [
+      255,
+      40,
+      25
+     ],
+     "material": "Neon",
+     "plain": true
+    }
+   }
+  }
+ }
+}

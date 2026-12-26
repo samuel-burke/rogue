@@ -20,6 +20,8 @@ type Entry = { ids: { number }, volume: number, cut: number, speed: number?, cop
 local SOUNDS: { [string]: Entry } = {
 	-- Gun 9 Mm Beretta 102 and 901
 	Sidearm = { ids = { 9114692325, 9114693911 }, volume = 0.7, cut = 0.75, copies = 2, spare = "Soft" },
+	-- The same recordings, lower and cut short: ten of them a second
+	Rifle = { ids = { 9114692325, 9114693911 }, volume = 0.75, cut = 0.32, speed = 0.8, copies = 3, spare = "Soft" },
 	-- 12 Gauge Shotgun 1
 	Shotgun = { ids = { 9112910429 }, volume = 0.9, cut = 1.3, copies = 2, spare = "Soft" },
 	-- Soft, silenced shots, by players of Roblox

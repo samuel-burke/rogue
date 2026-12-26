@@ -27,7 +27,7 @@ local PlugNames = require("./PlugNames")
 export type Cover = { x: number, z: number, wide: number, tall: number, deep: number, degrees: number }
 export type Place = { x: number, z: number, degrees: number, covers: { Cover }, core: Vector3? }
 export type Mood = "Rest" | "Follow" | "Lock"
-export type Aim = { mood: Mood, left: number, blind: number }
+export type Aim = { mood: Mood, left: number, blind: number, steady: number, jolted: number }
 export type Box = { name: string, at: CFrame, size: Vector3 }
 
 local NestRules = {}
@@ -37,15 +37,19 @@ local NestRules = {}
 NestRules.FOLLOW = 1.1 -- seconds the line follows
 NestRules.LOCK = 0.45 -- and stands still before it fires
 NestRules.LAG_MOST = 0.2 -- a slow connection sees the lock later, so it gets that back
-NestRules.REST = 2.4 -- between a guard's own shots
+NestRules.REST = 1.9 -- between a guard's own shots
 NestRules.BREATH = 0.5 -- between one guard's shot and the next one's line
 NestRules.BLIND = 0.35 -- out of sight this long and it gives up
 NestRules.BLIND_REST = 0.8
 NestRules.FLINCH = 1.3 -- the same after a hit that spoilt its aim
 NestRules.JOLT = 0.4 -- any other hit gives its line this much longer to go
+-- Samuel, Dec 26: "Bots are too weak". Whoever kept the trigger down was never shot at: every
+-- hit held the line up again. Now it only does so for a while, and spoilt once it holds on.
+NestRules.JOLT_MOST = 0.6 -- of that for one line
+NestRules.STEADY = 4.5 -- seconds after a spoilt aim that nothing spoils the next
 NestRules.PEEK = 0.8 -- this long after a shot a head over a wall can be seen
 NestRules.HEAD = 2.4 -- that much over the middle of the body
-NestRules.DAMAGE = 18
+NestRules.DAMAGE = 24
 NestRules.WIDTH = 2.5 -- studs from the line that still count
 NestRules.RANGE = 70
 NestRules.WAKE = 2.5 -- after somebody lands
@@ -55,7 +59,7 @@ NestRules.MOST = 7 -- in the air at once
 local CATCH_UP = 11 -- how fast the line follows
 
 function NestRules.hits(crew: number): number
-	return if crew >= 3 then 5 else 4
+	return if crew >= 3 then 9 else 7
 end
 
 -- How many may aim at once at this many people.
@@ -68,19 +72,21 @@ function NestRules.lockSeconds(ping: number): number
 end
 
 function NestRules.newAim(wait: number): Aim
-	return { mood = "Rest", left = wait, blind = 0 }
+	return { mood = "Rest", left = wait, blind = 0, steady = 0, jolted = 0 }
 end
 
 function NestRules.follow(aim: Aim)
 	aim.mood = "Follow"
 	aim.left = NestRules.FOLLOW
 	aim.blind = 0
+	aim.jolted = 0
 end
 
 -- Gives back "Lock" and "Fire" at the moment they happen, and "Lost" when it
 -- gives up on somebody it cannot see.
 function NestRules.step(aim: Aim, dt: number, isSeen: boolean, ping: number): ("Lock" | "Fire" | "Lost")?
 	aim.left -= dt
+	aim.steady = math.max(0, aim.steady - dt)
 	if aim.mood == "Follow" then
 		aim.blind = if isSeen then 0 else aim.blind + dt
 		if aim.blind > NestRules.BLIND then
@@ -106,12 +112,17 @@ end
 function NestRules.flinch(aim: Aim, much: number, isWeak: boolean): boolean
 	if aim.mood == "Rest" then
 		return false
-	elseif isWeak or much >= 2 then
+	elseif (isWeak or much >= 2) and aim.steady <= 0 then
+		aim.steady = NestRules.STEADY
 		aim.mood = "Rest"
 		aim.left = NestRules.FLINCH
 		return true
 	elseif aim.mood == "Follow" then
-		aim.left = math.min(NestRules.FOLLOW, aim.left + NestRules.JOLT * much)
+		local more = math.min(NestRules.JOLT * much, NestRules.JOLT_MOST - aim.jolted, NestRules.FOLLOW - aim.left)
+		if more > 0 then
+			aim.jolted += more
+			aim.left += more
+		end
 	end
 	return false
 end

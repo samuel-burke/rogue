@@ -27,6 +27,7 @@ type Look = { hip: CFrame, aimed: Vector3, kick: number, rise: number }
 local LOOKS: { [string]: Look } = {
 	Sidearm = { hip = CFrame.new(0.62, -0.92, -1.75) * CFrame.Angles(math.rad(1.5), math.rad(3), 0), aimed = Vector3.new(0, 0, -1.6), kick = 0.2, rise = 9 },
 	Shotgun = { hip = CFrame.new(0.62, -1.02, -1.35) * CFrame.Angles(math.rad(1), math.rad(3.5), 0), aimed = Vector3.new(0, 0, -1.05), kick = 0.42, rise = 8 },
+	Rifle = { hip = CFrame.new(0.6, -1.06, -1.3) * CFrame.Angles(math.rad(1), math.rad(3.5), 0), aimed = Vector3.new(0, 0, -0.95), kick = 0.13, rise = 2.2 },
 }
 
 local function smooth(t: number): number
@@ -89,13 +90,13 @@ function GunPose.support(kind: string, hold: Vector3, run: number, slide: number
 		return hold
 	end
 	-- Down with the empty one, up with a full one.
-	local away = Vector3.new(-0.55, -1.5, 0.35)
+	local away = if kind == "Rifle" then Vector3.new(-0.3, -1.1, -0.45) else Vector3.new(-0.55, -1.5, 0.35)
 	return if reload < 0.35 then hold:Lerp(away, smooth(reload / 0.35)) else away:Lerp(hold, smooth((reload - 0.45) / 0.35))
 end
 
 -- And how it is turned there: palm up under the pump, or wrapped round the other one.
 function GunPose.palm(kind: string): CFrame
-	return if kind == "Shotgun" then CFrame.Angles(math.rad(100), 0, math.rad(-24)) else CFrame.Angles(math.rad(82), 0, math.rad(-34))
+	return if kind ~= "Sidearm" then CFrame.Angles(math.rad(100), 0, math.rad(-24)) else CFrame.Angles(math.rad(82), 0, math.rad(-34))
 end
 
 -- ON A BODY -------------------------------------------------------------------------
@@ -107,6 +108,7 @@ type Held = { at: Vector3, twist: number, back: number, rise: number }
 local HELD: { [string]: Held } = {
 	Sidearm = { at = Vector3.new(0.12, -0.02, -1.34), twist = 4, back = 0.16, rise = 10 },
 	Shotgun = { at = Vector3.new(0.36, -0.42, -0.72), twist = 36, back = 0.26, rise = 6 },
+	Rifle = { at = Vector3.new(0.36, -0.42, -0.72), twist = 36, back = 0.09, rise = 1.6 },
 }
 function GunPose.held(kind: string, since: number): CFrame
 	local held = HELD[kind]

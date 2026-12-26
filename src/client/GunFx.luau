@@ -105,13 +105,14 @@ function GunFx.flash(at: Vector3, way: Vector3, kind: string)
 	flashTurn = flashTurn % #flashes + 1
 	local f = flashes[flashTurn]
 	local isBig = kind == "Shotgun"
+	local isRifle = kind == "Rifle"
 	f.part.CFrame = CFrame.lookAt(at, at + way) * CFrame.Angles(0, 0, math.random() * math.pi)
-	f.part.Size = Vector3.one * ((if isBig then 0.42 else 0.2) + math.random() * 0.14)
+	f.part.Size = Vector3.one * ((if isBig then 0.42 elseif isRifle then 0.3 else 0.2) + math.random() * 0.14)
 	f.part.Transparency = 0.15
-	f.light.Brightness = if isBig then 6 else 3.5
+	f.light.Brightness = if isBig then 6 elseif isRifle then 4.5 else 3.5
 	f.light.Range = if isBig then 24 else 16
 	f.untilAt = os.clock() + 0.04
-	f.fire:Emit(if isBig then 9 else 4)
+	f.fire:Emit(if isBig then 9 elseif isRifle then 5 else 4)
 	if eyeFar(at) < 60 then
 		f.smoke:Emit(if isBig then 5 else 2)
 	end
@@ -261,7 +262,7 @@ function GunFx.case(from: CFrame, speed: Vector3, kind: string)
 	end
 	local isShell = kind == "Shotgun"
 	local p = case.part
-	p.Size = if isShell then Vector3.new(0.3, 0.13, 0.13) else Vector3.new(0.18, 0.08, 0.08)
+	p.Size = if isShell then Vector3.new(0.3, 0.13, 0.13) elseif kind == "Rifle" then Vector3.new(0.26, 0.08, 0.08) else Vector3.new(0.18, 0.08, 0.08)
 	p.Color = if isShell then Color3.fromRGB(150, 44, 30) else Color3.fromRGB(196, 156, 74)
 	p.Material = if isShell then Enum.Material.SmoothPlastic else Enum.Material.Metal
 	p.Transparency = 0

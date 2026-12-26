@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Breaks = require(ReplicatedStorage.Shared.Breaks)
 local CarDamage = require(script.Parent.CarDamage)
+local VehicleHull = require(script.Parent.VehicleHull)
 
 local SECTION = 8
 local REACH = 45 -- from the car, with the way a message takes
@@ -231,11 +232,15 @@ function Breakables.build(roots: { Instance }, car: Model)
 		end
 		local root, p = car.PrimaryPart, model.PrimaryPart
 		local isOurs = car:GetAttribute("DriverId") == player.UserId
+		local driven: Instance = car
 		if not isOurs then
 			root = nil
-			for _, other in CollectionService:GetTagged("TownCar") do
-				if other:GetAttribute("Seat1") == player.UserId then
-					root = (other :: Model).PrimaryPart
+			for _, tag in { "TownCar", "ArmyTruck" } do
+				for _, other in CollectionService:GetTagged(tag) do
+					if other:GetAttribute("Seat1") == player.UserId then
+						root = (other :: Model).PrimaryPart
+						driven = other
+					end
 				end
 			end
 		end
@@ -249,6 +254,8 @@ function Breakables.build(roots: { Instance }, car: Model)
 		fall(model, root.AssemblyLinearVelocity)
 		if isOurs then
 			CarDamage.scrape(kind)
+		else
+			VehicleHull.scrape(driven, kind)
 		end
 	end)
 	for _, root in roots do

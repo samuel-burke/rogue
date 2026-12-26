@@ -318,7 +318,7 @@ function ItemsHud.start()
 			putAway()
 		end
 	end, awayButton)
-	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six } do
+	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven } do
 		press("Slot" .. index, { key }, function()
 			choose(index)
 		end)
@@ -476,7 +476,7 @@ function ItemsHud.start()
 			slot.button.BackgroundTransparency = if isHeld then 0.2 else 0.55
 			slot.view.ImageTransparency = if isRiding then 0.35 else 0
 			-- Something is near to shoot at, and the gun is on the belt.
-			local isCalling = isWanted and mine == "Sidearm" and not isHeld
+			local isCalling = isWanted and mine == "Rifle" and not isHeld
 			slot.stroke.Color = if isCalling then RED else WHITE
 			if isCalling then
 				slot.stroke.Transparency = 0

@@ -772,6 +772,11 @@ function TruckControls.start()
 			steer = math.clamp(tilt.X, -1, 1)
 		end
 		local go, back = gas:GetState() == true, brake:GetState() == true
+		-- Broken down (server/VehicleHull.luau): it rolls to a stop and that is all.
+		if model:GetAttribute("Broken") == true then
+			go = false
+			back = back and root.AssemblyLinearVelocity.Magnitude > 6
+		end
 		local input = { go = go, back = back, stop = false, steer = steer }
 		local shape = TruckRide.SHAPES[(model:GetAttribute("Kind") or "Truck") :: string]
 		-- Through a machine (server/Raid.luau): a jolt, and pace gone.

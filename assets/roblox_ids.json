@@ -12908,5 +12908,44 @@
     "rbxassetid://118301302519145"
    ]
   }
+ },
+ "RogueRifle": {
+  "AirRifle_Glow": {
+   "mesh": "rbxassetid://86681867014242",
+   "size": [
+    0.015,
+    0.0143,
+    0.003
+   ],
+   "maps": []
+  },
+  "AirRifle_Bolt": {
+   "mesh": "rbxassetid://122547862167555",
+   "size": [
+    0.142,
+    0.096,
+    0.325
+   ],
+   "maps": [
+    "rbxassetid://108116008050542",
+    "rbxassetid://75913393649401",
+    "rbxassetid://105581858502827",
+    "rbxassetid://108893833610048"
+   ]
+  },
+  "AirRifle_Body": {
+   "mesh": "rbxassetid://100525992603143",
+   "size": [
+    0.3701,
+    1.4258,
+    3.0714
+   ],
+   "maps": [
+    "rbxassetid://108116008050542",
+    "rbxassetid://75913393649401",
+    "rbxassetid://105581858502827",
+    "rbxassetid://108893833610048"
+   ]
+  }
  }
 }

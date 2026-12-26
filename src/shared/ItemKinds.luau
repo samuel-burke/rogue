@@ -72,6 +72,32 @@ local KINDS: { [string]: Kind } = {
 			named("Counter", 0.17, 0.13, 0.02, CFrame.new(0, 0.44, 0.29), LENS),
 		},
 	},
+	-- And one of these, across the back. The magazine is ahead of the grip, and what is left
+	-- in it stands under the sight.
+	Rifle = {
+		title = "RIFLE",
+		use = "Hold it down. Short bursts reach further.",
+		gun = {
+			tip = Vector3.new(0, 0.56, -2.25), sight = 0.89, port = Vector3.new(0.14, 0.535, -0.25), support = Vector3.new(-0.02, 0.41, -1.08),
+			slides = { "Bolt" }, run = 0.24, rest = side(0.16),
+		},
+		pieces = {
+			named("Grip", 0.2, 0.6, 0.3, CFrame.new(0, -0.02, 0.03) * CFrame.Angles(math.rad(-18), 0, 0), BLACK),
+			piece(0.23, 0.25, 1.02, CFrame.new(0, 0.54, -0.2), GUNMETAL, METAL),
+			piece(0.2, 0.24, 0.98, CFrame.new(0, 0.31, -0.22), BLACK),
+			named("Bolt", 0.06, 0.09, 0.32, CFrame.new(0.09, 0.535, -0.25), STEEL, METAL),
+			piece(0.24, 0.24, 0.98, CFrame.new(0, 0.545, -1.2), SLATE, METAL),
+			piece(0.6, 0.12, 0.12, CFrame.new(0, 0.56, -1.95) * ALONG, BLACK, METAL, ROUND),
+			piece(0.16, 0.56, 0.27, CFrame.new(0, -0.06, -0.6) * CFrame.Angles(math.rad(10), 0, 0), BLACK),
+			piece(0.1, 0.04, 1.86, CFrame.new(0, 0.69, -0.74), BLACK, METAL),
+			piece(0.02, 0.27, 0.28, CFrame.new(-0.088, 0.87, -0.15), BLACK, METAL),
+			piece(0.02, 0.27, 0.28, CFrame.new(0.088, 0.87, -0.15), BLACK, METAL),
+			piece(0.19, 0.02, 0.24, CFrame.new(0, 1.01, -0.17), BLACK, METAL),
+			piece(0.1, 0.12, 0.4, CFrame.new(0, 0.5, 0.45), GUNMETAL, METAL),
+			piece(0.15, 0.55, 0.22, CFrame.new(0, 0.33, 0.7), BLACK),
+			named("Counter", 0.17, 0.13, 0.02, CFrame.new(0, 0.745, 0.016), LENS),
+		},
+	},
 	-- Two of them stand in the rack by the garage (server/GunRack.luau).
 	Shotgun = {
 		title = "SHOTGUN",
@@ -193,11 +219,11 @@ local EXTINGUISHER: Kind = {
 
 -- Those whose model has another name (assets/gear, and assets/air for the guns). The
 -- others go by their kind, and so do these until that model is there.
-local MODELS: { [string]: string } = { BlankDrive = "TrapDrive", Sidearm = "AirSidearm", Shotgun = "AirShotgun" }
+local MODELS: { [string]: string } = { BlankDrive = "TrapDrive", Sidearm = "AirSidearm", Shotgun = "AirShotgun", Rifle = "AirRifle" }
 
 -- A gun's grip in a hand of this size, from the hand. Straight on from the arm.
 local function hold(hand: Vector3): CFrame
 	return CFrame.new(0, -hand.Y * 0.35, -0.12) * CFrame.Angles(math.rad(-90), 0, 0)
 end
 
-return table.freeze({ hold = hold, Kinds = KINDS, Slots = 5, Extinguisher = EXTINGUISHER, Models = MODELS })
+return table.freeze({ hold = hold, Kinds = KINDS, Slots = 6, Extinguisher = EXTINGUISHER, Models = MODELS })

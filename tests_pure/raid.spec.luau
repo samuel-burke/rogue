@@ -214,20 +214,24 @@ return function(t)
 		end
 	end)
 
-	t.test("the turret goes with two shots or one blast", function()
+	t.test("the turret goes with five shots or two blasts", function()
 		local hull = Rules.newHull(1)
 		local _, isOff = Rules.hit(hull, 1, false, false)
 		t.eq(isOff, false)
-		_, isOff = Rules.hit(hull, 2, true, false)
-		t.eq(isOff, false)
+		for _ = 1, 4 do
+			_, isOff = Rules.hit(hull, 1, true, false)
+			t.eq(isOff, false)
+		end
 		_, isOff = Rules.hit(hull, 2, true, false)
 		t.eq(isOff, true)
 		_, isOff = Rules.hit(hull, 1, true, false)
 		t.eq(isOff, false, "only once")
 		hull = Rules.newHull(1)
 		_, isOff = Rules.hit(hull, 4, false, false)
+		t.eq(isOff, false)
+		_, isOff = Rules.hit(hull, 4, false, false)
 		t.eq(isOff, true)
-		t.eq(Rules.hit(hull, 2, false, true), true, "limp, everything counts twice")
+		t.eq(Rules.hit(hull, 3, false, true), true, "limp, everything counts twice")
 	end)
 
 	t.test("more of them from the second day on, and never more than can stand at the motor", function()
@@ -375,7 +379,7 @@ return function(t)
 		s.run(12)
 		for _, model in s.walkers() do
 			-- A heavy one's takes more.
-			for _ = 1, 9 do
+			for _ = 1, 12 do
 				if model:GetAttribute("Turret") ~= false then
 					s.shots[model](s.crew[1], WEAK)
 				end
@@ -399,7 +403,7 @@ return function(t)
 				t.eq(model:GetAttribute("Aim"), nil, "it has nothing to shoot with")
 			end
 		end)
-		t.ok(swungAt and hitAt and hitAt - swungAt >= 0.7, "time to step back")
+		t.ok(swungAt and hitAt and hitAt - swungAt >= 0.55, "time to step back")
 	end)
 
 	t.test("the mast smashed, they hang for a while, and then it is somewhere else", function()
@@ -466,7 +470,7 @@ return function(t)
 		local one = s.walkers()[1]
 		t.eq(one:GetAttribute("Mode"), "Work")
 		local at = s.at(one)
-		for _ = 1, 2 do
+		for _ = 1, 5 do
 			s.shots[one](s.crew[1], WEAK)
 		end
 		-- In front of it until it lifts them, and then behind the wall.

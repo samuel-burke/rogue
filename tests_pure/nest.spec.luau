@@ -143,7 +143,7 @@ return function(t)
 		t.eq(seen[2][1], "Fire")
 		t.ok(math.abs(seen[1][2] - 1.1) < 0.05 and math.abs(seen[2][2] - 1.55) < 0.06)
 		t.eq(aim.mood, "Rest")
-		t.ok(math.abs(aim.left - 2.4) < 0.05)
+		t.ok(math.abs(aim.left - Rules.REST) < 0.05)
 		-- A slow phone gets its delay back, up to a point.
 		t.ok(math.abs(Rules.lockSeconds(0.1) - 0.55) < 1e-6)
 		t.ok(math.abs(Rules.lockSeconds(3) - 0.65) < 1e-6)
@@ -165,10 +165,10 @@ return function(t)
 		t.eq(Rules.aimers(2), 1)
 		t.eq(Rules.aimers(3), 2)
 		t.eq(Rules.aimers(8), 4)
-		t.eq(Rules.hits(1), 4)
-		t.eq(Rules.hits(3), 5)
-		-- Six shots to go down, so mistakes are allowed.
-		t.ok(Rules.DAMAGE * 5 < 100)
+		t.eq(Rules.hits(1), 7)
+		t.eq(Rules.hits(3), 9)
+		-- Five shots to go down, so mistakes are allowed.
+		t.ok(Rules.DAMAGE * 4 < 100)
 	end)
 
 	-- Where people stand in a fight: all over the ground before the machine, and at
@@ -255,10 +255,21 @@ return function(t)
 		Rules.flinch(aim, 1, false)
 		t.eq(aim.mood, "Follow")
 		t.ok(math.abs(aim.left - 0.2 - Rules.JOLT) < 1e-6)
+		-- Samuel, Dec 26: "Bots are too weak". Whoever keeps the trigger down is shot at.
 		for _ = 1, 9 do
 			Rules.flinch(aim, 1, false)
 		end
-		t.eq(aim.left, Rules.FOLLOW)
+		t.ok(math.abs(aim.left - 0.2 - Rules.JOLT_MOST) < 1e-6)
+		-- Nor can its aim be spoilt over and over.
+		t.eq(Rules.flinch(aim, 2, true), true)
+		Rules.follow(aim)
+		t.eq(Rules.flinch(aim, 2, true), false)
+		t.eq(aim.mood, "Follow")
+		for _ = 1, 50 do
+			Rules.step(aim, 0.1, true, 0)
+		end
+		Rules.follow(aim)
+		t.eq(Rules.flinch(aim, 2, true), true, "a while later it can")
 	end)
 
 	local folder, list = sites()

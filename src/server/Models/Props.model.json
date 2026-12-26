@@ -53242,6 +53242,198 @@
      }
     }
    ]
+  },
+  {
+   "Name": "AirRifle_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://100525992603143",
+    "InitialSize": [
+     0.3701,
+     1.4258,
+     3.0714
+    ],
+    "Size": [
+     0.3701,
+     1.4258,
+     3.0714
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.041,
+       0.3041,
+       -0.7143
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://108116008050542",
+      "NormalMap": "rbxassetid://75913393649401",
+      "RoughnessMap": "rbxassetid://105581858502827",
+      "MetalnessMap": "rbxassetid://108893833610048"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirRifle_Bolt",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://122547862167555",
+    "InitialSize": [
+     0.142,
+     0.096,
+     0.325
+    ],
+    "Size": [
+     0.142,
+     0.096,
+     0.325
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.115,
+       0.535,
+       -0.25
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://108116008050542",
+      "NormalMap": "rbxassetid://75913393649401",
+      "RoughnessMap": "rbxassetid://105581858502827",
+      "MetalnessMap": "rbxassetid://108893833610048"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "AirRifle_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://86681867014242",
+    "InitialSize": [
+     0.015,
+     0.0143,
+     0.003
+    ],
+    "Size": [
+     0.015,
+     0.0143,
+     0.003
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.89,
+       -0.2135
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.098
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
   }
  ]
 }

@@ -8,6 +8,9 @@
 --   SHOTGUN   from the rack by the garage. Close up one blast is enough, and it
 --             knocks a guard off its aim whatever that was doing. Slow, six
 --             shells, and past fifty studs it only scratches
+--   RIFLE     everybody has one on the back (Samuel, Dec 26). Held down it goes on firing,
+--             and each round does more than the sidearm's. It climbs and opens up: short
+--             bursts far off, and it takes its time to load
 --
 -- What makes it feel right:
 --   it answers at once      no waiting for the server to see the flash
@@ -20,7 +23,7 @@
 --
 -- No `game` in here, so tests_pure/gunplay.spec.luau can check it all.
 
-export type Kind = "Sidearm" | "Shotgun"
+export type Kind = "Sidearm" | "Shotgun" | "Rifle"
 export type Input = "Touch" | "Gamepad" | "Mouse"
 export type Recoil = { pitch: number, yaw: number, pitchSpeed: number, yawSpeed: number, bloom: number, count: number, idle: number }
 export type Clip = { gun: Gun, left: number, readyAt: number, isReloading: boolean, fullAt: number }
@@ -58,6 +61,10 @@ Gunplay.GUNS = {
 	Sidearm = {
 		kind = "Sidearm", clip = 16, gap = 0.14, heldGap = 0.21, reload = 1.15, emptyReload = 1.45, isByShell = false, range = 170,
 		kickUp = 32, kickSide = 9, bloomEach = 0.36, bloomMost = 2, bloomBack = 1.5, cone = 0, view = 48, walk = 10, burst = 4,
+	},
+	Rifle = {
+		kind = "Rifle", clip = 30, gap = 0.1, heldGap = 0.1, reload = 1.9, emptyReload = 2.3, isByShell = false, range = 170,
+		kickUp = 24, kickSide = 11, bloomEach = 0.24, bloomMost = 2.8, bloomBack = 2.4, cone = 0, view = 40, walk = 9, much = 1.4, burst = 5,
 	},
 	Shotgun = {
 		kind = "Shotgun", clip = 6, gap = 0.95, heldGap = 0.95, reload = 0.46, emptyReload = 0.75, isByShell = true, range = 62,

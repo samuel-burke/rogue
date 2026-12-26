@@ -245,7 +245,7 @@ return function(t)
 		s.run(8)
 		for _ = 1, 2 do
 			local model, hit = next(s.shots)
-			for _ = 1, 6 do
+			for _ = 1, s.world.load("src/shared/DroneRules").BOMBER_SHOTS do
 				hit(s.crew[1], { much = 1, isWeak = false, kind = "Sidearm", from = Vector3.new(0, 3, 50) })
 			end
 			t.eq(model:GetAttribute("Hits"), 2)
@@ -267,7 +267,7 @@ return function(t)
 			table.insert(seen, model:GetAttribute("Hits"))
 		end
 		t.ok(seen[1] < seen[2] and seen[2] < 1, "each one is a change")
-		hit(s.crew[1], { much = 4, isWeak = true, kind = "Sidearm", from = Vector3.new(0, 3, 50) })
+		hit(s.crew[1], { much = s.world.load("src/shared/DroneRules").BOMBER_SHOTS, isWeak = true, kind = "Sidearm", from = Vector3.new(0, 3, 50) })
 		t.eq(model:GetAttribute("Hits"), 2)
 	end)
 
@@ -284,7 +284,7 @@ return function(t)
 		t.eq(s.round:GetAttribute("Spied"), true, "in the open")
 		t.eq(s.crew[1]:GetAttribute("Spied"), true)
 		local _, hit = next(s.shots)
-		for _ = 1, 3 do
+		for _ = 1, s.world.load("src/shared/DroneRules").SPY_SHOTS do
 			hit(s.crew[1], { much = 1, isWeak = false, kind = "Sidearm", from = Vector3.new(0, 3, 50) })
 		end
 		s.run(1)

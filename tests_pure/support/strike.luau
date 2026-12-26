@@ -382,7 +382,7 @@ local function setup(crew, options)
 		return count
 	end
 	function s.shootAll(player)
-		for _ = 1, 12 do
+		for _ = 1, 40 do
 			for _, onHit in table.clone(s.targets) do
 				onHit(player or s.players[1], BULLET)
 			end

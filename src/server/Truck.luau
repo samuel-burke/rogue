@@ -31,6 +31,7 @@ local Workspace = game:GetService("Workspace")
 local Props = require(script.Parent.Props)
 local River = require(ReplicatedStorage.Shared.River)
 local Sinking = require(script.Parent.Sinking)
+local VehicleHull = require(script.Parent.VehicleHull)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
 
 -- On the ground in the yard, nose to the south road.
@@ -1423,6 +1424,7 @@ local function placeIt(self: Data, at: CFrame)
 end
 
 local function resetIt(self: Data)
+	VehicleHull.reset(self.model)
 	self.turn += 1
 	table.clear(self.reserved)
 	local aboard: { [number]: Player } = {}
@@ -1478,6 +1480,7 @@ function Truck.start()
 	local self = build()
 	truck = self
 	bring(self, "ArmyTruck")
+	VehicleHull.build(self.model, self.root.Size)
 end
 
 export type Handle = {
@@ -1495,6 +1498,7 @@ function Truck.add(spec: Town, parent: Instance): Handle
 	local self = buildTown(spec, parent)
 	table.insert(others, self)
 	bring(self, "TownCar")
+	VehicleHull.build(self.model, self.root.Size)
 	return {
 		root = function()
 			return self.root

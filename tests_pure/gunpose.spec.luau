@@ -11,7 +11,7 @@ return function(t)
 	local Pose = world.load("src/shared/GunPose")
 	local Gun = world.load("src/shared/Gunplay")
 	local Kinds = world.load("src/shared/ItemKinds")
-	local KINDS = { "Sidearm", "Shotgun" }
+	local KINDS = { "Sidearm", "Shotgun", "Rifle" }
 
 	local function state(changes)
 		local s = { aim = 0, since = 10, draw = 1, run = 0, step = 0, phase = 0, swayX = 0, swayY = 0, reload = 1 }
@@ -47,7 +47,9 @@ return function(t)
 				return (Pose.view(kind, sight, state({ since = since, aim = aim })) * Kinds.Kinds[kind].gun.tip)
 			end
 			local rest = tipAfter(10, 0)
-			t.ok(tipAfter(0, 0).Y > rest.Y + 0.1 and tipAfter(0, 0).Z > rest.Z + 0.1, kind)
+			-- Ten a second: each of the rifle's is a small one.
+			local least = if kind == "Rifle" then 0.05 else 0.1
+			t.ok(tipAfter(0, 0).Y > rest.Y + least and tipAfter(0, 0).Z > rest.Z + least, kind)
 			t.ok((tipAfter(0, 1) - tipAfter(10, 1)).Magnitude < (tipAfter(0, 0) - rest).Magnitude)
 			t.ok((tipAfter(0.6, 0) - rest).Magnitude < 0.02)
 		end

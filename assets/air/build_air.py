@@ -20,7 +20,7 @@ from forms import *
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(ARGS[0]) if ARGS else HERE
 opt = lambda k, d: next((a[len(k) + 1:] for a in ARGS if a.startswith(k + "=")), d)
-DRAFT = "draft" in ARGS; SPP = int(opt("spp", 20 if DRAFT else 64)); SIZE = int(opt("size", 2048)); ONLY = opt("only", None) and opt("only", "").split(",")
+DRAFT = "draft" in ARGS; NAME = opt("name", "Air"); SPP = int(opt("spp", 20 if DRAFT else 64)); SIZE = int(opt("size", 2048)); ONLY = opt("only", None) and opt("only", "").split(",")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 LOOK = dict(
@@ -444,6 +444,77 @@ for i in range(5):
 tube("Steel", (0, .42, .335), (0, .42, .352), .001, .0005, 4) if False else None
 box("Blued", (.020, .045, .08), (.132, .335, -.05), bev=.005)
 
+# The rifle came later (Samuel, Dec 26) and has a picture set of its own:
+#   tools/blender.sh -b -P assets/air/build_air.py -- assets/rifle only=AirRifle name=Rifle
+if ONLY and "AirRifle" in ONLY:
+    start("AirRifle", 3.4, note="Bolt runs back .24 (ItemKinds.luau). The counter is the game's own part.")
+    # receiver: the upper with its port, the lower with the well for the magazine
+    cross = rounded([(-.112, .420), (-.112, .610), (-.070, .668), (.070, .668), (.112, .610), (.112, .420)], [.01, .04, .03, .03, .04, .01], 3)
+    put("Blued", cut(slab(cross, 1.02, "z", bev=.012, at=-.20), [cube((.11, .115, .34), (.120, .535, -.250), bev=.016), cube((.05, .012, .80), (.124, .455, -.20)), cube((.05, .012, .80), (-.124, .455, -.20))]), shut=True)
+    lower = rounded([(-.735, .425), (-.735, .175), (-.700, .130), (-.420, .130), (-.385, .200), (-.10, .215), (.10, .205), (.30, .300), (.325, .425)], [.01, .03, .03, .03, .04, .04, .06, .04, .01], 3)
+    plate("Polymer", lower, .200, bev=.016, seg=2)
+    with both():
+        plate("Polymer", rounded([(-.715, .395), (-.715, .165), (-.420, .165), (-.420, .395)], .03), .018, bev=.006, at=.106)
+        lathe("Steel", [(0, .022), (.010, .018)], (.100, .330, .235), (1, 0, 0), seg=8); lathe("Steel", [(0, .022), (.010, .018)], (.100, .245, -.360), (1, 0, 0), seg=8)
+        rod("Blued", (.098, .325, .055), (.120, .325, .055), .030, seg=12); box("Blued", (.020, .024, .105), (.118, .332, .020), (-14, 0, 0), bev=.005)
+        with high():
+            for i in range(5): box("Gap", (.006, .010, .22), (.1165, .205 + i * .038, -.567))
+    plate("Hazard", [(-.22, .372), (-.22, .392), (.20, .392), (.20, .372)], .204, bev=0) if False else None
+    with layer("Bolt"):
+        box("Steel", (.060, .096, .325), (.074, .535, -.250), bev=.010); box("Steel", (.080, .040, .046), (.146, .560, -.120), bev=.012)
+        with high():
+            for i in range(4): box("Gap", (.004, .070, .012), (.105, .535, -.33 + i * .034))
+    box("Blued", (.030, .060, .090), (.118, .480, -.030), (0, 20, 0), bev=.010)          # throws the empties forward
+    # the handguard: eight sided, with slots, and the barrel in it
+    k = Skin([(-1.700, .545, .098, .098, .100, 2.6), (-1.680, .545, .112, .114, .114, 2.7), (-.760, .545, .118, .120, .124, 2.7), (-.700, .545, .112, .114, .116, 2.7)]); body("Dark", k, 8, 16)
+    for a in (0, 50, 180, 130):
+        with both():
+            with high():
+                for i in range(6):
+                    p = k.on(-.86 - i * .145, a); w = (p - V((0, .545, p.z))).normalized(); box("Gap", (.040, .012, .095), p + w * .001, (0, 0, a - 90), bev=.0)
+    shell("Armor", k, -1.60, -.80, 72, 108, .004, .022, 6, 4); shell("Armor", k, -1.60, -.80, 252, 288, .004, .022, 6, 4)
+    lathe("Blued", [(1.66, .058), (1.98, .054), (1.985, .070), (2.02, .074)], (0, .560, 0), seg=16, **ax)
+    tube("Blued", (0, .560, -2.00), (0, .560, -2.25), .082, .040, 18, .010); lathe("Gap", [(2.12, .041), (2.124, .041)], (0, .560, 0), seg=12, **ax)
+    with high():
+        for i in range(3):
+            for a in (45, 135, 225, 315): t = math.radians(a); box("Gap", (.050, .012, .030), (math.sin(t) * .082, .560 + math.cos(t) * .082, -2.065 - i * .055), (0, 0, -a))
+    # rail along the top, and what is on it
+    box("Blued", (.092, .028, 1.86), (0, .678, -.74), bev=.004)
+    for i in range(24): box("Blued", (.108, .024, .044), (0, .702, .150 - i * .0775), top=(.86, .84))
+    box("Blued", (.112, .050, .300), (0, .728, -.150), bev=.010)
+    for x in (-.088, .088): plate("Blued", rounded([(-.300, .740), (-.280, .985), (-.250, 1.010), (-.070, 1.010), (-.020, .960), (0, .740)], .02), .018, bev=.005, at=x)
+    box("Blued", (.194, .018, .235), (0, 1.008, -.168), bev=.006); box("Polymer", (.150, .060, .110), (0, .770, -.055), bev=.012)
+    lathe("Steel", [(0, .026), (.022, .024)], (.097, .790, -.080), (1, 0, 0), seg=12); lathe("Steel", [(0, .018), (.014, .016)], (-.097, .790, -.150), (-1, 0, 0), seg=10)
+    box("Blued", (.050, .050, .090), (0, .725, -1.580), bev=.008); plate("Blued", rounded([(-1.620, .740), (-1.595, .800), (-1.570, .800), (-1.540, .740)], .008), .022, bev=.003)     # folded down
+    with layer("Glow"): lathe("Glow", [(0, .0075), (.003, .005)], (0, .890, -.215), (0, 0, 1), seg=10)
+    # magazine, bent a little forward
+    m = [(0, .20, -.568), (0, .02, -.575), (0, -.16, -.602), (0, -.330, -.650)]; sweep("Polymer", m, [(.076, .135), (.076, .133), (.076, .132), (.078, .134)], 14, 5, 4, up=(0, 0, -1))
+    with place((0, -.350, -.657), (15, 0, 0)): box("Polymer", (.182, .050, .300), bev=.016, seg=2)
+    with both(), high():
+        for i in range(6): box("Gap", (.006, .014, .20), (.0765, .085 - i * .058, -.548 - i * .0135), (6 + i * 2, 0, 0))
+    with both(): box("Glass", (.006, .200, .034), (.0765, -.080, -.490), (8, 0, 0), bev=.002)
+    # grip, trigger, guard
+    loop = rounded([(-.40, .22), (-.42, .10), (-.375, .040), (-.18, .040), (-.09, .11), (-.09, .22)], [.02, .05, .06, .08, .04, .02], 5); eye = rounded([(-.365, .20), (-.380, .110), (-.355, .075), (-.200, .075), (-.135, .13), (-.135, .20)], [.02, .04, .04, .06, .04, .02], 5)
+    put("Polymer", cut(slab(loop, .110, bev=.012, seg=2), [slab(eye, .4)]), shut=True)
+    sweep("Blued", [(0, .22, -.245), (0, .16, -.272), (0, .115, -.256), (0, .095, -.238)], [(.026, .026), (.028, .020), (.026, .016), (.020, .011)], 8, 3, 3, up=(0, 0, -1))
+    sweep("Polymer", [(0, .24, -.03), (0, .10, -.015), (0, -.05, .030), (0, -.20, .080), (0, -.320, .120)], [(.090, .130), (.090, .126), (.099, .140), (.096, .132), (.100, .144)], 16, 3.2, 3, up=(0, 0, -1))
+    with both(), high():
+        for i in range(12):
+            for j in range(7): y = .08 - i * .031; lathe("Polymer", [(-.030, .0098), (.0025, .0080)], (.0955, y, -.040 - (y - .1) * .33 + j * .026 - .055 + (.013 if i % 2 else 0)), (1, 0, 0), seg=4)
+    # the front hand's stop
+    plate("Polymer", rounded([(-1.38, .430), (-1.33, .300), (-1.26, .265), (-1.18, .275), (-1.02, .430)], [.02, .04, .03, .05, .02], 4), .100, bev=.018, seg=2)
+    # stock: a tube, and a frame round it
+    lathe("Blued", [(-.31, .070), (-.60, .070)], (0, .500, 0), seg=16, **ax)
+    frame = rounded([(.375, .590), (.375, .395), (.470, .330), (.590, .060), (.760, .040), (.775, .590)], [.02, .03, .06, .05, .03, .03], 4); hole = rounded([(.520, .385), (.615, .150), (.705, .140), (.710, .385)], .03, 4)
+    put("Polymer", cut(slab(frame, .152, bev=.018, seg=2), [slab(hole, .4)]), shut=True); plate("Polymer", rounded([(.365, .560), (.365, .640), (.400, .655), (.680, .655), (.700, .560)], .03), .120, bev=.02, seg=2)
+    plate("Rubber", rounded([(.765, .600), (.765, .025), (.805, .020), (.822, .30), (.805, .605)], .02), .160, bev=.02, seg=2)
+    with high():
+        for i in range(8): box("Gap", (.14, .012, .012), (0, .075 + i * .064, .818))
+    with both(): lathe("Steel", [(0, .026), (.008, .026), (.012, .018)], (.076, .490, .66), (1, 0, 0), seg=10)
+    # a lamp on its left side
+    q = Skin([(-1.62, .0, .046, .046, .046, 2.), (-1.60, .0, .056, .056, .056, 2.), (-1.46, .0, .052, .052, .052, 2.), (-1.28, .0, .042, .042, .042, 2.)])
+    with place((-.172, .545, 0)): body("Blued", q, 5, 14); box("Blued", (.08, .05, .10), (.055, 0, -1.40), bev=.01); lathe("Glass", [(0, .040), (.010, .030), (.015, .012)], (0, 0, -1.615), (0, 0, -1), seg=12)
+
 # OBJECTS ==================================================================================
 
 def plain(name, col, rough=.5, metal=0., glow=0.):
@@ -470,7 +541,7 @@ print("TRIANGLES", sum(i["triangles"] for i in INFO.values()), "MESHES", sum(len
 
 if not DRAFT or "parts" in ARGS:
     os.makedirs(OUT, exist_ok=True)
-    json.dump(dict(convention="Studs, Roblox axes, front -Z. A mesh goes at the thing's CFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.", atlas="Air",
+    json.dump(dict(convention="Studs, Roblox axes, front -Z. A mesh goes at the thing's CFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.", atlas=NAME,
                    fit={n: [dict(prop=q[0], at=[round(c, 4) for c in q[1:4]], large=q[4], way=q[5]) for q in f] for n, f in FIT.items()}, claw=CLAW, props=INFO), open(os.path.join(OUT, "parts.json"), "w"), indent=1)
     if "parts" in ARGS: sys.exit()
     # Each stands by itself for the bake, and larger or smaller, so that wear is in proportion.
@@ -485,16 +556,17 @@ if not DRAFT or "parts" in ARGS:
         return Matrix(((x[0], y[0], z[0], w[0]), (x[1], y[1], z[1], w[1]), (x[2], y[2], z[2], w[2]), (0, 0, 0, 1))), tall * s
     PALE = (.52, .52, .48); words = [("G-41", "AirGun", (.40, -.085, .32), .080, True), ("G-41", "AirGun", (-.40, -.085, .32), .080, False), ("M7", "AirMagnet", (.50, .16, .20), .10, True), ("B-2", "AirBomber", (.42, .16, .93), .09, True), ("B-2", "AirBomber", (-.42, .16, .93), .09, False),
              ("ARMED", "AirBomber", (.26, -.50, -.03), .070, True), ("ARMED", "AirBomber", (-.26, -.50, -.03), .070, False), ("02", "RoofGunHead", (.80, .14, .30), .34, True), ("02", "RoofGunHead", (-.80, .14, .30), .34, False),
-             ("BASE SECURITY", "AirSidearm", (.118, .425, -.55), .032, True), ("9 MM  016", "AirSidearm", (-.118, .47, -.42), .040, False), ("12 GA", "AirShotgun", (.125, .345, -.42), .05, True)]
+             ("BASE SECURITY", "AirSidearm", (.118, .425, -.55), .032, True), ("9 MM  016", "AirSidearm", (-.118, .47, -.42), .040, False), ("12 GA", "AirShotgun", (.125, .345, -.42), .05, True),
+             ("BASE SECURITY", "AirRifle", (.112, .600, .16), .030, True), ("5.56 MM", "AirRifle", (-.112, .560, -.30), .042, False), ("016", "AirRifle", (-.112, .490, -.30), .036, False)]
     decals = []
     for text, prop, at, tall, right in words:
-        if prop in INFO: f, t = side(prop, at, tall, right); decals.append((text, f, t, (.42, .42, .40) if prop in ("AirSidearm", "AirShotgun") else PALE))
+        if prop in INFO: f, t = side(prop, at, tall, right); decals.append((text, f, t, (.42, .42, .40) if prop in ("AirSidearm", "AirShotgun", "AirRifle") else PALE))
     # What has no plain mesh of its own to be seen by is not unfolded.
-    bake.atlas([o for (prop, lay), o in OBJ.items() if not any(m.get("plain") for n, m in INFO[prop]["meshes"].items() if n == o.name)], LOOK, OUT, "Air", SIZE, highs=HIGHS, reach=.05, decals=decals, margin=4, angle=70, cage="cage" in ARGS, samples=int(opt("bake", 24)))
+    bake.atlas([o for (prop, lay), o in OBJ.items() if not any(m.get("plain") for n, m in INFO[prop]["meshes"].items() if n == o.name)], LOOK, OUT, NAME, SIZE, highs=HIGHS, reach=.05, decals=decals, margin=4, angle=70, cage="cage" in ARGS, samples=int(opt("bake", 24)))
     for prop, o in everything: o.data.transform(where[prop].inverted()); o.data.update()
     bpy.ops.object.select_all(action="DESELECT")
     for o in OBJ.values(): o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "air.glb"), export_format="GLB", use_selection=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, NAME.lower() + ".glb"), export_format="GLB", use_selection=True, export_yup=True)
 if "norender" in ARGS: sys.exit()
 
 # PICTURES =================================================================================
@@ -541,5 +613,7 @@ shot("roof_back", [("RoofGunMount", T()), ("RoofGunYoke", T(0, 4.6, 0)), ("RoofG
 shot("turret", [("AirTurret", T())], (1.7, .75, -2.1), (0, .15, -.3), .8, ground=-.6)
 shot("sidearm", [("AirSidearm", T())], (1.55, .55, -1.75), (0, .08, -.42), .5, ground=-.42, lens=44); shot("sidearm_left", [("AirSidearm", T())], (-1.5, .75, 1.35), (0, .10, -.42), .5, ground=-.42, lens=44)
 shot("shotgun", [("AirShotgun", T())], (2.4, .95, -2.3), (0, .22, -.70), .8, ground=-.4, lens=42); shot("shotgun_left", [("AirShotgun", T())], (-2.3, .95, .75), (0, .22, -.66), .8, ground=-.4, lens=38)
+shot("rifle", [("AirRifle", T())], (2.5, 1.0, -2.4), (0, .30, -.72), .8, ground=-.5, lens=42); shot("rifle_left", [("AirRifle", T())], (-2.4, 1.1, .9), (0, .30, -.66), .8, ground=-.5, lens=38)
+shot("hand_rifle", [("AirRifle", T(.62, -1.02, -1.35, 1, 3.5, 0))], (0, 0, 0), (0, 0, -5), .7, lens=24, ground=-8); shot("aim_rifle", [("AirRifle", T(0, -.89, -.95))], (0, 0, 0), (0, 0, -5), .7, lens=24, ground=-8)
 # as the game shows them: from the eye, with the grip where GunPose.luau has it
 shot("hand_sidearm", [("AirSidearm", T(.62, -.92, -1.75, 1.5, 3, 0))], (0, 0, 0), (0, 0, -5), .7, lens=24, ground=-8); shot("hand_shotgun", [("AirShotgun", T(.62, -1.02, -1.35, 1, 3.5, 0))], (0, 0, 0), (0, 0, -5), .7, lens=24, ground=-8)

@@ -1,7 +1,7 @@
 --!strict
 -- The things players find, carry and use. The server decides everything.
 --
--- A player has five slots. The first two are for the flashlight and the sidearm, which
+-- A player has five slots. The first three are for the flashlight, the sidearm and the rifle, which
 -- everybody has and nobody can drop (Items.issue). At most one thing is in the hand and the rest hang
 -- on the belt, where they work just as well. What is in the hand can be put away
 -- at any time (Hands.luau, which also covers the extinguisher and heavy loads).
@@ -329,7 +329,9 @@ local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left"
 		grip = CFrame.new(limb.Size.X / 2 + 0.17, 0.05, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, -0.4, 0.2)
 	elseif place == "Sling" then
 		-- Across the back, the stock over the right shoulder.
-		grip = CFrame.new(0.25, 1.35, limb.Size.Z / 2 + 0.42) * CFrame.Angles(0, 0, math.rad(-32)) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, 0, math.rad(90))
+		-- The rifle lies the other way, under it.
+		local isRifle = item.kind == "Rifle"
+		grip = CFrame.new(if isRifle then -0.3 else 0.25, 1.35, limb.Size.Z / 2 + (if isRifle then 0.2 else 0.48)) * CFrame.Angles(0, 0, math.rad(if isRifle then 34 else -32)) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, 0, math.rad(90))
 	elseif place == "Back" then
 		-- Flat across the small of the back.
 		grip = CFrame.new(0, 0.05, limb.Size.Z / 2 + (if item.kind == "RepairKit" then 0.55 else 0.2))
@@ -366,7 +368,7 @@ local function dress(player: Player)
 			wear(player, item, "Hand")
 		elseif item.kind == "Sidearm" then
 			wear(player, item, "Holster")
-		elseif item.kind == "Shotgun" then
+		elseif item.kind == "Shotgun" or item.kind == "Rifle" then
 			wear(player, item, "Sling")
 		else
 			used += 1
@@ -612,7 +614,7 @@ local started = false
 function Items.build()
 	-- For the hotbar's pictures and the cutters (client/ItemsHud.luau, MoveProps.luau).
 	Props.shareMachine()
-	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirCharge", "CityLow", "CityMid", "CityHigh", "CityLamp", "SiegeHull", "SiegePlateSide", "SiegePlateFront", "SiegeVent", "SiegeCannon", "SiegeThigh", "SiegeShin" })
+	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirRifle", "AirCharge", "CityLow", "CityMid", "CityHigh", "CityLamp", "SiegeHull", "SiegePlateSide", "SiegePlateFront", "SiegeVent", "SiegeCannon", "SiegeThigh", "SiegeShin" })
 	if started then
 		return
 	end

@@ -117,6 +117,7 @@ local SOUNDS: { [string]: Entry } = {
 	-- Picked by title only.
 	-- Gun 9 Mm Beretta 102, 12 Gauge Shotgun 1: somebody else's
 	SidearmFar = { ids = { 9114692325 }, volume = 0.9, cut = 0.9, near = 16, far = 230, gap = 0.1 },
+	RifleFar = { ids = { 9114692325 }, volume = 0.9, speed = 0.8, cut = 0.45, near = 16, far = 250, gap = 0.05 },
 	ShotgunFar = { ids = { 9112910429 }, volume = 0.6, cut = 1.6, near = 20, far = 260 },
 	-- Bullet Impact 9, and Metal Impact 3
 	BulletStone = { ids = { 9113632396 }, volume = 0.3, cut = 0.5, near = 10, far = 90, gap = 0.1 },
@@ -247,7 +248,7 @@ Foley.SOUNDS = SOUNDS
 -- What loads first is what a player meets first.
 local ORDER = {
 	"DoorOpen", "Air", "DoorShut", "SmashFence", "SmashPole", "SmashWood", "WalkerStep", "WalkerServo", "WalkerWake", "CarDoor", "TruckDoor", "Pry", "PryBreak", "ToolDown", "Denied", "Lift", "CrateDown", "FusePull", "Lever", "DroneHit",
-	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
+	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "RifleFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",
 	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "HeliCharge", "HeliDart", "HeliPulse", "HeliWash", "HeliOver", "PassBy", "BoostDies", "BoostBack", "ArmMotor", "HaulerWakes", "HaulerDoor", "PoleCreak", "PoleBlast", "PlugOut", "BoardFlip", "PlugLast", "SiegeHorn", "SiegeStep", "SiegeCharge", "SiegeShot", "SiegeHit", "SiegeMortar", "SiegePlate", "SiegeBurst", "SiegeFall",

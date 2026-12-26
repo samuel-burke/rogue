@@ -76,6 +76,7 @@ require(script.CarDoors).start()
 require(script.Fallen).start()
 require(script.Downed).start()
 require(script.Hurt).start()
+require(script.HealthHud).start()
 if require(ReplicatedStorage.Shared.Config).BiggerBase then
 	require(script.PoleSlide).start()
 	require(script.DeadAirHud).start(round)

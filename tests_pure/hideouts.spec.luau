@@ -515,7 +515,7 @@ return function(t)
 			s.world.run(0.5)
 			for model, onHit in table.clone(s.targets) do
 				if model:GetAttribute("Weak") == nil and model.Parent and model:GetAttribute("Hits") == nil and s.mission().step ~= "Jammed" then
-					for _ = 1, 5 do
+					for _ = 1, 9 do
 						onHit(s.players[1], BULLET)
 					end
 				end
@@ -563,7 +563,7 @@ return function(t)
 			-- The ones that fly, not this one.
 			for model, onHit in table.clone(s.targets) do
 				if model.Name == "Drone" and model.Parent then
-					for _ = 1, 5 do
+					for _ = 1, 9 do
 						onHit(s.players[1], BULLET)
 					end
 				end

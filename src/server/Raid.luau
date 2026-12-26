@@ -38,6 +38,7 @@ local CarDamage = require(script.Parent.CarDamage)
 local GarageDoor = require(script.Parent.GarageDoor)
 local Kit = require(script.Parent.DecorKit)
 local Sidearm = require(script.Parent.Sidearm)
+local VehicleHull = require(script.Parent.VehicleHull)
 local Storm = require(script.Parent.Storm)
 
 export type Item = {
@@ -659,12 +660,28 @@ end
 
 local aimAt = 0
 
+-- What they sit in, if it can still take something: the truck, or one of the town's.
+local function rideOf(humanoid: Humanoid): Instance?
+	local at: Instance? = humanoid.SeatPart
+	while at and at ~= Workspace do
+		if at:HasTag("TownCar") or at:HasTag("ArmyTruck") then
+			return if VehicleHull.isBroken(at) then nil else at
+		end
+		at = at.Parent
+	end
+	return nil
+end
+
 local function fire(walker: Walker, crowd: { Near })
 	local from, to = muzzleOf(walker.at, walker.look, walker.isHeavy), walker.spot
 	for _, near in crowd do
 		if NestRules.isOnLine(near.root.Position, from, to) and seenAt(from, near.player, near.root) then
 			local humanoid = humanoidOf(near.root)
-			if humanoid then
+			local ride = if humanoid then rideOf(humanoid) else nil
+			if ride then
+				-- The plates take it, until there is nothing left of them.
+				VehicleHull.hit(ride, NestRules.DAMAGE / 2)
+			elseif humanoid then
 				humanoid:TakeDamage(NestRules.DAMAGE)
 			end
 			hooks.push(from, near.player, 20)
@@ -1178,7 +1195,7 @@ end
 
 local function ram(list: { Walker }, pack: Pack?)
 	-- What people drive in the town (server/TownCars.luau) goes through them as well. That
-	-- is not what they are after, so nobody takes hold of it and it carries nothing to hurt.
+	-- is not what they are after, so nobody takes hold of it.
 	local cars: { Instance } = CollectionService:GetTagged("TownCar")
 	for _, name in { "Car", "Truck" } do
 		local car = Workspace:FindFirstChild(name)
@@ -1198,6 +1215,9 @@ local function ram(list: { Walker }, pack: Pack?)
 					local before = car:GetAttribute("Slam")
 					local count = if typeof(before) == "Vector2" then before.X else 0
 					car:SetAttribute("Slam", Vector2.new(count + 1, if walker.isHeavy then ThrowRules.HEAVY_KEEPS else ThrowRules.KEEPS))
+					if car.Name ~= "Car" then
+						VehicleHull.hit(car, if walker.isHeavy then ThrowRules.HEAVY_DENT else ThrowRules.DENT)
+					end
 					if isTown then
 						knock(walker, speed)
 					elseif not (pack and pack.grabs and pack.grabs(walker, chassis)) then
