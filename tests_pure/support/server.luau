@@ -103,7 +103,7 @@ return function(count: number, attributes)
 			end,
 		})
 	end
-	for _, name in { "RegisterCollisionGroup", "CollisionGroupSetCollidable" } do
+	for _, name in { "IsCollisionGroupRegistered", "RegisterCollisionGroup", "CollisionGroupSetCollidable" } do
 		services.PhysicsService[name] = none
 	end
 	services.TeleportService = { TeleportInitFailed = world.new("BindableEvent", "Failed").Event }
