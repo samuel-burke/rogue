@@ -14,6 +14,7 @@ local function setup(where, wall)
 		drop = function(model) s.shots[model] = nil end,
 		firedAt = function() return -100 end,
 	}
+	world.stubs["src/server/RoofTurret"] = { cut = function(seconds) s.cut = seconds end }
 	world.stubs["src/server/Storm"] = { thick = function() return 0 end }
 	world.stubs["src/server/Drops"] = { isOn = function() return false end, fell = no }
 	world.stubs["src/server/HuntNews"] = { say = no }
@@ -80,14 +81,14 @@ return function(t)
 	local Rules = Pretend.new(".").load("src/shared/WarRules")
 	t.test("the first day shows one after the other, and later days are not all the same", function()
 		t.eq(Rules.wave(1, 1, 1, 0.9)[1], "Breacher")
-		t.eq(Rules.wave(2, 1, 1, 0.9)[1], "Scorcher")
+		t.eq(Rules.wave(2, 1, 1, 0.9)[1], "Dropgun")
 		for crew = 1, 8 do
 			local met, all = {}, 0
-			for push = 1, 4 do for _, kind in Rules.wave(push, 1, crew, 0.9) do
+			for push = 1, 5 do for _, kind in Rules.wave(push, 1, crew, 0.9) do
 				all += if met[kind] then 0 else 1
 				met[kind] = true
 			end end
-			t.eq(all, #Rules.ORDER, "all of them in the first four waves, with " .. crew)
+			t.eq(all, #Rules.ORDER, "all of them in the first five waves, with " .. crew)
 		end
 		t.eq(#Rules.wave(1, 1, 1, 0.5), 1)
 		local seen = {}
@@ -284,6 +285,86 @@ return function(t)
 		t.ok(math.abs(it.hull.left - (full - Rules.PLATE)) < 1e-6)
 		s4.hit(it, Vector3.new(0, 3, 20))
 		t.ok(math.abs(it.hull.left - (full - Rules.PLATE - 1)) < 1e-6)
+	end)
+	t.test("the Sapper circles, throws mines round you and not on you, and they go off under who comes near", function()
+		local s = setup(Vector3.new(0, 3, 100))
+		local it = s.War.send("Sapper", Vector3.new(0, 0, 150), 1, 1)
+		local least, mines = math.huge, {}
+		s.run(9, function()
+			least = math.min(least, ((it.at - s.root.Position) * Vector3.new(1, 0, 1)).Magnitude)
+			for model in s.shots do
+				if model.Name == "WarMine" then mines[model] = true end
+			end
+		end)
+		local count, one = 0, nil
+		for model in mines do
+			count += 1
+			one = model
+			local far = ((model.Body.Position - s.root.Position) * Vector3.new(1, 0, 1)).Magnitude
+			t.ok(far > 6 and far < 11, far)
+		end
+		t.ok(count >= 2, count)
+		t.ok(least > 14, least)
+		t.eq(#s.hits, 0, "standing still is safe, going on is not")
+		s.root.Position = one.Body.Position + Vector3.new(1, 3, 0)
+		s.run(1.5)
+		t.ok(#s.hits >= 1)
+		t.eq(one:GetAttribute("Burst"), true)
+		s.War.clear()
+		t.eq(next(s.shots), nil)
+	end)
+	t.test("a shot sets a mine off, and that costs a machine next to it", function()
+		local s = setup(Vector3.new(0, 3, 100))
+		local it = s.War.send("Sapper", Vector3.new(0, 0, 130), 1, 1)
+		local mine
+		s.run(12, function() for model in s.shots do if model.Name == "WarMine" then mine = mine or model end end end)
+		local other = s.War.send("Crusher", mine.Body.Position, 1, 1)
+		local before = other.hull.left
+		if s.shots[mine] then
+			s.root.Position = Vector3.new(0, 3, 300)
+			s.shots[mine](s.player, { much = 1, isWeak = false })
+			s.run(0.1)
+			t.ok(before - other.hull.left >= Rules.MINE_OWN - 0.01, before - other.hull.left)
+		end
+		t.ok(it.hull.most > 0)
+	end)
+	t.test("the Blackout puts the lights and the roof guns out, and stays back", function()
+		local s = setup(Vector3.new(0, 3, 60))
+		local dark = 0
+		s.War.onPulse = function(seconds) dark = seconds end
+		local it = s.War.send("Blackout", Vector3.new(0, 0, 150), 1, 1)
+		s.run(14)
+		t.eq(dark, Rules.DARK)
+		t.eq(s.cut, Rules.DARK)
+		t.ok(it.model:GetAttribute("Shots") >= 1)
+		t.ok((it.at - s.root.Position).Magnitude > 25)
+	end)
+	t.test("the Drop Gun lands next to somebody and not on them, and is shut until it fires", function()
+		local s = setup(Vector3.new(0, 3, 80))
+		local it = s.War.send("Dropgun", Vector3.new(0, 0, 200), 1, 1)
+		t.eq(it.model:GetAttribute("Mode"), "Fall")
+		s.run(0.2)
+		local far = ((it.at - s.root.Position) * Vector3.new(1, 0, 1)).Magnitude
+		t.ok(far > Rules.LAND_WIDE and far < 24, far)
+		s.run(Rules.FALL + 0.1)
+		t.eq(it.model:GetAttribute("Mode"), "Stand")
+		t.eq(#s.hits, 0)
+		local full = it.hull.left
+		it.state.phase = "Move"
+		s.hit(it, Vector3.new(0, 3, 80))
+		t.ok(math.abs(full - it.hull.left - Rules.PLATE) < 1e-6, "shut")
+		it.state.phase = "Rest"
+		s.hit(it, Vector3.new(0, 3, 80))
+		t.ok(math.abs(full - it.hull.left - Rules.PLATE - 1) < 1e-6, "open")
+		s.run(7)
+		t.ok(#s.hits > 8, #s.hits)
+		-- Somebody under it when it comes down.
+		local s2 = setup(Vector3.new(0, 3, 80))
+		local it2 = s2.War.send("Dropgun", Vector3.new(0, 0, 200), 1, 1)
+		s2.run(1)
+		s2.root.Position = it2.at + Vector3.new(2, 3, 0)
+		s2.run(1.1)
+		t.eq(s2.hits[1], Rules.LAND_HARM)
 	end)
 	t.test("shot to pieces it is down, and nothing is left when they are cleared", function()
 		local s = setup(Vector3.new(0, 3, 60))

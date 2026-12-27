@@ -11,7 +11,9 @@
 --   War.fall()               all of them, where they stand
 --   War.clear()              and gone
 --
--- On a model, for the clients: War (which kind), Mode ("Walk", "Stand", "Limp", "Down"), Phase,
+-- War.onPulse(seconds): a Blackout has put the lights out (Horde.luau).
+--
+-- On a model, for the clients: War (which kind), Mode ("Walk", "Stand", "Limp", "Down", "Fall"), Phase,
 -- Spot (what it aims at), Shots, Plated (shots its shield turned), Struck, Health.
 
 local CollectionService = game:GetService("CollectionService")
@@ -32,6 +34,7 @@ local Raid = require(script.Parent.Raid)
 local Ride = require(script.Parent.Ride)
 local Sidearm = require(script.Parent.Sidearm)
 local Storm = require(script.Parent.Storm)
+local RoofTurret = require(script.Parent.RoofTurret)
 local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local VehicleHull = require(script.Parent.VehicleHull)
 
@@ -57,6 +60,7 @@ export type Machine = {
 	left: number, -- rockets it still has to send
 	poolAt: number,
 	rammedAt: number,
+	falls: number, -- seconds until a Dropgun is on the ground
 	isGone: boolean,
 	onHurt: (player: Player?, much: number, isWeak: boolean, from: Vector3?) -> (),
 }
@@ -69,9 +73,12 @@ local AGAIN = 2.5 -- seconds before a car costs the same one something again
 
 local War = {}
 War.list = {} :: { Machine }
+War.onPulse = nil :: ((seconds: number) -> ())?
 
 type Pool = { at: Vector3, part: BasePart, left: number }
 type Rocket = { at: Vector3, left: number }
+type Mine = { at: Vector3, model: Model, flies: number, arms: number, left: number, fuse: number?, isGone: boolean }
+local mines: { Mine } = {}
 local pools: { Pool } = {} -- what burns on the ground
 local rockets: { Rocket } = {} -- in the air
 local burnt: Vector3? = nil -- where a tank of fuel went up, until the next step
@@ -154,7 +161,7 @@ local function hurt(machine: Machine, player: Player?, much: number, isWeak: boo
 		Raid.credit(player, true)
 		Drops.fell(machine.at)
 	end
-	if machine.state.kind == "Scorcher" then
+	if machine.state.kind == "Scorcher" or machine.state.kind == "Sapper" then
 		burnt = machine.at
 	end
 	set(model, "Phase", "Rest")
@@ -210,12 +217,12 @@ function War.send(kind: Rules.Kind, from: Vector3, crew: number, day: number, ti
 	level.CFrame = cframe.Rotation
 	level.Parent = body
 	model:SetAttribute("War", kind)
-	model:SetAttribute("Mode", "Walk")
+	model:SetAttribute("Mode", if kind == "Dropgun" then "Fall" else "Walk")
 	model:SetAttribute("Phase", "Move")
 	model.Parent = folder
 	body:SetNetworkOwner(nil)
 	body.CollisionGroup = "Machine" -- people are stopped by it (Raid.luau)
-	body.CanCollide = true
+	body.CanCollide = kind ~= "Dropgun" -- not before it is there
 	CollectionService:AddTag(model, "WarMachine")
 	local hits = math.ceil(Rules.hits(kind, crew, day) * (times or 1))
 	local machine: Machine
@@ -240,6 +247,7 @@ function War.send(kind: Rules.Kind, from: Vector3, crew: number, day: number, ti
 		left = 0,
 		poolAt = 0,
 		rammedAt = -100,
+		falls = if kind == "Dropgun" then math.huge else 0,
 		isGone = false,
 		onHurt = function(player: Player?, much: number, isWeak: boolean, where: Vector3?)
 			hurt(machine, player, much, isWeak, where)
@@ -463,6 +471,23 @@ end
 
 -- TRACKER -----------------------------------------------------------------------------------------
 
+-- A gun that fires along one line, round after round, at whoever is on it.
+local function spray(machine: Machine, from: Vector3, dt: number, every: number, crowd: { Near })
+	local info = Rules.KINDS[machine.state.kind]
+	machine.burstAt -= dt
+	while machine.burstAt <= 0 do
+		machine.burstAt += every
+		local to = from + (machine.spot - from).Unit * info.RANGE
+		for _, other in crowd do
+			local humanoid = other.root.Parent and other.root.Parent:FindFirstChildOfClass("Humanoid")
+			local ride = Ride.of(humanoid)
+			if humanoid and NestRules.isOnLine(other.root.Position, from, to, if ride then NestRules.RIDE_WIDTH else Rules.ROUND_WIDE) and Raid.seenAt(from, other.player, other.root) then
+				Ride.harm(humanoid, info.HARM, other.root.Position, info.RIDE)
+			end
+		end
+	end
+end
+
 local function track(machine: Machine, dt: number, crowd: { Near })
 	local state = machine.state
 	local info = Rules.KINDS.Tracker
@@ -491,18 +516,7 @@ local function track(machine: Machine, dt: number, crowd: { Near })
 	if state.phase ~= "Act" then
 		return
 	end
-	machine.burstAt -= dt
-	while machine.burstAt <= 0 do
-		machine.burstAt += Rules.BURST
-		local to = from + (machine.spot - from).Unit * info.RANGE
-		for _, other in crowd do
-			local humanoid = other.root.Parent and other.root.Parent:FindFirstChildOfClass("Humanoid")
-			local ride = Ride.of(humanoid)
-			if humanoid and NestRules.isOnLine(other.root.Position, from, to, if ride then NestRules.RIDE_WIDTH else Rules.ROUND_WIDE) and Raid.seenAt(from, other.player, other.root) then
-				Ride.harm(humanoid, info.HARM, other.root.Position, info.RIDE)
-			end
-		end
-	end
+	spray(machine, from, dt, Rules.BURST, crowd)
 end
 
 -- SCORCHER ---------------------------------------------------------------------------------------
@@ -786,7 +800,277 @@ local function crush(machine: Machine, dt: number, crowd: { Near })
 	end
 end
 
-local THINK: { [Rules.Kind]: (Machine, number, { Near }) -> () } = { Breacher = breach, Longshot = snipe, Tracker = track, Scorcher = scorch, Volley = bombard, Crusher = crush }
+-- SAPPER -----------------------------------------------------------------------------------------
+
+local function takeMine(mine: Mine, isBurst: boolean)
+	if mine.isGone then
+		return
+	end
+	mine.isGone = true
+	local index = table.find(mines, mine)
+	if index then
+		table.remove(mines, index)
+	end
+	Sidearm.drop(mine.model)
+	if isBurst then
+		mine.model:SetAttribute("Burst", true) -- client/WarMachines.luau
+	end
+	task.delay(0.6, function()
+		mine.model:Destroy()
+	end)
+end
+
+local function throwMine(machine: Machine, to: Vector3)
+	local ground = Workspace:Raycast(to + Vector3.new(0, 9, 0), Vector3.new(0, -26, 0))
+	if not ground then
+		return
+	end
+	while #mines >= Rules.MINE_MOST + machine.crew - 1 do
+		takeMine(mines[1], false)
+	end
+	local model = Instance.new("Model")
+	model.Name = "WarMine"
+	local body = unseen(model, "Body", Vector3.new(1.9, 0.8, 1.9), CFrame.new(ground.Position + Vector3.new(0, 0.4, 0)))
+	body.Anchored = true
+	model.PrimaryPart = body
+	model:SetAttribute("From", spotOf(machine, Rules.HAND))
+	model.Parent = folder
+	local mine: Mine = { at = ground.Position, model = model, flies = Rules.MINE_FLIGHT, arms = Rules.MINE_ARMS, left = Rules.MINE_SECONDS, fuse = nil, isGone = false }
+	table.insert(mines, mine)
+	Sidearm.track(model, body, function()
+		if mine.flies <= 0 then
+			mine.fuse = 0
+		end
+	end, { takesBlow = true })
+	CollectionService:AddTag(model, "WarMine")
+end
+
+local function blow(mine: Mine, crowd: { Near })
+	takeMine(mine, true)
+	local at = mine.at + Vector3.new(0, 1.5, 0)
+	local rides: { [Model]: boolean } = {}
+	for _, near in crowd do
+		local way = near.root.Position - mine.at
+		local much = Rules.mine(way.Magnitude)
+		if much > 0 and Raid.clear(at, near.root.Position) then
+			local ride = Ride.of(humanoidOf(near))
+			if ride then
+				if rides[ride.model] then
+					continue
+				end
+				rides[ride.model] = true
+			end
+			Raid.strike(mine.at, if (way * FLAT).Magnitude > 0.1 then (way * FLAT).Unit else Vector3.zAxis, near, much, Rules.KINDS.Sapper.RIDE)
+		end
+	end
+	for _, machine in table.clone(War.list) do
+		if machine.falls <= 0 and ((machine.at - mine.at) * FLAT).Magnitude < Rules.MINE_WIDE then
+			hurt(machine, nil, Rules.MINE_OWN, false)
+		end
+	end
+	for _, other in mines do
+		if (other.at - mine.at).Magnitude < Rules.MINE_WIDE * 0.7 and other.flies <= 0 then
+			other.fuse = math.min(other.fuse or 1, 0.15)
+		end
+	end
+end
+
+local function stepMines(dt: number, crowd: { Near })
+	for _, mine in table.clone(mines) do
+		if mine.isGone then
+			continue
+		elseif mine.flies > 0 then
+			mine.flies -= dt
+			continue
+		end
+		mine.arms -= dt
+		mine.left -= dt
+		local fuse = mine.fuse
+		if fuse then
+			mine.fuse = fuse - dt
+			if fuse - dt <= 0 then
+				blow(mine, crowd)
+			end
+		elseif mine.left <= 0 then
+			takeMine(mine, false)
+		elseif mine.arms <= 0 then
+			for _, near in crowd do
+				local way = near.root.Position - mine.at
+				if (way * FLAT).Magnitude < Rules.MINE_NEAR and math.abs(way.Y) < 6 then
+					mine.fuse = Rules.MINE_FUSE
+					mine.model:SetAttribute("Hot", true)
+					break
+				end
+			end
+		end
+	end
+end
+
+local function sap(machine: Machine, dt: number, crowd: { Near })
+	local state = machine.state
+	local near, far = choose(machine, crowd)
+	local goal = if near then near.root.Position else Vector3.new(0, 0, 66)
+	local isInside = goal.Z < DoorRules.Z
+	if isInside then
+		-- It makes sure that nobody comes out there.
+		goal = Vector3.new(math.clamp(goal.X, -12, 12), 0, DoorRules.Z + 14)
+		far = ((goal - machine.at) * FLAT).Magnitude
+	end
+	if state.phase == "Warn" or state.phase == "Act" then
+		set(machine.model, "Mode", "Stand")
+	else
+		-- Round them, never straight at them.
+		local out = (machine.at - goal) * FLAT
+		local angle = if out.Magnitude > 0.1 then math.atan2(out.X, out.Z) else 0
+		angle += machine.lean * (if far < Rules.CIRCLE * 1.7 then 0.75 else 0.2)
+		local to = goal + Vector3.new(math.sin(angle), 0, math.cos(angle)) * Rules.CIRCLE
+		if to.Z < DoorRules.Z + 6 or not Raid.clear(machine.at + UP, machine.at + UP + (to - machine.at).Unit * 7 * FLAT) then
+			machine.lean = -machine.lean
+			to = goal + Vector3.new(math.sin(angle - machine.lean), 0, math.cos(angle - machine.lean)) * Rules.CIRCLE
+			to = Vector3.new(to.X, to.Y, math.max(to.Z, DoorRules.Z + 8))
+		end
+		walk(machine, to, dt)
+	end
+	local isReady = near ~= nil and far < Rules.KINDS.Sapper.RANGE and Raid.clear(machine.at + UP, Vector3.new(goal.X, machine.at.Y + 5, goal.Z))
+	local what = Rules.step(state, dt, isReady)
+	if near and state.phase == "Warn" then
+		machine.spot = goal
+	elseif what == "Act" then
+		local drift = if near and not isInside then near.root.AssemblyLinearVelocity * FLAT else Vector3.zero
+		local ahead = drift * (Rules.MINE_FLIGHT + 0.4)
+		ahead = if ahead.Magnitude > 34 then ahead.Unit * 34 else ahead
+		local first = random:NextNumber(0, 2 * math.pi)
+		local count = Rules.mines(machine.crew)
+		for index = 1, count do
+			local angle = first + index / count * 2 * math.pi
+			-- Never on them: around where they will be.
+			throwMine(machine, machine.spot + ahead + Vector3.new(math.sin(angle), 0, math.cos(angle)) * random:NextNumber(6.5, 10))
+		end
+		machine.model:SetAttribute("Shots", ((machine.model:GetAttribute("Shots") or 0) :: number) + 1)
+	end
+end
+
+-- BLACKOUT ---------------------------------------------------------------------------------------
+
+local function pulse(machine: Machine, crowd: { Near })
+	local info = Rules.KINDS.Blackout
+	count(machine.model, "Shots")
+	RoofTurret.cut(Rules.DARK)
+	if War.onPulse then
+		War.onPulse(Rules.DARK)
+	end
+	local from = spotOf(machine, Vector3.new(0, 8, -2))
+	local rides: { [Model]: boolean } = {}
+	for _, near in crowd do
+		local far = ((near.root.Position - machine.at) * FLAT).Magnitude
+		local humanoid = humanoidOf(near)
+		if far < Rules.PULSE_WIDE and humanoid and Raid.seenAt(from, near.player, near.root) then
+			local ride = Ride.of(humanoid)
+			if ride then
+				if rides[ride.model] then
+					continue
+				end
+				rides[ride.model] = true
+			end
+			Ride.harm(humanoid, info.HARM * (1 - 0.5 * far / Rules.PULSE_WIDE), machine.at, info.RIDE)
+		end
+	end
+end
+
+local function blackout(machine: Machine, dt: number, crowd: { Near })
+	local state = machine.state
+	local near, far = choose(machine, crowd)
+	local goal = if near then near.root.Position else Vector3.new(0, 0, DoorRules.Z)
+	if state.phase == "Warn" or state.phase == "Act" then
+		face(machine, goal, dt * 0.5)
+	elseif goal.Z < DoorRules.Z then
+		goal = Vector3.new(math.clamp(machine.at.X, -14, 14), 0, DoorRules.Z + 34)
+		if ((goal - machine.at) * FLAT).Magnitude > 4 then
+			walk(machine, goal, dt)
+		else
+			face(machine, Vector3.new(0, 0, DoorRules.Z), dt)
+		end
+	elseif far > Rules.BEHIND then
+		walk(machine, goal, dt)
+	elseif far < Rules.BEHIND * 0.6 and Raid.clear(machine.at + UP, machine.at + UP + ((machine.at - goal) * FLAT).Unit * 7) then
+		walk(machine, machine.at + ((machine.at - goal) * FLAT).Unit * 20, dt)
+	else
+		face(machine, goal, dt)
+	end
+	machine.spot = goal
+	if Rules.step(state, dt, near ~= nil and far < Rules.KINDS.Blackout.RANGE) == "Act" then
+		pulse(machine, crowd)
+	end
+end
+
+-- DROPGUN ----------------------------------------------------------------------------------------
+
+-- Where it comes down: next to somebody, under the open sky, and on nobody.
+local function landing(machine: Machine, crowd: { Near }): Vector3
+	local near = choose(machine, crowd)
+	local around = if near and near.root.Position.Z > DoorRules.Z + 4 then near.root.Position else Vector3.new(0, 0, DoorRules.Z + 26)
+	local best = Vector3.new(around.X, 0, around.Z + Rules.LANDS[2])
+	for _ = 1, 14 do
+		local angle = random:NextNumber(0, 2 * math.pi)
+		local to = around + Vector3.new(math.sin(angle), 0, math.cos(angle)) * random:NextNumber(Rules.LANDS[1], Rules.LANDS[2])
+		local top = Vector3.new(to.X, around.Y + 70, to.Z)
+		local ground = Workspace:Raycast(top, Vector3.new(0, -100, 0))
+		local isFree = ground ~= nil and to.Z > DoorRules.Z + 10 and math.abs(ground.Position.Y - around.Y) < 7
+		for _, other in crowd do
+			isFree = isFree and ((other.root.Position - to) * FLAT).Magnitude > Rules.LAND_WIDE + 1
+		end
+		for _, other in War.list do
+			isFree = isFree and (other == machine or ((other.at - to) * FLAT).Magnitude > 9)
+		end
+		if isFree and ground then
+			return ground.Position
+		end
+	end
+	local ground = Workspace:Raycast(best + Vector3.new(0, 70, 0), Vector3.new(0, -100, 0))
+	return if ground then ground.Position else best
+end
+
+local function dropgun(machine: Machine, dt: number, crowd: { Near })
+	local state = machine.state
+	if machine.falls == math.huge then
+		machine.falls = Rules.FALL
+		machine.at = landing(machine, crowd)
+		machine.spot = machine.at + machine.look * 20
+		machine.body.CFrame = CFrame.lookAt(machine.at, machine.at + machine.look) + Vector3.new(0, Rules.MID.Dropgun, 0)
+		machine.model:SetAttribute("Land", machine.at)
+		return
+	elseif machine.falls > 0 then
+		machine.falls -= dt
+		if machine.falls > 0 then
+			return
+		end
+		machine.body.CanCollide = true
+		set(machine.model, "Mode", "Stand")
+		count(machine.model, "Struck")
+		for _, near in crowd do
+			local way = (near.root.Position - machine.at) * FLAT
+			if way.Magnitude < Rules.LAND_WIDE and math.abs(near.root.Position.Y - machine.at.Y) < 9 then
+				Raid.strike(machine.at, if way.Magnitude > 0.1 then way.Unit else machine.look, near, Rules.LAND_HARM, 1)
+			end
+		end
+	end
+	set(machine.model, "Mode", "Stand")
+	local from = spotOf(machine, Rules.TWINS)
+	local near, far = choose(machine, crowd, from)
+	local seen = near and Raid.seenAt(from, near.player, near.root)
+	local isFiring = state.phase == "Act"
+	if near then
+		machine.spot = Rules.sweep(from, machine.spot, seen or near.root.Position, (if isFiring then Rules.TWIN_SWEEP else 3) * dt)
+	end
+	if Rules.step(state, dt, seen ~= nil and far < Rules.KINDS.Dropgun.RANGE * StormRules.sight(Storm.thick())) == "Act" then
+		machine.burstAt = 0
+	end
+	if state.phase == "Act" then
+		spray(machine, from, dt, Rules.TWIN_BURST, crowd)
+	end
+end
+
+local THINK: { [Rules.Kind]: (Machine, number, { Near }) -> () } = { Breacher = breach, Longshot = snipe, Tracker = track, Scorcher = scorch, Volley = bombard, Crusher = crush, Sapper = sap, Blackout = blackout, Dropgun = dropgun }
 
 -- A car at speed costs it something, and the car a good deal more. None of them falls over.
 local function ram()
@@ -804,7 +1088,7 @@ local function ram()
 			continue
 		end
 		for _, machine in table.clone(War.list) do
-			if clock - machine.rammedAt > AGAIN and ((machine.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - machine.at.Y) < 8 then
+			if machine.falls <= 0 and clock - machine.rammedAt > AGAIN and ((machine.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - machine.at.Y) < 8 then
 				machine.rammedAt = clock
 				local before = car:GetAttribute("Slam")
 				car:SetAttribute("Slam", Vector2.new((if typeof(before) == "Vector2" then before.X else 0) + 1, ThrowRules.HEAVY_KEEPS))
@@ -823,6 +1107,7 @@ end
 -- Gives back how many times the front of the base was run into.
 function War.step(dt: number, crowd: { Near }): number
 	aftermath(dt, crowd)
+	stepMines(dt, crowd)
 	if #War.list == 0 then
 		return 0
 	end
@@ -840,7 +1125,7 @@ function War.step(dt: number, crowd: { Near }): number
 				model:SetAttribute("Health", shown)
 			end
 		end
-		if Drops.isOn("Pulse") then
+		if Drops.isOn("Pulse") and machine.falls <= 0 then
 			set(model, "Mode", "Limp")
 			Rules.go(machine.state, "Move")
 		else
@@ -860,6 +1145,9 @@ function War.fall()
 	for _, machine in table.clone(War.list) do
 		hurt(machine, nil, machine.hull.most * 10, false)
 	end
+	for _, mine in table.clone(mines) do
+		takeMine(mine, false)
+	end
 end
 
 function War.clear()
@@ -868,6 +1156,12 @@ function War.clear()
 	end
 	table.clear(pools)
 	table.clear(rockets)
+	for _, mine in table.clone(mines) do
+		mine.isGone = true
+		Sidearm.drop(mine.model)
+		mine.model:Destroy()
+	end
+	table.clear(mines)
 	burnt = nil
 	for _, machine in table.clone(War.list) do
 		drop(machine)

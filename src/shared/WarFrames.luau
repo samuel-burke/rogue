@@ -175,4 +175,84 @@ WarFrames.Crusher = {
 	},
 }
 
+WarFrames.Sapper = {
+	FRAME = {
+		{ "Hull", "", CFrame.new(0, 0, 0) },
+		{ "RightWheel1", "Hull", CFrame.new(1.75, 0.95, -2.15) },
+		{ "RightWheel2", "Hull", CFrame.new(1.75, 0.95, 0) },
+		{ "RightWheel3", "Hull", CFrame.new(1.75, 0.95, 2.15) },
+		{ "RightRack", "Hull", CFrame.new(1.4, 2.2, 0.7) },
+		{ "LeftWheel1", "Hull", CFrame.new(-1.75, 0.95, -2.15) },
+		{ "LeftWheel2", "Hull", CFrame.new(-1.75, 0.95, 0) },
+		{ "LeftWheel3", "Hull", CFrame.new(-1.75, 0.95, 2.15) },
+		{ "LeftRack", "Hull", CFrame.new(-1.4, 2.2, 0.7) },
+		{ "Turn", "Hull", CFrame.new(0, 2.2, -1.5) },
+		{ "Boom", "Turn", CFrame.new(0, 1.1, 0) },
+		{ "Arm", "Boom", CFrame.new(0, 2.75, 0) },
+		{ "Grip", "Arm", CFrame.new(0, 2.2, 0) },
+		{ "Mast", "Hull", CFrame.new(0, 2.2, 2) },
+	},
+	STANCE = {
+		Turn = CFrame.new(0, 0, 0, 0.8988, 0, -0.4384, 0, 1, 0, 0.4384, 0, 0.8988),
+		Boom = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9272, 0.3746, 0, -0.3746, 0.9272),
+		Arm = CFrame.new(0, 0, 0, 1, 0, 0, 0, -0.0349, 0.9994, 0, -0.9994, -0.0349),
+		Grip = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.4067, 0.9135, 0, -0.9135, 0.4067),
+		Mast = CFrame.new(0, 0, 0, 0.9703, 0, -0.2419, 0, 1, 0, 0.2419, 0, 0.9703),
+	},
+}
+
+WarFrames.Blackout = {
+	FRAME = {
+		{ "LowerTorso", "", CFrame.new(0, 0, 0) },
+		{ "UpperTorso", "LowerTorso", CFrame.new(0, 0.5, 0) },
+		{ "Head", "UpperTorso", CFrame.new(0, 3.75, -0.1) },
+		{ "RightUpperLeg", "LowerTorso", CFrame.new(0.9, -0.26, 0) },
+		{ "RightLowerLeg", "RightUpperLeg", CFrame.new(0, -2.376, 0) },
+		{ "RightFoot", "RightLowerLeg", CFrame.new(0, -2.376, 0) },
+		{ "LeftUpperLeg", "LowerTorso", CFrame.new(-0.9, -0.26, 0) },
+		{ "LeftLowerLeg", "LeftUpperLeg", CFrame.new(0, -2.376, 0) },
+		{ "LeftFoot", "LeftLowerLeg", CFrame.new(0, -2.376, 0) },
+		{ "RightUpperArm", "UpperTorso", CFrame.new(2.35, 2.6, 0.25) },
+		{ "LeftUpperArm", "UpperTorso", CFrame.new(-2.35, 2.6, 0.25) },
+		{ "RightLowerArm", "RightUpperArm", CFrame.new(0, -2.2, 0) },
+		{ "LeftLowerArm", "LeftUpperArm", CFrame.new(0, -2.2, 0) },
+	},
+	STANCE = {
+		RightUpperLeg = CFrame.new(0, 0, 0, 0.9976, -0.0671, -0.0192, 0.0698, 0.9589, 0.275, 0, -0.2756, 0.9613),
+		RightLowerLeg = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9613, 0.2756, 0, -0.2756, 0.9613),
+		RightFoot = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.848, -0.5299, 0, 0.5299, 0.848),
+		LeftUpperLeg = CFrame.new(0, 0, 0, 0.9976, 0.0604, -0.0349, -0.0698, 0.8639, -0.4988, 0, 0.5, 0.866),
+		LeftLowerLeg = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.8988, 0.4384, 0, -0.4384, 0.8988),
+		LeftFoot = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9976, 0.0698, 0, -0.0698, 0.9976),
+		LowerTorso = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9994, 0.0349, 0, -0.0349, 0.9994),
+		UpperTorso = CFrame.new(0, 0, 0, 0.9781, -0.0145, 0.2074, 0, 0.9976, 0.0698, -0.2079, -0.0682, 0.9758),
+		Head = CFrame.new(0, 0, 0, 0.9945, -0.0073, -0.1043, 0, 0.9976, -0.0698, 0.1045, 0.0694, 0.9921),
+		RightUpperArm = CFrame.new(0, 0, 0, 0.9703, -0.2382, 0.042, 0.2419, 0.9556, -0.1685, 0, 0.1736, 0.9848),
+		RightLowerArm = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.2756, -0.9613, 0, 0.9613, 0.2756),
+		LeftUpperArm = CFrame.new(0, 0, 0, 0.9903, 0.1378, 0.0194, -0.1392, 0.9806, 0.1378, 0, -0.1392, 0.9903),
+		LeftLowerArm = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9397, -0.342, 0, 0.342, 0.9397),
+	},
+}
+
+WarFrames.Dropgun = {
+	FRAME = {
+		{ "Pod", "", CFrame.new(0, 0, 0) },
+		{ "Door1", "Pod", CFrame.new(0, 0.95, -1.75) },
+		{ "Door2", "Pod", CFrame.new(1.75, 0.95, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0) },
+		{ "Door3", "Pod", CFrame.new(0, 0.95, 1.75, -1, 0, 0, 0, 1, 0, 0, 0, -1) },
+		{ "Door4", "Pod", CFrame.new(-1.75, 0.95, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0) },
+		{ "Column", "Pod", CFrame.new(0, 1.4, 0) },
+		{ "Turret", "Column", CFrame.new(0, 2.2, 0) },
+		{ "RightGun", "Turret", CFrame.new(1.8, 1.05, -0.1) },
+		{ "LeftGun", "Turret", CFrame.new(-1.8, 1.05, -0.1) },
+	},
+	STANCE = {
+		Turret = CFrame.new(0, 0, 0, 0.9272, 0, -0.3746, 0, 1, 0, 0.3746, 0, 0.9272),
+		Door1 = CFrame.new(0, 0, 0, 1, 0, 0, 0, -0.1219, 0.9925, 0, -0.9925, -0.1219),
+		Door2 = CFrame.new(0, 0, 0, 1, 0, 0, 0, -0.1219, 0.9925, 0, -0.9925, -0.1219),
+		Door3 = CFrame.new(0, 0, 0, 1, 0, 0, 0, -0.1219, 0.9925, 0, -0.9925, -0.1219),
+		Door4 = CFrame.new(0, 0, 0, 1, 0, 0, 0, -0.1219, 0.9925, 0, -0.9925, -0.1219),
+	},
+}
+
 return WarFrames

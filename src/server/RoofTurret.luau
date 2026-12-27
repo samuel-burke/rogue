@@ -26,6 +26,7 @@ local RoofTurret = {}
 
 local turrets: { Turret } = {}
 local seen: UnreliableRemoteEvent
+local deadTill = 0
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -80,6 +81,24 @@ local function enter(index: number, player: Player)
 	Moves.play(player, "HoldDown", pivot + Vector3.new(0, 0, -1.6))
 end
 
+-- No current for them so long (War.luau): whoever stands at one steps off.
+function RoofTurret.cut(seconds: number)
+	local till = os.clock() + seconds
+	deadTill = math.max(deadTill, till)
+	for _, turret in turrets do
+		leave(turret)
+		turret.prompt.Enabled = false
+	end
+	task.delay(seconds, function()
+		if os.clock() < deadTill - 0.05 then
+			return
+		end
+		for _, turret in turrets do
+			turret.prompt.Enabled = turret.user == nil
+		end
+	end)
+end
+
 local function turretOf(player: Player): (Turret?, number)
 	for index, turret in turrets do
 		if turret.user == player then
@@ -96,7 +115,7 @@ local function onAsk(player: Player, what: unknown, eye: unknown, way: unknown, 
 	elseif what == "Leave" then
 		leave(turret)
 	elseif what == "Fire" and typeof(way) == "Vector3" and Gunplay.isNumber(way) and way.Magnitude > 0.5 and Rules.isInReach(way, index) then
-		if not Rules.fire(turret.heat, os.clock()) then
+		if os.clock() < deadTill or not Rules.fire(turret.heat, os.clock()) then
 			return
 		end
 		if Sidearm.from(player, turret.body, Rules.GUNS[index] :: any, turret.rate, eye, way, hits) then

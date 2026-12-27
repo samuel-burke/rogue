@@ -373,7 +373,7 @@ function Figures.war(stage: { folder: Instance }, kind: string, tall: number): F
 	for number, info in WarFrames[kind].FRAME do
 		bones[number] = { name = info[1], parent = index[info[2]] or 0, c0 = info[3].Rotation + info[3].Position * tall, c1 = NONE }
 		index[info[1]] = number
-		if string.find(info[1], "Foot") or string.find(info[1], "Tread") then
+		if string.find(info[1], "Foot") or string.find(info[1], "Tread") or string.find(info[1], "Wheel") or info[1] == "Pod" then
 			table.insert(feet, number)
 		end
 	end

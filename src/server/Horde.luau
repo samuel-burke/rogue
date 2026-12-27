@@ -514,6 +514,10 @@ function Horde.build(newRound: Instance, room: Instance)
 	folder.Name = "Horde"
 	folder.Parent = room
 	War.build(folder)
+	War.onPulse = function(seconds: number)
+		local till = Workspace:GetServerTimeNow() + seconds
+		round:SetAttribute("Blackout", math.max((round:GetAttribute("Blackout") or 0) :: number, till))
+	end
 	Drops.build(round, room, function()
 		GarageDoor.patch()
 		if Horde.onPatch then

@@ -11,6 +11,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local FireLook = require(ReplicatedStorage.Shared.FireLook)
@@ -29,12 +30,13 @@ local NONE = CFrame.identity
 local DARK = Color3.fromRGB(26, 8, 7)
 local RED, BRIGHT, WHITE = Color3.fromRGB(255, 40, 25), Color3.fromRGB(255, 120, 90), Color3.fromRGB(225, 240, 255)
 local TRACER = Color3.fromRGB(255, 178, 92)
-local STEPS: { [string]: number } = { Breacher = 4.6, Longshot = 5.6, Tracker = 5, Scorcher = 4.2, Volley = 3.4, Crusher = 5 } -- studs from one to the next
+local STEPS: { [string]: number } = { Breacher = 4.6, Longshot = 5.6, Tracker = 5, Scorcher = 4.2, Volley = 3.4, Crusher = 5, Sapper = 7, Blackout = 4.4, Dropgun = 5 } -- studs from one to the next
 local MUZZLES: { [string]: { any } } = { -- bone, and where from there
 	Longshot = { { "Cannon", Vector3.new(0, 0, -7.7) } },
 	Tracker = { { "RightBarrels", Vector3.new(0, 0, -3.4) }, { "LeftBarrels", Vector3.new(0, 0, -3.4) } },
 	Scorcher = { { "RightLowerArm", Vector3.new(0, -5.6, -0.13) } },
 	Volley = { { "Pods", Vector3.new(0, 0.07, -2.8) } },
+	Dropgun = { { "RightGun", Vector3.new(0, 0, -4.35) }, { "LeftGun", Vector3.new(0, 0, -4.35) } },
 }
 -- The joint that brings a gun on to what it aims at, once the pose is made (shared/Aim.luau),
 -- and which way its barrel points. The Tracker has two.
@@ -42,10 +44,11 @@ local AIMS: { [string]: { any } } = {
 	Longshot = { { "Cannon", 1, -Vector3.zAxis } },
 	Tracker = { { "RightBarrels", 1, -Vector3.zAxis }, { "LeftBarrels", 2, -Vector3.zAxis } },
 	Scorcher = { { "RightLowerArm", 1, -Vector3.yAxis } },
+	Dropgun = { { "RightGun", 1, -Vector3.zAxis }, { "LeftGun", 2, -Vector3.zAxis } },
 }
-local AIMS_IN = { Longshot = { Warn = true, Lock = true, Act = true }, Tracker = { Warn = true, Act = true }, Scorcher = { Warn = true, Act = true } }
+local AIMS_IN = { Longshot = { Warn = true, Lock = true, Act = true }, Tracker = { Warn = true, Act = true }, Scorcher = { Warn = true, Act = true }, Dropgun = { Act = true } }
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local TRACKED = { Tracker = true, Crusher = true }
+local TRACKED = { Tracker = true, Crusher = true, Sapper = true } -- it rolls
 local LINK = 0.363 -- studs from one link of a track to the next
 
 type Machine = {
@@ -374,6 +377,91 @@ local function light(part: Instance)
 	end)
 end
 
+-- MINES. The server says where each lies; the way there from the Sapper's arm is drawn here.
+type Mine = { model: Model, parts: { [BasePart]: CFrame }, lamps: { BasePart }, colors: { [BasePart]: Color3 }, from: Vector3, to: Vector3, at: number, hasLanded: boolean, blinkAt: number, isLit: boolean }
+local mines: { [Instance]: Mine } = {}
+
+local function addMine(model: Instance)
+	if not model:IsA("Model") or mines[model] then
+		return
+	end
+	local body = model:WaitForChild("Body", 5)
+	local models = ReplicatedStorage:FindFirstChild("WarModels")
+	local source = models and models:FindFirstChild("Mine")
+	local from = model:GetAttribute("From")
+	if not body or not body:IsA("BasePart") or not source or typeof(from) ~= "Vector3" or not model:IsDescendantOf(Workspace) then
+		return
+	end
+	local mine: Mine = { model = model, parts = {}, lamps = {}, colors = {}, from = from, to = body.Position - Vector3.new(0, body.Size.Y / 2, 0), at = os.clock(), hasLanded = false, blinkAt = 0, isLit = false }
+	for _, item in source:GetChildren() do
+		if item:IsA("BasePart") then
+			local p = item:Clone()
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			mine.parts[p] = item.CFrame
+			if not string.find(item.Name, "_Body") then
+				table.insert(mine.lamps, p)
+				mine.colors[p] = p.Color
+			end
+			p.Parent = folder
+		end
+	end
+	mines[model] = mine
+	model:GetAttributeChangedSignal("Burst"):Connect(function()
+		for p in mine.parts do
+			p.Transparency = 1
+		end
+		local at = mine.to + Vector3.new(0, 1.2, 0)
+		Foley.at("WarBurst", at)
+		burst(at, 14, 5.5)
+		WalkerFx.dust(mine.to, 12, 3.4)
+		WalkerFx.sparks(at, 22)
+		shake(at, 80, 0.8)
+	end)
+	model:GetAttributeChangedSignal("Hot"):Connect(function()
+		Foley.at("WarLock", mine.to)
+	end)
+end
+
+local function removeMine(model: Instance)
+	local mine = mines[model]
+	mines[model] = nil
+	for p in if mine then mine.parts else {} do
+		p:Destroy()
+	end
+end
+
+local function stepMines(clock: number)
+	for model, mine in mines do
+		if model:GetAttribute("Burst") then
+			continue
+		end
+		local t = (clock - mine.at) / Rules.MINE_FLIGHT
+		if t < 1 then
+			local at = mine.from:Lerp(mine.to, t) + Vector3.new(0, 9 * 4 * t * (1 - t), 0)
+			local cframe = CFrame.new(at) * turn(t * 9, t * 4, 0)
+			for p, place in mine.parts do
+				p.CFrame = cframe * place
+			end
+			continue
+		elseif not mine.hasLanded then
+			mine.hasLanded = true
+			for p, place in mine.parts do
+				p.CFrame = CFrame.new(mine.to) * place
+			end
+			Foley.at("WarClank", mine.to)
+			WalkerFx.dust(mine.to, 5, 1.4)
+		end
+		if clock >= mine.blinkAt then
+			mine.isLit = not mine.isLit
+			local isHot = model:GetAttribute("Hot") == true
+			mine.blinkAt = clock + (if isHot then 0.05 elseif mine.isLit then 0.12 else 0.8)
+			for _, lamp in mine.lamps do
+				lamp.Color = if mine.isLit then mine.colors[lamp] else DARK
+			end
+		end
+	end
+end
+
 local function makeFlame(machine: Machine)
 	local spot = Instance.new("Attachment")
 	spot.Parent = Workspace.Terrain
@@ -404,6 +492,38 @@ local function makeFlame(machine: Machine)
 	glow.Enabled = false
 	glow.Parent = spot
 	machine.flame, machine.flameLight = spot, glow
+end
+
+-- What a Blackout sends out: a wave through the air, and current in everything it passes.
+local function pulse(at: Vector3)
+	Foley.at("WarRail", at)
+	Foley.at("HeliCharge", at)
+	WalkerFx.flash(at, WHITE)
+	shake(at, 130, 0.9)
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Material = Enum.Material.ForceField
+	ball.Color = Color3.fromRGB(150, 205, 255)
+	ball.Anchored, ball.CanCollide, ball.CanQuery, ball.CanTouch, ball.CastShadow = true, false, false, false, false
+	ball.Size = Vector3.one * 4
+	ball.CFrame = CFrame.new(at)
+	ball.Parent = folder
+	TweenService:Create(ball, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * Rules.PULSE_WIDE * 2, Transparency = 1 }):Play()
+	Debris:AddItem(ball, 0.9)
+	for _ = 1, 9 do
+		local way = Vector3.new(math.random() - 0.5, math.random() * 0.4, math.random() - 0.5).Unit
+		WalkerFx.arc(at + way * 3, at + way * math.random(8, 16), Color3.fromRGB(150, 210, 255))
+	end
+	local near = nearness(at, Rules.PULSE_WIDE * 1.6)
+	if near > 0 then
+		-- The eyes need a moment.
+		local grey = Instance.new("ColorCorrectionEffect")
+		grey.Saturation, grey.Contrast, grey.Brightness = -0.9, 0.5, -0.12
+		grey.Parent = Workspace.CurrentCamera
+		TweenService:Create(grey, TweenInfo.new(1.6 + near, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Saturation = 0, Contrast = 0, Brightness = 0 }):Play()
+		Debris:AddItem(grey, 2.8)
+		Cinema.blur(14 * near, 0.8)
+	end
 end
 
 local function muzzle(machine: Machine, index: number): Vector3
@@ -512,7 +632,7 @@ local function add(model: Instance)
 			if machine.mode == "Down" then
 				WalkerFx.flash(body.Position + Vector3.new(0, 2, 0), TRACER)
 				shake(body.Position, 110, 0.5)
-				if machine.kind == "Scorcher" then
+				if machine.kind == "Scorcher" or machine.kind == "Sapper" then
 					-- What it had on its back.
 					Foley.at("WarBurst", body.Position)
 					Foley.at("Blast", body.Position)
@@ -559,6 +679,26 @@ local function add(model: Instance)
 			elseif machine.phase == "Rest" then
 				Foley.at("WarServo", at)
 			end
+		elseif machine.kind == "Sapper" then
+			if machine.phase == "Warn" then
+				Foley.at("WarServo", at)
+			end
+		elseif machine.kind == "Blackout" then
+			if machine.phase == "Warn" then
+				Foley.at("WarWind", at)
+				Foley.at("WarSpin", at)
+			elseif machine.phase == "Rest" then
+				Foley.at("WarSteam", at)
+			end
+		elseif machine.kind == "Dropgun" then
+			if machine.phase == "Warn" then
+				Foley.at("WarSteam", at)
+				Foley.at("WarSpin", at)
+			elseif machine.phase == "Move" then
+				-- Shut again.
+				Foley.at("WarPlate", at)
+				Foley.at("WarServo", at)
+			end
 		elseif machine.kind == "Crusher" then
 			if machine.phase == "Warn" then
 				Foley.at("WarWind", at)
@@ -583,7 +723,7 @@ local function add(model: Instance)
 		-- Off its shield, and gone.
 		Foley.at("WarPlate", body.Position)
 		if not machine.isParked and nearness(body.Position, 160) > 0 then
-			local shield = Figures.spot(figure, if kind == "Crusher" then "Blade" else "Shield") * CFrame.new(math.random(-14, 14) / 10, math.random(-20, 20) / 10, -2)
+			local shield = Figures.spot(figure, if kind == "Crusher" then "Blade" elseif kind == "Dropgun" then "Column" else "Shield") * CFrame.new(math.random(-14, 14) / 10, math.random(-20, 20) / 10, -2)
 			WalkerFx.sparks(shield.Position, 5)
 		end
 	end)
@@ -608,6 +748,17 @@ local function add(model: Instance)
 		machine.struckAt = os.clock()
 		Foley.at("WarRam", body.Position)
 		shake(body.Position, 90, 0.6)
+		if kind == "Dropgun" and os.clock() - machine.since < Rules.FALL + 0.6 then
+			local under = body.Position - middle
+			Foley.at("SiegeStep", under)
+			Foley.at("WarBurst", under)
+			for way = 0, 7 do
+				WalkerFx.dust(under + Vector3.new(math.cos(way * 0.785), 0, math.sin(way * 0.785)) * 5, 8, 4.5)
+			end
+			WalkerFx.sparks(under + Vector3.new(0, 0.5, 0), 50)
+			shake(under, 130, 1.1)
+			return
+		end
 		if kind == "Crusher" then
 			local under = body.Position - middle + body.CFrame.LookVector * Rules.HAMMER
 			Foley.at("SiegeStep", under)
@@ -641,8 +792,22 @@ local function add(model: Instance)
 			shake(from, 60, 0.12)
 		end
 	end)
+	on("Land", function()
+		-- Out of the sky: what is heard of it first.
+		machine.since = os.clock()
+		Foley.at("WarRocket", body.Position)
+		Foley.at("WarFind", body.Position)
+	end)
 	on("Shots", function()
 		machine.shotAt = os.clock()
+		if machine.kind == "Sapper" then
+			Foley.at("WarServo", body.Position)
+			Foley.at("WarValve", body.Position)
+			return
+		elseif machine.kind == "Blackout" then
+			pulse(body.Position)
+			return
+		end
 		Foley.at("WarRail", body.Position)
 		if machine.isParked or not MUZZLES[machine.kind] then
 			return
@@ -939,7 +1104,135 @@ local function crusher(machine: Machine, clock: number, joints: Joints)
 	end
 end
 
-local MOVES: { [string]: (Machine, number, Joints, number) -> () } = { Breacher = breacher, Longshot = longshot, Tracker = tracker, Scorcher = scorcher, Volley = volley, Crusher = crusher }
+local function sapper(machine: Machine, clock: number, joints: Joints)
+	local rad = math.rad
+	local roll = turn(machine.spun / (0.95 * machine.tall))
+	for index = 1, 3 do
+		machine.shown["RightWheel" .. index], machine.shown["LeftWheel" .. index] = roll, roll
+	end
+	local t = clock - machine.phaseAt
+	local phase = machine.phase
+	local yaw = 0
+	if machine.aim then
+		local way = machine.figure.base:PointToObjectSpace(machine.aim)
+		yaw = math.atan2(-way.X, -way.Z)
+	end
+	-- Turn, boom, arm and grip, in degrees: carried, drawn back, and thrown.
+	local side, boom, arm, grip = rad(-26), -22, -92, -66
+	if phase == "Warn" then
+		local up = smooth(t / 0.8)
+		side = rad(-26) + (yaw - rad(-26)) * up
+		boom, arm, grip = -22 + 48 * up, -92 + 60 * up, -66 + 40 * up
+	elseif phase == "Act" or (phase == "Rest" and t < 0.25) then
+		local go = if phase == "Act" then math.clamp(t / 0.16, 0, 1) else 1
+		side = yaw
+		boom, arm, grip = 26 - 74 * go, -32 - 8 * go, -26 - 20 * go
+	elseif phase == "Rest" then
+		local back = smooth((t - 0.25) / 0.6)
+		side = yaw + (rad(-26) - yaw) * back
+		boom, arm, grip = -48 + 26 * back, -40 - 52 * back, -46 - 20 * back
+	end
+	machine.shown.Turn = turn(0, side)
+	machine.shown.Boom, machine.shown.Arm, machine.shown.Grip = turn(rad(boom)), turn(rad(arm)), turn(rad(grip))
+	joints.Mast = turn(0, math.sin(clock * 1.3 + machine.seed) * 0.9)
+	-- Over the ground on springs, and it leans out of a bend.
+	local rough = math.min(1, machine.pace / 10)
+	joints.Hull = turn(math.sin(clock * 9 + machine.seed) * 0.014 * rough, 0, math.sin(clock * 6.1) * 0.012 * rough + math.min(0.07, machine.swing * 0.04))
+	machine.lift = 0.05 * math.sin(clock * 12) * rough
+end
+
+local function blackout(machine: Machine, clock: number, joints: Joints)
+	local stance = WarFrames.Blackout.STANCE
+	local t = clock - machine.phaseAt
+	local phase = machine.phase
+	local up = if phase == "Warn" then smooth(t / 1.4) elseif phase == "Act" then 1 elseif phase == "Rest" then 1 - smooth((t - 0.6) / 1.2) else 0
+	if machine.pace > 1.2 then
+		local walk = Figures.walk(machine.walked, 0.85, 0)
+		for name, joint in walk.joints do
+			if string.find(name, "Leg") or string.find(name, "Foot") then
+				joints[name] = joint
+			end
+		end
+	end
+	local sway = math.sin(machine.walked * math.pi) * math.min(1, machine.pace / 6)
+	local shot = clock - machine.shotAt
+	local kick = if shot >= 0 and shot < 2 then math.exp(-shot * 5) else 0
+	local hum = if phase == "Warn" then math.sin(clock * 60) * 0.008 * up else 0
+	-- It draws itself in, and then opens: chest out, arms wide.
+	joints.LowerTorso = stance.LowerTorso * turn(0, 0.05 * sway, 0.04 * sway)
+	joints.UpperTorso = turn(-0.16 * up * (1 - kick) + 0.26 * kick + hum, -0.05 * sway, hum) * stance.UpperTorso
+	joints.Head = turn(-0.1 * up, math.sin(clock * 0.6 + machine.seed) * 0.35 * (1 - up), 0) * stance.Head
+	joints.RightUpperArm = stance.RightUpperArm * turn(0.5 * up, 0, 0.25 * up)
+	joints.LeftUpperArm = stance.LeftUpperArm * turn(0.25 * up, 0, -0.45 * up)
+	joints.LeftLowerArm = stance.LeftLowerArm * turn(0.7 * up)
+	if phase == "Warn" and clock >= machine.roundAt then
+		-- Faster and faster, all over its front.
+		machine.roundAt = clock + 0.3 - 0.22 * up
+		local chest = Figures.spot(machine.figure, "UpperTorso")
+		local function spot(): Vector3
+			return (chest * CFrame.new(Vector3.new(math.random(-18, 18) / 10, 2.2 + math.random(-15, 15) / 10, -1.7) * machine.tall)).Position
+		end
+		WalkerFx.arc(spot(), spot(), Color3.fromRGB(150, 210, 255))
+	end
+	if phase == "Rest" and t > 0.4 and not machine.steamed then
+		machine.steamed = true
+		steam((Figures.spot(machine.figure, "UpperTorso") * CFrame.new(Vector3.new(0, 3, 2.2) * machine.tall)).Position, 22)
+	end
+end
+
+local function dropgun(machine: Machine, clock: number, joints: Joints)
+	local t = clock - machine.phaseAt
+	local phase = machine.phase
+	local open = if phase == "Warn" then math.clamp(t / 0.55, 0, 1) ^ 2 elseif phase == "Act" then 1 elseif phase == "Rest" then 1 - smooth((t - Rules.KINDS.Dropgun.REST + 0.75) / 0.7) else 0
+	if machine.mode == "Fall" then
+		open = 0
+	end
+	for index = 1, 4 do
+		machine.shown["Door" .. index] = turn(math.rad(-97) * open)
+	end
+	if phase == "Warn" and t > 0.55 and not machine.steamed then
+		-- They hit the ground.
+		machine.steamed = true
+		local under = machine.body.Position - machine.middle
+		Foley.at("WarRam", under)
+		for way = 0, 3 do
+			WalkerFx.dust(under + Vector3.new(math.cos(way * 1.57), 0, math.sin(way * 1.57)) * 6, 6, 2.6)
+		end
+		shake(under, 60, 0.35)
+	end
+	-- It sits low behind its doors, and comes up when they are open.
+	joints.Column = CFrame.new(0, -1.3 * (1 - open) * machine.tall, 0)
+	local yaw = 0
+	if machine.aim then
+		local way = machine.figure.base:PointToObjectSpace(machine.aim)
+		yaw = math.atan2(-way.X, -way.Z)
+	end
+	local isFiring = phase == "Act"
+	local buzz = if isFiring then math.sin(clock * 80) * 0.012 else 0
+	machine.shown.Turret = turn(buzz, yaw, buzz)
+	-- One barrel and then the other.
+	local since = clock - machine.shotAt
+	local back = if isFiring then 0.5 * math.exp(-since * 16) else 0
+	local isRight = machine.rounds % 2 == 0
+	joints.RightGun = CFrame.new(0, 0, if isRight then back else 0)
+	joints.LeftGun = CFrame.new(0, 0, if isRight then 0 else back)
+	if isFiring and clock >= machine.roundAt and machine.aim then
+		machine.roundAt = math.max(machine.roundAt + Rules.TWIN_BURST, clock - 0.05)
+		machine.rounds += 1
+		machine.shotAt = clock
+		local from = muzzle(machine, machine.rounds % 2 + 1)
+		local spread = Vector3.new(math.random(-10, 10), math.random(-10, 10), math.random(-10, 10)) / 14
+		local to = endOf(from, machine.aim + spread, Rules.KINDS.Dropgun.RANGE)
+		streak(from, to, TRACER, 0.24, 0.06)
+		Foley.at("WarGun", from)
+		WalkerFx.flash(from, TRACER)
+		WalkerFx.sparks(to, 5)
+		WalkerFx.dust(to, 2, 1.4)
+		shake(from, 60, 0.09)
+	end
+end
+
+local MOVES: { [string]: (Machine, number, Joints, number) -> () } = { Breacher = breacher, Longshot = longshot, Tracker = tracker, Scorcher = scorcher, Volley = volley, Crusher = crusher, Sapper = sapper, Blackout = blackout, Dropgun = dropgun }
 
 -- What is lit on it, the line it aims along, and what smokes.
 local function show(machine: Machine, clock: number, eye: Vector3)
@@ -950,6 +1243,9 @@ local function show(machine: Machine, clock: number, eye: Vector3)
 	end
 	for _, part in machine.lit do
 		part.Color = DARK:Lerp(machine.colors[part], share)
+		if machine.kind == "Blackout" and not isOut and machine.phase == "Warn" then
+			part.Color = part.Color:Lerp(WHITE, smooth((clock - machine.phaseAt) / Rules.KINDS.Blackout.WARN))
+		end
 	end
 	machine.light.Enabled = share > 0.5
 	local isHot = machine.phase == "Lock" or machine.phase == "Act"
@@ -1036,6 +1332,25 @@ local function wreck(machine: Machine, t: number, base: CFrame, joints: Joints):
 		joints.LeftTrack = turn(0, 0.12 * fall, 0.18 * fall)
 		return base * turn(0.02 * fall, 0, 0.07 * fall), 0
 	end
+	if machine.kind == "Sapper" then
+		-- Its arm goes limp and the wheels on one side are gone.
+		joints.Boom = turn(-0.4 - 0.75 * fall, 0, 0.1 * fall)
+		joints.Arm = turn(-1.6 + 0.5 * fall)
+		joints.Mast = turn(0.5 * fall, 0, 0.7 * fall)
+		for index = 1, 3 do
+			joints["RightWheel" .. index] = CFrame.new(1.1 * fall, 0.3 * fall, 0) * turn(0, 0, (0.5 + 0.2 * index) * fall)
+		end
+		return base * CFrame.new(0, -0.7 * fall, 0) * turn(0.04 * fall, 0, -0.15 * fall), 0
+	elseif machine.kind == "Dropgun" then
+		-- What is on the column breaks off it to one side.
+		for index = 1, 4 do
+			joints["Door" .. index] = turn(math.rad(-97 + (if index % 2 == 0 then 9 else 0)) * fall)
+		end
+		joints.Column = turn(0.16 * fall, 0, -0.12 * fall)
+		joints.Turret = CFrame.new(0.5 * fall, -0.5 * fall, 0) * turn(-0.45 * fall, 0.7 * fall, -0.4 * fall)
+		joints.RightGun, joints.LeftGun = turn(-0.3 * fall), turn(0.35 * fall)
+		return base, 0
+	end
 	-- Onto its knees first, then on its face, on top of its own shield.
 	joints.LeftUpperArm = turn(0.3, 0.2, -0.3)
 	joints.RightUpperArm = turn(0.9, 0, 0.4)
@@ -1104,6 +1419,16 @@ local function step(machine: Machine, dt: number, eye: Vector3)
 	local base = CFrame.lookAt(floor, floor + look)
 	local t = clock - machine.since
 	local isStiff = false
+	if machine.mode == "Fall" then
+		-- Out of the sky, faster and faster, with a flame under it at the end.
+		local left = if machine.model:GetAttribute("Land") then 1 - math.clamp(t / Rules.FALL, 0, 1) else 1
+		base += Vector3.new(0, 420 * left * (0.6 + 0.4 * left), 0)
+		if left < 0.45 and left > 0 and clock >= machine.pops then
+			machine.pops = clock + 0.04
+			burst(base.Position, 2, 3.2)
+			WalkerFx.dust(floor, 3, 3)
+		end
+	end
 	if machine.mode == "Down" then
 		base = wreck(machine, t, base, joints)
 		isStiff = true
@@ -1114,6 +1439,9 @@ local function step(machine: Machine, dt: number, eye: Vector3)
 		joints.Head = turn(-0.5)
 		joints.Pods = turn(-0.35)
 		joints.Boom = turn(-0.5)
+		for index = 1, 4 do
+			joints["Door" .. index] = turn(-0.9)
+		end
 	else
 		MOVES[machine.kind](machine, clock, joints, dt)
 	end
@@ -1183,12 +1511,18 @@ function WarMachines.start()
 			ContentProvider:PreloadAsync({ models })
 		end
 	end)
+	CollectionService:GetInstanceAddedSignal("WarMine"):Connect(addMine)
+	CollectionService:GetInstanceRemovedSignal("WarMine"):Connect(removeMine)
+	for _, item in CollectionService:GetTagged("WarMine") do
+		task.spawn(addMine, item)
+	end
 	CollectionService:GetInstanceAddedSignal("WarFire"):Connect(light)
 	for _, item in CollectionService:GetTagged("WarFire") do
 		light(item)
 	end
 	RunService.RenderStepped:Connect(function(dt: number)
 		flyRockets(os.clock())
+		stepMines(os.clock())
 		local camera = Workspace.CurrentCamera
 		if camera then
 			for _, machine in machines do

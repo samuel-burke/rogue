@@ -243,7 +243,12 @@ def rocket(parts=None):
         q.box("Steel", (.026, .34, .44), (0, .40, .92), bev=.008, top=(1, .55), push=.12)
     return h, {}, dict(at=(3.4, 1.5, -4), to=(0, 0, 0), lens=60, walker=(9, 0, 6))
 
-ALL = [breacher, longshot, tracker, scorcher, volley, sapper, blackout, overseer, crusher, dropgun, rocket]
+def ordnance(parts=None):
+    """One of the Sapper's mines by itself, as it lies: its middle over the ground."""
+    h = Hunter("mine"); mine(h.bone("Hull").at(0, .13, 0), .95); return h, {}, dict(at=(3, 2.4, -4), to=(0, 0, 0), lens=60, walker=(9, 0, 6))
+ordnance.__name__ = "mine"
+
+ALL = [breacher, longshot, tracker, scorcher, volley, sapper, blackout, overseer, crusher, dropgun, rocket, ordnance]
 if __name__ == "__main__":
     for make in ALL:
         if ONLY and make.__name__ not in ONLY: continue

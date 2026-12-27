@@ -16,11 +16,17 @@
 --             come down over all of the yard, some of them where you are. Run, or get under a roof
 --   CRUSHER   the giant. Behind a blade that turns half of every shot from in front, with a hammer
 --             that it brings down on doors, walls, cars and people. It is slow to lift it again
+--   SAPPER    on six wheels, round and round you. Its arm throws mines on to where you are going.
+--             A shot sets one off, also under another machine. Its own racks go up with it
+--   BLACKOUT  far behind the others. It gathers itself, and then the lights, the guns on the roof
+--             and whatever is near it go out. What it lives on is on its back
+--   DROPGUN   comes down out of the sky next to you, shut. Its doors fall open, it fires all round,
+--             and shuts itself again. Shut, nothing gets through
 --
 -- All of them say what comes, with what moves on them and how that sounds: MOVE, WARN, (LOCK,)
 -- ACT, REST. No shot spoils it. A weak place gives a little more, and no more than that.
 
-export type Kind = "Breacher" | "Longshot" | "Tracker" | "Scorcher" | "Volley" | "Crusher"
+export type Kind = "Breacher" | "Longshot" | "Tracker" | "Scorcher" | "Volley" | "Crusher" | "Sapper" | "Blackout" | "Dropgun"
 export type Phase = "Move" | "Warn" | "Lock" | "Act" | "Rest"
 export type State = { kind: Kind, phase: Phase, left: number, wait: number }
 export type Info = {
@@ -50,14 +56,17 @@ WarRules.KINDS = {
 	Scorcher = { HITS = 56, PACE = 11, TURN = 1.6, WARN = 1.1, LOCK = 0, ACT = 3, REST = 2.4, WAIT = 0.8, RANGE = 26, HARM = 3.7, BODY = Vector3.new(5, 10, 5), RIDE = 0.6, RAMMED = 0.2 },
 	Volley = { HITS = 50, PACE = 9, TURN = 1.1, WARN = 1.9, LOCK = 0, ACT = 3.6, REST = 4, WAIT = 1.5, RANGE = 180, HARM = 15, BODY = Vector3.new(7, 9, 7), RIDE = 0.6, RAMMED = 0.2 },
 	Crusher = { HITS = 92, PACE = 8, TURN = 0.95, WARN = 1.25, LOCK = 0, ACT = 0.3, REST = 2.8, WAIT = 0.9, RANGE = 15, HARM = 70, BODY = Vector3.new(7, 7, 8), RIDE = 1.2, RAMMED = 0.05 },
+	Sapper = { HITS = 46, PACE = 17, TURN = 2.3, WARN = 0.95, LOCK = 0, ACT = 0.4, REST = 0.9, WAIT = 1, RANGE = 48, HARM = 48, BODY = Vector3.new(4.5, 5, 7), RIDE = 0.8, RAMMED = 0.28 },
+	Blackout = { HITS = 52, PACE = 9, TURN = 1.3, WARN = 1.9, LOCK = 0, ACT = 0.5, REST = 3, WAIT = 3, RANGE = 80, HARM = 30, BODY = Vector3.new(5, 10, 5), RIDE = 1, RAMMED = 0.2 },
+	Dropgun = { HITS = 58, PACE = 0, TURN = 0, WARN = 1.1, LOCK = 0, ACT = 3, REST = 2.4, WAIT = 1.8, RANGE = 120, HARM = 4.4, BODY = Vector3.new(5, 6, 5), RIDE = 0.65, RAMMED = 0.08 },
 } :: { [Kind]: Info }
-WarRules.ORDER = { "Breacher", "Scorcher", "Tracker", "Volley", "Longshot", "Crusher" } :: { Kind }
+WarRules.ORDER = { "Breacher", "Dropgun", "Scorcher", "Sapper", "Tracker", "Blackout", "Volley", "Longshot", "Crusher" } :: { Kind }
 -- How big the model is made. Samuel, Dec 26: "I like the idea of large models. For some units", and
 -- "Breacher does not need to go inside": it beats the door in for the others and holds the yard.
-WarRules.TALL = { Breacher = 1.15, Longshot = 1.15, Tracker = 1, Scorcher = 1.1, Volley = 1.15, Crusher = 1.4 } :: { [Kind]: number }
+WarRules.TALL = { Breacher = 1.15, Longshot = 1.15, Tracker = 1, Scorcher = 1.1, Volley = 1.15, Crusher = 1.4, Sapper = 1.2, Blackout = 1.2, Dropgun = 1.25 } :: { [Kind]: number }
 -- The middle of it over the ground, which is where shots go, and its visor (from the ground too).
-WarRules.MID = { Breacher = 6.3, Longshot = 7.6, Tracker = 4, Scorcher = 6, Volley = 6.5, Crusher = 5.5 } :: { [Kind]: number }
-WarRules.EYE = { Breacher = Vector3.new(0, 10.6, -1.2), Longshot = Vector3.new(0, 9, -3.2), Tracker = Vector3.new(0, 5.2, 0.7), Scorcher = Vector3.new(0, 9.1, 2.3), Volley = Vector3.new(0, 6.4, -4), Crusher = Vector3.new(-1, 6, -2.7) } :: { [Kind]: Vector3 }
+WarRules.MID = { Breacher = 6.3, Longshot = 7.6, Tracker = 4, Scorcher = 6, Volley = 6.5, Crusher = 5.5, Sapper = 3.4, Blackout = 7, Dropgun = 4.4 } :: { [Kind]: number }
+WarRules.EYE = { Breacher = Vector3.new(0, 10.6, -1.2), Longshot = Vector3.new(0, 9, -3.2), Tracker = Vector3.new(0, 5.2, 0.7), Scorcher = Vector3.new(0, 9.1, 2.3), Volley = Vector3.new(0, 6.4, -4), Crusher = Vector3.new(-1, 6, -2.7), Sapper = Vector3.new(0, 4.35, 1.6), Blackout = Vector3.new(0, 10.2, -0.8), Dropgun = Vector3.new(0, 5, -1.6) } :: { [Kind]: Vector3 }
 WarRules.TALLER = 10 -- more hits with each day, up to the third
 WarRules.WEAK = 1.25 -- never more than this for a good aim
 WarRules.DEAD_SECONDS = 9 -- a wreck lies there this long
@@ -79,6 +88,10 @@ WarRules.SOFT = {
 	Tracker = { { 1.6, 3.4, -0.7, 1.1 }, { -1.6, 3.4, -0.7, 1.1 }, { 0, 2.4, 0.3, 1.2 } },
 	Scorcher = { { 1.2, 3.2, 0.9, 1.1 }, { -1.2, 3.3, -1.2, 1.1 }, { 0, 6, 0, 1.2 }, { 2.9, 6.8, 0.1, 1.2 }, { 0, 9.2, 2, 2 } },
 	Volley = { { 2.1, 3.5, -3.5, 1.1 }, { -2.1, 3.5, -3.5, 1.1 }, { 2.1, 3.5, 3.5, 1.1 }, { -2.1, 3.5, 3.5, 1.1 }, { 0, 8, 0.3, 1.5 } },
+	Sapper = { { 0, 4, -1.8, 1.2 }, { 0.5, 7, -3.1, 1.2 }, { 2, 3.7, 0.8, 1.3 }, { -2, 3.7, 0.8, 1.3 } },
+	-- Its generator, and that is behind it.
+	Blackout = { { 0, 9.7, 2.6, 1.9 }, { 1.1, 6.3, 0, 1.1 }, { -1.1, 6.3, 0, 1.1 }, { 3, 7.2, -1, 1.3 } },
+	Dropgun = { { 0, 3.4, 0, 1.4 }, { 2.2, 5.8, -0.1, 1.2 }, { -2.2, 5.8, -0.1, 1.2 } },
 	Crusher = { { 1.6, 5.1, -0.3, 1.3 }, { 1.6, 11.1, -0.9, 1.3 }, { 1.6, 11.7, -5.2, 1.3 }, { 0, 4.9, 4.4, 1.6 } },
 } :: { [Kind]: { { number } } }
 WarRules.CHARGE = 34 -- studs a second
@@ -122,6 +135,35 @@ WarRules.HAMMER_WIDE = 9
 WarRules.HAMMER_DOOR = 55
 WarRules.SHOVE, WarRules.SHOVE_WIDE, WarRules.SHOVE_AGAIN = 16, 8, 1.8 -- its blade, while it rolls
 
+-- SAPPER
+WarRules.CIRCLE = 25 -- studs from who it is after
+WarRules.HAND = Vector3.new(0, 6.5, -4)
+WarRules.MINE_FLIGHT, WarRules.MINE_ARMS, WarRules.MINE_FUSE = 1.1, 0.9, 0.5
+WarRules.MINE_NEAR, WarRules.MINE_WIDE = 5.5, 10
+WarRules.MINE_SECONDS, WarRules.MINE_MOST = 40, 10 -- MOST: alone, and one more for each other
+WarRules.MINE_OWN = 9 -- hits for another machine right next to it
+
+-- How many it throws at once.
+function WarRules.mines(crew: number): number
+	return 2 + math.floor((math.clamp(crew, 1, CrewScale.MOST) - 1) / 3)
+end
+
+-- What one costs somebody that far off.
+function WarRules.mine(far: number): number
+	return if far > WarRules.MINE_WIDE then 0 else WarRules.KINDS.Sapper.HARM * (1 - 0.55 * math.max(0, far - 3) / (WarRules.MINE_WIDE - 3))
+end
+
+-- BLACKOUT
+WarRules.BEHIND = 48 -- it comes no nearer than this
+WarRules.PULSE_WIDE, WarRules.DARK = 45, 7 -- DARK: seconds
+
+-- DROPGUN
+WarRules.FALL = 1.9 -- seconds from when it is to be seen
+WarRules.LANDS = { 13, 21 } -- studs from somebody
+WarRules.LAND_WIDE, WarRules.LAND_HARM = 8, 60
+WarRules.TWINS = Vector3.new(0, 4.65, 0)
+WarRules.TWIN_SWEEP, WarRules.TWIN_BURST = 0.8, 0.11
+
 -- How many rockets there are in one volley. Twenty for one, forty for eight, fifty for twelve.
 function WarRules.rockets(crew: number): number
 	return 20 + math.floor(20 * (math.clamp(crew, 1, CrewScale.MOST) - 1) / 7)
@@ -151,6 +193,9 @@ end
 -- Whether its shield is where it stands with it: the Breacher swings that aside to charge, and
 -- the blade is down until the hammer is.
 function WarRules.isGuarded(state: State): boolean
+	if state.kind == "Dropgun" then
+		return state.phase == "Move" -- all round: its doors are shut
+	end
 	return WarRules.SHIELD[state.kind] ~= nil and (state.phase == "Move" or (state.kind == "Crusher" and state.phase == "Warn"))
 end
 
@@ -160,6 +205,9 @@ export type Zone = "Shield" | "Armor" | "Soft"
 -- under it, -z is where it looks. The second is the place, for what is to be seen there.
 function WarRules.zone(state: State, eye: Vector3, way: Vector3): (Zone, Vector3?)
 	local unit = way.Unit
+	if state.kind == "Dropgun" and WarRules.isGuarded(state) then
+		return "Shield", nil
+	end
 	local shield = WarRules.SHIELD[state.kind]
 	if shield and WarRules.isGuarded(state) and unit.Z > 0.01 and eye.Z < shield.from.Z then
 		local along = (shield.from.Z - eye.Z) / unit.Z
@@ -185,7 +233,7 @@ end
 
 -- As far as any of it is from its middle: no shot that goes further past is a hit (the client
 -- says what was hit, from where each piece of it is drawn).
-WarRules.REACH = { Breacher = 8.5, Longshot = 9, Tracker = 5, Scorcher = 7.5, Volley = 7.5, Crusher = 12 } :: { [Kind]: number }
+WarRules.REACH = { Breacher = 8.5, Longshot = 9, Tracker = 5, Scorcher = 7.5, Volley = 7.5, Crusher = 12, Sapper = 6.5, Blackout = 8.5, Dropgun = 6.5 } :: { [Kind]: number }
 
 -- Nobody knows where on it that landed (one of ours fires at the middle of it, a grenade): as
 -- much as before there were zones.
