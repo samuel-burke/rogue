@@ -449,7 +449,7 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 	end
 	Raid.guard(all)
 	if working > 0 then
-		local harm = Rules.tear(current, dt, working)
+		local harm = Rules.tear(current, dt, working, crew)
 		if harm > 0 then
 			Raid.harm(harm)
 			if not Raid.day() then

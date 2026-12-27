@@ -2,6 +2,10 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 46: a crew has a chance (Dec 26)
+
+`PUSH=1 ROGUE_WIDE=1 lune run tools/simulate_hunt <crew> games` now has the real toughness (54 hits for one wave machine alone, 40 for a crew), the rifle, its ammunition and both roof guns. It showed that good players alone win 13 to 56 % of whole games, and any crew of two to five almost none: a wave took up to 40 % of the base from everybody, and only somebody alone is spared while out. Now a wave takes 20 to 24 % at most from a crew (`HordeRules.HARM_MOST`). Good crews win some 10 to 75 % by how they play, used-to-it ones 0 to 3 %, new ones none. Alone nothing changed. The players are guesses, hit rates too, and for six to eight the model is no use. To try with real people.
+
 ## For version 45: the helicopter fights back (Dec 26)
 
 Seen in Studio with version 44, somebody standing still in the open with the aim of a machine:

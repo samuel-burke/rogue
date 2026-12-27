@@ -33,6 +33,14 @@ local cuts = 0
 -- PUSH=1: with the waves of machines (HordeRules). How long one takes goes by who shoots.
 local PUSH = process.env.PUSH == "1"
 local Horde = Pretend.new(".").load("src/shared/HordeRules")
+-- What somebody really hits with a rifle a second, loading and running about included, and
+-- how much the roof gun gives (ten a second at three each, less its heat and the misses).
+-- ROOF=0 leaves the roof gun empty.
+local RIFLE = { ["new"] = 1.8, ["used to it"] = 3.1, ["good"] = 4.5 }
+local ROOF = { ["new"] = 5, ["used to it"] = 8.5, ["good"] = 12 }
+local LOAD, REFILL = 200, 9 -- hits that somebody carries, and seconds to the armory and back
+local HAS_ROOF = process.env.ROOF ~= "0"
+local Raid = Pretend.new(".").load("src/shared/RaidRules")
 local pushes = { came = 0, beaten = 0, days = 0 }
 
 local function newRandom(seed)
@@ -216,8 +224,16 @@ local function play(seed, crew, who, goal, options, habits)
 				end
 				-- One after the other, as they come: hunters first, since they are at your throat.
 				-- A breaker that waits its turn tears at the base.
-				local hits = (if crew <= 1 then 8 elseif crew <= 4 then 11 else 14) * Horde.tough(push.push, crew)
-				local each = (hits * 0.45 / (who.bomber * 0.6) + 1.5) * random:NextNumber(0.8, 1.4) / (if out then crew - 1 else crew)
+				local home = if out then crew - 1 else crew
+				-- Two guns up there, and somebody has to stay below.
+				local roof = if not HAS_ROOF then 0 elseif home >= 3 then 2 else 1
+				local rifles = home - roof
+				local a_second = rifles * RIFLE[who.name] / (1 + RIFLE[who.name] * REFILL / LOAD) + roof * ROOF[who.name]
+				local base = Raid.hits(crew, push.day) * Horde.tough(push.push, crew)
+				local function takes(times)
+					return (base * times / a_second + 1.5 / home) * random:NextNumber(0.8, 1.4)
+				end
+				local each = takes(1)
 				local free, harm, sent = 0, 0, 0
 				for wave = 1, math.max(counts.Breaker, counts.Hunter) do
 					for _, role in { "Hunter", "Breaker" } do
@@ -225,7 +241,9 @@ local function play(seed, crew, who, goal, options, habits)
 							local at = 14 + sent * Horde.every(push.push)
 							sent += 1
 							-- Somebody hit has to get away first, or up again.
-							free = math.max(free, at) + each * (if role == "Hunter" then 1 + (1 - who.bomber) * 1.5 else 1)
+							local times = if role == "Hunter" and Horde.isRunner(push.push, push.day, wave) then Raid.QUICK.HITS
+								elseif role == "Breaker" and wave == counts.Breaker and Horde.hasHeavy(push.push, push.day) then Raid.HEAVY.HITS else 1
+							free = math.max(free, at) + takes(times) * (if role == "Hunter" then 1 + (1 - who.bomber) * 1.5 else 1)
 							if role == "Breaker" then
 								harm += (math.min(free, Horde.LASTS) - at) * Horde.WORK
 							end
@@ -235,7 +253,7 @@ local function play(seed, crew, who, goal, options, habits)
 				local seconds = free + counts.Guard * each + (if counts.Guard > 0 then 6 else 0)
 				push.isWon = seconds < Horde.LASTS
 				push.endsAt = day.clock + math.min(seconds, Horde.LASTS)
-				HuntDay.mend(day, -math.min(Horde.HARM_MOST, harm))
+				HuntDay.mend(day, -math.min(Horde.harmMost(crew), harm))
 				for index, hand in hands do
 					hand.freeAt = if out and index == 1 then hand.freeAt else math.max(hand.freeAt, push.endsAt)
 				end

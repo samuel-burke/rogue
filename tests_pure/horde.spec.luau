@@ -126,9 +126,16 @@ return function(t)
 		t.ok(state.left >= 30)
 	end)
 	t.test("tearing at the front has an end", function()
-		local state, sum = Rules.new(1, 0), 0
-		for _ = 1, 5000 do sum += Rules.tear(state, 0.1, 6) end
-		t.ok(math.abs(sum - Rules.HARM_MOST) < 0.01)
+		for crew = 1, 8 do
+			local state, sum = Rules.new(1, 0), 0
+			for _ = 1, 5000 do sum += Rules.tear(state, 0.1, 6, crew) end
+			t.ok(math.abs(sum - Rules.harmMost(crew)) < 0.01, crew)
+			t.ok(crew == 1 or Rules.harmMost(crew) < Rules.harmMost(1), "friends are never a disadvantage")
+		end
+		-- One of three leaves with more gone already than two may lose.
+		local state = Rules.new(1, 0)
+		state.harm = 23
+		t.eq(Rules.tear(state, 0.1, 6, 2), 0)
 	end)
 	t.test("left alone they come, tear at the base, and are called back", function()
 		local s = setup(1)
@@ -139,7 +146,7 @@ return function(t)
 		t.eq(s.round:GetAttribute("Horde"), 1)
 		s.run(Rules.LASTS + 8, false, function() most = math.max(most, s.count()) end)
 		t.eq(most, 5)
-		t.ok(s.harm() > 1 and s.harm() <= Rules.HARM_MOST + 9, s.harm())
+		t.ok(s.harm() > 1 and s.harm() <= Rules.harmMost(1) + 9, s.harm())
 		t.eq(s.round:GetAttribute("Horde"), 0)
 		t.eq(s.count(), 0)
 	end)

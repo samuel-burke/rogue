@@ -34,7 +34,9 @@ HordeRules.GUARD_SEES = 40
 HordeRules.GRACE = 7 -- seconds that they leave somebody alone who has just got up again
 HordeRules.GUARD_KEEPS = 34 -- it goes no further than this from what it guards
 HordeRules.WORK = 0.5 -- percent of the base a second, for each that tears at it
-HordeRules.HARM_MOST = 40 -- in one push
+-- The most one push takes, by how many they are. With 40 for everybody a crew did worse than
+-- somebody alone (who gets no push while out) and never won: tools/simulate_hunt.luau with PUSH=1.
+HordeRules.HARM_MOST = { 40, 20, 24, 22, 20, 18 }
 HordeRules.RELAY_HITS = 18
 HordeRules.LONGER = 60 -- seconds more to a day, for the time they take
 HordeRules.TOUGHER = 0.15 -- so much more each of them takes, with every wave
@@ -161,9 +163,14 @@ function HordeRules.isAllSent(state: State, crew: number): boolean
 	return true
 end
 
+function HordeRules.harmMost(crew: number): number
+	return HordeRules.HARM_MOST[math.clamp(crew, 1, #HordeRules.HARM_MOST)]
+end
+
 -- What tearing at it for that long costs now.
-function HordeRules.tear(state: State, dt: number, hands: number): number
-	local much = math.min(HordeRules.WORK * hands * dt, HordeRules.HARM_MOST - state.harm)
+function HordeRules.tear(state: State, dt: number, hands: number, crew: number): number
+	-- Somebody may leave in the middle of it: never less than nothing.
+	local much = math.clamp(HordeRules.WORK * hands * dt, 0, math.max(0, HordeRules.harmMost(crew) - state.harm))
 	state.harm += much
 	return much
 end
