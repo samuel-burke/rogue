@@ -235,6 +235,12 @@ local SOUNDS: { [string]: Entry } = {
 	WarSpin = { ids = { 9116983420 }, volume = 1.1, cut = 1.3, speed = 1.9, near = 26, far = 240, gap = 0.3, hunt = true },
 	WarGun = { ids = { 9112910429 }, volume = 0.5, cut = 0.25, speed = 0.85, near = 28, far = 300, gap = 0.09, hunt = true },
 	WarEngine = { ids = { 9116983417 }, volume = 0.55, cut = 1, speed = 0.6, near = 14, far = 120, gap = 0.75, hunt = true },
+	-- Spaceship Interior Rocket Engine Constant 2, faster: a flamethrower. Medium Pressure Air
+	-- Release 6: its valve, and a rocket off the rail. Explosion for where that comes down
+	WarFlame = { ids = { 9119413402 }, volume = 2.6, cut = 0.75, speed = 1.7, near = 24, far = 190, gap = 0.28, hunt = true },
+	WarValve = { ids = { 9116495977 }, volume = 1.8, cut = 1, speed = 0.55, near = 22, far = 180, gap = 0.3, hunt = true },
+	WarRocket = { ids = { 9116495977 }, volume = 2.6, cut = 0.8, speed = 0.8, near = 45, far = 380, gap = 0.1, hunt = true },
+	WarBurst = { ids = { 9114224432 }, volume = 0.75, cut = 1.6, speed = 1.35, near = 35, far = 340, gap = 0.12, hunt = true },
 	WarDown = { ids = { 9114205783, 9114206542 }, volume = 0.9, cut = 3, speed = 0.9, near = 30, far = 300, hold = 0.6, hunt = true },
 	WalkerServo = { ids = { 9118348761, 9118358110 }, volume = 0.4, cut = 0.45, speed = 1.35, near = 8, far = 42, gap = 0.7 },
 	-- Robot Servo 3 and 2, low: it comes to again
@@ -268,7 +274,7 @@ local ORDER = {
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "RifleFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",
-	"WarStep", "WarClank", "WarServo", "WarWind", "WarRam", "WarPlate", "WarSteam", "WarFind", "WarLock", "WarRail", "WarSpin", "WarGun", "WarEngine", "WarDown",
+	"WarStep", "WarClank", "WarServo", "WarWind", "WarRam", "WarPlate", "WarSteam", "WarFind", "WarLock", "WarRail", "WarSpin", "WarGun", "WarEngine", "WarDown", "WarFlame", "WarValve", "WarRocket", "WarBurst",
 	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "HeliCharge", "HeliDart", "HeliPulse", "HeliWash", "HeliOver", "PassBy", "BoostDies", "BoostBack", "ArmMotor", "HaulerWakes", "HaulerDoor", "PoleCreak", "PoleBlast", "PlugOut", "BoardFlip", "PlugLast", "SiegeHorn", "SiegeStep", "SiegeCharge", "SiegeShot", "SiegeHit", "SiegeMortar", "SiegePlate", "SiegeBurst", "SiegeFall",
 }
 

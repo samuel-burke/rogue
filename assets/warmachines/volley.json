@@ -213,6 +213,78 @@
    ]
   }
  ],
+ "pose": {
+  "Ring": [
+   0,
+   -16,
+   0
+  ],
+  "Pods": [
+   27,
+   0,
+   0
+  ],
+  "RightFrontThigh": [
+   26,
+   0,
+   0
+  ],
+  "RightFrontShin": [
+   -46,
+   0,
+   0
+  ],
+  "RightFrontFoot": [
+   20,
+   0,
+   0
+  ],
+  "RightBackThigh": [
+   -26,
+   0,
+   0
+  ],
+  "RightBackShin": [
+   46,
+   0,
+   0
+  ],
+  "RightBackFoot": [
+   -20,
+   0,
+   0
+  ],
+  "LeftFrontThigh": [
+   26,
+   0,
+   0
+  ],
+  "LeftFrontShin": [
+   -46,
+   0,
+   0
+  ],
+  "LeftFrontFoot": [
+   20,
+   0,
+   0
+  ],
+  "LeftBackThigh": [
+   -26,
+   0,
+   0
+  ],
+  "LeftBackShin": [
+   46,
+   0,
+   0
+  ],
+  "LeftBackFoot": [
+   -20,
+   0,
+   0
+  ]
+ },
  "parts": {
   "Hull_Body": {
    "bone": "Hull",

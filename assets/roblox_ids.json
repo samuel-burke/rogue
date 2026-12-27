@@ -13566,5 +13566,606 @@
     "rbxassetid://136676850225747"
    ]
   }
+ },
+ "RogueWarScorcher": {
+  "LeftLowerArm_Body": {
+   "mesh": "rbxassetid://102425881326326",
+   "size": [
+    1.627,
+    3.8624,
+    2.0856
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "RightLowerArm_Hot": {
+   "mesh": "rbxassetid://124684044922797",
+   "size": [
+    0.72,
+    0.4022,
+    0.9783
+   ],
+   "maps": []
+  },
+  "LeftUpperArm_Body": {
+   "mesh": "rbxassetid://86306659179186",
+   "size": [
+    1.5051,
+    3.2681,
+    1.6528
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "UpperTorso_Body": {
+   "mesh": "rbxassetid://129916779887803",
+   "size": [
+    4.0,
+    4.4984,
+    3.8837
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "RightUpperArm_Body": {
+   "mesh": "rbxassetid://89888133141337",
+   "size": [
+    1.5051,
+    3.2681,
+    1.6528
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "LeftFoot_Body": {
+   "mesh": "rbxassetid://101751607840181",
+   "size": [
+    1.2813,
+    0.7862,
+    2.4111
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "RightLowerArm_Body": {
+   "mesh": "rbxassetid://136796561350438",
+   "size": [
+    1.4839,
+    5.7,
+    1.6525
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "LeftLowerLeg_Body": {
+   "mesh": "rbxassetid://74983828454771",
+   "size": [
+    1.1679,
+    2.8038,
+    1.3969
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "RightFoot_Body": {
+   "mesh": "rbxassetid://96806525672480",
+   "size": [
+    1.2813,
+    0.7862,
+    2.4111
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "LowerTorso_Body": {
+   "mesh": "rbxassetid://93111348323577",
+   "size": [
+    2.4,
+    1.6392,
+    1.6881
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "LeftUpperLeg_Body": {
+   "mesh": "rbxassetid://90335867417430",
+   "size": [
+    1.2078,
+    2.945,
+    1.3434
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "RightUpperLeg_Body": {
+   "mesh": "rbxassetid://116348649230515",
+   "size": [
+    1.2078,
+    2.945,
+    1.3434
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "Head_Glow": {
+   "mesh": "rbxassetid://98363647274000",
+   "size": [
+    0.86,
+    0.1,
+    0.05
+   ],
+   "maps": []
+  },
+  "Head_Body": {
+   "mesh": "rbxassetid://100171213938549",
+   "size": [
+    1.2703,
+    1.4,
+    1.6727
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  },
+  "RightLowerLeg_Body": {
+   "mesh": "rbxassetid://101354336047530",
+   "size": [
+    1.1679,
+    2.8038,
+    1.3969
+   ],
+   "maps": [
+    "rbxassetid://95048134769193",
+    "rbxassetid://120852253463684",
+    "rbxassetid://123588521001277",
+    "rbxassetid://114510082328101"
+   ]
+  }
+ },
+ "RogueWarVolley": {
+  "LeftBackShin_Body": {
+   "mesh": "rbxassetid://128335194382225",
+   "size": [
+    1.407,
+    2.8,
+    1.0378
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "Ring_Glow": {
+   "mesh": "rbxassetid://73706349431335",
+   "size": [
+    0.76,
+    0.11,
+    0.05
+   ],
+   "maps": []
+  },
+  "LeftBackThigh_Body": {
+   "mesh": "rbxassetid://99811745686491",
+   "size": [
+    1.3709,
+    2.974,
+    1.5814
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "RightBackFoot_Body": {
+   "mesh": "rbxassetid://119315944533446",
+   "size": [
+    1.8,
+    1.12,
+    1.95
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "LeftFrontThigh_Body": {
+   "mesh": "rbxassetid://127173035294874",
+   "size": [
+    1.3709,
+    2.974,
+    1.5814
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "RightFrontFoot_Body": {
+   "mesh": "rbxassetid://127556240940315",
+   "size": [
+    1.8,
+    1.12,
+    1.95
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "RightFrontShin_Body": {
+   "mesh": "rbxassetid://100538474176825",
+   "size": [
+    1.407,
+    2.8,
+    1.0378
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "LeftFrontShin_Body": {
+   "mesh": "rbxassetid://117348815984497",
+   "size": [
+    1.407,
+    2.8,
+    1.0378
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "Pods_Body": {
+   "mesh": "rbxassetid://77537777057910",
+   "size": [
+    7.14,
+    2.823,
+    4.39
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "RightFrontThigh_Body": {
+   "mesh": "rbxassetid://126596952693204",
+   "size": [
+    1.3709,
+    2.974,
+    1.5814
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "Hull_Body": {
+   "mesh": "rbxassetid://96555442562897",
+   "size": [
+    3.2185,
+    2.07,
+    6.35
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "Ring_Body": {
+   "mesh": "rbxassetid://76508241739579",
+   "size": [
+    2.8309,
+    4.5012,
+    2.86
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "LeftBackFoot_Body": {
+   "mesh": "rbxassetid://74124271359197",
+   "size": [
+    1.8,
+    1.12,
+    1.95
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "LeftFrontFoot_Body": {
+   "mesh": "rbxassetid://139290768733319",
+   "size": [
+    1.8,
+    1.12,
+    1.95
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "Hull_Lamp": {
+   "mesh": "rbxassetid://80060804436238",
+   "size": [
+    1.74,
+    0.3234,
+    0.08
+   ],
+   "maps": []
+  },
+  "RightBackShin_Body": {
+   "mesh": "rbxassetid://131788611538666",
+   "size": [
+    1.407,
+    2.8,
+    1.0378
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "RightBackThigh_Body": {
+   "mesh": "rbxassetid://109027398502789",
+   "size": [
+    1.3709,
+    2.974,
+    1.5814
+   ],
+   "maps": [
+    "rbxassetid://94464514781257",
+    "rbxassetid://123096951656267",
+    "rbxassetid://116910790540109",
+    "rbxassetid://115695515092033"
+   ]
+  },
+  "Hull_Glow": {
+   "mesh": "rbxassetid://97591691497367",
+   "size": [
+    1.6,
+    0.12,
+    0.06
+   ],
+   "maps": []
+  }
+ },
+ "RogueWarCrusher": {
+  "Hammer_Body": {
+   "mesh": "rbxassetid://116720564992493",
+   "size": [
+    1.38,
+    5.16,
+    1.24
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "RightTrack_Body": {
+   "mesh": "rbxassetid://135885135222358",
+   "size": [
+    1.825,
+    2.929,
+    7.8894
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "Blade_Body": {
+   "mesh": "rbxassetid://108114209764178",
+   "size": [
+    8.4533,
+    3.3518,
+    2.9335
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "RightTread_Body": {
+   "mesh": "rbxassetid://107911136674031",
+   "size": [
+    1.5,
+    2.7406,
+    8.5405
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "LeftTread_Body": {
+   "mesh": "rbxassetid://93005522760081",
+   "size": [
+    1.5,
+    2.7406,
+    8.5405
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "Cab_Lamp": {
+   "mesh": "rbxassetid://103385843288274",
+   "size": [
+    1.3104,
+    0.3151,
+    0.08
+   ],
+   "maps": []
+  },
+  "Cab_Body": {
+   "mesh": "rbxassetid://111691499259322",
+   "size": [
+    1.8751,
+    4.451,
+    2.5864
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "Arm_Body": {
+   "mesh": "rbxassetid://134521149114948",
+   "size": [
+    1.6752,
+    3.6745,
+    1.393
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "Boom_Body": {
+   "mesh": "rbxassetid://131272595319057",
+   "size": [
+    1.78,
+    4.75,
+    1.8894
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "Cab_Glow": {
+   "mesh": "rbxassetid://75733759592990",
+   "size": [
+    1.36,
+    0.15,
+    0.06
+   ],
+   "maps": []
+  },
+  "LeftTrack_Body": {
+   "mesh": "rbxassetid://119563430188282",
+   "size": [
+    1.825,
+    2.929,
+    7.8894
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  },
+  "Hull_Body": {
+   "mesh": "rbxassetid://103408240691872",
+   "size": [
+    3.9318,
+    3.7623,
+    6.9215
+   ],
+   "maps": [
+    "rbxassetid://125785926010287",
+    "rbxassetid://132880021457713",
+    "rbxassetid://80026086170757",
+    "rbxassetid://123551540772412"
+   ]
+  }
  }
 }

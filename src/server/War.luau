@@ -52,6 +52,10 @@ export type Machine = {
 	lostFor: number,
 	burstAt: number,
 	struck: { [any]: boolean }, -- in this charge
+	shovedAt: { [Player]: number },
+	crew: number,
+	left: number, -- rockets it still has to send
+	poolAt: number,
 	rammedAt: number,
 	isGone: boolean,
 	onHurt: (player: Player?, much: number, isWeak: boolean, from: Vector3?) -> (),
@@ -65,6 +69,13 @@ local AGAIN = 2.5 -- seconds before a car costs the same one something again
 
 local War = {}
 War.list = {} :: { Machine }
+
+type Pool = { at: Vector3, part: BasePart, left: number }
+type Rocket = { at: Vector3, left: number }
+local pools: { Pool } = {} -- what burns on the ground
+local rockets: { Rocket } = {} -- in the air
+local burnt: Vector3? = nil -- where a tank of fuel went up, until the next step
+local tick = 0
 
 local random = Random.new()
 local folder: Folder
@@ -110,7 +121,7 @@ local function hurt(machine: Machine, player: Player?, much: number, isWeak: boo
 		much *= Raid.credit(player, false) * (if Drops.isOn("Charge") then 1.5 else 1)
 	end
 	if from and Rules.isPlated(machine.state, machine.at, machine.look, from) and model:GetAttribute("Mode") ~= "Limp" then
-		much *= Rules.PLATE
+		much *= Rules.PLATE[machine.state.kind]
 		count(model, "Plated")
 	elseif isWeak then
 		much *= Rules.WEAK
@@ -126,6 +137,9 @@ local function hurt(machine: Machine, player: Player?, much: number, isWeak: boo
 	if player then
 		Raid.credit(player, true)
 		Drops.fell(machine.at)
+	end
+	if machine.state.kind == "Scorcher" then
+		burnt = machine.at
 	end
 	set(model, "Phase", "Rest")
 	set(model, "Mode", "Down")
@@ -205,6 +219,10 @@ function War.send(kind: Rules.Kind, from: Vector3, crew: number, day: number, ti
 		lostFor = 0,
 		burstAt = 0,
 		struck = {},
+		shovedAt = {},
+		crew = crew,
+		left = 0,
+		poolAt = 0,
 		rammedAt = -100,
 		isGone = false,
 		onHurt = function(player: Player?, much: number, isWeak: boolean, where: Vector3?)
@@ -471,7 +489,288 @@ local function track(machine: Machine, dt: number, crowd: { Near })
 	end
 end
 
-local THINK: { [Rules.Kind]: (Machine, number, { Near }) -> () } = { Breacher = breach, Longshot = snipe, Tracker = track }
+-- SCORCHER ---------------------------------------------------------------------------------------
+
+local function humanoidOf(near: Near): Humanoid?
+	return near.root.Parent and near.root.Parent:FindFirstChildOfClass("Humanoid")
+end
+
+local function burnGround(at: Vector3)
+	local ground = Workspace:Raycast(at + Vector3.new(0, 3, 0), Vector3.new(0, -14, 0))
+	if not ground then
+		return
+	end
+	for _, pool in pools do
+		if (pool.at - ground.Position).Magnitude < Rules.POOL_WIDE * 0.8 then
+			pool.left = Rules.POOL_SECONDS
+			return
+		end
+	end
+	if #pools >= Rules.POOL_MOST then
+		(table.remove(pools, 1) :: Pool).part:Destroy()
+	end
+	local part = unseen(folder, "WarFire", Vector3.new(Rules.POOL_WIDE * 1.6, 0.4, Rules.POOL_WIDE * 1.6), CFrame.new(ground.Position + Vector3.new(0, 0.2, 0)))
+	part.Anchored = true
+	CollectionService:AddTag(part, "WarFire") -- client/WarMachines.luau sets it alight
+	table.insert(pools, { at = ground.Position, part = part, left = Rules.POOL_SECONDS })
+end
+
+local function scorch(machine: Machine, dt: number, crowd: { Near })
+	local state = machine.state
+	local from = spotOf(machine, Rules.NOZZLE)
+	local near, far = choose(machine, crowd, from)
+	local seen = near and Raid.seenAt(from, near.player, near.root)
+	local isFiring = state.phase == "Act"
+	if near then
+		local goal = seen or near.root.Position
+		machine.spot = Rules.sweep(from, machine.spot, goal, (if isFiring then Rules.FLAME_SWEEP else 3) * dt)
+		if state.phase == "Rest" then
+			set(machine.model, "Mode", "Stand")
+		elseif isFiring then
+			-- It walks on into its own fire.
+			machine.look = Rules.turn(machine.look, machine.spot - machine.at, Rules.KINDS.Scorcher.TURN * dt)
+			if far > 13 then
+				walk(machine, goal, dt * 0.45)
+			else
+				face(machine, machine.spot, dt)
+			end
+		elseif state.phase == "Warn" then
+			face(machine, goal, dt)
+		elseif far > 14 or not seen then
+			walk(machine, if goal.Z < DoorRules.Z then Vector3.new(math.clamp(goal.X, -5, 5), 0, 48) else goal, dt)
+		else
+			face(machine, goal, dt)
+		end
+	else
+		walk(machine, Vector3.new(0, 0, 66), dt)
+	end
+	if Rules.step(state, dt, seen ~= nil and far < Rules.KINDS.Scorcher.RANGE) == "Act" then
+		machine.burstAt, machine.poolAt = 0, 0.3
+	end
+	if state.phase ~= "Act" then
+		return
+	end
+	machine.burstAt -= dt
+	while machine.burstAt <= 0 do
+		machine.burstAt += Rules.FLAME_TICK
+		for _, other in crowd do
+			local humanoid = humanoidOf(other)
+			if humanoid and Rules.isInFlame(from, machine.spot, other.root.Position) and Raid.seenAt(from, other.player, other.root) then
+				Ride.harm(humanoid, Rules.KINDS.Scorcher.HARM, other.root.Position, Rules.KINDS.Scorcher.RIDE)
+			end
+		end
+	end
+	machine.poolAt -= dt
+	if machine.poolAt <= 0 then
+		machine.poolAt = Rules.POOL_EVERY
+		local way = (machine.spot - from) * FLAT
+		if way.Magnitude > 1 then
+			local to = from + way.Unit * math.min(way.Magnitude + random:NextNumber(-3, 5), Rules.FLAME - 2)
+			if Raid.clear(from, to) then
+				burnGround(to)
+			end
+		end
+	end
+end
+
+-- What goes on after them: fire on the ground, fuel, and rockets on their way.
+local function aftermath(dt: number, crowd: { Near })
+	tick += dt
+	local isTick = tick >= Rules.FLAME_TICK
+	if isTick then
+		tick = 0
+	end
+	for index = #pools, 1, -1 do
+		local pool = pools[index]
+		pool.left -= dt
+		if pool.left <= 0 then
+			pool.part:Destroy()
+			table.remove(pools, index)
+		end
+	end
+	if isTick and #pools > 0 then
+		for _, near in crowd do
+			local humanoid = humanoidOf(near)
+			for _, pool in pools do
+				local way = near.root.Position - pool.at
+				-- In a car they are over it.
+				if humanoid and not Ride.of(humanoid) and (way * FLAT).Magnitude < Rules.POOL_WIDE and way.Y > 0 and way.Y < 5 then
+					humanoid:TakeDamage(Rules.POOL_HARM)
+					break -- two of them are no hotter
+				end
+			end
+		end
+	end
+	local tank = burnt
+	if tank then
+		burnt = nil
+		for _, near in crowd do
+			local way = (near.root.Position - tank) * FLAT
+			if way.Magnitude < Rules.TANK_WIDE and Raid.clear(tank + UP, near.root.Position) then
+				Raid.strike(tank, if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis, near, Rules.TANK_HARM, 0.6)
+			end
+		end
+	end
+	for index = #rockets, 1, -1 do
+		local rocket = rockets[index]
+		rocket.left -= dt
+		if rocket.left > 0 then
+			continue
+		end
+		table.remove(rockets, index)
+		local rides: { [Model]: boolean } = {}
+		for _, near in crowd do
+			local much = Rules.rocket((near.root.Position - rocket.at).Magnitude)
+			local humanoid = humanoidOf(near)
+			if much > 0 and humanoid and Raid.clear(rocket.at + Vector3.new(0, 1.5, 0), near.root.Position) then
+				local ride = Ride.of(humanoid)
+				if ride then
+					if rides[ride.model] then
+						continue
+					end
+					rides[ride.model] = true
+				end
+				Ride.harm(humanoid, much, rocket.at, Rules.KINDS.Volley.RIDE)
+			end
+		end
+	end
+end
+
+-- VOLLEY -----------------------------------------------------------------------------------------
+
+local SKY = Vector3.new(0, 70, 0)
+
+local function rocketTo(machine: Machine, crowd: { Near })
+	local open = {}
+	for _, near in crowd do
+		if Raid.clear(near.root.Position + Vector3.new(0, 2, 0), near.root.Position + SKY) then
+			table.insert(open, near)
+		end
+	end
+	local to: Vector3
+	if #open > 0 and machine.left % Rules.AIMED_EVERY == 0 then
+		local near = open[random:NextInteger(1, #open)]
+		-- Not quite where they will be: whoever keeps going is past it.
+		to = near.root.Position + near.root.AssemblyLinearVelocity * FLAT * (Rules.FLIGHT * 0.35)
+	else
+		local turn, off = random:NextNumber(0, 2 * math.pi), Rules.SCATTER * math.sqrt(random:NextNumber())
+		to = machine.spot + Vector3.new(math.cos(turn), 0, math.sin(turn)) * off
+	end
+	-- On whatever is under the sky there: a roof takes it for those inside.
+	local ground = Workspace:Raycast(to + SKY, -SKY * 1.4)
+	to = if ground then ground.Position else to
+	table.insert(rockets, { at = to, left = Rules.FLIGHT })
+	machine.model:SetAttribute("Rocket", to + Vector3.new(0, random:NextNumber(0, 0.01), 0)) -- never twice the same
+end
+
+local function bombard(machine: Machine, dt: number, crowd: { Near })
+	local state = machine.state
+	local info = Rules.KINDS.Volley
+	local near, far = choose(machine, crowd)
+	local isOpen = near ~= nil and Raid.clear(near.root.Position + Vector3.new(0, 2, 0), near.root.Position + SKY)
+	if state.phase == "Warn" or state.phase == "Act" then
+		face(machine, machine.spot, dt * 0.5)
+	elseif not near then
+		walk(machine, Vector3.new(0, 0, 105), dt)
+	else
+		local away = (machine.at - near.root.Position) * FLAT
+		if far < Rules.STANDS[1] and Raid.clear(machine.at + UP, machine.at + UP + away.Unit * 7) then
+			walk(machine, machine.at + away.Unit * 20, dt)
+		elseif far > Rules.STANDS[2] then
+			walk(machine, near.root.Position, dt)
+		else
+			face(machine, near.root.Position, dt)
+		end
+	end
+	local what = Rules.step(state, dt, isOpen and far < info.RANGE and far > 20)
+	if what == "Warn" and near then
+		machine.spot = near.root.Position
+	elseif what == "Act" then
+		machine.left, machine.burstAt = Rules.rockets(machine.crew), 0
+	end
+	if state.phase == "Act" then
+		machine.burstAt -= dt
+		while machine.burstAt <= 0 and machine.left > 0 do
+			machine.burstAt += info.ACT / Rules.rockets(machine.crew)
+			machine.left -= 1
+			rocketTo(machine, crowd)
+		end
+	end
+end
+
+-- CRUSHER ----------------------------------------------------------------------------------------
+
+local function slam(machine: Machine, crowd: { Near })
+	local info = Rules.KINDS.Crusher
+	local at = machine.at + machine.look * Rules.HAMMER
+	count(machine.model, "Struck")
+	for _, near in crowd do
+		local way = (near.root.Position - at) * FLAT
+		if way.Magnitude < Rules.HAMMER_WIDE and math.abs(near.root.Position.Y - at.Y) < 7 and Raid.clear(machine.at + UP, near.root.Position) then
+			Raid.strike(at, if way.Magnitude > 0.5 then way.Unit else machine.look, near, info.HARM * (1 - 0.45 * way.Magnitude / Rules.HAMMER_WIDE), info.RIDE)
+		end
+	end
+	if math.abs(at.Z - DoorRules.Z) < 8 then
+		if math.abs(at.X) < DoorRules.HALF + 3 and GarageDoor.isShut() then
+			if GarageDoor.hit(Rules.HAMMER_DOOR) then
+				HuntNews.say("The garage door is down. They are inside.", "Bad")
+			end
+		elseif math.abs(at.X) < 45 and machine.at.Z > DoorRules.Z then
+			walls += 1
+		end
+	end
+end
+
+local function crush(machine: Machine, dt: number, crowd: { Near })
+	local state = machine.state
+	if state.phase == "Act" or state.phase == "Rest" then
+		Rules.step(state, dt, false)
+		set(machine.model, "Mode", "Stand")
+		return
+	end
+	local near, far = choose(machine, crowd)
+	local goal: Vector3?
+	if near then
+		local at = near.root.Position
+		if DoorRules.isAcross(machine.at, at) then
+			-- To the door, square before it. Once that is down the others go in after them.
+			if GarageDoor.isShut() then
+				goal = Vector3.new(0, 0, DoorRules.Z)
+				far = if math.abs(machine.at.X) > 4 then math.huge else math.abs(machine.at.Z - DoorRules.Z)
+				goal = if far == math.huge then Vector3.new(0, 0, DoorRules.Z + 20) else goal
+			end
+		elseif at.Y - machine.at.Y < 8 then
+			goal = at
+		end
+	end
+	if not goal then
+		local work = WORKS[machine.slot % 2 + 1]
+		goal, far = Vector3.new(work.X, 0, DoorRules.Z), ((machine.at - work) * FLAT).Magnitude + 9
+	end
+	local to = goal :: Vector3
+	local way = (to - machine.at) * FLAT
+	local isAimed = way.Magnitude > 0.1 and way.Unit:Dot(machine.look) > Rules.AIMED
+	if state.phase == "Warn" then
+		face(machine, to, dt * 0.5)
+	elseif far > 11 then
+		walk(machine, to, dt)
+		for _, other in crowd do
+			local off = (other.root.Position - machine.at) * FLAT
+			local clock = os.clock()
+			if off.Magnitude < Rules.SHOVE_WIDE and off.Magnitude > 0.1 and off.Unit:Dot(machine.look) > 0.5 and math.abs(other.root.Position.Y - machine.at.Y) < 6 and clock - (machine.shovedAt[other.player] or -100) > Rules.SHOVE_AGAIN then
+				machine.shovedAt[other.player] = clock
+				Raid.strike(machine.at, machine.look, other, Rules.SHOVE, 1)
+			end
+		end
+	else
+		face(machine, to, dt)
+	end
+	if Rules.step(state, dt, far < Rules.KINDS.Crusher.RANGE and isAimed) == "Act" then
+		slam(machine, crowd)
+	end
+end
+
+local THINK: { [Rules.Kind]: (Machine, number, { Near }) -> () } = { Breacher = breach, Longshot = snipe, Tracker = track, Scorcher = scorch, Volley = bombard, Crusher = crush }
 
 -- A car at speed costs it something, and the car a good deal more. None of them falls over.
 local function ram()
@@ -507,6 +806,7 @@ end
 
 -- Gives back how many times the front of the base was run into.
 function War.step(dt: number, crowd: { Near }): number
+	aftermath(dt, crowd)
 	if #War.list == 0 then
 		return 0
 	end
@@ -547,6 +847,12 @@ function War.fall()
 end
 
 function War.clear()
+	for _, pool in pools do
+		pool.part:Destroy()
+	end
+	table.clear(pools)
+	table.clear(rockets)
+	burnt = nil
 	for _, machine in table.clone(War.list) do
 		drop(machine)
 		machine.model:Destroy()

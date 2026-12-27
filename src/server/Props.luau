@@ -218,7 +218,7 @@ end
 function Props.shareWar()
 	local all = Instance.new("Folder")
 	all.Name = "WarModels"
-	for _, kind in { "Breacher", "Longshot", "Tracker" } do
+	for _, kind in { "Breacher", "Longshot", "Tracker", "Scorcher", "Volley", "Crusher" } do
 		local source = script.Parent.Models:FindFirstChild("War" .. kind)
 		if source then
 			local copy = source:Clone()

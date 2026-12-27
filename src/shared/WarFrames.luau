@@ -84,4 +84,95 @@ WarFrames.Tracker = {
 	},
 }
 
+WarFrames.Scorcher = {
+	FRAME = {
+		{ "LowerTorso", "", CFrame.new(0, 0, 0) },
+		{ "UpperTorso", "LowerTorso", CFrame.new(0, 0.5, 0) },
+		{ "Head", "UpperTorso", CFrame.new(0, 3.25, -0.35) },
+		{ "RightUpperLeg", "LowerTorso", CFrame.new(0.92, -0.26, 0) },
+		{ "RightLowerLeg", "RightUpperLeg", CFrame.new(0, -2.464, 0) },
+		{ "RightFoot", "RightLowerLeg", CFrame.new(0, -2.464, 0) },
+		{ "LeftUpperLeg", "LowerTorso", CFrame.new(-0.92, -0.26, 0) },
+		{ "LeftLowerLeg", "LeftUpperLeg", CFrame.new(0, -2.464, 0) },
+		{ "LeftFoot", "LeftLowerLeg", CFrame.new(0, -2.464, 0) },
+		{ "RightUpperArm", "UpperTorso", CFrame.new(2.3, 2.5, 0) },
+		{ "LeftUpperArm", "UpperTorso", CFrame.new(-2.3, 2.5, 0) },
+		{ "RightLowerArm", "RightUpperArm", CFrame.new(0, -2.3, 0) },
+		{ "LeftLowerArm", "LeftUpperArm", CFrame.new(0, -2.3, 0) },
+	},
+	STANCE = {
+		RightUpperLeg = CFrame.new(0, 0, 0, 0.9976, -0.0671, -0.0192, 0.0698, 0.9589, 0.275, 0, -0.2756, 0.9613),
+		RightLowerLeg = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9613, 0.2756, 0, -0.2756, 0.9613),
+		RightFoot = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.848, -0.5299, 0, 0.5299, 0.848),
+		LeftUpperLeg = CFrame.new(0, 0, 0, 0.9976, 0.0604, -0.0349, -0.0698, 0.8639, -0.4988, 0, 0.5, 0.866),
+		LeftLowerLeg = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.8988, 0.4384, 0, -0.4384, 0.8988),
+		LeftFoot = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9976, 0.0698, 0, -0.0698, 0.9976),
+		LowerTorso = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9986, 0.0523, 0, -0.0523, 0.9986),
+		UpperTorso = CFrame.new(0, 0, 0, 0.9703, 0.0337, -0.2396, 0, 0.9903, 0.1392, 0.2419, -0.135, 0.9609),
+		Head = CFrame.new(0, 0, 0, 0.9848, 0.0242, 0.172, 0, 0.9903, -0.1392, -0.1736, 0.1371, 0.9752),
+		RightUpperArm = CFrame.new(0, 0, 0, 0.9903, -0.1361, 0.0289, 0.1392, 0.9686, -0.2059, 0, 0.2079, 0.9781),
+		RightLowerArm = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.4384, -0.8988, 0, 0.8988, 0.4384),
+		LeftUpperArm = CFrame.new(0, 0, 0, 0.9848, 0.1685, -0.042, -0.1736, 0.9556, -0.2382, 0, 0.2419, 0.9703),
+		LeftLowerArm = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.6947, -0.7193, 0, 0.7193, 0.6947),
+	},
+}
+
+WarFrames.Volley = {
+	FRAME = {
+		{ "Hull", "", CFrame.new(0, 0, 0) },
+		{ "RightFrontThigh", "Hull", CFrame.new(1.75, 0.1, -1.95) },
+		{ "RightFrontShin", "RightFrontThigh", CFrame.new(0.1, -2.4, 0) },
+		{ "RightFrontFoot", "RightFrontShin", CFrame.new(0, -2.35, 0) },
+		{ "RightBackThigh", "Hull", CFrame.new(1.75, 0.1, 1.95) },
+		{ "RightBackShin", "RightBackThigh", CFrame.new(0.1, -2.4, 0) },
+		{ "RightBackFoot", "RightBackShin", CFrame.new(0, -2.35, 0) },
+		{ "LeftFrontThigh", "Hull", CFrame.new(-1.75, 0.1, -1.95) },
+		{ "LeftFrontShin", "LeftFrontThigh", CFrame.new(-0.1, -2.4, 0) },
+		{ "LeftFrontFoot", "LeftFrontShin", CFrame.new(0, -2.35, 0) },
+		{ "LeftBackThigh", "Hull", CFrame.new(-1.75, 0.1, 1.95) },
+		{ "LeftBackShin", "LeftBackThigh", CFrame.new(-0.1, -2.4, 0) },
+		{ "LeftBackFoot", "LeftBackShin", CFrame.new(0, -2.35, 0) },
+		{ "Ring", "Hull", CFrame.new(0, 1.1, 0.3) },
+		{ "Pods", "Ring", CFrame.new(0, 1.35, 0.3) },
+	},
+	STANCE = {
+		Ring = CFrame.new(0, 0, 0, 0.9613, 0, -0.2756, 0, 1, 0, 0.2756, 0, 0.9613),
+		Pods = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.891, -0.454, 0, 0.454, 0.891),
+		RightFrontThigh = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.8988, -0.4384, 0, 0.4384, 0.8988),
+		RightFrontShin = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.6947, 0.7193, 0, -0.7193, 0.6947),
+		RightFrontFoot = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9397, -0.342, 0, 0.342, 0.9397),
+		RightBackThigh = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.8988, 0.4384, 0, -0.4384, 0.8988),
+		RightBackShin = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.6947, -0.7193, 0, 0.7193, 0.6947),
+		RightBackFoot = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9397, 0.342, 0, -0.342, 0.9397),
+		LeftFrontThigh = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.8988, -0.4384, 0, 0.4384, 0.8988),
+		LeftFrontShin = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.6947, 0.7193, 0, -0.7193, 0.6947),
+		LeftFrontFoot = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9397, -0.342, 0, 0.342, 0.9397),
+		LeftBackThigh = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.8988, 0.4384, 0, -0.4384, 0.8988),
+		LeftBackShin = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.6947, -0.7193, 0, 0.7193, 0.6947),
+		LeftBackFoot = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9397, 0.342, 0, -0.342, 0.9397),
+	},
+}
+
+WarFrames.Crusher = {
+	FRAME = {
+		{ "Hull", "", CFrame.new(0, 0, 0) },
+		{ "RightTrack", "Hull", CFrame.new(2.75, 1.35, 0.2) },
+		{ "RightTread", "RightTrack", CFrame.new(0, 0, 0) },
+		{ "LeftTrack", "Hull", CFrame.new(-2.75, 1.35, 0.2) },
+		{ "LeftTread", "LeftTrack", CFrame.new(0, 0, 0) },
+		{ "Cab", "Hull", CFrame.new(-0.95, 3.3, -0.75) },
+		{ "Blade", "Hull", CFrame.new(0, 1.5, -2.6) },
+		{ "Boom", "Hull", CFrame.new(1.15, 3.6, -0.2) },
+		{ "Arm", "Boom", CFrame.new(0, 4.3, 0) },
+		{ "Hammer", "Arm", CFrame.new(0, 3.1, 0) },
+	},
+	STANCE = {
+		Boom = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9945, 0.1045, 0, -0.1045, 0.9945),
+		Arm = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.2419, 0.9703, 0, -0.9703, 0.2419),
+		Hammer = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.5299, 0.848, 0, -0.848, 0.5299),
+		Blade = CFrame.new(0, 0, 0, 1, 0, 0, 0, 0.9986, -0.0523, 0, 0.0523, 0.9986),
+		Cab = CFrame.new(0, 0, 0, 0.9848, 0, -0.1736, 0, 1, 0, 0.1736, 0, 0.9848),
+	},
+}
+
 return WarFrames

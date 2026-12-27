@@ -185,6 +185,73 @@
    ]
   }
  ],
+ "pose": {
+  "RightUpperLeg": [
+   -16,
+   0,
+   4
+  ],
+  "RightLowerLeg": [
+   -16,
+   0,
+   0
+  ],
+  "RightFoot": [
+   32,
+   0,
+   0
+  ],
+  "LeftUpperLeg": [
+   30,
+   0,
+   -4
+  ],
+  "LeftLowerLeg": [
+   -26,
+   0,
+   0
+  ],
+  "LeftFoot": [
+   -4,
+   0,
+   0
+  ],
+  "LowerTorso": [
+   -3,
+   0,
+   0
+  ],
+  "UpperTorso": [
+   -8,
+   -14,
+   0
+  ],
+  "Head": [
+   8,
+   10,
+   0
+  ],
+  "RightUpperArm": [
+   12,
+   0,
+   8
+  ],
+  "RightLowerArm": [
+   64,
+   0,
+   0
+  ],
+  "LeftUpperArm": [
+   14,
+   0,
+   -10
+  ],
+  "LeftLowerArm": [
+   46,
+   0,
+   0
+  ]
+ },
  "parts": {
   "LowerTorso_Body": {
    "bone": "LowerTorso",

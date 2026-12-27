@@ -77,11 +77,18 @@ return function(t)
 	local Rules = Pretend.new(".").load("src/shared/WarRules")
 	t.test("the first day shows one after the other, and later days are not all the same", function()
 		t.eq(Rules.wave(1, 1, 1, 0.9)[1], "Breacher")
-		t.eq(Rules.wave(2, 1, 1, 0.9)[1], "Tracker")
-		t.eq(Rules.wave(3, 1, 1, 0.9)[1], "Longshot")
+		t.eq(Rules.wave(2, 1, 1, 0.9)[1], "Scorcher")
+		for crew = 1, 8 do
+			local met, all = {}, 0
+			for push = 1, 4 do for _, kind in Rules.wave(push, 1, crew, 0.9) do
+				all += if met[kind] then 0 else 1
+				met[kind] = true
+			end end
+			t.eq(all, #Rules.ORDER, "all of them in the first four waves, with " .. crew)
+		end
 		t.eq(#Rules.wave(1, 1, 1, 0.5), 1)
 		local seen = {}
-		for roll = 0, 0.99, 0.1 do seen[Rules.wave(1, 2, 2, roll)[1]] = true end
+		for roll = 0, 0.99, 0.05 do seen[Rules.wave(1, 2, 2, roll)[1]] = true end
 		t.ok(seen.Breacher and seen.Tracker and seen.Longshot)
 		for push = 1, 8 do for day = 1, 5 do for crew = 1, 8 do
 			local list = Rules.wave(push, day, crew, 0.7)
@@ -116,13 +123,13 @@ return function(t)
 		local full = it.hull.left
 		it.look = Vector3.new(0, 0, 1)
 		s.hit(it, Vector3.new(0, 3, 140))
-		t.ok(math.abs(it.hull.left - (full - Rules.PLATE)) < 1e-6)
+		t.ok(math.abs(it.hull.left - (full - Rules.PLATE.Breacher)) < 1e-6)
 		s.hit(it, Vector3.new(0, 3, 40))
-		t.ok(math.abs(it.hull.left - (full - Rules.PLATE - 1)) < 1e-6)
+		t.ok(math.abs(it.hull.left - (full - Rules.PLATE.Breacher - 1)) < 1e-6)
 		t.eq(it.model:GetAttribute("Plated"), 1)
 		it.state.phase = "Warn"
 		s.hit(it, Vector3.new(0, 3, 140))
-		t.ok(math.abs(it.hull.left - (full - Rules.PLATE - 2)) < 1e-6)
+		t.ok(math.abs(it.hull.left - (full - Rules.PLATE.Breacher - 2)) < 1e-6)
 	end)
 	t.test("a good aim is worth a little more, and only that", function()
 		local s = setup(Vector3.new(0, 3, 60))
@@ -193,6 +200,62 @@ return function(t)
 		local less = 0
 		for _, much in s2.hits do less += much end
 		t.ok(less < sum * 0.5, `{less} of {sum}`)
+	end)
+	local function sum(list)
+		local all = 0
+		for _, much in list do all += much end
+		return all
+	end
+	t.test("the Scorcher burns who stands before it, leaves fire, and goes up when it goes down", function()
+		local s = setup(Vector3.new(0, 3, 60))
+		local it = s.War.send("Scorcher", Vector3.new(0, 0, 90), 1, 1)
+		s.run(7)
+		t.ok(sum(s.hits) > 45, sum(s.hits))
+		-- Out of reach nothing, but there is fire where it stood.
+		s.root.Position = Vector3.new(0, 3, it.at.Z - 9)
+		for index = #s.hits, 1, -1 do s.hits[index] = nil end
+		local near = s.root.Position
+		for _ = 1, Rules.hits("Scorcher", 1, 1) do s.hit(it, Vector3.new(0, 3, 60)) end
+		t.ok(it.isGone)
+		s.root.Position = near
+		s.run(0.05)
+		t.ok(table.find(s.hits, Rules.TANK_HARM) ~= nil)
+		s.War.clear()
+		local before = #s.hits
+		s.run(2)
+		t.eq(#s.hits, before)
+	end)
+	t.test("the Volley stays far off and hits who stands still, less who keeps going", function()
+		local s = setup(Vector3.new(0, 3, 60))
+		local it = s.War.send("Volley", Vector3.new(0, 0, 150), 1, 1)
+		s.run(10)
+		t.ok(it.model:GetAttribute("Rocket") ~= nil)
+		t.ok(sum(s.hits) > 15, sum(s.hits))
+		t.ok((it.at - s.root.Position).Magnitude > 50)
+	end)
+	t.test("the Crusher brings its hammer down on people, on the door, and on the wall", function()
+		local s = setup(Vector3.new(0, 3, 60))
+		s.War.send("Crusher", Vector3.new(0, 0, 90), 1, 1)
+		s.run(8)
+		t.ok(#s.hits > 0 and math.max(table.unpack(s.hits)) > 40)
+		-- Somebody is inside: to the door.
+		local s2 = setup(Vector3.new(0, 3, 10))
+		s2.War.send("Crusher", Vector3.new(0, 0, 80), 1, 1)
+		s2.run(12)
+		t.ok(s2.door < 100, s2.door)
+		-- Nobody to be seen: at the wall.
+		local s3 = setup()
+		s3.War.send("Crusher", Vector3.new(0, 0, 80), 1, 1)
+		t.ok(s3.run(20, nil, true) > 0)
+		-- Half of what hits its blade, all of what comes from behind.
+		local s4 = setup(Vector3.new(0, 3, 140))
+		local it = s4.War.send("Crusher", Vector3.new(0, 0, 80), 1, 1)
+		it.look = Vector3.new(0, 0, 1)
+		local full = it.hull.left
+		s4.hit(it, Vector3.new(0, 3, 140))
+		t.ok(math.abs(it.hull.left - (full - 0.5)) < 1e-6)
+		s4.hit(it, Vector3.new(0, 3, 20))
+		t.ok(math.abs(it.hull.left - (full - 1.5)) < 1e-6)
 	end)
 	t.test("shot to pieces it is down, and nothing is left when they are cleared", function()
 		local s = setup(Vector3.new(0, 3, 60))

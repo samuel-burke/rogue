@@ -1,7 +1,7 @@
 """Writes src/shared/WarFrames.luau: how the war machines hang together and how they stand, out of
 assets/warmachines/<name>.json (export_war.py). Run from the project folder."""
 import json, math
-NAMES = ["breacher", "longshot", "tracker"]
+NAMES = ["breacher", "longshot", "tracker", "scorcher", "volley", "crusher"]
 def mul(a, b): return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
 def turn(r):  # Blender's XYZ: X first
     x, y, z = (math.radians(v) for v in r); c, s = math.cos, math.sin
@@ -16,3 +16,5 @@ for n in NAMES:
     out += [f"WarFrames.{n.capitalize()} = {{", "\tFRAME = {"] + [f'\t\t{{ "{f["name"]}", "{f["parent"]}", {cf(f["at"], f["rot"])} }},' for f in d["frame"]] + ["\t},", "\tSTANCE = {"]
     out += [f"\t\t{b} = {cf((0, 0, 0), r)}," for b, r in d["pose"].items() if any(r)] + ["\t},", "}", ""]
 open("src/shared/WarFrames.luau", "w").write("\n".join(out + ["return WarFrames", ""]))
+# Before an upload, always: python3 tools/one_mesh.py assets/warmachines/<name>.glb <folder>/<name>.glb
+# Straight from Blender every bone comes in four or five pieces, which is four times the parts.
