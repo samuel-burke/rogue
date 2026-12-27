@@ -828,8 +828,29 @@ local function takeMine(mine: Mine, isBurst: boolean)
 	end)
 end
 
+-- Flat, and nothing on it: no car, no barrier, no lamp.
+local function isEmpty(at: Vector3, wide: number): boolean
+	for step = 0, 7 do
+		local to = at + Vector3.new(math.cos(step * math.pi / 4), 0, math.sin(step * math.pi / 4)) * (if step % 2 == 0 then wide else wide * 0.56)
+		local hit = Workspace:Raycast(to + Vector3.new(0, 45, 0), Vector3.new(0, -60, 0))
+		if not hit or math.abs(hit.Position.Y - at.Y) > 0.8 then
+			return false
+		end
+	end
+	return true
+end
+
 local function throwMine(machine: Machine, to: Vector3)
-	local ground = Workspace:Raycast(to + Vector3.new(0, 9, 0), Vector3.new(0, -26, 0))
+	-- Never on a car or inside one, where nobody would see it.
+	local ground: RaycastResult?
+	for try = 0, 5 do
+		local aside = if try == 0 then Vector3.zero else Vector3.new(math.cos(try * 1.3), 0, math.sin(try * 1.3)) * (2 + try * 1.4)
+		local hit = Workspace:Raycast(to + aside + Vector3.new(0, 9, 0), Vector3.new(0, -26, 0))
+		if hit and isEmpty(hit.Position, 2) then
+			ground = hit
+			break
+		end
+	end
 	if not ground then
 		return
 	end
@@ -1028,18 +1049,6 @@ end
 
 -- DROPGUN ----------------------------------------------------------------------------------------
 
--- Flat, and nothing on it: no car, no barrier, no lamp.
-local function isEmpty(at: Vector3): boolean
-	for step = 0, 7 do
-		local to = at + Vector3.new(math.cos(step * math.pi / 4), 0, math.sin(step * math.pi / 4)) * (if step % 2 == 0 then 4.6 else 2.6)
-		local hit = Workspace:Raycast(to + Vector3.new(0, 45, 0), Vector3.new(0, -60, 0))
-		if not hit or math.abs(hit.Position.Y - at.Y) > 0.8 then
-			return false
-		end
-	end
-	return true
-end
-
 -- Where it comes down: next to somebody, under the open sky, and on nobody.
 local function landing(machine: Machine, crowd: { Near }): Vector3
 	local near = choose(machine, crowd)
@@ -1057,7 +1066,7 @@ local function landing(machine: Machine, crowd: { Near }): Vector3
 		for _, other in War.list do
 			isFree = isFree and (other == machine or ((other.at - to) * FLAT).Magnitude > 9)
 		end
-		if isFree and ground and isEmpty(ground.Position) then
+		if isFree and ground and isEmpty(ground.Position, 4.6) then
 			return ground.Position
 		end
 	end
