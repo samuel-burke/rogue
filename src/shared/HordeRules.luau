@@ -12,7 +12,7 @@
 -- While one is on EON leaves the consoles alone. After it there is a quiet it keeps to.
 
 export type Role = "Breaker" | "Hunter" | "Guard"
-export type State = { day: number, push: number, left: number, isOn: boolean, isDue: boolean, ran: number, sent: { [Role]: number }, sendIn: number, isCut: boolean, harm: number }
+export type State = { day: number, push: number, left: number, isOn: boolean, isDue: boolean, dueFor: number, ran: number, sent: { [Role]: number }, sendIn: number, isCut: boolean, harm: number }
 
 local CrewScale = require("./CrewScale")
 
@@ -70,7 +70,7 @@ local function between(range: { number }, roll: number): number
 end
 
 function HordeRules.new(day: number, roll: number): State
-	return { day = day, push = 0, left = between(HordeRules.FIRST, roll), isOn = false, isDue = false, ran = 0, sent = { Breaker = 0, Hunter = 0, Guard = 0 }, sendIn = 0, isCut = false, harm = 0 }
+	return { day = day, push = 0, left = between(HordeRules.FIRST, roll), isOn = false, isDue = false, dueFor = 0, ran = 0, sent = { Breaker = 0, Hunter = 0, Guard = 0 }, sendIn = 0, isCut = false, harm = 0 }
 end
 
 -- How many of each a push has. The first one is short, so that everybody sees one.
@@ -123,14 +123,22 @@ function HordeRules.wait(state: State, dt: number, clock: number, mayBegin: bool
 		return false
 	elseif not mayBegin then
 		state.left, state.isDue = HordeRules.ASKS, true
+		state.dueFor += HordeRules.ASKS
 		return false
 	end
 	state.push += 1
-	state.isDue = false
+	state.isDue, state.dueFor = false, 0
 	state.isOn, state.isCut, state.ran, state.harm = true, false, 0, 0
 	state.sent = { Breaker = 0, Hunter = 0, Guard = 0 }
 	state.sendIn = HordeRules.WARNS
 	return true
+end
+
+-- It waits for the trouble there is to be over, and so long the consoles are left alone. Not
+-- for good: whatever it is that stays, EON goes on with something else.
+HordeRules.HOLDS = 30
+function HordeRules.isClose(state: State): boolean
+	return state.isDue and state.dueFor <= HordeRules.HOLDS
 end
 
 function HordeRules.room(crew: number): number

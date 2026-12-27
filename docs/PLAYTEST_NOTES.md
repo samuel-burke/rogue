@@ -2,6 +2,14 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 61: a spy no longer buys a quiet day (Dec 27)
+
+- Two whole days and an ending were run in Studio with somebody who does nothing: no errors, 60 frames a second, memory steady.
+- EON's spy drone never leaves by itself, and while it hung over the yard no wave, no siege and no alarm began: not shooting it was worth the rest of the day. It holds nothing back now (`Hazards.pressing`). Any other trouble that stays keeps the consoles quiet for half a minute at most (`HordeRules.isClose`).
+- A call from command that nobody takes ends when its time is up during a wave too. It went on ringing with its clock at nothing until the wave was over.
+- "They are away." was said twice when the missiles went up.
+- Markers at the top keep off the CREW button.
+
 ## For version 60: the garage door in an attack, the XP card (Dec 27)
 
 - The crew starts the day five studs behind the garage door, and the door went up for anybody within seven: whoever stood at the start held it open, and the walkers' shoulder guns shot them through it from the yard. While walkers or a wave are about it opens only for who walks to it or stands in it (`DoorRules.isWanted`). A raid counts as well as a wave now (`GarageDoor.warn`).

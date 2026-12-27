@@ -11,7 +11,7 @@ local function setup(count, day)
 		track = function(model, _, onHit) shots[model] = onHit model:SetAttribute("Health", 1) end,
 		drop = function(model) shots[model] = nil end,
 	}
-	world.stubs["src/server/Hazards"] = { count = function() return 0 end }
+	world.stubs["src/server/Hazards"] = { pressing = function() return 0 end }
 	world.stubs["src/server/Storm"] = { thick = function() return 0 end }
 	world.stubs["src/server/Credits"] = { add = function() end }
 	world.stubs["src/server/HuntNews"] = { say = function(text) table.insert(said, text) end }

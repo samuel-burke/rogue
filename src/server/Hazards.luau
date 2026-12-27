@@ -1165,6 +1165,18 @@ function Hazards.count(): number
 	return #live
 end
 
+-- The same without a spy. That one stays until somebody shoots it: whoever let it hang there
+-- had neither waves nor alarms for the rest of the day (seen Dec 27, four minutes of nothing).
+function Hazards.pressing(): number
+	local number = 0
+	for _, item in live do
+		if item.kind ~= "Spy" then
+			number += 1
+		end
+	end
+	return number
+end
+
 function Hazards.start(new: Rules)
 	rules = new
 	lastStep = os.clock()

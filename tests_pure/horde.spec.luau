@@ -16,7 +16,7 @@ local function setup(count, day)
 		drop = function(model) shots[model] = nil end,
 		firedAt = function() return -100 end,
 	}
-	world.stubs["src/server/Hazards"] = { count = function() return 0 end }
+	world.stubs["src/server/Hazards"] = { count = function() return 0 end, pressing = function() return 0 end }
 	world.stubs["src/server/Storm"] = { thick = function() return 0 end }
 	world.stubs["src/server/Credits"] = { add = no }
 	world.stubs["src/server/HuntNews"] = { say = function(text) table.insert(said, text) end }
@@ -360,6 +360,19 @@ return function(t)
 		s.crew[1].Character:FindFirstChild("HumanoidRootPart").Position = Vector3.new(0, 3, 42)
 		s.world.run(1, 0.1)
 		t.ok(not s.Door.isShut())
+	end)
+	t.test("trouble that stays does not keep EON quiet for good", function()
+		local Rules = Pretend.new(".").load("src/shared/HordeRules")
+		local state = Rules.new(2, 0)
+		local held = 0
+		for tick = 1, 2000 do
+			t.ok(not Rules.wait(state, 0.1, tick * 0.1, false))
+			held += if Rules.isClose(state) then 0.1 else 0
+		end
+		t.ok(state.isDue and not Rules.isClose(state))
+		t.ok(held > 20 and held < 40, tostring(held))
+		t.ok(Rules.wait(state, Rules.ASKS, 200, true), "it comes as soon as it can")
+		t.eq(state.dueFor, 0)
 	end)
 	t.test("standing behind the door does not hold it open for a gun in the yard, walking to it does", function()
 		local Door = Pretend.new(".").load("src/shared/DoorRules")

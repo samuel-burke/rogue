@@ -955,7 +955,6 @@ local function siloOver(day: Day, isWin: boolean)
 		silo(day)
 	elseif stage == "Gone" then
 		day.isLaunched = true
-		say(day, "They are away.", "Bad", "Gone")
 		HuntDay.finish(day, false)
 	end
 end

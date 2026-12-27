@@ -389,7 +389,7 @@ function Horde.isOn(): boolean
 end
 
 function Horde.isDue(): boolean
-	return state ~= nil and state.isDue
+	return state ~= nil and Rules.isClose(state)
 end
 
 local function finish(current: Rules.State, isBeaten: boolean, isSilent: boolean?)
@@ -412,7 +412,7 @@ end
 
 local function mayBegin(isAway: boolean): boolean
 	return not isAway
-		and Hazards.count() == 0
+		and Hazards.pressing() == 0
 		and round:GetAttribute("Siege") ~= true
 		and ((round:GetAttribute("Blackout") or 0) :: number) < Workspace:GetServerTimeNow()
 		and #people() > 0
