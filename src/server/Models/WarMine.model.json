@@ -1,0 +1,129 @@
+{
+ "ClassName": "Folder",
+ "Children": [
+  {
+   "Name": "Hull_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://138646952776984",
+    "InitialSize": [
+     1.8919,
+     0.35,
+     1.8838
+    ],
+    "Size": [
+     1.8919,
+     0.35,
+     1.8838
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.175,
+       -0.0081
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://102510408011180",
+      "NormalMap": "rbxassetid://88855161069587",
+      "RoughnessMap": "rbxassetid://78964206102082",
+      "MetalnessMap": "rbxassetid://78404946378600"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "Hull_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://86192067109663",
+    "InitialSize": [
+     0.3149,
+     0.06,
+     0.307
+    ],
+    "Size": [
+     0.3149,
+     0.06,
+     0.307
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.36,
+       -0.008
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.102
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  }
+ ]
+}

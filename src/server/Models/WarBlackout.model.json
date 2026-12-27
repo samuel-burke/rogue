@@ -1,0 +1,1057 @@
+{
+ "ClassName": "Folder",
+ "Children": [
+  {
+   "Name": "Head_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://133202586650691",
+    "InitialSize": [
+     1.3292,
+     1.16,
+     1.1403
+    ],
+    "Size": [
+     1.3292,
+     1.16,
+     1.1403
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.18,
+       -0.0299
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "Head_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://72884214949886",
+    "InitialSize": [
+     0.96,
+     0.12,
+     0.05
+    ],
+    "Size": [
+     0.96,
+     0.12,
+     0.05
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.42,
+       -0.61
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.102
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "LeftFoot_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://109010354777184",
+    "InitialSize": [
+     1.2355,
+     0.7582,
+     2.325
+    ],
+    "Size": [
+     1.2355,
+     0.7582,
+     2.325
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.1095,
+       -0.2303
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "LeftLowerArm_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://109207321126963",
+    "InitialSize": [
+     1.1556,
+     3.7935,
+     1.1525
+    ],
+    "Size": [
+     1.1556,
+     3.7935,
+     1.1525
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0602,
+       -1.5667,
+       -0.0067
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "LeftLowerLeg_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://75748881607849",
+    "InitialSize": [
+     1.1259,
+     2.7037,
+     1.3526
+    ],
+    "Size": [
+     1.1259,
+     2.7037,
+     1.3526
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.9702,
+       -0.09
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "LeftUpperArm_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://126031935865061",
+    "InitialSize": [
+     1.3034,
+     3.1247,
+     1.5554
+    ],
+    "Size": [
+     1.3034,
+     3.1247,
+     1.5554
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1044,
+       -0.6647,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "LeftUpperLeg_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://105355761496073",
+    "InitialSize": [
+     1.1647,
+     2.8398,
+     1.2955
+    ],
+    "Size": [
+     1.1647,
+     2.8398,
+     1.2955
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0873,
+       -0.9879,
+       -0.0327
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "LowerTorso_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://116658379913361",
+    "InitialSize": [
+     2.3,
+     1.5709,
+     1.6178
+    ],
+    "Size": [
+     2.3,
+     1.5709,
+     1.6178
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.0725,
+       0.0048
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RightFoot_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://140290034169306",
+    "InitialSize": [
+     1.2355,
+     0.7582,
+     2.325
+    ],
+    "Size": [
+     1.2355,
+     0.7582,
+     2.325
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.1095,
+       -0.2303
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RightLowerArm_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://73736299940818",
+    "InitialSize": [
+     2.8373,
+     4.38,
+     2.8373
+    ],
+    "Size": [
+     2.8373,
+     4.38,
+     2.8373
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -1.81,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RightLowerArm_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://129996793076471",
+    "InitialSize": [
+     0.3,
+     0.2,
+     0.3
+    ],
+    "Size": [
+     0.3,
+     0.2,
+     0.3
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -4.05,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.102
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  },
+  {
+   "Name": "RightLowerLeg_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://114302133305437",
+    "InitialSize": [
+     1.1259,
+     2.7037,
+     1.3526
+    ],
+    "Size": [
+     1.1259,
+     2.7037,
+     1.3526
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.9702,
+       -0.09
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RightUpperArm_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://109271537451373",
+    "InitialSize": [
+     1.3034,
+     3.1247,
+     1.5554
+    ],
+    "Size": [
+     1.3034,
+     3.1247,
+     1.5554
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1044,
+       -0.6647,
+       0.0
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "RightUpperLeg_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://100262046834867",
+    "InitialSize": [
+     1.1647,
+     2.8398,
+     1.2955
+    ],
+    "Size": [
+     1.1647,
+     2.8398,
+     1.2955
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0873,
+       -0.9879,
+       -0.0327
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "UpperTorso_Body",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://125958953789027",
+    "InitialSize": [
+     4.2,
+     6.2384,
+     4.2058
+    ],
+    "Size": [
+     4.2,
+     6.2384,
+     4.2058
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.1392,
+       0.4371
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   },
+   "Children": [
+    {
+     "Name": "SurfaceAppearance",
+     "ClassName": "SurfaceAppearance",
+     "Properties": {
+      "ColorMap": "rbxassetid://131457427455972",
+      "NormalMap": "rbxassetid://122119244474931",
+      "RoughnessMap": "rbxassetid://96146851427592",
+      "MetalnessMap": "rbxassetid://123471760372692"
+     }
+    }
+   ]
+  },
+  {
+   "Name": "UpperTorso_Glow",
+   "ClassName": "MeshPart",
+   "Properties": {
+    "MeshId": "rbxassetid://137019060925562",
+    "InitialSize": [
+     2.78,
+     2.0455,
+     0.3774
+    ],
+    "Size": [
+     2.78,
+     2.0455,
+     0.3774
+    ],
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.18,
+       2.2041,
+       -1.3768
+      ],
+      "orientation": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "Color": [
+     1.0,
+     0.1569,
+     0.102
+    ],
+    "Material": "Neon",
+    "Reflectance": 0,
+    "Transparency": 0,
+    "Anchored": false,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": false,
+    "CollisionFidelity": "Box"
+   }
+  }
+ ]
+}
