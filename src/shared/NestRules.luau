@@ -59,7 +59,7 @@ NestRules.MORE_AFTER = 1.8 -- from a plug to the next guards: time to take the c
 NestRules.MOST = 7 -- in the air at once
 local CATCH_UP = 11 -- how fast the line follows
 
-local HITS = { 18, 20, 24, 26, 28, 30, 33, 36 }
+local HITS = { 18, 20, 24, 26, 28, 30, 33, 36, 39, 42, 44, 46 }
 function NestRules.hits(crew: number): number
 	return CrewScale.pick(HITS, crew)
 end

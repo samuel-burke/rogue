@@ -41,13 +41,15 @@ return function(t: any)
 		Crews.remove(board, 1)
 		t.ok(Crews.leads(a, 2))
 	end)
-	t.test("nine is too many", function()
+	t.test("thirteen is too many", function()
 		local board = Crews.board()
 		local first = Crews.add(board, 1, "1", 1, "AAAA")
-		for user = 2, 9 do
+		for user = 2, 13 do
 			Crews.add(board, user, tostring(user), 1, "CCCC")
 			t.eq(Crews.join(board, user, first), user <= Crews.MOST)
 		end
+		-- Eight faces: one that somebody has already only once all are taken.
+		t.ok(Crews.act(board, 12, "Look", 3, 0, 1), "any face")
 		t.eq(#first.members, Crews.MOST)
 	end)
 	t.test("leaving gives a crew of your own, and alone it does nothing", function()

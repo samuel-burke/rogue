@@ -254,6 +254,11 @@ function Figures.crew(stage: Types.Stage): { Figure }
 	table.sort(list, function(a, b)
 		return a.UserId < b.UserId
 	end)
+	-- There is room for eight. Whoever is watching is one of them.
+	local own = table.find(list, Players.LocalPlayer)
+	if own and own > MOST then
+		list[own], list[MOST] = list[MOST], list[own]
+	end
 	local crew: { Figure } = {}
 	for _, player in list do
 		local figure = if #crew < MOST then Figures.of(stage, player) else nil

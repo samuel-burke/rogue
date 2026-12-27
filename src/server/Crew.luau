@@ -73,6 +73,11 @@ local CLOTHES: { Clothes } = {
 	{ jacket = Color3.fromRGB(104, 111, 118), trousers = Color3.fromRGB(38, 46, 62), shirt = Color3.fromRGB(40, 42, 46) }, -- grey
 	{ jacket = Color3.fromRGB(27, 28, 31), trousers = Color3.fromRGB(110, 100, 74), shirt = Color3.fromRGB(88, 40, 30) }, -- black
 	{ jacket = Color3.fromRGB(30, 78, 78), trousers = Color3.fromRGB(118, 104, 80), shirt = Color3.fromRGB(36, 38, 40) }, -- teal
+	-- For whoever has the face of somebody who was here first: a crew of up to twelve.
+	{ jacket = Color3.fromRGB(70, 48, 84), trousers = Color3.fromRGB(62, 60, 58), shirt = Color3.fromRGB(116, 112, 104) }, -- plum
+	{ jacket = Color3.fromRGB(148, 104, 34), trousers = Color3.fromRGB(48, 50, 56), shirt = Color3.fromRGB(38, 38, 40) }, -- mustard
+	{ jacket = Color3.fromRGB(44, 66, 40), trousers = Color3.fromRGB(38, 38, 42), shirt = Color3.fromRGB(130, 122, 104) }, -- forest
+	{ jacket = Color3.fromRGB(70, 82, 100), trousers = Color3.fromRGB(92, 72, 50), shirt = Color3.fromRGB(96, 40, 34) }, -- slate
 }
 local PIECES: { [string]: string } = {
 	Jacket = "jacket", JacketLong = "jacket", Collar = "jacket", CollarHigh = "jacket",
@@ -178,7 +183,18 @@ local function fitJoints(character: Model, isSuit: boolean)
 end
 
 -- `slot` is their colour, `look` who they are (chosen on the menu).
-local function buildGear(character: Model, slot: number, look: number, isSuit: boolean)
+-- What somebody with this face has on: its own clothes, or others if it is here already.
+local function clothesFor(slot: number, look: number): number
+	for player, other in slots do
+		if other < slot and (player:GetAttribute("Look") or other) == look then
+			return #FACES + (slot - 1) % (#CLOTHES - #FACES) + 1
+		end
+	end
+	return (look - 1) % #FACES + 1
+end
+
+local function buildGear(character: Model, slot: number, look: number, isSuit: boolean, isShown: boolean?)
+	local clothes = if isShown then (look - 1) % #FACES + 1 else clothesFor(slot, look)
 	local accent = ACCENTS[(slot - 1) % #ACCENTS + 1]
 	local face = FACES[(look - 1) % #FACES + 1]
 	local worn = character:FindFirstChild("CrewGear")
@@ -250,7 +266,7 @@ local function buildGear(character: Model, slot: number, look: number, isSuit: b
 			end
 			local piece = PIECES[layer]
 			if piece then
-				own = (CLOTHES[(look - 1) % #CLOTHES + 1] :: any)[piece]
+				own = (CLOTHES[clothes] :: any)[piece]
 			end
 		elseif set == people and (CrewFace.REPLACES[layer] or string.find(layer, "Hair") and layer ~= face.hair) then
 			continue
@@ -371,7 +387,7 @@ function Crew.buildLooks(parent: Instance)
 				human.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 				human.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 			end
-			buildGear(body, look, look, false)
+			buildGear(body, look, look, false, true)
 			local root = body:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") then
 				root.Anchored = true

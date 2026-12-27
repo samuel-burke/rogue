@@ -220,7 +220,7 @@ HeliRules.PULSE_AFTER = 4 -- seconds since it saw the boost
 -- were enough. And then: "very hard to take down", "more like 6
 -- mags": 210 is six magazines of thirty at 1.15, five by way of the engine, four in the tail
 -- rotor, for whoever can hit that. What it lost it keeps for the day.
-HeliRules.HULL, HeliRules.HULL_EACH, HeliRules.HULL_MOST = 210, 90, 840
+HeliRules.HULL, HeliRules.HULL_EACH, HeliRules.HULL_MOST = 210, 90, 1200
 HeliRules.LAMP, HeliRules.ENGINE, HeliRules.TAIL, HeliRules.TAIL_EACH = 14, 36, 140, 60
 -- Each time this much of it is gone it breaks off, hard, to one side or right over them, and
 -- comes back from there. Never while it has just done so.

@@ -131,16 +131,16 @@ RaidRules.SECONDS = 85 -- then what is left of them goes home
 RaidRules.LEAVE_SECONDS = 14
 RaidRules.STAGGER = 3.5 -- between two of them
 
-RaidRules.MOST = 8
+RaidRules.MOST = 10
 RaidRules.INSIDE = 6 -- places at the motor. The others are heavy ones, that stay out
 
 -- Samuel, Dec 25: "I think we need more bots and stronger bots". One more from the second
 -- day on.
-local COUNT = { 3, 4, 5, 6, 7, 7, 8, 8 }
+local COUNT = { 3, 4, 5, 6, 7, 7, 8, 8, 9, 9, 10, 10 }
 function RaidRules.count(crew: number, isEasy: boolean?, day: number?): number
 	local count = CrewScale.pick(COUNT, crew)
 	if isEasy then
-		return math.max(3, count - 1)
+		return math.clamp(count - 1, 3, RaidRules.INSIDE + 1)
 	end
 	return math.min(RaidRules.MOST, count + (if (day or 1) >= 2 then 1 else 0))
 end
@@ -151,7 +151,7 @@ function RaidRules.heavies(crew: number, isEasy: boolean?, day: number?): number
 	if isEasy then
 		return 1
 	elseif crew >= 5 then
-		return if crew >= 7 then 3 else 2
+		return if crew >= 9 then 4 elseif crew >= 7 then 3 else 2
 	end
 	return if crew >= 2 or (day or 1) >= 2 then 1 else 0
 end

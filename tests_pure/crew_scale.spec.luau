@@ -61,10 +61,11 @@ return function(t: any)
 			end
 			t.ok(one.of(8) >= one.of(2) * one.least, `eight {one.of(8)}, two {one.of(2)}`)
 			t.ok(one.of(8) > one.of(5) or name == "bombers", `eight {one.of(8)}, five {one.of(5)}`)
+			t.ok(one.of(12) > one.of(8), `twelve {one.of(12)}, eight {one.of(8)}`)
 		end)
 	end
-	t.test("nobody and more than eight are no trouble", function()
+	t.test("nobody and more than twelve are no trouble", function()
 		t.eq(CrewScale.tough(0), 1)
-		t.eq(CrewScale.tough(12), CrewScale.tough(8))
+		t.eq(CrewScale.tough(20), CrewScale.tough(12))
 	end)
 end

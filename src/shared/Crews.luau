@@ -21,8 +21,8 @@ export type Board = { crews: { Crew }, nextId: number }
 
 local Crews = {}
 
-Crews.MOST = 8
-Crews.LOOKS = 8
+Crews.MOST = 12
+Crews.LOOKS = 8 -- so in a crew of more than that some faces are there twice, in other clothes
 Crews.LEAVE_SECONDS = 4
 -- No letters that look or sound like another one when said out loud.
 Crews.LETTERS = "ACEFHJKLMNPRTUVWXY"
@@ -136,7 +136,8 @@ function Crews.remove(board: Board, user: number)
 	take(board, user)
 end
 
--- Everybody in a crew wears something else: `want`, or the next one nobody has.
+-- Everybody in a crew wears something else: `want`, or the next one nobody has. Once all
+-- are taken, whatever they want.
 function Crews.freeLook(taken: { [number]: boolean }, want: number): number
 	for step = 0, Crews.LOOKS - 1 do
 		local look = (want - 1 + step) % Crews.LOOKS + 1
@@ -202,7 +203,8 @@ function Crews.act(board: Board, user: number, action: string, value: unknown, c
 		if type(value) ~= "number" or value % 1 ~= 0 or value < 1 or value > Crews.LOOKS then
 			return false
 		end
-		if worn(crew, user)[value] then
+		local taken = worn(crew, user)
+		if taken[value] and Crews.freeLook(taken, value) ~= value then
 			return false
 		end
 		member.look = value

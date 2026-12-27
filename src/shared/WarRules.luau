@@ -122,9 +122,9 @@ WarRules.HAMMER_WIDE = 9
 WarRules.HAMMER_DOOR = 55
 WarRules.SHOVE, WarRules.SHOVE_WIDE, WarRules.SHOVE_AGAIN = 16, 8, 1.8 -- its blade, while it rolls
 
--- How many rockets there are in one volley. Twenty for one, forty for eight.
+-- How many rockets there are in one volley. Twenty for one, forty for eight, fifty for twelve.
 function WarRules.rockets(crew: number): number
-	return 20 + math.floor(20 * (math.clamp(crew, 1, 8) - 1) / 7)
+	return 20 + math.floor(20 * (math.clamp(crew, 1, CrewScale.MOST) - 1) / 7)
 end
 
 -- Whether somebody there is in the flame that points at `spot`.
@@ -251,7 +251,7 @@ end
 WarRules.MOST = 4
 WarRules.AFTER, WarRules.APART = 9, 14 -- seconds into the wave, and from one to the next
 function WarRules.count(push: number, day: number, crew: number): number
-	local full = if crew >= 7 then 1 else 0
+	local full = if crew >= 11 then 2 elseif crew >= 7 then 1 else 0
 	return math.min(WarRules.MOST + full, 1 + math.floor((push - 1 + math.min(day, 4) - 1) / 2) + (if crew >= 4 then 1 else 0) + full)
 end
 

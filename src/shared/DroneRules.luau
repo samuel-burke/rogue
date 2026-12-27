@@ -52,12 +52,12 @@ DroneRules.TOWER = { name = "TOWER", title = "THE TOWER", at = Vector3.new(78, 2
 DroneRules.FROM = { Vector3.new(-70, 60, 175), Vector3.new(0, 66, 190), Vector3.new(70, 60, 175) }
 
 function DroneRules.bombers(crew: number): number
-	return CrewScale.pick({ 4, 5, 7, 7, 9, 9, 10, 11 }, crew)
+	return CrewScale.pick({ 4, 5, 7, 7, 9, 9, 10, 11, 12, 13, 13, 14 }, crew)
 end
 
 -- So many down, and the rest turn back.
 function DroneRules.enough(crew: number): number
-	return CrewScale.pick({ 2, 3, 4, 4, 6, 6, 7, 8 }, crew)
+	return CrewScale.pick({ 2, 3, 4, 4, 6, 6, 7, 8, 8, 9, 9, 10 }, crew)
 end
 
 -- How long it lines up. Time to run out of the hall and still get shots in.

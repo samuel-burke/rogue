@@ -345,7 +345,7 @@ end
 
 -- One of its war machines comes in from the end of the road, some way behind the first walkers.
 local function sendWar(current: Rules.State, dt: number, crew: number)
-	if #coming == 0 or current.isCut or standing() >= Rules.MOST then
+	if #coming == 0 or current.isCut or standing() >= Rules.room(crew) then
 		return
 	end
 	comesIn -= dt

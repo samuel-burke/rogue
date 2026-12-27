@@ -14,6 +14,8 @@
 export type Role = "Breaker" | "Hunter" | "Guard"
 export type State = { day: number, push: number, left: number, isOn: boolean, isDue: boolean, ran: number, sent: { [Role]: number }, sendIn: number, isCut: boolean, harm: number }
 
+local CrewScale = require("./CrewScale")
+
 local HordeRules = {}
 
 HordeRules.FIRST = { 34, 48 } -- seconds into the day
@@ -21,7 +23,7 @@ HordeRules.QUIET = { 34, 48 } -- from the end of one to the next
 HordeRules.ASKS = 5
 HordeRules.LASTS = 110 -- and then what is left of them is called back
 HordeRules.LATEST = 600 -- no new one after this
-HordeRules.MOST = 16 -- standing at once
+HordeRules.MOST = 16 -- standing at once: for more than eight a few more
 HordeRules.EVERY = { 3.2, 1 } -- seconds between two of them, in the first push and in later ones
 HordeRules.WARNS = 5 -- from the words to the first of them
 HordeRules.BREATH = 14 -- seconds after it before the next alarm
@@ -111,7 +113,7 @@ end
 
 -- Many more come for a big crew. One at a time, as for two, they would only be shot in turn.
 function HordeRules.every(push: number, crew: number?): number
-	return math.max(HordeRules.EVERY[2], HordeRules.EVERY[1] - (push - 1) * 0.8) / (1 + 0.12 * math.max(0, math.min(crew or 1, 8) - 2))
+	return math.max(HordeRules.EVERY[2], HordeRules.EVERY[1] - (push - 1) * 0.8) / (1 + 0.12 * math.max(0, math.min(crew or 1, CrewScale.MOST) - 2))
 end
 
 -- "Begin" when the next one comes.
@@ -131,11 +133,15 @@ function HordeRules.wait(state: State, dt: number, clock: number, mayBegin: bool
 	return true
 end
 
+function HordeRules.room(crew: number): number
+	return HordeRules.MOST + math.clamp(crew - 8, 0, 4)
+end
+
 -- Who comes next, or nil when nobody does now. Guards first: they come with the relay.
 function HordeRules.send(state: State, dt: number, crew: number, standing: number): Role?
 	state.ran += dt
 	state.sendIn -= dt
-	if state.isCut or state.sendIn > 0 or standing >= HordeRules.MOST then
+	if state.isCut or state.sendIn > 0 or standing >= HordeRules.room(crew) then
 		return nil
 	end
 	local counts = HordeRules.counts(state.push, crew, state.day)
