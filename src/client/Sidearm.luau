@@ -683,6 +683,13 @@ function Sidearm.start(round: Instance)
 	started = true
 	Pointer.start()
 	local remote = round:WaitForChild("Shoot") :: RemoteEvent
+	-- Back in the game after dropping out: what was left then (server/Sidearm.luau).
+	for name, clip in clips do
+		local rounds = player:GetAttribute("Kept" .. name)
+		if type(rounds) == "number" then
+			Gunplay.leave(clip, rounds)
+		end
+	end
 	local seen = round:WaitForChild("ShotSeen") :: UnreliableRemoteEvent
 	GunSound.start()
 	GunFx.start(TAG)

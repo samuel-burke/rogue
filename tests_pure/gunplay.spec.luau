@@ -109,6 +109,16 @@ return function(t)
 		t.eq(Gun.choose(Vector3.new(3, 5, 0), look, { { at = Vector3.new(0, 5, -60), radius = 4, shape = shape } }), 1)
 	end)
 
+	t.test("a clip with only so much left", function()
+		local clip = Gun.newClip(PISTOL)
+		Gun.leave(clip, PISTOL.clip + 5)
+		t.eq(clip.left, PISTOL.clip)
+		t.eq(clip.spare, 5)
+		Gun.leave(clip, 3)
+		t.eq(clip.left, 3)
+		t.eq(clip.spare, 0)
+	end)
+
 	t.test("an empty clip reloads by itself", function()
 		local clip, clock, shots = Gun.newClip(PISTOL), 0, 0
 		while clock < PISTOL.clip * PISTOL.heldGap + PISTOL.emptyReload + 0.5 do

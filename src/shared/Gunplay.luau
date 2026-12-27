@@ -231,6 +231,12 @@ function Gunplay.newClip(gun: Gun): Clip
 	return { gun = gun, left = gun.clip, spare = gun.spare or math.huge, readyAt = 0, isReloading = false, fullAt = 0 }
 end
 
+-- With only so many rounds in it and beside it.
+function Gunplay.leave(clip: Clip, rounds: number)
+	clip.left = math.clamp(rounds, 0, clip.gun.clip)
+	clip.spare = math.max(0, rounds - clip.left)
+end
+
 -- Call before anything else each frame. "Full" at the moment it is full again,
 -- "Shell" each time one more goes in.
 function Gunplay.refill(clip: Clip, clock: number): ("Full" | "Shell")?

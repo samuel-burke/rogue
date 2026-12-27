@@ -46,6 +46,7 @@ local HEARD = 260 -- further off than this nobody is told of a shot
 local Sidearm = {}
 local targets: { [Model]: Target } = {}
 local shooters: { [Player]: Shooter } = {}
+local kept: { [number]: { [string]: number } } = {} -- what somebody had left who dropped out: coming back is no refill
 local seen: UnreliableRemoteEvent
 local wall = RaycastParams.new()
 wall.FilterType = Enum.RaycastFilterType.Exclude
@@ -285,9 +286,15 @@ end
 -- Every gun full again, for one of them or for all. AmmoFills on the player goes up, and
 -- their screen does the same (client/Sidearm.luau).
 function Sidearm.fill(player: Player?)
+	if player == nil then
+		table.clear(kept)
+	end
 	for one, shooter in shooters do
 		if player == nil or one == player then
 			table.clear(shooter.rounds)
+			for kind in Gunplay.GUNS do
+				one:SetAttribute("Kept" .. kind, nil)
+			end
 			one:SetAttribute("AmmoFills", ((one:GetAttribute("AmmoFills") or 0) :: number) + 1)
 		end
 	end
@@ -308,7 +315,12 @@ function Sidearm.start(round: Instance)
 	remote.OnServerEvent:Connect(shoot)
 
 	local function add(player: Player)
-		shooters[player] = { rates = {}, awayAt = 0, firedAt = -math.huge, rounds = {} }
+		shooters[player] = { rates = {}, awayAt = 0, firedAt = -math.huge, rounds = kept[player.UserId] or {} }
+		kept[player.UserId] = nil
+		-- Their screen starts from the same (client/Sidearm.luau).
+		for kind, rounds in shooters[player].rounds do
+			player:SetAttribute("Kept" .. kind, rounds)
+		end
 		player:GetAttributeChangedSignal("InHand"):Connect(function()
 			share(player)
 		end)
@@ -321,6 +333,10 @@ function Sidearm.start(round: Instance)
 		end
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
+		local shooter = shooters[player]
+		if shooter and next(shooter.rounds) then
+			kept[player.UserId] = shooter.rounds
+		end
 		shooters[player] = nil
 	end)
 	local checkAt = 0

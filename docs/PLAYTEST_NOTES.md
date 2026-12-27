@@ -4,7 +4,7 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 
 ## For version 54: rejoin, no aim assist, armor on every walker, one fire everywhere
 
-- REJOIN SQUAD (Samuel, Dec 27): whoever drops out of a game finds a green button at the top of the menu when they open Rogue again, for as long as somebody else of that crew is still playing. Not after leaving by the button, and not alone: an empty server closes and its game is gone. Their place is kept for 5 minutes. Who was down when they dropped out comes back down, where they lay.
+- REJOIN SQUAD (Samuel, Dec 27): whoever drops out of a game finds a green button at the top of the menu when they open Rogue again, for as long as somebody else of that crew is still playing. Not after leaving by the button, and not alone: an empty server closes and its game is gone. Their place is kept for 5 minutes. Who was down when they dropped out comes back down, where they lay, and the ammo is what it was.
 - The ordinary walkers have armor too: a shot in the chest, a limb or the head counts half. Waist, elbows and knees count in full, and the gun and the eye as before. The large ones got the same joints. Runners carry none. Explosions, cars and our own bots do what they did.
 - No aim assist (Samuel, Dec 27), for the guns, the roof turret and the crew drone, on every kind of input: a shot goes where it points and counts only for the piece of the machine it touches. Before, a mouse had 1.3 degrees, a gamepad 5, a thumb 7, a thumb at the wheel 32, and an ordinary walker was a ball of 3.2 studs.
 - The rocket on its pad and in the launch film burns with the new fire. Those were the last two with the old one.
