@@ -60,6 +60,10 @@ export type Machine = {
 	left: number, -- rockets it still has to send
 	poolAt: number,
 	rammedAt: number,
+	side: number, -- which way round a Sapper goes
+	was: Vector3, -- where it was at the last look at whether it gets on
+	wasFor: number,
+	freeFor: number, -- so long it goes straight, to get out of somewhere
 	falls: number, -- seconds until a Dropgun is on the ground
 	isGone: boolean,
 	onHurt: (player: Player?, much: number, isWeak: boolean, from: Vector3?) -> (),
@@ -247,6 +251,10 @@ function War.send(kind: Rules.Kind, from: Vector3, crew: number, day: number, ti
 		left = 0,
 		poolAt = 0,
 		rammedAt = -100,
+		side = if random:NextNumber() < 0.5 then 1 else -1,
+		was = at,
+		wasFor = 0,
+		freeFor = 0,
 		falls = if kind == "Dropgun" then math.huge else 0,
 		isGone = false,
 		onHurt = function(player: Player?, much: number, isWeak: boolean, where: Vector3?)
@@ -919,17 +927,32 @@ local function sap(machine: Machine, dt: number, crowd: { Near })
 	if state.phase == "Warn" or state.phase == "Act" then
 		set(machine.model, "Mode", "Stand")
 	else
-		-- Round them, never straight at them.
-		local out = (machine.at - goal) * FLAT
-		local angle = if out.Magnitude > 0.1 then math.atan2(out.X, out.Z) else 0
-		angle += machine.lean * (if far < Rules.CIRCLE * 1.7 then 0.75 else 0.2)
-		local to = goal + Vector3.new(math.sin(angle), 0, math.cos(angle)) * Rules.CIRCLE
-		if to.Z < DoorRules.Z + 6 or not Raid.clear(machine.at + UP, machine.at + UP + (to - machine.at).Unit * 7 * FLAT) then
-			machine.lean = -machine.lean
-			to = goal + Vector3.new(math.sin(angle - machine.lean), 0, math.cos(angle - machine.lean)) * Rules.CIRCLE
-			to = Vector3.new(to.X, to.Y, math.max(to.Z, DoorRules.Z + 8))
+		machine.wasFor += dt
+		machine.freeFor -= dt
+		if machine.wasFor > 0.9 then
+			if ((machine.at - machine.was) * FLAT).Magnitude < 4 and machine.freeFor <= 0 then
+				-- Between a fence and a hut, or up against something: out of there, and round the
+				-- other way.
+				machine.side, machine.freeFor = -machine.side, 2.2
+			end
+			machine.was, machine.wasFor = machine.at, 0
 		end
-		walk(machine, to, dt)
+		local out = (machine.at - goal) * FLAT
+		if far > Rules.CIRCLE * 1.6 or (machine.freeFor > 0 and far > Rules.CIRCLE * 0.6) or out.Magnitude < 0.1 then
+			walk(machine, goal, dt)
+		else
+			-- Round them, never straight at them. Nearer where there is something in the way.
+			local angle = math.atan2(out.X, out.Z) + machine.side * 0.7
+			local round = Vector3.new(math.sin(angle), 0, math.cos(angle))
+			local up = goal * FLAT + Vector3.new(0, machine.at.Y, 0) + UP
+			local wide = if Raid.clear(up, up + round * Rules.CIRCLE) then Rules.CIRCLE else Rules.CIRCLE * 0.7
+			local to = goal + round * wide
+			if to.Z < DoorRules.Z + 7 then
+				machine.side = -machine.side
+				to = Vector3.new(to.X, to.Y, DoorRules.Z + 9)
+			end
+			walk(machine, to, dt)
+		end
 	end
 	local isReady = near ~= nil and far < Rules.KINDS.Sapper.RANGE and Raid.clear(machine.at + UP, Vector3.new(goal.X, machine.at.Y + 5, goal.Z))
 	local what = Rules.step(state, dt, isReady)
@@ -938,7 +961,7 @@ local function sap(machine: Machine, dt: number, crowd: { Near })
 	elseif what == "Act" then
 		local drift = if near and not isInside then near.root.AssemblyLinearVelocity * FLAT else Vector3.zero
 		local ahead = drift * (Rules.MINE_FLIGHT + 0.4)
-		ahead = if ahead.Magnitude > 34 then ahead.Unit * 34 else ahead
+		ahead = if ahead.Magnitude > 26 then ahead.Unit * 26 else ahead -- as far as somebody runs
 		local first = random:NextNumber(0, 2 * math.pi)
 		local count = Rules.mines(machine.crew)
 		for index = 1, count do
@@ -1005,12 +1028,24 @@ end
 
 -- DROPGUN ----------------------------------------------------------------------------------------
 
+-- Flat, and nothing on it: no car, no barrier, no lamp.
+local function isEmpty(at: Vector3): boolean
+	for step = 0, 7 do
+		local to = at + Vector3.new(math.cos(step * math.pi / 4), 0, math.sin(step * math.pi / 4)) * (if step % 2 == 0 then 4.6 else 2.6)
+		local hit = Workspace:Raycast(to + Vector3.new(0, 45, 0), Vector3.new(0, -60, 0))
+		if not hit or math.abs(hit.Position.Y - at.Y) > 0.8 then
+			return false
+		end
+	end
+	return true
+end
+
 -- Where it comes down: next to somebody, under the open sky, and on nobody.
 local function landing(machine: Machine, crowd: { Near }): Vector3
 	local near = choose(machine, crowd)
 	local around = if near and near.root.Position.Z > DoorRules.Z + 4 then near.root.Position else Vector3.new(0, 0, DoorRules.Z + 26)
-	local best = Vector3.new(around.X, 0, around.Z + Rules.LANDS[2])
-	for _ = 1, 14 do
+	local best = Vector3.new(0, 0, DoorRules.Z + 32) -- on the drive: nothing stands there
+	for _ = 1, 24 do
 		local angle = random:NextNumber(0, 2 * math.pi)
 		local to = around + Vector3.new(math.sin(angle), 0, math.cos(angle)) * random:NextNumber(Rules.LANDS[1], Rules.LANDS[2])
 		local top = Vector3.new(to.X, around.Y + 70, to.Z)
@@ -1022,7 +1057,7 @@ local function landing(machine: Machine, crowd: { Near }): Vector3
 		for _, other in War.list do
 			isFree = isFree and (other == machine or ((other.at - to) * FLAT).Magnitude > 9)
 		end
-		if isFree and ground then
+		if isFree and ground and isEmpty(ground.Position) then
 			return ground.Position
 		end
 	end
