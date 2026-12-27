@@ -412,7 +412,7 @@ end
 
 local function mayBegin(isAway: boolean): boolean
 	return not isAway
-		and Hazards.pressing() == 0
+		and Hazards.pressing(state ~= nil and state.dueFor >= Rules.HOLDS) == 0
 		and round:GetAttribute("Siege") ~= true
 		and ((round:GetAttribute("Blackout") or 0) :: number) < Workspace:GetServerTimeNow()
 		and #people() > 0

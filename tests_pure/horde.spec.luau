@@ -16,7 +16,7 @@ local function setup(count, day)
 		drop = function(model) shots[model] = nil end,
 		firedAt = function() return -100 end,
 	}
-	world.stubs["src/server/Hazards"] = { count = function() return 0 end, pressing = function() return 0 end }
+	world.stubs["src/server/Hazards"] = { count = function() return 0 end, pressing = function(isLate) return if world.isBurning and not isLate then 1 else 0 end }
 	world.stubs["src/server/Storm"] = { thick = function() return 0 end }
 	world.stubs["src/server/Credits"] = { add = no }
 	world.stubs["src/server/HuntNews"] = { say = function(text) table.insert(said, text) end }
@@ -373,6 +373,14 @@ return function(t)
 		t.ok(held > 20 and held < 40, tostring(held))
 		t.ok(Rules.wait(state, Rules.ASKS, 200, true), "it comes as soon as it can")
 		t.eq(state.dueFor, 0)
+	end)
+	t.test("a fire left burning puts a wave off, and does not keep it away", function()
+		local s = setup(1)
+		s.world.isBurning = true
+		s.run(60)
+		t.eq(s.round:GetAttribute("Horde"), 0)
+		s.run(45)
+		t.eq(s.round:GetAttribute("Horde"), 1)
 	end)
 	t.test("standing behind the door does not hold it open for a gun in the yard, walking to it does", function()
 		local Door = Pretend.new(".").load("src/shared/DoorRules")

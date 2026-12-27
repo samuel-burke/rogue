@@ -1167,10 +1167,12 @@ end
 
 -- The same without a spy. That one stays until somebody shoots it: whoever let it hang there
 -- had neither waves nor alarms for the rest of the day (seen Dec 27, four minutes of nothing).
-function Hazards.pressing(): number
+-- `isLate`: a wave has waited long enough, and only another attack still holds it back. A fire
+-- that nobody put out did so for good, and kept the machines away.
+function Hazards.pressing(isLate: boolean?): number
 	local number = 0
 	for _, item in live do
-		if item.kind ~= "Spy" then
+		if item.kind ~= "Spy" and (not isLate or item.kind == "Raid" or item.kind == "Siege" or item.kind == "Bomber") then
 			number += 1
 		end
 	end
