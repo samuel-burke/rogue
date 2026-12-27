@@ -473,6 +473,7 @@ local function newWorld(root: string)
 		raw(service).props[name] = fn
 	end
 	method(services.Debris, "AddItem", function() end)
+	services.ContentProvider = { PreloadAsync = function() end }
 	-- No ways in here: whoever asks goes straight (client/Guide.luau).
 	method(services.PathfindingService, "CreatePath", function()
 		return {
