@@ -154,8 +154,8 @@ function WarRules.mine(far: number): number
 end
 
 -- BLACKOUT
-WarRules.BEHIND = 48 -- it comes no nearer than this
-WarRules.PULSE_WIDE, WarRules.DARK = 45, 7 -- DARK: seconds
+WarRules.BEHIND = 36 -- it comes no nearer than this
+WarRules.PULSE_WIDE, WarRules.DARK = 55, 7 -- DARK: seconds
 
 -- DROPGUN
 WarRules.FALL = 1.9 -- seconds from when it is to be seen

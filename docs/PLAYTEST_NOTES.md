@@ -6,7 +6,7 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 
 - A Drop Gun comes with the second wave of day 1, a Sapper with the third, a Blackout with the fourth. All nine are met in five waves.
 - Sapper: circles at 25 studs and throws two mines (more with a crew) around where you will be, never on you. They arm after 0.9 s, blow half a second after somebody is within 5.5 studs, and a shot sets them off. Next to a machine that costs it 9 hits. Its racks go up when it goes down.
-- Blackout: stays 30 to 48 studs back. Every six seconds or so a pulse: lights and roof guns out for 7 s, up to 30 harm within 45 studs in the open. Its generator, on its back, is the soft place.
+- Blackout: stays 22 to 36 studs back. Every six seconds or so a pulse: lights and roof guns out for 7 s, up to 30 harm within 55 studs in the open. Its generator, on its back, is the soft place.
 - Drop Gun: falls for 1.9 s, 13 to 21 studs from somebody, 60 harm to whoever is under it. Shut it takes 4 % of a shot. Open it fires 3 s and cools 2.4 s.
 
 ## For version 51: twelve players, and playing with strangers (Dec 27)
