@@ -8,7 +8,8 @@ local DoorRules = {}
 
 DoorRules.Z = 34 -- the front wall
 DoorRules.HALF = 7 -- how far to the side is still at the door
-DoorRules.OPENS, DoorRules.OPENS_WARY = 13, 7 -- studs from it, and while machines are coming
+DoorRules.OPENS, DoorRules.OPENS_WARY = 13, 3 -- studs from it, and while machines are coming
+DoorRules.AHEAD, DoorRules.AHEAD_WARY = 0.25, 0.5 -- seconds of the way that somebody goes on top of that
 DoorRules.STAYS = 1.2 -- seconds open after the last one is through
 DoorRules.FULL = 100
 DoorRules.BLOW = 3.2 -- a second, for each machine at it. There is room for three
@@ -20,6 +21,22 @@ DoorRules.REACH = 6.5 -- a machine is this near when it beats on it (one stops u
 -- Whether it is one step from the other side.
 function DoorRules.isAcross(at: Vector3, to: Vector3): boolean
 	return (at.Z > DoorRules.Z) ~= (to.Z > DoorRules.Z)
+end
+
+-- Whether it goes up for somebody there. While machines are about, only for who walks to it
+-- or stands in it: the crew starts the day five studs behind it, and whoever just stood there
+-- held it open for a gun out in the yard (Dec 27).
+function DoorRules.isWanted(at: Vector3, going: Vector3, isWary: boolean): boolean
+	local x, z = at.X, at.Z - DoorRules.Z
+	if math.abs(x) >= 11 then
+		return false
+	end
+	local far = math.sqrt(x * x + z * z)
+	if not isWary then
+		return far < DoorRules.OPENS + math.sqrt(going.X * going.X + going.Z * going.Z) * DoorRules.AHEAD
+	end
+	local towards = math.max(0, if z > 0 then -going.Z else going.Z)
+	return far < DoorRules.OPENS_WARY + towards * DoorRules.AHEAD_WARY
 end
 
 -- Who stands where at it. Three abreast beat on it, each at a place of its own, and the

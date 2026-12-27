@@ -5,6 +5,7 @@
 --   GarageDoor.build(round, room)   once
 --   GarageDoor.isShut()             in the way of a machine
 --   GarageDoor.hit(amount)          true if that broke it
+--   GarageDoor.warn()              machines are about: only for who walks to it
 --   GarageDoor.pass(at)             one of ours is on its way through
 --   GarageDoor.reset()              whole again, for a new day
 
@@ -38,6 +39,7 @@ local sparks: ParticleEmitter? = nil
 local looks: { [string]: Model } = {}
 local look = ""
 local left = Rules.FULL
+local waryUntil = 0
 local isOpen = false
 local openUntil = 0
 local bangAt = 0
@@ -123,6 +125,10 @@ function GarageDoor.hit(amount: number): boolean
 	return false
 end
 
+function GarageDoor.warn()
+	waryUntil = os.clock() + 1
+end
+
 function GarageDoor.pass(at: Vector3)
 	if ((at - MIDDLE) * FLAT).Magnitude < Rules.OPENS then
 		openUntil = os.clock() + Rules.STAYS
@@ -171,14 +177,12 @@ end
 
 -- Somebody of ours near it. A drone that comes in has the code for it.
 local function isWanted(room: Instance): boolean
-	local reach = if (round:GetAttribute("Horde") or 0) ~= 0 then Rules.OPENS_WARY else Rules.OPENS
+	local isWary = os.clock() < waryUntil or (round:GetAttribute("Horde") or 0) ~= 0
 	for _, player in Players:GetPlayers() do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and root.Position.Y < 14 then
-			local way = (root.Position - MIDDLE) * FLAT
-			-- Somebody on the run has it open in time.
-			if way.Magnitude < reach + root.AssemblyLinearVelocity.Magnitude * 0.25 and math.abs(way.X) < 11 then
+			if Rules.isWanted(root.Position, root.AssemblyLinearVelocity, isWary) then
 				return true
 			end
 		end

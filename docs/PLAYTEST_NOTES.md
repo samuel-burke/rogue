@@ -2,6 +2,13 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 60: the garage door in an attack, the XP card (Dec 27)
+
+- The crew starts the day five studs behind the garage door, and the door went up for anybody within seven: whoever stood at the start held it open, and the walkers' shoulder guns shot them through it from the yard. While walkers or a wave are about it opens only for who walks to it or stands in it (`DoorRules.isWanted`). A raid counts as well as a wave now (`GarageDoor.warn`).
+- The XP card stands above the title of the last screen; it lay over it.
+- Seen in Studio for the first time: things in the inventory change places, by dragging and with two number keys. Not yet: that it is remembered in the next session.
+- Please watch: whether the door is quick enough for somebody running home.
+
 ## For version 59: fire in the launch films (Dec 27)
 
 - The missiles in THE LAST WAR and the rocket in THE LAST WAY UP stood on solid glowing shapes. They have real fire now (`FireLook.jet`). Both films were watched in Studio.

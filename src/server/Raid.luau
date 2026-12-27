@@ -2115,6 +2115,9 @@ function Raid.begin(item: Item, crew: number)
 			end
 		end
 
+		if #walkers > 0 then
+			GarageDoor.warn()
+		end
 		ram(walkers)
 		local crowd = people()
 		local pried: { [string]: boolean } = {}
