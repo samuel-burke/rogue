@@ -231,7 +231,7 @@ local SOUNDS: { [string]: Entry } = {
 	WarSteam = { ids = { 9116495722 }, volume = 1.2, cut = 1, speed = 0.7, near = 16, far = 110, gap = 0.4, hunt = true },
 	WarFind = { ids = { 9118327718, 9118365353 }, volume = 1.2, cut = 1, speed = 0.8, near = 40, far = 300, gap = 0.3, hunt = true },
 	WarLock = { ids = { 9118348761, 9118358110 }, volume = 1.7, cut = 0.6, speed = 1.25, near = 40, far = 300, gap = 0.2, hunt = true },
-	WarRail = { ids = { 9116275998 }, volume = 1.5, cut = 1.8, speed = 0.45, near = 50, far = 420, gap = 0.2, hold = 0.6, with = "HeliShot", hunt = true },
+	WarRail = { ids = { 9116275998 }, volume = 1.2, cut = 1.8, speed = 0.45, near = 50, far = 420, gap = 0.2, hold = 0.6, with = "HeliShot", hunt = true },
 	WarSpin = { ids = { 9116983420 }, volume = 1.1, cut = 1.3, speed = 1.9, near = 26, far = 240, gap = 0.3, hunt = true },
 	WarGun = { ids = { 9112910429 }, volume = 0.5, cut = 0.25, speed = 0.85, near = 28, far = 300, gap = 0.09, hunt = true },
 	WarEngine = { ids = { 9116983417 }, volume = 0.55, cut = 1, speed = 0.6, near = 14, far = 120, gap = 0.75, hunt = true },
