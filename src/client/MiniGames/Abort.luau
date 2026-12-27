@@ -186,7 +186,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Game: Types.Game = {
-	goal = "Haul it down. Let go when it goes red",
+	goal = "The lever burns when it goes red",
 	start = start,
 }
 

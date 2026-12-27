@@ -200,7 +200,7 @@ function Sneak.start(strike: Mission.Strike): Mission.Mission
 			strike.tell("Seen", nest.frame.Position)
 			if not hasBeenSeen then
 				hasBeenSeen = true
-				strike.say("A light has found you. Get out of it.", "Bad")
+				strike.say("A light has found you.", "Bad")
 			end
 		end
 		local isSure = event == "Alarm"

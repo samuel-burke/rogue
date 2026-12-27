@@ -872,7 +872,7 @@ function DeadAirHud.start(round: Instance)
 			end
 			-- The power first: without it the other two can do nothing.
 			if current.emptyAt > 0 and current.emptyAt - now() < FEED_WARNING then
-				table.insert(list, { place = "power", note = "FEED THE ANTENNA" })
+				table.insert(list, { place = "power", note = "POWER HOUSE" })
 			end
 			if not current.manned.tower then
 				table.insert(list, { place = "tower", note = "COMMS TOWER" })

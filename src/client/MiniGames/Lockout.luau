@@ -358,7 +358,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Lockout: Types.Game = {
-	goal = "Pull the cables with long red pulses, then lock the doors",
+	goal = "Some of these cables are EON's. Theirs pulse long and red",
 	start = start,
 }
 

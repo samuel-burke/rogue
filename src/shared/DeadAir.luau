@@ -543,41 +543,41 @@ function DeadAir.words(picture: { [string]: any }, side: string): { string }
 	return {}
 end
 
--- One short line: what to do now.
+-- One short line: how it stands. Never what to do about it.
 function DeadAir.goal(picture: { [string]: any }, side: string): string
 	local step = picture.step
 	if picture.isDark then
-		return "No power. Feed the antenna from the power house."
+		return "The antenna is dead. It gets its power from the power house."
 	elseif step == "There" then
 		if picture.handset then
-			return "Comms are out. Go to the comms tower."
+			return "Comms are out. The tower is not answering."
 		elseif side == "Desk" then
-			return "Somebody has to reach the tower."
+			return "Nobody is at the tower."
 		elseif side == "Tower" then
-			return "Somebody has to reach the roof desk."
+			return "Nobody is at the roof desk."
 		end
-		return "Comms are out. One to the roof desk, one to the tower."
+		return "Comms are out. The roof desk and the tower are both empty."
 	elseif step == "Power" then
-		return if side == "Tower" then "Hold the breaker." else "The tower needs power. Hold its breaker."
+		return if side == "Tower" then "The breaker will not stay on by itself." else "The tower has no power."
 	elseif step == "LineUp" then
 		if side == "Desk" then
-			return "Tell the tower which way to turn."
+			return "The tower cannot see this signal."
 		elseif side == "Tower" then
-			return if picture.handset then "Turn the dish toward the signal." else "Turn the dish. The desk sees the signal."
+			return if picture.handset then "The dish points at nothing." else "The dish points at nothing. Only the desk sees the signal."
 		end
-		return "The dish has to find the signal."
+		return "The dish points at nothing."
 	elseif step == "Name" then
 		if side == "Desk" then
-			return "Ask for the name on the plate. Trust nothing else."
+			return "EON made up all of these names but one."
 		elseif side == "Tower" then
-			return if picture.handset then "Pick the name on the plate." else "Read the plate to the desk."
+			return if picture.handset then "EON made up all of these names but one." else "The antenna's real name is on its plate."
 		end
-		return "They need the antenna's real name."
+		return "Only one of the names is real."
 	end
 	if picture.handset then
-		return "Hold the key until it is sent."
+		return "The key springs back."
 	end
-	return if side == "" then "Cover the tower. A bomber is coming." else "Hold together until it is sent."
+	return if side == "" then "A bomber is on its way to the tower." else "Both keys spring back."
 end
 
 return DeadAir

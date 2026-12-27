@@ -2095,7 +2095,7 @@ function Raid.begin(item: Item, crew: number)
 			mast = makeMast(RaidRules.mastAt(mastTurn, mastRoll), smash)
 			hooks.round:SetAttribute("RaidMast", mastTurn)
 			if mastTurn == 1 then
-				hooks.say("A mast on the roof steers them. Smash it and they hang.", "Plain")
+				hooks.say("A mast on the roof steers them.", "Plain")
 			end
 		end
 

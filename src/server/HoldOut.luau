@@ -211,12 +211,12 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 				end
 				if RaidRules.isHunt(hold.waves) and walkers.count() < RaidRules.hunters(strike.crew(), strike.level) then
 					walkers.send(frame * WALK_FROM[hold.waves // RaidRules.HUNT_EVERY % 2 + 1], strike.crew(), RaidRules.isHeavyHunt(strike.level) and walkers.count() == 0)
-					strike.say("One is coming on foot. Do not let it reach you.", "Bad")
+					strike.say("One is coming on foot.", "Bad")
 				end
 				strike.tell("Wave", frame.Position)
 			else
 				setScreen(false)
-				strike.say(if Hideouts.isHeld(hold) then "The screen is down for good. The boxes have power. Clear them out first." else "The screen is down and the boxes have power. Find a plug.", "Good")
+				strike.say(if Hideouts.isHeld(hold) then "The screen is down for good. The boxes have power, and they are not alone." else "The screen is down and the boxes have power.", "Good")
 			end
 		end
 		showLamps()

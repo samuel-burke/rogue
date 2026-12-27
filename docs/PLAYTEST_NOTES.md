@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 58: the last orders off the screen (Dec 27)
+
+- The comms mission (Dead air), Breakers, Lockout, Abort and command's lines at the hideouts say how things stand and no longer what to do. A test in `deadair.spec` fails if a Dead air line starts with an order.
+- Please watch: whether a new crew finds out by itself that the dish has to be turned, and that both keys are held together.
+
 ## For version 57: war machines beside the roads (Dec 27)
 
 - Out driving in the south with no strike on, what waits by the road can be a Tracker, Breacher or Longshot in place of the walkers: never the first lot of a day, and a bit under half of those after it (`RoadWalkerRules.hasWar`). It sees 170 studs, keeps near its place, and is gone once nobody is within 420.

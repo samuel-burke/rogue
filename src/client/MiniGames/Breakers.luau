@@ -329,7 +329,7 @@ local function start(area: Frame, level: number, seed: number, api: Types.Api): 
 end
 
 local Breakers: Types.Game = {
-	goal = "Throw the breakers. Keep both bars under the line",
+	goal = "Both halves of the grid are close to the line",
 	start = start,
 }
 

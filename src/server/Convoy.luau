@@ -431,7 +431,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 		Nest.wake(strike.nest())
 		walkers = Raid.hunt(strike.swarm, strike.nest().frame, strike.level, crew)
 		strike.tell("Opens", frame.Position)
-		strike.say("It is open. Get to the machine.", "Good")
+		strike.say("It is open.", "Good")
 	end
 
 	-- THE CHASE -------------------------------------------------------------------------
@@ -546,7 +546,7 @@ function Convoy.start(strike: Mission.Strike): Mission.Mission
 				strike.gone()
 				return
 			elseif event == "Warns" then
-				strike.say("It is making for the hills. Stop it now.", "Bad")
+				strike.say("It is making for the hills.", "Bad")
 			end
 			follow(hauler, frame, convoy.speed)
 			for _, truck in trucks do

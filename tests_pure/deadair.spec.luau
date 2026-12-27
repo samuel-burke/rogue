@@ -467,6 +467,9 @@ return function(t)
 					local picture = { step = step, handset = handset, result = "", plate = "X" }
 					local goal = DeadAir.goal(picture, side)
 					t.ok(#goal > 0 and #goal <= 60, `{step} {side}: {goal}`)
+					for _, order in { "Go", "Hold", "Turn", "Tell", "Ask", "Read", "Pick", "Feed", "Cover" } do
+						t.ok(goal:match("^%a+") ~= order and not goal:find(`%. {order} `), `an order: {goal}`)
+					end
 					t.ok(#DeadAir.words(picture, side) <= 5)
 				end
 			end
@@ -858,7 +861,7 @@ return function(t)
 		t.eq(s.gui("DeadAirHud"), nil)
 	end)
 
-	t.test("dead air screens: the strip says what to do, and goes away with the mission", function()
+	t.test("dead air screens: the strip says how it stands, and goes away with the mission", function()
 		local s = screens("Tower", 5)
 		s.world.run(0.1)
 		t.ok(not s.gui("DeadAirHud").Enabled)
@@ -867,7 +870,7 @@ return function(t)
 		s.share()
 		s.run(0.2)
 		t.ok(s.gui("DeadAirHud").Enabled)
-		t.eq(s.find("Goal", s.gui("DeadAirHud")).Text, "Hold the breaker.")
+		t.eq(s.find("Goal", s.gui("DeadAirHud")).Text, "The breaker will not stay on by itself.")
 		t.ok(s.find("Marker1", s.gui("DeadAirMarkers")).Visible)
 		t.eq(s.find("Note", s.gui("DeadAirMarkers")).Text, "BREAKER")
 		s.round:SetAttribute("Tower", "")

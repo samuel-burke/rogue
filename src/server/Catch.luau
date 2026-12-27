@@ -59,7 +59,7 @@ function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: (
 			HideSites.fell(index, way)
 			Mission.sparks(mast.head, 1.6)
 			strike.tell("Mast", mast.foot)
-			strike.say("It is cut off. Now get the plug.", "Good")
+			strike.say("It is cut off. It has only this one place now.", "Good")
 		end
 		HideSites.open(true)
 		Nest.wake(strike.nest())
@@ -98,7 +98,7 @@ function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: (
 			local event = Rules.step(it, dt, near, mast ~= nil and Rules.canRun(runs))
 			if event == "Sends" then
 				track()
-				strike.say("It is sending itself out. Break the mast.", "Bad")
+				strike.say("It is sending itself out, up the mast.", "Bad")
 				strike.tell("Sends", middle)
 			elseif event == "Stuck" then
 				strike.say("It has nowhere left to go.", "Good")
