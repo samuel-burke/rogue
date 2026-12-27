@@ -2,6 +2,14 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 48: inventory and roof guns (Dec 26)
+
+- Sidearm 1, rifle 2, flashlight 3. A player can move anything: drag a slot onto another (thumb, or pointer with Left Alt), or hold its number and press another. The empty slots show meanwhile. Saved for the player (`belt` in SaveStore). Seen in Studio: hold 1, press 5.
+- The big gun on the roof (`RoofGun`) had no way to use it: it only fired by itself when AVIATION was beaten. Now it can be used like the two at the edge: all the way round, nearly straight up, range 340, 5 a hit. It cannot point down into the yard. Seen in Studio: a drone fell to three hits.
+- All three refused, without a word, somebody with an extinguisher or a load in the hands. Now that goes away first.
+- The charge bar of the extinguisher, and its button on a phone, also showed behind a gun on the roof. Gone.
+- Waves 1 and 2 have two and one more hunters for crews. Not measured with two clients yet.
+
 ## For version 47: waves measured with two real clients (Dec 26)
 
 `ExecuteMultiplayerTestAsync(2, "Waves")` and `"Waves used"` (`tests_play/WavesServer.server.luau`): one with the rifle in the yard, one at the roof gun, nobody ever dies, no alarms.

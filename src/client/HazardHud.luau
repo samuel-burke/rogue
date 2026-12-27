@@ -403,7 +403,8 @@ function HazardHud.start(room: Instance, round: Instance)
 
 		-- Hands
 		local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		local tool = player:GetAttribute("Tool")
+		-- A gun on the roof is a Tool as well, with a trigger and heat of its own.
+		local tool = if player:GetAttribute("Tool") == "Extinguisher" then "Extinguisher" else nil
 		local burnt = ((player:GetAttribute("BurntUntil") or 0) :: number) - time
 		local text, fill, color = "", nil :: number?, Kit.CYAN
 		if held then

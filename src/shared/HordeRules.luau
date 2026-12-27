@@ -79,7 +79,8 @@ function HordeRules.counts(push: number, crew: number, day: number): { [Role]: n
 		-- Somebody alone has every wave to themself but none while they are out. Two have
 		-- them all day long, with one at home: no more of them than for one.
 		Breaker = (if more == 0 then 3 else 2) + math.floor(hard * (if more == 0 then 2.4 else 1.5) + math.max(more - 1, 0) * 1.5),
-		Hunter = 2 + math.floor(hard * (if more == 0 then 1.8 else 1.2) + math.max(more - 1, 0) * 1.3),
+		-- Two with a gun on the roof were done with the first two waves in 20 seconds (Dec 26).
+		Hunter = 2 + math.floor(hard * (if more == 0 then 1.8 else 1.2) + math.max(more - 1, 0) * 1.3) + (if more > 0 then math.max(0, 3 - push) else 0),
 		Guard = if push < 2 then 0 else 1 + math.floor((hard + more) / 2),
 	}
 end
