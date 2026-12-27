@@ -2,6 +2,16 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 50 (Dec 26)
+
+- Three more war machines: Scorcher (flamethrower), Volley (rocket launcher), Crusher (giant).
+- Shields stop bullets, armor takes most of them. One rifle magazine on a Breacher: chest armor -26 %, knee joint -64 %, shield -2.5 %.
+- Real-looking fire (shared/FireLook.luau), a straight flame, modeled rockets with fire and smoke.
+- Guns point where they shoot. Longshot, Tracker, Scorcher: 0.00 studs off. EON's walkers: 0.0 degrees sideways once locked on. Helicopter: about 1 to 2 degrees, 4 to 7 on the first round of a burst. Our own robots turn the gun first (mean 4.4 degrees, now and then one is caught turning).
+- Five war machines and walkers in a wave: 58 fps on the Mac.
+- Test trap: HuntHorde = 3 at the start kills an idle player before 28 s and the day is lost. Raise the health as soon as the character is there.
+- Not checked: two players with these machines, new fire inside the base and on cars seen close up.
+
 ## For version 49: the first three war machines (Dec 26)
 
 - One comes with each wave: on day 1 a Breacher, a Tracker, then a Longshot; later days in any order. Rules in `shared/WarRules.luau`, `server/War.luau`, drawn by `client/WarMachines.luau`, models from `assets/warmachines`.
