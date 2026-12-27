@@ -349,6 +349,19 @@ return function(t)
 		end
 	end)
 
+	t.test("a call nobody takes ends on time, with machines in the yard as well", function()
+		for _, isPushed in { false, true } do
+			local day = newDay()
+			HuntDay.ring(day, false)
+			day.isPushed = isPushed
+			local left = day.orderEnds - day.clock
+			run(day, left - 1)
+			t.ok(day.order, "it still rings")
+			run(day, 2)
+			t.eq(day.order, nil, tostring(isPushed))
+		end
+	end)
+
 	t.test("right is worth the same for a true call and a lie. Wrong costs", function()
 		for _, isFake in { true, false } do
 			for _, isTrusted in { true, false } do

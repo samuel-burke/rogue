@@ -823,6 +823,14 @@ local function hangUp(day: Day)
 	end
 end
 
+-- A call that nobody took in time.
+local function ringOut(day: Day)
+	if day.order and day.clock >= day.orderEnds then
+		say(day, "Nobody answered. The line is dead.", "Plain", "Dead")
+		hangUp(day)
+	end
+end
+
 -- Call often. `dt` in seconds, `isEmpty` when nobody at all is home. Gives back what has to happen, oldest first.
 function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 	if day.stage ~= "Over" then
@@ -834,6 +842,7 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 		elseif day.isPushed and not isOut then
 			-- What is on already runs on. Nothing new.
 			day.nextAt += dt
+			ringOut(day)
 			if day.second then
 				day.second.at += dt
 			end
@@ -871,10 +880,7 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 				hurt(day, HuntDay.BLEED * held * dt)
 			end
 			if day.order then
-				if day.clock >= day.orderEnds then
-					say(day, "Nobody answered. The line is dead.", "Plain", "Dead")
-					hangUp(day)
-				end
+				ringOut(day)
 			elseif day.opening == "Phone" and day.calls == 0 and day.clock >= 5 and day.waves == 0 then
 				call(day, false)
 			elseif day.clock >= day.nextAt then

@@ -22,12 +22,13 @@ local player = Players.LocalPlayer
 local Markers = {}
 
 -- WHERE A MARKER MAY GO, on the whole picture. Read ten times a second at most.
+local TOP = 56 -- below the CREW button (Menu.luau)
 local SPEECH = 70 -- down from the box at the top (StoryScreens.luau)
 local HOTBAR = 76 -- up from the bottom (ItemsHud.luau)
 -- The thumb buttons' block, from the bottom right corner (View.luau, HazardHud.luau).
 local THUMBS_SMALL, THUMBS_LARGE = Vector2.new(178, 230), Vector2.new(270, 280)
 local safe: ScreenGui? = nil -- empty: as large as the safe part of the screen
-local keep = { left = 0, top = 48, right = 0, bottom = 0, thumbs = nil :: Vector2? }
+local keep = { left = 0, top = TOP, right = 0, bottom = 0, thumbs = nil :: Vector2? }
 local keepAt = 0
 local NO_BOX = 72
 local under = NO_BOX -- the first free line below the box
@@ -63,7 +64,7 @@ local function readKeep(view: Vector2)
 	keep.left, keep.right = from.X + 10, to.X - 10
 	shift = from
 	-- The line of alarms can be up without the box.
-	keep.top = math.max(48, if bar then bar.Max.Y + 6 elseif under > NO_BOX then under else 0)
+	keep.top = math.max(TOP, if bar then bar.Max.Y + 6 elseif under > NO_BOX then under else 0)
 	-- What is being said has the place under the box while it lasts.
 	if isOn("StoryMessage") then
 		keep.top = math.max(keep.top, under + SPEECH)
