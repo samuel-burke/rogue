@@ -21,6 +21,9 @@
       },
       "NewPartsServer": {
         "$path": "tests_play/NewPartsServer.server.luau"
+      },
+      "WavesServer": {
+        "$path": "tests_play/WavesServer.server.luau"
       }
     },
     "StarterPlayer": {

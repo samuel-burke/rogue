@@ -2,6 +2,23 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 47: waves measured with two real clients (Dec 26)
+
+`ExecuteMultiplayerTestAsync(2, "Waves")` and `"Waves used"` (`tests_play/WavesServer.server.luau`): one with the rifle in the yard, one at the roof gun, nobody ever dies, no alarms.
+
+| Wave | Good pair | Used-to-it pair | Lost by the one below (used to it) |
+|---|---|---|---|
+| 1 | 17 s | 20 s | 0 |
+| 2 | 26 s | 34 s | 42 |
+| 3 | 76 s | 109 s, not beaten | 2576 |
+| 4 | 77 s | 109 s, not beaten | 2526 |
+| 5 | not tried | 109 s, not beaten | 2524 |
+
+- The good pair was measured with alarms going on that nobody answered.
+- With somebody in the yard the machines go for them. They tore 0 to 1 % off the base in a whole wave. **So the table for 46 below is wrong where it says that tearing beats a crew**: the simulation lets every breaker tear. The lower cap does no harm, but it is not what decides a day. Do not trust the win rates of `PUSH=1` before the simulation knows this.
+- What did take the base from 100 to 0 in waves 4 and 5: fires that the bombers of wave 3 had started. Nobody put them out. Each flame costs 0.22 % a second, and they spread every 7 seconds.
+- Gone from the screen: "The code book is on the table.", the tips on guns, and the keys beside the item bar on PC.
+
 ## For version 46: a crew has a chance (Dec 26)
 
 `PUSH=1 ROGUE_WIDE=1 lune run tools/simulate_hunt <crew> games` now has the real toughness (54 hits for one wave machine alone, 40 for a crew), the rifle, its ammunition and both roof guns. It showed that good players alone win 13 to 56 % of whole games, and any crew of two to five almost none: a wave took up to 40 % of the base from everybody, and only somebody alone is spared while out. Now a wave takes 20 to 24 % at most from a crew (`HordeRules.HARM_MOST`). Good crews win some 10 to 75 % by how they play, used-to-it ones 0 to 3 %, new ones none. Alone nothing changed. The players are guesses, hit rates too, and for six to eight the model is no use. To try with real people.
