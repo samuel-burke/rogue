@@ -62,8 +62,7 @@ local SAY_SECONDS = 3.5
 local SAY_WAIT = 6 -- after that the moment has passed
 local SAY_W, SAY_H = 340, 42
 
-local CARD_W, CARD_H = 204, 198
-local HINT_CALLS = 1
+local CARD_W, CARD_H = 204, 184
 local GUARD = 0.35 -- a press that was meant for something else
 
 -- The wall before anything is traced.
@@ -473,7 +472,6 @@ end
 
 -- THE CALL ----------------------------------------------------------------------------
 
-local seen = 0 -- calls this player has had, this visit
 
 local function startCall(round: Instance)
 	-- Under Roblox's own buttons, as the alarm list was.
@@ -499,10 +497,6 @@ local function startCall(round: Instance)
 	words.FontFace = Kit.MEDIUM
 	words.RichText = true
 	words.TextYAlignment = Enum.TextYAlignment.Top
-	local hint = Kit.centered(card, 4, CARD_H - 17, CARD_W - 8, 14, 12, WARM)
-	hint.Name = "Hint"
-	hint.TextWrapped = false
-	hint.Text = "The code book is on the table."
 
 	local order: Order? = nil
 	local isAnswered = false
@@ -591,13 +585,10 @@ local function startCall(round: Instance)
 		end
 		order = data
 		isAnswered = false
-		seen += 1
 		version += 1
 		local mine = version
 		words.Text = HuntHud.call(data)
 		title.Text = `LINE {number(data.line, 1)}   {HuntOrder.time(number(data.hour, 0))}`
-		hint.Visible = seen <= HINT_CALLS
-		card.Size = UDim2.fromOffset(CARD_W, if hint.Visible then CARD_H else CARD_H - 14)
 		for _, pair in buttons do
 			pair.button.Active = true
 			pair.button.BackgroundColor3 = Kit.ROW

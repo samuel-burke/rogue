@@ -532,14 +532,14 @@ return function(t)
 		t.eq(look({ isFake = true, lie = "Word" }), look({ isFake = false }))
 	end)
 
-	t.test("the hint is there for the first call only", function()
+	t.test("the card never says where to look", function()
 		local s = setup()
 		s.set("Hunt", HUNT)
 		s.start()
 		for id = 1, 3 do
 			s.set("HuntOrder", order(s, id))
 			s.run(0.3)
-			t.eq(s.me.PlayerGui.HuntCall.Card.Hint.Visible, id <= 1, `call {id}`)
+			t.ok(not s.me.PlayerGui.HuntCall.Card:FindFirstChild("Hint"), `call {id}`)
 			s.set("HuntOrder", "")
 			s.run(0.2)
 		end

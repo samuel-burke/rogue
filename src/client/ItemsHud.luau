@@ -530,14 +530,14 @@ function ItemsHud.start()
 		hint.Text = `{awayKey}  {step or ""}`
 			.. (if maySip then `\n{if isPad then "DOWN" else "CLICK"}  SIP` else "")
 			.. (if mayDrop then `\n{if isPad then "DOWN" else "BACKSPACE"}  {if place == CAN then "PUT BACK" else "DROP"}` else "")
-		if step == "TAKE OUT" and not isPad then
-			hint.Visible = false -- the numbers are on the slots
+		if not isPad and (step == "TAKE OUT" or (step == "PUT AWAY" and place > 0)) then
+			hint.Visible = false -- the numbers are on the slots, and nobody has to be told twice
 		end
 		notice.Position = UDim2.new(0.5, 0, 1, -base - SLOT - (if isRiding then 0 else 44))
 	end
 
 	local function explain(thing: { title: string, use: string })
-		if thing.title == "FLASHLIGHT" or thing.title == "SIDEARM" then
+		if thing.title == "FLASHLIGHT" or thing.title == "SIDEARM" or thing.title == "RIFLE" or thing.title == "SHOTGUN" then
 			usesUntil = 0 -- everybody knows what it is for
 			return
 		end
