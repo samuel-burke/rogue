@@ -552,6 +552,10 @@ local function build(room: Instance)
 	rows.Padding = UDim.new(0, 6)
 	rows.SortOrder = Enum.SortOrder.LayoutOrder
 	rows.Parent = list
+	local findButton, findStroke = button(crewsPanel, 14, 0, 272, 40, 15, "FIND A CREW", function()
+		send("Find")
+	end)
+	findStroke.Color = Kit.AMBER
 	local openButton, openStroke = button(crewsPanel, 14, 0, 272, 40, 15, "", function()
 		if info then
 			send("Open", not info.open)
@@ -677,8 +681,9 @@ local function build(room: Instance)
 		end
 		leaveButton.Position = UDim2.fromOffset(14, tall - 54)
 		local isMany = info ~= nil and #info.members > 1
+		findButton.Position = UDim2.fromOffset(14, tall - 100)
 		openButton.Position = UDim2.fromOffset(14, tall - (if isMany then 100 else 54))
-		list.Size = UDim2.fromOffset(272, tall - 70 - (if isMany then 108 else 62))
+		list.Size = UDim2.fromOffset(272, tall - 70 - 108)
 		local w, h = (PANEL_W - 28 - 8) / 2, (tall - 28 - 24) / 4
 		for index in cards do
 			local card = looksPanel:FindFirstChild(NAMES[index]) :: TextButton
@@ -734,6 +739,7 @@ local function build(room: Instance)
 		openButton.Text = if crew.open then "ANYONE CAN JOIN YOU" else "FRIENDS ONLY"
 		openStroke.Color = if crew.open then Kit.GREEN else Kit.CYAN
 		leaveButton.Visible = #crew.members > 1
+		findButton.Visible = #crew.members == 1
 		local taken = {}
 		for _, member in crew.members do
 			taken[member.look] = true

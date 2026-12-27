@@ -178,6 +178,19 @@ function Crews.join(board: Board, user: number, crew: Crew): boolean
 	return true
 end
 
+-- For somebody who takes any crew: the fullest open one here with room.
+function Crews.best(board: Board, user: number): Crew?
+	local best: Crew? = nil
+	for _, crew in board.crews do
+		if crew.isOpen and not crew.isGone and #crew.members < Crews.MOST and Crews.of(board, user) ~= crew then
+			if not best or #crew.members > #best.members then
+				best = crew
+			end
+		end
+	end
+	return best
+end
+
 -- Back to a crew of one. True if that changed anything.
 function Crews.leave(board: Board, user: number, code: string): boolean
 	local crew = Crews.of(board, user)

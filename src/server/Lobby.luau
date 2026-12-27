@@ -151,6 +151,7 @@ if places then
 		while next(writing) and os.clock() < giveUp do
 			task.wait(0.1)
 		end
+		-- What was posted for anybody runs out by itself (AD_SECONDS).
 	end)
 end
 
@@ -163,6 +164,86 @@ local function findCode(code: string): Place?
 		return map:GetAsync(code)
 	end)
 	return if ok and type(place) == "table" then place :: any else nil
+end
+
+-- FOR ANYBODY ---------------------------------------------------------------------
+
+-- Open crews in every menu server, and open games with room, the fullest first. Samuel,
+-- Dec 26: "Is there pairing with randoms matchmaking?"
+type Ad = { own: string?, job: string?, code: string?, count: number }
+local AD_SECONDS, AD_AGAIN, AD_STEP = 90, 35, 3
+local ads: MemoryStoreSortedMap? = nil
+if not RunService:IsStudio() then
+	local ok, map = pcall(function()
+		return MemoryStoreService:GetSortedMap("OpenCrews")
+	end)
+	ads = if ok then map else nil
+end
+local isOpenGame = false -- "Crew": anybody may drop in
+local posted: { [string]: { count: number, at: number } } = {}
+
+local function wantedAds(): { [string]: Ad }
+	local list = {}
+	if mode == "Crew" then
+		local count = #Players:GetPlayers()
+		if isOpenGame and not isOver and count > 0 and count < Crews.MOST then
+			list["game:" .. game.PrivateServerId] = { own = game.PrivateServerId, code = crewCode, count = count }
+		end
+	elseif mode == "Menu" then
+		for _, crew in board.crews do
+			if crew.isOpen and not crew.isGone and #crew.members < Crews.MOST then
+				list["crew:" .. crew.code] = { job = game.JobId, code = crew.code, count = #crew.members }
+			end
+		end
+	end
+	return list
+end
+
+-- One after the other, so that the last word is the one that stays.
+local function postAds()
+	local map = ads
+	if not map then
+		return
+	end
+	local list = wantedAds()
+	for key in table.clone(posted) do
+		if not list[key] then
+			posted[key] = nil
+			pcall(function()
+				map:RemoveAsync(key)
+			end)
+		end
+	end
+	for key, ad in list do
+		local was = posted[key]
+		if not was or was.count ~= ad.count or os.clock() - was.at > AD_AGAIN then
+			if pcall(function()
+				map:SetAsync(key, ad, AD_SECONDS, ad.count)
+			end) then
+				posted[key] = { count = ad.count, at = os.clock() }
+			end
+		end
+	end
+end
+
+-- Somewhere else, the fullest first.
+local function findAd(): Ad?
+	local map = ads
+	if not map then
+		return nil
+	end
+	local ok, found = pcall(function()
+		return map:GetRangeAsync(Enum.SortDirection.Descending, 20)
+	end)
+	for _, item in if ok and type(found) == "table" then found else {} do
+		local ad = item.value
+		if type(ad) == "table" and type(ad.count) == "number" and ad.count < Crews.MOST and not posted[item.key] then
+			if type(ad.own) == "string" or (type(ad.job) == "string" and ad.job ~= game.JobId and type(ad.code) == "string") then
+				return ad
+			end
+		end
+	end
+	return nil
 end
 
 -- SHARING -------------------------------------------------------------------------
@@ -348,7 +429,7 @@ local function goTogether(crew: Crews.Crew)
 	local own = crew.own or HttpService:GenerateGUID(false)
 	crew.own = own
 	local code = crew.code
-	local isGoing = send(players, { crew = code, size = #players, level = crew.level, looks = looksOf(players) }, function(options)
+	local isGoing = send(players, { crew = code, size = #players, level = crew.level, open = crew.isOpen, looks = looksOf(players) }, function(options)
 		options.ReservedServerId = own
 	end, function(player)
 		if player.Parent == Players then
@@ -422,6 +503,48 @@ local function byCode(player: Player, text: unknown)
 	end
 end
 
+-- Any crew will do: one here, one in another menu, a game with room, or whoever comes next.
+local finding: { [Player]: boolean } = {}
+local function findCrew(player: Player)
+	local own = Crews.of(board, player.UserId)
+	if finding[player] or not own or own.isGone or #own.members > 1 then
+		return
+	end
+	local here = Crews.best(board, player.UserId)
+	if here then
+		moveTo(player, here)
+		return
+	end
+	finding[player] = true
+	local ad = findAd()
+	finding[player] = nil
+	-- That took a moment.
+	own = Crews.of(board, player.UserId)
+	if player.Parent ~= Players or not own or own.isGone or #own.members > 1 or own.leavesAt > 0 then
+		return
+	end
+	local function wait(_: Player?)
+		local crew = Crews.of(board, player.UserId)
+		if player.Parent == Players and crew and Crews.act(board, player.UserId, "Open", true, 0, 1) then
+			share()
+			tell(player, "Nobody yet. Anyone can join you now.")
+		end
+	end
+	if not ad then
+		wait()
+		return
+	end
+	tell(player, if ad.own then "Found a crew. Going in." else "Found a crew.")
+	local data: { [string]: any } = if ad.own then { crew = ad.code, size = 0, open = true, looks = looksOf({ player }) } else { join = ad.code, looks = looksOf({ player }) }
+	send({ player }, data, function(options)
+		if ad.own then
+			options.ReservedServerId = ad.own
+		else
+			options.ServerInstanceId = ad.job :: string
+		end
+	end, wait)
+end
+
 local function onAsk(player: Player, action: unknown, value: unknown)
 	local clock = os.clock()
 	if type(action) ~= "string" or clock - (askedAt[player] or 0) < ASK_GAP then
@@ -473,6 +596,11 @@ local function onAsk(player: Player, action: unknown, value: unknown)
 		if clock - (codeAt[player] or 0) >= CODE_GAP then
 			codeAt[player] = clock
 			byCode(player, value)
+		end
+	elseif action == "Find" then
+		if clock - (codeAt[player] or 0) >= CODE_GAP then
+			codeAt[player] = clock
+			findCrew(player)
 		end
 	elseif action == "Leave" then
 		local code = newCode()
@@ -529,6 +657,12 @@ local function welcome(player: Player)
 		end
 		if type(data.level) == "number" and data.level % 1 == 0 then
 			level = math.clamp(data.level, 1, 5)
+		end
+		isOpenGame = isOpenGame or data.open == true
+		-- Two found the last place at the same time.
+		if #Players:GetPlayers() > Crews.MOST then
+			Lobby.home({ player })
+			return
 		end
 		local code = Crews.read(data.crew)
 		if code then
@@ -613,7 +747,7 @@ local function welcome(player: Player)
 end
 
 local function goodbye(player: Player)
-	askedAt[player], codeAt[player], trips[player], again[player], leaving[player] = nil, nil, nil, nil, nil
+	askedAt[player], codeAt[player], trips[player], again[player], leaving[player], finding[player] = nil, nil, nil, nil, nil, nil
 	toldCode[player] = nil
 	local at = table.find(toMenu, player)
 	if at then
@@ -704,6 +838,14 @@ function Lobby.start(newRound: Instance)
 	Players.PlayerRemoving:Connect(goodbye)
 	for _, player in Players:GetPlayers() do
 		task.spawn(welcome, player)
+	end
+	if ads then
+		task.spawn(function()
+			while true do
+				postAds()
+				task.wait(AD_STEP)
+			end
+		end)
 	end
 	-- A save that loads late can open a harder step.
 	Ranks.Changed:Connect(share)

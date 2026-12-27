@@ -34,6 +34,7 @@ local function setup(server: string?)
 		said = {}, -- [player]: what CrewSay told them
 		secrets = {}, -- every CrewSecret: player, code
 		codes = {}, -- the memory store
+		ads = {}, -- and what is open for anybody
 		writes = {}, -- and all that was done to it: code, place or false
 		warnings = {},
 		closing = {},
@@ -113,6 +114,30 @@ local function setup(server: string?)
 	services.MemoryStoreService = {
 		GetHashMap = function()
 			return map
+		end,
+		GetSortedMap = function()
+			return {
+				SetAsync = function(_, key, ad, seconds, rank)
+					task_.wait(0.05)
+					assert(seconds > 0 and rank == ad.count, "an ad needs a time to live and a rank")
+					s.ads[key] = table.clone(ad)
+				end,
+				RemoveAsync = function(_, key)
+					task_.wait(0.05)
+					s.ads[key] = nil
+				end,
+				GetRangeAsync = function(_, _, most)
+					task_.wait(0.05)
+					local list = {}
+					for key, ad in s.ads do
+						table.insert(list, { key = key, value = ad })
+					end
+					table.sort(list, function(a, b)
+						return a.value.count > b.value.count
+					end)
+					return table.move(list, 1, math.min(most, #list), 1, {})
+				end,
+			}
 		end,
 	}
 	local failed = world.new("BindableEvent").Event
@@ -207,7 +232,7 @@ local function setup(server: string?)
 			end,
 		},
 		Instance = { new = s.newInstance },
-		Enum = { TeleportResult = RESULT, PlayerPresence = PRESENCE },
+		Enum = { TeleportResult = RESULT, PlayerPresence = PRESENCE, SortDirection = { Ascending = "Ascending", Descending = "Descending" } },
 		Random = {
 			new = function()
 				return {
@@ -302,6 +327,66 @@ local function crewServer()
 end
 
 return function(t)
+	t.test("find a crew: the fullest open one here", function()
+		local s = setup()
+		local a = s.three()
+		local d = s.join("Di", 4)
+		s.run(1)
+		s.ask(d, "Find")
+		s.run(1)
+		t.eq(#s.info(a).members, 4)
+		t.eq(#s.calls, 0, "teleports")
+	end)
+	t.test("find a crew: nobody anywhere, so theirs is open, and the next one finds it", function()
+		local s = setup()
+		local a = s.join("Ann", 1)
+		s.run(1)
+		t.eq(next(s.ads), nil, "an ad for a crew that is not open")
+		s.ask(a, "Find")
+		s.run(5)
+		t.eq(s.info(a).open, true)
+		local key, ad = next(s.ads)
+		t.eq(ad and ad.job, JOB)
+		local b = s.join("Bo", 2)
+		s.run(1)
+		s.ask(b, "Find")
+		s.run(5)
+		t.eq(#s.info(a).members, 2)
+		t.eq(s.ads[key].count, 2)
+		s.ask(a, "Open", false)
+		s.run(5)
+		t.eq(next(s.ads), nil, "the ad of a crew that is closed again")
+	end)
+	t.test("find a crew: a game with room, and one that cannot be reached", function()
+		local s = setup()
+		s.ads["game:far"] = { own = "far", code = "ACEF", count = 5 }
+		s.ads["game:full"] = { own = "full", code = "ACEH", count = 12 }
+		local a = s.join("Ann", 1)
+		s.run(1)
+		s.ask(a, "Find")
+		s.run(1)
+		t.eq(#s.calls, 1)
+		t.eq(s.calls[1].own, "far")
+		t.eq(s.calls[1].data.crew, "ACEF")
+		s.fail(a, "GameFull", "far")
+		s.run(1)
+		t.eq(s.info(a).open, true, "not waiting for the next one")
+	end)
+	t.test("an open crew's game can be found, a closed one's not, and thirteen are too many", function()
+		for _, isOpen in { true, false } do
+			local s = setup("guid-crew")
+			for id = 1, 13 do
+				if id == 13 or id == 12 then
+					s.run(5)
+					t.eq(s.ads["game:guid-crew"] ~= nil, isOpen and id == 12, `ad before {id}`)
+				end
+				s.join("P" .. id, id, { crew = "ACEF", size = 1, open = isOpen, looks = {} })
+			end
+			s.run(1)
+			t.eq(#s.calls, 1, "teleports")
+			t.eq(s.calls[1].ids, "13", "who goes home")
+		end
+	end)
 	t.test("1. a crew of three goes in one teleport, to one server", function()
 		local s = setup()
 		t.eq(s.round:GetAttribute("MenuMode"), "Menu")
