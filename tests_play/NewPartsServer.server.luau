@@ -241,7 +241,13 @@ local function run()
 		local at = if body:IsA("Attachment") then body.WorldPosition else body.Position
 		local lost, last, isUp = 0, human(two).Health, false
 		ask:InvokeClient(two, "Move", nil, CFrame.new(at.X + 3, at.Y + 1.9, at.Z))
-		task.wait(0.3)
+		-- With two clients on one Mac it can take a while until the server sees them there.
+		local came = os.clock()
+		waitFor(function()
+			human(two).Health = 100
+			return (where(two) - at).Magnitude < 8
+		end, 6)
+		say(`     there after {math.floor((os.clock() - came) * 10) / 10} s`)
 		say(`     {math.floor((where(two) - at).Magnitude * 10) / 10} studs from the prompt`)
 		prompt.PromptButtonHoldBegan:Connect(function() say("     held") end)
 		prompt.PromptButtonHoldEnded:Connect(function() say("     let go") end)
@@ -276,7 +282,23 @@ local function run()
 			return round:GetAttribute("DropTaken") ~= shown
 		end, 5) ~= nil, round:GetAttribute("DropKind"))
 		went = os.clock()
+		local steps, slowest, told = 0, 0, os.clock()
+		local beat = game:GetService("RunService").Heartbeat:Connect(function(dt)
+			steps += 1
+			slowest = math.max(slowest, dt)
+		end)
 		while (round:GetAttribute("Horde") or 0) ~= 0 and os.clock() - went < 100 do
+			if os.clock() - told > 8 then
+				local where_ = {}
+				for _, tag in { "Walker", "WarMachine" } do
+					for _, model in game:GetService("CollectionService"):GetTagged(tag) do
+						local body = model:FindFirstChild("Body") :: any
+						if body then table.insert(where_, `{model:GetAttribute("War") or "w"}/{model:GetAttribute("Mode")} {math.floor(body.Position.X)},{math.floor(body.Position.Z)}`) end
+					end
+				end
+				say(`     {math.floor(steps / (os.clock() - told))} steps a second, slowest {math.floor(slowest * 1000)} ms: {table.concat(where_, " | ")}`)
+				steps, slowest, told = 0, 0, os.clock()
+			end
 			human(one).Health, human(two).Health = 100, 100
 			for _, player in { one, two } do
 				if player.Character and player.Character.PrimaryPart then
@@ -285,6 +307,13 @@ local function run()
 			end
 			task.wait(0.28)
 		end
+		for _, tag in { "Walker", "WarMachine" } do
+			for _, model in game:GetService("CollectionService"):GetTagged(tag) do
+				local body = model:FindFirstChild("Body") :: any
+				say(`     left: {tag} {model:GetAttribute("War") or ""} {model:GetAttribute("Mode") or model:GetAttribute("Phase")} health {model:GetAttribute("Health")} at {body and body.Position}`)
+			end
+		end
+		beat:Disconnect()
 		check("two shooters beat it", (round:GetAttribute("Horde") or 0) == 0, `{math.floor(os.clock() - went)} s`)
 	end)
 
