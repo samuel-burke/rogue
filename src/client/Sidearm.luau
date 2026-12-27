@@ -11,8 +11,10 @@
 --   gamepad   the right trigger fires, the left one aims, X loads. At the wheel Y fires
 --   touch     its slot on the bar takes it out and puts it away. FIRE is under the
 --             right thumb: tap it, or hold it to aim closer and go on firing, and
---             slide the thumb to go on aiming. A target near the middle is helped
---             most. It loads by itself, when empty and in a quiet moment
+--             slide the thumb to go on aiming. It loads by itself, when empty and in a
+--             quiet moment
+--
+-- Nothing helps anybody aim (Samuel, Dec 27): a shot goes where it points.
 --
 -- A gun is a thing on the belt (ItemsHud.luau): its number takes it out and puts it
 -- away. With nothing in the hand and a drone near, a press draws the sidearm. A
@@ -42,6 +44,7 @@ local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
 local Kit = require(script.Parent.ScreenKit)
 local Mix = require(script.Parent.Mix)
 local Pointer = require(script.Parent.Pointer)
+local Walkers = require(script.Parent.Walkers)
 local WarMachines = require(script.Parent.WarMachines)
 
 type Target = { model: Model, body: BasePart, at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, weakPart: BasePart?, isWeakRound: boolean?, shape: Gunplay.Shape? }
@@ -50,11 +53,9 @@ type Aim = { way: Vector3, at: number }
 local TAG = "Shootable"
 local FIRING = 0.7 -- the body faces the aim for this long after a shot
 local DRAG = 0.32 -- degrees of view for each pixel of a sliding thumb
-local PULL = 26 -- degrees a second at most, that a held trigger turns to its target
 local AIM_SPEED = 11 -- how fast it comes up to the eye and goes down again
 local THUMB_AIM = 0.22 -- seconds on FIRE before it aims closer
 local QUIET = 2 -- without a shot, and a thumb's gun loads itself
-local AIM_HELP = 0.5 -- what is left of the help when aimed
 local AIM_SLOW = 0.4 -- how much slower the mouse turns the view when aimed
 local CLOSE = 3.4 -- the camera never comes nearer than this over the shoulder
 local RUNNING = 15 -- studs a second. Faster than this and the gun is down
@@ -77,7 +78,6 @@ local clips: { [string]: Gunplay.Clip } = {
 }
 local random = Random.new()
 local targets: { Target } = {}
-local aimed: Model? = nil
 local firedAt = -10
 local drawnAt = -10
 local isHeld = false
@@ -114,14 +114,6 @@ end
 -- On a gamepad or a phone the same fingers drive: they only pull the trigger.
 local function isThumbDriving(): boolean
 	return inputKind() ~= "Mouse" and isAtWheel()
-end
-
--- How far off the gun still finds what it points at, as a share of what the input gets.
-local function helpFor(kind: Gunplay.Input): number
-	if kind ~= "Mouse" and isAtWheel() then
-		return Gunplay.WHEEL_HELP / Gunplay.ASSIST[kind]
-	end
-	return 1 - (1 - AIM_HELP) * (if kind == "Touch" then 0 else aim)
 end
 
 -- Free to use their hands at all.
@@ -193,10 +185,10 @@ local function look(camera: Camera)
 				model = model :: Model,
 				body = body,
 				at = body.Position,
-				radius = math.max(body.Size.X, body.Size.Z) * 0.8,
+				radius = math.max(body.Size.X, body.Size.Z) * 0.6,
 				weakPart = if isPart then weak :: BasePart else nil,
 				isWeakRound = name == "Turret", -- on a walker's shoulder (server/Raid.luau)
-				shape = WarMachines.shape(model),
+				shape = WarMachines.shape(model) or Walkers.shape(model),
 				-- A small eye gets a little more than its size.
 				weakRadius = if isPart then math.max(0.5, math.max((weak :: BasePart).Size.X, (weak :: BasePart).Size.Y) * 0.55) else nil,
 			})
@@ -204,24 +196,19 @@ local function look(camera: Camera)
 	end
 end
 
--- Where all of them are on this frame, and which is the one it was on before.
-local function follow(): number?
-	local last: number? = nil
-	for index, target in targets do
+-- Where all of them are on this frame.
+local function follow()
+	for _, target in targets do
 		target.at = target.body.Position
 		target.weak = if target.weakPart then target.weakPart.Position else nil
-		if target.model == aimed then
-			last = index
-		end
 	end
-	return last
 end
 
 -- The mouse turns the view (Pointer.luau).
 local isLocked = false
 local isTyping = false
 
--- Where the shot starts and where it points, before any help.
+-- Where the shot starts and where it points.
 local function sight(camera: Camera, kind: Gunplay.Input): (Vector3, Vector3)
 	if kind == "Mouse" and not isLocked and UserInputService.MouseIconEnabled then
 		local at = UserInputService:GetMouseLocation()
@@ -303,8 +290,6 @@ type Screen = {
 	dot: Frame,
 	ticks: { Frame },
 	marks: { Frame },
-	bracket: Frame,
-	corners: { Frame },
 	reload: Frame,
 	reloadFill: Frame,
 	button: TextButton,
@@ -337,20 +322,6 @@ local function makeScreen(): Screen
 		mark.Rotation = 45 + index * 90
 		table.insert(marks, mark)
 	end
-	local bracket = Kit.frame(gui, 0, 0, 40, 40, Kit.WHITE, 1)
-	bracket.AnchorPoint = Vector2.new(0.5, 0.5)
-	bracket.Visible = false
-	local corners = {}
-	for x = 0, 1 do
-		for y = 0, 1 do
-			for _, isFlat in { true, false } do
-				local c = Kit.frame(bracket, 0, 0, if isFlat then 9 else 2, if isFlat then 2 else 9, Kit.WHITE, 0.05)
-				c.AnchorPoint = Vector2.new(x, y)
-				c.Position = UDim2.fromScale(x, y)
-				table.insert(corners, c)
-			end
-		end
-	end
 	local reload = Kit.frame(centre, 0, 24, 40, 3, Kit.INK, 0.45)
 	reload.AnchorPoint = Vector2.new(0.5, 0)
 	reload.Visible = false
@@ -382,7 +353,7 @@ local function makeScreen(): Screen
 	Kit.stroke(button, Kit.WHITE, 0.4, 2)
 	button.Parent = thumbs
 	return {
-		gui = gui, centre = centre, dot = dot, ticks = ticks, marks = marks, bracket = bracket, corners = corners,
+		gui = gui, centre = centre, dot = dot, ticks = ticks, marks = marks,
 		reload = reload, reloadFill = reloadFill, button = button, thumbs = thumbs,
 	}
 end
@@ -430,26 +401,12 @@ local function landed(hit: RaycastResult, isSmall: boolean?)
 end
 
 -- One bullet. Gives back what to tell the server, and where its line ends.
-local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunplay.Input): ({ any }, Vector3, Vector3)
-	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), helpFor(kind))
-	local target = if index then targets[index] else nil
-	local straight = way.Unit
-	-- Dead on already: then it goes where it points, and may find the eye. Otherwise
-	-- it is helped onto the middle.
-	if target and Gunplay.land(eye, way, target) == nil then
-		local near: Vector3? = nil
-		if target.shape then
-			-- Onto what was nearest to it: not to the middle, that may be another plate or a joint.
-			local _, _, place = target.shape(eye, way)
-			near = place
-		end
-		straight = ((near or target.at) - eye).Unit
-	end
+local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3): ({ any }, Vector3, Vector3)
 	local off = Gunplay.kick(recoil, gun, aim, if GuiService.ReducedMotionEnabled then 0.35 else 1)
-	if target and isThumbDriving() and random:NextNumber() < Gunplay.WHEEL_MISS then
-		straight = Gunplay.past(eye, target, random:NextNumber(), random:NextNumber())
-	end
-	local shot = Gunplay.spread(straight, off, random:NextNumber(), random:NextNumber())
+	local shot = Gunplay.spread(way.Unit, off, random:NextNumber(), random:NextNumber())
+	follow()
+	local index = Gunplay.choose(eye, shot, targets :: any)
+	local target = if index then targets[index] else nil
 	local blocked = blockedBy(eye, shot, gun.range, ignored())
 	if target then
 		local how = Gunplay.land(eye, shot, target)
@@ -477,10 +434,9 @@ local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunpla
 end
 
 -- A blast: everything in the cone, the nearest to its middle first.
-local function blast(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunplay.Input, muzzle: Vector3): ({ any }, Vector3)
-	local index = Gunplay.choose(eye, way, targets :: any, kind, follow(), helpFor(kind))
-	local target = if index then targets[index] else nil
-	local shot = if target and Gunplay.land(eye, way, target) == nil then (target.at - eye).Unit else way.Unit
+local function blast(gun: Gunplay.Gun, eye: Vector3, way: Vector3, muzzle: Vector3): ({ any }, Vector3)
+	follow()
+	local shot = way.Unit
 	Gunplay.kick(recoil, gun, aim, if GuiService.ReducedMotionEnabled then 0.35 else 1)
 	local ignore = ignored()
 	local hits: { any } = {}
@@ -543,13 +499,13 @@ local function fire(remote: RemoteEvent, camera: Camera, gun: Gunplay.Gun, isFre
 	local muzzle = muzzleOf(player, gun.kind) or eye + way * 3
 	local hits, shot
 	if gun.cone > 0 then
-		hits, shot = blast(gun, eye, way, kind, muzzle)
+		hits, shot = blast(gun, eye, way, muzzle)
 		Cinema.kick(if aim > 0.5 then 1.5 else 3.5)
 		Cinema.shake(0.24)
 		Mix.hold("Impact", 0.3)
 	else
 		local ends
-		hits, ends, shot = bullet(gun, eye, way, kind)
+		hits, ends, shot = bullet(gun, eye, way)
 		GunFx.trace(muzzle, ends)
 		Cinema.kick(if aim > 0.5 then 0.3 else 0.9)
 	end
@@ -957,7 +913,7 @@ function Sidearm.start(round: Instance)
 			player:SetAttribute("GunWanted", isWanted)
 		end
 
-		-- THE VIEW: the kick, a sliding thumb, and a slow pull to the target.
+		-- THE VIEW: the kick and a sliding thumb.
 		local up, side = Gunplay.settle(recoil, gun or Gunplay.GUNS.Sidearm, dt)
 		local isThumbs = isThumbDriving()
 		if gun and not isThumbs then
@@ -966,18 +922,11 @@ function Sidearm.start(round: Instance)
 			drag = Vector2.zero
 		end
 		local eye, way = sight(camera, kind)
-		local last = follow()
-		local index = if gun then Gunplay.choose(eye, way, targets :: any, kind, last, helpFor(kind)) else nil
+		follow()
+		local index = if gun then Gunplay.choose(eye, way, targets :: any) else nil
 		local target = if index then targets[index] else nil
 		if target and gun and (target.at - eye).Magnitude > gun.range then
 			target = nil
-		end
-		aimed = if target then target.model else nil
-		if target and isHeld and kind ~= "Mouse" and not isThumbs then
-			local want = camera.CFrame:VectorToObjectSpace((target.at - eye).Unit)
-			local most = PULL * dt
-			up += math.clamp(math.deg(math.asin(math.clamp(want.Y, -1, 1))), -most, most)
-			side += math.clamp(math.deg(math.atan2(want.X, -want.Z)), -most, most)
 		end
 		if math.abs(up) + math.abs(side) > 1e-4 and player:GetAttribute("InScene") ~= true then
 			local cf = camera.CFrame
@@ -1091,19 +1040,6 @@ function Sidearm.start(round: Instance)
 			end
 			screen.reload.Visible = clip.isReloading
 			screen.reloadFill.Size = UDim2.fromScale(if clip.gun.isByShell then (clip.left + reload) / clip.gun.clip else reload, 1)
-			-- Whoever is helped onto a target sees which one. A mouse does its own aiming.
-			local spot = if target and kind ~= "Mouse" then camera:WorldToViewportPoint(target.at) else nil
-			screen.bracket.Visible = spot ~= nil and spot.Z > 0
-			-- Thumbs that drive do not aim at the middle: the marks are where it shoots.
-			screen.centre.Visible = not isThumbs or screen.bracket.Visible
-			if isThumbs and spot and spot.Z > 0 then
-				screen.centre.Position = UDim2.fromOffset(spot.X, spot.Y)
-			end
-			if target and spot and spot.Z > 0 then
-				local wide = math.clamp(target.radius / spot.Z * pixels * 1.5, 30, 150)
-				screen.bracket.Position = UDim2.fromOffset(spot.X, spot.Y)
-				screen.bracket.Size = UDim2.fromOffset(wide, wide)
-			end
 		end
 
 		-- Down, and it was yours.

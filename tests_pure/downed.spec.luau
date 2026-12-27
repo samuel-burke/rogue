@@ -42,6 +42,34 @@ local function setup(count)
 end
 
 return function(t)
+	t.test("dropping out while down and coming back is no way to get up", function()
+		local s = setup(2)
+		local players = s.world.services.Players
+		s.Downed.begin()
+		s.kill(s.crew[1])
+		players.PlayerRemoving:Fire(s.crew[1])
+		t.eq(s.crew[1]:GetAttribute("Down"), nil)
+		local character, human = s.crew[1].Character, s.crew[1].Character:FindFirstChildOfClass("Humanoid")
+		local props = rawget(s.crew[1], "_").props
+		s.crew[1].Character = nil
+		props.LoadCharacterAsync = function()
+			human.Health = 100
+			s.crew[1].Character = character
+		end
+		s.world.spawn(function()
+			players.PlayerAdded:Fire(s.crew[1])
+		end)
+		s.world.run(1, 0.1)
+		t.eq(human.Health, 0)
+		-- And the one after that is an ordinary one.
+		s.crew[1].Character = nil
+		s.world.spawn(function()
+			players.PlayerAdded:Fire(s.crew[1])
+		end)
+		s.world.run(1, 0.1)
+		t.eq(human.Health, 100)
+	end)
+
 	t.test("somebody down stays down, and is up again once helped", function()
 		local s = setup(2)
 		s.Downed.begin()

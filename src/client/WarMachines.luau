@@ -1679,48 +1679,12 @@ end
 
 -- What a line from `eye` meets of it, piece by piece as they are drawn (Gunplay.Shape). Nil for
 -- everything that is not one of these.
-function WarMachines.shape(model: Instance): ((Vector3, Vector3) -> (number?, number, Vector3?))?
+function WarMachines.shape(model: Instance): ((Vector3, Vector3) -> number?)?
 	local machine = machines[model]
 	if not machine then
 		return nil
 	end
-	return function(eye: Vector3, way: Vector3): (number?, number, Vector3?)
-		local unit = way.Unit
-		local met: number?, least, place = nil, 180, nil :: Vector3?
-		for _, part in machine.figure.parts do
-			local half = part.Size / 2
-			local o, d = part.CFrame:PointToObjectSpace(eye), part.CFrame:VectorToObjectSpace(unit)
-			-- In at the last of the three nearer sides, out at the first of the farther ones.
-			local into, out = 0, math.huge
-			for _, axis in { "X", "Y", "Z" } do
-				local from, along, side = (o :: any)[axis], (d :: any)[axis], (half :: any)[axis]
-				if math.abs(along) < 1e-6 then
-					if math.abs(from) > side then
-						out = -1
-					end
-				else
-					local a, b = (-side - from) / along, (side - from) / along
-					into, out = math.max(into, math.min(a, b)), math.min(out, math.max(a, b))
-				end
-			end
-			if into <= out then
-				if not met or into < met then
-					met = into
-				end
-			elseif not met then
-				local along = -o:Dot(d)
-				if along > 0 then
-					local near = o + d * along
-					local on = near:Max(-half):Min(half)
-					local past = math.deg(math.atan((near - on).Magnitude / along))
-					if past < least then
-						least, place = past, part.CFrame * (on * 0.85)
-					end
-				end
-			end
-		end
-		return met, if met then 0 else least, place
-	end
+	return Figures.shape(machine.figure)
 end
 
 return WarMachines

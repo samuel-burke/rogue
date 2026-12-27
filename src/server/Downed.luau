@@ -27,6 +27,7 @@ local links: { [Player]: { RBXScriptConnection } } = {}
 local prompts: { [Player]: ProximityPrompt } = {}
 local places: { [Player]: Part } = {} -- where they lie
 local lostFor = 0
+local left: { [number]: Vector3 } = {} -- who dropped out of the game while down, and where
 
 local function bodyOf(player: Player): (BasePart?, Humanoid?)
 	local character = player.Character
@@ -159,6 +160,7 @@ function Downed.begin()
 		return
 	end
 	isOn, lostFor = true, 0
+	table.clear(left)
 	Players.CharacterAutoLoads = false
 	for _, player in Players:GetPlayers() do
 		if not isUp(player) then
@@ -189,6 +191,7 @@ function Downed.finish()
 		return
 	end
 	isOn = false
+	table.clear(left)
 	Players.CharacterAutoLoads = true
 	for _, player in Players:GetPlayers() do
 		if not isUp(player) then
@@ -202,10 +205,23 @@ function Downed.build()
 		watch(player)
 		-- Nobody else gives them a body while a day is on.
 		if isOn and not player.Character then
+			local at = left[player.UserId]
+			left[player.UserId] = nil
 			player:LoadCharacterAsync()
+			-- Coming back into the game is no way to get up again.
+			local _, humanoid = bodyOf(player)
+			if at and isOn and humanoid and player.Character then
+				player.Character:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
+				task.wait(0.2) -- for `watch` to have seen the body
+				humanoid.Health = 0
+			end
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
+		local where = places[player]
+		if isOn and where then
+			left[player.UserId] = where.Position
+		end
 		forget(player)
 		for _, link in links[player] or {} do
 			link:Disconnect()

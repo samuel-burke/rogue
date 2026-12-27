@@ -93,21 +93,20 @@ return function(t)
 		end
 	end)
 
-	t.test("thumbs get more help than a mouse", function()
+	t.test("no help for anybody: beside it is a miss, and the nearest in the way is hit", function()
 		local eye, look = Vector3.new(0, 5, 0), Vector3.new(0, 0, -1)
-		-- About 5 degrees off, 60 studs out.
-		local list = { { at = Vector3.new(5.6, 5, -60), radius = 0.5 } }
-		t.eq(Gun.choose(eye, look, list, "Touch"), 1)
-		t.eq(Gun.choose(eye, look, list, "Mouse"), nil)
-		t.eq(Gun.choose(eye, look, { { at = Vector3.new(0, 5, 60), radius = 1 } }, "Touch"), nil, "behind")
-		t.eq(Gun.choose(eye, look, { { at = Vector3.new(0, 5, -400), radius = 1 } }, "Touch"), nil, "too far")
-	end)
-
-	t.test("it takes the one in the middle, and does not flutter", function()
-		local eye, look = Vector3.zero, Vector3.new(0, 0, -1)
-		local list = { { at = Vector3.new(-3, 0, -50), radius = 0.5 }, { at = Vector3.new(2, 0, -50), radius = 0.5 } }
-		t.eq(Gun.choose(eye, look, list, "Touch"), 2)
-		t.eq(Gun.choose(eye, look, list, "Touch", 1), 1, "the one it was on")
+		t.eq(Gun.choose(eye, look, { { at = Vector3.new(0.45, 5, -60), radius = 0.5 } }), 1)
+		t.eq(Gun.choose(eye, look, { { at = Vector3.new(0.6, 5, -60), radius = 0.5 } }), nil, "a hand beside it")
+		t.eq(Gun.choose(eye, look, { { at = Vector3.new(0, 5, 60), radius = 1 } }), nil, "behind")
+		t.eq(Gun.choose(eye, look, { { at = Vector3.new(0, 5, -400), radius = 1 } }), nil, "too far")
+		t.eq(Gun.choose(eye, look, { { at = Vector3.new(0, 5, -60), radius = 1 }, { at = Vector3.new(0.4, 5, -30), radius = 1 } }), 2, "the one in front")
+		-- One with a shape is hit where it is, not in the ball around it.
+		local function shape(from, way)
+			local at = from + way * 60
+			return if at.X > 2 then 60 else nil
+		end
+		t.eq(Gun.choose(eye, look, { { at = Vector3.new(0, 5, -60), radius = 4, shape = shape } }), nil)
+		t.eq(Gun.choose(Vector3.new(3, 5, 0), look, { { at = Vector3.new(0, 5, -60), radius = 4, shape = shape } }), 1)
 	end)
 
 	t.test("an empty clip reloads by itself", function()
@@ -239,12 +238,14 @@ return function(t)
 		end
 	end)
 
-	t.test("a helped shot counts, a wild one or a made up one does not", function()
+	t.test("a good shot counts, a wild one or a made up one does not", function()
 		local body, eye = Vector3.new(0, 3, 44), Vector3.new(2, 6, 52)
 		local at = Vector3.new(27, 40, 100)
 		local way = at - eye
 		t.ok(Gun.isHit(body, eye, way, at, 1.5, 0, 0.1))
-		t.ok(Gun.isHit(body, eye, Gun.spread(way, 6, 0.2, 1), at, 1.5, 0, 0.1), "7 degrees of help")
+		t.ok(Gun.isHit(body, eye, Gun.spread(way, 3, 0.2, 1), at, 1.5, 0, 0.1), "the lag")
+		t.ok(not Gun.isHit(body, eye, Gun.spread(way, 9, 0.2, 1), at, 1.5, 0, 0.1), "9 off")
+		t.ok(Gun.isHit(body, eye, Gun.spread(way, 9, 0.2, 1), at, 1.5, 0, 0.1, nil, 8), "9 off, with the shotgun")
 		t.ok(not Gun.isHit(body, eye, Gun.spread(way, 20, 0.2, 1), at, 1.5, 0, 0.1), "20 off")
 		t.ok(not Gun.isHit(body, eye, -way, at, 1.5, 0, 0.1), "the other way")
 		t.ok(not Gun.isHit(body, eye + Vector3.new(60, 0, 0), way, at, 1.5, 0, 0.1), "from somewhere else")

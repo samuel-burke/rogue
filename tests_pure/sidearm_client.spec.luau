@@ -182,30 +182,34 @@ local function setup(input, how)
 end
 
 return function(t)
-	t.test("on a phone, holding FIRE near a drone hits it, and the view comes back", function()
-		local s = setup(Enum.PreferredInput.Touch)
-		s.load()
-		local button = s.me.PlayerGui.SidearmFire.Trigger
-		t.eq(button.Visible, true)
-		local before = s.camera.CFrame.LookVector
-		local thumb = { UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(600, 260, 0) }
-		button.InputBegan:Fire(thumb)
-		s.frames(60)
-		t.ok(#s.sent >= 4 and #s.sent <= 6, `{#s.sent} shots in a second`)
-		local hits = 0
-		for _, shot in s.sent do
-			hits += if shot.model == s.drone then 1 else 0
+	t.test("on a phone FIRE hits what it points at, and nothing beside it moves the view or the shot", function()
+		for _, aside in { 0, 9 } do
+			local s = setup(Enum.PreferredInput.Touch)
+			s.load()
+			local button = s.me.PlayerGui.SidearmFire.Trigger
+			t.eq(button.Visible, true)
+			s.camera.CFrame = CFrame.lookAt(s.camera.CFrame.Position, s.drone.Body.Position) * CFrame.Angles(0, math.rad(aside), 0)
+			local before = s.camera.CFrame.LookVector
+			local thumb = { UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(600, 260, 0) }
+			button.InputBegan:Fire(thumb)
+			s.frames(60)
+			t.ok(#s.sent >= 4 and #s.sent <= 6, `{#s.sent} shots in a second`)
+			local hits = 0
+			for _, shot in s.sent do
+				hits += if shot.model == s.drone then 1 else 0
+			end
+			if aside == 0 then
+				t.eq(s.sent[1].model, s.drone, "the first one does")
+			else
+				t.eq(hits, 0, "beside it")
+			end
+			t.eq(s.me:GetAttribute("Firing"), true)
+			s.world.services.UserInputService.InputEnded:Fire(thumb)
+			s.frames(90)
+			t.eq(#s.sent <= 6, true, "it stops")
+			t.eq(s.me:GetAttribute("Firing"), nil)
+			t.ok(s.camera.CFrame.LookVector:Dot(before) > 0.9999, "the kick comes back, and nothing pulls")
 		end
-		t.ok(hits >= #s.sent - 2, `{hits} of {#s.sent} hit`)
-		t.eq(s.sent[1].model, s.drone, "the first one does")
-		t.eq(s.me:GetAttribute("Firing"), true)
-		s.world.services.UserInputService.InputEnded:Fire(thumb)
-		s.frames(90)
-		t.eq(#s.sent <= 6, true, "it stops")
-		t.eq(s.me:GetAttribute("Firing"), nil)
-		-- The pull brought it nearer the drone, not away.
-		local to = (s.drone.Body.Position - s.camera.CFrame.Position).Unit
-		t.ok(s.camera.CFrame.LookVector:Dot(to) >= before:Dot(to) - 1e-3)
 	end)
 
 	t.test("with a thumb: the slot lights up, a tap fires, holding aims, and it loads by itself", function()
@@ -499,7 +503,7 @@ return function(t)
 		t.ok(sidearm >= 1 and sidearm < rifle, `{sidearm} with the sidearm`)
 	end)
 
-	t.test("a driver on a pad or a phone pulls a trigger of its own, and it finds the target", function()
+	t.test("a driver on a pad or a phone pulls a trigger of its own, and has to aim", function()
 		for _, how in { "Gamepad", "Touch" } do
 			local s = setup(Enum.PreferredInput[how], false)
 			local car = s.world.new("Model", "Car")
@@ -532,7 +536,7 @@ return function(t)
 				hits += if #one.hits > 0 then 1 else 0
 			end
 			t.ok(shots >= 14, `{how} {shots} shots`)
-			t.ok(hits >= shots * 0.25 and hits <= shots * 0.8, `{how} {hits} of {shots}`)
+			t.eq(hits, 0, `{how}: beside it`)
 			t.ok(s.camera.CFrame.LookVector:Dot(aside.LookVector) > 0.99, "the road stays in view")
 			input.InputEnded:Fire(press)
 			local before = #s.sent

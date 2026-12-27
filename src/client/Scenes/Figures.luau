@@ -681,4 +681,36 @@ function Figures.phone(share: number): Pose
 	return pose
 end
 
+-- What a shot from `eye` along `way` meets of what is drawn: how far off that is, or nil.
+function Figures.shape(figure: Figure): (Vector3, Vector3) -> number?
+	return function(eye: Vector3, way: Vector3): number?
+		local unit = way.Unit
+		local met: number? = nil
+		for _, part in figure.parts do
+			if part.Transparency >= 1 then
+				continue -- it has been shot off
+			end
+			local half = part.Size / 2
+			local o, d = part.CFrame:PointToObjectSpace(eye), part.CFrame:VectorToObjectSpace(unit)
+			-- In at the last of the three nearer sides, out at the first of the farther ones.
+			local into, out = 0, math.huge
+			for _, axis in { "X", "Y", "Z" } do
+				local from, along, side = (o :: any)[axis], (d :: any)[axis], (half :: any)[axis]
+				if math.abs(along) < 1e-6 then
+					if math.abs(from) > side then
+						out = -1
+					end
+				else
+					local a, b = (-side - from) / along, (side - from) / along
+					into, out = math.max(into, math.min(a, b)), math.min(out, math.max(a, b))
+				end
+			end
+			if into <= out and (not met or into < met) then
+				met = into
+			end
+		end
+		return met
+	end
+end
+
 return Figures

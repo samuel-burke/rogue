@@ -18,8 +18,8 @@
 --   steady beats spraying   the first shot goes where you point, a long burst
 --                           opens up, and aiming closes it again
 --   you know that you hit   a mark, a sound that climbs, and the drone jerks
---   thumbs are helped       aim is drawn to a target near the middle, most for
---                           touch, least for a mouse
+--   nothing helps           a shot goes where it points, and counts for what it touches.
+--                           Samuel, Dec 27: "The game should not have aim assist"
 --
 -- No `game` in here, so tests_pure/gunplay.spec.luau can check it all.
 
@@ -30,9 +30,8 @@ export type Clip = { gun: Gun, left: number, spare: number, readyAt: number, isR
 export type Rate = { tokens: number, at: number }
 -- `isWeakRound`: the weak spot stands out of it and is there from every side, as the
 -- turret on a walker's shoulder is. An eye is only in front.
--- `shape`: something big is no ball. That says how far off a line from there meets it (nil: it
--- goes past), how many degrees past, and the nearest place on it to that line.
-export type Shape = (eye: Vector3, way: Vector3) -> (number?, number, Vector3?)
+-- `shape`: a machine is no ball. That says how far off a line from there meets it, or nil.
+export type Shape = (eye: Vector3, way: Vector3) -> number?
 export type Target = { at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, isWeakRound: boolean?, shape: Shape? }
 export type Blow = { much: number, isWeak: boolean, kind: Kind, from: Vector3, eye: Vector3?, way: Vector3? }
 
@@ -140,9 +139,6 @@ end
 
 -- AIM ---------------------------------------------------------------------------
 
--- How far from the middle a target may be, in degrees, and still be hit.
-Gunplay.ASSIST = { Touch = 7, Gamepad = 5, Mouse = 1.3 } :: { [Input]: number }
-
 local function angle(a: Vector3, b: Vector3): number
 	return math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1)))
 end
@@ -153,45 +149,8 @@ local function weakFrom(eye: Vector3, target: Target): Vector3?
 	return if weak and (target.isWeakRound or (weak - target.at):Dot(eye - target.at) > 0) then weak else nil
 end
 
--- The one the player means, by number, or nil. Near the middle counts for most,
--- and the one it was on before keeps a small lead, so it does not flutter
--- between two. A big one close by fills more of the screen, so its size counts.
--- `share` is less than 1 when aimed: whoever aims wants to do it themselves.
-function Gunplay.choose(eye: Vector3, look: Vector3, targets: { Target }, input: Input, last: number?, share: number?): number?
-	local best: number?, least = nil, math.huge
-	for index, target in targets do
-		local way = target.at - eye
-		local far = way.Magnitude
-		if far < 0.5 or far > Gunplay.RANGE then
-			continue
-		end
-		local size = math.deg(math.atan(target.radius / far))
-		local off = math.max(0, angle(way, look) - size)
-		if target.shape then
-			local _, past = target.shape(eye, look)
-			off = past
-		end
-		-- A weak spot can stand out further than the rest is wide: whoever points at that
-		-- means this one too.
-		local weak = weakFrom(eye, target)
-		if weak and (weak - eye).Magnitude > 0.5 then
-			local wide = math.deg(math.atan((target.weakRadius or 0.5) / (weak - eye).Magnitude))
-			off = math.min(off, math.max(0, angle(weak - eye, look) - wide))
-		end
-		if off > Gunplay.ASSIST[input] * (share or 1) then
-			continue
-		end
-		local score = off + far * 0.01 - (if index == last then 1.2 else 0)
-		if score < least then
-			best, least = index, score
-		end
-	end
-	return best
-end
-
 -- What a bullet along `way` from `eye` hits on this one: the weak spot, if that is
 -- on this side of it, or the rest.
-local EDGE = 0.35 -- a near miss by this much is a hit
 function Gunplay.land(eye: Vector3, way: Vector3, target: Target): ("Weak" | "Body")?
 	local unit = way.Unit
 	local function off(at: Vector3): number
@@ -205,7 +164,25 @@ function Gunplay.land(eye: Vector3, way: Vector3, target: Target): ("Weak" | "Bo
 	if target.shape then
 		return if target.shape(eye, way) then "Body" else nil
 	end
-	return if off(target.at) <= target.radius + EDGE then "Body" else nil
+	return if off(target.at) <= target.radius then "Body" else nil
+end
+
+-- The nearest one that a shot from `eye` along `look` touches, by number, or nil.
+local WIDEST = 24 -- no machine reaches further from its middle than this
+function Gunplay.choose(eye: Vector3, look: Vector3, targets: { Target }): number?
+	local best: number?, least = nil, math.huge
+	local unit = look.Unit
+	for index, target in targets do
+		local to = target.at - eye
+		local far = to.Magnitude
+		if far < 0.5 or far > Gunplay.RANGE or far >= least or (to - unit * to:Dot(unit)).Magnitude > WIDEST then
+			continue
+		end
+		if Gunplay.land(eye, look, target) then
+			best, least = index, far
+		end
+	end
+	return best
 end
 
 -- THE BLAST ----------------------------------------------------------------------
@@ -329,7 +306,7 @@ end
 
 -- THE SERVER'S CHECKS --------------------------------------------------------------
 
-local SLACK = 4.5 -- studs a target may be off, for the assist and the lag
+local SLACK = 4.5 -- studs a target may be off here, for the lag and for how it stands
 -- The camera is behind and above the body, and never further than this: on foot,
 -- and in the car or the truck (client/TruckControls.luau).
 local EYE_REACH, EYE_REACH_RIDING = 22, 36
@@ -355,18 +332,6 @@ end
 -- AT THE WHEEL. With nobody beside them a driver has one hand for the sidearm: slower, and
 -- never down the sights. With a passenger it is the passenger's job.
 Gunplay.WHEEL_GAP = 0.36 -- seconds between two shots
--- Thumbs that drive cannot aim as well. The gun goes for what is nearest to the middle of the
--- view, as wide as this, and about every other shot goes past it.
-Gunplay.WHEEL_HELP = 32 -- degrees
-Gunplay.WHEEL_MISS = 0.45
--- A shot that goes past: `roll` and `turn` are 0 to 1.
-function Gunplay.past(eye: Vector3, target: Target, roll: number, turn: number): Vector3
-	local to = target.at - eye
-	local way = CFrame.lookAt(eye, target.at)
-	local off = target.radius + 1 + 2.5 * roll
-	local a = turn * math.pi * 2
-	return (to + way.RightVector * math.cos(a) * off + way.UpVector * math.sin(a) * off).Unit
-end
 function Gunplay.isAtWheel(seat: BasePart?): boolean
 	return seat ~= nil and seat:IsA("VehicleSeat")
 end
@@ -393,8 +358,9 @@ end
 
 -- Whether a shot along `way` from `eye` can have hit something that is now at
 -- `at`, moving at `speed`. `lag` is how old the shot is, in seconds. `ride` is how
--- fast the shooter's own seat moves, or nil for somebody on foot.
-function Gunplay.isHit(body: Vector3, eye: Vector3, way: Vector3, at: Vector3, radius: number, speed: number, lag: number, ride: number?): boolean
+-- fast the shooter's own seat moves, or nil for somebody on foot. `cone` is how wide it
+-- sprays, in degrees.
+function Gunplay.isHit(body: Vector3, eye: Vector3, way: Vector3, at: Vector3, radius: number, speed: number, lag: number, ride: number?, cone: number?): boolean
 	if not Gunplay.isNumber(eye) or not Gunplay.isNumber(way) or way.Magnitude < 0.5 then
 		return false
 	end
@@ -410,9 +376,7 @@ function Gunplay.isHit(body: Vector3, eye: Vector3, way: Vector3, at: Vector3, r
 		return false
 	end
 	local off = (eye + unit * along - at).Magnitude
-	-- The help a thumb gets is an angle, so it is worth more studs further out.
-	local help = along * math.tan(math.rad(Gunplay.ASSIST.Touch))
-	return off <= radius + SLACK + help + (speed + (ride or 0)) * late
+	return off <= radius + SLACK + along * math.tan(math.rad(cone or 0)) + (speed + (ride or 0)) * late
 end
 
 -- Desks, chairs and pipes do not stop a shot. Walls, roofs and floors do.

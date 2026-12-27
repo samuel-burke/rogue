@@ -472,7 +472,7 @@ local function build(room: Instance)
 		end
 	end)
 	go.BackgroundTransparency = 0
-	button(area, X, 188, W, 42, 17, "INVITE FRIENDS", function()
+	local inviteButton = button(area, X, 188, W, 42, 17, "INVITE FRIENDS", function()
 		if info then
 			invite(info.code)
 		end
@@ -485,6 +485,26 @@ local function build(room: Instance)
 		drawer = if drawer == "Looks" then "" else "Looks"
 		draw()
 	end)
+
+	-- Only for somebody whose own game is still going without them (server/Lobby.luau). Then
+	-- it is the first thing, and the rest moves down.
+	local rejoinButton, rejoinStroke = button(area, X, 122, W, 56, 22, "REJOIN SQUAD", function()
+		send("Rejoin")
+	end)
+	rejoinButton.BackgroundTransparency = 0
+	rejoinButton.BackgroundColor3 = Kit.GREEN
+	rejoinButton.TextColor3 = Kit.INK
+	rejoinStroke.Color = Kit.GREEN
+	local function drawRejoin()
+		local canRejoin = player:GetAttribute("Rejoin") ~= nil
+		rejoinButton.Visible = canRejoin
+		-- A phone has no room for all five.
+		inviteButton.Visible = not canRejoin
+		go.Position = UDim2.fromOffset(X, if canRejoin then 188 else 122)
+		crewsButton.Position = UDim2.fromOffset(X, if canRejoin then 254 else 238)
+		looksButton.Position = UDim2.fromOffset(X, if canRejoin then 302 else 288)
+	end
+	drawRejoin()
 
 	-- Along the bottom: the code, how many, how hard.
 	local foot = Kit.frame(area, X, 0, 0, 40, Kit.INK, 1)
@@ -776,6 +796,7 @@ local function build(room: Instance)
 	local connections: { RBXScriptConnection } = {
 		player:GetAttributeChangedSignal("CrewInfo"):Connect(read),
 		codeChanged.Event:Connect(read),
+		player:GetAttributeChangedSignal("Rejoin"):Connect(drawRejoin),
 		round:GetAttributeChangedSignal("OpenCrews"):Connect(drawList),
 	}
 	-- The figures come in one by one.

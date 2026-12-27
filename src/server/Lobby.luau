@@ -36,10 +36,14 @@ local OVER_SECONDS = 40
 local STUCK_SECONDS = 45 -- on the way for this long is not on the way
 local TOGETHER_SECONDS = 4 -- for the others who also want the menu
 local LAUNCH_DATA_TRIES = 8
+local HELD_SECONDS = 5 * 60 -- the place of somebody who dropped out is kept for this long
+local REJOIN_AGAIN = 8 -- whether their crew is still in there
 
 export type Mode = "Menu" | "Crew" | "Here" | "Skip"
 -- Where a code leads: a menu server, or the crew's own game.
-type Place = { job: string?, own: string?, count: number? }
+type Place = { job: string?, own: string?, count: number?, who: { number }? }
+-- The game somebody was in last, for getting back into it.
+type Last = { own: string, code: string }
 
 local Lobby = {}
 
@@ -117,6 +121,7 @@ end
 -- One write at a time for each code, so that the last one is the one that stays.
 local toWrite: { [string]: Place | false } = {}
 local writing: { [string]: boolean } = {}
+local noting: { [number]: boolean } = {} -- the same, for who was where
 local function isOurs(place: any): boolean
 	return type(place) == "table" and (place.job == game.JobId or (place.own ~= nil and place.own == game.PrivateServerId))
 end
@@ -148,7 +153,7 @@ end
 if places then
 	game:BindToClose(function()
 		local giveUp = os.clock() + 8
-		while next(writing) and os.clock() < giveUp do
+		while (next(writing) or next(noting)) and os.clock() < giveUp do
 			task.wait(0.1)
 		end
 		-- What was posted for anybody runs out by itself (AD_SECONDS).
@@ -164,6 +169,112 @@ local function findCode(code: string): Place?
 		return map:GetAsync(code)
 	end)
 	return if ok and type(place) == "table" then place :: any else nil
+end
+
+-- BACK INTO THE SAME GAME ---------------------------------------------------------
+
+-- Samuel, Dec 27: "If someone disconnects there needs to be a rejoin squad option when they
+-- open back up the game." The game notes who is in it as they come in, and forgets those who
+-- leave by the button. The menu asks whether it is still going, with somebody else in it.
+local lasts: MemoryStoreHashMap? = nil
+if not RunService:IsStudio() then
+	local ok, map = pcall(function()
+		return MemoryStoreService:GetHashMap("LastGames")
+	end)
+	lasts = if ok then map else nil
+end
+
+local toNote: { [number]: Last | false } = {}
+local function note(user: number, last: Last?)
+	local map = lasts
+	if not map then
+		return
+	end
+	toNote[user] = last or false
+	if noting[user] then
+		return
+	end
+	noting[user] = true
+	task.spawn(function()
+		while toNote[user] ~= nil do
+			local new = toNote[user]
+			toNote[user] = nil
+			pcall(function()
+				if new then
+					map:SetAsync(tostring(user), new, CODE_SECONDS)
+				else
+					map:RemoveAsync(tostring(user))
+				end
+			end)
+		end
+		noting[user] = nil
+	end)
+end
+
+local dropped: { [number]: number } = {} -- who went without a word, and when
+-- Everybody in this game, and the places that are kept.
+local function filled(but: Player?): ({ number }, number)
+	local who = {}
+	for _, player in Players:GetPlayers() do
+		if player ~= but then
+			table.insert(who, player.UserId)
+		end
+	end
+	local count = #who
+	for user, at in dropped do
+		if os.clock() - at > HELD_SECONDS then
+			dropped[user] = nil
+		else
+			count += 1
+		end
+	end
+	return who, math.min(count, Crews.MOST)
+end
+
+-- "Crew": the way in here, for as long as somebody is.
+local function postGame(but: Player?)
+	local who, count = filled(but)
+	publishCode(crewCode, if #who > 0 then { own = game.PrivateServerId, count = count, who = who } else nil)
+end
+
+-- How many others are in it now, or nil once it is over.
+local function othersIn(player: Player, last: Last): number?
+	local place = findCode(last.code)
+	if not place or place.own ~= last.own then
+		return nil
+	end
+	local count = 0
+	for _, user in place.who or {} do
+		-- It may not have noticed yet that this one is gone.
+		count += if user ~= player.UserId then 1 else 0
+	end
+	return if count > 0 then count else nil
+end
+
+local rejoins: { [Player]: Last } = {}
+local function lookBack(player: Player)
+	local map = lasts
+	if not map then
+		return
+	end
+	local ok, last = pcall(function()
+		return map:GetAsync(tostring(player.UserId))
+	end)
+	if not ok or type(last) ~= "table" or type(last.own) ~= "string" or type(last.code) ~= "string" then
+		return
+	end
+	while player.Parent == Players do
+		local others = othersIn(player, last)
+		if player.Parent ~= Players then
+			return
+		end
+		rejoins[player] = if others then last else nil
+		player:SetAttribute("Rejoin", others)
+		if not others then
+			return
+		end
+		task.wait(REJOIN_AGAIN)
+	end
 end
 
 -- FOR ANYBODY ---------------------------------------------------------------------
@@ -185,7 +296,7 @@ local posted: { [string]: { count: number, at: number } } = {}
 local function wantedAds(): { [string]: Ad }
 	local list = {}
 	if mode == "Crew" then
-		local count = #Players:GetPlayers()
+		local _, count = filled()
 		if isOpenGame and not isOver and count > 0 and count < Crews.MOST then
 			list["game:" .. game.PrivateServerId] = { own = game.PrivateServerId, code = crewCode, count = count }
 		end
@@ -503,6 +614,33 @@ local function byCode(player: Player, text: unknown)
 	end
 end
 
+local function rejoin(player: Player)
+	local last = rejoins[player]
+	if not last then
+		return
+	end
+	local others = othersIn(player, last)
+	if player.Parent ~= Players then
+		return
+	elseif not others then
+		rejoins[player] = nil
+		player:SetAttribute("Rejoin", nil)
+		tell(player, "That game is over.")
+		return
+	elseif others >= Crews.MOST then
+		tell(player, "That crew is full.")
+		return
+	end
+	tell(player, "Back to your squad.")
+	send({ player }, { crew = last.code, size = 0, looks = looksOf({ player }) }, function(options)
+		options.ReservedServerId = last.own
+	end, function(_: Player)
+		if player.Parent == Players then
+			tell(player, "Could not reach them.")
+		end
+	end)
+end
+
 -- Any crew will do: one here, one in another menu, a game with room, or whoever comes next.
 local finding: { [Player]: boolean } = {}
 local function findCrew(player: Player)
@@ -597,6 +735,11 @@ local function onAsk(player: Player, action: unknown, value: unknown)
 			codeAt[player] = clock
 			byCode(player, value)
 		end
+	elseif action == "Rejoin" then
+		if clock - (codeAt[player] or 0) >= CODE_GAP then
+			codeAt[player] = clock
+			rejoin(player)
+		end
 	elseif action == "Find" then
 		if clock - (codeAt[player] or 0) >= CODE_GAP then
 			codeAt[player] = clock
@@ -671,7 +814,9 @@ local function welcome(player: Player)
 				round:SetAttribute("CrewCode", code)
 			end
 		end
-		publishCode(crewCode, { own = game.PrivateServerId, count = #Players:GetPlayers() })
+		dropped[player.UserId] = nil
+		note(player.UserId, { own = game.PrivateServerId, code = crewCode })
+		postGame()
 		return
 	elseif mode == "Skip" then
 		player:SetAttribute("InMenu", false)
@@ -705,6 +850,9 @@ local function welcome(player: Player)
 		end
 	end
 	share()
+	if type(data.back) ~= "string" then
+		task.spawn(lookBack, player)
+	end
 	if Crews.byCode(board, code) then
 		publishCode(code, { job = game.JobId })
 	end
@@ -747,18 +895,18 @@ local function welcome(player: Player)
 end
 
 local function goodbye(player: Player)
+	local isAsked = leaving[player] == true
 	askedAt[player], codeAt[player], trips[player], again[player], leaving[player], finding[player] = nil, nil, nil, nil, nil, nil
-	toldCode[player] = nil
+	toldCode[player], rejoins[player] = nil, nil
 	local at = table.find(toMenu, player)
 	if at then
 		table.remove(toMenu, at)
 	end
 	if mode == "Crew" then
-		local left = 0
-		for _, other in Players:GetPlayers() do
-			left += if other ~= player then 1 else 0
+		if not isAsked then
+			dropped[player.UserId] = os.clock()
 		end
-		publishCode(crewCode, if left > 0 then { own = game.PrivateServerId, count = left } else nil)
+		postGame(player)
 	else
 		saveLook(player)
 		local crew = Crews.of(board, player.UserId)
@@ -780,6 +928,9 @@ function Lobby.home(players: { Player })
 		if not leaving[player] then
 			leaving[player] = true
 			table.insert(going, player)
+			if mode == "Crew" then
+				note(player.UserId, nil)
+			end
 		end
 	end
 	if #going == 0 or mode == "Skip" then
@@ -799,6 +950,9 @@ function Lobby.home(players: { Player })
 	end, function(player: Player)
 		leaving[player] = nil
 		if player.Parent == Players then
+			if mode == "Crew" then
+				note(player.UserId, { own = game.PrivateServerId, code = crewCode })
+			end
 			tell(player, "Could not get you back. Try again.")
 		end
 	end)

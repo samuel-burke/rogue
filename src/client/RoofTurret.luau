@@ -20,6 +20,8 @@ local Foley = require(script.Parent.Foley)
 local GunFx = require(script.Parent.GunFx)
 local GunSound = require(script.Parent.GunSound)
 local Kit = require(script.Parent.ScreenKit)
+local Walkers = require(script.Parent.Walkers)
+local WarMachines = require(script.Parent.WarMachines)
 
 local HOT = Color3.fromRGB(255, 96, 30)
 local LEAVES = { [Enum.KeyCode.W] = true, [Enum.KeyCode.A] = true, [Enum.KeyCode.S] = true, [Enum.KeyCode.D] = true, [Enum.KeyCode.Space] = true, [Enum.KeyCode.E] = true, [Enum.KeyCode.ButtonB] = true }
@@ -143,8 +145,14 @@ function RoofTurret.start(room: Instance, round: Instance)
 				local radius = math.max(1.4, math.max(size.X, size.Z) / 2)
 				local along = (body.Position - eye):Dot(way)
 				local off = (body.Position - eye - way * along).Magnitude
+				local shape = WarMachines.shape(model) or Walkers.shape(model)
+				if shape then
+					local met = shape(eye, way)
+					if met and met < least then
+						best, least = model :: Model, met
+					end
 				-- A tall one can be hit higher and lower than its middle.
-				if along > 0 and along - radius < least and (off < radius or (off < size.Y / 2 and ((body.Position - eye - way * along) * Vector3.new(1, 0, 1)).Magnitude < radius)) then
+				elseif along > 0 and along - radius < least and (off < radius or (off < size.Y / 2 and ((body.Position - eye - way * along) * Vector3.new(1, 0, 1)).Magnitude < radius)) then
 					best, least = model :: Model, along
 				end
 			end
@@ -158,9 +166,7 @@ function RoofTurret.start(room: Instance, round: Instance)
 		if best then
 			GunFx.strike(to, eye, false, 2)
 			GunSound.hit((best:GetAttribute("Health") or 1) :: number, false)
-			-- Straight at its middle, which is what the server checks.
-			local body = (best:FindFirstChild("Body") or best.PrimaryPart) :: BasePart
-			ask:FireServer("Fire", eye, (body.Position - eye).Unit, { { best, false } })
+			ask:FireServer("Fire", eye, way, { { best, false } })
 		else
 			if wall then
 				GunFx.land(wall.Position, wall.Normal, wall.Instance :: BasePart, wall.Material)

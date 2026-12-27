@@ -34,6 +34,7 @@ local function setup(server: string?)
 		said = {}, -- [player]: what CrewSay told them
 		secrets = {}, -- every CrewSecret: player, code
 		codes = {}, -- the memory store
+		lasts = {}, -- who was in which game
 		ads = {}, -- and what is open for anybody
 		writes = {}, -- and all that was done to it: code, place or false
 		warnings = {},
@@ -112,8 +113,25 @@ local function setup(server: string?)
 		table.insert(s.writes, { code = code, place = false })
 	end
 	services.MemoryStoreService = {
-		GetHashMap = function()
-			return map
+		GetHashMap = function(_, name)
+			if name ~= "LastGames" then
+				return map
+			end
+			return {
+				GetAsync = function(_, user)
+					task_.wait(0.05)
+					return s.lasts[user]
+				end,
+				SetAsync = function(_, user, last, seconds)
+					task_.wait(0.05)
+					assert(seconds > 0, "it needs a time to live")
+					s.lasts[user] = table.clone(last)
+				end,
+				RemoveAsync = function(_, user)
+					task_.wait(0.05)
+					s.lasts[user] = nil
+				end,
+			}
 		end,
 		GetSortedMap = function()
 			return {
@@ -386,6 +404,86 @@ return function(t)
 			t.eq(#s.calls, 1, "teleports")
 			t.eq(s.calls[1].ids, "13", "who goes home")
 		end
+	end)
+	-- The game of three from which `who` drops out, and the menu that one opens after it.
+	local function dropOut(after)
+		local game_ = setup("guid-crew")
+		local data = { crew = "ACEF", size = 3, looks = {} }
+		local people = { game_.join("Ann", 1, data), game_.join("Bo", 2, data), game_.join("Cy", 3, data) }
+		game_.run(1)
+		after(game_, people)
+		game_.run(1)
+		local menu = setup()
+		menu.codes, menu.lasts = game_.codes, game_.lasts
+		local ann = menu.join("Ann", 1)
+		menu.run(1)
+		return menu, ann, game_, people
+	end
+	t.test("rejoin: who dropped out gets back to the others, once, and only while they play", function()
+		local menu, ann, game_, people = dropOut(function(s, list)
+			s.quit(list[1])
+		end)
+		t.eq(ann:GetAttribute("Rejoin"), 2, "two are still in there")
+		menu.ask(ann, "Rejoin")
+		menu.run(1)
+		t.eq(#menu.calls, 1)
+		t.eq(menu.calls[1].own, "guid-crew")
+		t.eq(menu.calls[1].data.crew, "ACEF")
+		game_.quit(people[2])
+		game_.quit(people[3])
+		game_.run(1)
+		menu.run(10)
+		t.eq(ann:GetAttribute("Rejoin"), nil, "they have all gone")
+	end)
+	t.test("rejoin: also when their own game has not noticed yet", function()
+		local _, ann = dropOut(function() end)
+		t.eq(ann:GetAttribute("Rejoin"), 2)
+	end)
+	t.test("rejoin: not after the button, not alone, not into a game that is over, not full", function()
+		local _, ann = dropOut(function(s, list)
+			s.ask(list[1], "Menu")
+			s.run(0.5)
+			s.quit(list[1])
+		end)
+		t.eq(ann:GetAttribute("Rejoin"), nil, "left by the button")
+		_, ann = dropOut(function(s, list)
+			for _, player in list do
+				s.quit(player)
+			end
+		end)
+		t.eq(ann:GetAttribute("Rejoin"), nil, "nobody in there")
+		local menu
+		menu, ann = dropOut(function(s, list)
+			s.quit(list[1])
+		end)
+		menu.codes.ACEF = nil
+		menu.ask(ann, "Rejoin")
+		menu.run(1)
+		t.eq(#menu.calls, 0)
+		t.eq(menu.told(ann, "That game is over."), 1)
+		menu, ann = dropOut(function(s, list)
+			s.quit(list[1])
+		end)
+		for id = 4, 13 do
+			table.insert(menu.codes.ACEF.who, id)
+		end
+		menu.ask(ann, "Rejoin")
+		menu.run(1)
+		t.eq(#menu.calls, 0)
+		t.eq(menu.told(ann, "That crew is full."), 1)
+	end)
+	t.test("rejoin: their place is kept for five minutes", function()
+		local s = setup("guid-crew")
+		local list = {}
+		for id = 1, 12 do
+			list[id] = s.join("P" .. id, id, { crew = "ACEF", size = 1, open = true, looks = {} })
+		end
+		s.run(1)
+		s.quit(list[1])
+		s.run(5)
+		t.eq(s.ads["game:guid-crew"], nil, "no stranger gets it")
+		s.run(310)
+		t.ok(s.ads["game:guid-crew"], "after that anybody may have it")
 	end)
 	t.test("1. a crew of three goes in one teleport, to one server", function()
 		local s = setup()

@@ -761,4 +761,11 @@ function Walkers.start()
 	end)
 end
 
+-- For a shot (client/Sidearm.luau): each piece of it where it is drawn. Nil for anything else,
+-- and for one that is too far off to be drawn.
+function Walkers.shape(model: Instance): ((Vector3, Vector3) -> number?)?
+	local walker = walkers[model :: Model]
+	return if walker and not walker.isParked then Figures.shape(walker.figure) else nil
+end
+
 return Walkers

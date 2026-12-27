@@ -192,7 +192,7 @@ return function(t)
 			for _, far in { 12, 22, 40, 60 } do
 				local from = CFrame.Angles(0, math.rad(turn), 0) * Vector3.new(0, 6, -far)
 				local way = turret.weak - from
-				t.eq(Gunplay.choose(from, way, { turret }, "Mouse"), 1, `{turn} degrees, {far} studs`)
+				t.eq(Gunplay.choose(from, way, { turret }), 1, `{turn} degrees, {far} studs`)
 				t.eq(Gunplay.land(from, way, turret), "Weak", `{turn} degrees, {far} studs`)
 			end
 		end

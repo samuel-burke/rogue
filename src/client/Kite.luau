@@ -30,6 +30,8 @@ local GunFx = require(script.Parent.GunFx)
 local GunSound = require(script.Parent.GunSound)
 local Kit = require(script.Parent.ScreenKit)
 local Sounds = require(script.Parent.Sounds)
+local Walkers = require(script.Parent.Walkers)
+local WarMachines = require(script.Parent.WarMachines)
 
 local STEP = "RogueKite"
 local TELL = 1 / 20
@@ -204,7 +206,8 @@ local function look(f: Flight): { Target }
 				model = model :: Model,
 				body = body,
 				at = body.Position,
-				radius = math.max(body.Size.X, body.Size.Z) * 0.8,
+				radius = math.max(body.Size.X, body.Size.Z) * 0.6,
+				shape = WarMachines.shape(model) or Walkers.shape(model),
 				weak = if isPart then (weak :: BasePart).Position else nil,
 				weakRadius = if isPart then math.max(0.5, math.max((weak :: BasePart).Size.X, (weak :: BasePart).Size.Y) * 0.55) else nil,
 				isWeakRound = name == "Turret",
@@ -215,15 +218,7 @@ local function look(f: Flight): { Target }
 end
 
 local function fire(f: Flight, at: CFrame, target: Target?)
-	local way = at.LookVector
-	if target then
-		local to = (target.at - at.Position).Unit
-		-- As far as the help goes, and no further.
-		if Gunplay.land(at.Position, way, target) == nil then
-			way = to
-		end
-	end
-	way = Gunplay.spread(way, f.bloom, random:NextNumber(), random:NextNumber())
+	local way = Gunplay.spread(at.LookVector, f.bloom, random:NextNumber(), random:NextNumber())
 	f.bloom = math.min(KiteRules.GUN.bloomMost, f.bloom + KiteRules.GUN.bloomEach)
 	local hits = {}
 	local far = KiteRules.GUN.range
@@ -371,16 +366,9 @@ local function step(dt: number)
 	end
 
 	local targets = look(f)
-	local last: number? = nil
-	for index, target in targets do
-		if target.model == f.aimed then
-			last = index
-		end
-	end
 	local preferred = UserInputService.PreferredInput
 	local isTouch = preferred == Enum.PreferredInput.Touch
-	local kind: Gunplay.Input = if isTouch then "Touch" elseif preferred == Enum.PreferredInput.Gamepad then "Gamepad" else "Mouse"
-	local chosen = Gunplay.choose(at.Position, at.LookVector, targets :: any, kind, last)
+	local chosen = Gunplay.choose(at.Position, at.LookVector, targets :: any)
 	local target = if chosen then targets[chosen] else nil
 	f.aimed = if target then target.model else nil
 	Gunplay.refill(f.clip, clock)
