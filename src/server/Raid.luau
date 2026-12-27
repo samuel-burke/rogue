@@ -434,6 +434,19 @@ end
 
 local hurt: (walker: Walker, player: Player?, much: number, isWeak: boolean) -> ()
 
+-- What one of ours has its gun on, for client/Walkers.luau. Gives back whether it had anything.
+local OUR_TURN = 0.35
+local function eyes(friend: Friend, on: Vector3?): boolean
+	local model = friend.frame.model
+	local was = model:GetAttribute("Eyes")
+	if on == nil then
+		set(model, "Eyes", nil)
+	elseif typeof(was) ~= "Vector3" or (was - on).Magnitude > 0.4 then
+		set(model, "Eyes", on)
+	end
+	return was ~= nil
+end
+
 local function stepFriends(isLimp: boolean, others: { Walker }?)
 	local clock = os.clock()
 	for _, friend in friends do
@@ -452,8 +465,12 @@ local function stepFriends(isLimp: boolean, others: { Walker }?)
 				best, least = walker, away
 			end
 		end
+		local had = eyes(friend, best and best.at + MIDDLE)
 		if not best then
 			continue
+		elseif not had then
+			-- First the gun comes round to it.
+			friend.restAt = math.max(friend.restAt, clock + OUR_TURN)
 		end
 		local way = (best.at - friend.at) * FLAT
 		if way.Magnitude > 0.5 then
@@ -1943,6 +1960,7 @@ local function stepOne(friend: Friend, dt: number)
 		local isTough = friend.isTough
 		local at = Sidearm.help(with, from, RaidRules.ESCORT.RANGE, true)
 		friend.restAt = clock + (if at then RaidRules.ESCORT.REST * (if isTough then 0.6 else 1) * random:NextNumber(0.9, 1.15) else 0.4)
+		eyes(friend, at)
 		if at then
 			local way = (at - friend.stands) * FLAT
 			if way.Magnitude > 0.5 then

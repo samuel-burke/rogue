@@ -256,7 +256,9 @@ function SortieHud.start(round: Instance)
 			end
 			if what == "Tracer" then
 				if typeof(at) == "Vector3" and typeof(to) == "Vector3" then
-					tracer(at, to)
+					-- Out of the gun under it, not out of its middle.
+					local gun = at - Vector3.new(0, 0.4, 0)
+					tracer(gun + (to - gun).Unit * 1.3, to)
 				end
 				return
 			end

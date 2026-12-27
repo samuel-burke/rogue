@@ -708,6 +708,8 @@ local function burst(points: { Vector3 })
 			end
 			-- Out of the barrel as it is seen, and on to the next one.
 			it.gunAt = places[index + 1] or at
+			-- On the very place, not nearly there.
+			it.gun = aimed(it.base, "Cannon", at, GUN_MOST, MUZZLE * Vector3.new(1, 1, 0))
 			local muzzle = HeliFigure.joint(it.base, "Cannon", it.gun) * MUZZLE
 			WalkerFx.flash(muzzle, TRACER)
 			Foley.at("HeliShot", muzzle)

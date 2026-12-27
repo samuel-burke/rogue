@@ -74,7 +74,7 @@ DroneLook.OPEN = math.rad(32) -- a claw on the way to the car
 -- Which way the gun looks, as pitch and yaw from the front, no further than its mount goes.
 function DroneLook.aim(way: Vector3): (number, number)
 	local flat = math.sqrt(way.X * way.X + way.Z * way.Z)
-	return math.clamp(math.atan2(way.Y, flat), math.rad(-65), math.rad(12)), math.clamp(math.atan2(-way.X, -way.Z), math.rad(-75), math.rad(75))
+	return math.clamp(math.atan2(way.Y, flat), math.rad(-65), math.rad(12)), math.clamp(math.atan2(-way.X, -way.Z), math.rad(-170), math.rad(170)) -- it hangs on a ring
 end
 
 return DroneLook

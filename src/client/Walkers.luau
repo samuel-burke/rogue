@@ -60,6 +60,7 @@ type Walker = {
 	isQuick: boolean, -- a runner
 	pounds: number, -- how many blows on a door or a desk have landed
 	knock: number,
+	tall: number, -- times the size of a plain one
 	hold: number, -- how much of its aim is in its gun
 	shotAt: number,
 	smoke: ParticleEmitter?,
@@ -175,6 +176,7 @@ local function add(model: Instance)
 		pounds = -1,
 		isQuick = isQuick,
 		knock = 0,
+		tall = tall or 1,
 		hold = 0,
 		shotAt = -10,
 		smoke = nil,
@@ -300,7 +302,7 @@ local function add(model: Instance)
 	local function shoots()
 		walker.shotAt = os.clock()
 		if not walker.isParked then
-			WalkerFx.flash((Figures.spot(figure, "Turret") * MUZZLE).Position, walker.color)
+			WalkerFx.flash(Figures.spot(figure, "Turret") * (MUZZLE.Position * walker.tall), walker.color)
 		end
 	end
 	on("Shots", function()
@@ -410,15 +412,24 @@ local function poseOf(walker: Walker, clock: number): Figures.Pose
 	return pose
 end
 
+-- What it has its gun on: the end of its line, or what one of ours has in sight.
+local function aimOf(walker: Walker): Vector3?
+	local line = walker.line
+	if line and line.Enabled and line.Attachment1 then
+		return line.Attachment1.WorldPosition
+	end
+	local eyes = walker.model:GetAttribute("Eyes")
+	return if typeof(eyes) == "Vector3" then eyes else nil
+end
+
 -- Where its gun points: along its line, or ahead.
 local function gunTurn(walker: Walker): CFrame
-	local line = walker.line
-	local far = if line and line.Enabled then line.Attachment1 else nil
+	local far = aimOf(walker)
 	if not far or walker.mode == "Limp" or walker.mode == "Down" then
 		return walker.shown.Turret or CFrame.identity
 	end
 	local torso = Figures.spot(walker.figure, "UpperTorso")
-	local way = torso:PointToObjectSpace(far.WorldPosition) - RaidRules.TURRET.Position + Vector3.new(0, 0.45, 0)
+	local way = torso:PointToObjectSpace(far) - RaidRules.TURRET.Position + Vector3.new(0, 0.45, 0)
 	return if way.Magnitude > 1 then CFrame.lookAt(Vector3.zero, way) else CFrame.identity
 end
 
@@ -650,14 +661,14 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 	walker.base = base
 	Figures.put(walker.figure, base, { joints = joints, lift = walker.lift })
 	-- However it leans and sways, its gun is on whoever it aims at. Then what the shot does to it.
-	local target = if walker.line and walker.line.Enabled then walker.line.Attachment1 else nil
+	local target = aimOf(walker)
 	local isAiming = target ~= nil and walker.mode ~= "Limp" and walker.mode ~= "Down"
-	walker.hold = math.clamp(walker.hold + (if isAiming then dt / 0.25 else -dt / 0.4), 0, 1)
+	walker.hold = math.clamp(walker.hold + (if isAiming then dt / 0.1 else -dt / 0.4), 0, 1)
 	local kick = WalkerFx.kick(clock - walker.shotAt)
 	if isAiming or kick ~= CFrame.identity then
 		joints = if joints == walker.shown then table.clone(joints) else joints
 		if isAiming then
-			Figures.aim(walker.figure, joints, "Turret", MUZZLE.Position, -Vector3.zAxis, (target :: Attachment).WorldPosition, 1.2, walker.hold)
+			Figures.aim(walker.figure, joints, "Turret", MUZZLE.Position * walker.tall, -Vector3.zAxis, target :: Vector3, 1.2, walker.hold)
 		end
 		joints.Turret = (joints.Turret or CFrame.identity) * kick
 		Figures.put(walker.figure, base, { joints = joints, lift = walker.lift })

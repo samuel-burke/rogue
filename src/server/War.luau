@@ -249,7 +249,7 @@ function War.send(kind: Rules.Kind, from: Vector3, crew: number, day: number, ti
 	Sidearm.track(model, body, function(player: Player, blow: any)
 		-- A weak place counts twice for anything else (Gunplay.WEAK). Not on these.
 		hurt(machine, player, if blow.isWeak then blow.much / Gunplay.WEAK else blow.much, blow.isWeak, blow.from, blow.eye, blow.way)
-	end, { weak = "Eye", takesBlow = true })
+	end, { weak = "Eye", takesBlow = true, reach = Rules.REACH[kind] })
 	return machine
 end
 

@@ -30,7 +30,10 @@ export type Clip = { gun: Gun, left: number, spare: number, readyAt: number, isR
 export type Rate = { tokens: number, at: number }
 -- `isWeakRound`: the weak spot stands out of it and is there from every side, as the
 -- turret on a walker's shoulder is. An eye is only in front.
-export type Target = { at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, isWeakRound: boolean? }
+-- `shape`: something big is no ball. That says how far off a line from there meets it (nil: it
+-- goes past), how many degrees past, and the nearest place on it to that line.
+export type Shape = (eye: Vector3, way: Vector3) -> (number?, number, Vector3?)
+export type Target = { at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, isWeakRound: boolean?, shape: Shape? }
 export type Blow = { much: number, isWeak: boolean, kind: Kind, from: Vector3, eye: Vector3?, way: Vector3? }
 
 export type Gun = {
@@ -164,6 +167,10 @@ function Gunplay.choose(eye: Vector3, look: Vector3, targets: { Target }, input:
 		end
 		local size = math.deg(math.atan(target.radius / far))
 		local off = math.max(0, angle(way, look) - size)
+		if target.shape then
+			local _, past = target.shape(eye, look)
+			off = past
+		end
 		-- A weak spot can stand out further than the rest is wide: whoever points at that
 		-- means this one too.
 		local weak = weakFrom(eye, target)
@@ -194,6 +201,9 @@ function Gunplay.land(eye: Vector3, way: Vector3, target: Target): ("Weak" | "Bo
 	local weak = weakFrom(eye, target)
 	if weak and off(weak) <= (target.weakRadius or 0.5) then
 		return "Weak"
+	end
+	if target.shape then
+		return if target.shape(eye, way) then "Body" else nil
 	end
 	return if off(target.at) <= target.radius + EDGE then "Body" else nil
 end

@@ -33,9 +33,9 @@ local Workspace = game:GetService("Workspace")
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local Items = require(script.Parent.Items)
 
-export type How = { weak: string?, takesBlow: boolean? }
+export type How = { weak: string?, takesBlow: boolean?, reach: number? } -- reach: as far from the middle as it goes
 type OnHit = (player: Player, blow: Gunplay.Blow) -> ()
-type Target = { model: Model, body: BasePart, radius: number, weak: BasePart?, onHit: OnHit, takesBlow: boolean }
+type Target = { model: Model, body: BasePart, radius: number, reach: number?, weak: BasePart?, onHit: OnHit, takesBlow: boolean }
 type Shooter = { rates: { [string]: Gunplay.Rate }, awayAt: number, firedAt: number, rounds: { [string]: number } }
 
 local TAG = "Shootable"
@@ -163,7 +163,7 @@ local function judge(player: Player, gun: Gunplay.Gun, root: BasePart, ride: num
 		local speed = target.body.AssemblyLinearVelocity.Magnitude
 		if (target.model:GetAttribute("Faces") and target.body.CFrame.LookVector:Dot(root.Position - spot) < -2)
 			or (spot - root.Position).Magnitude > gun.range + 12
-			or not Gunplay.isHit(root.Position, eye, way, spot, target.radius, speed, lag, ride)
+			or not Gunplay.isHit(root.Position, eye, way, spot, target.reach or target.radius, speed, lag, ride)
 			or not hasLine(root, eye, spot)
 		then
 			continue
@@ -234,6 +234,7 @@ function Sidearm.track(model: Model, body: BasePart, onHit: OnHit, how: How?)
 		model = model,
 		body = body,
 		radius = math.max(1, math.max(size.X, size.Z) / 2),
+		reach = how and how.reach,
 		weak = if weak and weak:IsA("BasePart") then weak else nil,
 		onHit = onHit,
 		takesBlow = how ~= nil and how.takesBlow == true,

@@ -98,6 +98,7 @@ local function setup(input, how)
 	end
 	world.services.Lighting = world.new("Lighting", "Lighting")
 	world.services.Debris = { AddItem = no }
+	world.stubs["src/client/WarMachines"] = { shape = function() return nil end }
 	world.stubs["src/client/Foley"] = { at = function(name)
 		table.insert(played, name)
 	end }

@@ -10,29 +10,26 @@ local Aim = {}
 -- comes after the turn, to the piece the gun belongs to. `muzzle` and `way`: the end of the
 -- barrel and the direction it shoots in, both from that piece. Gives the turn that has the
 -- line out of the barrel go through `target`; no more than `most` radians from the pose.
+-- Also when that is nearer than the end of the barrel: then the barrel lies across it.
 function Aim.turn(pivot: CFrame, turn: CFrame, rest: CFrame, muzzle: Vector3, way: Vector3, target: Vector3, most: number): CFrame
-	local now = turn
-	for _ = 1, 14 do -- three or four, unless it is very near
-		local gun = pivot * now * rest
-		local line = target - gun * muzzle
-		-- What it aims at is inside of its own reach: there is no such line.
-		if line.Magnitude < 1 then
-			break
-		end
-		local from, to = gun:VectorToWorldSpace(way).Unit, line.Unit
-		local axis = from:Cross(to)
-		if axis.Magnitude < 5e-4 then
-			break
-		end
-		local angle = math.atan2(axis.Magnitude, from:Dot(to))
-		local inside = pivot:VectorToObjectSpace(axis.Unit)
-		now = CFrame.new(now.Position) * CFrame.fromAxisAngle(inside, angle) * now.Rotation
+	-- Everything from the joint. The barrel is a line that goes past it at `beside`; the point
+	-- of that line which is as far from the joint as the target is, has to come to the target.
+	local goal = pivot:PointToObjectSpace(target) - turn.Position
+	local line = rest:VectorToWorldSpace(way).Unit
+	local point = rest * muzzle
+	local beside = point - line * point:Dot(line)
+	local along = goal:Dot(goal) - beside:Dot(beside)
+	if along < 0.01 then
+		return turn
 	end
-	local axis, much = (turn.Rotation:Inverse() * now.Rotation):ToAxisAngle()
-	if math.abs(much) > most then
-		return turn * CFrame.fromAxisAngle(axis, if much < 0 then -most else most)
+	local from = turn:VectorToWorldSpace(beside + line * math.sqrt(along)).Unit
+	local to = goal.Unit
+	local axis = from:Cross(to)
+	if axis.Magnitude < 1e-5 then
+		return turn
 	end
-	return now
+	local angle = math.min(math.atan2(axis.Magnitude, from:Dot(to)), most)
+	return CFrame.new(turn.Position) * CFrame.fromAxisAngle(axis.Unit, angle) * turn.Rotation
 end
 
 -- How far beside it a barrel points, in radians.

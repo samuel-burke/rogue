@@ -42,8 +42,9 @@ local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
 local Kit = require(script.Parent.ScreenKit)
 local Mix = require(script.Parent.Mix)
 local Pointer = require(script.Parent.Pointer)
+local WarMachines = require(script.Parent.WarMachines)
 
-type Target = { model: Model, body: BasePart, at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, weakPart: BasePart?, isWeakRound: boolean? }
+type Target = { model: Model, body: BasePart, at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, weakPart: BasePart?, isWeakRound: boolean?, shape: Gunplay.Shape? }
 type Aim = { way: Vector3, at: number }
 
 local TAG = "Shootable"
@@ -195,6 +196,7 @@ local function look(camera: Camera)
 				radius = math.max(body.Size.X, body.Size.Z) * 0.8,
 				weakPart = if isPart then weak :: BasePart else nil,
 				isWeakRound = name == "Turret", -- on a walker's shoulder (server/Raid.luau)
+				shape = WarMachines.shape(model),
 				-- A small eye gets a little more than its size.
 				weakRadius = if isPart then math.max(0.5, math.max((weak :: BasePart).Size.X, (weak :: BasePart).Size.Y) * 0.55) else nil,
 			})
@@ -435,7 +437,13 @@ local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunpla
 	-- Dead on already: then it goes where it points, and may find the eye. Otherwise
 	-- it is helped onto the middle.
 	if target and Gunplay.land(eye, way, target) == nil then
-		straight = (target.at - eye).Unit
+		local near: Vector3? = nil
+		if target.shape then
+			-- Onto what was nearest to it: not to the middle, that may be another plate or a joint.
+			local _, _, place = target.shape(eye, way)
+			near = place
+		end
+		straight = ((near or target.at) - eye).Unit
 	end
 	local off = Gunplay.kick(recoil, gun, aim, if GuiService.ReducedMotionEnabled then 0.35 else 1)
 	if target and isThumbDriving() and random:NextNumber() < Gunplay.WHEEL_MISS then
@@ -446,8 +454,13 @@ local function bullet(gun: Gunplay.Gun, eye: Vector3, way: Vector3, kind: Gunpla
 	if target then
 		local how = Gunplay.land(eye, shot, target)
 		local along = (target.at - eye):Dot(shot)
-		if how and (not blocked or blocked.Distance > along - target.radius) then
-			local at = if how == "Weak" and target.weak then target.weak else eye + shot * math.max(along - target.radius * 0.6, 1)
+		local front = along - target.radius
+		local met: number? = if target.shape then (target.shape(eye, shot)) else nil
+		if met then
+			front = met - 0.5
+		end
+		if how and (not blocked or blocked.Distance > front) then
+			local at = if how == "Weak" and target.weak then target.weak else eye + shot * math.max(met or along - target.radius * 0.6, 1)
 			local isWeak = how == "Weak"
 			pending[target.model] = os.clock()
 			GunFx.strike(at, eye, isWeak, 1)

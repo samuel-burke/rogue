@@ -183,6 +183,10 @@ function WarRules.zone(state: State, eye: Vector3, way: Vector3): (Zone, Vector3
 	return "Armor", nil
 end
 
+-- As far as any of it is from its middle: no shot that goes further past is a hit (the client
+-- says what was hit, from where each piece of it is drawn).
+WarRules.REACH = { Breacher = 8.5, Longshot = 9, Tracker = 5, Scorcher = 7.5, Volley = 7.5, Crusher = 12 } :: { [Kind]: number }
+
 -- Nobody knows where on it that landed (one of ours fires at the middle of it, a grenade): as
 -- much as before there were zones.
 WarRules.BLIND = 0.72

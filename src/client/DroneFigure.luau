@@ -32,7 +32,7 @@ type Falling = { model: Model, mark: BasePart, from: Vector3, age: number }
 local FAR = 260 -- further off than this nothing on it is turned
 local SPIN = 38 -- radians a second
 local STOPS = 0.8 -- seconds until the rotors of one that was hit stand still
-local GLIDE = 9 -- how fast the gun turns to where it looks
+local GLIDE = 20 -- how fast the gun turns to where it looks: there before it fires
 local LIT, OUT = Color3.fromRGB(255, 40, 25), Color3.fromRGB(70, 14, 10)
 local FALL_SECONDS = 1.1 -- the fuse of a charge (server/Sortie.luau)
 
@@ -120,7 +120,7 @@ local function step(figure: Figure, dt: number)
 		if far then
 			pitch, yaw = DroneLook.aim(figure.body.CFrame:PointToObjectSpace(far) - hinge)
 		end
-		local part = math.min(1, GLIDE * dt)
+		local part = 1 - math.exp(-GLIDE * dt)
 		figure.pitch += (pitch - figure.pitch) * part
 		figure.yaw += (yaw - figure.yaw) * part
 		for _, gun in figure.guns do

@@ -252,14 +252,30 @@ local function makeRocket(at: CFrame): BasePart
 	local fire = Instance.new("ParticleEmitter")
 	fire.Name = "Motor"
 	fire.EmissionDirection = Enum.NormalId.Back
-	fire.Rate = 60
-	fire.Lifetime = NumberRange.new(0.1, 0.18)
-	fire.Speed = NumberRange.new(14, 22)
+	fire.LockedToPart = true -- it flies too fast to leave its flame behind
+	fire.Rate = 70
+	fire.Lifetime = NumberRange.new(0.1, 0.17)
+	fire.Speed = NumberRange.new(16, 26)
 	fire.SpreadAngle = Vector2.new(5, 5)
-	fire.Size = NumberSequence.new(1.1, 0.4)
+	fire.Size = NumberSequence.new(1.2, 0.35)
 	fire.Transparency = NumberSequence.new(0, 0.8)
 	FireLook.dress(fire, "Rolling", 1.2)
 	fire.Parent = tail
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Name = "Smoke"
+	smoke.Texture = SMOKE
+	smoke.Rate = 85
+	smoke.Lifetime = NumberRange.new(0.8, 1.5)
+	smoke.Speed = NumberRange.new(0.5, 2)
+	smoke.SpreadAngle = Vector2.new(180, 180)
+	smoke.Rotation = NumberRange.new(0, 360)
+	smoke.RotSpeed = NumberRange.new(-30, 30)
+	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 4.6, 0.8) })
+	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.08, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	-- Lit from the motor where it is new.
+	smoke.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 196, 140)), ColorSequenceKeypoint.new(0.12, Color3.fromRGB(176, 172, 168)), ColorSequenceKeypoint.new(1, Color3.fromRGB(112, 110, 110)) })
+	smoke.ZOffset = -0.5
+	smoke.Parent = tail
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(255, 160, 80)
 	glow.Range, glow.Brightness = 12, 2
@@ -269,18 +285,6 @@ end
 
 local function launch(from: Vector3, way: Vector3, to: Vector3)
 	local part = makeRocket(CFrame.lookAt(from, from + way))
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = Vector3.new(0, 0.24, 1.7), Vector3.new(0, -0.24, 1.7)
-	a.Parent, b.Parent = part, part
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a, b
-	trail.FaceCamera = true
-	trail.Lifetime = 0.75
-	trail.LightEmission = 0.35
-	trail.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 190, 110)), ColorSequenceKeypoint.new(0.12, Color3.fromRGB(190, 180, 170)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 118, 116)) })
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.3, 0.6), NumberSequenceKeypoint.new(1, 1) })
-	trail.WidthScale = NumberSequence.new(1, 4)
-	trail.Parent = part
 	part.Parent = folder
 	-- Up the way the pods point, over the top, and down steeply.
 	local over = Vector3.new(from.X + (to.X - from.X) * OVER, from.Y + HIGH * (0.94 + math.random() * 0.12), from.Z + (to.Z - from.Z) * OVER)
@@ -297,7 +301,15 @@ local function flyRockets(clock: number)
 		local t = (clock - rocket.at) / Rules.FLIGHT
 		if t >= 1 then
 			table.remove(rockets, index)
-			rocket.part:Destroy()
+			for _, item in rocket.part:GetDescendants() do
+				if item:IsA("ParticleEmitter") or item:IsA("Light") then
+					item.Enabled = false
+				elseif item:IsA("MeshPart") then
+					item.Transparency = 1
+				end
+			end
+			rocket.part.Transparency = 1
+			Debris:AddItem(rocket.part, 1.5)
 			local at = rocket.to
 			Foley.at("WarBurst", at)
 			burst(at + Vector3.new(0, 1, 0), 12, 4.5)
@@ -1184,6 +1196,52 @@ function WarMachines.start()
 			end
 		end
 	end)
+end
+
+-- What a line from `eye` meets of it, piece by piece as they are drawn (Gunplay.Shape). Nil for
+-- everything that is not one of these.
+function WarMachines.shape(model: Instance): ((Vector3, Vector3) -> (number?, number, Vector3?))?
+	local machine = machines[model]
+	if not machine then
+		return nil
+	end
+	return function(eye: Vector3, way: Vector3): (number?, number, Vector3?)
+		local unit = way.Unit
+		local met: number?, least, place = nil, 180, nil :: Vector3?
+		for _, part in machine.figure.parts do
+			local half = part.Size / 2
+			local o, d = part.CFrame:PointToObjectSpace(eye), part.CFrame:VectorToObjectSpace(unit)
+			-- In at the last of the three nearer sides, out at the first of the farther ones.
+			local into, out = 0, math.huge
+			for _, axis in { "X", "Y", "Z" } do
+				local from, along, side = (o :: any)[axis], (d :: any)[axis], (half :: any)[axis]
+				if math.abs(along) < 1e-6 then
+					if math.abs(from) > side then
+						out = -1
+					end
+				else
+					local a, b = (-side - from) / along, (side - from) / along
+					into, out = math.max(into, math.min(a, b)), math.min(out, math.max(a, b))
+				end
+			end
+			if into <= out then
+				if not met or into < met then
+					met = into
+				end
+			elseif not met then
+				local along = -o:Dot(d)
+				if along > 0 then
+					local near = o + d * along
+					local on = near:Max(-half):Min(half)
+					local past = math.deg(math.atan((near - on).Magnitude / along))
+					if past < least then
+						least, place = past, part.CFrame * (on * 0.85)
+					end
+				end
+			end
+		end
+		return met, if met then 0 else least, place
+	end
 end
 
 return WarMachines

@@ -52,6 +52,7 @@ function FireLook.dress(e: ParticleEmitter, kind: Kind, by: number)
 		e.RotSpeed = NumberRange.new(-110, 110)
 	else
 		e.LightEmission = 0.75
+		e.ZOffset = 1.6 -- in front of the floor it stands on, which would cut it off straight
 		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid8x8
 		e.FlipbookMode = Enum.ParticleFlipbookMode.Loop
 		e.FlipbookFramerate = NumberRange.new(24, 30)
