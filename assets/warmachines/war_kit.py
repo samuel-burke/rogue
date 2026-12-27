@@ -101,7 +101,7 @@ class Part:
         for f in ("/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf",):
             if os.path.exists(f): cu.font = bpy.data.fonts.load(f, check_existing=True)
         o = bpy.data.objects.new("w", cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        bm = bmesh.new(); bm.from_mesh(me); bm.transform(turn(0, 180, 0)); bpy.data.objects.remove(o); s.put(mat, bm)
+        bm = bmesh.new(); bm.from_mesh(me); bm.transform(turn(0, 180, 0)); s.T.determinant() < 0 and bm.transform(Matrix.Diagonal((-1, 1, 1, 1))); bpy.data.objects.remove(o); s.put(mat, bm)
 
 # PAINT: olive plates worn to the steel at their edges, dirt where pieces meet, as the walkers have it.
 def paint(name, col, rough, metal, wear=0., dirt=.5, bump=.25, glow=0, under=(.30, .29, .28), scale=1.):
