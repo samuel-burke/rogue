@@ -63,7 +63,7 @@ WarRules.KINDS = {
 	Sapper = { HITS = 46, PACE = 17, TURN = 2.3, WARN = 0.95, LOCK = 0, ACT = 0.4, REST = 0.9, WAIT = 1, RANGE = 48, HARM = 48, BODY = Vector3.new(4.5, 5, 7), RIDE = 0.8, RAMMED = 0.28 },
 	Blackout = { HITS = 52, PACE = 9, TURN = 1.3, WARN = 1.9, LOCK = 0, ACT = 0.5, REST = 3, WAIT = 3, RANGE = 80, HARM = 30, BODY = Vector3.new(5, 10, 5), RIDE = 1, RAMMED = 0.2 },
 	Dropgun = { HITS = 58, PACE = 0, TURN = 0, WARN = 1.1, LOCK = 0, ACT = 3, REST = 2.4, WAIT = 1.8, RANGE = 120, HARM = 4.4, BODY = Vector3.new(5, 6, 5), RIDE = 0.65, RAMMED = 0.08 },
-	Overseer = { HITS = 120, PACE = 8, TURN = 1.1, WARN = 1.3, LOCK = 0, ACT = 2.6, REST = 2.6, WAIT = 1.2, RANGE = 170, HARM = 38, BODY = Vector3.new(5, 13.6, 4.5), RIDE = 0.9, RAMMED = 0.04 },
+	Overseer = { HITS = 120, PACE = 8, TURN = 1.1, WARN = 1.3, LOCK = 0, ACT = 2.6, REST = 2.6, WAIT = 1.2, RANGE = 170, HARM = 22, BODY = Vector3.new(5, 13.6, 4.5), RIDE = 0.9, RAMMED = 0.04 },
 } :: { [Kind]: Info }
 WarRules.ORDER = { "Breacher", "Dropgun", "Scorcher", "Sapper", "Tracker", "Blackout", "Volley", "Longshot", "Crusher" } :: { Kind } -- and the Overseer on top of them (leads)
 -- How big the model is made. Samuel, Dec 26: "I like the idea of large models. For some units", and
