@@ -27,6 +27,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(game:GetService("ReplicatedStorage").Shared.FireLook)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
 local Loads = require(script.Parent.Loads)
@@ -259,6 +260,7 @@ local function dress(silo: Silo): Fx
 	fire.Size = NumberSequence.new(6, 2)
 	fire.Transparency = NumberSequence.new(0.1, 1)
 	fire.Rate = 70
+	FireLook.dress(fire, "Rolling", 1.2)
 	fire.Enabled = false
 	fire.Parent = nozzle
 	local trail = smoke(nozzle, "Trail", Color3.fromRGB(236, 196, 158), Color3.fromRGB(120, 118, 118))

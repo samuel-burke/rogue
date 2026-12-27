@@ -178,7 +178,7 @@ local function judge(player: Player, gun: Gunplay.Gun, root: BasePart, ride: num
 			isWeak = Gunplay.isHit(root.Position, eye, way, target.weak.Position, 0.5, speed, lag, ride)
 			much *= if isWeak then Gunplay.WEAK else 1
 		end
-		strike(player, target, { much = much, isWeak = isWeak, kind = gun.kind, from = root.Position })
+		strike(player, target, { much = much, isWeak = isWeak, kind = gun.kind, from = root.Position, eye = eye, way = way })
 		table.insert(landed, target.model)
 	end
 	return landed

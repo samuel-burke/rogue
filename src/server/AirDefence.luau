@@ -17,6 +17,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local AirShots = require(ReplicatedStorage.Shared.AirShots)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local Drones = require(script.Parent.Drones)
@@ -63,6 +64,7 @@ local function burn(body: BasePart)
 	flames.Transparency = NumberSequence.new(0.1, 1)
 	flames.Color = ColorSequence.new(Color3.fromRGB(255, 200, 100), Color3.fromRGB(225, 60, 16))
 	flames.LightEmission = 0.8
+	FireLook.dress(flames, "Rolling", 1.3)
 	flames.Parent = body
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 130, 50)

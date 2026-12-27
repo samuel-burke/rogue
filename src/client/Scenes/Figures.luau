@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local WarFrames = require(ReplicatedStorage.Shared.WarFrames)
+local Aim = require(ReplicatedStorage.Shared.Aim)
 local Types = require(script.Parent.Types)
 
 local MOST = 8
@@ -78,6 +79,20 @@ function Figures.spot(figure: Figure, name: string): CFrame
 		end
 	end
 	return figure.base
+end
+
+-- Turns that joint until the barrel points at `target` (shared/Aim.luau). The figure has to be
+-- in its pose already, and is put in place again afterwards. `share`: how much of the way.
+function Figures.aim(figure: Figure, joints: { [string]: CFrame }, name: string, muzzle: Vector3, way: Vector3, target: Vector3, most: number, share: number)
+	for index, bone in figure.bones do
+		if bone.name == name then
+			local above = if index == 1 then figure.base else figure.base * figure.frames[bone.parent] * bone.c0
+			local was = joints[name] or NONE
+			local new = Aim.turn(above, was, if index == 1 then NONE else bone.c1, muzzle, way, target, most)
+			joints[name] = if share < 1 then was:Lerp(new, share) else new
+			return
+		end
+	end
 end
 
 local function measure(figure: Figure)

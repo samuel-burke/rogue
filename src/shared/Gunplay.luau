@@ -31,7 +31,7 @@ export type Rate = { tokens: number, at: number }
 -- `isWeakRound`: the weak spot stands out of it and is there from every side, as the
 -- turret on a walker's shoulder is. An eye is only in front.
 export type Target = { at: Vector3, radius: number, weak: Vector3?, weakRadius: number?, isWeakRound: boolean? }
-export type Blow = { much: number, isWeak: boolean, kind: Kind, from: Vector3 }
+export type Blow = { much: number, isWeak: boolean, kind: Kind, from: Vector3, eye: Vector3?, way: Vector3? }
 
 export type Gun = {
 	kind: Kind,

@@ -14,10 +14,12 @@ local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local Cinema = require(script.Parent.Cinema)
 local Foley = require(script.Parent.Foley)
 local Kit = require(script.Parent.ScreenKit)
@@ -42,6 +44,9 @@ local function puff(parent: Instance, texture: string, count: number, set: { [st
 	e.Rotation = NumberRange.new(0, 360)
 	for key, value in set do
 		(e :: any)[key] = value
+	end
+	if texture == FIRE then
+		FireLook.dress(e, "Rolling", 1.2)
 	end
 	e.Parent = parent
 	e:Emit(count)

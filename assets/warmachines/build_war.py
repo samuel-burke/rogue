@@ -229,7 +229,21 @@ def dropgun(W):
         g.box("Frame", (.3, .8, .24), (0, 0, -2.5), bev=.03); g.box("Frame", (.7, 1.3, 1.5), (.1, -1.1, .4), bev=.08); slab(g, (.2, 1.1, 1.3), (.5, -1.1, .4), bev=.04, panels=[("+x", .6, .5, 0, 0, 0, "20 MM")])
     p = dict(Turret=(0, -22, 0)); p.update({f"Door{i+1}": (-97, 0, 0) for i in range(4)}); return h, p, dict(at=(11.5, 7.4, -21), to=(2.4, 4.2, 0), lens=41, walker=(8.4, 0, 3.2))
 
-ALL = [breacher, longshot, tracker, scorcher, volley, sapper, blackout, overseer, crusher, dropgun]
+def rocket(parts=None):
+    """What the Volley fires: 2.7 studs, the nose it shows in its tubes, a motor with a nozzle, and four fins that have sprung open."""
+    h = Hunter("rocket"); B = h.bone("Hull")
+    # The nose is the one that looks out of its tubes (see volley): black point, yellow band. Behind it, what the tube hides.
+    B.loft("Frame", [(0, 0, z, r, r) for z, r in ((-1.40, .012), (-1.30, .04), (-1.12, .095), (-.96, .135))], n=20, p=2)
+    B.loft("Warn", [(0, 0, z, r, r) for z, r in ((-.96, .14), (-.80, .175), (-.66, .197), (-.54, .204))], n=20, p=2); B.rod("Steel", (0, 0, -.54), (0, 0, -.44), .222, seg=24)
+    B.rod("Armor", (0, 0, -.44), (0, 0, .62), .20, seg=24); B.rod("Frame", (0, 0, -.06), (0, 0, .02), .214, seg=24)
+    B.rod("Steel", (0, 0, .62), (0, 0, .69), .222, seg=24); B.rod("Frame", (0, 0, .69), (0, 0, 1.12), .20, .175, seg=24)
+    B.rod("Steel", (0, 0, 1.10), (0, 0, 1.24), .11, .165, seg=24); B.rod("Hot", (0, 0, 1.235), (0, 0, 1.25), .125, seg=20)
+    for i in range(4):
+        q = B.at(rot=(0, 0, 45 + 90*i)); q.box("Frame", (.05, .10, .5), (0, .21, .86), bev=.01)
+        q.box("Steel", (.026, .34, .44), (0, .40, .92), bev=.008, top=(1, .55), push=.12)
+    return h, {}, dict(at=(3.4, 1.5, -4), to=(0, 0, 0), lens=60, walker=(9, 0, 6))
+
+ALL = [breacher, longshot, tracker, scorcher, volley, sapper, blackout, overseer, crusher, dropgun, rocket]
 if __name__ == "__main__":
     for make in ALL:
         if ONLY and make.__name__ not in ONLY: continue

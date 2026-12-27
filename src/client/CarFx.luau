@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
 
 local FAR = 350 -- studs from the camera
@@ -150,6 +151,7 @@ local function make(model: Model): Fx?
 	fire.Speed = NumberRange.new(3, 7)
 	fire.SpreadAngle = Vector2.new(35, 35)
 	fire.Rate = 14
+	FireLook.dress(fire, "Flames", 1.8)
 	fire.Enabled = false
 	fire.Parent = hood
 	local tail = model:FindFirstChild("LightsRear")

@@ -341,7 +341,7 @@ local function show(it: One, time: number, dt: number)
 	elseif isDown then
 		wants = hull.Rotation * CFrame.Angles(math.rad(-14) * math.min(1, since), 0, 0)
 	end
-	it.barrel = it.barrel:Lerp(wants, math.min(1, dt * 5))
+	it.barrel = it.barrel:Lerp(wants, 1 - math.exp(-(if isCharging then 9 else 5) * dt))
 	it.kick = math.max(0, it.kick - dt * 1.6)
 	local gun = CFrame.new(pivot) * it.barrel * CFrame.new(0, 0, it.kick * it.kick * 2.6)
 	put(it.cannon, gun)

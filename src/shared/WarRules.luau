@@ -44,12 +44,12 @@ local CrewScale = require("./CrewScale")
 local WarRules = {}
 
 WarRules.KINDS = {
-	Breacher = { HITS = 75, PACE = 9, TURN = 1.7, WARN = 0.95, LOCK = 0, ACT = 0.95, REST = 1.9, WAIT = 1.2, RANGE = 27, HARM = 55, BODY = Vector3.new(6, 10, 5), RIDE = 0.8, RAMMED = 0.1 },
-	Longshot = { HITS = 50, PACE = 10, TURN = 1.6, WARN = 1.9, LOCK = 0.6, ACT = 0.2, REST = 3, WAIT = 1.6, RANGE = 190, HARM = 75, BODY = Vector3.new(5, 12, 6), RIDE = 0.7, RAMMED = 0.3 },
-	Tracker = { HITS = 75, PACE = 10, TURN = 1.3, WARN = 1.1, LOCK = 0, ACT = 2.8, REST = 2.6, WAIT = 0.8, RANGE = 85, HARM = 3.7, BODY = Vector3.new(6, 7, 7), RIDE = 0.6, RAMMED = 0.22 },
-	Scorcher = { HITS = 80, PACE = 11, TURN = 1.6, WARN = 1.1, LOCK = 0, ACT = 3, REST = 2.4, WAIT = 0.8, RANGE = 26, HARM = 4.4, BODY = Vector3.new(5, 10, 5), RIDE = 0.6, RAMMED = 0.2 },
-	Volley = { HITS = 70, PACE = 9, TURN = 1.1, WARN = 1.9, LOCK = 0, ACT = 3.6, REST = 4, WAIT = 1.5, RANGE = 180, HARM = 19, BODY = Vector3.new(7, 9, 7), RIDE = 0.6, RAMMED = 0.2 },
-	Crusher = { HITS = 130, PACE = 8, TURN = 0.95, WARN = 1.25, LOCK = 0, ACT = 0.3, REST = 2.8, WAIT = 0.9, RANGE = 15, HARM = 70, BODY = Vector3.new(7, 7, 8), RIDE = 1.2, RAMMED = 0.05 },
+	Breacher = { HITS = 54, PACE = 9, TURN = 1.7, WARN = 0.95, LOCK = 0, ACT = 0.95, REST = 1.9, WAIT = 1.2, RANGE = 27, HARM = 55, BODY = Vector3.new(6, 10, 5), RIDE = 0.8, RAMMED = 0.1 },
+	Longshot = { HITS = 38, PACE = 10, TURN = 1.6, WARN = 1.9, LOCK = 0.6, ACT = 0.2, REST = 3, WAIT = 1.6, RANGE = 190, HARM = 75, BODY = Vector3.new(5, 12, 6), RIDE = 0.7, RAMMED = 0.3 },
+	Tracker = { HITS = 54, PACE = 10, TURN = 1.3, WARN = 1.1, LOCK = 0, ACT = 2.8, REST = 2.6, WAIT = 0.8, RANGE = 85, HARM = 3.7, BODY = Vector3.new(6, 7, 7), RIDE = 0.6, RAMMED = 0.22 },
+	Scorcher = { HITS = 56, PACE = 11, TURN = 1.6, WARN = 1.1, LOCK = 0, ACT = 3, REST = 2.4, WAIT = 0.8, RANGE = 26, HARM = 3.7, BODY = Vector3.new(5, 10, 5), RIDE = 0.6, RAMMED = 0.2 },
+	Volley = { HITS = 50, PACE = 9, TURN = 1.1, WARN = 1.9, LOCK = 0, ACT = 3.6, REST = 4, WAIT = 1.5, RANGE = 180, HARM = 15, BODY = Vector3.new(7, 9, 7), RIDE = 0.6, RAMMED = 0.2 },
+	Crusher = { HITS = 92, PACE = 8, TURN = 0.95, WARN = 1.25, LOCK = 0, ACT = 0.3, REST = 2.8, WAIT = 0.9, RANGE = 15, HARM = 70, BODY = Vector3.new(7, 7, 8), RIDE = 1.2, RAMMED = 0.05 },
 } :: { [Kind]: Info }
 WarRules.ORDER = { "Breacher", "Scorcher", "Tracker", "Volley", "Longshot", "Crusher" } :: { Kind }
 -- How big the model is made. Samuel, Dec 26: "I like the idea of large models. For some units", and
@@ -57,14 +57,30 @@ WarRules.ORDER = { "Breacher", "Scorcher", "Tracker", "Volley", "Longshot", "Cru
 WarRules.TALL = { Breacher = 1.15, Longshot = 1.15, Tracker = 1, Scorcher = 1.1, Volley = 1.15, Crusher = 1.4 } :: { [Kind]: number }
 -- The middle of it over the ground, which is where shots go, and its visor (from the ground too).
 WarRules.MID = { Breacher = 6.3, Longshot = 7.6, Tracker = 4, Scorcher = 6, Volley = 6.5, Crusher = 5.5 } :: { [Kind]: number }
-WarRules.EYE = { Breacher = Vector3.new(0, 10.6, -1.2), Longshot = Vector3.new(0, 9, -3.2), Tracker = Vector3.new(0, 5.2, 0.7), Scorcher = Vector3.new(0, 7.6, 2.4), Volley = Vector3.new(0, 8.9, -0.4), Crusher = Vector3.new(-0.95, 4.4, -2) } :: { [Kind]: Vector3 }
+WarRules.EYE = { Breacher = Vector3.new(0, 10.6, -1.2), Longshot = Vector3.new(0, 9, -3.2), Tracker = Vector3.new(0, 5.2, 0.7), Scorcher = Vector3.new(0, 9.1, 2.3), Volley = Vector3.new(0, 6.4, -4), Crusher = Vector3.new(-1, 6, -2.7) } :: { [Kind]: Vector3 }
 WarRules.TALLER = 10 -- more hits with each day, up to the third
 WarRules.WEAK = 1.25 -- never more than this for a good aim
 WarRules.DEAD_SECONDS = 9 -- a wreck lies there this long
 
 -- BREACHER, and the CRUSHER's blade
-WarRules.PLATE = { Breacher = 0.15, Crusher = 0.5 } :: { [Kind]: number } -- what gets past it
-WarRules.PLATE_WIDE = 0.3 -- in front is up to here (the cosine)
+-- Samuel, Dec 26: "Shooting a Shield should do little or no damage. Shooting Armor should do
+-- significantly less damage." So it counts where a shot lands. Places are studs from the ground
+-- under it, right, up and back, as it stands (tools/war_frames.py has the joints).
+WarRules.PLATE = 0.04 -- of what hits a shield
+WarRules.ARMOR = 0.4 -- of what hits anything not in SOFT, or the Eye
+WarRules.SHIELD = {
+	Breacher = { from = Vector3.new(-7.6, 3.2, -4.3), to = Vector3.new(-0.5, 11.2, -4.3) },
+	Crusher = { from = Vector3.new(-5.9, 0, -5.3), to = Vector3.new(5.9, 4.7, -5.3) },
+} :: { [Kind]: { from: Vector3, to: Vector3 } }
+-- Joints, hips, where a gun hangs, what it carries on its back. x, y, z, and how wide.
+WarRules.SOFT = {
+	Breacher = { { 1.4, 3.5, 1, 1.2 }, { -1.4, 3.7, -1.5, 1.2 }, { 0, 6.7, 0, 1.3 }, { 3.8, 8.5, 0.6, 1.4 } },
+	Longshot = { { 2, 4.7, -1, 1.2 }, { -1.9, 5.8, -2.7, 1.2 }, { 2, 3, 2.2, 1 }, { -2.1, 2.7, -1.1, 1 }, { 0, 8.1, 0, 1.4 }, { 2.7, 10.6, -0.7, 1.4 } },
+	Tracker = { { 1.6, 3.4, -0.7, 1.1 }, { -1.6, 3.4, -0.7, 1.1 }, { 0, 2.4, 0.3, 1.2 } },
+	Scorcher = { { 1.2, 3.2, 0.9, 1.1 }, { -1.2, 3.3, -1.2, 1.1 }, { 0, 6, 0, 1.2 }, { 2.9, 6.8, 0.1, 1.2 }, { 0, 9.2, 2, 2 } },
+	Volley = { { 2.1, 3.5, -3.5, 1.1 }, { -2.1, 3.5, -3.5, 1.1 }, { 2.1, 3.5, 3.5, 1.1 }, { -2.1, 3.5, 3.5, 1.1 }, { 0, 8, 0.3, 1.5 } },
+	Crusher = { { 1.6, 5.1, -0.3, 1.3 }, { 1.6, 11.1, -0.9, 1.3 }, { 1.6, 11.7, -5.2, 1.3 }, { 0, 4.9, 4.4, 1.6 } },
+} :: { [Kind]: { { number } } }
 WarRules.CHARGE = 34 -- studs a second
 WarRules.CHARGE_WIDE = 5.5
 WarRules.STUCK = 1.1 -- seconds longer to get going again, when it has run into a wall
@@ -91,7 +107,7 @@ WarRules.FLAME, WarRules.FLAME_WIDE = 25, 0.24 -- studs from there, and radians 
 WarRules.FLAME_TICK = 0.2 -- HARM is for each of these
 WarRules.FLAME_SWEEP = 0.8 -- radians a second it swings after somebody
 WarRules.POOL_EVERY, WarRules.POOL_SECONDS, WarRules.POOL_MOST = 0.55, 7, 9
-WarRules.POOL_WIDE, WarRules.POOL_HARM = 4, 1.6 -- and for each tick in the middle of it
+WarRules.POOL_WIDE, WarRules.POOL_HARM = 4, 1.3 -- and for each tick in the middle of it
 WarRules.TANK_WIDE, WarRules.TANK_HARM = 12, 35 -- its fuel, when it goes down
 
 -- VOLLEY
@@ -132,15 +148,44 @@ function WarRules.hits(kind: Kind, crew: number, day: number): number
 	return math.round(WarRules.KINDS[kind].HITS * CrewScale.big(crew)) + WarRules.TALLER * (math.clamp(day, 1, 3) - 1)
 end
 
--- Whether what comes from there meets the shield.
-function WarRules.isPlated(state: State, at: Vector3, look: Vector3, from: Vector3): boolean
-	-- The Breacher swings its shield aside to charge. The blade is down until the hammer is.
-	if not WarRules.PLATE[state.kind] or not (state.phase == "Move" or (state.kind == "Crusher" and state.phase == "Warn")) then
-		return false
-	end
-	local way = Vector3.new(from.X - at.X, 0, from.Z - at.Z)
-	return way.Magnitude > 0.1 and way.Unit:Dot(look) > WarRules.PLATE_WIDE
+-- Whether its shield is where it stands with it: the Breacher swings that aside to charge, and
+-- the blade is down until the hammer is.
+function WarRules.isGuarded(state: State): boolean
+	return WarRules.SHIELD[state.kind] ~= nil and (state.phase == "Move" or (state.kind == "Crusher" and state.phase == "Warn"))
 end
+
+export type Zone = "Shield" | "Armor" | "Soft"
+
+-- What a shot from `eye` along `way` meets. Both as the machine sees them: from the ground
+-- under it, -z is where it looks. The second is the place, for what is to be seen there.
+function WarRules.zone(state: State, eye: Vector3, way: Vector3): (Zone, Vector3?)
+	local unit = way.Unit
+	local shield = WarRules.SHIELD[state.kind]
+	if shield and WarRules.isGuarded(state) and unit.Z > 0.01 and eye.Z < shield.from.Z then
+		local along = (shield.from.Z - eye.Z) / unit.Z
+		local at = eye + unit * along
+		if at.X > shield.from.X and at.X < shield.to.X and at.Y > shield.from.Y and at.Y < shield.to.Y then
+			return "Shield", at
+		end
+	end
+	local best: Vector3?, least = nil, 1
+	for _, soft in WarRules.SOFT[state.kind] do
+		local place = Vector3.new(soft[1], soft[2], soft[3])
+		local along = (place - eye):Dot(unit)
+		local off = (eye + unit * along - place).Magnitude / soft[4]
+		if along > 0 and off < least then
+			best, least = place, off
+		end
+	end
+	if best then
+		return "Soft", best
+	end
+	return "Armor", nil
+end
+
+-- Nobody knows where on it that landed (one of ours fires at the middle of it, a grenade): as
+-- much as before there were zones.
+WarRules.BLIND = 0.72
 
 function WarRules.new(kind: Kind): State
 	return { kind = kind, phase = "Move", left = 0, wait = WarRules.KINDS[kind].WAIT }

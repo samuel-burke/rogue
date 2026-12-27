@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local AirShots = require(ReplicatedStorage.Shared.AirShots)
 local Foley = require(script.Parent.Foley)
 
@@ -165,6 +166,7 @@ function AirFx.start(room: Instance, round: Instance)
 			Color = ColorSequence.new(Color3.fromRGB(255, 205, 110), Color3.fromRGB(230, 70, 20)),
 			Transparency = NumberSequence.new(0.05, 1),
 		})
+		FireLook.dress(flames, "Rolling", 1.2)
 		flames.Enabled = true
 		local smoke = particles(body, SMOKE, {
 			Rate = 26,

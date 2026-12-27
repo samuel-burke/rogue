@@ -7,11 +7,13 @@
 -- Off switch: WarMachines.ENABLED = false, and there is nothing to see of them.
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local Rules = require(ReplicatedStorage.Shared.WarRules)
 local WarFrames = require(ReplicatedStorage.Shared.WarFrames)
 local Cinema = require(script.Parent.Cinema)
@@ -34,8 +36,15 @@ local MUZZLES: { [string]: { any } } = { -- bone, and where from there
 	Scorcher = { { "RightLowerArm", Vector3.new(0, -5.6, -0.13) } },
 	Volley = { { "Pods", Vector3.new(0, 0.07, -2.8) } },
 }
-local FIRE = "rbxasset://textures/particles/fire_main.dds"
-local FLAME = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 226, 160)), ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 140, 42)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 32, 12)) })
+-- The joint that brings a gun on to what it aims at, once the pose is made (shared/Aim.luau),
+-- and which way its barrel points. The Tracker has two.
+local AIMS: { [string]: { any } } = {
+	Longshot = { { "Cannon", 1, -Vector3.zAxis } },
+	Tracker = { { "RightBarrels", 1, -Vector3.zAxis }, { "LeftBarrels", 2, -Vector3.zAxis } },
+	Scorcher = { { "RightLowerArm", 1, -Vector3.yAxis } },
+}
+local AIMS_IN = { Longshot = { Warn = true, Lock = true, Act = true }, Tracker = { Warn = true, Act = true }, Scorcher = { Warn = true, Act = true } }
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local TRACKED = { Tracker = true, Crusher = true }
 local LINK = 0.363 -- studs from one link of a track to the next
 
@@ -62,6 +71,7 @@ type Machine = {
 	shotAt: number,
 	struckAt: number,
 	steamed: boolean,
+	hold: number, -- how much of its aim is in its gun
 	last: Vector3,
 	lastLook: Vector3,
 	walked: number,
@@ -167,7 +177,6 @@ local function burst(at: Vector3, count: number, size: number)
 	spot.WorldPosition = at
 	spot.Parent = Workspace.Terrain
 	local e = Instance.new("ParticleEmitter")
-	e.Texture = FIRE
 	e.Enabled = false
 	e.Lifetime = NumberRange.new(0.25, 0.65)
 	e.Speed = NumberRange.new(size * 1.5, size * 4)
@@ -176,35 +185,92 @@ local function burst(at: Vector3, count: number, size: number)
 	e.Rotation = NumberRange.new(0, 360)
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.5), NumberSequenceKeypoint.new(0.4, size), NumberSequenceKeypoint.new(1, size * 0.3) })
 	e.Transparency = NumberSequence.new(0.15, 1)
-	e.LightEmission = 0.9
-	e.LightInfluence = 0
-	e.Color = FLAME
+	FireLook.dress(e, "Rolling", 1.2)
 	e.Parent = spot
 	e:Emit(count)
+	-- What is left of it hangs there a while.
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = SMOKE
+	smoke.Enabled = false
+	smoke.Lifetime = NumberRange.new(0.9, 1.9)
+	smoke.Speed = NumberRange.new(size * 0.8, size * 2)
+	smoke.SpreadAngle = Vector2.new(180, 180)
+	smoke.Drag = 3
+	smoke.Acceleration = Vector3.new(0, 5, 0)
+	smoke.Rotation = NumberRange.new(0, 360)
+	smoke.Size = NumberSequence.new(size * 0.7, size * 1.9)
+	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	smoke.Color = ColorSequence.new(Color3.fromRGB(40, 38, 37))
+	smoke.ZOffset = -1
+	smoke.Parent = spot
+	smoke:Emit(math.ceil(count * 0.5))
 	local light = Instance.new("PointLight")
 	light.Color = TRACER
 	light.Brightness = 4
 	light.Range = size * 6
 	light.Parent = spot
 	Debris:AddItem(light, 0.12)
-	Debris:AddItem(spot, 1.5)
+	Debris:AddItem(spot, 2)
 end
 
 -- ROCKETS. The server says where each comes down and when; the way there is drawn here.
 type Rocket = { part: BasePart, from: Vector3, over: Vector3, to: Vector3, at: number }
 local rockets: { Rocket } = {}
+local OVER, HIGH = 0.62, 95 -- the way there bends towards a point so much of the way along, so high up
+
+-- The one that looks out of its tubes (assets/warmachines, rocket), a bit bigger so that it is
+-- seen on its way.
+local ROCKET = 1.35
+local function makeRocket(at: CFrame): BasePart
+	local models = ReplicatedStorage:FindFirstChild("WarModels")
+	local source = models and models:FindFirstChild("Rocket")
+	local hull = source and source:FindFirstChild("Hull_Body")
+	local core = Instance.new("Part") -- what flies; the meshes hang on it
+	core.Name = "Rocket"
+	core.Size = Vector3.new(0.5, 0.5, 2.6) * ROCKET
+	core.Transparency = if hull then 1 else 0
+	core.Anchored, core.CanCollide, core.CanQuery, core.CanTouch, core.CastShadow = true, false, false, false, false
+	core.CFrame = at
+	if source and hull then
+		for _, item in source:GetChildren() do
+			if item:IsA("MeshPart") then
+				local mesh = item:Clone()
+				mesh.Size *= ROCKET
+				mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.Massless = false, false, false, false, true
+				mesh.CastShadow = mesh.Name == "Hull_Body"
+				mesh.CFrame = at * CFrame.new(item.Position * ROCKET) * item.CFrame.Rotation
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1 = core, mesh
+				weld.Parent = mesh
+				mesh.Parent = core
+			end
+		end
+	end
+	local tail = Instance.new("Attachment")
+	tail.Position = Vector3.new(0, 0, 1.25 * ROCKET)
+	tail.Parent = core
+	local fire = Instance.new("ParticleEmitter")
+	fire.Name = "Motor"
+	fire.EmissionDirection = Enum.NormalId.Back
+	fire.Rate = 60
+	fire.Lifetime = NumberRange.new(0.1, 0.18)
+	fire.Speed = NumberRange.new(14, 22)
+	fire.SpreadAngle = Vector2.new(5, 5)
+	fire.Size = NumberSequence.new(1.1, 0.4)
+	fire.Transparency = NumberSequence.new(0, 0.8)
+	FireLook.dress(fire, "Rolling", 1.2)
+	fire.Parent = tail
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 160, 80)
+	glow.Range, glow.Brightness = 12, 2
+	glow.Parent = tail
+	return core
+end
 
 local function launch(from: Vector3, way: Vector3, to: Vector3)
-	local part = Instance.new("Part")
-	part.Name = "Rocket"
-	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
-	part.CastShadow = false
-	part.Material = Enum.Material.Metal
-	part.Color = Color3.fromRGB(58, 62, 48)
-	part.Size = Vector3.new(0.32, 0.32, 1.9)
-	part.CFrame = CFrame.lookAt(from, from + way)
+	local part = makeRocket(CFrame.lookAt(from, from + way))
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = Vector3.new(0, 0.22, 0.95), Vector3.new(0, -0.22, 0.95)
+	a.Position, b.Position = Vector3.new(0, 0.24, 1.7), Vector3.new(0, -0.24, 1.7)
 	a.Parent, b.Parent = part, part
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a, b
@@ -217,8 +283,11 @@ local function launch(from: Vector3, way: Vector3, to: Vector3)
 	trail.Parent = part
 	part.Parent = folder
 	-- Up the way the pods point, over the top, and down steeply.
-	local high = math.max(from.Y, to.Y) + 55 + math.random() * 12
-	local over = Vector3.new(from.X + (to.X - from.X) * 0.62, high * 1.6, from.Z + (to.Z - from.Z) * 0.62)
+	local over = Vector3.new(from.X + (to.X - from.X) * OVER, from.Y + HIGH * (0.94 + math.random() * 0.12), from.Z + (to.Z - from.Z) * OVER)
+	if way.Y > 0.3 and way.Y < 0.99 then
+		-- As the tube points, so it leaves.
+		over = from + way.Unit * (over.Y - from.Y) / way.Unit.Y
+	end
 	table.insert(rockets, { part = part, from = from, over = over, to = to, at = os.clock() })
 end
 
@@ -255,8 +324,7 @@ local function light(part: Instance)
 	end
 	local fire = Instance.new("ParticleEmitter")
 	fire.Name = "Fire"
-	fire.Texture = FIRE
-	fire.Rate = 26
+	fire.Rate = 22
 	fire.Lifetime = NumberRange.new(0.5, 1)
 	fire.Speed = NumberRange.new(3, 7)
 	fire.SpreadAngle = Vector2.new(12, 12)
@@ -264,10 +332,22 @@ local function light(part: Instance)
 	fire.Rotation = NumberRange.new(0, 360)
 	fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(0.3, 2.4), NumberSequenceKeypoint.new(1, 0.3) })
 	fire.Transparency = NumberSequence.new(0.2, 1)
-	fire.LightEmission = 0.85
-	fire.LightInfluence = 0
-	fire.Color = FLAME
+	FireLook.dress(fire, "Flames", 1.9)
 	fire.Parent = part
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Name = "Smoke"
+	smoke.Texture = SMOKE
+	smoke.Rate = 5
+	smoke.Lifetime = NumberRange.new(1.6, 2.6)
+	smoke.Speed = NumberRange.new(5, 8)
+	smoke.SpreadAngle = Vector2.new(10, 10)
+	smoke.EmissionDirection = Enum.NormalId.Top
+	smoke.Rotation = NumberRange.new(0, 360)
+	smoke.Size = NumberSequence.new(1.6, 5.5)
+	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	smoke.Color = ColorSequence.new(Color3.fromRGB(34, 32, 31))
+	smoke.ZOffset = -0.5
+	smoke.Parent = part
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(255, 140, 60)
 	glow.Range, glow.Brightness = 13, 1.4
@@ -275,7 +355,8 @@ local function light(part: Instance)
 	-- It dies down before it is out.
 	task.delay(Rules.POOL_SECONDS - 1.5, function()
 		if part.Parent then
-			fire.Rate = 9
+			fire.Rate = 8
+			smoke.Rate = 2
 			glow.Brightness = 0.6
 		end
 	end)
@@ -286,9 +367,9 @@ local function makeFlame(machine: Machine)
 	spot.Parent = Workspace.Terrain
 	local function jet(rate: number, seconds: number, size: number, wide: number): ParticleEmitter
 		local e = Instance.new("ParticleEmitter")
-		e.Texture = FIRE
 		e.Enabled = false
 		e.EmissionDirection = Enum.NormalId.Front
+		e.LockedToPart = true -- one straight jet, also while it swings
 		e.Rate = rate
 		e.Lifetime = NumberRange.new(seconds * 0.8, seconds)
 		e.Speed = NumberRange.new(Rules.FLAME / seconds * 0.85, Rules.FLAME / seconds * 1.1)
@@ -296,16 +377,14 @@ local function makeFlame(machine: Machine)
 		e.Rotation = NumberRange.new(0, 360)
 		e.RotSpeed = NumberRange.new(-220, 220)
 		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.5, size * 0.6), NumberSequenceKeypoint.new(1, size) })
-		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.6, 0.35), NumberSequenceKeypoint.new(1, 1) })
-		e.LightEmission = 0.9
-		e.LightInfluence = 0
-		e.Color = FLAME
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.12), NumberSequenceKeypoint.new(1, 1) })
+		FireLook.dress(e, "Rolling", 1.15)
 		e.Parent = spot
 		table.insert(machine.flamePoints, e)
 		return e
 	end
-	jet(75, 0.6, 5.5, 7)
-	jet(45, 0.42, 2, 2)
+	jet(130, 0.6, 6.5, 6)
+	jet(90, 0.45, 2.6, 2)
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(255, 140, 50)
 	glow.Range = 26
@@ -382,6 +461,7 @@ local function add(model: Instance)
 		shotAt = -10,
 		struckAt = -10,
 		steamed = true,
+		hold = 0,
 		last = body.Position,
 		lastLook = body.CFrame.LookVector,
 		walked = 0,
@@ -493,6 +573,23 @@ local function add(model: Instance)
 		if not machine.isParked and nearness(body.Position, 160) > 0 then
 			local shield = Figures.spot(figure, if kind == "Crusher" then "Blade" else "Shield") * CFrame.new(math.random(-14, 14) / 10, math.random(-20, 20) / 10, -2)
 			WalkerFx.sparks(shield.Position, 5)
+		end
+	end)
+	on("Armored", function()
+		-- It rings, and that is all.
+		Foley.at("WarPlate", body.Position, 0.45)
+	end)
+	on("SoftHits", function()
+		local place = model:GetAttribute("Soft")
+		if machine.isParked or typeof(place) ~= "Vector3" or nearness(body.Position, 200) <= 0 then
+			return
+		end
+		-- Something gives: sparks, and a bit of current.
+		local at = CFrame.new(body.Position - middle) * body.CFrame.Rotation * place
+		WalkerFx.sparks(at, 12)
+		WalkerFx.arc(at, at + Vector3.new(math.random(-15, 15), math.random(-8, 15), math.random(-15, 15)) / 10, Color3.fromRGB(150, 210, 255))
+		if math.random() < 0.3 then
+			steam(at, 3)
 		end
 	end)
 	on("Struck", function()
@@ -711,20 +808,23 @@ local function scorcher(machine: Machine, clock: number, joints: Joints)
 			end
 		end
 	end
-	local yaw = 0
+	-- From the elbow to where it aims. The fire comes straight out of the barrel, so the barrel
+	-- has to point there.
+	local yaw, pitch = 0, -0.1
 	if machine.aim then
-		local way = machine.figure.base:PointToObjectSpace(machine.aim)
+		local way = machine.figure.base:PointToObjectSpace(machine.aim) - Vector3.new(2.4, 6, 0) * machine.tall
 		yaw = math.clamp(math.atan2(-way.X, -way.Z), -0.75, 0.75)
+		pitch = math.clamp(math.atan2(way.Y, (way * FLAT).Magnitude), -0.5, 0.35)
 	end
 	local isFiring = phase == "Act"
-	local buzz = if isFiring then math.sin(clock * 70) * 0.012 else 0
+	local buzz = if isFiring then math.sin(clock * 70) * 0.006 else 0
 	local sway = math.sin(machine.walked * math.pi) * math.min(1, machine.pace / 6)
 	joints.LowerTorso = stance.LowerTorso * turn(0, 0.05 * sway, 0.04 * sway)
 	-- It leans into it, and the arm comes up level.
 	joints.UpperTorso = turn(-0.12 * up + buzz, yaw * up - 0.05 * sway, 0) * stance.UpperTorso:Lerp(NONE, up)
 	joints.Head = turn(0, yaw * 0.3 + math.sin(clock * 0.8 + machine.seed) * 0.2 * (1 - up), 0) * stance.Head
 	joints.RightUpperArm = stance.RightUpperArm * turn(0.12 * up)
-	joints.RightLowerArm = stance.RightLowerArm * turn(0.36 * up + buzz)
+	joints.RightLowerArm = stance.RightLowerArm:Lerp(turn(1.41 + pitch), up) * turn(buzz)
 	-- The other hand comes across under it.
 	joints.LeftUpperArm = turn(0.35 * up, 0, 0.12 * up) * stance.LeftUpperArm
 	joints.LeftLowerArm = stance.LeftLowerArm * turn(0.3 * up)
@@ -733,11 +833,6 @@ local function scorcher(machine: Machine, clock: number, joints: Joints)
 		return
 	end
 	local from = muzzle(machine, 1)
-	local to = machine.aim or from + machine.body.CFrame.LookVector * 20
-	local way = to - from
-	if way.Magnitude > 0.5 then
-		spot.WorldCFrame = CFrame.lookAt(from, to)
-	end
 	if phase == "Warn" and clock >= machine.roundAt then
 		-- It clicks alight.
 		machine.roundAt = clock + 0.22
@@ -774,14 +869,16 @@ local function volley(machine: Machine, clock: number, joints: Joints)
 	local t = clock - machine.phaseAt
 	local up = if phase == "Warn" then smooth(t / 1.3) elseif phase == "Act" then 1 elseif phase == "Rest" then 1 - smooth((t - 1) / 1.4) else 0
 	local kick = math.exp(-math.max(0, clock - machine.shotAt) * 14)
-	local yaw = 0
+	-- The nearer they are to come down, the steeper they go up.
+	local yaw, steep = 0, 1.07
 	if machine.aim then
 		local way = machine.figure.base:PointToObjectSpace(machine.aim)
 		yaw = math.clamp(math.atan2(-way.X, -way.Z), -1.2, 1.2)
+		steep = math.clamp(math.atan2(HIGH, (way * FLAT).Magnitude * OVER), 0.65, 1.25)
 	end
 	local look = math.sin(clock * 0.5 + machine.seed) * 0.5 * (1 - up)
 	joints.Ring = turn(0, yaw * up + look, 0)
-	machine.shown.Pods = turn(0.12 + 0.95 * up - 0.05 * kick)
+	machine.shown.Pods = turn(0.12 + (steep - 0.12) * up - 0.05 * kick)
 	joints.Hull = turn(-0.03 * kick, 0, 0.02 * math.sin(machine.walked * math.pi))
 	-- It sits down before it fires.
 	machine.lift = (-0.22 * up - 0.1 * kick) * machine.tall
@@ -804,10 +901,10 @@ local function crusher(machine: Machine, clock: number, joints: Joints)
 		local up = smooth(t / 0.95)
 		boom, arm, head = -6 + 30 * up, -76 + 58 * up, -58 + 24 * up
 	elseif phase == "Act" then
-		boom, arm, head = -45, -65, -60
+		boom, arm, head = -54, -62, -58
 	elseif phase == "Rest" then
 		local back = smooth((t - 1.2) / 1.4)
-		boom, arm, head = -45 + 39 * back, -65 - 11 * back, -60 + 2 * back
+		boom, arm, head = -54 + 48 * back, -62 - 14 * back, -58
 	end
 	-- Down in a fifth of a second; the server's hit is at the start of that.
 	local fall = if phase == "Act" then math.clamp(t / 0.1, 0, 1) ^ 2 else 1
@@ -1032,6 +1129,25 @@ local function step(machine: Machine, dt: number, eye: Vector3)
 		end
 	end
 	Figures.put(machine.figure, base, { joints = out, lift = machine.lift })
+	-- However it leans and sways and kicks: the barrel is on what it shoots at.
+	local aims = AIMS[machine.kind]
+	if not aims then
+		return
+	end
+	local isAiming = isUp and machine.mode ~= "Limp" and machine.aim ~= nil and (AIMS_IN :: any)[machine.kind][machine.phase] == true
+	machine.hold = math.clamp(machine.hold + (if isAiming then dt / 0.5 else -dt / 0.5), 0, 1)
+	if machine.hold > 0 and isUp and machine.aim then
+		for _, item in aims do
+			local spot = MUZZLES[machine.kind][item[2]][2] * machine.tall
+			Figures.aim(machine.figure, out, item[1], spot, item[3], machine.aim, 1.1, smooth(machine.hold))
+		end
+		Figures.put(machine.figure, base, { joints = out, lift = machine.lift })
+	end
+	if machine.flame then
+		-- The fire comes out of where the barrel is now.
+		local from = muzzle(machine, 1)
+		machine.flame.WorldCFrame = CFrame.lookAt(from, from - Figures.spot(machine.figure, "RightLowerArm").UpVector)
+	end
 end
 
 local started = false
@@ -1048,6 +1164,13 @@ function WarMachines.start()
 	for _, item in CollectionService:GetTagged("WarMachine") do
 		task.spawn(add, item)
 	end
+	-- Without this the first of each kind walks in white, until its surface is there.
+	task.delay(6, function()
+		local models = ReplicatedStorage:WaitForChild("WarModels", 30)
+		if models then
+			ContentProvider:PreloadAsync({ models })
+		end
+	end)
 	CollectionService:GetInstanceAddedSignal("WarFire"):Connect(light)
 	for _, item in CollectionService:GetTagged("WarFire") do
 		light(item)

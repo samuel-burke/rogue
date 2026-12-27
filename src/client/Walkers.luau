@@ -60,6 +60,7 @@ type Walker = {
 	isQuick: boolean, -- a runner
 	pounds: number, -- how many blows on a door or a desk have landed
 	knock: number,
+	hold: number, -- how much of its aim is in its gun
 	shotAt: number,
 	smoke: ParticleEmitter?,
 	health: number,
@@ -174,6 +175,7 @@ local function add(model: Instance)
 		pounds = -1,
 		isQuick = isQuick,
 		knock = 0,
+		hold = 0,
 		shotAt = -10,
 		smoke = nil,
 		health = (model:GetAttribute("Health") or 1) :: number,
@@ -607,11 +609,6 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 		joints.UpperTorso = joints.UpperTorso * CFrame.Angles(0.22 * walker.knock, 0.1 * walker.knock, 0)
 	end
 
-	local kick = WalkerFx.kick(clock - walker.shotAt)
-	if kick ~= CFrame.identity then
-		joints = if joints == walker.shown then table.clone(joints) else joints
-		joints.Turret = (joints.Turret or CFrame.identity) * kick
-	end
 	if walker.mode == "Down" and clock - walker.since < 2.6 and clock - walker.since > FALL_SECONDS then
 		-- The last of the current.
 		joints = if joints == walker.shown then table.clone(joints) else joints
@@ -652,6 +649,19 @@ local function step(walker: Walker, dt: number, eye: Vector3)
 	end
 	walker.base = base
 	Figures.put(walker.figure, base, { joints = joints, lift = walker.lift })
+	-- However it leans and sways, its gun is on whoever it aims at. Then what the shot does to it.
+	local target = if walker.line and walker.line.Enabled then walker.line.Attachment1 else nil
+	local isAiming = target ~= nil and walker.mode ~= "Limp" and walker.mode ~= "Down"
+	walker.hold = math.clamp(walker.hold + (if isAiming then dt / 0.25 else -dt / 0.4), 0, 1)
+	local kick = WalkerFx.kick(clock - walker.shotAt)
+	if isAiming or kick ~= CFrame.identity then
+		joints = if joints == walker.shown then table.clone(joints) else joints
+		if isAiming then
+			Figures.aim(walker.figure, joints, "Turret", MUZZLE.Position, -Vector3.zAxis, (target :: Attachment).WorldPosition, 1.2, walker.hold)
+		end
+		joints.Turret = (joints.Turret or CFrame.identity) * kick
+		Figures.put(walker.figure, base, { joints = joints, lift = walker.lift })
+	end
 end
 
 -- THE MAST AND THE BOXES ------------------------------------------------------------------

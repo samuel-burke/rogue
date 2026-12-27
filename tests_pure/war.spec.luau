@@ -67,8 +67,11 @@ local function setup(where, wall)
 		end
 		return walls
 	end
-	function s.hit(machine, from, much)
-		s.shots[machine.model](s.player, { much = much or 1, isWeak = false, from = from })
+	-- At that place on it, as it sees it itself: a knee, or with nothing said its middle.
+	function s.hit(machine, from, much, place)
+		local base = CFrame.lookAt(machine.at, machine.at + machine.look)
+		local soft = Vector3.new(table.unpack(s.world.load("src/shared/WarRules").SOFT[machine.state.kind][1], 1, 3))
+		s.shots[machine.model](s.player, { much = much or 1, isWeak = false, from = from, eye = from, way = base:PointToWorldSpace(place or soft) - from })
 	end
 	return s
 end
@@ -107,7 +110,7 @@ return function(t)
 			t.eq(order[if info.LOCK > 0 then 3 else 2], "Act", kind)
 			t.ok(info.WARN + info.LOCK >= 0.9, kind)
 			t.ok(info.HARM < 100, kind .. " takes more than one")
-			t.ok(info.HITS >= 50, kind .. " is hard to take down")
+			t.ok(info.HITS >= 35, kind .. " is hard to take down")
 		end
 		t.ok(Rules.WEAK <= 1.3, "a good aim is not everything")
 	end)
@@ -122,20 +125,45 @@ return function(t)
 		local it = s.War.send("Breacher", Vector3.new(0, 0, 80), 1, 1)
 		local full = it.hull.left
 		it.look = Vector3.new(0, 0, 1)
-		s.hit(it, Vector3.new(0, 3, 140))
-		t.ok(math.abs(it.hull.left - (full - Rules.PLATE.Breacher)) < 1e-6)
-		s.hit(it, Vector3.new(0, 3, 40))
-		t.ok(math.abs(it.hull.left - (full - Rules.PLATE.Breacher - 1)) < 1e-6)
+		local want = full
+		local function took(much, what)
+			want -= much
+			t.ok(math.abs(it.hull.left - want) < 1e-6, what .. " " .. it.hull.left .. " not " .. want)
+		end
+		-- The shield is what hangs in front of its left half: next to nothing gets through.
+		local behind = Vector3.new(-4, 7, 0)
+		s.hit(it, Vector3.new(0, 3, 140), 1, behind)
+		took(Rules.PLATE, "shield")
 		t.eq(it.model:GetAttribute("Plated"), 1)
-		it.state.phase = "Warn"
+		-- Past it on the other side there is a hip, and next to that thick plate.
 		s.hit(it, Vector3.new(0, 3, 140))
-		t.ok(math.abs(it.hull.left - (full - Rules.PLATE.Breacher - 2)) < 1e-6)
+		took(1, "joint")
+		s.hit(it, Vector3.new(0, 3, 140), 1, Vector3.new(2.5, 6, 0))
+		took(Rules.ARMOR, "armor")
+		t.eq(it.model:GetAttribute("Armored"), 1)
+		-- From behind there is no shield.
+		s.hit(it, Vector3.new(0, 3, 40), 1, behind)
+		took(Rules.ARMOR, "its back")
+		-- And none while it charges.
+		it.state.phase = "Warn"
+		s.hit(it, Vector3.new(0, 3, 140), 1, behind)
+		took(Rules.ARMOR, "shield aside")
+	end)
+	t.test("a shield is worth next to nothing to shoot at, armor much less than a joint", function()
+		t.ok(Rules.PLATE <= 0.05)
+		t.ok(Rules.ARMOR <= 0.5 and Rules.ARMOR > Rules.PLATE)
+		for _, kind in Rules.ORDER do
+			t.ok(#Rules.SOFT[kind] >= 3, kind .. " has somewhere to hit")
+			for _, soft in Rules.SOFT[kind] do
+				t.ok(soft[4] <= 2, "and it has to be aimed at")
+			end
+		end
 	end)
 	t.test("a good aim is worth a little more, and only that", function()
 		local s = setup(Vector3.new(0, 3, 60))
 		local it = s.War.send("Tracker", Vector3.new(0, 0, 90), 1, 1)
 		local full = it.hull.left
-		s.shots[it.model](s.player, { much = 2, isWeak = true, from = Vector3.new(0, 3, 60) }) -- as Sidearm.luau says it
+		s.shots[it.model](s.player, { much = 2, isWeak = true, from = Vector3.new(0, 3, 60), eye = Vector3.new(0, 3, 60), way = Vector3.new(0, 0, 1) }) -- as Sidearm.luau says it
 		t.ok(math.abs(it.hull.left - (full - Rules.WEAK)) < 1e-6, it.hull.left)
 	end)
 	t.test("the Breacher charges, hits once, and somebody who steps aside is not there any more", function()
@@ -247,15 +275,15 @@ return function(t)
 		local s3 = setup()
 		s3.War.send("Crusher", Vector3.new(0, 0, 80), 1, 1)
 		t.ok(s3.run(20, nil, true) > 0)
-		-- Half of what hits its blade, all of what comes from behind.
+		-- Next to nothing of what hits its blade.
 		local s4 = setup(Vector3.new(0, 3, 140))
 		local it = s4.War.send("Crusher", Vector3.new(0, 0, 80), 1, 1)
 		it.look = Vector3.new(0, 0, 1)
 		local full = it.hull.left
-		s4.hit(it, Vector3.new(0, 3, 140))
-		t.ok(math.abs(it.hull.left - (full - 0.5)) < 1e-6)
+		s4.hit(it, Vector3.new(0, 3, 140), 1, Vector3.new(0, 2, 0))
+		t.ok(math.abs(it.hull.left - (full - Rules.PLATE)) < 1e-6)
 		s4.hit(it, Vector3.new(0, 3, 20))
-		t.ok(math.abs(it.hull.left - (full - 1.5)) < 1e-6)
+		t.ok(math.abs(it.hull.left - (full - Rules.PLATE - 1)) < 1e-6)
 	end)
 	t.test("shot to pieces it is down, and nothing is left when they are cleared", function()
 		local s = setup(Vector3.new(0, 3, 60))

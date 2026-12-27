@@ -14167,5 +14167,30 @@
     "rbxassetid://123551540772412"
    ]
   }
+ },
+ "RogueWarRocket": {
+  "Hull_Hot": {
+   "mesh": "rbxassetid://126427365142529",
+   "size": [
+    0.2378,
+    0.25,
+    0.015
+   ],
+   "maps": []
+  },
+  "Hull_Body": {
+   "mesh": "rbxassetid://72407133481237",
+   "size": [
+    0.8132,
+    0.8132,
+    2.64
+   ],
+   "maps": [
+    "rbxassetid://81048950913218",
+    "rbxassetid://101579748246822",
+    "rbxassetid://88946723421861",
+    "rbxassetid://140232669750782"
+   ]
+  }
  }
 }

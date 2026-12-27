@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local CarHurt = require(ReplicatedStorage.Shared.CarHurt)
 
 local TAGS = { "TownCar", "ArmyTruck" }
@@ -79,6 +80,7 @@ local function kindle(state: State, hood: Instance)
 	fire.Speed = NumberRange.new(3, 7)
 	fire.SpreadAngle = Vector2.new(35, 35)
 	fire.Rate = 14
+	FireLook.dress(fire, "Flames", 1.8)
 	local glow = Instance.new("PointLight")
 	glow.Name = "HurtGlow"
 	glow.Color = Color3.fromRGB(255, 140, 50)

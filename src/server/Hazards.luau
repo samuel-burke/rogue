@@ -30,6 +30,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local Config = require(ReplicatedStorage.Shared.Config)
 local FireCauses = require(ReplicatedStorage.Shared.FireCauses)
 local Credits = require(script.Parent.Credits)
@@ -384,6 +385,7 @@ local function lightFlame(at: Vector3): boolean
 	fire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(0.2, 0.1), NumberSequenceKeypoint.new(1, 1) })
 	fire.RotSpeed = NumberRange.new(-60, 60)
 	fire.Rotation = NumberRange.new(0, 360)
+	FireLook.dress(fire, "Flames", 1.8)
 	fire.Parent = p
 	local smoke = Instance.new("ParticleEmitter")
 	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"

@@ -112,7 +112,7 @@ local function drop(machine: Machine)
 	Sidearm.drop(machine.model)
 end
 
-local function hurt(machine: Machine, player: Player?, much: number, isWeak: boolean, from: Vector3?)
+local function hurt(machine: Machine, player: Player?, much: number, isWeak: boolean, from: Vector3?, eye: Vector3?, way: Vector3?)
 	if machine.isGone then
 		return
 	end
@@ -120,11 +120,27 @@ local function hurt(machine: Machine, player: Player?, much: number, isWeak: boo
 	if player then
 		much *= Raid.credit(player, false) * (if Drops.isOn("Charge") then 1.5 else 1)
 	end
-	if from and Rules.isPlated(machine.state, machine.at, machine.look, from) and model:GetAttribute("Mode") ~= "Limp" then
-		much *= Rules.PLATE[machine.state.kind]
-		count(model, "Plated")
-	elseif isWeak then
-		much *= Rules.WEAK
+	if from then
+		local base = CFrame.lookAt(machine.at, machine.at + machine.look)
+		local start = eye or from
+		local line = way or (machine.body.Position - start)
+		local zone, place = Rules.zone(machine.state, base:PointToObjectSpace(start), base:VectorToObjectSpace(line))
+		if zone == "Shield" and model:GetAttribute("Mode") ~= "Limp" then
+			much *= Rules.PLATE
+			count(model, "Plated")
+		elseif not way then
+			much *= Rules.BLIND
+		elseif isWeak then
+			much *= Rules.WEAK
+			model:SetAttribute("Soft", Rules.EYE[machine.state.kind])
+			count(model, "SoftHits")
+		elseif zone == "Soft" then
+			model:SetAttribute("Soft", place)
+			count(model, "SoftHits")
+		else
+			much *= Rules.ARMOR
+			count(model, "Armored")
+		end
 	end
 	hull.calm = 0
 	hull.left = math.max(0, hull.left - much)
@@ -232,7 +248,7 @@ function War.send(kind: Rules.Kind, from: Vector3, crew: number, day: number, ti
 	table.insert(War.list, machine)
 	Sidearm.track(model, body, function(player: Player, blow: any)
 		-- A weak place counts twice for anything else (Gunplay.WEAK). Not on these.
-		hurt(machine, player, if blow.isWeak then blow.much / Gunplay.WEAK else blow.much, blow.isWeak, blow.from)
+		hurt(machine, player, if blow.isWeak then blow.much / Gunplay.WEAK else blow.much, blow.isWeak, blow.from, blow.eye, blow.way)
 	end, { weak = "Eye", takesBlow = true })
 	return machine
 end

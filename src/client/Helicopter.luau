@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local HeliRules = require(ReplicatedStorage.Shared.HeliRules)
 local MapPlan = require(ReplicatedStorage.Shared.MapPlan)
 local Cinema = require(script.Parent.Cinema)
@@ -155,6 +156,9 @@ local function emitterOf(texture: string, parent: Instance, set: { [string]: any
 	e.Rotation = NumberRange.new(0, 360)
 	for key, value in set do
 		(e :: any)[key] = value
+	end
+	if texture == FIRE then
+		FireLook.dress(e, "Rolling", 1.2)
 	end
 	e.Parent = parent
 	return e
@@ -513,7 +517,8 @@ local function carry(heli: Heli, dt: number): CFrame
 	return CFrame.new(heli.at) * facing * CFrame.Angles(0, heli.turned, 0) * CFrame.Angles(heli.pitch, 0, heli.roll)
 end
 
-local function aimed(base: CFrame, bone: string, at: Vector3, most: number): CFrame
+-- `beside`: how far the barrel is from the line through its joint.
+local function aimed(base: CFrame, bone: string, at: Vector3, most: number, beside: Vector3?): CFrame
 	local joint = HeliFigure.joint(base, bone)
 	local way = joint:PointToObjectSpace(at)
 	if way.Magnitude < 1 then
@@ -521,9 +526,15 @@ local function aimed(base: CFrame, bone: string, at: Vector3, most: number): CFr
 	end
 	local unit = way.Unit
 	-- It has no neck to look behind itself with.
-	local yaw = math.clamp(math.atan2(-unit.X, -unit.Z), -most, most)
-	local pitch = math.clamp(math.asin(unit.Y), -1.5, 0.15)
-	return CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+	local function turn(): CFrame
+		local yaw = math.clamp(math.atan2(-unit.X, -unit.Z), -most, most)
+		local pitch = math.clamp(math.asin(unit.Y), -1.5, 0.15)
+		return CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+	end
+	if beside then
+		unit = (way - turn() * beside).Unit
+	end
+	return turn()
 end
 
 -- The cannon hangs on a ring under the nose: nearly all the way round.
@@ -552,7 +563,7 @@ local function show(heli: Heli, dt: number, clock: number)
 
 	-- Where it shoots, not where the light is.
 	local target = if heli.gunAt and clock < heli.gunTill then heli.gunAt else spot
-	heli.gun = heli.gun:Lerp(aimed(base, "Cannon", target, GUN_MOST), 1 - math.exp(-GUN_SPEED * dt))
+	heli.gun = heli.gun:Lerp(aimed(base, "Cannon", target, GUN_MOST, MUZZLE * Vector3.new(1, 1, 0)), 1 - math.exp(-GUN_SPEED * dt))
 	heli.base = base
 
 	local look = aimed(base, "Lamp", spot, 1.9)

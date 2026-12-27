@@ -1,0 +1,63 @@
+{
+ "convention": "Studs, Roblox axes, each mesh from its joint. Studio's importer turns a GLB half round about Y.",
+ "atlas": "rocket",
+ "frame": [
+  {
+   "name": "Hull",
+   "parent": "",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "pose": {},
+ "parts": {
+  "Hull_Body": {
+   "bone": "Hull",
+   "material": "Body",
+   "size": [
+    0.8132,
+    0.8132,
+    2.64
+   ],
+   "center": [
+    0.0,
+    -0.0,
+    -0.08
+   ],
+   "triangles": 928,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Hull_Hot": {
+   "bone": "Hull",
+   "material": "Hot",
+   "size": [
+    0.2378,
+    0.25,
+    0.015
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.2425
+   ],
+   "triangles": 36,
+   "color": [
+    255,
+    150,
+    60
+   ]
+  }
+ }
+}
