@@ -11,6 +11,7 @@
 --   RoadWalkers.isNear(x, z)        some stand there now: no trap of the road's as well
 --
 -- In Studio, on Workspace: HuntChase = true has them at every place, every time.
+-- HuntRoadWar = "Tracker" and so on: that war machine next time, wherever it is.
 -- HuntGrab = true: every one gets hold of the car. False: none does.
 -- Off switch: Config.RoadWalkers = false.
 
@@ -26,6 +27,7 @@ local ThrowRules = require(ReplicatedStorage.Shared.ThrowRules)
 local TrapRules = require(ReplicatedStorage.Shared.RoadTrapRules)
 local Raid = require(script.Parent.Raid)
 local Ride = require(script.Parent.Ride)
+local War = require(script.Parent.War)
 
 export type Info = {
 	car: BasePart?, -- with somebody in it, or nil
@@ -52,6 +54,8 @@ local budget = { out = 0, home = 0 }
 local spent: { [any]: boolean } = {}
 local group: Group? = nil
 local random = Random.new()
+local big: { at: Vector3, machine: War.Machine }? = nil -- one war machine by the road (Outposts.luau steps it)
+local met = 0 -- lots of them today with no strike on
 local isRoaming, nextAt = false, 0 -- with no strike on, and when the next may come
 local fastest, fastestAt = 0, 0 -- the car, in the last moment
 
@@ -254,8 +258,40 @@ local function put(spot: any, isHomeward: boolean)
 	group = own
 end
 
+-- True if one stands there now in place of the walkers.
+local function putBig(spot: any): boolean
+	local forced = if RunService:IsStudio() then Workspace:GetAttribute("HuntRoadWar") else nil
+	local kind: any = forced or Rules.WAR_KINDS[random:NextInteger(1, #Rules.WAR_KINDS)]
+	if not Config.Outposts or not War.has(kind) or not (forced or Rules.hasWar(spot, met, random:NextNumber())) then
+		return false
+	end
+	local middle = Vector3.new(spot.x, 0, spot.z)
+	big = { at = middle, machine = War.guard(kind, Rules.standAt(spot, 1, 1, Rules.OFF), middle, #Players:GetPlayers(), day, function() end, Rules.WAR_SEES) }
+	return true
+end
+
+local function stepBig()
+	local own = big
+	if not own then
+		return
+	end
+	local least = math.huge
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character then
+			least = math.min(least, ((character:GetPivot().Position - own.at) * FLAT).Magnitude)
+		end
+	end
+	if own.machine.isGone or least > Rules.WAR_LEFT then
+		War.dismiss(own.machine)
+		big = nil
+		nextAt = os.clock() + random:NextNumber(Rules.ROAM_AGAIN[1], Rules.ROAM_AGAIN[2])
+	end
+end
+
 local function step(dt: number)
 	local clock = os.clock()
+	stepBig()
 	local told = if clock - toldAt < FRESH then info else nil
 	local car = told and told.car
 	local own = group
@@ -267,6 +303,8 @@ local function step(dt: number)
 		local way = if told.isHomeward then "home" else "out"
 		local isDue = if isRoaming then clock >= nextAt else (budget :: any)[way] > 0
 		if not own and not isForced() and not isDue then
+			return
+		elseif isRoaming and big then
 			return
 		end
 		local best, least = nil, math.huge
@@ -281,6 +319,10 @@ local function step(dt: number)
 		end
 		if best and (not own or least < 1000) then
 			clear()
+			if isRoaming and putBig(best) then
+				spent[best] = true
+				return
+			end
 			put(best, told.isHomeward)
 		end
 		own = group
@@ -302,6 +344,7 @@ local function step(dt: number)
 			own.isOut = true
 			if told and not isForced() then
 				if isRoaming then
+					met += 1
 					table.clear(spent)
 					nextAt = clock + random:NextNumber(Rules.ROAM_AGAIN[1], Rules.ROAM_AGAIN[2])
 				else
@@ -373,6 +416,9 @@ function RoadWalkers.roam(number: number, new: Info)
 		nextAt = clock + random:NextNumber(Rules.ROAM_FIRST[1], Rules.ROAM_FIRST[2])
 	elseif clock - toldAt > STAY then
 		nextAt = math.max(nextAt, clock + random:NextNumber(Rules.ROAM_FRESH[1], Rules.ROAM_FRESH[2]))
+	end
+	if day ~= number then
+		met = 0
 	end
 	day = number
 	RoadWalkers.tell(new)

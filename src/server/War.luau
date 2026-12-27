@@ -15,6 +15,7 @@
 -- War.list, War.fall nor War.clear has to do with them:
 --   War.guard(kind, at, middle, crew, day)   it stands at `at` and keeps to the ground round `middle`
 --   War.stepGuards(dt, crowd)
+--   War.isOnGuard()         whether there are any
 --   War.dismiss(machine)
 --
 -- War.onPulse(seconds): a Blackout has put the lights out (Horde.luau).
@@ -45,7 +46,7 @@ local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local VehicleHull = require(script.Parent.VehicleHull)
 
 type Near = { player: Player, root: BasePart }
-export type Post = { at: Vector3, middle: Vector3, isRoused: boolean, fell: () -> () }
+export type Post = { at: Vector3, middle: Vector3, isRoused: boolean, sees: number, fell: () -> () }
 export type Machine = {
 	state: Rules.State,
 	model: Model,
@@ -1343,11 +1344,11 @@ end
 
 -- STANDING GUARD ------------------------------------------------------------------------------
 
-function War.guard(kind: Rules.Kind, at: Vector3, middle: Vector3, crew: number, day: number, fell: () -> ()): Machine
+function War.guard(kind: Rules.Kind, at: Vector3, middle: Vector3, crew: number, day: number, fell: () -> (), sees: number?): Machine
 	local machine = War.send(kind, at, crew, day)
 	table.remove(War.list, table.find(War.list, machine))
 	table.insert(guards, machine)
-	machine.post = { at = machine.at, middle = middle, isRoused = false, fell = fell }
+	machine.post = { at = machine.at, middle = middle, isRoused = false, sees = sees or Rules.POST_SEES, fell = fell }
 	local out = (at - middle) * FLAT
 	if out.Magnitude > 0.1 then
 		machine.look = out.Unit
@@ -1372,7 +1373,7 @@ function War.stepGuards(dt: number, crowd: { Near })
 		mend(machine, dt)
 		local near = {}
 		for _, one in crowd do
-			if ((one.root.Position - post.middle) * FLAT).Magnitude < (if post.isRoused then Rules.POST_ROUSED else Rules.POST_SEES) then
+			if ((one.root.Position - post.middle) * FLAT).Magnitude < (if post.isRoused then Rules.POST_ROUSED else post.sees) then
 				table.insert(near, one)
 			end
 		end
@@ -1398,6 +1399,10 @@ function War.stepGuards(dt: number, crowd: { Near })
 		end
 		show(machine)
 	end
+end
+
+function War.isOnGuard(): boolean
+	return #guards > 0
 end
 
 function War.dismiss(machine: Machine)

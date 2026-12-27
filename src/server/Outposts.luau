@@ -316,7 +316,7 @@ function Outposts.stop()
 end
 
 local function move(dt: number)
-	if #posts == 0 then
+	if #posts == 0 and not War.isOnGuard() then -- those by the road are stepped here too
 		return
 	end
 	local crowd = people()

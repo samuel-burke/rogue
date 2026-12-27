@@ -56,6 +56,18 @@ end
 RoadWalkerRules.ROAM_NEAREST = 210 -- nobody sees them turn up
 RoadWalkerRules.ROAM_FIRST, RoadWalkerRules.ROAM_AGAIN, RoadWalkerRules.ROAM_FRESH = { 15, 35 }, { 35, 75 }, { 8, 20 }
 
+-- Now and then one war machine in place of them (server/War.luau's guards), only out in the open
+-- country and never as the first thing of a day.
+RoadWalkerRules.WAR_KINDS = { "Tracker", "Breacher", "Longshot" }
+RoadWalkerRules.WAR_CHANCE = 0.45
+RoadWalkerRules.WAR_FROM = 500 -- this far south of the base's middle
+RoadWalkerRules.WAR_SEES = 170 -- a car is there soon
+RoadWalkerRules.WAR_LEFT = 420 -- gone with nobody this near
+
+function RoadWalkerRules.hasWar(spot: Spot, met: number, roll: number): boolean
+	return spot.z >= RoadWalkerRules.WAR_FROM and met >= 1 and roll < RoadWalkerRules.WAR_CHANCE
+end
+
 function RoadWalkerRules.count(day: number, crew: number): number
 	return math.clamp(day, 1, 3) + (if crew >= 4 then 1 else 0)
 end

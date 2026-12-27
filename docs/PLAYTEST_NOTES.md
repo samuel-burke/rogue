@@ -2,6 +2,12 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 57: war machines beside the roads (Dec 27)
+
+- Out driving in the south with no strike on, what waits by the road can be a Tracker, Breacher or Longshot in place of the walkers: never the first lot of a day, and a bit under half of those after it (`RoadWalkerRules.hasWar`). It sees 170 studs, keeps near its place, and is gone once nobody is within 420.
+- Test switch: HuntRoadWar = "Tracker" with HuntChase = true.
+- Measured in Studio on the Mac: a wave of five with four war machines more, 46 frames a second with the rifle in hand and 47 without, so the exact shots of 54 cost next to nothing.
+
 ## For version 56: fewer orders on the screen (Dec 27)
 
 - Gone: what to do with a thing, at its pickup prompt and beside the item bar; "Hold both keys together".

@@ -272,6 +272,35 @@ return function(t)
 		t.ok(met >= 2 and met <= 9, `{met} of 40 drives past`)
 	end)
 
+	t.test("out in the south one war machine can stand there in place of them, and goes once left behind", function()
+		local south, town = Rules.SPOTS[7], Rules.SPOTS[1]
+		t.ok(Rules.hasWar(south, 1, 0.1) and not Rules.hasWar(south, 0, 0.1) and not Rules.hasWar(town, 1, 0.1) and not Rules.hasWar(south, 1, 0.9))
+		local s = setup()
+		local models = s.world.new("Folder", "WarModels")
+		s.world.new("Model", "Tracker").Parent = models
+		models.Parent = s.world.services.ReplicatedStorage
+		local room = s.world.new("Folder", "WarRoom")
+		room.Parent = s.world.services.Workspace
+		s.world.load("src/server/War").build(room)
+		s.world.services.Workspace:SetAttribute("HuntRoadWar", "Tracker")
+		local function drive(spot, from)
+			local most, walkers = 0, 0
+			s.pass(spot, 1, from, 100, 4, function()
+				s.players[1].Character.HumanoidRootPart.CFrame = s.car.model.PrimaryPart.CFrame
+				s.Sortie.prowl(2)
+				most = math.max(most, #room.WarMachines:GetChildren())
+				walkers = math.max(walkers, #s.walkers())
+			end)
+			return most, walkers
+		end
+		local most, walkers = drive(south, 320)
+		t.eq(most, 1, "only one")
+		t.eq(walkers, 0, "in place of them")
+		s.world.services.Workspace:SetAttribute("HuntChase", nil)
+		drive({ x = 0, z = 2600, half = 13, alongX = false, side = 1, kind = "Walkers" }, 200)
+		t.eq(#room.WarMachines:GetChildren(), 0, "nobody near")
+	end)
+
 	t.test("at home with no strike on, nothing", function()
 		local s = setup()
 		s.world.services.Workspace:SetAttribute("HuntChase", nil)
