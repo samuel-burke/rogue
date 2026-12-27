@@ -260,7 +260,7 @@ end
 local function share(player: Player)
 	local names = {}
 	for _, item in held[player] or {} do
-		table.insert(names, { kind = item.kind, title = title(item), use = KINDS[item.kind].use, slot = item.slot, hand = inHand[player] == item, own = table.find(issued, item.kind) ~= nil })
+		table.insert(names, { kind = item.kind, title = title(item), slot = item.slot, hand = inHand[player] == item, own = table.find(issued, item.kind) ~= nil })
 	end
 	player:SetAttribute("Carrying", HttpService:JSONEncode(names))
 end
@@ -377,7 +377,7 @@ local function lay(item: Item, cframe: CFrame)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt:AddTag("SmallPrompt")
 	prompt.ActionText = "Pick up"
-	prompt.ObjectText = `{title(item)}: {KINDS[item.kind].use}`
+	prompt.ObjectText = title(item)
 	prompt.MaxActivationDistance = PROMPT_DISTANCE
 	prompt.RequiresLineOfSight = true
 	prompt.Triggered:Connect(function(player: Player)

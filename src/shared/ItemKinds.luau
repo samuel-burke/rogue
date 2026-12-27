@@ -20,7 +20,7 @@ export type Gun = {
 	run: number, -- and how far
 	rest: CFrame,
 }
-export type Kind = { title: string, use: string, pieces: { Piece }, gun: Gun? }
+export type Kind = { title: string, pieces: { Piece }, gun: Gun? }
 
 local function piece(sx: number, sy: number, sz: number, at: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Piece
 	return { size = Vector3.new(sx, sy, sz), at = at, color = color, material = material, shape = shape }
@@ -52,7 +52,6 @@ local KINDS: { [string]: Kind } = {
 	-- first piece is where the hand holds it. `Counter` shows what is left in it.
 	Sidearm = {
 		title = "SIDEARM",
-		use = "Exact, and it reaches. Aim for the red eye.",
 		gun = {
 			tip = Vector3.new(0, 0.47, -1.18), sight = 0.655, port = Vector3.new(0.14, 0.52, -0.3), support = Vector3.new(-0.1, -0.2, -0.12),
 			slides = { "Slide", "Sight", "Counter" }, run = 0.24, rest = side(0.13),
@@ -76,7 +75,6 @@ local KINDS: { [string]: Kind } = {
 	-- in it stands under the sight.
 	Rifle = {
 		title = "RIFLE",
-		use = "Hold it down. Short bursts reach further.",
 		gun = {
 			tip = Vector3.new(0, 0.56, -2.25), sight = 0.89, port = Vector3.new(0.14, 0.535, -0.25), support = Vector3.new(-0.02, 0.41, -1.08),
 			slides = { "Bolt" }, run = 0.24, rest = side(0.16),
@@ -101,7 +99,6 @@ local KINDS: { [string]: Kind } = {
 	-- Two of them stand in the rack by the garage (server/GunRack.luau).
 	Shotgun = {
 		title = "SHOTGUN",
-		use = "One blast up close. Knocks a guard off its aim.",
 		gun = {
 			tip = Vector3.new(0, 0.58, -2.12), sight = 0.775, port = Vector3.new(0.15, 0.54, -0.35), support = Vector3.new(-0.02, 0.24, -1.02),
 			slides = { "Pump" }, run = 0.32, rest = side(0.16),
@@ -139,7 +136,6 @@ local KINDS: { [string]: Kind } = {
 	-- (client/View.luau).
 	Flashlight = {
 		title = "FLASHLIGHT",
-		use = "Lit while you hold it.",
 		pieces = {
 			piece(0.9, 0.24, 0.24, CFrame.new(-0.1, 0.16, 0), DARK, METAL, ROUND),
 			piece(0.26, 0.34, 0.34, CFrame.new(0.46, 0.16, 0), DARK, METAL, ROUND),
@@ -149,7 +145,6 @@ local KINDS: { [string]: Kind } = {
 	},
 	Crowbar = {
 		title = "CROWBAR",
-		use = "Forces a locked store. Loud.",
 		pieces = {
 			piece(2.8, 0.18, 0.18, CFrame.new(0, 0.09, 0), Color3.fromRGB(112, 46, 40), METAL),
 			piece(0.5, 0.18, 0.18, CFrame.new(1.52, 0.09, 0.14) * CFrame.Angles(0, math.rad(-45), 0), Color3.fromRGB(112, 46, 40), METAL),
@@ -159,7 +154,6 @@ local KINDS: { [string]: Kind } = {
 	},
 	Screwdriver = {
 		title = "SCREWDRIVER",
-		use = "Opens a locked store quietly.",
 		pieces = {
 			piece(0.7, 0.3, 0.3, CFrame.new(-0.4, 0.16, 0), Color3.fromRGB(176, 132, 44), nil, ROUND),
 			piece(0.1, 0.32, 0.32, CFrame.new(0, 0.16, 0), DARK, nil, ROUND),
@@ -169,7 +163,6 @@ local KINDS: { [string]: Kind } = {
 	},
 	KeyCard = {
 		title = "KEY CARD",
-		use = "Opens the locked stores.",
 		pieces = {
 			piece(0.9, 0.05, 0.6, CFrame.new(0, 0.025, 0), PALE),
 			piece(0.9, 0.01, 0.12, CFrame.new(0, 0.055, -0.17), DARK),
@@ -178,7 +171,6 @@ local KINDS: { [string]: Kind } = {
 	},
 	RepairKit = {
 		title = "REPAIR KIT",
-		use = "Mends the base. Fit it at the table.",
 		pieces = {
 			piece(1.5, 0.8, 0.8, CFrame.new(0, 0.4, 0), OLIVE),
 			piece(1.56, 0.1, 0.86, CFrame.new(0, 0.55, 0), DARK),
@@ -193,7 +185,6 @@ local KINDS: { [string]: Kind } = {
 	},
 	BlankDrive = {
 		title = "TRAP DRIVE",
-		use = "Catches EON at the end. Keep it.",
 		pieces = {
 			piece(0.62, 0.18, 0.32, CFrame.new(-0.1, 0.09, 0), DARK),
 			piece(0.26, 0.11, 0.22, CFrame.new(0.34, 0.09, 0), STEEL, METAL),
@@ -207,7 +198,6 @@ local KINDS: { [string]: Kind } = {
 -- Here only for its picture beside the slots.
 local EXTINGUISHER: Kind = {
 	title = "EXTINGUISHER",
-	use = "Puts out fires. There is always one on the wall.",
 	pieces = {
 		piece(1.7, 0.75, 0.75, CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(170, 30, 24), nil, ROUND),
 		piece(0.25, 0.35, 0.35, CFrame.new(0, 1.8, 0) * CFrame.Angles(0, 0, math.rad(90)), STEEL, METAL, ROUND),

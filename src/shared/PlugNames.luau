@@ -26,28 +26,29 @@ for _, one in PlugNames.LIST do
 	PlugNames.BY[one.id] = one
 end
 
--- What command says the first time a crew meets something. One short line each.
+-- What command says the first time a crew meets something: what is odd about it, never what to
+-- do (Samuel, Dec 24: no instructions). One short line each.
 PlugNames.TRAIL_TIPS = {
-	Cables = "Three systems, and it has hidden them. Watch the cables: power runs out to the real boxes.",
-	Courier = "That small drone looks after the real boxes. See where it stops.",
-	Blackout = "Shoot the red fuse on the machine. The real boxes stay lit.",
+	Cables = "Three systems, and it has hidden them. Something still has to feed the real ones.",
+	Courier = "That small drone keeps going back to something.",
+	Blackout = "Everything there hangs on one fuse. The real ones have power of their own.",
 } :: { [string]: string }
 PlugNames.WAY_TIPS = {
-	Bolts = "Watch the order the bolts light up. Shoot them in that order.",
-	Tow = "That door has to be torn off. Take the hook to the car, then floor it.",
-	Crossfire = "Our rounds do nothing to that door. Theirs will. Let a drone aim at you in front of it.",
-	Liar = "Every word it says is a lie. The live cable is only lit while it talks.",
-	Arms = "Shoot each arm while it strikes. Both have to hang.",
-	Light = "Press every switch, and stay out of that light.",
-	Battery = "No power in that lock. Bring it a full battery. Look at the gauge first.",
+	Bolts = "Those bolts do not light up at random.",
+	Tow = "That door is not going to open. There is a hook on it.",
+	Crossfire = "Our rounds do nothing to that door. Theirs are heavier.",
+	Liar = "Every word it says is a lie, and it needs power to talk.",
+	Arms = "Those arms are folded into armor until they strike.",
+	Light = "That light is looking for somebody.",
+	Battery = "No power in that lock. Not every battery out there is a good one.",
 } :: { [string]: string }
 PlugNames.SAY = {
 	decoy = "Not that one. It was a trap.",
 	shuffle = "It has moved the others.",
 	free = "It is open. Take it.",
 	burnt = "It has burnt out its own lock. Take it.",
-	closer = "The rope is too short. Bring the car closer.",
-	faster = "Not hard enough. Give the rope some slack and hit it faster.",
+	closer = "The rope is too short.",
+	faster = "It moved. Not hard enough.",
 }
 
 return PlugNames

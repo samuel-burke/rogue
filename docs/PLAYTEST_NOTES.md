@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 56: fewer orders on the screen (Dec 27)
+
+- Gone: what to do with a thing, at its pickup prompt and beside the item bar; "Hold both keys together".
+- What command says about a hiding place's trail and its locks is a clue now, not an order (`PlugNames.TRAIL_TIPS`, `WAY_TIPS`). To look at: whether a crew still gets behind the bolts, the hook and the heavy door by itself.
+
 ## For version 55: war machines on guard in the country (Dec 27)
 
 - A Tracker, Breacher, Longshot or Crusher stands guard at EON's second mast of day 1 and at every mast from day 2, in place of one walker (`War.guard`, `OutpostRules.hasWar`). It waits until somebody is within 90 studs of the mast or shoots at any of them; then all of them come. It keeps within about 95 studs of the mast, goes back when nobody is left, and is as hurt as it was when they return. Such a mast gives two dots for the trace instead of one.

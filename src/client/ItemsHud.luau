@@ -140,7 +140,6 @@ function ItemsHud.start()
 	gauge.Parent = slots[CAN].button
 	local name = words(screen, UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(320, 18), 15)
 	name.FontFace = Kit.BOLD
-	local use = words(screen, UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(320, 16), 13)
 	local hint = words(screen, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(150, 32), 13)
 	hint.AnchorPoint = Vector2.new(0, 1)
 	hint.TextXAlignment = Enum.TextXAlignment.Left
@@ -195,7 +194,7 @@ function ItemsHud.start()
 	context.Parent = ReplicatedStorage
 
 	-- `own` is what everybody has. It cannot be dropped.
-	type Thing = { kind: string, title: string, use: string, slot: number, hand: boolean?, own: boolean? }
+	type Thing = { kind: string, title: string, slot: number, hand: boolean?, own: boolean? }
 	local names: { Thing } = {}
 	local lastOut = 0 -- the place that was in the hand last, for taking it out again
 
@@ -544,7 +543,7 @@ function ItemsHud.start()
 	end
 
 	local usesUntil = 0
-	local newest: { title: string, use: string }? = nil -- what the words above the bar are about
+	local newest: { title: string }? = nil -- what the words above the bar are about
 
 	-- Puts the bar along the bottom, or away when something else has the screen.
 	lay = function()
@@ -600,23 +599,18 @@ function ItemsHud.start()
 		end
 		bar.Size = UDim2.fromOffset(math.max(shown * (SLOT + GAP) - GAP, 0), SLOT)
 		name.Visible = isUp and isNew and not isRiding
-		use.Visible = name.Visible
 		if newest then
 			name.Text = newest.title
-			use.Text = newest.use
 		end
 		if isTouch then
-			use.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 6)
-			name.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 23)
+			name.Position = UDim2.new(0.5, 0, 1, -base - SLOT - 12)
 		else
 			-- Left of the bar, as the keys are right of it: above it is where the
 			-- game says what to do.
 			local x = -bar.Size.X.Offset / 2 - 10 - 160
-			use.Position = UDim2.new(0.5, x, 1, -base - SLOT / 2 + 17)
-			name.Position = UDim2.new(0.5, x, 1, -base - SLOT / 2 + 1)
+			name.Position = UDim2.new(0.5, x, 1, -base - SLOT / 2 + 9)
 		end
 		name.TextXAlignment = if isTouch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
-		use.TextXAlignment = name.TextXAlignment
 		-- A load has the one button: down is down.
 		local mayDrop = step == "PUT AWAY" and place > 0 and not isOwn()
 		-- What has a slot is tapped there. This is for what has none.
@@ -642,7 +636,7 @@ function ItemsHud.start()
 		notice.Position = UDim2.new(0.5, 0, 1, -base - SLOT - (if isRiding then 0 else 44))
 	end
 
-	local function explain(thing: { title: string, use: string })
+	local function explain(thing: { title: string })
 		if thing.title == "FLASHLIGHT" or thing.title == "SIDEARM" or thing.title == "RIFLE" or thing.title == "SHOTGUN" then
 			usesUntil = 0 -- everybody knows what it is for
 			return

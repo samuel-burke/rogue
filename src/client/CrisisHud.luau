@@ -282,7 +282,6 @@ end
 
 local function startKeys(panel: Panel, send: (string, any?) -> ()): () -> ()
 	local area = panel.area
-	Kit.centered(area, 0, 8, AREA_W, 26, 20, Kit.WHITE).Text = "Hold both keys together. One of you at each console."
 	local lamps: { [string]: Frame } = {}
 	local function lamp(x: number, name: string)
 		local f = Kit.frame(area, x, 54, 150, 74, Kit.ROW)
