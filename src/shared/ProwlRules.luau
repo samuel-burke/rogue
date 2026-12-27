@@ -48,7 +48,7 @@ end
 
 -- How many come in.
 function ProwlRules.count(crew: number, day: number): number
-	return if crew >= 5 or (crew >= 3 and day >= 2) then 2 else 1
+	return if crew >= 7 then 3 elseif crew >= 5 or (crew >= 3 and day >= 2) then 2 else 1
 end
 
 function ProwlRules.quick(day: number): number

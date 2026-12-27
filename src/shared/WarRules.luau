@@ -18,7 +18,7 @@ export type Kind = "Breacher" | "Longshot" | "Tracker"
 export type Phase = "Move" | "Warn" | "Lock" | "Act" | "Rest"
 export type State = { kind: Kind, phase: Phase, left: number, wait: number }
 export type Info = {
-	HITS: { number }, -- alone, two to four, more
+	HITS: number, -- alone. A crew: CrewScale.BIG
 	PACE: number, -- studs a second
 	TURN: number, -- radians a second
 	WARN: number,
@@ -33,12 +33,14 @@ export type Info = {
 	RAMMED: number, -- share of it all that a car costs it
 }
 
+local CrewScale = require("./CrewScale")
+
 local WarRules = {}
 
 WarRules.KINDS = {
-	Breacher = { HITS = { 75, 105, 135 }, PACE = 9, TURN = 1.7, WARN = 0.95, LOCK = 0, ACT = 0.95, REST = 1.9, WAIT = 1.2, RANGE = 27, HARM = 55, BODY = Vector3.new(6, 10, 5), RIDE = 0.8, RAMMED = 0.1 },
-	Longshot = { HITS = { 50, 70, 90 }, PACE = 10, TURN = 1.6, WARN = 1.9, LOCK = 0.6, ACT = 0.2, REST = 3, WAIT = 1.6, RANGE = 190, HARM = 75, BODY = Vector3.new(5, 12, 6), RIDE = 0.7, RAMMED = 0.3 },
-	Tracker = { HITS = { 75, 105, 135 }, PACE = 10, TURN = 1.3, WARN = 1.1, LOCK = 0, ACT = 2.8, REST = 2.6, WAIT = 0.8, RANGE = 85, HARM = 3.7, BODY = Vector3.new(6, 7, 7), RIDE = 0.6, RAMMED = 0.22 },
+	Breacher = { HITS = 75, PACE = 9, TURN = 1.7, WARN = 0.95, LOCK = 0, ACT = 0.95, REST = 1.9, WAIT = 1.2, RANGE = 27, HARM = 55, BODY = Vector3.new(6, 10, 5), RIDE = 0.8, RAMMED = 0.1 },
+	Longshot = { HITS = 50, PACE = 10, TURN = 1.6, WARN = 1.9, LOCK = 0.6, ACT = 0.2, REST = 3, WAIT = 1.6, RANGE = 190, HARM = 75, BODY = Vector3.new(5, 12, 6), RIDE = 0.7, RAMMED = 0.3 },
+	Tracker = { HITS = 75, PACE = 10, TURN = 1.3, WARN = 1.1, LOCK = 0, ACT = 2.8, REST = 2.6, WAIT = 0.8, RANGE = 85, HARM = 3.7, BODY = Vector3.new(6, 7, 7), RIDE = 0.6, RAMMED = 0.22 },
 } :: { [Kind]: Info }
 WarRules.ORDER = { "Breacher", "Tracker", "Longshot" } :: { Kind }
 -- How big the model is made. Samuel, Dec 26: "I like the idea of large models. For some units", and
@@ -75,8 +77,7 @@ WarRules.ROUND_WIDE = 1.8
 WarRules.KEEPS = 34 -- it comes no nearer than this
 
 function WarRules.hits(kind: Kind, crew: number, day: number): number
-	local of = WarRules.KINDS[kind].HITS
-	return (if crew <= 1 then of[1] elseif crew <= 4 then of[2] else of[3]) + WarRules.TALLER * (math.clamp(day, 1, 3) - 1)
+	return math.round(WarRules.KINDS[kind].HITS * CrewScale.big(crew)) + WarRules.TALLER * (math.clamp(day, 1, 3) - 1)
 end
 
 -- Whether what comes from there meets the shield.
@@ -148,7 +149,8 @@ end
 WarRules.MOST = 4
 WarRules.AFTER, WarRules.APART = 9, 14 -- seconds into the wave, and from one to the next
 function WarRules.count(push: number, day: number, crew: number): number
-	return math.min(WarRules.MOST, 1 + math.floor((push - 1 + math.min(day, 4) - 1) / 2) + (if crew >= 4 then 1 else 0))
+	local full = if crew >= 7 then 1 else 0
+	return math.min(WarRules.MOST + full, 1 + math.floor((push - 1 + math.min(day, 4) - 1) / 2) + (if crew >= 4 then 1 else 0) + full)
 end
 
 -- `roll` is from 0 to 1, one for the wave.

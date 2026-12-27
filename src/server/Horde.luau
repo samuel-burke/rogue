@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CrewScale = require(ReplicatedStorage.Shared.CrewScale)
 local RaidRules = require(ReplicatedStorage.Shared.RaidRules)
 local Rules = require(ReplicatedStorage.Shared.HordeRules)
 local TurncoatRules = require(ReplicatedStorage.Shared.TurncoatRules)
@@ -287,9 +288,9 @@ local function placeRelay()
 		if relay ~= own then
 			return
 		end
-		own.left -= 1
+		own.left -= 1 / CrewScale.tough(#Players:GetPlayers())
 		own.mast.model:SetAttribute("Hits", math.min(1 - own.left / Rules.RELAY_HITS, 0.99))
-		if own.left <= 0 then
+		if own.left <= 0.01 then
 			relay = nil
 			drop(own.mast)
 			Credits.add(player, "Swat", 1)
@@ -351,7 +352,7 @@ local function sendWar(current: Rules.State, dt: number, crew: number)
 	if comesIn > 0 then
 		return
 	end
-	comesIn = WarRules.APART
+	comesIn = WarRules.APART * (if crew >= 5 then 0.6 else 1)
 	local kind = table.remove(coming, 1) :: WarRules.Kind
 	if not War.has(kind) then
 		return

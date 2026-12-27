@@ -9,6 +9,10 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 - Alone they take 75, 50 and 75 hits; a crew more, and 10 more each day. A good aim is worth a quarter more, no more than that.
 - Seen in Studio alone: all three walk, warn, attack and rest; one rifle magazine took 46 % off a Tracker; 60 frames a second with three of them. Not measured: whole waves with them and two clients.
 
+### The crew's size (Samuel, Dec 26: "Make sure every ai bot scales properly with more people")
+
+`shared/CrewScale.luau` says how much more a machine takes for each player, one to eight. Before, most kinds changed at two and at five people and never again. Now walkers, large ones, war machines, relays, masts, guard drones, raids, prowlers and hideout waves go on up to eight, and a wave for a big crew comes faster, not only longer. The helicopter and the siege gun did so already. `tests_pure/crew_scale.spec.luau` checks each kind. Never played with more than two.
+
 ## For version 48: inventory and roof guns (Dec 26)
 
 - Sidearm 1, rifle 2, flashlight 3. A player can move anything: drag a slot onto another (thumb, or pointer with Left Alt), or hold its number and press another. The empty slots show meanwhile. Saved for the player (`belt` in SaveStore). Seen in Studio: hold 1, press 5.

@@ -246,7 +246,7 @@ end
 
 -- How many come at once. `guards` is what the day would post at any other place.
 function Hideouts.waveSize(index: number, guards: number, crew: number): number
-	return math.clamp(1 + (guards - 1) // 2 + (index - 1) // 3 - (if index <= 2 and crew == 1 then 1 else 0), 1, if crew >= 3 then 5 else 3)
+	return math.clamp(1 + (guards - 1) // 2 + (index - 1) // 3 + (if crew >= 6 then 1 else 0) - (if index <= 2 and crew == 1 then 1 else 0), 1, if crew >= 6 then 6 elseif crew >= 3 then 5 else 3)
 end
 
 function Hideouts.isHeld(hold: Hold): boolean

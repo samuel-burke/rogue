@@ -66,7 +66,7 @@ function OutpostRules.plan(roll: () -> number, last: { number }): Plan
 end
 
 function OutpostRules.guards(day: number, crew: number): number
-	return math.clamp(day, 1, 3) + 1 + (if crew >= 3 then 1 else 0) + (if crew >= 6 then 1 else 0)
+	return math.clamp(day, 1, 3) + 1 + (if crew >= 3 then 1 else 0) + (if crew >= 6 then 1 else 0) + (if crew >= 8 then 1 else 0)
 end
 
 function OutpostRules.gunners(day: number): number

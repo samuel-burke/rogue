@@ -85,7 +85,7 @@ return function(t)
 		t.ok(seen.Breacher and seen.Tracker and seen.Longshot)
 		for push = 1, 8 do for day = 1, 5 do for crew = 1, 8 do
 			local list = Rules.wave(push, day, crew, 0.7)
-			t.ok(#list >= 1 and #list <= Rules.MOST)
+			t.ok(#list >= 1 and #list <= Rules.MOST + (if crew >= 7 then 1 else 0))
 		end end end
 	end)
 	t.test("every one says what is coming, long enough to do something", function()
@@ -100,7 +100,7 @@ return function(t)
 			t.eq(order[if info.LOCK > 0 then 3 else 2], "Act", kind)
 			t.ok(info.WARN + info.LOCK >= 0.9, kind)
 			t.ok(info.HARM < 100, kind .. " takes more than one")
-			t.ok(info.HITS[1] >= 50, kind .. " is hard to take down")
+			t.ok(info.HITS >= 50, kind .. " is hard to take down")
 		end
 		t.ok(Rules.WEAK <= 1.3, "a good aim is not everything")
 	end)

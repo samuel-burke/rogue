@@ -22,6 +22,7 @@
 -- The machine is three racks side by side with a plug in each, and the core in
 -- its cradle at one end. In its own space the front faces -Z, like every prop.
 
+local CrewScale = require("./CrewScale")
 local PlugNames = require("./PlugNames")
 
 export type Cover = { x: number, z: number, wide: number, tall: number, deep: number, degrees: number }
@@ -58,8 +59,9 @@ NestRules.MORE_AFTER = 1.8 -- from a plug to the next guards: time to take the c
 NestRules.MOST = 7 -- in the air at once
 local CATCH_UP = 11 -- how fast the line follows
 
+local HITS = { 18, 20, 24, 26, 28, 30, 33, 36 }
 function NestRules.hits(crew: number): number
-	return if crew >= 3 then 24 else 18
+	return CrewScale.pick(HITS, crew)
 end
 
 -- How many may aim at once at this many people.

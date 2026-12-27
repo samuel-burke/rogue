@@ -31,6 +31,8 @@ export type Job = {
 	damage: number, -- to the base, once it gives
 }
 
+local CrewScale = require("./CrewScale")
+
 local RaidRules = {}
 
 local V = Vector3.new
@@ -134,8 +136,9 @@ RaidRules.INSIDE = 6 -- places at the motor. The others are heavy ones, that sta
 
 -- Samuel, Dec 25: "I think we need more bots and stronger bots". One more from the second
 -- day on.
+local COUNT = { 3, 4, 5, 6, 7, 7, 8, 8 }
 function RaidRules.count(crew: number, isEasy: boolean?, day: number?): number
-	local count = if crew <= 1 then 3 elseif crew == 2 then 4 elseif crew <= 4 then 5 else 7
+	local count = CrewScale.pick(COUNT, crew)
 	if isEasy then
 		return math.max(3, count - 1)
 	end
@@ -148,7 +151,7 @@ function RaidRules.heavies(crew: number, isEasy: boolean?, day: number?): number
 	if isEasy then
 		return 1
 	elseif crew >= 5 then
-		return 2
+		return if crew >= 7 then 3 else 2
 	end
 	return if crew >= 2 or (day or 1) >= 2 then 1 else 0
 end
@@ -174,7 +177,7 @@ RaidRules.ON_BONNET = 0.75 -- its soles over the top of the chassis block, when 
 -- bot is really hard to take down". A large one takes about three magazines from the rifle in its eye,
 -- and most of what somebody carries anywhere else.
 function RaidRules.hits(crew: number, day: number?, isHeavy: boolean?): number
-	local hits = (if crew <= 1 then 30 elseif crew <= 4 then 40 else 50) + 7 * (math.clamp(day or 1, 1, 3) - 1)
+	local hits = math.round(30 * CrewScale.tough(crew)) + 7 * (math.clamp(day or 1, 1, 3) - 1)
 	return if isHeavy then math.ceil(hits * RaidRules.HEAVY.HITS) else hits
 end
 
@@ -266,7 +269,7 @@ function RaidRules.hunters(crew: number, level: number?): number
 	if crew <= 1 then
 		return if more >= 2 then 2 else 1
 	end
-	return (if crew >= 4 then 3 else 2) + (if more >= 1 then 1 else 0)
+	return (if crew >= 7 then 4 elseif crew >= 4 then 3 else 2) + (if more >= 1 then 1 else 0)
 end
 
 -- The first one there is a heavy one, once EON has moved twice.

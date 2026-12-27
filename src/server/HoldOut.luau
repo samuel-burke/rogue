@@ -144,7 +144,7 @@ function HoldOut.start(strike: Mission.Strike): Mission.Mission
 		drone.align.Responsiveness = 14
 		local jammer: Jammer = { drone = drone, slot = turn }
 		table.insert(jammers, jammer)
-		local needed = RULES.JAM_HITS + (if strike.crew() >= 3 then 1 else 0)
+		local needed = RULES.JAM_HITS + strike.crew() // 3
 		Sidearm.track(drone.model, drone.body, function(player: Player)
 			Credits.add(player, "Swat", 1)
 			drone.hits += 1

@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CrewScale = require(ReplicatedStorage.Shared.CrewScale)
 local DropRules = require(ReplicatedStorage.Shared.DropRules)
 local Rules = require(ReplicatedStorage.Shared.OutpostRules)
 local Credits = require(script.Parent.Credits)
@@ -197,7 +198,7 @@ local function hit(post: Post, player: Player)
 	if post.left <= 0 or not root or not root:IsA("BasePart") or ((root.Position - post.site.at) * FLAT).Magnitude > Rules.FROM then
 		return
 	end
-	post.left -= 1
+	post.left -= 1 / CrewScale.tough(#Players:GetPlayers())
 	local model = post.mast.model
 	model:SetAttribute("Knock", post.left)
 	if not post.isRoused then
@@ -206,7 +207,8 @@ local function hit(post: Post, player: Player)
 	if post.left <= Rules.HITS / 2 and not post.hasCalled then
 		post.hasCalled, post.isCalling = true, true
 	end
-	if post.left <= 0 then
+	if post.left <= 0.01 then
+		post.left = 0
 		model:SetAttribute("Hits", 1)
 		topple(model)
 		Credits.add(player, "Swat", 1)

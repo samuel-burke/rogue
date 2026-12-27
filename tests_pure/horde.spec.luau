@@ -216,7 +216,7 @@ return function(t)
 				local align = body and body:FindFirstChildOfClass("AlignPosition")
 				if not align then continue end -- the relay's mast
 				local place = align.Position
-				if model:GetAttribute("Mode") == "Pound" and math.abs(place.Z - 34) < 5 then table.insert(at, place) end
+				if model:GetAttribute("Mode") == "Pound" and place.Z > 34 and place.Z < 39 then table.insert(at, place) end
 				if model:GetAttribute("Mode") == "Stand" and place.Z > 40 and place.Z < 54 then waits += 1 end
 			end
 			most = math.max(most, #at)

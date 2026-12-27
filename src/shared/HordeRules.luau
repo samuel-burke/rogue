@@ -109,8 +109,9 @@ function HordeRules.quick(push: number): number
 	return math.min(HordeRules.QUICKEST, 1 + (push - 1) * HordeRules.QUICKER)
 end
 
-function HordeRules.every(push: number): number
-	return math.max(HordeRules.EVERY[2], HordeRules.EVERY[1] - (push - 1) * 0.8)
+-- Many more come for a big crew. One at a time, as for two, they would only be shot in turn.
+function HordeRules.every(push: number, crew: number?): number
+	return math.max(HordeRules.EVERY[2], HordeRules.EVERY[1] - (push - 1) * 0.8) / (1 + 0.12 * math.max(0, math.min(crew or 1, 8) - 2))
 end
 
 -- "Begin" when the next one comes.
@@ -147,7 +148,7 @@ function HordeRules.send(state: State, dt: number, crew: number, standing: numbe
 	end
 	if best then
 		state.sent[best] += 1
-		state.sendIn = if best == "Guard" then 0.1 else HordeRules.every(state.push)
+		state.sendIn = if best == "Guard" then 0.1 else HordeRules.every(state.push, crew)
 	end
 	return best
 end
