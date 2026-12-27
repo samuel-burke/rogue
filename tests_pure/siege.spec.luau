@@ -11,12 +11,12 @@ local function setup(count, day)
 		track = function(model, _, onHit) shots[model] = onHit model:SetAttribute("Health", 1) end,
 		drop = function(model) shots[model] = nil end,
 	}
-	world.stubs["src/server/Hazards"] = { pressing = function() return 0 end }
+	world.stubs["src/server/Hazards"] = { pressing = function(isLate) return if world.isBurning and not isLate then 1 else 0 end }
 	world.stubs["src/server/Storm"] = { thick = function() return 0 end }
 	world.stubs["src/server/Credits"] = { add = function() end }
 	world.stubs["src/server/HuntNews"] = { say = function(text) table.insert(said, text) end }
 	local on = day or 1
-	world.stubs["src/server/Raid"] = { day = function() return on end, harm = function(much) harm += much end, freeGuards = function() return { 1 } end }
+	world.stubs["src/server/Raid"] = { day = function() return on end, harm = function(much) harm += much end }
 	local round = world.new("Folder", "Round")
 	round:SetAttribute("Blackout", 0)
 	local crew, hurt = {}, {}
@@ -55,6 +55,17 @@ end
 return function(t)
 	local world = Pretend.new(".")
 	local Rules = world.load("src/shared/SiegeRules")
+
+	t.test("a guard that is down or a fire that burns does not keep it away", function()
+		local s = setup(1)
+		s.world.isBurning = true
+		local at
+		for second = 1, 500 do
+			s.run(1)
+			if s.model() then at = second break end
+		end
+		t.ok(at, "it came")
+	end)
 
 	t.test("it comes over the field and ends up before the door, looking at it", function()
 		local ends = Rules.place(Rules.WAY)

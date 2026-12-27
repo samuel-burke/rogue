@@ -326,8 +326,10 @@ local function fight(it: Machine, day: number)
 	end
 end
 
-local function mayBegin(): boolean
-	if ((round:GetAttribute("Horde") or 0) :: number) > 0 or Hazards.pressing() > 0 or Storm.thick() > 0 or #Raid.freeGuards() == 0 or ((round:GetAttribute("Blackout") or 0) :: number) > now() then
+-- Until version 61 it also wanted both guards on their feet. One of them is mostly down after
+-- the first wave, and then it did not come at all.
+local function mayBegin(isLate: boolean): boolean
+	if ((round:GetAttribute("Horde") or 0) :: number) > 0 or Hazards.pressing(isLate) > 0 or Storm.thick() > 0 or ((round:GetAttribute("Blackout") or 0) :: number) > now() then
 		return false
 	end
 	for _, one in people() do
@@ -358,7 +360,7 @@ local function step(dt: number)
 		Workspace:SetAttribute("HuntSiege", nil)
 		current.isDone = true
 		begin(day)
-	elseif Rules.step(current, dt, clock, current.left <= dt and mayBegin()) then
+	elseif Rules.step(current, dt, clock, current.left <= dt and mayBegin(current.waited >= Rules.HOLDS)) then
 		begin(day)
 	end
 	local time = now()

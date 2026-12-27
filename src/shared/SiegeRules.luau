@@ -3,7 +3,7 @@
 -- when it fires (server/Siege.luau, client/SiegeFx.luau). It goes the same way every time, so
 -- both sides work out the same place from the same clock. No `game` in here.
 
-export type State = { left: number, isDone: boolean, day: number }
+export type State = { left: number, isDone: boolean, day: number, waited: number }
 export type SiteName = "FrontLeft" | "FrontRight" | "Left" | "Right"
 export type Site = { plate: number, vent: number }
 export type Fight = { sites: { [SiteName]: Site }, plate: number, vent: number, burst: number, charge: number, chargeMost: number }
@@ -14,7 +14,8 @@ local SiegeRules = {}
 SiegeRules.FIRST = { 325, 370 } -- seconds into the first day: storm and dark have had their turn
 SiegeRules.LATER = { 190, 350 }
 SiegeRules.ASKS = 6
-SiegeRules.LATEST = 440 -- there has to be time for it
+SiegeRules.HOLDS = 30 -- after so long only another attack still holds it back, no fire
+SiegeRules.LATEST = 500 -- there has to be time for it
 
 SiegeRules.HIGH = 17
 SiegeRules.SPEED = 6.6
@@ -60,7 +61,7 @@ local function between(range: { number }, roll: number): number
 end
 
 function SiegeRules.new(day: number, roll: number, when: { number }?): State
-	return { left = between(when or if day <= 1 then SiegeRules.FIRST else SiegeRules.LATER, roll), isDone = false, day = day }
+	return { left = between(when or if day <= 1 then SiegeRules.FIRST else SiegeRules.LATER, roll), isDone = false, day = day, waited = 0 }
 end
 
 -- True when it comes. Once a day.
@@ -75,6 +76,7 @@ function SiegeRules.step(state: State, dt: number, clock: number, mayBegin: bool
 		return true
 	else
 		state.left = SiegeRules.ASKS
+		state.waited += SiegeRules.ASKS
 	end
 	return false
 end

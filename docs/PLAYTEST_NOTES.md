@@ -6,6 +6,7 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 
 - Two whole days and an ending were run in Studio with somebody who does nothing: no errors, 60 frames a second, memory steady.
 - EON's spy drone never leaves by itself, and while it hung over the yard no wave, no siege and no alarm began: not shooting it was worth the rest of the day. It holds nothing back now (`Hazards.pressing`). A fire that nobody put out kept the waves away for good as well: after half a minute only a raid, the giant or bombers still hold one back. Any other trouble that stays keeps the consoles quiet for half a minute at most (`HordeRules.isClose`).
+- The giant only came while both white guards stood, and one is mostly down after the first wave: in four days run here it never came. It comes without them now, and a fire holds it back for half a minute at most.
 - A call from command that nobody takes ends when its time is up during a wave too. It went on ringing with its clock at nothing until the wave was over.
 - "They are away." was said twice when the missiles went up.
 - Markers at the top keep off the CREW button.
