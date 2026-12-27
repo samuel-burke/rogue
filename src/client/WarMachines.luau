@@ -1475,6 +1475,27 @@ local function wreck(machine: Machine, t: number, base: CFrame, joints: Joints):
 		joints.RightGun, joints.LeftGun = turn(-0.3 * fall), turn(0.35 * fall)
 		return base, 0
 	end
+	if machine.kind == "Overseer" then
+		-- So much weight goes down on its knees and stays there, bent over its own cannon.
+		local slump = smooth((t - 0.8) / 0.9)
+		for _, side in { "Right", "Left" } do
+			local more = if side == "Right" then 1 else 0.94
+			joints[side .. "UpperLeg"] = turn(0.12 * fall, 0, (if side == "Right" then 0.1 else -0.1) * fall)
+			joints[side .. "LowerLeg"] = turn(-1.62 * fall * more)
+			joints[side .. "Foot"] = turn(-1.1 * fall)
+			joints[side .. "FrontSkirt"] = turn(0.3 * fall)
+			joints[side .. "BackSkirt"] = turn(-0.12 * fall)
+		end
+		joints.LowerTorso = turn(-0.12 * slump, 0, 0.05 * slump)
+		joints.UpperTorso = turn(-0.2 * fall - 0.5 * slump, 0.12 * slump, 0.06 * slump)
+		joints.Head = turn(-0.55 * slump, 0.15 * slump, 0)
+		joints.RightUpperArm = turn(0.3 * fall + 0.55 * slump, 0, 0.12)
+		joints.RightLowerArm = turn(0.35 * fall)
+		joints.Cannon = turn(0.45 + 0.75 * fall)
+		joints.LeftUpperArm = turn(0.2 * fall + 0.6 * slump, 0, -0.14)
+		joints.LeftLowerArm = turn(0.2)
+		return base, 0
+	end
 	-- Onto its knees first, then on its face, on top of its own shield.
 	joints.LeftUpperArm = turn(0.3, 0.2, -0.3)
 	joints.RightUpperArm = turn(0.9, 0, 0.4)
