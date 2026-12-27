@@ -10,10 +10,12 @@
 -- Riders and watchers see the same shots, but for the seventh: riders are in
 -- the cabin, and watchers stand on the ground and look up.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local Cinema = require(script.Parent.Parent.Cinema)
 local Types = require(script.Parent.Types)
 
@@ -312,6 +314,7 @@ local function prepare(stage: Types.Stage)
 			glow = 0.6,
 			face = face,
 		}))
+		FireLook.dress(flood[#flood], "Rolling", 1.2)
 		table.insert(flood, puff(stage, padPart, {
 			image = SMOKE_IMAGE,
 			color = Color3.fromRGB(150, 118, 96),
@@ -371,6 +374,20 @@ local function prepare(stage: Types.Stage)
 		end
 	end
 
+	local plume = puff(stage, boosterNozzle, {
+		image = FIRE_IMAGE,
+		color = Color3.fromRGB(255, 178, 96),
+		size = NumberSequence.new(13, 25),
+		life = NumberRange.new(0.5, 0.8),
+		speed = NumberRange.new(70, 95),
+		spread = 5,
+		rate = 45,
+		clear = 0.15,
+		glow = 1,
+		face = Enum.NormalId.Bottom,
+	})
+	FireLook.dress(plume, "Rolling", 1.2)
+
 	made = {
 		ship = ship,
 		nozzle = boosterNozzle,
@@ -413,18 +430,7 @@ local function prepare(stage: Types.Stage)
 			glow = 0.25,
 			face = Enum.NormalId.Top,
 		}),
-		plume = puff(stage, boosterNozzle, {
-			image = FIRE_IMAGE,
-			color = Color3.fromRGB(255, 178, 96),
-			size = NumberSequence.new(13, 25),
-			life = NumberRange.new(0.5, 0.8),
-			speed = NumberRange.new(70, 95),
-			spread = 5,
-			rate = 45,
-			clear = 0.15,
-			glow = 1,
-			face = Enum.NormalId.Bottom,
-		}),
+		plume = plume,
 		trail = puff(stage, boosterNozzle, {
 			image = SMOKE_IMAGE,
 			color = Color3.fromRGB(206, 184, 168),

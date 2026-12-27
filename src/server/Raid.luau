@@ -586,7 +586,7 @@ local function mend(walker: Walker, dt: number)
 	end
 end
 
-function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
+function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean, zone: RaidRules.Zone?)
 	local own = (walker :: any).onHurt
 	if own then
 		own(player, much, isWeak) -- a war machine (War.luau)
@@ -601,7 +601,7 @@ function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
 	if player and pack and pack.harder then
 		much *= pack.harder()
 	end
-	local isDown, isOff = RaidRules.hit(walker.hull, if player and hooks.oneShot() then much * 2 else much, isWeak, isLimp)
+	local isDown, isOff = RaidRules.hit(walker.hull, if player and hooks.oneShot() then much * 2 else much, isWeak, isLimp, zone)
 	if player then
 		hooks.reward(player, if isDown then 3 else 1)
 	end
@@ -655,7 +655,17 @@ end
 function Raid.track(walker: Walker)
 	tracked[walker.frame.model] = walker
 	Sidearm.track(walker.frame.model, walker.frame.body, function(player: Player, blow: Gunplay.Blow)
-		hurt(walker, player, blow.much, blow.isWeak)
+		local zone: RaidRules.Zone?, place: Vector3? = nil, nil
+		local model = walker.frame.model
+		if blow.eye and blow.way and not blow.isWeak and not walker.isGone and model:GetAttribute("Quick") ~= true and model:GetAttribute("Mode") ~= "Limp" and not (walker :: any).onHurt then
+			local base = walker.frame.body.CFrame * CFrame.new(0, -RaidRules.MIDDLE, 0)
+			zone, place = RaidRules.zone(base:PointToObjectSpace(blow.eye), base:VectorToObjectSpace(blow.way), walker.isHeavy)
+			-- Its plates ring, or something gives (client/Walkers.luau).
+			local name = if zone == "Soft" then "SoftHits" else "Armored"
+			model:SetAttribute("Soft", place)
+			model:SetAttribute(name, ((model:GetAttribute(name) or 0) :: number) + 1)
+		end
+		hurt(walker, player, blow.much, blow.isWeak, zone)
 	end, { weak = if walker.hull.turret > 0 then "Turret" else "Eye", takesBlow = true })
 end
 

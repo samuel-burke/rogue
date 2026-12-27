@@ -16,9 +16,12 @@
 -- What you see is meshes from Models/Rocket, placed from the pad. What you bump
 -- into is a few plain invisible parts.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 
 export type Phase =
 	"Idle"
@@ -265,10 +268,12 @@ local function makeEngines(holder: BasePart, glow: BasePart, size: number): Engi
 	light.Brightness = 5
 	light.Enabled = false
 	light.Parent = holder
+	local fire = emitter(holder, "rbxasset://textures/particles/fire_main.dds", FIRE, size, 60, 0.45, 80, 1)
+	FireLook.dress(fire, "Rolling", 1.2)
 	return {
 		glow = glow,
 		emitters = {
-			emitter(holder, "rbxasset://textures/particles/fire_main.dds", FIRE, size, 60, 0.45, 80, 1),
+			fire,
 			emitter(holder, "rbxasset://textures/particles/smoke_main.dds", Color3.fromRGB(120, 118, 115), size * 1.5, 35, 2.2, 25, 0),
 		},
 		light = light,

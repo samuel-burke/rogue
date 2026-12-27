@@ -278,6 +278,16 @@ local function add(model: Instance)
 		end
 		walker.health = health
 	end)
+	on("Armored", function()
+		Foley.at("WarPlate", body.Position, 0.35)
+	end)
+	on("SoftHits", function()
+		local place = model:GetAttribute("Soft")
+		local camera = Workspace.CurrentCamera
+		if typeof(place) == "Vector3" and camera and (camera.CFrame.Position - body.Position).Magnitude < 160 then
+			sparks((body.CFrame * CFrame.new(place - Vector3.new(0, RaidRules.MIDDLE, 0))).Position, 7)
+		end
+	end)
 	-- EON has got into one of ours, or is about to (server/Turncoat.luau).
 	on("Turned", function()
 		local how = model:GetAttribute("Turned")

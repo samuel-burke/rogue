@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 54: armor on every walker, one fire everywhere
+
+- The ordinary walkers have armor too: a shot in the chest, a limb or the head counts half. Waist, elbows and knees count in full, and the gun and the eye as before. The large ones got the same joints. Runners carry none. Explosions, cars and our own bots do what they did.
+- The rocket on its pad and in the launch film burns with the new fire. Those were the last two with the old one.
+
 ## For version 53: the Overseer (Dec 27)
 
 - The last of the ten, and the biggest that walks: about 17 studs. With the fifth wave of day 1, later with about every other wave from the third (day 2) or the second (day 3 on), on top of the others.

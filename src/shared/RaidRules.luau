@@ -207,8 +207,34 @@ function RaidRules.newHull(crew: number, day: number?, isHeavy: boolean?): Hull
 	return { left = hits, most = hits, turret = if isHeavy then RaidRules.HEAVY.TURRET else RaidRules.TURRET_HITS, isHeavy = isHeavy == true }
 end
 
--- One hit. Gives back whether it is down, and whether that took the turret off.
-function RaidRules.hit(hull: Hull, much: number, isWeak: boolean, isLimp: boolean): (boolean, boolean)
+-- Samuel, Dec 26: "Shooting Armor should do significantly less damage." An ordinary one has it
+-- too, everywhere but in these: its waist, its elbows and its knees. Studs from the ground under
+-- it, right, up and back, and how wide. A runner is too light to carry any.
+RaidRules.ARMOR = 0.5
+RaidRules.SOFT = { { 0, 5.7, 0, 1.1 }, { 1.95, 5.9, -0.3, 0.9 }, { -1.95, 5.9, -0.3, 0.9 }, { 0.75, 2.9, -0.3, 0.95 }, { -0.75, 2.9, -0.3, 0.95 } }
+
+export type Zone = "Armor" | "Soft"
+
+-- What a shot from `eye` along `way` meets, both as the walker sees them (from the ground under
+-- it, -z is where it looks), and the place if it is one of those.
+function RaidRules.zone(eye: Vector3, way: Vector3, isHeavy: boolean?): (Zone, Vector3?)
+	local tall = if isHeavy then RaidRules.HEAVY.TALL else 1
+	local unit = way.Unit
+	local best: Vector3?, least = nil, 1
+	for _, soft in RaidRules.SOFT do
+		local place = Vector3.new(soft[1], soft[2], soft[3]) * tall
+		local along = (place - eye):Dot(unit)
+		local off = (eye + unit * along - place).Magnitude / (soft[4] * tall)
+		if along > 0 and off < least then
+			best, least = place, off
+		end
+	end
+	return if best then "Soft" else "Armor", best
+end
+
+-- One hit. Gives back whether it is down, and whether that took the turret off. `zone` is for
+-- what a person shot at it.
+function RaidRules.hit(hull: Hull, much: number, isWeak: boolean, isLimp: boolean, zone: Zone?): (boolean, boolean)
 	if hull.left <= 0 then
 		return true, false
 	end
@@ -219,8 +245,9 @@ function RaidRules.hit(hull: Hull, much: number, isWeak: boolean, isLimp: boolea
 		isOff = hull.turret <= 0
 	end
 	-- Hanging limp its plates stand open.
-	local isPlated = hull.isHeavy and not isWeak and not isLimp and much < RaidRules.TURRET_BLAST
-	hull.left = math.max(0, hull.left - much * (if isLimp then RaidRules.LIMP_TIMES elseif isPlated then RaidRules.HEAVY.PLATES else 1))
+	local isPlated = (hull.isHeavy or zone == "Armor") and zone ~= "Soft" and not isWeak and not isLimp and much < RaidRules.TURRET_BLAST
+	local plates = if hull.isHeavy then RaidRules.HEAVY.PLATES else RaidRules.ARMOR
+	hull.left = math.max(0, hull.left - much * (if isLimp then RaidRules.LIMP_TIMES elseif isPlated then plates else 1))
 	return hull.left <= 0, isOff
 end
 
