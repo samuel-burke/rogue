@@ -8,7 +8,8 @@ Written by Claude Code on the Mac, for the cloud side. Works, broken, or a numbe
 - FIND A CREW in the menu (`server/Lobby.luau`, "FOR ANYBODY"): the fullest open crew here, then open crews and open games on other servers (memory store "OpenCrews"), else your own crew is opened.
 - The menu with a crew of twelve was looked at in Studio, with pretend players. Its camera used to go through the garage door from about nine on.
 - Not checked: moving between real servers, twelve real players, how a day with twelve feels. Films show eight people, the watcher always among them.
-- Server size of the place has to go from 8 to 24 when this is published: menus with several crews, games are held to 12 in code.
+- Server size of the place is 24 since Dec 27: menus with several crews, games are held to 12 in code.
+- Two real clients in Studio: 21 of 21 (`NewParts`), a helper gets somebody up under attack, two shooters beat the second wave with a Scorcher in 63 s. Studio hung once closing the test place after it.
 
 ## For version 50 (Dec 26)
 
