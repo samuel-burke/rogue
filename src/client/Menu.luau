@@ -813,7 +813,7 @@ local function build(room: Instance)
 			end
 		end
 		local sway = if GuiService.ReducedMotionEnabled then 0 else math.sin(os.clock() * 0.25)
-		local far = 10.5 + math.max(0, many - 2) * 1.5
+		local far = 10.5 + math.max(0, math.min(many, FRONT) - 2) * 1.5 -- no further: there is the garage door
 		-- To the side, so nobody stands behind the buttons.
 		local aside = far * 0.17
 		local wide = CFrame.lookAt(
