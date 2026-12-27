@@ -307,7 +307,7 @@ return function(t)
 		t.ok(least > 14, least)
 		t.eq(#s.hits, 0, "standing still is safe, going on is not")
 		s.root.Position = one.Body.Position + Vector3.new(1, 3, 0)
-		s.run(1.5)
+		s.run(Rules.MINE_FLIGHT + Rules.MINE_ARMS + Rules.MINE_FUSE + 0.5) -- it may be in the air yet
 		t.ok(#s.hits >= 1)
 		t.eq(one:GetAttribute("Burst"), true)
 		s.War.clear()

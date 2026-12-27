@@ -1054,6 +1054,7 @@ local function landing(machine: Machine, crowd: { Near }): Vector3
 	local near = choose(machine, crowd)
 	local around = if near and near.root.Position.Z > DoorRules.Z + 4 then near.root.Position else Vector3.new(0, 0, DoorRules.Z + 26)
 	local best = Vector3.new(0, 0, DoorRules.Z + 32) -- on the drive: nothing stands there
+	local second: Vector3?
 	for _ = 1, 24 do
 		local angle = random:NextNumber(0, 2 * math.pi)
 		local to = around + Vector3.new(math.sin(angle), 0, math.cos(angle)) * random:NextNumber(Rules.LANDS[1], Rules.LANDS[2])
@@ -1067,8 +1068,15 @@ local function landing(machine: Machine, crowd: { Near }): Vector3
 			isFree = isFree and (other == machine or ((other.at - to) * FLAT).Magnitude > 9)
 		end
 		if isFree and ground and isEmpty(ground.Position, 4.6) then
-			return ground.Position
+			-- It never gets away from there: not behind a sign, where it sees nobody.
+			if not near or around ~= near.root.Position or Raid.clear(ground.Position + Rules.TWINS, around) then
+				return ground.Position
+			end
+			second = second or ground.Position
 		end
+	end
+	if second then
+		return second
 	end
 	local ground = Workspace:Raycast(best + Vector3.new(0, 70, 0), Vector3.new(0, -100, 0))
 	return if ground then ground.Position else best
