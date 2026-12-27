@@ -570,6 +570,11 @@ local function mend(walker: Walker, dt: number)
 end
 
 function hurt(walker: Walker, player: Player?, much: number, isWeak: boolean)
+	local own = (walker :: any).onHurt
+	if own then
+		own(player, much, isWeak) -- a war machine (War.luau)
+		return
+	end
 	if walker.isGone then
 		return
 	end
@@ -1493,6 +1498,32 @@ end
 
 -- Which day is on, nil between two.
 -- For the pushes (Horde.luau): over open country, and a mast that stands somewhere else.
+-- FOR THE WAR MACHINES (War.luau), which think for themselves.
+function Raid.look(folder: Instance)
+	look(folder)
+end
+Raid.clear = clear
+Raid.seenAt = seenAt
+
+-- Somebody is hit by something as heavy as that: hurt, and off their feet.
+function Raid.strike(at: Vector3, way: Vector3, near: Near, much: number, share: number)
+	local humanoid = humanoidOf(near.root)
+	if not humanoid then
+		return
+	end
+	Ride.harm(humanoid, much, near.root.Position, share)
+	local by: any = { at = at, look = way, isHeavy = true, isQuick = false }
+	if not knockDown(by, near, humanoid) then
+		hooks.push(at + Vector3.new(0, 2, 0), near.player, RaidRules.THROW)
+	end
+end
+
+-- What somebody who hit one of them gets, and what their hit counts for.
+function Raid.credit(player: Player, isDown: boolean): number
+	hooks.reward(player, if isDown then 6 else 1)
+	return if hooks.oneShot() then 2 else 1
+end
+
 function Raid.stalk(walker: Walker, pack: Pack, to: Vector3, dt: number)
 	stalk(walker, pack, to, dt)
 end

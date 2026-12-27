@@ -1,0 +1,650 @@
+{
+ "convention": "Studs, Roblox axes, each mesh from its joint. Studio's importer turns a GLB half round about Y.",
+ "atlas": "breacher",
+ "frame": [
+  {
+   "name": "LowerTorso",
+   "parent": "",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "UpperTorso",
+   "parent": "LowerTorso",
+   "at": [
+    0.0,
+    0.55,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "UpperTorso",
+   "at": [
+    0.0,
+    3.55,
+    -0.45
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightUpperArm",
+   "parent": "UpperTorso",
+   "at": [
+    2.75,
+    2.75,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightUpperLeg",
+   "parent": "LowerTorso",
+   "at": [
+    0.98,
+    -0.26,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightLowerLeg",
+   "parent": "RightUpperLeg",
+   "at": [
+    0.0,
+    -2.684,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightFoot",
+   "parent": "RightLowerLeg",
+   "at": [
+    0.0,
+    -2.684,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftUpperArm",
+   "parent": "UpperTorso",
+   "at": [
+    -2.75,
+    2.75,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftUpperLeg",
+   "parent": "LowerTorso",
+   "at": [
+    -0.98,
+    -0.26,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftLowerLeg",
+   "parent": "LeftUpperLeg",
+   "at": [
+    0.0,
+    -2.684,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftFoot",
+   "parent": "LeftLowerLeg",
+   "at": [
+    0.0,
+    -2.684,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightLowerArm",
+   "parent": "RightUpperArm",
+   "at": [
+    0.0,
+    -2.5,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Ram",
+   "parent": "RightLowerArm",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftLowerArm",
+   "parent": "LeftUpperArm",
+   "at": [
+    0.0,
+    -2.5,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Shield",
+   "parent": "LeftLowerArm",
+   "at": [
+    0.0,
+    -1.6,
+    -0.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "pose": {
+  "LowerTorso": [
+   -4,
+   0,
+   0
+  ],
+  "UpperTorso": [
+   -12,
+   10,
+   0
+  ],
+  "Head": [
+   10,
+   -4,
+   0
+  ],
+  "RightUpperArm": [
+   -34,
+   0,
+   12
+  ],
+  "RightLowerArm": [
+   92,
+   0,
+   0
+  ],
+  "LeftUpperArm": [
+   30,
+   0,
+   -6
+  ],
+  "LeftLowerArm": [
+   48,
+   0,
+   4
+  ],
+  "Shield": [
+   -62,
+   -8,
+   0
+  ],
+  "RightUpperLeg": [
+   -14,
+   0,
+   5
+  ],
+  "RightLowerLeg": [
+   -14,
+   0,
+   0
+  ],
+  "RightFoot": [
+   32,
+   0,
+   0
+  ],
+  "LeftUpperLeg": [
+   34,
+   0,
+   -5
+  ],
+  "LeftLowerLeg": [
+   -28,
+   0,
+   0
+  ],
+  "LeftFoot": [
+   -2,
+   0,
+   0
+  ]
+ },
+ "parts": {
+  "LowerTorso_Body": {
+   "bone": "LowerTorso",
+   "material": "Body",
+   "size": [
+    2.6,
+    1.7758,
+    1.8288
+   ],
+   "center": [
+    0.0,
+    -0.0819,
+    0.0054
+   ],
+   "triangles": 356,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "UpperTorso_Body": {
+   "bone": "UpperTorso",
+   "material": "Body",
+   "size": [
+    4.7,
+    4.5792,
+    3.3328
+   ],
+   "center": [
+    0.0,
+    2.1356,
+    0.3056
+   ],
+   "triangles": 1700,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Head_Body": {
+   "bone": "Head",
+   "material": "Body",
+   "size": [
+    1.94,
+    2.4207,
+    1.3034
+   ],
+   "center": [
+    0.0,
+    1.091,
+    -0.1064
+   ],
+   "triangles": 264,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Head_Glow": {
+   "bone": "Head",
+   "material": "Glow",
+   "size": [
+    1.36,
+    0.13,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.34,
+    -0.64
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "RightUpperArm_Body": {
+   "bone": "RightUpperArm",
+   "material": "Body",
+   "size": [
+    1.7473,
+    3.6093,
+    1.9536
+   ],
+   "center": [
+    0.1967,
+    -0.726,
+    0.0
+   ],
+   "triangles": 820,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightUpperLeg_Body": {
+   "bone": "RightUpperLeg",
+   "material": "Body",
+   "size": [
+    1.3157,
+    3.2079,
+    1.4634
+   ],
+   "center": [
+    0.0986,
+    -1.1159,
+    -0.0369
+   ],
+   "triangles": 784,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightLowerLeg_Body": {
+   "bone": "RightLowerLeg",
+   "material": "Body",
+   "size": [
+    1.3417,
+    3.0541,
+    1.5595
+   ],
+   "center": [
+    0.0,
+    -1.0959,
+    -0.1175
+   ],
+   "triangles": 632,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightFoot_Body": {
+   "bone": "RightFoot",
+   "material": "Body",
+   "size": [
+    1.4225,
+    0.8729,
+    2.6769
+   ],
+   "center": [
+    0.0,
+    -0.1261,
+    -0.2651
+   ],
+   "triangles": 460,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftUpperArm_Body": {
+   "bone": "LeftUpperArm",
+   "material": "Body",
+   "size": [
+    1.7473,
+    3.6093,
+    1.9536
+   ],
+   "center": [
+    -0.1967,
+    -0.726,
+    0.0
+   ],
+   "triangles": 820,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftUpperLeg_Body": {
+   "bone": "LeftUpperLeg",
+   "material": "Body",
+   "size": [
+    1.3157,
+    3.2079,
+    1.4634
+   ],
+   "center": [
+    -0.0986,
+    -1.1159,
+    -0.0369
+   ],
+   "triangles": 784,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftLowerLeg_Body": {
+   "bone": "LeftLowerLeg",
+   "material": "Body",
+   "size": [
+    1.3417,
+    3.0541,
+    1.5595
+   ],
+   "center": [
+    0.0,
+    -1.0959,
+    -0.1175
+   ],
+   "triangles": 632,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftFoot_Body": {
+   "bone": "LeftFoot",
+   "material": "Body",
+   "size": [
+    1.4225,
+    0.8729,
+    2.6769
+   ],
+   "center": [
+    0.0,
+    -0.1261,
+    -0.2651
+   ],
+   "triangles": 460,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightLowerArm_Body": {
+   "bone": "RightLowerArm",
+   "material": "Body",
+   "size": [
+    1.9569,
+    3.26,
+    1.98
+   ],
+   "center": [
+    0.3059,
+    -1.17,
+    0.0
+   ],
+   "triangles": 692,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Ram_Body": {
+   "bone": "Ram",
+   "material": "Body",
+   "size": [
+    1.54,
+    3.125,
+    2.04
+   ],
+   "center": [
+    0.0,
+    -2.7625,
+    0.0
+   ],
+   "triangles": 256,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftLowerArm_Body": {
+   "bone": "LeftLowerArm",
+   "material": "Body",
+   "size": [
+    1.2606,
+    4.1383,
+    1.2573
+   ],
+   "center": [
+    -0.0657,
+    -1.7092,
+    -0.0073
+   ],
+   "triangles": 1108,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Shield_Body": {
+   "bone": "Shield",
+   "material": "Body",
+   "size": [
+    5.9038,
+    6.7653,
+    1.37
+   ],
+   "center": [
+    0.0,
+    -0.0473,
+    -1.285
+   ],
+   "triangles": 892,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Shield_Glow": {
+   "bone": "Shield",
+   "material": "Glow",
+   "size": [
+    2.2,
+    0.1,
+    0.1
+   ],
+   "center": [
+    0.0,
+    1.75,
+    -1.79
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "Shield_Lamp": {
+   "bone": "Shield",
+   "material": "Lamp",
+   "size": [
+    2.56,
+    0.4375,
+    0.05
+   ],
+   "center": [
+    0.0,
+    3.05,
+    -1.975
+   ],
+   "triangles": 72,
+   "color": [
+    255,
+    232,
+    196
+   ]
+  }
+ }
+}

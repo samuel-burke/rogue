@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local WarFrames = require(ReplicatedStorage.Shared.WarFrames)
 local Types = require(script.Parent.Types)
 
 local MOST = 8
@@ -331,6 +332,55 @@ function Figures.machine(stage: { folder: Instance }, look: Look?): Figure
 		frames = table.create(#bones, NONE),
 		base = NONE,
 		feet = { index.LeftFoot, index.RightFoot },
+		sole = 0,
+		leg = 4,
+	}
+	measure(figure)
+	Figures.park(figure)
+	model.Parent = stage.folder
+	return figure
+end
+
+-- One of the war machines (assets/warmachines), `tall` times its own size. Its meshes are
+-- named "<Bone>_<Body, Glow, Lamp or Hot>", and what lights up keeps that second name.
+function Figures.war(stage: { folder: Instance }, kind: string, tall: number): Figure
+	local source = ReplicatedStorage:WaitForChild("WarModels"):WaitForChild(kind)
+	local model = Instance.new("Model")
+	model.Name = "War" .. kind
+	local bones: { Bone } = {}
+	local index: { [string]: number } = {}
+	local feet = {}
+	for number, info in WarFrames[kind].FRAME do
+		bones[number] = { name = info[1], parent = index[info[2]] or 0, c0 = info[3].Rotation + info[3].Position * tall, c1 = NONE }
+		index[info[1]] = number
+		if string.find(info[1], "Foot") or string.find(info[1], "Tread") then
+			table.insert(feet, number)
+		end
+	end
+	local bits: { Bit } = {}
+	local parts: { BasePart } = {}
+	for _, mesh in source:GetChildren() do
+		local named = string.split(mesh.Name, "_")
+		if not mesh:IsA("BasePart") or not index[named[1]] then
+			continue
+		end
+		local p = mesh:Clone() :: BasePart
+		p.Anchored = true
+		p.Name = named[2]
+		p.Size *= tall
+		p.CastShadow = named[2] == "Body"
+		p.Parent = model
+		table.insert(bits, { part = p, bone = index[named[1]], at = mesh.CFrame.Rotation + mesh.CFrame.Position * tall })
+		table.insert(parts, p)
+	end
+	local figure: Figure = {
+		bones = bones,
+		bits = bits,
+		parts = parts,
+		places = table.create(#parts, NONE),
+		frames = table.create(#bones, NONE),
+		base = NONE,
+		feet = feet,
 		sole = 0,
 		leg = 4,
 	}

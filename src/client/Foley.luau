@@ -219,6 +219,23 @@ local SOUNDS: { [string]: Entry } = {
 	-- line of them must not become a drum
 	WalkerStep = { ids = { 9114523345 }, volume = 0.4, cut = 0.35, speed = 0.85, near = 10, far = 55, gap = 0.16 },
 	-- Robot Servo 25 and 3, light and quick: its knees, every other step. Quieter than the step
+	-- THE WAR MACHINES (WarMachines.luau): the same recordings, lower and heavier. Foot Stomp 3
+	-- and Metal Crash 4 for a step, Robot Servo 3 to turn and to wind up, Metal Crash 4, 2 for
+	-- the ram, the bullet on metal for its shield, Motor Whir for the guns and the engine
+	WarStep = { ids = { 9114523345 }, volume = 1.2, cut = 0.6, speed = 0.5, near = 18, far = 150, gap = 0.15, with = "WarClank", hunt = true },
+	WarClank = { ids = { 9116546593 }, volume = 0.16, cut = 0.35, speed = 0.85, near = 16, far = 120, gap = 0.12, hunt = true },
+	WarServo = { ids = { 9118348761, 9118358110 }, volume = 0.9, cut = 0.7, speed = 0.6, near = 14, far = 110, gap = 0.35, hunt = true },
+	WarWind = { ids = { 9118327718, 9118365353 }, volume = 1.6, cut = 1.2, speed = 0.36, near = 26, far = 220, gap = 0.3, hunt = true },
+	WarRam = { ids = { 9116546593, 9116546326 }, volume = 1.1, cut = 1.7, speed = 0.5, near = 28, far = 300, gap = 0.2, hold = 0.4, hunt = true },
+	WarPlate = { ids = { 9116669896 }, volume = 0.6, cut = 0.5, speed = 0.75, near = 16, far = 130, gap = 0.08, hunt = true },
+	WarSteam = { ids = { 9116495722 }, volume = 1.2, cut = 1, speed = 0.7, near = 16, far = 110, gap = 0.4, hunt = true },
+	WarFind = { ids = { 9118327718, 9118365353 }, volume = 1.2, cut = 1, speed = 0.8, near = 40, far = 300, gap = 0.3, hunt = true },
+	WarLock = { ids = { 9118348761, 9118358110 }, volume = 1.7, cut = 0.6, speed = 1.25, near = 40, far = 300, gap = 0.2, hunt = true },
+	WarRail = { ids = { 9116275998 }, volume = 1.5, cut = 1.8, speed = 0.45, near = 50, far = 420, gap = 0.2, hold = 0.6, with = "HeliShot", hunt = true },
+	WarSpin = { ids = { 9116983420 }, volume = 1.1, cut = 1.3, speed = 1.9, near = 26, far = 240, gap = 0.3, hunt = true },
+	WarGun = { ids = { 9112910429 }, volume = 0.5, cut = 0.25, speed = 0.85, near = 28, far = 300, gap = 0.09, hunt = true },
+	WarEngine = { ids = { 9116983417 }, volume = 0.55, cut = 1, speed = 0.6, near = 14, far = 120, gap = 0.75, hunt = true },
+	WarDown = { ids = { 9114205783, 9114206542 }, volume = 0.9, cut = 3, speed = 0.9, near = 30, far = 300, hold = 0.6, hunt = true },
 	WalkerServo = { ids = { 9118348761, 9118358110 }, volume = 0.4, cut = 0.45, speed = 1.35, near = 8, far = 42, gap = 0.7 },
 	-- Robot Servo 3 and 2, low: it comes to again
 	WalkerWake = { ids = { 9118327718, 9118365353 }, volume = 1.1, cut = 1.4, speed = 0.4, near = 14, far = 90, gap = 0.4 },
@@ -251,6 +268,7 @@ local ORDER = {
 	"DroneSmash", "BulletStone", "BulletMetal", "CaseDrop", "SidearmFar", "RifleFar", "ShotgunFar", "DroneCrash", "ShellDrop", "ValveTurn", "Shock", "Burn", "LockerOpen", "PanelFall", "Screw", "Slam", "MotorDoor", "Smash", "Blast",
 	"WaterBurst", "Tailgate", "CarLand", "TyreChirp", "CarCrash", "NearMiss", "CarScrape", "MotorDish", "MotorGate",
 	"MugSip", "MugDown", "MugFill", "ChairCreak", "LightSwitch", "KeyClick", "PlateRing", "PlateUp", "Gong", "RadioDial",
+	"WarStep", "WarClank", "WarServo", "WarWind", "WarRam", "WarPlate", "WarSteam", "WarFind", "WarLock", "WarRail", "WarSpin", "WarGun", "WarEngine", "WarDown",
 	"GuardAim", "GuardLock", "GuardShot", "GuardMiss", "ArmWind", "ArmSweep", "ArmSlam", "ArmLimp", "EyeDark", "EyeOpen", "EyeSeen", "CableCut", "VoiceHiss", "HeliShot", "HeliRound", "HeliSeen", "HeliWreck", "HeliCharge", "HeliDart", "HeliPulse", "HeliWash", "HeliOver", "PassBy", "BoostDies", "BoostBack", "ArmMotor", "HaulerWakes", "HaulerDoor", "PoleCreak", "PoleBlast", "PlugOut", "BoardFlip", "PlugLast", "SiegeHorn", "SiegeStep", "SiegeCharge", "SiegeShot", "SiegeHit", "SiegeMortar", "SiegePlate", "SiegeBurst", "SiegeFall",
 }
 

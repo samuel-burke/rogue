@@ -1,0 +1,584 @@
+{
+ "convention": "Studs, Roblox axes, each mesh from its joint. Studio's importer turns a GLB half round about Y.",
+ "atlas": "sapper",
+ "frame": [
+  {
+   "name": "Hull",
+   "parent": "",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightWheel1",
+   "parent": "Hull",
+   "at": [
+    1.75,
+    0.95,
+    -2.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightWheel2",
+   "parent": "Hull",
+   "at": [
+    1.75,
+    0.95,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightWheel3",
+   "parent": "Hull",
+   "at": [
+    1.75,
+    0.95,
+    2.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightRack",
+   "parent": "Hull",
+   "at": [
+    1.4,
+    2.2,
+    0.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftWheel1",
+   "parent": "Hull",
+   "at": [
+    -1.75,
+    0.95,
+    -2.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftWheel2",
+   "parent": "Hull",
+   "at": [
+    -1.75,
+    0.95,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftWheel3",
+   "parent": "Hull",
+   "at": [
+    -1.75,
+    0.95,
+    2.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftRack",
+   "parent": "Hull",
+   "at": [
+    -1.4,
+    2.2,
+    0.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Turn",
+   "parent": "Hull",
+   "at": [
+    0.0,
+    2.2,
+    -1.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Boom",
+   "parent": "Turn",
+   "at": [
+    0.0,
+    1.1,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Arm",
+   "parent": "Boom",
+   "at": [
+    0.0,
+    2.75,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Grip",
+   "parent": "Arm",
+   "at": [
+    0.0,
+    2.2,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Mast",
+   "parent": "Hull",
+   "at": [
+    0.0,
+    2.2,
+    2.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "parts": {
+  "Hull_Body": {
+   "bone": "Hull",
+   "material": "Body",
+   "size": [
+    2.7,
+    1.36,
+    6.3595
+   ],
+   "center": [
+    0.0,
+    1.52,
+    -0.1797
+   ],
+   "triangles": 248,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Hull_Lamp": {
+   "bone": "Hull",
+   "material": "Lamp",
+   "size": [
+    2.22,
+    0.3043,
+    0.05
+   ],
+   "center": [
+    0.0,
+    1.78,
+    -3.265
+   ],
+   "triangles": 72,
+   "color": [
+    255,
+    232,
+    196
+   ]
+  },
+  "RightWheel1_Body": {
+   "bone": "RightWheel1",
+   "material": "Body",
+   "size": [
+    1.06,
+    2.07,
+    2.0841
+   ],
+   "center": [
+    -0.07,
+    0.0,
+    0.0
+   ],
+   "triangles": 1292,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightWheel2_Body": {
+   "bone": "RightWheel2",
+   "material": "Body",
+   "size": [
+    1.06,
+    2.07,
+    2.0841
+   ],
+   "center": [
+    -0.07,
+    0.0,
+    0.0
+   ],
+   "triangles": 1292,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightWheel3_Body": {
+   "bone": "RightWheel3",
+   "material": "Body",
+   "size": [
+    1.06,
+    2.07,
+    2.0841
+   ],
+   "center": [
+    -0.07,
+    0.0,
+    0.0
+   ],
+   "triangles": 1292,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightRack_Body": {
+   "bone": "RightRack",
+   "material": "Body",
+   "size": [
+    1.3174,
+    1.6542,
+    4.42
+   ],
+   "center": [
+    -0.0087,
+    0.7021,
+    0.0
+   ],
+   "triangles": 3408,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightRack_Glow": {
+   "bone": "RightRack",
+   "material": "Glow",
+   "size": [
+    0.2055,
+    0.2064,
+    3.5018
+   ],
+   "center": [
+    -0.05,
+    1.0555,
+    0.0844
+   ],
+   "triangles": 168,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "LeftWheel1_Body": {
+   "bone": "LeftWheel1",
+   "material": "Body",
+   "size": [
+    1.06,
+    2.07,
+    2.0841
+   ],
+   "center": [
+    0.07,
+    0.0,
+    0.0
+   ],
+   "triangles": 1292,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftWheel2_Body": {
+   "bone": "LeftWheel2",
+   "material": "Body",
+   "size": [
+    1.06,
+    2.07,
+    2.0841
+   ],
+   "center": [
+    0.07,
+    0.0,
+    0.0
+   ],
+   "triangles": 1292,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftWheel3_Body": {
+   "bone": "LeftWheel3",
+   "material": "Body",
+   "size": [
+    1.06,
+    2.07,
+    2.0841
+   ],
+   "center": [
+    0.07,
+    0.0,
+    0.0
+   ],
+   "triangles": 1292,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftRack_Body": {
+   "bone": "LeftRack",
+   "material": "Body",
+   "size": [
+    1.3174,
+    1.6542,
+    4.42
+   ],
+   "center": [
+    0.0087,
+    0.7021,
+    0.0
+   ],
+   "triangles": 3408,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftRack_Glow": {
+   "bone": "LeftRack",
+   "material": "Glow",
+   "size": [
+    0.2055,
+    0.2064,
+    3.5018
+   ],
+   "center": [
+    0.05,
+    1.0555,
+    0.0844
+   ],
+   "triangles": 168,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "Turn_Body": {
+   "bone": "Turn",
+   "material": "Body",
+   "size": [
+    1.5533,
+    1.4,
+    1.5467
+   ],
+   "center": [
+    0.0,
+    0.7,
+    -0.0066
+   ],
+   "triangles": 284,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Boom_Body": {
+   "bone": "Boom",
+   "material": "Body",
+   "size": [
+    1.5,
+    2.99,
+    1.0976
+   ],
+   "center": [
+    0.0,
+    1.155,
+    0.201
+   ],
+   "triangles": 316,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Arm_Body": {
+   "bone": "Arm",
+   "material": "Body",
+   "size": [
+    1.18,
+    2.47,
+    0.8606
+   ],
+   "center": [
+    0.0,
+    0.915,
+    0.1183
+   ],
+   "triangles": 352,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Grip_Body": {
+   "bone": "Grip",
+   "material": "Body",
+   "size": [
+    1.7,
+    1.435,
+    1.4674
+   ],
+   "center": [
+    0.0,
+    0.4575,
+    0.0063
+   ],
+   "triangles": 808,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Grip_Glow": {
+   "bone": "Grip",
+   "material": "Glow",
+   "size": [
+    0.2453,
+    0.06,
+    0.2391
+   ],
+   "center": [
+    0.0,
+    0.72,
+    0.0062
+   ],
+   "triangles": 24,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "Mast_Body": {
+   "bone": "Mast",
+   "material": "Body",
+   "size": [
+    1.4799,
+    4.4015,
+    0.8669
+   ],
+   "center": [
+    0.0,
+    2.2007,
+    0.0402
+   ],
+   "triangles": 254,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Mast_Glow": {
+   "bone": "Mast",
+   "material": "Glow",
+   "size": [
+    1.16,
+    0.13,
+    0.06
+   ],
+   "center": [
+    0.0,
+    2.15,
+    -0.41
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  }
+ }
+}

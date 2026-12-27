@@ -8,10 +8,12 @@ S = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))        # R
 def turn(x=0, y=0, z=0): return Euler([math.radians(a) for a in (x, y, z)], "XYZ").to_matrix().to_4x4()
 def move(x=0, y=0, z=0): return Matrix.Translation((x, y, z))
 
+LEAN = [False]   # for the game: what is flat or tiny goes to `fine` and is only baked on (export_war.py), and what is round has fewer sides
 class Hunter:
-    def __init__(s, name): s.name, s.bones, s.geo = name, {}, {}
+    def __init__(s, name): s.name, s.bones, s.geo, s.fine, s.isFine = name, {}, {}, {}, 0
     def bone(s, name, parent=None, at=(0, 0, 0), rot=(0, 0, 0)): s.bones[name] = (parent, Vector(at), rot); return Part(s, name)
-    def bucket(s, bone, mat): return s.geo.setdefault((bone, mat), bmesh.new())
+    def bucket(s, bone, mat): return (s.fine if LEAN[0] and s.isFine else s.geo).setdefault((bone, mat), bmesh.new())
+    def small(s, f): s.isFine += 1; f(); s.isFine -= 1
 
 class Part:
     """Where pieces are put: a bone, and a turn for all that follows."""
@@ -44,6 +46,7 @@ class Part:
         s.put(mat, bm)
     def blade(s, mat, rings, side=(1, 0, 0)): s.loft(mat, rings, side, n=4, p=1)
     def rod(s, mat, a, b, r, r2=None, seg=14, bev=0):
+        if LEAN[0] and not s.h.isFine: seg = max(6, round(seg*(.62 if max(r, r2 or 0) > .5 else .5))); bev = bev if r > .5 else 0
         a, b = Vector(a), Vector(b); d = b - a; q = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4(); bm = bmesh.new()
         bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=d.length)
         if bev: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6], offset=bev, segments=1, affect="EDGES")
@@ -64,6 +67,7 @@ class Part:
         if not closed: bm.faces.new(loops[0]); bm.faces.new(loops[-1])
         s.put(mat, bm)
     def hose(s, pts, r=.06, mat="Rubber", steps=5, n=7):
+        if LEAN[0]: steps, n = 3, 5
         P = [Vector(p) for p in pts]; line = []
         for i in range(len(P)-1):
             p0, p1, p2, p3 = P[max(i-1, 0)], P[i], P[i+1], P[min(i+2, len(P)-1)]
@@ -75,7 +79,7 @@ class Part:
         a, b = Vector(a), Vector(b); m = a.lerp(b, .58); s.rod("Frame", a, m, r, seg=12); s.rod("Steel", m, b, r*.55, seg=10); s.rod("Steel", m - (b-a).normalized()*r*.6, m, r*1.2, seg=12)
         for q in (a, b): s.rod("Frame", q - Vector((r*1.4, 0, 0)), q + Vector((r*1.4, 0, 0)), r*1.1, seg=10)
     def bolts(s, spots, way=(0, 0, -1), r=.045):
-        for q in spots: s.rod("Steel", Vector(q) - Vector(way)*.03, Vector(q) + Vector(way)*.05, r, seg=6)
+        s.h.small(lambda: [s.rod("Steel", Vector(q) - Vector(way)*.03, Vector(q) + Vector(way)*.05, r, seg=6) for q in spots])
     def joint(s, r, wide):
         s.rod("Frame", (-wide, 0, 0), (wide, 0, 0), r, seg=20, bev=r*.12); s.rod("Steel", (-wide*1.12, 0, 0), (wide*1.12, 0, 0), r*.58, seg=12); s.rod("Frame", (-wide*1.17, 0, 0), (wide*1.17, 0, 0), r*.28, seg=6)
     def limb(s, long, a, b, armor=(.12, .86), piston=True, hose=True, spikes=0, plates=True):
@@ -101,7 +105,7 @@ class Part:
         for f in ("/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf",):
             if os.path.exists(f): cu.font = bpy.data.fonts.load(f, check_existing=True)
         o = bpy.data.objects.new("w", cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        bm = bmesh.new(); bm.from_mesh(me); bm.transform(turn(0, 180, 0)); s.T.determinant() < 0 and bm.transform(Matrix.Diagonal((-1, 1, 1, 1))); bpy.data.objects.remove(o); s.put(mat, bm)
+        bm = bmesh.new(); bm.from_mesh(me); bm.transform(turn(0, 180, 0)); s.T.determinant() < 0 and bm.transform(Matrix.Diagonal((-1, 1, 1, 1))); bpy.data.objects.remove(o); s.h.small(lambda: s.put(mat, bm))
 
 # PAINT: olive plates worn to the steel at their edges, dirt where pieces meet, as the walkers have it.
 def paint(name, col, rough, metal, wear=0., dirt=.5, bump=.25, glow=0, under=(.30, .29, .28), scale=1.):
@@ -180,17 +184,21 @@ def slab(p, size, at=(0, 0, 0), rot=(0, 0, 0), bev=.09, top=(1, 1), low=(1, 1), 
         if face[1] != "y":
             k = 1 if face[1] == "z" else 0; a = (low[k]*D/2, top[k]*D/2); s = (push if face == "+z" else -push if face == "-z" else 0); lean = math.degrees(math.atan2(a[1] + s - a[0], h)); out = (a[0] + a[1] + s)/2
         q = p.at(*at, rot=rot).at(rot=FACES[face]).at(0, 0, -out).at(rot=(-lean if face[1] != "y" else 0, 0, 0)).at(x, y, 0); a, b = W*pw, H*ph
+        q.h.isFine += 1
         q.box(mat, (a, b, .11), (0, 0, 0), bev=.025)
         if slats:
             q.box("Frame", (a*.84, b*.8, .13), (0, 0, 0), bev=.01)
             for i in range(slats): q.box(mat, (a*.8, b*.42/slats, .09), (0, b*.74*((i + .5)/slats - .5), -.05), (24, 0, 0), bev=.008)
         r = min(.055, min(a, b)*.08); q.bolts([(i*(a/2 - r*2), j*(b/2 - r*2), -.05) for i in (-1, 1) for j in (-1, 1)], r=r)
         if words: q.at(0, 0, -.058).word(words, min(b*.8, a*.5))
+        q.h.isFine -= 1
 def cap(p, r, wide, at=(0, 0, 0)):
     """A round joint across, with a steel cap at each end."""
     x, y, z = at; p.rod("Frame", (x - wide, y, z), (x + wide, y, z), r, seg=28, bev=r*.1)
     for m in (-1, 1): p.rod("Steel", (x + m*wide, y, z), (x + m*(wide + .06), y, z), r*.66, seg=22, bev=.015); p.rod("Frame", (x + m*(wide + .05), y, z), (x + m*(wide + .09), y, z), r*.24, seg=6)
-def track(t, L, R, wide, wheels=3, mat="Rubber"):
+def track(t, L, R, wide, wheels=3, mat="Rubber", tread=None):
+    """`tread`: the bone of the links alone. Moved to and fro by one link it seems to run."""
+    belt = tread or t
     N = int((4*L + 2*math.pi*R)/.36); per = 4*L + 2*math.pi*R
     for i in range(N):
         d = per*i/N
@@ -198,7 +206,7 @@ def track(t, L, R, wide, wheels=3, mat="Rubber"):
         elif d < 2*L + math.pi*R: q = (d - 2*L)/R; y, z, a = R*math.cos(q), L + R*math.sin(q), q
         elif d < 4*L + math.pi*R: y, z, a = -R, L - (d - 2*L - math.pi*R), math.pi
         else: q = (d - 4*L - math.pi*R)/R; y, z, a = -R*math.cos(q), -L - R*math.sin(q), math.pi + q
-        k = t.at(0, y, z, (math.degrees(a), 0, 0)); k.box(mat, (wide, .15, per/N*.88), (0, 0, 0), bev=.03); k.box("Frame", (wide*.86, .1, .11), (0, .1, 0), bev=.02)
+        k = belt.at(0, y, z, (math.degrees(a), 0, 0)); k.box(mat, (wide, .15, per/N*.88), (0, 0, 0), bev=0 if LEAN[0] else .03); k.box("Frame", (wide*.86, .1, .11), (0, .1, 0), bev=0 if LEAN[0] else .02)
     for z in (-L, L): t.rod("Frame", (-wide*.4, 0, z), (wide*.44, 0, z), R*.86, seg=28, bev=.05); t.rod("Steel", (wide*.42, 0, z), (wide*.5, 0, z), R*.4, seg=20, bev=.02)
     for i in range(wheels): z = -L + 2*L*(i + 1)/(wheels + 1); t.rod("Frame", (-wide*.4, -R*.45, z), (wide*.44, -R*.45, z), R*.5, seg=22, bev=.04); t.rod("Steel", (wide*.42, -R*.45, z), (wide*.49, -R*.45, z), R*.22, seg=16)
 

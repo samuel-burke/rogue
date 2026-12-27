@@ -31,6 +31,8 @@ local HuntNews = require(script.Parent.HuntNews)
 local Raid = require(script.Parent.Raid)
 local Ride = require(script.Parent.Ride)
 local Smash = require(script.Parent.Smash)
+local War = require(script.Parent.War)
+local WarRules = require(ReplicatedStorage.Shared.WarRules)
 
 local FLAT = Vector3.new(1, 0, 1)
 local HOME = 190 -- studs from the middle that still count as being here
@@ -49,6 +51,8 @@ local lastRelay = 0
 local after: { [any]: any } = {} -- whom each hunter is after
 local hasSaid = false
 local working = 0
+local coming: { WarRules.Kind } = {} -- war machines that this wave still has
+local comesIn = 0
 local firstSeen: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local function people(): { any }
@@ -68,7 +72,7 @@ local function people(): { any }
 end
 
 local function standing(): number
-	local count = 0
+	local count = #War.list
 	for _, pack in packs do
 		count += pack.count()
 	end
@@ -338,7 +342,27 @@ local function send(current: Rules.State, role: Rules.Role, crew: number)
 	end
 end
 
+-- One of its war machines comes in from the end of the road, some way behind the first walkers.
+local function sendWar(current: Rules.State, dt: number, crew: number)
+	if #coming == 0 or current.isCut or standing() >= Rules.MOST then
+		return
+	end
+	comesIn -= dt
+	if comesIn > 0 then
+		return
+	end
+	comesIn = WarRules.APART
+	local kind = table.remove(coming, 1) :: WarRules.Kind
+	if not War.has(kind) then
+		return
+	end
+	local from = Rules.FROM[random:NextInteger(1, #Rules.FROM)]
+	War.send(kind, from, crew, current.day, 1 + (current.push - 1) * Rules.TOUGHER)
+end
+
 local function clearAll()
+	War.clear()
+	table.clear(coming)
 	for _, pack in packs do
 		pack.clear()
 	end
@@ -366,6 +390,7 @@ end
 
 local function finish(current: Rules.State, isBeaten: boolean, isSilent: boolean?)
 	-- Whatever is still up falls where it stands: EON has let go of them.
+	War.fall()
 	for _, pack in packs do
 		while pack.count() > 0 and pack.dropOne() do
 		end
@@ -414,6 +439,8 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 		if Rules.wait(current, dt, clock, type(forced) == "number" or (current.left <= dt and mayCome ~= false and mayBegin(isAway))) then
 			makePacks()
 			hasSaid = false
+			coming = WarRules.wave(current.push, current.day, crew, random:NextNumber())
+			comesIn = WarRules.AFTER
 			round:SetAttribute("Horde", current.push)
 			HuntNews.say(if current.push == 1 then "Movement out on the road. They are walking in." else `They are coming again, and more of them.`, "Bad")
 			return if Rules.hasBombers(current.push) then "Bombers" else nil
@@ -429,6 +456,7 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 	if role then
 		send(current, role, crew)
 	end
+	sendWar(current, dt, crew)
 	local crowd = {}
 	for _, near in people() do
 		if os.clock() - (firstSeen[near.player.Character] or 0) >= Rules.GRACE then
@@ -447,6 +475,12 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 	for _, pack in packs do
 		table.move(pack.list, 1, #pack.list, #all + 1, all)
 	end
+	local walls = War.step(dt, crowd)
+	if walls > 0 then
+		-- As much as tearing at it for a while, and with the same end to it.
+		Raid.harm(Rules.tear(current, WarRules.WALL / Rules.WORK, walls, crew))
+	end
+	table.move(War.list, 1, #War.list, #all + 1, all)
 	Raid.guard(all)
 	if working > 0 then
 		local harm = Rules.tear(current, dt, working, crew)
@@ -457,7 +491,7 @@ function Horde.step(dt: number, clock: number, isAway: boolean, mayCome: boolean
 			end
 		end
 	end
-	if standing() == 0 and Rules.isAllSent(current, crew) then
+	if standing() == 0 and Rules.isAllSent(current, crew) and (#coming == 0 or current.isCut) then
 		finish(current, true)
 		return "Beaten"
 	elseif current.ran >= Rules.LASTS then
@@ -478,6 +512,7 @@ function Horde.build(newRound: Instance, room: Instance)
 	folder = Instance.new("Folder")
 	folder.Name = "Horde"
 	folder.Parent = room
+	War.build(folder)
 	Drops.build(round, room, function()
 		GarageDoor.patch()
 		if Horde.onPatch then

@@ -1,0 +1,578 @@
+{
+ "convention": "Studs, Roblox axes, each mesh from its joint. Studio's importer turns a GLB half round about Y.",
+ "atlas": "volley",
+ "frame": [
+  {
+   "name": "Hull",
+   "parent": "",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightFrontThigh",
+   "parent": "Hull",
+   "at": [
+    1.75,
+    0.1,
+    -1.95
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightFrontShin",
+   "parent": "RightFrontThigh",
+   "at": [
+    0.1,
+    -2.4,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightFrontFoot",
+   "parent": "RightFrontShin",
+   "at": [
+    0.0,
+    -2.35,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightBackThigh",
+   "parent": "Hull",
+   "at": [
+    1.75,
+    0.1,
+    1.95
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightBackShin",
+   "parent": "RightBackThigh",
+   "at": [
+    0.1,
+    -2.4,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightBackFoot",
+   "parent": "RightBackShin",
+   "at": [
+    0.0,
+    -2.35,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftFrontThigh",
+   "parent": "Hull",
+   "at": [
+    -1.75,
+    0.1,
+    -1.95
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftFrontShin",
+   "parent": "LeftFrontThigh",
+   "at": [
+    -0.1,
+    -2.4,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftFrontFoot",
+   "parent": "LeftFrontShin",
+   "at": [
+    0.0,
+    -2.35,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftBackThigh",
+   "parent": "Hull",
+   "at": [
+    -1.75,
+    0.1,
+    1.95
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftBackShin",
+   "parent": "LeftBackThigh",
+   "at": [
+    -0.1,
+    -2.4,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftBackFoot",
+   "parent": "LeftBackShin",
+   "at": [
+    0.0,
+    -2.35,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Ring",
+   "parent": "Hull",
+   "at": [
+    0.0,
+    1.1,
+    0.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Pods",
+   "parent": "Ring",
+   "at": [
+    0.0,
+    1.35,
+    0.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "parts": {
+  "Hull_Body": {
+   "bone": "Hull",
+   "material": "Body",
+   "size": [
+    3.2185,
+    2.07,
+    6.35
+   ],
+   "center": [
+    0.0,
+    0.065,
+    -0.375
+   ],
+   "triangles": 292,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Hull_Glow": {
+   "bone": "Hull",
+   "material": "Glow",
+   "size": [
+    1.6,
+    0.12,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.5,
+    -3.57
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "Hull_Lamp": {
+   "bone": "Hull",
+   "material": "Lamp",
+   "size": [
+    1.74,
+    0.3234,
+    0.08
+   ],
+   "center": [
+    0.0,
+    -0.02,
+    -3.42
+   ],
+   "triangles": 72,
+   "color": [
+    255,
+    232,
+    196
+   ]
+  },
+  "RightFrontThigh_Body": {
+   "bone": "RightFrontThigh",
+   "material": "Body",
+   "size": [
+    1.3709,
+    2.974,
+    1.5814
+   ],
+   "center": [
+    0.0454,
+    -0.867,
+    0.1474
+   ],
+   "triangles": 428,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightFrontShin_Body": {
+   "bone": "RightFrontShin",
+   "material": "Body",
+   "size": [
+    1.407,
+    2.8,
+    1.0378
+   ],
+   "center": [
+    0.0635,
+    -0.9,
+    0.0
+   ],
+   "triangles": 384,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightFrontFoot_Body": {
+   "bone": "RightFrontFoot",
+   "material": "Body",
+   "size": [
+    1.8,
+    1.12,
+    1.95
+   ],
+   "center": [
+    0.0,
+    -0.26,
+    0.0
+   ],
+   "triangles": 376,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightBackThigh_Body": {
+   "bone": "RightBackThigh",
+   "material": "Body",
+   "size": [
+    1.3709,
+    2.974,
+    1.5814
+   ],
+   "center": [
+    0.0454,
+    -0.867,
+    -0.1474
+   ],
+   "triangles": 428,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightBackShin_Body": {
+   "bone": "RightBackShin",
+   "material": "Body",
+   "size": [
+    1.407,
+    2.8,
+    1.0378
+   ],
+   "center": [
+    0.0635,
+    -0.9,
+    0.0
+   ],
+   "triangles": 384,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightBackFoot_Body": {
+   "bone": "RightBackFoot",
+   "material": "Body",
+   "size": [
+    1.8,
+    1.12,
+    1.95
+   ],
+   "center": [
+    0.0,
+    -0.26,
+    0.0
+   ],
+   "triangles": 376,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftFrontThigh_Body": {
+   "bone": "LeftFrontThigh",
+   "material": "Body",
+   "size": [
+    1.3709,
+    2.974,
+    1.5814
+   ],
+   "center": [
+    -0.0454,
+    -0.867,
+    0.1474
+   ],
+   "triangles": 428,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftFrontShin_Body": {
+   "bone": "LeftFrontShin",
+   "material": "Body",
+   "size": [
+    1.407,
+    2.8,
+    1.0378
+   ],
+   "center": [
+    -0.0635,
+    -0.9,
+    0.0
+   ],
+   "triangles": 384,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftFrontFoot_Body": {
+   "bone": "LeftFrontFoot",
+   "material": "Body",
+   "size": [
+    1.8,
+    1.12,
+    1.95
+   ],
+   "center": [
+    0.0,
+    -0.26,
+    0.0
+   ],
+   "triangles": 376,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftBackThigh_Body": {
+   "bone": "LeftBackThigh",
+   "material": "Body",
+   "size": [
+    1.3709,
+    2.974,
+    1.5814
+   ],
+   "center": [
+    -0.0454,
+    -0.867,
+    -0.1474
+   ],
+   "triangles": 428,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftBackShin_Body": {
+   "bone": "LeftBackShin",
+   "material": "Body",
+   "size": [
+    1.407,
+    2.8,
+    1.0378
+   ],
+   "center": [
+    -0.0635,
+    -0.9,
+    0.0
+   ],
+   "triangles": 384,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftBackFoot_Body": {
+   "bone": "LeftBackFoot",
+   "material": "Body",
+   "size": [
+    1.8,
+    1.12,
+    1.95
+   ],
+   "center": [
+    0.0,
+    -0.26,
+    0.0
+   ],
+   "triangles": 376,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Ring_Body": {
+   "bone": "Ring",
+   "material": "Body",
+   "size": [
+    2.8309,
+    4.5012,
+    2.86
+   ],
+   "center": [
+    0.0,
+    2.2506,
+    0.0
+   ],
+   "triangles": 388,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Ring_Glow": {
+   "bone": "Ring",
+   "material": "Glow",
+   "size": [
+    0.76,
+    0.11,
+    0.05
+   ],
+   "center": [
+    0.0,
+    2.35,
+    -0.66
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "Pods_Body": {
+   "bone": "Pods",
+   "material": "Body",
+   "size": [
+    7.14,
+    2.823,
+    4.39
+   ],
+   "center": [
+    0.0,
+    0.0685,
+    -0.445
+   ],
+   "triangles": 4348,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  }
+ }
+}

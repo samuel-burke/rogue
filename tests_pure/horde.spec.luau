@@ -66,6 +66,11 @@ local function setup(count, day)
 	screen.CFrame = CFrame.new(0, 7, -3.5)
 	screen.Parent = room
 	Smash.build(room)
+	local wars = world.new("Folder", "WarModels")
+	for _, kind in { "Breacher", "Longshot", "Tracker" } do
+		world.new("Folder", kind).Parent = wars
+	end
+	wars.Parent = world.services.ReplicatedStorage
 	local Horde = world.load("src/server/Horde")
 	Horde.build(round, room)
 	local s = { world = world, round = round, Door = Door, Smash = Smash, crew = crew, said = said, shots = shots, Horde = Horde, clock = 0 }
@@ -83,7 +88,7 @@ local function setup(count, day)
 	function s.shootAll()
 		for model, hit in table.clone(shots) do
 			if model.Name ~= "ControlMast" then
-				for _ = 1, 90 do
+				for _ = 1, 240 do
 					if shots[model] then hit(crew[1], { much = 1, isWeak = true, kind = "Sidearm" }) end
 				end
 			end
@@ -145,7 +150,7 @@ return function(t)
 		s.run(2)
 		t.eq(s.round:GetAttribute("Horde"), 1)
 		s.run(Rules.LASTS + 8, false, function() most = math.max(most, s.count()) end)
-		t.eq(most, 5)
+		t.eq(most, 6) -- five walkers and the first war machine
 		t.ok(s.harm() > 1 and s.harm() <= Rules.harmMost(1) + 9, s.harm())
 		t.eq(s.round:GetAttribute("Horde"), 0)
 		t.eq(s.count(), 0)

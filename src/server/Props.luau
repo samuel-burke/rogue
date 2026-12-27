@@ -213,6 +213,22 @@ function Props.share(names: { string })
 	folder.Parent = ReplicatedStorage
 end
 
+-- The war machines (assets/warmachines), for the same. One whose model is not there yet does
+-- not come (War.has).
+function Props.shareWar()
+	local all = Instance.new("Folder")
+	all.Name = "WarModels"
+	for _, kind in { "Breacher", "Longshot", "Tracker" } do
+		local source = script.Parent.Models:FindFirstChild("War" .. kind)
+		if source then
+			local copy = source:Clone()
+			copy.Name = kind
+			copy.Parent = all
+		end
+	end
+	all.Parent = game:GetService("ReplicatedStorage")
+end
+
 -- The walking machine, for client/Scenes/Figures.luau.
 function Props.shareMachine()
 	local source = script.Parent.Models:FindFirstChild("Machine")

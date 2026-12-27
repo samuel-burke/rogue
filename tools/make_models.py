@@ -311,6 +311,13 @@ if "RogueHelicopter" in IDS:
         look = lambda n, i: PLAIN if IDS["RogueHelicopter"][n].get("maps") else MACHINE_LOOK[i["material"]]
         write("Helicopter", [placed(n, IDS["RogueHelicopter"][n], i["center"], look(n, i)) for n, i in sorted(pieces.items())])
 
+# EON's war machines (assets/warmachines, one set each). client/WarMachines.luau.
+for key in [k for k in IDS if k.startswith("RogueWar")]:
+    kind = key[len("RogueWar"):]
+    pieces = json.load(open(f"assets/warmachines/{kind.lower()}.json"))["parts"]
+    if whole(key, "War" + kind, pieces):
+        write("War" + kind, [placed(n, IDS[key][n], i["center"], (i["color"], "SmoothPlastic" if i["material"] == "Body" else "Neon", 0, 0)) for n, i in sorted(pieces.items())])
+
 if "--pretend" in sys.argv:
     sys.exit()
 

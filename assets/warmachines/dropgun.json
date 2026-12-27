@@ -1,0 +1,354 @@
+{
+ "convention": "Studs, Roblox axes, each mesh from its joint. Studio's importer turns a GLB half round about Y.",
+ "atlas": "dropgun",
+ "frame": [
+  {
+   "name": "Pod",
+   "parent": "",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Door1",
+   "parent": "Pod",
+   "at": [
+    0.0,
+    0.95,
+    -1.75
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Door2",
+   "parent": "Pod",
+   "at": [
+    1.75,
+    0.95,
+    -0.0
+   ],
+   "rot": [
+    0,
+    -90,
+    0
+   ]
+  },
+  {
+   "name": "Door3",
+   "parent": "Pod",
+   "at": [
+    0.0,
+    0.95,
+    1.75
+   ],
+   "rot": [
+    0,
+    -180,
+    0
+   ]
+  },
+  {
+   "name": "Door4",
+   "parent": "Pod",
+   "at": [
+    -1.75,
+    0.95,
+    0.0
+   ],
+   "rot": [
+    0,
+    -270,
+    0
+   ]
+  },
+  {
+   "name": "Column",
+   "parent": "Pod",
+   "at": [
+    0.0,
+    1.4,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Turret",
+   "parent": "Column",
+   "at": [
+    0.0,
+    2.2,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightGun",
+   "parent": "Turret",
+   "at": [
+    1.8,
+    1.05,
+    -0.1
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftGun",
+   "parent": "Turret",
+   "at": [
+    -1.8,
+    1.05,
+    -0.1
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "parts": {
+  "Pod_Body": {
+   "bone": "Pod",
+   "material": "Body",
+   "size": [
+    3.603,
+    1.7622,
+    3.64
+   ],
+   "center": [
+    0.0,
+    0.6189,
+    0.0
+   ],
+   "triangles": 640,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Pod_Hot": {
+   "bone": "Pod",
+   "material": "Hot",
+   "size": [
+    3.233,
+    0.4851,
+    3.233
+   ],
+   "center": [
+    0.0,
+    0.05,
+    0.0
+   ],
+   "triangles": 112,
+   "color": [
+    255,
+    150,
+    60
+   ]
+  },
+  "Door1_Body": {
+   "bone": "Door1",
+   "material": "Body",
+   "size": [
+    2.4686,
+    4.243,
+    1.4738
+   ],
+   "center": [
+    0.0,
+    1.8785,
+    0.3869
+   ],
+   "triangles": 448,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Door2_Body": {
+   "bone": "Door2",
+   "material": "Body",
+   "size": [
+    2.4686,
+    4.243,
+    1.4738
+   ],
+   "center": [
+    0.0,
+    1.8785,
+    0.3869
+   ],
+   "triangles": 448,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Door3_Body": {
+   "bone": "Door3",
+   "material": "Body",
+   "size": [
+    2.4686,
+    4.243,
+    1.4738
+   ],
+   "center": [
+    0.0,
+    1.8785,
+    0.3869
+   ],
+   "triangles": 448,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Door4_Body": {
+   "bone": "Door4",
+   "material": "Body",
+   "size": [
+    2.4686,
+    4.243,
+    1.4738
+   ],
+   "center": [
+    0.0,
+    1.8785,
+    0.3869
+   ],
+   "triangles": 448,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Column_Body": {
+   "bone": "Column",
+   "material": "Body",
+   "size": [
+    1.891,
+    2.4633,
+    1.8766
+   ],
+   "center": [
+    0.0907,
+    1.2106,
+    0.0836
+   ],
+   "triangles": 720,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Turret_Body": {
+   "bone": "Turret",
+   "material": "Body",
+   "size": [
+    3.0,
+    4.3513,
+    2.8939
+   ],
+   "center": [
+    0.0,
+    2.0756,
+    -0.123
+   ],
+   "triangles": 496,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Turret_Glow": {
+   "bone": "Turret",
+   "material": "Glow",
+   "size": [
+    1.02,
+    0.14,
+    0.06
+   ],
+   "center": [
+    0.0,
+    1.4,
+    -1.59
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "RightGun_Body": {
+   "bone": "RightGun",
+   "material": "Body",
+   "size": [
+    1.075,
+    2.325,
+    5.85
+   ],
+   "center": [
+    0.0625,
+    -0.5875,
+    -1.425
+   ],
+   "triangles": 360,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftGun_Body": {
+   "bone": "LeftGun",
+   "material": "Body",
+   "size": [
+    1.075,
+    2.325,
+    5.85
+   ],
+   "center": [
+    -0.0625,
+    -0.5875,
+    -1.425
+   ],
+   "triangles": 360,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  }
+ }
+}

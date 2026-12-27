@@ -1,0 +1,388 @@
+{
+ "convention": "Studs, Roblox axes, each mesh from its joint. Studio's importer turns a GLB half round about Y.",
+ "atlas": "crusher",
+ "frame": [
+  {
+   "name": "Hull",
+   "parent": "",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightTrack",
+   "parent": "Hull",
+   "at": [
+    2.75,
+    1.35,
+    0.2
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightTread",
+   "parent": "RightTrack",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftTrack",
+   "parent": "Hull",
+   "at": [
+    -2.75,
+    1.35,
+    0.2
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftTread",
+   "parent": "LeftTrack",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cab",
+   "parent": "Hull",
+   "at": [
+    -0.95,
+    3.3,
+    -0.75
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Blade",
+   "parent": "Hull",
+   "at": [
+    0.0,
+    1.5,
+    -2.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Boom",
+   "parent": "Hull",
+   "at": [
+    1.15,
+    3.6,
+    -0.2
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Arm",
+   "parent": "Boom",
+   "at": [
+    0.0,
+    4.3,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Hammer",
+   "parent": "Arm",
+   "at": [
+    0.0,
+    3.1,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "parts": {
+  "Hull_Body": {
+   "bone": "Hull",
+   "material": "Body",
+   "size": [
+    3.9318,
+    3.7623,
+    6.9215
+   ],
+   "center": [
+    0.0,
+    2.8812,
+    0.1392
+   ],
+   "triangles": 300,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightTrack_Body": {
+   "bone": "RightTrack",
+   "material": "Body",
+   "size": [
+    1.825,
+    2.929,
+    7.8894
+   ],
+   "center": [
+    0.0875,
+    0.3055,
+    0.0
+   ],
+   "triangles": 1148,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightTread_Body": {
+   "bone": "RightTread",
+   "material": "Body",
+   "size": [
+    1.5,
+    2.7406,
+    8.5405
+   ],
+   "center": [
+    0.0,
+    0.0003,
+    0.0003
+   ],
+   "triangles": 1272,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftTrack_Body": {
+   "bone": "LeftTrack",
+   "material": "Body",
+   "size": [
+    1.825,
+    2.929,
+    7.8894
+   ],
+   "center": [
+    -0.0875,
+    0.3055,
+    0.0
+   ],
+   "triangles": 1148,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftTread_Body": {
+   "bone": "LeftTread",
+   "material": "Body",
+   "size": [
+    1.5,
+    2.7406,
+    8.5405
+   ],
+   "center": [
+    0.0,
+    0.0003,
+    0.0003
+   ],
+   "triangles": 1272,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Cab_Body": {
+   "bone": "Cab",
+   "material": "Body",
+   "size": [
+    1.8751,
+    4.451,
+    2.5864
+   ],
+   "center": [
+    0.0,
+    2.1755,
+    -0.1601
+   ],
+   "triangles": 240,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Cab_Glow": {
+   "bone": "Cab",
+   "material": "Glow",
+   "size": [
+    1.36,
+    0.15,
+    0.06
+   ],
+   "center": [
+    0.0,
+    1.0,
+    -1.2
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "Cab_Lamp": {
+   "bone": "Cab",
+   "material": "Lamp",
+   "size": [
+    1.3104,
+    0.3151,
+    0.08
+   ],
+   "center": [
+    0.0048,
+    1.86,
+    -0.76
+   ],
+   "triangles": 64,
+   "color": [
+    255,
+    232,
+    196
+   ]
+  },
+  "Blade_Body": {
+   "bone": "Blade",
+   "material": "Body",
+   "size": [
+    8.4533,
+    3.3518,
+    2.9335
+   ],
+   "center": [
+    0.0,
+    0.0041,
+    -1.1668
+   ],
+   "triangles": 816,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Boom_Body": {
+   "bone": "Boom",
+   "material": "Body",
+   "size": [
+    1.78,
+    4.75,
+    1.8894
+   ],
+   "center": [
+    0.0,
+    1.825,
+    0.2049
+   ],
+   "triangles": 404,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Arm_Body": {
+   "bone": "Arm",
+   "material": "Body",
+   "size": [
+    1.6752,
+    3.6745,
+    1.393
+   ],
+   "center": [
+    0.0476,
+    1.4172,
+    0.2733
+   ],
+   "triangles": 452,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Hammer_Body": {
+   "bone": "Hammer",
+   "material": "Body",
+   "size": [
+    1.38,
+    5.16,
+    1.24
+   ],
+   "center": [
+    0.0,
+    2.22,
+    0.0
+   ],
+   "triangles": 392,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  }
+ }
+}

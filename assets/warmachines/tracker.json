@@ -1,0 +1,386 @@
+{
+ "convention": "Studs, Roblox axes, each mesh from its joint. Studio's importer turns a GLB half round about Y.",
+ "atlas": "tracker",
+ "frame": [
+  {
+   "name": "Hull",
+   "parent": "",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightTrack",
+   "parent": "Hull",
+   "at": [
+    2.05,
+    1.05,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightTread",
+   "parent": "RightTrack",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftTrack",
+   "parent": "Hull",
+   "at": [
+    -2.05,
+    1.05,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftTread",
+   "parent": "LeftTrack",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Turret",
+   "parent": "Hull",
+   "at": [
+    0.0,
+    2.35,
+    0.35
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightBarrels",
+   "parent": "Turret",
+   "at": [
+    1.7,
+    0.95,
+    -0.2
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftBarrels",
+   "parent": "Turret",
+   "at": [
+    -1.7,
+    0.95,
+    -0.2
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Mast",
+   "parent": "Turret",
+   "at": [
+    0.0,
+    1.55,
+    0.75
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "pose": {
+  "Turret": [
+   0,
+   -24,
+   0
+  ],
+  "Mast": [
+   0,
+   -14,
+   0
+  ]
+ },
+ "parts": {
+  "Hull_Body": {
+   "bone": "Hull",
+   "material": "Body",
+   "size": [
+    3.48,
+    2.1662,
+    6.57
+   ],
+   "center": [
+    0.0,
+    1.6341,
+    -0.185
+   ],
+   "triangles": 872,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Hull_Lamp": {
+   "bone": "Hull",
+   "material": "Lamp",
+   "size": [
+    2.4804,
+    0.4031,
+    0.1055
+   ],
+   "center": [
+    0.0,
+    1.9535,
+    -3.265
+   ],
+   "triangles": 72,
+   "color": [
+    255,
+    232,
+    196
+   ]
+  },
+  "RightTrack_Body": {
+   "bone": "RightTrack",
+   "material": "Body",
+   "size": [
+    1.395,
+    2.2833,
+    6.627
+   ],
+   "center": [
+    0.0825,
+    0.2584,
+    0.0
+   ],
+   "triangles": 740,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightTread_Body": {
+   "bone": "RightTread",
+   "material": "Body",
+   "size": [
+    1.15,
+    2.2014,
+    7.2027
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1056,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftTrack_Body": {
+   "bone": "LeftTrack",
+   "material": "Body",
+   "size": [
+    1.395,
+    2.2833,
+    6.627
+   ],
+   "center": [
+    -0.0825,
+    0.2584,
+    0.0
+   ],
+   "triangles": 740,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftTread_Body": {
+   "bone": "LeftTread",
+   "material": "Body",
+   "size": [
+    1.15,
+    2.2014,
+    7.2027
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1056,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Turret_Body": {
+   "bone": "Turret",
+   "material": "Body",
+   "size": [
+    4.2,
+    1.555,
+    3.65
+   ],
+   "center": [
+    0.0,
+    0.7775,
+    -0.075
+   ],
+   "triangles": 1596,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Turret_Glow": {
+   "bone": "Turret",
+   "material": "Glow",
+   "size": [
+    0.8,
+    0.11,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.98,
+    -1.92
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "RightBarrels_Body": {
+   "bone": "RightBarrels",
+   "material": "Body",
+   "size": [
+    0.68,
+    0.68,
+    2.1
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -2.25
+   ],
+   "triangles": 328,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftBarrels_Body": {
+   "bone": "LeftBarrels",
+   "material": "Body",
+   "size": [
+    0.68,
+    0.68,
+    2.1
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -2.25
+   ],
+   "triangles": 328,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Mast_Body": {
+   "bone": "Mast",
+   "material": "Body",
+   "size": [
+    1.1844,
+    3.2011,
+    0.8848
+   ],
+   "center": [
+    0.0,
+    1.6005,
+    0.0981
+   ],
+   "triangles": 234,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Mast_Glow": {
+   "bone": "Mast",
+   "material": "Glow",
+   "size": [
+    0.9,
+    0.13,
+    0.06
+   ],
+   "center": [
+    0.0,
+    1.25,
+    -0.36
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  }
+ }
+}

@@ -1,0 +1,211 @@
+--!nocheck
+-- EON's war machines: their rules, and the real server/War.luau on a pretend field.
+
+local roblox = require("@lune/roblox")
+local Pretend = require("./support/roblox")
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+
+local function setup(where, wall)
+	local world = Pretend.new(".")
+	local function no() end
+	local s = { harm = 0, door = 100, shots = {}, hits = {}, said = {}, world = world, clock = 0 }
+	world.stubs["src/server/Sidearm"] = {
+		track = function(model, _, onHit) s.shots[model] = onHit model:SetAttribute("Health", 1) end,
+		drop = function(model) s.shots[model] = nil end,
+		firedAt = function() return -100 end,
+	}
+	world.stubs["src/server/Storm"] = { thick = function() return 0 end }
+	world.stubs["src/server/Drops"] = { isOn = function() return false end, fell = no }
+	world.stubs["src/server/HuntNews"] = { say = no }
+	world.stubs["src/server/CarDamage"] = { isBroken = function() return false end, hit = no }
+	world.stubs["src/server/VehicleHull"] = { isBroken = function() return false end, hit = no }
+	world.stubs["src/server/GarageDoor"] = {
+		isShut = function() return s.door > 0 end,
+		hit = function(much) s.door -= much return s.door <= 0 end,
+	}
+	local function clear(from, to)
+		-- A wall across the field at z = wall, eight studs either side of the middle and `high`.
+		if (from.Z > 34) ~= (to.Z > 34) then return false end
+		if wall and (from.Z > wall) ~= (to.Z > wall) then
+			local x = from.X + (to.X - from.X) * (wall - from.Z) / (to.Z - from.Z)
+			if math.abs(x) < 8 then return false end
+		end
+		return true
+	end
+	world.stubs["src/server/Raid"] = {
+		look = no, clear = clear,
+		seenAt = function(from, _, root) return if clear(from, root.Position) then root.Position else nil end,
+		strike = function(_, _, near, much) table.insert(s.hits, much) end,
+		credit = function() return 1 end,
+		stalk = function(m, _, to, dt)
+			local way = (to - m.at) * Vector3.new(1, 0, 1)
+			m.at += way.Unit * math.min(way.Magnitude, 13 * dt)
+		end,
+	}
+	local space = rawget(world.services.Workspace, "_").props
+	space.Raycast = function(_, from, way)
+		if from.Y > 0 and from.Y + way.Y < 0 then
+			return { Position = from + way * (from.Y / -way.Y), Instance = world.new("Part", "Floor") }
+		end
+		return nil
+	end
+	local player = world.addPlayer("P1", 1)
+	s.player, s.root = player, player.Character.HumanoidRootPart
+	s.root.Position = where or Vector3.new(0, 3, 60)
+	rawget(player.Character:FindFirstChildOfClass("Humanoid"), "_").props.TakeDamage = function(_, much) table.insert(s.hits, much) end
+	local room = world.new("Folder", "Room")
+	room.Parent = world.services.Workspace
+	s.War = world.load("src/server/War")
+	s.War.build(room)
+	s.crowd = { { player = player, root = s.root } }
+	function s.run(seconds, each, nobody)
+		local walls = 0
+		for _ = 1, math.ceil(seconds * 20) do
+			world.run(0.05, 0.05)
+			walls += s.War.step(0.05, if nobody then {} else s.crowd)
+			if each then each() end
+		end
+		return walls
+	end
+	function s.hit(machine, from, much)
+		s.shots[machine.model](s.player, { much = much or 1, isWeak = false, from = from })
+	end
+	return s
+end
+
+return function(t)
+	local Rules = Pretend.new(".").load("src/shared/WarRules")
+	t.test("the first day shows one after the other, and later days are not all the same", function()
+		t.eq(Rules.wave(1, 1, 1, 0.9)[1], "Breacher")
+		t.eq(Rules.wave(2, 1, 1, 0.9)[1], "Tracker")
+		t.eq(Rules.wave(3, 1, 1, 0.9)[1], "Longshot")
+		t.eq(#Rules.wave(1, 1, 1, 0.5), 1)
+		local seen = {}
+		for roll = 0, 0.99, 0.1 do seen[Rules.wave(1, 2, 2, roll)[1]] = true end
+		t.ok(seen.Breacher and seen.Tracker and seen.Longshot)
+		for push = 1, 8 do for day = 1, 5 do for crew = 1, 8 do
+			local list = Rules.wave(push, day, crew, 0.7)
+			t.ok(#list >= 1 and #list <= Rules.MOST)
+		end end end
+	end)
+	t.test("every one says what is coming, long enough to do something", function()
+		for kind, info in Rules.KINDS do
+			local state = Rules.new(kind)
+			local order = {}
+			for _ = 1, 400 do
+				local new = Rules.step(state, 0.05, true)
+				if new then table.insert(order, new) end
+			end
+			t.eq(order[1], "Warn", kind)
+			t.eq(order[if info.LOCK > 0 then 3 else 2], "Act", kind)
+			t.ok(info.WARN + info.LOCK >= 0.9, kind)
+			t.ok(info.HARM < 100, kind .. " takes more than one")
+			t.ok(info.HITS[1] >= 50, kind .. " is hard to take down")
+		end
+		t.ok(Rules.WEAK <= 1.3, "a good aim is not everything")
+	end)
+	t.test("it turns the short way, and no faster than it can", function()
+		local look = Rules.turn(Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0), 0.3)
+		t.ok(math.abs(math.atan2(look.X, look.Z) - (-0.3)) < 1e-4)
+		look = Rules.turn(Vector3.new(0, 0, 1), Vector3.new(0.1, 0, 1), 3)
+		t.ok(math.abs(look.X / look.Z - (0.1)) < 1e-4)
+	end)
+	t.test("the Breacher's shield turns most of it, until it swings that aside", function()
+		local s = setup(Vector3.new(0, 3, 140))
+		local it = s.War.send("Breacher", Vector3.new(0, 0, 80), 1, 1)
+		local full = it.hull.left
+		it.look = Vector3.new(0, 0, 1)
+		s.hit(it, Vector3.new(0, 3, 140))
+		t.ok(math.abs(it.hull.left - (full - Rules.PLATE)) < 1e-6)
+		s.hit(it, Vector3.new(0, 3, 40))
+		t.ok(math.abs(it.hull.left - (full - Rules.PLATE - 1)) < 1e-6)
+		t.eq(it.model:GetAttribute("Plated"), 1)
+		it.state.phase = "Warn"
+		s.hit(it, Vector3.new(0, 3, 140))
+		t.ok(math.abs(it.hull.left - (full - Rules.PLATE - 2)) < 1e-6)
+	end)
+	t.test("a good aim is worth a little more, and only that", function()
+		local s = setup(Vector3.new(0, 3, 60))
+		local it = s.War.send("Tracker", Vector3.new(0, 0, 90), 1, 1)
+		local full = it.hull.left
+		s.shots[it.model](s.player, { much = 2, isWeak = true, from = Vector3.new(0, 3, 60) }) -- as Sidearm.luau says it
+		t.ok(math.abs(it.hull.left - (full - Rules.WEAK)) < 1e-6, it.hull.left)
+	end)
+	t.test("the Breacher charges, hits once, and somebody who steps aside is not there any more", function()
+		local s = setup(Vector3.new(0, 3, 100))
+		s.War.send("Breacher", Vector3.new(0, 0, 70), 1, 1)
+		s.run(7)
+		t.ok(#s.hits >= 1 and #s.hits <= 3, #s.hits)
+		t.eq(s.hits[1], Rules.KINDS.Breacher.HARM)
+		local s2 = setup(Vector3.new(0, 3, 100))
+		local it = s2.War.send("Breacher", Vector3.new(0, 0, 76), 1, 1)
+		s2.run(8, function()
+			if it.state.phase == "Act" then s2.root.Position = it.at + Vector3.new(-it.look.Z, 0, it.look.X) * 12 + Vector3.new(0, 3, 0) end
+		end)
+		t.eq(#s2.hits, 0)
+	end)
+	t.test("it beats the garage door in, and stays outside", function()
+		local s = setup(Vector3.new(0, 3, 0))
+		local it = s.War.send("Breacher", Vector3.new(30, 0, 80), 1, 1)
+		local low = math.huge
+		s.run(45, function() low = math.min(low, it.at.Z) end)
+		t.ok(s.door <= 0, s.door)
+		t.ok(low > 34, low)
+	end)
+	t.test("with nobody about it runs into the front of the base", function()
+		local s = setup()
+		s.War.send("Breacher", Vector3.new(-60, 0, 80), 1, 1)
+		t.ok(s.run(30, nil, true) >= 2)
+	end)
+	t.test("the Longshot hits who stands there, and not who is behind something", function()
+		local s = setup(Vector3.new(0, 3, 50))
+		local it = s.War.send("Longshot", Vector3.new(0, 0, 130), 1, 1)
+		s.run(7)
+		t.ok(#s.hits >= 1, "hit")
+		t.eq(it.model:GetAttribute("Shots"), #s.hits)
+		local s2 = setup(Vector3.new(0, 3, 50), 60)
+		local it2 = s2.War.send("Longshot", Vector3.new(0, 0, 130), 1, 1)
+		s2.run(2.5)
+		t.eq(it2.model:GetAttribute("Shots"), nil)
+		-- And out of the line once that is bright.
+		local s3 = setup(Vector3.new(0, 3, 50))
+		local it3 = s3.War.send("Longshot", Vector3.new(0, 0, 130), 1, 1)
+		s3.run(4.5, function() if it3.state.phase == "Lock" then s3.root.Position = Vector3.new(9, 3, 50) end end)
+		t.eq(#s3.hits, 0)
+		t.eq(it3.model:GetAttribute("Shots"), 1)
+	end)
+	t.test("the Tracker's guns take somebody who stands, and lag behind who runs across", function()
+		local s = setup(Vector3.new(0, 3, 60))
+		s.War.send("Tracker", Vector3.new(0, 0, 90), 1, 1)
+		s.run(5)
+		local sum = 0
+		for _, much in s.hits do sum += much end
+		t.ok(sum > 60, sum)
+		local s2 = setup(Vector3.new(0, 3, 60))
+		local it = s2.War.send("Tracker", Vector3.new(0, 0, 90), 1, 1)
+		local turn = 0
+		s2.run(5, function()
+			if it.state.phase == "Act" then
+				turn += 24 * 0.05 / 24
+				s2.root.Position = it.at + Vector3.new(math.sin(turn), 0, -math.cos(turn)) * 24 + Vector3.new(0, 3, 0)
+			end
+		end)
+		local less = 0
+		for _, much in s2.hits do less += much end
+		t.ok(less < sum * 0.5, `{less} of {sum}`)
+	end)
+	t.test("shot to pieces it is down, and nothing is left when they are cleared", function()
+		local s = setup(Vector3.new(0, 3, 60))
+		local it = s.War.send("Tracker", Vector3.new(0, 0, 100), 3, 1)
+		for _ = 1, Rules.hits("Tracker", 3, 1) - 1 do s.hit(it, Vector3.new(0, 3, 60)) end
+		t.ok(not it.isGone)
+		s.hit(it, Vector3.new(0, 3, 60))
+		t.ok(it.isGone)
+		t.eq(it.model:GetAttribute("Mode"), "Down")
+		t.eq(#s.War.list, 0)
+		s.War.send("Longshot", Vector3.new(0, 0, 100), 1, 1)
+		s.War.clear()
+		t.eq(#s.War.list, 0)
+		t.eq(next(s.shots), nil)
+	end)
+end

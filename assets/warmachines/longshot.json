@@ -1,0 +1,469 @@
+{
+ "convention": "Studs, Roblox axes, each mesh from its joint. Studio's importer turns a GLB half round about Y.",
+ "atlas": "longshot",
+ "frame": [
+  {
+   "name": "Hips",
+   "parent": "",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "House",
+   "parent": "Hips",
+   "at": [
+    0.0,
+    1.15,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cannon",
+   "parent": "House",
+   "at": [
+    2.35,
+    1.0,
+    -0.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightThigh",
+   "parent": "Hips",
+   "at": [
+    1.55,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightShin",
+   "parent": "RightThigh",
+   "at": [
+    0.0,
+    -3.1,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightHock",
+   "parent": "RightShin",
+   "at": [
+    0.0,
+    -3.1,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "RightFoot",
+   "parent": "RightHock",
+   "at": [
+    0.0,
+    -1.95,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftThigh",
+   "parent": "Hips",
+   "at": [
+    -1.55,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftShin",
+   "parent": "LeftThigh",
+   "at": [
+    0.0,
+    -3.1,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftHock",
+   "parent": "LeftShin",
+   "at": [
+    0.0,
+    -3.1,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "LeftFoot",
+   "parent": "LeftHock",
+   "at": [
+    0.0,
+    -1.95,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "pose": {
+  "House": [
+   -1,
+   0,
+   0
+  ],
+  "RightThigh": [
+   16,
+   0,
+   3
+  ],
+  "RightShin": [
+   -78,
+   0,
+   0
+  ],
+  "RightHock": [
+   62,
+   0,
+   0
+  ],
+  "RightFoot": [
+   0,
+   0,
+   0
+  ],
+  "LeftThigh": [
+   50,
+   0,
+   -3
+  ],
+  "LeftShin": [
+   -78,
+   0,
+   0
+  ],
+  "LeftHock": [
+   62,
+   0,
+   0
+  ],
+  "LeftFoot": [
+   -34,
+   0,
+   0
+  ]
+ },
+ "parts": {
+  "Hips_Body": {
+   "bone": "Hips",
+   "material": "Body",
+   "size": [
+    2.88,
+    1.8872,
+    2.0226
+   ],
+   "center": [
+    0.0,
+    0.2064,
+    -0.0087
+   ],
+   "triangles": 492,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "House_Body": {
+   "bone": "House",
+   "material": "Body",
+   "size": [
+    4.1459,
+    4.6518,
+    6.7418
+   ],
+   "center": [
+    -0.6521,
+    2.2759,
+    -0.0308
+   ],
+   "triangles": 680,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "House_Glow": {
+   "bone": "House",
+   "material": "Glow",
+   "size": [
+    1.63,
+    1.7007,
+    3.385
+   ],
+   "center": [
+    -0.005,
+    1.7196,
+    -1.7375
+   ],
+   "triangles": 60,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "Cannon_Body": {
+   "bone": "Cannon",
+   "material": "Body",
+   "size": [
+    2.382,
+    2.5389,
+    9.85
+   ],
+   "center": [
+    -0.541,
+    0.5194,
+    -2.725
+   ],
+   "triangles": 1356,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "Cannon_Glow": {
+   "bone": "Cannon",
+   "material": "Glow",
+   "size": [
+    0.1,
+    0.13,
+    5.6
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -3.9
+   ],
+   "triangles": 12,
+   "color": [
+    255,
+    40,
+    26
+   ]
+  },
+  "RightThigh_Body": {
+   "bone": "RightThigh",
+   "material": "Body",
+   "size": [
+    1.2376,
+    3.807,
+    1.8518
+   ],
+   "center": [
+    0.0288,
+    -1.1835,
+    0.1925
+   ],
+   "triangles": 428,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightShin_Body": {
+   "bone": "RightShin",
+   "material": "Body",
+   "size": [
+    1.4169,
+    3.64,
+    1.4776
+   ],
+   "center": [
+    0.0785,
+    -1.28,
+    -0.1207
+   ],
+   "triangles": 564,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightHock_Body": {
+   "bone": "RightHock",
+   "material": "Body",
+   "size": [
+    1.18,
+    2.33,
+    1.1469
+   ],
+   "center": [
+    0.0,
+    -0.745,
+    0.1263
+   ],
+   "triangles": 344,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "RightFoot_Body": {
+   "bone": "RightFoot",
+   "material": "Body",
+   "size": [
+    1.6,
+    1.0,
+    3.3464
+   ],
+   "center": [
+    0.0,
+    -0.16,
+    -0.3487
+   ],
+   "triangles": 392,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftThigh_Body": {
+   "bone": "LeftThigh",
+   "material": "Body",
+   "size": [
+    1.2376,
+    3.807,
+    1.8518
+   ],
+   "center": [
+    -0.0288,
+    -1.1835,
+    0.1925
+   ],
+   "triangles": 428,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftShin_Body": {
+   "bone": "LeftShin",
+   "material": "Body",
+   "size": [
+    1.4169,
+    3.64,
+    1.4776
+   ],
+   "center": [
+    -0.0785,
+    -1.28,
+    -0.1207
+   ],
+   "triangles": 564,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftHock_Body": {
+   "bone": "LeftHock",
+   "material": "Body",
+   "size": [
+    1.18,
+    2.33,
+    1.1469
+   ],
+   "center": [
+    0.0,
+    -0.745,
+    0.1263
+   ],
+   "triangles": 344,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  },
+  "LeftFoot_Body": {
+   "bone": "LeftFoot",
+   "material": "Body",
+   "size": [
+    1.6,
+    1.0,
+    3.3464
+   ],
+   "center": [
+    0.0,
+    -0.16,
+    -0.3487
+   ],
+   "triangles": 392,
+   "color": [
+    255,
+    255,
+    255
+   ]
+  }
+ }
+}

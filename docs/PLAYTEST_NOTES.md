@@ -2,6 +2,13 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 49: the first three war machines (Dec 26)
+
+- One comes with each wave: on day 1 a Breacher, a Tracker, then a Longshot; later days in any order. Rules in `shared/WarRules.luau`, `server/War.luau`, drawn by `client/WarMachines.luau`, models from `assets/warmachines`.
+- Breacher: shield up, lowers it to charge. Hits 55. Stays outside. Longshot: red line, then a rail shot, 75. Break the line behind a wall. Tracker: two rotary guns sweep over you, about 80 for somebody who stands still through all of it.
+- Alone they take 75, 50 and 75 hits; a crew more, and 10 more each day. A good aim is worth a quarter more, no more than that.
+- Seen in Studio alone: all three walk, warn, attack and rest; one rifle magazine took 46 % off a Tracker; 60 frames a second with three of them. Not measured: whole waves with them and two clients.
+
 ## For version 48: inventory and roof guns (Dec 26)
 
 - Sidearm 1, rifle 2, flashlight 3. A player can move anything: drag a slot onto another (thumb, or pointer with Left Alt), or hold its number and press another. The empty slots show meanwhile. Saved for the player (`belt` in SaveStore). Seen in Studio: hold 1, press 5.
