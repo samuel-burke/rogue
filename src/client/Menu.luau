@@ -1010,6 +1010,7 @@ local function buildInGame()
 	back.Position = UDim2.fromOffset(-200, -200)
 	local lastArea = canvas(last)
 	local holder = Kit.frame(lastArea, 0, 0, 360, 280, Kit.INK, 1)
+	holder.Name = "Holder" -- RankHud.luau puts its card over this
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Position = UDim2.fromScale(0.5, 0.5)
 	local headline = Kit.centered(holder, 0, 0, 360, 60, 54, Kit.WHITE)

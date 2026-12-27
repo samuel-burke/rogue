@@ -30,6 +30,7 @@ local PLATE_REACH = 60
 local WIDE, TALL = 344, 76
 local CREDITS_AT, CREDITS_TALL = 0.15, 84 -- where CreditsHud.luau draws
 local ITEMS_TALL = 114 -- and ItemsHud.luau, up from the bottom
+local ORDER, OVER_LAST = 58, 171 -- the last screen of a game is at 170
 local FILL_SECONDS = 1.6
 local NEWS_SECONDS = 1.9
 local FIRST_SECONDS = 3.8 -- the crew's cards land first
@@ -127,7 +128,7 @@ local function startCard(round: Instance)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "RankCard"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 58
+	gui.DisplayOrder = ORDER
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
@@ -159,13 +160,36 @@ local function startCard(round: Instance)
 		return player:GetAttribute("InScene") == true or player:GetAttribute("InPanel") == true or (type(scene) == "string" and scene ~= "")
 	end
 
+	-- Where the words of the last screen of a game begin (Menu.luau), while that is up.
+	local function lastTop(): number?
+		local last = player:WaitForChild("PlayerGui"):FindFirstChild("GameOver")
+		local holder = last and last:IsA("ScreenGui") and last.Enabled and last:FindFirstChild("Holder", true)
+		return if holder and holder:IsA("GuiObject") then holder.AbsolutePosition.Y - gui.AbsolutePosition.Y else nil
+	end
+
 	local function place()
+		local top = lastTop()
+		if top then
+			-- Over the title and not on it.
+			gui.DisplayOrder = OVER_LAST
+			scale.Scale = math.clamp((top - 10) / TALL, 0.5, 1)
+			box.Position = UDim2.new(0.5, 0, 0, math.max(2, top - 6 - TALL * scale.Scale))
+			return
+		end
+		gui.DisplayOrder = ORDER
 		local tall = gui.AbsoluteSize.Y
 		local y = tall * CREDITS_AT + CREDITS_TALL + 6
 		-- On a short screen it shrinks to stay above what is carried.
 		scale.Scale = math.clamp((tall - ITEMS_TALL - y - 2) / TALL, 0.65, 1)
 		box.Position = UDim2.new(0.5, 0, 0, y)
 	end
+
+	round:GetAttributeChangedSignal("Over"):Connect(function()
+		task.wait() -- the last screen comes up on the same news
+		if gui.Enabled then
+			place()
+		end
+	end)
 
 	local function setBar(step: Step, xp: number)
 		local isTop = step.high <= step.low
