@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 59: fire in the launch films (Dec 27)
+
+- The missiles in THE LAST WAR and the rocket in THE LAST WAY UP stood on solid glowing shapes. They have real fire now (`FireLook.jet`). Both films were watched in Studio.
+- To see them: Workspace HuntNight = true. HuntSkip = "Launched" ends the night with the missiles; HuntSilo = "Shut" keeps them down, and a seat in the rocket shows its film.
+
 ## For version 58: the last orders off the screen (Dec 27)
 
 - The comms mission (Dead air), Breakers, Lockout, Abort and command's lines at the hideouts say how things stand and no longer what to do. A test in `deadair.spec` fails if a Dead air line starts with an order.

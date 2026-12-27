@@ -67,6 +67,20 @@ return function(t)
 		end
 	end)
 
+	t.test("a jet is two emitters that go with their engine, and no solid shape", function()
+		local world = require("./support/roblox").new(".")
+		local Look = world.load("src/shared/FireLook")
+		local nozzle = world.new("Part", "Nozzle")
+		local jet = Look.jet(nozzle, "Bottom", 40, 9)
+		t.eq(#jet, 2)
+		for _, e in jet do
+			t.ok(e.LockedToPart and not e.Enabled and e.Parent == nozzle)
+		end
+		for _, name in { "LastWar", "Launch" } do
+			t.ok(string.find(fs.readFile(`src/client/Scenes/{name}.luau`), "FireLook.jet", 1, true), name)
+		end
+	end)
+
 	t.test("nothing in the game starts a fire without a cause", function()
 		-- Whoever adds a loose fire again fails this.
 		for _, name in fs.readDir("src/server") do

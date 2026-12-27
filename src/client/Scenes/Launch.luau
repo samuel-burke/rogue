@@ -56,7 +56,8 @@ type Made = {
 	button: BasePart, -- the way out, a lit cube on the cabin wall
 	lampLight: Light, -- the cabin's own
 	yardLights: { Light }, -- on the outside of the ship. They come through its walls
-	flames: { { part: Part, long: number, clear: number } },
+	flame: Part, -- goes along under the engines
+	jet: { ParticleEmitter }, -- on it
 	pad: CFrame, -- the top of the mount, under the engines. The base is at +Z
 	door: BasePart,
 	dust: ParticleEmitter,
@@ -289,15 +290,9 @@ local function prepare(stage: Types.Stage)
 	grade.Parent = Lighting
 
 	-- The heart of the fire. It glows by itself, on phones that draw no lights.
-	local flames = {}
-	for _, info in { { wide = 9, long = 20, clear = 0.65, color = FIRE }, { wide = 5, long = 40, clear = 0.2, color = Color3.fromRGB(255, 196, 130) } } do
-		local part = marker("Flame", Vector3.new(0, 4000, 12000))
-		part.Shape = Enum.PartType.Cylinder
-		part.Size = Vector3.new(info.long, info.wide, info.wide)
-		part.Material = Enum.Material.Neon
-		part.Color = info.color
-		table.insert(flames, { part = part, long = info.long, clear = info.clear })
-	end
+	local flameAt = marker("Flame", Vector3.new(0, 4000, 12000))
+	flameAt.Size = Vector3.new(6, 0.2, 6) -- as wide as all the engines
+	local jet = FireLook.jet(flameAt, Enum.NormalId.Bottom, 40, 9)
 
 	-- Never toward the camera of shot 6, which is on a third side.
 	local flood = {}
@@ -395,7 +390,8 @@ local function prepare(stage: Types.Stage)
 		button = piece("ExitButton"),
 		lampLight = flame(piece("CabinLamp")),
 		yardLights = yardLights,
-		flames = flames,
+		flame = flameAt,
+		jet = jet,
 		pad = padPart.CFrame * CFrame.new(0, 7, 0),
 		door = piece("ShipDoor"),
 		dust = dust,
@@ -516,15 +512,15 @@ end
 -- The fire under the booster, for one shot. Call what it gives back every frame.
 local function flare(stage: Types.Stage): () -> ()
 	stage.own(function()
-		for _, flame in made.flames do
-			flame.part.Transparency = 1
+		for _, e in made.jet do
+			e.Enabled = false
 		end
 	end)
 	return function()
 		local isLit = made.boosterFire.Enabled
-		for _, flame in made.flames do
-			flame.part.Transparency = if isLit then flame.clear else 1
-			flame.part.CFrame = made.nozzle.CFrame * CFrame.new(0, -flame.long / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		made.flame.CFrame = made.nozzle.CFrame
+		for _, e in made.jet do
+			e.Enabled = isLit
 		end
 	end
 end

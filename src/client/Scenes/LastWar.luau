@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local FireLook = require(ReplicatedStorage.Shared.FireLook)
 local WorldMap = require(ReplicatedStorage.Shared.WorldMap)
 local Cinema = require(script.Parent.Parent.Cinema)
 local Kit = require(script.Parent.Parent.ScreenKit)
@@ -219,7 +220,7 @@ local GOES = { -2.6, -1.3, 0.1, 1.5 }
 local STILL_AT = 3.4 -- the moment that is shown with reduced motion
 local LONG = 24 -- of one missile
 
-type Missile = { body: { { part: BasePart, at: CFrame } }, smoke: Trail, fire: Trail, steam: ParticleEmitter, mouth: Part, light: PointLight }
+type Missile = { body: { { part: BasePart, at: CFrame } }, smoke: Trail, fire: Trail, steam: ParticleEmitter, jet: { ParticleEmitter }, mouth: Part, light: PointLight }
 type Field = { draw: (t: number, isStill: boolean) -> number } -- gives back how bright it is
 
 -- Where it is that long after its fire, and which way it goes: up, and then away.
@@ -305,10 +306,10 @@ local function buildField(stage: Stage): Field
 		if isPlain then
 			has(pointed("MissileNose", 11, 4.2, SHELL), CFrame.new(LONG / 2, 0, 0))
 		end
-		has(pointed("Fire", 20, 3.6, HOT, Enum.Material.Neon), CFrame.new(-LONG / 2 - 8, 0, 0))
-		local outer = pointed("FireOuter", 34, 6.4, FIRE, Enum.Material.Neon)
-		outer.Transparency = 0.55
-		has(outer, CFrame.new(-LONG / 2 - 13, 0, 0))
+		local tail = part(stage, "Tail", Vector3.one * 0.4, FIELD, DARK)
+		tail.Transparency = 1
+		has(tail, CFrame.new(-LONG / 2 + 0.5, 0, 0))
+		local jet = FireLook.jet(tail, Enum.NormalId.Left, 26, 5.4) -- its nose is ahead, along X
 
 		local steam = Instance.new("ParticleEmitter")
 		steam.Texture = SMOKE_IMAGE
@@ -331,6 +332,7 @@ local function buildField(stage: Stage): Field
 			smoke = trail(anchor, 24, 5, Color3.fromRGB(176, 152, 132), true),
 			fire = trail(anchor, 5, 3.4, FIRE, false),
 			steam = steam,
+			jet = jet,
 			mouth = mouth,
 			light = glow(stage, (at * CFrame.new(0, 9, 0)).Position, 60, FIRE),
 		}
@@ -354,6 +356,9 @@ local function buildField(stage: Stage): Field
 				one.mouth.Material = if lit > 0.05 then Enum.Material.Neon else Enum.Material.SmoothPlastic
 				one.mouth.Color = RUBBER:Lerp(FIRE, lit * (1 - 0.7 * ramp(age, 2, 4.5)))
 				one.light.Brightness = 7 * lit * (1 - 0.6 * ramp(age, 2, 5))
+				for _, e in one.jet do
+					e.Enabled = lit > 0
+				end
 				one.steam.Enabled = isGone and age < 2.6 and not isStill
 				if isGone then
 					local tail = at - way * (LONG / 2 + 6)

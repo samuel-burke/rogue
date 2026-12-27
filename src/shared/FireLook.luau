@@ -5,6 +5,8 @@
 --
 --   FireLook.dress(emitter, "Rolling", 1.3)   thick balls of it: a jet, a blast, burning fuel
 --   FireLook.dress(emitter, "Flames", 1.7)    tongues that stand up from what burns
+--   FireLook.jet(part, face, long, wide)      what stands under an engine: a white heart in
+--                                             rolling fire. Two emitters, off to begin with
 --
 -- Sets everything about the picture, and makes `Size` that much bigger: there is air round
 -- each of them in its picture. How many, how fast and how long stay the caller's.
@@ -60,6 +62,43 @@ function FireLook.dress(e: ParticleEmitter, kind: Kind, by: number)
 		e.Rotation = NumberRange.new(-12, 12)
 		e.RotSpeed = NumberRange.new(0)
 	end
+end
+
+-- No solid shape in it: a Neon cylinder has edges, and looks like one.
+function FireLook.jet(parent: BasePart, face: Enum.NormalId, long: number, wide: number): { ParticleEmitter }
+	local function one(name: string, life: number, share: number, rate: number, size: NumberSequence): ParticleEmitter
+		local e = Instance.new("ParticleEmitter")
+		e.Name = name
+		e.EmissionDirection = face
+		e.LockedToPart = true -- it goes where the engine goes
+		e.Lifetime = NumberRange.new(life * 0.8, life)
+		e.Speed = NumberRange.new(long * share / life)
+		e.SpreadAngle = Vector2.new(3, 3)
+		e.Rate = rate
+		e.Size = size
+		e.Enabled = false
+		FireLook.dress(e, "Rolling", 1.2)
+		return e
+	end
+	local outer = one("JetFire", 0.34, 1, 90, NumberSequence.new({
+		NumberSequenceKeypoint.new(0, wide * 0.7),
+		NumberSequenceKeypoint.new(0.35, wide),
+		NumberSequenceKeypoint.new(1, wide * 0.35),
+	}))
+	outer.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(0.6, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	outer.Parent = parent
+	local heart = one("JetHeart", 0.2, 0.6, 80, NumberSequence.new(wide * 0.55, wide * 0.15))
+	heart.Color = ColorSequence.new(Color3.fromRGB(255, 252, 244), Color3.fromRGB(255, 206, 140))
+	heart.LightEmission = 1
+	heart.Brightness = 3
+	heart.ZOffset = 0.5
+	heart.Transparency = NumberSequence.new(0.1, 1)
+	heart.Parent = parent
+	return { outer, heart }
 end
 
 return FireLook
