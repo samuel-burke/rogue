@@ -274,8 +274,14 @@ local function makeFigure(member: Member): Figure?
 end
 
 -- The leader in the middle, the rest to either side and a step back.
+local FRONT = 7
 local function placeOf(index: number): Vector3
 	local side = if index % 2 == 0 then 1 else -1
+	if index > FRONT then
+		-- A second row, in the gaps of the first.
+		local out = (index - FRONT - 1) // 2 + 0.5
+		return LINE + Vector3.new(side * out * GAP, 0, -(FRONT // 2) * 0.7 - 1.6)
+	end
 	local step = index // 2
 	return LINE + Vector3.new(side * step * GAP, 0, -step * 0.7)
 end
