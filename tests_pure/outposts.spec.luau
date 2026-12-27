@@ -229,6 +229,68 @@ return function(t)
 		t.ok(first and first > 1.4 and first < 4, `the first shot after {first}`)
 	end)
 
+	t.test("a war machine stands guard: it waits, wakes, keeps to its ground and pays double", function()
+		t.ok(not Rules.hasWar(1, 1) and Rules.hasWar(1, 2) and Rules.hasWar(2, 1))
+		local War = Pretend.new(".").load("src/shared/WarRules")
+		local at = Rules.SITES[1].at
+		for _, kind in War.GUARDS do
+			local s = setup(1, 2)
+			s.world.services.Workspace:SetAttribute("HuntPostWar", kind)
+			s.post(1)
+			s.blows() -- those of the test before
+			local function machine()
+				for model, onHit in s.shots do if model.Name == "WarMachine" then return model, onHit end end
+				return nil
+			end
+			s.at(1, at + Vector3.new(0, 3, 110))
+			s.run(4)
+			local model, onHit = machine()
+			t.ok(model, kind)
+			t.eq(model:GetAttribute("War"), kind)
+			t.eq(model:GetAttribute("Mode"), "Stand", kind .. " waits")
+			t.eq(#s.guards(), Rules.guards(2, 1), "in place of one of the others")
+			t.eq(s.blows(), 0)
+			-- Hurt, left alone, and just as hurt when they come back.
+			local from = at + Vector3.new(0, 3, 110)
+			for _ = 1, 40 do onHit(s.crew[1], { much = 1, isWeak = false, kind = "Rifle", from = from, eye = from, way = at - from }) end
+			local left = model:GetAttribute("Health")
+			t.ok(left < 1 and left > 0, kind .. " is hard to take down")
+			local most = 0
+			local others = 0 -- how far the ones without a gun get from the mast
+			s.run(20, function()
+				for other in s.shots do
+					if other.Name == "Walker" and not other:GetAttribute("Turret") then
+						others = math.max(others, ((other.PrimaryPart.AlignPosition.Position - at) * Vector3.new(1, 0, 1)).Magnitude)
+					end
+				end
+				most = math.max(most, ((model.PrimaryPart.AlignPosition.Position - at) * Vector3.new(1, 0, 1)).Magnitude)
+			end)
+			t.ok(others > Rules.STANDS + 20, `{kind}: the others come too: {others}`)
+			t.ok(most > Rules.WAR_STANDS + 4 or kind == "Longshot", `{kind} comes: {most}`)
+			t.ok(most <= War.POST_KEEPS + 35, `{kind} stays about: {most}`)
+			left = model:GetAttribute("Health")
+			s.at(1, Vector3.new(0, 3, 0))
+			s.run(1)
+			t.eq(machine(), nil, "nobody near")
+			s.at(1, at + Vector3.new(0, 3, 110))
+			s.run(0.5)
+			model, onHit = machine()
+			t.ok(math.abs(model:GetAttribute("Health") - left) < 0.06, kind)
+			for _ = 1, 2000 do if machine() then onHit(s.crew[1], { much = 1, isWeak = false, kind = "Rifle", from = from, eye = from, way = at - from }) end end
+			t.eq(machine(), nil)
+			s.at(1, Vector3.new(0, 3, 0))
+			s.run(1)
+			s.at(1, at + Vector3.new(0, 3, 60))
+			s.run(0.5)
+			t.eq(machine(), nil, "it stays down")
+			local mast = s.masts()[1]
+			for _ = 1, 60 do mast.hit(s.crew[1]) end
+			t.eq(s.Outposts.step(0.1, s.clock, 1), Rules.WAR_DOTS)
+			s.Outposts.stop()
+			t.eq(#s.guards(), 0)
+		end
+	end)
+
 	t.test("its line goes where a car will be: whoever keeps on is hit, whoever brakes is not", function()
 		local Nest = Pretend.new(".").load("src/shared/NestRules")
 		local seconds = Nest.LOCK + Nest.RIDE_LOCK

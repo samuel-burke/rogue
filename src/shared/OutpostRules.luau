@@ -36,6 +36,8 @@ OutpostRules.REACH = 115
 OutpostRules.CALLS = 2 -- runners that come up when it is half gone
 OutpostRules.ALONE = 1.5 -- times as much each of them takes, for somebody alone
 OutpostRules.DOTS = 1
+OutpostRules.WAR_DOTS = 2 -- with a war machine on guard
+OutpostRules.WAR_STANDS = 16
 OutpostRules.DEAF = 12 -- seconds later that EON's next alarm rings
 
 -- Two of the places, not the ones of the day before where that can be helped.
@@ -75,6 +77,12 @@ end
 
 function OutpostRules.hasHeavy(day: number): boolean
 	return day >= 2
+end
+
+-- Whether a war machine stands there in place of one of the guards: at the second mast of the
+-- first day, and at every one after that.
+function OutpostRules.hasWar(day: number, number: number): boolean
+	return day >= 2 or number >= 2
 end
 
 return OutpostRules

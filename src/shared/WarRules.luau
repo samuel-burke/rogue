@@ -72,6 +72,11 @@ WarRules.TALL = { Breacher = 1.15, Longshot = 1.15, Tracker = 1, Scorcher = 1.1,
 -- The middle of it over the ground, which is where shots go, and its visor (from the ground too).
 WarRules.MID = { Breacher = 6.3, Longshot = 7.6, Tracker = 4, Scorcher = 6, Volley = 6.5, Crusher = 5.5, Sapper = 3.4, Blackout = 7, Dropgun = 4.4, Overseer = 8.9 } :: { [Kind]: number }
 WarRules.EYE = { Breacher = Vector3.new(0, 10.6, -1.2), Longshot = Vector3.new(0, 9, -3.2), Tracker = Vector3.new(0, 5.2, 0.7), Scorcher = Vector3.new(0, 9.1, 2.3), Volley = Vector3.new(0, 6.4, -4), Crusher = Vector3.new(-1, 6, -2.7), Sapper = Vector3.new(0, 4.35, 1.6), Blackout = Vector3.new(0, 10.2, -0.8), Dropgun = Vector3.new(0, 5, -1.6), Overseer = Vector3.new(0, 13.1, -1) } :: { [Kind]: Vector3 }
+-- On guard at one of EON's masts (Outposts.luau): only those that leave nothing in the air or on
+-- the ground, for that is stepped with the waves.
+WarRules.GUARDS = { "Tracker", "Breacher", "Longshot", "Crusher" } :: { Kind }
+WarRules.POST_SEES, WarRules.POST_ROUSED = 90, 190 -- studs from the mast to who it goes for, and once it is awake
+WarRules.POST_KEEPS = 95 -- it goes no further from the mast
 WarRules.TALLER = 10 -- more hits with each day, up to the third
 WarRules.WEAK = 1.25 -- never more than this for a good aim
 WarRules.DEAD_SECONDS = 9 -- a wreck lies there this long

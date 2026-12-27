@@ -49,7 +49,7 @@ local function setup(count, seed)
 		stop = function() s.isPushed = false end,
 	}
 	world.stubs["src/server/Outposts"] = {
-		step = function() local fell = s.mastFell == true s.mastFell = nil return fell end,
+		step = function() local fell = s.mastFell == true s.mastFell = nil return if fell then 1 else nil end,
 		stop = function() end,
 	}
 	world.stubs["src/server/Props"] = { has = function() return false end, place = function() return false end }

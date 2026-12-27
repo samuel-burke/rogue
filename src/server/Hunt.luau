@@ -409,8 +409,9 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		elseif push == "Beaten" then
 			HuntDay.beaten(current, HordeRules.MENDS, HordeRules.DOTS)
 		end
-		if current.stage ~= "Over" and Outposts.step(dt, current.clock, current.number) then
-			HuntDay.beaten(current, 0, OutpostRules.DOTS)
+		local dots = if current.stage ~= "Over" then Outposts.step(dt, current.clock, current.number) else nil
+		if dots then
+			HuntDay.beaten(current, 0, dots)
 			HuntDay.hurry(current, -OutpostRules.DEAF)
 		end
 		local isOn = Horde.isOn()

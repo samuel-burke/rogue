@@ -4,10 +4,11 @@
 -- while somebody is near; those that were shot stay down.
 --
 --   Outposts.build()                    once
---   Outposts.step(dt, clock, day)       by Hunt.luau, ten times a second. True when one fell
+--   Outposts.step(dt, clock, day)       by Hunt.luau, ten times a second. When some fell: the dots for it
 --   Outposts.stop()                     the day is over
 --
--- In Studio, on Workspace: HuntPost = a number puts one up at that place now.
+-- In Studio, on Workspace: HuntPost = a number puts one up at that place now, and HuntPostWar =
+-- "Tracker" and so on puts that war machine there with it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,8 +26,10 @@ local Props = require(script.Parent.Props)
 local Raid = require(script.Parent.Raid)
 local Ride = require(script.Parent.Ride)
 local Sidearm = require(script.Parent.Sidearm)
+local War = require(script.Parent.War)
+local WarRules = require(ReplicatedStorage.Shared.WarRules)
 
-type Post = { site: Rules.Site, mast: any, left: number, guards: number, gunners: number, hasHeavy: boolean, pack: Raid.Pack?, places: { [any]: Vector3 }, isRoused: boolean, hasCalled: boolean, isCalling: boolean }
+type Post = { site: Rules.Site, day: number, mast: any, left: number, guards: number, gunners: number, hasHeavy: boolean, pack: Raid.Pack?, places: { [any]: Vector3 }, isRoused: boolean, hasCalled: boolean, isCalling: boolean, war: WarRules.Kind?, warLeft: number, machine: War.Machine?, dots: number }
 
 local FLAT = Vector3.new(1, 0, 1)
 local RED = Color3.fromRGB(255, 40, 25)
@@ -41,7 +44,8 @@ local folder: Folder? = nil
 local plan: Rules.Plan? = nil
 local last: { number } = {}
 local posts: { Post } = {}
-local fallen = 0
+local fallen = 0 -- dots, since the last look
+local raised = 0 -- masts so far today
 local left = 0
 
 local function people(): { any }
@@ -62,6 +66,9 @@ local function rouse(post: Post)
 	local pack = post.pack
 	if pack then
 		pack.isWild, pack.sees, pack.radius, pack.reach = true, Rules.ROUSED_SEES, Rules.ROUSED_KEEPS, Rules.REACH
+	end
+	if post.machine and post.machine.post then
+		post.machine.post.isRoused = true
 	end
 end
 
@@ -125,6 +132,18 @@ local function wake(post: Post)
 	for index = 1, post.guards do
 		add(post, pack, index / post.guards * math.pi * 2, Rules.STANDS, post.hasHeavy and index == post.guards, false, index <= gunners)
 	end
+	local kind = post.war
+	if kind then
+		local turn = random:NextNumber(0, math.pi * 2)
+		local at = post.site.at + Vector3.new(math.cos(turn), 0, math.sin(turn)) * Rules.WAR_STANDS
+		local machine = War.guard(kind, at, post.site.at, #Players:GetPlayers(), post.day, function()
+			post.war, post.machine = nil, nil
+			rouse(post)
+		end)
+		machine.hull.left = math.max(1, machine.hull.most * post.warLeft)
+		machine.model:SetAttribute("Health", machine.hull.left / machine.hull.most)
+		post.machine = machine
+	end
 	if post.isRoused then
 		rouse(post)
 	end
@@ -136,6 +155,12 @@ local function sleep(post: Post)
 		post.pack.clear()
 		post.pack = nil
 		table.clear(post.places)
+	end
+	local machine = post.machine
+	if machine then
+		post.warLeft = machine.hull.left / machine.hull.most
+		post.machine = nil
+		War.dismiss(machine)
 	end
 end
 
@@ -213,18 +238,23 @@ local function hit(post: Post, player: Player)
 		topple(model)
 		Credits.add(player, "Swat", 1)
 		HuntNews.say(`EON's mast {post.site.name} is down.`, "Good")
-		fallen += 1
+		fallen += post.dots
 	end
 end
 
-local function put(site: Rules.Site, day: number)
+local function put(site: Rules.Site, day: number, war: WarRules.Kind?)
 	local post: Post = {
 		site = site,
 		mast = nil,
 		left = Rules.HITS,
-		guards = Rules.guards(day, #Players:GetPlayers()),
+		day = day,
+		guards = Rules.guards(day, #Players:GetPlayers()) - (if war then 1 else 0),
 		gunners = Rules.gunners(day),
-		hasHeavy = Rules.hasHeavy(day),
+		hasHeavy = war == nil and Rules.hasHeavy(day),
+		war = war,
+		warLeft = 1,
+		machine = nil,
+		dots = if war then Rules.WAR_DOTS else Rules.DOTS,
 		places = {},
 		isRoused = false,
 		hasCalled = false,
@@ -238,9 +268,9 @@ local function put(site: Rules.Site, day: number)
 	HuntNews.say(`EON has put up a mast {site.name}. It listens to us.`, "Bad")
 end
 
-function Outposts.step(dt: number, clock: number, day: number): boolean
+function Outposts.step(dt: number, clock: number, day: number): number?
 	if not folder then
-		return false
+		return nil
 	end
 	local current = plan
 	if not current then
@@ -252,7 +282,9 @@ function Outposts.step(dt: number, clock: number, day: number): boolean
 	end
 	for index = #current.sites, 1, -1 do
 		if clock >= current.dueAt[index] then
-			put(Rules.SITES[current.sites[index]], day)
+			raised += 1
+			local kind = WarRules.GUARDS[random:NextInteger(1, #WarRules.GUARDS)]
+			put(Rules.SITES[current.sites[index]], day, if Rules.hasWar(day, raised) and War.has(kind) then kind else nil)
 			table.remove(current.sites, index)
 			table.remove(current.dueAt, index)
 		end
@@ -261,17 +293,18 @@ function Outposts.step(dt: number, clock: number, day: number): boolean
 		local forced = Workspace:GetAttribute("HuntPost")
 		if type(forced) == "number" and Rules.SITES[forced] then
 			Workspace:SetAttribute("HuntPost", nil)
-			put(Rules.SITES[forced], day)
+			local kind = Workspace:GetAttribute("HuntPostWar")
+			put(Rules.SITES[forced], day, if type(kind) == "string" and WarRules.KINDS[kind :: any] then kind :: any else nil)
 		end
 	end
-	local isDown = fallen > 0
+	local dots = fallen
 	fallen = 0
-	return isDown
+	return if dots > 0 then dots else nil
 end
 
 function Outposts.stop()
 	plan = nil
-	fallen = 0
+	fallen, raised = 0, 0
 	for _, post in posts do
 		sleep(post)
 		if post.left > 0 then
@@ -293,11 +326,15 @@ local function move(dt: number)
 		for _, near in crowd do
 			least = math.min(least, ((near.root.Position - post.site.at) * FLAT).Magnitude)
 		end
-		if not post.pack and post.guards > 0 and least < Rules.WAKES then
+		if not post.pack and (post.guards > 0 or post.war) and least < Rules.WAKES then
 			wake(post)
 		elseif post.pack and least > Rules.SLEEPS then
 			sleep(post)
 			post.isRoused = false
+		end
+		local guard = post.machine and post.machine.post
+		if guard and guard.isRoused and not post.isRoused then
+			rouse(post) -- the big one is at it, so all of them are
 		end
 		local pack = post.pack
 		if pack then
@@ -310,11 +347,12 @@ local function move(dt: number)
 			end
 			pack.step(dt, crowd)
 		end
-		if post.left <= 0 and (not pack or pack.count() == 0) then
+		if post.left <= 0 and (not pack or (pack.count() == 0 and not post.machine)) then
 			sleep(post)
 			table.remove(posts, index)
 		end
 	end
+	War.stepGuards(dt, crowd)
 end
 
 function Outposts.build()

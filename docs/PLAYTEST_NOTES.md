@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 55: war machines on guard in the country (Dec 27)
+
+- A Tracker, Breacher, Longshot or Crusher stands guard at EON's second mast of day 1 and at every mast from day 2, in place of one walker (`War.guard`, `OutpostRules.hasWar`). It waits until somebody is within 90 studs of the mast or shoots at any of them; then all of them come. It keeps within about 95 studs of the mast, goes back when nobody is left, and is as hurt as it was when they return. Such a mast gives two dots for the trace instead of one.
+- Test switches: HuntPost = 1 to 6, HuntPostWar = "Tracker" and so on.
+
 ## For version 54: rejoin, no aim assist, armor on every walker, one fire everywhere
 
 - REJOIN SQUAD (Samuel, Dec 27): whoever drops out of a game finds a green button at the top of the menu when they open Rogue again, for as long as somebody else of that crew is still playing. Not after leaving by the button, and not alone: an empty server closes and its game is gone. Their place is kept for 5 minutes. Who was down when they dropped out comes back down, where they lay, and the ammo is what it was.

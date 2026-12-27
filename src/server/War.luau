@@ -11,6 +11,12 @@
 --   War.fall()               all of them, where they stand
 --   War.clear()              and gone
 --
+-- Out in the country one can stand guard (Outposts.luau). Those are in no wave, and neither
+-- War.list, War.fall nor War.clear has to do with them:
+--   War.guard(kind, at, middle, crew, day)   it stands at `at` and keeps to the ground round `middle`
+--   War.stepGuards(dt, crowd)
+--   War.dismiss(machine)
+--
 -- War.onPulse(seconds): a Blackout has put the lights out (Horde.luau).
 --
 -- On a model, for the clients: War (which kind), Mode ("Walk", "Stand", "Limp", "Down", "Fall"), Phase,
@@ -39,6 +45,7 @@ local StormRules = require(ReplicatedStorage.Shared.StormRules)
 local VehicleHull = require(script.Parent.VehicleHull)
 
 type Near = { player: Player, root: BasePart }
+export type Post = { at: Vector3, middle: Vector3, isRoused: boolean, fell: () -> () }
 export type Machine = {
 	state: Rules.State,
 	model: Model,
@@ -69,6 +76,7 @@ export type Machine = {
 	stompAt: number, -- seconds before it lifts that again
 	hasCalled: boolean,
 	isGone: boolean,
+	post: Post?, -- it stands guard somewhere
 	onHurt: (player: Player?, much: number, isWeak: boolean, from: Vector3?) -> (),
 }
 
@@ -80,6 +88,7 @@ local AGAIN = 2.5 -- seconds before a car costs the same one something again
 
 local War = {}
 War.list = {} :: { Machine }
+local guards: { Machine } = {}
 War.onPulse = nil :: ((seconds: number) -> ())?
 
 type Pool = { at: Vector3, part: BasePart, left: number }
@@ -119,9 +128,10 @@ end
 
 local function drop(machine: Machine)
 	machine.isGone = true
-	local at = table.find(War.list, machine)
+	local list = if machine.post then guards else War.list
+	local at = table.find(list, machine)
 	if at then
-		table.remove(War.list, at)
+		table.remove(list, at)
 	end
 	Sidearm.drop(machine.model)
 end
@@ -156,6 +166,9 @@ local function hurt(machine: Machine, player: Player?, much: number, isWeak: boo
 			count(model, "Armored")
 		end
 	end
+	if machine.post then
+		machine.post.isRoused = true
+	end
 	hull.calm = 0
 	hull.left = math.max(0, hull.left - much)
 	model:SetAttribute("Health", hull.left / hull.most)
@@ -164,6 +177,9 @@ local function hurt(machine: Machine, player: Player?, much: number, isWeak: boo
 		return
 	end
 	drop(machine)
+	if machine.post then
+		machine.post.fell()
+	end
 	if player then
 		Raid.credit(player, true)
 		Drops.fell(machine.at)
@@ -287,6 +303,10 @@ end
 -- WHERE IT GOES -------------------------------------------------------------------------
 
 local function around(machine: Machine): any
+	local post = machine.post
+	if post then
+		return { list = guards, middle = post.middle, radius = Rules.POST_KEEPS }
+	end
 	return { list = War.list, middle = MIDDLE, radius = RADIUS }
 end
 
@@ -1240,7 +1260,7 @@ end
 local THINK: { [Rules.Kind]: (Machine, number, { Near }) -> () } = { Breacher = breach, Longshot = snipe, Tracker = track, Scorcher = scorch, Volley = bombard, Crusher = crush, Sapper = sap, Blackout = blackout, Dropgun = dropgun, Overseer = oversee }
 
 -- A car at speed costs it something, and the car a good deal more. None of them falls over.
-local function ram()
+local function ram(list: { Machine })
 	local cars: { Instance } = CollectionService:GetTagged("TownCar")
 	for _, name in { "Car", "Truck" } do
 		local car = Workspace:FindFirstChild(name)
@@ -1254,7 +1274,7 @@ local function ram()
 		if not chassis or not chassis:IsA("BasePart") or chassis.AssemblyLinearVelocity.Magnitude < RaidRules.RAM_SPEED then
 			continue
 		end
-		for _, machine in table.clone(War.list) do
+		for _, machine in table.clone(list) do
 			if machine.falls <= 0 and clock - machine.rammedAt > AGAIN and ((machine.at - chassis.Position) * FLAT).Magnitude < RaidRules.RAM_REACH and math.abs(chassis.Position.Y - machine.at.Y) < 8 then
 				machine.rammedAt = clock
 				local before = car:GetAttribute("Slam")
@@ -1271,6 +1291,24 @@ local function ram()
 	end
 end
 
+local function mend(machine: Machine, dt: number)
+	if RaidRules.mend(machine.hull, dt) then
+		local shown = math.floor(machine.hull.left / machine.hull.most * 20) / 20
+		if shown > ((machine.model:GetAttribute("Health") or 1) :: number) then
+			machine.model:SetAttribute("Health", shown)
+		end
+	end
+end
+
+local function show(machine: Machine)
+	set(machine.model, "Phase", machine.state.phase)
+	if machine.state.kind ~= "Breacher" then
+		set(machine.model, "Spot", machine.spot)
+	end
+	machine.align.Position = machine.at + Vector3.new(0, Rules.MID[machine.state.kind], 0)
+	machine.level.CFrame = CFrame.lookAt(Vector3.zero, machine.look)
+end
+
 -- Gives back how many times the front of the base was run into.
 function War.step(dt: number, crowd: { Near }): number
 	aftermath(dt, crowd)
@@ -1280,7 +1318,7 @@ function War.step(dt: number, crowd: { Near }): number
 	end
 	walls = 0
 	Raid.look(folder)
-	ram()
+	ram(War.list)
 	local isLed = false
 	for _, machine in War.list do
 		isLed = isLed or machine.state.kind == "Overseer"
@@ -1291,26 +1329,82 @@ function War.step(dt: number, crowd: { Near }): number
 			continue
 		end
 		local model = machine.model
-		if RaidRules.mend(machine.hull, dt) then
-			local shown = math.floor(machine.hull.left / machine.hull.most * 20) / 20
-			if shown > ((model:GetAttribute("Health") or 1) :: number) then
-				model:SetAttribute("Health", shown)
-			end
-		end
+		mend(machine, dt)
 		if Drops.isOn("Pulse") and machine.falls <= 0 then
 			set(model, "Mode", "Limp")
 			Rules.go(machine.state, "Move")
 		else
 			THINK[machine.state.kind](machine, dt, crowd)
 		end
-		set(model, "Phase", machine.state.phase)
-		if machine.state.kind ~= "Breacher" then
-			set(model, "Spot", machine.spot)
-		end
-		machine.align.Position = machine.at + Vector3.new(0, Rules.MID[machine.state.kind], 0)
-		machine.level.CFrame = CFrame.lookAt(Vector3.zero, machine.look)
+		show(machine)
 	end
 	return walls
+end
+
+-- STANDING GUARD ------------------------------------------------------------------------------
+
+function War.guard(kind: Rules.Kind, at: Vector3, middle: Vector3, crew: number, day: number, fell: () -> ()): Machine
+	local machine = War.send(kind, at, crew, day)
+	table.remove(War.list, table.find(War.list, machine))
+	table.insert(guards, machine)
+	machine.post = { at = machine.at, middle = middle, isRoused = false, fell = fell }
+	local out = (at - middle) * FLAT
+	if out.Magnitude > 0.1 then
+		machine.look = out.Unit
+		machine.spot = machine.at + machine.look * 20
+	end
+	set(machine.model, "Mode", "Stand")
+	return machine
+end
+
+-- It stands there until somebody comes near or shoots. Then it goes for them, as far as it keeps.
+function War.stepGuards(dt: number, crowd: { Near })
+	if #guards == 0 then
+		return
+	end
+	Raid.look(folder)
+	ram(guards)
+	for _, machine in table.clone(guards) do
+		local post = machine.post
+		if machine.isGone or not post then
+			continue
+		end
+		mend(machine, dt)
+		local near = {}
+		for _, one in crowd do
+			if ((one.root.Position - post.middle) * FLAT).Magnitude < (if post.isRoused then Rules.POST_ROUSED else Rules.POST_SEES) then
+				table.insert(near, one)
+			end
+		end
+		local isBusy = machine.state.phase == "Act" -- a charge goes on to its end
+		if Drops.isOn("Pulse") then
+			set(machine.model, "Mode", "Limp")
+			Rules.go(machine.state, "Move")
+		elseif #near > 0 or isBusy then
+			post.isRoused = true
+			THINK[machine.state.kind](machine, dt, near)
+		else
+			post.isRoused = false
+			machine.prey = nil
+			if machine.state.phase ~= "Move" then
+				Rules.go(machine.state, "Move")
+			end
+			if ((post.at - machine.at) * FLAT).Magnitude > 4 then
+				walk(machine, post.at, dt)
+			else
+				face(machine, machine.at + (post.at - post.middle) * FLAT, dt)
+			end
+			machine.spot = machine.at + machine.look * 20 + UP
+		end
+		show(machine)
+	end
+end
+
+function War.dismiss(machine: Machine)
+	if not machine.isGone then
+		drop(machine)
+		machine.model:Destroy()
+	end
 end
 
 function War.fall()
