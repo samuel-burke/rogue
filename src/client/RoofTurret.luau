@@ -1,5 +1,5 @@
 --!strict
--- Behind one of the guns on the edge of the roof (server/RoofTurret.luau): the mouse, a
+-- Behind one of the guns on the roof (server/RoofTurret.luau): the mouse, a
 -- stick or a thumb turns it, the trigger held fires it, and a step away or E leaves it. On a
 -- touch screen there is a button for each, and a thumb anywhere else only aims. The
 -- barrels glow as they get hot, and glowing white it has to cool.
@@ -93,7 +93,7 @@ function RoofTurret.start(room: Instance, round: Instance)
 	local glow: PointLight? = nil
 
 	local function aimAt(number: number, way: Vector3)
-		local gun = room:FindFirstChild(`EdgeGun{number}`)
+		local gun = room:FindFirstChild(Rules.NAMES[number])
 		local head, yoke = gun and gun:FindFirstChild("Head"), gun and gun:FindFirstChild("Yoke")
 		local pivot = Rules.PIVOTS[number]
 		if head and head:IsA("Model") and yoke and yoke:IsA("Model") then
@@ -115,7 +115,7 @@ function RoofTurret.start(room: Instance, round: Instance)
 	params.IgnoreWater = true
 	local function wallAt(eye: Vector3, way: Vector3): RaycastResult?
 		local ignore: { Instance } = { GunFx.unseen() }
-		local gun = room:FindFirstChild(`EdgeGun{index or 1}`)
+		local gun = room:FindFirstChild(Rules.NAMES[index or 1])
 		if gun then
 			table.insert(ignore, gun)
 		end
@@ -128,14 +128,14 @@ function RoofTurret.start(room: Instance, round: Instance)
 			table.insert(ignore, model)
 		end
 		params.FilterDescendantsInstances = ignore
-		return Workspace:Raycast(eye, way * Rules.GUN.range, params)
+		return Workspace:Raycast(eye, way * Rules.GUNS[index or 1].range, params)
 	end
 
 	local function fire(number: number)
 		local way = Rules.way(turn, tilt)
 		local eye = Rules.eye(Rules.PIVOTS[number], way)
 		local wall = wallAt(eye, way)
-		local best: Model?, least = nil, if wall then wall.Distance else Rules.GUN.range
+		local best: Model?, least = nil, if wall then wall.Distance else Rules.GUNS[number].range
 		for _, model in CollectionService:GetTagged("Shootable") do
 			local body = if model:IsA("Model") then model:FindFirstChild("Body") or model.PrimaryPart else nil
 			if body and body:IsA("BasePart") then
@@ -180,12 +180,12 @@ function RoofTurret.start(room: Instance, round: Instance)
 		isHeld, stick, thumb, finger = false, Vector2.zero, nil, nil
 		if number then
 			since = os.clock()
-			turn, tilt = 0, -0.35
+			turn, tilt = 0, if number == Rules.SKY then 0.3 else -0.35
 			camera.CameraType = Enum.CameraType.Scriptable
 			glow = Instance.new("PointLight")
 			local light = glow :: PointLight
 			light.Color, light.Range, light.Brightness, light.Shadows = HOT, 9, 0, false
-			local gun = room:FindFirstChild(`EdgeGun{number}`)
+			local gun = room:FindFirstChild(Rules.NAMES[number])
 			light.Parent = gun and gun:FindFirstChild("DecorGunHeart") or nil
 		else
 			if glow then
@@ -283,8 +283,8 @@ function RoofTurret.start(room: Instance, round: Instance)
 			turn -= stick.X * STICK * dt
 			tilt += stick.Y * STICK * 0.7 * dt
 		end
-		turn = math.clamp(turn, -Rules.SIDE, Rules.SIDE)
-		tilt = math.clamp(tilt, Rules.DOWN, Rules.UP)
+		turn = math.clamp(turn, -Rules.SIDE[number], Rules.SIDE[number])
+		tilt = math.clamp(tilt, Rules.DOWN[number], Rules.UP[number])
 		local way = Rules.way(turn, tilt)
 		local eye = Rules.eye(Rules.PIVOTS[number], way)
 		camera.CameraType = Enum.CameraType.Scriptable

@@ -1,5 +1,5 @@
 --!strict
--- The guns on the edge of the roof (shared/TurretRules.luau). Samuel, Dec 25: "The turrets
+-- The guns on the roof (shared/TurretRules.luau). Samuel, Dec 25: "The turrets
 -- on the roof can be used to defend."
 --
 --   RoofTurret.build(round, room)   once
@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local Rules = require(ReplicatedStorage.Shared.TurretRules)
 local Kit = require(script.Parent.DecorKit)
+local Hands = require(script.Parent.Hands)
 local Moves = require(script.Parent.Moves)
 local Props = require(script.Parent.Props)
 local Sidearm = require(script.Parent.Sidearm)
@@ -39,6 +40,7 @@ local function leave(turret: Turret)
 	turret.prompt.Enabled = true
 	if player then
 		player:SetAttribute("Turret", nil)
+		turret.model:SetAttribute("Manned", nil)
 		if player:GetAttribute("Tool") == "Turret" then
 			player:SetAttribute("Tool", nil)
 		end
@@ -53,13 +55,23 @@ end
 local function enter(index: number, player: Player)
 	local turret = turrets[index]
 	local root = rootOf(player)
-	if turret.user or not root or player:GetAttribute("Turret") or player:GetAttribute("Tool") or player:GetAttribute("Burden") or player:GetAttribute("HeldSince") then
+	if turret.user or not root or player:GetAttribute("Turret") then
+		return
+	end
+	-- Whatever is in the hands goes down or back on the belt first. It used to say nothing and
+	-- do nothing, as if the gun were broken (Samuel, Dec 26).
+	if player:GetAttribute("Load") then
+		Hands.away(player)
+	end
+	Hands.stow(player)
+	if player:GetAttribute("Tool") or player:GetAttribute("Burden") or player:GetAttribute("HeldSince") then
 		return
 	end
 	turret.user = player
 	turret.prompt.Enabled = false
+	turret.model:SetAttribute("Manned", true)
 	local pivot = Rules.PIVOTS[index]
-	local at = pivot + Rules.STAND
+	local at = pivot + Rules.STANDS[index]
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
 	;(player.Character :: Model):PivotTo(CFrame.lookAt(at, at + Vector3.zAxis))
@@ -83,11 +95,11 @@ local function onAsk(player: Player, what: unknown, eye: unknown, way: unknown, 
 		return
 	elseif what == "Leave" then
 		leave(turret)
-	elseif what == "Fire" and typeof(way) == "Vector3" and Gunplay.isNumber(way) and way.Magnitude > 0.5 and Rules.isInReach(way) then
+	elseif what == "Fire" and typeof(way) == "Vector3" and Gunplay.isNumber(way) and way.Magnitude > 0.5 and Rules.isInReach(way, index) then
 		if not Rules.fire(turret.heat, os.clock()) then
 			return
 		end
-		if Sidearm.from(player, turret.body, Rules.GUN :: any, turret.rate, eye, way, hits) then
+		if Sidearm.from(player, turret.body, Rules.GUNS[index] :: any, turret.rate, eye, way, hits) then
 			for _, other in Players:GetPlayers() do
 				if other ~= player then
 					seen:FireClient(other, index, way.Unit)
@@ -97,10 +109,28 @@ local function onAsk(player: Player, what: unknown, eye: unknown, way: unknown, 
 	end
 end
 
+-- What a shot is measured from, and the prompt. It never turns.
+local function fit(model: Model, index: number): Turret
+	local body = Kit.part(model, "GunHeart", Vector3.one * 0.5, CFrame.new(Rules.PIVOTS[index]), Kit.DARK)
+	body.Transparency = 1
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Man"
+	prompt.ActionText = "Use"
+	prompt.ObjectText = "Turret"
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = body
+	prompt.Triggered:Connect(function(player: Player)
+		enter(index, player)
+	end)
+	local clock = os.clock()
+	return { model = model, body = body, prompt = prompt, user = nil, heat = Rules.newHeat(clock), rate = Gunplay.newRate(Rules.GUNS[index] :: any, clock) }
+end
+
 local function make(room: Instance, index: number): Turret
 	local pivot = Rules.PIVOTS[index]
 	local model = Instance.new("Model")
-	model.Name = `EdgeGun{index}`
+	model.Name = Rules.NAMES[index]
 	local ahead = CFrame.lookAt(pivot, pivot + Vector3.zAxis)
 	local post = Kit.metal(Kit.solid(Kit.box(model, "GunPost", pivot.X, pivot.Y - 1.9, pivot.Z, 1.1, 1.8, 1.1, Kit.TRIM)))
 	post.CanQuery = false -- its own shots go through it
@@ -127,22 +157,8 @@ local function make(room: Instance, index: number): Turret
 		end
 	end
 	head.Parent = model
-	-- What a shot is measured from. It never turns.
-	local body = Kit.part(model, "GunHeart", Vector3.one * 0.5, CFrame.new(pivot), Kit.DARK)
-	body.Transparency = 1
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "Man"
-	prompt.ActionText = "Use"
-	prompt.ObjectText = "Turret"
-	prompt.MaxActivationDistance = 9
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = body
-	prompt.Triggered:Connect(function(player: Player)
-		enter(index, player)
-	end)
 	model.Parent = room
-	local clock = os.clock()
-	return { model = model, body = body, prompt = prompt, user = nil, heat = Rules.newHeat(clock), rate = Gunplay.newRate(Rules.GUN :: any, clock) }
+	return fit(model, index)
 end
 
 function RoofTurret.build(round: Instance, room: Instance)
@@ -153,8 +169,21 @@ function RoofTurret.build(round: Instance, room: Instance)
 	seen = Instance.new("UnreliableRemoteEvent")
 	seen.Name = "TurretSeen"
 	seen.Parent = round
-	for index in Rules.PIVOTS do
-		turrets[index] = make(room, index)
+	for index, name in Rules.NAMES do
+		if index ~= Rules.SKY then
+			turrets[index] = make(room, index)
+			continue
+		end
+		-- It is there already (AirDefence.luau), and fires by itself when AVIATION is beaten.
+		task.spawn(function()
+			local gun = room:WaitForChild(name) :: Model
+			for _, piece in gun:GetDescendants() do
+				if piece:IsA("BasePart") then
+					piece.CanQuery = false -- its own shots go through it
+				end
+			end
+			turrets[index] = fit(gun, index)
+		end)
 	end
 	-- Killed there, sent somewhere else, or gone.
 	RunService.Heartbeat:Connect(function()

@@ -237,7 +237,7 @@ function AirFx.start(room: Instance, round: Instance)
 		local gun = room:FindFirstChild("RoofGun")
 		local head = gun and gun:FindFirstChild("Head")
 		local flat = (live.to - pivot) * Vector3.new(1, 0, 1)
-		if head and head:IsA("Model") and (live.to - pivot).Magnitude > 1 then
+		if head and head:IsA("Model") and not (gun :: Instance):GetAttribute("Manned") and (live.to - pivot).Magnitude > 1 then
 			head:PivotTo(CFrame.lookAt(pivot, live.to))
 			local yoke = (gun :: Instance):FindFirstChild("Yoke")
 			if yoke and yoke:IsA("Model") and flat.Magnitude > 0.5 then
