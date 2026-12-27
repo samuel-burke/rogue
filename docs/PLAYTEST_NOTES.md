@@ -2,6 +2,11 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 62: the field in THE LAST WAR (Dec 27)
+
+- The missiles of the defeat film go up out of the real silos (mouth, open doors, vents, beacon, cabinet), behind the real fence, with rocks and rounded hills. They are copies of what already stands in the game, nothing new was uploaded; where a model is missing the old plain shapes come (`dressed` in LastWar.luau). Watched in Studio.
+- Measured on the Mac over a whole third day: 60 frames a second, 47 at the lowest in a full wave with the giant or the Overseer, once it had loaded.
+
 ## For version 61: a spy no longer buys a quiet day (Dec 27)
 
 - Two whole days and an ending were run in Studio with somebody who does nothing: no errors, 60 frames a second, memory steady.

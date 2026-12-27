@@ -237,39 +237,101 @@ local function realMissile(): Model?
 	return field and field:FindFirstChild("SiloMissileProp", true) :: Model?
 end
 
+-- One of the models that already stand in the game (the silo field, the river), copied to a
+-- place of its own here. `at` is where its middle goes. False if there is none.
+local function dressed(stage: Stage, name: string, at: CFrame, size: number?): boolean
+	local by = size or 1
+	local made: Instance? = nil
+	for _, home in { "SiloField", "Sorties" } do
+		local folder = Workspace:FindFirstChild(home)
+		made = made or (folder and folder:FindFirstChild(name .. "Prop", true))
+	end
+	if not made or not made:IsA("Model") then
+		return false
+	end
+	local middle = made:GetPivot()
+	local isThere = false
+	for _, piece in made:GetChildren() do
+		if piece:IsA("BasePart") then
+			local own = piece:Clone()
+			own.Name = name .. "Model"
+			own.Size *= by
+			own.Anchored, own.CanCollide, own.CanQuery, own.CanTouch, own.CastShadow = true, false, false, false, true
+			local from = middle:ToObjectSpace(piece.CFrame)
+			own.CFrame = at * (from.Rotation + from.Position * by)
+			own.Parent = stage.folder
+			isThere = true
+		end
+	end
+	return isThere
+end
+
 local function buildField(stage: Stage): Field
 	local SAND = Color3.fromRGB(148, 124, 96)
 	local ground = part(stage, "Desert", Vector3.new(2000, 2, 2000), FIELD * CFrame.new(0, -1, -300), SAND, Enum.Material.Sand)
 	local anchor = part(stage, "Sky", Vector3.one, FIELD, SAND)
 	anchor.Transparency = 1
 	local random = Random.new(11)
-	-- Flat hills all along the end of it, and what grows here.
-	for index = -5, 5 do
-		local wide, tall = random:NextNumber(150, 260), random:NextNumber(34, 74)
-		local at = FIELD * CFrame.new(index * 170 + 30, 0, -840 - math.abs(index) * 14) * CFrame.Angles(0, random:NextNumber(-0.3, 0.3), 0)
-		part(stage, "Hill", Vector3.new(wide, tall, 90), at * CFrame.new(0, tall / 2 - 3, 0), SAND:Lerp(DARK, 0.45))
-		part(stage, "HillFoot", Vector3.new(wide * 1.4, tall * 0.45, 140), at * CFrame.new(0, tall * 0.2 - 3, 20), SAND:Lerp(DARK, 0.35))
+	-- Hills all along the end of it, two rows of them: each is the cap of a buried ball, like
+	-- those round the base (server/World.luau).
+	local function hill(x: number, z: number, wide: number, tall: number, color: Color3)
+		local radius = (wide * wide + tall * tall) / (2 * tall)
+		local cap = part(stage, "Hill", Vector3.one * radius * 2, FIELD * CFrame.new(x, tall - radius, z) * CFrame.Angles(0, x, 0), color, Enum.Material.Rock)
+		cap.Shape = Enum.PartType.Ball
+	end
+	for index = -7, 7 do
+		hill(index * 135 + random:NextNumber(-40, 40), -900 - random:NextNumber(0, 90), random:NextNumber(130, 210), random:NextNumber(46, 104), SAND:Lerp(DARK, 0.62))
+		hill(index * 120 + random:NextNumber(-40, 40), -660 - random:NextNumber(0, 70), random:NextNumber(90, 150), random:NextNumber(12, 30), SAND:Lerp(DARK, 0.4))
 	end
 	for index = 1, 16 do
-		local at = Vector3.new(random:NextNumber(-110, 90), 0.3, random:NextNumber(-110, 70))
-		local bush = part(stage, "Brush", Vector3.one * random:NextNumber(1.6, 3.4), FIELD * CFrame.new(at) * CFrame.Angles(index, index * 2, 0), Color3.fromRGB(74, 74, 52))
-		bush.Material = Enum.Material.Grass
+		local at = Vector3.new(random:NextNumber(-110, 90), 0, random:NextNumber(-110, 70))
+		for _, silo in SILOS do
+			if (at - silo).Magnitude < 24 then
+				at += Vector3.new(34, 0, 0)
+			end
+		end
+		local size = random:NextNumber(0.25, 0.8)
+		if not dressed(stage, if index % 2 == 0 then "BankRockA" else "BankRockB", FIELD * CFrame.new(at + Vector3.new(0, size, 0)) * CFrame.Angles(0, index * 2, 0), size) then
+			local bush = part(stage, "Brush", Vector3.one * random:NextNumber(1.6, 3.4), FIELD * CFrame.new(at) * CFrame.Angles(index, index * 2, 0), Color3.fromRGB(74, 74, 52))
+			bush.Material = Enum.Material.Grass
+		end
 	end
 	-- The fence that was meant to be enough.
-	for index = 0, 8 do
-		rod(stage, "Post", 0.16, 7, FIELD * CFrame.new(-112 + index * 15, 3.5, 52 - index * 1.5) * UPRIGHT, STEEL)
+	local way = CFrame.Angles(0, 0.1, 0)
+	local isFenced = false
+	for index = 0, 15 do
+		isFenced = dressed(stage, "SiloFence", FIELD * CFrame.new(-52, 1.8, 46) * way * CFrame.new((index - 7.5) * 8.95, 0, 0)) or isFenced
 	end
-	for _, y in { 2.4, 4.4, 6.4 } do
-		part(stage, "Wire", Vector3.new(121, 0.07, 0.07), FIELD * CFrame.new(-52, y, 46) * CFrame.Angles(0, 0.1, 0), STEEL)
+	if not isFenced then
+		for index = 0, 8 do
+			rod(stage, "Post", 0.16, 7, FIELD * CFrame.new(-112 + index * 15, 3.5, 52 - index * 1.5) * UPRIGHT, STEEL)
+		end
+		for _, y in { 2.4, 4.4, 6.4 } do
+			part(stage, "Wire", Vector3.new(121, 0.07, 0.07), FIELD * CFrame.new(-52, y, 46) * way, STEEL)
+		end
 	end
 
 	local missiles: { Missile } = {}
 	for index, place in SILOS do
 		local at = FIELD * CFrame.new(place)
-		rod(stage, "Pad", 11, 0.8, at * CFrame.new(0, 0.1, 0) * UPRIGHT, CONCRETE)
-		rod(stage, "Rim", 5.6, 0.5, at * CFrame.new(0, 0.5, 0) * UPRIGHT, DARK)
-		local mouth = rod(stage, "Mouth", 4.8, 0.5, at * CFrame.new(0, 0.6, 0) * UPRIGHT, RUBBER)
-		part(stage, "Lid", Vector3.new(1.8, 12, 12), at * CFrame.new(10.4, 5.6, 0) * CFrame.Angles(0, 0, -0.35), CONCRETE:Lerp(DARK, 0.3))
+		-- The silo of the base with its doors open (client/SiloFx.luau), where there is one.
+		local isReal = dressed(stage, "SiloMouth", at * CFrame.new(0, 2.79, 0))
+		local mouth: Part
+		if isReal then
+			mouth = rod(stage, "Mouth", 6.7, 0.5, at * CFrame.new(0, 2.6, 0) * UPRIGHT, RUBBER)
+			for side = -1, 1, 2 do
+				local turned = CFrame.Angles(0, if side < 0 then math.pi else 0, 0)
+				dressed(stage, "SiloDoor", at * CFrame.new(0, 0, side * 8.4) * turned * CFrame.new(0.46, 5.24, 0.07))
+				dressed(stage, "SiloVent", at * CFrame.new(side * 11.6, 1.46, 11.4))
+			end
+			dressed(stage, "SiloBeacon", at * CFrame.new(11, 4.3, -10.4))
+			dressed(stage, "SiloCabinet", at * CFrame.new(-11, 2.06, -10.8))
+		else
+			rod(stage, "Pad", 11, 0.8, at * CFrame.new(0, 0.1, 0) * UPRIGHT, CONCRETE)
+			rod(stage, "Rim", 5.6, 0.5, at * CFrame.new(0, 0.5, 0) * UPRIGHT, DARK)
+			mouth = rod(stage, "Mouth", 4.8, 0.5, at * CFrame.new(0, 0.6, 0) * UPRIGHT, RUBBER)
+			part(stage, "Lid", Vector3.new(1.8, 12, 12), at * CFrame.new(10.4, 5.6, 0) * CFrame.Angles(0, 0, -0.35), CONCRETE:Lerp(DARK, 0.3))
+		end
 		-- Its length is X, and its nose is ahead.
 		local body: { { part: BasePart, at: CFrame } } = {}
 		local function has(piece: Part, spotAt: CFrame)
