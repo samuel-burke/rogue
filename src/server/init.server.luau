@@ -108,9 +108,9 @@ if Config.BiggerBase then
 end
 local rocket = Rocket.new(Workspace, LaunchSite.Pad, LaunchSite.Landing)
 Items.build()
-Items.issue("Flashlight")
 Items.issue("Sidearm")
 Items.issue("Rifle")
+Items.issue("Flashlight")
 HallStairs.build(room)
 GunRack.build(room)
 Armory.build(room)

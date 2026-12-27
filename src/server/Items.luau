@@ -1,8 +1,9 @@
 --!strict
 -- The things players find, carry and use. The server decides everything.
 --
--- A player has five slots. The first three are for the flashlight, the sidearm and the rifle, which
--- everybody has and nobody can drop (Items.issue). At most one thing is in the hand and the rest hang
+-- A player has six slots. The first three are for the sidearm, the rifle and the flashlight, which
+-- everybody has and nobody can drop (Items.issue). A player can move things to other slots, and
+-- what everybody has comes back there, also in the next game (Items.arrange, Items.Moved). At most one thing is in the hand and the rest hang
 -- on the belt, where they work just as well. What is in the hand can be put away
 -- at any time (Hands.luau, which also covers the extinguisher and heavy loads).
 -- A thing keeps its slot until it is dropped or used up. Every kind has a use, and says so (client/ItemsHud.luau, which also
@@ -105,6 +106,8 @@ Items.Spots = SPOTS
 
 local picked = Instance.new("BindableEvent")
 Items.Picked = picked.Event
+local moved = Instance.new("BindableEvent")
+Items.Moved = moved.Event -- the player, and the slot of each kind that everybody has
 
 local all: { Item } = {}
 -- Everything a player carries, last touched first.
@@ -117,6 +120,7 @@ local lastRequest: { [Player]: number } = {}
 local lastSelect: { [Player]: number } = {}
 local lastPlace: { [Player]: CFrame } = {}
 local issued: { string } = {} -- what everybody always has one of, in the order of their slots
+local belts: { [Player]: { [string]: number } } = {} -- where a player has put those
 local folder: Folder? = nil
 local remote: RemoteEvent? = nil
 
@@ -262,6 +266,95 @@ local function share(player: Player)
 end
 
 local pickUp: (Player, Item) -> ()
+
+local function isSlot(value: unknown): boolean
+	return type(value) == "number" and value % 1 == 0 and value >= 1 and value <= MAX_CARRIED
+end
+
+local function inSlot(player: Player, slot: number): Item?
+	for _, item in held[player] or {} do
+		if item.slot == slot then
+			return item
+		end
+	end
+	return nil
+end
+
+-- The slot that is kept for one of the things everybody has.
+local function homeOf(player: Player, kind: string): number?
+	local belt = belts[player]
+	return if belt and belt[kind] then belt[kind] else table.find(issued, kind)
+end
+
+local function isKept(player: Player, slot: number): boolean
+	for _, kind in issued do
+		if homeOf(player, kind) == slot then
+			return true
+		end
+	end
+	return false
+end
+
+-- The lowest slot with nothing in it. What everybody has keeps its own.
+local function freeSlot(player: Player): number?
+	for slot = 1, MAX_CARRIED do
+		if not inSlot(player, slot) and not isKept(player, slot) then
+			return slot
+		end
+	end
+	return nil
+end
+
+-- Two slots change places. One of them may be empty.
+local function move(player: Player, from: number, to: number)
+	local item, other = inSlot(player, from), inSlot(player, to)
+	if not item or from == to then
+		return
+	end
+	-- An empty slot can be kept for something that is on its way with a new body.
+	if not other and isKept(player, to) then
+		return
+	end
+	local belt: { [string]: number } = {}
+	for _, kind in issued do
+		belt[kind] = homeOf(player, kind) :: number
+	end
+	item.slot = to
+	if belt[item.kind] then
+		belt[item.kind] = to
+	end
+	if other then
+		other.slot = from
+		if belt[other.kind] then
+			belt[other.kind] = from
+		end
+	end
+	belts[player] = belt
+	share(player)
+	moved:Fire(player, table.clone(belt))
+end
+
+-- Puts what everybody has where this player had it last time.
+function Items.arrange(player: Player, saved: { [string]: number })
+	local belt, taken = {}, {}
+	for _, kind in issued do
+		local slot = saved[kind]
+		if not isSlot(slot) or taken[slot] then
+			return -- not a whole belt: from another version, so the usual one stays
+		end
+		belt[kind], taken[slot] = slot, true
+	end
+	belts[player] = belt
+	-- What was found goes to what is left.
+	local list = held[player] or {}
+	for _, item in list do
+		item.slot = belt[item.kind]
+	end
+	for _, item in list do
+		item.slot = item.slot or freeSlot(player)
+	end
+	share(player)
+end
 
 -- Lays a thing down in the world, with its prompt.
 local function lay(item: Item, cframe: CFrame)
@@ -424,15 +517,7 @@ pickUp = function(player: Player, item: Item)
 	end
 	local list = held[player] or {}
 	held[player] = list
-	-- The first slots are kept for what everybody has.
-	local free: number? = nil
-	for slot = MAX_CARRIED, #issued + 1, -1 do
-		local isFree = true
-		for _, other in list do
-			isFree = isFree and other.slot ~= slot
-		end
-		free = if isFree then slot else free
-	end
+	local free = freeSlot(player)
 	-- With every slot full, what is in the hand is swapped for the new thing.
 	-- Nothing leaves the belt unasked, and what everybody has never does.
 	local wasOut = inHand[player]
@@ -520,19 +605,16 @@ local function equip(player: Player)
 			continue
 		end
 		local list = held[player] or {}
-		for slot = 1, MAX_CARRIED do
-			local isFree = true
-			for _, other in list do
-				isFree = isFree and other.slot ~= slot
-			end
-			if isFree then
-				local item: Item = { kind = kind, home = CFrame.new(0, 0.7, -9), holder = player, slot = slot }
-				table.insert(all, item)
-				table.insert(list, item)
-				held[player] = list
-				share(player)
-				break
-			end
+		local slot = homeOf(player, kind)
+		if not slot or inSlot(player, slot) then
+			slot = freeSlot(player)
+		end
+		if slot then
+			local item: Item = { kind = kind, home = CFrame.new(0, 0.7, -9), holder = player, slot = slot }
+			table.insert(all, item)
+			table.insert(list, item)
+			held[player] = list
+			share(player)
 		end
 	end
 end
@@ -627,9 +709,13 @@ function Items.build()
 	drop.Name = "ItemsDrop"
 	drop.Parent = ReplicatedStorage
 	remote = drop
-	drop.OnServerEvent:Connect(function(player: Player, slot: unknown)
+	drop.OnServerEvent:Connect(function(player: Player, slot: unknown, from: unknown, to: unknown)
 		if type(slot) == "number" then
 			choose(player, slot)
+		elseif slot == "Move" then
+			if isSlot(from) and isSlot(to) then
+				move(player, from :: number, to :: number)
+			end
 		elseif slot == "Away" then
 			local now = os.clock()
 			if now - (lastSelect[player] or 0) >= SELECT_COOLDOWN then
@@ -650,6 +736,7 @@ function Items.build()
 		dropAll(player, if root then root.CFrame else lastPlace[player])
 		lastRequest[player] = nil
 		lastSelect[player] = nil
+		belts[player] = nil
 		lastPlace[player] = nil
 	end)
 end

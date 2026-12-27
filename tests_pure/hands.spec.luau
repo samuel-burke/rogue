@@ -522,6 +522,112 @@ return function(t)
 		isThere("in a new game")
 	end)
 
+	t.test("things change places, and keep them in a new body and a new game", function()
+		local s = setup()
+		for _, kind in { "Sidearm", "Rifle", "Flashlight" } do
+			s.Items.issue(kind)
+		end
+		local function where()
+			local list = {}
+			for _, thing in s.carried() do
+				list[thing.kind] = thing.slot
+			end
+			return `{list.Sidearm} {list.Rifle} {list.Flashlight} {list.Crowbar or "-"}`
+		end
+		local saved
+		s.Items.Moved:Connect(function(_, belt)
+			saved = belt
+		end)
+		local function move(from, to)
+			s.world.run(0.5)
+			s.world.services.ReplicatedStorage.ItemsDrop.OnServerEvent:Fire(s.player, "Move", from, to)
+		end
+		t.eq(where(), "1 2 3 -")
+		move(1, 2)
+		t.eq(where(), "2 1 3 -")
+		move(3, 6)
+		t.eq(where(), "2 1 6 -", "to an empty place")
+		s.find("Crowbar")
+		t.eq(where(), "2 1 6 3", "what is found takes what is free")
+		move(3, 1)
+		t.eq(where(), "2 3 6 1")
+		for _, bad in { 0, 7, 1.5, -1, 0 / 0, "2", {} } do
+			move(1, bad)
+			move(bad, 1)
+		end
+		move(5, 1)
+		t.eq(where(), "2 3 6 1", "nothing moves out of nowhere")
+		t.eq(saved.Rifle, 3)
+		s.player.Character.Humanoid.Died:Fire()
+		s.player.CharacterAdded:Fire(s.player.Character)
+		s.world.run(1)
+		t.eq(where(), "2 3 6 -", "a new body")
+		s.Items.reset({ Shuffle = function() end })
+		t.eq(where(), "2 3 6 -", "a new game")
+		s.Items.arrange(s.player, { Sidearm = 1, Rifle = 1, Flashlight = 3 })
+		s.Items.arrange(s.player, { Sidearm = 4 })
+		t.eq(where(), "2 3 6 -", "a save that makes no sense changes nothing")
+		s.find("Crowbar")
+		s.Items.arrange(s.player, { Sidearm = 3, Rifle = 2, Flashlight = 1 })
+		t.eq(where(), "3 2 1 4", "as it was saved")
+	end)
+
+	t.test("a slot is dragged onto another, or its number held while another is pressed", function()
+		local s = withHud()
+		local world = s.world
+		local input = world.services.UserInputService
+		local V, V2 = Vector3, roblox.Vector2
+		s.find("Crowbar")
+		s.find("KeyCard")
+		for index = 1, 6 do
+			local button = s.gui.Hotbar["Slot" .. index]
+			button.AbsolutePosition, button.AbsoluteSize = V2.new((index - 1) * 66, 500), V2.new(60, 60)
+		end
+		s.gui.Hotbar.AbsolutePosition = V2.new(0, 500)
+		local function slots()
+			local list = {}
+			for _, thing in s.carried() do
+				list[thing.slot] = thing.kind
+			end
+			return `{list[1] or "-"} {list[2] or "-"} {list[3] or "-"}`
+		end
+		local function drag(from, to)
+			local touch = { UserInputType = roblox.Enum.UserInputType.Touch, Position = V.new(from * 66 - 30, 530, 0) }
+			s.gui.Hotbar["Slot" .. from].InputBegan:Fire(touch)
+			touch.Position = V.new(to * 66 - 30, 525, 0)
+			input.InputChanged:Fire(touch)
+			local shows = s.gui.Hotbar.Slot3.Visible
+			input.InputEnded:Fire(touch)
+			s.gui.Hotbar["Slot" .. from].Activated:Fire()
+			world.run(0.5)
+			return shows
+		end
+		t.eq(s.gui.Hotbar.Slot3.Visible, false)
+		local out = s.out()
+		t.eq(drag(1, 2), true, "the empty ones show meanwhile")
+		t.eq(slots(), "KeyCard Crowbar -")
+		t.eq(s.gui.Hotbar.Slot3.Visible, false)
+		t.eq(s.out(), out, "a drag is not a tap")
+		drag(1, 3)
+		t.eq(slots(), "- Crowbar KeyCard")
+		local keys = world.services.ReplicatedStorage.Items
+		keys.Slot2.Pressed:Fire()
+		world.run(0.2)
+		keys.Slot3.Pressed:Fire()
+		keys.Slot2.Released:Fire()
+		keys.Slot3.Released:Fire()
+		world.run(0.6)
+		t.eq(slots(), "- Crowbar KeyCard", "quick hands move nothing")
+		keys.Slot2.Pressed:Fire()
+		world.run(0.6)
+		t.eq(s.gui.Hotbar.Slot1.Visible, true)
+		keys.Slot1.Pressed:Fire()
+		keys.Slot2.Released:Fire()
+		world.run(0.5)
+		t.eq(slots(), "Crowbar - KeyCard")
+		t.eq(s.gui.Hotbar.Slot2.Visible, false)
+	end)
+
 	t.test("what is found never takes the place of what everybody has", function()
 		local s = setup()
 		s.Items.issue("Flashlight")

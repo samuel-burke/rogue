@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Credits = require(script.Parent.Credits)
 local Insignia = require(script.Parent.Insignia)
+local Items = require(script.Parent.Items)
 local RecordBoard = require(script.Parent.RecordBoard)
 local SaveStore = require(script.Parent.SaveStore)
 local Service = require(script.Parent.Service)
@@ -707,6 +708,9 @@ local function onLoad(own: Own)
 	local player = Players:GetPlayerByUserId(own.userId)
 	if player then
 		publish(player)
+		if next(save.belt) then
+			Items.arrange(player, save.belt)
+		end
 	end
 	shareCrew()
 	changed:Fire()
@@ -727,6 +731,12 @@ function Ranks.start(newRound: Instance, room: Instance)
 	round = newRound
 	RecordBoard.build(room)
 	SaveStore.start()
+	Items.Moved:Connect(function(player: Player, belt: { [string]: number })
+		local own = ownOf(player)
+		if own then
+			SaveStore.gain(own).belt = belt
+		end
+	end)
 	Players.PlayerAdded:Connect(join)
 	for _, player in Players:GetPlayers() do
 		join(player)

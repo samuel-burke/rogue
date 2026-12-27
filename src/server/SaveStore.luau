@@ -37,6 +37,7 @@ export type Save = {
 	daily: Period,
 	weekly: Period,
 	best: Best,
+	belt: Counts, -- the slot of what everybody has, once the player has moved anything
 }
 export type Own = {
 	userId: number,
@@ -81,6 +82,7 @@ local function empty(): Save
 		daily = { number = 0, count = {}, paid = {} },
 		weekly = { number = 0, count = {}, paid = {} },
 		best = { hold = 0, fast = 0, threat = 0, streak = 0 },
+		belt = {},
 	}
 end
 
@@ -144,6 +146,7 @@ local function clean(value: unknown): Save?
 		daily = period(raw.daily),
 		weekly = period(raw.weekly),
 		best = { hold = best.hold or 0, fast = best.fast or 0, threat = best.threat or 0, streak = best.streak or 0 },
+		belt = counts(raw.belt),
 	}
 end
 
@@ -196,6 +199,7 @@ local function merge(a: Save, b: Save): Save
 			threat = math.max(a.best.threat, b.best.threat),
 			streak = math.max(a.best.streak, b.best.streak, streak),
 		},
+		belt = if next(b.belt) then b.belt else a.belt,
 	}
 end
 

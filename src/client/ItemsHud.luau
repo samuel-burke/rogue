@@ -6,6 +6,9 @@
 -- higher up, so it can still be seen. Also what a thing is for, and where the one in the
 -- hand goes. Nothing here runs every frame.
 --
+-- Things can change places: drag one onto another with a thumb or with the pointer (Left Alt,
+-- Pointer.luau), or hold its number and press another. The empty places show while that goes on.
+--
 -- From the server (server/Hands.luau): `InHand`, `Load`, `Carrying` and `Can`.
 
 local CollectionService = game:GetService("CollectionService")
@@ -28,6 +31,8 @@ local SLOT, GAP = 60, 6
 local CAN = ItemKinds.Slots + 1 -- the extinguisher's place, after the slots
 local RIDING = 0.7 -- how big the bar is in a car
 local USE_SECONDS = 6 -- how long a new thing says what it is for
+local DRAG = 14 -- pixels before a press on a slot is a drag
+local HOLD = 0.4 -- seconds a number is down before the next one changes places with it. Quick hands overlap less
 local LINE = 0.75 -- how clear the edge of a slot is that is not in the hand
 
 local player = Players.LocalPlayer
@@ -167,7 +172,7 @@ function ItemsHud.start()
 	context.Name = "Items"
 	context.Priority = 900
 	context.Sink = false
-	local function press(title: string, keys: { Enum.KeyCode }, act: () -> (), button: TextButton?)
+	local function press(title: string, keys: { Enum.KeyCode }, act: () -> (), button: TextButton?, letGo: (() -> ())?)
 		local action = Instance.new("InputAction")
 		action.Name = title
 		action.Type = Enum.InputActionType.Bool
@@ -183,6 +188,9 @@ function ItemsHud.start()
 		end
 		action.Parent = context
 		action.Pressed:Connect(act)
+		if letGo then
+			action.Released:Connect(letGo)
+		end
 	end
 	context.Parent = ReplicatedStorage
 
@@ -291,6 +299,69 @@ function ItemsHud.start()
 			end
 		end
 	end
+	-- CHANGING PLACES
+	type Drag = { input: InputObject, from: number, at: Vector3, isOn: boolean }
+	local drag: Drag? = nil
+	local lifted: number? = nil -- the place that is being moved
+	local downKey, downAt, droppedAt = 0, 0, 0
+	local lay: () -> ()
+	local function mayMove(place: number): boolean
+		return place ~= CAN and isFree() and isFull(place)
+	end
+	local function swapWith(place: number)
+		local from = lifted
+		lifted = nil
+		downKey = 0
+		if from and from ~= place and place ~= CAN then
+			remote:FireServer("Move", from, place)
+			Sounds.play("PickUp")
+		end
+		lay()
+	end
+	-- The place under this point of the screen, with a little room round it.
+	local function placeAt(at: Vector3): number?
+		for index, slot in slots do
+			local corner, size = slot.button.AbsolutePosition, slot.button.AbsoluteSize
+			if index ~= CAN and index ~= lifted and at.X >= corner.X - GAP / 2 and at.X <= corner.X + size.X + GAP / 2 and at.Y >= corner.Y - 30 and at.Y <= corner.Y + size.Y + 30 then
+				return index
+			end
+		end
+		return nil
+	end
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		local current = drag
+		if not current or (input ~= current.input and not (input.UserInputType == Enum.UserInputType.MouseMovement and current.input.UserInputType == Enum.UserInputType.MouseButton1)) then
+			return
+		end
+		if not current.isOn and (input.Position - current.at).Magnitude > DRAG then
+			current.isOn = true
+			lifted = current.from
+			lay()
+		end
+		if current.isOn then
+			-- It goes with the finger.
+			local button = slots[current.from].button
+			local corner = bar.AbsolutePosition
+			button.Position = UDim2.fromOffset(input.Position.X - corner.X - SLOT / 2, input.Position.Y - corner.Y - SLOT / 2)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		local current = drag
+		if not current or input ~= current.input then
+			return
+		end
+		drag = nil
+		if current.isOn then
+			droppedAt = os.clock()
+			swapWith(placeAt(input.Position) or current.from)
+		end
+	end)
+
+	UserInputService.WindowFocusReleased:Connect(function()
+		drag, lifted, downKey = nil, nil, 0
+		lay()
+	end)
+
 	press("Drop", { Enum.KeyCode.Backspace, Enum.KeyCode.DPadDown }, function()
 		if not isFree() then
 			return
@@ -326,10 +397,39 @@ function ItemsHud.start()
 	end, awayButton)
 	for index, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven } do
 		press("Slot" .. index, { key }, function()
+			if lifted and lifted ~= index and not drag then
+				swapWith(index)
+				return
+			end
+			downAt = os.clock()
+			local mine = downAt
+			downKey = index
 			choose(index)
+			task.delay(HOLD, function()
+				if downKey == index and downAt == mine and not drag and mayMove(index) then
+					lifted = index
+					lay()
+				end
+			end)
+		end, nil, function()
+			if downKey == index then
+				downKey = 0
+				if lifted == index and not drag then
+					lifted = nil
+					lay()
+				end
+			end
 		end)
-		slots[index].button.Activated:Connect(function()
-			choose(index)
+		local button = slots[index].button
+		button.InputBegan:Connect(function(input: InputObject)
+			if (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) and not drag and mayMove(index) then
+				drag = { input = input, from = index, at = input.Position, isOn = false }
+			end
+		end)
+		button.Activated:Connect(function()
+			if os.clock() - droppedAt > 0.15 then
+				choose(index)
+			end
 		end)
 	end
 	press("Before", { Enum.KeyCode.DPadLeft }, function()
@@ -447,7 +547,10 @@ function ItemsHud.start()
 	local newest: { title: string, use: string }? = nil -- what the words above the bar are about
 
 	-- Puts the bar along the bottom, or away when something else has the screen.
-	local function lay()
+	lay = function()
+		if lifted and not mayMove(lifted) then
+			lifted, drag = nil, nil
+		end
 		local preferred = UserInputService.PreferredInput
 		local isTouch = preferred == Enum.PreferredInput.Touch
 		local can = player:GetAttribute("Can")
@@ -476,12 +579,15 @@ function ItemsHud.start()
 			local rounds = slot.button:FindFirstChild("Rounds") :: TextLabel
 			rounds.Text = if type(spare) == "number" and spare < 10000 then tostring(spare) else ""
 			rounds.TextColor3 = if spare == 0 then RED else WHITE
-			slot.button.Visible = mine ~= ""
-			if mine ~= "" then
-				slot.button.Position = UDim2.fromOffset(shown * (SLOT + GAP), 0)
+			-- While something is being moved, the empty places show too.
+			local isPlace = mine ~= "" or (lifted ~= nil and index ~= CAN)
+			slot.button.Visible = isPlace
+			slot.button.ZIndex = if index == lifted then 3 else 1
+			if isPlace then
+				slot.button.Position = UDim2.fromOffset(shown * (SLOT + GAP), if index == lifted then -10 else 0)
 				shown += 1
 			end
-			local isHeld = index == place
+			local isHeld = if lifted then index == lifted else index == place
 			slot.stroke.Transparency = if isHeld then 0.1 else LINE
 			slot.button.BackgroundTransparency = if isHeld then 0.2 else 0.55
 			slot.view.ImageTransparency = if isRiding then 0.35 else 0
