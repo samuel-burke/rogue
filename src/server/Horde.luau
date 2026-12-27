@@ -358,6 +358,9 @@ local function sendWar(current: Rules.State, dt: number, crew: number)
 		return
 	end
 	local from = Rules.FROM[random:NextInteger(1, #Rules.FROM)]
+	if kind == "Overseer" then
+		HuntNews.say("Something big is out there, and it gives the others their orders.", "Bad")
+	end
 	War.send(kind, from, crew, current.day, 1 + (current.push - 1) * Rules.TOUGHER)
 end
 

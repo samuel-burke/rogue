@@ -65,6 +65,9 @@ export type Machine = {
 	wasFor: number,
 	freeFor: number, -- so long it goes straight, to get out of somewhere
 	falls: number, -- seconds until a Dropgun is on the ground
+	stompIn: number?, -- an Overseer has its foot up
+	stompAt: number, -- seconds before it lifts that again
+	hasCalled: boolean,
 	isGone: boolean,
 	onHurt: (player: Player?, much: number, isWeak: boolean, from: Vector3?) -> (),
 }
@@ -168,6 +171,15 @@ local function hurt(machine: Machine, player: Player?, much: number, isWeak: boo
 	if machine.state.kind == "Scorcher" or machine.state.kind == "Sapper" then
 		burnt = machine.at
 	end
+	if machine.state.kind == "Overseer" then
+		-- Nobody tells the others what to do now.
+		for _, other in War.list do
+			if other.falls <= 0 and other.state.kind ~= "Overseer" then
+				Rules.go(other.state, "Rest", Rules.CUT)
+				count(other.model, "Cut")
+			end
+		end
+	end
 	set(model, "Phase", "Rest")
 	set(model, "Mode", "Down")
 	model:SetAttribute("Hits", 2)
@@ -256,6 +268,9 @@ function War.send(kind: Rules.Kind, from: Vector3, crew: number, day: number, ti
 		wasFor = 0,
 		freeFor = 0,
 		falls = if kind == "Dropgun" then math.huge else 0,
+		stompIn = nil,
+		stompAt = 0,
+		hasCalled = false,
 		isGone = false,
 		onHurt = function(player: Player?, much: number, isWeak: boolean, where: Vector3?)
 			hurt(machine, player, much, isWeak, where)
@@ -314,6 +329,11 @@ local function choose(machine: Machine, crowd: { Near }, from: Vector3?): (Near?
 	end
 	machine.prey = best and best.player
 	return best, if best then ((best.root.Position - machine.at) * FLAT).Magnitude else math.huge
+end
+
+-- How much faster its guns turn with somebody to tell it where.
+local function led(machine: Machine): number
+	return if machine.state.isLed then Rules.LED_SWEEP else 1
 end
 
 -- BREACHER --------------------------------------------------------------------------------
@@ -442,7 +462,7 @@ local function snipe(machine: Machine, dt: number, crowd: { Near })
 	machine.lostFor = if seen then 0 else machine.lostFor + dt
 	if state.phase == "Warn" then
 		if near and seen then
-			machine.spot = machine.spot:Lerp(seen, 1 - math.exp(-Rules.FINDS * dt))
+			machine.spot = machine.spot:Lerp(seen, 1 - math.exp(-Rules.FINDS * led(machine) * dt))
 		elseif machine.lostFor > 0.8 then
 			-- Behind something: it looks for them from somewhere else.
 			Rules.go(state, "Move")
@@ -506,7 +526,7 @@ local function track(machine: Machine, dt: number, crowd: { Near })
 	local isFiring = state.phase == "Act"
 	if near then
 		local goal = seen or near.root.Position
-		machine.spot = Rules.sweep(from, machine.spot, goal, (if isFiring then Rules.SWEEP else Rules.SWEEP * 3) * dt)
+		machine.spot = Rules.sweep(from, machine.spot, goal, (if isFiring then Rules.SWEEP * led(machine) else Rules.SWEEP * 3) * dt)
 		if not isFiring and (far > Rules.KEEPS + 12 or not seen) then
 			walk(machine, if goal.Z < DoorRules.Z then Vector3.new(math.clamp(goal.X, -5, 5), 0, 52) else goal, dt)
 		elseif far > Rules.KEEPS then
@@ -561,7 +581,7 @@ local function scorch(machine: Machine, dt: number, crowd: { Near })
 	local isFiring = state.phase == "Act"
 	if near then
 		local goal = seen or near.root.Position
-		machine.spot = Rules.sweep(from, machine.spot, goal, (if isFiring then Rules.FLAME_SWEEP else 3) * dt)
+		machine.spot = Rules.sweep(from, machine.spot, goal, (if isFiring then Rules.FLAME_SWEEP * led(machine) else 3) * dt)
 		if state.phase == "Rest" then
 			set(machine.model, "Mode", "Stand")
 		elseif isFiring then
@@ -1112,7 +1132,7 @@ local function dropgun(machine: Machine, dt: number, crowd: { Near })
 	local seen = near and Raid.seenAt(from, near.player, near.root)
 	local isFiring = state.phase == "Act"
 	if near then
-		machine.spot = Rules.sweep(from, machine.spot, seen or near.root.Position, (if isFiring then Rules.TWIN_SWEEP else 3) * dt)
+		machine.spot = Rules.sweep(from, machine.spot, seen or near.root.Position, (if isFiring then Rules.TWIN_SWEEP * led(machine) else 3) * dt)
 	end
 	if Rules.step(state, dt, seen ~= nil and far < Rules.KINDS.Dropgun.RANGE * StormRules.sight(Storm.thick())) == "Act" then
 		machine.burstAt = 0
@@ -1122,7 +1142,102 @@ local function dropgun(machine: Machine, dt: number, crowd: { Near })
 	end
 end
 
-local THINK: { [Rules.Kind]: (Machine, number, { Near }) -> () } = { Breacher = breach, Longshot = snipe, Tracker = track, Scorcher = scorch, Volley = bombard, Crusher = crush, Sapper = sap, Blackout = blackout, Dropgun = dropgun }
+-- OVERSEER ---------------------------------------------------------------------------------------
+
+-- One round out of its cannon: whatever the line meets, and what stands near that.
+local function shell(machine: Machine, from: Vector3, crowd: { Near })
+	local info = Rules.KINDS.Overseer
+	local way = (machine.spot - from).Unit * info.RANGE
+	local hit = Workspace:Raycast(from, way)
+	local at = if hit then hit.Position else from + way
+	machine.model:SetAttribute("Shell", at) -- client/WarMachines.luau
+	count(machine.model, "Shots")
+	local over = at - way.Unit * 0.6 + Vector3.new(0, 1, 0)
+	local rides: { [Model]: boolean } = {}
+	for _, near in crowd do
+		local to = near.root.Position
+		local much = Rules.shell((to - at).Magnitude)
+		if much > 0 and (Raid.clear(over, to) or (to - at).Magnitude < 3) then
+			local ride = Ride.of(humanoidOf(near))
+			if ride then
+				if rides[ride.model] then
+					continue
+				end
+				rides[ride.model] = true
+			end
+			Raid.strike(at, if ((to - at) * FLAT).Magnitude > 0.1 then ((to - at) * FLAT).Unit else way.Unit * FLAT, near, much, info.RIDE)
+		end
+	end
+end
+
+local function stomp(machine: Machine, crowd: { Near })
+	count(machine.model, "Struck")
+	for _, near in crowd do
+		local way = (near.root.Position - machine.at) * FLAT
+		if way.Magnitude < Rules.STOMP_WIDE and math.abs(near.root.Position.Y - machine.at.Y) < 7 and Raid.clear(machine.at + UP, near.root.Position) then
+			Raid.strike(machine.at, if way.Magnitude > 0.1 then way.Unit else machine.look, near, Rules.STOMP_HARM * (1 - 0.5 * way.Magnitude / Rules.STOMP_WIDE), 1)
+		end
+	end
+end
+
+local function oversee(machine: Machine, dt: number, crowd: { Near })
+	local state = machine.state
+	local info = Rules.KINDS.Overseer
+	local from = spotOf(machine, Rules.SHELLS)
+	local near, far = choose(machine, crowd, from)
+	local seen = near and Raid.seenAt(from, near.player, near.root)
+	if not machine.hasCalled and machine.hull.left < machine.hull.most * Rules.CALLS_AT then
+		machine.hasCalled = true
+		count(machine.model, "Calls")
+		if War.has("Dropgun") and near then
+			for _ = 1, Rules.calls(machine.crew) do
+				War.send("Dropgun", machine.at, machine.crew, 1, Rules.CALLED)
+			end
+		end
+	end
+	-- Its foot, for who thinks that it is safe right under it.
+	machine.stompAt -= dt
+	local isUp = machine.stompIn
+	if isUp then
+		machine.stompIn = isUp - dt
+		if isUp - dt <= 0 then
+			machine.stompIn = nil
+			stomp(machine, crowd)
+		end
+	elseif machine.stompAt <= 0 and near and far < Rules.STOMP_NEAR and math.abs(near.root.Position.Y - machine.at.Y) < 7 then
+		machine.stompIn, machine.stompAt = Rules.STOMP_WARN, Rules.STOMP_AGAIN
+		count(machine.model, "Stomps")
+	end
+	local isFiring = state.phase == "Act"
+	if near then
+		local goal = seen or near.root.Position
+		-- At their feet: that is where it goes up.
+		machine.spot = Rules.sweep(from, machine.spot, goal - Vector3.new(0, 2, 0), (if isFiring then Rules.SHELL_SWEEP else 3) * dt)
+		if machine.stompIn or state.phase == "Rest" then
+			set(machine.model, "Mode", "Stand")
+		elseif isFiring or state.phase == "Warn" then
+			face(machine, goal, dt * 0.7)
+		elseif far > Rules.STANDS_OFF[2] or (not seen and far > Rules.STANDS_OFF[1]) then
+			walk(machine, if goal.Z < DoorRules.Z then Vector3.new(math.clamp(goal.X, -8, 8), 0, DoorRules.Z + 32) else goal, dt)
+		else
+			face(machine, goal, dt)
+		end
+	elseif not machine.stompIn then
+		walk(machine, Vector3.new(0, 0, 90), dt)
+	end
+	if Rules.step(state, dt, seen ~= nil and far < info.RANGE * StormRules.sight(Storm.thick())) == "Act" then
+		machine.burstAt = 0
+	end
+	if state.phase == "Act" then
+		machine.burstAt -= dt
+		if machine.burstAt <= 0 then
+			machine.burstAt += Rules.SHELL_EVERY
+			shell(machine, from, crowd)
+		end
+	end
+end
+
+local THINK: { [Rules.Kind]: (Machine, number, { Near }) -> () } = { Breacher = breach, Longshot = snipe, Tracker = track, Scorcher = scorch, Volley = bombard, Crusher = crush, Sapper = sap, Blackout = blackout, Dropgun = dropgun, Overseer = oversee }
 
 -- A car at speed costs it something, and the car a good deal more. None of them falls over.
 local function ram()
@@ -1166,7 +1281,12 @@ function War.step(dt: number, crowd: { Near }): number
 	walls = 0
 	Raid.look(folder)
 	ram()
+	local isLed = false
+	for _, machine in War.list do
+		isLed = isLed or machine.state.kind == "Overseer"
+	end
 	for _, machine in table.clone(War.list) do
+		machine.state.isLed = isLed and machine.state.kind ~= "Overseer"
 		if machine.isGone then
 			continue
 		end

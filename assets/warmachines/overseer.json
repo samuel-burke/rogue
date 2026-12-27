@@ -283,6 +283,108 @@
    ]
   }
  ],
+ "pose": {
+  "RightUpperLeg": [
+   -16,
+   0,
+   4
+  ],
+  "RightLowerLeg": [
+   -16,
+   0,
+   0
+  ],
+  "RightFoot": [
+   32,
+   0,
+   0
+  ],
+  "LeftUpperLeg": [
+   30,
+   0,
+   -4
+  ],
+  "LeftLowerLeg": [
+   -26,
+   0,
+   0
+  ],
+  "LeftFoot": [
+   -4,
+   0,
+   0
+  ],
+  "LowerTorso": [
+   0,
+   0,
+   0
+  ],
+  "UpperTorso": [
+   -3,
+   14,
+   0
+  ],
+  "Head": [
+   10,
+   2,
+   0
+  ],
+  "RightUpperArm": [
+   8,
+   0,
+   10
+  ],
+  "RightLowerArm": [
+   48,
+   0,
+   0
+  ],
+  "Cannon": [
+   26,
+   0,
+   0
+  ],
+  "LeftUpperArm": [
+   -12,
+   0,
+   -8
+  ],
+  "LeftLowerArm": [
+   22,
+   0,
+   0
+  ],
+  "RightFrontSkirt": [
+   8,
+   0,
+   0
+  ],
+  "LeftFrontSkirt": [
+   26,
+   0,
+   0
+  ],
+  "RightBackSkirt": [
+   -18,
+   0,
+   0
+  ],
+  "LeftBackSkirt": [
+   -6,
+   0,
+   0
+  ],
+  "RightSideSkirt": [
+   0,
+   0,
+   8
+  ],
+  "LeftSideSkirt": [
+   0,
+   0,
+   -8
+  ]
+ },
  "parts": {
   "LowerTorso_Body": {
    "bone": "LowerTorso",

@@ -30,13 +30,14 @@ local NONE = CFrame.identity
 local DARK = Color3.fromRGB(26, 8, 7)
 local RED, BRIGHT, WHITE = Color3.fromRGB(255, 40, 25), Color3.fromRGB(255, 120, 90), Color3.fromRGB(225, 240, 255)
 local TRACER = Color3.fromRGB(255, 178, 92)
-local STEPS: { [string]: number } = { Breacher = 4.6, Longshot = 5.6, Tracker = 5, Scorcher = 4.2, Volley = 3.4, Crusher = 5, Sapper = 7, Blackout = 4.4, Dropgun = 5 } -- studs from one to the next
+local STEPS: { [string]: number } = { Breacher = 4.6, Longshot = 5.6, Tracker = 5, Scorcher = 4.2, Volley = 3.4, Crusher = 5, Sapper = 7, Blackout = 4.4, Dropgun = 5, Overseer = 6.2 } -- studs from one to the next
 local MUZZLES: { [string]: { any } } = { -- bone, and where from there
 	Longshot = { { "Cannon", Vector3.new(0, 0, -7.7) } },
 	Tracker = { { "RightBarrels", Vector3.new(0, 0, -3.4) }, { "LeftBarrels", Vector3.new(0, 0, -3.4) } },
 	Scorcher = { { "RightLowerArm", Vector3.new(0, -5.6, -0.13) } },
 	Volley = { { "Pods", Vector3.new(0, 0.07, -2.8) } },
 	Dropgun = { { "RightGun", Vector3.new(0, 0, -4.35) }, { "LeftGun", Vector3.new(0, 0, -4.35) } },
+	Overseer = { { "Cannon", Vector3.new(0, -5.85, -0.2) } },
 }
 -- The joint that brings a gun on to what it aims at, once the pose is made (shared/Aim.luau),
 -- and which way its barrel points. The Tracker has two.
@@ -45,8 +46,9 @@ local AIMS: { [string]: { any } } = {
 	Tracker = { { "RightBarrels", 1, -Vector3.zAxis }, { "LeftBarrels", 2, -Vector3.zAxis } },
 	Scorcher = { { "RightLowerArm", 1, -Vector3.yAxis } },
 	Dropgun = { { "RightGun", 1, -Vector3.zAxis }, { "LeftGun", 2, -Vector3.zAxis } },
+	Overseer = { { "Cannon", 1, -Vector3.yAxis } },
 }
-local AIMS_IN = { Longshot = { Warn = true, Lock = true, Act = true }, Tracker = { Warn = true, Act = true }, Scorcher = { Warn = true, Act = true }, Dropgun = { Act = true } }
+local AIMS_IN = { Longshot = { Warn = true, Lock = true, Act = true }, Tracker = { Warn = true, Act = true }, Scorcher = { Warn = true, Act = true }, Dropgun = { Act = true }, Overseer = { Warn = true, Act = true } }
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local TRACKED = { Tracker = true, Crusher = true, Sapper = true } -- it rolls
 local LINK = 0.363 -- studs from one link of a track to the next
@@ -91,6 +93,8 @@ type Machine = {
 	pops: number,
 	isParked: boolean,
 	hasLanded: boolean,
+	stompAt: number,
+	callAt: number,
 	links: { RBXScriptConnection },
 	flame: Attachment?, -- what a Scorcher burns with
 	flamePoints: { ParticleEmitter },
@@ -610,6 +614,8 @@ local function add(model: Instance)
 		pops = 0,
 		isParked = false,
 		hasLanded = model:GetAttribute("Mode") == "Down",
+		stompAt = -10,
+		callAt = -10,
 		links = {},
 		flame = nil,
 		flamePoints = {},
@@ -699,6 +705,14 @@ local function add(model: Instance)
 				Foley.at("WarPlate", at)
 				Foley.at("WarServo", at)
 			end
+		elseif machine.kind == "Overseer" then
+			if machine.phase == "Warn" then
+				Foley.at("WarWind", at)
+				Foley.at("WarLock", at)
+			elseif machine.phase == "Rest" then
+				Foley.at("WarSteam", at)
+				Foley.at("WarServo", at)
+			end
 		elseif machine.kind == "Crusher" then
 			if machine.phase == "Warn" then
 				Foley.at("WarWind", at)
@@ -759,6 +773,15 @@ local function add(model: Instance)
 			shake(under, 130, 1.1)
 			return
 		end
+		if kind == "Overseer" then
+			local under = body.Position - middle + body.CFrame.LookVector * 3
+			Foley.at("SiegeStep", under)
+			for way = 0, 7 do
+				WalkerFx.dust(under + Vector3.new(math.cos(way * 0.785), 0, math.sin(way * 0.785)) * 5, 8, 4)
+			end
+			shake(under, 120, 1.1)
+			return
+		end
 		if kind == "Crusher" then
 			local under = body.Position - middle + body.CFrame.LookVector * Rules.HAMMER
 			Foley.at("SiegeStep", under)
@@ -772,6 +795,24 @@ local function add(model: Instance)
 		local at = body.Position + body.CFrame.LookVector * 5
 		WalkerFx.sparks(at, 34)
 		WalkerFx.dust(body.Position - middle + body.CFrame.LookVector * 5, 16, 2.6)
+	end)
+	on("Stomps", function()
+		machine.stompAt = os.clock()
+		Foley.at("WarServo", body.Position)
+		Foley.at("WarWind", body.Position)
+	end)
+	on("Calls", function()
+		-- Its arm goes up, and something answers.
+		machine.callAt = os.clock()
+		Foley.at("WarFind", body.Position)
+		Foley.at("HeliCharge", body.Position)
+		shake(body.Position, 150, 0.4)
+	end)
+	on("Cut", function()
+		-- Nobody tells it anything now.
+		Foley.at("ArmLimp", body.Position)
+		WalkerFx.arc(body.Position, body.Position + Vector3.new(math.random(-20, 20), 25, math.random(-20, 20)) / 10, Color3.fromRGB(150, 210, 255))
+		WalkerFx.sparks(body.Position + Vector3.new(0, 2, 0), 16)
 	end)
 	on("Rocket", function()
 		local to = model:GetAttribute("Rocket")
@@ -806,6 +847,26 @@ local function add(model: Instance)
 			return
 		elseif machine.kind == "Blackout" then
 			pulse(body.Position)
+			return
+		elseif machine.kind == "Overseer" then
+			local to = model:GetAttribute("Shell")
+			if typeof(to) ~= "Vector3" then
+				return
+			end
+			machine.rounds += 1
+			local from = if machine.isParked then body.Position else muzzle(machine, 1)
+			Foley.at("HeliShot", from)
+			Foley.at("WarRam", from)
+			streak(from, to, TRACER, 0.7, 0.09)
+			burst(from, 3, 1.8)
+			WalkerFx.flash(from, TRACER)
+			shake(from, 90, 0.35)
+			-- Where it comes down.
+			Foley.at("WarBurst", to)
+			burst(to + Vector3.new(0, 0.8, 0), 14, 4.2)
+			WalkerFx.dust(to, 14, 3)
+			WalkerFx.sparks(to + Vector3.new(0, 0.5, 0), 22)
+			shake(to, 60, 0.7)
 			return
 		end
 		Foley.at("WarRail", body.Position)
@@ -1232,7 +1293,70 @@ local function dropgun(machine: Machine, clock: number, joints: Joints)
 	end
 end
 
-local MOVES: { [string]: (Machine, number, Joints, number) -> () } = { Breacher = breacher, Longshot = longshot, Tracker = tracker, Scorcher = scorcher, Volley = volley, Crusher = crusher, Sapper = sapper, Blackout = blackout, Dropgun = dropgun }
+local function overseer(machine: Machine, clock: number, joints: Joints)
+	local stance = WarFrames.Overseer.STANCE
+	local t = clock - machine.phaseAt
+	local phase = machine.phase
+	local isWalking = machine.pace > 1.2
+	if isWalking then
+		local walk = Figures.walk(machine.walked, 1, 0)
+		for name, joint in walk.joints do
+			if string.find(name, "Leg") or string.find(name, "Foot") then
+				joints[name] = joint
+			end
+		end
+	end
+	local gait = math.min(1, machine.pace / 6)
+	local sway = math.sin(machine.walked * math.pi) * gait
+	-- The shot goes through all of it, from the hand to the heels.
+	local shot = clock - machine.shotAt
+	local kick = if shot < 0 or shot > 1.5 then 0 elseif shot < 0.04 then shot / 0.04 else math.exp(-(shot - 0.04) * 6)
+	local up = if phase == "Warn" then smooth(t / 0.7) elseif phase == "Act" then 1 elseif phase == "Rest" then 1 - smooth((t - 0.5) / 0.9) else 0
+	joints.LowerTorso = stance.LowerTorso or NONE
+	joints.LowerTorso *= turn(0, 0.05 * sway, 0.035 * sway)
+	joints.UpperTorso = turn(-0.05 * up + 0.12 * kick, -0.05 * sway + 0.1 * up - 0.09 * kick, 0) * stance.UpperTorso
+	joints.Head = turn(0.04 * math.sin(clock * 0.9 + machine.seed), math.sin(clock * 0.5 + machine.seed) * 0.4 * (1 - up), 0) * stance.Head
+	joints.RightUpperArm = stance.RightUpperArm * turn(0.28 * up - 0.3 * kick, 0, 0)
+	joints.RightLowerArm = stance.RightLowerArm * turn(0.12 * up + 0.22 * kick)
+	joints.LeftUpperArm = stance.LeftUpperArm * turn(-0.22 * sway, 0, 0)
+	machine.shown.CannonKick = CFrame.new(0, 1.1 * kick * machine.tall, 0)
+	-- Its foot: up slowly, held, and down with all of it.
+	local lifted = clock - machine.stompAt
+	local foot = 0
+	if lifted < Rules.STOMP_WARN then
+		foot = smooth(lifted / (Rules.STOMP_WARN * 0.7))
+	elseif lifted < Rules.STOMP_WARN + 0.08 then
+		foot = 1 - (lifted - Rules.STOMP_WARN) / 0.08
+	end
+	if foot > 0 then
+		machine.shown.LeftUpperLeg = stance.LeftUpperLeg:Lerp(turn(1.35, 0, -0.08), foot)
+		machine.shown.LeftLowerLeg = stance.LeftLowerLeg:Lerp(turn(-1.15), foot)
+		machine.shown.LeftFoot = stance.LeftFoot:Lerp(turn(-0.1), foot)
+		joints.LeftUpperLeg, joints.LeftLowerLeg, joints.LeftFoot = nil, nil, nil
+		joints.UpperTorso *= turn(0.1 * foot, 0, 0.08 * foot)
+	end
+	-- It points at the sky, and they come out of that.
+	local called = clock - machine.callAt
+	if called < 2.4 then
+		local arm = smooth(called / 0.5) * (1 - smooth((called - 1.8) / 0.6))
+		joints.LeftUpperArm = stance.LeftUpperArm:Lerp(turn(2.7, 0, -0.25), arm)
+		joints.LeftLowerArm = stance.LeftLowerArm:Lerp(turn(0.15), arm)
+		joints.Head *= turn(0.35 * arm)
+	end
+	-- The plates on its hips go with its legs, and never through them.
+	for _, side in { "Right", "Left" } do
+		local leg = machine.shown[side .. "UpperLeg"] or stance[side .. "UpperLeg"]
+		local ahead = math.atan2(leg.UpVector.Z, leg.UpVector.Y) -- over nought: forward
+		joints[side .. "FrontSkirt"] = turn(math.max(0.06, ahead * 0.95) + 0.03 * math.abs(sway))
+		joints[side .. "BackSkirt"] = turn(math.min(-0.06, ahead * 0.95) - 0.03 * math.abs(sway))
+	end
+	if phase == "Rest" and t > 0.35 and not machine.steamed then
+		machine.steamed = true
+		steam((Figures.spot(machine.figure, "Cannon") * CFrame.new(Vector3.new(0, -3, -0.4) * machine.tall)).Position, 20)
+	end
+end
+
+local MOVES: { [string]: (Machine, number, Joints, number) -> () } = { Breacher = breacher, Longshot = longshot, Tracker = tracker, Scorcher = scorcher, Volley = volley, Crusher = crusher, Sapper = sapper, Blackout = blackout, Dropgun = dropgun, Overseer = overseer }
 
 -- What is lit on it, the line it aims along, and what smokes.
 local function show(machine: Machine, clock: number, eye: Vector3)

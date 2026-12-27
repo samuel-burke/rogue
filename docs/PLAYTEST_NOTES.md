@@ -2,6 +2,13 @@
 
 Written by Claude Code on the Mac, for the cloud side. Works, broken, or a number to change.
 
+## For version 53: the Overseer (Dec 27)
+
+- The last of the ten, and the biggest that walks: about 17 studs. With the fifth wave of day 1, later with about every other wave from the third (day 2) or the second (day 3 on), on top of the others.
+- While it stands the others rest 35 % less and turn their guns 25 % faster. Their warnings stay as long as they were. When it goes down they stand there for 3 s.
+- Three or four shells, 38 harm in the middle and 8 studs wide. Under it: its foot, 50 harm within 13 studs, 0.85 s after it lifts it.
+- At half its health it calls one Drop Gun, three for a crew of twelve, each at 60 %.
+
 ## For version 52: Sapper, Blackout, Drop Gun (Dec 27)
 
 - A Drop Gun comes with the second wave of day 1, a Sapper with the third, a Blackout with the fourth. All nine are met in five waves.

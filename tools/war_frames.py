@@ -1,7 +1,7 @@
 """Writes src/shared/WarFrames.luau: how the war machines hang together and how they stand, out of
 assets/warmachines/<name>.json (export_war.py). Run from the project folder."""
 import json, math
-NAMES = ["breacher", "longshot", "tracker", "scorcher", "volley", "crusher", "sapper", "blackout", "dropgun"]
+NAMES = ["breacher", "longshot", "tracker", "scorcher", "volley", "crusher", "sapper", "blackout", "dropgun", "overseer"]
 def mul(a, b): return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
 def turn(r):  # Blender's XYZ: X first
     x, y, z = (math.radians(v) for v in r); c, s = math.cos, math.sin

@@ -44,6 +44,8 @@ return function(t: any)
 		Sapper = { of = function(crew) return WarRules.hits("Sapper", crew, day) end, least = 1.5 },
 		Blackout = { of = function(crew) return WarRules.hits("Blackout", crew, day) end, least = 1.5 },
 		Dropgun = { of = function(crew) return WarRules.hits("Dropgun", crew, day) end, least = 1.5 },
+		Overseer = { of = function(crew) return WarRules.hits("Overseer", crew, day) end, least = 1.5 },
+		["Drop Guns it calls"] = { of = function(crew) return WarRules.calls(crew) * WarRules.hits("Dropgun", crew, day) end, least = 1.5 },
 		["mines at once"] = { of = function(crew) return WarRules.mines(crew) end, least = 1.5 },
 		["rockets in a volley"] = { of = function(crew) return WarRules.rockets(crew) end, least = 1.5 },
 		["war machines"] = { of = function(crew) return WarRules.count(1, 1, crew) end, least = 3 },

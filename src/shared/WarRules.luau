@@ -22,13 +22,17 @@
 --             and whatever is near it go out. What it lives on is on its back
 --   DROPGUN   comes down out of the sky next to you, shut. Its doors fall open, it fires all round,
 --             and shuts itself again. Shut, nothing gets through
+--   OVERSEER  the giant that gives the orders. While it stands the others wait less and turn their
+--             guns faster. A cannon that a vehicle would carry, a foot for who comes close, and
+--             half shot to pieces it has more of them sent. When it goes down the others lose the
+--             thread for a moment
 --
 -- All of them say what comes, with what moves on them and how that sounds: MOVE, WARN, (LOCK,)
 -- ACT, REST. No shot spoils it. A weak place gives a little more, and no more than that.
 
-export type Kind = "Breacher" | "Longshot" | "Tracker" | "Scorcher" | "Volley" | "Crusher" | "Sapper" | "Blackout" | "Dropgun"
+export type Kind = "Breacher" | "Longshot" | "Tracker" | "Scorcher" | "Volley" | "Crusher" | "Sapper" | "Blackout" | "Dropgun" | "Overseer"
 export type Phase = "Move" | "Warn" | "Lock" | "Act" | "Rest"
-export type State = { kind: Kind, phase: Phase, left: number, wait: number }
+export type State = { kind: Kind, phase: Phase, left: number, wait: number, isLed: boolean? }
 export type Info = {
 	HITS: number, -- alone. A crew: CrewScale.BIG
 	PACE: number, -- studs a second
@@ -59,14 +63,15 @@ WarRules.KINDS = {
 	Sapper = { HITS = 46, PACE = 17, TURN = 2.3, WARN = 0.95, LOCK = 0, ACT = 0.4, REST = 0.9, WAIT = 1, RANGE = 48, HARM = 48, BODY = Vector3.new(4.5, 5, 7), RIDE = 0.8, RAMMED = 0.28 },
 	Blackout = { HITS = 52, PACE = 9, TURN = 1.3, WARN = 1.9, LOCK = 0, ACT = 0.5, REST = 3, WAIT = 3, RANGE = 80, HARM = 30, BODY = Vector3.new(5, 10, 5), RIDE = 1, RAMMED = 0.2 },
 	Dropgun = { HITS = 58, PACE = 0, TURN = 0, WARN = 1.1, LOCK = 0, ACT = 3, REST = 2.4, WAIT = 1.8, RANGE = 120, HARM = 4.4, BODY = Vector3.new(5, 6, 5), RIDE = 0.65, RAMMED = 0.08 },
+	Overseer = { HITS = 120, PACE = 8, TURN = 1.1, WARN = 1.3, LOCK = 0, ACT = 2.6, REST = 2.6, WAIT = 1.2, RANGE = 170, HARM = 38, BODY = Vector3.new(5, 13.6, 4.5), RIDE = 0.9, RAMMED = 0.04 },
 } :: { [Kind]: Info }
-WarRules.ORDER = { "Breacher", "Dropgun", "Scorcher", "Sapper", "Tracker", "Blackout", "Volley", "Longshot", "Crusher" } :: { Kind }
+WarRules.ORDER = { "Breacher", "Dropgun", "Scorcher", "Sapper", "Tracker", "Blackout", "Volley", "Longshot", "Crusher" } :: { Kind } -- and the Overseer on top of them (leads)
 -- How big the model is made. Samuel, Dec 26: "I like the idea of large models. For some units", and
 -- "Breacher does not need to go inside": it beats the door in for the others and holds the yard.
-WarRules.TALL = { Breacher = 1.15, Longshot = 1.15, Tracker = 1, Scorcher = 1.1, Volley = 1.15, Crusher = 1.4, Sapper = 1.2, Blackout = 1.2, Dropgun = 1.25 } :: { [Kind]: number }
+WarRules.TALL = { Breacher = 1.15, Longshot = 1.15, Tracker = 1, Scorcher = 1.1, Volley = 1.15, Crusher = 1.4, Sapper = 1.2, Blackout = 1.2, Dropgun = 1.25, Overseer = 1.25 } :: { [Kind]: number }
 -- The middle of it over the ground, which is where shots go, and its visor (from the ground too).
-WarRules.MID = { Breacher = 6.3, Longshot = 7.6, Tracker = 4, Scorcher = 6, Volley = 6.5, Crusher = 5.5, Sapper = 3.4, Blackout = 7, Dropgun = 4.4 } :: { [Kind]: number }
-WarRules.EYE = { Breacher = Vector3.new(0, 10.6, -1.2), Longshot = Vector3.new(0, 9, -3.2), Tracker = Vector3.new(0, 5.2, 0.7), Scorcher = Vector3.new(0, 9.1, 2.3), Volley = Vector3.new(0, 6.4, -4), Crusher = Vector3.new(-1, 6, -2.7), Sapper = Vector3.new(0, 4.35, 1.6), Blackout = Vector3.new(0, 10.2, -0.8), Dropgun = Vector3.new(0, 5, -1.6) } :: { [Kind]: Vector3 }
+WarRules.MID = { Breacher = 6.3, Longshot = 7.6, Tracker = 4, Scorcher = 6, Volley = 6.5, Crusher = 5.5, Sapper = 3.4, Blackout = 7, Dropgun = 4.4, Overseer = 8.9 } :: { [Kind]: number }
+WarRules.EYE = { Breacher = Vector3.new(0, 10.6, -1.2), Longshot = Vector3.new(0, 9, -3.2), Tracker = Vector3.new(0, 5.2, 0.7), Scorcher = Vector3.new(0, 9.1, 2.3), Volley = Vector3.new(0, 6.4, -4), Crusher = Vector3.new(-1, 6, -2.7), Sapper = Vector3.new(0, 4.35, 1.6), Blackout = Vector3.new(0, 10.2, -0.8), Dropgun = Vector3.new(0, 5, -1.6), Overseer = Vector3.new(0, 13.1, -1) } :: { [Kind]: Vector3 }
 WarRules.TALLER = 10 -- more hits with each day, up to the third
 WarRules.WEAK = 1.25 -- never more than this for a good aim
 WarRules.DEAD_SECONDS = 9 -- a wreck lies there this long
@@ -92,6 +97,8 @@ WarRules.SOFT = {
 	-- Its generator, and that is behind it.
 	Blackout = { { 0, 9.7, 2.6, 1.9 }, { 1.1, 6.3, 0, 1.1 }, { -1.1, 6.3, 0, 1.1 }, { 3, 7.2, -1, 1.3 } },
 	Dropgun = { { 0, 3.4, 0, 1.4 }, { 2.2, 5.8, -0.1, 1.2 }, { -2.2, 5.8, -0.1, 1.2 } },
+	-- Its waist, the radios on its back, its knees and the elbow behind that cannon.
+	Overseer = { { 0, 8.5, 0, 1.3 }, { 0, 11.3, 1.9, 1.8 }, { 1.2, 4, 0.9, 1.1 }, { -1.2, 4.3, -1.6, 1.1 }, { 2.9, 8.9, -0.4, 1.1 } },
 	Crusher = { { 1.6, 5.1, -0.3, 1.3 }, { 1.6, 11.1, -0.9, 1.3 }, { 1.6, 11.7, -5.2, 1.3 }, { 0, 4.9, 4.4, 1.6 } },
 } :: { [Kind]: { { number } } }
 WarRules.CHARGE = 34 -- studs a second
@@ -164,6 +171,26 @@ WarRules.LAND_WIDE, WarRules.LAND_HARM = 8, 60
 WarRules.TWINS = Vector3.new(0, 4.65, 0)
 WarRules.TWIN_SWEEP, WarRules.TWIN_BURST = 0.8, 0.11
 
+-- OVERSEER
+WarRules.SHELLS = Vector3.new(2.9, 7.4, -6) -- where they leave, from the ground under it
+WarRules.SHELL_EVERY, WarRules.SHELL_WIDE, WarRules.SHELL_SWEEP = 0.8, 8, 0.55
+WarRules.STANDS_OFF = { 24, 75 } -- it comes to somewhere between these
+WarRules.STOMP_NEAR, WarRules.STOMP_WIDE = 11, 13
+WarRules.STOMP_WARN, WarRules.STOMP_AGAIN, WarRules.STOMP_HARM = 0.85, 4.5, 50
+WarRules.CALLS_AT = 0.5 -- of its health, and then it has more of them sent
+WarRules.CALLED = 0.6 -- they are that much of a whole one
+WarRules.LED_PAUSE, WarRules.LED_SWEEP = 1.35, 1.25 -- the others, while it stands
+WarRules.CUT = 3 -- seconds they stand there when it has gone down
+
+function WarRules.shell(far: number): number
+	return if far > WarRules.SHELL_WIDE then 0 else WarRules.KINDS.Overseer.HARM * (1 - 0.65 * math.max(0, far - 2.5) / (WarRules.SHELL_WIDE - 2.5))
+end
+
+-- How many Drop Guns come when it calls.
+function WarRules.calls(crew: number): number
+	return 1 + math.floor((math.clamp(crew, 1, CrewScale.MOST) - 1) / 4)
+end
+
 -- How many rockets there are in one volley. Twenty for one, forty for eight, fifty for twelve.
 function WarRules.rockets(crew: number): number
 	return 20 + math.floor(20 * (math.clamp(crew, 1, CrewScale.MOST) - 1) / 7)
@@ -233,7 +260,7 @@ end
 
 -- As far as any of it is from its middle: no shot that goes further past is a hit (the client
 -- says what was hit, from where each piece of it is drawn).
-WarRules.REACH = { Breacher = 8.5, Longshot = 9, Tracker = 5, Scorcher = 7.5, Volley = 7.5, Crusher = 12, Sapper = 6.5, Blackout = 8.5, Dropgun = 6.5 } :: { [Kind]: number }
+WarRules.REACH = { Breacher = 8.5, Longshot = 9, Tracker = 5, Scorcher = 7.5, Volley = 7.5, Crusher = 12, Sapper = 6.5, Blackout = 8.5, Dropgun = 6.5, Overseer = 11 } :: { [Kind]: number }
 
 -- Nobody knows where on it that landed (one of ours fires at the middle of it, a grenade): as
 -- much as before there were zones.
@@ -255,6 +282,9 @@ end
 
 -- `isReady`: there is somebody it can do it to. Gives back what it begins with, or nil.
 function WarRules.step(state: State, dt: number, isReady: boolean): Phase?
+	if state.isLed and (state.phase == "Move" or state.phase == "Rest") then
+		dt *= WarRules.LED_PAUSE -- never less of a warning
+	end
 	if state.phase == "Move" then
 		state.wait -= dt
 		if isReady and state.wait <= 0 then
@@ -303,6 +333,15 @@ function WarRules.count(push: number, day: number, crew: number): number
 	return math.min(WarRules.MOST + full, 1 + math.floor((push - 1 + math.min(day, 4) - 1) / 2) + (if crew >= 4 then 1 else 0) + full)
 end
 
+-- Whether the Overseer comes with it, on top of the others: with the fifth of the first day,
+-- so that all nine are known, and then with about every other one.
+function WarRules.leads(push: number, day: number, roll: number): boolean
+	if day == 1 then
+		return push == 5 or push == 7
+	end
+	return push >= (if day == 2 then 3 else 2) and roll * 13 % 1 < 0.5
+end
+
 -- `roll` is from 0 to 1, one for the wave.
 function WarRules.wave(push: number, day: number, crew: number, roll: number): { Kind }
 	local list: { Kind } = {}
@@ -317,6 +356,9 @@ function WarRules.wave(push: number, day: number, crew: number, roll: number): {
 	local by = if day == 1 or roll * of % 1 < 0.5 then 1 else of - 1
 	for index = 0, WarRules.count(push, day, crew) - 1 do
 		table.insert(list, WarRules.ORDER[(first + index * by) % of + 1])
+	end
+	if WarRules.leads(push, day, roll) then
+		table.insert(list, if day == 1 then #list + 1 else math.min(2, #list + 1), "Overseer")
 	end
 	return list
 end
