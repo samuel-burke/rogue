@@ -1,0 +1,97 @@
+- [Light models for simple tasks](light-models-for-simple-tasks.md) — playtests and routine checks go to a Haiku agent
+- [Gameplay is a team mystery](gameplay-is-team-mystery.md) — split clues, no how-to text, deduction over button presses
+- [Story direction](story-direction.md) — global AI takeover, several storylines and endings, robots, items, drive ending
+- [Publishing updates](publishing-updates.md) — how to publish; now ask first, see the parallel plan
+- [High-pressure gameplay](high-pressure-gameplay.md) — overlapping timed mini games, third person, full sound; not computer A to B to C
+- [Assault work and publishing](assault-work-in-progress.md) — rebuilt loop is live as version 4; background publish and upload steps
+- [Crew are humans on Earth](crew-are-humans-on-earth.md) — people in clothes, space suit only for the rocket; loop still repetitive, wants variety
+- [Setting is an Area 51 style base](setting-is-area-51-base.md) — mood only, do not move or rebuild the base; more music and suspense stingers
+- [Improvement loop](improvement-loop.md) — endless critique, plan, build, publish cycles; aim: fun for groups, could trend
+- [Unreal look, boxy players](look-unreal-boxy-players.md) — outfit on blocky bodies, water room, PBR everywhere, no confusing items
+- [Growth and replay goals](growth-and-replay-goals.md) — up to 8 players, store page art and description, quality grind, use many helpers
+- [Parallel plan with cloud Claude](parallel-plan-with-cloud.md) — file ownership, CC queue; ask before publish, install or public
+- [Own playtest, Dec 23](playtest-feedback-dec-23.md) — address puzzle not fun solo, takeovers must stick, tenser countdowns, fix keyboards and hotbar
+- [Store art direction](store-art-direction.md) — real in-game screenshots, icon about evil EON not players; parked, features first
+- [Menu, calm, drones](menu-calm-drones.md) — phone play of v8: menu and crews, clearer rounds, fewer drums, lighter EON voice, guns not swatting
+- [Less on screen](less-on-screen.md) — short top bar, nearest task only, status on the walls, real-world details right
+- [Hunting day is live](hunting-day-awaiting-ok.md) — version 13 live Dec 24 (guns, driving, wide map, one START); bigger base and harder mini games OK'd for the next version once mac/v14 is tested
+- [Mini games fight back](minigames-fight-back.md) — likes POWER fighting back; Radar and some others were too easy
+- [Hunting day is the game](hunting-day-is-the-game.md) — old mode off the menu; START = hunting day; new work goes there
+- [Plugs and realism, Dec 24](plugs-and-realism-dec-24.md) — Strike/Radar/Comms, varied hard plugs, EON moves, real desks, keyboards; Duet work is now ours on mac/v14
+- [Car health, magnet drones](car-health.md) — Dec 24: car takes damage and needs repair, sticky-bomb drones you barrel-roll off, drones that chase and shoot
+- [Drums and the alert beep](drums-and-alert-sound.md) — v13 still has drum music and a "McDonald's machine" alert; both must go
+- [Switches, breakers and doors that work](working-fixtures.md) — lots of them across the map, even without a purpose
+- [Machine design](machine-design-blender.md) — walkers use the Blender model from assets/machine, not blocks
+- [No instructions on screen](no-instructions-on-screen.md) — markers say where, never what to do; no "jump ramp / go around" text
+- [Tension and continuity, Dec 24](tension-and-continuity-dec-24.md) — code book, one start, real water, tighter clocks, EON helicopter you can shoot down
+- [Story: the safeguard base](story-safeguard-base.md) — all other stations went autonomous; this off-grid human base is the last safeguard, EON needs it
+- [Silos, world map, desk computer](silos-map-desk-dec-24.md) — Dec 24: launch is game over in steps, map shows gradual takeover and attack origins, keep the middle computer, full swarm, use own discretion
+- [Main things in Blender](main-things-in-blender.md) — silos, missiles, helicopter, every main object: Blender models with real textures, never part-built
+- [Helicopter chase](helicopter-chase-need-for-speed.md) — Need for Speed feel for the helicopter pursuing you; EON road traps second, sparing
+- [Version 16 is live](version-16-live.md) — Dec 25 06:01 ET, private, from mac/machines; vehicles, town, walker surface come next
+- [Stronger bots, clock by the code book](stronger-bots-and-clock.md) — Dec 25 play of v16: more and tougher bots; puzzle info must be a real object beside it
+- [Version 17 is live](version-17-live.md) — Dec 25 06:57 ET, private; launch fight in the server room; new things must show up on day 1; town and vehicles next
+- [Harder for experienced players](harder-for-experienced.md) — Dec 25: near-100% wins is too easy; EON remembers win streaks; hover only, no hop
+- [Version 18 is live](version-18-live.md) — Dec 25 10:29 ET, private; harder for good players, hover only, Blender town and vehicles; ask before 19
+- [Version 19 is live](version-19-live.md) — Dec 25 13:46 ET, private; two-player launch, hideouts and film city from Blender; ask before 20
+- [Version 20 is live](version-20-live.md) — Dec 25 15:29 ET, private; crew drone and faster base; ask before 21
+- [Version 21 is live](version-21-live.md) — Dec 25 15:59 ET, private; louder guns, a guard EON turns; ask before 22
+- [Version 22 is live](version-22-live.md) — Dec 25 18:35 ET, private; guard follows you, sounds raised; building 23 to 25, ask before publishing
+- [Version 23 is live](version-23-live.md) — Dec 25 21:10 ET, private; storm, lights out and roadster in one; building the next three, ask before 24
+- [Roadster out, zombie feel](roadster-out-and-zombie-feel.md) — Dec 25: evil roadster scrapped; WISH: feel like a zombie wave game, with bots, helis and drones
+- [Bots feel alive](bots-feel-alive.md) — Dec 25: AI in all bots should feel real and a little unpredictable
+- [Bombers as a convoy](bombers-as-convoy.md) — Dec 25: nothing hovers and waits; a convoy to shoot some of; no same start sequence
+- [No tags in the air](no-tags-in-the-air.md) — Dec 25: no label boxes on bombers, fires, walkers; one small dot at most when out of sight
+- [Version 24 is live](version-24-live.md) — Dec 25 22:54 ET, private; convoy, varied days, no tags; building the waves, ask before 25
+- [Low survival rates](low-survival-rates.md) — Dec 25: most crews should lose, good ones too; do not soften to keep old win rates
+- [Siege asks, Dec 25](siege-asks-dec-25.md) — dead = out for the day unless revived, breakable auto door, usable roof turrets, car looks damaged
+- [Publish loop](publish-loop.md) — Dec 25: standing OK to find, build, test and publish private versions in a loop without asking
+- [Version 25 is live](version-25-live.md) — Dec 26 00:06 ET, private; waves, garage door, roof guns, down until revived; loop goes on
+- [Version 26 is live](version-26-live.md) — Dec 26 00:32 ET, private; machines pound on the door, one per computer, harder alone; loop goes on
+- [Version 27 is live](version-27-live.md) — Dec 26 00:44 ET, private; grudges, last two rush you; 28 idea: drops from felled machines
+- [Studio has separate modules](studio-separate-modules.md) — execute_luau's require does not reach the running game; use ServerStorage.Bridge in the test place
+- [Version 28 is live](version-28-live.md) — Dec 26 00:59 ET, private; drops from felled machines; 29 next
+- [Version 29 is live](version-29-live.md) — Dec 26 01:19 ET, private; runners; waves measured, hard enough; 30: frame rate in a full wave
+- [Version 30 is live](version-30-live.md) — Dec 26 01:39 ET, private; clearer view in a crowd, 60 fps in a full wave on the Mac; 31: waves with two players
+- [Version 31 is live](version-31-live.md) — Dec 26 02:00 ET, private; rescues in a wave possible; 32: breakers tearing at nothing
+- [Version 32 is live](version-32-live.md) — Dec 26 02:14 ET, private; machines hammer on the wall; 33: the fight inside the hall
+- [Version 33 is live](version-33-live.md) — Dec 26 02:27 ET, private; you can see in a power cut; 34: check the drive and helicopter chase again
+- [Version 34 is live](version-34-live.md) — Dec 26 03:25 ET, private; helicopter hunts from in front; 35: what the chase costs the car
+- [Version 35 is live](version-35-live.md) — Dec 26 03:42 ET, private; lone driver shoots back at the helicopter; 36: the real duel
+- [Town cars driveable](driveable-town-cars.md) — Dec 26: just for fun, each replaced by a military sci-fi vehicle from Blender with working doors (37); SHOW PREVIEWS and wait for OK before they go in. New icon and two pictures are live on the store page
+- [Version 36 is live](version-36-live.md) — Dec 26 10:12 ET, private; two hits to kill a bot with the car, big ones throw the car; 37: town vehicles, previews first
+- [Version 37 is live](version-37-live.md) — Dec 26 11:42 ET, private; town vehicles and truck drive like the roadster; 38: tougher bots, rifle in the inventory, health bars top right
+- [Fun to drive, bigger map](fun-to-drive-bigger-map.md) — Dec 26: larger map with longer roads, the main job of version 39; tan car and boxy cars to be redone, previews first
+- [Version 38 is live](version-38-live.md) — Dec 26 13:17 ET, private; canopy car removed; 39: rounder vehicles with a new four-door, larger map
+- [Hunt the people](hunt-the-people.md) — Dec 26: machines go for people, not empty vehicles; helicopter hunts anyone away from the base, hunt or not, never comes to the base
+- [Version 39 is live](version-39-live.md) — Dec 26 14:30 ET, private; open country in the south, helicopter hunts people
+- [Version 40 is live](version-40-live.md) — Dec 26 15:06 ET, private; four rounder town vehicles; 41: enemies on the new roads, visible damage on town vehicles
+- [Version 41 is live](version-41-live.md) — Dec 26 15:26 ET, private; truck and town vehicles look damaged; 42: enemies on the new roads outside a hunt
+- [Version 42 is live](version-42-live.md) — Dec 26 15:50 ET, private; road machines all day, passengers fire the rifle; 43: machines guarding points on the map
+- [Version 43 is live](version-43-live.md) — Dec 26 16:13 ET, private; EON masts under guard in the south; asked if they are worth the trip; 44 next
+- [Every AI hard to take down](ai-hard-to-take-down.md) — Dec 26: all enemies tough, helicopter very hard; driving a bit more realistic
+- [Version 44 is live](version-44-live.md) — Dec 26 17:05 ET, private; tough machines, helicopter six magazines, death fix, car weight; 45: check a helicopter fight and a whole day
+- [Version 45 is live](version-45-live.md) — Dec 26 18:59 ET, private; bot duels, knockdowns, logo, outfits, no players in defeat films; five new store pictures are live; trailer uploaded, under review; 46: waves fairer to crews
+- [Version 46 is live](version-46-live.md) — Dec 26 19:23 ET, private; waves fairer to crews; simulate only with PUSH=1 ROGUE_WIDE=1; next: a whole day with two players
+- [Waves measured with two clients](waves-measured-two-clients.md) — fires and deaths decide, not tearing; simulated win rates are not to be trusted yet
+- [Version 47 is live](version-47-live.md) — Dec 26 21:29 ET, private; how-to lines off the screen; 48: tougher waves 1 and 2
+- [Ten hunters](ten-hunters.md) — Dec 26: first ten attack bots REJECTED (monsters, not military sci-fi); no teeth, claws or animals; show two or three first
+- [Version 48 is live](version-48-live.md) — Dec 26 22:07 ET, private; rearrange inventory, big roof gun works; 49: Breacher, Longshot, Tracker, some of them large
+- [Bots scale with the crew](bots-scale-with-crew.md) — Dec 26: every enemy grows per player, one to eight; new enemies use CrewScale and its test
+- [Version 49 is live](version-49-live.md) — Dec 26 22:49 ET, private; first three war machines, crew scaling one to eight; 50: Scorcher, Volley, Crusher
+- [Twelve players and matching](twelve-players-and-matching.md) — Dec 26: up to 12 in a game, bigger lobbies, find a crew with strangers; version 51
+- [Bot combat rules](bot-combat-rules.md) — Dec 26: shields stop bullets, armor most of them, guns point exactly, projectiles modeled, realistic fire
+- [Version 50 is live](version-50-live.md) — Dec 27 00:04 ET, private; three more war machines, real fire, exact aim; 51: twelve players and find a crew, server size to 24
+- [Version 51 is live](version-51-live.md) — Dec 27 00:51 ET, private; twelve players, find a crew, server size 24; description still says 8; 52: Sapper, Blackout, Drop Gun
+- [Version 52 is live](version-52-live.md) — Dec 27 01:47 ET, private; Sapper, Blackout, Drop Gun; 53: the Overseer, last of the ten
+- [Version 53 is live](version-53-live.md) — Dec 27 02:12 ET, private; the Overseer, all ten machines in; 54: armor for the ordinary walkers, new fire in the launch scenes
+- [No aim assist, rejoin squad](no-aim-assist-and-rejoin.md) — Dec 27: nothing ever helps a shot, on any device; dropped players get a rejoin button (54)
+- [Version 54 is live](version-54-live.md) — Dec 27 02:42 ET, private; no aim assist, rejoin squad, walker armor; a real rejoin still has to be tried; 55 next
+- [Version 55 is live](version-55-live.md) — Dec 27 03:00 ET, private; war machines guard the masts; 56: how-to text left on screen, launch film check
+- [Version 56 is live](version-56-live.md) — Dec 27 03:14 ET, private; clues in place of how-to lines; 57: cost of exact shots in a full wave
+- [Version 57 is live](version-57-live.md) — Dec 27 03:35 ET, private; war machines beside the southern roads; 58: how-to lines still left on screen
+- [Version 58 is live](version-58-live.md) — Dec 27 03:51 ET, private; comms mission and hideouts state facts, no orders; 59: watch the launch film
+- [Version 59 is live](version-59-live.md) — Dec 27 04:17 ET, private; real fire in the launch films; 60: XP card over the result screen, Longshot against a moving car
+- [Version 60 is live](version-60-live.md) — Dec 27 04:47 ET, private; garage door shuts in an attack, XP card moved; 61: inventory order between sessions, play a day from the start
+- [Version 61 is live](version-61-live.md) — Dec 27 06:09 ET, private; ignored spy or fire no longer stops waves, the giant really comes; 62: frame rate dip, days 2 and 3
+- [Version 62 is live](version-62-live.md) — Dec 27 06:51 ET, private; defeat film launches out of the real silos; 63: later shots of the endings

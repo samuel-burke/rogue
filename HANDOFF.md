@@ -10,7 +10,8 @@ Older handoffs: `docs/OLD_HANDOFFS.md`. What each version changed and what has b
 2. Install Roblox Studio (signed in to the account that owns the game), Rojo 7.8.1 with its Studio plugin, Lune 0.11.2 and Python 3. Blender 3.3 only to change models.
 3. `rojo build default.project.json -o build/rogue.rbxl` makes the game (create the folder `build` first). The models load from Roblox by the ids in the code.
 4. `lune run tests_pure/run` runs all tests, about 10 minutes. A name after it runs one file. A wrong name says "0 passed".
-5. From the old Mac, by AirDrop: `rogue-handoff-files.zip`. It has the model originals, which are too big for git, Claude's notes on what Samuel wants, and the playtester agent. The game runs without it.
+5. Claude's notes on what Samuel wants: `docs/claude-notes`, start with its README. Save them to the new Claude's memory for this project. The playtester agent is `docs/playtester.md`: put it in `.claude/agents` and correct the path of the test file in it.
+6. Only to change models: download `rogue-models.zip` from the release `models-2026-12-30` on GitHub. It has the originals, too big for git, in `models-main` and `models-machines`; if a file is in both, use the second. The game runs without it.
 
 ## The .rbxl files
 
