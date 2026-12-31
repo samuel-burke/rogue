@@ -1,0 +1,346 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "PackerDentedBody": {
+   "triangles": 12528,
+   "meshes": {
+    "PackerDentedBody_Amberlight": {
+     "triangles": 132,
+     "size": [
+      6.3813,
+      0.3407,
+      14.7962
+     ],
+     "center": [
+      0.0806,
+      2.9524,
+      0.1419
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "PackerDentedBody_Body": {
+     "triangles": 11818,
+     "size": [
+      7.7469,
+      6.7901,
+      16.6
+     ],
+     "center": [
+      0.0,
+      4.235,
+      0.09
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerDentedOut"
+    },
+    "PackerDentedBody_Cracks": {
+     "triangles": 182,
+     "size": [
+      3.8474,
+      1.9557,
+      1.1846
+     ],
+     "center": [
+      0.2825,
+      5.3137,
+      -2.3395
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "PackerDentedBody_Glass": {
+     "triangles": 144,
+     "size": [
+      5.6626,
+      3.5952,
+      8.293
+     ],
+     "center": [
+      -0.166,
+      4.6624,
+      -2.6562
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "PackerDentedBody_Glow": {
+     "triangles": 140,
+     "size": [
+      6.1625,
+      4.79,
+      14.8706
+     ],
+     "center": [
+      -0.0287,
+      4.885,
+      0.1047
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "PackerDentedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.575,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.8125,
+      3.7931,
+      -1.6231
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "PackerDentedBody_Tail": {
+     "triangles": 88,
+     "size": [
+      6.1521,
+      0.5046,
+      0.2471
+     ],
+     "center": [
+      -0.034,
+      3.4123,
+      7.4164
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "PackerDentedDoorL": {
+   "triangles": 1550,
+   "meshes": {
+    "PackerDentedDoorL_Body": {
+     "triangles": 1514,
+     "size": [
+      1.9818,
+      4.5,
+      3.9804
+     ],
+     "center": [
+      -3.5939,
+      4.27,
+      -0.7902
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerDentedOut"
+    },
+    "PackerDentedDoorL_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2956,
+      2.18,
+      3.4904
+     ],
+     "center": [
+      -2.9201,
+      5.25,
+      -0.7052
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.4038,
+     2.85,
+     -2.745
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -64
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "PackerDentedDoorR": {
+   "triangles": 1022,
+   "meshes": {
+    "PackerDentedDoorR_Body": {
+     "triangles": 986,
+     "size": [
+      1.5991,
+      4.5,
+      3.9804
+     ],
+     "center": [
+      3.4025,
+      4.27,
+      -0.7902
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerDentedOut"
+    },
+    "PackerDentedDoorR_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2956,
+      2.18,
+      3.4904
+     ],
+     "center": [
+      2.9201,
+      5.25,
+      -0.7052
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.4038,
+     2.85,
+     -2.745
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 64
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "PackerDentedGate": {
+   "triangles": 468,
+   "meshes": {
+    "PackerDentedGate_Body": {
+     "triangles": 468,
+     "size": [
+      4.8118,
+      1.7319,
+      0.6264
+     ],
+     "center": [
+      -0.0041,
+      3.0556,
+      7.2668
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.225,
+     7.46
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 88
+   },
+   "note": "Tailgate, falls open."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    2.95,
+    1.5,
+    -4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -2.95,
+    1.5,
+    -4.75
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    2.95,
+    1.5,
+    4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -2.95,
+    1.5,
+    4.75
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Packer, in the same places."
+}

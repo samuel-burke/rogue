@@ -1,0 +1,396 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "PackerBody": {
+   "triangles": 12962,
+   "meshes": {
+    "PackerBody_Amberlight": {
+     "triangles": 176,
+     "size": [
+      6.54,
+      0.34,
+      14.81
+     ],
+     "center": [
+      0.0,
+      2.95,
+      0.135
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "PackerBody_Body": {
+     "triangles": 9784,
+     "size": [
+      7.7469,
+      6.7901,
+      16.6
+     ],
+     "center": [
+      0.0,
+      4.235,
+      0.09
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerOut"
+    },
+    "PackerBody_Cabin": {
+     "triangles": 2650,
+     "size": [
+      5.8,
+      4.9732,
+      4.73
+     ],
+     "center": [
+      0.0,
+      4.2866,
+      -1.035
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerIn"
+    },
+    "PackerBody_Glass": {
+     "triangles": 72,
+     "size": [
+      5.3307,
+      2.15,
+      4.4425
+     ],
+     "center": [
+      0.0,
+      5.385,
+      -0.731
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "PackerBody_Glow": {
+     "triangles": 168,
+     "size": [
+      6.22,
+      4.79,
+      15.11
+     ],
+     "center": [
+      0.0,
+      4.885,
+      -0.015
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "PackerBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.575,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.8125,
+      3.7931,
+      -1.6231
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "PackerBody_Tail": {
+     "triangles": 88,
+     "size": [
+      6.22,
+      0.5,
+      0.06
+     ],
+     "center": [
+      0.0,
+      3.41,
+      7.51
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "PackerDoorL": {
+   "triangles": 1023,
+   "meshes": {
+    "PackerDoorL_Body": {
+     "triangles": 987,
+     "size": [
+      1.5991,
+      4.5,
+      3.9804
+     ],
+     "center": [
+      -3.4025,
+      4.27,
+      -0.7902
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerOut"
+    },
+    "PackerDoorL_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2956,
+      2.18,
+      3.4904
+     ],
+     "center": [
+      -2.9201,
+      5.25,
+      -0.7052
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.4038,
+     2.85,
+     -2.745
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -64
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "PackerDoorR": {
+   "triangles": 1022,
+   "meshes": {
+    "PackerDoorR_Body": {
+     "triangles": 986,
+     "size": [
+      1.5991,
+      4.5,
+      3.9804
+     ],
+     "center": [
+      3.4025,
+      4.27,
+      -0.7902
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerOut"
+    },
+    "PackerDoorR_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2956,
+      2.18,
+      3.4904
+     ],
+     "center": [
+      2.9201,
+      5.25,
+      -0.7052
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.4038,
+     2.85,
+     -2.745
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 64
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "PackerGate": {
+   "triangles": 292,
+   "meshes": {
+    "PackerGate_Body": {
+     "triangles": 292,
+     "size": [
+      4.82,
+      1.7304,
+      0.53
+     ],
+     "center": [
+      0.0,
+      3.0548,
+      7.315
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.225,
+     7.46
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 88
+   },
+   "note": "Tailgate, falls open."
+  },
+  "PackerSteer": {
+   "triangles": 292,
+   "meshes": {
+    "PackerSteer_Body": {
+     "triangles": 292,
+     "size": [
+      1.14,
+      1.0535,
+      0.6235
+     ],
+     "center": [
+      -1.4,
+      3.95,
+      -1.35
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerIn"
+    }
+   },
+   "note": "Turns about the axis [0, 0.469, 0.883] through [-1.4, 3.95, -1.35]."
+  },
+  "PackerWheel": {
+   "triangles": 3293,
+   "meshes": {
+    "PackerWheel_Body": {
+     "triangles": 3293,
+     "size": [
+      1.0706,
+      3.0251,
+      3.0251
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerIn"
+    }
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    2.95,
+    1.5,
+    -4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -2.95,
+    1.5,
+    -4.75
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    2.95,
+    1.5,
+    4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -2.95,
+    1.5,
+    4.75
+   ],
+   "turn": 0
+  }
+ ]
+}

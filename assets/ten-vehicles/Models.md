@@ -9,4 +9,4 @@ One folder for each vehicle: `Name.glb` with `Name_parts.json`, and the same for
 - The dented and smashed files hold only what changes. Wheels, cabin and steering wheel come from the clean one.
 - Upload `NameDented` and `NameSmashed` last. The vehicles work without them.
 
-In this folder so far: Bandit, Outrider, Drover, Unit 07, Bulwark, Ridgeback. The Anvil, Longhaul, Packer and Goliath follow.
+All ten are here: Packer, Ridgeback, Bulwark, Longhaul, Anvil, Unit 07, Goliath, Outrider, Drover and Bandit.

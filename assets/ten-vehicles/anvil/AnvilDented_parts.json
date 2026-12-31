@@ -1,0 +1,466 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "AnvilDentedBody": {
+   "triangles": 10465,
+   "meshes": {
+    "AnvilDentedBody_Amberlight": {
+     "triangles": 12,
+     "size": [
+      0.3232,
+      0.1539,
+      0.5185
+     ],
+     "center": [
+      3.55,
+      3.15,
+      -7.9
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "AnvilDentedBody_Body": {
+     "triangles": 9733,
+     "size": [
+      8.7,
+      6.5511,
+      18.75
+     ],
+     "center": [
+      0.0,
+      4.5256,
+      0.165
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilDentedOut"
+    },
+    "AnvilDentedBody_Cracks": {
+     "triangles": 210,
+     "size": [
+      4.9832,
+      1.6003,
+      0.9272
+     ],
+     "center": [
+      -0.2712,
+      5.7544,
+      -3.0452
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "AnvilDentedBody_Glass": {
+     "triangles": 290,
+     "size": [
+      6.4937,
+      4.038,
+      11.8261
+     ],
+     "center": [
+      -0.1897,
+      4.921,
+      -2.6696
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "AnvilDentedBody_Glow": {
+     "triangles": 148,
+     "size": [
+      6.847,
+      4.9515,
+      17.4514
+     ],
+     "center": [
+      -0.0265,
+      5.2604,
+      -0.0457
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "AnvilDentedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.775,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.9125,
+      4.5931,
+      -1.9231
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "AnvilDentedBody_Tail": {
+     "triangles": 48,
+     "size": [
+      7.477,
+      0.6425,
+      0.3794
+     ],
+     "center": [
+      -0.0315,
+      4.0013,
+      8.4903
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "AnvilDentedDoorL": {
+   "triangles": 1560,
+   "meshes": {
+    "AnvilDentedDoorL_Body": {
+     "triangles": 1516,
+     "size": [
+      2.485,
+      4.48,
+      3.7586
+     ],
+     "center": [
+      -3.7425,
+      4.38,
+      -1.3793
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilDentedOut"
+    },
+    "AnvilDentedDoorL_Glass": {
+     "triangles": 44,
+     "size": [
+      0.4421,
+      1.4207,
+      3.2659
+     ],
+     "center": [
+      -3.2924,
+      5.7704,
+      -1.2629
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -4.0387,
+     3.7,
+     -3.225
+    ],
+    "axis": [
+     0.2334,
+     0.9724,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "AnvilDentedDoorR": {
+   "triangles": 1058,
+   "meshes": {
+    "AnvilDentedDoorR_Body": {
+     "triangles": 1014,
+     "size": [
+      2.1525,
+      4.48,
+      3.7586
+     ],
+     "center": [
+      3.5763,
+      4.38,
+      -1.3793
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilDentedOut"
+    },
+    "AnvilDentedDoorR_Glass": {
+     "triangles": 44,
+     "size": [
+      0.4422,
+      1.4207,
+      3.2659
+     ],
+     "center": [
+      3.2924,
+      5.7704,
+      -1.2629
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     4.0387,
+     3.7,
+     -3.225
+    ],
+    "axis": [
+     -0.2334,
+     0.9724,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "AnvilDentedGate": {
+   "triangles": 416,
+   "meshes": {
+    "AnvilDentedGate_Body": {
+     "triangles": 416,
+     "size": [
+      5.3992,
+      2.0304,
+      1.0326
+     ],
+     "center": [
+      -0.0004,
+      3.8648,
+      8.4737
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.885,
+     8.6
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 86
+   },
+   "note": "Tailgate, falls open."
+  },
+  "AnvilDentedRearDoorL": {
+   "triangles": 767,
+   "meshes": {
+    "AnvilDentedRearDoorL_Body": {
+     "triangles": 727,
+     "size": [
+      1.1195,
+      4.36,
+      2.2736
+     ],
+     "center": [
+      -3.5839,
+      4.44,
+      1.9382
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilDentedOut"
+    },
+    "AnvilDentedRearDoorL_Glass": {
+     "triangles": 40,
+     "size": [
+      0.428,
+      1.4205,
+      1.92
+     ],
+     "center": [
+      -3.3272,
+      5.7703,
+      1.96
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -4.0422,
+     3.7,
+     0.835
+    ],
+    "axis": [
+     0.2334,
+     0.9724,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "AnvilDentedRearDoorR": {
+   "triangles": 785,
+   "meshes": {
+    "AnvilDentedRearDoorR_Body": {
+     "triangles": 745,
+     "size": [
+      1.1195,
+      4.36,
+      2.2736
+     ],
+     "center": [
+      3.5839,
+      4.44,
+      1.9382
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilDentedOut"
+    },
+    "AnvilDentedRearDoorR_Glass": {
+     "triangles": 40,
+     "size": [
+      0.428,
+      1.4205,
+      1.92
+     ],
+     "center": [
+      3.3272,
+      5.7703,
+      1.96
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     4.0422,
+     3.7,
+     0.835
+    ],
+    "axis": [
+     -0.2334,
+     0.9724,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.55,
+    1.85,
+    -5.4
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.55,
+    1.85,
+    -5.4
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.55,
+    1.85,
+    5.3
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.55,
+    1.85,
+    5.3
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Anvil, in the same places."
+}

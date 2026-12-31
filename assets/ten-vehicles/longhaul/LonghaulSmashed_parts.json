@@ -1,0 +1,422 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "LonghaulSmashedBody": {
+   "triangles": 16017,
+   "meshes": {
+    "LonghaulSmashedBody_Amberlight": {
+     "triangles": 112,
+     "size": [
+      8.1,
+      1.3958,
+      12.62
+     ],
+     "center": [
+      0.0,
+      3.5574,
+      3.96
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "LonghaulSmashedBody_Body": {
+     "triangles": 14907,
+     "size": [
+      8.4784,
+      8.86,
+      22.2112
+     ],
+     "center": [
+      -0.0001,
+      5.08,
+      0.1556
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulSmashedOut"
+    },
+    "LonghaulSmashedBody_Cracks": {
+     "triangles": 410,
+     "size": [
+      4.1278,
+      2.7615,
+      0.8744
+     ],
+     "center": [
+      -0.7815,
+      6.694,
+      -9.6983
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "LonghaulSmashedBody_Glass": {
+     "triangles": 424,
+     "size": [
+      7.0221,
+      4.5466,
+      6.6179
+     ],
+     "center": [
+      -0.0827,
+      5.8167,
+      -7.0786
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "LonghaulSmashedBody_Glow": {
+     "triangles": 72,
+     "size": [
+      7.4145,
+      6.8522,
+      18.22
+     ],
+     "center": [
+      0.0678,
+      6.0139,
+      1.16
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "LonghaulSmashedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.825,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.9375,
+      5.4931,
+      -7.8731
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "LonghaulSmashedBody_Tail": {
+     "triangles": 68,
+     "size": [
+      7.3313,
+      1.4422,
+      0.5842
+     ],
+     "center": [
+      0.1094,
+      3.6011,
+      9.9779
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "LonghaulSmashedDoorL": {
+   "triangles": 1594,
+   "meshes": {
+    "LonghaulSmashedDoorL_Body": {
+     "triangles": 1210,
+     "size": [
+      3.3762,
+      4.0655,
+      4.791
+     ],
+     "center": [
+      -4.5239,
+      6.1673,
+      -7.1455
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulSmashedOut"
+    },
+    "LonghaulSmashedDoorL_Cracks": {
+     "triangles": 240,
+     "size": [
+      0.3814,
+      2.4837,
+      3.8804
+     ],
+     "center": [
+      -3.5015,
+      6.7369,
+      -7.0992
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "LonghaulSmashedDoorL_Glass": {
+     "triangles": 144,
+     "size": [
+      0.5653,
+      2.5301,
+      4.261
+     ],
+     "center": [
+      -3.5173,
+      6.725,
+      -7.1405
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.584,
+     5.65,
+     -9.4301
+    ],
+    "axis": [
+     0.1161,
+     0.9673,
+     0.2254
+    ],
+    "degrees": -66
+   },
+   "note": "Cab door, hinged at its front edge."
+  },
+  "LonghaulSmashedDoorR": {
+   "triangles": 1279,
+   "meshes": {
+    "LonghaulSmashedDoorR_Body": {
+     "triangles": 1069,
+     "size": [
+      1.148,
+      4.1291,
+      4.791
+     ],
+     "center": [
+      3.4271,
+      6.1354,
+      -7.1455
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulSmashedOut"
+    },
+    "LonghaulSmashedDoorR_Glass": {
+     "triangles": 210,
+     "size": [
+      0.4299,
+      2.5629,
+      4.261
+     ],
+     "center": [
+      3.4496,
+      6.7085,
+      -7.1405
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.584,
+     5.65,
+     -9.4301
+    ],
+    "axis": [
+     -0.1161,
+     0.9673,
+     0.2254
+    ],
+    "degrees": 66
+   },
+   "note": "Cab door, hinged at its front edge."
+  },
+  "LonghaulSmashedGateL": {
+   "triangles": 749,
+   "meshes": {
+    "LonghaulSmashedGateL_Body": {
+     "triangles": 749,
+     "size": [
+      3.6136,
+      2.1608,
+      0.5448
+     ],
+     "center": [
+      -1.8468,
+      5.6995,
+      9.863
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulSmashedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.62,
+     5.65,
+     10.1
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -100
+   },
+   "note": "Back gate, swings out."
+  },
+  "LonghaulSmashedGateR": {
+   "triangles": 534,
+   "meshes": {
+    "LonghaulSmashedGateR_Body": {
+     "triangles": 534,
+     "size": [
+      3.6136,
+      2.1099,
+      0.2654
+     ],
+     "center": [
+      1.8468,
+      5.7249,
+      10.0027
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulSmashedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.62,
+     5.65,
+     10.1
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 100
+   },
+   "note": "Back gate, swings out."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.35,
+    1.85,
+    -6.9
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.35,
+    1.85,
+    -6.9
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.35,
+    1.85,
+    3.4
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.35,
+    1.85,
+    3.4
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.35,
+    1.85,
+    7.3
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.35,
+    1.85,
+    7.3
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Longhaul, in the same places."
+}
