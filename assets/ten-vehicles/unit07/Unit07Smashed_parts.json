@@ -1,0 +1,308 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "Unit07SmashedBody": {
+   "triangles": 12876,
+   "meshes": {
+    "Unit07SmashedBody_Body": {
+     "triangles": 12048,
+     "size": [
+      9.067,
+      8.2932,
+      15.0783
+     ],
+     "center": [
+      0.2885,
+      5.256,
+      0.1609
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07SmashedOut"
+    },
+    "Unit07SmashedBody_Cracks": {
+     "triangles": 298,
+     "size": [
+      3.9293,
+      0.8088,
+      1.3904
+     ],
+     "center": [
+      -0.0078,
+      4.9695,
+      -1.8655
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "Unit07SmashedBody_Glass": {
+     "triangles": 216,
+     "size": [
+      4.8988,
+      3.8,
+      10.5648
+     ],
+     "center": [
+      -0.0006,
+      3.54,
+      -1.7848
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "Unit07SmashedBody_Glow": {
+     "triangles": 48,
+     "size": [
+      2.9835,
+      3.9412,
+      7.84
+     ],
+     "center": [
+      0.0683,
+      4.0444,
+      3.225
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "Unit07SmashedBody_Pixel": {
+     "triangles": 242,
+     "size": [
+      3.6,
+      3.11,
+      10.5975
+     ],
+     "center": [
+      0.0,
+      4.375,
+      2.2613
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "Unit07SmashedBody_Tail": {
+     "triangles": 24,
+     "size": [
+      3.9773,
+      0.2099,
+      0.3158
+     ],
+     "center": [
+      0.1113,
+      2.205,
+      6.9871
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "Unit07SmashedDoorL": {
+   "triangles": 1223,
+   "meshes": {
+    "Unit07SmashedDoorL_Body": {
+     "triangles": 1001,
+     "size": [
+      0.9998,
+      3.5354,
+      3.35
+     ],
+     "center": [
+      -2.5777,
+      3.7677,
+      0.075
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07SmashedOut"
+    },
+    "Unit07SmashedDoorL_Cracks": {
+     "triangles": 122,
+     "size": [
+      0.3489,
+      0.9848,
+      2.0387
+     ],
+     "center": [
+      -2.5618,
+      4.7015,
+      0.2364
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "Unit07SmashedDoorL_Glass": {
+     "triangles": 100,
+     "size": [
+      0.483,
+      1.0807,
+      2.9435
+     ],
+     "center": [
+      -2.5131,
+      4.7003,
+      0.0882
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -2.3686,
+     5.5,
+     0.375
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 72
+   },
+   "note": "Gull wing: swings up and out about its hinges at the edge of the roof."
+  },
+  "Unit07SmashedDoorR": {
+   "triangles": 1166,
+   "meshes": {
+    "Unit07SmashedDoorR_Body": {
+     "triangles": 1002,
+     "size": [
+      0.9997,
+      3.5354,
+      3.35
+     ],
+     "center": [
+      2.5777,
+      3.7677,
+      0.075
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07SmashedOut"
+    },
+    "Unit07SmashedDoorR_Glass": {
+     "triangles": 164,
+     "size": [
+      0.4269,
+      1.0807,
+      2.9435
+     ],
+     "center": [
+      2.5419,
+      4.7003,
+      0.0882
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     2.367,
+     5.5,
+     0.375
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": -72
+   },
+   "note": "Gull wing: swings up and out about its hinges at the edge of the roof."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.25,
+    1.72,
+    -4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.25,
+    1.72,
+    -4.75
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.25,
+    1.72,
+    4.6
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.25,
+    1.72,
+    4.6
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Unit07, in the same places."
+}

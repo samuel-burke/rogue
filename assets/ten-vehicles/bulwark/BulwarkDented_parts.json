@@ -1,0 +1,647 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "BulwarkDentedBody": {
+   "triangles": 18993,
+   "meshes": {
+    "BulwarkDentedBody_Amberlight": {
+     "triangles": 124,
+     "size": [
+      7.455,
+      1.0208,
+      22.365
+     ],
+     "center": [
+      -0.0425,
+      4.8104,
+      0.4375
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "BulwarkDentedBody_Body": {
+     "triangles": 18183,
+     "size": [
+      9.3336,
+      11.7023,
+      24.5131
+     ],
+     "center": [
+      0.0,
+      7.1512,
+      -0.0666
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkDentedOut"
+    },
+    "BulwarkDentedBody_Cracks": {
+     "triangles": 174,
+     "size": [
+      2.3756,
+      1.3327,
+      1.6185
+     ],
+     "center": [
+      1.4215,
+      6.7495,
+      -5.9871
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "BulwarkDentedBody_Glass": {
+     "triangles": 196,
+     "size": [
+      7.4212,
+      4.212,
+      20.4552
+     ],
+     "center": [
+      -0.0,
+      5.334,
+      -1.1876
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "BulwarkDentedBody_Glow": {
+     "triangles": 168,
+     "size": [
+      7.3858,
+      4.5205,
+      23.3497
+     ],
+     "center": [
+      -0.0651,
+      5.3648,
+      0.0202
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "BulwarkDentedBody_Pixel": {
+     "triangles": 60,
+     "size": [
+      3.845,
+      2.1932,
+      5.9878
+     ],
+     "center": [
+      -0.4275,
+      4.2316,
+      -8.8961
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "BulwarkDentedBody_Tail": {
+     "triangles": 88,
+     "size": [
+      7.2663,
+      0.5326,
+      0.3112
+     ],
+     "center": [
+      -0.1368,
+      5.3863,
+      11.4644
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "BulwarkDentedDoorL": {
+   "triangles": 1186,
+   "meshes": {
+    "BulwarkDentedDoorL_Body": {
+     "triangles": 1130,
+     "size": [
+      2.1725,
+      2.8002,
+      3.8314
+     ],
+     "center": [
+      -4.3713,
+      5.7999,
+      -4.7657
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkDentedOut"
+    },
+    "BulwarkDentedDoorL_Glass": {
+     "triangles": 56,
+     "size": [
+      0.4324,
+      1.48,
+      2.839
+     ],
+     "center": [
+      -3.6803,
+      6.2,
+      -4.5795
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -4.0909,
+     4.795,
+     -6.63
+    ],
+    "axis": [
+     0.1676,
+     0.9859,
+     0.0
+    ],
+    "degrees": -66
+   },
+   "note": "Cab door, hinged at its front edge."
+  },
+  "BulwarkDentedDoorR": {
+   "triangles": 941,
+   "meshes": {
+    "BulwarkDentedDoorR_Body": {
+     "triangles": 921,
+     "size": [
+      1.6861,
+      2.8,
+      3.8314
+     ],
+     "center": [
+      4.1283,
+      5.8,
+      -4.7657
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkDentedOut"
+    },
+    "BulwarkDentedDoorR_Glass": {
+     "triangles": 20,
+     "size": [
+      0.4357,
+      1.48,
+      2.839
+     ],
+     "center": [
+      3.6819,
+      6.2,
+      -4.5795
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     4.0909,
+     4.795,
+     -6.63
+    ],
+    "axis": [
+     -0.1676,
+     0.9859,
+     0.0
+    ],
+    "degrees": 66
+   },
+   "note": "Cab door, hinged at its front edge."
+  },
+  "BulwarkDentedGuns": {
+   "triangles": 1346,
+   "meshes": {
+    "BulwarkDentedGuns_Body": {
+     "triangles": 1346,
+     "size": [
+      3.7,
+      0.68,
+      4.06
+     ],
+     "center": [
+      0.0,
+      9.31,
+      -0.39
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkDentedOut"
+    }
+   },
+   "note": "See gun."
+  },
+  "BulwarkDentedRamp": {
+   "triangles": 1455,
+   "meshes": {
+    "BulwarkDentedRamp_Body": {
+     "triangles": 1443,
+     "size": [
+      5.3696,
+      5.0141,
+      0.8799
+     ],
+     "center": [
+      -0.0047,
+      4.743,
+      11.41
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkDentedOut"
+    },
+    "BulwarkDentedRamp_Glass": {
+     "triangles": 12,
+     "size": [
+      1.2,
+      0.28,
+      0.06
+     ],
+     "center": [
+      0.0,
+      6.3,
+      11.67
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.29,
+     11.61
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 116
+   },
+   "note": "Falls open at the back, its end on the ground."
+  },
+  "BulwarkDentedTurret": {
+   "triangles": 1108,
+   "meshes": {
+    "BulwarkDentedTurret_Body": {
+     "triangles": 1052,
+     "size": [
+      2.28,
+      1.68,
+      2.72
+     ],
+     "center": [
+      0.0,
+      9.18,
+      1.09
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkDentedOut"
+    },
+    "BulwarkDentedTurret_Pixel": {
+     "triangles": 56,
+     "size": [
+      1.15,
+      0.9282,
+      1.2115
+     ],
+     "center": [
+      0.0,
+      9.4541,
+      0.3008
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "note": "See gun."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.78,
+    1.85,
+    -8.15
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.78,
+    1.85,
+    -8.15
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.78,
+    1.85,
+    -4.05
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.78,
+    1.85,
+    -4.05
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.78,
+    1.85,
+    3.05
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.78,
+    1.85,
+    3.05
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.78,
+    1.85,
+    7.25
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.78,
+    1.85,
+    7.25
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Bulwark, in the same places.",
+ "gun": {
+  "turret": {
+   "turns": "Turret and Guns together",
+   "pivot": [
+    0,
+    8.34,
+    1.05
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "degrees": "all the way round, no stop"
+  },
+  "guns": {
+   "tips": "Guns only, inside the turret",
+   "pivot": [
+    0,
+    9.32,
+    0.9
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  "tilt": {
+   "0": [
+    -20,
+    190
+   ],
+   "10": [
+    -20,
+    190
+   ],
+   "20": [
+    -20,
+    195
+   ],
+   "30": [
+    -20,
+    195
+   ],
+   "40": [
+    -20,
+    195
+   ],
+   "50": [
+    -20,
+    190
+   ],
+   "60": [
+    -20,
+    200
+   ],
+   "70": [
+    -20,
+    200
+   ],
+   "80": [
+    -20,
+    200
+   ],
+   "90": [
+    -20,
+    200
+   ],
+   "100": [
+    -20,
+    200
+   ],
+   "110": [
+    -20,
+    200
+   ],
+   "120": [
+    -20,
+    200
+   ],
+   "130": [
+    -15,
+    200
+   ],
+   "140": [
+    -5,
+    200
+   ],
+   "150": [
+    0,
+    200
+   ],
+   "160": [
+    -15,
+    200
+   ],
+   "170": [
+    -5,
+    200
+   ],
+   "180": [
+    -5,
+    200
+   ],
+   "190": [
+    0,
+    200
+   ],
+   "200": [
+    -5,
+    200
+   ],
+   "210": [
+    -15,
+    200
+   ],
+   "220": [
+    0,
+    200
+   ],
+   "230": [
+    -15,
+    200
+   ],
+   "240": [
+    -20,
+    200
+   ],
+   "250": [
+    -20,
+    200
+   ],
+   "260": [
+    -20,
+    200
+   ],
+   "270": [
+    -20,
+    200
+   ],
+   "280": [
+    -20,
+    200
+   ],
+   "290": [
+    -20,
+    200
+   ],
+   "300": [
+    -20,
+    200
+   ],
+   "310": [
+    -20,
+    190
+   ],
+   "320": [
+    -20,
+    195
+   ],
+   "330": [
+    -20,
+    195
+   ],
+   "340": [
+    -20,
+    195
+   ],
+   "350": [
+    -20,
+    190
+   ]
+  },
+  "tilt_note": "bearing in degrees (0 is ahead, 90 is left): [lowest tilt in front, furthest tilt over the top and down behind]; 0 is level ahead, 90 straight up, 180 level behind; stepped every 10 degrees of turn and 5 of tilt"
+ }
+}

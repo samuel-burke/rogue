@@ -1,0 +1,357 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "Unit07Body": {
+   "triangles": 13287,
+   "meshes": {
+    "Unit07Body_Amberlight": {
+     "triangles": 24,
+     "size": [
+      4.9,
+      0.14,
+      0.4
+     ],
+     "center": [
+      0.0,
+      1.8,
+      -6.6
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "Unit07Body_Body": {
+     "triangles": 10238,
+     "size": [
+      8.49,
+      8.2932,
+      15.24
+     ],
+     "center": [
+      0.0,
+      5.256,
+      0.08
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07Out"
+    },
+    "Unit07Body_Cabin": {
+     "triangles": 2519,
+     "size": [
+      4.7,
+      3.612,
+      5.6769
+     ],
+     "center": [
+      0.0,
+      3.784,
+      -0.2615
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07In"
+    },
+    "Unit07Body_Glass": {
+     "triangles": 156,
+     "size": [
+      4.0915,
+      0.9,
+      6.0764
+     ],
+     "center": [
+      0.0,
+      4.99,
+      0.4594
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "Unit07Body_Glow": {
+     "triangles": 72,
+     "size": [
+      4.55,
+      4.375,
+      14.195
+     ],
+     "center": [
+      0.0,
+      3.8275,
+      0.0475
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "Unit07Body_Pixel": {
+     "triangles": 254,
+     "size": [
+      3.6,
+      3.76,
+      15.155
+     ],
+     "center": [
+      0.0,
+      4.05,
+      -0.0175
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "Unit07Body_Tail": {
+     "triangles": 24,
+     "size": [
+      4.2,
+      0.2,
+      0.05
+     ],
+     "center": [
+      0.0,
+      2.2,
+      7.12
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "Unit07DoorL": {
+   "triangles": 1101,
+   "meshes": {
+    "Unit07DoorL_Body": {
+     "triangles": 1001,
+     "size": [
+      0.9998,
+      3.5354,
+      3.35
+     ],
+     "center": [
+      -2.5777,
+      3.7677,
+      0.075
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07Out"
+    },
+    "Unit07DoorL_Glass": {
+     "triangles": 100,
+     "size": [
+      0.483,
+      1.0807,
+      2.9435
+     ],
+     "center": [
+      -2.5131,
+      4.7003,
+      0.0882
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -2.3686,
+     5.5,
+     0.375
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 72
+   },
+   "note": "Gull wing: swings up and out about its hinges at the edge of the roof."
+  },
+  "Unit07DoorR": {
+   "triangles": 1102,
+   "meshes": {
+    "Unit07DoorR_Body": {
+     "triangles": 1002,
+     "size": [
+      0.9997,
+      3.5354,
+      3.35
+     ],
+     "center": [
+      2.5777,
+      3.7677,
+      0.075
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07Out"
+    },
+    "Unit07DoorR_Glass": {
+     "triangles": 100,
+     "size": [
+      0.4837,
+      1.0807,
+      2.9435
+     ],
+     "center": [
+      2.5135,
+      4.7003,
+      0.0882
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     2.367,
+     5.5,
+     0.375
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": -72
+   },
+   "note": "Gull wing: swings up and out about its hinges at the edge of the roof."
+  },
+  "Unit07Steer": {
+   "triangles": 292,
+   "meshes": {
+    "Unit07Steer_Body": {
+     "triangles": 292,
+     "size": [
+      1.02,
+      0.9476,
+      0.5672
+     ],
+     "center": [
+      -1.1,
+      3.98,
+      -0.85
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07In"
+    }
+   },
+   "note": "Turns about the axis [0, 0.469, 0.883] through [-1.1, 3.98, -0.85]."
+  },
+  "Unit07Wheel": {
+   "triangles": 3055,
+   "meshes": {
+    "Unit07Wheel_Body": {
+     "triangles": 3055,
+     "size": [
+      1.4572,
+      3.4688,
+      3.4688
+     ],
+     "center": [
+      -0.0139,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07In"
+    }
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.25,
+    1.72,
+    -4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.25,
+    1.72,
+    -4.75
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.25,
+    1.72,
+    4.6
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.25,
+    1.72,
+    4.6
+   ],
+   "turn": 0
+  }
+ ]
+}

@@ -1,0 +1,622 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "RidgebackBody": {
+   "triangles": 14082,
+   "meshes": {
+    "RidgebackBody_Amberlight": {
+     "triangles": 48,
+     "size": [
+      5.6526,
+      0.24,
+      12.3959
+     ],
+     "center": [
+      0.0,
+      3.32,
+      0.0921
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "RidgebackBody_Body": {
+     "triangles": 9643,
+     "size": [
+      7.9,
+      7.9315,
+      15.06
+     ],
+     "center": [
+      0.0,
+      5.2357,
+      -0.19
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackOut"
+    },
+    "RidgebackBody_Cabin": {
+     "triangles": 4271,
+     "size": [
+      5.2,
+      2.8134,
+      7.7
+     ],
+     "center": [
+      0.0,
+      4.0817,
+      1.75
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackIn"
+    },
+    "RidgebackBody_Glass": {
+     "triangles": 12,
+     "size": [
+      5.2,
+      1.9,
+      0.75
+     ],
+     "center": [
+      0.0,
+      5.55,
+      -1.955
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "RidgebackBody_Glow": {
+     "triangles": 60,
+     "size": [
+      5.6,
+      3.97,
+      13.055
+     ],
+     "center": [
+      0.0,
+      4.895,
+      -0.2375
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "RidgebackBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      3.6,
+      1.23,
+      5.46
+     ],
+     "center": [
+      -0.3,
+      3.915,
+      -3.98
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "RidgebackBody_Tail": {
+     "triangles": 24,
+     "size": [
+      5.6,
+      0.42,
+      0.06
+     ],
+     "center": [
+      0.0,
+      3.7,
+      6.26
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "RidgebackDoorL": {
+   "triangles": 865,
+   "meshes": {
+    "RidgebackDoorL_Body": {
+     "triangles": 865,
+     "size": [
+      0.5714,
+      1.9979,
+      2.9745
+     ],
+     "center": [
+      -3.0057,
+      3.8489,
+      -0.2268
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.24,
+     3.55,
+     -1.66
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -68
+   },
+   "note": "Half door, hinged at its front edge."
+  },
+  "RidgebackDoorR": {
+   "triangles": 870,
+   "meshes": {
+    "RidgebackDoorR_Body": {
+     "triangles": 870,
+     "size": [
+      0.5714,
+      1.9979,
+      2.9745
+     ],
+     "center": [
+      3.0057,
+      3.8489,
+      -0.2268
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.24,
+     3.55,
+     -1.66
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 68
+   },
+   "note": "Half door, hinged at its front edge."
+  },
+  "RidgebackGate": {
+   "triangles": 1874,
+   "meshes": {
+    "RidgebackGate_Body": {
+     "triangles": 1874,
+     "size": [
+      4.7414,
+      3.34,
+      1.26
+     ],
+     "center": [
+      0.1007,
+      4.2,
+      6.49
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     2.42,
+     3.45,
+     6.3
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 100
+   },
+   "note": "Tailgate with the spare on it, swings out to the right."
+  },
+  "RidgebackGuns": {
+   "triangles": 1268,
+   "meshes": {
+    "RidgebackGuns_Body": {
+     "triangles": 1232,
+     "size": [
+      1.8,
+      0.86,
+      3.125
+     ],
+     "center": [
+      0.0,
+      7.81,
+      3.7775
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackOut"
+    },
+    "RidgebackGuns_Pixel": {
+     "triangles": 36,
+     "size": [
+      0.1331,
+      0.14,
+      0.06
+     ],
+     "center": [
+      0.0,
+      8.06,
+      4.34
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "note": "See gun."
+  },
+  "RidgebackSteer": {
+   "triangles": 292,
+   "meshes": {
+    "RidgebackSteer_Body": {
+     "triangles": 292,
+     "size": [
+      1.1,
+      1.0182,
+      0.6047
+     ],
+     "center": [
+      -1.4,
+      4.32,
+      -0.95
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackIn"
+    }
+   },
+   "note": "Turns about the axis [0, 0.469, 0.883] through [-1.4, 4.32, -0.95]."
+  },
+  "RidgebackTurret": {
+   "triangles": 785,
+   "meshes": {
+    "RidgebackTurret_Body": {
+     "triangles": 741,
+     "size": [
+      2.3,
+      1.59,
+      0.68
+     ],
+     "center": [
+      0.0,
+      7.195,
+      4.55
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackOut"
+    },
+    "RidgebackTurret_Pixel": {
+     "triangles": 44,
+     "size": [
+      0.22,
+      0.22,
+      0.06
+     ],
+     "center": [
+      -0.98,
+      7.24,
+      4.28
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "note": "See gun."
+  },
+  "RidgebackWheel": {
+   "triangles": 3095,
+   "meshes": {
+    "RidgebackWheel_Body": {
+     "triangles": 3095,
+     "size": [
+      1.3537,
+      3.5968,
+      3.5968
+     ],
+     "center": [
+      -0.0106,
+      0.0,
+      0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackIn"
+    }
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.1,
+    1.78,
+    -4.15
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.1,
+    1.78,
+    -4.15
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.1,
+    1.78,
+    4.15
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.1,
+    1.78,
+    4.15
+   ],
+   "turn": 0
+  }
+ ],
+ "gun": {
+  "turret": {
+   "turns": "Turret and Guns together",
+   "pivot": [
+    0,
+    6.4,
+    4.55
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "degrees": "all the way round, no stop"
+  },
+  "guns": {
+   "tips": "Guns only, inside the turret",
+   "pivot": [
+    0,
+    7.75,
+    4.55
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  "tilt": {
+   "0": [
+    -25,
+    210
+   ],
+   "10": [
+    -25,
+    210
+   ],
+   "20": [
+    -20,
+    210
+   ],
+   "30": [
+    -20,
+    210
+   ],
+   "40": [
+    -15,
+    210
+   ],
+   "50": [
+    -15,
+    210
+   ],
+   "60": [
+    -15,
+    210
+   ],
+   "70": [
+    -30,
+    210
+   ],
+   "80": [
+    -30,
+    210
+   ],
+   "90": [
+    -30,
+    210
+   ],
+   "100": [
+    -30,
+    210
+   ],
+   "110": [
+    -30,
+    210
+   ],
+   "120": [
+    -30,
+    190
+   ],
+   "130": [
+    -30,
+    195
+   ],
+   "140": [
+    -30,
+    195
+   ],
+   "150": [
+    -30,
+    200
+   ],
+   "160": [
+    -30,
+    200
+   ],
+   "170": [
+    -30,
+    200
+   ],
+   "180": [
+    -30,
+    200
+   ],
+   "190": [
+    -30,
+    200
+   ],
+   "200": [
+    -30,
+    200
+   ],
+   "210": [
+    -30,
+    200
+   ],
+   "220": [
+    -30,
+    195
+   ],
+   "230": [
+    -30,
+    195
+   ],
+   "240": [
+    -30,
+    190
+   ],
+   "250": [
+    -30,
+    210
+   ],
+   "260": [
+    -30,
+    210
+   ],
+   "270": [
+    -30,
+    210
+   ],
+   "280": [
+    -30,
+    210
+   ],
+   "290": [
+    -30,
+    210
+   ],
+   "300": [
+    -15,
+    210
+   ],
+   "310": [
+    -15,
+    210
+   ],
+   "320": [
+    -15,
+    210
+   ],
+   "330": [
+    -20,
+    210
+   ],
+   "340": [
+    -20,
+    210
+   ],
+   "350": [
+    -25,
+    210
+   ]
+  },
+  "tilt_note": "bearing in degrees (0 is ahead, 90 is left): [lowest tilt in front, furthest tilt over the top and down behind]; 0 is level ahead, 90 straight up, 180 level behind; stepped every 10 degrees of turn and 5 of tilt"
+ }
+}

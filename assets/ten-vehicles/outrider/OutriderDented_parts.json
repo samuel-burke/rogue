@@ -1,0 +1,645 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "OutriderDentedBody": {
+   "triangles": 16400,
+   "meshes": {
+    "OutriderDentedBody_Amberlight": {
+     "triangles": 96,
+     "size": [
+      7.5252,
+      0.1738,
+      14.64
+     ],
+     "center": [
+      0.0474,
+      3.6219,
+      -0.13
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "OutriderDentedBody_Body": {
+     "triangles": 15413,
+     "size": [
+      8.36,
+      7.7233,
+      16.9835
+     ],
+     "center": [
+      0.0,
+      4.9284,
+      -0.3017
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderDentedOut"
+    },
+    "OutriderDentedBody_Cracks": {
+     "triangles": 180,
+     "size": [
+      4.748,
+      2.0737,
+      0.8743
+     ],
+     "center": [
+      -0.0683,
+      5.7673,
+      -2.9739
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "OutriderDentedBody_Glass": {
+     "triangles": 231,
+     "size": [
+      6.4914,
+      3.4953,
+      13.9491
+     ],
+     "center": [
+      0.0,
+      5.2723,
+      -0.3819
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderDentedBody_Glow": {
+     "triangles": 240,
+     "size": [
+      6.871,
+      5.685,
+      15.8803
+     ],
+     "center": [
+      -0.0145,
+      5.0925,
+      -0.2801
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "OutriderDentedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.675,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.8625,
+      4.2631,
+      -1.9931
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "OutriderDentedBody_Tail": {
+     "triangles": 216,
+     "size": [
+      7.33,
+      0.63,
+      0.1252
+     ],
+     "center": [
+      0.0,
+      4.08,
+      7.1274
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "OutriderDentedDoorL": {
+   "triangles": 1749,
+   "meshes": {
+    "OutriderDentedDoorL_Body": {
+     "triangles": 1701,
+     "size": [
+      2.1356,
+      4.82,
+      2.7356
+     ],
+     "center": [
+      -3.9122,
+      4.53,
+      -2.0878
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderDentedOut"
+    },
+    "OutriderDentedDoorL_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2904,
+      2.08,
+      2.1007
+     ],
+     "center": [
+      -3.1823,
+      5.78,
+      -1.9104
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderDentedDoorL_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      -3.8581,
+      3.8695,
+      -1.3447
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.7914,
+     3.89,
+     -3.422
+    ],
+    "axis": [
+     0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": -58
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "OutriderDentedDoorR": {
+   "triangles": 1274,
+   "meshes": {
+    "OutriderDentedDoorR_Body": {
+     "triangles": 1226,
+     "size": [
+      1.7321,
+      4.82,
+      2.7356
+     ],
+     "center": [
+      3.729,
+      4.53,
+      -2.0878
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderDentedOut"
+    },
+    "OutriderDentedDoorR_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2905,
+      2.08,
+      2.1007
+     ],
+     "center": [
+      3.1822,
+      5.78,
+      -1.9104
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderDentedDoorR_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      3.915,
+      3.86,
+      -1.34
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.7914,
+     3.89,
+     -3.422
+    ],
+    "axis": [
+     -0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": 58
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "OutriderDentedGate": {
+   "triangles": 377,
+   "meshes": {
+    "OutriderDentedGate_Body": {
+     "triangles": 377,
+     "size": [
+      5.42,
+      2.1354,
+      0.5101
+     ],
+     "center": [
+      0.0,
+      3.8623,
+      6.9949
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.83,
+     7.18
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 86
+   },
+   "note": "Tailgate, falls open. Swing SpareArm out first."
+  },
+  "OutriderDentedGateTop": {
+   "triangles": 238,
+   "meshes": {
+    "OutriderDentedGateTop_Body": {
+     "triangles": 226,
+     "size": [
+      5.3335,
+      2.0104,
+      0.33
+     ],
+     "center": [
+      0.0,
+      6.0152,
+      6.955
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderDentedOut"
+    },
+    "OutriderDentedGateTop_Glass": {
+     "triangles": 12,
+     "size": [
+      4.88,
+      1.5,
+      0.05
+     ],
+     "center": [
+      0.0,
+      5.99,
+      6.925
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     6.985,
+     7.08
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": -82
+   },
+   "note": "Back window, lifts up. Swing SpareArm out first."
+  },
+  "OutriderDentedRearDoorL": {
+   "triangles": 961,
+   "meshes": {
+    "OutriderDentedRearDoorL_Body": {
+     "triangles": 929,
+     "size": [
+      1.0492,
+      4.82,
+      3.4974
+     ],
+     "center": [
+      -3.4554,
+      4.53,
+      1.3513
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderDentedOut"
+    },
+    "OutriderDentedRearDoorL_Glass": {
+     "triangles": 20,
+     "size": [
+      0.311,
+      2.08,
+      3.1578
+     ],
+     "center": [
+      -3.1576,
+      5.78,
+      1.3589
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderDentedRearDoorL_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      -3.915,
+      3.86,
+      1.4
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.821,
+     3.475,
+     -0.362
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "OutriderDentedRearDoorR": {
+   "triangles": 958,
+   "meshes": {
+    "OutriderDentedRearDoorR_Body": {
+     "triangles": 926,
+     "size": [
+      1.0485,
+      4.82,
+      3.4974
+     ],
+     "center": [
+      3.4558,
+      4.53,
+      1.3513
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderDentedOut"
+    },
+    "OutriderDentedRearDoorR_Glass": {
+     "triangles": 20,
+     "size": [
+      0.3111,
+      2.08,
+      3.1578
+     ],
+     "center": [
+      3.1575,
+      5.78,
+      1.3589
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderDentedRearDoorR_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      3.915,
+      3.86,
+      1.4
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.821,
+     3.475,
+     -0.362
+    ],
+    "axis": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "OutriderDentedSpareArm": {
+   "triangles": 1842,
+   "meshes": {
+    "OutriderDentedSpareArm_Body": {
+     "triangles": 1842,
+     "size": [
+      5.3136,
+      3.3,
+      1.25
+     ],
+     "center": [
+      -0.4568,
+      4.52,
+      7.865
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.08,
+     3.985,
+     7.35
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -105
+   },
+   "note": "Carries the spare; swings out to the left before the back opens."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.42,
+    1.78,
+    -5.15
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.78,
+    -5.15
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.42,
+    1.78,
+    3.95
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.78,
+    3.95
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Outrider, in the same places."
+}

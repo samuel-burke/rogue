@@ -1,0 +1,596 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "DroverBody": {
+   "triangles": 18378,
+   "meshes": {
+    "DroverBody_Amberlight": {
+     "triangles": 96,
+     "size": [
+      7.62,
+      0.17,
+      16.89
+     ],
+     "center": [
+      0.0,
+      3.62,
+      0.295
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "DroverBody_Body": {
+     "triangles": 11835,
+     "size": [
+      8.36,
+      6.78,
+      19.25
+     ],
+     "center": [
+      0.0,
+      4.61,
+      0.115
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverOut"
+    },
+    "DroverBody_Cabin": {
+     "triangles": 5819,
+     "size": [
+      6.1,
+      5.0781,
+      6.57
+     ],
+     "center": [
+      0.0,
+      4.7091,
+      -1.185
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverIn"
+    },
+    "DroverBody_Glass": {
+     "triangles": 80,
+     "size": [
+      5.9895,
+      2.31,
+      6.379
+     ],
+     "center": [
+      0.0,
+      5.865,
+      -0.919
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverBody_Glow": {
+     "triangles": 308,
+     "size": [
+      7.14,
+      5.685,
+      17.635
+     ],
+     "center": [
+      0.0,
+      5.0925,
+      -0.1825
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "DroverBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.675,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.8625,
+      4.2631,
+      -2.6931
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "DroverBody_Tail": {
+     "triangles": 216,
+     "size": [
+      7.33,
+      0.63,
+      0.06
+     ],
+     "center": [
+      0.0,
+      4.08,
+      8.71
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "DroverDoorL": {
+   "triangles": 1289,
+   "meshes": {
+    "DroverDoorL_Body": {
+     "triangles": 1233,
+     "size": [
+      1.7504,
+      4.82,
+      2.7356
+     ],
+     "center": [
+      -3.7198,
+      4.53,
+      -2.7878
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverOut"
+    },
+    "DroverDoorL_Glass": {
+     "triangles": 44,
+     "size": [
+      0.2994,
+      2.08,
+      2.1007
+     ],
+     "center": [
+      -3.1778,
+      5.78,
+      -2.6104
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverDoorL_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      -3.915,
+      3.86,
+      -2.04
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.7914,
+     3.89,
+     -4.122
+    ],
+    "axis": [
+     0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": -58
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "DroverDoorR": {
+   "triangles": 1291,
+   "meshes": {
+    "DroverDoorR_Body": {
+     "triangles": 1235,
+     "size": [
+      1.7321,
+      4.82,
+      2.7356
+     ],
+     "center": [
+      3.729,
+      4.53,
+      -2.7878
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverOut"
+    },
+    "DroverDoorR_Glass": {
+     "triangles": 44,
+     "size": [
+      0.2994,
+      2.08,
+      2.1007
+     ],
+     "center": [
+      3.1778,
+      5.78,
+      -2.6104
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverDoorR_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      3.915,
+      3.86,
+      -2.04
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.7914,
+     3.89,
+     -4.122
+    ],
+    "axis": [
+     -0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": 58
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "DroverGate": {
+   "triangles": 294,
+   "meshes": {
+    "DroverGate_Body": {
+     "triangles": 294,
+     "size": [
+      5.62,
+      1.9054,
+      0.48
+     ],
+     "center": [
+      0.0,
+      3.7473,
+      8.56
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.83,
+     8.72
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 86
+   },
+   "note": "Tailgate, falls open."
+  },
+  "DroverRearDoorL": {
+   "triangles": 1144,
+   "meshes": {
+    "DroverRearDoorL_Body": {
+     "triangles": 1108,
+     "size": [
+      1.078,
+      4.82,
+      3.0156
+     ],
+     "center": [
+      -3.441,
+      4.53,
+      0.4122
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverOut"
+    },
+    "DroverRearDoorL_Glass": {
+     "triangles": 24,
+     "size": [
+      0.334,
+      2.08,
+      2.3769
+     ],
+     "center": [
+      -3.1464,
+      5.78,
+      0.2684
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverRearDoorL_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      -3.915,
+      3.86,
+      1.32
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.81,
+     3.585,
+     -1.062
+    ],
+    "axis": [
+     0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "DroverRearDoorR": {
+   "triangles": 1153,
+   "meshes": {
+    "DroverRearDoorR_Body": {
+     "triangles": 1105,
+     "size": [
+      1.0769,
+      4.82,
+      3.0156
+     ],
+     "center": [
+      3.4415,
+      4.53,
+      0.4122
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverOut"
+    },
+    "DroverRearDoorR_Glass": {
+     "triangles": 36,
+     "size": [
+      0.3342,
+      2.08,
+      2.3769
+     ],
+     "center": [
+      3.1464,
+      5.78,
+      0.2684
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverRearDoorR_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      3.915,
+      3.86,
+      1.32
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.81,
+     3.585,
+     -1.062
+    ],
+    "axis": [
+     -0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "DroverSteer": {
+   "triangles": 292,
+   "meshes": {
+    "DroverSteer_Body": {
+     "triangles": 292,
+     "size": [
+      1.18,
+      1.0888,
+      0.6423
+     ],
+     "center": [
+      -1.5,
+      4.48,
+      -2.38
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverIn"
+    }
+   },
+   "note": "Turns about the axis [0, 0.469, 0.883] through [-1.5, 4.48, -1.28]."
+  },
+  "DroverWheel": {
+   "triangles": 3246,
+   "meshes": {
+    "DroverWheel_Body": {
+     "triangles": 3246,
+     "size": [
+      1.3537,
+      3.5898,
+      3.5898
+     ],
+     "center": [
+      -0.0106,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverIn"
+    }
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.42,
+    1.78,
+    -5.85
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.78,
+    -5.85
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.42,
+    1.78,
+    5.05
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.78,
+    5.05
+   ],
+   "turn": 0
+  }
+ ]
+}
