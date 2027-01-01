@@ -1,7 +1,8 @@
 --!strict
 -- The base's short sounds, and the beds that change with the world. All of them are
--- recordings from Roblox's library (SoundSwap.luau): nothing here is generated. Each system hums its own way from where it stands, the room's hum
--- climbs with EON's phases, and a system that falls says so.
+-- recordings from Roblox's library (SoundSwap.luau): nothing here is generated. Each
+-- system hums its own way from where it stands, and a system that falls says so. Nothing hums
+-- everywhere at once (Samuel, Jan 1).
 
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,7 +11,6 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local SoundSwap = require(script.Parent.SoundSwap)
@@ -20,7 +20,6 @@ local LOAD_GAP = 0.5
 local FIRST_LOAD = 1.5
 local SPOTS = { POWER = "PowerHum", WATER = "WaterFlow", SILOS = "SiloBed" }
 local BED_VOLUME = 0.35
-local HUM_VOLUME = { 0.1, 0.14, 0.19, 0.24 }
 local OWNED_NOISE, SCAR_NOISE = 0.4, 0.13 -- the crackle of a console EON has, and of one it had
 local SCAR_AFTER = 1.3 -- seconds after the sound of a system coming back
 local SWAP_WAIT = 12 -- seconds a recording gets to load before it is asked for again
@@ -142,10 +141,6 @@ function Pack.start(room: Instance, round: Instance)
 			}
 		end
 	end
-	local hums: { AudioPlayer } = {}
-	for index = 1, 4 do
-		hums[index] = player(Mix.bus("Room"), "Hum" .. index)
-	end
 
 	local owned: { [string]: boolean } = {}
 	-- Won back but weak until a new game (Scarred, server/Crisis.luau).
@@ -153,11 +148,7 @@ function Pack.start(room: Instance, round: Instance)
 	local function mix()
 		local state = round:GetAttribute("State")
 		local isSilent = state == "Result"
-		local phase = if RoundState.isFight(state) then (round:GetAttribute("Phase") or 0) :: number else 0
 		local now = Workspace:GetServerTimeNow()
-		for index, p in hums do
-			fade(p, if index == phase then HUM_VOLUME[index] else 0, 1.5)
-		end
 		for site, bed in beds do
 			-- No power, no hum.
 			local isOff = site == "POWER" and ((round:GetAttribute("Blackout") or 0) :: number) > now

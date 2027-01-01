@@ -221,9 +221,9 @@ function SortieHud.start(round: Instance)
 			local emitter = Instance.new("AudioEmitter")
 			emitter.AudioInteractionGroup = "Rogue"
 			emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Inverse
-			emitter.DistanceAttenuationBounds = NumberRange.new(6, 70)
+			emitter.DistanceAttenuationBounds = NumberRange.new(10, 80)
 			emitter.Parent = core
-			Pack.loop("CarWhine", emitter, 0.16, 1.1 + math.random() * 0.15)
+			Pack.loop("CarWhine", emitter, 0.18, 1.1 + math.random() * 0.15)
 			child:GetAttributeChangedSignal("Hits"):Connect(function()
 				local root = body()
 				if root and core:IsA("BasePart") and (core.Position - root.Position).Magnitude < 60 then

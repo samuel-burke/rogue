@@ -276,7 +276,7 @@ return function(t)
 		s.GunSound.play("MagIn", 0.5, 2)
 		t.eq(s.last.speed, 2)
 		s.GunSound.play("Sidearm", 0.8, 0.82) -- the kite's
-		t.eq(table.concat(s.heard, " "), "Rifle Rifle Nightjar NightjarArc Shotgun MagIn Sidearm")
+		t.eq(table.concat(s.heard, " "), "NightjarArc MagIn Sidearm", "the guns have files of their own (LegendaryShots)")
 		local levels = s.world.load("src/shared/SoundLevels").LEVELS
 		for _, skin in s.world.load("src/shared/Skins").LIST do
 			for _, sound in skin.sounds or {} do

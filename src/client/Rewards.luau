@@ -65,14 +65,22 @@ local play = GunSound.play
 GunSound.play = function(name: string, share: number?, speed: number?)
 	-- The kite fires the sidearm's sound at a speed of its own (Kite.luau). That is not a gun.
 	local skin = if GUNS[name] and speed == nil then Skins.get(player:GetAttribute(Skins.attribute(name))) else nil
-	-- Every gun has a file of its own, for all that it does. Only a paint with a shot of its own
-	-- keeps that one.
+	-- Every gun has a file of its own, for all that it does, in every paint.
 	local hand = player:GetAttribute("InHand")
 	local isShot = GUNS[name] == true
 	local kind = if isShot then (if speed == nil then name else nil) elseif type(hand) == "string" and GUNS[hand] then hand else nil
 	local held = if kind then Skins.get(player:GetAttribute(Skins.attribute(kind))) else nil
 	local look = if held and held.model then held.model else kind
-	if not (isShot and held and held.sounds and not held.model) and LegendaryShots.play(look, name, share, speed, GunSound.isLast) then
+	if LegendaryShots.play(look, name, share, speed, GunSound.isLast) then
+		-- What is special about a paint goes over the gun's own shot, which is its second sound
+		-- and on. Its first was a short one of its own, and too thin to hear (Samuel, Jan 1).
+		if isShot and held and held.sounds and not held.model then
+			for index, sound in held.sounds do
+				if index > 1 then
+					play(sound.name, (share or 1) * (sound.share or 1), sound.speed)
+				end
+			end
+		end
 		return
 	end
 	if not skin or not skin.sounds then

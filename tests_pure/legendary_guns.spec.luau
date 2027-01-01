@@ -500,7 +500,9 @@ return function(t)
 				end
 				t.ok(s.Shots.play(name, kindOf(name)))
 				local list = s.pieces(name)
-				t.ok((list.Inside ~= nil) == roof and (list.Outside ~= nil) == not roof, name)
+				-- A pistol keeps the ring it has outdoors: in a room nothing was left but a click.
+				local isRoom = roof and kindOf(name) ~= "Sidearm"
+				t.ok((list.Inside ~= nil) == isRoom and (list.Outside ~= nil) == not isRoom, name)
 			end
 		end
 	end)
@@ -571,10 +573,11 @@ return function(t)
 		GunSound.isLast = true
 		t.eq(ask("Shotgun"), "Shotgun Last")
 		GunSound.isLast = false
-		-- A paint with a shot of its own keeps it, and has the gun's own magazine.
+		-- A paint with sounds of its own puts them over the gun's own shot, never in its place.
 		s.player:SetAttribute("SkinRifle", "Nightjar")
 		s.player:SetAttribute("InHand", "Rifle")
-		t.eq(ask("Rifle"), "Nightjar NightjarArc")
+		t.eq(ask("Rifle"), "Rifle Shot")
+		t.eq(table.concat(old, " "), "NightjarArc")
 		t.eq(ask("MagOut"), "Rifle MagOut")
 		-- The kite's shot is not a gun's, and nothing is in the hand there.
 		s.player:SetAttribute("InHand", nil)

@@ -237,7 +237,7 @@ local SOUNDS: { [string]: Entry } = {
 	WarEngine = { ids = { 9116983417 }, volume = 0.55, cut = 1, speed = 0.6, near = 14, far = 120, gap = 0.75, hunt = true },
 	-- Oil Refinery Ambience 1, its burners, faster: a flamethrower. Medium Pressure Air
 	-- Release 6: its valve, and a rocket off the rail. Explosion for where that comes down
-	WarFlame = { ids = { 9112839635 }, volume = 2.6, cut = 0.75, speed = 1.3, near = 24, far = 190, gap = 0.28, hunt = true },
+	WarFlame = { ids = { 9112839635 }, volume = 3, cut = 0.75, speed = 1.3, near = 24, far = 190, gap = 0.28, hunt = true },
 	WarValve = { ids = { 9116495977 }, volume = 1.8, cut = 1, speed = 0.55, near = 22, far = 180, gap = 0.3, hunt = true },
 	WarRocket = { ids = { 9116495977 }, volume = 2.6, cut = 0.8, speed = 0.8, near = 45, far = 380, gap = 0.1, hunt = true },
 	WarBurst = { ids = { 9114224432 }, volume = 0.75, cut = 1.6, speed = 1.35, near = 35, far = 340, gap = 0.12, hunt = true },
@@ -249,7 +249,7 @@ local SOUNDS: { [string]: Entry } = {
 	EyeDark = { ids = { 9119727134 }, volume = 0.8, speed = 0.6, near = 22, far = 140 },
 	EyeOpen = { ids = { 9119727134 }, volume = 0.9, speed = 0.95, near = 22, far = 140 },
 	-- Artillery Distant 2: seen
-	EyeSeen = { ids = { 9113169432 }, volume = 0.45, cut = 1.4, speed = 1, near = 22, far = 160 },
+	EyeSeen = { ids = { 9113169432 }, volume = 1.8, cut = 1.4, speed = 1, near = 22, far = 160 },
 	-- Metal Impacts 7: through a cable
 	CableCut = { ids = { 9116699396 }, volume = 0.5, cut = 1.2, speed = 1.3, near = 14, far = 100 },
 	-- Old Radio Click On Off Tuning Buzz 1: it opens its mouth

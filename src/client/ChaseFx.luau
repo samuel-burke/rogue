@@ -44,7 +44,7 @@ local DEAD = Color3.fromRGB(34, 34, 36)
 local FAR = 350 -- studs from the camera
 
 -- Landing Craft Interior 3, 0:58: a hovercraft's gas turbines, slowed down
-local RUMBLE, RUMBLE_VOLUME = 9112812233, 0.32
+local RUMBLE, RUMBLE_VOLUME = 9112812233, 0.11
 local RUMBLE_FROM, RUMBLE_FULL = 60, 185 -- studs a second
 local DUST_FROM = 80
 local SPECKS_FROM, SPECKS = 85, 46 -- and so many a second at the top

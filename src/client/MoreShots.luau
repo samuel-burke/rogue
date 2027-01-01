@@ -16,7 +16,7 @@ local SHOTS: { [string]: any } = {
 	AirGapSeal = { ids = { 9116495977 }, volume = 0.55, cut = 0.24, speed = 1.6, copies = 2 },
 	-- The Beretta, far down and short. Oil Refinery Ambience 1, its burners: a lick of flame
 	Reentry = { ids = { 9114692325, 9114693911 }, volume = 0.78, cut = 0.3, speed = 0.62, copies = 3, spare = "Soft" },
-	ReentryBurn = { ids = { 9112839635 }, volume = 0.5, cut = 0.16, speed = 1.9, copies = 3 },
+	ReentryBurn = { ids = { 9112839635 }, volume = 0.6, cut = 0.16, speed = 1.9, copies = 3 },
 	-- The same, tight. Neon Zaps Broken Intermittent Lights 2: something in it shorts
 	ZeroDay = { ids = { 9114692325, 9114693911 }, volume = 0.66, cut = 0.2, speed = 0.98, copies = 3, spare = "Soft" },
 	ZeroDayShort = { ids = { 9117070077 }, volume = 0.13, cut = 0.12, speed = 1.35, copies = 3 },

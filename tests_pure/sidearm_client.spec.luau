@@ -104,7 +104,10 @@ local function setup(input, how)
 	end }
 	world.stubs["src/client/Mix"] = { bus = function()
 		return world.new("AudioFader", "Bus")
-	end, hold = no }
+	end, hold = no, allow = function(name)
+		table.insert(played, name) -- a shot with a file of its own asks here before it sounds
+		return true
+	end }
 	world.stubs["src/client/Cinema"] = { shake = no, kick = no, flash = no, blur = no }
 	world.stubs["src/client/Sounds"] = { play = function(name)
 		table.insert(played, name)

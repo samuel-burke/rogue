@@ -664,7 +664,7 @@ function SiloFx.start(round: Instance)
 				Cinema.shake(0.5 * share)
 			end
 		end
-		setLoop("Rumble", RUMBLE, 220, if isBurning then 1.4 else 0, 1)
+		setLoop("Rumble", RUMBLE, 220, if isBurning then 0.48 else 0, 1)
 		setLoop("Steam", STEAM, 60, if since < SiloFx.STILL - 1 then 0.5 else 0, 0.8)
 		if isBurning then
 			shakeAt(0.6 * share, dt)
@@ -697,7 +697,7 @@ function SiloFx.start(round: Instance)
 			end
 			-- It swells with each engine, and goes away with the last one.
 			local power = math.clamp(since / 0.6, 0, 1) * math.clamp((SiloFx.OVER - since) / 4, 0, 1)
-			setLoop("Rumble", RUMBLE, 320, 1.6 * power, 1)
+			setLoop("Rumble", RUMBLE, 320, 0.55 * power, 1)
 			shakeAt(0.72 * share * power, dt)
 			if isOver and since >= SiloFx.OVER then
 				stop()
@@ -762,7 +762,7 @@ function SiloFx.start(round: Instance)
 			if label and label.Text ~= text then
 				label.Text = text
 			end
-			setLoop("Rumble", RUMBLE, 150, 0.12 + 0.9 * near * near, 0.7 + 0.25 * near)
+			setLoop("Rumble", RUMBLE, 150, 0.04 + 0.31 * near * near, 0.7 + 0.25 * near)
 			setLoop("Steam", STEAM, 60, 0.25 + 0.3 * near, 1.1)
 			local last = math.clamp(1 - left / SHAKES, 0, 1)
 			if last > 0 then

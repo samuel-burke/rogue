@@ -70,7 +70,7 @@ local SOUNDS: { [string]: Sound } = {
 	Water = { ids = { 9120549625 }, bus = "Effect", volume = 0.4, cut = 2.8 }, -- Waterfall Background Water Roar 2
 	Compressor = { ids = { 9112840423 }, bus = "Effect", volume = 0.4, cut = 3 }, -- Old Ice Machine 2
 	-- Landing Craft Interior 3, 0:58: gas turbines and air, as our own rocket has it (WorldSounds.luau)
-	Roar = { ids = { 9112812233 }, bus = "Effect", volume = 0.6, loop = true },
+	Roar = { ids = { 9112812233 }, bus = "Effect", volume = 0.2, loop = true },
 	Jets = { ids = { 9113201092 }, bus = "Effect", volume = 0.45, cut = 3 }, -- Atmosphere Formation 2: jets passing overhead
 
 	-- MUSIC. The first four are in the soundtrack already, and Samuel kept them.

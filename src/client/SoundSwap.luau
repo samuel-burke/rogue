@@ -46,7 +46,7 @@ local SHORT: { [string]: Entry } = {
 	Tick = { ids = { 9118138693, 9118138684 }, bus = "Small", counts = 0.1, volume = 0.25, voices = 2 },
 	-- The countdown's last seconds (Soundtrack COUNTDOWN): Artillery Distant 2, one far
 	-- boom, faded at 1.1 s so the next second's starts clean.
-	Count = { ids = { 9113169432 }, bus = "Effect", counts = 0.7, volume = 0.4, cut = 1.1 },
+	Count = { ids = { 9113169432 }, bus = "Effect", counts = 0.7, volume = 1.2, cut = 1.1 },
 	-- Hidden drones: the interceptor leaving the rail (Whoosh Fast Rumbling Pass
 	-- By 10, cut short) and the track going up (Explosions 8, Explosions 2).
 	Launch = { ids = { 9120707659 }, bus = "Effect", counts = 0.8, volume = 0.35, voices = 2, cut = 1.6 },
@@ -59,7 +59,7 @@ local SHORT: { [string]: Entry } = {
 	-- A new strike: the horn of an aircraft carrier, heard inside it (Ship Horn Interior 1
 	-- and 2, USS Constellation), cut short. Strikes that come close together get the
 	-- softer hits in Soundtrack.luau instead.
-	Alert = { ids = { 9119077202, 9119077201 }, bus = "Alarm", counts = 1.6, gap = 7, volume = 0.45, cut = 2.2 },
+	Alert = { ids = { 9119077202, 9119077201 }, bus = "Alarm", counts = 1.6, gap = 7, volume = 0.9, cut = 2.2 },
 	-- Trouble in the room, and Lockout: Air Raid Siren Old Fashioned 1, its first
 	-- wind up.
 	Klaxon = { ids = { 9113073742 }, bus = "Alarm", counts = 2.5, gap = 9, volume = 0.5, cut = 4 },
@@ -75,9 +75,9 @@ local SHORT: { [string]: Entry } = {
 		layerVolume = 0.25,
 	},
 	-- Artillery Distant 1, 2: the same guns
-	Phase = { ids = { 9113169429, 9113169252 }, bus = "Impact", counts = 1.5, volume = 0.75 },
+	Phase = { ids = { 9113169429, 9113169252 }, bus = "Impact", counts = 1.5, volume = 0.65 },
 	-- Power Down 6, a big motor running down, with Artillery Distant 2
-	Taken = { ids = { 9117873165 }, bus = "Impact", counts = 1.8, volume = 0.9, layer = { 9113169432 }, layerVolume = 0.5 },
+	Taken = { ids = { 9117873165 }, bus = "Impact", counts = 1.8, volume = 0.9, layer = { 9113169432 }, layerVolume = 1.8 },
 	-- Giant Servo Motor Powering Up 2, Power Up Accelerating Motors 1
 	Freed = { ids = { 9114583503, 9117882503 }, bus = "Effect", counts = 1.5, volume = 0.45, cut = 4 },
 	-- A system came back weak: it shorts and flickers. Neon Zaps Broken
@@ -118,15 +118,15 @@ local SHORT: { [string]: Entry } = {
 	-- Phones Hang Up Small Group 3: the line is dead
 	LineDead = { ids = { 9117307194 }, bus = "Effect", counts = 0.4, volume = 0.5 },
 	-- Shortwave Radio Calls 5, 1.8 s: a burst comes through. The trace moves closer
-	TraceUp = { ids = { 9119108239 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.5, cut = 1.8 },
+	TraceUp = { ids = { 9119108239 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.9, cut = 1.8 },
 	-- Old Radio Click On Off Tuning Buzz 1: it slips away
 	TraceDown = { ids = { 9117158538 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.8, cut = 1 },
 	-- Ship Horn Uss Constellation 2, outside: FOUND IT, over the boom of the new phase
-	Found = { ids = { 9119077419 }, bus = "Effect", counts = 1.5, volume = 0.35, cut = 2.4 },
+	Found = { ids = { 9119077419 }, bus = "Effect", counts = 1.5, volume = 0.4, cut = 2.4 },
 	-- Power Down 2, a plug pulled far from here
 	PlugFar = { ids = { 9117873333 }, bus = "Effect", counts = 1, volume = 0.5, cut = 2.5 },
 	-- Zaps Sharp Attack 1 on a deep thump: a guard got you
-	Shot = { ids = { 9120985853 }, bus = "Impact", counts = 0.7, volume = 0.6, cut = 1.2, layer = { 9113169432 }, layerVolume = 0.6 },
+	Shot = { ids = { 9120985853 }, bus = "Impact", counts = 0.7, volume = 0.6, cut = 1.2, layer = { 9113169432 }, layerVolume = 1.8 },
 }
 SoundSwap.SOUNDS = SHORT
 -- Only fetched once a hunting day starts (SoundSwap.loadHunt).
@@ -138,19 +138,18 @@ local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase
 -- Loops, by name (Pack.loop and the beds). `gain` is times the volume asked for.
 -- All gains and speeds set on Jan 1 are FIRST GUESSES: nobody has listened yet.
 export type Loop = { id: number, gain: number, speed: number? }
+-- audio/real/drone/drone_small.wav, CC0 (docs/REAL_SOUNDS_CREDITS.md). PUT THE NUMBER HERE once it is on Roblox.
+local SMALL_DRONE = 0
 local LOOPS: { [string]: Loop } = {
 	Static = { id = 9117070077, gain = 1 }, -- Neon Zaps Broken Intermittent Lights 2: a broken neon tube
-	-- The attack's four phases: one oil refinery, closer each time, then slowed down.
-	Hum1 = { id = 9112838943, gain = 1 }, -- Oil Refinery Ambience 1, 0:41: fans, clatter and groans
-	Hum2 = { id = 9112839511, gain = 1 }, -- Oil Refinery Ambience 2, 0:51: turbine whine, compressors
-	Hum3 = { id = 9112839813, gain = 1, speed = 0.8 }, -- Oil Refinery Ambience 1, 0:31: burners, pumps
-	Hum4 = { id = 9112839293, gain = 1.1, speed = 0.62 }, -- Oil Refinery Ambience 2, 0:32: the same, far down
 	-- The desks.
 	PowerHum = { id = 9112889325, gain = 0.8 }, -- Transformer Hum 3, 0:52
 	WaterFlow = { id = 9120549625, gain = 0.6 }, -- Waterfall Background Water Roar 2
 	SiloBed = { id = 9112838931, gain = 0.9, speed = 0.75 }, -- Oil Refinery Ambience 2, 0:54: fans, metal groans
-	-- Small drones: the rotor of a real helicopter, far off, run fast. No razor.
-	CarWhine = { id = 9113417360, gain = 1, speed = 2.1 }, -- Bell Huey Helicopter Hover 1, 0:46
+	-- Small drones. Samuel, Jan 1: "a drone is a really high whining pitch", and the rotor of the
+	-- helicopter was too low. A real small DJI drone in the air, a 12 s loop (audio/real/drone),
+	-- its whine at 2.1 to 2.5 kHz as it is played here. Until it is uploaded it is the rotor.
+	CarWhine = if SMALL_DRONE ~= 0 then { id = SMALL_DRONE, gain = 1, speed = 1.18 } else { id = 9113417360, gain = 2, speed = 2.1 },
 	-- The searching eye turns on a motor.
 	RobotScan = { id = 9116982942, gain = 0.8 }, -- Motor Whir Floor Raising Lowering 2
 	-- An extinguisher and the server fan.

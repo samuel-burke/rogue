@@ -42,3 +42,7 @@ Winning sound: 9042047008, licensed library music that the game already used.
 The footstep files carry a small label saying that Claude handed them over and may have edited them. That is right: Claude cut and leveled them. The sound in them is the recording.
 
 **Backup music.** Four tracks by @APMOfficial in Roblox's library, "Courtesy of APM Music", played by number: 9043586295, 9043585893, 9043585698 (KPM Main Series, Laura Rossi Dark Drama) and 9044582534 (Epic Score). The game used all four already.
+
+## The small drone (Jan 1, after his play test)
+**BigSoundBank, number 3551, "Drone #7".** A small DJI quadrotor, recorded in the air. By Joseph SARDIN. https://bigsoundbank.com/drone-7-s3551.html, read and downloaded Jan 1, 2027. The page says "License CC0 (public domain): Free and royalty-free". Credit is not required, but welcome: "Additional sounds: Joseph SARDIN - BigSoundBank.com".
+Our edit, `audio/real/drone/drone_small.wav`: 12 s of steady flight (from 7.5 s on), what is below 500 Hz taken out, evened out and brought to a peak of 0.7, its end faded into its start so that it goes round. No other sound was added. Its whine is at 1.6 kHz with more at 3 to 5; the game plays it 1.3 to 1.5 times as fast.

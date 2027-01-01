@@ -32,7 +32,7 @@ local GROAN_VOLUME = 0.3 -- at its loudest. Tune by ear
 local GROAN_CUT = 0.35 -- seconds to get out of the way of EON or an alarm
 -- The building only speaks when little else does.
 local FIGHT_SHARE = 0.5 -- how much of the drone is left under the music of a fight
-local BED_GAIN = 1 -- times the volume from Mood.bed. Tune by ear
+local BED_GAIN = 0.5 -- times the volume from Mood.bed. Tune by ear
 local RISE_SECONDS, FALL_SECONDS = 6, 10 -- it comes up faster than it goes
 local LOAD_AFTER = 22 -- after the sounds that are needed first
 local TICK = 0.2

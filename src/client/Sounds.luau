@@ -24,7 +24,6 @@ local SoundSwap = require(script.Parent.SoundSwap)
 local Soundtrack = require(script.Parent.Soundtrack)
 
 local ASSETS = {
-	Hum = "rbxassetid://9112838668", -- Oil Refinery Ambience 1, 0:31: machines far off. TUNE BY EAR
 	Drone = "rbxassetid://9112775414", -- Eerie Ambience 2, 1:04: the inside of a pipe
 	Pulse = "rbxassetid://9043365842",
 	Strings = "rbxassetid://9041782890",
@@ -56,18 +55,20 @@ local LOAD_SECONDS = 12 -- then try the sound again
 -- The heartbeat recording runs at this many beats a minute.
 local PULSE_BPM = 96
 
+-- Samuel, Jan 1: "a really loud hum throughout the game". It was the room's own, flat and so
+-- the same anywhere on the map. It is gone: what hums now stands somewhere (Pack.luau).
 -- How loud each loop is in each state. Anything missing is silent. For the backup music
 -- it is the score's own level for that moment over the track's loudness, 3 at most
 -- (LEVEL and `loud` in Soundtrack.luau).
 local MIX: { [string]: { [string]: number } } = {
-	Quiet = { Hum = 0.3, Watch = 2.25 },
-	Assault = { Drone = 0.25, Mission = 2.65, Pulse = 0.25 },
-	Assault2 = { Drone = 0.3, Mission = 2.65, Pulse = 0.4 },
-	Assault3 = { Drone = 0.35, Mission = 2.65, Pulse = 0.6, Strings = 0.3 },
-	Assault4 = { Drone = 0.4, Finale = 3, Pulse = 0.7, Strings = 0.45 },
-	Launch = { Hum = 0.15, Ascent = 0.6 },
+	Quiet = { Watch = 2.25 },
+	Assault = { Drone = 0.1, Mission = 2.65, Pulse = 0.25 },
+	Assault2 = { Drone = 0.12, Mission = 2.65, Pulse = 0.4 },
+	Assault3 = { Drone = 0.14, Mission = 2.65, Pulse = 0.6, Strings = 0.3 },
+	Assault4 = { Drone = 0.16, Finale = 3, Pulse = 0.7, Strings = 0.45 },
+	Launch = { Ascent = 0.6 },
 	Satellite = { Finale = 3 },
-	Switch = { Drone = 0.5, Pulse = 0.8, Strings = 0.4 },
+	Switch = { Drone = 0.2, Pulse = 0.8, Strings = 0.4 },
 	Result = {},
 }
 
@@ -173,7 +174,6 @@ function Sounds.start(room: Instance, round: Instance)
 	end
 
 	local loops: { [string]: AudioPlayer } = {
-		Hum = player("Hum", bedBus, true, 0),
 		Drone = player("Drone", bedBus, true, 0),
 		Pulse = player("Pulse", music, true, 0),
 		Strings = player("Strings", music, true, 0),
@@ -294,12 +294,8 @@ function Sounds.start(room: Instance, round: Instance)
 			last = state
 		end
 
-		if state == "Quiet" then
-			TweenService:Create(loops.Hum, TweenInfo.new(1), { PlaybackSpeed = 1 }):Play()
-		elseif state == "Result" then
+		if state == "Result" then
 			if round:GetAttribute("Outcome") == "Win" then
-				loops.Hum.PlaybackSpeed = 1
-				fade("Hum", 0.5, 2)
 				playOnce(win)
 				say("Win", 3.5)
 			else

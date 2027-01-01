@@ -30,13 +30,23 @@ local Mix = require(script.Parent.Mix)
 local LegendaryShots = {}
 
 -- The six uploads (docs/LEGENDARY_GUNS.md).
-LegendaryShots.FILES = { Vesper = 0, Halberd = 0, Breakwater = 0, Sidearm = 0, Rifle = 0, Shotgun = 0 } :: { [string]: number }
+LegendaryShots.FILES = { Vesper = 113489989939784, Halberd = 102549277544349, Breakwater = 126098757715366, Sidearm = 138860947344686, Rifle = 82268151918219, Shotgun = 115370508169786 } :: { [string]: number }
 
--- How loud each gun's shots are, and everybody's hands. Worked out from peaks, not by ear: the
--- recordings in GunSound.luau peak at 0.5 for a shot and 0.35 for the hands (shared/SoundLevels.luau),
--- and these are 0 to 3 dB over that, as in the clips that Samuel picked from. tools/cut_guns_demo.py reads this line.
-local LEVEL: { [string]: number } = { Vesper = 0.85, Halberd = 0.72, Breakwater = 0.68, Sidearm = 0.85, Rifle = 0.72, Shotgun = 0.68, Hand = 0.55, Far = 0.6 }
+-- How loud each gun's shots are, and everybody's hands. tools/cut_guns_demo.py reads this line.
+-- Samuel, Jan 1: only the Halberd "sounds good". So every gun is set to be as loud as the
+-- Halberd at 0.72, by LOUD, and TAIL brings up what rings on after the shot: a pistol's is
+-- 8 dB thinner than the Halberd's, and a shot with nothing behind it is a click.
+local LEVEL: { [string]: number } = { Vesper = 1.3, Halberd = 0.72, Breakwater = 0.68, Sidearm = 1, Rifle = 0.74, Shotgun = 0.68, Hand = 0.55, Far = 0.6 }
 LegendaryShots.LEVEL = LEVEL
+-- Times LEVEL, for Outside and Inside.
+local TAIL: { [string]: number } = { Vesper = 2.2, Halberd = 1, Breakwater = 1.2, Sidearm = 2.4, Rifle = 1.3, Shotgun = 1 }
+LegendaryShots.TAIL = TAIL
+-- A pistol's ring indoors is gone after 0.15 s: nothing was left of it but the click. It gets
+-- the one from outdoors.
+local RING_INSIDE: { [string]: string } = { Vesper = "Outside", Sidearm = "Outside" }
+-- The loudest 0.4 s of a shot with its tail at volume 1, in LUFS, and how loud
+-- it still is between 0.15 and 0.55 s, in dB. Measured from audio/gun_*.wav and legend_*.wav.
+LegendaryShots.LOUD = { Vesper = { shot = -23.1, ring = -40.6 }, Halberd = { shot = -17.0, ring = -36.9 }, Breakwater = { shot = -15.4, ring = -27.4 }, Sidearm = { shot = -20.0, ring = -39.4 }, Rifle = { shot = -17.4, ring = -38.2 }, Shotgun = { shot = -15.7, ring = -29.0 } } :: { [string]: { shot: number, ring: number } }
 local TAIL_EVERY, TAIL_OUT = 0.28, 0.25
 local ROOF = 40 -- studs: with something over their head that near they are indoors
 
@@ -102,7 +112,7 @@ local function voices(count: number, asset: string, target: (() -> (Instance, Pa
 		p.Parent = folder
 		local to, spot = target()
 		wire(p, to)
-		task.spawn(Loads.set, p, asset)
+		task.spawn(Loads.set, p, asset, true)
 		table.insert(list, { p = p, turn = 0, spot = spot })
 	end
 	return list
@@ -154,8 +164,16 @@ local function start(file: File, kind: string, look: string, piece: string, volu
 	if not cut then
 		return nil
 	end
-	local turn = (file.turns[kind] or 0) % #list + 1
-	local voice = list[turn]
+	-- The next one that is there. One that has not come must not stop the gun for good.
+	local turn = file.turns[kind] or 0
+	local voice = list[1]
+	for _ = 1, #list do
+		turn = turn % #list + 1
+		voice = list[turn]
+		if voice.p.IsReady then
+			break
+		end
+	end
 	if not voice.p.IsReady then
 		return nil
 	end
@@ -237,7 +255,7 @@ function LegendaryShots.play(look: string?, name: string, share: number?, speed:
 	if clock - file.tailAt >= TAIL_EVERY then
 		file.tailAt = clock
 		local old = file.tail[file.turns.tail or 1]
-		start(file, "tail", look, if isIndoors() then "Inside" else "Outside", LEVEL[look] * much, 1)
+		start(file, "tail", look, if isIndoors() then RING_INSIDE[look] or "Inside" else "Outside", LEVEL[look] * TAIL[look] * much, 1)
 		local turn = old.turn
 		if old.p.IsPlaying and old ~= file.tail[file.turns.tail or 1] then
 			local fade = TweenService:Create(old.p, TweenInfo.new(TAIL_OUT), { Volume = 0 })
@@ -256,7 +274,7 @@ end
 function LegendaryShots.at(look: string, position: Vector3): boolean
 	local file = open(look)
 	local camera = Workspace.CurrentCamera
-	if not file or not file.far[1].p.IsReady then
+	if not file or not (file.far[1].p.IsReady or file.far[2].p.IsReady) then
 		return false
 	elseif camera and (camera.CFrame.Position - position).Magnitude > 260 then
 		return true -- too far to matter

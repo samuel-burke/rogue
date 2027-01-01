@@ -36,14 +36,16 @@ local SOUNDS: { [string]: Entry } = {
 	Shell = { ids = { 9113633463 }, volume = 3, cut = 0.4, copies = 2, bus = "Small" },
 	Click = { ids = { 9120484518 }, volume = 0.6, cut = 0.2, speed = 1.3, bus = "Small" },
 	-- Robot Debris Metal Parts Target Drone 2, cut short and high: the answer to a hit
-	Hit = { ids = { 9118201324 }, volume = 0.24, cut = 0.12, speed = 1.5, copies = 2, bus = "Small" },
+	Hit = { ids = { 9118201324 }, volume = 0.34, cut = 0.12, speed = 1.5, copies = 2, bus = "Small" },
 	-- Bullet Impact 9 over it: the weak spot
-	Weak = { ids = { 9113632396 }, volume = 0.34, cut = 0.3, speed = 1.2, copies = 2, bus = "Small" },
-	Down = { ids = { 9118201896 }, volume = 0.3, cut = 0.7, speed = 1.1, bus = "Small" },
+	Weak = { ids = { 9113632396 }, volume = 0.48, cut = 0.3, speed = 1.2, copies = 2, bus = "Small" },
+	Down = { ids = { 9118201896 }, volume = 0.36, cut = 0.7, speed = 1.1, bus = "Small" },
 }
 
 local GunSound = {}
 GunSound.SOUNDS = SOUNDS
+-- What a hit on a robot sounds like goes ahead of everything else that loads.
+local FIRST = { Hit = true, Weak = true, Down = true } :: { [string]: boolean }
 GunSound.isLast = false -- the shot that is played now empties it (client/Sidearm.luau)
 local voices: { [string]: { Voice } } = {}
 local turns: { [string]: number } = {}
@@ -61,8 +63,8 @@ function GunSound.start()
 			for _, id in entry.ids do
 				local p = Instance.new("AudioPlayer")
 				p.Volume = 0
-				task.spawn(Loads.set, p, `rbxassetid://{id}`)
 				p.Parent = folder
+				task.spawn(Loads.set, p, `rbxassetid://{id}`, FIRST[name])
 				local w = Instance.new("Wire")
 				w.SourceInstance = p
 				w.TargetInstance = Mix.bus((entry.bus or "Effect") :: any)
@@ -79,9 +81,17 @@ function GunSound.play(name: string, share: number?, speed: number?)
 	if not entry or not list then
 		return
 	end
-	local turn = (turns[name] or 0) % #list + 1
+	-- The next one that is there. One that has not come is passed over, not waited for.
+	local turn = turns[name] or 0
+	local voice = list[1]
+	for _ = 1, #list do
+		turn = turn % #list + 1
+		voice = list[turn]
+		if voice.p.IsReady then
+			break
+		end
+	end
 	turns[name] = turn
-	local voice = list[turn]
 	if not voice.p.IsReady then
 		if entry.spare then
 			GunSound.play(entry.spare, share, speed)

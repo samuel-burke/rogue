@@ -49,12 +49,12 @@ local RECORDED: { [string]: { ids: { number }, gain: number, cut: number?, from:
 	PickUp = { ids = { 9120880314 }, gain = 1.6 }, -- Wood Grab Muted Thuds 17
 	Drop = { ids = { 9114523345 }, gain = 1.2 }, -- Foot Stomp 3
 	Wind = { ids = { 9114057128 }, gain = 2.5 }, -- Desert Wind Whistley Light Gusts 2
-	Jet = { ids = { 9112812185 }, gain = 0.8 }, -- Landing Craft Interior 1, 0:36: a hovercraft's air and gas turbines
-	Rumble = { ids = { 9112812233 }, gain = 0.9 }, -- Landing Craft Interior 3, 0:58: the same. No rocket in the library burns for long
+	Jet = { ids = { 9112812185 }, gain = 0.3 }, -- Landing Craft Interior 1, 0:36: a hovercraft's air and gas turbines
+	Rumble = { ids = { 9112812233 }, gain = 0.3 }, -- Landing Craft Interior 3, 0:58: the same. No rocket in the library burns for long
 	StepMetal = { ids = { 9116669528 }, gain = 0.6, cut = 0.3 }, -- Metal Impact 9: a step on a metal plate
 	-- Mini Jet Car 1, 0:26: a small car driven by a real jet turbine, airy and whirring. It
 	-- comes up to speed and slows down in the file: `from` and `to` are the steady part, TUNE BY EAR
-	Whine = { ids = { 9116930239 }, gain = 0.8, from = 6, to = 16 },
+	Whine = { ids = { 9116930239 }, gain = 0.65, from = 4, to = 12 },
 	-- Skids Tire Screeches On Dirt Pavement 2, 0:37: grinding, squeals, stones
 	Slide = { ids = { 9119186021 }, gain = 0.8 },
 	-- Water Wake Constant 2: a hissing roar and deep wind, the air past the car

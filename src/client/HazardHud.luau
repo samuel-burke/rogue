@@ -40,6 +40,8 @@ local BANGS = { "rbxassetid://9113432336", "rbxassetid://9113431774", "rbxasseti
 local CRACKLE = "rbxassetid://9112747580"
 local ROAR = "rbxassetid://9112780462" -- Fireplace Constant Burning Flame 4
 
+local DRONE_VOLUME = 0.14 -- there can be six of them
+
 local player = Players.LocalPlayer
 local HazardHud = {}
 
@@ -183,10 +185,10 @@ function HazardHud.start(room: Instance, round: Instance)
 		if child.Name == "Drone" then
 			local body = child:WaitForChild("Body", 5)
 			if body then
-				-- Low and close by only: there can be six of them.
+				-- Close by only.
 				local spot = emitter(body, 4)
-				spot.DistanceAttenuationBounds = NumberRange.new(4, 45)
-				Pack.loop("CarWhine", spot, 0.12, 1.1 + math.random() * 0.15)
+				spot.DistanceAttenuationBounds = NumberRange.new(8, 60)
+				Pack.loop("CarWhine", spot, DRONE_VOLUME, 1.1 + math.random() * 0.15)
 			end
 		end
 	end)
