@@ -14,6 +14,7 @@ local room = Workspace:WaitForChild("CommandRoom")
 -- The main menu first (server/Lobby.luau). On a menu server it never ends, so
 -- nothing below is ever started there but the lights and the music.
 require(script.Rewards).start(round)
+require(script.Garage).start(round)
 local menu = require(script.Menu)
 menu.start(room, round)
 local wasInMenu = menu.isOpen()

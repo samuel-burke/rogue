@@ -30,6 +30,7 @@ local Downed = require(script.Downed)
 local Break = require(script.Break)
 local Comforts = require(script.Comforts)
 local Fixtures = require(script.Fixtures)
+local Garage = require(script.Garage)
 local Range = require(script.Range)
 local Game = require(script.Game)
 local Armory = require(script.Armory)
@@ -157,6 +158,7 @@ Horde.onPatch = function(amount: number)
 end
 RoofTurret.build(round, room)
 Range.build()
+Garage.build(round)
 Surfaces.dress(Workspace) -- after everything that builds
 do
 	local roots: { Instance } = {}

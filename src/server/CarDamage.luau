@@ -7,6 +7,7 @@
 --   CarDamage.jam(seconds)     no boost for so long (the helicopter's dart)
 --   CarDamage.drown()          it went into the river: nothing left, and one long go to
 --                              get it dry
+--   CarDamage.mend(amount)     better by so much, and dry (Garage.luau)
 --   CarDamage.isBroken()
 --   CarDamage.reset()          as new
 --
@@ -124,6 +125,15 @@ function CarDamage.reset()
 	jammedUntil = 0
 	if model then
 		model:SetAttribute("Jammed", nil)
+	end
+	dry()
+	publish()
+end
+
+function CarDamage.mend(amount: number)
+	hull = math.min(CarHurt.FULL, hull + amount)
+	if hull >= CarHurt.LIT_FROM then
+		relight()
 	end
 	dry()
 	publish()

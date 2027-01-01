@@ -5,6 +5,7 @@
 --   VehicleHull.build(model, size)     once. `size` is that of its body, for where the hood is
 --   VehicleHull.hit(model, amount)     what goes through it, shoots at it, falls on it
 --   VehicleHull.scrape(model, kind)    a fence: that alone never breaks it
+--   VehicleHull.mend(model, amount)    better by so much (Garage.luau)
 --   VehicleHull.isBroken(model)
 --   VehicleHull.reset(model)           as new
 --
@@ -51,6 +52,14 @@ function VehicleHull.scrape(model: Instance, kind: Breaks.Kind)
 	local hull = hulls[model :: Model]
 	if hull then
 		hull.left = Breaks.hull(hull.left, kind)
+		publish(model :: Model, hull)
+	end
+end
+
+function VehicleHull.mend(model: Instance, amount: number)
+	local hull = hulls[model :: Model]
+	if hull then
+		hull.left = math.min(CarHurt.FULL, hull.left + amount)
 		publish(model :: Model, hull)
 	end
 end

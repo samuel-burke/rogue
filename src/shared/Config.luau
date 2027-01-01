@@ -42,6 +42,9 @@ return table.freeze({
 	-- river, woods, hills, and two ways to every hideout. Off, the outside is as it
 	-- was. A place file can turn it on by itself with WideMap on Workspace.
 	WideMap = Workspace:GetAttribute("WideMap") == true,
+	-- True brings back the lot with one of every vehicle, to try them (server/TestLot.luau).
+	-- The garage where each player takes their own (server/Garage.luau) is not there then.
+	TestLot = false,
 
 	-- EON's hold on the road (shared/RoadTrapRules.luau): barriers, a truck with nobody in it,
 	-- lamps and signs that turn on a car it is after, and poles to bring down on what flies
