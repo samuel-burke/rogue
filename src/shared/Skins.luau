@@ -3,6 +3,8 @@
 -- its owner drives, and three legendary guns with a look and a sound of their own and a
 -- little more behind each shot. Only data and rules. client/Paint.luau puts it on.
 
+local MoreSkins = require(script.Parent.MoreSkins)
+
 local Skins = {}
 
 export type Slot = "Sidearm" | "Rifle" | "Shotgun" | "Vehicle"
@@ -17,6 +19,7 @@ export type Skin = {
 	glow: Color3?, -- its lamps
 	sheet: string?, -- a surface of its own in Shared.Paints, in place of plain paint
 	boost: number?, -- how much harder it hits
+	pattern: string?, accent: Color3?, -- shared/MoreSkins.luau
 	sounds: { Sound }?, -- in place of the gun's own shot (client/Rewards.luau has the recordings)
 }
 
@@ -67,6 +70,7 @@ local LIST: { Skin } = {
 		sounds = { { name = "Thunderhead" }, { name = "ThunderheadRoll", share = 0.9 } },
 	},
 }
+MoreSkins.add(LIST, Skins.BOOST)
 Skins.LIST = LIST
 
 local byId: { [string]: Skin } = {}

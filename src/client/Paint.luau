@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
+local MoreSkins = require(Shared.MoreSkins)
 local Salvage = require(Shared.Salvage)
 local Skins = require(Shared.Skins)
 
@@ -119,7 +120,8 @@ local function cover(part: BasePart, model: Instance, skin: Skins.Skin)
 	end
 	local own = part:FindFirstChildOfClass("SurfaceAppearance")
 	local folder = sheets()
-	local name = if skin.sheet and folder and folder:FindFirstChild(skin.sheet) then skin.sheet else Paint.sheetOf(part, model)
+	local name = if skin.sheet and folder and folder:FindFirstChild(skin.sheet) then skin.sheet else MoreSkins.sheet(skin.pattern, Paint.sheetOf(part, model), folder)
+	local color = MoreSkins.color(skin.color, skin.accent, part)
 	local sheet = if name and folder then folder:FindFirstChild(name) else nil
 	if own and sheet then
 		keep(part, { surface = own, color = part.Color })
@@ -127,13 +129,13 @@ local function cover(part: BasePart, model: Instance, skin: Skins.Skin)
 		painted.Name = "Painted"
 		own.Parent = nil
 		painted.Parent = part
-		part.Color = skin.color
+		part.Color = color
 	elseif own then
 		keep(part, { surface = own, color = part.Color, tint = (own :: SurfaceAppearance).Color or WHITE })
 		-- It can only get darker this way, so half of it is left out.
-		local most = math.max(skin.color.R, skin.color.G, skin.color.B)
-		local full = Color3.new(skin.color.R / most, skin.color.G / most, skin.color.B / most);
-		(own :: SurfaceAppearance).Color = WHITE:Lerp(full:Lerp(skin.color, 0.5), 0.8)
+		local most = math.max(color.R, color.G, color.B)
+		local full = Color3.new(color.R / most, color.G / most, color.B / most);
+		(own :: SurfaceAppearance).Color = WHITE:Lerp(full:Lerp(color, 0.5), 0.8)
 	elseif model:GetAttribute("Gun") and not part:IsA("MeshPart") then
 		-- The plain blocks of a gun that has no model yet.
 		keep(part, { surface = nil, color = part.Color })

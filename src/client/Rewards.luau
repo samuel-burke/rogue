@@ -50,6 +50,7 @@ local SHOTS: { [string]: any } = {
 for name, entry in SHOTS do
 	GunSound.SOUNDS[name] = entry
 end
+require(script.Parent.MoreShots).add(GunSound.SOUNDS)
 local GUNS: { [string]: boolean } = { Sidearm = true, Rifle = true, Shotgun = true }
 
 local play = GunSound.play
