@@ -30,11 +30,17 @@ local ORDER = {
 	"Hiss", "Thunk", "Click", "Torch", "PickUp", "Drop", "Fall", "Water",
 }
 
--- `gain` is times the volumes below, `cut` stops
--- a short one. A new take each time.
-local RECORDED: { [string]: { ids: { number }, gain: number, cut: number?, from: number?, to: number? } } = {
-	-- Foot Stomp 1, 3, 4, 5, 7: a hard floor. The library has nobody walking on concrete
-	StepConcrete = { ids = { 9114523161, 9114523345, 9114523358, 9114523636, 9114523629 }, gain = 1, cut = 0.35 },
+-- Real shoes on concrete (audio/real/footsteps/step_1.wav to step_8.wav, CC0, from
+-- bigsoundbank.com). PUT THE EIGHT NUMBERS HERE once they are on Roblox. While this is
+-- empty, or if they do not load, the stomps below are heard.
+local SHOES: { number } = {}
+-- Foot Stomp 1, 3, 4, 5, 7: a hard floor. The library has nobody walking on concrete
+local STOMPS = { 9114523161, 9114523345, 9114523358, 9114523636, 9114523629 }
+
+-- `gain` is times the volumes below, `cut` stops a short one. A new take each time.
+-- `spare`: what is used if the others do not load.
+local RECORDED: { [string]: { ids: { number }, gain: number, cut: number?, from: number?, to: number?, spare: { number }? } } = {
+	StepConcrete = { ids = if #SHOES > 0 then SHOES else STOMPS, spare = STOMPS, gain = 1, cut = 0.35 },
 	Fall = { ids = { 9113524237 }, gain = 0.9 }, -- Body Impact 2, 0.8 s: a fall, a hard thump
 	Hiss = { ids = { 9116495722 }, gain = 1.4 }, -- Medium Pressure Air Release 2: the jump of the car
 	Thunk = { ids = { 9125661443, 9125661444 }, gain = 0.6 }, -- Metal Bangs Large Aircraft Fuselage
@@ -239,7 +245,7 @@ function WorldSounds.start(_room: Instance)
 		item.player.Volume = item.volume * gainOf(item.player)
 	end
 
-	local concrete = pool("StepConcrete", 4, 8, 90)
+	local concrete = pool("StepConcrete", 8, 8, 90) -- one for each step we have
 	local metal = pool("StepMetal", 4, 8, 90)
 	local ground = pool("StepGround", 4, 8, 90)
 	local hiss = pool("Hiss", 3, 10, 120)
@@ -776,6 +782,11 @@ function WorldSounds.start(_room: Instance)
 			end
 		end
 		warn(`WorldSounds: {name} did not load`)
+		local recording = RECORDED[name]
+		if recording.spare and recording.ids ~= recording.spare then
+			recording.ids = recording.spare
+			load(name)
+		end
 	end
 	for index, name in ORDER do
 		task.delay(LOAD_DELAY + (index - 1) * LOAD_GAP, load, name)

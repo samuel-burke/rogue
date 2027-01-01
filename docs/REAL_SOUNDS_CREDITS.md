@@ -40,3 +40,5 @@ Winning sound: 9042047008, licensed library music that the game already used.
 - 9119108239: Shortwave Radio Calls 5, 1.8 s: a burst comes through. The trace moves closer https://create.roblox.com/store/asset/9119108239
 
 The footstep files carry a small label saying that Claude handed them over and may have edited them. That is right: Claude cut and leveled them. The sound in them is the recording.
+
+**Backup music.** Four tracks by @APMOfficial in Roblox's library, "Courtesy of APM Music", played by number: 9043586295, 9043585893, 9043585698 (KPM Main Series, Laura Rossi Dark Drama) and 9044582534 (Epic Score). The game used all four already.

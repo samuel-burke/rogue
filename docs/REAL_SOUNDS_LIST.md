@@ -36,9 +36,9 @@ How the origin was judged: our own files by the scripts that made them. Library 
 
 **The original pistol, rifle and shotgun:** not part of this change. On Jan 1, 2027 Samuel picked new real recordings for them from the legendary guns' clips (the A sets). Those come with the legendary guns' files, and replace the gun shots listed here.
 
-## 4. Music and voices (nothing changed)
-- **Generated:** four backup tracks of ours, Watch, Mission, Finale and Ascent (file 122098288275674). They only play if the licensed music doesn't load.
-- **Generated:** EON's voice is Roblox's text to speech.
+## 4. Music and voices
+- **Replaced:** four generated backup tracks of ours (file 122098288275674), which only played while the licensed music didn't. Now licensed tracks: The Missing (c) 9043586295, Night Search (b) 9043585893 and Guilty (b) 9043585698 (KPM, Laura Rossi Dark Drama, recorded at Abbey Road), and Salvation Is In the Fight (B) 9044582534 (Epic Score). Guilty has some synthetic textures under the strings, its page says.
+- **Kept:** EON's voice is Roblox's text to speech.
 - **Licensed:** all other music, from APM and its labels in Roblox's library.
 
 ## 5. Real recordings in the game after the change

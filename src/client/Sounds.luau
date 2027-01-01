@@ -1,8 +1,8 @@
 --!strict
 -- Sound and music follow the round state, as in the lights and sound plan.
 -- Every effect is a recording from Roblox's library (Pro Sound Effects), by number:
--- nothing generated (Samuel, Jan 1). The music in MUSIC is our own and generated. It
--- only plays if the licensed score does not load: Samuel decides about it.
+-- nothing generated (Samuel, Jan 1). The music is licensed too, also the four loops that
+-- only play while nothing of the score does (Soundtrack.luau): "Yes, swap them".
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -31,16 +31,12 @@ local ASSETS = {
 	Breaker = "rbxassetid://9119727134",
 	Click = "rbxassetid://9119717523",
 	Win = "rbxassetid://9042047008",
-}
-
--- Our own music, one file, each with its part of it in seconds.
-local MUSIC = "rbxassetid://122098288275674"
-type Clip = { asset: string, part: NumberRange }
-local OWN: { [string]: Clip } = {
-	Watch = { asset = MUSIC, part = NumberRange.new(0, 48) },
-	Mission = { asset = MUSIC, part = NumberRange.new(48.5, 96.5) },
-	Finale = { asset = MUSIC, part = NumberRange.new(97, 145) },
-	Ascent = { asset = MUSIC, part = NumberRange.new(145.5, 193.5) },
+	-- The backup music: whole tracks out of the score's own lists, so their low hits were
+	-- counted already (no pounding). The first three are one string album.
+	Watch = "rbxassetid://9043586295", -- The Missing (c), 3:04: dark, secretive strings
+	Mission = "rbxassetid://9043585893", -- Night Search (b), 3:30: slow waves of strings
+	Finale = "rbxassetid://9043585698", -- Guilty (b), 3:35: deep strings, solo cello
+	Ascent = "rbxassetid://9044582534", -- Salvation Is In the Fight (B), 2:41, no choir
 }
 -- What EON says when something changes. Never a hint: only the server knows
 -- the answers, and these are the same for every game. EonVoice.luau speaks them.
@@ -60,15 +56,17 @@ local LOAD_SECONDS = 12 -- then try the sound again
 -- The heartbeat recording runs at this many beats a minute.
 local PULSE_BPM = 96
 
--- How loud each loop is in each state. Anything missing is silent.
+-- How loud each loop is in each state. Anything missing is silent. For the backup music
+-- it is the score's own level for that moment over the track's loudness, 3 at most
+-- (LEVEL and `loud` in Soundtrack.luau).
 local MIX: { [string]: { [string]: number } } = {
-	Quiet = { Hum = 0.3, Watch = 0.55 },
-	Assault = { Drone = 0.25, Mission = 0.75, Pulse = 0.25 },
-	Assault2 = { Drone = 0.3, Mission = 0.8, Pulse = 0.4 },
-	Assault3 = { Drone = 0.35, Mission = 0.8, Pulse = 0.6, Strings = 0.3 },
-	Assault4 = { Drone = 0.4, Finale = 0.8, Pulse = 0.7, Strings = 0.45 },
-	Launch = { Hum = 0.15, Ascent = 0.7 },
-	Satellite = { Finale = 0.65 },
+	Quiet = { Hum = 0.3, Watch = 2.25 },
+	Assault = { Drone = 0.25, Mission = 2.65, Pulse = 0.25 },
+	Assault2 = { Drone = 0.3, Mission = 2.65, Pulse = 0.4 },
+	Assault3 = { Drone = 0.35, Mission = 2.65, Pulse = 0.6, Strings = 0.3 },
+	Assault4 = { Drone = 0.4, Finale = 3, Pulse = 0.7, Strings = 0.45 },
+	Launch = { Hum = 0.15, Ascent = 0.6 },
+	Satellite = { Finale = 3 },
 	Switch = { Drone = 0.5, Pulse = 0.8, Strings = 0.4 },
 	Result = {},
 }
@@ -154,40 +152,24 @@ function Sounds.start(room: Instance, round: Instance)
 		-- Roblox refuses sounds that all load at once, so space them out.
 		loading += 1
 		task.delay(loading * 0.4, function()
-			-- A library sound in place of ours, the whole file (SoundSwap.luau).
+			-- One that SoundSwap.luau has goes first.
 			local swap = SoundSwap.clip(name)
 			if swap and try(SoundSwap.asset(swap)) then
 				return
 			end
-			local own = OWN[name]
-			for _ = 1, 2 do
-				if not own then
-					break
-				end
-				p.PlaybackRegion = own.part
-				p.LoopRegion = own.part
-				if try(own.asset) then
-					return
-				end
-			end
-			local spare = ASSETS[name]
-			if spare then
+			local asset = ASSETS[name]
+			if asset and not try(asset) then
 				local isPlaying = p.IsPlaying
-				p.PlaybackRegion = NumberRange.new(0, 0)
-				p.LoopRegion = NumberRange.new(0, 0)
-				if not try(spare) then
-					try(spare)
-				end
-				if isPlaying then
+				if try(asset) and isPlaying then
 					p:Play()
 				end
 			end
 		end)
 		return p
 	end
-	-- Back to the first moment of a sound's own part of its file.
+	-- Back to its first moment.
 	local function rewind(p: AudioPlayer)
-		p.TimePosition = p.PlaybackRegion.Min
+		p.TimePosition = 0
 	end
 
 	local loops: { [string]: AudioPlayer } = {
