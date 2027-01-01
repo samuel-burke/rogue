@@ -1,0 +1,129 @@
+{
+ "convention": "Studs, Roblox axes, front -Z. A mesh goes at the thing's CFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.",
+ "atlas": "Halberd",
+ "props": {
+  "Halberd": {
+   "note": "A rifle with its magazine behind the grip. Barrel runs back .085, Carrier .19, Magazine comes out downwards.",
+   "triangles": 10777,
+   "meshes": {
+    "Halberd_Barrel": {
+     "triangles": 1491,
+     "size": [
+      0.1252,
+      0.1252,
+      0.808
+     ],
+     "center": [
+      0.0,
+      0.405,
+      -1.81
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "Halberd_Body": {
+     "triangles": 7852,
+     "size": [
+      0.3078,
+      1.0313,
+      2.9397
+     ],
+     "center": [
+      -0.0452,
+      0.254,
+      -0.1701
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "Halberd_Carrier": {
+     "triangles": 337,
+     "size": [
+      0.2235,
+      0.0839,
+      1.1318
+     ],
+     "center": [
+      -0.0448,
+      0.417,
+      0.2311
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    },
+    "Halberd_Glass": {
+     "triangles": 408,
+     "size": [
+      0.2472,
+      0.3688,
+      1.743
+     ],
+     "center": [
+      -0.0612,
+      0.5631,
+      -0.7515
+     ],
+     "color": [
+      150,
+      180,
+      205
+     ],
+     "material": "SmoothPlastic",
+     "transparency": 0.86,
+     "plain": true
+    },
+    "Halberd_Glow": {
+     "triangles": 196,
+     "size": [
+      0.0051,
+      0.0052,
+      0.0052
+     ],
+     "center": [
+      0.0,
+      0.6975,
+      -0.0
+     ],
+     "color": [
+      255,
+      48,
+      30
+     ],
+     "material": "Neon",
+     "plain": true
+    },
+    "Halberd_Magazine": {
+     "triangles": 493,
+     "size": [
+      0.1174,
+      0.6819,
+      0.404
+     ],
+     "center": [
+      0.0,
+      -0.2901,
+      0.591
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic"
+    }
+   }
+  }
+ }
+}

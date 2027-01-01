@@ -46,7 +46,7 @@ Nothing promises a legendary after a long dry run. That is as Samuel was told.
 When guns with a model of their own are in, set `LastWord`, `Nightjar` or `Thunderhead` to `true` in `Skins.TO_EPIC`, each by itself. From then on it is epic: it comes out of the epic tier, is violet, and **loses the 5%, also for those who have it**. They keep the gun, its look and its sound, and nothing in a save changes. Tell Samuel before, because his testers may own one. Do not move all three before at least one new legendary is in, or that tier is empty and pays salvage.
 
 ## A legendary with its own model
-There is room for it in the data, and nothing uses it yet. A design in `Skins.luau`:
+Done, for three guns: `docs/LEGENDARY_GUNS.md`. What is under "Still to write" here is written there. A design in `Skins.luau`:
 
 `{ id = "...", slot = "Rifle", name = "...", rarity = "Legendary", color = ..., model = "AirRifleTwo", sounds = { ..., ... } }`
 

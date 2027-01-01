@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
+local Skins = require(ReplicatedStorage.Shared.Skins)
 local Kit = require(script.Parent.ScreenKit)
 local Sounds = require(script.Parent.Sounds)
 local View = require(script.Parent.View)
@@ -90,7 +91,7 @@ function ItemsHud.start()
 	screen.DisplayOrder = 2
 
 	-- The slots. Each shows its own number, so hiding the empty ones moves no key.
-	type Slot = { button: TextButton, stroke: UIStroke, view: ViewportFrame, kind: string }
+	type Slot = { button: TextButton, stroke: UIStroke, view: ViewportFrame, kind: string, own: string? }
 	local bar = Instance.new("Frame")
 	bar.Name = "Hotbar"
 	bar.AnchorPoint = Vector2.new(0.5, 1)
@@ -440,10 +441,13 @@ function ItemsHud.start()
 
 	-- The thing itself, seen from a little above.
 	local function picture(slot: Slot, kind: string)
-		if slot.kind == kind then
+		-- A legendary gun can be a model of its own.
+		local skin = if table.find(Skins.GUNS, kind) then Skins.get(player:GetAttribute(Skins.attribute(kind))) else nil
+		local own = (skin and skin.model) or ""
+		if slot.kind == kind and slot.own == own then
 			return
 		end
-		slot.kind = kind
+		slot.kind, slot.own = kind, own
 		slot.view:ClearAllChildren()
 		local info = if kind == "Extinguisher" then ItemKinds.Extinguisher else ItemKinds.Kinds[kind]
 		if not info then
@@ -452,7 +456,7 @@ function ItemsHud.start()
 		local model = Instance.new("Model")
 		-- The model of it, if it has been uploaded (server/Props.luau).
 		local shared = ReplicatedStorage:FindFirstChild("HandModels")
-		local made = shared and (shared:FindFirstChild((ItemKinds.Models[kind] or kind) .. "Prop") or shared:FindFirstChild(kind .. "Prop"))
+		local made = shared and (shared:FindFirstChild(own .. "Prop") or shared:FindFirstChild((ItemKinds.Models[kind] or kind) .. "Prop") or shared:FindFirstChild(kind .. "Prop"))
 		if made then
 			local copy = made:Clone() :: Model
 			if info.gun then
@@ -700,6 +704,9 @@ function ItemsHud.start()
 		lay()
 	end)
 	player:GetAttributeChangedSignal("GunWanted"):Connect(lay)
+	for _, kind in Skins.GUNS do
+		player:GetAttributeChangedSignal(Skins.attribute(kind)):Connect(lay)
+	end
 	for kind in Gunplay.GUNS do
 		player:GetAttributeChangedSignal("Spare" .. kind):Connect(lay)
 	end

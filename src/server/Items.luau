@@ -19,7 +19,9 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Hands = require(script.Parent.Hands)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
+local LegendaryGuns = require(ReplicatedStorage.Shared.LegendaryGuns)
 local Props = require(script.Parent.Props)
+local Skins = require(ReplicatedStorage.Shared.Skins)
 
 local MAX_CARRIED = ItemKinds.Slots
 local PROMPT_DISTANCE = 7
@@ -158,13 +160,23 @@ local function makePart(spec: Piece): Part
 	return p
 end
 
+-- The model of its own that the skin somebody has on for a gun comes with, if it has one and
+-- it has been uploaded (shared/LegendaryGuns.luau).
+local function ownModel(player: Player?, kind: string): string?
+	local skin = if player and table.find(Skins.GUNS, kind) then Skins.get(player:GetAttribute(Skins.attribute(kind))) else nil
+	local name = skin and skin.model
+	return if name and LegendaryGuns.get(name) and Props.has(name) then name else nil
+end
+
 -- With a model, the first block is there alone, unseen, and carries it.
-local function build(item: Item): (Model, { Part })
+local function build(item: Item, player: Player?): (Model, { Part })
 	local model = Instance.new("Model")
 	model.Name = item.kind
 	local parts = {}
 	local pieces = KINDS[item.kind].pieces
-	local name = ItemKinds.Models[item.kind] or item.kind
+	local own = ownModel(player, item.kind)
+	local look = LegendaryGuns.get(own)
+	local name = own or ItemKinds.Models[item.kind] or item.kind
 	if not Props.has(name) then
 		name = item.kind -- the older one
 	end
@@ -172,6 +184,7 @@ local function build(item: Item): (Model, { Part })
 	if gun then
 		-- So client/GunFx.luau knows it, whatever it is drawn with.
 		model:SetAttribute("Gun", item.kind)
+		model:SetAttribute("Look", own)
 	end
 	if Props.has(name) then
 		local body = makePart(pieces[1])
@@ -187,11 +200,15 @@ local function build(item: Item): (Model, { Part })
 			if spec.name == "Counter" then
 				local counter = makePart(spec)
 				counter.Name = "Counter"
-				counter.CFrame = body.CFrame * pieces[1].at:Inverse() * spec.at
+				local place = if look then look.counter.at else spec.at
+				if look then
+					counter.Size = look.counter.size
+				end
+				counter.CFrame = body.CFrame * pieces[1].at:Inverse() * place
 				local joint = Instance.new("Weld")
 				joint.Part0 = body
 				joint.Part1 = counter
-				joint.C0 = pieces[1].at:Inverse() * spec.at
+				joint.C0 = pieces[1].at:Inverse() * place
 				joint.Parent = counter
 				counter.Parent = model
 			end
@@ -439,7 +456,7 @@ local function wear(player: Player, item: Item, place: "Hand" | "Right" | "Left"
 		end
 	end
 
-	local model, parts = build(item)
+	local model, parts = build(item, player)
 	for index, p in parts do
 		local offset = grip * KINDS[item.kind].pieces[index].at
 		p.Anchored = false
@@ -698,7 +715,7 @@ function Items.build()
 	-- For the hotbar's pictures and the cutters (client/ItemsHud.luau, MoveProps.luau).
 	Props.shareMachine()
 	Props.shareWar()
-	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirRifle", "AirCharge", "CityLow", "CityMid", "CityHigh", "CityLamp", "SiegeHull", "SiegePlateSide", "SiegePlateFront", "SiegeVent", "SiegeCannon", "SiegeThigh", "SiegeShin" })
+	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirRifle", "Vesper", "Halberd", "Breakwater", "AirCharge", "CityLow", "CityMid", "CityHigh", "CityLamp", "SiegeHull", "SiegePlateSide", "SiegePlateFront", "SiegeVent", "SiegeCannon", "SiegeThigh", "SiegeShin" })
 	if started then
 		return
 	end
@@ -731,6 +748,26 @@ function Items.build()
 	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do
 		watch(player)
+	end
+	-- Another skin on a gun can be another model: then it is made again, in the hand or on the
+	-- back. Paint is put on by the client (Paint.luau).
+	local function watchSkins(player: Player)
+		for _, kind in Skins.GUNS do
+			local was = ownModel(player, kind)
+			player:GetAttributeChangedSignal(Skins.attribute(kind)):Connect(function()
+				local now = ownModel(player, kind)
+				if now ~= was then
+					was = now
+					if Items.has(player, kind) then
+						dress(player)
+					end
+				end
+			end)
+		end
+	end
+	Players.PlayerAdded:Connect(watchSkins)
+	for _, player in Players:GetPlayers() do
+		watchSkins(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		local root = rootOf(player)

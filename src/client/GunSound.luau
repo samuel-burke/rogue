@@ -2,8 +2,9 @@
 -- What a gun sounds like to whoever fires it. What others hear of it, and all that
 -- happens where a bullet lands, is in Foley.luau.
 --
--- Recordings by Pro Sound Effects from the Creator Store, picked by title: nobody
--- has listened to them yet. Until one has loaded, the old silenced shot is heard.
+-- Recordings by Pro Sound Effects from the Creator Store. The guns in the hand have files of
+-- their own (LegendaryShots.luau, asked first by Rewards.luau): what is here for a shot and for
+-- the hands is heard until those are up and have loaded, and from the kite.
 
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -24,8 +25,8 @@ local SOUNDS: { [string]: Entry } = {
 	Rifle = { ids = { 9114692325, 9114693911 }, volume = 0.75, cut = 0.32, speed = 0.8, copies = 3, spare = "Soft" },
 	-- 12 Gauge Shotgun 1
 	Shotgun = { ids = { 9112910429 }, volume = 0.9, cut = 1.3, copies = 2, spare = "Soft" },
-	-- Soft, silenced shots, by players of Roblox
-	Soft = { ids = { 138728682241099, 83499239189264, 128372311890958 }, volume = 0.45, cut = 0.6, copies = 2 },
+	-- Beretta 901, quiet: in place of one that has not loaded
+	Soft = { ids = { 9114693911 }, volume = 0.45, cut = 0.5, copies = 2 },
 	-- Ammo Magazine 3
 	MagOut = { ids = { 9113104337 }, volume = 0.45, cut = 0.5, speed = 1.12, bus = "Small" },
 	MagIn = { ids = { 9113104337 }, volume = 0.42, cut = 0.5, speed = 0.96, bus = "Small" },
@@ -43,6 +44,7 @@ local SOUNDS: { [string]: Entry } = {
 
 local GunSound = {}
 GunSound.SOUNDS = SOUNDS
+GunSound.isLast = false -- the shot that is played now empties it (client/Sidearm.luau)
 local voices: { [string]: { Voice } } = {}
 local turns: { [string]: number } = {}
 

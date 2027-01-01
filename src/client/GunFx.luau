@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local Foley = require(script.Parent.Foley)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
+local LegendaryGuns = require(ReplicatedStorage.Shared.LegendaryGuns)
 
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -101,18 +102,19 @@ local function makeFlash(): Flash
 	return { part = p, fire = fire, smoke = smoke, light = light, untilAt = 0 }
 end
 
-function GunFx.flash(at: Vector3, way: Vector3, kind: string)
+function GunFx.flash(at: Vector3, way: Vector3, kind: string, share: number?)
+	local much = share or 1 -- a silencer keeps most of it in
 	flashTurn = flashTurn % #flashes + 1
 	local f = flashes[flashTurn]
 	local isBig = kind == "Shotgun"
 	local isRifle = kind == "Rifle"
 	f.part.CFrame = CFrame.lookAt(at, at + way) * CFrame.Angles(0, 0, math.random() * math.pi)
-	f.part.Size = Vector3.one * ((if isBig then 0.42 elseif isRifle then 0.3 else 0.2) + math.random() * 0.14)
+	f.part.Size = Vector3.one * ((if isBig then 0.42 elseif isRifle then 0.3 else 0.2) + math.random() * 0.14) * much
 	f.part.Transparency = 0.15
-	f.light.Brightness = if isBig then 6 elseif isRifle then 4.5 else 3.5
+	f.light.Brightness = (if isBig then 6 elseif isRifle then 4.5 else 3.5) * much
 	f.light.Range = if isBig then 24 else 16
 	f.untilAt = os.clock() + 0.04
-	f.fire:Emit(if isBig then 9 elseif isRifle then 5 else 4)
+	f.fire:Emit(math.ceil((if isBig then 9 elseif isRifle then 5 else 4) * much))
 	if eyeFar(at) < 60 then
 		f.smoke:Emit(if isBig then 5 else 2)
 	end
@@ -285,7 +287,7 @@ end
 
 -- THE SLIDE, THE PUMP -------------------------------------------------------------------
 
-type Runner = { joint: Weld, base: CFrame }
+type Runner = { joint: Weld, base: CFrame, name: string }
 type Works = { runners: { Runner }, grip: BasePart, run: number, last: number }
 local works: { [Model]: Works } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -298,8 +300,9 @@ local function isRunner(name: string, list: { string }): boolean
 	return false
 end
 
--- Runs the slide of a gun that somebody holds. `amount` is 0 to 1.
-function GunFx.slide(model: Model, kind: string, amount: number)
+-- Runs the slide of a gun that somebody holds. `amount` is 0 to 1. `pose`: where the pieces
+-- are, for one with a model of its own (shared/LegendaryGuns.luau).
+function GunFx.slide(model: Model, kind: string, amount: number, pose: LegendaryGuns.Pose?)
 	local mine = works[model]
 	if not mine then
 		local info = ItemKinds.Kinds[kind]
@@ -310,24 +313,26 @@ function GunFx.slide(model: Model, kind: string, amount: number)
 		end
 		mine = { runners = {}, grip = grip, run = gun.run, last = 0 }
 		for _, part in model:GetDescendants() do
-			local joint = if part:IsA("BasePart") and isRunner(part.Name, gun.slides) then part:FindFirstChildOfClass("Weld") else nil
+			local joint = if part:IsA("BasePart") and (if pose then pose.at[part.Name] ~= nil else isRunner(part.Name, gun.slides)) then part:FindFirstChildOfClass("Weld") else nil
 			if joint then
-				table.insert(mine.runners, { joint = joint, base = joint.C0 })
+				table.insert(mine.runners, { joint = joint, base = joint.C0, name = part.Name })
 			end
 		end
 		works[model] = mine
 	end
-	if math.abs(amount - mine.last) < 0.004 then
+	local now = if pose then pose.stamp else amount
+	if math.abs(now - mine.last) < 0.004 then
 		return
 	end
-	mine.last = amount
+	mine.last = now
 	for _, runner in mine.runners do
 		-- Backwards along the barrel. The joint hangs from the hand, or from the grip.
 		local holder = runner.joint.Part0
-		local back = if holder == mine.grip or not holder
-			then ItemKinds.Kinds[kind].pieces[1].at:VectorToObjectSpace(Vector3.zAxis)
-			else ItemKinds.hold(holder.Size):VectorToWorldSpace(Vector3.zAxis)
-		runner.joint.C0 = runner.base + back * mine.run * amount
+		local way = if pose then pose.at[runner.name] or Vector3.zero else Vector3.zAxis * mine.run * amount
+		local moved = if holder == mine.grip or not holder
+			then ItemKinds.Kinds[kind].pieces[1].at:VectorToObjectSpace(way)
+			else ItemKinds.hold(holder.Size):VectorToWorldSpace(way)
+		runner.joint.C0 = runner.base + moved
 	end
 end
 
