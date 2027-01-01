@@ -1,5 +1,7 @@
 # Eighteen more epic skins
 
+> Jan 1, later: all of today is together on `cloud/jan1-all`. Go by `docs/JAN1_ALL.md`. This one is for the details.
+
 Drawn and written in the cloud on Jan 1, 2027, for the Mac. Branch `cloud/more-epics`, made from `cloud/skins-and-case-rules`. So it does **not** have what came after that on the Mac (the case opening, the skin pickers, the bent triggers). Merge it into the newer code, and keep the Mac's side wherever the two differ. Samuel picked these from pictures: "All of the new skins." **Nobody has seen any of it in Roblox.** The numbers are those on his pictures and go on from the last batch.
 
 | No. | Id | Name | For | | No. | Id | Name | For |

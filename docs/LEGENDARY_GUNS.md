@@ -1,4 +1,6 @@
 # The legendary guns with a model of their own
+
+> Jan 1, later: all of today is together on `cloud/jan1-all`. Go by `docs/JAN1_ALL.md`. This one is for the details.
 Samuel, Jan 1: "Legendary needs a new blender model. So like a different pistol model. New rifle model…" He saw realistic designs for all three and said "Finish all three". Then: "Make sure each legendary gun has legendary sound effects.", and "No generated sounds in the game. All real sound effects." He picked by ear from two sets of clips: "As are for the org guns. B for the new guns." So this branch has new sounds for the plain pistol, rifle and shotgun too. Made in the cloud. **Nobody has seen or heard any of it in Roblox.**
 
 | | Gun | What is different about it | Triangles | Moving pieces |
@@ -43,7 +45,7 @@ This branch was made from cloud/skins-and-case-rules and has never seen that cod
 3. `Skins.MODELS_IN`: set each to true **only when its model is up**. Before that it can't come out of a case, and whoever has it by the ADMIN panel sees the plain gun.
 4. Then `Skins.TO_EPIC` to true for Last Word, Nightjar and Thunderhead. Samuel knows: who has one keeps its look and sound and loses the 5%. `rewards_rules.spec.luau` asks for `false` there, so change that test with it.
 5. The case opening and the skin pickers at the armory and the garage are only on the Mac: they need a picture or the model for each of the three. `ReplicatedStorage.HandModels` has `VesperProp`, `HalberdProp` and `BreakwaterProp`.
-6. Publishing waits for Samuel's own yes.
+6. Publishing: see `docs/JAN1_ALL.md`.
 
 ## To look at in Studio
 1. In first person, each gun: how it sits in the hands, aiming (the front sight or the dot in the middle), a shot, a full magazine, an empty one. Nothing of Halberd's back half should be in the camera.

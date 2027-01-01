@@ -42,17 +42,20 @@ local function setup(uploaded, picked)
 	return world, Skins, picked
 end
 
--- Skins.luau with these flags on.
+-- Skins.luau with these flags on, and the others off.
 local function skins(picked)
 	local world = Pretend.new(".")
 	local source = fs.readFile("src/shared/Skins.luau")
+	for _, name in NAMES do
+		source = string.gsub(source, name .. " = true", name .. " = false")
+	end
 	for _, name in picked do
 		source = string.gsub(source, name .. " = false", name .. " = true")
 	end
 	local luau = require("@lune/luau")
 	local Shared = { Parent = {} }
 	return luau.load(source, { debugName = "Skins", environment = {
-		script = { Parent = { MoreSkins = "MoreSkins", Salvage = "Salvage" } },
+		script = { Parent = { EpicSkins = "EpicSkins", MoreSkins = "MoreSkins", Salvage = "Salvage" } },
 		require = function(name)
 			return world.load("src/shared/" .. name)
 		end,

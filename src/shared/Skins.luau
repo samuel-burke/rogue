@@ -51,10 +51,10 @@ local OLIVE, NIGHT, COBALT = Color3.fromRGB(92, 100, 64), Color3.fromRGB(30, 32,
 -- Every legendary has it, and nothing else does.
 Skins.BOOST = 0.05
 
--- Samuel, Jan 1: "Legendary needs a new blender model." These three are only a surface. They
--- stay legendary until guns with a model of their own are in, so that there are some. Then
--- set each to true: it is epic from then on and loses the boost. Whoever has it keeps it.
-Skins.TO_EPIC = { LastWord = false, Nightjar = false, Thunderhead = false } :: { [string]: boolean }
+-- Samuel, Jan 1: "Legendary needs a new blender model." These three are only a surface. Now
+-- that guns with a model of their own are in (MODELS_IN below) they are epic, without the
+-- boost. Whoever has one keeps it. Set to false, one is legendary again.
+Skins.TO_EPIC = { LastWord = true, Nightjar = true, Thunderhead = true } :: { [string]: boolean }
 
 -- One with the slot "Vehicle" is written once here, and becomes one for each vehicle below.
 local DESIGNS: { Skin } = {
@@ -95,9 +95,10 @@ local DESIGNS: { Skin } = {
 	},
 }
 
--- The three that are a model of their own. Each can only be won once its model has been
--- uploaded: set it to true then (docs/LEGENDARY_GUNS.md).
-Skins.MODELS_IN = { Vesper = false, Halberd = false, Breakwater = false } :: { [string]: boolean }
+-- The three that are a model of their own. One set to true can come out of a case. Without its
+-- model whoever won it would hold the plain gun, so publish only with all three uploaded, or
+-- set the missing one to false (docs/JAN1_ALL.md). Not all three: then no legendary is left.
+Skins.MODELS_IN = { Vesper = true, Halberd = true, Breakwater = true } :: { [string]: boolean }
 for _, design in
 	{
 		{

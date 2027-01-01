@@ -111,7 +111,7 @@ return function(t)
 				if skin.rarity == "Legendary" then
 					legends[skin.slot] = skin
 					t.ok(skin.model or skin.sheet and skin.glow)
-					t.ok(#skin.sounds == 2)
+					t.ok(#skin.sounds >= 2, "two at once or three")
 					t.ok(skin.boost >= 0.05 and skin.boost <= 0.1, "5 to 10 percent, as Samuel said")
 				elseif skin.rarity ~= "Epic" then
 					t.eq(skin.sounds, nil)
@@ -133,13 +133,14 @@ return function(t)
 		t.eq(Skins.get(nil), nil)
 	end)
 
-	t.test("one setting makes an old legendary epic, and takes nothing from who has it", function()
+	t.test("the old legendaries are epic, one setting each, and nobody loses one", function()
 		for _, name in { "LastWord", "Nightjar", "Thunderhead" } do
-			t.eq(Skins.TO_EPIC[name], false, "until there are new models")
-			t.eq(Skins.get(name).rarity, "Legendary")
-			t.eq(Skins.get(name).boost, Skins.BOOST)
+			t.eq(Skins.TO_EPIC[name], true, "the new models are in")
+			t.eq(Skins.get(name).rarity, "Epic")
+			t.eq(Skins.get(name).boost, nil)
+			t.ok(Skins.get(name).sheet and #Skins.get(name).sounds == 2, "its look and its sound stay")
 		end
-		local text, changed = string.gsub(fs.readFile("src/shared/Skins.luau"), "Nightjar = false", "Nightjar = true")
+		local text, changed = string.gsub(fs.readFile("src/shared/Skins.luau"), "Nightjar = true", "Nightjar = false")
 		t.eq(changed, 1)
 		local Moved = luau.load(text, { environment = {
 			script = { Parent = { Salvage = Salvage, MoreSkins = world.load("src/shared/MoreSkins"), EpicSkins = world.load("src/shared/EpicSkins") } },
@@ -149,14 +150,15 @@ return function(t)
 			Color3 = require("@lune/roblox").Color3,
 		} })()
 		local skin = Moved.get("Nightjar")
-		t.eq(skin.rarity, "Epic")
-		t.eq(skin.boost, nil)
-		t.ok(skin.sheet and #skin.sounds == 2, "its look and its sound stay")
-		t.eq(Moved.get("LastWord").rarity, "Legendary")
+		t.eq(skin.rarity, "Legendary")
+		t.eq(skin.boost, Skins.BOOST)
+		t.eq(Moved.get("LastWord").rarity, "Epic")
 		t.eq(#Moved.LIST, #Skins.LIST)
 		local owned, worn = { Nightjar = true }, { Rifle = "Nightjar" }
-		t.ok(Moved.has(owned, skin))
-		t.eq(Moved.on(worn, owned, "Rifle"), skin)
+		for _, each in { Skins, Moved } do
+			t.ok(each.has(owned, each.get("Nightjar")))
+			t.eq(each.on(worn, owned, "Rifle"), each.get("Nightjar"))
+		end
 	end)
 
 	t.test("a twentieth more, also against what only counts whole hits", function()

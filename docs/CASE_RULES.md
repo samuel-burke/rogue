@@ -1,5 +1,7 @@
 # The case rules: one skin for one thing, no repeats, and the epic tier
 
+> Jan 1, later: all of today is together on `cloud/jan1-all`. Go by `docs/JAN1_ALL.md`. This one is for the details.
+
 Written in the cloud on Jan 1, 2027, for the Mac. Branch `cloud/skins-and-case-rules`, made from `cloud/salvage-and-cases` (f9b1241), so without the Mac's fixes to Cases, Rewards, the menu and the garage. The twelve new designs are on it too (`docs/MORE_SKINS.md`). **Nobody has seen or heard any of it in the game. Samuel's yes is needed before it is published.**
 
 ## What Samuel asked for, Jan 1

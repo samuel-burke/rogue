@@ -1,5 +1,7 @@
 # Putting the real sounds in Rogue: guide for the Mac
 
+> Jan 1, later: all of today is together on `cloud/jan1-all`. Go by `docs/JAN1_ALL.md`. This one is for the details.
+
 Samuel, Jan 1, 2027: "No generated sounds in the game. All real sound effects." This takes the generated ones out. He said yes to putting these files on GitHub, and "We can use all the new real sound effects." Then: "Yes, swap them" (the backup music) and "Publish everything". He was told that this covers uploading the footsteps and a private publish to him and his testers. Nothing public.
 
 ## What the last two commits do
