@@ -164,6 +164,7 @@ return function(t)
 			t.ok(#over <= 32 and #name <= 16, `{over}: {name}`)
 		end
 		t.eq(s.Rewards.news({ id = "AirGap", rarity = "Epic", salvage = 0 }), "EPIC SIDEARM")
+		t.eq(s.Rewards.news({ id = "Tusk", rarity = "Epic", salvage = 0 }), "EPIC PACKER PAINT", "not as if it were the vehicle")
 		local seen = {}
 		for _, rarity in Skins.RARITIES do
 			local tint = s.Rewards.TINT[rarity]
