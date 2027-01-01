@@ -26,7 +26,7 @@ export type Skin = {
 	sheet: string?, -- a surface of its own in Shared.Paints, in place of plain paint
 	-- A gun of its own: the name of its pieces as server/Props.luau has them, in place of
 	-- "AirSidearm", "AirRifle" or "AirShotgun". It comes with its own surface, so no paint goes
-	-- on it. Nothing has one yet (docs/CASE_RULES.md, "A legendary with its own model")
+	-- on it. Its numbers are in shared/LegendaryGuns.luau (docs/LEGENDARY_GUNS.md)
 	model: string?,
 	boost: number?, -- how much harder it hits. Only a legendary has one, see below
 	pattern: string?, accent: Color3?, -- shared/MoreSkins.luau
@@ -93,6 +93,30 @@ local DESIGNS: { Skin } = {
 		sounds = { { name = "Thunderhead" }, { name = "ThunderheadRoll", share = 0.9 } },
 	},
 }
+
+-- The three that are a model of their own. Each can only be won once its model has been
+-- uploaded: set it to true then (docs/LEGENDARY_GUNS.md).
+Skins.MODELS_IN = { Vesper = false, Halberd = false, Breakwater = false } :: { [string]: boolean }
+for _, design in
+	{
+		{
+			id = "Vesper", slot = "Sidearm", name = "VESPER", rarity = "Legendary", color = Color3.fromRGB(44, 46, 50), model = "Vesper",
+			sounds = { { name = "Vesper" }, { name = "VesperBolt", share = 0.8 } },
+		},
+		{
+			id = "Halberd", slot = "Rifle", name = "HALBERD", rarity = "Legendary", color = Color3.fromRGB(112, 102, 86), model = "Halberd",
+			sounds = { { name = "Halberd" }, { name = "HalberdPunch", share = 0.9 }, { name = "HalberdBarrel", share = 0.8 } },
+		},
+		{
+			id = "Breakwater", slot = "Shotgun", name = "BREAKWATER", rarity = "Legendary", color = Color3.fromRGB(86, 94, 72), model = "Breakwater",
+			sounds = { { name = "Breakwater" }, { name = "BreakwaterGas", share = 0.9 } },
+		},
+	} :: { Skin }
+do
+	if Skins.MODELS_IN[design.id] then
+		table.insert(DESIGNS, design)
+	end
+end
 MoreSkins.add(DESIGNS)
 
 -- All that can come out of a case. And the old ones, which cannot any more: whoever won one

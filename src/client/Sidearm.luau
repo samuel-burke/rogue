@@ -41,7 +41,9 @@ local GunSound = require(script.Parent.GunSound)
 local GunView = require(script.Parent.GunView)
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
+local LegendaryGuns = require(ReplicatedStorage.Shared.LegendaryGuns)
 local Kit = require(script.Parent.ScreenKit)
+local LegendaryShots = require(script.Parent.LegendaryShots)
 local Mix = require(script.Parent.Mix)
 local Pointer = require(script.Parent.Pointer)
 local Walkers = require(script.Parent.Walkers)
@@ -274,9 +276,9 @@ local function muzzleOf(who: Player, kind: unknown): Vector3?
 	end
 	local character = who.Character
 	local model = modelOf(character, kind)
-	local info = if type(kind) == "string" then ItemKinds.Kinds[kind] else nil
-	if model and info and info.gun then
-		return gripOf(model, kind :: string) * info.gun.tip
+	local info = if type(kind) == "string" then LegendaryGuns.gun(model, kind) else nil
+	if model and info then
+		return gripOf(model, kind :: string) * info.tip
 	end
 	local hand = character and character:FindFirstChild("RightHand")
 	return if hand and hand:IsA("BasePart") then hand.Position else nil
@@ -512,7 +514,9 @@ local function fire(remote: RemoteEvent, camera: Camera, gun: Gunplay.Gun, isFre
 	firedAt = clock
 	aims[player] = { way = shot, at = clock }
 	remote:FireServer(eye, shot, hits)
-	GunFx.flash(muzzle, shot, gun.kind)
+	local own = LegendaryGuns.of(modelOf(player.Character, gun.kind))
+	GunFx.flash(muzzle, shot, gun.kind, own and own.flash)
+	GunSound.isLast = clip.left <= 0
 	GunSound.play(gun.kind)
 	tap(if gun.cone > 0 then tapBig else tapSmall)
 
@@ -523,7 +527,7 @@ local function fire(remote: RemoteEvent, camera: Camera, gun: Gunplay.Gun, isFre
 			port = GunView.port()
 		else
 			local model = modelOf(player.Character, gun.kind)
-			local info = ItemKinds.Kinds[gun.kind].gun
+			local info = LegendaryGuns.gun(model, gun.kind)
 			port = if model and info then gripOf(model, gun.kind) * CFrame.new(info.port) else nil
 		end
 		local root = player.Character and (player.Character :: Model):FindFirstChild("HumanoidRootPart")
@@ -612,7 +616,8 @@ local function holdGun(who: Player, kind: string, way: Vector3, since: number, r
 	local hips = character and character:FindFirstChild("LowerTorso")
 	local right = character and character:FindFirstChild("RightHand")
 	local left = character and character:FindFirstChild("LeftHand")
-	local info = ItemKinds.Kinds[kind].gun
+	local model = modelOf(character, kind)
+	local info = LegendaryGuns.gun(model, kind)
 	if not character or not hips or not hips:IsA("BasePart") or not right or not right:IsA("BasePart") or not info then
 		return
 	end
@@ -641,13 +646,15 @@ local function holdGun(who: Player, kind: string, way: Vector3, since: number, r
 	end
 	setArm(character, "Right", torso, grip * ItemKinds.hold(right.Size):Inverse(), eye:VectorToWorldSpace(Vector3.new(0.7, -1, 0.3)))
 	local slide = GunPose.slide(kind, since, isEmpty, reload)
+	local own = LegendaryGuns.of(model)
 	if left and left:IsA("BasePart") then
-		local at = GunPose.support(kind, info.support, info.run, slide, reload)
+		local at = if own
+			then LegendaryGuns.support(own, slide, isEmpty, reload)
+			else GunPose.support(kind, info.support, info.run, slide, reload)
 		setArm(character, "Left", torso, grip * CFrame.new(at) * GunPose.palm(kind), eye:VectorToWorldSpace(Vector3.new(-0.7, -1, 0.2)))
 	end
-	local model = modelOf(character, kind)
 	if model then
-		GunFx.slide(model, kind, slide)
+		GunFx.slide(model, kind, slide, if own then LegendaryGuns.pose(own, slide, since, isEmpty, reload) else nil)
 	end
 end
 
@@ -811,7 +818,13 @@ function Sidearm.start(round: Instance)
 		else
 			GunFx.trace(from, to)
 		end
-		GunFx.flash(from, way, kind)
+		local model = modelOf(who.Character, kind)
+		local own = LegendaryGuns.of(model)
+		GunFx.flash(from, way, kind, own and own.flash)
+		local look = model and model:GetAttribute("Look")
+		if LegendaryShots.at(if type(look) == "string" then look else kind, from) then
+			return
+		end
 		Foley.at(if kind == "Shotgun" then "ShotgunFar" elseif kind == "Rifle" then "RifleFar" else "SidearmFar", from)
 	end)
 
@@ -999,7 +1012,7 @@ function Sidearm.start(round: Instance)
 			number.Adornee = counter
 			-- The rifle's sits in the foot of its sight, smaller, and as warm as the dot in it.
 			local isRifle = clip.gun.kind == "Rifle"
-			number.PixelsPerStud = if isRifle then 85 / counter.Size.X else 500
+			number.PixelsPerStud = 85 / counter.Size.X
 
 			digits.Size = UDim2.fromOffset(85, if isRifle then 53 else 65)
 			digits.TextSize = if isRifle then 48 else 62

@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local GunPose = require(ReplicatedStorage.Shared.GunPose)
 local ItemKinds = require(ReplicatedStorage.Shared.ItemKinds)
+local LegendaryGuns = require(ReplicatedStorage.Shared.LegendaryGuns)
 
 type Copy = { part: BasePart, at: CFrame, isSlide: boolean }
 type Arm = { side: number, upper: BasePart, lower: BasePart, hand: BasePart }
@@ -28,6 +29,7 @@ local arms: { Arm } = {}
 local counter: BasePart? = nil
 local grip = CFrame.identity
 local gunInfo: ItemKinds.Gun? = nil
+local look: LegendaryGuns.Look? = nil -- if it is one with a model of its own
 
 local function loose(part: BasePart, parent: Instance): BasePart
 	local copy = part:Clone()
@@ -68,7 +70,9 @@ function GunView.show(gun: Model?, character: Model?)
 	if not gun or not character or not info or not info.gun or not body then
 		return
 	end
-	gunInfo = info.gun
+	local plan = LegendaryGuns.gun(gun, kind :: string) or info.gun
+	gunInfo = plan
+	look = LegendaryGuns.of(gun)
 	local made = Instance.new("Folder")
 	made.Name = "GunView"
 	-- Everything from the grip, whatever the hand is doing.
@@ -76,7 +80,7 @@ function GunView.show(gun: Model?, character: Model?)
 	for _, part in gun:GetDescendants() do
 		if part:IsA("BasePart") and part.Transparency < 0.95 then
 			local isSlide = false
-			for _, start in info.gun.slides do
+			for _, start in plan.slides do
 				isSlide = isSlide or string.sub(part.Name, 1, #start) == start
 			end
 			local copy = loose(part, made)
@@ -124,16 +128,20 @@ function GunView.step(camera: Camera, kind: string, state: GunPose.State, isEmpt
 		return
 	end
 	local eye = camera.CFrame
-	grip = eye * GunPose.view(kind, gun.sight, state)
+	grip = eye * GunPose.view(kind, gun.sight, state, if look then look.hip else nil)
 	local slide = GunPose.slide(kind, state.since, isEmpty, state.reload)
+	local pose = if look then LegendaryGuns.pose(look, slide, state.since, isEmpty, state.reload) else nil
 	for _, copy in copies do
-		copy.part.CFrame = grip * CFrame.new(0, 0, if copy.isSlide then gun.run * slide else 0) * copy.at
+		local moved = if pose then pose.at[copy.part.Name] or Vector3.zero else Vector3.new(0, 0, if copy.isSlide then gun.run * slide else 0)
+		copy.part.CFrame = grip * CFrame.new(moved) * copy.at
 	end
 	for _, arm in arms do
 		if arm.side == 1 then
 			reach(arm, eye, grip * ItemKinds.hold(arm.hand.Size):Inverse())
 		else
-			local at = GunPose.support(kind, gun.support, gun.run, slide, state.reload)
+			local at = if look
+				then LegendaryGuns.support(look, slide, isEmpty, state.reload)
+				else GunPose.support(kind, gun.support, gun.run, slide, state.reload)
 			reach(arm, eye, grip * CFrame.new(at) * GunPose.palm(kind))
 		end
 	end

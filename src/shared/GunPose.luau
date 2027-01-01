@@ -41,11 +41,12 @@ function GunPose.kick(since: number, seconds: number): number
 	return if since < 0 then 0 else math.exp(-since / seconds)
 end
 
--- The grip, from the camera. `sight` is how high the sights are over it.
-function GunPose.view(kind: string, sight: number, s: State): CFrame
+-- The grip, from the camera. `sight` is how high the sights are over it. `hip`: where it is
+-- held when it is not aimed, for a gun of another shape (LegendaryGuns.luau).
+function GunPose.view(kind: string, sight: number, s: State, hip: CFrame?): CFrame
 	local look = LOOKS[kind]
 	local aim = smooth(s.aim)
-	local at = look.hip:Lerp(CFrame.new(look.aimed - Vector3.new(0, sight, 0)), aim)
+	local at = (hip or look.hip):Lerp(CFrame.new(look.aimed - Vector3.new(0, sight, 0)), aim)
 	-- Down and across while running, up from below when it is drawn.
 	local run = smooth(s.run) * (1 - aim)
 	at *= CFrame.new(-0.15 * run, -0.12 * run, 0.1 * run) * CFrame.Angles(math.rad(-18) * run, math.rad(38) * run, 0)

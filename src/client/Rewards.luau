@@ -56,14 +56,27 @@ for name, entry in SHOTS do
 	GunSound.SOUNDS[name] = entry
 end
 require(script.Parent.MoreShots).add(GunSound.SOUNDS)
+local LegendaryShots = require(script.Parent.LegendaryShots)
+LegendaryShots.add(GunSound.SOUNDS)
+task.defer(LegendaryShots.start, player)
 local GUNS: { [string]: boolean } = { Sidearm = true, Rifle = true, Shotgun = true }
 
 local play = GunSound.play
 GunSound.play = function(name: string, share: number?, speed: number?)
 	-- The kite fires the sidearm's sound at a speed of its own (Kite.luau). That is not a gun.
 	local skin = if GUNS[name] and speed == nil then Skins.get(player:GetAttribute(Skins.attribute(name))) else nil
+	-- Every gun has a file of its own, for all that it does. Only a paint with a shot of its own
+	-- keeps that one.
+	local hand = player:GetAttribute("InHand")
+	local isShot = GUNS[name] == true
+	local kind = if isShot then (if speed == nil then name else nil) elseif type(hand) == "string" and GUNS[hand] then hand else nil
+	local held = if kind then Skins.get(player:GetAttribute(Skins.attribute(kind))) else nil
+	local look = if held and held.model then held.model else kind
+	if not (isShot and held and held.sounds and not held.model) and LegendaryShots.play(look, name, share, speed, GunSound.isLast) then
+		return
+	end
 	if not skin or not skin.sounds then
-		play(name, share, speed)
+		play(LegendaryShots.of(name, held and held.model), share, speed)
 		return
 	end
 	for _, sound in skin.sounds do
