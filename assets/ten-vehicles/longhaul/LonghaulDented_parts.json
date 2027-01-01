@@ -1,0 +1,401 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "LonghaulDentedBody": {
+   "triangles": 14807,
+   "meshes": {
+    "LonghaulDentedBody_Amberlight": {
+     "triangles": 92,
+     "size": [
+      8.1,
+      1.88,
+      20.3763
+     ],
+     "center": [
+      0.0,
+      3.82,
+      0.0818
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "LonghaulDentedBody_Body": {
+     "triangles": 13953,
+     "size": [
+      8.4787,
+      8.86,
+      22.2112
+     ],
+     "center": [
+      0.0,
+      5.08,
+      0.1556
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulDentedOut"
+    },
+    "LonghaulDentedBody_Cracks": {
+     "triangles": 210,
+     "size": [
+      4.981,
+      1.8358,
+      0.5763
+     ],
+     "center": [
+      -0.3282,
+      6.1255,
+      -9.9022
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "LonghaulDentedBody_Glass": {
+     "triangles": 320,
+     "size": [
+      6.6724,
+      4.2155,
+      6.4348
+     ],
+     "center": [
+      -0.2923,
+      5.9823,
+      -6.987
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "LonghaulDentedBody_Glow": {
+     "triangles": 148,
+     "size": [
+      7.5364,
+      6.82,
+      20.7282
+     ],
+     "center": [
+      -0.0068,
+      6.03,
+      -0.0941
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "LonghaulDentedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.825,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.9375,
+      5.4931,
+      -7.8731
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "LonghaulDentedBody_Tail": {
+     "triangles": 60,
+     "size": [
+      7.4684,
+      1.4138,
+      0.3454
+     ],
+     "center": [
+      -0.0408,
+      3.5869,
+      10.0973
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "LonghaulDentedDoorL": {
+   "triangles": 1364,
+   "meshes": {
+    "LonghaulDentedDoorL_Body": {
+     "triangles": 1218,
+     "size": [
+      2.6493,
+      3.9996,
+      4.791
+     ],
+     "center": [
+      -4.1778,
+      6.2002,
+      -7.1455
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulDentedOut"
+    },
+    "LonghaulDentedDoorL_Glass": {
+     "triangles": 146,
+     "size": [
+      0.5419,
+      2.537,
+      4.261
+     ],
+     "center": [
+      -3.5057,
+      6.7215,
+      -7.1405
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.584,
+     5.65,
+     -9.4301
+    ],
+    "axis": [
+     0.1161,
+     0.9673,
+     0.2254
+    ],
+    "degrees": -66
+   },
+   "note": "Cab door, hinged at its front edge."
+  },
+  "LonghaulDentedDoorR": {
+   "triangles": 1001,
+   "meshes": {
+    "LonghaulDentedDoorR_Body": {
+     "triangles": 949,
+     "size": [
+      1.8169,
+      3.92,
+      4.791
+     ],
+     "center": [
+      3.7616,
+      6.24,
+      -7.1455
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulDentedOut"
+    },
+    "LonghaulDentedDoorR_Glass": {
+     "triangles": 52,
+     "size": [
+      0.5653,
+      2.53,
+      4.261
+     ],
+     "center": [
+      3.5173,
+      6.725,
+      -7.1405
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.584,
+     5.65,
+     -9.4301
+    ],
+    "axis": [
+     -0.1161,
+     0.9673,
+     0.2254
+    ],
+    "degrees": 66
+   },
+   "note": "Cab door, hinged at its front edge."
+  },
+  "LonghaulDentedGateL": {
+   "triangles": 530,
+   "meshes": {
+    "LonghaulDentedGateL_Body": {
+     "triangles": 530,
+     "size": [
+      3.6136,
+      2.1099,
+      0.2654
+     ],
+     "center": [
+      -1.8468,
+      5.7249,
+      10.0027
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.62,
+     5.65,
+     10.1
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -100
+   },
+   "note": "Back gate, swings out."
+  },
+  "LonghaulDentedGateR": {
+   "triangles": 667,
+   "meshes": {
+    "LonghaulDentedGateR_Body": {
+     "triangles": 667,
+     "size": [
+      3.6136,
+      2.1102,
+      0.3712
+     ],
+     "center": [
+      1.8468,
+      5.7248,
+      9.9498
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "LonghaulDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.62,
+     5.65,
+     10.1
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 100
+   },
+   "note": "Back gate, swings out."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.35,
+    1.85,
+    -6.9
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.35,
+    1.85,
+    -6.9
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.35,
+    1.85,
+    3.4
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.35,
+    1.85,
+    3.4
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.35,
+    1.85,
+    7.3
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.35,
+    1.85,
+    7.3
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Longhaul, in the same places."
+}

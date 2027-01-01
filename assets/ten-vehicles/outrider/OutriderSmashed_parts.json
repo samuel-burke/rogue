@@ -1,0 +1,666 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "OutriderSmashedBody": {
+   "triangles": 17959,
+   "meshes": {
+    "OutriderSmashedBody_Amberlight": {
+     "triangles": 96,
+     "size": [
+      7.1081,
+      0.2367,
+      14.4956
+     ],
+     "center": [
+      -0.0674,
+      3.6161,
+      -0.0578
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "OutriderSmashedBody_Body": {
+     "triangles": 16770,
+     "size": [
+      8.3601,
+      7.7233,
+      17.0
+     ],
+     "center": [
+      0.0001,
+      4.9284,
+      -0.31
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderSmashedOut"
+    },
+    "OutriderSmashedBody_Cracks": {
+     "triangles": 382,
+     "size": [
+      4.396,
+      2.2532,
+      0.9534
+     ],
+     "center": [
+      -0.651,
+      5.8807,
+      -2.9261
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "OutriderSmashedBody_Glass": {
+     "triangles": 387,
+     "size": [
+      6.4914,
+      3.649,
+      14.4431
+     ],
+     "center": [
+      0.0,
+      5.1955,
+      -0.6289
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderSmashedBody_Glow": {
+     "triangles": 84,
+     "size": [
+      6.8039,
+      5.6894,
+      15.96
+     ],
+     "center": [
+      0.0481,
+      5.0903,
+      -0.32
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "OutriderSmashedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.675,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.8625,
+      4.2631,
+      -1.9931
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "OutriderSmashedBody_Tail": {
+     "triangles": 216,
+     "size": [
+      7.119,
+      0.655,
+      0.1357
+     ],
+     "center": [
+      -0.0944,
+      4.0919,
+      7.1241
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "OutriderSmashedDoorL": {
+   "triangles": 1888,
+   "meshes": {
+    "OutriderSmashedDoorL_Body": {
+     "triangles": 1692,
+     "size": [
+      2.2589,
+      4.82,
+      2.7356
+     ],
+     "center": [
+      -3.9739,
+      4.53,
+      -2.0878
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderSmashedOut"
+    },
+    "OutriderSmashedDoorL_Cracks": {
+     "triangles": 148,
+     "size": [
+      0.2222,
+      1.9419,
+      1.8266
+     ],
+     "center": [
+      -3.2226,
+      5.7267,
+      -1.7697
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "OutriderSmashedDoorL_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2904,
+      2.08,
+      2.1007
+     ],
+     "center": [
+      -3.1823,
+      5.78,
+      -1.9104
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderSmashedDoorL_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      -3.7214,
+      3.8797,
+      -1.3499
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.7914,
+     3.89,
+     -3.422
+    ],
+    "axis": [
+     0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": -58
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "OutriderSmashedDoorR": {
+   "triangles": 1602,
+   "meshes": {
+    "OutriderSmashedDoorR_Body": {
+     "triangles": 1506,
+     "size": [
+      1.0296,
+      4.8201,
+      2.7368
+     ],
+     "center": [
+      3.3777,
+      4.53,
+      -2.0873
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderSmashedOut"
+    },
+    "OutriderSmashedDoorR_Glass": {
+     "triangles": 84,
+     "size": [
+      0.288,
+      2.08,
+      2.1007
+     ],
+     "center": [
+      3.181,
+      5.78,
+      -1.9104
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderSmashedDoorR_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      3.6932,
+      3.8983,
+      -1.3591
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.7914,
+     3.89,
+     -3.422
+    ],
+    "axis": [
+     -0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": 58
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "OutriderSmashedGate": {
+   "triangles": 478,
+   "meshes": {
+    "OutriderSmashedGate_Body": {
+     "triangles": 478,
+     "size": [
+      5.42,
+      2.1354,
+      0.5779
+     ],
+     "center": [
+      0.0,
+      3.8623,
+      6.961
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderSmashedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.83,
+     7.18
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 86
+   },
+   "note": "Tailgate, falls open. Swing SpareArm out first."
+  },
+  "OutriderSmashedGateTop": {
+   "triangles": 238,
+   "meshes": {
+    "OutriderSmashedGateTop_Body": {
+     "triangles": 226,
+     "size": [
+      5.3335,
+      2.0104,
+      0.33
+     ],
+     "center": [
+      0.0,
+      6.0152,
+      6.955
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderSmashedOut"
+    },
+    "OutriderSmashedGateTop_Glass": {
+     "triangles": 12,
+     "size": [
+      4.88,
+      1.5,
+      0.05
+     ],
+     "center": [
+      0.0,
+      5.99,
+      6.925
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     6.985,
+     7.08
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": -82
+   },
+   "note": "Back window, lifts up. Swing SpareArm out first."
+  },
+  "OutriderSmashedRearDoorL": {
+   "triangles": 1105,
+   "meshes": {
+    "OutriderSmashedRearDoorL_Body": {
+     "triangles": 1073,
+     "size": [
+      1.0492,
+      4.82,
+      3.4974
+     ],
+     "center": [
+      -3.4554,
+      4.53,
+      1.3513
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderSmashedOut"
+    },
+    "OutriderSmashedRearDoorL_Glass": {
+     "triangles": 20,
+     "size": [
+      0.311,
+      2.08,
+      3.1578
+     ],
+     "center": [
+      -3.1576,
+      5.78,
+      1.3589
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderSmashedRearDoorL_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      -3.915,
+      3.86,
+      1.4
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.821,
+     3.475,
+     -0.362
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "OutriderSmashedRearDoorR": {
+   "triangles": 1094,
+   "meshes": {
+    "OutriderSmashedRearDoorR_Body": {
+     "triangles": 1062,
+     "size": [
+      1.0485,
+      4.82,
+      3.4974
+     ],
+     "center": [
+      3.4558,
+      4.53,
+      1.3513
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderSmashedOut"
+    },
+    "OutriderSmashedRearDoorR_Glass": {
+     "triangles": 20,
+     "size": [
+      0.3111,
+      2.08,
+      3.1578
+     ],
+     "center": [
+      3.1575,
+      5.78,
+      1.3589
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "OutriderSmashedRearDoorR_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      3.915,
+      3.86,
+      1.4
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.821,
+     3.475,
+     -0.362
+    ],
+    "axis": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "OutriderSmashedSpareArm": {
+   "triangles": 1893,
+   "meshes": {
+    "OutriderSmashedSpareArm_Body": {
+     "triangles": 1893,
+     "size": [
+      5.3136,
+      3.3,
+      1.2879
+     ],
+     "center": [
+      -0.4568,
+      4.52,
+      7.846
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "OutriderSmashedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.08,
+     3.985,
+     7.35
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -105
+   },
+   "note": "Carries the spare; swings out to the left before the back opens."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.42,
+    1.78,
+    -5.15
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.78,
+    -5.15
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.42,
+    1.78,
+    3.95
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.78,
+    3.95
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Outrider, in the same places."
+}

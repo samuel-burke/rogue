@@ -1,0 +1,563 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "BanditBody": {
+   "triangles": 14964,
+   "meshes": {
+    "BanditBody_Amberlight": {
+     "triangles": 48,
+     "size": [
+      7.02,
+      0.68,
+      14.065
+     ],
+     "center": [
+      0.0,
+      3.68,
+      0.0575
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "BanditBody_Body": {
+     "triangles": 9634,
+     "size": [
+      8.3,
+      6.0406,
+      16.7
+     ],
+     "center": [
+      0.0,
+      4.0997,
+      -0.31
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditOut"
+    },
+    "BanditBody_Cabin": {
+     "triangles": 5106,
+     "size": [
+      5.9,
+      3.1283,
+      5.9817
+     ],
+     "center": [
+      0.0,
+      4.0742,
+      -0.6991
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditIn"
+    },
+    "BanditBody_Glass": {
+     "triangles": 12,
+     "size": [
+      6.3,
+      2.35,
+      0.69
+     ],
+     "center": [
+      0.0,
+      5.675,
+      -3.475
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "BanditBody_Glow": {
+     "triangles": 104,
+     "size": [
+      6.64,
+      1.6192,
+      15.32
+     ],
+     "center": [
+      0.0,
+      3.0446,
+      -0.57
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "BanditBody_Pixel": {
+     "triangles": 36,
+     "size": [
+      3.8,
+      0.7259,
+      5.6152
+     ],
+     "center": [
+      -0.3,
+      4.2631,
+      -4.7824
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "BanditBody_Tail": {
+     "triangles": 24,
+     "size": [
+      6.64,
+      0.52,
+      0.06
+     ],
+     "center": [
+      0.0,
+      3.97,
+      7.06
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "BanditDoorL": {
+   "triangles": 945,
+   "meshes": {
+    "BanditDoorL_Body": {
+     "triangles": 909,
+     "size": [
+      1.4942,
+      2.93,
+      2.6
+     ],
+     "center": [
+      -3.7471,
+      3.885,
+      -2.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditOut"
+    },
+    "BanditDoorL_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2066,
+      2.48,
+      2.77
+     ],
+     "center": [
+      -3.2324,
+      5.44,
+      -2.015
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.5803,
+     3.91,
+     -3.22
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "BanditDoorR": {
+   "triangles": 937,
+   "meshes": {
+    "BanditDoorR_Body": {
+     "triangles": 901,
+     "size": [
+      1.4942,
+      2.93,
+      2.6
+     ],
+     "center": [
+      3.7471,
+      3.885,
+      -2.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditOut"
+    },
+    "BanditDoorR_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2064,
+      2.48,
+      2.77
+     ],
+     "center": [
+      3.2326,
+      5.44,
+      -2.015
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.5803,
+     3.91,
+     -3.22
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "BanditGate": {
+   "triangles": 1970,
+   "meshes": {
+    "BanditGate_Body": {
+     "triangles": 1970,
+     "size": [
+      5.1636,
+      3.24,
+      1.58
+     ],
+     "center": [
+      -0.0318,
+      4.35,
+      7.43
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -2.58,
+     3.5,
+     7.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -94
+   },
+   "note": "Tailgate with the spare on it, swings out to the left."
+  },
+  "BanditRearDoorL": {
+   "triangles": 746,
+   "meshes": {
+    "BanditRearDoorL_Body": {
+     "triangles": 726,
+     "size": [
+      0.75,
+      2.035,
+      2.7754
+     ],
+     "center": [
+      -3.375,
+      3.4375,
+      1.1323
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditOut"
+    },
+    "BanditRearDoorL_Glass": {
+     "triangles": 20,
+     "size": [
+      0.2066,
+      2.48,
+      2.62
+     ],
+     "center": [
+      -3.2324,
+      5.44,
+      1.06
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.5797,
+     3.425,
+     -0.22
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "BanditRearDoorR": {
+   "triangles": 745,
+   "meshes": {
+    "BanditRearDoorR_Body": {
+     "triangles": 725,
+     "size": [
+      0.75,
+      2.035,
+      2.7754
+     ],
+     "center": [
+      3.375,
+      3.4375,
+      1.1323
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditOut"
+    },
+    "BanditRearDoorR_Glass": {
+     "triangles": 20,
+     "size": [
+      0.2064,
+      2.48,
+      2.62
+     ],
+     "center": [
+      3.2326,
+      5.44,
+      1.06
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.5797,
+     3.425,
+     -0.22
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "BanditSteer": {
+   "triangles": 292,
+   "meshes": {
+    "BanditSteer_Body": {
+     "triangles": 292,
+     "size": [
+      1.18,
+      1.0888,
+      0.6423
+     ],
+     "center": [
+      -1.5,
+      4.55,
+      -1.82
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditIn"
+    }
+   },
+   "note": "Turns about the axis [0, 0.469, 0.883] through [-1.5, 4.55, -0.62]."
+  },
+  "BanditTop": {
+   "triangles": 1529,
+   "meshes": {
+    "BanditTop_Body": {
+     "triangles": 1445,
+     "size": [
+      7.02,
+      3.25,
+      9.795
+     ],
+     "center": [
+      0.0,
+      6.035,
+      1.9475
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditOut"
+    },
+    "BanditTop_Glass": {
+     "triangles": 84,
+     "size": [
+      6.6774,
+      1.89,
+      4.0205
+     ],
+     "center": [
+      -0.0,
+      5.755,
+      4.7502
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "note": "The hard top. Take it off by hiding this part and the glass of the four doors (their windows are then down)."
+  },
+  "BanditWheel": {
+   "triangles": 3083,
+   "meshes": {
+    "BanditWheel_Body": {
+     "triangles": 3083,
+     "size": [
+      1.3537,
+      3.5361,
+      3.5361
+     ],
+     "center": [
+      -0.0106,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditIn"
+    }
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.42,
+    1.75,
+    -5.2
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.75,
+    -5.2
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.42,
+    1.75,
+    4.65
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.75,
+    4.65
+   ],
+   "turn": 0
+  }
+ ]
+}

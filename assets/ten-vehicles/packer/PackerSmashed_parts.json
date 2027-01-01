@@ -1,0 +1,367 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "PackerSmashedBody": {
+   "triangles": 15486,
+   "meshes": {
+    "PackerSmashedBody_Amberlight": {
+     "triangles": 88,
+     "size": [
+      6.0782,
+      0.2914,
+      0.4659
+     ],
+     "center": [
+      0.0709,
+      2.9643,
+      7.307
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "PackerSmashedBody_Body": {
+     "triangles": 14560,
+     "size": [
+      7.7469,
+      6.7901,
+      16.6
+     ],
+     "center": [
+      0.0,
+      4.235,
+      0.09
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerSmashedOut"
+    },
+    "PackerSmashedBody_Cracks": {
+     "triangles": 398,
+     "size": [
+      4.2696,
+      2.0645,
+      1.2922
+     ],
+     "center": [
+      -0.3848,
+      5.3488,
+      -2.3125
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "PackerSmashedBody_Glass": {
+     "triangles": 216,
+     "size": [
+      6.3197,
+      3.7845,
+      9.0005
+     ],
+     "center": [
+      -0.0449,
+      4.5678,
+      -3.01
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "PackerSmashedBody_Glow": {
+     "triangles": 112,
+     "size": [
+      6.1024,
+      4.805,
+      8.835
+     ],
+     "center": [
+      0.0588,
+      4.8775,
+      3.1225
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "PackerSmashedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.575,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.8125,
+      3.7931,
+      -1.6231
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "PackerSmashedBody_Tail": {
+     "triangles": 88,
+     "size": [
+      6.0878,
+      0.5007,
+      0.4672
+     ],
+     "center": [
+      0.0661,
+      3.4096,
+      7.3064
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "PackerSmashedDoorL": {
+   "triangles": 1913,
+   "meshes": {
+    "PackerSmashedDoorL_Body": {
+     "triangles": 1677,
+     "size": [
+      2.1112,
+      4.5,
+      3.9804
+     ],
+     "center": [
+      -3.6586,
+      4.27,
+      -0.7902
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerSmashedOut"
+    },
+    "PackerSmashedDoorL_Cracks": {
+     "triangles": 200,
+     "size": [
+      0.2465,
+      2.1483,
+      2.8418
+     ],
+     "center": [
+      -2.9532,
+      5.2497,
+      -0.4248
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "PackerSmashedDoorL_Glass": {
+     "triangles": 36,
+     "size": [
+      0.2956,
+      2.18,
+      3.4904
+     ],
+     "center": [
+      -2.9201,
+      5.25,
+      -0.7052
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.4038,
+     2.85,
+     -2.745
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -64
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "PackerSmashedDoorR": {
+   "triangles": 1580,
+   "meshes": {
+    "PackerSmashedDoorR_Body": {
+     "triangles": 1512,
+     "size": [
+      0.982,
+      4.5014,
+      3.9804
+     ],
+     "center": [
+      3.094,
+      4.2693,
+      -0.7902
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerSmashedOut"
+    },
+    "PackerSmashedDoorR_Glass": {
+     "triangles": 68,
+     "size": [
+      0.2754,
+      2.18,
+      3.4904
+     ],
+     "center": [
+      2.9301,
+      5.25,
+      -0.7052
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.4038,
+     2.85,
+     -2.745
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 64
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "PackerSmashedGate": {
+   "triangles": 515,
+   "meshes": {
+    "PackerSmashedGate_Body": {
+     "triangles": 515,
+     "size": [
+      4.7907,
+      1.7307,
+      0.7394
+     ],
+     "center": [
+      0.0147,
+      3.055,
+      7.2103
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "PackerSmashedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.225,
+     7.46
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 88
+   },
+   "note": "Tailgate, falls open."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    2.95,
+    1.5,
+    -4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -2.95,
+    1.5,
+    -4.75
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    2.95,
+    1.5,
+    4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -2.95,
+    1.5,
+    4.75
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Packer, in the same places."
+}

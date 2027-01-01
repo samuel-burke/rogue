@@ -1,0 +1,567 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "DroverSmashedBody": {
+   "triangles": 17725,
+   "meshes": {
+    "DroverSmashedBody_Amberlight": {
+     "triangles": 96,
+     "size": [
+      7.2614,
+      0.3446,
+      16.7456
+     ],
+     "center": [
+      0.0343,
+      3.5664,
+      0.3672
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "DroverSmashedBody_Body": {
+     "triangles": 16563,
+     "size": [
+      8.3601,
+      6.78,
+      19.25
+     ],
+     "center": [
+      0.0001,
+      4.61,
+      0.115
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverSmashedOut"
+    },
+    "DroverSmashedBody_Cracks": {
+     "triangles": 382,
+     "size": [
+      4.396,
+      2.2532,
+      0.9534
+     ],
+     "center": [
+      -0.651,
+      5.8807,
+      -3.6261
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "DroverSmashedBody_Glass": {
+     "triangles": 324,
+     "size": [
+      6.2065,
+      3.649,
+      10.8209
+     ],
+     "center": [
+      -0.1085,
+      5.1955,
+      -3.14
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverSmashedBody_Glow": {
+     "triangles": 120,
+     "size": [
+      6.91,
+      5.685,
+      17.635
+     ],
+     "center": [
+      0.115,
+      5.0925,
+      -0.1825
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "DroverSmashedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.675,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.8625,
+      4.2631,
+      -2.6931
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "DroverSmashedBody_Tail": {
+     "triangles": 216,
+     "size": [
+      7.1124,
+      0.7424,
+      0.414
+     ],
+     "center": [
+      0.1088,
+      4.0581,
+      8.533
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "DroverSmashedDoorL": {
+   "triangles": 1896,
+   "meshes": {
+    "DroverSmashedDoorL_Body": {
+     "triangles": 1684,
+     "size": [
+      2.2588,
+      4.82,
+      2.7356
+     ],
+     "center": [
+      -3.974,
+      4.53,
+      -2.7878
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverSmashedOut"
+    },
+    "DroverSmashedDoorL_Cracks": {
+     "triangles": 156,
+     "size": [
+      0.2372,
+      1.9994,
+      1.8638
+     ],
+     "center": [
+      -3.2057,
+      5.7715,
+      -2.5311
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "DroverSmashedDoorL_Glass": {
+     "triangles": 44,
+     "size": [
+      0.2994,
+      2.08,
+      2.1007
+     ],
+     "center": [
+      -3.1778,
+      5.78,
+      -2.6104
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverSmashedDoorL_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      -3.7214,
+      3.8797,
+      -2.0499
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.7914,
+     3.89,
+     -4.122
+    ],
+    "axis": [
+     0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": -58
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "DroverSmashedDoorR": {
+   "triangles": 1609,
+   "meshes": {
+    "DroverSmashedDoorR_Body": {
+     "triangles": 1505,
+     "size": [
+      1.0296,
+      4.8201,
+      2.7357
+     ],
+     "center": [
+      3.3777,
+      4.53,
+      -2.7878
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverSmashedOut"
+    },
+    "DroverSmashedDoorR_Glass": {
+     "triangles": 92,
+     "size": [
+      0.2982,
+      2.08,
+      2.1007
+     ],
+     "center": [
+      3.1772,
+      5.78,
+      -2.6104
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverSmashedDoorR_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      3.6932,
+      3.8983,
+      -2.0591
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.7914,
+     3.89,
+     -4.122
+    ],
+    "axis": [
+     -0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": 58
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "DroverSmashedGate": {
+   "triangles": 483,
+   "meshes": {
+    "DroverSmashedGate_Body": {
+     "triangles": 483,
+     "size": [
+      5.4974,
+      1.9132,
+      0.8213
+     ],
+     "center": [
+      0.0613,
+      3.7512,
+      8.3894
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverSmashedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.83,
+     8.72
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 86
+   },
+   "note": "Tailgate, falls open."
+  },
+  "DroverSmashedRearDoorL": {
+   "triangles": 1318,
+   "meshes": {
+    "DroverSmashedRearDoorL_Body": {
+     "triangles": 1282,
+     "size": [
+      1.078,
+      4.82,
+      3.0156
+     ],
+     "center": [
+      -3.441,
+      4.53,
+      0.4122
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverSmashedOut"
+    },
+    "DroverSmashedRearDoorL_Glass": {
+     "triangles": 24,
+     "size": [
+      0.334,
+      2.08,
+      2.3769
+     ],
+     "center": [
+      -3.1464,
+      5.78,
+      0.2684
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverSmashedRearDoorL_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      -3.915,
+      3.86,
+      1.32
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.81,
+     3.585,
+     -1.062
+    ],
+    "axis": [
+     0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "DroverSmashedRearDoorR": {
+   "triangles": 1328,
+   "meshes": {
+    "DroverSmashedRearDoorR_Body": {
+     "triangles": 1280,
+     "size": [
+      1.0769,
+      4.82,
+      3.0156
+     ],
+     "center": [
+      3.4415,
+      4.53,
+      0.4122
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "DroverSmashedOut"
+    },
+    "DroverSmashedRearDoorR_Glass": {
+     "triangles": 36,
+     "size": [
+      0.3342,
+      2.08,
+      2.3769
+     ],
+     "center": [
+      3.1464,
+      5.78,
+      0.2684
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "DroverSmashedRearDoorR_Pixel": {
+     "triangles": 12,
+     "size": [
+      0.03,
+      0.04,
+      0.7
+     ],
+     "center": [
+      3.915,
+      3.86,
+      1.32
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.81,
+     3.585,
+     -1.062
+    ],
+    "axis": [
+     -0.0995,
+     0.995,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.42,
+    1.78,
+    -5.85
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.78,
+    -5.85
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.42,
+    1.78,
+    5.05
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.78,
+    5.05
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Drover, in the same places."
+}

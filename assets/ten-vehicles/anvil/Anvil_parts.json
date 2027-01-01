@@ -1,0 +1,516 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "AnvilBody": {
+   "triangles": 13508,
+   "meshes": {
+    "AnvilBody_Amberlight": {
+     "triangles": 24,
+     "size": [
+      7.4232,
+      0.1539,
+      0.5185
+     ],
+     "center": [
+      0.0,
+      3.15,
+      -7.9
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "AnvilBody_Body": {
+     "triangles": 7909,
+     "size": [
+      8.7,
+      6.5511,
+      18.75
+     ],
+     "center": [
+      0.0,
+      4.5256,
+      0.165
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilOut"
+    },
+    "AnvilBody_Cabin": {
+     "triangles": 5077,
+     "size": [
+      6.3,
+      5.3412,
+      6.86
+     ],
+     "center": [
+      0.0,
+      4.7456,
+      -0.27
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilIn"
+    },
+    "AnvilBody_Glass": {
+     "triangles": 190,
+     "size": [
+      6.1143,
+      2.0,
+      6.7467
+     ],
+     "center": [
+      0.0,
+      5.94,
+      -0.1299
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "AnvilBody_Glow": {
+     "triangles": 236,
+     "size": [
+      6.9,
+      4.9851,
+      17.6
+     ],
+     "center": [
+      0.0,
+      5.2436,
+      -0.12
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "AnvilBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.775,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.9125,
+      4.5931,
+      -1.9231
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "AnvilBody_Tail": {
+     "triangles": 48,
+     "size": [
+      7.54,
+      0.64,
+      0.18
+     ],
+     "center": [
+      0.0,
+      4.0,
+      8.59
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "AnvilDoorL": {
+   "triangles": 1055,
+   "meshes": {
+    "AnvilDoorL_Body": {
+     "triangles": 1011,
+     "size": [
+      2.1525,
+      4.48,
+      3.7586
+     ],
+     "center": [
+      -3.5763,
+      4.38,
+      -1.3793
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilOut"
+    },
+    "AnvilDoorL_Glass": {
+     "triangles": 44,
+     "size": [
+      0.4421,
+      1.4207,
+      3.2659
+     ],
+     "center": [
+      -3.2924,
+      5.7704,
+      -1.2629
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -4.0387,
+     3.7,
+     -3.225
+    ],
+    "axis": [
+     0.2334,
+     0.9724,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "AnvilDoorR": {
+   "triangles": 1058,
+   "meshes": {
+    "AnvilDoorR_Body": {
+     "triangles": 1014,
+     "size": [
+      2.1525,
+      4.48,
+      3.7586
+     ],
+     "center": [
+      3.5763,
+      4.38,
+      -1.3793
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilOut"
+    },
+    "AnvilDoorR_Glass": {
+     "triangles": 44,
+     "size": [
+      0.4422,
+      1.4207,
+      3.2659
+     ],
+     "center": [
+      3.2924,
+      5.7704,
+      -1.2629
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     4.0387,
+     3.7,
+     -3.225
+    ],
+    "axis": [
+     -0.2334,
+     0.9724,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "AnvilGate": {
+   "triangles": 202,
+   "meshes": {
+    "AnvilGate_Body": {
+     "triangles": 202,
+     "size": [
+      5.4,
+      2.0304,
+      0.91
+     ],
+     "center": [
+      0.0,
+      3.8648,
+      8.535
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.885,
+     8.6
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 86
+   },
+   "note": "Tailgate, falls open."
+  },
+  "AnvilRearDoorL": {
+   "triangles": 767,
+   "meshes": {
+    "AnvilRearDoorL_Body": {
+     "triangles": 727,
+     "size": [
+      1.1195,
+      4.36,
+      2.2736
+     ],
+     "center": [
+      -3.5839,
+      4.44,
+      1.9382
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilOut"
+    },
+    "AnvilRearDoorL_Glass": {
+     "triangles": 40,
+     "size": [
+      0.428,
+      1.4205,
+      1.92
+     ],
+     "center": [
+      -3.3272,
+      5.7703,
+      1.96
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -4.0422,
+     3.7,
+     0.835
+    ],
+    "axis": [
+     0.2334,
+     0.9724,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "AnvilRearDoorR": {
+   "triangles": 785,
+   "meshes": {
+    "AnvilRearDoorR_Body": {
+     "triangles": 745,
+     "size": [
+      1.1195,
+      4.36,
+      2.2736
+     ],
+     "center": [
+      3.5839,
+      4.44,
+      1.9382
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilOut"
+    },
+    "AnvilRearDoorR_Glass": {
+     "triangles": 40,
+     "size": [
+      0.428,
+      1.4205,
+      1.92
+     ],
+     "center": [
+      3.3272,
+      5.7703,
+      1.96
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     4.0422,
+     3.7,
+     0.835
+    ],
+    "axis": [
+     -0.2334,
+     0.9724,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "AnvilSteer": {
+   "triangles": 292,
+   "meshes": {
+    "AnvilSteer_Body": {
+     "triangles": 292,
+     "size": [
+      1.22,
+      1.1241,
+      0.6611
+     ],
+     "center": [
+      -1.6,
+      4.78,
+      -1.5
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilIn"
+    }
+   },
+   "note": "Turns about the axis [0, 0.469, 0.883] through [-1.6, 4.78, -1.5]."
+  },
+  "AnvilWheel": {
+   "triangles": 3132,
+   "meshes": {
+    "AnvilWheel_Body": {
+     "triangles": 3132,
+     "size": [
+      1.509,
+      3.7382,
+      3.7382
+     ],
+     "center": [
+      -0.0155,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "AnvilIn"
+    }
+   },
+   "note": "A left one about its own hub: its outside towards -X in the game."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.55,
+    1.85,
+    -5.4
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.55,
+    1.85,
+    -5.4
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.55,
+    1.85,
+    5.3
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.55,
+    1.85,
+    5.3
+   ],
+   "turn": 0
+  }
+ ]
+}

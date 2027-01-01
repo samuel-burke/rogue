@@ -1,0 +1,689 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "BulwarkSmashedBody": {
+   "triangles": 20408,
+   "meshes": {
+    "BulwarkSmashedBody_Amberlight": {
+     "triangles": 100,
+     "size": [
+      7.0919,
+      0.6008,
+      17.8376
+     ],
+     "center": [
+      0.2132,
+      5.0204,
+      2.7012
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "BulwarkSmashedBody_Body": {
+     "triangles": 19254,
+     "size": [
+      9.3336,
+      11.6027,
+      24.5566
+     ],
+     "center": [
+      0.0,
+      7.1014,
+      -0.0883
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkSmashedOut"
+    },
+    "BulwarkSmashedBody_Cracks": {
+     "triangles": 416,
+     "size": [
+      3.5229,
+      1.4435,
+      10.205
+     ],
+     "center": [
+      -1.9544,
+      6.7141,
+      -1.7995
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "BulwarkSmashedBody_Glass": {
+     "triangles": 446,
+     "size": [
+      7.4212,
+      4.2707,
+      22.7879
+     ],
+     "center": [
+      -0.0,
+      5.3047,
+      -0.2938
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "BulwarkSmashedBody_Glow": {
+     "triangles": 124,
+     "size": [
+      7.2673,
+      3.265,
+      12.245
+     ],
+     "center": [
+      0.1363,
+      5.9925,
+      5.5725
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "BulwarkSmashedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      3.175,
+      0.1737,
+      0.334
+     ],
+     "center": [
+      -0.7625,
+      5.2414,
+      -6.0692
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "BulwarkSmashedBody_Tail": {
+     "triangles": 44,
+     "size": [
+      0.44,
+      0.5,
+      0.06
+     ],
+     "center": [
+      3.5285,
+      5.37,
+      11.59
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "BulwarkSmashedDoorL": {
+   "triangles": 1209,
+   "meshes": {
+    "BulwarkSmashedDoorL_Body": {
+     "triangles": 1023,
+     "size": [
+      2.3186,
+      3.0691,
+      3.8314
+     ],
+     "center": [
+      -4.4444,
+      5.6654,
+      -4.7657
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkSmashedOut"
+    },
+    "BulwarkSmashedDoorL_Cracks": {
+     "triangles": 146,
+     "size": [
+      0.2858,
+      1.4085,
+      2.2713
+     ],
+     "center": [
+      -3.6863,
+      6.1805,
+      -4.3328
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "BulwarkSmashedDoorL_Glass": {
+     "triangles": 40,
+     "size": [
+      0.4324,
+      1.48,
+      2.8395
+     ],
+     "center": [
+      -3.6803,
+      6.2,
+      -4.5798
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -4.0909,
+     4.795,
+     -6.63
+    ],
+    "axis": [
+     0.1676,
+     0.9859,
+     0.0
+    ],
+    "degrees": -66
+   },
+   "note": "Cab door, hinged at its front edge."
+  },
+  "BulwarkSmashedDoorR": {
+   "triangles": 1062,
+   "meshes": {
+    "BulwarkSmashedDoorR_Body": {
+     "triangles": 870,
+     "size": [
+      1.1292,
+      2.8,
+      3.8314
+     ],
+     "center": [
+      3.6817,
+      5.8,
+      -4.7657
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkSmashedOut"
+    },
+    "BulwarkSmashedDoorR_Cracks": {
+     "triangles": 148,
+     "size": [
+      0.3063,
+      1.3304,
+      1.7285
+     ],
+     "center": [
+      3.7156,
+      6.1449,
+      -4.0299
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "BulwarkSmashedDoorR_Glass": {
+     "triangles": 44,
+     "size": [
+      0.5066,
+      1.5296,
+      2.7895
+     ],
+     "center": [
+      3.6125,
+      6.1752,
+      -4.5548
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     4.0909,
+     4.795,
+     -6.63
+    ],
+    "axis": [
+     -0.1676,
+     0.9859,
+     0.0
+    ],
+    "degrees": 66
+   },
+   "note": "Cab door, hinged at its front edge."
+  },
+  "BulwarkSmashedGuns": {
+   "triangles": 1346,
+   "meshes": {
+    "BulwarkSmashedGuns_Body": {
+     "triangles": 1346,
+     "size": [
+      3.7,
+      0.68,
+      4.06
+     ],
+     "center": [
+      0.0,
+      9.31,
+      -0.39
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkSmashedOut"
+    }
+   },
+   "note": "See gun."
+  },
+  "BulwarkSmashedRamp": {
+   "triangles": 1718,
+   "meshes": {
+    "BulwarkSmashedRamp_Body": {
+     "triangles": 1706,
+     "size": [
+      5.2927,
+      5.0141,
+      0.9257
+     ],
+     "center": [
+      0.0537,
+      4.743,
+      11.387
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkSmashedOut"
+    },
+    "BulwarkSmashedRamp_Glass": {
+     "triangles": 12,
+     "size": [
+      1.2,
+      0.28,
+      0.06
+     ],
+     "center": [
+      0.0,
+      6.3,
+      11.67
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     0.0,
+     2.29,
+     11.61
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "degrees": 116
+   },
+   "note": "Falls open at the back, its end on the ground."
+  },
+  "BulwarkSmashedTurret": {
+   "triangles": 1108,
+   "meshes": {
+    "BulwarkSmashedTurret_Body": {
+     "triangles": 1052,
+     "size": [
+      2.28,
+      1.68,
+      2.72
+     ],
+     "center": [
+      0.0,
+      9.18,
+      1.09
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BulwarkSmashedOut"
+    },
+    "BulwarkSmashedTurret_Pixel": {
+     "triangles": 56,
+     "size": [
+      1.15,
+      0.9282,
+      1.2115
+     ],
+     "center": [
+      0.0,
+      9.4541,
+      0.3008
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "note": "See gun."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.78,
+    1.85,
+    -8.15
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.78,
+    1.85,
+    -8.15
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.78,
+    1.85,
+    -4.05
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.78,
+    1.85,
+    -4.05
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.78,
+    1.85,
+    3.05
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.78,
+    1.85,
+    3.05
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.78,
+    1.85,
+    7.25
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.78,
+    1.85,
+    7.25
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Bulwark, in the same places.",
+ "gun": {
+  "turret": {
+   "turns": "Turret and Guns together",
+   "pivot": [
+    0,
+    8.34,
+    1.05
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "degrees": "all the way round, no stop"
+  },
+  "guns": {
+   "tips": "Guns only, inside the turret",
+   "pivot": [
+    0,
+    9.32,
+    0.9
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  "tilt": {
+   "0": [
+    -20,
+    190
+   ],
+   "10": [
+    -20,
+    190
+   ],
+   "20": [
+    -20,
+    195
+   ],
+   "30": [
+    -20,
+    195
+   ],
+   "40": [
+    -20,
+    195
+   ],
+   "50": [
+    -20,
+    190
+   ],
+   "60": [
+    -20,
+    200
+   ],
+   "70": [
+    -20,
+    200
+   ],
+   "80": [
+    -20,
+    200
+   ],
+   "90": [
+    -20,
+    200
+   ],
+   "100": [
+    -20,
+    200
+   ],
+   "110": [
+    -20,
+    200
+   ],
+   "120": [
+    -20,
+    200
+   ],
+   "130": [
+    -15,
+    200
+   ],
+   "140": [
+    -5,
+    200
+   ],
+   "150": [
+    0,
+    200
+   ],
+   "160": [
+    -15,
+    200
+   ],
+   "170": [
+    -5,
+    200
+   ],
+   "180": [
+    -5,
+    200
+   ],
+   "190": [
+    0,
+    200
+   ],
+   "200": [
+    -5,
+    200
+   ],
+   "210": [
+    -15,
+    200
+   ],
+   "220": [
+    0,
+    200
+   ],
+   "230": [
+    -15,
+    200
+   ],
+   "240": [
+    -20,
+    200
+   ],
+   "250": [
+    -20,
+    200
+   ],
+   "260": [
+    -20,
+    200
+   ],
+   "270": [
+    -20,
+    200
+   ],
+   "280": [
+    -20,
+    200
+   ],
+   "290": [
+    -20,
+    200
+   ],
+   "300": [
+    -20,
+    200
+   ],
+   "310": [
+    -20,
+    190
+   ],
+   "320": [
+    -20,
+    195
+   ],
+   "330": [
+    -20,
+    195
+   ],
+   "340": [
+    -20,
+    195
+   ],
+   "350": [
+    -20,
+    190
+   ]
+  },
+  "tilt_note": "bearing in degrees (0 is ahead, 90 is left): [lowest tilt in front, furthest tilt over the top and down behind]; 0 is level ahead, 90 straight up, 180 level behind; stepped every 10 degrees of turn and 5 of tilt"
+ }
+}

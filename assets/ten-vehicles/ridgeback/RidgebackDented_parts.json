@@ -1,0 +1,572 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "RidgebackDentedBody": {
+   "triangles": 12502,
+   "meshes": {
+    "RidgebackDentedBody_Amberlight": {
+     "triangles": 36,
+     "size": [
+      5.6263,
+      0.24,
+      12.3959
+     ],
+     "center": [
+      0.0131,
+      3.32,
+      0.0921
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "RidgebackDentedBody_Body": {
+     "triangles": 12132,
+     "size": [
+      7.9,
+      7.9315,
+      15.06
+     ],
+     "center": [
+      0.0,
+      5.2357,
+      -0.19
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackDentedOut"
+    },
+    "RidgebackDentedBody_Cracks": {
+     "triangles": 146,
+     "size": [
+      4.9512,
+      1.3538,
+      0.4988
+     ],
+     "center": [
+      0.0528,
+      5.3364,
+      -2.0715
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "RidgebackDentedBody_Glass": {
+     "triangles": 36,
+     "size": [
+      5.2,
+      3.1715,
+      4.6538
+     ],
+     "center": [
+      0.0,
+      4.9143,
+      -3.9069
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "RidgebackDentedBody_Glow": {
+     "triangles": 48,
+     "size": [
+      5.6,
+      3.97,
+      12.9198
+     ],
+     "center": [
+      0.0,
+      4.895,
+      -0.1699
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "RidgebackDentedBody_Pixel": {
+     "triangles": 80,
+     "size": [
+      3.623,
+      1.23,
+      5.46
+     ],
+     "center": [
+      -0.2885,
+      3.915,
+      -3.98
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "RidgebackDentedBody_Tail": {
+     "triangles": 24,
+     "size": [
+      5.6,
+      0.42,
+      0.06
+     ],
+     "center": [
+      0.0,
+      3.7,
+      6.26
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "RidgebackDentedDoorL": {
+   "triangles": 1000,
+   "meshes": {
+    "RidgebackDentedDoorL_Body": {
+     "triangles": 1000,
+     "size": [
+      0.653,
+      1.9979,
+      2.9745
+     ],
+     "center": [
+      -2.965,
+      3.8489,
+      -0.2268
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.24,
+     3.55,
+     -1.66
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -68
+   },
+   "note": "Half door, hinged at its front edge."
+  },
+  "RidgebackDentedDoorR": {
+   "triangles": 870,
+   "meshes": {
+    "RidgebackDentedDoorR_Body": {
+     "triangles": 870,
+     "size": [
+      0.5714,
+      1.9979,
+      2.9745
+     ],
+     "center": [
+      3.0057,
+      3.8489,
+      -0.2268
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.24,
+     3.55,
+     -1.66
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 68
+   },
+   "note": "Half door, hinged at its front edge."
+  },
+  "RidgebackDentedGate": {
+   "triangles": 1987,
+   "meshes": {
+    "RidgebackDentedGate_Body": {
+     "triangles": 1987,
+     "size": [
+      4.7414,
+      3.34,
+      1.3108
+     ],
+     "center": [
+      0.1007,
+      4.2,
+      6.4646
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackDentedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     2.42,
+     3.45,
+     6.3
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 100
+   },
+   "note": "Tailgate with the spare on it, swings out to the right."
+  },
+  "RidgebackDentedGuns": {
+   "triangles": 1268,
+   "meshes": {
+    "RidgebackDentedGuns_Body": {
+     "triangles": 1232,
+     "size": [
+      1.8,
+      0.86,
+      3.125
+     ],
+     "center": [
+      0.0,
+      7.81,
+      3.7775
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackDentedOut"
+    },
+    "RidgebackDentedGuns_Pixel": {
+     "triangles": 36,
+     "size": [
+      0.1331,
+      0.14,
+      0.06
+     ],
+     "center": [
+      0.0,
+      8.06,
+      4.34
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "note": "See gun."
+  },
+  "RidgebackDentedTurret": {
+   "triangles": 785,
+   "meshes": {
+    "RidgebackDentedTurret_Body": {
+     "triangles": 741,
+     "size": [
+      2.3,
+      1.59,
+      0.68
+     ],
+     "center": [
+      0.0,
+      7.195,
+      4.55
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "RidgebackDentedOut"
+    },
+    "RidgebackDentedTurret_Pixel": {
+     "triangles": 44,
+     "size": [
+      0.22,
+      0.22,
+      0.06
+     ],
+     "center": [
+      -0.98,
+      7.24,
+      4.28
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    }
+   },
+   "note": "See gun."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.1,
+    1.78,
+    -4.15
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.1,
+    1.78,
+    -4.15
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.1,
+    1.78,
+    4.15
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.1,
+    1.78,
+    4.15
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Ridgeback, in the same places.",
+ "gun": {
+  "turret": {
+   "turns": "Turret and Guns together",
+   "pivot": [
+    0,
+    6.4,
+    4.55
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "degrees": "all the way round, no stop"
+  },
+  "guns": {
+   "tips": "Guns only, inside the turret",
+   "pivot": [
+    0,
+    7.75,
+    4.55
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  "tilt": {
+   "0": [
+    -25,
+    210
+   ],
+   "10": [
+    -25,
+    210
+   ],
+   "20": [
+    -20,
+    210
+   ],
+   "30": [
+    -20,
+    210
+   ],
+   "40": [
+    -15,
+    210
+   ],
+   "50": [
+    -15,
+    210
+   ],
+   "60": [
+    -15,
+    210
+   ],
+   "70": [
+    -30,
+    210
+   ],
+   "80": [
+    -30,
+    210
+   ],
+   "90": [
+    -30,
+    210
+   ],
+   "100": [
+    -30,
+    210
+   ],
+   "110": [
+    -30,
+    210
+   ],
+   "120": [
+    -30,
+    190
+   ],
+   "130": [
+    -30,
+    195
+   ],
+   "140": [
+    -30,
+    195
+   ],
+   "150": [
+    -30,
+    200
+   ],
+   "160": [
+    -30,
+    200
+   ],
+   "170": [
+    -30,
+    200
+   ],
+   "180": [
+    -30,
+    200
+   ],
+   "190": [
+    -30,
+    200
+   ],
+   "200": [
+    -30,
+    200
+   ],
+   "210": [
+    -30,
+    200
+   ],
+   "220": [
+    -30,
+    195
+   ],
+   "230": [
+    -30,
+    195
+   ],
+   "240": [
+    -30,
+    190
+   ],
+   "250": [
+    -30,
+    210
+   ],
+   "260": [
+    -30,
+    210
+   ],
+   "270": [
+    -30,
+    210
+   ],
+   "280": [
+    -30,
+    210
+   ],
+   "290": [
+    -30,
+    210
+   ],
+   "300": [
+    -15,
+    210
+   ],
+   "310": [
+    -15,
+    210
+   ],
+   "320": [
+    -15,
+    210
+   ],
+   "330": [
+    -20,
+    210
+   ],
+   "340": [
+    -20,
+    210
+   ],
+   "350": [
+    -25,
+    210
+   ]
+  },
+  "tilt_note": "bearing in degrees (0 is ahead, 90 is left): [lowest tilt in front, furthest tilt over the top and down behind]; 0 is level ahead, 90 straight up, 180 level behind; stepped every 10 degrees of turn and 5 of tilt"
+ }
+}

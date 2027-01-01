@@ -1,0 +1,534 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "BanditSmashedBody": {
+   "triangles": 15446,
+   "meshes": {
+    "BanditSmashedBody_Amberlight": {
+     "triangles": 48,
+     "size": [
+      6.62,
+      0.5945,
+      13.8777
+     ],
+     "center": [
+      0.01,
+      3.6373,
+      0.1512
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "BanditSmashedBody_Body": {
+     "triangles": 14744,
+     "size": [
+      8.3,
+      6.0406,
+      16.7
+     ],
+     "center": [
+      0.0,
+      4.0997,
+      -0.31
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditSmashedOut"
+    },
+    "BanditSmashedBody_Cracks": {
+     "triangles": 454,
+     "size": [
+      4.3376,
+      2.3304,
+      0.6247
+     ],
+     "center": [
+      -0.9544,
+      5.6711,
+      -3.5185
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "BanditSmashedBody_Glass": {
+     "triangles": 104,
+     "size": [
+      6.3,
+      3.905,
+      4.4544
+     ],
+     "center": [
+      0.0,
+      4.8975,
+      -5.3572
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "BanditSmashedBody_Glow": {
+     "triangles": 48,
+     "size": [
+      6.6128,
+      1.025,
+      15.32
+     ],
+     "center": [
+      0.0136,
+      2.7475,
+      -0.57
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "BanditSmashedBody_Pixel": {
+     "triangles": 24,
+     "size": [
+      2.675,
+      0.7259,
+      0.1566
+     ],
+     "center": [
+      -0.8625,
+      4.2631,
+      -2.0531
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "BanditSmashedBody_Tail": {
+     "triangles": 24,
+     "size": [
+      6.6298,
+      0.5207,
+      0.1132
+     ],
+     "center": [
+      0.0051,
+      3.9697,
+      7.0334
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "BanditSmashedDoorL": {
+   "triangles": 1666,
+   "meshes": {
+    "BanditSmashedDoorL_Body": {
+     "triangles": 1384,
+     "size": [
+      2.3322,
+      2.0344,
+      2.6003
+     ],
+     "center": [
+      -3.9173,
+      3.4383,
+      -1.9998
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditSmashedOut"
+    },
+    "BanditSmashedDoorL_Cracks": {
+     "triangles": 206,
+     "size": [
+      0.1155,
+      2.3809,
+      2.5353
+     ],
+     "center": [
+      -3.2643,
+      5.4546,
+      -1.9049
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "BanditSmashedDoorL_Glass": {
+     "triangles": 76,
+     "size": [
+      0.2066,
+      2.48,
+      2.77
+     ],
+     "center": [
+      -3.2324,
+      5.44,
+      -2.015
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.5803,
+     3.91,
+     -3.22
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "BanditSmashedDoorR": {
+   "triangles": 1374,
+   "meshes": {
+    "BanditSmashedDoorR_Body": {
+     "triangles": 1200,
+     "size": [
+      0.9568,
+      2.0331,
+      2.6
+     ],
+     "center": [
+      3.2499,
+      3.4385,
+      -2.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditSmashedOut"
+    },
+    "BanditSmashedDoorR_Glass": {
+     "triangles": 174,
+     "size": [
+      0.2064,
+      2.48,
+      2.77
+     ],
+     "center": [
+      3.2326,
+      5.44,
+      -2.015
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.5803,
+     3.91,
+     -3.22
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "BanditSmashedGate": {
+   "triangles": 2138,
+   "meshes": {
+    "BanditSmashedGate_Body": {
+     "triangles": 2138,
+     "size": [
+      5.1636,
+      3.24,
+      1.689
+     ],
+     "center": [
+      -0.0318,
+      4.35,
+      7.3755
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditSmashedOut"
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -2.58,
+     3.5,
+     7.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -94
+   },
+   "note": "Tailgate with the spare on it, swings out to the left."
+  },
+  "BanditSmashedRearDoorL": {
+   "triangles": 746,
+   "meshes": {
+    "BanditSmashedRearDoorL_Body": {
+     "triangles": 726,
+     "size": [
+      0.75,
+      2.035,
+      2.7754
+     ],
+     "center": [
+      -3.375,
+      3.4375,
+      1.1323
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditSmashedOut"
+    },
+    "BanditSmashedRearDoorL_Glass": {
+     "triangles": 20,
+     "size": [
+      0.2066,
+      2.48,
+      2.62
+     ],
+     "center": [
+      -3.2324,
+      5.44,
+      1.06
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -3.5797,
+     3.425,
+     -0.22
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": -62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "BanditSmashedRearDoorR": {
+   "triangles": 745,
+   "meshes": {
+    "BanditSmashedRearDoorR_Body": {
+     "triangles": 725,
+     "size": [
+      0.75,
+      2.035,
+      2.7754
+     ],
+     "center": [
+      3.375,
+      3.4375,
+      1.1323
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditSmashedOut"
+    },
+    "BanditSmashedRearDoorR_Glass": {
+     "triangles": 20,
+     "size": [
+      0.2064,
+      2.48,
+      2.62
+     ],
+     "center": [
+      3.2326,
+      5.44,
+      1.06
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     3.5797,
+     3.425,
+     -0.22
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "degrees": 62
+   },
+   "note": "Door, hinged at its front edge."
+  },
+  "BanditSmashedTop": {
+   "triangles": 1529,
+   "meshes": {
+    "BanditSmashedTop_Body": {
+     "triangles": 1445,
+     "size": [
+      7.02,
+      3.25,
+      9.795
+     ],
+     "center": [
+      0.0,
+      6.035,
+      1.9475
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "BanditSmashedOut"
+    },
+    "BanditSmashedTop_Glass": {
+     "triangles": 84,
+     "size": [
+      6.6774,
+      1.89,
+      4.0205
+     ],
+     "center": [
+      -0.0,
+      5.755,
+      4.7502
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "note": "The hard top. Take it off by hiding this part and the glass of the four doors (their windows are then down)."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.42,
+    1.75,
+    -5.2
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.75,
+    -5.2
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.42,
+    1.75,
+    4.65
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.42,
+    1.75,
+    4.65
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Bandit, in the same places."
+}

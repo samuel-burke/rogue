@@ -658,9 +658,11 @@ local function checkEmpty(self: Data, dt: number)
 		self.emptyFor = 0
 		return
 	end
+	-- One out of the lot waits for a crew that is further off (TestLot.luau).
+	local reach = (self.model:GetAttribute("Nearby") or NEARBY) :: number
 	for _, player in Players:GetPlayers() do
 		local _, _, body = living(player)
-		if body and (body.Position - position).Magnitude < NEARBY then
+		if body and (body.Position - position).Magnitude < reach then
 			self.emptyFor = 0
 			return
 		end
@@ -1498,6 +1500,7 @@ export type Handle = {
 	isSunk: () -> boolean,
 	placeAt: (at: CFrame) -> (),
 	reset: () -> (),
+	home: (at: CFrame) -> (), -- where it goes back to, from now on
 	cargo: Vector3, -- where a core stands on it, from its root
 }
 
@@ -1526,6 +1529,9 @@ function Truck.add(spec: Town, parent: Instance): Handle
 		end,
 		reset = function()
 			resetIt(self)
+		end,
+		home = function(at: CFrame)
+			self.spec.start = at
 		end,
 		cargo = (spec.cargo or Vector3.new(0, 4, 4)) - Vector3.new(0, spec.shape.ride, 0),
 	}

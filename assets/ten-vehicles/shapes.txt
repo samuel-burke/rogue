@@ -1,0 +1,12 @@
+-- To paste into TruckRide.SHAPES (the server brakes an empty one with these), CAMERA_SIZE and HOODS.
+	Packer = { ride = 2.4, top = 92, reverse = 26, base = 9.5, turn = 19.47, pull = 34, corner = 57.7, rear = 4.75, step = 1.65, x = 2.95, front = -4.75, back = 4.75 },
+	Ridgeback = { ride = 2.68, top = 90, reverse = 26, base = 8.3, turn = 17.02, pull = 26.4, corner = 53.56, rear = 4.15, step = 1.93, x = 3.1, front = -4.15, back = 4.15 },
+	Bulwark = { ride = 2.75, top = 64, reverse = 16, base = 15.4, turn = 31.57, pull = 22, corner = 42.4, rear = 7.25, step = 2, x = 3.78, front = -8.15, back = 7.25 },
+	Longhaul = { ride = 2.75, top = 68, reverse = 16, base = 14.2, turn = 29.11, pull = 21.6, corner = 41.32, rear = 7.3, step = 2, x = 3.35, front = -6.9, back = 7.3 },
+	Anvil = { ride = 2.75, top = 108, reverse = 28, base = 10.7, turn = 21.93, pull = 34.8, corner = 57.7, rear = 5.3, step = 2, x = 3.55, front = -5.4, back = 5.3 },
+	Unit07 = { ride = 2.62, top = 102, reverse = 34, base = 9.35, turn = 19.17, pull = 37, corner = 64, rear = 4.6, step = 1.87, x = 3.25, front = -4.75, back = 4.6 },
+	Goliath = { ride = 3.2, top = 58, reverse = 15, base = 12.3, turn = 25.21, pull = 23, corner = 40.96, rear = 5.7, step = 2.45, x = 4.6, front = -6.6, back = 5.7 },
+	Outrider = { ride = 2.68, top = 98, reverse = 26, base = 9.1, turn = 18.65, pull = 26.8, corner = 56.44, rear = 3.95, step = 1.93, x = 3.42, front = -5.15, back = 3.95 },
+	Drover = { ride = 2.68, top = 96, reverse = 25, base = 10.9, turn = 22.34, pull = 27.6, corner = 54.64, rear = 5.05, step = 1.93, x = 3.42, front = -5.85, back = 5.05 },
+	Bandit = { ride = 2.65, top = 106, reverse = 28, base = 9.85, turn = 20.19, pull = 30, corner = 58.6, rear = 4.65, step = 1.9, x = 3.42, front = -5.2, back = 4.65 },
+-- CAMERA_SIZE: Packer = 1.12, Ridgeback = 1.12, Bulwark = 1.55, Longhaul = 1.55, Anvil = 1.25, Unit07 = 1.05, Goliath = 1.5, Outrider = 1.22, Drover = 1.28, Bandit = 1.2

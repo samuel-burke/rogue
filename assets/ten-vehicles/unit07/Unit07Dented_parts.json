@@ -1,0 +1,307 @@
+{
+ "convention": "As assets/patrol2/parts.json: studs, Roblox axes, front -Z, from the floor under the middle; everything sits shut. A mesh goes at vehicleCFrame * CFrame.new(center). hinge: CFrame.new(pivot) * CFrame.fromAxisAngle(axis, rad(degrees * t)) * CFrame.new(-pivot). The wheel is about its own hub, a left one, its outside towards -X.",
+ "props": {
+  "Unit07DentedBody": {
+   "triangles": 11902,
+   "meshes": {
+    "Unit07DentedBody_Amberlight": {
+     "triangles": 12,
+     "size": [
+      0.06,
+      0.14,
+      0.4
+     ],
+     "center": [
+      2.42,
+      1.8,
+      -6.6
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      170,
+      70
+     ],
+     "plain": true
+    },
+    "Unit07DentedBody_Body": {
+     "triangles": 11228,
+     "size": [
+      8.49,
+      8.2932,
+      15.1995
+     ],
+     "center": [
+      0.0,
+      5.256,
+      0.1003
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07DentedOut"
+    },
+    "Unit07DentedBody_Cracks": {
+     "triangles": 144,
+     "size": [
+      3.4081,
+      0.8041,
+      1.3567
+     ],
+     "center": [
+      0.0078,
+      4.9707,
+      -1.8188
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      205,
+      214,
+      220
+     ],
+     "plain": true,
+     "transparency": 0.25
+    },
+    "Unit07DentedBody_Glass": {
+     "triangles": 180,
+     "size": [
+      4.3215,
+      3.6479,
+      10.1401
+     ],
+     "center": [
+      -0.115,
+      3.6161,
+      -1.5724
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    },
+    "Unit07DentedBody_Glow": {
+     "triangles": 60,
+     "size": [
+      3.8317,
+      4.3719,
+      14.1667
+     ],
+     "center": [
+      0.3558,
+      3.829,
+      0.0617
+     ],
+     "material": "Neon",
+     "color": [
+      237,
+      247,
+      255
+     ],
+     "plain": true
+    },
+    "Unit07DentedBody_Pixel": {
+     "triangles": 254,
+     "size": [
+      3.6,
+      3.7456,
+      15.0262
+     ],
+     "center": [
+      0.0,
+      4.0572,
+      0.0469
+     ],
+     "material": "Neon",
+     "color": [
+      110,
+      210,
+      235
+     ],
+     "plain": true
+    },
+    "Unit07DentedBody_Tail": {
+     "triangles": 24,
+     "size": [
+      4.1291,
+      0.2147,
+      0.1186
+     ],
+     "center": [
+      -0.0354,
+      2.2073,
+      7.0857
+     ],
+     "material": "Neon",
+     "color": [
+      255,
+      39,
+      25
+     ],
+     "plain": true
+    }
+   }
+  },
+  "Unit07DentedDoorL": {
+   "triangles": 1101,
+   "meshes": {
+    "Unit07DentedDoorL_Body": {
+     "triangles": 1001,
+     "size": [
+      0.9998,
+      3.5354,
+      3.35
+     ],
+     "center": [
+      -2.5777,
+      3.7677,
+      0.075
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07DentedOut"
+    },
+    "Unit07DentedDoorL_Glass": {
+     "triangles": 100,
+     "size": [
+      0.483,
+      1.0807,
+      2.9435
+     ],
+     "center": [
+      -2.5131,
+      4.7003,
+      0.0882
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     -2.3686,
+     5.5,
+     0.375
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": 72
+   },
+   "note": "Gull wing: swings up and out about its hinges at the edge of the roof."
+  },
+  "Unit07DentedDoorR": {
+   "triangles": 1102,
+   "meshes": {
+    "Unit07DentedDoorR_Body": {
+     "triangles": 1002,
+     "size": [
+      0.9997,
+      3.5354,
+      3.35
+     ],
+     "center": [
+      2.5777,
+      3.7677,
+      0.075
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      163,
+      162,
+      165
+     ],
+     "atlas": "Unit07DentedOut"
+    },
+    "Unit07DentedDoorR_Glass": {
+     "triangles": 100,
+     "size": [
+      0.4837,
+      1.0807,
+      2.9435
+     ],
+     "center": [
+      2.5135,
+      4.7003,
+      0.0882
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      24,
+      34,
+      40
+     ],
+     "plain": true,
+     "transparency": 0.35
+    }
+   },
+   "hinge": {
+    "pivot": [
+     2.367,
+     5.5,
+     0.375
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "degrees": -72
+   },
+   "note": "Gull wing: swings up and out about its hinges at the edge of the roof."
+  }
+ },
+ "wheels": [
+  {
+   "at": [
+    3.25,
+    1.72,
+    -4.75
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.25,
+    1.72,
+    -4.75
+   ],
+   "turn": 0
+  },
+  {
+   "at": [
+    3.25,
+    1.72,
+    4.6
+   ],
+   "turn": 180
+  },
+  {
+   "at": [
+    -3.25,
+    1.72,
+    4.6
+   ],
+   "turn": 0
+  }
+ ],
+ "uses": "The wheels, the cabin and the steering wheel of Unit07, in the same places."
+}
