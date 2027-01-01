@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
+local EpicSkins = require(Shared.EpicSkins)
 local MoreSkins = require(Shared.MoreSkins)
 local Salvage = require(Shared.Salvage)
 local Skins = require(Shared.Skins)
@@ -120,7 +121,7 @@ local function cover(part: BasePart, model: Instance, skin: Skins.Skin)
 	end
 	local own = part:FindFirstChildOfClass("SurfaceAppearance")
 	local folder = sheets()
-	local name = if skin.sheet and folder and folder:FindFirstChild(skin.sheet) then skin.sheet else MoreSkins.sheet(skin.pattern, Paint.sheetOf(part, model), folder)
+	local name = EpicSkins.sheet(skin.sheet, part, model, folder) or MoreSkins.sheet(skin.pattern, Paint.sheetOf(part, model), folder)
 	local color = MoreSkins.color(skin.color, skin.accent, part)
 	local sheet = if name and folder then folder:FindFirstChild(name) else nil
 	if own and sheet then

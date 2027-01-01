@@ -120,10 +120,12 @@ return function(t)
 		end
 		for _, skin in Skins.LIST do
 			t.ok(skin.slot ~= "Vehicle", "none for every vehicle at once")
-			per[skin.slot] = (per[skin.slot] or 0) + 1
+			if skin.rarity ~= "Epic" then
+				per[skin.slot] = (per[skin.slot] or 0) + 1
+			end
 		end
 		for _, step in Salvage.ORDER do
-			t.eq(per[step.kind], per.Packer, `{step.kind} has as many as any other`)
+			t.eq(per[step.kind], per.Packer, `{step.kind} has as many as any other, but for the epic ones`)
 			t.ok(not legends[step.kind])
 		end
 		t.ok(legends.Sidearm and legends.Rifle and legends.Shotgun)
@@ -140,7 +142,7 @@ return function(t)
 		local text, changed = string.gsub(fs.readFile("src/shared/Skins.luau"), "Nightjar = false", "Nightjar = true")
 		t.eq(changed, 1)
 		local Moved = luau.load(text, { environment = {
-			script = { Parent = { Salvage = Salvage, MoreSkins = world.load("src/shared/MoreSkins") } },
+			script = { Parent = { Salvage = Salvage, MoreSkins = world.load("src/shared/MoreSkins"), EpicSkins = world.load("src/shared/EpicSkins") } },
 			require = function(module)
 				return module
 			end,

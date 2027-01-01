@@ -151,7 +151,7 @@ function Rewards.news(news: any): (string, string)
 		return `NO NEW {string.upper(tostring(news.rarity))} SKIN FOR NOW`, `+{news.salvage} SALVAGE`
 	end
 	local name = SLOT_NAMES[skin.slot]
-	return `{string.upper(skin.rarity)} {if skin.sheet or skin.model then name else name .. " PAINT"}`, skin.name
+	return `{string.upper(skin.rarity)} {if (skin.sheet or skin.model) and table.find(Skins.GUNS, skin.slot) then name else name .. " PAINT"}`, skin.name
 end
 
 -- DRAWING ---------------------------------------------------------------------------------

@@ -6,6 +6,7 @@
 -- A skin is for one thing: one gun, or one vehicle. Samuel, Jan 1: "Instead of unlocking a
 -- skin for every vehicle or every gun, maybe it should only unlock for one item."
 
+local EpicSkins = require(script.Parent.EpicSkins)
 local MoreSkins = require(script.Parent.MoreSkins)
 local Salvage = require(script.Parent.Salvage)
 
@@ -117,6 +118,7 @@ do
 		table.insert(DESIGNS, design)
 	end
 end
+EpicSkins.add(DESIGNS)
 MoreSkins.add(DESIGNS)
 
 -- All that can come out of a case. And the old ones, which cannot any more: whoever won one
