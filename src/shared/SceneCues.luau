@@ -49,8 +49,8 @@ local SOUNDS: { [string]: Sound } = {
 	Match = { ids = { 9120930385 }, bus = "Effect", volume = 0.5, cut = 4 }, -- Wood Matches 4
 
 	-- HITS
-	Thump = { ids = { 9125404340 }, bus = "Impact", volume = 0.6, cut = 3.5, voices = 2 }, -- Boom Impact Deep Distant Thumping
-	Boom = { ids = { 9125484526, 9125484367 }, bus = "Impact", volume = 0.7, cut = 5, voices = 2 }, -- Deep Hits Big Reverberant Booms 1, 2
+	Thump = { ids = { 9113169432 }, bus = "Impact", volume = 0.6, cut = 3.5, voices = 2 }, -- Artillery Distant 2
+	Boom = { ids = { 9113169429, 9113169252 }, bus = "Impact", volume = 0.7, cut = 5, voices = 2 }, -- Artillery Distant 1, 2
 	DoorHit = { ids = { 9114205783, 9114206542 }, bus = "Impact", volume = 0.7, cut = 2, voices = 2 }, -- Dumpster Impact 1
 	MetalStrain = { ids = { 9118199054 }, bus = "Effect", volume = 0.35, cut = 2.4 }, -- Robot Arm Large Metal Creaks 7
 	CableSnap = { ids = { 9116699396 }, bus = "Impact", volume = 0.8, cut = 2.2 }, -- Metal Impacts 7
@@ -69,8 +69,8 @@ local SOUNDS: { [string]: Sound } = {
 	-- SYSTEMS
 	Water = { ids = { 9120549625 }, bus = "Effect", volume = 0.4, cut = 2.8 }, -- Waterfall Background Water Roar 2
 	Compressor = { ids = { 9112840423 }, bus = "Effect", volume = 0.4, cut = 3 }, -- Old Ice Machine 2
-	-- Spaceship Interior Rocket Engine Constant 2, as our own rocket has it (WorldSounds.luau)
-	Roar = { ids = { 9119413402 }, bus = "Effect", volume = 0.6, loop = true },
+	-- Landing Craft Interior 3, 0:58: gas turbines and air, as our own rocket has it (WorldSounds.luau)
+	Roar = { ids = { 9112812233 }, bus = "Effect", volume = 0.6, loop = true },
 	Jets = { ids = { 9113201092 }, bus = "Effect", volume = 0.45, cut = 3 }, -- Atmosphere Formation 2: jets passing overhead
 
 	-- MUSIC. The first four are in the soundtrack already, and Samuel kept them.

@@ -27,7 +27,6 @@ local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
 local Moments = require(script.Parent.Moments)
 local Pack = require(script.Parent.Pack)
-local SoundSwap = require(script.Parent.SoundSwap)
 
 local Soundtrack = {}
 -- Set to false for Calm between days and after a win, however far EON has got.
@@ -138,8 +137,8 @@ local DOOM_SLACK = 5 -- Doom only lifts once the base is this much over the line
 local MOOD_HOLD = 25
 local WIN_MUSIC_AT = 6 -- seconds into a win before Hero comes in, after the win sound
 
--- Our own effects file: the parts are the ones in Sounds.luau.
-local EFFECTS = 134570844653697
+-- A licensed track, as Win in Sounds.luau. The chord that was here was generated.
+local WIN_STING = 9042047008
 
 -- Hits. Each moment has a few, so none wears out.
 local STINGS: { [string]: { Track } } = {
@@ -166,17 +165,12 @@ local STINGS: { [string]: { Track } } = {
 	Rise = { { id = 9039937502, loud = 0.15 } },
 	Build = { { id = 1837834390, loud = 0.16 }, { id = 1837834257, loud = 0.17 } },
 	Taken = { { id = 1841227589, loud = 0.26 }, { id = 1842491883, loud = 0.165 } },
-	Freed = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(23.6, 26.6) } }, -- the start of the win
-	Won = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(23.6, 32.2) } }, -- EON is dark: the whole win
-	Low = { { id = EFFECTS, loud = 0.2, part = NumberRange.new(32.7, 36.7) } }, -- the power going down
+	Freed = { { id = WIN_STING, loud = 0.2, part = NumberRange.new(0, 3) } }, -- the start of the win: TUNE BY EAR
+	Won = { { id = WIN_STING, loud = 0.2 } }, -- EON is dark
+	Low = { { id = 9117872810, loud = 0.2 } }, -- the power going down. Unmeasured, tune
 	-- EON takes another piece of the world: The Monster in You (sting), 0:24.
 	Stage = { { id = 9043590051, loud = 0.1 } }, -- unmeasured, tune
 }
--- Power Down 2 from the library in place of ours (SoundSwap.luau). Unmeasured, tune.
-local lowSwap = SoundSwap.clip("Low")
-if lowSwap then
-	STINGS.Low = { { id = lowSwap, loud = 0.2 } }
-end
 local STING_LEVEL: { [string]: number } = { Small = 0.035, Hazard = 0.06, Big = 0.1, Fear = 0.08, Rise = 0.1, Build = 0.08, Taken = 0.12, Freed = 0.09, Won = 0.12, Low = 0.13, Stage = 0.15 }
 local STING_REST: { [string]: number } = { Small = 14, Hazard = 9, Big = 6, Fear = 10, Rise = 20, Build = 8, Taken = 2, Freed = 3, Won = 5, Low = 10, Stage = 20 }
 local LOUDEST = 3

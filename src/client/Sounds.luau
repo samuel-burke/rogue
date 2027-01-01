@@ -1,7 +1,8 @@
 --!strict
 -- Sound and music follow the round state, as in the lights and sound plan.
--- The music and most effects are our own, made by tools/render_audio.py. The
--- library sounds in ASSETS (Pro Sound Effects, APM) fill in for any that fail.
+-- Every effect is a recording from Roblox's library (Pro Sound Effects), by number:
+-- nothing generated (Samuel, Jan 1). The music in MUSIC is our own and generated. It
+-- only plays if the licensed score does not load: Samuel decides about it.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -23,8 +24,8 @@ local SoundSwap = require(script.Parent.SoundSwap)
 local Soundtrack = require(script.Parent.Soundtrack)
 
 local ASSETS = {
-	Hum = "rbxassetid://9112777364",
-	Drone = "rbxassetid://9112795583",
+	Hum = "rbxassetid://9112838668", -- Oil Refinery Ambience 1, 0:31: machines far off. TUNE BY EAR
+	Drone = "rbxassetid://9112775414", -- Eerie Ambience 2, 1:04: the inside of a pipe
 	Pulse = "rbxassetid://9043365842",
 	Strings = "rbxassetid://9041782890",
 	Breaker = "rbxassetid://9119727134",
@@ -32,17 +33,10 @@ local ASSETS = {
 	Win = "rbxassetid://9042047008",
 }
 
--- Our own sounds. Several share one file, so each has its part of it in seconds.
--- The numbers are printed by tools/render_audio.py.
-local EFFECTS = "rbxassetid://134570844653697"
+-- Our own music, one file, each with its part of it in seconds.
 local MUSIC = "rbxassetid://122098288275674"
 type Clip = { asset: string, part: NumberRange }
 local OWN: { [string]: Clip } = {
-	Hum = { asset = EFFECTS, part = NumberRange.new(0, 10) },
-	Breaker = { asset = EFFECTS, part = NumberRange.new(18.7, 23.1) },
-	Win = { asset = EFFECTS, part = NumberRange.new(23.6, 32.2) },
-	LightsOut = { asset = EFFECTS, part = NumberRange.new(32.7, 36.7) },
-	WrongBlock = { asset = EFFECTS, part = NumberRange.new(37.2, 38.9) },
 	Watch = { asset = MUSIC, part = NumberRange.new(0, 48) },
 	Mission = { asset = MUSIC, part = NumberRange.new(48.5, 96.5) },
 	Finale = { asset = MUSIC, part = NumberRange.new(97, 145) },

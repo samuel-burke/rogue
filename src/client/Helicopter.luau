@@ -40,9 +40,9 @@ local DARK = Color3.fromRGB(38, 41, 46)
 local TRACER = Color3.fromRGB(255, 196, 120)
 local FLAT = Vector3.new(1, 0, 1)
 
--- Water Wake Constant 2: a deep hissing roar. Spaceship Interior Rocket Engine Constant 2:
--- a muffled one. And the whine of WorldSounds.luau.
-local WIND, TURBINE, WHINE = 9120610374, 9119414082, 9117726024
+-- Water Wake Constant 2: a deep hissing roar. Bell Huey Helicopter Hover 1, 0:46: blades and
+-- turbine of a real one. Oil Refinery Ambience 2, 0:51: a turbine's whine.
+local WIND, TURBINE, WHINE = 9120610374, 9113417360, 9112839511
 local BEAT = 11 -- a second. Five blades: a flutter, not a drum
 local HEARD = NumberRange.new(55, 460) -- it is heard behind the hills, before it is seen
 

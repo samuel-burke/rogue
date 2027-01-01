@@ -14,7 +14,6 @@ local Workspace = game:GetService("Workspace")
 
 local Kit = require(script.Parent.ScreenKit)
 local Underwheel = require(script.Parent.Underwheel)
-local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 local Breaking = require(script.Parent.Breaking)
 local CarCamera = require(script.Parent.CarCamera)
@@ -38,7 +37,6 @@ local MAX_SPIN = 0.24 -- radians a frame; more and the tread seems to turn back
 local SEE_FAR = 350
 
 local ENGINE_VOLUME = 0.55
-local HUM_VOLUME = 0.3
 local LOAD_AFTER = 13 -- WorldSounds.luau has asked for its files by then
 local LOAD_AGAIN = 10
 local CAMERA_SIZE = { Truck = 1.45, Interceptor = 1, Scout = 1.12, Carrier = 1.2, Warden = 1.1 }
@@ -47,8 +45,8 @@ local CAMERA_SIZE = { Truck = 1.45, Interceptor = 1, Scout = 1.12, Carrier = 1.2
 -- The truck's stand-ins are only for as long as its recording is not there.
 type Tone = { volume: number, rest: number, climb: number }
 local TONES: { [string]: { [string]: Tone } } = {
-	Interceptor = { whine = { volume = 0.42, rest = 0.42, climb = 0.75 }, hum = { volume = 0.2, rest = 0.6, climb = 0.9 } },
-	Scout = { real = { volume = 0.5, rest = 1.15, climb = 0.5 }, hum = { volume = 0.12, rest = 1, climb = 1.2 } },
+	Interceptor = { whine = { volume = 0.42, rest = 0.42, climb = 0.75 } },
+	Scout = { real = { volume = 0.5, rest = 1.15, climb = 0.5 } },
 	Carrier = { real = { volume = 0.6, rest = 0.74, climb = 0.22 }, chug = { volume = 0.3, rest = 0.6, climb = 0.6 } },
 	Warden = { real = { volume = 0.54, rest = 0.94, climb = 0.62 }, whine = { volume = 0.1, rest = 0.6, climb = 0.7 } },
 }
@@ -173,18 +171,21 @@ end
 ---------------------------------------------------------------- the engine
 
 type Sound = { player: AudioPlayer, volume: number }
--- `real` is a recording of a truck. The other two stand in until it is here.
-type Engine = { real: Sound?, whine: Sound?, chug: Sound?, hum: Sound?, hiss: Sound?, skid: Sound? }
+-- All recordings. `chug` is a second diesel under the first, standing still.
+type Engine = { real: Sound?, whine: Sound?, chug: Sound?, hiss: Sound?, skid: Sound? }
 
 local folder: Folder? = nil
 local startedAt = os.clock()
 
 local REAL_ENGINE = 9112736299 -- a 1995 Peterbilt, 46 seconds: driving, speeding up, idle
 local SKID = 9119186021 -- grinding, squeals and stones, as the roadster's
-local WHINE = 9117726024 -- as the roadster's (WorldSounds.luau), slower or faster
+local WHINE = 9114239378 -- Electric Car Pass By 4, 9.8 s, slow to fast. Real, but short: find a steady part BY EAR
 
--- With an `id` it is that whole file, else a piece of our own.
-local function newSound(name: string, target: Instance, loops: boolean, id: number?): Sound
+local CHUG, CHUG_PART = 9112971190, NumberRange.new(40, 80) -- a 1979 Mack diesel: somewhere in its long idle, TUNE BY EAR
+local AIR = 9112972352 -- a truck's air brake, 3.9 s
+
+-- The whole file, or a part of it.
+local function newSound(name: string, target: Instance, loops: boolean, id: number, part: NumberRange?): Sound
 	local home = folder
 	if not home then
 		home = Instance.new("Folder")
@@ -193,14 +194,13 @@ local function newSound(name: string, target: Instance, loops: boolean, id: numb
 		folder = home
 	end
 	local p = Instance.new("AudioPlayer")
-	local asset = if id then SoundSwap.asset(id) else Regions.asset
+	local asset = SoundSwap.asset(id)
 	p.Name = name
 	p.Volume = 0
-	if not id then
-		local region = Regions.sounds[name]
-		p.PlaybackRegion = region
-		p.LoopRegion = region
-		p.TimePosition = region.Min
+	if part then
+		p.PlaybackRegion = part
+		p.LoopRegion = part
+		p.TimePosition = part.Min
 	end
 	p.Looping = loops
 	p.Parent = home
@@ -233,19 +233,15 @@ local function newEngine(root: BasePart, kind: string): Engine
 		return {
 			real = if tones.real then newSound("Truck", emitter, true, REAL_ENGINE) else nil,
 			whine = if tones.whine then newSound("CarWhine", emitter, true, WHINE) else nil,
-			chug = if tones.chug then newSound("Rumble", emitter, true) else nil,
-			hum = if tones.hum then newSound("Hum1", emitter, true) else nil,
+			chug = if tones.chug then newSound("Chug", emitter, true, CHUG, CHUG_PART) else nil,
 			skid = newSound("Skid", emitter, true, SKID),
-			hiss = if kind == "Carrier" then newSound("Hiss", emitter, false) else nil,
+			hiss = if kind == "Carrier" then newSound("Air", emitter, false, AIR) else nil,
 		}
 	end
 	return {
 		skid = newSound("Skid", emitter, true, SKID),
 		real = newSound("Truck", emitter, true, REAL_ENGINE),
-		-- The rocket's rumble has a beat in it. Slowed down it is a diesel.
-		chug = newSound("Rumble", emitter, true),
-		hum = newSound("Hum1", emitter, true),
-		hiss = newSound("Hiss", emitter, false),
+		hiss = newSound("Air", emitter, false, AIR),
 	}
 end
 
@@ -525,12 +521,7 @@ local function show(dt: number)
 			end
 			continue
 		end
-		local real, chug, low = engine.real :: Sound, engine.chug :: Sound, engine.hum :: Sound
-		local isReal = real.player.IsReady
-		local standIn = if isReal then 0 else loud
-		setLoop(real, if isReal then ENGINE_VOLUME * loud else 0, 0.9 + 0.3 * share + 0.05 * look.pull, dt)
-		setLoop(chug, ENGINE_VOLUME * standIn, 0.75 + 0.95 * share + 0.15 * look.pull, dt)
-		setLoop(low, HUM_VOLUME * standIn, 0.7 + 1.1 * share + 0.1 * look.pull, dt)
+		setLoop(engine.real :: Sound, ENGINE_VOLUME * loud, 0.9 + 0.3 * share + 0.05 * look.pull, dt)
 		-- Air brakes, as it comes to rest.
 		if speed < 1 and before >= 3 and look.quick < 3 then
 			playOnce(engine.hiss :: Sound, 0.45, 0.85)

@@ -53,7 +53,7 @@ local WAIL = 7 -- seconds of the siren, then it fades
 
 -- Air Raid Siren Old Fashioned 1, as in SoundSwap.luau. Spaceship Interior Rocket Engine
 -- Constant 2, the thunderous one, as in WorldSounds.luau. Water Wake Constant 2, a hiss.
-local SIREN, RUMBLE, STEAM = 9113073742, 9119413402, 9120610374
+local SIREN, RUMBLE, STEAM = 9113073742, 9112812233, 9120610374
 local SMOKE_IMAGE = "rbxasset://textures/particles/smoke_main.dds"
 local FIRE_IMAGE = "rbxasset://textures/particles/fire_main.dds"
 

@@ -8,9 +8,9 @@ local function take(id: number, at: number, from: number, to: number, volume: nu
 end
 return {
 	-- electric
-	Packer = { pull = take(9114239378, 5500, 3, 7, 0.28), whine = take(9117726024, 5000, 0, 60, 0.30), start = { id = 9114240506, from = 0, to = 2 }, shift = "Click", pops = false, pulse = 0 },
-	Anvil = { pull = take(9114239439, 7000, 3, 7, 0.40), whine = take(9117726024, 8500, 0, 60, 0.34), start = { id = 9114240536, from = 0, to = 2 }, shift = "Clunk", pops = false, pulse = 0 },
-	Unit07 = { pull = take(9114239276, 7000, 3, 7, 0.26), whine = take(9117726024, 5200, 0, 60, 0.42), start = { id = 9117882503, from = 0, to = 3 }, stop = { id = 9117872810, from = 0, to = 3 }, shift = "Click", pops = false, pulse = 0 },
+	Packer = { pull = take(9114239378, 5500, 3, 7, 0.28), whine = take(9114265349, 5000, 1, 6, 0.25), start = { id = 9114240506, from = 0, to = 2 }, shift = "Click", pops = false, pulse = 0 },
+	Anvil = { pull = take(9114239439, 7000, 3, 7, 0.40), whine = take(9114240536, 8500, 2, 5, 0.34), start = { id = 9114240536, from = 0, to = 2 }, shift = "Clunk", pops = false, pulse = 0 },
+	Unit07 = { pull = take(9114239276, 7000, 3, 7, 0.26), whine = take(9116930515, 5200, 6, 16, 0.42), start = { id = 9117882503, from = 0, to = 3 }, stop = { id = 9117872810, from = 0, to = 3 }, shift = "Click", pops = false, pulse = 0 },
 	-- petrol
 	Ridgeback = { idle = take(9125345489, 850, 2, 4.5, 0.42), pull = take(JEEP, 2300, 4, 8, 0.52), start = { id = 9112983172, from = 0, to = 2.1 }, stop = { id = JEEP, from = 9.4, to = 11.4 }, shift = "Clunk", pops = true, pulse = 0.8 },
 	Outrider = { idle = take(9125349929, 700, 20, 40, 0.34), pull = take(PICKUP, 1900, 8, 16, 0.44), start = { id = 9125350177, from = 0, to = 3 }, shift = "Click", pops = false, pulse = 0.3 },

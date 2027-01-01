@@ -1,6 +1,6 @@
 --!strict
--- The base's own sound pack: every short sound, and the beds that change with
--- the world. Each system hums its own way from where it stands, the room's hum
+-- The base's short sounds, and the beds that change with the world. All of them are
+-- recordings from Roblox's library (SoundSwap.luau): nothing here is generated. Each system hums its own way from where it stands, the room's hum
 -- climbs with EON's phases, and a system that falls says so.
 
 local HttpService = game:GetService("HttpService")
@@ -13,30 +13,20 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
-local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 
 local GROUP = "RogueRoom" -- the consoles' beds are background (Mix.luau)
-local VOICES = 6 -- short sounds that can overlap
 local LOAD_GAP = 0.5
 local FIRST_LOAD = 1.5
 local SPOTS = { POWER = "PowerHum", WATER = "WaterFlow", SILOS = "SiloBed" }
 local BED_VOLUME = 0.35
 local HUM_VOLUME = { 0.1, 0.14, 0.19, 0.24 }
-local STAND_IN: { [string]: string } = { Launch = "Hiss", Splash = "Bolt", Count = "Thunk", Scar = "Buzz", Siren = "Klaxon",
-	Ring = "Thunk", CallTrue = "Good", CallFake = "Bad", LineDead = "Tap", TraceUp = "Good", TraceDown = "Bad", Found = "Clear", Shot = "Strike" }
--- Our own beeps and klaxon, never to be heard again: a thunk until the library file loads.
-local NO_BEEP: { [string]: string } = { Alert = "Thunk", Bad = "Thunk", Klaxon = "Thunk", Siren = "Thunk" }
-local LOOP_STAND_IN: { [string]: string } = { Spray = "Wind", Gale = "Wind", NestHum = "Hum3", RadioTalk = "Static" }
 local OWNED_NOISE, SCAR_NOISE = 0.4, 0.13 -- the crackle of a console EON has, and of one it had
 local SCAR_AFTER = 1.3 -- seconds after the sound of a system coming back
-local LEVEL: { [string]: number } = { Tap = 0.5, Tick = 0.35, Open = 0.6, Phase = 1.2, Taken = 1.2, Strike = 1.1, Launch = 0.5, Splash = 0.7, Count = 0.4 }
-local SWAP_WAIT = 12 -- seconds a library loop gets to load before our own plays
+local SWAP_WAIT = 12 -- seconds a recording gets to load before it is asked for again
 -- What turns each console's bed off: its price paid (server/Crisis.luau).
 
 local Pack = {}
-local voices: { AudioPlayer } = {}
-local turn = 0
 local folder: Folder
 local gains: { [AudioPlayer]: number } = {} -- library loops are not all as loud
 local remix: (() -> ())? = nil
@@ -48,56 +38,33 @@ local function wire(from: Instance, to: Instance)
 	w.Parent = to
 end
 
-local function useRegion(p: AudioPlayer, region: NumberRange)
-	p.PlaybackRegion = region
-	p.LoopRegion = region
-end
-
--- `name` is the part of the pack it plays. A library loop (SoundSwap.luau) is
--- tried first, and our own part plays if that one does not load, at
--- `spareGain` times its usual volume.
+-- A looping player for one recording, by its name in SoundSwap.LOOPS or as `swap`.
+-- Samuel, Jan 1: no generated sounds. Until a recording has loaded, and if it never
+-- does, there is silence: nothing of our own steps in.
 local loads = 0
-local function player(
-	target: Instance,
-	name: string?,
-	looping: boolean,
-	swap: SoundSwap.Loop?,
-	spareGain: number?
-): AudioPlayer
-	local region = if name then Regions.sounds[name] else nil
+local function player(target: Instance, name: string?, swap: SoundSwap.Loop?): AudioPlayer
 	local lib = swap or (if name then SoundSwap.loopFor(name) else nil)
 	local p = Instance.new("AudioPlayer")
-	p.Looping = looping
+	p.Looping = true
 	p.Volume = 0
 	p.Parent = folder
 	wire(p, target)
-	if region and not lib then
-		useRegion(p, region)
+	if not lib then
+		return p
 	end
-	if lib then
-		gains[p] = lib.gain
-	end
+	gains[p] = lib.gain
+	p.PlaybackSpeed = lib.speed or 1
 	loads += 1
 	task.delay(FIRST_LOAD + loads * LOAD_GAP, function()
-		if not lib then
-			Loads.set(p, Regions.asset)
-			return
-		end
-		Loads.set(p, SoundSwap.asset(lib.id))
-		local isReady = SoundSwap.waitReady(p, SWAP_WAIT)
-		if not isReady then
-			p:Stop()
-			p.Asset = ""
-			if not region then
-				return -- nothing of ours to fall back on: silent, as before
+		for _ = 1, 2 do
+			Loads.set(p, SoundSwap.asset(lib.id))
+			if SoundSwap.waitReady(p, SWAP_WAIT) then
+				break
 			end
-			gains[p] = spareGain
-			useRegion(p, region)
-			p.Asset = Regions.asset
-			isReady = SoundSwap.waitReady(p, SWAP_WAIT)
+			p.Asset = ""
 		end
 		-- It may have been wanted while it loaded.
-		if isReady and remix then
+		if p.IsReady and remix then
 			remix()
 		end
 	end)
@@ -106,72 +73,28 @@ end
 
 -- True if the sound was played from here.
 function Pack.play(name: string): boolean
-	-- The library sound, once loaded (SoundSwap.luau).
-	if SoundSwap.play(name) then
-		return true
-	end
-	-- Sounds the pack has no part for borrow one until the library file loads.
-	local region = Regions.sounds[NO_BEEP[name] or name] or Regions.sounds[STAND_IN[name] or ""]
-	if not region or #voices == 0 then
-		return false
-	end
-	-- Handled, but left out: too much is sounding already (Mix.luau).
-	if not Mix.allow(name, "Effect", (region.Max - region.Min)) then
-		return true
-	end
-	-- The next one that is free, or the one that has played longest.
-	for _ = 1, #voices do
-		turn = turn % #voices + 1
-		if voices[turn].IsReady and not voices[turn].IsPlaying then
-			break
-		end
-	end
-	local p = voices[turn]
-	if not p.IsReady then
-		return false
-	end
-	p:Stop()
-	p.PlaybackRegion = region
-	p.TimePosition = region.Min
-	p.Volume = LEVEL[name] or 0.8
-	p.PlaybackSpeed = 0.97 + math.random() * 0.06
-	p:Play()
-	return true
+	return SoundSwap.play(name)
 end
 
--- A looping sound of the pack on something in the world, or flat if nil. It
--- goes when its emitter does, or when destroyed.
+-- A looping recording on something in the world, or flat if nil. It goes when its
+-- emitter does, or when destroyed.
 function Pack.loop(name: string, target: AudioEmitter?, volume: number, speed: number): AudioPlayer?
-	local region = Regions.sounds[name] or Regions.sounds[LOOP_STAND_IN[name] or ""]
-	if not region or not folder then
+	local swap = SoundSwap.loopFor(name)
+	if not swap or not folder then
 		return nil
 	end
-	local swap = SoundSwap.loopFor(name)
 	local p = Instance.new("AudioPlayer")
 	p.Looping = true
-	p.Volume = if swap then volume * swap.gain else volume
-	p.PlaybackSpeed = speed
-	if swap then
-		p.Asset = SoundSwap.asset(swap.id) -- the whole library file
-	else
-		useRegion(p, region)
-		p.Asset = Regions.asset
-	end
+	p.Volume = volume * swap.gain
+	p.PlaybackSpeed = speed * (swap.speed or 1)
+	p.Asset = SoundSwap.asset(swap.id)
 	p.Parent = target or folder
 	wire(p, target or Mix.bus("World"))
 	task.spawn(function()
-		if swap and not SoundSwap.waitReady(p, SWAP_WAIT) and p.Parent then
-			-- The library loop did not come, so our own.
-			p.Volume = volume
-			p.Asset = ""
-			useRegion(p, region)
-			p.Asset = Regions.asset
-		end
 		while p.Parent and not p.IsReady do
 			task.wait(0.05)
 		end
 		if p.Parent then
-			p.TimePosition = if p.Asset == Regions.asset then region.Min else 0
 			p:Play()
 		end
 	end)
@@ -179,20 +102,14 @@ function Pack.loop(name: string, target: AudioEmitter?, volume: number, speed: n
 end
 
 function Pack.start(room: Instance, round: Instance)
-	if Regions.asset == "" then
-		return
-	end
 	folder = Instance.new("Folder")
 	folder.Name = "RoguePack"
 	folder.Parent = SoundService
-	for index = 1, VOICES do
-		voices[index] = player(Mix.bus("Effect"), nil, false)
-	end
 
 	local function fade(p: AudioPlayer, volume: number, seconds: number)
 		TweenService:Create(p, TweenInfo.new(seconds), { Volume = volume * (gains[p] or 1) }):Play()
 		if volume > 0 and not p.IsPlaying then
-			p.TimePosition = p.LoopRegion.Min
+			p.TimePosition = 0
 			p:Play()
 		end
 	end
@@ -210,8 +127,8 @@ function Pack.start(room: Instance, round: Instance)
 	for site, name in SPOTS do
 		local emitter = emitterOn(consoles:WaitForChild(site))
 		beds[site] = {
-			bed = player(emitter, name, true),
-			noise = player(emitter, "Static", true),
+			bed = player(emitter, name),
+			noise = player(emitter, "Static"),
 		}
 	end
 	-- FOOD and AVIATION have beds of their own.
@@ -220,14 +137,14 @@ function Pack.start(room: Instance, round: Instance)
 		if console then
 			local emitter = emitterOn(console)
 			beds[site] = {
-				bed = player(emitter, info.spare, true, { id = info.id, gain = info.gain }, info.spareGain),
-				noise = player(emitter, "Static", true),
+				bed = player(emitter, nil, info),
+				noise = player(emitter, "Static"),
 			}
 		end
 	end
 	local hums: { AudioPlayer } = {}
 	for index = 1, 4 do
-		hums[index] = player(Mix.bus("Room"), "Hum" .. index, true)
+		hums[index] = player(Mix.bus("Room"), "Hum" .. index)
 	end
 
 	local owned: { [string]: boolean } = {}

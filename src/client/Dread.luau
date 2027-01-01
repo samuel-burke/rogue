@@ -21,9 +21,8 @@ local Dread = {}
 -- Set to false for no drone and no groans.
 Dread.ENABLED = true
 
--- Reactor Start Low Pitch Throbbing Drone 4 (SFX), 1:08: a low throb with far
--- off groans and metal in it.
-local BED = 9118069484
+-- Eerie Ambience 2 (SFX), 1:04: a slow rumble recorded inside a pipe.
+local BED = 9112775414
 -- Metal Creaks Interior Warehouse 1 (SFX), 0:40: rattles and booms in a big
 -- room. Each groan is a few seconds of it, from a different place.
 local GROANS = 9116553418

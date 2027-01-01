@@ -1,10 +1,12 @@
 --!strict
--- Library sounds that stand in for parts of our own pack. Our own UI sounds
--- are bright tuned beeps, which made the base sound like a till, not a silo
--- being taken. These are heavy switches, relays, klaxons and booms from
--- Roblox's own library (Pro Sound Effects), all checked on the Creator Store.
+-- The short sounds and loops of the base: heavy switches, relays, sirens, artillery and
+-- machines, all recordings from Roblox's own library (Pro Sound Effects).
 --
--- Turn ENABLED off and every sound is our own again, exactly as before.
+-- Samuel, Jan 1: "No generated sounds in the game. All real sound effects." So nothing in
+-- here may come from the library's made up ones either: on the store page, the categories
+-- Spaceships, Energy, Stings and Electric - Tonalities. docs/REAL_SOUNDS.md has the list.
+--
+-- Turn ENABLED off and these are silent.
 -- Library files are not all equally loud, so every volume here is a first
 -- guess: tune by ear in Studio.
 
@@ -36,16 +38,15 @@ type Entry = {
 	fade: number?,
 }
 
--- Short sounds, by their name in the pack (Pack.play).
+-- Short sounds, by name (Pack.play).
 local SHORT: { [string]: Entry } = {
 	-- Toggle Switch Metal Industrial Equipment 14, 12, 10
 	Tap = { ids = { 9120094547, 9120093264, 9120102194 }, bus = "Small", counts = 0.15, volume = 0.3, voices = 2 },
 	-- Relay Clicks 15, 14
 	Tick = { ids = { 9118138693, 9118138684 }, bus = "Small", counts = 0.1, volume = 0.25, voices = 2 },
-	-- The countdown's last seconds (Soundtrack COUNTDOWN): Boom Impact Deep
-	-- Distant Thumping Hits, one 3.3 s hit with a long decay, faded at 1.1 s so
-	-- the next second's hit starts clean. Same file as a Strike take.
-	Count = { ids = { 9125404340 }, bus = "Effect", counts = 0.7, volume = 0.4, cut = 1.1 },
+	-- The countdown's last seconds (Soundtrack COUNTDOWN): Artillery Distant 2, one far
+	-- boom, faded at 1.1 s so the next second's starts clean.
+	Count = { ids = { 9113169432 }, bus = "Effect", counts = 0.7, volume = 0.4, cut = 1.1 },
 	-- Hidden drones: the interceptor leaving the rail (Whoosh Fast Rumbling Pass
 	-- By 10, cut short) and the track going up (Explosions 8, Explosions 2).
 	Launch = { ids = { 9120707659 }, bus = "Effect", counts = 0.8, volume = 0.35, voices = 2, cut = 1.6 },
@@ -55,35 +56,34 @@ local SHORT: { [string]: Entry } = {
 	-- Metal Bangs Large Aircraft Fuselage, cut short: a dull knock. No buzzers, no
 	-- bells: to Samuel those were "a McDonald's machine".
 	Bad = { ids = { 9125661443, 9125661444 }, bus = "Effect", counts = 0.5, volume = 0.25, voices = 2, cut = 0.5 },
-	-- A new strike: a low brass blast, BRAAAMS Resonant Boom (Aaron Frensley,
-	-- Film Score), 8 s with a long tail, cut short. Strikes that come close
-	-- together get the softer hits in Soundtrack.luau instead.
-	Alert = { ids = { 1837831782 }, bus = "Alarm", counts = 1.6, gap = 7, volume = 0.45, cut = 2.2 },
+	-- A new strike: the horn of an aircraft carrier, heard inside it (Ship Horn Interior 1
+	-- and 2, USS Constellation), cut short. Strikes that come close together get the
+	-- softer hits in Soundtrack.luau instead.
+	Alert = { ids = { 9119077202, 9119077201 }, bus = "Alarm", counts = 1.6, gap = 7, volume = 0.45, cut = 2.2 },
 	-- Trouble in the room, and Lockout: Air Raid Siren Old Fashioned 1, its first
 	-- wind up.
 	Klaxon = { ids = { 9113073742 }, bus = "Alarm", counts = 2.5, gap = 9, volume = 0.5, cut = 4 },
 	-- The last wave only: Air Raid Siren Old Fashioned 2, long, fading under it.
 	Siren = { ids = { 9113073796 }, bus = "Alarm", counts = 3, gap = 30, volume = 0.6, cut = 14, fade = 4 },
-	-- Deep Hits Big Reverberant Booms 1, 2, Boom Impact Deep Distant Thumping,
-	-- under Metal Crash 4, 2, 7
+	-- Artillery Distant 2, 1, 2: real guns far off, under Metal Crash 4, 2, 7
 	Strike = {
-		ids = { 9125484526, 9125484367, 9125404340 },
+		ids = { 9113169432, 9113169429, 9113169252 },
 		bus = "Impact",
 		counts = 1.4,
 		volume = 0.8,
 		layer = { 9116546593, 9116546326, 9116547037 },
 		layerVolume = 0.25,
 	},
-	-- Deep Hits Big Reverberant Booms (two other takes)
-	Phase = { ids = { 9125484743, 9125484709 }, bus = "Impact", counts = 1.5, volume = 0.75 },
-	-- Power Down 6, with Sub Boom Slapback Element 1
-	Taken = { ids = { 9117873165 }, bus = "Impact", counts = 1.8, volume = 0.9, layer = { 9119661511 }, layerVolume = 0.5 },
+	-- Artillery Distant 1, 2: the same guns
+	Phase = { ids = { 9113169429, 9113169252 }, bus = "Impact", counts = 1.5, volume = 0.75 },
+	-- Power Down 6, a big motor running down, with Artillery Distant 2
+	Taken = { ids = { 9117873165 }, bus = "Impact", counts = 1.8, volume = 0.9, layer = { 9113169432 }, layerVolume = 0.5 },
 	-- Giant Servo Motor Powering Up 2, Power Up Accelerating Motors 1
 	Freed = { ids = { 9114583503, 9117882503 }, bus = "Effect", counts = 1.5, volume = 0.45, cut = 4 },
 	-- A system came back weak: it shorts and flickers. Neon Zaps Broken
 	-- Intermittent Lights 2, the start of the loop an owned console plays.
 	Scar = { ids = { 9117070077 }, bus = "Effect", counts = 1, volume = 0.4, cut = 2.2 },
-	-- Power Up Sweeteners 12
+	-- Power Up Sweeteners 12: thumps, clicks and motors winding up, with air
 	Clear = { ids = { 9117888197 }, bus = "Effect", counts = 0.8, volume = 0.5 },
 	-- The names the screens call for things done with the hands. The same things
 	-- done by others are heard from where they stand (Foley.luau).
@@ -113,20 +113,20 @@ local SHORT: { [string]: Entry } = {
 	Ring = { ids = { 9117158538 }, bus = "Effect", counts = 1.5, gap = 1, volume = 1.2 },
 	-- The heavy switch of Good over Power Up Sweeteners 12: the line is patched in
 	CallTrue = { ids = { 9119727134 }, bus = "Effect", counts = 0.8, volume = 0.5, layer = { 9117888197 }, layerVolume = 0.35 },
-	-- Transmission Breakup Sonar Or Tracker Tones 3: it was EON
-	CallFake = { ids = { 9126138210 }, bus = "Effect", counts = 1.2, volume = 1.1, cut = 1.6 },
+	-- Shortwave Radio Calls 4, 7 s: a voice torn up on the air. It was EON
+	CallFake = { ids = { 9119108923 }, bus = "Effect", counts = 1.2, volume = 0.6, cut = 1.6 },
 	-- Phones Hang Up Small Group 3: the line is dead
 	LineDead = { ids = { 9117307194 }, bus = "Effect", counts = 0.4, volume = 0.5 },
-	-- Spaceship Sonar Low And High Pitch Tonal Throbs 4: the trace moves closer
-	TraceUp = { ids = { 9125981410 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.5, cut = 2 },
-	-- Transmission Breakup, a shorter take: it slips away
-	TraceDown = { ids = { 9126138070 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.7, cut = 1.2 },
-	-- Sonar Throbs 16, over the boom of the new phase: FOUND IT
-	Found = { ids = { 9125982245 }, bus = "Effect", counts = 1.5, volume = 0.5, cut = 3 },
+	-- Shortwave Radio Calls 5, 1.8 s: a burst comes through. The trace moves closer
+	TraceUp = { ids = { 9119108239 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.5, cut = 1.8 },
+	-- Old Radio Click On Off Tuning Buzz 1: it slips away
+	TraceDown = { ids = { 9117158538 }, bus = "Effect", counts = 0.8, gap = 0.8, volume = 0.8, cut = 1 },
+	-- Ship Horn Uss Constellation 2, outside: FOUND IT, over the boom of the new phase
+	Found = { ids = { 9119077419 }, bus = "Effect", counts = 1.5, volume = 0.35, cut = 2.4 },
 	-- Power Down 2, a plug pulled far from here
 	PlugFar = { ids = { 9117873333 }, bus = "Effect", counts = 1, volume = 0.5, cut = 2.5 },
 	-- Zaps Sharp Attack 1 on a deep thump: a guard got you
-	Shot = { ids = { 9120985853 }, bus = "Impact", counts = 0.7, volume = 0.6, cut = 1.2, layer = { 9125404340 }, layerVolume = 0.6 },
+	Shot = { ids = { 9120985853 }, bus = "Impact", counts = 0.7, volume = 0.6, cut = 1.2, layer = { 9113169432 }, layerVolume = 0.6 },
 }
 SoundSwap.SOUNDS = SHORT
 -- Only fetched once a hunting day starts (SoundSwap.loadHunt).
@@ -135,33 +135,41 @@ local HUNT_ORDER = { "Ring", "TraceUp", "CallFake", "LineDead", "CallTrue", "Tra
 local ORDER = { "Tap", "Strike", "Bad", "Good", "Tick", "Count", "Alert", "Phase", "Taken", "Clear", "Freed", "Klaxon", "Stall", "Launch", "Splash", "Scar", "Siren",
 	"Open", "PickUp", "Drop", "Thunk", "Hiss", "Buzz", "Breaker", "Valve", "Unplug", "Bolt", "Torch" }
 
--- Loops, by their name in the pack (Pack.loop and the beds). `gain` is times
--- the volume the pack would use.
-export type Loop = { id: number, gain: number }
+-- Loops, by name (Pack.loop and the beds). `gain` is times the volume asked for.
+-- All gains and speeds set on Jan 1 are FIRST GUESSES: nobody has listened yet.
+export type Loop = { id: number, gain: number, speed: number? }
 local LOOPS: { [string]: Loop } = {
-	Static = { id = 9117070077, gain = 1 }, -- Neon Zaps Broken Intermittent Lights 2
-	Hum3 = { id = 9114353539, gain = 1 }, -- Evil Drone Eerie 2
-	-- An extinguisher and the server fan, for the names in Pack LOOP_STAND_IN.
+	Static = { id = 9117070077, gain = 1 }, -- Neon Zaps Broken Intermittent Lights 2: a broken neon tube
+	-- The attack's four phases: one oil refinery, closer each time, then slowed down.
+	Hum1 = { id = 9112838943, gain = 1 }, -- Oil Refinery Ambience 1, 0:41: fans, clatter and groans
+	Hum2 = { id = 9112839511, gain = 1 }, -- Oil Refinery Ambience 2, 0:51: turbine whine, compressors
+	Hum3 = { id = 9112839813, gain = 1, speed = 0.8 }, -- Oil Refinery Ambience 1, 0:31: burners, pumps
+	Hum4 = { id = 9112839293, gain = 1.1, speed = 0.62 }, -- Oil Refinery Ambience 2, 0:32: the same, far down
+	-- The desks.
+	PowerHum = { id = 9112889325, gain = 0.8 }, -- Transformer Hum 3, 0:52
+	WaterFlow = { id = 9120549625, gain = 0.6 }, -- Waterfall Background Water Roar 2
+	SiloBed = { id = 9112838931, gain = 0.9, speed = 0.75 }, -- Oil Refinery Ambience 2, 0:54: fans, metal groans
+	-- Small drones: the rotor of a real helicopter, far off, run fast. No razor.
+	CarWhine = { id = 9113417360, gain = 1, speed = 2.1 }, -- Bell Huey Helicopter Hover 1, 0:46
+	-- The searching eye turns on a motor.
+	RobotScan = { id = 9116982942, gain = 0.8 }, -- Motor Whir Floor Raising Lowering 2
+	-- An extinguisher and the server fan.
 	Spray = { id = 9120561607, gain = 0.6 }, -- Water Hose Gun 3, a long burst
 	Gale = { id = 9120610374, gain = 0.8 }, -- Water Wake Constant 2: a hissing roar and deep wind
-	Hum4 = { id = 9114353374, gain = 0.8 }, -- Evil Drone Deep Unsettling Rumbly Keening 3, a little lower
 	-- Shortwave Radio Calls 3, 25 s: voices on the air, no word can be made out, so
 	-- no real news and no real names. The talking channel of the radio (Comforts.luau).
 	RadioTalk = { id = 9119106518, gain = 0.8 },
-	NestHum = { id = 9125446564, gain = 1 }, -- Command Room Tone Deep Air Conditioning Hum: EON's machine
+	NestHum = { id = 9112838465, gain = 0.9, speed = 0.85 }, -- Oil Refinery Ambience 2, 0:36: turbine whine. EON's machine
 }
--- Beds for the consoles that had none. `spare` is our own part to use if the
--- library file does not load, at `spareGain`.
-export type Bed = { id: number, gain: number, spare: string?, spareGain: number? }
-local BEDS: { [string]: Bed } = {
-	FOOD = { id = 9114036693, gain = 0.8 }, -- Deep Synthetic Drone 3: a cold store's compressor
-	AVIATION = { id = 9114036717, gain = 0.7, spare = "Jet", spareGain = 0.4 }, -- Deep Synthetic Drone 2
+-- Beds for the desks that are not in Pack SPOTS.
+local BEDS: { [string]: Loop } = {
+	FOOD = { id = 9112840423, gain = 0.8 }, -- Old Ice Machine 2: a cold store's compressor
+	AVIATION = { id = 9112812185, gain = 0.5 }, -- Landing Craft Interior 1, 0:36: gas turbines and air
 }
--- Whole files for Sounds.luau and Soundtrack.luau, in place of parts of ours.
+-- Whole files for Sounds.luau.
 local CLIPS: { [string]: number } = {
 	WrongBlock = 9125661443, -- Metal Bangs Large Aircraft Fuselage
 	LightsOut = 9117872810, -- Power Down 2
-	Low = 9117872810, -- Power Down 2, the Soundtrack's sting when the base is low
 }
 
 local LOAD_GAP = 0.5
@@ -196,7 +204,7 @@ function SoundSwap.loopFor(name: string): Loop?
 	return if SoundSwap.ENABLED then LOOPS[name] else nil
 end
 
-function SoundSwap.beds(): { [string]: Bed }
+function SoundSwap.beds(): { [string]: Loop }
 	return if SoundSwap.ENABLED then BEDS else {}
 end
 
@@ -325,7 +333,7 @@ local function load(names: { string }, folder: Instance, after: number)
 		task.delay(after + (index - 1) * LOAD_GAP, function()
 			Loads.set(p, SoundSwap.asset(id))
 			if not SoundSwap.waitReady(p, LOAD_WAIT) then
-				-- One more try. Until then the pack's own sound plays.
+				-- One more try. Until then it is silent.
 				Loads.again(p, SoundSwap.asset(id))
 			end
 		end)

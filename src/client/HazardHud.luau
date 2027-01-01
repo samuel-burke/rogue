@@ -38,7 +38,7 @@ local DOT = 12
 local OUTSIDE = Vector3.new(0, 4, 43)
 local BANGS = { "rbxassetid://9113432336", "rbxassetid://9113431774", "rbxassetid://9113431334" }
 local CRACKLE = "rbxassetid://9112747580"
-local ROAR = "rbxassetid://9119414082"
+local ROAR = "rbxassetid://9112780462" -- Fireplace Constant Burning Flame 4
 
 local player = Players.LocalPlayer
 local HazardHud = {}
@@ -157,7 +157,7 @@ function HazardHud.start(room: Instance, round: Instance)
 	local hearth = Instance.new("Attachment")
 	hearth.Parent = Workspace.Terrain
 	local fireSpot = emitter(hearth, 9)
-	local fireLoops = { loop(CRACKLE, fireSpot, 0.8, 1.5), loop(ROAR, fireSpot, 0.6, 1.25) }
+	local fireLoops = { loop(CRACKLE, fireSpot, 0.8, 1.5), loop(ROAR, fireSpot, 0.8, 0.6) }
 	local door = Instance.new("Attachment")
 	door.WorldPosition = Vector3.new(0, 5, 34)
 	door.Parent = Workspace.Terrain

@@ -3,9 +3,9 @@
 -- clicks. Every client works it out from what it can already see, so everyone
 -- hears it. Music, alarms and EON are in Sounds.luau.
 --
--- Recordings from Roblox's library (RECORDED) where there is a good one. The
--- rest, and anything that does not load, is our own, from the pack that
--- tools/render_effects.py makes. Doors, prying and smashing are in Foley.luau.
+-- All of it is recordings from Roblox's library (RECORDED). What has not loaded is
+-- silent: nothing generated steps in (Samuel, Jan 1). Doors, prying and smashing are
+-- in Foley.luau.
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
@@ -14,20 +14,6 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
--- Which parts of our own pack each sound uses. Several means a different one
--- each time.
-local PARTS: { [string]: { string } } = {
-	StepConcrete = { "StepConcrete1", "StepConcrete2", "StepConcrete3" },
-	StepMetal = { "StepMetal1", "StepMetal2", "StepMetal3" },
-	StepGround = { "StepGround1", "StepGround2" },
-	Fall = { "Land" },
-	Whine = { "CarWhine" },
-	Click = { "Tap" },
-	-- Only while the recordings are not here.
-	Slide = { "Wind" },
-	Rush = { "Wind" },
-	Water = { "WaterFlow" },
-}
 -- The order they load in.
 local SoundLevels = require(game:GetService("ReplicatedStorage").Shared.SoundLevels)
 local Storm = require(script.Parent.Storm)
@@ -37,7 +23,6 @@ local Foley = require(script.Parent.Foley)
 local Gait = require(script.Parent.Gait)
 local Loads = require(script.Parent.Loads)
 local Mix = require(script.Parent.Mix)
-local Regions = require(script.Parent.PackRegions)
 local SoundSwap = require(script.Parent.SoundSwap)
 
 local ORDER = {
@@ -45,16 +30,25 @@ local ORDER = {
 	"Hiss", "Thunk", "Click", "Torch", "PickUp", "Drop", "Fall", "Water",
 }
 
--- Library recordings in place of ours. `gain` is times our volume, `cut` stops
+-- `gain` is times the volumes below, `cut` stops
 -- a short one. A new take each time.
-local RECORDED: { [string]: { ids: { number }, gain: number, cut: number? } } = {
+local RECORDED: { [string]: { ids: { number }, gain: number, cut: number?, from: number?, to: number? } } = {
+	-- Foot Stomp 1, 3, 4, 5, 7: a hard floor. The library has nobody walking on concrete
+	StepConcrete = { ids = { 9114523161, 9114523345, 9114523358, 9114523636, 9114523629 }, gain = 1, cut = 0.35 },
+	Fall = { ids = { 9113524237 }, gain = 0.9 }, -- Body Impact 2, 0.8 s: a fall, a hard thump
+	Hiss = { ids = { 9116495722 }, gain = 1.4 }, -- Medium Pressure Air Release 2: the jump of the car
+	Thunk = { ids = { 9125661443, 9125661444 }, gain = 0.6 }, -- Metal Bangs Large Aircraft Fuselage
+	Click = { ids = { 9120094547 }, gain = 0.5 }, -- Toggle Switch Metal Industrial Equipment 14
+	Torch = { ids = { 9118138684 }, gain = 0.5 }, -- Relay Clicks 14
+	PickUp = { ids = { 9120880314 }, gain = 1.6 }, -- Wood Grab Muted Thuds 17
+	Drop = { ids = { 9114523345 }, gain = 1.2 }, -- Foot Stomp 3
 	Wind = { ids = { 9114057128 }, gain = 2.5 }, -- Desert Wind Whistley Light Gusts 2
-	Jet = { ids = { 9119414082 }, gain = 0.8 }, -- Spaceship Interior Rocket Engine Constant 2: a muffled roar
-	Rumble = { ids = { 9119413402 }, gain = 0.8 }, -- Spaceship Interior Rocket Engine Constant 2: a thunderous one
+	Jet = { ids = { 9112812185 }, gain = 0.8 }, -- Landing Craft Interior 1, 0:36: a hovercraft's air and gas turbines
+	Rumble = { ids = { 9112812233 }, gain = 0.9 }, -- Landing Craft Interior 3, 0:58: the same. No rocket in the library burns for long
 	StepMetal = { ids = { 9116669528 }, gain = 0.6, cut = 0.3 }, -- Metal Impact 9: a step on a metal plate
-	-- Pod Cruising Constant Whine 1, 0:18: a film sound designer's hovering
-	-- craft, with burner blasts in it. No real electric car was in the library.
-	Whine = { ids = { 9117726024 }, gain = 0.8 },
+	-- Mini Jet Car 1, 0:26: a small car driven by a real jet turbine, airy and whirring. It
+	-- comes up to speed and slows down in the file: `from` and `to` are the steady part, TUNE BY EAR
+	Whine = { ids = { 9116930239 }, gain = 0.8, from = 6, to = 16 },
 	-- Skids Tire Screeches On Dirt Pavement 2, 0:37: grinding, squeals, stones
 	Slide = { ids = { 9119186021 }, gain = 0.8 },
 	-- Water Wake Constant 2: a hissing roar and deep wind, the air past the car
@@ -124,57 +118,37 @@ function WorldSounds.start(_room: Instance)
 
 	local users: { [string]: { AudioPlayer } } = {}
 	local released: { [string]: boolean } = {}
-	local isRecorded: { [AudioPlayer]: boolean } = {}
 	local takeOf: { [AudioPlayer]: number } = {}
-
-	-- Points a player at its part of the pack, and at the start of it.
-	local function setPart(p: AudioPlayer, name: string)
-		if isRecorded[p] then
-			p.TimePosition = 0
-			return
-		end
-		local parts = PARTS[name] or { name }
-		local region = Regions.sounds[parts[math.random(#parts)]]
-		p.PlaybackRegion = region
-		p.LoopRegion = region
-		p.TimePosition = region.Min
-	end
-
-	local WHOLE = NumberRange.new(0, 60000)
 	local takes = 0
 	local function useRecording(p: AudioPlayer, name: string)
 		local recording = RECORDED[name]
 		takes += 1
-		isRecorded[p] = true
 		takeOf[p] = recording.ids[takes % #recording.ids + 1]
-		p.PlaybackRegion = WHOLE
-		p.LoopRegion = WHOLE
+		local to = recording.to
+		if to then
+			p.PlaybackRegion = NumberRange.new(recording.from or 0, to)
+			p.LoopRegion = p.PlaybackRegion
+		end
 		task.spawn(Loads.set, p, SoundSwap.asset(takeOf[p]))
 	end
 	local function gainOf(p: AudioPlayer): number
-		if not isRecorded[p] then
-			return 1
-		end
 		local recording = RECORDED[p.Name]
 		return SoundLevels.volume(recording.gain, recording.ids, takeOf[p] or 0)
 	end
+	local function startOf(p: AudioPlayer): number
+		return RECORDED[p.Name].from or SoundLevels.starts(takeOf[p] or 0)
+	end
 
-	local isFallback: { [string]: boolean } = {} -- the recording did not load
 	local function newPlayer(name: string, target: Instance): AudioPlayer
 		local p = Instance.new("AudioPlayer")
 		p.Name = name
 		p.Volume = 0
 		p.Parent = folder
 		wire(p, target)
-		setPart(p, name)
 		users[name] = users[name] or {}
 		table.insert(users[name], p)
 		if released[name] then
-			if RECORDED[name] and SoundSwap.ENABLED and not isFallback[name] then
-				useRecording(p, name)
-			else
-				p.Asset = Regions.asset
-			end
+			useRecording(p, name)
 		end
 		return p
 	end
@@ -218,7 +192,7 @@ function WorldSounds.start(_room: Instance)
 		local turn = voice.turn
 		voice.part.Position = position
 		voice.player:Stop()
-		setPart(voice.player, voice.player.Name)
+		voice.player.TimePosition = startOf(voice.player)
 		voice.player.Volume = volume * gainOf(voice.player)
 		voice.player.PlaybackSpeed = speed
 		voice.player:Play()
@@ -237,7 +211,7 @@ function WorldSounds.start(_room: Instance)
 		return function()
 			if p.IsReady and Mix.allow(name, "Small", 0.2) then
 				p:Stop()
-				p.TimePosition = p.PlaybackRegion.Min
+				p.TimePosition = startOf(p)
 				p.Volume = volume
 				p:Play()
 			end
@@ -259,7 +233,7 @@ function WorldSounds.start(_room: Instance)
 				item.player:Stop()
 			end
 		elseif item.player.IsReady and not item.player.IsPlaying then
-			item.player.TimePosition = if isRecorded[item.player] then SoundLevels.starts(takeOf[item.player] or 0) + math.random() * 10 else item.player.PlaybackRegion.Min
+			item.player.TimePosition = startOf(item.player) + math.random() * 5
 			item.player:Play()
 		end
 		item.player.Volume = item.volume * gainOf(item.player)
@@ -533,7 +507,7 @@ function WorldSounds.start(_room: Instance)
 				if index then
 					table.remove(users[item.player.Name], index)
 				end
-				isRecorded[item.player] = nil
+				takeOf[item.player] = nil
 				item.player:Destroy()
 			end
 			cars[model] = nil
@@ -787,29 +761,12 @@ function WorldSounds.start(_room: Instance)
 
 	-- Roblox refuses sounds that all load at once, so one file at a time.
 	local function load(name: string)
-		local asset = Regions.asset
 		released[name] = true
-		if RECORDED[name] and SoundSwap.ENABLED then
-			for _, p in users[name] or {} do
-				useRecording(p, name)
-			end
-			task.wait(LOAD_WAIT)
-			local first = users[name] and users[name][1]
-			if not first or first.IsReady then
-				return
-			end
-			-- The library file did not come, so our own.
-			isFallback[name] = true
-			for _, p in users[name] do
-				isRecorded[p] = nil
-				setPart(p, name)
-			end
-		end
 		for _ = 1, LOAD_TRIES do
 			for _, p in users[name] or {} do
 				if not p.IsReady then
 					p.Asset = ""
-					Loads.set(p, asset)
+					useRecording(p, name)
 				end
 			end
 			task.wait(LOAD_WAIT)

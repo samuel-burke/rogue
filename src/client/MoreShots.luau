@@ -14,9 +14,9 @@ local SHOTS: { [string]: any } = {
 	-- The silenced one, high and dry. Medium Pressure Air Release 4: a seal that lets go
 	AirGap = { ids = { 138728682241099, 83499239189264 }, volume = 0.8, cut = 0.3, speed = 1.14, copies = 2 },
 	AirGapSeal = { ids = { 9116495977 }, volume = 0.55, cut = 0.24, speed = 1.6, copies = 2 },
-	-- The Beretta, far down and short. Spaceship Interior Rocket Engine Constant 2: a lick of it
+	-- The Beretta, far down and short. Oil Refinery Ambience 1, its burners: a lick of flame
 	Reentry = { ids = { 9114692325, 9114693911 }, volume = 0.78, cut = 0.3, speed = 0.62, copies = 3, spare = "Soft" },
-	ReentryBurn = { ids = { 9119413402 }, volume = 0.5, cut = 0.16, speed = 1.9, copies = 3 },
+	ReentryBurn = { ids = { 9112839635 }, volume = 0.5, cut = 0.16, speed = 1.9, copies = 3 },
 	-- The same, tight. Neon Zaps Broken Intermittent Lights 2: something in it shorts
 	ZeroDay = { ids = { 9114692325, 9114693911 }, volume = 0.66, cut = 0.2, speed = 0.98, copies = 3, spare = "Soft" },
 	ZeroDayShort = { ids = { 9117070077 }, volume = 0.13, cut = 0.12, speed = 1.35, copies = 3 },
