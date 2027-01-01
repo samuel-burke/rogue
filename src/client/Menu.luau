@@ -761,6 +761,7 @@ local function build(room: Instance)
 		crewsButton.TextColor3 = Kit.WHITE
 		crewsPanel.Visible = drawer == "Crews"
 		looksPanel.Visible = drawer == "Looks"
+		player:SetAttribute("MenuDrawer", drawer) -- Rewards.luau keeps out of its way
 		openButton.Visible = isLeader
 		openButton.Text = if crew.open then "ANYONE CAN JOIN YOU" else "FRIENDS ONLY"
 		openStroke.Color = if crew.open then Kit.GREEN else Kit.CYAN

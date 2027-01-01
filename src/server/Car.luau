@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local River = require(ReplicatedStorage.Shared.River)
+local Salvage = require(ReplicatedStorage.Shared.Salvage)
 local Props = require(script.Parent.Props)
 local Sinking = require(script.Parent.Sinking)
 
@@ -381,9 +382,13 @@ local function openDoor(self: Car, seat: BasePart)
 end
 
 -- The seat they asked for, or else the other one. Nil when both are taken.
-local function freeSeat(self: Car, wanted: BasePart): BasePart?
+local function freeSeat(self: Car, wanted: BasePart, mayDrive: boolean): BasePart?
 	local other: BasePart = if wanted == self._driverSeat then self._passengerSeat else self._driverSeat
 	for _, seat in { wanted, other } do
+		-- It is the last one earned (server/Rewards.luau). Riding along is free.
+		if seat == self._driverSeat and not mayDrive then
+			continue
+		end
 		local occupant = (seat :: any).Occupant :: Humanoid?
 		if self._riders[seat] == nil and (occupant == nil or occupant.Health <= 0) then
 			return seat
@@ -401,7 +406,8 @@ local function board(self: Car, player: Player, wanted: BasePart)
 	if not character or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart or self._boarding[player] or self._sinking then
 		return
 	end
-	local seat = freeSeat(self, wanted)
+	local mayDrive = Salvage.mayDrive(player:GetAttribute("DriveTier"), "Roadster")
+	local seat = freeSeat(self, wanted, mayDrive)
 	if not seat or self._root.AssemblyLinearVelocity.Magnitude > BOARD_SPEED then
 		return
 	end
@@ -426,7 +432,7 @@ local function board(self: Car, player: Player, wanted: BasePart)
 		if (driver and driver.player == player) or (passenger and passenger.player == player) then
 			break
 		end
-		local free = freeSeat(self, seat)
+		local free = freeSeat(self, seat, mayDrive)
 		if not free then
 			character:PivotTo(exitSpot(self, 1))
 			break

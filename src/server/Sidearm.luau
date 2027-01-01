@@ -31,6 +31,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Gunplay = require(ReplicatedStorage.Shared.Gunplay)
+local Legendary = require(script.Parent.Legendary)
 local Items = require(script.Parent.Items)
 
 export type How = { weak: string?, takesBlow: boolean?, reach: number? } -- reach: as far from the middle as it goes
@@ -179,7 +180,7 @@ local function judge(player: Player, gun: Gunplay.Gun, root: BasePart, ride: num
 			isWeak = Gunplay.isHit(root.Position, eye, way, target.weak.Position, 0.5, speed, lag, ride)
 			much *= if isWeak then Gunplay.WEAK else 1
 		end
-		strike(player, target, { much = much, isWeak = isWeak, kind = gun.kind, from = root.Position, eye = eye, way = way })
+		strike(player, target, { much = Legendary.hit(player, gun, much, target.takesBlow), isWeak = isWeak, kind = gun.kind, from = root.Position, eye = eye, way = way })
 		table.insert(landed, target.model)
 	end
 	return landed

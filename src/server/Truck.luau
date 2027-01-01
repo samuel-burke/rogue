@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local Props = require(script.Parent.Props)
 local River = require(ReplicatedStorage.Shared.River)
+local Salvage = require(ReplicatedStorage.Shared.Salvage)
 local Sinking = require(script.Parent.Sinking)
 local VehicleHull = require(script.Parent.VehicleHull)
 local TruckRide = require(ReplicatedStorage.Shared.TruckRide)
@@ -531,6 +532,10 @@ local function board(self: Data, door: string, player: Player)
 		end
 	end
 	if not index then
+		return
+	end
+	-- The wheel of one they have not earned yet (server/Rewards.luau). Riding along is free.
+	if self.spec.seats[index].name == "DriverSeat" and not Salvage.mayDrive(player:GetAttribute("DriveTier"), self.spec.kind) then
 		return
 	end
 
