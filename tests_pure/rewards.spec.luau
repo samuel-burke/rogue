@@ -234,6 +234,50 @@ return function(t)
 		t.eq(cloud.data.Player_1.salvage, 500)
 	end)
 
+	t.test("a skin for one vehicle goes on that one, and an old one still goes on all", function()
+		local cloud = newCloud()
+		cloud.data.Player_1 = { v = 1, salvage = 500, skins = { PackerEmber = true, VehicleTan = true }, worn = { Vehicle = "VehicleTan" }, won = 2, opened = 2 }
+		local s = setup(1, cloud)
+		local player = s.crew[1]
+		local owned = s.read("Rewards").owned
+		for _, id in { "PackerEmber", "VehicleTan", "PackerTan", "BanditTan", "RoadsterTan" } do
+			t.ok(table.find(owned, id), id)
+		end
+		t.ok(not table.find(owned, "BanditEmber"))
+		t.eq(player:GetAttribute("SkinPacker"), "PackerTan", "as they left it before the update")
+		t.eq(player:GetAttribute("SkinVehicle"), "VehicleTan")
+		s.ask(player, "Wear", "Bandit", "PackerEmber")
+		t.eq(player:GetAttribute("SkinBandit"), "BanditTan", "a Packer's")
+		s.ask(player, "Wear", "Bandit", "BanditEmber")
+		t.eq(player:GetAttribute("SkinBandit"), "BanditTan", "not theirs")
+		s.ask(player, "Wear", "Packer", "PackerEmber")
+		t.eq(player:GetAttribute("SkinPacker"), "PackerEmber")
+		t.eq(player:GetAttribute("SkinBandit"), "BanditTan", "and nothing else changes")
+		s.ask(player, "Wear", "Packer", "")
+		t.eq(player:GetAttribute("SkinPacker"), nil)
+		s.world.run(61)
+		t.eq(cloud.data.Player_1.skins.VehicleTan, true, "nothing is taken out of a save")
+		t.eq(cloud.data.Player_1.v, 1, "so the servers before this one can still read it")
+	end)
+
+	t.test("with everything they can have, a case is salvage, and is gone like any other", function()
+		local cloud = newCloud()
+		local Skins = Pretend.new(".").load("src/shared/Skins")
+		local all = {}
+		for _, skin in Skins.LIST do
+			all[skin.id] = true
+		end
+		cloud.data.Player_1 = { v = 1, salvage = 500, skins = all, worn = {}, won = 1, opened = 0 }
+		local s = setup(1, cloud)
+		local before = s.salvage()
+		s.ask(s.crew[1], "Open")
+		local news = s.read("CaseNews")
+		t.eq(news.id, "")
+		t.ok(news.salvage > 0 and table.find(Skins.RARITIES, news.rarity))
+		t.eq(s.salvage(), before + news.salvage)
+		t.eq(s.read("Rewards").cases, 0)
+	end)
+
 	t.test("two servers add up, and neither wipes the other", function()
 		local cloud = newCloud()
 		local a, b = setup(1, cloud), setup(1, cloud)
@@ -292,13 +336,21 @@ return function(t)
 		local seat = s.world.new("VehicleSeat", "DriverSeat")
 		seat.Parent = car
 		s.world.tag(car, "TownCar")
-		s.crew[1]:SetAttribute("SkinVehicle", "VehicleCobalt")
+		car:SetAttribute("Kind", "Bandit")
+		s.crew[1]:SetAttribute("SkinBandit", "BanditCobalt")
+		s.crew[1]:SetAttribute("SkinPacker", "PackerEmber")
 		seat.Occupant = s.crew[1].Character.Humanoid
-		t.eq(car:GetAttribute("Paint"), "VehicleCobalt")
+		t.eq(car:GetAttribute("Paint"), "BanditCobalt")
 		seat.Occupant = nil
-		t.eq(car:GetAttribute("Paint"), "VehicleCobalt", "it stands there as they left it")
+		t.eq(car:GetAttribute("Paint"), "BanditCobalt", "it stands there as they left it")
 		seat.Occupant = s.crew[2].Character.Humanoid
 		t.eq(car:GetAttribute("Paint"), nil)
+		-- One that no salvage opens has the old skins only.
+		car:SetAttribute("Kind", "Truck")
+		s.crew[1]:SetAttribute("SkinVehicle", "VehicleTan")
+		seat.Occupant = nil
+		seat.Occupant = s.crew[1].Character.Humanoid
+		t.eq(car:GetAttribute("Paint"), "VehicleTan")
 	end)
 
 	t.test("a legendary gun hits a twentieth harder, and a turret does not", function()
@@ -311,6 +363,8 @@ return function(t)
 		t.eq(Legendary.hit(player, GUNS.Rifle, 1.15, true), 1.15, "paint is only paint")
 		player:SetAttribute("SkinRifle", "Nightjar")
 		t.ok(math.abs(Legendary.hit(player, GUNS.Rifle, 1.15, true) - 1.2075) < 1e-9)
+		player:SetAttribute("SkinRifle", "Reentry")
+		t.eq(Legendary.hit(player, GUNS.Rifle, 1.15, true), 1.15, "nor does an epic one")
 		t.eq(Legendary.hit(player, GUNS.Sidearm, 1, true), 1, "only that gun")
 		player:SetAttribute("SkinSidearm", "LastWord")
 		t.eq(Legendary.hit(player, world.load("src/shared/TurretRules").GUN or { kind = "Sidearm" }, 3, true), 3)

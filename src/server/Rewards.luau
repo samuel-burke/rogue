@@ -10,8 +10,8 @@
 -- And where somebody takes a wheel, shared/Salvage.luau is asked, with the attribute below:
 --   Salvage.mayDrive(player:GetAttribute("DriveTier"), kind)
 --
--- On each player: DriveTier (how far in Salvage.ORDER), SkinSidearm, SkinRifle, SkinShotgun
--- and SkinVehicle (an id of Skins.LIST), Rewards (JSON, what the menu shows), RewardNews
+-- On each player: DriveTier (how far in Salvage.ORDER), SkinSidearm, SkinPacker and so on for
+-- each of Skins.SLOTS (the id of a skin), Rewards (JSON, what the menu shows), RewardNews
 -- (JSON, what the last day or game brought) and CaseNews (JSON, what was in the last case).
 -- On a vehicle: Paint, what its driver has on. On the round: the remote RewardAsk.
 
@@ -75,17 +75,18 @@ local function publish(player: Player)
 	end
 	player:SetAttribute("DriveTier", tierOf(save))
 	local owned = {}
-	for _, skin in Skins.LIST do
-		if save.skins[skin.id] then
-			table.insert(owned, skin.id)
+	for _, list in { Skins.LIST, Skins.OLD } do
+		for _, skin in list do
+			if Skins.has(save.skins, skin) then
+				table.insert(owned, skin.id)
+			end
 		end
 	end
 	local worn = {}
 	for _, slot in Skins.SLOTS do
-		local id = save.worn[slot]
-		local isOn = id ~= nil and id ~= "" and save.skins[id] == true
-		player:SetAttribute(Skins.attribute(slot), if isOn then id else nil)
-		worn[slot] = if isOn then id else ""
+		local skin = Skins.on(save.worn, save.skins, slot)
+		player:SetAttribute(Skins.attribute(slot), if skin then skin.id else nil)
+		worn[slot] = if skin then skin.id else ""
 	end
 	player:SetAttribute("Rewards", HttpService:JSONEncode({
 		tier = standing.tier,
@@ -278,16 +279,16 @@ local function open(player: Player, own: RewardStore.Own)
 	if save.won - save.opened < 1 then
 		return
 	end
-	local result = Cases.roll(random, save.skins)
+	local result = Cases.roll(random, save.skins, tierOf(save))
 	local gain = RewardStore.gain(own)
 	gain.opened += 1
-	if result.isNew then
-		gain.skins[result.skin.id] = true
-	else
-		gain.salvage += result.salvage
+	local skin = result.skin
+	if skin then
+		gain.skins[skin.id] = true
 	end
+	gain.salvage += result.salvage
 	newsNumber += 1
-	player:SetAttribute("CaseNews", HttpService:JSONEncode({ number = newsNumber, id = result.skin.id, isNew = result.isNew, salvage = result.salvage }))
+	player:SetAttribute("CaseNews", HttpService:JSONEncode({ number = newsNumber, id = if skin then skin.id else "", rarity = result.rarity, salvage = result.salvage }))
 	publish(player)
 	RewardStore.save(player.UserId)
 end
@@ -303,7 +304,7 @@ local function onAsk(player: Player, action: unknown, slot: unknown, id: unknown
 		open(player, own)
 	elseif action == "Wear" and type(slot) == "string" and type(id) == "string" and table.find(Skins.SLOTS, slot :: any) then
 		local skin = Skins.get(id)
-		if id == "" or (skin and skin.slot == slot and RewardStore.total(own).skins[id]) then
+		if id == "" or (skin and skin.slot == slot and Skins.has(RewardStore.total(own).skins, skin)) then
 			RewardStore.gain(own).worn[slot] = id
 			publish(player)
 		end
@@ -324,7 +325,8 @@ local function watch(model: Instance)
 				local humanoid = (seat :: Seat).Occupant
 				local player = humanoid and humanoid.Parent and Players:GetPlayerFromCharacter(humanoid.Parent :: Model)
 				if player then
-					model:SetAttribute("Paint", player:GetAttribute(Skins.attribute("Vehicle")))
+					local kind = if model:HasTag("ThrusterCar") then "Roadster" else tostring(model:GetAttribute("Kind"))
+					model:SetAttribute("Paint", Skins.paint(player, kind))
 				end
 			end)
 		end

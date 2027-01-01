@@ -2,7 +2,20 @@
 -- The rules of the grind: src/shared/Salvage.luau, Skins.luau and Cases.luau.
 
 local fs = require("@lune/fs")
+local luau = require("@lune/luau")
 local Pretend = require("./support/roblox")
+
+-- A Random that is the same each time.
+local function newRandom(state)
+	local random = { NextNumber = function()
+		state = (state * 48271) % 2147483647
+		return (state - 1) / 2147483646
+	end }
+	function random:NextInteger(low, high)
+		return low + math.floor(self.NextNumber() * (high - low + 1))
+	end
+	return random
+end
 
 return function(t)
 	local world = Pretend.new(".")
@@ -85,26 +98,63 @@ return function(t)
 		t.ok(wonGame > 4 * lostGame, "winning is worth far more")
 	end)
 
-	t.test("every skin is whole, and its name is its own", function()
-		local seen, legends = {}, {}
-		for _, skin in Skins.LIST do
-			t.ok(not seen[skin.id], skin.id)
-			seen[skin.id] = true
-			t.ok(table.find(Skins.SLOTS, skin.slot))
-			t.ok(Cases.ODDS[skin.rarity])
-			t.eq(Skins.get(skin.id), skin)
-			if skin.rarity == "Legendary" then
-				legends[skin.slot] = skin
-				t.ok(skin.sheet and skin.glow and #skin.sounds == 2)
-				t.ok(skin.boost >= 0.05 and skin.boost <= 0.1, "5 to 10 percent, as Samuel said")
-			else
-				t.eq(skin.boost, nil, "paint is only paint")
-				t.eq(skin.sounds, nil)
+	t.test("every skin is whole, for one gun or one vehicle, and its name is its own", function()
+		local seen, legends, per = {}, {}, {}
+		for _, list in { Skins.LIST, Skins.OLD } do
+			for _, skin in list do
+				t.ok(not seen[skin.id], skin.id)
+				seen[skin.id] = true
+				t.ok(table.find(Skins.SLOTS, skin.slot))
+				t.ok(Cases.ODDS[skin.rarity])
+				t.eq(Skins.get(skin.id), skin)
+				t.eq(skin.boost ~= nil, skin.rarity == "Legendary", "only a legendary hits harder")
+				if skin.rarity == "Legendary" then
+					legends[skin.slot] = skin
+					t.ok(skin.model or skin.sheet and skin.glow)
+					t.ok(#skin.sounds == 2)
+					t.ok(skin.boost >= 0.05 and skin.boost <= 0.1, "5 to 10 percent, as Samuel said")
+				elseif skin.rarity ~= "Epic" then
+					t.eq(skin.sounds, nil)
+				end
 			end
 		end
-		t.ok(legends.Sidearm and legends.Rifle and legends.Shotgun and not legends.Vehicle)
+		for _, skin in Skins.LIST do
+			t.ok(skin.slot ~= "Vehicle", "none for every vehicle at once")
+			per[skin.slot] = (per[skin.slot] or 0) + 1
+		end
+		for _, step in Salvage.ORDER do
+			t.eq(per[step.kind], per.Packer, `{step.kind} has as many as any other`)
+			t.ok(not legends[step.kind])
+		end
+		t.ok(legends.Sidearm and legends.Rifle and legends.Shotgun)
 		t.eq(Skins.get("Nothing"), nil)
 		t.eq(Skins.get(nil), nil)
+	end)
+
+	t.test("one setting makes an old legendary epic, and takes nothing from who has it", function()
+		for _, name in { "LastWord", "Nightjar", "Thunderhead" } do
+			t.eq(Skins.TO_EPIC[name], false, "until there are new models")
+			t.eq(Skins.get(name).rarity, "Legendary")
+			t.eq(Skins.get(name).boost, Skins.BOOST)
+		end
+		local text, changed = string.gsub(fs.readFile("src/shared/Skins.luau"), "Nightjar = false", "Nightjar = true")
+		t.eq(changed, 1)
+		local Moved = luau.load(text, { environment = {
+			script = { Parent = { Salvage = Salvage, MoreSkins = world.load("src/shared/MoreSkins") } },
+			require = function(module)
+				return module
+			end,
+			Color3 = require("@lune/roblox").Color3,
+		} })()
+		local skin = Moved.get("Nightjar")
+		t.eq(skin.rarity, "Epic")
+		t.eq(skin.boost, nil)
+		t.ok(skin.sheet and #skin.sounds == 2, "its look and its sound stay")
+		t.eq(Moved.get("LastWord").rarity, "Legendary")
+		t.eq(#Moved.LIST, #Skins.LIST)
+		local owned, worn = { Nightjar = true }, { Rifle = "Nightjar" }
+		t.ok(Moved.has(owned, skin))
+		t.eq(Moved.on(worn, owned, "Rifle"), skin)
 	end)
 
 	t.test("a twentieth more, also against what only counts whole hits", function()
@@ -131,27 +181,17 @@ return function(t)
 		t.eq(Cases.rarity(0), "Standard")
 		t.eq(Cases.rarity(0.5999), "Standard")
 		t.eq(Cases.rarity(0.6001), "Rare")
-		t.eq(Cases.rarity(0.8999), "Rare")
-		t.eq(Cases.rarity(0.9001), "Legendary")
+		t.eq(Cases.rarity(0.8699), "Rare")
+		t.eq(Cases.rarity(0.8701), "Epic")
+		t.eq(Cases.rarity(0.9699), "Epic")
+		t.eq(Cases.rarity(0.9701), "Legendary")
 		t.eq(Cases.rarity(0.99999), "Legendary")
-		local world_ = Pretend.new(".")
-		world_.stubs["src/shared/Skins"] = Skins
-		local state = 77
-		local random = {
-			NextNumber = function()
-				state = (state * 48271) % 2147483647
-				return (state - 1) / 2147483646
-			end,
-		}
-		function random:NextInteger(low, high)
-			return low + math.floor(self.NextNumber() * (high - low + 1))
-		end
-		local count, each = {}, {}
+		local count, each, random = {}, {}, newRandom(77)
 		for _ = 1, 40000 do
-			local result = Cases.roll(random, {})
-			t.ok(result.isNew and result.salvage == 0)
-			count[result.skin.rarity] = (count[result.skin.rarity] or 0) + 1
-			each[result.skin.id] = (each[result.skin.id] or 0) + 1
+			local result = Cases.roll(random, {}, #Salvage.ORDER)
+			t.ok(result.skin and result.skin.rarity == result.rarity and result.salvage == 0)
+			count[result.rarity] = (count[result.rarity] or 0) + 1
+			each[result.skin.id] = true
 		end
 		for rarity, odds in Cases.ODDS do
 			t.ok(math.abs(count[rarity] / 400 - odds) < 1, `{rarity} {count[rarity] / 400}`)
@@ -161,16 +201,58 @@ return function(t)
 		end
 	end)
 
-	t.test("one they have already is salvage, and they keep what they have", function()
-		local owned = {}
-		for _, skin in Skins.LIST do
-			owned[skin.id] = true
+	t.test("nothing comes twice, whatever they have the odds stay, and an empty one pays", function()
+		local owned, random, count, all = {}, newRandom(5), {}, 0
+		for _ = 1, 20000 do
+			local result = Cases.roll(random, owned, #Salvage.ORDER)
+			count[result.rarity] = (count[result.rarity] or 0) + 1
+			if result.skin then
+				t.ok(not owned[result.skin.id], `{result.skin.id} twice`)
+				t.eq(result.salvage, 0)
+				owned[result.skin.id] = true
+				all += 1
+			else
+				t.eq(#Cases.pool(result.rarity, owned, #Salvage.ORDER), 0, "only when there is nothing left")
+				t.eq(result.salvage, Cases.AGAIN[result.rarity])
+				t.ok(result.salvage > 0)
+			end
 		end
-		local random = { NextNumber = function() return 0.95 end, NextInteger = function(_, low) return low end }
-		local result = Cases.roll(random, owned)
-		t.eq(result.skin.rarity, "Legendary")
-		t.eq(result.isNew, false)
-		t.eq(result.salvage, 200)
+		t.eq(all, #Skins.LIST, "every one of them came, once")
+		for rarity, odds in Cases.ODDS do
+			t.ok(math.abs(count[rarity] / 200 - odds) < 1.2, `{rarity} {count[rarity] / 200}`)
+		end
+	end)
+
+	t.test("only for vehicles they may drive, and the next one brings its own", function()
+		for tier, step in Salvage.ORDER do
+			local slots = {}
+			for _, rarity in Skins.RARITIES do
+				for _, skin in Cases.pool(rarity, {}, tier) do
+					slots[skin.slot] = true
+				end
+			end
+			for index, other in Salvage.ORDER do
+				t.eq(slots[other.kind] == true, index <= tier, `{other.kind} with {step.kind}`)
+			end
+			for _, gun in Skins.GUNS do
+				t.ok(slots[gun], "guns for everybody")
+			end
+		end
+	end)
+
+	t.test("an old skin for every vehicle stays on every vehicle, and none of those comes again", function()
+		local owned, worn = { VehicleTan = true }, { Vehicle = "VehicleTan" }
+		for _, step in Salvage.ORDER do
+			local skin = Skins.get(step.kind .. "Tan")
+			t.ok(Skins.has(owned, skin))
+			t.eq(Skins.on(worn, owned, step.kind), skin)
+			t.eq(Skins.on({ Vehicle = "VehicleTan", [step.kind] = "" }, owned, step.kind), nil, "the plain one, if they want it")
+		end
+		for _, skin in Cases.pool("Standard", owned, #Salvage.ORDER) do
+			t.ok(skin.old ~= "VehicleTan", skin.id)
+		end
+		t.eq(Skins.on({ Packer = "BanditTan" }, { BanditTan = true }, "Packer"), nil, "one skin, one vehicle")
+		t.ok(not Skins.has({ PackerTan = true }, Skins.get("BanditTan")))
 	end)
 
 	t.test("nobody can buy any of it", function()

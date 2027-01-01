@@ -20,6 +20,14 @@ local ALL = { 1, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15 } -- what Samuel picked
 return function(t)
 	local _, plain = setup({})
 	local before = #plain.LIST
+	-- How many skins a design is: one for each gun, and one for each vehicle there is.
+	local function count_(Skins, design)
+		local count = 0
+		for _, slot in design.slots do
+			count += if slot == "Vehicle" then #Skins.SLOTS - 4 else 1
+		end
+		return count
+	end
 
 	t.test("what is not picked is not there", function()
 		local world, Skins, More = setup({})
@@ -51,7 +59,7 @@ return function(t)
 		for index, number in ALL do
 			local world, Skins, More = setup({ number })
 			local design = More.DESIGNS[index]
-			t.eq(#Skins.LIST, before + #design.slots, design.name)
+			t.eq(#Skins.LIST, before + count_(Skins, design), design.name)
 			for at = before + 1, #Skins.LIST do
 				local skin = Skins.LIST[at]
 				t.eq(skin.name, design.name)
@@ -63,32 +71,36 @@ return function(t)
 			for _ in sounds do
 				count += 1
 			end
-			t.eq(count, if design.rarity == "Legendary" then 2 else 0, design.name)
+			t.eq(count, if design.rarity == "Epic" then 2 else 0, design.name)
 		end
 	end)
 
 	t.test("all of them: every skin is whole, and its name is its own", function()
-		local _, Skins = setup(ALL)
-		local seen = {}
+		local _, Skins, More = setup(ALL)
+		local seen, more = {}, 0
+		for _, design in More.DESIGNS do
+			more += count_(Skins, design)
+		end
 		for index, skin in Skins.LIST do
 			t.ok(not seen[skin.id], skin.id)
 			seen[skin.id] = true
 			t.ok(table.find(Skins.SLOTS, skin.slot))
 			if index <= before then
 				continue
-			elseif skin.rarity == "Legendary" then
+			elseif skin.rarity == "Epic" then
 				t.ok(skin.sheet == skin.id and skin.glow and #skin.sounds == 2, skin.id)
-				t.ok(skin.boost >= 0.05 and skin.boost <= 0.1, "5 to 10 percent, as Samuel said")
-				t.ok(skin.slot ~= "Vehicle")
+				t.ok(table.find(Skins.GUNS, skin.slot))
 			else
-				t.ok(not skin.boost and not skin.sounds and not skin.sheet, "paint is only paint")
+				t.ok(skin.rarity ~= "Legendary", "those need a model of their own")
+				t.ok(not skin.sounds and not skin.sheet, "paint is only paint")
 			end
-			t.ok(not skin.accent or skin.slot == "Vehicle")
+			t.eq(skin.boost, nil, "only a legendary hits harder")
+			t.ok(not skin.accent or not table.find(Skins.GUNS, skin.slot))
 		end
-		t.eq(#Skins.LIST, before + 32)
+		t.eq(#Skins.LIST, before + more)
 	end)
 
-	t.test("more legendary guns do not make legendary any less rare", function()
+	t.test("more skins do not move the odds, and each of them can come", function()
 		for _, numbers in { {}, ALL } do
 			local world, Skins = setup(numbers)
 			local Cases = world.load("src/shared/Cases")
@@ -102,11 +114,13 @@ return function(t)
 			end
 			local count, each = 0, {}
 			for _ = 1, 30000 do
-				local skin = Cases.roll(random, {}).skin
-				count += if skin.rarity == "Legendary" then 1 else 0
-				each[skin.id] = true
+				local result = Cases.roll(random, {}, 11)
+				count += if result.rarity == "Legendary" then 1 else 0
+				if result.skin then
+					each[result.skin.id] = true
+				end
 			end
-			t.ok(math.abs(count / 300 - Cases.ODDS.Legendary) < 0.8, `{count / 300} in a hundred`)
+			t.ok(math.abs(count / 300 - Cases.ODDS.Legendary) < 0.5, `{count / 300} in a hundred`)
 			for _, skin in Skins.LIST do
 				t.ok(each[skin.id], `{skin.id} can come`)
 			end

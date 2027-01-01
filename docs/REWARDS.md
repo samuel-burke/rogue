@@ -20,7 +20,7 @@ Written in the cloud on Dec 31, 2026 for the Mac. Branch `cloud/salvage-and-case
 
 Salvage: a day played to its end 10, held 25 more, each of EON's plugs brought home 12, work in the base up to 15 a day, a revive 3 (five a day), the last night 30, the game won 100, the first day of each date 50, each daily order 15, a whole game with a newcomer 50. With a friend in the crew a fifth more. A lost day is about 37, a lost game 75, a won one about 390.
 
-Case: 60% standard, 30% rare, 10% legendary. One they have already is 40, 80 or 200 salvage. Cases are only won, never sold.
+Case: since Jan 1 60% standard, 27% rare, 10% epic, 3% legendary, each skin for one gun or one vehicle, and none twice (`docs/CASE_RULES.md`). Cases are only won, never sold.
 
 **Only the wheel is locked.** Anybody may ride in anything. The army truck and the town's four cars stay free for everybody, so a new crew of any size can get to every hunt. The one thing that was free and no longer is: driving the Roadster.
 
@@ -30,7 +30,7 @@ New, take them as they are:
 | File | What it is |
 |---|---|
 | `src/shared/Salvage.luau` | order, costs, pay. **`Salvage.DEFAULT` is the starting vehicle, one line** |
-| `src/shared/Skins.luau`, `src/shared/Cases.luau` | the 21 skins, the odds |
+| `src/shared/Skins.luau`, `src/shared/Cases.luau` | the skins, the odds |
 | `src/server/RewardStore.luau` | the save, a store of its own (see below) |
 | `src/server/Rewards.luau` | pays, unlocks, opens cases |
 | `src/server/Legendary.luau` | the 5% of a legendary gun |

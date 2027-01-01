@@ -114,7 +114,7 @@ return function(t)
 		s.press("OpenCase")
 		t.eq(s.asked[1], "Open")
 		s.give({ tier = 1, got = 0, need = 150, cases = 1, owned = { "Nightjar" }, worn = NONE })
-		s.player:SetAttribute("CaseNews", serde.encode("json", { number = 1, id = "Nightjar", isNew = true, salvage = 0 }))
+		s.player:SetAttribute("CaseNews", serde.encode("json", { number = 1, id = "Nightjar", rarity = "Legendary", salvage = 0 }))
 		s.world.run(0.5)
 		t.ok(not string.find(s.reading("RewardsMenu"), "PUT IT ON", 1, true), "not yet")
 		t.ok(not string.find(s.reading("RewardsMenu"), "OPEN", 1, true), "one at a time")
@@ -131,33 +131,115 @@ return function(t)
 		t.ok(string.find(s.reading("RewardsMenu"), "OPEN YOUR CASE", 1, true), "and the next one waits")
 	end)
 
-	t.test("one they had says what it is worth", function()
+	t.test("nothing new left of that kind: it says so, and what it pays", function()
 		local s = setup({ tier = 1, got = 0, need = 150, cases = 0, owned = { "RifleTan" }, worn = NONE })
-		s.player:SetAttribute("CaseNews", serde.encode("json", { number = 2, id = "RifleTan", isNew = false, salvage = 40 }))
+		s.player:SetAttribute("CaseNews", serde.encode("json", { number = 2, id = "", rarity = "Rare", salvage = 80 }))
 		s.world.run(4)
 		local all = s.reading("RewardsMenu")
-		t.ok(string.find(all, "YOU HAVE IT:  +40 SALVAGE | DESERT TAN", 1, true), all)
+		t.ok(string.find(all, "NO NEW RARE SKIN FOR NOW | +80 SALVAGE", 1, true), all)
 		t.ok(not string.find(all, "PUT IT ON", 1, true))
 	end)
 
-	t.test("skins go round through what they have, the plain one too", function()
-		local s = setup({ tier = 1, got = 0, need = 150, cases = 0, owned = { "RifleTan", "Nightjar", "VehicleOlive" }, worn = NONE })
-		t.eq(table.concat(s.Rewards.choices({ owned = { "RifleTan", "Nightjar", "VehicleOlive" } }, "Rifle"), ","), ",RifleTan,Nightjar")
-		s.press("Garage")
-		s.press("Skins")
-		local arrows = {}
-		for _, item in s.gui.RewardsMenu:GetDescendants() do
-			if item.Text == ">" and item.Visible then
-				table.insert(arrows, item)
+	t.test("the case names the one vehicle it is for, and the page goes to it", function()
+		local s = setup({ tier = 3, got = 0, need = 450, cases = 0, owned = { "BanditEmber" }, worn = NONE })
+		s.player:SetAttribute("CaseNews", serde.encode("json", { number = 1, id = "BanditEmber", rarity = "Rare", salvage = 0 }))
+		s.world.run(4)
+		t.ok(string.find(s.reading("RewardsMenu"), "RARE BANDIT PAINT | EMBER", 1, true), s.reading("RewardsMenu"))
+		for _, item in s.find("RewardsMenu", "Case"):GetChildren() do
+			if item.Text == "PUT IT ON" then
+				item.Activated:Fire()
 			end
 		end
-		t.eq(#arrows, 2, "no arrows where there is nothing to choose")
-		arrows[1].Activated:Fire()
+		t.eq(s.asked[1], "Wear Bandit BanditEmber")
+		s.press("Garage")
+		s.press("Skins")
+		t.ok(string.find(s.reading("RewardsMenu"), "BANDIT PAINT", 1, true), s.reading("RewardsMenu"))
+	end)
+
+	t.test("every name fits its line, and epic has a color of its own", function()
+		local s = setup({ tier = 1, got = 0, need = 150, cases = 0, owned = {}, worn = NONE })
+		local Skins = s.world.load("src/shared/Skins")
+		for _, skin in Skins.LIST do
+			local over, name = s.Rewards.news({ id = skin.id, rarity = skin.rarity, salvage = 0 })
+			t.ok(#over <= 32 and #name <= 16, `{over}: {name}`)
+		end
+		t.eq(s.Rewards.news({ id = "AirGap", rarity = "Epic", salvage = 0 }), "EPIC SIDEARM")
+		local seen = {}
+		for _, rarity in Skins.RARITIES do
+			local tint = s.Rewards.TINT[rarity]
+			t.ok(tint and not seen[tostring(tint)], rarity)
+			seen[tostring(tint)] = true
+		end
+	end)
+
+	local function arrows(s)
+		local list = {}
+		for _, item in s.gui.RewardsMenu:GetDescendants() do
+			if item.Text == ">" and item.Visible then
+				table.insert(list, item)
+			end
+		end
+		return list
+	end
+
+	t.test("skins go round through what they have, the plain one too", function()
+		local owned = { "RifleTan", "Nightjar", "PackerOlive" }
+		local s = setup({ tier = 1, got = 0, need = 150, cases = 0, owned = owned, worn = NONE })
+		t.eq(table.concat(s.Rewards.choices({ owned = owned }, "Rifle"), ","), ",RifleTan,Nightjar")
+		s.press("Garage")
+		s.press("Skins")
+		local list = arrows(s)
+		t.eq(#list, 2, "no arrows where there is nothing to choose")
+		list[1].Activated:Fire()
 		t.eq(s.asked[1], "Wear Rifle RifleTan")
-		s.give({ tier = 1, got = 0, need = 150, cases = 0, owned = { "RifleTan", "Nightjar", "VehicleOlive" }, worn = { Sidearm = "", Rifle = "Nightjar", Shotgun = "", Vehicle = "" } })
+		list[2].Activated:Fire()
+		t.eq(s.asked[2], "Wear Packer PackerOlive")
+		s.give({ tier = 1, got = 0, need = 150, cases = 0, owned = owned, worn = { Rifle = "Nightjar" } })
 		s.world.run(0.1)
-		arrows[1].Activated:Fire()
-		t.eq(s.asked[2], "Wear Rifle ", "round to the plain one")
+		list[1].Activated:Fire()
+		t.eq(s.asked[3], "Wear Rifle ", "round to the plain one")
+	end)
+
+	t.test("one vehicle after the other, and the cars of the town for who has an old skin", function()
+		local owned = { "PackerOlive", "VehicleTan", "PackerTan", "BanditTan", "DroverTan" }
+		local own = { tier = 3, got = 0, need = 450, cases = 0, owned = owned, worn = { Packer = "PackerOlive" } }
+		local s = setup(own)
+		t.eq(table.concat(s.Rewards.vehicles(own), " "), "Packer Bandit Drover Vehicle")
+		t.eq(table.concat(s.Rewards.vehicles({ tier = 2, owned = {} }), " "), "Packer Bandit")
+		s.press("Garage")
+		s.press("Skins")
+		t.ok(string.find(s.reading("RewardsMenu"), "DROVER PAINT", 1, true), "the newest one first")
+		local seen = {}
+		for _ = 1, 4 do
+			arrows(s)[1].Activated:Fire() -- no gun has any, so this is the vehicle
+			s.world.run(0.1)
+			for _, name in { "PACKER", "BANDIT", "DROVER", "OTHER CARS" } do
+				if string.find(s.reading("RewardsMenu"), name .. " PAINT", 1, true) then
+					table.insert(seen, name)
+				end
+			end
+		end
+		t.eq(table.concat(seen, ","), "OTHER CARS,PACKER,BANDIT,DROVER")
+		t.eq(#s.asked, 0, "looking changes nothing")
+	end)
+
+	t.test("all the skins there are, for somebody who has every one: the same five lines", function()
+		local owned = {}
+		local s = setup(nil)
+		local Skins = s.world.load("src/shared/Skins")
+		for _, skin in Skins.LIST do
+			table.insert(owned, skin.id)
+		end
+		s.give({ tier = 11, got = 0, need = 0, cases = 0, owned = owned, worn = NONE })
+		s.world.run(0.3)
+		s.press("Garage")
+		s.press("Skins")
+		t.eq(#arrows(s), 5)
+		local most = 0
+		for _, slot in Skins.SLOTS do
+			most = math.max(most, #s.Rewards.choices({ owned = owned }, slot))
+		end
+		t.ok(most <= 20, `{most} at most in one line`)
 	end)
 
 	t.test("between two days it is under the card, with what the day brought", function()
@@ -252,6 +334,21 @@ return function(t)
 		t.eq(own.Parent, body)
 		t.eq(#body:GetChildren(), 1)
 		t.eq(glow.Color, Color3.new(1, 0, 0))
+	end)
+
+	t.test("a gun that comes with a model of its own keeps its own surface", function()
+		local s = setup({ tier = 1, got = 0, need = 150, cases = 0, owned = {}, worn = NONE })
+		sheets(s, { "AirRifle", "Nightjar" })
+		s.world.load("src/shared/Skins").get("Nightjar").model = "AirRifleTwo"
+		s.player:SetAttribute("SkinRifle", "Nightjar")
+		local gun = s.world.new("Model", "Rifle")
+		gun:SetAttribute("Gun", "Rifle")
+		local body, own = mesh(s, gun, "Body")
+		gun.Parent = s.player.Character
+		s.player.Character.ChildAdded:Fire(gun)
+		t.eq(own.Parent, body)
+		t.eq(body.Color, Color3.new(1, 1, 1))
+		t.eq(s.Rewards.news({ id = "Nightjar", rarity = "Legendary", salvage = 0 }), "LEGENDARY RIFLE")
 	end)
 
 	t.test("a vehicle: the outside only, the dented one too, and a tint while nothing is uploaded", function()

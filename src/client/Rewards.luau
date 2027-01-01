@@ -6,7 +6,7 @@
 --   between two days  the same line under the card of the day, with what the day brought
 --   the end of a game the same again
 --
--- and the sound of a legendary gun in the hands of whoever has one.
+-- and the sound of an epic or a legendary gun in the hands of whoever has one.
 --
 --   Rewards.start(round)    before the menu opens (init.client.luau)
 
@@ -29,8 +29,13 @@ local player = Players.LocalPlayer
 local Rewards = {}
 local isStarted = false
 
-local TINT: { [string]: Color3 } = { Standard = Kit.WHITE, Rare = Kit.CYAN, Legendary = Kit.AMBER }
-local SLOT_NAMES: { [string]: string } = { Sidearm = "SIDEARM", Rifle = "RIFLE", Shotgun = "SHOTGUN", Vehicle = "VEHICLES" }
+Rewards.TINT = { Standard = Kit.WHITE, Rare = Kit.CYAN, Epic = Color3.fromRGB(190, 134, 255), Legendary = Kit.AMBER } :: { [string]: Color3 }
+local TINT = Rewards.TINT
+-- What a slot is called. "Vehicle" is what no salvage opens: the army truck, the town's cars.
+local SLOT_NAMES: { [string]: string } = { Sidearm = "SIDEARM", Rifle = "RIFLE", Shotgun = "SHOTGUN", Vehicle = "OTHER CARS" }
+for _, step in Salvage.ORDER do
+	SLOT_NAMES[step.kind] = step.title
+end
 
 -- SOUND ----------------------------------------------------------------------------
 
@@ -103,12 +108,37 @@ end
 -- What of this slot they have, the plain one first.
 function Rewards.choices(own: any, slot: string): { string }
 	local list = { "" }
-	for _, skin in Skins.LIST do
+	for _, skin in if slot == "Vehicle" then Skins.OLD else Skins.LIST do
 		if skin.slot == slot and type(own.owned) == "table" and table.find(own.owned, skin.id) then
 			table.insert(list, skin.id)
 		end
 	end
 	return list
+end
+
+-- The vehicles somebody may paint: those they may drive. The cars that are everybody's come
+-- last, and only for who has an old skin, because nothing new goes on them.
+function Rewards.vehicles(own: any): { string }
+	local list = {}
+	for index, step in Salvage.ORDER do
+		if index <= own.tier then
+			table.insert(list, step.kind)
+		end
+	end
+	if #Rewards.choices(own, "Vehicle") > 1 then
+		table.insert(list, "Vehicle")
+	end
+	return list
+end
+
+-- What the case says: over the name, and the name.
+function Rewards.news(news: any): (string, string)
+	local skin = Skins.get(news.id)
+	if not skin then
+		return `NO NEW {string.upper(tostring(news.rarity))} SKIN FOR NOW`, `+{news.salvage} SALVAGE`
+	end
+	local name = SLOT_NAMES[skin.slot]
+	return `{string.upper(skin.rarity)} {if skin.sheet or skin.model then name else name .. " PAINT"}`, skin.name
 end
 
 -- DRAWING ---------------------------------------------------------------------------------
@@ -231,34 +261,58 @@ local function buildMenu(ask: RemoteEvent)
 		rows[index] = { light = light, edge = Kit.stroke(light, Kit.GREEN, 0.4), name = name, count = count }
 	end
 
+	-- One line for each gun, one that says which vehicle, and one for the paint of that.
 	local skins = Kit.frame(panel, 0, 52, WIDE, 250, Kit.INK, 1)
-	local picks: { [string]: { name: TextLabel, swatch: Frame, less: TextButton, more: TextButton } } = {}
-	for index, slot in Skins.SLOTS do
-		local y = (index - 1) * 61
-		local word = Kit.text(skins, 14, y, 200, 14, 12, Kit.DIM)
-		word.Text = SLOT_NAMES[slot]
-		local function turn(by: number)
-			local own = decode(player:GetAttribute("Rewards"))
-			if not own then
-				return
-			end
-			local list = Rewards.choices(own, slot)
-			local at = table.find(list, own.worn[slot] or "") or 1
-			ask:FireServer("Wear", slot, list[(at - 1 + by) % #list + 1])
-		end
-		local less = Kit.button(skins, 14, y + 16, 40, 38, 18, function()
+	local vehicle: string? = nil -- the newest one, until they look at another
+	type Row = { word: TextLabel, name: TextLabel, swatch: Frame, less: TextButton, more: TextButton }
+	local function buildRow(index: number, turn: (by: number) -> ()): Row
+		local y = (index - 1) * 50
+		local less = Kit.button(skins, 12, y, 44, 44, 18, function()
 			turn(-1)
 		end)
 		less.Text = "<"
-		local more = Kit.button(skins, WIDE - 54, y + 16, 40, 38, 18, function()
+		local more = Kit.button(skins, WIDE - 56, y, 44, 44, 18, function()
 			turn(1)
 		end)
 		more.Text = ">"
-		local swatch = Kit.frame(skins, 64, y + 46, WIDE - 128, 4, Kit.ROW)
-		local name = Kit.centered(skins, 60, y + 18, WIDE - 120, 26, 16, Kit.WHITE)
-		name.TextWrapped = false
-		picks[slot] = { name = name, swatch = swatch, less = less, more = more }
+		local word = Kit.centered(skins, 60, y + 3, WIDE - 120, 13, 12, Kit.DIM)
+		local name = Kit.centered(skins, 60, y + 16, WIDE - 120, 21, 16, Kit.WHITE)
+		word.TextWrapped, name.TextWrapped = false, false
+		return { word = word, name = name, swatch = Kit.frame(skins, 64, y + 39, WIDE - 128, 4, Kit.ROW), less = less, more = more }
 	end
+	-- The one after `id` in a list that goes round.
+	local function after(list: { string }, id: string, by: number): string
+		return list[((table.find(list, id) or 1) - 1 + by) % #list + 1]
+	end
+	local function vehicleOf(own: any): string
+		local list = Rewards.vehicles(own)
+		return if vehicle and table.find(list, vehicle) then vehicle else Salvage.ORDER[own.tier].kind
+	end
+	local picks: { { row: Row, slot: (own: any) -> string } } = {}
+	local function buildPick(index: number, slot: (own: any) -> string)
+		local row = buildRow(index, function(by: number)
+			local own = decode(player:GetAttribute("Rewards"))
+			if own then
+				local at = slot(own)
+				ask:FireServer("Wear", at, after(Rewards.choices(own, at), own.worn[at] or "", by))
+			end
+		end)
+		table.insert(picks, { row = row, slot = slot })
+	end
+	for index, gun in Skins.GUNS do
+		buildPick(index, function()
+			return gun
+		end)
+	end
+	local which = buildRow(4, function(by: number)
+		local own = decode(player:GetAttribute("Rewards"))
+		if own then
+			vehicle = after(Rewards.vehicles(own), vehicleOf(own), by)
+			draw()
+		end
+	end)
+	which.word.Text, which.swatch.Visible = "VEHICLE", false
+	buildPick(5, vehicleOf)
 
 	-- What was in the case.
 	local box = Kit.frame(area, 0, 0, 320, 156, Kit.INK, 0.03)
@@ -284,6 +338,9 @@ local function buildMenu(ask: RemoteEvent)
 	wear.Activated:Connect(function()
 		if shown then
 			ask:FireServer("Wear", shown.slot, shown.id)
+			if not table.find(Skins.GUNS, shown.slot) then
+				vehicle = shown.slot
+			end
 		end
 		box.Visible = false
 		draw()
@@ -292,9 +349,6 @@ local function buildMenu(ask: RemoteEvent)
 	local spin = 0
 	local function reveal(news: any)
 		local skin = Skins.get(news.id)
-		if not skin then
-			return
-		end
 		spin += 1
 		local mine = spin
 		box.Visible = true
@@ -315,13 +369,13 @@ local function buildMenu(ask: RemoteEvent)
 				end
 			end
 		end
-		local tint = TINT[skin.rarity]
-		won.Text, won.TextColor3, boxEdge.Color = skin.name, tint, tint
-		paint.BackgroundColor3 = skin.color
-		local what = if skin.slot == "Vehicle" then "VEHICLE PAINT" elseif skin.sheet then string.upper(skin.slot) else `{string.upper(skin.slot)} PAINT`
-		kind.Text = if news.isNew then `{string.upper(skin.rarity)} {what}` else `YOU HAVE IT:  +{news.salvage} SALVAGE`
+		local tint = TINT[news.rarity] or Kit.WHITE
+		kind.Text, won.Text = Rewards.news(news)
+		won.TextColor3, boxEdge.Color = tint, tint
+		paint.BackgroundColor3 = if skin then skin.color else Kit.ROW
 		shown = skin
-		wear.Visible, shut.Visible = news.isNew == true, true
+		wear.Visible, shut.Visible = skin ~= nil, true
+		shut.Position = UDim2.fromOffset(if skin then 164 else 92, 100)
 		draw()
 	end
 
@@ -348,14 +402,19 @@ local function buildMenu(ask: RemoteEvent)
 			row.count.Text = if isOwned then "" elseif isNext then `{own.got} / {own.need}` else tostring(Salvage.ORDER[index].cost)
 			row.count.TextColor3 = if isNext then Kit.AMBER else Kit.DIM
 		end
-		for slot, pick in picks do
+		for _, pick in picks do
+			local slot, row = pick.slot(own), pick.row
 			local skin = Skins.get(own.worn[slot])
-			pick.name.Text = if skin then skin.name else "PLAIN"
-			pick.name.TextColor3 = if skin then TINT[skin.rarity] else Kit.DIM
-			pick.swatch.BackgroundColor3 = if skin then skin.color else Kit.ROW
+			row.word.Text = if table.find(Skins.GUNS, slot) then SLOT_NAMES[slot] else `{SLOT_NAMES[slot]} PAINT`
+			row.name.Text = if skin then skin.name else "PLAIN"
+			row.name.TextColor3 = if skin then TINT[skin.rarity] else Kit.DIM
+			row.swatch.BackgroundColor3 = if skin then skin.color else Kit.ROW
 			local hasMore = #Rewards.choices(own, slot) > 1
-			pick.less.Visible, pick.more.Visible = hasMore, hasMore
+			row.less.Visible, row.more.Visible = hasMore, hasMore
 		end
+		which.name.Text = SLOT_NAMES[vehicleOf(own)]
+		local hasMore = #Rewards.vehicles(own) > 1
+		which.less.Visible, which.more.Visible = hasMore, hasMore
 	end
 
 	player:GetAttributeChangedSignal("Rewards"):Connect(draw)

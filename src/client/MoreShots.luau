@@ -1,5 +1,5 @@
 --!strict
--- The shots of the legendary guns of shared/MoreSkins.luau: recordings the game has and has
+-- The shots of the epic guns of shared/MoreSkins.luau: recordings the game has and has
 -- measured (shared/SoundLevels.luau), at another speed and two at once. Only those of guns
 -- that are in the game are given out, so nothing else is loaded.
 -- NOBODY HAS LISTENED TO THESE YET.

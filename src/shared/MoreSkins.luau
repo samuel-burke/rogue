@@ -5,7 +5,7 @@
 -- it is loaded, and no picture of it has to be uploaded.
 --
 --   MoreSkins.IN                    what is in the game
---   MoreSkins.add(list, boost)      Skins.luau puts them in with its own
+--   MoreSkins.add(list)             Skins.luau puts them in with its own
 --   MoreSkins.sheet(...), .color(...)   for client/Paint.luau
 --
 -- Taking a number out later is safe. Whoever has won it keeps it in the save, sees the plain
@@ -24,7 +24,7 @@ type Design = {
 	number: number,
 	id: string,
 	name: string,
-	rarity: "Standard" | "Rare" | "Legendary",
+	rarity: "Standard" | "Rare" | "Epic",
 	slots: { string },
 	color: Color3, -- with a surface of its own: what it is mostly, for the menu, and while nothing is uploaded
 	glow: Color3?,
@@ -38,18 +38,18 @@ local CAR = { "Vehicle" }
 local ALL = { "Sidearm", "Rifle", "Shotgun", "Vehicle" }
 
 MoreSkins.DESIGNS = {
-	-- Legendary guns. They share the odds of the three there are: more of them makes each one
-	-- rarer, and no more of them come.
+	-- Guns with a surface and a sound of their own. Samuel, Jan 1: they "should be epic
+	-- category. Legendary needs a new blender model."
 	{
-		number = 1, id = "AirGap", name = "AIR GAP", rarity = "Legendary", slots = { "Sidearm" }, color = rgb(222, 224, 222), glow = rgb(98, 244, 222),
+		number = 1, id = "AirGap", name = "AIR GAP", rarity = "Epic", slots = { "Sidearm" }, color = rgb(222, 224, 222), glow = rgb(98, 244, 222),
 		sounds = { { name = "AirGap" }, { name = "AirGapSeal", share = 0.9 } },
 	},
 	{
-		number = 3, id = "Reentry", name = "REENTRY", rarity = "Legendary", slots = { "Rifle" }, color = rgb(168, 172, 178), glow = rgb(255, 150, 80),
+		number = 3, id = "Reentry", name = "REENTRY", rarity = "Epic", slots = { "Rifle" }, color = rgb(168, 172, 178), glow = rgb(255, 150, 80),
 		sounds = { { name = "Reentry" }, { name = "ReentryBurn", share = 0.9 } },
 	},
 	{
-		number = 4, id = "ZeroDay", name = "ZERO DAY", rarity = "Legendary", slots = { "Rifle" }, color = rgb(40, 16, 18), glow = rgb(255, 60, 36),
+		number = 4, id = "ZeroDay", name = "ZERO DAY", rarity = "Epic", slots = { "Rifle" }, color = rgb(40, 16, 18), glow = rgb(255, 60, 36),
 		sounds = { { name = "ZeroDay" }, { name = "ZeroDayShort", share = 0.8 } },
 	},
 	-- Patterns
@@ -67,22 +67,21 @@ MoreSkins.DESIGNS = {
 } :: { Design }
 
 -- The designs that are in, as the skins they are.
-function MoreSkins.add(list: { any }, boost: number)
+function MoreSkins.add(list: { any })
 	for _, design in MoreSkins.DESIGNS do
 		if not table.find(MoreSkins.IN, design.number) then
 			continue
 		end
-		local isLegend = design.rarity == "Legendary"
+		local isWhole = design.rarity == "Epic"
 		for _, slot in design.slots do
 			table.insert(list, {
-				id = if isLegend then design.id else slot .. design.id,
+				id = if isWhole then design.id else slot .. design.id,
 				slot = slot,
 				name = design.name,
 				rarity = design.rarity,
 				color = design.color,
 				glow = design.glow,
-				sheet = if isLegend then design.id else nil,
-				boost = if isLegend then boost else nil,
+				sheet = if isWhole then design.id else nil,
 				sounds = design.sounds,
 				accent = design.accent,
 				pattern = if design.isPattern then design.id else nil,

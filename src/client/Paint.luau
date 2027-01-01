@@ -115,7 +115,7 @@ local function cover(part: BasePart, model: Instance, skin: Skins.Skin)
 			part.Color = skin.glow
 		end
 		return
-	elseif part.Material == Enum.Material.Neon or isBare(part, model) then
+	elseif skin.model or part.Material == Enum.Material.Neon or isBare(part, model) then
 		return
 	end
 	local own = part:FindFirstChildOfClass("SurfaceAppearance")
@@ -184,7 +184,7 @@ local function watchPlayer(player: Player)
 	if player.Character then
 		onCharacter(player.Character)
 	end
-	for _, slot in Skins.SLOTS do
+	for _, slot in Skins.GUNS do
 		player:GetAttributeChangedSignal(Skins.attribute(slot)):Connect(function()
 			for _, model in if player.Character then player.Character:GetChildren() else {} do
 				dress(model)
@@ -198,7 +198,7 @@ end
 local function watchVehicle(model: Instance)
 	local function skinOf(): Skins.Skin?
 		local skin = Skins.get(model:GetAttribute("Paint"))
-		return if skin and skin.slot == "Vehicle" then skin else nil
+		return if skin and not table.find(Skins.GUNS, skin.slot) then skin else nil
 	end
 	model:GetAttributeChangedSignal("Paint"):Connect(function()
 		Paint.put(model, skinOf())
