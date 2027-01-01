@@ -200,7 +200,9 @@ return function(t)
 			t.ok((Search.SITES[after].small == nil) == (site.small ~= nil))
 			if site.small then
 				local flee = Search.SITES[Search.flee(random, index, been)]
-				t.ok(flee.small and flee ~= site and flee.bank == site.bank, `{site.name} to {flee.name}`)
+				-- The bridges stand, so it may cross the water, or it would only go to and fro.
+				t.ok(flee.small and flee ~= site, `{site.name} to {flee.name}`)
+				t.ok(math.sqrt((flee.x - site.x) ^ 2 + (flee.z - site.z) ^ 2) < 700, `{site.name} to {flee.name} is too far to go after it`)
 			end
 		end
 		for _ = 1, 20 do

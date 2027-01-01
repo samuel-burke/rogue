@@ -24,7 +24,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local HuntOrder = require(ReplicatedStorage.Shared.HuntOrder)
 local Search = require(ReplicatedStorage.Shared.Search)
+local Tricks = require(ReplicatedStorage.Shared.Tricks)
 local HuntWall = require(script.Parent.HuntWall)
+local TrickWall = require(script.Parent.TrickWall)
 local Kit = require(script.Parent.ScreenKit)
 local MapWall = require(script.Parent.MapWall)
 local PhaseHud = require(script.Parent.PhaseHud)
@@ -44,6 +46,7 @@ export type View = {
 	isNet: boolean?, -- it moves between all the places of shared/Search.luau
 	fix: HuntWall.Fix?, -- and is somewhere in this circle
 	heard: string?, -- what was heard there
+	clues: { Tricks.Clue }?, -- and all else they know about it
 }
 type Order = { id: number, name: string, word: string, line: number, hour: number, place: string?, endsAt: number, seconds: number }
 
@@ -124,6 +127,7 @@ function HuntHud.view(value: unknown): View?
 		isNet = data.net == true,
 		fix = if type(data.fix) == "table" and type(data.fix.x) == "number" and type(data.fix.z) == "number" and type(data.fix.r) == "number" then data.fix else nil,
 		heard = if type(data.heard) == "string" and Search.SOUNDS[data.heard] then data.heard else nil,
+		clues = if data.clues ~= nil then TrickWall.read(data.clues) else nil,
 	}
 end
 
@@ -705,6 +709,7 @@ local function startWall(round: Instance)
 			isNet = view.isNet,
 			fix = view.fix,
 			heard = view.heard,
+			clues = view.clues,
 		}, lastShift ~= nil and lastShift ~= shift)
 		lastShift = shift
 		sheet.Visible = true

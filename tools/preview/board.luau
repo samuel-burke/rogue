@@ -54,6 +54,9 @@ for _, name in { "RequestBlock", "RequestAntenna", "RequestCut", "RequestStall",
 	world.new("RemoteEvent", name).Parent = round
 end
 local HUNTS = {
+	-- While they look for it: the circle, the ring of an echo, and what was heard.
+	clues = { stage = "Hold", trace = 5, most = 12, ready = 1, net = true, fix = { x = 430, z = 150, r = 300 }, heard = "HUM", clues = { { kind = "Echo", from = 598, to = 688 }, { kind = "Sound", word = "HUM" } },
+		out = { "DEPOT", "STATION", "TOWN HALL", "LOOKOUT", "CROSSING", "FERRY", "RANGER POST", "BEACON", "FREIGHT", "SLUICE" }, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = {} },
 	start = { stage = "Hold", trace = 2, most = 12, ready = 0, out = {}, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = {} },
 	found = { stage = "Hold", trace = 9, most = 12, ready = 2, place = "DEPOT", out = { "STATION", "PLANT" }, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = {} },
 	strike = { stage = "Strike", trace = 9, most = 12, ready = 2, place = "STATION", out = { "DEPOT" }, plugs = { "STRIKE", "RADAR", "COMMS" }, pulled = { "RADAR" } },

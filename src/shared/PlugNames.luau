@@ -41,6 +41,9 @@ PlugNames.WAY_TIPS = {
 	Arms = "Those arms are folded into armor until they strike.",
 	Light = "That light is looking for somebody.",
 	Battery = "No power in that lock. Not every battery out there is a good one.",
+	Breakers = "That lock was built for one load. It does not take an amp more.",
+	Mirrors = "That laser is its own. So are the mirrors, and they only move in the dark.",
+	Shutters = "That core has to look out to hurt anybody.",
 } :: { [string]: string }
 PlugNames.SAY = {
 	decoy = "Not that one. It was a trap.",

@@ -24,6 +24,7 @@ local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local Nerve = require(ReplicatedStorage.Shared.Nerve)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Search = require(ReplicatedStorage.Shared.Search)
+local Tricks = require(ReplicatedStorage.Shared.Tricks)
 local AirDefence = require(script.Parent.AirDefence)
 local Credits = require(script.Parent.Credits)
 local CoreLever = require(script.Parent.CoreLever)
@@ -44,6 +45,7 @@ local SiloNews = require(script.Parent.SiloNews)
 local Sortie = require(script.Parent.Sortie)
 local GarageDoor = require(script.Parent.GarageDoor)
 local Smash = require(script.Parent.Smash)
+local TrickSites = require(script.Parent.TrickSites)
 local Upgrades = require(script.Parent.Upgrades)
 
 local BEAT = 0.1
@@ -190,7 +192,7 @@ local function wayTo(current: HuntDay.Day): Sortie.Hunt
 			local isStrike = HuntDay.leave(current)
 			isBriefed = false
 			if isStrike and not current.isKnown then
-				say("It is somewhere in the circle.", "Plain")
+				say(Tricks.SAYS[current.trick.name] or "It is somewhere in the circle.", "Plain")
 			end
 			return isStrike
 		end,
@@ -206,6 +208,7 @@ local function wayTo(current: HuntDay.Day): Sortie.Hunt
 		mission = if small then nil else Hideouts.KINDS[place],
 		small = small,
 		runs = current.runs,
+		far = TrickSites.far(current),
 		onRan = function()
 			HuntDay.ran(current)
 		end,
@@ -234,6 +237,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	set.hasRoads = Config.WideMap
 	set.net = Config.WideMap
 	set.opening = Today.opening()
+	TrickSites.begin(set.number, set.been)
 	local current = HuntDay.new(random, count(), set)
 	day = current
 	if Config.Horde then
@@ -473,7 +477,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 				Sortie.hunt(wayTo(current))
 			elseif effect.kind == "Moved" then
 				if current.trace > 0 then
-					HideSites.beam(effect.from, effect.to)
+					TrickSites.moved(effect.from, effect.to, effect.via)
 				end
 				HideSites.show(current.site)
 				if effect.isOut then
@@ -507,7 +511,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 		end
 		if current.isNet and result == nil then
 			HideSites.show(current.site)
-			if HideSites.isSeen(current.site) then
+			if TrickSites.step(current, dt) then
 				HuntDay.seen(current)
 			end
 			if current.stage == "Strike" then
@@ -537,6 +541,7 @@ function Hunt.run(count: () -> number, options: HuntDay.Options?): Result
 	Outposts.stop()
 	Line.stop()
 	Sortie.endHunt()
+	TrickSites.stop()
 	HideSites.show(nil)
 	share("HuntOrder", nil)
 	say(

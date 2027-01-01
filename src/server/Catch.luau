@@ -23,10 +23,20 @@ local SLOW, FAST = 0.5, 0.12
 local Catch = {}
 
 -- `index` is the place in HidePlaces.LIST, `runs` how often it has got away on this trip.
--- `ran` is told when it does again.
-function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: () -> ()): Mission.Mission
-	local it = Rules.new(strike.crew(), math.min(strike.level, 2), runs)
-	local mast = HideSites.mast(index)
+-- `ran` is told when it does again. `far`: the mast is at another place (Tricks.luau), and it
+-- can be brought down before anybody is near the machine.
+function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: () -> (), far: { index: number, seconds: number }?): Mission.Mission
+	local mastAt = if far then far.index else index
+	local function new(): Rules.Catch
+		local it = Rules.new(strike.crew(), math.min(strike.level, 2), runs)
+		if far then
+			it.left += far.seconds - Rules.SECONDS
+			it.isFar = true
+		end
+		return it
+	end
+	local it = new()
+	local mast = HideSites.mast(mastAt)
 	local isClosed, isTracked = false, false
 	local extra = 0 -- guards that were waiting for them
 	local beat, isLit = 0, false
@@ -56,7 +66,7 @@ function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: (
 		untrack()
 		setHead(false)
 		if way and mast then
-			HideSites.fell(index, way)
+			HideSites.fell(mastAt, way)
 			Mission.sparks(mast.head, 1.6)
 			strike.tell("Mast", mast.foot)
 			strike.say("It is cut off. It has only this one place now.", "Good")
@@ -97,8 +107,10 @@ function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: (
 			end
 			local event = Rules.step(it, dt, near, mast ~= nil and Rules.canRun(runs))
 			if event == "Sends" then
-				track()
-				strike.say("It is sending itself out, up the mast.", "Bad")
+				if not isTracked then
+					track()
+				end
+				strike.say(if far then "It is sending itself out, over there." else "It is sending itself out, up the mast.", "Bad")
 				strike.tell("Sends", middle)
 			elseif event == "Stuck" then
 				strike.say("It has nowhere left to go.", "Good")
@@ -111,7 +123,7 @@ function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: (
 				return
 			end
 		end
-		if it.stage == "Sends" and mast then
+		if (it.stage == "Sends" or (far and it.stage == "Waits")) and mast then
 			beat -= dt
 			if beat <= 0 then
 				isLit = not isLit
@@ -138,6 +150,9 @@ function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: (
 		leave = function()
 			-- Whoever has come this far has the machine in sight.
 			HideSites.open(false)
+			if far and not isTracked then
+				track()
+			end
 		end,
 		step = step,
 		mayPull = function()
@@ -179,8 +194,8 @@ function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: (
 			untrack()
 			setHead(false)
 			HideSites.open(false)
-			it = Rules.new(strike.crew(), math.min(strike.level, 2), runs)
-			mast = HideSites.mast(index)
+			it = new()
+			mast = HideSites.mast(mastAt)
 			carWas = nil
 		end,
 		view = function(): Hideouts.View
@@ -188,7 +203,8 @@ function Catch.start(strike: Mission.Strike, index: number, runs: number, ran: (
 				kind = "Catch",
 				step = it.stage,
 				n = if it.stage == "Sends" then math.max(0, math.ceil(it.left)) else nil,
-				at = if mast then { x = math.round(mast.foot.X), y = 14, z = math.round(mast.foot.Z) } else nil,
+				-- Not the far one: the line in the sky leads there.
+				at = if mast and not far then { x = math.round(mast.foot.X), y = 14, z = math.round(mast.foot.Z) } else nil,
 			}
 		end,
 		close = function()

@@ -22,7 +22,9 @@ WANT = next((a.split(",") for a in ARGS[2:] if "=" not in a and a != "plain"), N
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets")
 FILES = {"RogueCar": "car/car.glb", "RogueProps": "props/props.glb", "RogueWater": "props2/props2_water.glb", "RogueMachines": "props2/props2.glb", "RogueYard": "props3/props3.glb",
          "RogueBasement": "basement/basement.glb", "RogueTower": "tower/tower.glb", "RogueGear": "gear/gear.glb", "RogueCountry": "country/country.glb", "RogueSilo": "silo/silo.glb",
-         "RogueIndustry": "industry/industry.glb", "RogueTown": "town/town.glb"}
+         "RogueIndustry": "industry/industry.glb", "RogueTown": "town/town.glb",
+         "RogueHides": "hides/hides.glb", "RogueHideGates": "hidegates/hidegates.glb", "RogueEon": "eon/eon.glb",
+         "RogueEonLocks": "eonlocks/eonlocks.glb", "RogueRifle": "rifle/rifle.glb"}
 # eye, what it looks at, lens in mm, how bright the sky is (a minus is dusk), exposure
 SHOTS = {
     "power": ((18.5, -12.6, 25.5), (32, -15.5, 2), 20, .25, .9),
@@ -45,7 +47,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # The meshes, each about its own middle, turned as Studio turns them.
-meshes, baked = {}, {}
+meshes, baked, plain = {}, {}, {}
+# Where the pictures of an atlas are not on this machine: about the colour of it, by name.
+PLAIN = [("Brick", (.47, .33, .27)), ("Gate|Shutter|Mast|Stack|Truss|Drum|Rail", (.36, .39, .42)), ("Timber|Lookout|Jetty|Pole|Nailed|Crate|Planks|Semaphore", (.38, .30, .23)),
+         ("Cover|Abut|Pier|Dam|Tunnel|Span|CoolTower", (.44, .45, .44)), ("Rock", (.30, .29, .27)), ("Sheet|Tank|Solar|Fan", (.42, .46, .48)), ("Red", (.42, .17, .13)), ("Green|Pipe", (.27, .34, .27)), ("Stone|WallTop|Clock|Shop|House", (.53, .51, .47))]
 def surface(folder, atlas, kept={}):
     """The four pictures of an atlas (docs/BLENDER_MODELS.md), where they lie on this machine. Nil without them."""
     file = os.path.join(A, folder, "textures", atlas + "_%s.png")
@@ -70,7 +75,7 @@ for key, file in [*FILES.items(), ("RogueIndustry", "industry/industry2.glb")]:
         continue
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(A, file))
-    parts = json.load(open(os.path.join(A, os.path.dirname(file), "parts.json"))) if key in ("RogueIndustry", "RogueTown") else {"props": {}}
+    parts = json.load(open(os.path.join(A, os.path.dirname(file), "parts.json"))) if key in ("RogueIndustry", "RogueTown", "RogueHides", "RogueHideGates", "RogueEon") else {"props": {}}
     atlas = {n: q.get("atlas", parts.get("atlas")) for q in parts["props"].values() for n, i in q["meshes"].items() if not i.get("plain")}
     for o in set(bpy.data.objects) - before:
         if o.type == "MESH" and o.name in names and names[o.name] not in meshes:
@@ -78,9 +83,12 @@ for key, file in [*FILES.items(), ("RogueIndustry", "industry/industry2.glb")]:
             me.transform(AX.inverted() @ o.matrix_world)                      # back to the game's axes
             lo = V([min(v.co[k] for v in me.vertices) for k in range(3)]); hi = V([max(v.co[k] for v in me.vertices) for k in range(3)])
             me.transform(HALF @ M.Translation(-(lo + hi) / 2))
-            me.materials.clear()
+            own = o.data.materials[0] if o.data.materials else None; me.materials.clear()
+            if own and own.use_nodes and any(n.type == "TEX_IMAGE" for n in own.node_tree.nodes): baked[names[o.name]] = own      # its pictures are in the file
             meshes[names[o.name]] = (me, hi - lo)
-            if o.name in atlas: baked[names[o.name]] = surface("industry", atlas[o.name])   # both are baked there
+            if o.name in atlas and not baked.get(names[o.name]):
+                if not surface("industry", atlas[o.name]): plain[names[o.name]] = next((c for w, c in PLAIN if re.search(w, o.name)), (.48, .49, .48))
+                baked[names[o.name]] = surface("industry", atlas[o.name])   # both are baked there
         bpy.data.objects.remove(o)
 
 LOOK = {"Pavement": (0, .92), "Asphalt": (0, .9), "Brick": (0, .92), "Wood": (0, .8), "WoodPlanks": (0, .85), "Slate": (0, .85), "Pebble": (0, .95), "Rock": (0, .95), "Grass": (0, .95), "LeafyGrass": (0, .95), "Metal": (.3, .55), "DiamondPlate": (.7, .45), "Concrete": (0, .92), "Ground": (0, .95), "Fabric": (0, .95), "Glass": (0, .08), "SmoothPlastic": (.05, .55), "Ice": (0, .2)}
@@ -173,6 +181,7 @@ def put(name, me, at, scale, mat):
 FONT = None
 missing = set()
 for p in WORLD["parts"]:
+    if p.get("mesh") in plain and min(p["color"]) > .97: p = {**p, "color": plain[p["mesh"]], "material": "Concrete"}
     if p["name"] in ("Hill", "Horizon", "Window") or p["class"] == "TrussPart": continue
     mat = material(p)
     if p.get("mesh"):
@@ -182,11 +191,14 @@ for p in WORLD["parts"]:
         put(p["name"], me, p["at"], [a / max(b, 1e-4) for a, b in zip(p["size"], size)], baked.get(p["mesh"]) or mat)
     else:
         put(p["name"], BASIC[p["class"][:-4] if p["class"] in ("WedgePart", "CornerWedgePart") else p.get("shape") if p.get("shape") in BASIC else "Block"], p["at"], p["size"], mat)
-    if p.get("text") and ("Sign" in p["name"] or "NamePlate" in p["name"]):                              # words on signs, on the part's front
+    if p.get("text") and ("Sign" in p["name"] or "NamePlate" in p["name"] or p.get("ink")):                              # words on signs, on the part's front
         cu = bpy.data.curves.new("t", "FONT"); cu.body = "\n".join(p["text"]); cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.size = min(p["size"][1] * .62 / len(p["text"]), p["size"][0] * 1.35 / max(map(len, p["text"])))
         o = bpy.data.objects.new("t", cu); scene.collection.objects.link(o)
         o.matrix_world = AX @ matrix(p["at"]) @ M.Translation(V((0, 0, -p["size"][2] / 2 - .02))) @ M.Rotation(math.pi, 4, "Y")
-        t = bpy.data.materials.new("t"); t.use_nodes = True; t.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.02, .025, .03, 1) if sum(p["color"]) > 1.5 else (.7, .68, .6, 1); cu.materials.append(t)
+        t = bpy.data.materials.new("t"); t.use_nodes = True
+        if p.get("ink"):                                                   # a display: it glows in its own colour
+            ink = [c ** 2.2 for c in p["ink"]]; q = t.node_tree.nodes["Principled BSDF"]; q.inputs["Base Color"].default_value = (*ink, 1); q.inputs["Emission Color"].default_value = (*ink, 1); q.inputs["Emission Strength"].default_value = p.get("glow", 0); cu.materials.append(t); continue
+        t.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.02, .025, .03, 1) if sum(p["color"]) > 1.5 else (.7, .68, .6, 1); cu.materials.append(t)
 print("no mesh for", sorted(missing))
 
 # The hills and the water, which are terrain in the game (tools/preview/country.luau).
@@ -282,7 +294,7 @@ for l in WORLD["lights"]:
 w = bpy.data.worlds.new("W"); scene.world = w; w.use_nodes = True; sky = w.node_tree.nodes["Background"]
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); scene.collection.objects.link(cam); scene.camera = cam
 cam.data.clip_end = 3000
-R = scene.render; R.engine = "CYCLES"; scene.cycles.samples = SPP; scene.cycles.use_denoising = True; scene.cycles.max_bounces = 5
+R = scene.render; R.engine = "CYCLES"; scene.cycles.samples = SPP; scene.cycles.use_denoising = True; scene.cycles.max_bounces = 5; scene.cycles.transparent_max_bounces = 64
 W = int(next((a[5:] for a in ARGS if a.startswith("wide=")), 1440)); R.resolution_x, R.resolution_y = W, W * 9 // 16; R.use_persistent_data = True
 scene.view_settings.view_transform = "Standard" if "plain" in ARGS else "AgX" if "AgX" in [i.identifier for i in type(scene.view_settings).bl_rna.properties["view_transform"].enum_items] else "Filmic"
 os.makedirs(OUT, exist_ok=True)

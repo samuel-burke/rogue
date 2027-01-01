@@ -561,6 +561,47 @@ return function(t)
 		t.eq(#s.read("Hunt").plugs, 2)
 	end)
 
+	t.test("the wide map: its mast is somewhere else, or nothing is lit, and the strike knows", function()
+		if not IS_WIDE then
+			return
+		end
+		for _, trick in { "FarMast", "Dark", "Double" } do
+			local s = setup(2)
+			local workspace = s.world.services.Workspace
+			workspace:SetAttribute("WideMap", true)
+			local props = s.world.stubs["src/server/Props"]
+			props.place, props.stand = function() end, function() end
+			props.swap, props.hide, props.stretch, props.layer = function(_, part) return part end, function() end, function() end, function() end
+			s.world.load("src/server/HideSites").build(workspace)
+			workspace:SetAttribute("HuntPlace", "TUNNEL")
+			workspace:SetAttribute("HuntTrick", trick)
+			local said = {}
+			s.round:GetAttributeChangedSignal("HuntSay"):Connect(function()
+				table.insert(said, s.read("HuntSay").text)
+			end)
+			s.go({ number = 2, kind = "First" })
+			s.world.run(1, 0.1)
+			workspace:SetAttribute("HuntTrace", 4)
+			s.world.run(0.5, 0.1)
+			t.ok(s.way and s.way.small, "the way is open")
+			t.eq(s.way.far ~= nil, trick == "FarMast", trick)
+			t.ok(s.read("Hunt").clues, "and the wall has something to go by")
+			t.ok(s.way.onLeave())
+			s.world.run(0.3, 0.1)
+			t.ok(string.find(said[#said], s.world.load("src/shared/Tricks").SAYS[trick], 1, true), said[#said])
+			-- Somebody is at its door.
+			local site = s.world.load("src/shared/HidePlaces").LIST[s.way.small]
+			local root = s.crew[1].Character.HumanoidRootPart
+			root.Position = roblox.Vector3.new(site.x, 3, site.z + 250)
+			s.world.run(0.3, 0.1)
+			t.eq(s.crew[1]:GetAttribute("Crackle") ~= nil, trick == "Dark", "the radio")
+			root.Position = roblox.Vector3.new(site.x, 3, site.z + 20)
+			s.world.run(0.3, 0.1)
+			t.eq(s.read("Hunt").place, "TUNNEL", trick)
+			t.eq(s.crew[1]:GetAttribute("Crackle"), nil)
+		end
+	end)
+
 	t.test("the day it comes to you: what is held shows where it is, what is not costs the base", function()
 		for _, isHeld in { true, false } do
 			local s = setup(2)

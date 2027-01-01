@@ -21,7 +21,8 @@ Catch.RAM = 9 -- studs from its foot
 Catch.SPEED = 24 -- studs a second
 
 export type Stage = "Waits" | "Sends" | "Stuck" | "Gone"
-export type Catch = { stage: Stage, left: number, hits: number, needed: number }
+-- `isFar`: the mast stands at another place, and can be broken before it sends.
+export type Catch = { stage: Stage, left: number, hits: number, needed: number, isFar: boolean? }
 
 -- `runs` is how often it has got away on this trip, `level` 0 to 2.
 function Catch.new(crew: number, level: number, runs: number): Catch
@@ -52,9 +53,13 @@ function Catch.step(it: Catch, dt: number, near: number, canRun: boolean): ("Sen
 	return nil
 end
 
+local function isOpen(it: Catch): boolean
+	return it.stage == "Sends" or (it.isFar == true and it.stage == "Waits")
+end
+
 -- One bullet. True if that was the last it needed.
 function Catch.hit(it: Catch): boolean
-	if it.stage ~= "Sends" then
+	if not isOpen(it) then
 		return false
 	end
 	it.hits += 1
@@ -67,7 +72,7 @@ end
 
 -- The car, that far from the foot of it and that fast.
 function Catch.ram(it: Catch, away: number, speed: number): boolean
-	if it.stage == "Sends" and away <= Catch.RAM and speed >= Catch.SPEED then
+	if isOpen(it) and away <= Catch.RAM and speed >= Catch.SPEED then
 		it.stage = "Stuck"
 		return true
 	end

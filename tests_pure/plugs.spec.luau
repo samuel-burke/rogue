@@ -107,7 +107,7 @@ return function(t)
 		for _ = 1, 30 do
 			t.ok(Hide.takeTrail(bag, quiet, r) ~= "Blackout")
 			local way = Hide.takeWay(bag, Ways.ALL, r, function(name) return Ways.fits(name, 16, quiet) end)
-			t.ok(way == "Liar" or way == "Light" or way == "Battery", way)
+			t.ok(Ways.NEEDS[way].isQuiet and way ~= "Shutters" and way ~= "Bolts", way)
 		end
 	end)
 
@@ -218,7 +218,7 @@ return function(t)
 			for level = 1, 5 do
 				local fight = new(way, level)
 				t.ok(Ways.NEEDS[way], way)
-				run(fight, Ways.BURNS_OUT + 5)
+				run(fight, Ways.BURNS_OUT_IDLE + 5)
 				t.ok(fight.isFree, way)
 			end
 		end
@@ -304,7 +304,7 @@ return function(t)
 		Ways.press(fight, 1, `Cable{dead}`, events)
 		t.eq(count(events, "Hit"), 1)
 		for _ = 1, 5 do
-			run(fight, 1)
+			run(fight, 3)
 			if not fight.isFree then
 				Ways.press(fight, 1, `Cable{Ways.liveCable(fight)}`, {})
 			end
@@ -351,7 +351,12 @@ return function(t)
 			for index = 1, fight.need do
 				t.ok(Ways.press(fight, 1, `Switch{index}`, {}))
 				if index < fight.need then
-					run(fight, 1, function() return { body(1, 0, 20) } end)
+					t.ok(not Ways.isOn(fight, `Switch{index + 1}`), "no power until it has looked")
+					for _ = 1, 20 do
+						if not Ways.isOn(fight, `Switch{index + 1}`) then
+							run(fight, 1, function() return { body(1, 0, 20) } end)
+						end
+					end
 				end
 			end
 			t.ok(fight.isFree)
@@ -363,7 +368,7 @@ return function(t)
 			return { body(1, at.X, at.Z) }
 		end)
 		t.ok(count(events, "Call") >= 1)
-		t.ok(Ways.isOn(fight, "Switch1"), "it has popped out again")
+		t.eq(fight.pressed[1], nil, "it has popped out again")
 		local hidden = new("Light", 1)
 		t.eq(count(run(hidden, 20, function()
 			local at = Ways.lightAt(hidden.light, hidden.clock)
@@ -380,7 +385,7 @@ return function(t)
 					if one.isFull == wants and not fight.isFree and (wants or hits == 0) then
 						t.ok(Ways.press(fight, 1, `Battery{index}`, {}))
 						t.ok(not Ways.isOn(fight, "Battery1") and not Ways.isOn(fight, "Battery2"), "one at a time")
-						hits += count(run(fight, 0.1, function() return { body(1, 0, -4) } end), "Hit")
+						hits += count(run(fight, if wants then 3 else 0.1, function() return { body(1, 0, -4) } end), "Hit")
 					end
 				end
 			end
@@ -429,7 +434,11 @@ return function(t)
 		Puller.watch(w)
 		s.Nest = w.load("src/server/Nest")
 		local swarm = w.new("Folder", "Swarm")
-		w.services.Workspace.Raycast = function() return nil end
+		-- No walls, but there is ground.
+		w.services.Workspace.Raycast = function(_, from, way)
+			local isDown = way.Y < 0 and math.abs(way.X) + math.abs(way.Z) < 0.01
+			return if isDown and s.nest then { Position = Vector3.new(from.X, s.nest.frame.Position.Y, from.Z) } else nil
+		end
 		s.nest = s.Nest.build(w.services.Workspace, swarm, "FUEL", { "STRIKE", "RADAR", "COMMS" }, {
 			onPull = function(plug)
 				table.insert(s.pulls, plug)
@@ -592,6 +601,74 @@ return function(t)
 		t.ok(fight.isFree)
 		t.eq(s.people[1].player:GetAttribute("Burden"), nil)
 		t.ok(stand.take.Enabled)
+	end)
+
+	t.test("breakers are thrown by hand, and the lock lets go at just that much", function()
+		local s = setup()
+		local stand, fight = s.open("RADAR", "Breakers")
+		local more = fight.more
+		for _ = 1, fight.need do
+			for mask = 1, 2 ^ #more.amps - 1 do
+				local sum = 0
+				for index, amp in more.amps do
+					sum += if bit32.btest(mask, 2 ^ (index - 1)) then amp else 0
+				end
+				if sum == more.target then
+					for index in more.amps do
+						if bit32.btest(mask, 2 ^ (index - 1)) then
+							t.ok(Puller.press(s.boxes().pieces[`Breaker{index}`].prompt, s.people[1].player), index)
+						end
+					end
+					break
+				end
+			end
+			t.eq(s.share("Lock").view.load, s.share("Lock").view.target)
+			s.world.run(1.7)
+		end
+		t.ok(fight.isFree)
+		t.eq(s.people[1].humanoid.Health, 100)
+		s.world.run(0.1)
+		t.ok(stand.take.Enabled)
+	end)
+
+	t.test("the core takes rounds only from whoever can see it, and gives the others back", function()
+		local s = setup()
+		local stand, fight = s.open("COMMS", "Shutters")
+		local target = s.boxes().pieces.Core.model
+		s.people[1].humanoid.Health = 100000
+		local function fire(x, z)
+			s.targets[target](s.people[1].player, { much = 1, from = stand.frame * Vector3.new(x, 3, z) })
+		end
+		for _ = 1, 20 do
+			fire(0, 12) -- from behind the box
+		end
+		t.eq(fight.done, 0)
+		t.ok(s.people[1].humanoid.Health < 100000)
+		for _ = 1, 3000 do
+			if fight.isFree then
+				break
+			end
+			fire(0, -12)
+			s.world.run(0.05)
+		end
+		t.ok(fight.isFree)
+		t.eq(s.targets[target], nil, "nobody shoots at it any more")
+	end)
+
+	t.test("mirrors have their prompts only in the dark", function()
+		local s = setup()
+		local _, fight = s.open("RADAR", "Mirrors")
+		t.eq(fight.way, "Mirrors")
+		local prompt = s.boxes().pieces.Mirror1.prompt
+		s.people[1].humanoid.Health = 100000
+		for _ = 1, 400 do
+			s.world.run(0.05)
+			if fight.isFree then
+				break
+			end
+			t.eq(prompt.Enabled, fight.more.phase == "Dark")
+			t.eq(s.share("Lock").view.path ~= nil, fight.more.phase == "Lit")
+		end
 	end)
 
 	t.test("alone it never has more than two guards up, however loud it screams", function()

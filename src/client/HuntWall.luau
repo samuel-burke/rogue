@@ -30,7 +30,9 @@ local HuntDay = require(ReplicatedStorage.Shared.HuntDay)
 local HuntMap = require(ReplicatedStorage.Shared.HuntMap)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local Search = require(ReplicatedStorage.Shared.Search)
+local Tricks = require(ReplicatedStorage.Shared.Tricks)
 local Kit = require(script.Parent.ScreenKit)
+local TrickWall = require(script.Parent.TrickWall)
 
 local W, H = 1680, 480
 local TALL = math.ceil((HuntMap.Z1 - HuntMap.Z0) * HuntMap.SCALE) -- all of the country, of which it shows H
@@ -65,6 +67,7 @@ export type State = {
 	isNet: boolean?, -- with the small places of shared/HidePlaces.luau
 	fix: Fix?, -- the circle it is in
 	heard: string?, -- what was heard there: a key of Search.SOUNDS
+	clues: { Tricks.Clue }?, -- with that, all they know about it (TrickWall.luau)
 }
 export type Fix = { x: number, z: number, r: number }
 export type Prep = { watched: string?, shut: string?, count: number?, how: string?, locked: string? }
@@ -290,6 +293,7 @@ function HuntWall.new(page: Frame): Wall
 	local warning = Kit.text(top, BAR_X, BAR_Y + BAR_H + 5, 400, 32, 28, PAPER)
 	warning.Name = "Warning"
 	warning.TextWrapped = false
+	local showClues = TrickWall.new(top, pins, BAR_X, BAR_Y + BAR_H + 5, BAR_W)
 
 	Kit.text(top, LEFT_X, 24, SIDE_W, 30, 28, QUIET).Text = "EON STILL HAS"
 	local plugs: { [string]: { label: TextLabel, strike: Frame, lock: TextLabel } } = {}
@@ -352,7 +356,8 @@ function HuntWall.new(page: Frame): Wall
 			one.strike.Visible = not isIn
 			one.lock.Visible = isIn and prep ~= nil and prep.locked == plug
 		end
-		warning.Text = if state.heard and not prep then `HEARD: {string.upper((string.gsub(Search.SOUNDS[state.heard], "%.$", "")))}` else HuntWall.warning(prep)
+		showClues(state.clues)
+		warning.Text = if state.clues then "" elseif state.heard and not prep then `HEARD: {string.upper((string.gsub(Search.SOUNDS[state.heard], "%.$", "")))}` else HuntWall.warning(prep)
 
 		reach.Text = HuntWall.reach(state.ready, state.isSilent)
 		reach.TextColor3 = if state.ready > 0 then PAPER else QUIET

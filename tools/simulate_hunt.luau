@@ -16,6 +16,8 @@
 -- three missions, which are played on their own rules (tools/hideout_players.luau).
 -- ROGUE_GAMES=build/games.json takes the times at the consoles from what
 -- tools/simulate_games.luau has measured, game by game, in place of one guess for all.
+-- NET=1 (with ROGUE_WIDE=1) is what the game really plays on the wide map: EON moves about
+-- between all its places and they have to find it (tools/search_players.luau).
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -75,6 +77,20 @@ local PLAYERS = {
 	{ name = "good", game = 7.5, more = 1.2, walk = 4, bomber = 0.93, call = 0.95, guard = 3, loss = 0.01, risk = 0.027, pull = { 8.1, 8.3, 8.4, 8.6 } },
 }
 
+-- ROGUE_PULLS=build/pulls.json takes the seconds for a plug from what simulate_plugs has
+-- measured for a crew of that size (`table`), with the looking for the box on top.
+local LOOKS = { ["new"] = 7, ["used to it"] = 4.5, ["good"] = 3 }
+local pulls = process.env.ROGUE_PULLS and serde.decode("json", fs.readFile(process.env.ROGUE_PULLS))
+if pulls then
+	local isCrew = (tonumber(process.args[1]) or 1) > 1
+	for _, who in PLAYERS do
+		for level = 1, 4 do
+			-- A crew is given a quarter off below, and this was measured with a crew.
+			who.pull[level] = (pulls[who.name][level] + LOOKS[who.name]) / (if isCrew then 0.75 else 1)
+		end
+	end
+end
+
 local measured = process.env.ROGUE_GAMES and serde.decode("json", fs.readFile(process.env.ROGUE_GAMES))
 -- Seconds at a console, once there.
 local function atConsole(random, who, item)
@@ -110,7 +126,10 @@ local function harder(day)
 	return day.posted / 2 + Nerve.step(day.nerve) * 0.8
 end
 local missions = { count = {}, seconds = {}, bad = {} }
-local function strike(random, day, who, skill, size)
+local NET = Sim and process.env.NET == "1"
+local Searchers = if NET then require("./search_players") else nil
+-- `road` is for a crew that has driven there already.
+local function strike(random, day, who, skill, size, road)
 	local seed = random:NextInteger(1, 1000000)
 	local level = HuntDay.place(day)
 	local kind = Hideouts.KINDS[HuntDay.SITES[day.site].part]
@@ -119,7 +138,7 @@ local function strike(random, day, who, skill, size)
 		return guards * who.guard + pulling(day, who, size, 0) + (size - 1) * wakes * who.guard + 7
 	end
 	-- The road there and back, and the core on it.
-	local seconds, result = 31, "Won"
+	local seconds, result = road or 31, "Won"
 	local risk = who.loss + who.risk * (size * 0.5 + harder(day))
 	if kind == "Sneak" then
 		-- Going round is quiet and longer.
@@ -179,6 +198,7 @@ local function play(seed, crew, who, goal, options, habits)
 	local random = newRandom(seed)
 	options = table.clone(options or {})
 	options.hasRoads = habits ~= nil
+	options.net = NET
 	if not habits or habits == "Forget" then
 		options.mind = nil
 	end
@@ -192,6 +212,7 @@ local function play(seed, crew, who, goal, options, habits)
 		hands[index] = { freeAt = 0 }
 	end
 	local out = nil -- a strike: when it is back
+	local trip, log = nil, {} -- with NET
 	local jobs = {} -- { at, fn }
 	local result, firstStrike, gaps, lastEvent = nil, nil, 0, 0
 	local isCalm = 0
@@ -293,6 +314,9 @@ local function play(seed, crew, who, goal, options, habits)
 			silo.gone = day.isLaunched or nil
 			break
 		end
+		if trip then
+			trip.step(STEP)
+		end
 		-- What waits for as long as it takes is not in the way of a strike.
 		local pressing = 0
 		for _, item in alarms do
@@ -386,6 +410,58 @@ local function play(seed, crew, who, goal, options, habits)
 				end
 			end
 			trips.posted += day.posted
+			if NET then
+				out = math.huge
+				hands[1].freeAt = math.huge
+				-- What the wall said as they left.
+				local entry = { at = day.clock, dots = day.trace, heard = day.heard, isKnown = day.isKnown, kind = day.kind, trick = day.trick.name, clue = day.clues[1] }
+				trip = Searchers.trip(random, day, who, {
+					later = later,
+					fight = function(it, road, over)
+						local small = HuntDay.isSmall(day)
+						entry.mission = if small then "Catch" else Hideouts.KINDS[HuntDay.SITES[day.site].part]
+						entry.site, entry.found = day.site, day.clock - entry.at
+						local seconds, result
+						if small then
+							seconds = HuntDay.guards(day) * who.guard + pulling(day, who, 1, 0) + 7
+							result = if random:NextNumber() < who.loss + who.risk * (0.5 + harder(day)) then "Lost" else "Won"
+						else
+							seconds, result = strike(random, day, who, Sim.PLAYERS[table.find(PLAYERS, who)], day.allowed, road)
+						end
+						later(seconds * random:NextNumber(0.85, 1.25), function()
+							over(result)
+						end)
+					end,
+					over = function(result, road, it)
+						entry.result, entry.looked, entry.ran, entry.start, entry.fooled = result, it.looked, it.ran, it.start, it.fooled
+						entry.site = entry.site or day.site
+						table.insert(log, entry)
+						local size = day.allowed
+						-- Lost means on the way, or there.
+						later(if result == "Lost" then 4 else road, function()
+							out, trip = nil, nil
+							hands[1].freeAt = day.clock
+							entry.back = day.clock - entry.at
+							if day.stage ~= "Strike" then
+								return
+							end
+							if result == "Gone" then
+								HuntDay.gone(day)
+							elseif result == "Lost" then
+								HuntDay.coreLost(day)
+							else
+								if result == "Won" then
+									for index = 1, size do
+										HuntDay.pull(day, plugs[index])
+									end
+								end
+								HuntDay.home(day)
+							end
+						end)
+					end,
+				})
+				continue
+			end
 			local seconds, isLost, isGone
 			if Sim then
 				local result
@@ -478,7 +554,7 @@ local function play(seed, crew, who, goal, options, habits)
 			end
 		end
 	end
-	return { isWin = result, seconds = day.clock, base = day.base, left = #day.plugs, grade = HuntDay.grade(day, result), first = firstStrike or day.clock, stats = day.stats, calm = isCalm / day.clock, held = HuntDay.heldList(day), trips = trips, silo = silo }
+	return { isWin = result, seconds = day.clock, base = day.base, left = #day.plugs, grade = HuntDay.grade(day, result), first = firstStrike or day.clock, stats = day.stats, calm = isCalm / day.clock, held = HuntDay.heldList(day), trips = trips, silo = silo, log = log }
 end
 
 -- The last night. The first one flies, the rest hold the base. Somebody who waits
@@ -570,12 +646,14 @@ local function playGame(seed, crew, who, goal, habits)
 	local game_ = Campaign.new(newRandom(seed), tonumber(process.env.KNOWN))
 	local seconds, days = 60, 0
 	local silo = {}
+	local logs = {}
 	local trips = { warned = 0, sealed = 0, posted = 0, gone = 0, strikes = 0, inDays = 0 }
 	while true do
 		local kind = Campaign.nextDay(game_)
 		days += 1
 		local r = play(seed * 31 + days * 977, crew, who, goal, { kind = kind, number = game_.day, held = game_.held, base = Campaign.base(game_, crew), been = game_.been, mind = game_.mind, nerve = game_.nerve }, habits)
 		seconds += r.seconds + 70
+		table.insert(logs, { kind = kind, log = r.log, isWin = r.isWin })
 		trips.inDays += r.seconds
 		trips.strikes += r.stats.strikes
 		for name, much in r.trips do
@@ -587,14 +665,14 @@ local function playGame(seed, crew, who, goal, habits)
 		game_.isLaunched = r.silo.gone == true
 		Campaign.finish(game_, r.isWin, r.base, r.held, r.stats.fooled, crew, r.stats.caught)
 		if Campaign.isLost(game_) then
-			return { result = if game_.isLaunched then "Launched" else "Lost", seconds = seconds, days = days, trips = trips, silo = silo }
+			return { result = if game_.isLaunched then "Launched" else "Lost", seconds = seconds, days = days, trips = trips, silo = silo, logs = logs }
 		elseif Campaign.isReady(game_) then
 			break
 		end
 	end
 	local n = playNight(seed * 13 + 5, crew, who, 2, { held = game_.held, base = Campaign.base(game_, crew), nerve = game_.nerve })
 	silo.night = n.isCounted or nil
-	return { result = n.result, seconds = seconds + n.seconds, days = days, trips = trips, silo = silo }
+	return { result = n.result, seconds = seconds + n.seconds, days = days, trips = trips, silo = silo, logs = logs }
 end
 
 local crew = tonumber(process.args[1] or "1") or 1
@@ -619,6 +697,138 @@ if process.args[2] == "all" then
 			end
 		end
 		print(line)
+	end
+	return
+end
+
+-- How much one hunt is like the one before, and like the nine before: where they went, in
+-- which order, what told them and what they did there.
+if process.args[2] == "repeats" then
+	if not NET then
+		print("only with NET=1 ROGUE_WIDE=1")
+		return
+	end
+	local Search = require("../src/shared/Search")
+	local function share(a, b)
+		return if b == 0 then 0 else a * 100 / b
+	end
+	print(`\nHow alike hunts are, one after the other: a crew of {crew}, {RUNS} times ten hunts in a row, two plugs at a time`)
+	for _, who in PLAYERS do
+		local pairs_, sameFirst, samePlaces, sameJobs, sameClue, sameWay, common, all = 0, 0, 0, 0, 0, 0, 0, 0
+		local firsts, jobs, clues, ways, orders, tens, most = 0, 0, 0, 0, 0, 0, 0
+		local visits, trips, bare, kinds, tricks, nothing, known, looked, found, n = {}, 0, 0, {}, {}, 0, 0, 0, 0, 0
+		local atStart, kindsOfClue, fooled, byTrick = {}, {}, 0, {}
+		for run = 1, RUNS do
+			local days = {}
+			local game_ = 0
+			while #days < 10 do
+				game_ += 1
+				local r = playGame(run * 7919 + game_ * 104729, crew, who, 2)
+				for _, one in r.logs do
+					if #days < 10 and #one.log > 0 then
+						table.insert(days, one.log)
+					end
+				end
+			end
+			tens += 1
+			local seenFirst, seenJob, seenClue, seenWay, seenOrder, countFirst = {}, {}, {}, {}, {}, {}
+			local was = nil
+			for _, log in days do
+				local places, job, clue, way, set = {}, {}, {}, {}, {}
+				for _, e in log do
+					local name = Search.SITES[e.site].name
+					table.insert(places, name)
+					set[name] = true
+					visits[name] = (visits[name] or 0) + 1
+					trips += 1
+					if e.mission then
+						kinds[e.mission] = (kinds[e.mission] or 0) + 1
+						found += e.found
+						n += 1
+					else
+						nothing += 1
+					end
+					known += if e.isKnown then 1 else 0
+					looked += e.looked
+					fooled += e.fooled
+					local one = byTrick[if (e.mission or "Catch") == "Catch" then e.trick else e.mission] or { n = 0, found = 0, ran = 0, bad = 0, all = 0 }
+					byTrick[if (e.mission or "Catch") == "Catch" then e.trick else e.mission] = one
+					one.n += 1
+					one.found += e.found or 0
+					one.ran += e.ran
+					one.all += e.back or 0
+					one.bad += if e.result == "Won" then 0 else 1
+					tricks[e.trick] = (tricks[e.trick] or 0) + 1
+					-- What they had to go by: a clue (with what it said), or only the circle.
+					local told = if e.clue then `{e.clue.kind} {e.clue.word or e.clue.from // 90}` else "Circle"
+					kindsOfClue[string.match(told, "%a+")] = (kindsOfClue[string.match(told, "%a+")] or 0) + 1
+					atStart[told] = (atStart[told] or 0) + 1
+					table.insert(clue, told)
+					table.insert(job, e.mission or "None")
+					-- The whole of what a trip asks: how to find it, and what to do there.
+					table.insert(way, `{string.gsub(told, " .*", "")} {e.trick} {e.mission or "None"}`)
+				end
+				local now = { first = places[1], places = table.concat(places, ","), jobs = table.concat(job, ","), clue = table.concat(clue, ","), way = table.concat(way, ","), set = set }
+				seenFirst[now.first], seenJob[now.jobs], seenClue[clue[1]], seenWay[now.way], seenOrder[now.places] = true, true, true, true, true
+				countFirst[now.first] = (countFirst[now.first] or 0) + 1
+				if was then
+					pairs_ += 1
+					sameFirst += if was.first == now.first then 1 else 0
+					samePlaces += if was.places == now.places then 1 else 0
+					sameJobs += if was.jobs == now.jobs then 1 else 0
+					sameClue += if was.clue == now.clue then 1 else 0
+					sameWay += if was.way == now.way then 1 else 0
+					for name in set do
+						all += 1
+						common += if was.set[name] then 1 else 0
+					end
+				end
+				was = now
+			end
+			local function size(t)
+				local c = 0
+				for _ in t do
+					c += 1
+				end
+				return c
+			end
+			firsts += size(seenFirst)
+			jobs += size(seenJob)
+			clues += size(seenClue)
+			ways += size(seenWay)
+			orders += size(seenOrder)
+			local top = 0
+			for _, c in countFirst do
+				top = math.max(top, c)
+			end
+			most += top
+		end
+		print(string.format("\n%s: %.1f trips a hunt, %d%% with the place known as they left, %.1f wrong places looked at first, %.0f s to find it, %d%% found nothing, at a wrong door %d%%", who.name, trips / tens / 10, share(known, trips), looked / trips, found / math.max(1, n), share(nothing, trips), share(fooled, trips)))
+		print(string.format("  two in a row    same first place %d%%, same places in the same order %d%%, same missions in the same order %d%%, same clues %d%%, all of finding and doing the same %d%%, places met again %d%%", share(sameFirst, pairs_), share(samePlaces, pairs_), share(sameJobs, pairs_), share(sameClue, pairs_), share(sameWay, pairs_), share(common, all)))
+		print(string.format("  ten in a row    %.1f first places (one of them %.1f times), %.1f orders of places, %.1f of missions, %.1f first clues, %.1f ways of finding and doing", firsts / tens, most / tens, orders / tens, jobs / tens, clues / tens, ways / tens))
+		local function list(t)
+			local names = {}
+			for name, count in t do
+				table.insert(names, { name, count })
+			end
+			table.sort(names, function(a, b)
+				return a[2] > b[2]
+			end)
+			local out = {}
+			for _, one in names do
+				table.insert(out, string.format("%s %d%%", one[1], share(one[2], trips)))
+			end
+			return table.concat(out, ", ")
+		end
+		print(`  places          {list(visits)}`)
+		print(`  missions        {list(kinds)}`)
+		print(`  clues           {list(kindsOfClue)}`)
+		for _, name in { "Plain", "Double", "FarMast", "Dark", "Sneak", "Hold", "Convoy" } do
+			local one = byTrick[name]
+			if one then
+				print(string.format("    %-8s %3d%% of trips  %3.0f s to find it  got away %.2f times  %3.0f s in all  went wrong %d%%", name, share(one.n, trips), one.found / one.n, one.ran / one.n, one.all / one.n, share(one.bad, one.n)))
+			end
+		end
 	end
 	return
 end

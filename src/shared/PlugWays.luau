@@ -102,8 +102,18 @@ export type Fight = {
 	-- Battery
 	batteries: { { at: Vector3, isFull: boolean, isGone: boolean } },
 	held: number?,
+	slotTo: number, -- its slot is shut until then
 	told: { [string]: boolean },
+	-- All of them
+	actedAt: number, -- when somebody last did something about it
+	tried: number, -- seconds of that. Standing by does not wear a lock out
+	nagAt: number,
+	isSettling: boolean, -- Light: no power on the switches until it has looked
+	more: any, -- what the ways of PlugMore.luau keep
 }
+
+local CrewScale = require(script.Parent.CrewScale)
+local PlugMore = require(script.Parent.PlugMore)
 
 local PlugWays = {}
 
@@ -121,6 +131,12 @@ PlugWays.NEEDS = {
 	Battery = { room = 7, isQuiet = true },
 } :: { [string]: { room: number, hasCar: boolean?, hasSky: boolean?, isQuiet: boolean? } }
 
+-- And those of PlugMore.luau.
+for _, name in PlugMore.ALL do
+	table.insert(PlugWays.ALL, name)
+	PlugWays.NEEDS[name] = PlugMore.NEEDS[name]
+end
+
 function PlugWays.fits(way: string, room: number, site: { hasCar: boolean, hasSky: boolean, isQuiet: boolean }): boolean
 	local needs = PlugWays.NEEDS[way]
 	return room >= needs.room and (site.hasCar or not needs.hasCar) and (site.hasSky or not needs.hasSky) and (needs.isQuiet == true or not site.isQuiet)
@@ -134,6 +150,9 @@ PlugWays.PLUG = Vector3.new(0, 3.6, FRONT + 0.5)
 PlugWays.TAKE_REACH = 8
 PlugWays.SOFTER_AFTER, PlugWays.SOFTER_AGAIN = 40, 65 -- seconds, and it is a level easier
 PlugWays.BURNS_OUT = 100 -- and then EON loses the lock by itself
+-- Those three count only while somebody is at it. Whoever waits it out waits this long.
+PlugWays.BURNS_OUT_IDLE = 300
+local STILL_AT_IT, NAG = 14, 20 -- seconds since anybody did something, and it sends for a guard
 
 PlugWays.BOLTS = { 3, 4, 4, 5, 5 }
 PlugWays.BOLT_ROUNDS = { 1, 1, 2, 2, 2 }
@@ -142,7 +161,7 @@ local WINDOW = { 7, 6.2, 5.5, 5, 4.5 } -- seconds to shoot them all
 local BOLT_SHOCK, BOLT_SHOCK_REACH = 8, 9
 PlugWays.BOLT_AT = { Vector3.new(-1.3, 5.7, FRONT - 0.2), Vector3.new(1.3, 5.7, FRONT - 0.2), Vector3.new(-1.3, 1.7, FRONT - 0.2), Vector3.new(1.3, 1.7, FRONT - 0.2), Vector3.new(0, 3.7, FRONT - 0.2) }
 
-local YANKS = { 1, 1, 2, 2, 3 }
+local YANKS = { 1, 2, 2, 3, 3 }
 PlugWays.YANK = { 24, 28, 32, 36, 40 } -- studs a second. The car does 120
 PlugWays.HOOK_REACH = 9 -- from the car
 PlugWays.ROPE_LEAST, PlugWays.ROPE_MOST = 22, 52
@@ -151,46 +170,50 @@ PlugWays.HOOK_AT = Vector3.new(0, 3.4, FRONT - 0.5)
 local SHOTS = { 1, 2, 2, 3, 3 }
 local SHOT_PAST = 18 -- a shot goes on this far behind whoever it was for
 
-PlugWays.LINES = { 2, 2, 2, 3, 3 } -- it jumps to another cable that often, less one
+PlugWays.LINES = { 2, 2, 3, 3, 4 } -- it jumps to another cable that often, less one
 local TALK = 1.9
 local PAUSE = { 1.3, 1.1, 0.9, 0.8, 0.7 }
 local NOTS = { 0, 0.1, 0.18, 0.24, 0.3 } -- how often it warns of the right one
-PlugWays.SHOCK = 16
+PlugWays.SHOCK = 22
+local SPARES = 2.6 -- seconds until it has other lines up, after a wrong cut
 PlugWays.CABLE_AT = { Vector3.new(5.6, 0, -2.6), Vector3.new(3.5, 0, -2.2), Vector3.new(-3.5, 0, -2.2), Vector3.new(-5.6, 0, -2.6), Vector3.new(7.7, 0, -3) }
 
 local TELL = { 1.05, 0.92, 0.82, 0.74, 0.68 }
 local SWEEP = { 0.85, 0.76, 0.69, 0.64, 0.6 }
 local GAP = { 1.1, 0.8, 0.6, 0.5, 0.4 }
-local DROP, FOLLOWS, BACK = 0.16, 0.35, 0.5
+local DROP, FOLLOWS, BACK = 0.16, 0.22, 0.5 -- it looks away sooner than it did: at the hardest nobody had time to step aside
 PlugWays.LOW_DAMAGE, PlugWays.HIGH_DAMAGE = 14, 20
 PlugWays.LOW_REACH, PlugWays.HIGH_REACH = 10, 9
 PlugWays.HIGH_RADIUS = 2.7
 PlugWays.LOW_TALL = 1.3 -- feet over this are over the arm
-PlugWays.ARM_HITS = { 4, 5, 6, 7, 8 } -- a bullet is 1, and the hub counts double
-PlugWays.LIMP = { 12, 10.5, 9, 8, 7 }
+PlugWays.ARM_HITS = { 4.5, 6, 7.5, 9, 10 } -- a bullet is 1, and the hub counts double
+-- Times that, from one to twelve people: here they do all shoot at the same one.
+PlugWays.ARM_TOUGH = { 1, 2, 3, 3.9, 4.8, 5.6, 6.4, 7.2, 8, 8.8, 9.5, 10.2 }
+PlugWays.LIMP = { 12, 11.5, 11, 11, 11 }
 PlugWays.LOW_ARM = Vector3.new(4.8, 0, -1)
 PlugWays.HIGH_ARM = Vector3.new(0, 8.6, -0.6)
 
-PlugWays.SWITCHES = { 2, 3, 3, 4, 5 }
-local SPEED = { 8, 9, 10.5, 12, 13.5 }
+PlugWays.SWITCHES = { 2, 3, 3, 4, 4 }
+local SPEED = { 10, 11.5, 13, 15, 17 }
 local TURN = { 1.5, 1.2, 0.9, 0.7, 0.5 }
 local DOUBLES = { 0, 0.2, 0.3, 0.4, 0.45 } -- how often it turns back half way
 local LOOK, STARES = 1.05, 1.1
 PlugWays.LIGHT, PlugWays.STARE = 3.5, 4
-PlugWays.GRACE = 0.3 -- in the light this long is seen
+PlugWays.GRACE = 0.22 -- in the light this long is seen
 local RED = 1.8
 PlugWays.EYE_HITS = 4
 PlugWays.BLIND = 3.2
 local EYE_ARMOR = 6
 PlugWays.LAMP_AT = Vector3.new(0, 9.2, -0.8)
 local SWEEP_X, SWEEP_Z = 14, { -4.5, -13 }
-PlugWays.SWITCH_AT = { Vector3.new(-7, 0, -6), Vector3.new(7, 0, -7), Vector3.new(0, 0, -13), Vector3.new(-11, 0, -12), Vector3.new(11, 0, -13) }
+PlugWays.SWITCH_AT = { Vector3.new(-7, 0, -6), Vector3.new(7, 0, -7), Vector3.new(0, 0, -13), Vector3.new(-11, 0, -12), Vector3.new(11, 0, -13), Vector3.new(-5, 0, -15), Vector3.new(6, 0, -12) }
 
-PlugWays.BATTERIES = { 2, 3, 3, 4, 4 }
-local FULL = { 1, 1, 1, 2, 2 }
+PlugWays.BATTERIES = { 3, 4, 4, 5, 6 }
+local FULL = { 1, 2, 2, 3, 3 }
+local SLOT_SHUT = 2.5 -- seconds, after a flat one
 PlugWays.SLOT_REACH = 5.5
 PlugWays.SLOT_AT = Vector3.new(0, 1.6, FRONT - 0.3)
-PlugWays.BATTERY_AT = { Vector3.new(-13, 0, -9), Vector3.new(13, 0, -10), Vector3.new(4, 0, -16), Vector3.new(-6, 0, -17) }
+PlugWays.BATTERY_AT = { Vector3.new(-13, 0, -9), Vector3.new(13, 0, -10), Vector3.new(4, 0, -16), Vector3.new(-6, 0, -17), Vector3.new(-10, 0, -14), Vector3.new(11, 0, -15), Vector3.new(-9, 0, -5), Vector3.new(9, 0, -5.5) }
 
 local CALLS = { 15, 13, 11, 10, 9 } -- seconds between two of its calls for a guard, where it calls
 local FLAT = Vector3.new(1, 0, 1)
@@ -214,8 +237,13 @@ end
 
 -- Easier once they have been at it for long.
 function PlugWays.level(fight: Fight): number
-	local less = if fight.clock >= PlugWays.SOFTER_AGAIN then 2 elseif fight.clock >= PlugWays.SOFTER_AFTER then 1 else 0
+	local less = if fight.tried >= PlugWays.SOFTER_AGAIN then 2 elseif fight.tried >= PlugWays.SOFTER_AFTER then 1 else 0
 	return math.max(1, fight.level - less)
+end
+
+-- So many more of something for a crew than for somebody alone.
+local function more(crew: number, first: number, second: number): number
+	return if crew >= second then 2 elseif crew >= first then 1 else 0
 end
 
 local function flat(a: Vector3, b: Vector3): number
@@ -253,12 +281,14 @@ local function free(fight: Fight, events: { Event })
 end
 
 local function callGuard(fight: Fight, events: { Event })
-	table.insert(events, { kind = "Call", count = if fight.crew >= 3 then 2 else 1 })
+	table.insert(events, { kind = "Call", count = 1 + more(fight.crew, 3, 7) })
 end
 
 local function newArm(name: "Low" | "High"): Arm
 	return { name = name, mood = "Rest", from = 0, ends = 0, target = nil, spot = Vector3.zero, isSet = false, hits = 0, done = {}, clear = {} }
 end
+
+local KIT: PlugMore.Kit = { level = PlugWays.level, put = put, free = free, call = callGuard, more = more }
 
 -- `isClear` says whether something can stand there. Without it everything can.
 function PlugWays.new(way: string, level: number, crew: number, room: number, random: Random, isClear: ((Vector3) -> boolean)?): Fight
@@ -304,24 +334,30 @@ function PlugWays.new(way: string, level: number, crew: number, room: number, ra
 		switches = {},
 		batteries = {},
 		held = nil,
+		slotTo = 0,
 		told = {},
+		actedAt = 0,
+		tried = 0,
+		nagAt = NAG,
+		isSettling = false,
+		more = nil,
 	}
 	level = fight.level
 	if way == "Bolts" then
 		fight.phase = "Wait"
 		fight.ends = 1
-		fight.need = PlugWays.BOLT_ROUNDS[level]
+		fight.need = PlugWays.BOLT_ROUNDS[level] + more(crew, 5, 9)
 		fight.order = mix(random, PlugWays.BOLTS[level])
 		fight.callAt = if level >= 2 then 6 else math.huge
 	elseif way == "Tow" then
-		fight.need = YANKS[level]
+		fight.need = YANKS[level] + more(crew, 6, 13)
 	elseif way == "Crossfire" then
-		fight.need = SHOTS[level]
+		fight.need = SHOTS[level] + more(crew, 5, 9)
 		fight.callAt = 0.6
 	elseif way == "Liar" then
-		fight.need = PlugWays.LINES[level]
+		fight.need = PlugWays.LINES[level] + more(crew, 4, 13)
 		-- On the first try alone there is one less to doubt.
-		local count = if level <= 1 and crew <= 1 then 3 elseif level >= 4 then 5 else 4
+		local count = if level <= 1 and crew <= 1 then 3 elseif level >= 4 or crew >= 4 then 5 else 4
 		for index = 1, count do
 			fight.cables[index] = "Dead"
 		end
@@ -330,18 +366,27 @@ function PlugWays.new(way: string, level: number, crew: number, room: number, ra
 	elseif way == "Arms" then
 		fight.arms = { newArm("Low"), newArm("High") }
 	elseif way == "Light" then
-		fight.need = PlugWays.SWITCHES[level]
+		fight.need = PlugWays.SWITCHES[level] + more(crew, 4, 8)
 		local at = Vector3.new(fight.side * SWEEP_X, 0, SWEEP_Z[1]) * spread(fight)
 		fight.light.a, fight.light.b = at, at
 		for index = 1, fight.need do
 			fight.switches[index] = put(fight, PlugWays.SWITCH_AT[index], isClear)
 		end
 	elseif way == "Battery" then
-		local count = PlugWays.BATTERIES[level]
-		fight.need = FULL[level]
+		local count = PlugWays.BATTERIES[level] + more(crew, 3, 7)
+		fight.need = FULL[level] + more(crew, 3, 7)
 		local spots = mix(random, #PlugWays.BATTERY_AT)
 		for index = 1, count do
-			fight.batteries[index] = { at = put(fight, PlugWays.BATTERY_AT[spots[index]], isClear), isFull = index <= FULL[level], isGone = false }
+			fight.batteries[index] = { at = put(fight, PlugWays.BATTERY_AT[spots[index]], isClear), isFull = index <= fight.need, isGone = false }
+		end
+	end
+	local rules = PlugMore.of(way)
+	if rules then
+		fight.more = rules.new(fight, KIT, isClear)
+		if not fight.more then
+			-- Something stands in the way of all of it. This one fits anywhere.
+			fight.way = "Breakers"
+			fight.more = (PlugMore.of("Breakers") :: any).new(fight, KIT, isClear)
 		end
 	end
 	return fight
@@ -349,6 +394,10 @@ end
 
 -- What there is to build for it.
 function PlugWays.gear(fight: Fight): { Gear }
+	local rules = PlugMore.of(fight.way)
+	if rules then
+		return rules.gear(fight)
+	end
 	local list: { Gear } = {}
 	if fight.way == "Bolts" then
 		for index in fight.order do
@@ -383,13 +432,17 @@ end
 function PlugWays.isOn(fight: Fight, key: string): boolean
 	if fight.isFree or fight.clock < fight.shutTo then
 		return false
+	end
+	local rules = PlugMore.of(fight.way)
+	if rules then
+		return rules.isOn(fight, key)
 	elseif key == "Hook" then
 		return fight.holder == nil and not fight.isHooked
 	elseif fight.way == "Liar" then
 		local state = fight.cables[numberOf(key)]
 		return state == "Live" or state == "Dead"
 	elseif fight.way == "Light" then
-		return key ~= "Eye" and fight.pressed[numberOf(key)] == nil
+		return key ~= "Eye" and not fight.isSettling and fight.pressed[numberOf(key)] == nil
 	elseif fight.way == "Battery" then
 		local one = fight.batteries[numberOf(key)]
 		return fight.held == nil and one ~= nil and not one.isGone
@@ -405,8 +458,11 @@ function PlugWays.view(fight: Fight): { [string]: any }
 	local function time(at: number): number
 		return math.round(at * 100) / 100
 	end
+	local rules = PlugMore.of(fight.way)
 	if fight.isFree then
 		return {}
+	elseif rules then
+		return rules.view(fight)
 	elseif fight.way == "Bolts" then
 		return { phase = fight.phase, from = time(fight.from), ends = time(fight.ends), order = fight.order, got = fight.got, beat = PlugWays.BEAT[PlugWays.level(fight)] }
 	elseif fight.way == "Tow" then
@@ -427,11 +483,11 @@ function PlugWays.view(fight: Fight): { [string]: any }
 		for index = 1, fight.need do
 			down[index] = fight.pressed[index] ~= nil
 		end
-		return { mood = light.mood, from = time(light.from), ends = time(light.ends), a = spot(light.a), b = spot(light.b), radius = light.radius, down = down }
+		return { mood = light.mood, from = time(light.from), ends = time(light.ends), a = spot(light.a), b = spot(light.b), radius = light.radius, down = down, isOut = fight.isSettling }
 	end
 	local list = {}
 	for index, one in fight.batteries do
-		list[index] = { at = spot(one.at), bars = if one.isFull then 4 else 1 + (index % 2), isGone = one.isGone, isHeld = fight.held == index }
+		list[index] = { at = spot(one.at), bars = if one.isFull then 4 else (if fight.level >= 3 then 2 else 1) + (index % 2), isGone = one.isGone, isHeld = fight.held == index }
 	end
 	return { batteries = list, holder = fight.holder, done = fight.done, need = fight.need }
 end
@@ -603,7 +659,7 @@ local function stepCrossfire(fight: Fight, now: Now, events: { Event })
 	-- There has to be one up there to do it.
 	if now.guards == 0 and fight.clock >= fight.callAt then
 		fight.callAt = fight.clock + 4
-		table.insert(events, { kind = "Call", count = 1 })
+		callGuard(fight, events)
 	end
 end
 
@@ -686,9 +742,18 @@ local function cut(fight: Fight, id: number, index: number, events: { Event })
 		fight.shoutAt = fight.clock + 0.9
 		table.insert(events, { kind = "Show" })
 	elseif state == "Dead" then
-		fight.cables[index] = "Cut"
-		fight.shutTo = fight.clock + 0.8
-		table.insert(events, { kind = "Sound", name = "CableCut", at = PlugWays.CABLE_AT[index] })
+		-- It bites, and puts everything on its spare lines. Cutting one after the other
+		-- until it opens does not get anybody anywhere.
+		local live = fight.random:NextInteger(1, #fight.cables)
+		for other in fight.cables do
+			fight.cables[other] = if other == live then "Live" else "Dead"
+		end
+		fight.done = 0
+		fight.shutTo = fight.clock + SPARES
+		table.clear(fight.said)
+		fight.talksTo = 0
+		fight.shoutAt = fight.shutTo + 0.3
+		table.insert(events, { kind = "Sound", name = "LockShut", at = PlugWays.CABLE_AT[index] })
 		table.insert(events, { kind = "Hit", id = id, damage = PlugWays.SHOCK, way = Vector3.new(0, 0, -1) })
 		callGuard(fight, events)
 		table.insert(events, { kind = "Show" })
@@ -843,7 +908,7 @@ local function shootArm(fight: Fight, name: string, much: number, events: { Even
 		if arm.name == name and (arm.mood == "Tell" or arm.mood == "Swing") then
 			local level = PlugWays.level(fight)
 			arm.hits += much
-			if arm.hits >= PlugWays.ARM_HITS[level] - 0.01 then
+			if arm.hits >= PlugWays.ARM_HITS[level] * CrewScale.pick(PlugWays.ARM_TOUGH, fight.crew) - 0.01 then
 				table.insert(events, { kind = "Sound", name = "ArmLimp", at = if name == "Low" then PlugWays.LOW_ARM else PlugWays.HIGH_ARM })
 				set(fight, arm, "Limp", PlugWays.LIMP[level], events)
 				if fight.arms[1].mood == "Limp" and fight.arms[2].mood == "Limp" then
@@ -887,13 +952,29 @@ local function sweep(fight: Fight, events: { Event })
 	else
 		fight.side = -fight.side
 	end
-	local b = Vector3.new(goal, 0, fight.random:NextNumber(SWEEP_Z[2], SWEEP_Z[1]) * k)
+	local z = fight.random:NextNumber(SWEEP_Z[2], SWEEP_Z[1]) * k
+	-- It goes over one of the switches that are left, so that is no place to wait.
+	local left: { Vector3 } = {}
+	for index, at in fight.switches do
+		if fight.pressed[index] == nil and (at.X - a.X) * (goal - a.X) > 0 and math.abs(at.X - a.X) > 2 then
+			table.insert(left, at)
+		end
+	end
+	if #left > 0 then
+		local at = left[fight.random:NextInteger(1, #left)]
+		z = math.clamp(a.Z + (at.Z - a.Z) * (goal - a.X) / (at.X - a.X), -19 * k, -3)
+	end
+	local b = Vector3.new(goal, 0, z)
 	turnLight(fight, "Sweep", math.max(0.3, (b - a).Magnitude / SPEED[level]), a, b, events)
 end
 
 local function stepLight(fight: Fight, dt: number, bodies: { Body }, events: { Event })
 	local light, level, clock = fight.light, PlugWays.level(fight), fight.clock
 	local prey = fight.lookFor
+	-- Power comes back to the switches once the light has gone over them.
+	if fight.isSettling and not prey and light.mood == "Sweep" and clock >= light.from + (light.ends - light.from) * 0.6 then
+		fight.isSettling = false
+	end
 	if prey and (light.mood == "Sweep" or light.mood == "Turn") then
 		-- A switch went down. The light goes out: that is the warning.
 		fight.lookFor = nil
@@ -933,6 +1014,7 @@ local function stepLight(fight: Fight, dt: number, bodies: { Body }, events: { E
 				fight.lastPressed = nil
 			end
 			fight.lookFor = nil
+			fight.isSettling = true
 			turnLight(fight, "Red", RED, middle, body.at * FLAT, events)
 			callGuard(fight, events)
 			return
@@ -953,6 +1035,7 @@ local function pressSwitch(fight: Fight, index: number, events: { Event })
 		return
 	end
 	fight.lookFor = fight.switches[index]
+	fight.isSettling = true -- one at a time, however many they are
 	table.insert(events, { kind = "Show" })
 end
 
@@ -964,7 +1047,6 @@ local function shootEye(fight: Fight, much: number, events: { Event }): boolean
 	fight.eyeHits += much
 	if fight.eyeHits >= PlugWays.EYE_HITS - 0.01 then
 		local at = PlugWays.lightAt(light, fight.clock)
-		fight.lookFor = nil
 		turnLight(fight, "Blind", PlugWays.BLIND, at, at, events)
 	end
 	return true
@@ -999,7 +1081,7 @@ local function stepBattery(fight: Fight, bodies: { Body }, events: { Event })
 		return
 	end
 	one.at = body.at * FLAT
-	if flat(body.at, PlugWays.SLOT_AT) > PlugWays.SLOT_REACH or body.at.Z > FRONT then
+	if flat(body.at, PlugWays.SLOT_AT) > PlugWays.SLOT_REACH or body.at.Z > FRONT or fight.clock < fight.slotTo then
 		return
 	end
 	-- Into the slot.
@@ -1014,6 +1096,7 @@ local function stepBattery(fight: Fight, bodies: { Body }, events: { Event })
 			return
 		end
 	else
+		fight.slotTo = fight.clock + SLOT_SHUT
 		table.insert(events, { kind = "Sound", name = "LockShut", at = PlugWays.SLOT_AT })
 		table.insert(events, { kind = "Hit", id = body.id, damage = PlugWays.SHOCK, way = Vector3.new(0, 0, -1) })
 		callGuard(fight, events)
@@ -1028,7 +1111,11 @@ function PlugWays.press(fight: Fight, id: number, key: string, events: { Event }
 	if not PlugWays.isOn(fight, key) then
 		return false
 	end
-	if fight.way == "Tow" then
+	fight.actedAt = fight.clock
+	local rules = PlugMore.of(fight.way)
+	if rules and rules.press then
+		rules.press(fight, KIT, id, key, events)
+	elseif fight.way == "Tow" then
 		fight.holder = id
 		table.insert(events, { kind = "Sound", name = "HookOn", at = PlugWays.HOOK_AT })
 		table.insert(events, { kind = "Show" })
@@ -1052,10 +1139,15 @@ function PlugWays.press(fight: Fight, id: number, key: string, events: { Event }
 	return true
 end
 
--- Somebody has shot that. True if it did something.
-function PlugWays.shoot(fight: Fight, key: string, much: number, bodies: { Body }, events: { Event }): boolean
+-- Somebody has shot that. True if it did something. `from`: where they stand, `id`: who.
+function PlugWays.shoot(fight: Fight, key: string, much: number, bodies: { Body }, events: { Event }, from: Vector3?, id: number?): boolean
 	if fight.isFree then
 		return false
+	end
+	fight.actedAt = fight.clock
+	local rules = PlugMore.of(fight.way)
+	if rules then
+		return rules.shoot ~= nil and rules.shoot(fight, KIT, much, from, id, events)
 	elseif fight.way == "Bolts" then
 		return shootBolt(fight, numberOf(key), bodies, events)
 	elseif fight.way == "Arms" then
@@ -1066,15 +1158,39 @@ function PlugWays.shoot(fight: Fight, key: string, much: number, bodies: { Body 
 	return false
 end
 
+local function standsBefore(bodies: { Body }): boolean
+	for _, body in bodies do
+		if math.abs(body.at.X) < 3.5 and body.at.Z < FRONT and body.at.Z > -16 then
+			return true
+		end
+	end
+	return false
+end
+
 function PlugWays.step(fight: Fight, dt: number, now: Now): { Event }
 	local events: { Event } = {}
 	if fight.isFree then
 		return events
 	end
 	fight.clock += dt
-	if fight.clock >= PlugWays.BURNS_OUT then
+	if fight.isHooked or fight.held or (fight.way == "Crossfire" and now.guards > 0 and standsBefore(now.bodies)) then
+		fight.actedAt = fight.clock
+	end
+	if fight.clock - fight.actedAt < STILL_AT_IT then
+		fight.tried += dt
+		fight.nagAt = fight.actedAt + NAG
+	elseif fight.clock >= fight.nagAt and fight.clock < PlugWays.BURNS_OUT_IDLE then
+		fight.nagAt = fight.clock + NAG
+		if not PlugWays.NEEDS[fight.way].isQuiet and fight.way ~= "Crossfire" then
+			callGuard(fight, events)
+		end
+	end
+	local rules = PlugMore.of(fight.way)
+	if fight.tried >= PlugWays.BURNS_OUT or fight.clock >= PlugWays.BURNS_OUT_IDLE then
 		table.insert(events, { kind = "Tell", what = "burnt" })
 		free(fight, events)
+	elseif rules then
+		rules.step(fight, KIT, dt, now.bodies, events)
 	elseif fight.way == "Bolts" then
 		if fight.clock >= fight.callAt then
 			fight.callAt = fight.clock + CALLS[PlugWays.level(fight)] + 4

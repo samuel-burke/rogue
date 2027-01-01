@@ -46,6 +46,7 @@ local Nerve = require("./Nerve")
 local HuntOrder = require("./HuntOrder")
 local Search = require("./Search")
 local Silo = require("./Silo")
+local Tricks = require("./Tricks")
 
 export type Plug = "STRIKE" | "RADAR" | "COMMS"
 export type Stage = "Hold" | "Strike" | "Over"
@@ -77,7 +78,7 @@ export type Effect =
 	| { kind: "OrderOver" }
 	| { kind: "Board", board: HuntOrder.Board }
 	| { kind: "Found", place: string } -- the way there opens
-	| { kind: "Moved", from: number, to: number, isOut: boolean } -- to another place, by itself. `isOut`: they go straight on after it
+	| { kind: "Moved", from: number, to: number, isOut: boolean, via: number? } -- to another place, by itself. `isOut`: they go straight on after it. `via`: in two hops
 	| { kind: "Lost", isKept: boolean? } -- it has moved: that way is shut again. `isKept`: the car stays where it is
 	| { kind: "Help" } -- the crew at home takes one drone off the ones outside
 	| { kind: "Wake" } -- and here they let one more come
@@ -105,6 +106,8 @@ export type Day = {
 	isKnown: boolean, -- the crew knows which place it is
 	fix: Search.Fix?, -- the circle it is in
 	heard: string?, -- what was heard there
+	clues: { Tricks.Clue }, -- all they know about where it is, the circle aside
+	trick: Tricks.Trick, -- how it hides there
 	runs: number, -- how often it got away on this trip (`ran`)
 	out: { number }, -- places it is not at, as the crew knows
 	been: { [number]: number }, -- how often it has left each. Goes on from day to day
@@ -329,13 +332,21 @@ end
 local function settleIn(day: Day, site: number)
 	day.site = site
 	day.fix, day.heard, day.isKnown = nil, nil, false
+	day.clues, day.trick = {}, Tricks.plain()
 	day.isWarned = false
 	day.movesAt = day.clock + Search.stays(site, day.crew, day.kind == "Runner", false)
 end
 
 -- What the crew can tell from the circle.
 local function read(day: Day)
-	day.out = if day.isKnown then {} else Search.out(day.fix, day.heard, day.number == 1)
+	day.out = if day.isKnown then {} else Search.out(day.fix, nil, false)
+	-- On the first day the wall works it out for them, unless they have won before. After that
+	-- they do.
+	for site in if day.number == 1 and Nerve.step(day.nerve) <= 0 and not day.isKnown then Tricks.against(day.clues) else {} do
+		if not table.find(day.out, site) then
+			table.insert(day.out, site)
+		end
+	end
 	if not day.isKnown and #day.out == #day.sites - 1 then
 		day.isKnown = true
 	end
@@ -394,6 +405,39 @@ local function hurt(day: Day, amount: number)
 	end
 end
 
+-- One more thing about where it is (Tricks.luau).
+local function learn(day: Day)
+	if not day.isNet or day.stage ~= "Hold" or day.isSilent or day.isKnown then
+		return
+	end
+	local clue = Tricks.clue(day.random, day.been, day.site, day.clues)
+	if not clue then
+		return
+	end
+	table.insert(day.clues, clue)
+	day.heard = if clue.kind == "Sound" then clue.word else day.heard
+	read(day)
+	say(day, `{Tricks.says(clue)}{if day.isKnown then ` The {nameOf(day)}.` else ""}`, "Good", "Trace")
+end
+
+-- And how it hides there, once somebody may come.
+local function disguise(day: Day)
+	if not day.isNet or not day.isFound then
+		return
+	end
+	local left = {}
+	for site in if day.isKnown then {} else day.sites do
+		if not table.find(day.out, site) then
+			table.insert(left, site)
+		end
+	end
+	day.trick = Tricks.hide(day.random, day.been, day.site, left)
+	local line = Tricks.SAYS[day.trick.name]
+	if line and day.stage == "Strike" then
+		say(day, line, "Plain", "Trace") -- at home they hear it as they drive out (server/Hunt.luau)
+	end
+end
+
 -- Adds dots, or takes them. What has been found stays found.
 local function trace(day: Day, dots: number)
 	if day.stage ~= "Hold" or day.isSilent then
@@ -440,7 +484,7 @@ local function trace(day: Day, dots: number)
 			day.movesAt = day.clock + HuntDay.STAYS + (if day.crew == 1 then STAYS_ALONE else 0)
 		end
 		if not day.isKnown then
-			say(day, "EON is inside the circle. Go and look, or wait?", "Good", "Trace")
+			say(day, "EON is inside the circle.", "Good", "Trace") -- and then what else is known
 		elseif plain then
 			-- Two short sentences: there is room for two lines.
 			say(day, `EON is at the {nameOf(day)}{if day.kind == "Runner" then ", not for long" else ""}. {plain}`, "Good", "Trace")
@@ -449,11 +493,16 @@ local function trace(day: Day, dots: number)
 		else
 			say(day, `EON is at the {nameOf(day)}. Go now, or wait?`, "Good", "Trace")
 		end
+		learn(day)
+		disguise(day)
 		local taunt = Habits.taunt(prep) or Habits.expect(prep, HuntDay.ready(day))
 		if taunt then
 			table.insert(day.effects, { kind = "Eon", text = taunt })
 		end
 		return
+	end
+	if dots > 0 and day.isFound and #day.clues == 0 then
+		learn(day) -- it has moved since
 	end
 	local after = HuntDay.ready(day)
 	if after > before then
@@ -479,25 +528,17 @@ local function trace(day: Day, dots: number)
 	end
 end
 
--- Something was heard on the line, where it is.
-local function hear(day: Day)
-	if not day.isNet or day.stage ~= "Hold" or day.isSilent or day.isKnown or day.heard then
-		return
-	end
-	local sound = Search.SITES[day.site].hear
-	day.heard = sound
-	local wasKnown = day.isKnown
-	read(day)
-	say(day, `On the line: {string.lower(Search.SOUNDS[sound])}{if day.isKnown and not wasKnown then ` The {nameOf(day)}.` else ""}`, "Good", "Trace")
-end
-
 -- On to another place, by itself or because somebody came.
-local function move(day: Day, to: number, isOut: boolean)
+local function move(day: Day, to: number, isOut: boolean): number?
 	local from = day.site
 	local fix = day.fix
 	if day.isKnown then
 		local site = Search.SITES[from]
 		fix = { x = site.x, z = site.z, r = Search.REACH[#Search.REACH] }
+	end
+	local via = if isOut then nil else Tricks.hop(day.random, day.been, from, to)
+	if via and fix then
+		fix = { x = fix.x, z = fix.z, r = fix.r + Tricks.HOP_WIDER }
 	end
 	day.stats.moved += 1
 	day.been[from] = (day.been[from] or 0) + 1
@@ -506,7 +547,8 @@ local function move(day: Day, to: number, isOut: boolean)
 	if day.prep and Search.SITES[to].part == "NEAR" then
 		day.prep.shut, day.prep.watched = nil, nil -- one road, and no water
 	end
-	table.insert(day.effects, { kind = "Moved", from = from, to = to, isOut = isOut })
+	table.insert(day.effects, { kind = "Moved", from = from, to = to, isOut = isOut, via = via })
+	return via
 end
 
 -- A NEW DAY ------------------------------------------------------------------------
@@ -548,6 +590,8 @@ function HuntDay.new(random: Random, crew: number, options: Options?): Day
 		stage = "Hold",
 		trace = 0,
 		isFound = false,
+		clues = {},
+		trick = Tricks.plain(),
 		site = if isNet then Search.first(random, been, set.number or 1) else first(random, been),
 		sites = if isNet then Search.SITES :: any else HuntDay.SITES,
 		isNet = isNet,
@@ -895,11 +939,15 @@ function HuntDay.step(day: Day, dt: number, isEmpty: boolean?): { Effect }
 				local isKnown = day.trace > 0
 				local from = day.site
 				local to = if isOut then Search.flee(day.random, from, day.been) else Search.next(day.random, from, day.been, HuntDay.ready(day) >= 2)
-				move(day, to, isOut)
+				local via = move(day, to, isOut)
 				read(day)
-				if isKnown then
+				if via and isKnown then
+					say(day, "It has moved, and then it moved again.", "Bad", "Trace") -- who was looking?
+					learn(day)
+				elseif isKnown then
 					say(day, `It has moved. A red line went {Search.way(from, to)}.`, "Bad", "Trace")
 				end
+				disguise(day)
 			elseif day.isKnown and day.isFound and not day.isWarned and day.clock >= day.movesAt - Search.WARNS then
 				day.isWarned = true
 				say(day, `It is about to leave the {nameOf(day)}.`, "Bad", "Trace")
@@ -987,7 +1035,7 @@ function HuntDay.cleared(day: Day, site: string, left: number)
 		local step = Nerve.step(day.nerve)
 		trace(day, (if isQuick and step < Nerve.COVERED then 2 else 1) + (if isDuo then 1 else 0) + (if step <= Nerve.TRAIL and day.crew == 1 then 1 else 0))
 		if isQuick then
-			hear(day)
+			learn(day)
 		end
 	end
 	settle(day)
@@ -1151,12 +1199,12 @@ function HuntDay.answer(day: Day, id: number, isTrusted: boolean): boolean
 		day.stats.right += 1
 		say(day, "It was EON. Its own call gave it away.", "Good", "Caught")
 		trace(day, CALL_DOTS)
-		hear(day)
+		learn(day)
 	elseif isTrusted then
 		day.stats.right += 1
 		say(day, "Command has the line. Good trace.", "Good", "True")
 		trace(day, CALL_DOTS)
-		hear(day)
+		learn(day)
 	else
 		say(day, "That was really command. No help from them.", "Plain", "Refused")
 	end
@@ -1244,8 +1292,21 @@ function HuntDay.seen(day: Day)
 	if not day.isKnown then
 		day.isKnown = true
 		read(day)
-		say(day, `Red lights. It is at the {nameOf(day)}.`, "Good", "Trace")
+		say(day, if day.trick.name == "FarMast" then `It is at the {nameOf(day)}. Its mast is not.` elseif day.trick.name == "Dark" then `There. It is at the {nameOf(day)}.` else `Red lights. It is at the {nameOf(day)}.`, "Good", "Trace")
 	end
+end
+
+-- Somebody is at the door of the place that is only lit (Tricks.luau). True the first time.
+function HuntDay.fooled(day: Day): boolean
+	local trick = day.trick
+	if day.stage ~= "Strike" or trick.name ~= "Double" or trick.isSprung or day.isKnown then
+		return false
+	end
+	trick.isSprung = true
+	day.posted += math.clamp(Habits.most(day.crew) - day.posted, 0, Tricks.WARNED_GUARDS)
+	table.insert(day.out, trick.other :: number)
+	say(day, Tricks.WARNED, "Bad", "Fooled")
+	return true
 end
 
 -- It got out of a small place before they could stop it, and into the next one. They see
@@ -1504,6 +1565,7 @@ function HuntDay.view(day: Day): { [string]: any }
 		net = if day.isNet then true else nil,
 		fix = if day.fix and not day.isKnown then { x = math.round(day.fix.x), z = math.round(day.fix.z), r = math.round(day.fix.r) } else nil,
 		heard = if not day.isKnown then day.heard else nil,
+		clues = if day.isNet and not day.isKnown and #day.clues > 0 then day.clues else nil,
 	}
 end
 

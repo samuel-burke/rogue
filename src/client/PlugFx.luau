@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local PlugMoreFx = require(script.Parent.PlugMoreFx)
 local PlugNames = require(ReplicatedStorage.Shared.PlugNames)
 local PlugPose = require(ReplicatedStorage.Shared.PlugPose)
 local PlugWays = require(ReplicatedStorage.Shared.PlugWays)
@@ -56,6 +57,9 @@ local NOISES: { [string]: { string } } = {
 	SwitchDown = { "Lever" },
 	BatteryIn = { "FusePull" },
 }
+for name, list in PlugMoreFx.NOISES do
+	NOISES[name] = list
+end
 
 local function decode(value: unknown): any
 	if type(value) ~= "string" or value == "" then
@@ -329,6 +333,7 @@ local function watchNest(model: Instance)
 	local plates: { BasePart } = {}
 	local switches: { BasePart } = {}
 	local arms: { [string]: Arm } = {}
+	local more = PlugMoreFx.new(mine)
 
 	local lamp = ghost(mine, "EyeLamp", Vector3.new(0.4, 0.4, 0.4), PALE, Enum.Material.SmoothPlastic)
 	lamp.Transparency = 1
@@ -416,6 +421,7 @@ local function watchNest(model: Instance)
 	end
 
 	local function forget()
+		PlugMoreFx.clear(more)
 		table.clear(gear)
 		table.clear(lamps)
 		table.clear(plates)
@@ -455,6 +461,7 @@ local function watchNest(model: Instance)
 		if new.isFree then
 			cone.Enabled, spot.Enabled = false, false
 			pool.Transparency = 1
+			PlugMoreFx.stop(more, gear)
 			-- Whatever they were about to do, they hang now.
 			for _, arm in arms do
 				local old = arm.state
@@ -573,7 +580,9 @@ local function watchNest(model: Instance)
 			return
 		end
 		local way, view = lock.way, lock.view
-		if way == "Bolts" and view.order then
+		if PlugMoreFx.step(more, way, view, frame, gear, now - lock.zero) then
+			return
+		elseif way == "Bolts" and view.order then
 			lightBolts(now)
 		elseif way == "Liar" and view.cables then
 			lightCables(now)
@@ -583,7 +592,7 @@ local function watchNest(model: Instance)
 				local key = item:GetAttribute("Key")
 				local index = if type(key) == "string" then tonumber(string.match(key, "%d+")) else nil
 				if index then
-					paint(item, if view.down[index] then GREEN else RED, true)
+					paint(item, if view.down[index] then GREEN elseif view.isOut then DEAD else RED, not view.isOut or view.down[index])
 				end
 			end
 		elseif way == "Arms" then

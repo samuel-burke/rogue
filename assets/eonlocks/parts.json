@@ -1,0 +1,230 @@
+{
+ "convention": "Studs, Roblox axes, front -Z. A mesh goes at the prop's CFrame * CFrame.new(center). swap: it takes the CFrame and size of a part instead (Props.swap). Studio's importer turns a GLB half round about Y.",
+ "atlas": "EonLocks",
+ "totalTriangles": 10792,
+ "props": {
+  "EonBreaker": {
+   "place": "gear.at (PlugMoreGear.luau buildBreaker)",
+   "triangles": 1332,
+   "meshes": {
+    "EonBreaker_Body": {
+     "triangles": 1332,
+     "size": [
+      1.7,
+      5.18,
+      1.3005
+     ],
+     "center": [
+      0.0,
+      -0.61,
+      0.2147
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "EonHandle": {
+   "place": "a Handle (buildBreaker), .42 by .55 by .62, what is held to -Z",
+   "triangles": 120,
+   "meshes": {
+    "EonHandle_Body": {
+     "triangles": 120,
+     "size": [
+      0.4147,
+      0.5421,
+      0.62
+     ],
+     "center": [
+      -0.0,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   },
+   "swap": true
+  },
+  "EonMeter": {
+   "place": "PlugMore.METER_AT, the middle of the face",
+   "triangles": 1000,
+   "meshes": {
+    "EonMeter_Body": {
+     "triangles": 1000,
+     "size": [
+      4.14,
+      2.8197,
+      1.7297
+     ],
+     "center": [
+      0.0,
+      0.0099,
+      0.1819
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "EonLaser": {
+   "place": "the middle of its barrel, 3 over the ground (buildLaser)",
+   "triangles": 2836,
+   "meshes": {
+    "EonLaser_Body": {
+     "triangles": 2812,
+     "size": [
+      1.9,
+      3.93,
+      3.043
+     ],
+     "center": [
+      0.0,
+      -1.035,
+      0.3615
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    },
+    "EonLaser_Ember": {
+     "triangles": 24,
+     "size": [
+      1.36,
+      0.07,
+      0.85
+     ],
+     "center": [
+      0.0,
+      0.12,
+      0.72
+     ],
+     "material": "Neon",
+     "color": [
+      170,
+      18,
+      11
+     ],
+     "plain": true
+    }
+   }
+  },
+  "EonMirror": {
+   "place": "gear.at, on the ground (buildMirror)",
+   "triangles": 930,
+   "meshes": {
+    "EonMirror_Body": {
+     "triangles": 930,
+     "size": [
+      2.0685,
+      1.78,
+      2.0
+     ],
+     "center": [
+      0.0444,
+      0.89,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "EonMirrorHead": {
+   "place": "a Head (buildMirror), 2.7 by 2.3 by .44. The glass is the game's, on both sides of it",
+   "triangles": 372,
+   "meshes": {
+    "EonMirrorHead_Body": {
+     "triangles": 372,
+     "size": [
+      2.7,
+      2.3,
+      0.44
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   },
+   "swap": true
+  },
+  "EonShutter": {
+   "place": "PlugMore.CORE_AT, the middle of the core (buildCore)",
+   "triangles": 3694,
+   "meshes": {
+    "EonShutter_Body": {
+     "triangles": 3694,
+     "size": [
+      4.68,
+      3.7,
+      4.68
+     ],
+     "center": [
+      0.0,
+      0.35,
+      -0.0
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   }
+  },
+  "EonShutterPlate": {
+   "place": "a Shut (buildCore), one ninth of a shutter: 1.24 by 2.7 by .24, the outside to -Z",
+   "triangles": 508,
+   "meshes": {
+    "EonShutterPlate_Body": {
+     "triangles": 508,
+     "size": [
+      1.2468,
+      2.7,
+      0.2368
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -0.0472
+     ],
+     "material": "SmoothPlastic",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   },
+   "swap": true
+  }
+ }
+}

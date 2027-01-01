@@ -28,7 +28,7 @@ local Props = require(script.Parent.Props)
 
 export type Mast = { model: Model, head: BasePart, foot: Vector3 }
 type Piece = { part: BasePart, at: CFrame }
-type Made = {
+export type Made = {
 	windows: { BasePart }, -- red while EON is there
 	shutter: Part?,
 	skin: { mesh: BasePart, size: Vector3, at: CFrame }?, -- what is seen of it, and where on it
@@ -39,6 +39,7 @@ type Made = {
 	mast: Mast?,
 	pieces: { Piece },
 	top: Vector3, -- where the line in the sky begins
+	isDark: boolean?, -- it is there and nothing is lit (TrickSites.luau)
 }
 type Kit = {
 	folder: Instance,
@@ -560,7 +561,7 @@ function HideSites.build(parent: Instance)
 		while folder.Parent do
 			task.wait(BLINK)
 			local one = if shown then made[shown] else nil
-			if one then
+			if one and not one.isDark then
 				isLit = not isLit
 				one.lamp.Color = if isLit then RED else DULL
 				one.lamp.Material = if isLit then M.Neon else M.SmoothPlastic
@@ -570,7 +571,8 @@ function HideSites.build(parent: Instance)
 	end)
 end
 
-local function dress(one: Made, isHere: boolean, isOpen: boolean)
+local function dress(one: Made, isThere: boolean, isOpen: boolean)
+	local isHere = isThere and not one.isDark
 	for _, p in one.windows do
 		p.Color = if isHere then RED else GLASS
 		p.Material = if isHere then M.Neon else M.SmoothPlastic
@@ -662,9 +664,22 @@ function HideSites.beam(from: number, to: number)
 	end)
 end
 
-function HideSites.isSeen(site: number): boolean
+-- For TrickSites.luau: what there is of that one of Search.SITES, and dressed again after a
+-- change of `isDark`.
+function HideSites.of(site: number): Made?
+	return made[site]
+end
+function HideSites.again()
+	local one = if shown then made[shown] else nil
+	if one then
+		dress(one, true, one.shutter ~= nil and not one.shutter.CanCollide)
+	end
+end
+
+-- `near`: only from there on, in place of what is usual.
+function HideSites.isSeen(site: number, near: number?): boolean
 	local info = Search.SITES[site]
-	local reach = if info.small then Search.SEE_SMALL else Search.SEE_BIG
+	local reach = near or (if info.small then Search.SEE_SMALL else Search.SEE_BIG)
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")

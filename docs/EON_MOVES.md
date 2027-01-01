@@ -2,6 +2,8 @@
 
 Samuel, Dec 24, 2026: "Eon continues to move around the map and hide in different data centers computers etc." And: "Finding and getting plugs needs to be hard and different each time. Not just holding e."
 
+**Done and live since Dec 24** (the Mac joined it and added four places in the south). How it hides and what gives it away is newer: `docs/EON_TRICKS.md`. What follows is the plan from Dec 24, and its state and numbers are of that day.
+
 **Half done, and paused by Samuel** (Dec 24, 12:03 PM: "Okay we can pause the duet work and pass it back to Claude code"). Branch `cloud/eon-moves`, from `cloud/hideouts` 35f4df2.
 
 **The game does not use it yet.** The rules are written but switched off: nothing passes `net = true` to `HuntDay.new`. The buildings are written but nobody calls `HideSites.build`. The only thing that differs in the game today: 9 patches on the wide map have no trees or solar panels, because places go there. Never run in Studio, no pictures made, no OK to publish, nothing uploaded and nothing needs to be.

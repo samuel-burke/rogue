@@ -35,6 +35,7 @@ local Hands = require(script.Parent.Hands)
 local DroneBody = require(script.Parent.DroneBody)
 local Hazards = require(script.Parent.Hazards)
 local HuntNews = require(script.Parent.HuntNews)
+local PlugMoreGear = require(script.Parent.PlugMoreGear)
 local Props = require(script.Parent.Props)
 local Sidearm = require(script.Parent.Sidearm)
 
@@ -656,7 +657,7 @@ local function bodiesOf(boxes: Boxes, stand: Stand, fight: PlugWays.Fight): { Pl
 			id = person.player.UserId,
 			at = stand.frame:PointToObjectSpace(at),
 			lag = LAG + math.clamp(person.player:GetNetworkPing(), 0, LAG_MOST),
-			isHidden = fight.way == "Light" and PlugWays.isLit(fight.light) and boxes.options.hooks.isBlocked(lamp, at),
+			isHidden = ((fight.way == "Light" and PlugWays.isLit(fight.light)) or (fight.way == "Shutters" and fight.more.tell ~= nil)) and boxes.options.hooks.isBlocked(lamp, at),
 		})
 	end
 	return list
@@ -716,6 +717,12 @@ local function begin(boxes: Boxes, index: number, plug: string)
 		end) or "Liar"
 	local level = now.level or PlugHide.levelOf(now.pulled, now.fury, boxes.options.bag.form)
 	local fight = PlugWays.new(way, level, #now.people, stand.room, boxes.random, function(at: Vector3): boolean
+		-- isClear does not see the other boxes.
+		for other, one in boxes.stands do
+			if other ~= index and (one.frame:PointToObjectSpace(stand.frame * at) * Vector3.new(1, 0, 1)).Magnitude < BOX.X / 2 + 1.8 then
+				return false
+			end
+		end
 		return PlugBoxes.isClear(boxes, stand.frame * CFrame.new(at + Vector3.new(0, 2.2, 0)), Vector3.new(2.2, 3.2, 2.2))
 	end)
 	boxes.open, boxes.plug, boxes.fight = index, plug, fight
@@ -740,6 +747,9 @@ local function begin(boxes: Boxes, index: number, plug: string)
 			body = buildCablePost(gear, stand.frame, one, order)
 		elseif fight.way == "Battery" then
 			body = buildBattery(gear, stand.frame, one, PlugWays.view(fight).batteries[order].bars)
+		elseif fight.more then
+			local a, b = PlugMoreGear.build(gear, stand.frame, fight, one, order)
+			model, body = a, b :: BasePart
 		else
 			body = round(part(gear, "Hook", Vector3.new(0.4, 1.5, 1.5), stand.frame * CFrame.new(one.at) * UPRIGHT, AMBER))
 			-- A rope that is wound up on the door until somebody takes it.
@@ -747,7 +757,7 @@ local function begin(boxes: Boxes, index: number, plug: string)
 		end
 		local piece: Piece = { gear = one, part = body, model = model, prompt = nil }
 		if one.kind == "Press" then
-			local about = if fight.way == "Liar" then `CABLE {order}` elseif fight.way == "Light" then "SWITCH" elseif fight.way == "Tow" then "ROPE" else "BATTERY"
+			local about = PlugMoreGear.ABOUT[fight.way] or if fight.way == "Liar" then `CABLE {order}` elseif fight.way == "Light" then "SWITCH" elseif fight.way == "Tow" then "ROPE" else "BATTERY"
 			piece.prompt = press(body, one.words or "Press it", about, if fight.way == "Tow" then 8 else 6, function(player: Player)
 				if boxes.fight ~= fight or not Hands.canTake(player) then
 					return
@@ -761,10 +771,11 @@ local function begin(boxes: Boxes, index: number, plug: string)
 			end)
 		elseif model then
 			local target = model
-			Sidearm.track(target, body, function(_: Player, blow: any)
+			Sidearm.track(target, body, function(player: Player, blow: any)
 				if boxes.fight == fight then
 					events(boxes, fight, function(list)
-						return PlugWays.shoot(fight, one.key, blow.much, bodiesOf(boxes, stand, fight), list)
+						local from = if blow.from then stand.frame:PointToObjectSpace(blow.from) else nil
+						return PlugWays.shoot(fight, one.key, blow.much, bodiesOf(boxes, stand, fight), list, from, player.UserId)
 					end)
 				end
 			end, { weak = if fight.way == "Arms" then "Joint" else nil, takesBlow = true })
@@ -786,8 +797,8 @@ local function begin(boxes: Boxes, index: number, plug: string)
 			Props.swap("EonPlate", part(gear, "Plate", Vector3.new(BOX.X - 0.1, 2, 0.35), stand.frame * CFrame.new(0, 0.2 + (row - 0.5) * 2.3, FACE - 0.4), STEEL, Enum.Material.DiamondPlate)):SetAttribute("Row", row)
 		end
 	end
-	if not known[way] then
-		HuntNews.say(PlugNames.WAY_TIPS[way], "Plain")
+	if not known[fight.way] then
+		HuntNews.say(PlugNames.WAY_TIPS[fight.way], "Plain")
 	end
 	sound(boxes, "LockOut", stand.frame.Position)
 	shareLock(boxes)
@@ -1030,7 +1041,7 @@ end
 
 onOpen = function(boxes: Boxes, index: number, player: Player)
 	local hide, now = boxes.hide, boxes.now
-	if not hide or not now or boxes.fight or not boxes.goesOn or not hide.boxes[index].isShut or hide.boxes[index].isDead then
+	if not hide or not now or boxes.fight or not boxes.goesOn or not hide.boxes[index].isShut or hide.boxes[index].isDead or PlugHide.isShut(hide) then
 		return
 	end
 	local stand = boxes.stands[index]
@@ -1047,7 +1058,7 @@ onOpen = function(boxes: Boxes, index: number, player: Player)
 		person.humanoid:TakeDamage(PlugHide.TRAP_DAMAGE)
 		boxes.options.hooks.onHurt(player, stand.frame.LookVector)
 	end
-	boxes.options.hooks.onCall(1)
+	boxes.options.hooks.onCall(if now and #now.people >= 3 then 2 else 1)
 end
 
 onTake = function(boxes: Boxes, index: number, player: Player)
@@ -1255,7 +1266,7 @@ function PlugBoxes.step(boxes: Boxes, dt: number, now: Now)
 		else
 			setLamp(stand, PlugHide.lamp(hide, index))
 		end
-		setPrompt(stand.prompt, fight == nil and now.start and box.isShut and not box.isDead)
+		setPrompt(stand.prompt, fight == nil and not PlugHide.isShut(hide) and now.start and box.isShut and not box.isDead)
 		setPrompt(stand.take, isMine and fight ~= nil and fight.isFree)
 	end
 	if fight then

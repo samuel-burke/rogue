@@ -28,7 +28,8 @@ import os
 import sys
 
 IDS = json.load(open("assets/roblox_ids.json"))
-SETS = {"RogueBasement": "basement", "RogueTower": "tower", "RogueGear": "gear", "RogueCountry": "country",
+SETS = {"RogueEonLocks": "eonlocks",  # the three new locks for a plug, baked as the second half below
+        "RogueBasement": "basement", "RogueTower": "tower", "RogueGear": "gear", "RogueCountry": "country",
         # With baked surfaces (docs/BLENDER_MODELS.md). An id has its four `maps` then.
         "RogueSilo": "silo", "RogueAir": "air", "RogueEon": "eon", "RogueIndustry": "industry", "RogueTown": "town", "RogueGates": "yard", "RogueHides": "hides", "RogueHideGates": "hidegates", "RogueRoadside": "roadside", "RogueCity": "city", "RogueKite": "kite", "RogueSiege": "siege", "RogueDamage": "damage", "RogueVehicles": "vehicles", "RoguePatrol": "patrol2", "RogueRifle": "rifle"}
 SETS = {k: n for k, n in SETS.items() if os.path.exists(f"assets/{n}/parts.json")}

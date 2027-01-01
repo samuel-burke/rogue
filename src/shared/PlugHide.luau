@@ -57,8 +57,9 @@ export type Hide = {
 	darkFrom: number,
 	darkTo: number,
 	fuseAt: number, -- when the fuse is whole again
+	shutTo: number, -- no box opens until then
 }
-export type Bag = { ways: { string }, trails: { string }, form: number }
+export type Bag = { ways: { string }, trails: { string }, form: number, last: { [string]: string } } -- `last`: what came out last
 
 local PlugHide = {}
 
@@ -67,7 +68,9 @@ local PlugHide = {}
 PlugHide.LEVELS = 5
 PlugHide.TRAPS = 3 -- boxes with nothing in them, and one more from level 3 on
 PlugHide.MOST = 7
-PlugHide.TRAP_DAMAGE = 12
+PlugHide.TRAP_DAMAGE = 20 -- it was 12, and guessing cost less than looking
+local STIRS = 2 -- on from this level a trap that goes off makes EON move the plugs
+PlugHide.TRAP_SHUT = 3 -- seconds until the next box can be opened
 PlugHide.REACH = 7 -- from a box, to open it
 PlugHide.PLAIN_AFTER = 24 -- seconds of looking
 local HINT = 3 -- on from here a trail has something false in it
@@ -114,7 +117,7 @@ end
 -- A GAME ---------------------------------------------------------------------------------
 
 function PlugHide.newBag(): Bag
-	return { ways = {}, trails = {}, form = 0 }
+	return { ways = {}, trails = {}, form = 0, last = {} }
 end
 
 -- How good this crew is, 0 to 2. One that is quick and clean gets the next one harder.
@@ -138,11 +141,15 @@ local function shuffle<T>(list: { T }, random: Random): { T }
 end
 
 -- The next one that `fits`. The rest keep their turn.
-local function take(left: { string }, all: { string }, random: Random, fits: (string) -> boolean): string?
-	for pass = 1, 2 do
+local function take(bag: Bag, kind: "ways" | "trails", all: { string }, random: Random, fits: (string) -> boolean): string?
+	local left = bag[kind]
+	local last = bag.last[kind]
+	-- The last time round the one that has just been may come again: nothing else would do.
+	for pass = 1, 3 do
 		for index, name in left do
-			if fits(name) then
+			if fits(name) and (name ~= last or pass == 3) then
 				table.remove(left, index)
+				bag.last[kind] = name
 				return name
 			end
 		end
@@ -160,13 +167,13 @@ end
 
 PlugHide.TRAILS = { "Cables", "Courier", "Blackout" }
 function PlugHide.takeTrail(bag: Bag, site: Site, random: Random): string
-	return take(bag.trails, PlugHide.TRAILS, random, function(name: string): boolean
+	return take(bag, "trails", PlugHide.TRAILS, random, function(name: string): boolean
 		return name ~= "Blackout" or not site.isQuiet
 	end) or "Cables"
 end
 
 function PlugHide.takeWay(bag: Bag, all: { string }, random: Random, fits: (string) -> boolean): string?
-	return take(bag.ways, all, random, fits)
+	return take(bag, "ways", all, random, fits)
 end
 
 -- ONE TRIP ----------------------------------------------------------------------------------
@@ -229,6 +236,7 @@ function PlugHide.draw(plugs: { string }, site: Site, level: number, random: Ran
 		darkFrom = -1,
 		darkTo = -1,
 		fuseAt = 0,
+		shutTo = 0,
 	}
 	fill(hide, plugs)
 	return hide
@@ -268,7 +276,32 @@ function PlugHide.open(hide: Hide, index: number): string?
 		return box.plug
 	end
 	box.isDead = true
+	hide.shutTo = hide.clock + PlugHide.TRAP_SHUT
+	if hide.level >= STIRS then
+		-- What they knew of the others is worth nothing now. The dead one stays dead.
+		local names: { string } = {}
+		local rest: { Box } = {}
+		for _, other in hide.boxes do
+			if other.plug then
+				table.insert(names, other.plug)
+				other.plug = nil
+			end
+			if other.isShut and not other.isDead then
+				table.insert(rest, other)
+			end
+		end
+		shuffle(rest, hide.random)
+		for at, name in names do
+			rest[at].plug = name
+		end
+		hide.nextAt = hide.clock + PlugHide.TRAP_SHUT
+	end
 	return nil
+end
+
+-- Right after a trap has gone off nothing opens.
+function PlugHide.isShut(hide: Hide): boolean
+	return hide.clock < hide.shutTo
 end
 
 function PlugHide.shootFuse(hide: Hide): boolean

@@ -102,6 +102,7 @@ export type Hunt = {
 	-- On the wide map EON moves about (docs/EON_MOVES.md).
 	small: number?, -- it is in this one of HidePlaces.LIST. `part` is the way there, or "NEAR"
 	runs: number?, -- how often it has got away from there on this trip
+	far: { index: number, seconds: number }?, -- its mast stands at that one of LIST (Tricks.luau)
 	onRan: (() -> ())?, -- and once more. What follows is Sortie.follow
 	isKnown: (() -> boolean)?, -- false while they have only a circle to go by
 	middle: (() -> { x: number, z: number }?)?, -- of that circle
@@ -2133,7 +2134,7 @@ local function startMission(current: Run, hunt: HuntState)
 			if options.onRan then
 				options.onRan()
 			end
-		end)
+		end, options.far)
 		return
 	end
 	local start = if options.mission then MISSIONS[options.mission] else nil

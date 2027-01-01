@@ -36,14 +36,19 @@ local Search = {}
 -- NUMBERS ---------------------------------------------------------------------------
 
 -- How large the circle is, by dots of the trace. A small one holds one place.
-Search.REACH = { 330, 290, 260, 230, 210, 195, 180, 165, 150, 135, 120, 100 }
+-- There are sixteen places now, so it stays wider than it was with twelve: a circle alone
+-- leaves two to four of them, and what else is known (Tricks.luau) says which.
+Search.REACH = { 360, 345, 330, 315, 300, 290, 280, 270, 260, 250, 240, 230 }
 Search.GROWS = 100 -- by that much when it moves
-Search.WIDEST = 330
+Search.WIDEST = 380
 Search.FAR = 520 -- it goes no further than this at once
+Search.NEIGHBOURS = 4 -- but always to one of so many at least: the south is wide
 -- How long it stays, in seconds.
 -- A shorter stay at the small ones only helps EON: the best crews then lose it one game more
 -- in ten.
-Search.STAYS_SMALL, Search.STAYS_BIG = 75, 95
+-- At a big one it waits, or the three missions hardly ever come up: with 95 seconds four
+-- trips in five went to a small one (tools/simulate_hunt.luau with NET=1, repeats).
+Search.STAYS_SMALL, Search.STAYS_BIG = 75, 190
 Search.STAYS_ALONE = 20 -- more
 Search.STAYS_RUNNER = 0.6 -- times that, on the day it never rests
 Search.DUG_IN = 1.6 -- times that, in a big one with two plugs in reach
@@ -103,6 +108,26 @@ local function pick(random: Random, list: { number }, been: { [number]: number }
 	return best[random:NextInteger(1, #best)]
 end
 
+-- The ones within reach of it, or the nearest few. `fits` says which count at all.
+local function reach(from: number, least: number, fits: (site: Site) -> boolean): { number }
+	local here = Search.SITES[from]
+	local list: { number } = {}
+	for index, site in Search.SITES do
+		if index ~= from and fits(site) then
+			table.insert(list, index)
+		end
+	end
+	table.sort(list, function(a, b)
+		return away(here, Search.SITES[a]) < away(here, Search.SITES[b])
+	end)
+	for index = #list, least + 1, -1 do
+		if away(here, Search.SITES[list[index]]) > Search.FAR then
+			table.remove(list, index)
+		end
+	end
+	return list
+end
+
 -- In the morning. The first day of a game begins in a small one without a jump.
 function Search.first(random: Random, been: { [number]: number }, number: number): number
 	local list = {}
@@ -128,35 +153,24 @@ end
 
 -- When it has stayed long enough. `wantsBig` with two plugs in reach.
 function Search.next(random: Random, from: number, been: { [number]: number }, wantsBig: boolean): number
-	local here = Search.SITES[from]
-	local list = {}
-	for index, site in Search.SITES do
-		if index ~= from and (if wantsBig then site.small == nil else away(here, site) <= Search.FAR) then
-			table.insert(list, index)
-		end
-	end
+	local list = reach(from, if wantsBig then #Search.SITES else Search.NEIGHBOURS, function(site: Site)
+		return not wantsBig or site.small == nil
+	end)
 	return pick(random, list, been)
 end
 
--- With somebody out there: a small one on the same side of the water, the nearest it has
--- been to least. They can go straight on after it.
+-- With somebody out there: a small one not far off that it has been to least. They can go
+-- straight on after it. On the same side of the water if there are two to choose from, or it
+-- would only go to and fro between them. The bridges stand.
 function Search.flee(random: Random, from: number, been: { [number]: number }): number
-	local here = Search.SITES[from]
-	local list = {}
-	for index, site in Search.SITES do
-		if index ~= from and site.small and site.bank == here.bank and away(here, site) <= Search.FAR then
-			table.insert(list, index)
-		end
-	end
-	if #list == 0 then
-		-- Far out in the south: the nearest one there is.
-		local least = math.huge
-		for index, site in Search.SITES do
-			local far = away(here, site)
-			if index ~= from and site.small and site.bank == here.bank and far < least then
-				list, least = { index }, far
-			end
-		end
+	local bank = Search.SITES[from].bank
+	local list = reach(from, 0, function(site: Site)
+		return site.small ~= nil and site.bank == bank
+	end)
+	if #list < 2 then
+		list = reach(from, 3, function(site: Site)
+			return site.small ~= nil
+		end)
 	end
 	return pick(random, list, been)
 end
