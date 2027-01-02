@@ -37,3 +37,8 @@ Real recordings only. Each licence was read on the page named here on Jan 1, 202
 - Created and recorded by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney. 24 real guns outdoors, near and mid distance, 96 kHz, 24 bit. `Prepared Master Sheet.csv` says which file is which gun. Shots only: no handling, no pump, and **no suppressed shot**.
 - https://opengameart.org/content/the-free-firearm-sound-library, downloaded Jan 1, 2027 from that page (Prepared SFX Library.7z, 194 MB; only the WAV files and the sheet are kept)
 - Licence: CC0. "It may be used without royalty or credit". No credit needed.
+
+## Two shotgun shots from a clay range (folder bigsoundbank)
+- By Joseph SARDIN, BigSoundBank numbers 2853 and 2854. "A shotgun shot, recorded during a clay pigeon shoot. Echo of the shot in the plain." Their titles say "Rifle shot"; the page files them under Guns / Shotgun.
+- https://bigsoundbank.com/rifle-shot-1-s2853.html and https://bigsoundbank.com/rifle-shot-2-s2854.html, read and downloaded Jan 1, 2027
+- Licence: CC0. No credit needed, but welcome: "Additional sounds: Joseph SARDIN - BigSoundBank.com"

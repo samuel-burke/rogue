@@ -36,17 +36,20 @@ LegendaryShots.FILES = { Vesper = 113489989939784, Halberd = 102549277544349, Br
 -- Samuel, Jan 1: only the Halberd "sounds good". So every gun is set to be as loud as the
 -- Halberd at 0.72, by LOUD, and TAIL brings up what rings on after the shot: a pistol's is
 -- 8 dB thinner than the Halberd's, and a shot with nothing behind it is a click.
-local LEVEL: { [string]: number } = { Vesper = 1.3, Halberd = 0.72, Breakwater = 0.68, Sidearm = 1, Rifle = 0.74, Shotgun = 0.68, Hand = 0.55, Far = 0.6 }
+local LEVEL: { [string]: number } = { Vesper = 1.3, Halberd = 0.72, Breakwater = 0.55, Sidearm = 1, Rifle = 0.74, Shotgun = 0.64, Hand = 0.55, Far = 0.6 }
 LegendaryShots.LEVEL = LEVEL
--- Times LEVEL, for Outside and Inside.
-local TAIL: { [string]: number } = { Vesper = 2.2, Halberd = 1, Breakwater = 1.2, Sidearm = 2.4, Rifle = 1.3, Shotgun = 1 }
+-- Times LEVEL, for Outside and Inside. A shotgun's shot and its Outside are two halves of one
+-- recording, so they stay at 1.
+local TAIL: { [string]: number } = { Vesper = 2.2, Halberd = 1, Breakwater = 1, Sidearm = 2.4, Rifle = 1.3, Shotgun = 1 }
 LegendaryShots.TAIL = TAIL
+-- The pump, where it is not LEVEL.Hand: under the boom it has to come through, as in the clip he picked.
+local PUMP: { [string]: number } = { Shotgun = 0.87 }
 -- A pistol's ring indoors is gone after 0.15 s: nothing was left of it but the click. It gets
 -- the one from outdoors.
 local RING_INSIDE: { [string]: string } = { Vesper = "Outside", Sidearm = "Outside" }
 -- The loudest 0.4 s of a shot with its tail at volume 1, in LUFS, and how loud
 -- it still is between 0.15 and 0.55 s, in dB. Measured from audio/gun_*.wav and legend_*.wav.
-LegendaryShots.LOUD = { Vesper = { shot = -23.1, ring = -40.6 }, Halberd = { shot = -17.0, ring = -36.9 }, Breakwater = { shot = -15.4, ring = -27.4 }, Sidearm = { shot = -20.0, ring = -39.4 }, Rifle = { shot = -17.4, ring = -38.2 }, Shotgun = { shot = -15.7, ring = -29.0 } } :: { [string]: { shot: number, ring: number } }
+LegendaryShots.LOUD = { Vesper = { shot = -23.1, ring = -40.6 }, Halberd = { shot = -17.0, ring = -36.9 }, Breakwater = { shot = -12.0, ring = -18.8 }, Sidearm = { shot = -20.0, ring = -39.4 }, Rifle = { shot = -17.4, ring = -38.2 }, Shotgun = { shot = -14.0, ring = -25.2 } } :: { [string]: { shot: number, ring: number } }
 local TAIL_EVERY, TAIL_OUT = 0.28, 0.25
 local ROOF = 40 -- studs: with something over their head that near they are indoors
 
@@ -244,7 +247,7 @@ function LegendaryShots.play(look: string?, name: string, share: number?, speed:
 	end
 	if not table.find(Skins.GUNS, name) then
 		local piece = pieceOf(file, look, name, share, speed)
-		return piece ~= nil and start(file, "hand", look, piece, LEVEL.Hand, 0.98 + math.random() * 0.04) ~= nil
+		return piece ~= nil and start(file, "hand", look, piece, if string.match(piece, "^Pump") then PUMP[look] or LEVEL.Hand else LEVEL.Hand, 0.98 + math.random() * 0.04) ~= nil
 	end
 	local much = share or 1
 	local piece = if isLast then "Last" else another(file, look, "Shot")

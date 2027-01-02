@@ -113,16 +113,46 @@ def halberd(pick):
     return g
 
 
+def even(x, way, most=14, w=.022):
+    "One bang, not two: rides the level of the recording so that it falls once and smoothly, along `way`."
+    k = n(.002); m = len(x) // k; p = (x[:m * k] ** 2).mean(1).reshape(m, k).mean(1); h = np.hanning(int(w / .002) | 1); h /= h.sum()
+    e = 10 * np.log10(np.convolve(np.pad(p, len(h) // 2, mode="edge"), h, "valid") + 1e-12); i = int(e[:9].argmax()); t = np.arange(m) * .002 - i * .002
+    g = np.clip(np.interp(np.maximum(t, 0), *zip(*way)) + e[i] - e, -24, most); g[:i + 3] = 0; h = np.hanning(13); h /= h.sum(); g = np.convolve(np.pad(g, 6, mode="edge"), h, "valid")
+    return x[:m * k] * db(np.interp(np.arange(m * k) / k, np.arange(m), g))[:, None]
+
+
 def breakwater(pick):
-    near, takes, mid, far, made = ("O_21P.wav", (.43, 3.46), "O_17P.wav", (.69, 3.70), "Benelli Nova, 12 gauge") if pick == "A" else ("K_22P.wav", (.84, 7.44), "K_17P.wav", (.90, 7.05), "Winchester Model 12, 12 gauge")
-    heavy = ((60, -10), (150, 5), (700, 3), (3000, 0), (10000, -6)); g = Gun("Breakwater", made); tone = ((20, -30), (34, -3), (60, 7), (140, 5), (400, 0), (2500, -2), (6000, -5), (14000, -9)); pump, rack = DS + "Shotgun_Pump.wav", SHOTGUN + "Rack.mp3"
-    low = lambda i: speed(eq(unit(shot("B_24P.wav", (1.30, 6.73)[i % 2], 1)), (150, 0), (400, -14), (1500, -40)), .85)        # a rifle's low end
-    def body(i, r): return press(speed(close(eq(mix(1.0, (unit(shot(near, takes[i % 2], 1)), 0, 0), (unit(shot(mid, far[i % 2], 1)), 0, -3), (low(i), 0, 0)), *tone), .06, .14, -7), r), 14)
-    for i in range(3): g.add(f"Shot{i + 1}", fade(body(i, (.93, .945, .915)[i])[:n(.95)], 0, .5), .96)
-    g.add("Last", fade(body(1, .92)[:n(.95)], 0, .5), .96); g.add("Inside", room(g.parts["Shot1"][:n(.22)], (11, 19, 5), 6, .83, 2.1), .40); g.add("Outside", fade(press(eq(speed(shot(mid, far[0], 2.9), .93)[n(.1):n(2.95)], *tone), 9), .07, 2), .34)
-    g.add("Far", fade(press(eq(speed(shot(mid, far[1], 1.3), .93), *tone), 5), 0, .8), .85)
-    if pick == "A": g.add("PumpBack", eq(speed(cut(pump, .0, .335, .1), .97), *heavy), .8); g.add("PumpHome", eq(speed(cut(pump, .34, .72, .16), .95), *heavy), .9)
-    else: g.add("PumpBack", eq(cut(rack, .60, .825, .05), *heavy), .8); g.add("PumpHome", eq(cut(rack, .825, 1.12, .15), *heavy), .9)
+    """Samuel, Jan 1: "The shotgun sounds need to be shotguns." These were cut like the rifles, over in 50 ms and with
+    a rifle's low end. Now only shotguns are in them. By ear, out of three for each: the shot from a clay range for
+    the old gun, and for the new one all of it slowed down, with the field rolling after it."""
+    L = 2.2; old = pick == "A"; pump, rack = DS + "Shotgun_Pump.wav", SHOTGUN + "Rack.mp3"
+    near, takes, mid, far, clay = ("O_21P.wav", (.43, 3.46), "O_17P.wav", (.69, 3.70), "2854") if old else ("K_22P.wav", (.84, 7.44), "N_26P.wav", (.78, 4.57), "2853")
+    g = Gun("Breakwater", "Benelli Nova and a clay range, 12 gauge" if old else "Winchester Model 12, Mossberg 190, Benelli Nova and a clay range, 12 gauge, slowed down")
+    low = lambda x: eq(x, (20, -24), (35, -4), (60, 4), (120, 5), (250, 2), (600, -1), (2000, -3), (6000, -6), (14000, -12))
+    def one(name, at): x = shot(name, at, L); return unit(np.pad(x, ((0, n(L) - len(x) + n(.0115)), (0, 0))))
+    def range_():
+        x = load(f"bigsoundbank/bsb{clay}.wav"); a = np.abs(x).max(1); x = x[max(0, int(np.argmax(a > a.max() * .12)) - n(.0015)):]; x = fade(x[:np.where(np.abs(x).max(1) > 1e-5)[0][-1]], 0, .25)
+        return unit(np.pad(x, ((0, max(0, n(L) - len(x))), (0, 0)))[:n(L)])
+    def wide(x):        # one microphone: what comes back from the ground gets to each ear a little later
+        y = x.copy(); y[n(.011):, 0] += db(-5) * x[:-n(.011), 0]; y[n(.017):, 1] += db(-5) * x[:-n(.017), 1]; return y
+    def whole(i, r):
+        a, b, c = one(near, takes[i % 2]), one(mid, far[i % 2]), range_()
+        if old:
+            x = mix(L, (unit(press(wide(c), 15)), 0, 0), (a, 0, -7), (unit(press(low(b), 10)), .004, -13)); x = speed(press(eq(x, (20, -30), (40, -2), (70, 3), (150, 2), (500, 0), (3000, 1), (8000, 0)), 5), r)
+            way = ((0, 0), (.04, -7), (.12, -10.5), (.30, -20), (.60, -30), (1.1, -41), (2.2, -60))
+        else:
+            x = mix(L, (unit(press(wide(low(c)), 17)), 0, 0), (a, 0, -5), (unit(press(low(b), 18)), .006, -5), (unit(press(low(one("O_17P.wav", (.69, 3.70)[i % 2])), 16)), .018, -7))
+            x = speed(press(eq(x, (20, -30), (32, -2), (60, 6), (110, 4), (300, 4), (700, 4), (1500, 1), (5000, -2), (12000, -7)), 8), .752 * r)
+            way = ((0, 0), (.05, -4), (.16, -8), (.35, -14), (.80, -23), (1.5, -34), (2.2, -46))
+        return unit(fade(even(x[:n(L)], way), 0, .7))
+    # A shot and its Outside are the two halves of one recording: together they are what he picked.
+    def split(x): t = np.arange(len(x)) / SR; w = (np.cos(np.pi * np.clip((t - .10) / .55, 0, 1)) * .5 + .5)[:, None]; return (x * w)[:n(.95)], x * (1 - w)
+    for i, r in enumerate((1, .985, .97)): g.add(f"Shot{i + 1}", split(whole(i, r))[0], .96)
+    g.add("Last", split(whole(1, .975))[0], .96); g.add("Inside", room(g.parts["Shot1"][:n(.22)], (11, 19, 5), 6, .83, 2.1), .40)
+    a, b = split(whole(0, 1)); b = b[:n(2)]; g.add("Outside", fade(b, 0, .2), .96 * np.abs(b).max() / np.abs(a).max())
+    g.add("Far", fade(eq(whole(1, .96), (1500, 0), (5000, -5), (14000, -14))[:n(1.4)], 0, .8), .85)
+    heavy = ((60, -10), (150, 5), (700, 3), (3000, 1), (10000, -4)); parts = (cut(pump, 0, .335, .08), cut(pump, .34, .72, .16)) if old else (cut(rack, .60, .825, .05), cut(rack, .825, 1.12, .15))
+    g.add("PumpBack", eq(parts[0], *heavy), .8); g.add("PumpHome", eq(parts[1], *heavy), .9)
     g.add("Dry", speed(cut(RF + "Tikka T3 - Hammer on Empty Chamber-003.wav", 0, .16), .85), .48); g.add("Draw", speed(cut(pump, .34, .72, .2), .95), .42)
     first, more = SHOTGUN + "First Shell.mp3", SHOTGUN + "Subsequent Shells.mp3"
     g.add("Shell1", cut(first, .63, .93, .1), .5); g.add("Shell2", cut(more, 1.015, 1.31, .1), .5); g.add("Shell3", cut(more, .67, .99, .08), .5); g.add("ShellFull", cut(first, .49, .93, .1), .6)
