@@ -240,7 +240,7 @@ return function(t)
 		for _, slot in Skins.SLOTS do
 			most = math.max(most, #s.Rewards.choices({ owned = owned }, slot))
 		end
-		t.ok(most <= 20, `{most} at most in one line`)
+		t.ok(most <= 24, `{most} at most in one line`)
 	end)
 
 	t.test("between two days it is under the card, with what the day brought", function()

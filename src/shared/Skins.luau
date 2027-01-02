@@ -8,6 +8,7 @@
 
 local EpicSkins = require(script.Parent.EpicSkins)
 local MoreSkins = require(script.Parent.MoreSkins)
+local RealSkins = require(script.Parent.RealSkins)
 local Salvage = require(script.Parent.Salvage)
 
 local Skins = {}
@@ -120,6 +121,7 @@ do
 	end
 end
 EpicSkins.add(DESIGNS)
+RealSkins.add(DESIGNS)
 MoreSkins.add(DESIGNS)
 
 -- All that can come out of a case. And the old ones, which cannot any more: whoever won one

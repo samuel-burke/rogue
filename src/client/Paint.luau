@@ -8,19 +8,24 @@
 -- through it, with all the scratches, bolts and letters still over it. One such surface does
 -- for every colour. Without it (nothing uploaded yet) the old surface is only tinted.
 --
+-- A skin of shared/RealSkins.luau comes with another mesh as well: the same gun, laid out on a
+-- picture of its own. The two go on together and come off together.
+--
 --   Paint.start()
 --   Paint.put(model, skin?)    one model now. Nil takes the paint off again
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Shared = game:GetService("ReplicatedStorage").Shared
+local Shared = ReplicatedStorage.Shared
 local EpicSkins = require(Shared.EpicSkins)
 local MoreSkins = require(Shared.MoreSkins)
+local RealSkins = require(Shared.RealSkins)
 local Salvage = require(Shared.Salvage)
 local Skins = require(Shared.Skins)
 
-type Was = { surface: Instance?, color: Color3, tint: Color3? }
+type Was = { surface: Instance?, color: Color3, tint: Color3?, mesh: MeshPart? }
 
 local Paint = {}
 local was: { [BasePart]: Was } = {}
@@ -84,8 +89,21 @@ local function keep(part: BasePart, old: Was)
 			if old.surface and old.surface.Parent == nil then
 				old.surface:Destroy()
 			end
+			if old.mesh then
+				old.mesh:Destroy()
+			end
 		end)
 	end
+end
+
+-- Gives a part the shape of another one. It is the same gun, so its size and its place stay.
+local function shape(part: MeshPart, as: MeshPart): boolean
+	local size = part.Size
+	local isDone = pcall(function()
+		part:ApplyMesh(as)
+	end)
+	part.Size = size
+	return isDone
 end
 
 local function strip(part: BasePart)
@@ -95,6 +113,10 @@ local function strip(part: BasePart)
 	end
 	was[part] = nil
 	part.Color = old.color
+	if old.mesh then
+		shape(part :: MeshPart, old.mesh)
+		old.mesh:Destroy()
+	end
 	local own = old.surface
 	if own then
 		local painted = part:FindFirstChild("Painted")
@@ -121,11 +143,27 @@ local function cover(part: BasePart, model: Instance, skin: Skins.Skin)
 	end
 	local own = part:FindFirstChildOfClass("SurfaceAppearance")
 	local folder = sheets()
-	local name = EpicSkins.sheet(skin.sheet, part, model, folder) or MoreSkins.sheet(skin.pattern, Paint.sheetOf(part, model), folder)
+	local plain: MeshPart? = nil -- the mesh it had, if it gets another
+	local name = nil
+	if RealSkins.isOurs(skin.sheet) then
+		local fine = if own then RealSkins.mesh(skin.sheet, part, model, folder, ReplicatedStorage:FindFirstChild("HandModels")) else nil
+		if fine then
+			local copy = part:Clone() :: MeshPart
+			copy:ClearAllChildren()
+			if shape(part :: MeshPart, fine) then
+				plain, name = copy, skin.sheet
+			else
+				copy:Destroy()
+			end
+		end
+	else
+		name = EpicSkins.sheet(skin.sheet, part, model, folder)
+	end
+	name = name or MoreSkins.sheet(skin.pattern, Paint.sheetOf(part, model), folder)
 	local color = MoreSkins.color(skin.color, skin.accent, part)
 	local sheet = if name and folder then folder:FindFirstChild(name) else nil
 	if own and sheet then
-		keep(part, { surface = own, color = part.Color })
+		keep(part, { surface = own, color = part.Color, mesh = plain })
 		local painted = sheet:Clone()
 		painted.Name = "Painted"
 		own.Parent = nil

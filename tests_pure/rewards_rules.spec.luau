@@ -143,7 +143,7 @@ return function(t)
 		local text, changed = string.gsub(fs.readFile("src/shared/Skins.luau"), "Nightjar = true", "Nightjar = false")
 		t.eq(changed, 1)
 		local Moved = luau.load(text, { environment = {
-			script = { Parent = { Salvage = Salvage, MoreSkins = world.load("src/shared/MoreSkins"), EpicSkins = world.load("src/shared/EpicSkins") } },
+			script = { Parent = { Salvage = Salvage, MoreSkins = world.load("src/shared/MoreSkins"), EpicSkins = world.load("src/shared/EpicSkins"), RealSkins = world.load("src/shared/RealSkins") } },
 			require = function(module)
 				return module
 			end,

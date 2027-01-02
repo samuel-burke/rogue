@@ -146,6 +146,7 @@ local function newWorld(root: string)
 
 	-- INSTANCES ----------------------------------------------------------------
 	local METHODS = {}
+	world.methods = METHODS -- for a test that needs one more
 	local meta = {}
 	local function raw(inst)
 		return rawget(inst, "_")

@@ -55,7 +55,7 @@ local function skins(picked)
 	local luau = require("@lune/luau")
 	local Shared = { Parent = {} }
 	return luau.load(source, { debugName = "Skins", environment = {
-		script = { Parent = { EpicSkins = "EpicSkins", MoreSkins = "MoreSkins", Salvage = "Salvage" } },
+		script = { Parent = { EpicSkins = "EpicSkins", MoreSkins = "MoreSkins", RealSkins = "RealSkins", Salvage = "Salvage" } },
 		require = function(name)
 			return world.load("src/shared/" .. name)
 		end,

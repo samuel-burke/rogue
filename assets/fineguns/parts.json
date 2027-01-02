@@ -1,0 +1,143 @@
+{
+ "convention": "Studs, Roblox axes, front -Z. A mesh goes at the thing's CFrame * CFrame.new(center). Studio's importer turns a GLB half round about Y.",
+ "props": {
+  "FineSidearm": {
+   "note": "AirSidearm again, laid out on a picture of its own. Worn by client/Paint.luau with the skins of shared/RealSkins.luau.",
+   "triangles": 4184,
+   "meshes": {
+    "FineSidearm_Slide": {
+     "triangles": 1118,
+     "size": [
+      0.2418,
+      0.327,
+      1.32
+     ],
+     "center": [
+      0.0029,
+      0.4915,
+      -0.38
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "plain": true
+    },
+    "FineSidearm_Body": {
+     "triangles": 3066,
+     "size": [
+      0.239,
+      1.0118,
+      1.505
+     ],
+     "center": [
+      -0.0045,
+      0.0527,
+      -0.4275
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "plain": true
+    }
+   }
+  },
+  "FineRifle": {
+   "note": "AirRifle again, laid out on a picture of its own. Worn by client/Paint.luau with the skins of shared/RealSkins.luau.",
+   "triangles": 5955,
+   "meshes": {
+    "FineRifle_Body": {
+     "triangles": 5867,
+     "size": [
+      0.3701,
+      1.4258,
+      3.0714
+     ],
+     "center": [
+      -0.041,
+      0.3041,
+      -0.7143
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "plain": true
+    },
+    "FineRifle_Bolt": {
+     "triangles": 88,
+     "size": [
+      0.142,
+      0.096,
+      0.325
+     ],
+     "center": [
+      0.115,
+      0.535,
+      -0.25
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "plain": true
+    }
+   }
+  },
+  "FineShotgun": {
+   "note": "AirShotgun again, laid out on a picture of its own. Worn by client/Paint.luau with the skins of shared/RealSkins.luau.",
+   "triangles": 4546,
+   "meshes": {
+    "FineShotgun_Body": {
+     "triangles": 4130,
+     "size": [
+      0.382,
+      1.1761,
+      2.8373
+     ],
+     "center": [
+      -0.049,
+      0.2239,
+      -0.7014
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "plain": true
+    },
+    "FineShotgun_Pump": {
+     "triangles": 416,
+     "size": [
+      0.2893,
+      0.256,
+      0.885
+     ],
+     "center": [
+      0.0,
+      0.36,
+      -0.8925
+     ],
+     "color": [
+      255,
+      255,
+      255
+     ],
+     "material": "SmoothPlastic",
+     "plain": true
+    }
+   }
+  }
+ }
+}

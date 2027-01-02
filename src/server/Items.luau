@@ -715,7 +715,7 @@ function Items.build()
 	-- For the hotbar's pictures and the cutters (client/ItemsHud.luau, MoveProps.luau).
 	Props.shareMachine()
 	Props.shareWar()
-	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirRifle", "Vesper", "Halberd", "Breakwater", "AirCharge", "CityLow", "CityMid", "CityHigh", "CityLamp", "SiegeHull", "SiegePlateSide", "SiegePlateFront", "SiegeVent", "SiegeCannon", "SiegeThigh", "SiegeShin" })
+	Props.share({ "Crowbar", "Screwdriver", "KeyCard", "RepairKit", "TrapDrive", "Extinguisher", "Cutters", "Sidearm", "Shotgun", "AirSidearm", "AirShotgun", "AirRifle", "Vesper", "Halberd", "Breakwater", "FineSidearm", "FineRifle", "FineShotgun", "AirCharge", "CityLow", "CityMid", "CityHigh", "CityLamp", "SiegeHull", "SiegePlateSide", "SiegePlateFront", "SiegeVent", "SiegeCannon", "SiegeThigh", "SiegeShin" })
 	if started then
 		return
 	end
